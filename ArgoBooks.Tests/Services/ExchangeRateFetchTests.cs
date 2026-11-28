@@ -80,6 +80,19 @@ public class ExchangeRateFetchTests : IDisposable
         Assert.Contains(dates, date => afterRestart.GetExchangeRate("USD", "EUR", date) > 0);
     }
 
+    /// <summary>Without a connection every request fails, so asking date by date after the batch only piles up failures.</summary>
+    [Fact]
+    public async Task NoConnection_StopsAfterTheBatch()
+    {
+        var server = new FakeRateServer { Offline = true };
+        var service = new ExchangeRateService(new TempPlatform(_folder, onDisk: false), new HttpClient(server));
+
+        await service.PreloadRatesAsync(Days(150));
+
+        Assert.Equal(1, server.BatchRequests);
+        Assert.Equal(0, server.SingleDateRequests);
+    }
+
     /// <summary>A fake of the two rate endpoints, keyed on the request path.</summary>
     private sealed class FakeRateServer : HttpMessageHandler
     {
@@ -91,6 +104,7 @@ public class ExchangeRateFetchTests : IDisposable
         public bool RefusesBatches { get; init; }
         public (HttpStatusCode Status, string Body) SingleDateAnswer { get; init; } = (HttpStatusCode.OK, Priced);
         public bool RateLimitsAfterFirstSingleDate { get; init; }
+        public bool Offline { get; init; }
         public int BatchRequests => _batchRequests;
         public int SingleDateRequests => _singleDateRequests;
 
@@ -99,12 +113,16 @@ public class ExchangeRateFetchTests : IDisposable
             if (!request.RequestUri!.AbsolutePath.EndsWith("exchange-rates-batch.php", StringComparison.Ordinal))
             {
                 var number = Interlocked.Increment(ref _singleDateRequests);
+                if (Offline)
+                    throw new HttpRequestException(HttpRequestError.NameResolutionError, "No such host is known.");
                 if (RateLimitsAfterFirstSingleDate && number > 1)
                     return Json(HttpStatusCode.TooManyRequests, """{ "success": false, "errorCode": "RATE_LIMITED" }""");
                 return Json(SingleDateAnswer.Status, SingleDateAnswer.Body);
             }
 
             Interlocked.Increment(ref _batchRequests);
+            if (Offline)
+                throw new HttpRequestException(HttpRequestError.NameResolutionError, "No such host is known.");
             if (RefusesBatches)
                 return Json(HttpStatusCode.InternalServerError, """{ "success": false, "errorCode": "DB_ERROR" }""");
             var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken));

@@ -274,7 +274,17 @@ public class ExchangeRateService
 
     private async Task FetchAndStoreAsync(List<DateTime> datesToFetch, int total, int cached, IProgress<int>? progress, CancellationToken cancellationToken)
     {
-        var fetched = await FetchAllBatchesAsync(datesToFetch, cancellationToken);
+        Dictionary<string, Dictionary<string, decimal>>? fetched;
+        try
+        {
+            fetched = await FetchAllBatchesAsync(datesToFetch, cancellationToken);
+        }
+        catch (Exception ex) when (EnvironmentFailure.Classify(ex) is { Category: ErrorCategory.Network })
+        {
+            // Asking date by date would fail the same way three times per date, which is hundreds of requests for a company with a year of records.
+            _errorLogger?.LogError(ex, ErrorCategory.Api, "Failed to fetch batch exchange rates");
+            return;
+        }
         if (fetched == null)
             _errorLogger?.LogWarning(
                 $"Batch rate fetch returned nothing for {datesToFetch.Count} dates; falling back to slow per-date requests.",
@@ -482,7 +492,7 @@ public class ExchangeRateService
         {
             throw; // propagate so PreloadRatesAsync skips the per-date fanout
         }
-        catch (Exception ex)
+        catch (Exception ex) when (EnvironmentFailure.Classify(ex) is not { Category: ErrorCategory.Network })
         {
             _errorLogger?.LogError(ex, ErrorCategory.Api, "Failed to fetch batch exchange rates");
             return null;
