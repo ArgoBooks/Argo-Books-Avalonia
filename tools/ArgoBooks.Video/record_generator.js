@@ -1,7 +1,7 @@
 // Records argorobots.com's free invoice or estimate generator as a take, the way Takes.cs records the app: a hand moves,
 // clicks and types through the page while every change is saved. The take keeps its own clock, so it plays at an even
 // speed however long the browser takes to draw each change. invoice_short.py turns it into the take format the edit reads.
-// Usage: node record_generator.js invoice|estimate|taxcalc|mileage|hourly|margin|breakeven|etsy|cake|freelancetax|candle|craftfair|latefee|soap|tumbler|crochet|sticker|cleaner|driver OUT_FOLDER   (run "npm install" in this folder first)
+// Usage: node record_generator.js invoice|estimate|taxcalc|mileage|hourly|margin|breakeven|etsy|cake|freelancetax|candle|craftfair|latefee|soap|tumbler|crochet|sticker|cleaner|driver|printable|stylist|quilt OUT_FOLDER   (run "npm install" in this folder first)
 const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright-core");
@@ -28,11 +28,14 @@ const PAGES = {
   sticker: "https://argorobots.com/break-even-calculator/",
   cleaner: "https://argorobots.com/hourly-rate-calculator/",
   driver: "https://argorobots.com/mileage-deduction-calculator/",
+  printable: "https://argorobots.com/etsy-fee-calculator/",
+  stylist: "https://argorobots.com/self-employed-tax-calculator/",
+  quilt: "https://argorobots.com/etsy-fee-calculator/",
 };
 const SCALE = 2;
 // Taller than the app's window, so the whole width of the invoice fits across the tall frame of a Short. The tax calculator
 // goes into a 16:9 video beside the app's takes, so it is recorded at the app's own window size.
-const VIEWPORTS = { invoice: { width: 1600, height: 1000 }, estimate: { width: 1600, height: 1000 }, taxcalc: { width: 1600, height: 900 }, mileage: { width: 1600, height: 900 }, hourly: { width: 1600, height: 1000 }, margin: { width: 1600, height: 1000 }, breakeven: { width: 1600, height: 1000 }, etsy: { width: 1600, height: 1000 }, cake: { width: 1600, height: 1000 }, freelancetax: { width: 1600, height: 1000 }, candle: { width: 1600, height: 1000 }, craftfair: { width: 1600, height: 1000 }, latefee: { width: 1600, height: 1000 }, soap: { width: 1600, height: 1000 }, tumbler: { width: 1600, height: 1000 }, crochet: { width: 1600, height: 1000 }, sticker: { width: 1600, height: 1000 }, cleaner: { width: 1600, height: 1000 }, driver: { width: 1600, height: 1000 } };
+const VIEWPORTS = { invoice: { width: 1600, height: 1000 }, estimate: { width: 1600, height: 1000 }, taxcalc: { width: 1600, height: 900 }, mileage: { width: 1600, height: 900 }, hourly: { width: 1600, height: 1000 }, margin: { width: 1600, height: 1000 }, breakeven: { width: 1600, height: 1000 }, etsy: { width: 1600, height: 1000 }, cake: { width: 1600, height: 1000 }, freelancetax: { width: 1600, height: 1000 }, candle: { width: 1600, height: 1000 }, craftfair: { width: 1600, height: 1000 }, latefee: { width: 1600, height: 1000 }, soap: { width: 1600, height: 1000 }, tumbler: { width: 1600, height: 1000 }, crochet: { width: 1600, height: 1000 }, sticker: { width: 1600, height: 1000 }, cleaner: { width: 1600, height: 1000 }, driver: { width: 1600, height: 1000 }, printable: { width: 1600, height: 1000 }, stylist: { width: 1600, height: 1000 }, quilt: { width: 1600, height: 1000 } };
 
 class Take {
   constructor(page, folder) {
@@ -843,6 +846,97 @@ const RECORDINGS = {
     take.hold(4.0);
     take.mark("end");
   },
+  // The printable Short's example: a $2 digital download from a US shop, with no shipping, sold through Etsy's Offsite Ads.
+  async printable(page, take) {
+    await page.selectOption("#ec-country", "US");
+    await take.scrollTo(420, 0.01);
+    await take.snap();
+    take.mark("top");
+    take.hold(0.6);
+    await take.moveInto("price", "#ec-price", 0, 0.8, 120);
+    take.mark("click_price");
+    await take.click();
+    await take.type("2", 0.14);
+    take.mark("typed");
+    take.hold(0.3);
+    await take.place("results", ".calc-results");
+    await take.moveInto("more", ".etsy-advanced summary", 0, 0.8, 120);
+    take.mark("click_more");
+    await take.click();
+    take.hold(0.4);
+    await take.moveInto("ads", "#ec-ads", 0, 0.7, 160);
+    take.mark("click_ads");
+    await take.click(false);
+    await page.selectOption("#ec-ads", { index: 1 });
+    await take.snap();
+    take.mark("ads_on");
+    take.hold(0.4);
+    await take.place("results", ".calc-results");
+    take.mark("look_result");
+    take.hold(3.5);
+    take.mark("end");
+  },
+  // The hairstylist Short's example: $40,000 of profit after chair rent, for a single US filer in 2026.
+  async stylist(page, take) {
+    await take.scrollTo(250, 0.01);
+    await take.snap();
+    take.mark("top");
+    take.hold(0.6);
+    await take.moveInto("income", "#tc-income", 0, 0.8, 120);
+    take.mark("click_income");
+    await take.click();
+    await take.type("40000", 0.13);
+    take.mark("income_done");
+    take.hold(0.4);
+    await take.place("breakdown", ".taxcalc-breakdown");
+    const se = await take.place("contribution", '[data-tc="contribution"]');
+    await take.moveTo(se.x + se.width + 30, se.y + se.height / 2 + 20, 0.7);
+    take.mark("look_se");
+    take.hold(1.2);
+    const amount = await take.place("setaside", '[data-tc="setaside"]');
+    await take.moveTo(amount.x + amount.width + 30, amount.y + amount.height / 2 + 20, 0.8);
+    take.mark("look_total");
+    take.hold(4.0);
+    take.mark("end");
+  },
+  // The quilt Short's example: a $400 quilt from a US shop, with no shipping, sold through Etsy's Offsite Ads, then priced at $480.
+  async quilt(page, take) {
+    await page.selectOption("#ec-country", "US");
+    await take.scrollTo(420, 0.01);
+    await take.snap();
+    take.mark("top");
+    take.hold(0.4);
+    await take.moveInto("more", ".etsy-advanced summary", 0, 0.8, 120);
+    take.mark("click_more");
+    await take.click();
+    take.hold(0.3);
+    await take.moveInto("ads", "#ec-ads", 0, 0.7, 160);
+    take.mark("click_ads");
+    await take.click(false);
+    await page.selectOption("#ec-ads", { index: 1 });
+    await take.snap();
+    take.mark("ads_on");
+    take.hold(0.4);
+    await take.moveInto("price", "#ec-price", 0, 0.8, 120);
+    take.mark("click_price");
+    await take.click();
+    await take.type("400", 0.14);
+    take.mark("typed");
+    take.hold(0.3);
+    await take.place("results", ".calc-results");
+    take.mark("look_400");
+    take.hold(1.6);
+    await take.moveInto("price", "#ec-price", 0, 0.7, 120);
+    take.mark("click_again");
+    await take.click();
+    await take.retype("480", 0.14);
+    take.mark("retyped");
+    take.hold(0.3);
+    await take.place("results", ".calc-results");
+    take.mark("look_480");
+    take.hold(3.5);
+    take.mark("end");
+  },
   async estimate(page, take) {
     await opening(take, 3.0);
     await parties(take, "Northline Decks", "Northline Decks\n214 Harbor Road\nPortland, ME 04102", "Linda Park\n88 Maple Avenue\nPortland, ME 04103");
@@ -857,7 +951,7 @@ const RECORDINGS = {
 
 (async () => {
   const [kind, folder] = process.argv.slice(2);
-  if (!RECORDINGS[kind] || !folder) throw new Error("Usage: node record_generator.js invoice|estimate|taxcalc|mileage|hourly|margin|breakeven|etsy|cake|freelancetax|candle|craftfair|latefee|soap|tumbler|crochet|sticker|cleaner|driver OUT_FOLDER");
+  if (!RECORDINGS[kind] || !folder) throw new Error("Usage: node record_generator.js invoice|estimate|taxcalc|mileage|hourly|margin|breakeven|etsy|cake|freelancetax|candle|craftfair|latefee|soap|tumbler|crochet|sticker|cleaner|driver|printable|stylist|quilt OUT_FOLDER");
   const viewport = VIEWPORTS[kind];
   fs.rmSync(path.join(folder, "frames"), { recursive: true, force: true });
   fs.mkdirSync(path.join(folder, "frames"), { recursive: true });
