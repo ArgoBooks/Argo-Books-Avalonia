@@ -37,8 +37,8 @@
     <PackageVersion Include="System.Security.Cryptography.Xml" Version="11.0.0" />
 
     <!-- The Avalonia 12 preview, because the stable line is built against Avalonia 11 and crashes when a chart control is constructed. -->
-    <PackageVersion Include="LiveChartsCore.SkiaSharpView" Version="2.0.1-av12.1" />
-    <PackageVersion Include="LiveChartsCore.SkiaSharpView.Avalonia" Version="2.0.1-av12.1" />
+    <PackageVersion Include="LiveChartsCore.SkiaSharpView" Version="2.2.0" />
+    <PackageVersion Include="LiveChartsCore.SkiaSharpView.Avalonia" Version="2.2.0" />
     <!-- The first-party picker, because PixiEditor's is built against Avalonia 11 and throws MissingMethodException on 12. -->
     <PackageVersion Include="Avalonia.Controls.ColorPicker" Version="12.2.0" />
     <PackageVersion Include="SkiaSharp" Version="3.119.4" />
