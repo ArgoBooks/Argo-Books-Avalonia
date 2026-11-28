@@ -228,6 +228,22 @@ public partial class App
                                 NotificationType.Warning,
                                 OpenRecurringInvoicesTab);
                         }
+
+                        if (BankImportReminder.Coverage(CompanyManager.CompanyData) is { } coverage
+                            && BankImportReminder.IsOverdue(coverage, DateTime.Today))
+                        {
+                            _ = TelemetryManager?.TrackFeatureAsync(FeatureName.BannerShown, "bank_import_reminder");
+                            AddNotification(
+                                "Bank statements".Translate(),
+                                "Imported up to {0}. Time to import the next one.".TranslateFormat(DateFormatService.Format(coverage.UpTo)),
+                                NotificationType.Info,
+                                () =>
+                                {
+                                    _ = TelemetryManager?.TrackFeatureAsync(FeatureName.BannerOpened, "bank_import_reminder");
+                                    // The same import they used last, since one creates records from the statement and the other checks it against the books.
+                                    _ = coverage.FromMatching ? PerformBankImportAsync() : OpenBankStatementImportAsync();
+                                });
+                        }
                     }
 
                     // Reconcile and process any pending currency conversions
