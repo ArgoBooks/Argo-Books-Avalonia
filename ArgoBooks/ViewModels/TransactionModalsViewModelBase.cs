@@ -2400,6 +2400,17 @@ public abstract partial class TransactionLineItemBase : ObservableObject
     [ObservableProperty]
     private string _pickedCategoryName = string.Empty;
 
+    /// <summary>
+    /// "per g" inside the price box of a product counted in a unit, since the product's own price is
+    /// per that unit and a price per kilogram entered against grams comes out a thousand times too high.
+    /// </summary>
+    public string PriceUnitHint =>
+        IsExistingProductLine && SelectedProduct!.Unit is { Length: > 0 } unit && unit != StockUnits.Each
+            ? "per {0}".TranslateFormat(unit.Translate())
+            : string.Empty;
+
+    public bool HasPriceUnitHint => PriceUnitHint.Length > 0;
+
     public decimal Amount => (Quantity ?? 0) * (UnitPrice ?? 0);
     public string AmountFormatted => CurrencyCode == null
         ? CurrencyService.Format(Amount)
@@ -2408,6 +2419,8 @@ public abstract partial class TransactionLineItemBase : ObservableObject
     partial void OnSelectedProductChanged(ProductOption? value)
     {
         OnPropertyChanged(nameof(IsExistingProductLine));
+        OnPropertyChanged(nameof(PriceUnitHint));
+        OnPropertyChanged(nameof(HasPriceUnitHint));
         if (value != null)
         {
             Description = value.Name;
@@ -2433,6 +2446,8 @@ public abstract partial class TransactionLineItemBase : ObservableObject
     partial void OnItemTextChanged(string? value)
     {
         OnPropertyChanged(nameof(IsExistingProductLine));
+        OnPropertyChanged(nameof(PriceUnitHint));
+        OnPropertyChanged(nameof(HasPriceUnitHint));
         if (SelectedProduct != null) return;
         Description = value?.Trim() ?? string.Empty;
         if (Description.Length > 0)

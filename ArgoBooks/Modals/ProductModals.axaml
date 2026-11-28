@@ -89,11 +89,11 @@
                                                                 AddNewCommand="{Binding OpenSuppliersWithAddModalCommand}" />
                                 </StackPanel>
                                 <StackPanel Spacing="6" IsVisible="{Binding !IsExpensesTab}">
-                                    <TextBlock Text="{loc:Loc 'Default Unit Price'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <TextBlock Text="{Binding UnitPriceLabel}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                                     <TextBox Text="{Binding ModalUnitPrice, Mode=TwoWay}" Classes="form-input" PlaceholderText="0.00" MaxLength="13" />
                                 </StackPanel>
                                 <StackPanel Spacing="6" IsVisible="{Binding IsExpensesTab}">
-                                    <TextBlock Text="{loc:Loc 'Default Cost Price'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <TextBlock Text="{Binding CostPriceLabel}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                                     <TextBox Text="{Binding ModalCostPrice, Mode=TwoWay}" Classes="form-input" PlaceholderText="0.00" MaxLength="13" />
                                 </StackPanel>
                             </UniformGrid>
