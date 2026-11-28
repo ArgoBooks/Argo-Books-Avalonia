@@ -104,13 +104,20 @@ Everything here happens once all four platforms are built and sitting in `publis
 
    Check the build times it prints are all from today's builds.
 
-2. Send the Windows installer to McAfee, which otherwise quarantines each new release:
+2. Send the Windows installer to McAfee, which otherwise quarantines each new release. McAfee allowlists the exact file it is sent, by its SHA-256 hash, so submit `publish\ArgoBooks-<version>-win-Setup.exe` itself. A zip would only allowlist the zip, and the files in `publish\win-x64` are not the signed ones that get installed.
+
+   In the details, give the installer's hash and the installed app's. The app is the signed `Argo Books.exe` inside the update package:
 
    ```powershell
-   Compress-Archive -Path publish\ArgoBooks-<version>-win-Setup.exe, publish\win-x64 -DestinationPath publish\ArgoBooks-<version>-mcafee.zip
+   Get-FileHash publish\ArgoBooks-<version>-win-Setup.exe
+   Add-Type -AssemblyName System.IO.Compression.FileSystem
+   $package = [IO.Compression.ZipFile]::OpenRead("$PWD\publish\velopack\win\ArgoBooksApp-<version>-full.nupkg")
+   [IO.Compression.ZipFileExtensions]::ExtractToFile($package.GetEntry('lib/app/Argo Books.exe'), "$env:TEMP\Argo Books.exe", $true)
+   $package.Dispose()
+   Get-FileHash "$env:TEMP\Argo Books.exe"
    ```
 
-   Submit the zip on McAfee's [Dispute Detection & Allowlisting](https://www.mcafee.com/en-us/consumer-support/dispute-detection-allowlisting.html) page. The page may hang after Submit. McAfee emails once the file is whitelisted, usually within two business days.
+   Submit on McAfee's [Dispute Detection & Allowlisting](https://www.mcafee.com/en-us/consumer-support/dispute-detection-allowlisting.html) page. The page may hang after Submit. McAfee emails once the file is allowlisted, usually within two business days.
 
 3. Regenerate the translations for the new version's strings (see `tools/ArgoBooks.Translations/README.md`):
 
