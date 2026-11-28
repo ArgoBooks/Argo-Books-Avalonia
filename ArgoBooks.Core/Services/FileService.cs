@@ -353,7 +353,18 @@ public class FileService(
             bufferSize: 64 * 1024,
             options: FileOptions.Asynchronous | FileOptions.SequentialScan,
             cancellationToken: cancellationToken);
-        return await JsonSerializer.DeserializeAsync<T>(stream, JsonOptions, cancellationToken);
+        try
+        {
+            return await JsonSerializer.DeserializeAsync<T>(stream, JsonOptions, cancellationToken);
+        }
+        catch (JsonException ex)
+        {
+            // A company holds some 35 files, and without the name a report cannot say which one would not read.
+            ErrorLogger.AddDetail(ex, ex.LineNumber is { } line
+                ? $"{fileName} line {line + 1}, byte {ex.BytePositionInLine}"
+                : fileName);
+            throw;
+        }
     }
 
     /// <inheritdoc />

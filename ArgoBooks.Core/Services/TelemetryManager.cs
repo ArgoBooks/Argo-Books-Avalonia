@@ -342,6 +342,9 @@ public class TelemetryManager : ITelemetryManager
             sessionEvent.Timestamp = orphan.LastHeartbeatUtc;
             sessionEvent.Action = SessionAction.SessionEnd;
             sessionEvent.DurationSeconds = orphan.DurationSeconds;
+            sessionEvent.ActiveSeconds = orphan.ActiveSeconds;
+            sessionEvent.LastPage = orphan.LastPage;
+            sessionEvent.IdleSeconds = orphan.IdleSeconds;
             sessionEvent.Clean = false;
 
             // The dead run may have been an older build, so attribute it to the version
@@ -406,7 +409,16 @@ public class TelemetryManager : ITelemetryManager
     {
         try
         {
-            _sentinel?.Heartbeat(DateTime.UtcNow);
+            string? page;
+            long activeSeconds;
+            DateTime lastInputUtc;
+            lock (_activityLock)
+            {
+                page = _currentPage;
+                activeSeconds = ToSeconds(_activeTicks);
+                lastInputUtc = _lastActivityUtc;
+            }
+            _sentinel?.Heartbeat(DateTime.UtcNow, page, activeSeconds, lastInputUtc);
             SampleMemory();
 
             if (Interlocked.Increment(ref _heartbeatTicks) % HeartbeatsPerUpload != 0)

@@ -155,6 +155,29 @@ public class TelemetrySessionEndTests : IDisposable
         Assert.Equal(2, CountEnds(storage));
     }
 
+    /// <summary>
+    /// A run that died says where the user was and how long it had gone without input, so a
+    /// failure mid-task reads differently from a computer that slept or shut down.
+    /// </summary>
+    [Fact]
+    public async Task ARunThatDied_IsReportedWithItsLastPageAndIdleTime()
+    {
+        var started = DateTime.UtcNow.AddMinutes(-30);
+        var dead = SessionSentinel.Begin(new TempPlatform(_root), started, "9.9.8")!;
+        dead.Heartbeat(started.AddMinutes(20), "Expenses", 300, started.AddMinutes(8));
+        dead.Dispose();
+
+        var (manager, storage) = Build();
+        await manager.InitializeAsync();
+
+        var end = Assert.Single(storage.Events.OfType<SessionEvent>(), e => e.Action == SessionAction.SessionEnd);
+        Assert.False(end.Clean);
+        Assert.Equal("Expenses", end.LastPage);
+        Assert.Equal(300, end.ActiveSeconds);
+        Assert.Equal(12 * 60, end.IdleSeconds);
+        Assert.Equal(20 * 60, end.DurationSeconds);
+    }
+
     [Fact]
     public async Task EverySessionStart_CarriesTheDisplayLanguage()
     {

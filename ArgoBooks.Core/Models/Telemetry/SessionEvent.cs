@@ -26,17 +26,24 @@ public class SessionEvent : TelemetryEvent
     /// Seconds the app was actually being driven (only for SessionEnd events).
     ///
     /// Accumulated between inputs, skipping any gap longer than the idle threshold, so a
-    /// long unattended stretch adds nothing. Null on SessionStart, on ends reconstructed
-    /// after a force-quit where no input history survived, and on builds predating the
+    /// long unattended stretch adds nothing. On an end reconstructed after a force-quit it is
+    /// the figure at the last heartbeat. Null on SessionStart and on builds predating the
     /// field, where a reader must treat it as "not measured" rather than zero.
     /// </summary>
     public long? ActiveSeconds { get; set; }
 
     /// <summary>
-    /// The page on screen when the session ended (only for SessionEnd events). Null on
-    /// SessionStart, on ends reconstructed after a force-quit, and on older builds.
+    /// The page on screen when the session ended (only for SessionEnd events), or at the last
+    /// heartbeat on an end reconstructed after a force-quit. Null on SessionStart and on older builds.
     /// </summary>
     public string? LastPage { get; set; }
+
+    /// <summary>
+    /// Seconds between the last mouse or keyboard input and the last heartbeat, only on an end
+    /// reconstructed after a force-quit. Near zero means the run died while someone was using it;
+    /// a long stretch means it was left alone first, as before a computer sleeps or shuts down.
+    /// </summary>
+    public long? IdleSeconds { get; set; }
 
     /// <summary>
     /// Whether the session shut down normally. False marks a SessionEnd reconstructed on
