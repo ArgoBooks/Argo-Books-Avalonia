@@ -12,6 +12,7 @@ using ArgoBooks.Data;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using ArgoBooks.Utilities;
+using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SkiaSharp;
@@ -757,6 +758,7 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
         BulkScansCompleted = 0;
         BulkScansSucceeded = 0;
         BulkScansFailed = 0;
+        OnPropertyChanged(nameof(OffersSampleReceipt));
         IsBulkDropZoneOpen = true;
         IsBulkScanning = false;
         IsBulkScanComplete = false;
@@ -905,6 +907,53 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
     {
         IsBulkDropZoneOpen = false;
         BulkItems.Clear();
+    }
+
+    /// <summary>True in the sample company, where someone exploring rarely has a receipt to hand.</summary>
+    public bool OffersSampleReceipt => App.CompanyManager?.IsSampleCompany == true;
+
+    [RelayCommand]
+    private async Task UseSampleReceipt()
+    {
+        CloseBulkDropZone();
+        await OpenScanModalWithSampleAsync();
+    }
+
+    /// <summary>
+    /// Picks one receipt and scans it. In the sample company the sample receipt is offered first,
+    /// and scanning it reads the answer built into the app rather than asking the AI.
+    /// </summary>
+    public async Task PickAndScanAsync(IStorageProvider storageProvider)
+    {
+        if (OffersSampleReceipt)
+        {
+            var choice = await App.ChooseImportFileAsync(new ImportFilePromptOptions
+            {
+                Title = "Scan a receipt".Translate(),
+                Description = "Argo Books reads the receipt and fills in the expense for you.".Translate(),
+                Points =
+                [
+                    "A photo, a scan or a PDF of the receipt works.".Translate(),
+                    "Nothing is saved until you have checked what was read.".Translate()
+                ],
+                ChooseButtonText = "Choose receipt".Translate(),
+                SampleButtonText = "Use a sample receipt".Translate()
+            });
+            if (choice == ImportFileChoice.Cancel) return;
+
+            // The sample is drawn when it is used, so if that fails the picker still opens.
+            if (choice == ImportFileChoice.UseSample && await OpenScanModalWithSampleAsync()) return;
+        }
+
+        var files = await storageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Select Receipt to Scan",
+            AllowMultiple = false,
+            FileTypeFilter = FilePickerTypes.ReceiptFilters
+        });
+
+        if (files.Count > 0 && files[0].TryGetLocalPath() is { Length: > 0 } path)
+            await OpenScanModalAsync(path);
     }
 
     /// <summary>
