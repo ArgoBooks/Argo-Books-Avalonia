@@ -74,14 +74,14 @@ public partial class StockLevelsModalsViewModel : ViewModelBase
         get
         {
             if (!decimal.TryParse(AdjustmentQuantity, out var qty))
-                return StockUnits.Format(CurrentStock);
+                return StockUnits.Format(CurrentStock, _stockUnit);
 
             return AdjustmentType switch
             {
-                "Add" => StockUnits.Format(CurrentStock + qty),
-                "Remove" => StockUnits.Format(Math.Max(0, CurrentStock - qty)),
-                "Set" => StockUnits.Format(qty),
-                _ => StockUnits.Format(CurrentStock)
+                "Add" => StockUnits.Format(CurrentStock + qty, _stockUnit),
+                "Remove" => StockUnits.Format(Math.Max(0, CurrentStock - qty), _stockUnit),
+                "Set" => StockUnits.Format(qty, _stockUnit),
+                _ => StockUnits.Format(CurrentStock, _stockUnit)
             };
         }
     }
@@ -101,7 +101,10 @@ public partial class StockLevelsModalsViewModel : ViewModelBase
         OnPropertyChanged(nameof(CalculatedNewStock));
     }
 
-    public string CurrentStockText => StockUnits.Format(CurrentStock);
+    public string CurrentStockText => StockUnits.Format(CurrentStock, _stockUnit);
+
+    // The unit the adjusted item's product is counted in.
+    private string? _stockUnit;
 
     partial void OnCurrentStockChanged(decimal value) => OnPropertyChanged(nameof(CurrentStockText));
 
@@ -315,7 +318,11 @@ public partial class StockLevelsModalsViewModel : ViewModelBase
     {
         SelectedItemId = itemId;
         SelectedItemProductName = productName;
+        var data = App.CompanyManager?.CompanyData;
+        _stockUnit = data?.GetProduct(data.Inventory.FirstOrDefault(i => i.Id == itemId)?.ProductId ?? "")?.UnitOfMeasure;
         CurrentStock = currentStock;
+        OnPropertyChanged(nameof(CurrentStockText));
+        OnPropertyChanged(nameof(CalculatedNewStock));
         AdjustmentQuantity = string.Empty;
         AdjustmentType = "Add";
         AdjustmentReason = string.Empty;

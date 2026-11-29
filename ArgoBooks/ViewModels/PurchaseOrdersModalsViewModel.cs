@@ -765,6 +765,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
             {
                 ProductName = product?.Name ?? "Unknown Product",
                 ProductSku = product?.Sku ?? "-",
+                Unit = product?.UnitOfMeasure,
                 Quantity = li.Quantity,
                 QuantityReceived = li.QuantityReceived,
                 UnitCost = li.UnitCost,
@@ -1573,9 +1574,10 @@ public class ViewLineItemDisplay
     public decimal QuantityReceived { get; set; }
     public decimal UnitCost { get; set; }
     public decimal Total { get; set; }
+    public string? Unit { get; set; }
     public string UnitCostDisplay => CurrencyService.Format(UnitCost);
     public string TotalDisplay => CurrencyService.Format(Total);
-    public string QuantityDisplay => $"{StockUnits.Format(QuantityReceived)}/{StockUnits.Format(Quantity)}";
+    public string QuantityDisplay => $"{StockUnits.Format(QuantityReceived)}/{StockUnits.Format(Quantity, Unit)}";
 }
 
 /// <summary>

@@ -2301,7 +2301,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
             if (lowStock.Count > 0)
             {
                 var warnings = string.Join("; ", lowStock.Select(r =>
-                    $"{r.ProductName} ({StockUnits.Format(r.OldStock)} available, sold {StockUnits.Format(r.OldStock - r.NewStock)})"));
+                    $"{r.ProductName} ({StockUnits.Format(r.OldStock, UnitOf(r))} available, sold {StockUnits.Format(r.OldStock - r.NewStock, UnitOf(r))})"));
                 App.AddNotification(
                     "Insufficient Stock".Translate(),
                     string.Format("Insufficient stock: {0}".Translate(), warnings),
@@ -2309,6 +2309,9 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
             }
         }
     }
+
+    private static string? UnitOf(StockChange change) =>
+        App.CompanyManager?.CompanyData?.GetProduct(change.Item.ProductId)?.UnitOfMeasure;
 
     /// <summary>
     /// Shows notifications for inventory changes from editing a transaction.
@@ -2319,7 +2322,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         if (moved.Count == 0) return;
 
         var changes = string.Join("; ", moved.Select(r =>
-            $"{r.ProductName}: {StockUnits.Format(r.OldStock)} → {StockUnits.Format(r.NewStock)}"));
+            $"{r.ProductName}: {StockUnits.Format(r.OldStock, UnitOf(r))} → {StockUnits.Format(r.NewStock, UnitOf(r))}"));
         App.AddNotification(
             "Inventory Updated".Translate(),
             string.Format("Inventory updated: {0}".Translate(), changes),

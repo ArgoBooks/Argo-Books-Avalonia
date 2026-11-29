@@ -356,6 +356,7 @@ public class ReportTableDataService(CompanyData? companyData, ReportFilters filt
             {
                 Id = i.Id,
                 ProductName = product?.Name ?? "Unknown",
+                Unit = product?.UnitOfMeasure,
                 Sku = i.Sku,
                 LocationName = location?.Name ?? "Unknown",
                 InStock = i.InStock,
@@ -445,6 +446,7 @@ public class ReportTableDataService(CompanyData? companyData, ReportFilters filt
             {
                 Id = sa.Id,
                 ProductName = product?.Name ?? "Unknown",
+                Unit = product?.UnitOfMeasure,
                 AdjustmentType = sa.AdjustmentType.ToString(),
                 Quantity = sa.Quantity,
                 PreviousStock = sa.PreviousStock,
@@ -491,6 +493,7 @@ public class ReportTableDataService(CompanyData? companyData, ReportFilters filt
             {
                 Id = st.Id,
                 ProductName = product?.Name ?? "Unknown",
+                Unit = product?.UnitOfMeasure,
                 SourceLocation = sourceLoc?.Name ?? "Unknown",
                 DestinationLocation = destLoc?.Name ?? "Unknown",
                 Quantity = st.Quantity,
@@ -729,6 +732,8 @@ public class ReportTableDataService(CompanyData? companyData, ReportFilters filt
             OriginalTransactionId = returnRecord.OriginalTransactionId,
             ReturnType = "Revenue", // Returns are from revenue transactions
             ProductName = product?.Name ?? (returnRecord.Items.Count > 1 ? $"Multiple ({returnRecord.Items.Count} items)" : "Unknown"),
+            // Items of several products can be in different units, so their total has none.
+            Unit = returnRecord.Items.Count == 1 ? product?.UnitOfMeasure : null,
             CategoryName = category?.Name ?? "Unknown",
             Quantity = returnRecord.Items.Sum(i => i.Quantity),
             RefundAmount = returnRecord.RefundAmount,
@@ -784,6 +789,7 @@ public class ReportTableDataService(CompanyData? companyData, ReportFilters filt
             ReportedDate = lossRecord.DateDiscovered,
             LossType = lossRecord.Reason.ToString(),
             ProductName = product?.Name ?? "Unknown",
+            Unit = product?.UnitOfMeasure,
             CategoryName = category?.Name ?? "Unknown",
             Quantity = lossRecord.Quantity,
             EstimatedValue = lossRecord.ValueLost,
@@ -830,6 +836,7 @@ public class ReturnTableRow
     public string OriginalTransactionId { get; set; } = string.Empty;
     public string ReturnType { get; set; } = string.Empty;
     public string ProductName { get; set; } = string.Empty;
+    public string? Unit { get; set; }
     public string CategoryName { get; set; } = string.Empty;
     public decimal Quantity { get; set; }
     /// <summary>In <see cref="Currency"/>, the currency of the sale it came from; not USD-normalized.</summary>
@@ -849,6 +856,7 @@ public class LossTableRow
     public DateTime ReportedDate { get; set; }
     public string LossType { get; set; } = string.Empty;
     public string ProductName { get; set; } = string.Empty;
+    public string? Unit { get; set; }
     public string CategoryName { get; set; } = string.Empty;
     public int Quantity { get; set; }
     /// <summary>In <see cref="Currency"/>, the currency of the sale or purchase it came from; not USD-normalized.</summary>
@@ -927,6 +935,7 @@ public class InventoryTableRow
 {
     public string Id { get; set; } = string.Empty;
     public string ProductName { get; set; } = string.Empty;
+    public string? Unit { get; set; }
     public string Sku { get; set; } = string.Empty;
     public string LocationName { get; set; } = string.Empty;
     public decimal InStock { get; set; }
@@ -959,6 +968,7 @@ public class StockAdjustmentTableRow
 {
     public string Id { get; set; } = string.Empty;
     public string ProductName { get; set; } = string.Empty;
+    public string? Unit { get; set; }
     public string AdjustmentType { get; set; } = string.Empty;
     public decimal Quantity { get; set; }
     public decimal PreviousStock { get; set; }
@@ -974,6 +984,7 @@ public class StockTransferTableRow
 {
     public string Id { get; set; } = string.Empty;
     public string ProductName { get; set; } = string.Empty;
+    public string? Unit { get; set; }
     public string SourceLocation { get; set; } = string.Empty;
     public string DestinationLocation { get; set; } = string.Empty;
     public decimal Quantity { get; set; }
