@@ -3589,10 +3589,17 @@ public partial class App : Application
     /// Shows the import prompt and reports whether to carry on to the file picker.
     /// Returns true when the prompt is unavailable, so an import is never blocked by it.
     /// </summary>
-    private static async Task<bool> ConfirmImportFileAsync(ImportFilePromptOptions options)
+    private static async Task<bool> ConfirmImportFileAsync(ImportFilePromptOptions options) =>
+        await ChooseImportFileAsync(options) == ImportFileChoice.ChooseFile;
+
+    /// <summary>
+    /// Shows the import prompt and reports what the person picked. Goes straight to the file
+    /// picker when the prompt is unavailable, so an import is never blocked by it.
+    /// </summary>
+    internal static async Task<ImportFileChoice> ChooseImportFileAsync(ImportFilePromptOptions options)
     {
         var prompt = _appShellViewModel?.ImportFilePromptModalViewModel;
-        return prompt == null || await prompt.ShowAsync(options);
+        return prompt == null ? ImportFileChoice.ChooseFile : await prompt.ShowAsync(options);
     }
 
     public static async Task OpenBankStatementImportAsync()
@@ -3653,7 +3660,7 @@ public partial class App : Application
 
         _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ImportOpened, "bank-matching");
 
-        if (!await ConfirmImportFileAsync(new ImportFilePromptOptions
+        var choice = await ChooseImportFileAsync(new ImportFilePromptOptions
         {
             Key = "bank-statement-check",
             Title = "Check a statement against your books".Translate(),
@@ -3664,10 +3671,20 @@ public partial class App : Application
                 "CSV or Excel reads best. A PDF statement works too.".Translate(),
                 "Nothing is created or changed until you decide what to do with each line.".Translate()
             ],
-            ChooseButtonText = "Choose statement".Translate()
-        }))
+            ChooseButtonText = "Choose statement".Translate(),
+            SampleButtonText = CompanyManager.IsSampleCompany ? "Use a sample statement".Translate() : ""
+        });
+        if (choice == ImportFileChoice.Cancel)
         {
             _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ImportAbandoned, "bank-matching:prompt");
+            return;
+        }
+
+        if (choice == ImportFileChoice.UseSample)
+        {
+            var statement = SampleBankStatement.Build(companyData, DateTime.Today);
+            await AddToBankMatchingAsync(companyData, statement.Lines, "Sample statement".Translate(),
+                added => SampleBankStatement.PairTwins(added, statement, companyData));
             return;
         }
 
@@ -3719,75 +3736,7 @@ public partial class App : Application
                 return;
             }
 
-            // A statement overlapping one already imported would double those lines, so it is asked about rather than assumed.
-            var readCount = lines.Count;
-            var fresh = BankStatementImportService.WithoutAlreadyImported(lines, companyData.BankImportSessions);
-            if (fresh.Count < readCount)
-            {
-                // Skipping is the answer to dismissing the dialog, since importing a repeat doubles it.
-                var importAll = await ConfirmDialogAsync(
-                    "Bank Matching".Translate(),
-                    "{0} of the {1} transactions in this statement match ones already imported (same date, amount and description). They will be skipped unless this statement is for a different account."
-                        .TranslateFormat(readCount - fresh.Count, readCount),
-                    "Import all".Translate(),
-                    "Skip them".Translate());
-                if (!importAll)
-                    lines = fresh;
-            }
-
-            if (lines.Count == 0)
-            {
-                await ShowInfoDialogAsync("Bank Matching".Translate(),
-                    "Every transaction in this statement has already been imported.".Translate());
-                return;
-            }
-
-            var session = new Core.Models.BankMatching.BankImportSession
-            {
-                Id = Guid.NewGuid().ToString("N"),
-                ImportedAt = DateTime.UtcNow,
-                SourceFileName = Path.GetFileName(filePath),
-                Lines = lines
-            };
-            companyData.BankImportSessions.Add(session);
-            companyData.MarkAsModified();
-
-            // Undo takes this statement back out and nothing else.
-            UndoRedoManager.RecordAction(new DelegateAction(
-                "Import bank statement".Translate(),
-                () =>
-                {
-                    var matcher = new BankMatchingService();
-                    foreach (var line in session.Lines)
-                        matcher.UnlinkMatch(line, companyData);
-                    companyData.BankImportSessions.Remove(session);
-                    companyData.MarkAsModified();
-                    CompanyManager.MarkAsChanged();
-                    _bankMatchingPageViewModel?.Reload();
-                },
-                () =>
-                {
-                    companyData.BankImportSessions.Add(session);
-                    companyData.MarkAsModified();
-                    CompanyManager.MarkAsChanged();
-                    _bankMatchingPageViewModel?.Reload();
-                }
-            ));
-
-            CompanyManager.MarkAsChanged();
-
-            _bankMatchingPageViewModel?.Reload();
-            NavigationService?.NavigateTo(PageNames.BankMatching);
-
-            _ = TelemetryManager?.TrackFeatureAsync(FeatureName.DataImported, $"bank-matching:{lines.Count}");
-            TutorialService.Instance.CompleteChecklistItem(TutorialService.ChecklistItems.ImportData);
-
-            await ShowInfoDialogAsync(
-                "Bank Matching".Translate(),
-                readCount == lines.Count
-                    ? "Imported {0} transactions from {1}.".TranslateFormat(lines.Count, Path.GetFileName(filePath))
-                    : "Imported {0} transactions from {1}. {2} were already imported and were left out."
-                        .TranslateFormat(lines.Count, Path.GetFileName(filePath), readCount - lines.Count));
+            await AddToBankMatchingAsync(companyData, lines, Path.GetFileName(filePath));
         }
         catch (OperationCanceledException)
         {
@@ -3808,6 +3757,87 @@ public partial class App : Application
             ErrorLogger?.LogError(ex, ErrorCategory.Import, "Bank statement import failed");
             await ShowErrorDialogAsync("Import Failed".Translate(), "Failed to import bank statement:\n\n{0}".TranslateFormat(ex.Message));
         }
+    }
+
+    /// <summary>Adds a statement's lines to the Bank Matching page, whether read from a file or made for the sample company.</summary>
+    /// <param name="sampleAdded">Set only for the sample statement, and given the lines that were added, before they are matched.</param>
+    private static async Task AddToBankMatchingAsync(
+        CompanyData companyData, List<Core.Models.BankMatching.BankStatementLine> lines, string sourceName,
+        Action<List<Core.Models.BankMatching.BankStatementLine>>? sampleAdded = null)
+    {
+        var isSample = sampleAdded != null;
+        // A statement overlapping one already imported would double those lines, so it is asked about rather than assumed.
+        var readCount = lines.Count;
+        var fresh = BankStatementImportService.WithoutAlreadyImported(lines, companyData.BankImportSessions);
+        if (fresh.Count < readCount)
+        {
+            // Skipping is the answer to dismissing the dialog, since importing a repeat doubles it.
+            var importAll = await ConfirmDialogAsync(
+                "Bank Matching".Translate(),
+                "{0} of the {1} transactions in this statement match ones already imported (same date, amount and description). They will be skipped unless this statement is for a different account."
+                    .TranslateFormat(readCount - fresh.Count, readCount),
+                "Import all".Translate(),
+                "Skip them".Translate());
+            if (!importAll)
+                lines = fresh;
+        }
+
+        if (lines.Count == 0)
+        {
+            await ShowInfoDialogAsync("Bank Matching".Translate(),
+                "Every transaction in this statement has already been imported.".Translate());
+            return;
+        }
+
+        var session = new Core.Models.BankMatching.BankImportSession
+        {
+            Id = Guid.NewGuid().ToString("N"),
+            ImportedAt = DateTime.UtcNow,
+            SourceFileName = sourceName,
+            Lines = lines
+        };
+        companyData.BankImportSessions.Add(session);
+        companyData.MarkAsModified();
+        sampleAdded?.Invoke(lines);
+
+        // Undo takes this statement back out and nothing else.
+        UndoRedoManager.RecordAction(new DelegateAction(
+            "Import bank statement".Translate(),
+            () =>
+            {
+                var matcher = new BankMatchingService();
+                foreach (var line in session.Lines)
+                    matcher.UnlinkMatch(line, companyData);
+                companyData.BankImportSessions.Remove(session);
+                companyData.MarkAsModified();
+                CompanyManager?.MarkAsChanged();
+                _bankMatchingPageViewModel?.Reload();
+            },
+            () =>
+            {
+                companyData.BankImportSessions.Add(session);
+                companyData.MarkAsModified();
+                CompanyManager?.MarkAsChanged();
+                _bankMatchingPageViewModel?.Reload();
+            }
+        ));
+
+        CompanyManager?.MarkAsChanged();
+
+        _bankMatchingPageViewModel?.Reload();
+        NavigationService?.NavigateTo(PageNames.BankMatching);
+
+        // The sample statement is counted apart from real imports, and doesn't tick off the user's own import step.
+        _ = TelemetryManager?.TrackFeatureAsync(FeatureName.DataImported, $"{(isSample ? "bank-matching-sample" : "bank-matching")}:{lines.Count}");
+        if (!isSample)
+            TutorialService.Instance.CompleteChecklistItem(TutorialService.ChecklistItems.ImportData);
+
+        await ShowInfoDialogAsync(
+            "Bank Matching".Translate(),
+            readCount == lines.Count
+                ? "Imported {0} transactions from {1}.".TranslateFormat(lines.Count, sourceName)
+                : "Imported {0} transactions from {1}. {2} were already imported and were left out."
+                    .TranslateFormat(lines.Count, sourceName, readCount - lines.Count));
     }
 
     /// <summary>

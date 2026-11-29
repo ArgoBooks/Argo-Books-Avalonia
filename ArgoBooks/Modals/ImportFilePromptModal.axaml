@@ -59,11 +59,16 @@
                             <CheckBox Grid.Column="0"
                                       Content="{Binding DontShowAgainLabel}"
                                       IsChecked="{Binding DontShowAgain}"
+                                      IsVisible="{Binding !HasSample}"
                                       VerticalAlignment="Center" />
                             <StackPanel Grid.Column="1" Classes="modal-actions">
                                 <Button Classes="secondary-button"
                                         Content="{loc:Loc Cancel}"
                                         Command="{Binding CancelCommand}" />
+                                <Button Classes="secondary-button"
+                                        Content="{Binding SampleButtonText}"
+                                        Command="{Binding UseSampleCommand}"
+                                        IsVisible="{Binding HasSample}" />
                                 <Button Classes="primary-button"
                                         Content="{Binding ChooseButtonText}"
                                         Command="{Binding ChooseCommand}" />

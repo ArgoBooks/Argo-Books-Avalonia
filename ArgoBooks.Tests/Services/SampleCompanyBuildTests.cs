@@ -1,11 +1,13 @@
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
+using ArgoBooks.Core.Models.BankMatching;
 using ArgoBooks.Core.Services;
 using Xunit;
 
 namespace ArgoBooks.Tests.Services;
 
-/// <summary>The sample company the app's build makes.</summary>
+/// <summary>The sample company the app's build makes, and the bank statement the sample offers to try Bank Matching with.</summary>
 public class SampleCompanyBuildTests
 {
     [Fact]
@@ -20,6 +22,42 @@ public class SampleCompanyBuildTests
 
         // Stamped with this version, or the app throws the copy away and makes it again on every open.
         Assert.Equal(AppInfo.VersionNumber, footer?.Version);
+    }
+
+    [Fact]
+    public async Task TheSampleStatementMatchesTheSampleBooks()
+    {
+        var (data, _) = await OpenShippedSampleAsync();
+        SampleCompanyService.TimeShiftSampleData(data);
+
+        var statement = SampleBankStatement.Build(data, DateTime.Today);
+        SampleBankStatement.PairTwins(statement.Lines, statement, data);
+        var result = new BankMatchingService().MatchDeterministic(statement.Lines, data, new BankMatchingOptions());
+
+        // One line to confirm, two charges the books are missing, and every other line matched.
+        Assert.Equal(1, result.SuggestedCount);
+        Assert.Equal(2, result.UnmatchedLineCount);
+        Assert.Equal(statement.Lines.Count - 3, statement.Lines.Count(l => l.MatchStatus == BankLineMatchStatus.Matched));
+        Assert.NotEmpty(statement.SourcesOfTwins);
+        Assert.True(result.AutoMatchedCount > statement.SourcesOfTwins.Count);
+    }
+
+    [Fact]
+    public async Task TheSampleStatementLeavesOutMoneyNotYetPaid()
+    {
+        var (data, _) = await OpenShippedSampleAsync();
+        var unpaid = data.Revenues.Where(r => !RevenueAggregator.IsCollected(r)).Select(r => r.Total)
+            .Concat(data.Expenses.Where(e => !e.IsPaid).Select(e => -e.Total))
+            .ToList();
+        Assert.NotEmpty(unpaid);
+
+        var statement = SampleBankStatement.Build(data, DateTime.Today);
+        SampleBankStatement.PairTwins(statement.Lines, statement, data);
+        var result = new BankMatchingService().MatchDeterministic(statement.Lines, data, new BankMatchingOptions());
+
+        // Besides the unpaid ones, only the newest record, which hasn't cleared, and the one shown by the bank's code wait.
+        // A record of $0 moved no money, so it is left out of the count.
+        Assert.Equal(unpaid.Count + 2, result.UnmatchedBookRecords.Count(r => r.Amount != 0m && r.Type is BookRecordType.Revenue or BookRecordType.Expense));
     }
 
     private static async Task<(CompanyData Data, FileFooter? Footer)> OpenShippedSampleAsync()
