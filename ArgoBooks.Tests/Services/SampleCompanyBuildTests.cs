@@ -60,6 +60,30 @@ public class SampleCompanyBuildTests
         Assert.Equal(unpaid.Count + 2, result.UnmatchedBookRecords.Count(r => r.Amount != 0m && r.Type is BookRecordType.Revenue or BookRecordType.Expense));
     }
 
+    [Fact]
+    public async Task TheSampleImportStatementNamesOneProductAndOneSupplierOrCustomerPerLine()
+    {
+        var (data, _) = await OpenShippedSampleAsync();
+        SampleCompanyService.TimeShiftSampleData(data);
+
+        var lines = SampleBankStatement.BuildUnrecorded(data, DateTime.Today);
+
+        Assert.Equal(4, lines.Count(l => l.Amount < 0));
+        Assert.Equal(2, lines.Count(l => l.Amount > 0));
+        foreach (var line in lines)
+        {
+            var text = MerchantNormalizer.Normalize(line.Description);
+            bool Named(string name) => MerchantNormalizer.Normalize(name) is { Length: >= 3 } n && text.Contains(n, StringComparison.Ordinal);
+
+            var kind = line.Amount > 0 ? CategoryType.Revenue : CategoryType.Expense;
+            Assert.Single(data.Products.Where(p => p.Type == kind && Named(p.Name)));
+            Assert.Single(line.Amount > 0
+                ? data.Customers.Select(c => c.Name).Where(Named)
+                : data.Suppliers.Select(s => s.Name).Where(Named));
+            Assert.InRange(line.Date, DateTime.Today.AddDays(-8), DateTime.Today);
+        }
+    }
+
     private static async Task<(CompanyData Data, FileFooter? Footer)> OpenShippedSampleAsync()
     {
         await using var resource = typeof(App).Assembly.GetManifestResourceStream("ArgoBooks.Resources.SampleCompany.argo");

@@ -1,5 +1,7 @@
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.BankMatching;
+using ArgoBooks.Core.Models.Transactions;
 
 namespace ArgoBooks.Core.Services;
 
@@ -93,6 +95,72 @@ public static class SampleBankStatement
                 Confidence = 1.0
             }, data);
         }
+    }
+
+    /// <summary>
+    /// A few purchases and sales the sample's books don't have yet, for the Expenses and Revenue
+    /// import, which turns statement lines into new records. Each line names one of the sample's own
+    /// suppliers or customers and one of its products, so the import fills in every line from those
+    /// names and the AI is never asked.
+    /// </summary>
+    public static List<BankStatementLine> BuildUnrecorded(CompanyData data, DateTime today)
+    {
+        var end = today.Date;
+        var lines = new List<BankStatementLine>();
+        var expenseProducts = data.Products.Where(p => p.Type == CategoryType.Expense).ToList();
+        var revenueProducts = data.Products.Where(p => p.Type == CategoryType.Revenue).ToList();
+        var supplierNames = data.Suppliers.Select(s => s.Name).ToList();
+        var customerNames = data.Customers.Select(c => c.Name).ToList();
+
+        var purchases = 0;
+        var suppliersUsed = new HashSet<string>(StringComparer.Ordinal);
+        for (var i = 0; i < expenseProducts.Count && purchases < 4 && data.Suppliers.Count > 0; i++)
+        {
+            var product = expenseProducts[i];
+            var supplier = data.Suppliers.FirstOrDefault(s => s.Id == product.SupplierId) ?? data.Suppliers[i % data.Suppliers.Count];
+            if (suppliersUsed.Contains(supplier.Id))
+                continue;
+            var description = $"{supplier.Name} {product.Name}".ToUpperInvariant();
+            var amount = LastPrice(data.Expenses, product.Id);
+            if (amount <= 0 || !NamesOnly(description, product.Name, expenseProducts.Select(p => p.Name))
+                            || !NamesOnly(description, supplier.Name, supplierNames))
+                continue;
+            purchases++;
+            suppliersUsed.Add(supplier.Id);
+            lines.Add(Line(end.AddDays(-2 * purchases + 1), description, -amount));
+        }
+
+        var sales = 0;
+        for (var i = 0; i < revenueProducts.Count && sales < 2 && data.Customers.Count > 0; i++)
+        {
+            var product = revenueProducts[i];
+            var customer = data.Customers[(i + sales) % data.Customers.Count];
+            var description = $"{customer.Name} {product.Name}".ToUpperInvariant();
+            var amount = LastPrice(data.Revenues, product.Id);
+            if (amount <= 0 || !NamesOnly(description, product.Name, revenueProducts.Select(p => p.Name))
+                            || !NamesOnly(description, customer.Name, customerNames))
+                continue;
+            sales++;
+            lines.Add(Line(end.AddDays(-2 * sales), description, amount));
+        }
+
+        return [.. lines.OrderBy(l => l.Date)];
+    }
+
+    /// <summary>The price a product was last bought or sold at, since the sample's products carry no price of their own.</summary>
+    private static decimal LastPrice(IEnumerable<Transaction> records, string productId) =>
+        records.OrderByDescending(r => r.Date)
+            .SelectMany(r => r.LineItems)
+            .FirstOrDefault(li => li.ProductId == productId && li.UnitPrice > 0)?.UnitPrice ?? 0m;
+
+    /// <summary>True when <paramref name="name"/> is the only one of <paramref name="names"/> the import would find in the line, as it matches them.</summary>
+    private static bool NamesOnly(string description, string name, IEnumerable<string> names)
+    {
+        var text = MerchantNormalizer.Normalize(description);
+        var wanted = MerchantNormalizer.Normalize(name);
+        return wanted.Length >= 3 && text.Contains(wanted, StringComparison.Ordinal)
+            && names.Select(MerchantNormalizer.Normalize)
+                .Count(n => n.Length >= 3 && text.Contains(n, StringComparison.Ordinal)) == 1;
     }
 
     private static BankStatementLine Line(DateTime date, string description, decimal amount) => new()

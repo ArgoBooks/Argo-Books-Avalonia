@@ -3610,7 +3610,7 @@ public partial class App : Application
 
         _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ImportOpened, "bank");
 
-        if (!await ConfirmImportFileAsync(new ImportFilePromptOptions
+        var choice = await ChooseImportFileAsync(new ImportFilePromptOptions
         {
             Key = "bank-statement",
             Title = "Import a bank statement".Translate(),
@@ -3621,10 +3621,18 @@ public partial class App : Application
                 "CSV or Excel reads best. A PDF statement works too.".Translate(),
                 "There is no bank login, and nothing is connected to your account.".Translate()
             ],
-            ChooseButtonText = "Choose statement".Translate()
-        }))
+            ChooseButtonText = "Choose statement".Translate(),
+            SampleButtonText = CompanyManager?.IsSampleCompany == true ? "Use a sample statement".Translate() : ""
+        });
+        if (choice == ImportFileChoice.Cancel)
         {
             _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ImportAbandoned, "bank:prompt");
+            return;
+        }
+
+        if (choice == ImportFileChoice.UseSample && CompanyManager?.CompanyData is { } companyData)
+        {
+            await BankStatementImportModalViewModel.OpenSampleAsync(SampleBankStatement.BuildUnrecorded(companyData, DateTime.Today));
             return;
         }
 
