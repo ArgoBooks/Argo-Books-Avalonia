@@ -4412,7 +4412,7 @@ public partial class App : Application
                     ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "Save before leaving the company failed");
                     await ShowWarningDialogAsync(
                         "Could Not Save".Translate(),
-                        "Your changes could not be saved, so the company is still open with them. {0}".TranslateFormat(ex.Message));
+                        KnownSaveErrorMessage(ex) ?? "Your changes could not be saved, so the company is still open with them. {0}".TranslateFormat(ex.Message));
                     return false;
                 }
                 finally
@@ -4707,7 +4707,11 @@ public partial class App : Application
     /// drive disconnects; this explains what happened and how to recover instead of
     /// showing the raw OS error. Unknown failures fall back to the original message.
     /// </summary>
-    private static string GetFriendlySaveErrorMessage(Exception ex)
+    private static string GetFriendlySaveErrorMessage(Exception ex) =>
+        KnownSaveErrorMessage(ex) ?? "Failed to save: {0}".TranslateFormat(ex.Message);
+
+    /// <summary>The plain explanation of a save that failed for a reason on the user's computer, or null for any other failure.</summary>
+    internal static string? KnownSaveErrorMessage(Exception ex)
     {
         // Win32 errors wrapped as HRESULTs: 0x80070015 means the drive is present but not ready, and 0x80070037 means the volume is gone.
         const int errorNotReady = unchecked((int)0x80070015);
@@ -4739,8 +4743,7 @@ public partial class App : Application
                 + "Use \"Save As\" to save the file to a folder you own, such as your Documents folder.").Translate();
         }
 
-        // Unknown failure: keep the raw error text so detail isn't hidden.
-        return "Failed to save: {0}".TranslateFormat(ex.Message);
+        return null;
     }
 
     /// <summary>

@@ -543,7 +543,7 @@ public partial class MainWindow : Window
                                             App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.FileSystem, "Save before closing failed");
                                             await App.ShowWarningDialogAsync(
                                                 "Could Not Save".Translate(),
-                                                "Your changes could not be saved, so the company is still open with them. {0}".TranslateFormat(ex.Message));
+                                                App.KnownSaveErrorMessage(ex) ?? "Your changes could not be saved, so the company is still open with them. {0}".TranslateFormat(ex.Message));
                                             return;
                                         }
                                     }
