@@ -10,7 +10,7 @@ namespace ArgoBooks.Core.Services;
 
 /// <summary>
 /// Service for creating and managing sample company data.
-/// Creates a temporary company populated with sample data from an Excel file.
+/// The sample is built from an Excel file when the app is built, and copied to a temporary file to open.
 /// </summary>
 public class SampleCompanyService
 {
@@ -41,122 +41,74 @@ public class SampleCompanyService
     }
 
     /// <summary>
-    /// Result of validating sample company data before import.
+    /// Builds the sample company file from the sample workbook. The app's build runs this through
+    /// tools/ArgoBooks.SampleCompany, so opening the sample copies a finished file.
     /// </summary>
-    public class SampleCompanyValidationContext
-    {
-        public ImportValidationResult ValidationResult { get; set; } = new();
-        public string TempExcelPath { get; set; } = string.Empty;
-        public string TempRoot { get; set; } = string.Empty;
-        public CompanyData CompanyData { get; set; } = new();
-    }
-
-    /// <summary>
-    /// Validates sample company data from the provided Excel stream.
-    /// Call FinishSampleCompanyCreationAsync to complete import, or CleanupValidationContext to cancel.
-    /// </summary>
-    public async Task<SampleCompanyValidationContext> ValidateSampleCompanyAsync(
-        Stream excelDataStream,
+    /// <returns>What stopped the workbook importing cleanly. Empty when the file was written.</returns>
+    public async Task<List<string>> BuildAsync(
+        string workbookPath,
+        string outputPath,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(excelDataStream);
+        var data = CreateSampleCompanyData();
 
-        var context = new SampleCompanyValidationContext();
+        var validation = await _importService.ValidateImportAsync(workbookPath, data, cancellationToken);
+        var problems = validation.Errors
+            .Concat(validation.Issues
+                .Where(i => !i.IsAutoFixable)
+                .Select(i => $"{i.SheetName} row {i.RowNumber}, {i.ColumnName}: {i.Description}"))
+            .ToList();
+        if (problems.Count > 0)
+            return problems;
 
-        // Create temporary directories
-        context.TempRoot = Path.Combine(AppPaths.Temp, "Sample", Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(context.TempRoot);
-
-        context.TempExcelPath = Path.Combine(context.TempRoot, "SampleData.xlsx");
-
-        await using (var fileStream = new FileStream(context.TempExcelPath, FileMode.Create, FileAccess.Write))
-        {
-            await excelDataStream.CopyToAsync(fileStream, cancellationToken);
-        }
-
-        // Create company data with sample company settings
-        context.CompanyData = CreateSampleCompanyData();
-
-        // Validate the import (same as regular imports)
-        context.ValidationResult = await _importService.ValidateImportAsync(
-            context.TempExcelPath,
-            context.CompanyData,
-            cancellationToken);
-
-        return context;
-    }
-
-    /// <summary>
-    /// Completes sample company creation after validation.
-    /// </summary>
-    public async Task<string> FinishSampleCompanyCreationAsync(
-        SampleCompanyValidationContext context,
-        CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-
-        var companyDir = Path.Combine(context.TempRoot, SampleCompanyName);
-        Directory.CreateDirectory(companyDir);
-
+        var tempRoot = SecureTempDirectory.Create();
         try
         {
-            // Import data from Excel with auto-create missing references
-            var importOptions = new ImportOptions
-            {
-                AutoCreateMissingReferences = true
-            };
-
             await _importService.ImportFromExcelAsync(
-                context.TempExcelPath,
-                context.CompanyData,
-                importOptions,
+                workbookPath,
+                data,
+                new ImportOptions { AutoCreateMissingReferences = true },
                 cancellationToken);
 
-            CompleteImportedData(context.CompanyData);
+            CompleteImportedData(data);
 
-            // Save company data to temp directory
-            await _fileService.SaveCompanyDataAsync(companyDir, context.CompanyData, cancellationToken);
-
+            var companyDir = Path.Combine(tempRoot, SampleCompanyName);
+            Directory.CreateDirectory(companyDir);
+            await _fileService.SaveCompanyDataAsync(companyDir, data, cancellationToken);
             Directory.CreateDirectory(Path.Combine(companyDir, "receipts"));
 
-            var sampleFilePath = GetSampleCompanyPath();
+            var outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir))
+                Directory.CreateDirectory(outputDir);
 
-            // Ensure directory exists
-            var sampleDir = Path.GetDirectoryName(sampleFilePath);
-            if (!string.IsNullOrEmpty(sampleDir))
-            {
-                Directory.CreateDirectory(sampleDir);
-            }
-
-            // Save as unencrypted .argo file. Archiving and compressing are file work only, so they
-            // run on the thread pool.
-            var tempRoot = context.TempRoot;
-            await Task.Run(() => _fileService.SaveCompanyAsync(sampleFilePath, tempRoot, password: null, cancellationToken));
-
-            return sampleFilePath;
+            await _fileService.SaveCompanyAsync(outputPath, tempRoot, password: null, cancellationToken);
+            return [];
         }
         finally
         {
-            CleanupValidationContext(context);
+            try { Directory.Delete(tempRoot, recursive: true); }
+            catch { /* Best effort */ }
         }
     }
 
     /// <summary>
-    /// Cleans up temporary files from validation (call if user cancels).
+    /// Copies the sample company file the build made to where the app opens it from.
     /// </summary>
-    public static void CleanupValidationContext(SampleCompanyValidationContext context)
+    public static async Task<string> InstallAsync(Stream builtFile, CancellationToken cancellationToken = default)
     {
-        if (File.Exists(context.TempExcelPath))
-        {
-            try { File.Delete(context.TempExcelPath); }
-            catch { /* Best effort */ }
-        }
+        ArgumentNullException.ThrowIfNull(builtFile);
 
-        if (Directory.Exists(context.TempRoot))
+        var path = GetSampleCompanyPath();
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+
+        // Written beside the target first, so a copy cut short is never opened as the sample.
+        var partial = path + ".tmp";
+        await using (var target = new FileStream(partial, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true))
         {
-            try { Directory.Delete(context.TempRoot, recursive: true); }
-            catch { /* Best effort */ }
+            await builtFile.CopyToAsync(target, cancellationToken);
         }
+        File.Move(partial, path, overwrite: true);
+        return path;
     }
 
     /// <summary>Turns the imported workbook into the finished sample company, before it is saved.</summary>

@@ -57,6 +57,7 @@ Developer tools live in `tools/`, separate from the app. Each has a README expla
 | **ArgoBooks.UnusedCode** | Reports members that nothing references |
 | **ArgoBooks.RegionFlags** | Downloads the province and state flags from Wikidata |
 | **ArgoBooks.Video** | Records the app without a window and cuts the marketing videos |
+| **ArgoBooks.SampleCompany** | Builds the sample company from its workbook; the app's build runs it, and the result ships inside the app |
 
 ### Data Storage
 

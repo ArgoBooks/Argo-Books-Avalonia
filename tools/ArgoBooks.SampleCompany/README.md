@@ -1,0 +1,21 @@
+# Sample company builder
+
+Turns `ArgoBooks/Resources/SampleCompanyData.xlsx` into the finished sample company file that ships inside the app. Opening the sample then copies that file instead of importing a spreadsheet, so a new user's first look doesn't wait on the spreadsheet libraries loading.
+
+## When it runs
+
+You don't run it yourself. Building `ArgoBooks` builds this tool and runs it, then embeds the file it writes. It runs again whenever the workbook or `ArgoBooks.Core` changes, and is skipped otherwise.
+
+To change the sample company, edit the workbook or `SampleCompanyService` and build the app as usual. The workbook itself is not shipped.
+
+## Running it by hand
+
+```powershell
+dotnet run --project tools/ArgoBooks.SampleCompany -- ArgoBooks/Resources/SampleCompanyData.xlsx "Sample Company.argo"
+```
+
+It exits 1 and prints one error per problem when the workbook has rows the importer can't fix itself, so a broken workbook fails the build and names the row.
+
+## What it does not do
+
+It doesn't fetch exchange rates. The sample's dates move up to today each time it opens, so the rates are fetched for the moved dates then, as on any fresh install.

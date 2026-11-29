@@ -2781,10 +2781,7 @@ public partial class App : Application
 
             if (needsCreation)
             {
-                var assembly = Assembly.GetExecutingAssembly();
-                var resourceName = "ArgoBooks.Resources.SampleCompanyData.xlsx";
-
-                using var stream = assembly.GetManifestResourceStream(resourceName);
+                await using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("ArgoBooks.Resources.SampleCompany.argo");
                 if (stream == null)
                 {
                     _mainWindowViewModel.HideLoading();
@@ -2792,32 +2789,7 @@ public partial class App : Application
                     return;
                 }
 
-                var importService = new SpreadsheetImportService(ErrorLogger, TelemetryManager);
-                var sampleService = new SampleCompanyService(_fileService, importService);
-
-                // Validate first (same as regular imports)
-                var validationContext = await sampleService.ValidateSampleCompanyAsync(stream);
-                var validationResult = validationContext.ValidationResult;
-
-                _mainWindowViewModel.HideLoading();
-
-                // The issues dialog interrupts only when something needs the user, so a wholly auto-fixable file goes straight to import. opens in an empty "no issues found" state.
-                if (validationResult.Errors.Count > 0 || validationResult.HasNonAutoFixableIssues)
-                {
-                    var validationDialog = _appShellViewModel.ImportValidationDialogViewModel;
-                    var dialogResult = await validationDialog.ShowAsync(validationResult);
-
-                    if (dialogResult == ImportValidationDialogResult.Cancel)
-                    {
-                        SampleCompanyService.CleanupValidationContext(validationContext);
-                        return;
-                    }
-                }
-
-                _mainWindowViewModel.ShowLoading("Opening sample company...".Translate());
-
-                // Finish import
-                sampleFilePath = await sampleService.FinishSampleCompanyCreationAsync(validationContext);
+                sampleFilePath = await SampleCompanyService.InstallAsync(stream);
             }
 
             // The time shift, date range, rates and insights snapshot are done by the CompanyOpened
