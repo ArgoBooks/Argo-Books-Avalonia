@@ -70,7 +70,19 @@ public class ReportTemplateStorage
             };
 
             var json = JsonSerializer.Serialize(templateData, JsonOptions);
-            await File.WriteAllTextAsync(filePath, json);
+
+            // Written beside the template and swapped in, so a full drive or a crash part way leaves the saved template as it was.
+            var tempPath = AtomicFile.TempPathFor(filePath);
+            try
+            {
+                await File.WriteAllTextAsync(tempPath, json);
+                await AtomicFile.ReplaceAsync(tempPath, filePath, overwrite: true);
+            }
+            catch
+            {
+                AtomicFile.TryDeleteTemp(tempPath);
+                throw;
+            }
 
             return true;
         }
@@ -167,18 +179,15 @@ public class ReportTemplateStorage
                 templateData.ModifiedAt = DateTime.UtcNow;
 
                 var newJson = JsonSerializer.Serialize(templateData, JsonOptions);
-                var tempPath = newPath + ".tmp";
-                await File.WriteAllTextAsync(tempPath, newJson);
+                var tempPath = AtomicFile.TempPathFor(newPath);
                 try
                 {
+                    await File.WriteAllTextAsync(tempPath, newJson);
                     await AtomicFile.ReplaceAsync(tempPath, newPath, overwrite: false);
                 }
                 catch
                 {
-                    if (File.Exists(tempPath))
-                    {
-                        try { File.Delete(tempPath); } catch { /* best effort */ }
-                    }
+                    AtomicFile.TryDeleteTemp(tempPath);
                     throw;
                 }
                 File.Delete(oldPath);
