@@ -2,6 +2,7 @@
 using ArgoBooks.Controls;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
 using ArgoBooks.ViewModels;
 using Avalonia.Controls;
@@ -208,7 +209,7 @@ public sealed class PageChartInteractions
                 App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.Export, "Failed to export chart to Excel");
                 await App.ShowErrorDialogAsync(
                     "Export Failed".Translate(),
-                    "Failed to export the chart to Excel: {0}".TranslateFormat(ex.Message));
+                    "Failed to export the chart to Excel: {0}".TranslateFormat(ErrorText.For(ex)));
             }
         }
         catch (Exception ex)

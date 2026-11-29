@@ -4,6 +4,7 @@ using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Helpers;
 using ArgoBooks.Services;
 using ArgoBooks.ViewModels;
 using LiveChartsCore.SkiaSharpView.Avalonia;
@@ -246,7 +247,7 @@ public partial class PastPredictionsModal : UserControl
             App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.Export, "Failed to export to Google Sheets");
             await App.ShowErrorDialogAsync(
                 "Export Failed",
-                $"Failed to export to Google Sheets: {ex.Message}");
+                $"Failed to export to Google Sheets: {ErrorText.For(ex)}");
         }
     }
 
@@ -303,7 +304,7 @@ public partial class PastPredictionsModal : UserControl
             App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.Export, "Failed to export to Excel");
             await App.ShowErrorDialogAsync(
                 "Export Failed",
-                $"Failed to export to Excel: {ex.Message}");
+                $"Failed to export to Excel: {ErrorText.For(ex)}");
         }
     }
 }

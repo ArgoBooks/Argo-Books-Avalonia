@@ -1,4 +1,5 @@
 using ArgoBooks.Data;
+using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using System.Collections.ObjectModel;
@@ -1808,7 +1809,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             catch (Exception ex)
             {
                 await SendFailedAsync(
-                    $"{"Failed to publish invoice to payment portal:".Translate()} {ex.Message}",
+                    $"{"Failed to publish invoice to payment portal:".Translate()} {ErrorText.For(ex)}",
                     mayHavePublished: true);
                 return;
             }

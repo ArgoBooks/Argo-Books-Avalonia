@@ -4,6 +4,7 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Integrations;
+using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
 using ArgoBooks.ViewModels;
 
@@ -91,7 +92,7 @@ public static class IntegrationImportFlow
         }
         catch (Exception ex)
         {
-            return await FailedAsync(title, "Sync failed: {0}".TranslateFormat(ex.Message), ex);
+            return await FailedAsync(title, "Sync failed: {0}".TranslateFormat(ErrorText.For(ex)), ex);
         }
     }
 
@@ -164,7 +165,7 @@ public static class IntegrationImportFlow
         }
         catch (Exception ex)
         {
-            return await FailedAsync(title, "Import failed: {0}".TranslateFormat(ex.Message), ex);
+            return await FailedAsync(title, "Import failed: {0}".TranslateFormat(ErrorText.For(ex)), ex);
         }
     }
 

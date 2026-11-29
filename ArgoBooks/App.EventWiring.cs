@@ -690,7 +690,7 @@ public partial class App
                 {
                     _mainWindowViewModel?.HideLoading();
                     ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "Failed to create company");
-                    await ShowErrorDialogAsync("Error".Translate(), "Failed to create company: {0}".TranslateFormat(ex.Message));
+                    await ShowErrorDialogAsync("Error".Translate(), "Failed to create company: {0}".TranslateFormat(ErrorText.For(ex)));
                     return;
                 }
             }
@@ -1045,7 +1045,7 @@ public partial class App
             catch (Exception ex)
             {
                 ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "Failed to update company");
-                await ShowErrorDialogAsync("Error".Translate(), "Failed to update company: {0}".TranslateFormat(ex.Message));
+                await ShowErrorDialogAsync("Error".Translate(), "Failed to update company: {0}".TranslateFormat(ErrorText.For(ex)));
             }
         };
 
@@ -1130,7 +1130,7 @@ public partial class App
             {
                 settings.HasPassword = false;
                 ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "Failed to set password");
-                await ShowErrorDialogAsync("Error".Translate(), "Failed to set password: {0}".TranslateFormat(ex.Message));
+                await ShowErrorDialogAsync("Error".Translate(), "Failed to set password: {0}".TranslateFormat(ErrorText.For(ex)));
             }
         };
 
@@ -1161,7 +1161,7 @@ public partial class App
             {
                 settings.OnPasswordVerificationFailed();
                 ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "Failed to change password");
-                await ShowErrorDialogAsync("Error".Translate(), "Failed to change password: {0}".TranslateFormat(ex.Message));
+                await ShowErrorDialogAsync("Error".Translate(), "Failed to change password: {0}".TranslateFormat(ErrorText.For(ex)));
             }
         };
 
@@ -1193,7 +1193,7 @@ public partial class App
             {
                 settings.OnPasswordVerificationFailed();
                 ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "Failed to remove password");
-                await ShowErrorDialogAsync("Error".Translate(), "Failed to remove password: {0}".TranslateFormat(ex.Message));
+                await ShowErrorDialogAsync("Error".Translate(), "Failed to remove password: {0}".TranslateFormat(ErrorText.For(ex)));
             }
         };
 
@@ -1250,7 +1250,7 @@ public partial class App
                 ErrorLogger?.LogError(ex, ErrorCategory.Authentication, "Biometric authentication failed");
                 await ShowErrorDialogAsync(
                     "Biometric Login Error".Translate(),
-                    "Failed to authenticate:\n\n{0}".TranslateFormat(ex.Message));
+                    "Failed to authenticate:\n\n{0}".TranslateFormat(ErrorText.For(ex)));
                 settings.OnBiometricAuthResult(false);
             }
         };
@@ -1469,7 +1469,7 @@ public partial class App
                     backupStopwatch.Stop();
                     _mainWindowViewModel?.HideLoading();
                     ErrorLogger?.LogError(ex, ErrorCategory.Export, "Failed to export backup");
-                    await ShowErrorDialogAsync("Export Failed".Translate(), "Failed to export backup: {0}".TranslateFormat(ex.Message));
+                    await ShowErrorDialogAsync("Export Failed".Translate(), "Failed to export backup: {0}".TranslateFormat(ErrorText.For(ex)));
                 }
 
                 return;
@@ -1572,7 +1572,7 @@ public partial class App
                 stopwatch.Stop();
                 _mainWindowViewModel?.HideLoading();
                 ErrorLogger?.LogError(ex, ErrorCategory.Export, $"Failed to export {args.Format}");
-                await ShowErrorDialogAsync("Export Failed".Translate(), "Failed to export data: {0}".TranslateFormat(ex.Message));
+                await ShowErrorDialogAsync("Export Failed".Translate(), "Failed to export data: {0}".TranslateFormat(ErrorText.For(ex)));
             }
         };
     }

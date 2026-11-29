@@ -6,6 +6,7 @@ using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Utilities;
 using ArgoBooks.Core.Validation;
+using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using ArgoBooks.Shared.Telemetry;
@@ -442,7 +443,7 @@ public partial class SendToAccountantModalViewModel : ViewModelBase
         catch (Exception ex)
         {
             App.ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "SendToAccountant");
-            ErrorMessage = "Could not create the pack: {0}".TranslateFormat(ex.Message);
+            ErrorMessage = "Could not create the pack: {0}".TranslateFormat(ErrorText.For(ex));
         }
         finally
         {

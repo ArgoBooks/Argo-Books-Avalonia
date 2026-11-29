@@ -1,3 +1,4 @@
+using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using System.Collections.ObjectModel;
@@ -638,7 +639,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         catch (Exception ex)
         {
             UserFileFailure.Report(App.ErrorLogger, ex, "Failed to read receipt file", ErrorCategory.FileSystem, "ReceiptFileUnreadable");
-            App.AddNotification("Warning".Translate(), "Could not attach receipt file: {0}".TranslateFormat(ex.Message), NotificationType.Warning);
+            App.AddNotification("Warning".Translate(), "Could not attach receipt file: {0}".TranslateFormat(ErrorText.For(ex)), NotificationType.Warning);
             return null;
         }
 

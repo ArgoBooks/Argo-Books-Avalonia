@@ -7,6 +7,7 @@ using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Core.Services.PurchaseOrders;
 using ArgoBooks.Core.Utilities;
 using ArgoBooks.Core.Validation;
+using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using Avalonia;
@@ -1181,7 +1182,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
         catch (Exception ex)
         {
             App.ErrorLogger?.LogError(ex, ErrorCategory.Export, "PurchaseOrder.DownloadPdf");
-            SendError = "Could not save the PDF: {0}".TranslateFormat(ex.Message);
+            SendError = "Could not save the PDF: {0}".TranslateFormat(ErrorText.For(ex));
         }
     }
 
@@ -1248,7 +1249,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
             catch (Exception ex)
             {
                 App.ErrorLogger?.LogError(ex, ErrorCategory.Export, "PurchaseOrder.RenderPdf");
-                SendError = "Could not generate the PDF: {0}".TranslateFormat(ex.Message);
+                SendError = "Could not generate the PDF: {0}".TranslateFormat(ErrorText.For(ex));
                 return;
             }
         }
@@ -1335,7 +1336,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
         catch (Exception ex)
         {
             App.ErrorLogger?.LogError(ex, ErrorCategory.Api, "PurchaseOrder.Send");
-            SendError = "Failed to send: {0}".TranslateFormat(ex.Message);
+            SendError = "Failed to send: {0}".TranslateFormat(ErrorText.For(ex));
         }
         finally
         {

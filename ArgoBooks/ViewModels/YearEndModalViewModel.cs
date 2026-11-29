@@ -4,6 +4,7 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Services.Payroll;
 using ArgoBooks.Core.Utilities;
+using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using ArgoBooks.Shared.Telemetry;
@@ -632,7 +633,7 @@ public partial class YearEndModalViewModel : ViewModelBase
         catch (Exception ex)
         {
             App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.Export, "Payroll.T4Slips");
-            StatusMessage = "Could not save the slips: {0}".TranslateFormat(ex.Message);
+            StatusMessage = "Could not save the slips: {0}".TranslateFormat(ErrorText.For(ex));
         }
     }
 
@@ -688,7 +689,7 @@ public partial class YearEndModalViewModel : ViewModelBase
         catch (Exception ex)
         {
             App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.Export, "Payroll.Rl1Slips");
-            StatusMessage = "Could not save the RL-1 slips: {0}".TranslateFormat(ex.Message);
+            StatusMessage = "Could not save the RL-1 slips: {0}".TranslateFormat(ErrorText.For(ex));
         }
     }
 
@@ -756,7 +757,7 @@ public partial class YearEndModalViewModel : ViewModelBase
         catch (Exception ex)
         {
             App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.Export, "Payroll.T4Xml");
-            StatusMessage = "Could not save the XML: {0}".TranslateFormat(ex.Message);
+            StatusMessage = "Could not save the XML: {0}".TranslateFormat(ErrorText.For(ex));
         }
     }
 

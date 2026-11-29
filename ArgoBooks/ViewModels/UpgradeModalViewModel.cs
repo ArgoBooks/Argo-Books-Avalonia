@@ -6,6 +6,7 @@ using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Validation;
+using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using ArgoBooks.Shared.Telemetry;
@@ -642,7 +643,7 @@ public partial class UpgradeModalViewModel : ViewModelBase
         {
             _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.LicenseKeyRedeemed, "error");
             App.ErrorLogger?.LogError(ex, ErrorCategory.Network, "License redemption request failed");
-            VerificationError = "Verification failed: {0}".TranslateFormat(ex.Message);
+            VerificationError = "Verification failed: {0}".TranslateFormat(ErrorText.For(ex));
         }
         finally
         {

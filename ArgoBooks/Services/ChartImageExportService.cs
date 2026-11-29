@@ -5,6 +5,7 @@ using Avalonia.Platform.Storage;
 using ArgoBooks.Controls;
 using ArgoBooks.Core.Utilities;
 using ArgoBooks.Core.Models.Telemetry;
+using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
 using ArgoBooks.ViewModels;
 using LiveChartsCore.SkiaSharpView.Avalonia;
@@ -82,7 +83,7 @@ public static class ChartImageExportService
         catch (Exception ex)
         {
             App.ErrorLogger?.LogError(ex, ErrorCategory.Export, "Failed to save chart image");
-            await ShowSaveErrorDialog(ex.Message);
+            await ShowSaveErrorDialog(ErrorText.For(ex));
             return false;
         }
     }
@@ -127,7 +128,7 @@ public static class ChartImageExportService
         catch (Exception ex)
         {
             App.ErrorLogger?.LogError(ex, ErrorCategory.Export, "Failed to save chart image");
-            await ShowSaveErrorDialog(ex.Message);
+            await ShowSaveErrorDialog(ErrorText.For(ex));
             return false;
         }
     }
@@ -162,7 +163,7 @@ public static class ChartImageExportService
         catch (Exception ex)
         {
             App.ErrorLogger?.LogError(ex, ErrorCategory.Export, "Failed to save chart image");
-            await ShowSaveErrorDialog(ex.Message);
+            await ShowSaveErrorDialog(ErrorText.For(ex));
             return false;
         }
     }

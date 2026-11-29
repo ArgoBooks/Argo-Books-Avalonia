@@ -9,6 +9,7 @@ using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Data;
+using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using ArgoBooks.Utilities;
@@ -1220,7 +1221,7 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
             await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
             {
                 item.Status = BulkScanStatus.Failed;
-                item.ErrorMessage = ex.Message;
+                item.ErrorMessage = ErrorText.For(ex);
                 BulkScansCompleted++;
                 BulkScansFailed++;
             });
@@ -1810,7 +1811,7 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
             IsScanReviewModalOpen = true;
             IsScanning = false;
             HasScanError = true;
-            ScanErrorMessage = "Failed to read file: {0}".TranslateFormat(ex.Message);
+            ScanErrorMessage = "Failed to read file: {0}".TranslateFormat(ErrorText.For(ex));
         }
     }
 
@@ -2240,7 +2241,7 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
                 return;
 
             HasScanError = true;
-            ScanErrorMessage = "Failed to scan receipt: {0}".TranslateFormat(ex.Message);
+            ScanErrorMessage = "Failed to scan receipt: {0}".TranslateFormat(ErrorText.For(ex));
             IsScanning = false;
         }
     }

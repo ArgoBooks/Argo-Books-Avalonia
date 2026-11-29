@@ -1451,7 +1451,7 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
         }
         catch (Exception ex)
         {
-            failure = ex.Message;
+            failure = ErrorText.For(ex);
         }
 
         if (!string.IsNullOrEmpty(failure))

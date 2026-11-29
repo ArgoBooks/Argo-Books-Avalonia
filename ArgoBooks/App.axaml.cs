@@ -19,6 +19,7 @@ using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Layout;
 using ArgoBooks.Core.Services.Sync;
+using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using ArgoBooks.Shared.Telemetry;
@@ -2819,7 +2820,7 @@ public partial class App : Application
         {
             _mainWindowViewModel.HideLoading();
             ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "Failed to open sample company");
-            await ShowErrorDialogAsync("Error".Translate(), "Failed to open sample company: {0}".TranslateFormat(ex.Message));
+            await ShowErrorDialogAsync("Error".Translate(), "Failed to open sample company: {0}".TranslateFormat(ErrorText.For(ex)));
         }
         finally
         {
@@ -3435,7 +3436,7 @@ public partial class App : Application
             ErrorLogger?.LogError(ex, ErrorCategory.Import, "Failed to perform AI import");
             await ShowErrorDialogAsync(
                 "Import Failed".Translate(),
-                "Failed to import data:\n\n{0}".TranslateFormat(ex.Message));
+                "Failed to import data:\n\n{0}".TranslateFormat(ErrorText.For(ex)));
         }
     }
 
@@ -3515,7 +3516,7 @@ public partial class App : Application
         {
             _mainWindowViewModel?.HideLoading();
             ErrorLogger?.LogError(ex, ErrorCategory.Import, "Failed to restore from backup");
-            await ShowErrorDialogAsync("Restore Failed".Translate(), "Failed to restore from backup: {0}".TranslateFormat(ex.Message));
+            await ShowErrorDialogAsync("Restore Failed".Translate(), "Failed to restore from backup: {0}".TranslateFormat(ErrorText.For(ex)));
         }
     }
 
@@ -3755,7 +3756,7 @@ public partial class App : Application
             _mainWindowViewModel?.HideLoading();
             _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ImportFailed, "bank-matching:exception");
             ErrorLogger?.LogError(ex, ErrorCategory.Import, "Bank statement import failed");
-            await ShowErrorDialogAsync("Import Failed".Translate(), "Failed to import bank statement:\n\n{0}".TranslateFormat(ex.Message));
+            await ShowErrorDialogAsync("Import Failed".Translate(), "Failed to import bank statement:\n\n{0}".TranslateFormat(ErrorText.For(ex)));
         }
     }
 
@@ -4412,7 +4413,7 @@ public partial class App : Application
                     ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "Save before leaving the company failed");
                     await ShowWarningDialogAsync(
                         "Could Not Save".Translate(),
-                        KnownSaveErrorMessage(ex) ?? "Your changes could not be saved, so the company is still open with them. {0}".TranslateFormat(ex.Message));
+                        KnownSaveErrorMessage(ex) ?? "Your changes could not be saved, so the company is still open with them. {0}".TranslateFormat(ErrorText.For(ex)));
                     return false;
                 }
                 finally
@@ -4548,7 +4549,7 @@ public partial class App : Application
             CancelCompanyOpenTiming();
             passwordModal.Close();
             ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "Failed to open company file");
-            await ShowErrorDialogAsync("Error".Translate(), "Failed to open file: {0}".TranslateFormat(ex.Message));
+            await ShowErrorDialogAsync("Error".Translate(), "Failed to open file: {0}".TranslateFormat(ErrorText.For(ex)));
         }
     }
 
@@ -4626,7 +4627,7 @@ public partial class App : Application
             CancelCompanyOpenTiming();
             passwordModal.Close();
             ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "Failed to open company file with password");
-            await ShowErrorDialogAsync("Error".Translate(), "Failed to open file: {0}".TranslateFormat(ex.Message));
+            await ShowErrorDialogAsync("Error".Translate(), "Failed to open file: {0}".TranslateFormat(ErrorText.For(ex)));
             return false;
         }
     }
@@ -4708,7 +4709,7 @@ public partial class App : Application
     /// showing the raw OS error. Unknown failures fall back to the original message.
     /// </summary>
     private static string GetFriendlySaveErrorMessage(Exception ex) =>
-        KnownSaveErrorMessage(ex) ?? "Failed to save: {0}".TranslateFormat(ex.Message);
+        KnownSaveErrorMessage(ex) ?? "Failed to save: {0}".TranslateFormat(ErrorText.For(ex));
 
     /// <summary>The plain explanation of a save that failed for a reason on the user's computer, or null for any other failure.</summary>
     internal static string? KnownSaveErrorMessage(Exception ex)

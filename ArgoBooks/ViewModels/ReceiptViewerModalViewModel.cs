@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Tracking;
+using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using Avalonia;
@@ -536,7 +537,7 @@ public partial class ReceiptViewerModalViewModel : ViewModelBase
         {
             await App.ShowErrorDialogAsync(
                 "Error",
-                $"Failed to save receipt: {ex.Message}");
+                $"Failed to save receipt: {ErrorText.For(ex)}");
         }
     }
 }

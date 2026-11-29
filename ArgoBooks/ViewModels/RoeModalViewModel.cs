@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Helpers;
 using ArgoBooks.Utilities;
 using ArgoBooks.Core.Services.Payroll;
 using ArgoBooks.Core.Utilities;
@@ -350,7 +351,7 @@ public partial class RoeModalViewModel : ViewModelBase
         catch (Exception ex)
         {
             App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.Validation, "Payroll.Roe");
-            StatusMessage = "Could not build the worksheet: {0}".TranslateFormat(ex.Message);
+            StatusMessage = "Could not build the worksheet: {0}".TranslateFormat(ErrorText.For(ex));
         }
     }
 
@@ -419,7 +420,7 @@ public partial class RoeModalViewModel : ViewModelBase
         catch (Exception ex)
         {
             App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.Export, "Payroll.RoeXml");
-            StatusMessage = "Could not save the file: {0}".TranslateFormat(ex.Message);
+            StatusMessage = "Could not save the file: {0}".TranslateFormat(ErrorText.For(ex));
         }
     }
 
