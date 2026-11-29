@@ -66,19 +66,6 @@ public static class FilePickerTypes
     }
 
     /// <summary>
-    /// The content type for an accepted receipt file, or null for anything else. Callers that
-    /// have to store something for an unknown file supply their own fallback.
-    /// </summary>
-    public static string? GetReceiptContentType(string? path)
-    {
-        if (string.IsNullOrEmpty(path))
-            return null;
-
-        var extension = Path.GetExtension(path).ToLowerInvariant();
-        return Array.Find(ReceiptFormats, f => f.Extension == extension)?.ContentType;
-    }
-
-    /// <summary>
     /// The file to read a chosen receipt from: the file itself, or for a TIFF the JPEG or PDF it is
     /// converted to, since nothing past this point reads TIFF. Null when a TIFF cannot be read.
     /// </summary>

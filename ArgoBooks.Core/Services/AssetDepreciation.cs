@@ -145,10 +145,6 @@ public static class AssetDepreciation
     /// <summary>A full year's depreciation at the start: the same every year for straight line, then less each year for declining balance.</summary>
     public static decimal FirstYear(FixedAsset asset) => Months(asset).Take(12).Sum(m => m.Amount);
 
-    /// <summary>A full year's depreciation once the first year is past, which for CRA's method is what the class rate gives.</summary>
-    public static decimal FullYear(FixedAsset asset) =>
-        asset.FollowsCca ? Cents(StartingValue(asset) * asset.RatePercent!.Value / 100m) : FirstYear(asset);
-
     /// <summary>Depreciation in each calendar year, and the book value left at the end of it.</summary>
     public static List<DepreciationYear> Schedule(FixedAsset asset)
     {

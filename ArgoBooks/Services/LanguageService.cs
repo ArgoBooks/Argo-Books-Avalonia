@@ -59,11 +59,6 @@ public partial class LanguageService
     public string CurrentIsoCode { get; private set; } = "en";
 
     /// <summary>
-    /// Gets whether the current language is English.
-    /// </summary>
-    public bool IsEnglish => CurrentIsoCode == "en";
-
-    /// <summary>
     /// Whether the last download failed because the server has no file for this language and version,
     /// rather than because it couldn't be reached.
     /// </summary>
