@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
 using Xunit;
@@ -91,6 +93,68 @@ public class ExchangeRateFetchTests : IDisposable
 
         Assert.Equal(1, server.BatchRequests);
         Assert.Equal(0, server.SingleDateRequests);
+    }
+
+    [Fact]
+    public async Task NoConnection_OneFailedDateStopsTheDatesAfterIt()
+    {
+        var server = new FakeRateServer { Offline = true };
+        var service = new ExchangeRateService(new TempPlatform(_folder, onDisk: false), new HttpClient(server));
+
+        foreach (var date in Days(5))
+            Assert.True(await service.GetExchangeRateAsync("USD", "EUR", date) <= 0);
+
+        Assert.Equal(1, server.SingleDateRequests);
+    }
+
+    [Fact]
+    public async Task NoConnection_AFailedBatchStopsTheSingleDatesAfterIt()
+    {
+        var server = new FakeRateServer { Offline = true };
+        var service = new ExchangeRateService(new TempPlatform(_folder, onDisk: false), new HttpClient(server));
+
+        await service.PreloadRatesAsync(Days(150));
+        await service.GetExchangeRateAsync("USD", "EUR", Days(1)[0]);
+
+        Assert.Equal(1, server.BatchRequests);
+        Assert.Equal(0, server.SingleDateRequests);
+    }
+
+    [Fact]
+    public async Task NoConnection_IsTriedAgainOnceThePauseIsOver()
+    {
+        var server = new FakeRateServer { Offline = true };
+        var service = new ExchangeRateService(new TempPlatform(_folder, onDisk: false), new HttpClient(server))
+        {
+            NoConnectionPause = TimeSpan.Zero
+        };
+
+        await service.GetExchangeRateAsync("USD", "EUR", Days(1)[0]);
+        await service.GetExchangeRateAsync("USD", "EUR", Days(1)[0]);
+
+        Assert.Equal(2, server.SingleDateRequests);
+    }
+
+    /// <summary>Records waiting for a rate are each asked for on their own once the batch is done, which offline is one failure per date.</summary>
+    [Fact]
+    public async Task NoConnection_APassOverWaitingRecordsSendsOneRequest()
+    {
+        var server = new FakeRateServer { Offline = true };
+        var service = new ExchangeRateService(new TempPlatform(_folder, onDisk: false), new HttpClient(server));
+        var data = new CompanyData();
+        foreach (var (date, i) in Days(5).Select((d, i) => (d, i)))
+        {
+            var payment = new Payment { Id = $"PAY-{i}", Amount = 10m, OriginalCurrency = "EUR", Date = date, IsPendingConversion = true };
+            data.Payments.Add(payment);
+            UsdConversion.Apply(data, payment, rate: null);
+        }
+        var pending = new PendingConversionService(exchangeRateService: service);
+        pending.ReconcileWithCompanyData(data);
+
+        await pending.ProcessPendingConversionsAsync(data);
+
+        Assert.Equal(1, server.BatchRequests + server.SingleDateRequests);
+        Assert.Equal(5, data.PendingConversions.Count);
     }
 
     /// <summary>A fake of the two rate endpoints, keyed on the request path.</summary>
