@@ -120,11 +120,7 @@ public sealed class SessionSentinel : IDisposable
         }
     }
 
-    /// <summary>
-    /// Stamps the current time into the sentinel so a session that dies later can still
-    /// report how long it ran, where the user was and when they last touched the app.
-    /// Best-effort and never throws.
-    /// </summary>
+    /// <summary>Stamps the time, page and last input into the sentinel so a session that dies later can still report them; best effort, and never throws.</summary>
     public void Heartbeat(DateTime nowUtc, string? lastPage = null, long? activeSeconds = null, DateTime? lastInputUtc = null)
     {
         lock (_gate)

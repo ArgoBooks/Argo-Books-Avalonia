@@ -20,10 +20,7 @@ public sealed class ImportFilePromptOptions
     /// <summary>Names the prompt, so "Don't show again" can be remembered for it.</summary>
     public string Key { get; init; } = "";
 
-    /// <summary>
-    /// Offers a ready-made file beside the user's own, for the sample company, where someone
-    /// exploring has no file of their own. Empty offers none.
-    /// </summary>
+    /// <summary>Offers a ready-made file beside the user's own in the sample company, where someone exploring has no file of their own; empty offers none.</summary>
     public string SampleButtonText { get; init; } = "";
 }
 

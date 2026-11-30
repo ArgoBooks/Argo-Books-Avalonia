@@ -3,10 +3,7 @@ using ArgoBooks.Core.Models.Transactions;
 
 namespace ArgoBooks.Core.Services;
 
-/// <summary>
-/// How far a company's bank statements have been brought in, and whether the next one is overdue.
-/// Statements are imported by hand, so without a reminder a month that was never imported goes unnoticed.
-/// </summary>
+/// <summary>How far a company's bank statements have been imported, because they come in by hand and a missed month would otherwise go unnoticed.</summary>
 public static class BankImportReminder
 {
     /// <summary>A month's statement plus the days a bank takes to issue it.</summary>
@@ -15,10 +12,7 @@ public static class BankImportReminder
     private static readonly HashSet<string> StatementSources =
         [ImportTracking.BankFile, ImportTracking.BankPdf, ImportTracking.BankPhoto];
 
-    /// <summary>
-    /// The newest statement line brought in, by its own date rather than the day it was imported, so
-    /// importing an old statement does not put the reminder off. Null when no statement has been imported.
-    /// </summary>
+    /// <summary>The newest imported statement line by its own date, so importing an old statement does not put the reminder off; null when none has been imported.</summary>
     public static StatementCoverage? Coverage(CompanyData data)
     {
         DateTime? matched = data.BankImportSessions.SelectMany(s => s.Lines).Select(l => (DateTime?)l.Date).Max();

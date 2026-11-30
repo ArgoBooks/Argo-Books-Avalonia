@@ -155,10 +155,7 @@ public class TelemetrySessionEndTests : IDisposable
         Assert.Equal(2, CountEnds(storage));
     }
 
-    /// <summary>
-    /// A run that died says where the user was and how long it had gone without input, so a
-    /// failure mid-task reads differently from a computer that slept or shut down.
-    /// </summary>
+    /// <summary>A run that died says where the user was and how long it went without input, so a failure mid-task reads differently from a computer that slept or shut down.</summary>
     [Fact]
     public async Task ARunThatDied_IsReportedWithItsLastPageAndIdleTime()
     {

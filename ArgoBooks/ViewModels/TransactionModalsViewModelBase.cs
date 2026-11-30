@@ -2404,10 +2404,7 @@ public abstract partial class TransactionLineItemBase : ObservableObject
     [ObservableProperty]
     private string _pickedCategoryName = string.Empty;
 
-    /// <summary>
-    /// "per g" inside the price box of a product counted in a unit, since the product's own price is
-    /// per that unit and a price per kilogram entered against grams comes out a thousand times too high.
-    /// </summary>
+    /// <summary>"per g" inside the price box of a product counted in a unit, since its price is per that unit and a price per kilogram entered against grams comes out a thousand times too high.</summary>
     public string PriceUnitHint =>
         IsExistingProductLine && SelectedProduct!.Unit is { Length: > 0 } unit && unit != StockUnits.Each
             ? "per {0}".TranslateFormat(unit.Translate())

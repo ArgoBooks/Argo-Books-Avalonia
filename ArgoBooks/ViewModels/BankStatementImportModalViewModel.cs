@@ -142,10 +142,7 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
         await ShowRowsAsync(lines);
     }
 
-    /// <summary>
-    /// Opens the review with the sample company's statement of purchases and sales it doesn't have
-    /// yet. Its lines name the sample's own products, suppliers and customers, so no AI is asked.
-    /// </summary>
+    /// <summary>Opens the review with the sample's statement of purchases and sales it doesn't have yet, whose lines name its own products, suppliers and customers so the AI is never asked.</summary>
     public async Task OpenSampleAsync(List<BankStatementLine> lines)
     {
         FileName = "Sample statement".Translate();

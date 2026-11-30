@@ -22,27 +22,13 @@ public class SessionEvent : TelemetryEvent
     /// </summary>
     public long? DurationSeconds { get; set; }
 
-    /// <summary>
-    /// Seconds the app was actually being driven (only for SessionEnd events).
-    ///
-    /// Accumulated between inputs, skipping any gap longer than the idle threshold, so a
-    /// long unattended stretch adds nothing. On an end reconstructed after a force-quit it is
-    /// the figure at the last heartbeat. Null on SessionStart and on builds predating the
-    /// field, where a reader must treat it as "not measured" rather than zero.
-    /// </summary>
+    /// <summary>Seconds the app was in use (SessionEnd only), leaving out any gap longer than the idle threshold; null on SessionStart and older builds means not measured rather than zero.</summary>
     public long? ActiveSeconds { get; set; }
 
-    /// <summary>
-    /// The page on screen when the session ended (only for SessionEnd events), or at the last
-    /// heartbeat on an end reconstructed after a force-quit. Null on SessionStart and on older builds.
-    /// </summary>
+    /// <summary>The page on screen when the session ended, or at the last heartbeat when the end was rebuilt after a force-quit.</summary>
     public string? LastPage { get; set; }
 
-    /// <summary>
-    /// Seconds between the last mouse or keyboard input and the last heartbeat, only on an end
-    /// reconstructed after a force-quit. Near zero means the run died while someone was using it;
-    /// a long stretch means it was left alone first, as before a computer sleeps or shuts down.
-    /// </summary>
+    /// <summary>Seconds from the last input to the last heartbeat on an end rebuilt after a force-quit, so a run that died mid-use reads differently from one left alone before the computer slept.</summary>
     public long? IdleSeconds { get; set; }
 
     /// <summary>
@@ -72,10 +58,7 @@ public class SessionEvent : TelemetryEvent
     /// </summary>
     public int? PeakWorkingSetMb { get; set; }
 
-    /// <summary>
-    /// The language the app is displayed in, as its English name (only for SessionStart events).
-    /// Sent at every launch so a device that never opens a company still reports one.
-    /// </summary>
+    /// <summary>The app's display language by its English name, sent at every launch so a device that never opens a company still reports one.</summary>
     public string? Language { get; set; }
 }
 

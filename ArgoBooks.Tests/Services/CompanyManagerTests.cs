@@ -417,10 +417,7 @@ public class CompanyManagerTests : IDisposable
         }
     }
 
-    /// <summary>
-    /// A save that stops part way, as on a full disk, leaves some working files with unsaved records
-    /// in them. A settings-only save must not pack those into the company file.
-    /// </summary>
+    /// <summary>A save cut short, as on a full disk, leaves unsaved records in some working files, and a settings-only save must not pack those into the company file.</summary>
     [Fact]
     public async Task SaveSettingsOnlyAsync_AfterASaveStoppedPartWay_LeavesTheFileAsSaved()
     {

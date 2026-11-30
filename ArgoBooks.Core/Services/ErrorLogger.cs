@@ -240,11 +240,7 @@ public partial class ErrorLogger : IErrorLogger
 
     private const string DetailKey = "ArgoBooks.Detail";
 
-    /// <summary>
-    /// Attaches a note of our own wording to <paramref name="exception"/>, such as which file
-    /// failed to parse, which its report then carries in its context. Never pass anything the
-    /// user typed or a path, since the context is uploaded.
-    /// </summary>
+    /// <summary>Attaches a fixed note of our own, such as which file failed to parse, to the exception's report, which is uploaded and so holds no text the user typed and no paths.</summary>
     public static void AddDetail(Exception exception, string detail)
     {
         try
@@ -270,11 +266,7 @@ public partial class ErrorLogger : IErrorLogger
         return context;
     }
 
-    /// <summary>
-    /// Points the entry at where the exception was thrown. A build with symbols gives the exact
-    /// file and line. A released build has none, so the method is the first one of ours on the
-    /// stack and the file and line stay those of the catch block that logged it.
-    /// </summary>
+    /// <summary>Points the entry at where the exception was thrown: the exact file and line in a build with symbols, otherwise our first method on the stack with the logging catch block's file and line.</summary>
     internal static void Locate(ErrorLogEntry entry, StackTrace stackTrace)
     {
         StackFrame? ours = null;

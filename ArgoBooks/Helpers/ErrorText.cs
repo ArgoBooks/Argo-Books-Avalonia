@@ -4,11 +4,7 @@ using ArgoBooks.Localization;
 
 namespace ArgoBooks.Helpers;
 
-/// <summary>
-/// The text shown for a failure. One caused by the user's computer or connection, such as a full
-/// drive or a file open in another program, gets a sentence saying what to do, since the system's
-/// own wording names error codes and paths. Any other failure keeps its own message.
-/// </summary>
+/// <summary>The text shown for a failure: one caused by the user's computer or connection, such as a full drive, gets a sentence saying what to do, since the system's wording names error codes and paths.</summary>
 public static class ErrorText
 {
     public static string For(Exception ex) => EnvironmentFailure.Classify(ex) switch

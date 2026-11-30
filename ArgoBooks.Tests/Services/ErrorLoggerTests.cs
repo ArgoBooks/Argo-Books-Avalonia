@@ -258,10 +258,7 @@ public class ErrorLoggerTests
         throw new InvalidOperationException("The parse was expected to fail.");
     }
 
-    /// <summary>
-    /// A released build has no line numbers, and the first frame of a failure inside .NET is
-    /// something like ThrowHelper.ThrowJsonException, which says nothing about what we were doing.
-    /// </summary>
+    /// <summary>A released build has no line numbers, and a failure inside .NET starts at a frame like ThrowHelper.ThrowJsonException that says nothing about what we were doing.</summary>
     [Fact]
     public void Locate_WithoutSymbols_NamesOurMethodAndKeepsTheCatchSite()
     {

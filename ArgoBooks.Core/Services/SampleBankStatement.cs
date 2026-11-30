@@ -5,20 +5,13 @@ using ArgoBooks.Core.Models.Transactions;
 
 namespace ArgoBooks.Core.Services;
 
-/// <summary>
-/// A bank statement for the sample company, made from its own records so the lines match them.
-/// Someone exploring the sample has no statement of their own to try Bank Matching with, and the
-/// sample's dates move every day, so a fixed file would match nothing.
-/// </summary>
+/// <summary>A bank statement made from the sample company's own records, because someone exploring has none of their own and the sample's dates move every day.</summary>
 public static class SampleBankStatement
 {
     /// <summary>The statement's lines, and the record each line was made from where that record has a twin.</summary>
     public sealed record Statement(List<BankStatementLine> Lines, IReadOnlyDictionary<string, BookRecordRef> SourcesOfTwins);
 
-    /// <summary>
-    /// Covers the whole sample rather than a month, because Bank Matching lists every unmatched
-    /// record in the books as possibly missing from the statement.
-    /// </summary>
+    /// <summary>Covers the whole sample rather than a month, because Bank Matching lists every unmatched record in the books as possibly missing from the statement.</summary>
     public static Statement Build(CompanyData data, DateTime today)
     {
         var end = today.Date;
@@ -73,11 +66,7 @@ public static class SampleBankStatement
         return new Statement([.. lines.OrderBy(l => l.Date)], sources);
     }
 
-    /// <summary>
-    /// Pairs each line made from a record with a twin, such as two sales of one product on one day,
-    /// with the record it was made from. Bank Matching rightly asks rather than choose between
-    /// records that fit a line equally, and the sample is meant to show it matching.
-    /// </summary>
+    /// <summary>Pairs each line that fits two records equally, such as two sales of one product on one day, with the record it came from, since Bank Matching asks rather than choose and the sample is meant to show it matching.</summary>
     public static void PairTwins(IEnumerable<BankStatementLine> lines, Statement statement, CompanyData data)
     {
         var matcher = new BankMatchingService();
@@ -97,12 +86,7 @@ public static class SampleBankStatement
         }
     }
 
-    /// <summary>
-    /// A few purchases and sales the sample's books don't have yet, for the Expenses and Revenue
-    /// import, which turns statement lines into new records. Each line names one of the sample's own
-    /// suppliers or customers and one of its products, so the import fills in every line from those
-    /// names and the AI is never asked.
-    /// </summary>
+    /// <summary>Purchases and sales the sample's books don't have yet, for the Expenses and Revenue import, each naming the sample's own supplier or customer and product so the import fills every line without the AI.</summary>
     public static List<BankStatementLine> BuildUnrecorded(CompanyData data, DateTime today)
     {
         var end = today.Date;
