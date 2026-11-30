@@ -1,5 +1,4 @@
 using ArgoBooks.Core.Data;
-using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Integrations;
 using ArgoBooks.Localization;
 using ArgoBooks.ViewModels;
@@ -61,5 +60,5 @@ public static class ArgoApiPendingNotice
             "Argo Books API".Translate(),
             "New data is waiting to be imported.".Translate(),
             NotificationType.Info,
-            () => App.NavigationService?.NavigateTo(PageNames.Revenue));
+            () => _ = App.OpenRevenueImportAsync(revenue => revenue.SyncArgoApiFromBannerCommand));
 }

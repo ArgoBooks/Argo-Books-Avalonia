@@ -890,7 +890,7 @@ public RevenuePageViewModel()
                     "Stripe".Translate(),
                     "New Stripe revenue is ready to sync.".Translate(),
                     NotificationType.Info,
-                    () => App.NavigationService?.NavigateTo(PageNames.Revenue));
+                    () => _ = App.OpenRevenueImportAsync(revenue => revenue.SyncFromBannerCommand));
             }
             else if (count == 0)
             {

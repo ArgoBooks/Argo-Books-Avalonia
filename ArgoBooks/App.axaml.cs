@@ -25,6 +25,7 @@ using ArgoBooks.Services;
 using ArgoBooks.Shared.Telemetry;
 using ArgoBooks.ViewModels;
 using ArgoBooks.Views;
+using CommunityToolkit.Mvvm.Input;
 
 namespace ArgoBooks;
 
@@ -335,6 +336,16 @@ public partial class App : Application
     public static void OpenRecurringInvoicesTab()
     {
         NavigationService?.NavigateTo("Invoices", new Dictionary<string, object?> { ["selectedTabIndex"] = 3 });
+    }
+
+    /// <summary>Opens the Revenue page and starts one of its banner imports there, so the import's progress shows on that banner.</summary>
+    public static async Task OpenRevenueImportAsync(Func<RevenuePageViewModel, IAsyncRelayCommand> import)
+    {
+        if (NavigationService == null || !await NavigationService.NavigateToAsync(PageNames.Revenue))
+            return;
+        var command = _revenuePageViewModel == null ? null : import(_revenuePageViewModel);
+        if (command?.CanExecute(null) == true)
+            await command.ExecuteAsync(null);
     }
 
     /// <summary>Shows an error notice with an OK button.</summary>

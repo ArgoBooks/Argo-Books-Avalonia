@@ -147,55 +147,81 @@
                     <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.3" Easing="CubicEaseOut" />
                 </Transitions>
             </Border.Transitions>
-            <Grid ColumnDefinitions="Auto,Auto,*,Auto">
-                <!-- Accent rail: the type color, confined to the left edge -->
-                <Border Grid.Column="0"
-                        Width="4"
-                        Background="{Binding ToastAccentBrush}" />
+            <Grid ColumnDefinitions="*,Auto">
+                <!-- Body: clicking it does what clicking the same notification in the panel does -->
+                <Button Grid.Column="0"
+                        Classes="toast-body"
+                        Classes.actionable="{Binding ToastHasAction}"
+                        Command="{Binding OpenNotificationToastCommand}">
+                    <Button.Styles>
+                        <Style Selector="Button.toast-body">
+                            <Setter Property="Background" Value="Transparent" />
+                            <Setter Property="BorderThickness" Value="0" />
+                            <Setter Property="Padding" Value="0" />
+                            <Setter Property="CornerRadius" Value="0" />
+                            <Setter Property="HorizontalAlignment" Value="Stretch" />
+                            <Setter Property="VerticalAlignment" Value="Stretch" />
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+                        </Style>
+                        <Style Selector="Button.toast-body /template/ ContentPresenter#PART_ContentPresenter">
+                            <Setter Property="Background" Value="Transparent" />
+                        </Style>
+                        <Style Selector="Button.toast-body.actionable">
+                            <Setter Property="Cursor" Value="Hand" />
+                        </Style>
+                    </Button.Styles>
+                    <Grid ColumnDefinitions="Auto,Auto,*">
+                        <!-- Accent rail: the type color, confined to the left edge -->
+                        <Border Grid.Column="0"
+                                Width="4"
+                                Background="{Binding ToastAccentBrush}" />
 
-                <!-- Type icon chip -->
-                <Border Grid.Column="1"
-                        Width="34" Height="34"
-                        CornerRadius="17"
-                        Margin="12,14,0,14"
-                        VerticalAlignment="Top"
-                        Background="{Binding ToastIconBgBrush}">
-                    <Panel>
-                        <PathIcon Data="{x:Static icons:Icons.Info}"
-                                  Width="17" Height="17"
-                                  Foreground="{Binding ToastAccentBrush}"
-                                  IsVisible="{Binding ToastType, Converter={x:Static vm:NotificationTypeConverters.IsInfo}}" />
-                        <PathIcon Data="{x:Static icons:Icons.CircleCheck}"
-                                  Width="17" Height="17"
-                                  Foreground="{Binding ToastAccentBrush}"
-                                  IsVisible="{Binding ToastType, Converter={x:Static vm:NotificationTypeConverters.IsSuccess}}" />
-                        <PathIcon Data="{x:Static icons:Icons.Warning}"
-                                  Width="17" Height="17"
-                                  Foreground="{Binding ToastAccentBrush}"
-                                  IsVisible="{Binding ToastType, Converter={x:Static vm:NotificationTypeConverters.IsWarning}}" />
-                        <PathIcon Data="{x:Static icons:Icons.Settings}"
-                                  Width="17" Height="17"
-                                  Foreground="{Binding ToastAccentBrush}"
-                                  IsVisible="{Binding ToastType, Converter={x:Static vm:NotificationTypeConverters.IsSystem}}" />
-                    </Panel>
-                </Border>
+                        <!-- Type icon chip -->
+                        <Border Grid.Column="1"
+                                Width="34" Height="34"
+                                CornerRadius="17"
+                                Margin="12,14,0,14"
+                                VerticalAlignment="Top"
+                                Background="{Binding ToastIconBgBrush}">
+                            <Panel>
+                                <PathIcon Data="{x:Static icons:Icons.Info}"
+                                          Width="17" Height="17"
+                                          Foreground="{Binding ToastAccentBrush}"
+                                          IsVisible="{Binding ToastType, Converter={x:Static vm:NotificationTypeConverters.IsInfo}}" />
+                                <PathIcon Data="{x:Static icons:Icons.CircleCheck}"
+                                          Width="17" Height="17"
+                                          Foreground="{Binding ToastAccentBrush}"
+                                          IsVisible="{Binding ToastType, Converter={x:Static vm:NotificationTypeConverters.IsSuccess}}" />
+                                <PathIcon Data="{x:Static icons:Icons.Warning}"
+                                          Width="17" Height="17"
+                                          Foreground="{Binding ToastAccentBrush}"
+                                          IsVisible="{Binding ToastType, Converter={x:Static vm:NotificationTypeConverters.IsWarning}}" />
+                                <PathIcon Data="{x:Static icons:Icons.Settings}"
+                                          Width="17" Height="17"
+                                          Foreground="{Binding ToastAccentBrush}"
+                                          IsVisible="{Binding ToastType, Converter={x:Static vm:NotificationTypeConverters.IsSystem}}" />
+                            </Panel>
+                        </Border>
 
-                <!-- Content -->
-                <StackPanel Grid.Column="2" Spacing="4" VerticalAlignment="Center" Margin="12,14">
-                    <TextBlock Text="{Binding ToastTitle}"
-                               FontSize="13"
-                               FontWeight="SemiBold"
-                               Foreground="{DynamicResource TextPrimaryBrush}"
-                               TextTrimming="CharacterEllipsis" />
-                    <TextBlock Text="{Binding ToastMessage}"
-                               FontSize="12"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               TextWrapping="Wrap"
-                               MaxLines="2"
-                               TextTrimming="CharacterEllipsis" />
-                </StackPanel>
+                        <!-- Content -->
+                        <StackPanel Grid.Column="2" Spacing="4" VerticalAlignment="Center" Margin="12,14">
+                            <TextBlock Text="{Binding ToastTitle}"
+                                       FontSize="13"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding ToastMessage}"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       TextWrapping="Wrap"
+                                       MaxLines="2"
+                                       TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Grid>
+                </Button>
                 <!-- Close Button -->
-                <Button Grid.Column="3"
+                <Button Grid.Column="1"
                         Command="{Binding DismissNotificationToastCommand}"
                         Background="Transparent"
                         BorderThickness="0"
