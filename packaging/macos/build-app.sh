@@ -18,7 +18,7 @@ set -euo pipefail
 #                             --apple-id you@example.com --team-id TEAMID \
 #                             --password <app-specific-password>
 #
-# Prerequisites: .NET 10 SDK (arm64), Xcode Command Line Tools, and the vpk tool at the
+# Prerequisites: .NET 11 SDK (arm64), Xcode Command Line Tools, and the vpk tool at the
 # Velopack version in Directory.Packages.props (docs/setup/OneTimeReleaseSetup.md).
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

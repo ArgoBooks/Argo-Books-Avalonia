@@ -6,7 +6,7 @@ The first video shows receipt scanning: a receipt photo dropped into the scanner
 
 ## Setup
 
-- .NET 10 SDK and Python 3 with `numpy` and `Pillow`
+- .NET 11 SDK and Python 3 with `numpy` and `Pillow`
 - ffmpeg: `winget install Gyan.FFmpeg`
 - A `.env` file beside this README (git ignores it) with the Azure Speech key for the voiceover:
 
@@ -51,7 +51,7 @@ python roundup.py shots 7 9 renders just those shots again, for checking
 
 What it needs first, each made once:
 
-- The takes: `welcome`, `tour` and `bank`, recorded with `dotnet bin/Release/net10.0/ArgoBooks.Video.dll <take> work/roundup/takes work/receipt.jpg work/scan-cache work/roundup/statement.csv`. The statement comes from `make_statement.py`. The receipt part reuses the receipt video's take.
+- The takes: `welcome`, `tour` and `bank`, recorded with `dotnet bin/Release/net11.0/ArgoBooks.Video.dll <take> work/roundup/takes work/receipt.jpg work/scan-cache work/roundup/statement.csv`. The statement comes from `make_statement.py`. The receipt part reuses the receipt video's take.
 - The pricing pages: `node capture_pages.js work/roundup/pages`, after `npm install` in this folder. It uses the Microsoft Edge already on the computer. Capture them again before a re-render, since prices change.
 - The cards: `node render_cards.js <free-plan-limits.html> work/roundup/cards work/roundup/logos`, drawn from the comparison graphic's own HTML, with each product's icon from `work/roundup/logos/` (`wave.png`, `zoho.png`, `argo.png` and `zipbooks.svg`, taken from each product's own website).
 
@@ -68,9 +68,9 @@ python quickbooks_video.py frame 12 95        saves single frames to work/qb/che
 python quickbooks_video.py                    renders the video
 ```
 
-The take is recorded with `dotnet bin/Release/net10.0/ArgoBooks.Video.dll quickbooks work/qb/takes work/receipt.jpg work/scan-cache work/qb/exports`. It imports five files through the production server, so each recording uses five of this computer's monthly spreadsheet imports. It prints what the company holds after each file, which must match the totals `make_qb_exports.py` printed. The numbers on the cards are typed into `shot_list()`, so a change to the example reports means recording again and updating them.
+The take is recorded with `dotnet bin/Release/net11.0/ArgoBooks.Video.dll quickbooks work/qb/takes work/receipt.jpg work/scan-cache work/qb/exports`. It imports five files through the production server, so each recording uses five of this computer's monthly spreadsheet imports. It prints what the company holds after each file, which must match the totals `make_qb_exports.py` printed. The numbers on the cards are typed into `shot_list()`, so a change to the example reports means recording again and updating them.
 
-To test real exports, put them in a folder and run `dotnet bin/Release/net10.0/ArgoBooks.Video.dll qbcheck work/qb/check work/receipt.jpg work/scan-cache <folder>`. It imports every file through the QuickBooks screen and prints what the company holds after each one. The clips of QuickBooks itself are screen recordings from Intuit's public test drive, kept in `work/qb/clips/`.
+To test real exports, put them in a folder and run `dotnet bin/Release/net11.0/ArgoBooks.Video.dll qbcheck work/qb/check work/receipt.jpg work/scan-cache <folder>`. It imports every file through the QuickBooks screen and prints what the company holds after each one. The clips of QuickBooks itself are screen recordings from Intuit's public test drive, kept in `work/qb/clips/`.
 
 ## Free accounting software for Mac (YouTube video 15)
 
