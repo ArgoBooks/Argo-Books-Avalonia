@@ -2,9 +2,12 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Rentals;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.InvoiceTemplates;
+using SkiaSharp;
 
 namespace ArgoBooks.Core.Services;
 
@@ -18,6 +21,8 @@ public class SampleCompanyService
     private readonly SpreadsheetImportService _importService;
 
     private const string SampleCompanyName = "Sample Company";
+
+    private const string LogoFileName = "logo.png";
 
     /// <summary>
     /// How many biweekly pay runs the sample company gets.
@@ -40,10 +45,7 @@ public class SampleCompanyService
         _importService = importService ?? throw new ArgumentNullException(nameof(importService));
     }
 
-    /// <summary>
-    /// Builds the sample company file from the sample workbook. The app's build runs this through
-    /// tools/ArgoBooks.SampleCompany, so opening the sample copies a finished file.
-    /// </summary>
+    /// <summary>Builds the sample company file from the sample workbook, run by the app's build through tools/ArgoBooks.SampleCompany so opening the sample only copies a finished file.</summary>
     /// <returns>What stopped the workbook importing cleanly. Empty when the file was written.</returns>
     public async Task<List<string>> BuildAsync(
         string workbookPath,
@@ -71,6 +73,10 @@ public class SampleCompanyService
                 cancellationToken);
 
             CompleteImportedData(data);
+
+            var logo = DrawLogo();
+            await File.WriteAllBytesAsync(Path.Combine(tempRoot, LogoFileName), logo, cancellationToken);
+            AddLogo(data, logo);
 
             var companyDir = Path.Combine(tempRoot, SampleCompanyName);
             Directory.CreateDirectory(companyDir);
@@ -102,12 +108,20 @@ public class SampleCompanyService
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 
         // Written beside the target first, so a copy cut short is never opened as the sample.
-        var partial = path + ".tmp";
-        await using (var target = new FileStream(partial, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true))
+        var partial = AtomicFile.TempPathFor(path);
+        try
         {
-            await builtFile.CopyToAsync(target, cancellationToken);
+            await using (var target = new FileStream(partial, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true))
+            {
+                await builtFile.CopyToAsync(target, cancellationToken);
+            }
+            await AtomicFile.ReplaceAsync(partial, path, overwrite: true, cancellationToken);
         }
-        File.Move(partial, path, overwrite: true);
+        catch
+        {
+            AtomicFile.TryDeleteTemp(partial);
+            throw;
+        }
         return path;
     }
 
@@ -140,6 +154,9 @@ public class SampleCompanyService
         // One quote per state, so the Quotes page shows what the feature does instead of an
         // empty table to someone who opened the sample to look around.
         AddSampleQuotes(data, maxDate);
+
+        AddSampleRecurringExpenses(data, maxDate);
+        SampleReceipts.Attach(data);
     }
 
     /// <summary>
@@ -158,7 +175,8 @@ public class SampleCompanyService
             Email = "example@samplecompany.com",
             Phone = "+1 5551000000",
             Country = "Canada",
-            ProvinceState = "ON"
+            ProvinceState = "ON",
+            SalesTaxFrequency = SalesTaxFrequency.Quarterly
         };
 
         companyData.Settings.AppVersion = AppInfo.VersionNumber;
@@ -497,6 +515,166 @@ public class SampleCompanyService
         }
 
         data.Quotes.AddRange(quotes);
+    }
+
+    /// <summary>Adds rent and a software subscription as monthly recurring expenses, paid every month the sample covers.</summary>
+    internal static void AddSampleRecurringExpenses(CompanyData data, DateTime referenceDate)
+    {
+        var dates = data.Revenues.Select(r => r.Date).Concat(data.Expenses.Select(e => e.Date)).ToList();
+        if (dates.Count == 0 || data.RecurringTransactions.Count > 0) return;
+
+        var ids = new IdGenerator(data);
+
+        var landlord = new Supplier
+        {
+            Id = ids.NextSupplierId(),
+            Name = "Lakeshore Property Management",
+            Phone = "+1 4165550142",
+            Address = new Address { Street = "2200 Lake Shore Blvd W", City = "Toronto", State = "ON", ZipCode = "M8V 1A4", Country = "Canada" },
+            Notes = "Office and warehouse lease"
+        };
+        data.Suppliers.Add(landlord);
+
+        var rentCategory = new Category { Id = ids.NextCategoryId(CategoryType.Expense), Type = CategoryType.Expense, Name = "Rent", Icon = "🏢" };
+        data.Categories.Add(rentCategory);
+
+        var software = data.Categories.FirstOrDefault(c => c.Type == CategoryType.Expense && c.Name == "Software Subscriptions");
+        var softwareSupplier = data.Suppliers.FirstOrDefault(s => s.Name == "CloudSoft Inc");
+
+        var first = dates.Min();
+        var start = new DateTime(first.Year, first.Month, 1);
+        AddMonthly("Office and Warehouse Rent", rentCategory.Id, landlord.Id, 1850m);
+        AddMonthly("Cloud Backup", software?.Id, softwareSupplier?.Id, 59m);
+
+        foreach (var entry in RecurringTransactionService.GenerateDue(data, referenceDate))
+        {
+            entry.NeedsReview = false;
+            entry.CreatedAt = entry.Date;
+            entry.UpdatedAt = entry.Date;
+        }
+
+        foreach (var schedule in data.RecurringTransactions)
+            schedule.LastGeneratedAt = data.Expenses.Where(e => e.RecurringScheduleId == schedule.Id).Max(e => (DateTime?)e.Date);
+
+        void AddMonthly(string name, string? categoryId, string? supplierId, decimal price)
+        {
+            var product = new Product
+            {
+                Id = ids.NextProductId(),
+                Name = name,
+                ItemType = "Service",
+                Type = CategoryType.Expense,
+                CategoryId = categoryId,
+                SupplierId = supplierId,
+                CreatedAt = start,
+                UpdatedAt = start
+            };
+            data.Products.Add(product);
+
+            var tax = Math.Round(price * 0.13m, 2, MidpointRounding.AwayFromZero);
+            data.RecurringTransactions.Add(new RecurringTransaction
+            {
+                Id = ids.NextRecurringTransactionId(),
+                Type = CategoryType.Expense,
+                Frequency = Frequency.Monthly,
+                StartDate = start,
+                NextDate = start,
+                CreatedAt = start,
+                ExpenseTemplate = new Expense
+                {
+                    SupplierId = supplierId,
+                    Description = name,
+                    Quantity = 1,
+                    UnitPrice = price,
+                    Amount = price,
+                    TaxRate = 13m,
+                    TaxAmount = tax,
+                    Total = price + tax,
+                    PaymentMethod = PaymentMethod.BankTransfer,
+                    OriginalCurrency = data.Settings.Localization.Currency,
+                    LineItems = [new LineItem { ProductId = product.Id, Description = name, Quantity = 1, UnitPrice = price, TaxRate = 13m }]
+                }
+            });
+        }
+    }
+
+    /// <summary>Makes the drawn logo the company's, and puts it on the invoice templates so the sample's invoices carry it too.</summary>
+    internal static void AddLogo(CompanyData data, byte[] logo)
+    {
+        data.Settings.Company.LogoFileName = LogoFileName;
+        foreach (var template in InvoiceTemplateFactory.CreateDefaultTemplates())
+        {
+            template.LogoBase64 = Convert.ToBase64String(logo);
+            data.InvoiceTemplates.Add(template);
+        }
+    }
+
+    /// <summary>The sample company's logo: its initials on a rounded square, as a PNG.</summary>
+    internal static byte[] DrawLogo()
+    {
+        const int size = 512;
+        using var surface = SKSurface.Create(new SKImageInfo(size, size, SKColorType.Rgba8888, SKAlphaType.Premul));
+        var canvas = surface.Canvas;
+        canvas.Clear(SKColors.Transparent);
+
+        using var fill = new SKPaint
+        {
+            IsAntialias = true,
+            Shader = SKShader.CreateLinearGradient(
+                new SKPoint(0, 0), new SKPoint(size, size),
+                [new SKColor(0x14, 0xB8, 0xA6), new SKColor(0x0F, 0x5E, 0x59)],
+                SKShaderTileMode.Clamp)
+        };
+        canvas.DrawRoundRect(new SKRect(0, 0, size, size), 112, 112, fill);
+
+        using var font = new SKFont(PlatformTypefaces.Bold, 236f);
+        using var ink = new SKPaint { Color = SKColors.White, IsAntialias = true };
+        var baseline = size / 2f - (font.Metrics.Ascent + font.Metrics.Descent) / 2f;
+        canvas.DrawText("SC", size / 2f, baseline, SKTextAlign.Center, font, ink);
+
+        using var image = surface.Snapshot();
+        using var encoded = image.Encode(SKEncodedImageFormat.Png, 100);
+        return encoded.ToArray();
+    }
+
+    /// <summary>Files the sample's sales tax for every period past its due date, replacing earlier filings, with what the Sales Tax page works out for each.</summary>
+    /// <returns>Whether any return was filed.</returns>
+    public static bool FileSampleReturns(CompanyData data, DateTime today, string currency, Func<decimal, DateTime, decimal?> toCurrency)
+    {
+        data.SalesTaxFilings.Clear();
+        var frequency = data.Settings.Company.SalesTaxFrequency ?? SalesTaxFrequency.Quarterly;
+        var ids = new IdGenerator(data);
+
+        foreach (var row in SalesTaxPeriods.Rows(data, frequency, today).Where(r => r.Period.DueDate < today.Date).OrderBy(r => r.Period.Start))
+        {
+            var missing = false;
+            var amounts = SalesTaxPeriods.For(data, row.Period, (usd, date) =>
+            {
+                if (toCurrency(usd, date) is { } amount) return amount;
+                missing |= usd != 0;
+                return 0m;
+            });
+            if (missing || amounts.Net == 0 || SalesTaxPeriods.IsWaitingForRate(data, row.Period)) continue;
+
+            var paid = row.Period.DueDate.AddDays(-6);
+            data.SalesTaxFilings.Add(new SalesTaxFiling
+            {
+                Id = ids.NextSalesTaxFilingId(),
+                Frequency = frequency,
+                PeriodStart = row.Period.Start,
+                PeriodEnd = row.Period.End,
+                DueDate = row.Period.DueDate,
+                PaidDate = paid,
+                Currency = currency,
+                Collected = amounts.Collected,
+                Refunded = amounts.Refunded,
+                ClaimedBack = amounts.ClaimedBack,
+                PaymentMethod = "Bank transfer",
+                CreatedAt = paid
+            });
+        }
+
+        return data.SalesTaxFilings.Count > 0;
     }
 
     private static void AddSampleActiveRentals(CompanyData data, DateTime referenceDate)
@@ -871,8 +1049,19 @@ public class SampleCompanyService
         foreach (var expense in data.Expenses)
         {
             expense.Date = Shift(expense.Date);
+            expense.OccurrenceDate = ShiftNullable(expense.OccurrenceDate);
             expense.CreatedAt = Shift(expense.CreatedAt);
             expense.UpdatedAt = Shift(expense.UpdatedAt);
+        }
+
+        foreach (var schedule in data.RecurringTransactions)
+        {
+            schedule.StartDate = Shift(schedule.StartDate);
+            schedule.EndDate = ShiftNullable(schedule.EndDate);
+            schedule.NextDate = Shift(schedule.NextDate);
+            schedule.LastGeneratedAt = ShiftNullable(schedule.LastGeneratedAt);
+            schedule.CreatedAt = Shift(schedule.CreatedAt);
+            schedule.SkippedDates = [.. schedule.SkippedDates.Select(Shift)];
         }
 
         foreach (var invoice in data.Invoices)

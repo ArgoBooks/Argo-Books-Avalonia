@@ -1622,7 +1622,7 @@ public partial class App
                 return;
             }
 
-            if (!await ConfirmImportFileAsync(new ImportFilePromptOptions
+            var choice = await ChooseImportFileAsync(new ImportFilePromptOptions
             {
                 Key = "spreadsheet",
                 Title = "Import a spreadsheet".Translate(),
@@ -1633,10 +1633,18 @@ public partial class App
                     "Customers, suppliers, products, invoices, expenses and revenue can all come in this way.".Translate(),
                     "Nothing is saved until you have looked over what was found.".Translate()
                 ],
-                ChooseButtonText = "Choose spreadsheet".Translate()
-            }))
+                ChooseButtonText = "Choose spreadsheet".Translate(),
+                SampleButtonText = CompanyManager.IsSampleCompany ? "Use a sample spreadsheet".Translate() : ""
+            });
+            if (choice == ImportFileChoice.Cancel)
             {
                 _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ImportAbandoned, "spreadsheet:prompt");
+                return;
+            }
+
+            if (choice == ImportFileChoice.UseSample)
+            {
+                await ImportSampleSpreadsheetAsync(CompanyManager.CompanyData);
                 return;
             }
 
