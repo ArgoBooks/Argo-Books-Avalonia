@@ -2247,6 +2247,7 @@ public class CompanyManager : IDisposable
                 await EnsureReceiptsLoadedAsync();
                 if (CompanyData == null || CurrentFilePath == null || _currentTempDirectory == null)
                     return false;
+                _workingFolderAheadOfFile = true;
                 await _fileService.SaveCompanyDataAsync(companyDir, CompanyData, cancellationToken);
             }
             else
@@ -2263,6 +2264,7 @@ public class CompanyManager : IDisposable
             {
                 AcquireFileLock(CurrentFilePath);
             }
+            _workingFolderAheadOfFile = false;
 
             return true;
         }

@@ -596,10 +596,9 @@ public class ExchangeRateService
             {
                 throw; // propagate so the preload backs off instead of retrying
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
-                // A cancel is not an API failure. Retrying it would burn the backoff delays and
-                // log a fault for something the caller asked for, so hand it straight back.
+                // A cancel the caller asked for is not an API failure, so it goes straight back without retries or a logged fault, while a timeout falls through to the network handler.
                 throw;
             }
             catch (Exception ex) when (EnvironmentFailure.Classify(ex) is { Category: ErrorCategory.Network })
