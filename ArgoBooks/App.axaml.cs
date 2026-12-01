@@ -338,6 +338,38 @@ public partial class App : Application
         NavigationService?.NavigateTo("Invoices", new Dictionary<string, object?> { ["selectedTabIndex"] = 3 });
     }
 
+    private static int _unsavedMarkerHolds;
+
+    /// <summary>True while a change that saves itself waits on the server and the save, when the unsaved asterisk stays hidden.</summary>
+    internal static bool UnsavedMarkerHeld => _unsavedMarkerHolds > 0;
+
+    /// <summary>Hides the unsaved asterisk until the returned hold is disposed, so a change that saves itself a second later doesn't flash it.</summary>
+    internal static IDisposable HoldUnsavedMarker()
+    {
+        _unsavedMarkerHolds++;
+        RefreshUnsavedMarker();
+        return new UnsavedMarkerHold();
+    }
+
+    private static void RefreshUnsavedMarker()
+    {
+        _mainWindowViewModel?.RefreshUnsavedMarker();
+        _appShellViewModel?.HeaderViewModel.RefreshUnsavedMarker();
+    }
+
+    private sealed class UnsavedMarkerHold : IDisposable
+    {
+        private bool _released;
+
+        public void Dispose()
+        {
+            if (_released) return;
+            _released = true;
+            _unsavedMarkerHolds--;
+            RefreshUnsavedMarker();
+        }
+    }
+
     /// <summary>Opens the Revenue page and starts one of its banner imports there, so the import's progress shows on that banner.</summary>
     public static async Task OpenRevenueImportAsync(Func<RevenuePageViewModel, IAsyncRelayCommand> import)
     {

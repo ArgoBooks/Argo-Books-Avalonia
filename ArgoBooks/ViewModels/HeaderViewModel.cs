@@ -158,7 +158,14 @@ public partial class HeaderViewModel : ViewModelBase
     #region Save State
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowUnsavedMarker))]
     private bool _hasUnsavedChanges;
+
+    /// <summary>Whether the asterisk beside Save shows, which stays hidden while a change that saves itself is on its way to the file.</summary>
+    public bool ShowUnsavedMarker => HasUnsavedChanges && !App.UnsavedMarkerHeld;
+
+    /// <summary>Redraws the asterisk after <see cref="App.UnsavedMarkerHeld"/> changes.</summary>
+    public void RefreshUnsavedMarker() => OnPropertyChanged(nameof(ShowUnsavedMarker));
 
     [ObservableProperty]
     private bool _showSavingIndicator;

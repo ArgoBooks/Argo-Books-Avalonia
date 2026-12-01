@@ -267,10 +267,13 @@ public partial class MainWindowViewModel : ViewModelBase
         }
         else
         {
-            var asterisk = HasUnsavedChanges ? "*" : "";
+            var asterisk = HasUnsavedChanges && !App.UnsavedMarkerHeld ? "*" : "";
             WindowTitle = $"{asterisk}{CurrentCompanyName} - Argo Books";
         }
     }
+
+    /// <summary>Redraws the title's unsaved marker after <see cref="App.UnsavedMarkerHeld"/> changes.</summary>
+    public void RefreshUnsavedMarker() => UpdateWindowTitle();
 
     /// <summary>
     /// Loads the saved window state from settings.
