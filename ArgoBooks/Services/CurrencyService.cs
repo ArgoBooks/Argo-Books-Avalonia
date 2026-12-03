@@ -335,7 +335,9 @@ public static class CurrencyService
         if (UsdConversion.IsUsd(code) || ExchangeRateService.Instance is not { } rates)
             return;
 
-        var dates = DisplayCurrency.ReportDates(data, null).ToList();
+        var dates = DisplayCurrency.ReportDates(data, null)
+            .Concat(data.PendingConversions.Select(p => p.TransactionDate))
+            .ToList();
         if (dates.All(d => d.Date > DateTime.Today || rates.GetExchangeRate("USD", code, d) > 0))
             return;
 

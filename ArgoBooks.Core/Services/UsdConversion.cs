@@ -54,12 +54,12 @@ public static class UsdConversion
     /// The rate money tied to an invoice converts at: the invoice's own, so a paid invoice nets to
     /// zero in USD, or its issue date's while the invoice has none yet (Rule 4).
     /// </summary>
-    public static decimal? InvoiceRate(Invoice invoice)
+    public static decimal? InvoiceRate(Invoice invoice, UsdRateSource? rates = null)
     {
         if (IsUsd(invoice.OriginalCurrency)) return 1m;
         if (!invoice.IsPendingConversion && invoice.Total > 0 && invoice.TotalUSD > 0)
             return invoice.TotalUSD / invoice.Total;
-        return CachedRate(invoice.OriginalCurrency, invoice.IssueDate);
+        return CachedRate(invoice.OriginalCurrency, invoice.IssueDate, rates);
     }
 
     private static decimal? Positive(decimal? rate) => rate > 0 ? rate : null;

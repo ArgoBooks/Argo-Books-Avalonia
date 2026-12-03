@@ -2,6 +2,7 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.BankMatching;
+using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Services;
 using Xunit;
 
@@ -22,6 +23,24 @@ public class SampleCompanyBuildTests
 
         // Stamped with this version, or the app throws the copy away and makes it again on every open.
         Assert.Equal(AppInfo.VersionNumber, footer?.Version);
+    }
+
+    [Fact]
+    public async Task MovingTheSampleLeavesNothingWaitingForARateItHolds()
+    {
+        var (data, _, _) = await OpenShippedSampleAsync();
+        Assert.True(SampleCompanyService.TimeShiftSampleData(data));
+
+        // The open fetches the rates for these dates, so each must sit on its stock record's moved date.
+        var stockCosts = data.PendingConversions.Where(e => e.TransactionType == PendingConversionType.InventoryItem).ToList();
+        Assert.NotEmpty(stockCosts);
+        Assert.All(stockCosts, e =>
+            Assert.Equal(data.Inventory.Single(i => i.Id == e.TransactionId).LastUpdated, e.TransactionDate));
+
+        SampleCompanyService.ConvertAtShiftedDates(data, (_, _) => 1m);
+
+        // Anything still queued is converted after the sample saves itself, which shows it as edited.
+        Assert.Empty(data.PendingConversions);
     }
 
     [Fact]
