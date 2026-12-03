@@ -45,6 +45,9 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
     // The bar % where the categorize phase begins. For a PDF import the read phase fills 0..this and categorize fills this..100, so the whole import is ONE continuous bar.
     private double _categorizeProgressFloor;
 
+    // True while the review holds the sample company's own statement rather than a file.
+    private bool _isSample;
+
     // True once a PDF import has charged its single "bank" AI import at extraction, so the follow-up categorization pass neither re-checks the limit nor charges again.
     private bool _pdfExtractionCharged;
 
@@ -85,6 +88,7 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
         AiUnavailableMessage = null;
         _categorizeProgressFloor = 0;
         _pdfExtractionCharged = false;
+        _isSample = false;
 
         List<BankStatementLine> lines;
         var ext = Path.GetExtension(filePath).ToLowerInvariant();
@@ -135,6 +139,23 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
             }
         }
 
+        await ShowRowsAsync(lines);
+    }
+
+    /// <summary>Opens the review with the sample's statement of purchases and sales it doesn't have yet, whose lines name its own products, suppliers and customers so the AI is never asked.</summary>
+    public async Task OpenSampleAsync(List<BankStatementLine> lines)
+    {
+        FileName = "Sample statement".Translate();
+        AiUnavailable = false;
+        AiUnavailableMessage = null;
+        _categorizeProgressFloor = 0;
+        _pdfExtractionCharged = false;
+        _isSample = true;
+        await ShowRowsAsync(lines);
+    }
+
+    private async Task ShowRowsAsync(List<BankStatementLine> lines)
+    {
         _validationAttempted = false;
 
         // Show the modal in its loading state, run deterministic + AI categorization, then reveal the table.
@@ -239,13 +260,21 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
         App.CompanyManager?.MarkAsChanged();
         // Duplicates are the rows imported again anyway, and skipped the ones flagged as already imported and left out.
         var skippedDuplicates = Rows.Count(r => r.AlreadyImported && !r.IsIncluded);
+        IsOpen = false;
+
+        // The sample statement is counted apart from real imports, and doesn't tick off the user's own import step.
+        if (_isSample)
+        {
+            _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.DataImported, $"bank-sample:{toImport.Count}");
+            return;
+        }
+
         _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.DataImported,
             $"bank:{toImport.Count}:duplicates:{duplicateCount}:skipped:{skippedDuplicates}");
         // Rows the user left out themselves, apart from the duplicates the preview left out for them, are usually rows that were read wrong.
         var unticked = Rows.Count(r => !r.IsIncluded && !r.AlreadyImported);
         _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.ImportRowsUnticked, $"{importSource}:{unticked}/{Rows.Count}");
         TutorialService.Instance.CompleteChecklistItem(TutorialService.ChecklistItems.ImportData);
-        IsOpen = false;
     }
 
     /// <summary>Turns every line's money in into money out and back, for a card statement that lists purchases as positive amounts.</summary>
@@ -337,8 +366,9 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
         var data = App.CompanyManager?.CompanyData;
         if (data == null) return;
 
+        // The sample never spends an AI import, and its lines are all filled in from their names.
         var pending = Rows.Where(r => !r.HasProduct || !r.HasCounterparty).ToList();
-        if (pending.Count == 0) return;
+        if (pending.Count == 0 || _isSample) return;
 
         try
         {

@@ -544,8 +544,8 @@ public partial class ReturnLineRow : ObservableObject
 
     /// <summary>What was sold or bought, and how much of it came back before.</summary>
     public string Detail => Line.AlreadyReturned > 0
-        ? "{0} of {1} returned already".TranslateFormat(StockUnits.Format(Line.AlreadyReturned), StockUnits.Format(Line.Sold))
-        : "{0} sold".TranslateFormat(StockUnits.Format(Line.Sold));
+        ? "{0} of {1} returned already".TranslateFormat(StockUnits.Format(Line.AlreadyReturned), StockUnits.Format(Line.Sold, Line.Item.Unit))
+        : "{0} sold".TranslateFormat(StockUnits.Format(Line.Sold, Line.Item.Unit));
 
     [ObservableProperty]
     private decimal? _quantity;

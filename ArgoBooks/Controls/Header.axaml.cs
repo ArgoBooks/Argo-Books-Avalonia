@@ -303,11 +303,11 @@ public partial class Header : UserControl
 
     private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(HeaderViewModel.HasUnsavedChanges) && sender is HeaderViewModel vm)
+        if (e.PropertyName == nameof(HeaderViewModel.ShowUnsavedMarker) && sender is HeaderViewModel vm)
         {
             if (!_isInitialized) return;
 
-            UpdateAsteriskVisibility(vm.HasUnsavedChanges);
+            UpdateAsteriskVisibility(vm.ShowUnsavedMarker);
         }
     }
 

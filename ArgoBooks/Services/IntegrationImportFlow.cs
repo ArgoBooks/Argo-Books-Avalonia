@@ -4,6 +4,7 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Integrations;
+using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
 using ArgoBooks.ViewModels;
 
@@ -91,7 +92,7 @@ public static class IntegrationImportFlow
         }
         catch (Exception ex)
         {
-            return await FailedAsync(title, "Sync failed: {0}".TranslateFormat(ex.Message), ex);
+            return await FailedAsync(title, "Sync failed: {0}".TranslateFormat(ErrorText.For(ex)), ex);
         }
     }
 
@@ -134,27 +135,32 @@ public static class IntegrationImportFlow
 
             host.SetStatus("Importing...".Translate());
             var creation = await svc.ImportPreviewAsync(data, preview, RateProgress(host));
-            if (creation.AnyCreated)
+            using (App.HoldUnsavedMarker())
             {
-                App.UndoRedoManager.RecordAction(new DelegateAction(
-                    "Import from the Argo Books API".Translate(),
-                    () =>
-                    {
-                        creation.Undo(data);
-                        Changed(host);
-                        // Hand the objects back on the server too, or the queue keeps reporting as
-                        // imported what is no longer in the books.
-                        _ = ReleaseAsync(svc, data, creation.BatchId, host);
-                    },
-                    () =>
-                    {
-                        creation.Redo(data);
-                        Changed(host);
-                        _ = ReclaimAsync(svc, data, creation, host);
-                    }));
+                if (creation.AnyCreated)
+                {
+                    App.UndoRedoManager.RecordAction(new DelegateAction(
+                        "Import from the Argo Books API".Translate(),
+                        () =>
+                        {
+                            var hold = App.HoldUnsavedMarker();
+                            creation.Undo(data);
+                            Changed(host);
+                            // Hand the objects back on the server too, or the queue keeps reporting as
+                            // imported what is no longer in the books.
+                            _ = ReleaseAsync(svc, data, creation.BatchId, host, hold);
+                        },
+                        () =>
+                        {
+                            var hold = App.HoldUnsavedMarker();
+                            creation.Redo(data);
+                            Changed(host);
+                            _ = ReclaimAsync(svc, data, creation, host, hold);
+                        }));
+                }
+                Changed(host);
+                await SaveToMatchServerAsync();
             }
-            Changed(host);
-            await SaveToMatchServerAsync();
 
             await host.Inform(title.Translate(), Entries(creation.RevenuesCreated, creation.ExpensesCreated) is { } apiEntries
                 ? "Imported {0}.".TranslateFormat(apiEntries)
@@ -164,7 +170,7 @@ public static class IntegrationImportFlow
         }
         catch (Exception ex)
         {
-            return await FailedAsync(title, "Import failed: {0}".TranslateFormat(ex.Message), ex);
+            return await FailedAsync(title, "Import failed: {0}".TranslateFormat(ErrorText.For(ex)), ex);
         }
     }
 
@@ -277,10 +283,13 @@ public static class IntegrationImportFlow
         return new IntegrationImportResult(IntegrationImportOutcome.Failed, Error: ex.Message);
     }
 
-    private static async Task ReleaseAsync(ArgoApiSyncService svc, CompanyData data, string? batchId, Host host)
+    private static async Task ReleaseAsync(ArgoApiSyncService svc, CompanyData data, string? batchId, Host host, IDisposable hold)
     {
-        if (batchId != null && await svc.TryReleaseBatchAsync(data, batchId))
-            await SaveToMatchServerAsync();
+        using (hold)
+        {
+            if (batchId != null && await svc.TryReleaseBatchAsync(data, batchId))
+                await SaveToMatchServerAsync();
+        }
         if (host.AfterQueueChange != null) await host.AfterQueueChange();
     }
 
@@ -315,12 +324,20 @@ public static class IntegrationImportFlow
     /// here (usually something else already took them), so the user is told rather than left to find
     /// the duplicates later.
     /// </summary>
-    private static async Task ReclaimAsync(ArgoApiSyncService svc, CompanyData data, ArgoApiImportCreation creation, Host host)
+    private static async Task ReclaimAsync(ArgoApiSyncService svc, CompanyData data, ArgoApiImportCreation creation, Host host, IDisposable hold)
     {
-        if (!await svc.TryReclaimBatchAsync(data, creation) && creation.BatchId != null)
+        bool reclaimed;
+        using (hold)
+        {
+            reclaimed = await svc.TryReclaimBatchAsync(data, creation) || creation.BatchId == null;
+            if (reclaimed)
+                await SaveToMatchServerAsync();
+        }
+
+        if (!reclaimed && creation.BatchId is { } revertedBatch)
         {
             // Redo re-recorded the old batch id, which names a batch the server has reverted.
-            data.Settings.Integrations.ArgoApi.ImportedBatches.Remove(creation.BatchId);
+            data.Settings.Integrations.ArgoApi.ImportedBatches.Remove(revertedBatch);
             creation.BatchId = null;
             App.CompanyManager?.MarkAsChanged();
 
@@ -329,10 +346,6 @@ public static class IntegrationImportFlow
                 ("The restored items are back in your books, but the server could not be told they were taken. " +
                  "They may still show as waiting on your next sync. Importing them again would create duplicates, " +
                  "so check before you do.").Translate());
-        }
-        else
-        {
-            await SaveToMatchServerAsync();
         }
 
         if (host.AfterQueueChange != null) await host.AfterQueueChange();

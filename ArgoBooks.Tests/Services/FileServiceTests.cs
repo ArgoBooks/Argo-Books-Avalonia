@@ -29,6 +29,34 @@ public class FileServiceTests
 
     #endregion
 
+    #region Unreadable Data File Tests
+
+    /// <summary>A company file holds many data files, so a report of one that will not parse has to say which.</summary>
+    [Fact]
+    public async Task ReadJsonAsync_ADamagedFile_IsNamedInTheErrorReport()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"argo-test-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            await File.WriteAllTextAsync(Path.Combine(directory, "customers.json"), "[{\"id\": \"CUS-1\",");
+            var logger = new ErrorLogger();
+
+            var failure = await Assert.ThrowsAnyAsync<System.Text.Json.JsonException>(
+                () => CreateService().ReadJsonAsync<List<ArgoBooks.Core.Models.Entities.Customer>>(directory, "customers.json"));
+            logger.LogError(failure, ArgoBooks.Core.Models.Telemetry.ErrorCategory.FileSystem, "Failed to open company");
+
+            var context = Assert.Single(logger.GetRecentErrors()).Context;
+            Assert.StartsWith("Failed to open company (customers.json line 1, byte ", context);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    #endregion
+
     #region Encrypted Open Round-Trip Tests
 
     [Fact]

@@ -19,11 +19,13 @@ using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Layout;
 using ArgoBooks.Core.Services.Sync;
+using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using ArgoBooks.Shared.Telemetry;
 using ArgoBooks.ViewModels;
 using ArgoBooks.Views;
+using CommunityToolkit.Mvvm.Input;
 
 namespace ArgoBooks;
 
@@ -334,6 +336,48 @@ public partial class App : Application
     public static void OpenRecurringInvoicesTab()
     {
         NavigationService?.NavigateTo("Invoices", new Dictionary<string, object?> { ["selectedTabIndex"] = 3 });
+    }
+
+    private static int _unsavedMarkerHolds;
+
+    /// <summary>True while a change that saves itself waits on the server and the save, when the unsaved asterisk stays hidden.</summary>
+    internal static bool UnsavedMarkerHeld => _unsavedMarkerHolds > 0;
+
+    /// <summary>Hides the unsaved asterisk until the returned hold is disposed, so a change that saves itself a second later doesn't flash it.</summary>
+    internal static IDisposable HoldUnsavedMarker()
+    {
+        _unsavedMarkerHolds++;
+        RefreshUnsavedMarker();
+        return new UnsavedMarkerHold();
+    }
+
+    private static void RefreshUnsavedMarker()
+    {
+        _mainWindowViewModel?.RefreshUnsavedMarker();
+        _appShellViewModel?.HeaderViewModel.RefreshUnsavedMarker();
+    }
+
+    private sealed class UnsavedMarkerHold : IDisposable
+    {
+        private bool _released;
+
+        public void Dispose()
+        {
+            if (_released) return;
+            _released = true;
+            _unsavedMarkerHolds--;
+            RefreshUnsavedMarker();
+        }
+    }
+
+    /// <summary>Opens the Revenue page and starts one of its banner imports there, so the import's progress shows on that banner.</summary>
+    public static async Task OpenRevenueImportAsync(Func<RevenuePageViewModel, IAsyncRelayCommand> import)
+    {
+        if (NavigationService == null || !await NavigationService.NavigateToAsync(PageNames.Revenue))
+            return;
+        var command = _revenuePageViewModel == null ? null : import(_revenuePageViewModel);
+        if (command?.CanExecute(null) == true)
+            await command.ExecuteAsync(null);
     }
 
     /// <summary>Shows an error notice with an OK button.</summary>
@@ -1451,7 +1495,10 @@ public partial class App : Application
                 telemetryUploadService,
                 geoLocationService,
                 errorLogger,
-                appVersion);
+                appVersion)
+            {
+                LanguageProvider = () => SettingsService?.GlobalSettings.Ui.Language is { Length: > 0 } language ? language : "English"
+            };
 
             // Initialize payment portal service
             PaymentPortalService = new PaymentPortalService();
@@ -2646,12 +2693,8 @@ public partial class App : Application
         onPicked(prepared.Path, prepared.Bitmap);
     }
 
-    /// <summary>
-    /// Moves the sample company's dates up to today, shows its whole year and fetches the rates for
-    /// the moved dates. Called by the CompanyOpened handler before the dashboard is built, so the
-    /// dashboard loads once with all of it instead of again after each step.
-    /// </summary>
-    /// <returns>True if the dates moved, so the file should be saved.</returns>
+    /// <summary>Moves the sample's dates to today, shows its whole year, fetches the moved dates' rates and files its past sales tax before the dashboard is built, so the dashboard loads once.</summary>
+    /// <returns>True if the dates moved or returns were filed, so the file should be saved.</returns>
     private static async Task<bool> PrepareSampleCompanyAsync()
     {
         if (CompanyManager?.CompanyData is not { } data || _mainWindowViewModel == null || _appShellViewModel == null)
@@ -2679,7 +2722,12 @@ public partial class App : Application
         if (shifted)
             SampleCompanyService.ConvertAtShiftedDates(data);
 
-        return shifted;
+        // Filed again whenever the dates move, because a return covers whole calendar months that a moved one would no longer line up with.
+        var filed = (shifted || data.SalesTaxFilings.Count == 0) && SampleCompanyService.FileSampleReturns(
+            data, DateTime.Today, CurrencyService.CurrentCurrencyCode,
+            (usd, date) => CurrencyService.TryDisplayFromUSD(usd, date, out var amount) ? amount : null);
+
+        return shifted || filed;
     }
 
     /// <summary>
@@ -2694,6 +2742,11 @@ public partial class App : Application
             _suppressSavedFeedback = true;
             try
             {
+                // The receipts print their dates, so they are drawn again from the moved purchases once the deferred receipts are loaded.
+                await CompanyManager.EnsureReceiptsLoadedAsync();
+                if (CompanyManager.CompanyData is { } data)
+                    SampleReceipts.Attach(data);
+
                 await CompanyManager.SaveCompanyAsync(kind: "sample");
             }
             catch (Exception ex)
@@ -2778,10 +2831,7 @@ public partial class App : Application
 
             if (needsCreation)
             {
-                var assembly = Assembly.GetExecutingAssembly();
-                var resourceName = "ArgoBooks.Resources.SampleCompanyData.xlsx";
-
-                using var stream = assembly.GetManifestResourceStream(resourceName);
+                await using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("ArgoBooks.Resources.SampleCompany.argo");
                 if (stream == null)
                 {
                     _mainWindowViewModel.HideLoading();
@@ -2789,32 +2839,7 @@ public partial class App : Application
                     return;
                 }
 
-                var importService = new SpreadsheetImportService(ErrorLogger, TelemetryManager);
-                var sampleService = new SampleCompanyService(_fileService, importService);
-
-                // Validate first (same as regular imports)
-                var validationContext = await sampleService.ValidateSampleCompanyAsync(stream);
-                var validationResult = validationContext.ValidationResult;
-
-                _mainWindowViewModel.HideLoading();
-
-                // The issues dialog interrupts only when something needs the user, so a wholly auto-fixable file goes straight to import. opens in an empty "no issues found" state.
-                if (validationResult.Errors.Count > 0 || validationResult.HasNonAutoFixableIssues)
-                {
-                    var validationDialog = _appShellViewModel.ImportValidationDialogViewModel;
-                    var dialogResult = await validationDialog.ShowAsync(validationResult);
-
-                    if (dialogResult == ImportValidationDialogResult.Cancel)
-                    {
-                        SampleCompanyService.CleanupValidationContext(validationContext);
-                        return;
-                    }
-                }
-
-                _mainWindowViewModel.ShowLoading("Opening sample company...".Translate());
-
-                // Finish import
-                sampleFilePath = await sampleService.FinishSampleCompanyCreationAsync(validationContext);
+                sampleFilePath = await SampleCompanyService.InstallAsync(stream);
             }
 
             // The time shift, date range, rates and insights snapshot are done by the CompanyOpened
@@ -2844,7 +2869,7 @@ public partial class App : Application
         {
             _mainWindowViewModel.HideLoading();
             ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "Failed to open sample company");
-            await ShowErrorDialogAsync("Error".Translate(), "Failed to open sample company: {0}".TranslateFormat(ex.Message));
+            await ShowErrorDialogAsync("Error".Translate(), "Failed to open sample company: {0}".TranslateFormat(ErrorText.For(ex)));
         }
         finally
         {
@@ -2933,6 +2958,23 @@ public partial class App : Application
     /// Performs the AI-powered import flow: analyze → review → validate → import. A .xls or .ods
     /// is read from a converted copy, which is deleted once the import has finished with it.
     /// </summary>
+    /// <summary>Imports the sample spreadsheet through the normal import with its reading supplied, so the AI is never asked.</summary>
+    private static async Task ImportSampleSpreadsheetAsync(CompanyData companyData)
+    {
+        var dir = Path.Combine(AppPaths.Temp, "SampleSpreadsheet-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var path = Path.Combine(dir, SampleSpreadsheet.FileName);
+            var analysis = SampleSpreadsheet.Write(companyData, DateTime.Today, path);
+            await RunAiImportAsync(path, companyData, isCsv: false, convertedFiles: [], sample: analysis);
+        }
+        finally
+        {
+            try { Directory.Delete(dir, recursive: true); } catch { /* a temp file we could not remove is not worth failing an import over */ }
+        }
+    }
+
     private static async Task PerformAiImportAsync(string filePath, CompanyData companyData, bool isCsv)
     {
         var convertedFiles = new List<string>();
@@ -2949,7 +2991,8 @@ public partial class App : Application
         }
     }
 
-    private static async Task RunAiImportAsync(string filePath, CompanyData companyData, bool isCsv, List<string> convertedFiles)
+    /// <param name="sample">How the sample spreadsheet reads, which stands in for the AI's analysis.</param>
+    private static async Task RunAiImportAsync(string filePath, CompanyData companyData, bool isCsv, List<string> convertedFiles, SpreadsheetAnalysisResult? sample = null)
     {
         if (_appShellViewModel == null) return;
 
@@ -2989,7 +3032,7 @@ public partial class App : Application
 
         // A workbook laid out the way Argo Books exports one needs no AI to read it, so it imports straight away and doesn't count as an AI import.
         SpreadsheetAnalysisResult? exactLayout = null;
-        if (!isCsv)
+        if (!isCsv && sample == null)
         {
             try
             {
@@ -3001,8 +3044,10 @@ public partial class App : Application
             }
         }
 
+        var needsAi = exactLayout == null && sample == null;
+
         // Check rate limit via server-side API
-        using var usageService = exactLayout == null ? new UsageLimitService(UsageLimit.AiImports(), LicenseService, ErrorLogger) : null;
+        using var usageService = needsAi ? new UsageLimitService(UsageLimit.AiImports(), LicenseService, ErrorLogger) : null;
         var usageCheck = usageService == null ? null : await usageService.CheckUsageAsync();
 
         if (usageCheck is { Allowed: false })
@@ -3029,7 +3074,7 @@ public partial class App : Application
         }
 
         var geminiService = new GeminiService(ErrorLogger, TelemetryManager);
-        if (exactLayout == null && !geminiService.IsConfigured)
+        if (needsAi && !geminiService.IsConfigured)
         {
             _mainWindowViewModel?.HideLoading();
             _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ImportFailed, "not-configured");
@@ -3043,7 +3088,7 @@ public partial class App : Application
         var unflattenedPath = filePath;
 
         // AI layout interpretation rewrites a messy sheet into clean single-header tables before analysis, where the local LayoutGate decides whether it is needed.
-        if (!isCsv && exactLayout == null)
+        if (!isCsv && needsAi)
         {
             try
             {
@@ -3060,7 +3105,7 @@ public partial class App : Application
         }
 
         var analysisService = new SpreadsheetAnalysisService(geminiService, ErrorLogger, CompanyManager!.CurrentCompanySettings?.Company.Country);
-        var importService = new SpreadsheetImportService(ErrorLogger, TelemetryManager, geminiService);
+        var importService = new SpreadsheetImportService(ErrorLogger, TelemetryManager, needsAi ? geminiService : null);
 
         // Drive the analysis bar from the learned duration estimate (smooth easing toward the pooled p50/p90, asymptoting near the ceiling and completing when the call returns).
         var analysisDetail = "Reading file...".Translate();
@@ -3072,7 +3117,7 @@ public partial class App : Application
         try
         {
             // Step 1: AI Analysis. Run off the UI thread: the analyzer opens the workbook synchronously before its network calls, which would otherwise freeze the loading overlay.
-            var analysis = exactLayout;
+            var analysis = exactLayout ?? sample;
             if (analysis == null)
             {
                 analysisTicker.Start();
@@ -3104,9 +3149,9 @@ public partial class App : Application
                 var mappingDialog = _appShellViewModel.ImportMappingDialogViewModel;
 
                 _ = TelemetryManager?.TrackFeatureAsync(
-                    FeatureName.ImportPreviewShown, $"sheets:{analysis.Sheets.Count(sh => sh.IsIncluded)}");
+                    FeatureName.ImportPreviewShown, sample != null ? "sample" : $"sheets:{analysis.Sheets.Count(sh => sh.IsIncluded)}");
 
-                var dialogResult = await mappingDialog.ShowAsync(analysis, usageCheck!.Remaining, usageCheck.MonthlyLimit);
+                var dialogResult = await mappingDialog.ShowAsync(analysis, usageCheck?.Remaining ?? -1, usageCheck?.MonthlyLimit ?? -1);
 
                 if (dialogResult == ImportMappingDialogResult.Cancel)
                 {
@@ -3144,7 +3189,7 @@ public partial class App : Application
             {
                 SkipExistingRecords = skipExistingRecords,
                 // A file in Argo Books' own export layout is the user's own data coming back, not something read.
-                ImportSource = exactLayout == null ? ImportTracking.Spreadsheet : null
+                ImportSource = needsAi ? ImportTracking.Spreadsheet : null
             };
 
             // Detect currency written into the amount cells (symbols/codes).
@@ -3248,7 +3293,7 @@ public partial class App : Application
 
                 // AI-categorize any products that ended up without a category
                 // (skip if Tier 2 sheets will handle it after their processing)
-                if (tier2Sheets.Count == 0 && exactLayout == null)
+                if (tier2Sheets.Count == 0 && needsAi)
                 {
                     _mainWindowViewModel?.ShowLoading("Categorizing products...".Translate(), progress: 95, cts: importCts, cancelConfirmation: ConfirmCancelAsync);
                     await importService.AiCategorizeMissingProductsAsync(companyData, importCts.Token);
@@ -3371,7 +3416,9 @@ public partial class App : Application
             // Track import duration telemetry (covers analysis, validation, all tiers, and categorization)
             importStopwatch.Stop();
             var importContext = isCsv ? "ai-csv" : "ai-xlsx";
-            if (exactLayout != null)
+            if (sample != null)
+                importContext = "sample-xlsx";
+            else if (exactLayout != null)
                 importContext = "exported-xlsx";
             else if (tier2Sheets.Count > 0 && tier1Sheets.Count == 0)
                 importContext = isCsv ? "ai-csv-tier2" : "ai-xlsx-tier2";
@@ -3429,7 +3476,8 @@ public partial class App : Application
             {
                 if (usageService != null)
                     await usageService.IncrementUsageAsync();
-                TutorialService.Instance.CompleteChecklistItem(TutorialService.ChecklistItems.ImportData);
+                if (sample == null)
+                    TutorialService.Instance.CompleteChecklistItem(TutorialService.ChecklistItems.ImportData);
             }
 
             // Show import result dialog
@@ -3460,7 +3508,7 @@ public partial class App : Application
             ErrorLogger?.LogError(ex, ErrorCategory.Import, "Failed to perform AI import");
             await ShowErrorDialogAsync(
                 "Import Failed".Translate(),
-                "Failed to import data:\n\n{0}".TranslateFormat(ex.Message));
+                "Failed to import data:\n\n{0}".TranslateFormat(ErrorText.For(ex)));
         }
     }
 
@@ -3540,7 +3588,7 @@ public partial class App : Application
         {
             _mainWindowViewModel?.HideLoading();
             ErrorLogger?.LogError(ex, ErrorCategory.Import, "Failed to restore from backup");
-            await ShowErrorDialogAsync("Restore Failed".Translate(), "Failed to restore from backup: {0}".TranslateFormat(ex.Message));
+            await ShowErrorDialogAsync("Restore Failed".Translate(), "Failed to restore from backup: {0}".TranslateFormat(ErrorText.For(ex)));
         }
     }
 
@@ -3605,21 +3653,14 @@ public partial class App : Application
         });
     }
 
-    /// <summary>
-    /// Opens a file picker for a bank statement and passes the chosen file directly to
-    /// the BankStatementImportModal without navigating to the Bank Matching page first.
-    /// Called from the Expenses/Revenue "Import bank statement" menu item.
-    /// </summary>
-    /// <summary>
-    /// Shows the import prompt and reports whether to carry on to the file picker.
-    /// Returns true when the prompt is unavailable, so an import is never blocked by it.
-    /// </summary>
-    private static async Task<bool> ConfirmImportFileAsync(ImportFilePromptOptions options)
+    /// <summary>Shows the import prompt and returns what the person picked, going straight to the file picker when the prompt is unavailable so an import is never blocked.</summary>
+    internal static async Task<ImportFileChoice> ChooseImportFileAsync(ImportFilePromptOptions options)
     {
         var prompt = _appShellViewModel?.ImportFilePromptModalViewModel;
-        return prompt == null || await prompt.ShowAsync(options);
+        return prompt == null ? ImportFileChoice.ChooseFile : await prompt.ShowAsync(options);
     }
 
+    /// <summary>Opens a file picker for a bank statement from the Expenses and Revenue menus and hands the file to the import window without going to Bank Matching first.</summary>
     public static async Task OpenBankStatementImportAsync()
     {
         if (BankStatementImportModalViewModel == null) return;
@@ -3627,7 +3668,7 @@ public partial class App : Application
 
         _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ImportOpened, "bank");
 
-        if (!await ConfirmImportFileAsync(new ImportFilePromptOptions
+        var choice = await ChooseImportFileAsync(new ImportFilePromptOptions
         {
             Key = "bank-statement",
             Title = "Import a bank statement".Translate(),
@@ -3638,10 +3679,18 @@ public partial class App : Application
                 "CSV or Excel reads best. A PDF statement works too.".Translate(),
                 "There is no bank login, and nothing is connected to your account.".Translate()
             ],
-            ChooseButtonText = "Choose statement".Translate()
-        }))
+            ChooseButtonText = "Choose statement".Translate(),
+            SampleButtonText = CompanyManager?.IsSampleCompany == true ? "Use a sample statement".Translate() : ""
+        });
+        if (choice == ImportFileChoice.Cancel)
         {
             _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ImportAbandoned, "bank:prompt");
+            return;
+        }
+
+        if (choice == ImportFileChoice.UseSample && CompanyManager?.CompanyData is { } companyData)
+        {
+            await BankStatementImportModalViewModel.OpenSampleAsync(SampleBankStatement.BuildUnrecorded(companyData, DateTime.Today));
             return;
         }
 
@@ -3678,7 +3727,7 @@ public partial class App : Application
 
         _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ImportOpened, "bank-matching");
 
-        if (!await ConfirmImportFileAsync(new ImportFilePromptOptions
+        var choice = await ChooseImportFileAsync(new ImportFilePromptOptions
         {
             Key = "bank-statement-check",
             Title = "Check a statement against your books".Translate(),
@@ -3689,10 +3738,20 @@ public partial class App : Application
                 "CSV or Excel reads best. A PDF statement works too.".Translate(),
                 "Nothing is created or changed until you decide what to do with each line.".Translate()
             ],
-            ChooseButtonText = "Choose statement".Translate()
-        }))
+            ChooseButtonText = "Choose statement".Translate(),
+            SampleButtonText = CompanyManager.IsSampleCompany ? "Use a sample statement".Translate() : ""
+        });
+        if (choice == ImportFileChoice.Cancel)
         {
             _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ImportAbandoned, "bank-matching:prompt");
+            return;
+        }
+
+        if (choice == ImportFileChoice.UseSample)
+        {
+            var statement = SampleBankStatement.Build(companyData, DateTime.Today);
+            await AddToBankMatchingAsync(companyData, statement.Lines, "Sample statement".Translate(),
+                added => SampleBankStatement.PairTwins(added, statement, companyData));
             return;
         }
 
@@ -3744,75 +3803,7 @@ public partial class App : Application
                 return;
             }
 
-            // A statement overlapping one already imported would double those lines, so it is asked about rather than assumed.
-            var readCount = lines.Count;
-            var fresh = BankStatementImportService.WithoutAlreadyImported(lines, companyData.BankImportSessions);
-            if (fresh.Count < readCount)
-            {
-                // Skipping is the answer to dismissing the dialog, since importing a repeat doubles it.
-                var importAll = await ConfirmDialogAsync(
-                    "Bank Matching".Translate(),
-                    "{0} of the {1} transactions in this statement match ones already imported (same date, amount and description). They will be skipped unless this statement is for a different account."
-                        .TranslateFormat(readCount - fresh.Count, readCount),
-                    "Import all".Translate(),
-                    "Skip them".Translate());
-                if (!importAll)
-                    lines = fresh;
-            }
-
-            if (lines.Count == 0)
-            {
-                await ShowInfoDialogAsync("Bank Matching".Translate(),
-                    "Every transaction in this statement has already been imported.".Translate());
-                return;
-            }
-
-            var session = new Core.Models.BankMatching.BankImportSession
-            {
-                Id = Guid.NewGuid().ToString("N"),
-                ImportedAt = DateTime.UtcNow,
-                SourceFileName = Path.GetFileName(filePath),
-                Lines = lines
-            };
-            companyData.BankImportSessions.Add(session);
-            companyData.MarkAsModified();
-
-            // Undo takes this statement back out and nothing else.
-            UndoRedoManager.RecordAction(new DelegateAction(
-                "Import bank statement".Translate(),
-                () =>
-                {
-                    var matcher = new BankMatchingService();
-                    foreach (var line in session.Lines)
-                        matcher.UnlinkMatch(line, companyData);
-                    companyData.BankImportSessions.Remove(session);
-                    companyData.MarkAsModified();
-                    CompanyManager.MarkAsChanged();
-                    _bankMatchingPageViewModel?.Reload();
-                },
-                () =>
-                {
-                    companyData.BankImportSessions.Add(session);
-                    companyData.MarkAsModified();
-                    CompanyManager.MarkAsChanged();
-                    _bankMatchingPageViewModel?.Reload();
-                }
-            ));
-
-            CompanyManager.MarkAsChanged();
-
-            _bankMatchingPageViewModel?.Reload();
-            NavigationService?.NavigateTo(PageNames.BankMatching);
-
-            _ = TelemetryManager?.TrackFeatureAsync(FeatureName.DataImported, $"bank-matching:{lines.Count}");
-            TutorialService.Instance.CompleteChecklistItem(TutorialService.ChecklistItems.ImportData);
-
-            await ShowInfoDialogAsync(
-                "Bank Matching".Translate(),
-                readCount == lines.Count
-                    ? "Imported {0} transactions from {1}.".TranslateFormat(lines.Count, Path.GetFileName(filePath))
-                    : "Imported {0} transactions from {1}. {2} were already imported and were left out."
-                        .TranslateFormat(lines.Count, Path.GetFileName(filePath), readCount - lines.Count));
+            await AddToBankMatchingAsync(companyData, lines, Path.GetFileName(filePath));
         }
         catch (OperationCanceledException)
         {
@@ -3831,8 +3822,89 @@ public partial class App : Application
             _mainWindowViewModel?.HideLoading();
             _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ImportFailed, "bank-matching:exception");
             ErrorLogger?.LogError(ex, ErrorCategory.Import, "Bank statement import failed");
-            await ShowErrorDialogAsync("Import Failed".Translate(), "Failed to import bank statement:\n\n{0}".TranslateFormat(ex.Message));
+            await ShowErrorDialogAsync("Import Failed".Translate(), "Failed to import bank statement:\n\n{0}".TranslateFormat(ErrorText.For(ex)));
         }
+    }
+
+    /// <summary>Adds a statement's lines to the Bank Matching page, whether read from a file or made for the sample company.</summary>
+    /// <param name="sampleAdded">Set only for the sample statement, and given the lines that were added, before they are matched.</param>
+    private static async Task AddToBankMatchingAsync(
+        CompanyData companyData, List<Core.Models.BankMatching.BankStatementLine> lines, string sourceName,
+        Action<List<Core.Models.BankMatching.BankStatementLine>>? sampleAdded = null)
+    {
+        var isSample = sampleAdded != null;
+        // A statement overlapping one already imported would double those lines, so it is asked about rather than assumed.
+        var readCount = lines.Count;
+        var fresh = BankStatementImportService.WithoutAlreadyImported(lines, companyData.BankImportSessions);
+        if (fresh.Count < readCount)
+        {
+            // Skipping is the answer to dismissing the dialog, since importing a repeat doubles it.
+            var importAll = await ConfirmDialogAsync(
+                "Bank Matching".Translate(),
+                "{0} of the {1} transactions in this statement match ones already imported (same date, amount and description). They will be skipped unless this statement is for a different account."
+                    .TranslateFormat(readCount - fresh.Count, readCount),
+                "Import all".Translate(),
+                "Skip them".Translate());
+            if (!importAll)
+                lines = fresh;
+        }
+
+        if (lines.Count == 0)
+        {
+            await ShowInfoDialogAsync("Bank Matching".Translate(),
+                "Every transaction in this statement has already been imported.".Translate());
+            return;
+        }
+
+        var session = new Core.Models.BankMatching.BankImportSession
+        {
+            Id = Guid.NewGuid().ToString("N"),
+            ImportedAt = DateTime.UtcNow,
+            SourceFileName = sourceName,
+            Lines = lines
+        };
+        companyData.BankImportSessions.Add(session);
+        companyData.MarkAsModified();
+        sampleAdded?.Invoke(lines);
+
+        // Undo takes this statement back out and nothing else.
+        UndoRedoManager.RecordAction(new DelegateAction(
+            "Import bank statement".Translate(),
+            () =>
+            {
+                var matcher = new BankMatchingService();
+                foreach (var line in session.Lines)
+                    matcher.UnlinkMatch(line, companyData);
+                companyData.BankImportSessions.Remove(session);
+                companyData.MarkAsModified();
+                CompanyManager?.MarkAsChanged();
+                _bankMatchingPageViewModel?.Reload();
+            },
+            () =>
+            {
+                companyData.BankImportSessions.Add(session);
+                companyData.MarkAsModified();
+                CompanyManager?.MarkAsChanged();
+                _bankMatchingPageViewModel?.Reload();
+            }
+        ));
+
+        CompanyManager?.MarkAsChanged();
+
+        _bankMatchingPageViewModel?.Reload();
+        NavigationService?.NavigateTo(PageNames.BankMatching);
+
+        // The sample statement is counted apart from real imports, and doesn't tick off the user's own import step.
+        _ = TelemetryManager?.TrackFeatureAsync(FeatureName.DataImported, $"{(isSample ? "bank-matching-sample" : "bank-matching")}:{lines.Count}");
+        if (!isSample)
+            TutorialService.Instance.CompleteChecklistItem(TutorialService.ChecklistItems.ImportData);
+
+        await ShowInfoDialogAsync(
+            "Bank Matching".Translate(),
+            readCount == lines.Count
+                ? "Imported {0} transactions from {1}.".TranslateFormat(lines.Count, sourceName)
+                : "Imported {0} transactions from {1}. {2} were already imported and were left out."
+                    .TranslateFormat(lines.Count, sourceName, readCount - lines.Count));
     }
 
     /// <summary>
@@ -4407,7 +4479,7 @@ public partial class App : Application
                     ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "Save before leaving the company failed");
                     await ShowWarningDialogAsync(
                         "Could Not Save".Translate(),
-                        "Your changes could not be saved, so the company is still open with them. {0}".TranslateFormat(ex.Message));
+                        KnownSaveErrorMessage(ex) ?? "Your changes could not be saved, so the company is still open with them. {0}".TranslateFormat(ErrorText.For(ex)));
                     return false;
                 }
                 finally
@@ -4543,7 +4615,7 @@ public partial class App : Application
             CancelCompanyOpenTiming();
             passwordModal.Close();
             ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "Failed to open company file");
-            await ShowErrorDialogAsync("Error".Translate(), "Failed to open file: {0}".TranslateFormat(ex.Message));
+            await ShowErrorDialogAsync("Error".Translate(), "Failed to open file: {0}".TranslateFormat(ErrorText.For(ex)));
         }
     }
 
@@ -4621,7 +4693,7 @@ public partial class App : Application
             CancelCompanyOpenTiming();
             passwordModal.Close();
             ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "Failed to open company file with password");
-            await ShowErrorDialogAsync("Error".Translate(), "Failed to open file: {0}".TranslateFormat(ex.Message));
+            await ShowErrorDialogAsync("Error".Translate(), "Failed to open file: {0}".TranslateFormat(ErrorText.For(ex)));
             return false;
         }
     }
@@ -4702,7 +4774,11 @@ public partial class App : Application
     /// drive disconnects; this explains what happened and how to recover instead of
     /// showing the raw OS error. Unknown failures fall back to the original message.
     /// </summary>
-    private static string GetFriendlySaveErrorMessage(Exception ex)
+    private static string GetFriendlySaveErrorMessage(Exception ex) =>
+        KnownSaveErrorMessage(ex) ?? "Failed to save: {0}".TranslateFormat(ErrorText.For(ex));
+
+    /// <summary>The plain explanation of a save that failed for a reason on the user's computer, or null for any other failure.</summary>
+    internal static string? KnownSaveErrorMessage(Exception ex)
     {
         // Win32 errors wrapped as HRESULTs: 0x80070015 means the drive is present but not ready, and 0x80070037 means the volume is gone.
         const int errorNotReady = unchecked((int)0x80070015);
@@ -4721,14 +4797,20 @@ public partial class App : Application
                 + "(such as your main drive). Your work is still open, so nothing has been lost yet.").Translate();
         }
 
+        if (EnvironmentFailure.Classify(ex) is { Code: "DiskFull" })
+        {
+            return ("Your computer's drive is full, so the company file couldn't be saved. "
+                + "Your work is still open. Free up some space, then save again, "
+                + "or use \"Save As\" to save the file to another drive.").Translate();
+        }
+
         if (ex is UnauthorizedAccessException)
         {
             return ("Argo Books does not have permission to save to this location. "
                 + "Use \"Save As\" to save the file to a folder you own, such as your Documents folder.").Translate();
         }
 
-        // Unknown failure: keep the raw error text so detail isn't hidden.
-        return "Failed to save: {0}".TranslateFormat(ex.Message);
+        return null;
     }
 
     /// <summary>

@@ -9,12 +9,13 @@ using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Data;
+using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using ArgoBooks.Utilities;
+using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using SkiaSharp;
 
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Shared.Telemetry;
@@ -757,6 +758,7 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
         BulkScansCompleted = 0;
         BulkScansSucceeded = 0;
         BulkScansFailed = 0;
+        OnPropertyChanged(nameof(OffersSampleReceipt));
         IsBulkDropZoneOpen = true;
         IsBulkScanning = false;
         IsBulkScanComplete = false;
@@ -905,6 +907,54 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
     {
         IsBulkDropZoneOpen = false;
         BulkItems.Clear();
+    }
+
+    /// <summary>True in the sample company, where someone exploring rarely has a receipt to hand.</summary>
+    public bool OffersSampleReceipt => App.CompanyManager?.IsSampleCompany == true;
+
+    [RelayCommand]
+    private async Task UseSampleReceipt()
+    {
+        if (BulkItems.Count > 0 && !await ConfirmDiscardNewAsync()) return;
+
+        CloseBulkDropZone();
+        // The drop zone comes back when the sample can't be drawn, so the button never leaves the person with nothing open.
+        if (!await OpenScanModalWithSampleAsync())
+            OpenBulkDropZone();
+    }
+
+    /// <summary>Picks one receipt and scans it, offering the sample receipt first in the sample company, whose scan reads the answer built into the app instead of asking the AI.</summary>
+    public async Task PickAndScanAsync(IStorageProvider storageProvider)
+    {
+        if (OffersSampleReceipt)
+        {
+            var choice = await App.ChooseImportFileAsync(new ImportFilePromptOptions
+            {
+                Title = "Scan a receipt".Translate(),
+                Description = "Argo Books reads the receipt and fills in the expense for you.".Translate(),
+                Points =
+                [
+                    "A photo, a scan or a PDF of the receipt works.".Translate(),
+                    "Nothing is saved until you have checked what was read.".Translate()
+                ],
+                ChooseButtonText = "Choose receipt".Translate(),
+                SampleButtonText = "Use a sample receipt".Translate()
+            });
+            if (choice == ImportFileChoice.Cancel) return;
+
+            // The sample is drawn when it is used, so if that fails the picker still opens.
+            if (choice == ImportFileChoice.UseSample && await OpenScanModalWithSampleAsync()) return;
+        }
+
+        var files = await storageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Select Receipt to Scan",
+            AllowMultiple = false,
+            FileTypeFilter = FilePickerTypes.ReceiptFilters
+        });
+
+        if (files.Count > 0 && files[0].TryGetLocalPath() is { Length: > 0 } path)
+            await OpenScanModalAsync(path);
     }
 
     /// <summary>
@@ -1171,7 +1221,7 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
             await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
             {
                 item.Status = BulkScanStatus.Failed;
-                item.ErrorMessage = ex.Message;
+                item.ErrorMessage = ErrorText.For(ex);
                 BulkScansCompleted++;
                 BulkScansFailed++;
             });
@@ -1761,7 +1811,7 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
             IsScanReviewModalOpen = true;
             IsScanning = false;
             HasScanError = true;
-            ScanErrorMessage = "Failed to read file: {0}".TranslateFormat(ex.Message);
+            ScanErrorMessage = "Failed to read file: {0}".TranslateFormat(ErrorText.For(ex));
         }
     }
 
@@ -1893,95 +1943,19 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
             taxRate);
     }
 
-    /// <summary>
-    /// Draws the sample receipt to a PNG at runtime. Returns null on any failure rather than
-    /// throwing into a first-run experience.
-    /// </summary>
+    /// <summary>Draws the sample receipt to a PNG at runtime, or null when it can't be drawn.</summary>
     private static byte[]? TryRenderSampleReceipt()
     {
-        try
-        {
-            var data = BuildSampleReceiptData();
-
-            const int width = 720;
-            const int margin = 56;
-            const float body = 26f;
-            const float lineGap = 42f;
-
-            var height = (int)(600 + data.Items.Count * lineGap);
-
-            using var surface = SKSurface.Create(new SKImageInfo(width, height));
-            var canvas = surface.Canvas;
-            canvas.Clear(SKColors.White);
-
-            using var ink = new SKPaint { Color = new SKColor(0x22, 0x22, 0x22), IsAntialias = true };
-            using var rule = new SKPaint
-            {
-                Color = new SKColor(0xBB, 0xBB, 0xBB),
-                IsAntialias = true,
-                StrokeWidth = 2,
-                Style = SKPaintStyle.Stroke
-            };
-
-            using var headerFont = new SKFont(PlatformTypefaces.Resolve("Arial", SKFontStyle.Bold), 42f);
-            using var bodyFont = new SKFont(PlatformTypefaces.Resolve("Arial", SKFontStyle.Normal), body);
-            using var totalFont = new SKFont(PlatformTypefaces.Resolve("Arial", SKFontStyle.Bold), 34f);
-
-            var mid = width / 2f;
-            const float left = margin;
-            const float right = width - margin;
-            var y = (float)margin + 42f;
-
-            canvas.DrawText(data.SupplierName.ToUpperInvariant(), mid, y, SKTextAlign.Center, headerFont, ink);
-            y += lineGap;
-            canvas.DrawText(data.AddressLine, mid, y, SKTextAlign.Center, bodyFont, ink);
-            y += lineGap * 0.8f;
-            canvas.DrawText(data.CityLine, mid, y, SKTextAlign.Center, bodyFont, ink);
-            y += lineGap * 0.9f;
-
-            canvas.DrawLine(left, y, right, y, rule);
-            y += lineGap;
-
-            canvas.DrawText(data.Date.ToString(Core.Data.DateFormats.Short), left, y, SKTextAlign.Left, bodyFont, ink);
-            canvas.DrawText("2:14 PM", right, y, SKTextAlign.Right, bodyFont, ink);
-            y += lineGap * 0.5f;
-            canvas.DrawLine(left, y, right, y, rule);
-            y += lineGap;
-
-            foreach (var (name, price) in data.Items)
-            {
-                canvas.DrawText(name, left, y, SKTextAlign.Left, bodyFont, ink);
-                canvas.DrawText(price.ToString("0.00"), right, y, SKTextAlign.Right, bodyFont, ink);
-                y += lineGap;
-            }
-
-            canvas.DrawLine(left, y - lineGap * 0.55f, right, y - lineGap * 0.55f, rule);
-
-            canvas.DrawText("Subtotal", left, y, SKTextAlign.Left, bodyFont, ink);
-            canvas.DrawText(data.Subtotal.ToString("0.00"), right, y, SKTextAlign.Right, bodyFont, ink);
-            y += lineGap * 0.9f;
-
-            canvas.DrawText($"Tax ({data.TaxRate:P0})", left, y, SKTextAlign.Left, bodyFont, ink);
-            canvas.DrawText(data.Tax.ToString("0.00"), right, y, SKTextAlign.Right, bodyFont, ink);
-            y += lineGap * 0.9f;
-
-            canvas.DrawLine(left, y, right, y, rule);
-            y += lineGap;
-
-            canvas.DrawText("TOTAL", left, y, SKTextAlign.Left, totalFont, ink);
-            canvas.DrawText($"${data.Total:0.00}", right, y, SKTextAlign.Right, totalFont, ink);
-            y += lineGap * 1.3f;
-
-            canvas.DrawText("Thank you for your business", mid, y, SKTextAlign.Center, bodyFont, ink);
-
-            using var image = surface.Snapshot();
-            using var encoded = image.Encode(SKEncodedImageFormat.Png, 100);
-            return encoded?.ToArray();
-        }
-        catch
-        {
-            return null;
-        }
+        var data = BuildSampleReceiptData();
+        return ReceiptImage.TryDraw(new ReceiptImage.Content(
+            data.SupplierName,
+            data.AddressLine,
+            data.CityLine,
+            data.Date,
+            "2:14 PM",
+            data.Items,
+            [("Subtotal", data.Subtotal), ($"Tax ({data.TaxRate:P0})", data.Tax)],
+            data.Total));
     }
 
     /// <summary>
@@ -2191,7 +2165,7 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
                 return;
 
             HasScanError = true;
-            ScanErrorMessage = "Failed to scan receipt: {0}".TranslateFormat(ex.Message);
+            ScanErrorMessage = "Failed to scan receipt: {0}".TranslateFormat(ErrorText.For(ex));
             IsScanning = false;
         }
     }

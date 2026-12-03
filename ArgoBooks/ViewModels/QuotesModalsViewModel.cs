@@ -10,6 +10,7 @@ using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.InvoiceTemplates;
 using ArgoBooks.Core.Validation;
+using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using ArgoBooks.Shared.Telemetry;
@@ -1095,7 +1096,7 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
         catch (Exception ex)
         {
             App.ErrorLogger?.LogError(ex, ErrorCategory.Api, "Quote.Send");
-            SendError = "Failed to send: {0}".TranslateFormat(ex.Message);
+            SendError = "Failed to send: {0}".TranslateFormat(ErrorText.For(ex));
         }
         finally
         {
@@ -1189,7 +1190,7 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
         catch (Exception ex)
         {
             App.ErrorLogger?.LogError(ex, ErrorCategory.Api, "Quote.Resend");
-            await App.ShowErrorDialogAsync("Failed to resend quote".Translate(), ex.Message);
+            await App.ShowErrorDialogAsync("Failed to resend quote".Translate(), ErrorText.For(ex));
         }
         finally
         {

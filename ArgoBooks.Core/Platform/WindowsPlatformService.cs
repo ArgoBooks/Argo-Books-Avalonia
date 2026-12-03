@@ -78,9 +78,8 @@ public class WindowsPlatformService : BasePlatformService
             return $"Error checking availability: {ex.Message}";
         }
 #else
-        // This means the app was built with the cross-platform target (net10.0)
-        // instead of the Windows-specific target (net10.0-windows10.0.17763.0)
-        return await Task.FromResult("Windows Hello requires the Windows-specific build. Please rebuild the application targeting 'net10.0-windows10.0.17763.0'.");
+        // Only the cross-platform build reaches this, because Windows Hello needs the Windows-specific target.
+        return await Task.FromResult("Windows Hello requires the Windows-specific build. Please rebuild the application targeting 'net11.0-windows10.0.17763.0'.");
 #endif
     }
 

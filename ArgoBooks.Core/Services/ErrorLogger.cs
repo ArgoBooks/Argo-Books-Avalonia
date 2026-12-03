@@ -73,20 +73,10 @@ public partial class ErrorLogger : IErrorLogger
             return;
         }
 
-        var entry = CreateLogEntry(LogLevel.Error, category, context, callerFile, callerLine, callerMember);
+        var entry = CreateLogEntry(LogLevel.Error, category, WithDetail(context, exception), callerFile, callerLine, callerMember);
         entry.ErrorCode = exception.GetType().Name;
         entry.Message = SanitizeMessage(exception.Message);
-
-        // Frame 0 of an async failure is the compiler's state machine, which knows nothing.
-        var stackTrace = new StackTrace(exception, true);
-        var frame = FirstLocatableFrame(stackTrace);
-        if (frame != null)
-        {
-            var fileName = frame.GetFileName();
-            entry.SourceFile = fileName != null ? Path.GetFileName(fileName) : null;
-            entry.LineNumber = frame.GetFileLineNumber();
-            entry.MethodName = DescribeMethod(frame);
-        }
+        Locate(entry, new StackTrace(exception, true));
 
         // Sanitize and truncate stack trace
         entry.StackTrace = SanitizeStackTrace(exception.StackTrace, maxFrames: 5);
@@ -248,23 +238,65 @@ public partial class ErrorLogger : IErrorLogger
         return false;
     }
 
-    /// <summary>
-    /// First frame that knows its file and line, or frame 0 when none do, which is the
-    /// usual case: released builds ship without PDBs.
-    /// </summary>
-    private static StackFrame? FirstLocatableFrame(StackTrace stackTrace)
+    private const string DetailKey = "ArgoBooks.Detail";
+
+    /// <summary>Attaches a fixed note of our own, such as which file failed to parse, to the exception's report, which is uploaded and so holds no text the user typed and no paths.</summary>
+    public static void AddDetail(Exception exception, string detail)
     {
-        for (int i = 0; i < stackTrace.FrameCount; i++)
+        try
         {
-            StackFrame? candidate = stackTrace.GetFrame(i);
-            if (candidate?.GetFileName() != null && candidate.GetFileLineNumber() > 0)
+            exception.Data[DetailKey] = detail;
+        }
+        catch
+        {
+            // An exception type with read-only data is reported without the note.
+        }
+    }
+
+    private static string? WithDetail(string? context, Exception exception)
+    {
+        for (Exception? ex = exception; ex != null; ex = ex.InnerException)
+        {
+            if (ex.Data[DetailKey] is string detail)
             {
-                return candidate;
+                return string.IsNullOrEmpty(context) ? detail : $"{context} ({detail})";
             }
         }
 
-        return stackTrace.FrameCount > 0 ? stackTrace.GetFrame(0) : null;
+        return context;
     }
+
+    /// <summary>Points the entry at where the exception was thrown: the exact file and line in a build with symbols, otherwise our first method on the stack with the logging catch block's file and line.</summary>
+    internal static void Locate(ErrorLogEntry entry, StackTrace stackTrace)
+    {
+        StackFrame? ours = null;
+        for (int i = 0; i < stackTrace.FrameCount; i++)
+        {
+            StackFrame? candidate = stackTrace.GetFrame(i);
+            if (candidate?.GetFileName() is { } fileName && candidate.GetFileLineNumber() > 0)
+            {
+                entry.SourceFile = Path.GetFileName(fileName);
+                entry.LineNumber = candidate.GetFileLineNumber();
+                entry.MethodName = DescribeMethod(candidate);
+                return;
+            }
+
+            if (ours == null && IsOurs(candidate))
+            {
+                ours = candidate;
+            }
+        }
+
+        // Frame 0 is usually inside .NET, such as ThrowHelper.ThrowJsonException, which says nothing about which of our features failed.
+        var frame = ours ?? (stackTrace.FrameCount > 0 ? stackTrace.GetFrame(0) : null);
+        if (frame != null)
+        {
+            entry.MethodName = DescribeMethod(frame);
+        }
+    }
+
+    private static bool IsOurs(StackFrame? frame) =>
+        frame?.GetMethod()?.DeclaringType?.Namespace?.StartsWith("ArgoBooks", StringComparison.Ordinal) == true;
 
     /// <summary>
     /// Names a frame's method, unwrapping the generated &lt;SendInvoiceAsync&gt;d__12 type

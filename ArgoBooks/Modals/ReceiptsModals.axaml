@@ -1041,11 +1041,17 @@
                                                    FontSize="13"
                                                    Foreground="{DynamicResource TextTertiaryBrush}"
                                                    HorizontalAlignment="Center" />
-                                        <Button Classes="secondary-button"
-                                                Content="{loc:Loc 'Browse Files'}"
-                                                HorizontalAlignment="Center"
-                                                Margin="0,8,0,0"
-                                                Click="OnBrowseFilesClick" />
+                                        <StackPanel Orientation="Horizontal" Spacing="8"
+                                                    HorizontalAlignment="Center"
+                                                    Margin="0,8,0,0">
+                                            <Button Classes="secondary-button"
+                                                    Content="{loc:Loc 'Browse Files'}"
+                                                    Click="OnBrowseFilesClick" />
+                                            <Button Classes="secondary-button"
+                                                    Content="{loc:Loc 'Use a sample receipt'}"
+                                                    Command="{Binding UseSampleReceiptCommand}"
+                                                    IsVisible="{Binding OffersSampleReceipt}" />
+                                        </StackPanel>
                                         <!-- Feedback when some dropped files were skipped (unsupported / duplicate) -->
                                         <TextBlock Text="{Binding BulkDropMessage}"
                                                    IsVisible="{Binding BulkDropMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"

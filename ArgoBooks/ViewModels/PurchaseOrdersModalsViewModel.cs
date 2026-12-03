@@ -7,6 +7,7 @@ using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Core.Services.PurchaseOrders;
 using ArgoBooks.Core.Utilities;
 using ArgoBooks.Core.Validation;
+using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using Avalonia;
@@ -764,6 +765,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
             {
                 ProductName = product?.Name ?? "Unknown Product",
                 ProductSku = product?.Sku ?? "-",
+                Unit = product?.UnitOfMeasure,
                 Quantity = li.Quantity,
                 QuantityReceived = li.QuantityReceived,
                 UnitCost = li.UnitCost,
@@ -1181,7 +1183,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
         catch (Exception ex)
         {
             App.ErrorLogger?.LogError(ex, ErrorCategory.Export, "PurchaseOrder.DownloadPdf");
-            SendError = "Could not save the PDF: {0}".TranslateFormat(ex.Message);
+            SendError = "Could not save the PDF: {0}".TranslateFormat(ErrorText.For(ex));
         }
     }
 
@@ -1248,7 +1250,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
             catch (Exception ex)
             {
                 App.ErrorLogger?.LogError(ex, ErrorCategory.Export, "PurchaseOrder.RenderPdf");
-                SendError = "Could not generate the PDF: {0}".TranslateFormat(ex.Message);
+                SendError = "Could not generate the PDF: {0}".TranslateFormat(ErrorText.For(ex));
                 return;
             }
         }
@@ -1335,7 +1337,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
         catch (Exception ex)
         {
             App.ErrorLogger?.LogError(ex, ErrorCategory.Api, "PurchaseOrder.Send");
-            SendError = "Failed to send: {0}".TranslateFormat(ex.Message);
+            SendError = "Failed to send: {0}".TranslateFormat(ErrorText.For(ex));
         }
         finally
         {
@@ -1572,9 +1574,10 @@ public class ViewLineItemDisplay
     public decimal QuantityReceived { get; set; }
     public decimal UnitCost { get; set; }
     public decimal Total { get; set; }
+    public string? Unit { get; set; }
     public string UnitCostDisplay => CurrencyService.Format(UnitCost);
     public string TotalDisplay => CurrencyService.Format(Total);
-    public string QuantityDisplay => $"{StockUnits.Format(QuantityReceived)}/{StockUnits.Format(Quantity)}";
+    public string QuantityDisplay => $"{StockUnits.Format(QuantityReceived)}/{StockUnits.Format(Quantity, Unit)}";
 }
 
 /// <summary>

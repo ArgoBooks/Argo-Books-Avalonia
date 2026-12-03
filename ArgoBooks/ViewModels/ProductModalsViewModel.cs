@@ -146,7 +146,22 @@ public partial class ProductModalsViewModel : ViewModelBase
     public bool ShowTrackInventoryOption => IsProductSelected && !IsForInventory;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CostPriceLabel), nameof(UnitPriceLabel), nameof(StockUnitLabel))]
     private string _modalUnitOfMeasure = StockUnits.Each;
+
+    // A price for a product counted in grams is per gram, and without saying so people enter what they pay per kilogram.
+    private bool IsCountedInUnit => !string.IsNullOrEmpty(ModalUnitOfMeasure) && ModalUnitOfMeasure != StockUnits.Each;
+
+    public string CostPriceLabel => IsCountedInUnit
+        ? "Default cost per {0}".TranslateFormat(ModalUnitOfMeasure.Translate())
+        : "Default Cost Price".Translate();
+
+    /// <summary>What the reorder and overstock amounts are counted in, beside their boxes.</summary>
+    public string StockUnitLabel => IsCountedInUnit ? ModalUnitOfMeasure.Translate() : "units".Translate();
+
+    public string UnitPriceLabel => IsCountedInUnit
+        ? "Default price per {0}".TranslateFormat(ModalUnitOfMeasure.Translate())
+        : "Default Unit Price".Translate();
 
     /// <summary>Units a tracked product can be stocked in.</summary>
     public IReadOnlyList<string> UnitOptions => StockUnits.All;

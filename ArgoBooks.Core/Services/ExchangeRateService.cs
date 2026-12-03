@@ -36,6 +36,25 @@ public class ExchangeRateService
     private readonly SemaphoreSlim _initLock = new(1, 1);
     private bool _isInitialized;
 
+    // When a request last failed for want of a connection, in UTC ticks, or 0 once one gets through.
+    private long _noConnectionAtTicks;
+
+    /// <summary>How long requests wait after one fails for want of a connection, since each would fail the same way.</summary>
+    internal TimeSpan NoConnectionPause { get; set; } = TimeSpan.FromSeconds(30);
+
+    private bool WaitingForConnection
+    {
+        get
+        {
+            var failedAt = Interlocked.Read(ref _noConnectionAtTicks);
+            return failedAt != 0 && DateTime.UtcNow.Ticks - failedAt < NoConnectionPause.Ticks;
+        }
+    }
+
+    private void NoteNoConnection() => Interlocked.Exchange(ref _noConnectionAtTicks, DateTime.UtcNow.Ticks);
+
+    private void NoteConnected() => Interlocked.Exchange(ref _noConnectionAtTicks, 0);
+
     /// <summary>
     /// Singleton instance for the exchange rate service.
     /// </summary>
@@ -274,7 +293,21 @@ public class ExchangeRateService
 
     private async Task FetchAndStoreAsync(List<DateTime> datesToFetch, int total, int cached, IProgress<int>? progress, CancellationToken cancellationToken)
     {
-        var fetched = await FetchAllBatchesAsync(datesToFetch, cancellationToken);
+        if (WaitingForConnection)
+            return;
+
+        Dictionary<string, Dictionary<string, decimal>>? fetched;
+        try
+        {
+            fetched = await FetchAllBatchesAsync(datesToFetch, cancellationToken);
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested && EnvironmentFailure.Classify(ex) is { Category: ErrorCategory.Network })
+        {
+            // Asking date by date would fail the same way for every date, which is hundreds of requests for a company with a year of records.
+            NoteNoConnection();
+            _errorLogger?.LogError(ex, ErrorCategory.Api, "Failed to fetch batch exchange rates");
+            return;
+        }
         if (fetched == null)
             _errorLogger?.LogWarning(
                 $"Batch rate fetch returned nothing for {datesToFetch.Count} dates; falling back to slow per-date requests.",
@@ -433,6 +466,7 @@ public class ExchangeRateService
             using var content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
 
             using var response = await _httpClient.PostAsync(BatchUrl, content, cancellationToken);
+            NoteConnected();
             var body = await response.Content.ReadAsStringAsync(cancellationToken);
             if (!response.IsSuccessStatusCode)
             {
@@ -482,7 +516,7 @@ public class ExchangeRateService
         {
             throw; // propagate so PreloadRatesAsync skips the per-date fanout
         }
-        catch (Exception ex)
+        catch (Exception ex) when (EnvironmentFailure.Classify(ex) is not { Category: ErrorCategory.Network })
         {
             _errorLogger?.LogError(ex, ErrorCategory.Api, "Failed to fetch batch exchange rates");
             return null;
@@ -502,6 +536,9 @@ public class ExchangeRateService
     /// </summary>
     private async Task<Dictionary<string, decimal>?> FetchRatesForDateAsync(DateTime date, int maxRetries = 2, CancellationToken cancellationToken = default)
     {
+        if (WaitingForConnection)
+            return null;
+
         for (var attempt = 0; attempt <= maxRetries; attempt++)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -525,6 +562,7 @@ public class ExchangeRateService
                 using var request = new HttpRequestMessage(HttpMethod.Get, endpoint);
 
                 using var response = await _httpClient.SendAsync(request, cancellationToken);
+                NoteConnected();
                 if (!response.IsSuccessStatusCode)
                 {
                     // Don't retry a rate-limit: hammering it 3x per date is exactly what causes the
@@ -558,11 +596,17 @@ public class ExchangeRateService
             {
                 throw; // propagate so the preload backs off instead of retrying
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
-                // A cancel is not an API failure. Retrying it would burn the backoff delays and
-                // log a fault for something the caller asked for, so hand it straight back.
+                // A cancel the caller asked for is not an API failure, so it goes straight back without retries or a logged fault, while a timeout falls through to the network handler.
                 throw;
+            }
+            catch (Exception ex) when (EnvironmentFailure.Classify(ex) is { Category: ErrorCategory.Network })
+            {
+                // Trying again a second later fails the same way, as does every date asked for after this one.
+                NoteNoConnection();
+                _errorLogger?.LogError(ex, ErrorCategory.Api, $"Failed to fetch exchange rates for {DateKey(date)}");
+                return null;
             }
             catch (Exception ex)
             {

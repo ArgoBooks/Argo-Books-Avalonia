@@ -806,7 +806,7 @@ public partial class ReceiptsPageViewModel : SortablePageViewModelBase
         {
             await App.ShowErrorDialogAsync(
                 "Export Error".Translate(),
-                "Failed to export receipts: {0}".TranslateFormat(ex.Message));
+                "Failed to export receipts: {0}".TranslateFormat(ErrorText.For(ex)));
         }
     }
 
@@ -880,7 +880,7 @@ public partial class ReceiptsPageViewModel : SortablePageViewModelBase
         {
             await App.ShowErrorDialogAsync(
                 "Error",
-                $"Failed to save receipt: {ex.Message}");
+                $"Failed to save receipt: {ErrorText.For(ex)}");
         }
     }
 

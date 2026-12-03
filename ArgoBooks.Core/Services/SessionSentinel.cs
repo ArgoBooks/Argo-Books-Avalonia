@@ -120,11 +120,8 @@ public sealed class SessionSentinel : IDisposable
         }
     }
 
-    /// <summary>
-    /// Stamps the current time into the sentinel so a session that dies later can still
-    /// report how long it ran. Best-effort and never throws.
-    /// </summary>
-    public void Heartbeat(DateTime nowUtc)
+    /// <summary>Stamps the time, page and last input into the sentinel so a session that dies later can still report them; best effort, and never throws.</summary>
+    public void Heartbeat(DateTime nowUtc, string? lastPage = null, long? activeSeconds = null, DateTime? lastInputUtc = null)
     {
         lock (_gate)
         {
@@ -136,6 +133,9 @@ public sealed class SessionSentinel : IDisposable
             try
             {
                 _record.LastHeartbeatUtc = nowUtc;
+                _record.LastPage = lastPage;
+                _record.ActiveSeconds = activeSeconds;
+                _record.LastInputUtc = lastInputUtc;
                 var bytes = JsonSerializer.SerializeToUtf8Bytes(_record, JsonOptions);
 
                 // Overwrite in place, then trim, rather than truncating first.
@@ -252,6 +252,9 @@ public sealed class SessionSentinel : IDisposable
                         ? record.StartedUtc
                         : record.LastHeartbeatUtc,
                     AppVersion = record.AppVersion,
+                    LastPage = record.LastPage,
+                    ActiveSeconds = record.ActiveSeconds,
+                    LastInputUtc = record.LastInputUtc,
                 });
             }
         }
@@ -332,6 +335,9 @@ public sealed class SessionSentinel : IDisposable
         public DateTime StartedUtc { get; set; }
         public DateTime LastHeartbeatUtc { get; set; }
         public string? AppVersion { get; set; }
+        public string? LastPage { get; set; }
+        public long? ActiveSeconds { get; set; }
+        public DateTime? LastInputUtc { get; set; }
     }
 }
 
@@ -348,6 +354,20 @@ public sealed class OrphanedSession
 
     /// <summary>Version that ran the dead session, which may predate the current build.</summary>
     public string? AppVersion { get; init; }
+
+    /// <summary>The page on screen at the last heartbeat. Null from builds that did not record it.</summary>
+    public string? LastPage { get; init; }
+
+    /// <summary>Seconds of use counted by the last heartbeat. Null from builds that did not record it.</summary>
+    public long? ActiveSeconds { get; init; }
+
+    /// <summary>When the user last used the mouse or keyboard, as of the last heartbeat.</summary>
+    public DateTime? LastInputUtc { get; init; }
+
+    /// <summary>How long the app had gone without input when it was last known to be alive.</summary>
+    public long? IdleSeconds => LastInputUtc is { } input
+        ? Math.Max(0, (long)(LastHeartbeatUtc - input).TotalSeconds)
+        : null;
 
     /// <summary>How long the dead session ran, to the nearest heartbeat.</summary>
     public long DurationSeconds

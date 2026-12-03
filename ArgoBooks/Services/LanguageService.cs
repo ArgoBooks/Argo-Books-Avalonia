@@ -4,6 +4,7 @@ using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Data;
+using ArgoBooks.Helpers;
 
 namespace ArgoBooks.Services;
 
@@ -56,11 +57,6 @@ public partial class LanguageService
     /// Gets the current ISO language code (e.g., "en", "fr").
     /// </summary>
     public string CurrentIsoCode { get; private set; } = "en";
-
-    /// <summary>
-    /// Gets whether the current language is English.
-    /// </summary>
-    public bool IsEnglish => CurrentIsoCode == "en";
 
     /// <summary>
     /// Whether the last download failed because the server has no file for this language and version,
@@ -370,7 +366,7 @@ public partial class LanguageService
         catch (Exception ex)
         {
             NetworkFailure.Report(App.ErrorLogger, ex, $"Failed to download translations for {languageName}");
-            TranslationProgress?.Invoke(this, new TranslationProgressEventArgs(languageName, false, $"Error: {ex.Message}"));
+            TranslationProgress?.Invoke(this, new TranslationProgressEventArgs(languageName, false, $"Error: {ErrorText.For(ex)}"));
             return false;
         }
     }

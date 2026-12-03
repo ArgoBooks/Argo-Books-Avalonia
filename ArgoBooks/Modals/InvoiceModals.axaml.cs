@@ -5,6 +5,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
 using ArgoBooks.Controls;
 using ArgoBooks.Core.Models.Telemetry;
+using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
 using ArgoBooks.ViewModels;
 
@@ -101,7 +102,7 @@ public partial class InvoiceModals : UserControl
             App.ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "Invoice.DownloadPdf");
             App.AddNotification(
                 "Could not save the PDF".Translate(),
-                ex.Message,
+                ErrorText.For(ex),
                 NotificationType.Warning);
         }
     }

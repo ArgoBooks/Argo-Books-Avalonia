@@ -12,7 +12,7 @@ Or build once and run the executable directly:
 
 ```powershell
 dotnet build tools/ArgoBooks.UnusedCode
-tools/ArgoBooks.UnusedCode/bin/Debug/net10.0/argo-unused-code.exe
+tools/ArgoBooks.UnusedCode/bin/Debug/net11.0/argo-unused-code.exe
 ```
 
 | Option | Description |

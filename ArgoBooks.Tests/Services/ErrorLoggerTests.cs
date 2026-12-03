@@ -244,6 +244,44 @@ public class ErrorLoggerTests
         Assert.Single(logger.GetRecentErrors(int.MaxValue));
     }
 
+    private static System.Text.Json.JsonException ParseFailure()
+    {
+        try
+        {
+            System.Text.Json.JsonSerializer.Deserialize<int>("not json");
+        }
+        catch (System.Text.Json.JsonException ex)
+        {
+            return ex;
+        }
+
+        throw new InvalidOperationException("The parse was expected to fail.");
+    }
+
+    /// <summary>A released build has no line numbers, and a failure inside .NET starts at a frame like ThrowHelper.ThrowJsonException that says nothing about what we were doing.</summary>
+    [Fact]
+    public void Locate_WithoutSymbols_NamesOurMethodAndKeepsTheCatchSite()
+    {
+        var entry = new ErrorLogEntry { SourceFile = "Caller.cs", LineNumber = 12, MethodName = "Caller" };
+
+        ErrorLogger.Locate(entry, new System.Diagnostics.StackTrace(ParseFailure(), fNeedFileInfo: false));
+
+        Assert.Equal("ErrorLoggerTests.ParseFailure", entry.MethodName);
+        Assert.Equal("Caller.cs", entry.SourceFile);
+        Assert.Equal(12, entry.LineNumber);
+    }
+
+    [Fact]
+    public void LogError_CarriesTheDetailAttachedWhereItFailed()
+    {
+        var failure = ParseFailure();
+        ErrorLogger.AddDetail(failure, "customers.json line 1, byte 0");
+
+        _errorLogger.LogError(failure, ErrorCategory.FileSystem, "Failed to open company");
+
+        Assert.Equal("Failed to open company (customers.json line 1, byte 0)", Assert.Single(_errorLogger.GetRecentErrors()).Context);
+    }
+
     [Fact]
     public void LogError_IsAlwaysReportedToTelemetry()
     {

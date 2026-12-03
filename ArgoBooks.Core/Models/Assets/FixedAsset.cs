@@ -150,7 +150,4 @@ public static class AssetTypeExtensions
         AssetType.ComputerEquipment => "Computer equipment",
         _ => type.ToString()
     };
-
-    public static AssetType ParseAssetType(string displayName) =>
-        Enum.GetValues<AssetType>().FirstOrDefault(t => t.ToDisplayName() == displayName, AssetType.Other);
 }

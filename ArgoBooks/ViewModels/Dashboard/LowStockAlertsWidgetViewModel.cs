@@ -6,9 +6,9 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace ArgoBooks.ViewModels.Dashboard;
 
-public record LowStockItem(string Name, decimal CurrentStock, int Threshold)
+public record LowStockItem(string Name, decimal CurrentStock, int Threshold, string? Unit = null)
 {
-    public string CurrentStockText => StockUnits.Format(CurrentStock);
+    public string CurrentStockText => StockUnits.Format(CurrentStock, Unit);
 }
 
 public partial class LowStockAlertsWidgetViewModel : WidgetViewModelBase
@@ -68,7 +68,7 @@ public partial class LowStockAlertsWidgetViewModel : WidgetViewModelBase
             {
                 var product = data.GetProduct(inv.ProductId);
                 var name = product?.Name ?? "Unknown Item";
-                return new LowStockItem(name, inv.InStock, Threshold);
+                return new LowStockItem(name, inv.InStock, Threshold, product?.UnitOfMeasure);
             })
             .ToList();
 

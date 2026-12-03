@@ -3,6 +3,7 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Reports;
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 
@@ -400,7 +401,7 @@ public abstract partial class ChartPageViewModelBase : ChartContextMenuViewModel
             GoogleSheetsExportStatusChanged?.Invoke(this, new GoogleSheetsExportEventArgs
             {
                 IsSuccess = false,
-                ErrorMessage = $"Failed to export to Google Sheets: {ex.Message}"
+                ErrorMessage = $"Failed to export to Google Sheets: {ErrorText.For(ex)}"
             });
         }
     }

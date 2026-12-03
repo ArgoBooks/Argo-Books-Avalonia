@@ -118,7 +118,7 @@ def record():
     receipt = WORK / "receipt.jpg"
     subprocess.run([sys.executable, str(HERE / "make_receipt.py"), str(receipt)], check=True)
     subprocess.run(["dotnet", "build", "-c", "Release", "-v", "q", "-nologo"], cwd=HERE, check=True)
-    exe = HERE / "bin" / "Release" / "net10.0" / "ArgoBooks.Video.dll"
+    exe = HERE / "bin" / "Release" / "net11.0" / "ArgoBooks.Video.dll"
     subprocess.run(["dotnet", str(exe), "receipt", str(TAKES), str(receipt), str(WORK / "scan-cache")], check=True)
 
 

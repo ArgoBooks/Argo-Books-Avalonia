@@ -99,6 +99,10 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
     [ObservableProperty]
     private bool _hasSession;
 
+    /// <summary>"Statements imported up to Oct 31", so the month still to import is plain at a glance.</summary>
+    [ObservableProperty]
+    private string _importedUpToText = string.Empty;
+
     [ObservableProperty]
     private int _matchedCount;
 
@@ -268,6 +272,9 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
         }
 
         HasSession = true;
+        ImportedUpToText = BankImportReminder.Coverage(data) is { } coverage
+            ? "Statements imported up to {0}".TranslateFormat(DateFormatService.Format(coverage.UpTo))
+            : string.Empty;
         RunMatchingAndRebuild();
     }
 

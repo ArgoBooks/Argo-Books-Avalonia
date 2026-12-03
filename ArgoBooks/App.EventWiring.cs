@@ -228,6 +228,22 @@ public partial class App
                                 NotificationType.Warning,
                                 OpenRecurringInvoicesTab);
                         }
+
+                        if (BankImportReminder.Coverage(CompanyManager.CompanyData) is { } coverage
+                            && BankImportReminder.IsOverdue(coverage, DateTime.Today))
+                        {
+                            _ = TelemetryManager?.TrackFeatureAsync(FeatureName.BannerShown, "bank_import_reminder");
+                            AddNotification(
+                                "Bank statements".Translate(),
+                                "Imported up to {0}. Time to import the next one.".TranslateFormat(DateFormatService.Format(coverage.UpTo)),
+                                NotificationType.Info,
+                                () =>
+                                {
+                                    _ = TelemetryManager?.TrackFeatureAsync(FeatureName.BannerOpened, "bank_import_reminder");
+                                    // The same import they used last, since one creates records from the statement and the other checks it against the books.
+                                    _ = coverage.FromMatching ? PerformBankImportAsync() : OpenBankStatementImportAsync();
+                                });
+                        }
                     }
 
                     // Reconcile and process any pending currency conversions
@@ -674,7 +690,7 @@ public partial class App
                 {
                     _mainWindowViewModel?.HideLoading();
                     ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "Failed to create company");
-                    await ShowErrorDialogAsync("Error".Translate(), "Failed to create company: {0}".TranslateFormat(ex.Message));
+                    await ShowErrorDialogAsync("Error".Translate(), "Failed to create company: {0}".TranslateFormat(ErrorText.For(ex)));
                     return;
                 }
             }
@@ -1029,7 +1045,7 @@ public partial class App
             catch (Exception ex)
             {
                 ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "Failed to update company");
-                await ShowErrorDialogAsync("Error".Translate(), "Failed to update company: {0}".TranslateFormat(ex.Message));
+                await ShowErrorDialogAsync("Error".Translate(), "Failed to update company: {0}".TranslateFormat(ErrorText.For(ex)));
             }
         };
 
@@ -1114,7 +1130,7 @@ public partial class App
             {
                 settings.HasPassword = false;
                 ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "Failed to set password");
-                await ShowErrorDialogAsync("Error".Translate(), "Failed to set password: {0}".TranslateFormat(ex.Message));
+                await ShowErrorDialogAsync("Error".Translate(), "Failed to set password: {0}".TranslateFormat(ErrorText.For(ex)));
             }
         };
 
@@ -1145,7 +1161,7 @@ public partial class App
             {
                 settings.OnPasswordVerificationFailed();
                 ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "Failed to change password");
-                await ShowErrorDialogAsync("Error".Translate(), "Failed to change password: {0}".TranslateFormat(ex.Message));
+                await ShowErrorDialogAsync("Error".Translate(), "Failed to change password: {0}".TranslateFormat(ErrorText.For(ex)));
             }
         };
 
@@ -1177,7 +1193,7 @@ public partial class App
             {
                 settings.OnPasswordVerificationFailed();
                 ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "Failed to remove password");
-                await ShowErrorDialogAsync("Error".Translate(), "Failed to remove password: {0}".TranslateFormat(ex.Message));
+                await ShowErrorDialogAsync("Error".Translate(), "Failed to remove password: {0}".TranslateFormat(ErrorText.For(ex)));
             }
         };
 
@@ -1234,7 +1250,7 @@ public partial class App
                 ErrorLogger?.LogError(ex, ErrorCategory.Authentication, "Biometric authentication failed");
                 await ShowErrorDialogAsync(
                     "Biometric Login Error".Translate(),
-                    "Failed to authenticate:\n\n{0}".TranslateFormat(ex.Message));
+                    "Failed to authenticate:\n\n{0}".TranslateFormat(ErrorText.For(ex)));
                 settings.OnBiometricAuthResult(false);
             }
         };
@@ -1453,7 +1469,7 @@ public partial class App
                     backupStopwatch.Stop();
                     _mainWindowViewModel?.HideLoading();
                     ErrorLogger?.LogError(ex, ErrorCategory.Export, "Failed to export backup");
-                    await ShowErrorDialogAsync("Export Failed".Translate(), "Failed to export backup: {0}".TranslateFormat(ex.Message));
+                    await ShowErrorDialogAsync("Export Failed".Translate(), "Failed to export backup: {0}".TranslateFormat(ErrorText.For(ex)));
                 }
 
                 return;
@@ -1556,7 +1572,7 @@ public partial class App
                 stopwatch.Stop();
                 _mainWindowViewModel?.HideLoading();
                 ErrorLogger?.LogError(ex, ErrorCategory.Export, $"Failed to export {args.Format}");
-                await ShowErrorDialogAsync("Export Failed".Translate(), "Failed to export data: {0}".TranslateFormat(ex.Message));
+                await ShowErrorDialogAsync("Export Failed".Translate(), "Failed to export data: {0}".TranslateFormat(ErrorText.For(ex)));
             }
         };
     }
@@ -1606,7 +1622,7 @@ public partial class App
                 return;
             }
 
-            if (!await ConfirmImportFileAsync(new ImportFilePromptOptions
+            var choice = await ChooseImportFileAsync(new ImportFilePromptOptions
             {
                 Key = "spreadsheet",
                 Title = "Import a spreadsheet".Translate(),
@@ -1617,10 +1633,18 @@ public partial class App
                     "Customers, suppliers, products, invoices, expenses and revenue can all come in this way.".Translate(),
                     "Nothing is saved until you have looked over what was found.".Translate()
                 ],
-                ChooseButtonText = "Choose spreadsheet".Translate()
-            }))
+                ChooseButtonText = "Choose spreadsheet".Translate(),
+                SampleButtonText = CompanyManager.IsSampleCompany ? "Use a sample spreadsheet".Translate() : ""
+            });
+            if (choice == ImportFileChoice.Cancel)
             {
                 _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ImportAbandoned, "spreadsheet:prompt");
+                return;
+            }
+
+            if (choice == ImportFileChoice.UseSample)
+            {
+                await ImportSampleSpreadsheetAsync(CompanyManager.CompanyData);
                 return;
             }
 

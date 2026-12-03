@@ -1,6 +1,7 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Core.Models.Reports;
 using ArgoBooks.Core.Models.Transactions;
@@ -174,6 +175,19 @@ public class ReportTableDataServiceTests
         var result = service.GetInventoryTableData(CreateDefaultTableConfig());
 
         Assert.Empty(result);
+    }
+
+    [Fact]
+    public void GetInventoryTableData_ARowCarriesTheUnitItsProductIsCountedIn()
+    {
+        var data = new CompanyData();
+        data.Products.Add(new Product { Id = "P1", Name = "Flour", Type = CategoryType.Expense, UnitOfMeasure = "g" });
+        data.Inventory.Add(new InventoryItem { Id = "INV1", ProductId = "P1", InStock = 500 });
+
+        var row = Assert.Single(new ReportTableDataService(data, CreateDefaultFilters())
+            .GetInventoryTableData(CreateDefaultTableConfig()));
+
+        Assert.Equal("500 g", StockUnits.Format(row.InStock, row.Unit));
     }
 
     #endregion

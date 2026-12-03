@@ -250,7 +250,16 @@
                                                              MaxLength="14"
                                                              HorizontalAlignment="Stretch"
                                                              VerticalAlignment="Top"
-                                                             Margin="0,0,8,0" />
+                                                             Margin="0,0,8,0">
+                                                        <TextBox.InnerRightContent>
+                                                            <TextBlock Text="{Binding PriceUnitHint}"
+                                                                       IsVisible="{Binding HasPriceUnitHint}"
+                                                                       FontSize="12"
+                                                                       Foreground="{DynamicResource TextTertiaryBrush}"
+                                                                       VerticalAlignment="Center"
+                                                                       Margin="0,0,8,0" />
+                                                        </TextBox.InnerRightContent>
+                                                    </TextBox>
                                                     <!-- Held to the height of a box on this row so a message appearing under one does not carry it down. -->
                                                     <Border Grid.Column="4"
                                                             MinHeight="{StaticResource FormControlHeightCompact}"

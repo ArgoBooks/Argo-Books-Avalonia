@@ -588,9 +588,9 @@ public partial class StockLevelDisplayItem : ObservableObject
     private string _unitOfMeasure = StockUnits.Each;
 
     public string InStockText => StockUnits.Format(InStock, UnitOfMeasure);
-    public string ReservedText => StockUnits.Format(Reserved);
+    public string ReservedText => StockUnits.Format(Reserved, UnitOfMeasure);
     public string AvailableText => StockUnits.Format(Available, UnitOfMeasure);
-    public string ReorderPointText => StockUnits.Format(ReorderPoint);
+    public string ReorderPointText => StockUnits.Format(ReorderPoint, UnitOfMeasure);
 
     [ObservableProperty]
     private InventoryStatus _status;

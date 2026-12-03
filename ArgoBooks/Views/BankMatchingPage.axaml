@@ -39,9 +39,14 @@
         <Grid IsVisible="{Binding HasSession}" RowDefinitions="Auto,Auto,Auto,*" Margin="24">
 
             <!-- Top bar -->
-            <TextBlock Grid.Row="0" Text="{loc:Loc 'Bank Matching'}" FontSize="20" FontWeight="SemiBold"
-                       Margin="0,0,0,16"
-                       Foreground="{DynamicResource TextPrimaryBrush}" />
+            <StackPanel Grid.Row="0" Margin="0,0,0,16" Spacing="2">
+                <TextBlock Text="{loc:Loc 'Bank Matching'}" FontSize="20" FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                <TextBlock Text="{Binding ImportedUpToText}"
+                           IsVisible="{Binding ImportedUpToText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                           FontSize="13"
+                           Foreground="{DynamicResource TextSecondaryBrush}" />
+            </StackPanel>
 
             <!-- Summary cards -->
             <controls:StatCardsRow Grid.Row="1" Margin="0,0,0,20">

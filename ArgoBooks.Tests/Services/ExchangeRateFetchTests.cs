@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
 using Xunit;
@@ -80,6 +82,81 @@ public class ExchangeRateFetchTests : IDisposable
         Assert.Contains(dates, date => afterRestart.GetExchangeRate("USD", "EUR", date) > 0);
     }
 
+    /// <summary>Without a connection every request fails, so asking date by date after the batch only piles up failures.</summary>
+    [Fact]
+    public async Task NoConnection_StopsAfterTheBatch()
+    {
+        var server = new FakeRateServer { Offline = true };
+        var service = new ExchangeRateService(new TempPlatform(_folder, onDisk: false), new HttpClient(server));
+
+        await service.PreloadRatesAsync(Days(150));
+
+        Assert.Equal(1, server.BatchRequests);
+        Assert.Equal(0, server.SingleDateRequests);
+    }
+
+    [Fact]
+    public async Task NoConnection_OneFailedDateStopsTheDatesAfterIt()
+    {
+        var server = new FakeRateServer { Offline = true };
+        var service = new ExchangeRateService(new TempPlatform(_folder, onDisk: false), new HttpClient(server));
+
+        foreach (var date in Days(5))
+            Assert.True(await service.GetExchangeRateAsync("USD", "EUR", date) <= 0);
+
+        Assert.Equal(1, server.SingleDateRequests);
+    }
+
+    [Fact]
+    public async Task NoConnection_AFailedBatchStopsTheSingleDatesAfterIt()
+    {
+        var server = new FakeRateServer { Offline = true };
+        var service = new ExchangeRateService(new TempPlatform(_folder, onDisk: false), new HttpClient(server));
+
+        await service.PreloadRatesAsync(Days(150));
+        await service.GetExchangeRateAsync("USD", "EUR", Days(1)[0]);
+
+        Assert.Equal(1, server.BatchRequests);
+        Assert.Equal(0, server.SingleDateRequests);
+    }
+
+    [Fact]
+    public async Task NoConnection_IsTriedAgainOnceThePauseIsOver()
+    {
+        var server = new FakeRateServer { Offline = true };
+        var service = new ExchangeRateService(new TempPlatform(_folder, onDisk: false), new HttpClient(server))
+        {
+            NoConnectionPause = TimeSpan.Zero
+        };
+
+        await service.GetExchangeRateAsync("USD", "EUR", Days(1)[0]);
+        await service.GetExchangeRateAsync("USD", "EUR", Days(1)[0]);
+
+        Assert.Equal(2, server.SingleDateRequests);
+    }
+
+    /// <summary>Records waiting for a rate are each asked for on their own once the batch is done, which offline is one failure per date.</summary>
+    [Fact]
+    public async Task NoConnection_APassOverWaitingRecordsSendsOneRequest()
+    {
+        var server = new FakeRateServer { Offline = true };
+        var service = new ExchangeRateService(new TempPlatform(_folder, onDisk: false), new HttpClient(server));
+        var data = new CompanyData();
+        foreach (var (date, i) in Days(5).Select((d, i) => (d, i)))
+        {
+            var payment = new Payment { Id = $"PAY-{i}", Amount = 10m, OriginalCurrency = "EUR", Date = date, IsPendingConversion = true };
+            data.Payments.Add(payment);
+            UsdConversion.Apply(data, payment, rate: null);
+        }
+        var pending = new PendingConversionService(exchangeRateService: service);
+        pending.ReconcileWithCompanyData(data);
+
+        await pending.ProcessPendingConversionsAsync(data);
+
+        Assert.Equal(1, server.BatchRequests + server.SingleDateRequests);
+        Assert.Equal(5, data.PendingConversions.Count);
+    }
+
     /// <summary>A fake of the two rate endpoints, keyed on the request path.</summary>
     private sealed class FakeRateServer : HttpMessageHandler
     {
@@ -91,6 +168,7 @@ public class ExchangeRateFetchTests : IDisposable
         public bool RefusesBatches { get; init; }
         public (HttpStatusCode Status, string Body) SingleDateAnswer { get; init; } = (HttpStatusCode.OK, Priced);
         public bool RateLimitsAfterFirstSingleDate { get; init; }
+        public bool Offline { get; init; }
         public int BatchRequests => _batchRequests;
         public int SingleDateRequests => _singleDateRequests;
 
@@ -99,12 +177,16 @@ public class ExchangeRateFetchTests : IDisposable
             if (!request.RequestUri!.AbsolutePath.EndsWith("exchange-rates-batch.php", StringComparison.Ordinal))
             {
                 var number = Interlocked.Increment(ref _singleDateRequests);
+                if (Offline)
+                    throw new HttpRequestException(HttpRequestError.NameResolutionError, "No such host is known.");
                 if (RateLimitsAfterFirstSingleDate && number > 1)
                     return Json(HttpStatusCode.TooManyRequests, """{ "success": false, "errorCode": "RATE_LIMITED" }""");
                 return Json(SingleDateAnswer.Status, SingleDateAnswer.Body);
             }
 
             Interlocked.Increment(ref _batchRequests);
+            if (Offline)
+                throw new HttpRequestException(HttpRequestError.NameResolutionError, "No such host is known.");
             if (RefusesBatches)
                 return Json(HttpStatusCode.InternalServerError, """{ "success": false, "errorCode": "DB_ERROR" }""");
             var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken));

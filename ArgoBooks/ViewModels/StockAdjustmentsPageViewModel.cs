@@ -401,6 +401,7 @@ public partial class StockAdjustmentsPageViewModel : SortablePageViewModelBase
                 Reference = adjustment.ReferenceNumber ?? "-",
                 ProductId = invItem?.ProductId ?? "",
                 ProductName = product?.Name ?? "Unknown Product",
+                Unit = product?.UnitOfMeasure,
                 ProductSku = invItem?.Sku ?? product?.Sku ?? "",
                 LocationId = invItem?.LocationId ?? "",
                 LocationName = location?.Name ?? "Unknown",
@@ -600,14 +601,17 @@ public partial class StockAdjustmentDisplayItem : ObservableObject
     /// </summary>
     public string QuantityDisplay => AdjustmentType switch
     {
-        AdjustmentType.Add => $"+{StockUnits.Format(Quantity)}",
-        AdjustmentType.Remove => $"-{StockUnits.Format(Quantity)}",
-        _ => StockUnits.Format(Quantity)
+        AdjustmentType.Add => $"+{StockUnits.Format(Quantity, Unit)}",
+        AdjustmentType.Remove => $"-{StockUnits.Format(Quantity, Unit)}",
+        _ => StockUnits.Format(Quantity, Unit)
     };
 
-    public string PreviousStockText => StockUnits.Format(PreviousStock);
+    /// <summary>The unit the product is counted in.</summary>
+    public string? Unit { get; init; }
 
-    public string NewStockText => StockUnits.Format(NewStock);
+    public string PreviousStockText => StockUnits.Format(PreviousStock, Unit);
+
+    public string NewStockText => StockUnits.Format(NewStock, Unit);
 
     /// <summary>
     /// Gets the quantity display color.

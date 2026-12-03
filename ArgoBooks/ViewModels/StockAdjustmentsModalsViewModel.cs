@@ -93,14 +93,15 @@ public partial class StockAdjustmentsModalsViewModel : ViewModelBase
         get
         {
             if (SelectedInventoryItem == null) return "0";
-            if (!decimal.TryParse(AdjustmentQuantity, out var qty)) return StockUnits.Format(SelectedInventoryItem.InStock);
+            var unit = App.CompanyManager?.CompanyData?.GetProduct(SelectedInventoryItem.ProductId)?.UnitOfMeasure;
+            if (!decimal.TryParse(AdjustmentQuantity, out var qty)) return StockUnits.Format(SelectedInventoryItem.InStock, unit);
 
             return AdjustmentType switch
             {
-                "Add" => StockUnits.Format(SelectedInventoryItem.InStock + qty),
-                "Remove" => StockUnits.Format(SelectedInventoryItem.InStock - qty),
-                "Set" => StockUnits.Format(qty),
-                _ => StockUnits.Format(SelectedInventoryItem.InStock)
+                "Add" => StockUnits.Format(SelectedInventoryItem.InStock + qty, unit),
+                "Remove" => StockUnits.Format(SelectedInventoryItem.InStock - qty, unit),
+                "Set" => StockUnits.Format(qty, unit),
+                _ => StockUnits.Format(SelectedInventoryItem.InStock, unit)
             };
         }
     }

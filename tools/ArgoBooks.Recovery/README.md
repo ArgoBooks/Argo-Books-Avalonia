@@ -45,7 +45,7 @@ Only needed once, and again if the key is ever rotated. Not part of a normal rel
 1. Generate a key pair. The path at the end is where the private key is written:
 
    ```powershell
-   .\tools\ArgoBooks.Recovery\bin\Debug\net10.0\argo-recovery.exe keygen "$HOME\Desktop\argo-recovery-private.pem"
+   .\tools\ArgoBooks.Recovery\bin\Debug\net11.0\argo-recovery.exe keygen "$HOME\Desktop\argo-recovery-private.pem"
    ```
 
 2. Paste the printed public key into `RecoveryKeyProvider.PublicKeyPem`. The tool prints it already formatted as a C# raw string literal, ready to paste as-is.
@@ -65,7 +65,7 @@ Do this once after generating a key, not on every release. Wrapping is exercised
 2. Confirm it has a recovery path. Replace the path with wherever you saved the test company:
 
    ```powershell
-   .\tools\ArgoBooks.Recovery\bin\Debug\net10.0\argo-recovery.exe inspect "C:\path\to\Test.argo"
+   .\tools\ArgoBooks.Recovery\bin\Debug\net11.0\argo-recovery.exe inspect "C:\path\to\Test.argo"
    ```
 
    It should print `Recovery: available`.
@@ -73,7 +73,7 @@ Do this once after generating a key, not on every release. Wrapping is exercised
 3. Decrypt it with the private key:
 
    ```powershell
-   .\tools\ArgoBooks.Recovery\bin\Debug\net10.0\argo-recovery.exe unlock "C:\path\to\Test.argo" "$HOME\Desktop\argo-recovery-private.pem"
+   .\tools\ArgoBooks.Recovery\bin\Debug\net11.0\argo-recovery.exe unlock "C:\path\to\Test.argo" "$HOME\Desktop\argo-recovery-private.pem"
    ```
 
 4. Open the recovered file in the app. It should open with no password and the data should be intact. If it does, the feature works end to end.
@@ -87,7 +87,7 @@ Do this once after generating a key, not on every release. Wrapping is exercised
 3. Check what you are dealing with before doing anything:
 
    ```powershell
-   .\tools\ArgoBooks.Recovery\bin\Debug\net10.0\argo-recovery.exe inspect "C:\path\to\Their Company.argo"
+   .\tools\ArgoBooks.Recovery\bin\Debug\net11.0\argo-recovery.exe inspect "C:\path\to\Their Company.argo"
    ```
 
    This reads metadata only and decrypts nothing. If it reports `Recovery: NOT AVAILABLE`, the file was encrypted before recovery shipped and the password is the only way in. Say so plainly rather than leaving them hoping.
@@ -95,7 +95,7 @@ Do this once after generating a key, not on every release. Wrapping is exercised
 4. Decrypt it:
 
    ```powershell
-   .\tools\ArgoBooks.Recovery\bin\Debug\net10.0\argo-recovery.exe unlock "C:\path\to\Their Company.argo" "$HOME\Desktop\argo-recovery-private.pem"
+   .\tools\ArgoBooks.Recovery\bin\Debug\net11.0\argo-recovery.exe unlock "C:\path\to\Their Company.argo" "$HOME\Desktop\argo-recovery-private.pem"
    ```
 
    This writes `Their Company (recovered).argo` next to the original and never modifies the original. The recovered file has **no password**.

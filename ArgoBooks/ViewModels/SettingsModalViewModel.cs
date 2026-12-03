@@ -16,6 +16,7 @@ using ArgoBooks.Core.Services.Integrations;
 using ArgoBooks.Core.Services.Sync;
 using ArgoBooks.Core.Validation;
 using ArgoBooks.Data;
+using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using ArgoBooks.Shared.Sync;
@@ -1932,7 +1933,7 @@ public partial class SettingsModalViewModel : ViewModelBase
         catch (Exception ex)
         {
             // Local state is still cleared below: the merchant asked to turn it off, and leaving it half-on because the network hiccuped is worse than a key that outlives the setting.
-            ArgoApiError = "Some keys could not be revoked: {0}".TranslateFormat(ex.Message);
+            ArgoApiError = "Some keys could not be revoked: {0}".TranslateFormat(ErrorText.For(ex));
             ReportArgoApiFailure(ex, "Revoking Argo Books API keys failed");
         }
 
@@ -3813,7 +3814,7 @@ public partial class SettingsModalViewModel : ViewModelBase
         catch (Exception ex)
         {
             App.ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "Failed to open telemetry folder");
-            await App.ShowErrorDialogAsync("Error".Translate(), "Failed to open folder: {0}".TranslateFormat(ex.Message));
+            await App.ShowErrorDialogAsync("Error".Translate(), "Failed to open folder: {0}".TranslateFormat(ErrorText.For(ex)));
         }
     }
 
@@ -3852,7 +3853,7 @@ public partial class SettingsModalViewModel : ViewModelBase
         catch (Exception ex)
         {
             App.ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "Failed to delete telemetry data");
-            await App.ShowErrorDialogAsync("Error".Translate(), "Failed to delete telemetry data: {0}".TranslateFormat(ex.Message));
+            await App.ShowErrorDialogAsync("Error".Translate(), "Failed to delete telemetry data: {0}".TranslateFormat(ErrorText.For(ex)));
         }
         finally
         {

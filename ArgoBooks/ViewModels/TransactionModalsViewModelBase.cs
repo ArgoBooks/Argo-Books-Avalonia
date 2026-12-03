@@ -9,6 +9,7 @@ using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using ArgoBooks.Shared.Telemetry;
@@ -1872,7 +1873,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         catch (Exception ex)
         {
             UserFileFailure.Report(App.ErrorLogger, ex, "Failed to read receipt file", ErrorCategory.FileSystem, "ReceiptFileUnreadable");
-            App.AddNotification("Warning".Translate(), "Could not attach receipt file: {0}".TranslateFormat(ex.Message), NotificationType.Warning);
+            App.AddNotification("Warning".Translate(), "Could not attach receipt file: {0}".TranslateFormat(ErrorText.For(ex)), NotificationType.Warning);
             return null;
         }
 
@@ -2300,7 +2301,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
             if (lowStock.Count > 0)
             {
                 var warnings = string.Join("; ", lowStock.Select(r =>
-                    $"{r.ProductName} ({StockUnits.Format(r.OldStock)} available, sold {StockUnits.Format(r.OldStock - r.NewStock)})"));
+                    $"{r.ProductName} ({StockUnits.Format(r.OldStock, UnitOf(r))} available, sold {StockUnits.Format(r.OldStock - r.NewStock, UnitOf(r))})"));
                 App.AddNotification(
                     "Insufficient Stock".Translate(),
                     string.Format("Insufficient stock: {0}".Translate(), warnings),
@@ -2308,6 +2309,9 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
             }
         }
     }
+
+    private static string? UnitOf(StockChange change) =>
+        App.CompanyManager?.CompanyData?.GetProduct(change.Item.ProductId)?.UnitOfMeasure;
 
     /// <summary>
     /// Shows notifications for inventory changes from editing a transaction.
@@ -2318,7 +2322,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         if (moved.Count == 0) return;
 
         var changes = string.Join("; ", moved.Select(r =>
-            $"{r.ProductName}: {StockUnits.Format(r.OldStock)} → {StockUnits.Format(r.NewStock)}"));
+            $"{r.ProductName}: {StockUnits.Format(r.OldStock, UnitOf(r))} → {StockUnits.Format(r.NewStock, UnitOf(r))}"));
         App.AddNotification(
             "Inventory Updated".Translate(),
             string.Format("Inventory updated: {0}".Translate(), changes),
@@ -2400,6 +2404,14 @@ public abstract partial class TransactionLineItemBase : ObservableObject
     [ObservableProperty]
     private string _pickedCategoryName = string.Empty;
 
+    /// <summary>"per g" inside the price box of a product counted in a unit, since its price is per that unit and a price per kilogram entered against grams comes out a thousand times too high.</summary>
+    public string PriceUnitHint =>
+        IsExistingProductLine && SelectedProduct!.Unit is { Length: > 0 } unit && unit != StockUnits.Each
+            ? "per {0}".TranslateFormat(unit.Translate())
+            : string.Empty;
+
+    public bool HasPriceUnitHint => PriceUnitHint.Length > 0;
+
     public decimal Amount => (Quantity ?? 0) * (UnitPrice ?? 0);
     public string AmountFormatted => CurrencyCode == null
         ? CurrencyService.Format(Amount)
@@ -2408,6 +2420,8 @@ public abstract partial class TransactionLineItemBase : ObservableObject
     partial void OnSelectedProductChanged(ProductOption? value)
     {
         OnPropertyChanged(nameof(IsExistingProductLine));
+        OnPropertyChanged(nameof(PriceUnitHint));
+        OnPropertyChanged(nameof(HasPriceUnitHint));
         if (value != null)
         {
             Description = value.Name;
@@ -2433,6 +2447,8 @@ public abstract partial class TransactionLineItemBase : ObservableObject
     partial void OnItemTextChanged(string? value)
     {
         OnPropertyChanged(nameof(IsExistingProductLine));
+        OnPropertyChanged(nameof(PriceUnitHint));
+        OnPropertyChanged(nameof(HasPriceUnitHint));
         if (SelectedProduct != null) return;
         Description = value?.Trim() ?? string.Empty;
         if (Description.Length > 0)

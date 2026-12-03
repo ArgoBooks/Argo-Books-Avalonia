@@ -111,7 +111,11 @@ public partial class HeaderViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(ToastType))]
     [NotifyPropertyChangedFor(nameof(ToastAccentBrush))]
     [NotifyPropertyChangedFor(nameof(ToastIconBgBrush))]
+    [NotifyPropertyChangedFor(nameof(ToastHasAction))]
     private NotificationItem? _toastNotification;
+
+    /// <summary>Whether clicking the toast does something, which gives it the hand cursor.</summary>
+    public bool ToastHasAction => ToastNotification?.OnClick != null;
 
     /// <summary>
     /// Pre-resolved title for the toast popup. Returns empty when no toast is active,
@@ -154,7 +158,14 @@ public partial class HeaderViewModel : ViewModelBase
     #region Save State
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowUnsavedMarker))]
     private bool _hasUnsavedChanges;
+
+    /// <summary>Whether the asterisk beside Save shows, which stays hidden while a change that saves itself is on its way to the file.</summary>
+    public bool ShowUnsavedMarker => HasUnsavedChanges && !App.UnsavedMarkerHeld;
+
+    /// <summary>Redraws the asterisk after <see cref="App.UnsavedMarkerHeld"/> changes.</summary>
+    public void RefreshUnsavedMarker() => OnPropertyChanged(nameof(ShowUnsavedMarker));
 
     [ObservableProperty]
     private bool _showSavingIndicator;
@@ -535,7 +546,22 @@ public partial class HeaderViewModel : ViewModelBase
         ShowNotificationToast = false;
         // Delay clearing so the slide-out animation finishes
         await Task.Delay(ToastSlideOutMs);
-        ToastNotification = null;
+        // Leave the current toast alone if a new one arrived during the animation.
+        if (!ShowNotificationToast)
+            ToastNotification = null;
+    }
+
+    /// <summary>Does what clicking the same notification in the panel does, and closes the toast.</summary>
+    [RelayCommand]
+    private async Task OpenNotificationToastAsync()
+    {
+        var action = ToastNotification?.OnClick;
+        if (action == null)
+            return;
+
+        var dismissing = DismissNotificationToastAsync();
+        action();
+        await dismissing;
     }
 
     /// <summary>

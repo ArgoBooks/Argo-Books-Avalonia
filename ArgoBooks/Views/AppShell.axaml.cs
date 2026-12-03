@@ -169,25 +169,8 @@ public partial class AppShell : UserControl
         {
             if (App.ReceiptsModalsViewModel == null) return;
 
-            var topLevel = TopLevel.GetTopLevel(this);
-            if (topLevel == null) return;
-
-            var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-            {
-                Title = "Select Receipt to Scan",
-                AllowMultiple = false,
-                FileTypeFilter = FilePickerTypes.ReceiptFilters
-            });
-
-            if (files.Count > 0)
-            {
-                var file = files[0];
-                var path = file.TryGetLocalPath();
-                if (!string.IsNullOrEmpty(path) && App.ReceiptsModalsViewModel != null)
-                {
-                    await App.ReceiptsModalsViewModel.OpenScanModalAsync(path);
-                }
-            }
+            if (TopLevel.GetTopLevel(this) is { } topLevel)
+                await App.ReceiptsModalsViewModel.PickAndScanAsync(topLevel.StorageProvider);
         }
         catch (Exception ex)
         {

@@ -2648,9 +2648,9 @@ public class ReportRenderer : IDisposable
                         "Product" => r.ProductName,
                         "SKU" => r.Sku,
                         "Location" => r.LocationName,
-                        "In Stock" => StockUnits.Format(r.InStock),
-                        "Reserved" => StockUnits.Format(r.Reserved),
-                        "Available" => StockUnits.Format(r.Available),
+                        "In Stock" => StockUnits.Format(r.InStock, r.Unit),
+                        "Reserved" => StockUnits.Format(r.Reserved, r.Unit),
+                        "Available" => StockUnits.Format(r.Available, r.Unit),
                         "Unit Cost" => FormatCurrency(ToDisplayCurrency(r.UnitCost, InventoryValuationDate)),
                         "Total" => FormatCurrency(ToDisplayCurrency(r.TotalValue, InventoryValuationDate)),
                         "Status" => r.Status,
@@ -2678,9 +2678,9 @@ public class ReportRenderer : IDisposable
                         "Date" => FormatDate(r.Timestamp),
                         "Product" => r.ProductName,
                         "Type" => r.AdjustmentType,
-                        "Qty" => StockUnits.Format(r.Quantity),
-                        "Previous" => StockUnits.Format(r.PreviousStock),
-                        "New" => StockUnits.Format(r.NewStock),
+                        "Qty" => StockUnits.Format(r.Quantity, r.Unit),
+                        "Previous" => StockUnits.Format(r.PreviousStock, r.Unit),
+                        "New" => StockUnits.Format(r.NewStock, r.Unit),
                         "Reason" => r.Reason,
                         _ => ""
                     }).ToList());
@@ -2693,7 +2693,7 @@ public class ReportRenderer : IDisposable
                         "Product" => r.ProductName,
                         "From" => r.SourceLocation,
                         "To" => r.DestinationLocation,
-                        "Qty" => StockUnits.Format(r.Quantity),
+                        "Qty" => StockUnits.Format(r.Quantity, r.Unit),
                         "Status" => r.Status,
                         _ => ""
                     }).ToList());
@@ -2706,7 +2706,7 @@ public class ReportRenderer : IDisposable
                         "ID" => r.OriginalTransactionId,
                         "Product" => r.ProductName,
                         "Category" => r.CategoryName,
-                        "Qty" => StockUnits.Format(r.Quantity),
+                        "Qty" => StockUnits.Format(r.Quantity, r.Unit),
                         "Total" => FormatRecordedAmount(r.RefundAmount, r.Currency, r.ReturnDate),
                         "Reason" => r.Reason,
                         "Status" => r.Status,
@@ -2720,7 +2720,7 @@ public class ReportRenderer : IDisposable
                         "Date" => FormatDate(r.ReportedDate),
                         "Product" => r.ProductName,
                         "Category" => r.CategoryName,
-                        "Qty" => StockUnits.Format(r.Quantity),
+                        "Qty" => StockUnits.Format(r.Quantity, r.Unit),
                         "Total" => FormatRecordedAmount(r.EstimatedValue, r.Currency, r.ReportedDate),
                         "Reason" => r.Reason,
                         _ => ""

@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
-        <TargetFrameworks>net10.0;net10.0-windows10.0.17763.0</TargetFrameworks>
+        <TargetFrameworks>net11.0;net11.0-windows10.0.17763.0</TargetFrameworks>
         <Nullable>enable</Nullable>
         <LangVersion>latest</LangVersion>
         <ImplicitUsings>enable</ImplicitUsings>
@@ -8,7 +8,7 @@
     </PropertyGroup>
 
     <!-- Define WINDOWS constant when targeting Windows -->
-    <PropertyGroup Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net10.0-windows'))">
+    <PropertyGroup Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0-windows'))">
         <DefineConstants>$(DefineConstants);WINDOWS</DefineConstants>
     </PropertyGroup>
 
@@ -21,11 +21,59 @@
     </ItemGroup>
 
     <ItemGroup>
-        <!-- Sample company data embedded resource -->
-        <EmbeddedResource Include="Resources\SampleCompanyData.xlsx" />
         <EmbeddedResource Include="Resources\pdfjs\pdf.min.js" />
         <EmbeddedResource Include="Resources\pdfjs\pdf.worker.min.js" />
     </ItemGroup>
+
+    <!-- The sample company is built from its workbook while the app builds, so opening it copies a finished file. See tools/ArgoBooks.SampleCompany. -->
+    <PropertyGroup>
+        <SampleCompanyWorkbook>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', 'Resources', 'SampleCompanyData.xlsx'))</SampleCompanyWorkbook>
+        <SampleCompanyBuilderProject>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '..', 'tools', 'ArgoBooks.SampleCompany', 'ArgoBooks.SampleCompany.csproj'))</SampleCompanyBuilderProject>
+        <SampleCompanyFile>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)', 'sample', '$(Configuration)', '$(TargetFramework)', 'SampleCompany.argo'))</SampleCompanyFile>
+    </PropertyGroup>
+
+    <PropertyGroup>
+        <!-- The builder runs on the machine doing the build, whatever the app is published for. Only these two are dropped, so the projects it shares with the app are built once, not twice at the same time. -->
+        <SampleCompanyBuilderRemovedProperties>RuntimeIdentifier;SelfContained</SampleCompanyBuilderRemovedProperties>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <EmbeddedResource Include="$(SampleCompanyFile)" LogicalName="ArgoBooks.Resources.SampleCompany.argo" />
+
+        <!-- A reference only so it is restored and built first. None of it ships with the app. -->
+        <ProjectReference Include="$(SampleCompanyBuilderProject)"
+                          ReferenceOutputAssembly="false"
+                          Private="false"
+                          PrivateAssets="all"
+                          SkipGetTargetFrameworkProperties="true"
+                          SetTargetFramework="TargetFramework=net11.0"
+                          GlobalPropertiesToRemove="$(SampleCompanyBuilderRemovedProperties)" />
+    </ItemGroup>
+
+    <Target Name="BuildSampleCompanyBuilder" Condition="'$(DesignTimeBuild)' != 'true'">
+        <MSBuild Projects="$(SampleCompanyBuilderProject)"
+                 Targets="GetTargetPath"
+                 Properties="TargetFramework=net11.0"
+                 RemoveProperties="$(SampleCompanyBuilderRemovedProperties)">
+            <Output TaskParameter="TargetOutputs" PropertyName="SampleCompanyBuilder" />
+        </MSBuild>
+        <PropertyGroup>
+            <SampleCompanyBuilderCore>$([System.IO.Path]::Combine($([System.IO.Path]::GetDirectoryName('$(SampleCompanyBuilder)')), 'ArgoBooks.Core.dll'))</SampleCompanyBuilderCore>
+        </PropertyGroup>
+    </Target>
+
+    <Target Name="BuildSampleCompany"
+            BeforeTargets="CoreCompile"
+            DependsOnTargets="BuildSampleCompanyBuilder"
+            Condition="'$(DesignTimeBuild)' != 'true'"
+            Inputs="$(SampleCompanyWorkbook);$(SampleCompanyBuilder);$(SampleCompanyBuilderCore)"
+            Outputs="$(SampleCompanyFile)">
+        <PropertyGroup>
+            <SampleCompanyDotnet>$(DOTNET_HOST_PATH)</SampleCompanyDotnet>
+            <SampleCompanyDotnet Condition="'$(SampleCompanyDotnet)' == ''">dotnet</SampleCompanyDotnet>
+        </PropertyGroup>
+        <Exec Command="&quot;$(SampleCompanyDotnet)&quot; &quot;$(SampleCompanyBuilder)&quot; &quot;$(SampleCompanyWorkbook)&quot; &quot;$(SampleCompanyFile)&quot;" />
+    </Target>
 
     <ItemGroup>
         <!-- Avalonia -->

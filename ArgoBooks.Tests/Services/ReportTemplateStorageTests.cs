@@ -83,6 +83,19 @@ public class ReportTemplateStorageTests : IDisposable
     }
 
     [Fact]
+    public async Task SaveTemplateAsync_AWriteThatFails_LeavesTheSavedTemplate()
+    {
+        await _storage.SaveTemplateAsync(new ReportConfiguration { Title = "First" }, "Monthly");
+        var path = Directory.GetFiles(_testDir).Single();
+
+        // A folder where the new copy is written makes the write fail, as a full drive would.
+        Directory.CreateDirectory(AtomicFile.TempPathFor(path));
+
+        Assert.False(await _storage.SaveTemplateAsync(new ReportConfiguration { Title = "Second" }, "Monthly"));
+        Assert.Equal("First", (await _storage.LoadTemplateAsync("Monthly"))?.Title);
+    }
+
+    [Fact]
     public async Task SaveTemplateAsync_TemplateExistsAfterSave()
     {
         var config = new ReportConfiguration();
