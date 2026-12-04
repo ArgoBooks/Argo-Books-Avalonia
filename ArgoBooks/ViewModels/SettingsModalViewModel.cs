@@ -3538,6 +3538,10 @@ public partial class SettingsModalViewModel : ViewModelBase
                     if (settings != null)
                     {
                         settings.Localization.Language = previousLanguage;
+
+                        // The file was saved with the language above, and opening the company would switch to it.
+                        if (App.CompanyManager?.IsCompanyOpen == true && !App.CompanyManager.IsSampleCompany)
+                            await App.CompanyManager.SaveSettingsNowOrLaterAsync();
                     }
 
                     // Revert in global settings and save
