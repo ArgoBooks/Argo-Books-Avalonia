@@ -2281,7 +2281,10 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         {
             var created = invoice;
             var schedule = companyData.RecurringInvoices.FirstOrDefault(s => s.Id == created.RecurringInvoiceId);
-            App.UndoRedoManager.RecordAction(new DelegateAction(
+            var queueKey = UsdConversion.KeyOf(created);
+            List<PendingConversion> queued = [];
+            // Sending the invoice records no undo step of its own, so this one can still be on top of the stack after it has gone to the customer.
+            App.UndoRedoManager.RecordAction(new GuardedDelegateAction(
                 $"Add invoice '{created.Id}'",
                 () =>
                 {
@@ -2292,15 +2295,18 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                             "Cannot undo".Translate(),
                             "This invoice has been sent, so it can no longer be removed.".Translate(),
                             NotificationType.Warning);
-                        return;
+                        return false;
                     }
 
                     UnlinkInvoiceFromRentals(created, companyData);
                     if (schedule != null)
                         companyData.RecurringInvoices.RemoveRecord(schedule);
                     companyData.Invoices.RemoveRecord(created);
+                    queued = UsdConversion.Snapshot(companyData, [queueKey]);
+                    UsdConversion.Set(companyData, queueKey, null);
                     companyData.MarkAsModified();
                     InvoiceSaved?.Invoke(this, EventArgs.Empty);
+                    return true;
                 },
                 () =>
                 {
@@ -2308,8 +2314,10 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                     if (schedule != null)
                         companyData.RecurringInvoices.RestoreRecord(schedule);
                     LinkInvoiceToRentals(created, companyData);
+                    UsdConversion.Restore(companyData, [queueKey], queued);
                     companyData.MarkAsModified();
                     InvoiceSaved?.Invoke(this, EventArgs.Empty);
+                    return true;
                 }));
         }
 
