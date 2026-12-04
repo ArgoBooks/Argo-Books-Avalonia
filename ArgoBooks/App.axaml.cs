@@ -548,6 +548,8 @@ public partial class App : Application
             var syncResult = PaymentPortalService.ProcessSyncedPayments(
                 syncResponse.Payments, companyData);
             var newPayments = syncResult.NewPayments;
+            if (syncResult.Unmatched.Count > 0)
+                Avalonia.Threading.Dispatcher.UIThread.Post(() => AnnounceUnmatchedPortalPayments(syncResult.Unmatched));
 
             // Only confirm payments that were actually processed into local records.
             var processedPortalIds = newPayments
@@ -611,6 +613,26 @@ public partial class App : Application
 
         // After the payments, on the same trigger and the same connection: an accepted quote is as time-sensitive as a paid invoice, and nothing else pulls it.
         await AutoSyncPortalQuoteResponsesAsync();
+    }
+
+    private static readonly HashSet<int> AnnouncedUnmatchedPayments = [];
+
+    /// <summary>
+    /// Tells the user, once a session, about money a customer paid on the portal for an invoice
+    /// that is not in this company, such as one deleted after it was sent.
+    /// </summary>
+    internal static void AnnounceUnmatchedPortalPayments(IEnumerable<PortalPaymentRecord> unmatched)
+    {
+        foreach (var payment in unmatched)
+        {
+            if (!AnnouncedUnmatchedPayments.Add(payment.Id))
+                continue;
+            AddNotification(
+                "Payment for a Missing Invoice".Translate(),
+                "A customer paid {0} {1} on your payment portal for invoice {2}, which is not in this company, so the payment has not been recorded."
+                    .TranslateFormat(payment.Amount.ToString("N2"), payment.Currency, payment.InvoiceId),
+                NotificationType.Warning);
+        }
     }
 
     /// <summary>

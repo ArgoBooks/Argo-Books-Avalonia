@@ -1274,6 +1274,7 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
                 var syncResult = PaymentPortalService.ProcessSyncedPayments(
                     syncResponse.Payments, companyData);
                 var newPayments = syncResult.NewPayments;
+                App.AnnounceUnmatchedPortalPayments(syncResult.Unmatched);
 
                 // Only confirm payments that were actually processed locally. Skipped ones (e.g. invoice not found) stay unconfirmed so the server returns them next time.
                 var processedPortalIds = newPayments
