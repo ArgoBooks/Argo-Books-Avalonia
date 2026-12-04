@@ -2917,17 +2917,21 @@ public partial class SettingsModalViewModel : ViewModelBase
                     continue;
                 }
 
-                if (status?.PhonePublicKey is not { Length: > 0 } phonePublicKey) continue;
+                // A phone that scanned the QR code took the sync key from the code itself, so there is nothing to deliver.
+                if (status?.Status != "redeemed")
+                {
+                    if (status?.PhonePublicKey is not { Length: > 0 } phonePublicKey) continue;
 
-                // Defense in depth: re-check the same guard used in ConnectPhoneAsync right before encrypting/delivering the key.
-                if (!ShouldContinuePairing(ct.IsCancellationRequested, IsOpen, SelectedTabIndex)) return;
+                    // Defense in depth: re-check the same guard used in ConnectPhoneAsync right before encrypting/delivering the key.
+                    if (!ShouldContinuePairing(ct.IsCancellationRequested, IsOpen, SelectedTabIndex)) return;
 
-                var mobileSync = App.CompanyManager?.CompanyData?.Settings.MobileSync;
-                if (string.IsNullOrEmpty(mobileSync?.SyncKeyBase64)) return;
+                    var mobileSync = App.CompanyManager?.CompanyData?.Settings.MobileSync;
+                    if (string.IsNullOrEmpty(mobileSync?.SyncKeyBase64)) return;
 
-                var keyBytes = Convert.FromBase64String(mobileSync.SyncKeyBase64);
-                var ciphertext = PairingKeyExchange.EncryptSyncKey(phonePublicKey, keyBytes);
-                await syncService.DeliverKeyAsync(pairingToken, ciphertext, ct);
+                    var keyBytes = Convert.FromBase64String(mobileSync.SyncKeyBase64);
+                    var ciphertext = PairingKeyExchange.EncryptSyncKey(phonePublicKey, keyBytes);
+                    await syncService.DeliverKeyAsync(pairingToken, ciphertext, ct);
+                }
 
                 await Dispatcher.UIThread.InvokeAsync(async () =>
                 {
