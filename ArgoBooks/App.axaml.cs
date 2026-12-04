@@ -757,7 +757,7 @@ public partial class App : Application
             {
                 var snap = SnapshotBuilder.Build(companyData);
                 var bytes = SnapshotBuilder.Serialize(snap);
-                var cipher = SyncCrypto.Encrypt(bytes, syncKey);
+                var cipher = await Task.Run(() => SyncCrypto.Encrypt(bytes, syncKey), ct);
                 await syncService.UploadSnapshotAsync(companyUid, cipher, ct);
             }
             catch (Exception ex)
@@ -771,16 +771,31 @@ public partial class App : Application
             var items = await syncService.PullQueueAsync(companyUid, ct);
             if (CompanyChanged()) return;
 
-            var malformedIds = new List<int>();
-            var ingestedIds = new List<int>();
-            var duplicateIds = new List<int>();
-            foreach (var item in items)
+            // Every item takes a slow key stretch to decrypt, so the batch is read off the UI thread.
+            var decoded = await Task.Run(() => items.Select(item =>
             {
                 try
                 {
                     var plain = SyncCrypto.Decrypt(item.Ciphertext, syncKey);
-                    var tx = System.Text.Json.JsonSerializer.Deserialize<CapturedTransaction>(plain);
-                    var newId = CaptureIngestService.Ingest(companyData, tx!);
+                    return (item.Id, Tx: System.Text.Json.JsonSerializer.Deserialize<CapturedTransaction>(plain), Error: (Exception?)null);
+                }
+                catch (Exception ex)
+                {
+                    return (item.Id, Tx: (CapturedTransaction?)null, Error: ex);
+                }
+            }).ToList(), ct);
+            if (CompanyChanged()) return;
+
+            var malformedIds = new List<int>();
+            var ingestedIds = new List<int>();
+            var duplicateIds = new List<int>();
+            foreach (var item in decoded)
+            {
+                try
+                {
+                    if (item.Error != null)
+                        System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(item.Error);
+                    var newId = CaptureIngestService.Ingest(companyData, item.Tx!);
                     if (newId == null)
                         // Already ingested in a prior cycle: nothing new to add, but see below for
                         // when it is safe to ack.
