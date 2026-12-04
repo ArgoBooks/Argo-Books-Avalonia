@@ -1932,11 +1932,19 @@ public class CompanyManager : IDisposable
 
         // The wage expense is recorded per employee line, which is what a void reverses.
         foreach (var run in CompanyData.PayRuns)
+        {
             foreach (var line in run.Lines)
                 if (line.ExpenseId == oldId) line.ExpenseId = trimmed;
+            if (run.CraRemittanceExpenseId == oldId) run.CraRemittanceExpenseId = trimmed;
+            if (run.QuebecRemittanceExpenseId == oldId) run.QuebecRemittanceExpenseId = trimmed;
+        }
 
         foreach (var asset in CompanyData.Assets)
             if (asset.ExpenseId == oldId) asset.ExpenseId = trimmed;
+
+        // A purchase return names its supplier credit, while a sale's return names a refund payment.
+        foreach (var ret in CompanyData.Returns)
+            if (ret.ReturnType == "Expense" && ret.RefundRecordId == oldId) ret.RefundRecordId = trimmed;
 
         CascadeTransactionId(oldId, trimmed, "Expense", BookRecordType.Expense);
 
