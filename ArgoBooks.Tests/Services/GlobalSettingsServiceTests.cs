@@ -77,6 +77,57 @@ public class GlobalSettingsServiceTests : IDisposable
         Assert.Equal(("newer", "newer-salt", "newer-iv"), Licence(reopened));
     }
 
+    [Fact]
+    public async Task ASettingsFileLockedAtLaunch_IsNeverSavedOver()
+    {
+        var settingsPath = await SaveThemeAsync("Light");
+        var service = new GlobalSettingsService(_platformService);
+        using (new FileStream(settingsPath, FileMode.Open, FileAccess.Read, FileShare.None))
+            Assert.ThrowsAny<IOException>(service.LoadGlobalSettings);
+
+        await service.SaveGlobalSettingsAsync();
+
+        var reopened = new GlobalSettingsService(_platformService);
+        reopened.LoadGlobalSettings();
+        Assert.Equal("Light", reopened.GlobalSettings.Ui.Theme);
+    }
+
+    [Fact]
+    public async Task ASettingsFileLockedForAMoment_IsReadOnceItIsFree()
+    {
+        var settingsPath = await SaveThemeAsync("Light");
+        var service = new GlobalSettingsService(_platformService);
+        var scanner = new FileStream(settingsPath, FileMode.Open, FileAccess.Read, FileShare.None);
+        _ = Task.Delay(20).ContinueWith(_ => scanner.Dispose());
+
+        service.LoadGlobalSettings();
+
+        Assert.Equal("Light", service.GlobalSettings.Ui.Theme);
+    }
+
+    [Fact]
+    public async Task ASettingsFileAnotherCopyIsSwappingIn_IsWaitedFor()
+    {
+        var settingsPath = await SaveThemeAsync("Light");
+        var otherCopysFile = $"{settingsPath}.99999.tmp";
+        File.Move(settingsPath, otherCopysFile);
+        _ = Task.Delay(20).ContinueWith(_ => File.Move(otherCopysFile, settingsPath));
+
+        var service = new GlobalSettingsService(_platformService);
+        service.LoadGlobalSettings();
+
+        Assert.False(service.IsFirstRun);
+        Assert.Equal("Light", service.GlobalSettings.Ui.Theme);
+    }
+
+    private async Task<string> SaveThemeAsync(string theme)
+    {
+        var writer = new GlobalSettingsService(_platformService);
+        writer.GlobalSettings.Ui.Theme = theme;
+        await writer.SaveGlobalSettingsAsync();
+        return Path.Combine(_testDirectory, "settings.json");
+    }
+
     private static void SetLicence(GlobalSettingsService service, string data)
     {
         service.GlobalSettings.License.LicenseData = data;

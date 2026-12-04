@@ -54,33 +54,14 @@ public class GlobalSettingsService : IGlobalSettingsService
     /// </summary>
     public bool IsFirstRun { get; private set; }
 
-    public async Task LoadGlobalSettingsAsync(CancellationToken cancellationToken = default)
+    /// <summary>Set when the settings file exists but could not be read, so saving would replace settings this copy never saw with defaults.</summary>
+    private bool _couldNotRead;
+
+    public Task LoadGlobalSettingsAsync(CancellationToken cancellationToken = default)
     {
-        var settingsPath = GetGlobalSettingsPath();
-
-        IsFirstRun = !File.Exists(settingsPath);
-        if (IsFirstRun)
-        {
-            GlobalSettings = new GlobalSettings();
-            return;
-        }
-
-        try
-        {
-            await using var fileStream = File.OpenRead(settingsPath);
-            var settings = await JsonSerializer.DeserializeAsync<GlobalSettings>(
-                fileStream,
-                _jsonOptions,
-                cancellationToken);
-
-            GlobalSettings = settings ?? new GlobalSettings();
-        }
-        catch (JsonException)
-        {
-            // Corrupted settings file, use defaults
-            GlobalSettings = new GlobalSettings();
-        }
-        _licenceOnDisk = LicenceOf(GlobalSettings);
+        cancellationToken.ThrowIfCancellationRequested();
+        LoadGlobalSettings();
+        return Task.CompletedTask;
     }
 
     /// <summary>
@@ -92,8 +73,9 @@ public class GlobalSettingsService : IGlobalSettingsService
     public void LoadGlobalSettings()
     {
         var settingsPath = GetGlobalSettingsPath();
+        _couldNotRead = false;
 
-        IsFirstRun = !File.Exists(settingsPath);
+        IsFirstRun = HasNoSettingsFile(settingsPath);
         if (IsFirstRun)
         {
             GlobalSettings = new GlobalSettings();
@@ -102,7 +84,7 @@ public class GlobalSettingsService : IGlobalSettingsService
 
         try
         {
-            var bytes = File.ReadAllBytes(settingsPath);
+            var bytes = ReadSettingsFile(settingsPath);
             var settings = JsonSerializer.Deserialize<GlobalSettings>(bytes, _jsonOptions);
             GlobalSettings = settings ?? new GlobalSettings();
         }
@@ -111,14 +93,64 @@ public class GlobalSettingsService : IGlobalSettingsService
             // Corrupted settings file, use defaults
             GlobalSettings = new GlobalSettings();
         }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _couldNotRead = true;
+            throw;
+        }
         _licenceOnDisk = LicenceOf(GlobalSettings);
     }
+
+    /// <summary>Whether there is no settings file, waiting while another open copy of the app is swapping its new one in.</summary>
+    private static bool HasNoSettingsFile(string settingsPath)
+    {
+        for (var attempt = 1; attempt < ReadAttempts; attempt++)
+        {
+            if (File.Exists(settingsPath) || !AnotherCopyIsSaving(settingsPath))
+                return !File.Exists(settingsPath);
+            Thread.Sleep(50 * attempt);
+        }
+        return !File.Exists(settingsPath);
+    }
+
+    private static bool AnotherCopyIsSaving(string settingsPath)
+    {
+        var directory = Path.GetDirectoryName(settingsPath);
+        var prefix = Path.GetFileName(settingsPath) + ".";
+        return Directory.Exists(directory) && Directory.EnumerateFiles(directory)
+            .Select(Path.GetFileName)
+            .Any(f => f!.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && f.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>Reads the file, retrying while a virus scanner holds it or another open copy of the app is swapping it.</summary>
+    private static byte[] ReadSettingsFile(string settingsPath)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return File.ReadAllBytes(settingsPath);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && attempt < ReadAttempts)
+            {
+                Thread.Sleep(50 * attempt);
+            }
+        }
+    }
+
+    private const int ReadAttempts = 4;
 
     public async Task SaveGlobalSettingsAsync(CancellationToken cancellationToken = default)
     {
         await _saveLock.WaitAsync(cancellationToken);
         try
         {
+            if (_couldNotRead)
+            {
+                _errorLogger?.LogWarning("Settings were not saved because the settings file could not be read at launch", "Settings");
+                return;
+            }
+
             var settingsPath = GetGlobalSettingsPath();
             var directory = Path.GetDirectoryName(settingsPath);
 
