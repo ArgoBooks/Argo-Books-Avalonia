@@ -138,10 +138,16 @@ public class PendingScanOutbox
     /// only once the user has confirmed the review and it has pushed, so a user who backs out (or a
     /// failed push) leaves the receipt queued for another attempt.
     /// </summary>
-    public async Task<PendingScan?> PeekNextAsync(IReadOnlyCollection<string>? pairedCompanyUids = null)
+    /// <param name="skipIds">Receipts to pass over, such as ones the scan couldn't read this session.</param>
+    public async Task<PendingScan?> PeekNextAsync(IReadOnlyCollection<string>? pairedCompanyUids = null, IReadOnlyCollection<string>? skipIds = null)
     {
         foreach (var id in await _storage.ListIdsAsync())
         {
+            if (skipIds?.Contains(id) == true)
+            {
+                continue;
+            }
+
             var metadata = await ReadMetadataAsync(id);
             if (metadata?.Transaction != null || IsStranded(metadata?.CompanyUid, pairedCompanyUids))
             {

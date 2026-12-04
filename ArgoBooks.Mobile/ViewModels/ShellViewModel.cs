@@ -42,6 +42,9 @@ public partial class ShellViewModel : ViewModelBase
     private readonly PendingScanOutbox _pendingScanOutbox;
     private readonly Stack<(object Page, string Title, AppTab Tab)> _backStack = new();
 
+    // Offline receipts the scan couldn't read this session, passed over so the ones behind them can still be reviewed.
+    private readonly HashSet<string> _unreadableOfflineIds = new();
+
     // The outbox retry runs from several refresh paths at once (pull-to-refresh, foreground,
     // opening the Capture tab); this keeps them from stacking up duplicate pushes.
     private bool _isRetryingPushes;
@@ -279,7 +282,7 @@ public partial class ShellViewModel : ViewModelBase
             return;
         }
 
-        await StartNextOfflineReviewAsync();
+        await StartNextOfflineReviewAsync(startOver: true);
     }
 
     /// <summary>
@@ -288,9 +291,17 @@ public partial class ShellViewModel : ViewModelBase
     /// if a review screen was shown, false if there's nothing reviewable left. Receipts waiting on a
     /// company that is no longer paired are not offered: reviewing one could not send it anywhere.
     /// </summary>
-    private async Task<bool> StartNextOfflineReviewAsync()
+    /// <param name="startOver">True when the user asks to review, so once only unreadable receipts are left they get another try.</param>
+    private async Task<bool> StartNextOfflineReviewAsync(bool startOver = false)
     {
-        var next = await _pendingScanOutbox.PeekNextAsync(await GetPairedCompanyUidsAsync());
+        var pairedCompanyUids = await GetPairedCompanyUidsAsync();
+        var next = await _pendingScanOutbox.PeekNextAsync(pairedCompanyUids, _unreadableOfflineIds);
+        if (next == null && startOver && _unreadableOfflineIds.Count > 0)
+        {
+            _unreadableOfflineIds.Clear();
+            next = await _pendingScanOutbox.PeekNextAsync(pairedCompanyUids);
+        }
+
         if (next == null)
         {
             return false;
@@ -394,7 +405,9 @@ public partial class ShellViewModel : ViewModelBase
                 {
                     ReturnToCaptureRoot();
                 }
-            });
+            },
+            onFailed: offline == null ? null : () => _unreadableOfflineIds.Add(offline.Id),
+            onDiscard: offline == null ? null : () => DiscardOfflineScanAsync(offline.Id));
 
         _backStack.Push((CurrentPage, HeaderTitle, ActiveTab));
         CurrentPage = scanningViewModel;
@@ -447,6 +460,14 @@ public partial class ShellViewModel : ViewModelBase
         }
 
         ReturnToCaptureRoot();
+    }
+
+    private async Task DiscardOfflineScanAsync(string queueId)
+    {
+        await _pendingScanOutbox.RemoveAsync(queueId);
+        _unreadableOfflineIds.Remove(queueId);
+        ReturnToCaptureRoot();
+        await StartNextOfflineReviewAsync();
     }
 
     private void ReturnToCaptureRoot()

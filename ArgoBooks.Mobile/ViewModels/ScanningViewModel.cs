@@ -23,6 +23,8 @@ public partial class ScanningViewModel : ViewModelBase
     private readonly ReceiptScanCoordinator _coordinator;
     private readonly Action<ReceiptScanResult> _onSuccess;
     private readonly Action _onRetry;
+    private readonly Action? _onFailed;
+    private readonly Func<Task>? _onDiscard;
 
     [ObservableProperty]
     private bool _isFailed;
@@ -30,12 +32,18 @@ public partial class ScanningViewModel : ViewModelBase
     [ObservableProperty]
     private string? _errorMessage;
 
-    public ScanningViewModel(byte[] imageBytes, ReceiptScanCoordinator coordinator, Action<ReceiptScanResult> onSuccess, Action onRetry)
+    /// <summary>Whether the failed screen offers to throw the receipt away, which only a receipt waiting in the offline queue needs.</summary>
+    public bool CanDiscard => _onDiscard != null;
+
+    public ScanningViewModel(byte[] imageBytes, ReceiptScanCoordinator coordinator, Action<ReceiptScanResult> onSuccess, Action onRetry,
+        Action? onFailed = null, Func<Task>? onDiscard = null)
     {
         _imageBytes = imageBytes ?? throw new ArgumentNullException(nameof(imageBytes));
         _coordinator = coordinator ?? throw new ArgumentNullException(nameof(coordinator));
         _onSuccess = onSuccess ?? throw new ArgumentNullException(nameof(onSuccess));
         _onRetry = onRetry ?? throw new ArgumentNullException(nameof(onRetry));
+        _onFailed = onFailed;
+        _onDiscard = onDiscard;
         _ = RunScanAsync();
     }
 
@@ -53,9 +61,13 @@ public partial class ScanningViewModel : ViewModelBase
         {
             ErrorMessage = result.ErrorMessage ?? "We couldn't read that receipt. Try again with better lighting.";
             IsFailed = true;
+            _onFailed?.Invoke();
         }
     }
 
     [RelayCommand]
     private void Retry() => _onRetry();
+
+    [RelayCommand]
+    private Task DiscardAsync() => _onDiscard?.Invoke() ?? Task.CompletedTask;
 }
