@@ -1019,6 +1019,8 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         CurrentReasonOptions = new ObservableCollection<string>(reasonOptions);
         SelectedItemStatusReason = null;
         ItemStatusNotes = string.Empty;
+        HasItemStatusReasonError = false;
+        ItemStatusReasonErrorMessage = string.Empty;
         IsItemStatusModalOpen = true;
     }
 
