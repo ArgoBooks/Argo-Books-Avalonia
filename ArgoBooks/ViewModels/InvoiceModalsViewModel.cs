@@ -1781,6 +1781,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         }
 
         // The portal publishes the invoice and sends the email, via sendEmail: true.
+        var emailFailed = false;
         if (PortalSettings.IsConfigured)
         {
             try
@@ -1795,6 +1796,8 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                         invoice, companyData, SelectedTemplate, currencySymbol);
                     if (publishResponse.Success)
                     {
+                        // The portal still publishes when its email fails, so the invoice is sent but the customer has not been told.
+                        emailFailed = !publishResponse.EmailSent;
                         invoice.History.Add(new InvoiceHistoryEntry
                         {
                             Action = "Published to Portal",
@@ -1836,7 +1839,9 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         invoice.History.Add(new InvoiceHistoryEntry
         {
             Action = "Sent",
-            Details = $"Invoice sent to {customer.Email}",
+            Details = emailFailed
+                ? $"Invoice published to the portal, but the email to {customer.Email} could not be sent"
+                : $"Invoice sent to {customer.Email}",
             Timestamp = DateTime.UtcNow
         });
 
@@ -1883,8 +1888,10 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         }
 
         // Show success animation instead of closing immediately
-        SuccessTitle = "Invoice Sent!".Translate();
-        SuccessMessage = "Your invoice has been sent to {0} at {1}".TranslateFormat(customer.Name, customer.Email);
+        SuccessTitle = (emailFailed ? "Email Not Sent" : "Invoice Sent!").Translate();
+        SuccessMessage = emailFailed
+            ? "Your invoice is on your payment portal, but the email to {0} could not be sent. Resend it from the Invoices page to try again.".TranslateFormat(customer.Email)
+            : "Your invoice has been sent to {0} at {1}".TranslateFormat(customer.Name, customer.Email);
         IsShowingPreview = false;
         IsShowingSuccess = true;
     }
