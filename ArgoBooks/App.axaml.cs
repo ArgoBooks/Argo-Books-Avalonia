@@ -4783,7 +4783,14 @@ public partial class App : Application
             {
                 // Suppress the default CompanySaved feedback, we show our own with forceSaved
                 _suppressSavedFeedback = true;
-                await CompanyManager!.SaveCompanyAsAsync(filePath);
+                var oldFilePath = CompanyManager!.CurrentFilePath;
+                await CompanyManager.SaveCompanyAsAsync(filePath);
+                if (oldFilePath != null && CompanyManager.CurrentFilePath is { } newFilePath && SettingsService != null)
+                {
+                    SettingsService.CarryCompanySettings(oldFilePath, newFilePath, keepOld: true);
+                    _ = SettingsService.SaveGlobalSettingsAsync();
+                }
+                ChartSettingsService.Instance.FollowCompanyTo(CompanyManager.CurrentFilePath);
 
                 // Refresh UI with the (possibly updated) company name
                 var newName = CompanyManager.CurrentCompanyName ?? "Company";

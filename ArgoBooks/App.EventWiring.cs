@@ -363,6 +363,12 @@ public partial class App
         CompanyManager.CompanyRenamed += async (_, e) =>
         {
             MoveBiometricPassword(e.OldFilePath, e.NewFilePath);
+            if (SettingsService != null)
+            {
+                SettingsService.CarryCompanySettings(e.OldFilePath, e.NewFilePath, keepOld: false);
+                _ = SettingsService.SaveGlobalSettingsAsync();
+            }
+            ChartSettingsService.Instance.FollowCompanyTo(e.NewFilePath);
 
             // The menus leave the open company out of their recent lists by its path, which the rename has just changed.
             _appShellViewModel.FileMenuPanelViewModel.SetCurrentCompany(CompanyManager.CurrentFilePath);

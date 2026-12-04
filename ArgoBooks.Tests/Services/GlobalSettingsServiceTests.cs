@@ -1,4 +1,5 @@
 using ArgoBooks.Core.Models;
+using ArgoBooks.Core.Models.Dashboard;
 using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
 using Xunit;
@@ -137,6 +138,43 @@ public class GlobalSettingsServiceTests : IDisposable
 
     private static (string?, string?, string?) Licence(GlobalSettingsService service) =>
         (service.GlobalSettings.License.LicenseData, service.GlobalSettings.License.Salt, service.GlobalSettings.License.Iv);
+
+    #endregion
+
+    #region Company Path Moves
+
+    // The dashboard layout and chart choices are kept under the company file's path.
+    [Fact]
+    public void RenamingACompany_MovesItsDashboardAndCharts()
+    {
+        var ui = _settingsService.GlobalSettings.Ui;
+        var layout = DashboardLayout.CreateDefault();
+        var charts = new CompanyChartPreferences { ChartType = "Area" };
+        ui.CompanyDashboardLayouts["C:/Books/Old.argo"] = layout;
+        ui.CompanyChartSettings["C:/Books/Old.argo"] = charts;
+
+        _settingsService.CarryCompanySettings("C:/Books/Old.argo", "C:/Books/New.argo", keepOld: false);
+
+        Assert.Same(layout, ui.CompanyDashboardLayouts["C:/Books/New.argo"]);
+        Assert.Same(charts, ui.CompanyChartSettings["C:/Books/New.argo"]);
+        Assert.False(ui.CompanyDashboardLayouts.ContainsKey("C:/Books/Old.argo"));
+        Assert.False(ui.CompanyChartSettings.ContainsKey("C:/Books/Old.argo"));
+    }
+
+    [Fact]
+    public void SaveAs_GivesTheCopyTheSameDashboardAndCharts()
+    {
+        var ui = _settingsService.GlobalSettings.Ui;
+        ui.CompanyDashboardLayouts["C:/Books/Old.argo"] = DashboardLayout.CreateDefault();
+        ui.CompanyChartSettings["C:/Books/Old.argo"] = new CompanyChartPreferences { ChartType = "Area" };
+
+        _settingsService.CarryCompanySettings("C:/Books/Old.argo", "C:/Books/Copy.argo", keepOld: true);
+
+        Assert.Equal("Area", ui.CompanyChartSettings["C:/Books/Copy.argo"].ChartType);
+        Assert.True(ui.CompanyDashboardLayouts.ContainsKey("C:/Books/Copy.argo"));
+        Assert.True(ui.CompanyChartSettings.ContainsKey("C:/Books/Old.argo"));
+        Assert.True(ui.CompanyDashboardLayouts.ContainsKey("C:/Books/Old.argo"));
+    }
 
     #endregion
 

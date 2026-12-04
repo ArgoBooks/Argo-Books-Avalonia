@@ -224,6 +224,27 @@ public class GlobalSettingsService : IGlobalSettingsService
     private static (string?, string?, string?) LicenceOf(GlobalSettings settings) =>
         (settings.License.LicenseData, settings.License.Salt, settings.License.Iv);
 
+    /// <summary>
+    /// Carries the dashboard layout and chart choices kept under a company's file path to its new
+    /// path: moved after a rename, and copied after a Save As, which leaves the old file in place.
+    /// </summary>
+    public void CarryCompanySettings(string oldPath, string newPath, bool keepOld)
+    {
+        if (oldPath == newPath)
+            return;
+        Carry(GlobalSettings.Ui.CompanyDashboardLayouts, oldPath, newPath, keepOld);
+        Carry(GlobalSettings.Ui.CompanyChartSettings, oldPath, newPath, keepOld);
+    }
+
+    private static void Carry<T>(Dictionary<string, T> byPath, string oldPath, string newPath, bool keepOld)
+    {
+        if (!byPath.TryGetValue(oldPath, out var value))
+            return;
+        byPath[newPath] = value;
+        if (!keepOld)
+            byPath.Remove(oldPath);
+    }
+
     /// <inheritdoc cref="IGlobalSettingsService.AddRecentCompany"/>
     public void AddRecentCompany(string filePath)
     {

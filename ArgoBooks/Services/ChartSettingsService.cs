@@ -100,6 +100,9 @@ public partial class ChartSettingsService : ObservableObject
         _isInitialized = true;
     }
 
+    /// <summary>Keeps saving the open company's choices under its path after a rename or Save As gives it a new one.</summary>
+    public void FollowCompanyTo(string? companyPath) => _currentCompanyPath = companyPath;
+
     /// <summary>
     /// Loads chart settings for a specific company. Resets to defaults first,
     /// then loads saved per-company preferences if they exist.
