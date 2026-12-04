@@ -3497,6 +3497,10 @@ Respond with ONLY a JSON array, one entry per product in the same order:
                 }
 
             }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
             catch (Exception ex)
             {
                 _errorLogger?.LogError(ex, ErrorCategory.Import, "AI categorization failed, falling back to product name as category");
