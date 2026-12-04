@@ -632,10 +632,18 @@ public static class InventoryStockService
             item.IsPendingConversion = false;
         }
 
-        foreach (var line in PendingCostLines(data, item).ToList())
+        var filled = new HashSet<LineItem>(PendingCostLines(data, item), ReferenceEqualityComparer.Instance);
+        foreach (var line in filled)
         {
             line.CostOfGoodsUSD = (line.Quantity - line.OpeningUnitsUsed) * unitCost;
             line.IsCostOfGoodsPending = false;
+        }
+
+        // A return that put these goods back in stock worked out their cost before it was known.
+        foreach (var sale in data.Revenues.Where(r => r.LineItems.Any(filled.Contains)).ToList())
+        {
+            foreach (var record in data.Returns.Where(r => r.OriginalTransactionId == sale.Id && r.ReturnType != "Expense" && r.Restocked))
+                record.CostOfGoodsReturnedUSD = TransactionReturns.ReturnedCostUSD(data, sale, record);
         }
     }
 
