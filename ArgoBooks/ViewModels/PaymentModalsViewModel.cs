@@ -384,7 +384,9 @@ public partial class PaymentModalsViewModel : ViewModelBase
         ModalAmount = payment.Amount.ToString("F2");
         ModalDate = new DateTimeOffset(payment.Date);
         IsPortalPayment = payment.Source == PaymentSource.Online;
-        ModalPaymentMethod = payment.PaymentMethod.GetDisplayName();
+        var paymentMethod = payment.PaymentMethod.GetDisplayName();
+        PaymentMethodExtensions.ListWith(ModalPaymentMethodOptions, paymentMethod);
+        ModalPaymentMethod = paymentMethod;
         ModalReferenceNumber = payment.ReferenceNumber ?? string.Empty;
         ModalNotes = payment.Notes;
 
@@ -719,6 +721,7 @@ public partial class PaymentModalsViewModel : ViewModelBase
         ModalAmount = string.Empty;
         ModalDate = DateTimeOffset.Now;
         ModalPaymentMethod = "Cash";
+        PaymentMethodExtensions.ListWith(ModalPaymentMethodOptions, ModalPaymentMethod);
         ModalReferenceNumber = string.Empty;
         ModalNotes = string.Empty;
         IsPortalPayment = false;
