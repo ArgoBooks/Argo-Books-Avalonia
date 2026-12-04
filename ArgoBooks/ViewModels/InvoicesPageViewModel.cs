@@ -1437,6 +1437,16 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
                         ? "The payment portal rejected the request."
                         : response.Message;
                 }
+                // A resend can be an invoice's first publish, and only an invoice marked published has its payments pushed to the portal.
+                else if (!invoice.History.Any(h => h.Action == "Published to Portal"))
+                {
+                    invoice.History.Add(new InvoiceHistoryEntry
+                    {
+                        Action = "Published to Portal",
+                        Details = "Invoice published to online payment portal",
+                        Timestamp = DateTime.UtcNow
+                    });
+                }
             }
             else
             {
