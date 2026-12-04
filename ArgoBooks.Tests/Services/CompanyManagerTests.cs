@@ -629,6 +629,83 @@ public class CompanyManagerTests : IDisposable
         }
     }
 
+    /// <summary>Edit Company can be undone and waits for the full save, so a settings-only save leaves its details as the file has them.</summary>
+    [Fact]
+    public async Task SaveSettingsOnly_LeavesUnsavedCompanyDetailsOutOfTheFile()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        try
+        {
+            await _manager.CreateCompanyAsync(path, "Acme");
+            var company = _manager.CompanyData!.Settings.Company;
+            company.Address = "1 Old Street";
+            await _manager.SaveCompanyAsync();
+
+            company.Address = "2 New Street";
+            company.Email = "owner@example.com";
+            Assert.True(await _manager.SaveSettingsOnlyAsync());
+            await _manager.CloseCompanyAsync();
+
+            await _manager.OpenCompanyAsync(path);
+            Assert.Equal("1 Old Street", _manager.CompanyData!.Settings.Company.Address);
+            Assert.Equal("owner@example.com", _manager.CompanyData.Settings.Company.Email);
+        }
+        finally
+        {
+            await _manager.CloseCompanyAsync();
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    /// <summary>A new logo is in the working folder before it is saved, so a settings-only save must not pack the folder into the file.</summary>
+    [Fact]
+    public async Task SaveSettingsOnly_AfterAnUnsavedLogo_LeavesTheFileAsSaved()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        var logo = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.png");
+        try
+        {
+            await File.WriteAllBytesAsync(logo, [1, 2, 3]);
+            await _manager.CreateCompanyAsync(path, "Acme");
+            await _manager.SaveCompanyAsync();
+
+            await _manager.SetCompanyLogoAsync(logo);
+            Assert.False(await _manager.SaveSettingsOnlyAsync());
+            await _manager.CloseCompanyAsync();
+
+            await _manager.OpenCompanyAsync(path);
+            Assert.Null(_manager.CurrentCompanyLogoPath);
+        }
+        finally
+        {
+            await _manager.CloseCompanyAsync();
+            foreach (var p in new[] { path, logo })
+                if (File.Exists(p)) File.Delete(p);
+        }
+    }
+
+    [Fact]
+    public async Task SaveSettingsOnly_AfterTheLogoIsSaved_WritesTheSettingsAgain()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        var logo = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.png");
+        try
+        {
+            await File.WriteAllBytesAsync(logo, [1, 2, 3]);
+            await _manager.CreateCompanyAsync(path, "Acme");
+            await _manager.SetCompanyLogoAsync(logo);
+            await _manager.SaveCompanyAsync();
+
+            Assert.True(await _manager.SaveSettingsOnlyAsync());
+        }
+        finally
+        {
+            await _manager.CloseCompanyAsync();
+            foreach (var p in new[] { path, logo })
+                if (File.Exists(p)) File.Delete(p);
+        }
+    }
+
     #endregion
 
     #region ChangePassword Tests

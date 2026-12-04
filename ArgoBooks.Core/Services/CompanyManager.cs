@@ -47,7 +47,7 @@ public class CompanyManager : IDisposable
     private string? _receiptsLoadDirectory;
     private bool _receiptsMerged;
 
-    // True while the working folder holds records the company's file does not, after a save that failed part way or a backup of unsaved edits.
+    // True while the working folder holds records or images the company's file does not, after a save that failed part way, a backup of unsaved edits, or a new logo or photo.
     private bool _workingFolderAheadOfFile;
 
     /// <summary>Reads receipts.json from a working directory. Tests replace it to make a read fail.</summary>
@@ -197,6 +197,7 @@ public class CompanyManager : IDisposable
             if (data == null || !ReferenceEquals(CompanyData, data) || _currentTempDirectory == null)
                 throw new InvalidOperationException("No company is currently open.");
 
+            _workingFolderAheadOfFile = true;
             await write();
         }
         finally
@@ -216,6 +217,7 @@ public class CompanyManager : IDisposable
         {
             try
             {
+                _workingFolderAheadOfFile = true;
                 write();
             }
             finally
@@ -237,6 +239,7 @@ public class CompanyManager : IDisposable
             if (data == null || !ReferenceEquals(CompanyData, data) || _currentTempDirectory == null)
                 return;
 
+            _workingFolderAheadOfFile = true;
             write();
 
             // The save this waited for may have written the company before the change reached it.
@@ -2199,6 +2202,23 @@ public class CompanyManager : IDisposable
         toWrite.ArgoApi.UnreleasedBatches = saved.ArgoApi.UnreleasedBatches;
     }
 
+    /// <summary>Keeps the details Edit Company changes as the file has them, because that edit can be undone and waits for the full save like a record.</summary>
+    private static void KeepCompanyDetailsAsSaved(CompanySettings toWrite, CompanySettings saved)
+    {
+        // The owner email is left as it is now, because confirming a new one saves it on its own.
+        var company = toWrite.Company;
+        company.Name = saved.Company.Name;
+        company.BusinessType = saved.Company.BusinessType;
+        company.Industry = saved.Company.Industry;
+        company.Phone = saved.Company.Phone;
+        company.Country = saved.Company.Country;
+        company.City = saved.Company.City;
+        company.Address = saved.Company.Address;
+        company.ProvinceState = saved.Company.ProvinceState;
+        company.LogoFileName = saved.Company.LogoFileName;
+        toWrite.OpeningBalance = saved.OpeningBalance;
+    }
+
     private static void KeepStripeProgressAsSaved(Models.Integrations.StripeIntegrationSettings toWrite, Models.Integrations.StripeIntegrationSettings saved)
     {
         toWrite.LastSyncCursor = saved.LastSyncCursor;
@@ -2240,7 +2260,10 @@ public class CompanyManager : IDisposable
             settings.LastBacktestedMonth = onDisk?.LastBacktestedMonth;
 
             if (onDisk != null)
+            {
                 KeepImportProgressAsSaved(settings.Integrations, onDisk.Integrations);
+                KeepCompanyDetailsAsSaved(settings, onDisk);
+            }
 
             if (onDisk == null)
             {
