@@ -1,3 +1,6 @@
+using System;
+using CommunityToolkit.Mvvm.Input;
+
 namespace ArgoBooks.Mobile.ViewModels;
 
 /// <summary>
