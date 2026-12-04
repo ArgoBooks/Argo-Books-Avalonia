@@ -571,7 +571,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
                                 ?? RemitterType.Regular;
 
         (decimal due, decimal quebec, DateTime dueDate) =
-            PayrollService.NextRemittanceByAgency(_all, DateTime.Today, remitter);
+            PayrollService.NextRemittanceByAgency(_all, DateTime.Today, remitter, App.CompanyManager?.CompanyData?.Expenses);
 
         // A voided run and its reversal cancel out, so it is what they add up to that says whether anything is owed.
         HasRemittanceOwing = App.CompanyManager?.CompanyData is { } data

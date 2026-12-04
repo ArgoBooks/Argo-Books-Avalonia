@@ -283,7 +283,8 @@ public class PayrollService(PayrollRateService? rateService = null)
     /// Revenu Quebec assigns its own schedule, which this app does not record.
     /// </summary>
     public static (decimal Cra, decimal Quebec, DateTime DueDate) NextRemittanceByAgency(
-        IEnumerable<PayRun> runs, DateTime today, RemitterType remitterType = RemitterType.Regular)
+        IEnumerable<PayRun> runs, DateTime today, RemitterType remitterType = RemitterType.Regular,
+        IEnumerable<Expense>? expenses = null)
     {
         ArgumentNullException.ThrowIfNull(runs);
 
@@ -295,9 +296,12 @@ public class PayrollService(PayrollRateService? rateService = null)
                         && r.PayDate.Date <= end)
             .ToList();
 
-        // A remittance already recorded as paid is no longer due.
-        return (inPeriod.Where(r => string.IsNullOrEmpty(r.CraRemittanceExpenseId)).Sum(r => r.CraRemittance),
-            inPeriod.Where(r => string.IsNullOrEmpty(r.QuebecRemittanceExpenseId)).Sum(r => r.QuebecRemittance),
+        // A remittance is paid while the expense that recorded it is in the books, so deleting that expense makes it due again.
+        var expenseIds = expenses?.Select(e => e.Id).ToHashSet();
+        bool Paid(string? expenseId) => !string.IsNullOrEmpty(expenseId) && (expenseIds == null || expenseIds.Contains(expenseId));
+
+        return (inPeriod.Where(r => !Paid(r.CraRemittanceExpenseId)).Sum(r => r.CraRemittance),
+            inPeriod.Where(r => !Paid(r.QuebecRemittanceExpenseId)).Sum(r => r.QuebecRemittance),
             dueDate);
     }
 
