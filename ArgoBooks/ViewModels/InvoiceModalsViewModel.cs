@@ -746,7 +746,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         var companyData = App.CompanyManager?.CompanyData;
         if (companyData == null) return;
 
-        // Ensure default templates are always present
+        // Ensure default templates are always present. They are added the same way every time, so adding them leaves nothing to save.
         if (companyData.InvoiceTemplates.Count == 0)
         {
             var defaultTemplates = InvoiceTemplateFactory.CreateDefaultTemplates();
@@ -754,7 +754,6 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             {
                 companyData.InvoiceTemplates.Add(template);
             }
-            App.CompanyManager?.MarkAsChanged();
         }
         else
         {
@@ -765,7 +764,6 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 if (companyData.InvoiceTemplates.All(t => t.Id != defaultTemplate.Id))
                 {
                     companyData.InvoiceTemplates.Add(defaultTemplate);
-                    App.CompanyManager?.MarkAsChanged();
                 }
             }
         }
