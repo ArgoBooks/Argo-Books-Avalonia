@@ -495,7 +495,9 @@ public class InsightsService(
 
     private InsightItem? DetectReturnRateAnomaly(CompanyData companyData, AnalysisDateRange dateRange)
     {
-        var currentReturns = companyData.Returns
+        // Only a customer's return is a sale coming back; a return to a supplier says nothing about sales.
+        var customerReturns = companyData.Returns.Where(r => r.ReturnType != "Expense").ToList();
+        var currentReturns = customerReturns
             .Where(r => r.ReturnDate >= dateRange.StartDate && r.ReturnDate <= dateRange.EndDate)
             .ToList();
 
@@ -511,7 +513,7 @@ public class InsightsService(
 
         // Get historical return rate (past 6 months)
         var sixMonthsAgo = dateRange.StartDate.AddMonths(-6);
-        var historicalReturns = companyData.Returns
+        var historicalReturns = customerReturns
             .Count(r => r.ReturnDate >= sixMonthsAgo && r.ReturnDate < dateRange.StartDate);
 
         var historicalSales = companyData.Revenues

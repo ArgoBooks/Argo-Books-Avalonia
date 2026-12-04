@@ -1174,8 +1174,7 @@ public class ReportChartDataService(CompanyData? companyData, ReportFilters filt
     }
 
     /// <summary>
-    /// Gets returns comparison over time.
-    /// Note: Current model only tracks revenue returns (returns from customers).
+    /// Gets returns comparison over time: returns from customers against returns to suppliers.
     /// </summary>
     public List<ChartSeriesData> GetExpenseVsRevenueReturns()
     {
@@ -1196,8 +1195,7 @@ public class ReportChartDataService(CompanyData? companyData, ReportFilters filt
         if (monthsWithData.Count == 0)
             return [];
 
-        // Current Return model represents returns from revenue (customer returns)
-        var revenueReturns = monthsWithData.Select(month =>
+        List<ChartDataPoint> CountPerMonth(Func<Models.Tracking.Return, bool> isOfType) => monthsWithData.Select(month =>
         {
             var (clampedStart, clampedEnd) = MonthWindow(month, startDate, endDate);
 
@@ -1205,18 +1203,13 @@ public class ReportChartDataService(CompanyData? companyData, ReportFilters filt
             {
                 Label = month.ToString("MMM yyyy"),
                 Value = companyData.Returns
-                    .Count(r => r.ReturnDate >= clampedStart && r.ReturnDate <= clampedEnd),
+                    .Count(r => isOfType(r) && r.ReturnDate >= clampedStart && r.ReturnDate <= clampedEnd),
                 Date = month
             };
         }).ToList();
 
-        // No expense returns in current model - return empty series
-        var expenseReturns = monthsWithData.Select(month => new ChartDataPoint
-        {
-            Label = month.ToString("MMM yyyy"),
-            Value = 0,
-            Date = month
-        }).ToList();
+        var revenueReturns = CountPerMonth(r => r.ReturnType != "Expense");
+        var expenseReturns = CountPerMonth(r => r.ReturnType == "Expense");
 
         return
         [

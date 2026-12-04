@@ -91,6 +91,20 @@ public class InsightsServiceTests
         Assert.InRange(forecast.ForecastedRevenue / forecast.PeriodMonths, 9800m, 10200m);
     }
 
+    // A return to a supplier isn't a sale coming back, so it can't raise the sales return rate.
+    [Fact]
+    public async Task GenerateInsightsAsync_ReturnsToSuppliers_LeaveTheReturnRateAlone()
+    {
+        var today = DateTime.Today;
+        var data = DailyRevenue(today.AddDays(-240), today.AddDays(-1), 100m);
+        for (var i = 1; i <= 5; i++)
+            data.Returns.Add(new Core.Models.Tracking.Return { Id = $"RET-{i}", ReturnDate = today.AddDays(-i), ReturnType = "Expense" });
+
+        var insights = await new InsightsService().GenerateInsightsAsync(data, AnalysisDateRange.Custom(today.AddDays(-30), today));
+
+        Assert.DoesNotContain(insights.Anomalies, a => a.Title == "Return Rate Above Normal");
+    }
+
     #endregion
 
     #region Trends for a future range

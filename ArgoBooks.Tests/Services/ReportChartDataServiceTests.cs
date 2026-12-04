@@ -390,6 +390,20 @@ public class ReportChartDataServiceTests
         Assert.Single(losses.First(s => s.Name == "Expense Losses").DataPoints);
     }
 
+    [Fact]
+    public void ReturnsComparison_SplitsCustomerReturnsFromReturnsToSuppliers()
+    {
+        var data = new CompanyData();
+        data.Returns.Add(new Core.Models.Tracking.Return { Id = "RET-1", ReturnDate = new DateTime(2024, 8, 3) });
+        data.Returns.Add(new Core.Models.Tracking.Return { Id = "RET-2", ReturnDate = new DateTime(2024, 8, 5), ReturnType = "Expense" });
+        data.Returns.Add(new Core.Models.Tracking.Return { Id = "RET-3", ReturnDate = new DateTime(2024, 8, 9), ReturnType = "Expense" });
+        var filters = new ReportFilters { StartDate = new DateTime(2024, 8, 1), EndDate = new DateTime(2024, 8, 31), IncludeReturns = true };
+
+        var returns = new ReportChartDataService(data, filters).GetExpenseVsRevenueReturns();
+
+        Assert.Equal((1d, 2d), (SumOf(returns, "Revenue Returns"), SumOf(returns, "Expense Returns")));
+    }
+
     // $500 paid Jan 5 and refunded Jan 20 nets to nothing, as it does on the Revenue card. The daily
     // series feeds the dashboard and Analytics chart and the non-USD report path.
     [Fact]
