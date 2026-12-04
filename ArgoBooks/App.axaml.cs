@@ -4554,6 +4554,22 @@ public partial class App : Application
     }
 
     /// <summary>
+    /// Asks what closing the window asks before an update closes the app: about the report designer,
+    /// which is saved apart from the company, and about changes to the sample, which only Save As keeps.
+    /// </summary>
+    /// <returns>False when the user chose to stay, so the update waits.</returns>
+    internal static async Task<bool> ConfirmBeforeUpdateAsync()
+    {
+        if (CompanyManager?.IsSampleCompany != true || !HasUnsavedCompanyChanges)
+            return await ConfirmReportsUnsavedChangesAsync();
+
+        var confirmed = await ConfirmLeavingCompanyAsync();
+        // A save leaves its overlay up for the caller, and the update would leave it covering the app if it is called off.
+        _mainWindowViewModel?.HideLoading();
+        return confirmed;
+    }
+
+    /// <summary>
     /// Opens a company file with password retry support.
     /// Shows password modal on encrypted files and retries on wrong password.
     /// </summary>
