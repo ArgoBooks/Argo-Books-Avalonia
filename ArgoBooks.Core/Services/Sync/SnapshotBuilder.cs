@@ -76,8 +76,32 @@ public static class SnapshotBuilder
                     data.Expenses.Where(e => e.SupplierId == s.Id).Sum(e => Convert(e.EffectiveTotalUSD, e.Date))))
                 .ToList(),
             Products = BuildProductRows(data),
+            MonthlyCashFlow = BuildMonthlyCashFlow(data, Convert),
             GeneratedAt = DateTime.UtcNow
         };
+    }
+
+    private static List<MonthlyCashFlowDto> BuildMonthlyCashFlow(CompanyData data, Func<decimal, DateTime, decimal> convert)
+    {
+        var refunds = RefundAggregator.ForPaidSales(data).ToList();
+        return data.Revenues.Where(RevenueAggregator.IsCollected).Select(r => r.Date)
+            .Concat(data.Expenses.Where(e => e.IsPaid).Select(e => e.Date))
+            .Concat(refunds.Where(p => p.IsRefund).Select(p => p.Date))
+            .Select(date => new DateTime(date.Year, date.Month, 1))
+            .Distinct()
+            .OrderBy(month => month)
+            .Select(month =>
+            {
+                var end = month.AddMonths(1).AddTicks(-1);
+                return new MonthlyCashFlowDto
+                {
+                    Month = month.ToString("yyyy-MM", CultureInfo.InvariantCulture),
+                    MoneyIn = RevenueAggregator.SumCollectedRevenueDisplay(data.Revenues, month, end, convert)
+                              - RefundAggregator.GetRefundedInDateRangeDisplay(refunds, month, end, convert),
+                    MoneyOut = ExpenseAggregator.SumExpensesDisplay(data.Expenses, month, end, convert),
+                };
+            })
+            .ToList();
     }
 
     /// <summary>Serializes a snapshot to UTF-8 JSON bytes (input to the later encrypt/upload task).</summary>
