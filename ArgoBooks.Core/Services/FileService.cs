@@ -303,10 +303,7 @@ public class FileService(
         }
         catch
         {
-            if (File.Exists(tempPath))
-            {
-                try { File.Delete(tempPath); } catch { /* best effort */ }
-            }
+            AtomicFile.TryDeleteTemp(tempPath, filePath);
             throw;
         }
     }

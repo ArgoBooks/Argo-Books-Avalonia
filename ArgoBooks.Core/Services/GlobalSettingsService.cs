@@ -139,10 +139,7 @@ public class GlobalSettingsService : IGlobalSettingsService
             }
             catch (Exception ex)
             {
-                if (File.Exists(tempPath))
-                {
-                    try { File.Delete(tempPath); } catch { /* best effort */ }
-                }
+                AtomicFile.TryDeleteTemp(tempPath, settingsPath);
 
                 // Only transient filesystem interference is treated as best-effort.
                 if (ex is not IOException and not UnauthorizedAccessException)
