@@ -2448,27 +2448,38 @@ public class ReportRenderer : IDisposable
         return ellipsis;
     }
 
+    private static readonly HashSet<string> MoneyColumns =
+    [
+        "Unit Price", "Total", "Shipping", "Paid", "Balance", "Rate", "Daily Rate", "Weekly Rate",
+        "Monthly Rate", "Unit Cost", "Budget", "Salary", "Price", "Cost"
+    ];
+
+    private static readonly HashSet<string> QuantityColumns =
+    [
+        "Qty", "In Stock", "Reserved", "Available", "Total Qty", "Rented", "Capacity", "In Use", "Transactions"
+    ];
+
+    /// <summary>A quantity written the way report cells write numbers, so the totals row can read it back.</summary>
+    private static string FormatQuantity(decimal quantity, string? unit = null)
+    {
+        var number = quantity.ToString("#,0.###", System.Globalization.CultureInfo.InvariantCulture);
+        return string.IsNullOrEmpty(unit) || unit == StockUnits.Each ? number : $"{number} {unit}";
+    }
+
     private Dictionary<string, string> CalculateTableTotals(List<List<string>> tableData, List<string> columns, int rowCount)
     {
         var totals = new Dictionary<string, string>();
-        var numericColumns = new HashSet<string>
-        {
-            "Qty", "Unit Price", "Total", "Shipping", "Paid", "Balance",
-            "Rate", "Daily Rate", "Weekly Rate", "Monthly Rate",
-            "Unit Cost", "In Stock", "Reserved", "Available",
-            "Total Qty", "Rented", "Previous", "New",
-            "Capacity", "In Use", "Budget", "Salary", "Price", "Cost",
-            "Transactions"
-        };
 
         for (int colIndex = 0; colIndex < columns.Count; colIndex++)
         {
             var colName = columns[colIndex];
-            if (!numericColumns.Contains(colName))
+            var isQuantity = QuantityColumns.Contains(colName);
+            if (!isQuantity && !MoneyColumns.Contains(colName))
                 continue;
 
             decimal sum = 0;
             var pending = false;
+            var units = new HashSet<string>();
             for (int rowIndex = 0; rowIndex < rowCount && rowIndex < tableData.Count; rowIndex++)
             {
                 var row = tableData[rowIndex];
@@ -2480,6 +2491,14 @@ public class ReportRenderer : IDisposable
                     {
                         pending = true;
                         continue;
+                    }
+                    if (string.IsNullOrWhiteSpace(text))
+                        continue;
+                    if (isQuantity)
+                    {
+                        var parts = text.Split(' ', 2);
+                        units.Add(parts.Length > 1 ? parts[1] : "");
+                        text = parts[0];
                     }
                     // Strip the company's actual currency symbol (plus the common ones) and grouping
                     // separators, then parse invariantly.
@@ -2493,11 +2512,14 @@ public class ReportRenderer : IDisposable
                 }
             }
 
-            // Format based on column type
             if (pending)
                 totals[colName] = PendingText;
-            else if (colName == "Qty")
-                totals[colName] = sum.ToString("#,0.##", System.Globalization.CultureInfo.InvariantCulture);
+            else if (isQuantity)
+            {
+                // Kilograms and litres can't be added together, so a column in mixed units has no total.
+                if (units.Count <= 1)
+                    totals[colName] = FormatQuantity(sum, units.SingleOrDefault());
+            }
             else
                 totals[colName] = FormatCurrency(sum);
         }
@@ -2648,9 +2670,9 @@ public class ReportRenderer : IDisposable
                         "Product" => r.ProductName,
                         "SKU" => r.Sku,
                         "Location" => r.LocationName,
-                        "In Stock" => StockUnits.Format(r.InStock, r.Unit),
-                        "Reserved" => StockUnits.Format(r.Reserved, r.Unit),
-                        "Available" => StockUnits.Format(r.Available, r.Unit),
+                        "In Stock" => FormatQuantity(r.InStock, r.Unit),
+                        "Reserved" => FormatQuantity(r.Reserved, r.Unit),
+                        "Available" => FormatQuantity(r.Available, r.Unit),
                         "Unit Cost" => FormatCurrency(ToDisplayCurrency(r.UnitCost, InventoryValuationDate)),
                         "Total" => FormatCurrency(ToDisplayCurrency(r.TotalValue, InventoryValuationDate)),
                         "Status" => r.Status,
@@ -2678,9 +2700,9 @@ public class ReportRenderer : IDisposable
                         "Date" => FormatDate(r.Timestamp),
                         "Product" => r.ProductName,
                         "Type" => r.AdjustmentType,
-                        "Qty" => StockUnits.Format(r.Quantity, r.Unit),
-                        "Previous" => StockUnits.Format(r.PreviousStock, r.Unit),
-                        "New" => StockUnits.Format(r.NewStock, r.Unit),
+                        "Qty" => FormatQuantity(r.Quantity, r.Unit),
+                        "Previous" => FormatQuantity(r.PreviousStock, r.Unit),
+                        "New" => FormatQuantity(r.NewStock, r.Unit),
                         "Reason" => r.Reason,
                         _ => ""
                     }).ToList());
@@ -2693,7 +2715,7 @@ public class ReportRenderer : IDisposable
                         "Product" => r.ProductName,
                         "From" => r.SourceLocation,
                         "To" => r.DestinationLocation,
-                        "Qty" => StockUnits.Format(r.Quantity, r.Unit),
+                        "Qty" => FormatQuantity(r.Quantity, r.Unit),
                         "Status" => r.Status,
                         _ => ""
                     }).ToList());
@@ -2706,7 +2728,7 @@ public class ReportRenderer : IDisposable
                         "ID" => r.OriginalTransactionId,
                         "Product" => r.ProductName,
                         "Category" => r.CategoryName,
-                        "Qty" => StockUnits.Format(r.Quantity, r.Unit),
+                        "Qty" => FormatQuantity(r.Quantity, r.Unit),
                         "Total" => FormatRecordedAmount(r.RefundAmount, r.Currency, r.ReturnDate),
                         "Reason" => r.Reason,
                         "Status" => r.Status,
@@ -2720,7 +2742,7 @@ public class ReportRenderer : IDisposable
                         "Date" => FormatDate(r.ReportedDate),
                         "Product" => r.ProductName,
                         "Category" => r.CategoryName,
-                        "Qty" => StockUnits.Format(r.Quantity, r.Unit),
+                        "Qty" => FormatQuantity(r.Quantity, r.Unit),
                         "Total" => FormatRecordedAmount(r.EstimatedValue, r.Currency, r.ReportedDate),
                         "Reason" => r.Reason,
                         _ => ""
@@ -2789,8 +2811,8 @@ public class ReportRenderer : IDisposable
                     {
                         "Name" => r.Name,
                         "Contact" => r.ContactPerson,
-                        "Capacity" => r.Capacity.ToString("N0"),
-                        "In Use" => r.CurrentUtilization.ToString("N0"),
+                        "Capacity" => FormatQuantity(r.Capacity),
+                        "In Use" => FormatQuantity(r.CurrentUtilization),
                         "Utilization" => r.UtilizationPercentage.ToString("F1") + "%",
                         _ => ""
                     }).ToList());
@@ -2802,7 +2824,7 @@ public class ReportRenderer : IDisposable
                         "Name" => r.Name,
                         "Email" => r.Email,
                         "Phone" => r.Phone,
-                        "Transactions" => r.AssignedTransactions.ToString("N0"),
+                        "Transactions" => FormatQuantity(r.AssignedTransactions),
                         _ => ""
                     }).ToList());
                 break;
