@@ -634,7 +634,7 @@ public class CompanyManager : IDisposable
     /// Event raised when the open company's file was renamed during a save.
     /// Listeners should refresh any cached recent-company UI to reflect the new path.
     /// </summary>
-    public event EventHandler? CompanyRenamed;
+    public event EventHandler<CompanyRenamedEventArgs>? CompanyRenamed;
 
     /// <summary>
     /// Event raised when the company data changes.
@@ -1303,7 +1303,7 @@ public class CompanyManager : IDisposable
             await _fileService.SaveCompanyDataAsync(companyDir, CompanyData!, cancellationToken);
 
             // Apply pending rename before saving so the file is saved at the new path.
-            var wasRenamed = false;
+            string? renamedFrom = null;
 
             if (PendingRenamePath != null && PendingRenamePath != CurrentFilePath)
             {
@@ -1337,7 +1337,7 @@ public class CompanyManager : IDisposable
                     _settingsService.RemoveRecentCompany(oldPath);
                     _settingsService.AddRecentCompany(CurrentFilePath);
                     await _settingsService.SaveGlobalSettingsAsync(cancellationToken);
-                    wasRenamed = true;
+                    renamedFrom = oldPath;
                 }
 
                 PendingRenamePath = null;
@@ -1359,9 +1359,9 @@ public class CompanyManager : IDisposable
             ForgetChangesWithoutUndoUpTo(changeCount);
 
             // Now that the file at the new path contains the freshly-written footer with the updated company name, listeners can refresh recent-company UI from disk and pick up the new name.
-            if (wasRenamed)
+            if (renamedFrom != null)
             {
-                CompanyRenamed?.Invoke(this, EventArgs.Empty);
+                CompanyRenamed?.Invoke(this, new CompanyRenamedEventArgs(renamedFrom, CurrentFilePath));
             }
 
             CompanySaved?.Invoke(this, CreateSavedEventArgs(kind, stopwatch, CurrentFilePath, IsEncrypted));
@@ -2509,6 +2509,13 @@ public class CompanyManager : IDisposable
 /// <summary>
 /// Event args for company opened event.
 /// </summary>
+/// <summary>Event args for a save that renamed the company's file.</summary>
+public class CompanyRenamedEventArgs(string oldFilePath, string newFilePath) : EventArgs
+{
+    public string OldFilePath { get; } = oldFilePath;
+    public string NewFilePath { get; } = newFilePath;
+}
+
 public class CompanyOpenedEventArgs(string companyName, string filePath, bool isEncrypted) : EventArgs
 {
     public string CompanyName { get; } = companyName;

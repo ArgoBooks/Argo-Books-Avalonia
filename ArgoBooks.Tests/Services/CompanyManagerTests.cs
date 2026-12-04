@@ -556,6 +556,35 @@ public class CompanyManagerTests : IDisposable
     }
 
     /// <summary>
+    /// What is stored under the file's path, such as the password fingerprint unlock uses, has to
+    /// follow it, so the rename says where the file was as well as where it is.
+    /// </summary>
+    [Fact]
+    public async Task SaveThatRenamesTheFile_SaysWhereItWasAndIs()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        var renamed = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        try
+        {
+            await _manager.CreateCompanyAsync(path, "Acme");
+            CompanyRenamedEventArgs? raised = null;
+            _manager.CompanyRenamed += (_, e) => raised = e;
+            _manager.SetPendingRename(renamed);
+
+            await _manager.SaveCompanyAsync();
+
+            Assert.NotNull(raised);
+            Assert.Equal((path, renamed), (raised.OldFilePath, raised.NewFilePath));
+        }
+        finally
+        {
+            await _manager.CloseCompanyAsync();
+            if (File.Exists(path)) File.Delete(path);
+            if (File.Exists(renamed)) File.Delete(renamed);
+        }
+    }
+
+    /// <summary>
     /// A change with no undo entry keeps closing from skipping the save prompt until a save has
     /// written it, and belongs only to the company it was made in.
     /// </summary>

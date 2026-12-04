@@ -2683,6 +2683,28 @@ public partial class App : Application
     }
 
     /// <summary>
+    /// Moves the password fingerprint unlock uses to a company's new file path, since it is stored under the path.
+    /// </summary>
+    private static void MoveBiometricPassword(string oldFilePath, string newFilePath)
+    {
+        try
+        {
+            var platformService = PlatformServiceFactory.GetPlatformService();
+            var oldId = GetBiometricFileId(oldFilePath);
+            var password = platformService.GetPasswordForBiometric(oldId);
+            if (string.IsNullOrEmpty(password))
+                return;
+
+            platformService.StorePasswordForBiometric(GetBiometricFileId(newFilePath), password);
+            platformService.ClearPasswordForBiometric(oldId);
+        }
+        catch (Exception ex)
+        {
+            ErrorLogger?.LogError(ex, ErrorCategory.Authentication, "Failed to move the biometric password to the renamed file");
+        }
+    }
+
+    /// <summary>
     /// Generates a stable file ID for biometric password storage from a file path.
     /// </summary>
     private static string GetBiometricFileId(string filePath)

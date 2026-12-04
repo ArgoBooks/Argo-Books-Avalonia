@@ -358,8 +358,10 @@ public partial class App
         };
 
         // A save that renames the file strips the old path from the recent-companies caches but adds the new one only to settings.json, so the caches refresh from disk.
-        CompanyManager.CompanyRenamed += async (_, _) =>
+        CompanyManager.CompanyRenamed += async (_, e) =>
         {
+            MoveBiometricPassword(e.OldFilePath, e.NewFilePath);
+
             // The menus leave the open company out of their recent lists by its path, which the rename has just changed.
             _appShellViewModel.FileMenuPanelViewModel.SetCurrentCompany(CompanyManager.CurrentFilePath);
             _appShellViewModel.CompanySwitcherPanelViewModel.CurrentCompanyPath = CompanyManager.CurrentFilePath;
