@@ -2196,6 +2196,7 @@ public class CompanyManager : IDisposable
         toWrite.Stripe.ImportedPayouts = saved.Stripe.ImportedPayouts;
         toWrite.ArgoApi.LastSyncTime = saved.ArgoApi.LastSyncTime;
         toWrite.ArgoApi.ImportedBatches = saved.ArgoApi.ImportedBatches;
+        toWrite.ArgoApi.UnreleasedBatches = saved.ArgoApi.UnreleasedBatches;
     }
 
     private static void KeepStripeProgressAsSaved(Models.Integrations.StripeIntegrationSettings toWrite, Models.Integrations.StripeIntegrationSettings saved)
