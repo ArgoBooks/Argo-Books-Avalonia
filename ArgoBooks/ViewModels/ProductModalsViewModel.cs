@@ -721,6 +721,7 @@ public partial class ProductModalsViewModel : ViewModelBase
         (companyData.Revenues.Any(r => r.LineItems.Any(li => li.ProductId == productId)), "Revenue".Translate()),
         (companyData.Expenses.Any(e => e.LineItems.Any(li => li.ProductId == productId)), "Expense".Translate()),
         (companyData.Invoices.Any(i => i.LineItems.Any(li => li.ProductId == productId)), "Invoice".Translate()),
+        (companyData.Quotes.Any(q => q.LineItems.Any(li => li.ProductId == productId)), "Quote".Translate()),
         (companyData.Inventory.Any(i => i.ProductId == productId), "Inventory".Translate()),
         (companyData.PurchaseOrders.Any(po => po.LineItems.Any(li => li.ProductId == productId)), "Purchase Order".Translate()),
         (companyData.Returns.Any(r => r.Items.Any(ri => ri.ProductId == productId)), "Return".Translate()),

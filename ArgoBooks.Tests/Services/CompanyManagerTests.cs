@@ -1153,6 +1153,34 @@ public class CompanyManagerTests : IDisposable
         }
     }
 
+    /// <summary>A quote names its customer and the products on its lines, so both renames reach it.</summary>
+    [Fact]
+    public async Task ChangeCustomerAndProductId_CarryQuotes()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        try
+        {
+            await _manager.CreateCompanyAsync(path, "Acme");
+            var data = _manager.CompanyData!;
+            var customer = new Customer { Id = "CUS-1", Name = "Acme" };
+            var product = new Product { Id = "PRD-1", Name = "Chair" };
+            data.Customers.Add(customer);
+            data.Products.Add(product);
+            data.Quotes.Add(new Quote { Id = "QUO-1", CustomerId = "CUS-1", LineItems = [new LineItem { ProductId = "PRD-1" }] });
+
+            _manager.ChangeCustomerId(customer, "CUS-2");
+            _manager.ChangeProductId(product, "PRD-2");
+
+            Assert.Equal("CUS-2", data.Quotes[0].CustomerId);
+            Assert.Equal("PRD-2", data.Quotes[0].LineItems[0].ProductId);
+        }
+        finally
+        {
+            await _manager.CloseCompanyAsync();
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
     /// <summary>Line items inside either kind of schedule's template follow a product rename too.</summary>
     [Fact]
     public async Task ChangeProductId_CascadesIntoBothScheduleTemplates()

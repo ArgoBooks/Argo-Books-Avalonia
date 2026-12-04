@@ -1721,6 +1721,8 @@ public class CompanyManager : IDisposable
         // Cascade FK references
         foreach (var inv in CompanyData.Invoices)
             if (inv.CustomerId == oldId) inv.CustomerId = trimmed;
+        foreach (var quote in CompanyData.Quotes)
+            if (quote.CustomerId == oldId) quote.CustomerId = trimmed;
         foreach (var rev in CompanyData.Revenues)
             if (rev.CustomerId == oldId) rev.CustomerId = trimmed;
         foreach (var pay in CompanyData.Payments)
@@ -1828,6 +1830,8 @@ public class CompanyManager : IDisposable
         // PurchaseOrder uses its own PurchaseOrderLineItem so the loop is inlined.
         foreach (var inv in CompanyData.Invoices)
             CascadeProductIdInLineItems(inv.LineItems, oldId, trimmed);
+        foreach (var quote in CompanyData.Quotes)
+            CascadeProductIdInLineItems(quote.LineItems, oldId, trimmed);
         foreach (var rev in CompanyData.Revenues)
             CascadeProductIdInLineItems(rev.LineItems, oldId, trimmed);
         foreach (var exp in CompanyData.Expenses)
