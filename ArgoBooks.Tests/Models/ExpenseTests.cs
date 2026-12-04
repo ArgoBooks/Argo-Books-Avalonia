@@ -114,6 +114,37 @@ public class ExpenseTests
         Assert.Equal(25.00m, purchase.EffectiveShippingCostUSD);
     }
 
+    [Fact]
+    public void Expense_SupplierCreditInAnotherCurrency_KeepsItsTaxInUSD()
+    {
+        var credit = new Expense
+        {
+            OriginalCurrency = "CAD",
+            Amount = -100m,
+            TaxAmount = -13m,
+            Total = -113m,
+            TaxAmountUSD = -9.62m,
+            TotalUSD = -83.62m
+        };
+
+        Assert.Equal(-9.62m, credit.EffectiveTaxAmountUSD);
+        Assert.Equal(-74m, credit.EffectiveSubtotalUSD);
+    }
+
+    [Fact]
+    public void Expense_SupplierCreditWithoutTaxInUSD_DerivesItFromTheTotal()
+    {
+        var credit = new Expense
+        {
+            OriginalCurrency = "CAD",
+            TaxAmount = -13m,
+            Total = -113m,
+            TotalUSD = -84.75m
+        };
+
+        Assert.Equal(-9.75m, credit.EffectiveTaxAmountUSD);
+    }
+
     #endregion
 
 }
