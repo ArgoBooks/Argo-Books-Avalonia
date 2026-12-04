@@ -2,6 +2,7 @@ using System.Text.Json;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.AI;
+using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Services;
 using Xunit;
 
@@ -86,5 +87,78 @@ public class AiImportChunkIdTests
         SpreadsheetAnalysisService.MakeMadeUpIdsUniqueAcrossChunks(rows, chunks);
 
         Assert.Equal("C-7", chunks[1]!.Entities[0].GetProperty("id").GetString());
+    }
+
+    /// <summary>Imports one customer row the AI gave an id that is not in the sheet.</summary>
+    private static void ImportRowWithMadeUpId(CompanyData data, string json, string cell, ImportOptions? options = null)
+    {
+        List<List<List<string>>> rows = [[[cell]]];
+        LlmProcessedData?[] chunks = [Customers(json)];
+        SpreadsheetAnalysisService.NoteMadeUpIds(rows, chunks);
+        new SpreadsheetImportService().ImportProcessedEntities(data, [chunks[0]!], "Customers", options);
+    }
+
+    [Fact]
+    public void MadeUpIdOfAnotherExistingCustomer_AddsTheRowAsANewCustomer()
+    {
+        var data = new CompanyData();
+        data.Customers.Add(new Customer { Id = "CUS-001", Name = "Alice" });
+
+        ImportRowWithMadeUpId(data, "{\"id\":\"CUS-001\",\"name\":\"Bob\"}", "Bob");
+
+        Assert.Equal(2, data.Customers.Count);
+        Assert.Equal("Alice", data.Customers.Single(c => c.Id == "CUS-001").Name);
+        Assert.Contains(data.Customers, c => c.Name == "Bob" && c.Id != "CUS-001");
+    }
+
+    [Fact]
+    public void MadeUpIdOfAnotherExistingCustomer_IsAddedWhenExistingRecordsAreSkipped()
+    {
+        var data = new CompanyData();
+        data.Customers.Add(new Customer { Id = "CUS-001", Name = "Alice" });
+
+        ImportRowWithMadeUpId(data, "{\"id\":\"CUS-001\",\"name\":\"Bob\"}", "Bob", new ImportOptions { SkipExistingRecords = true });
+
+        Assert.Equal(2, data.Customers.Count);
+        Assert.Contains(data.Customers, c => c.Name == "Bob");
+    }
+
+    [Fact]
+    public void MadeUpIdOfTheSameCustomer_UpdatesIt()
+    {
+        var data = new CompanyData();
+        data.Customers.Add(new Customer { Id = "CUS-001", Name = "Alice" });
+
+        ImportRowWithMadeUpId(data, "{\"id\":\"CUS-001\",\"name\":\"Alice\",\"notes\":\"Pays late\"}", "Alice");
+
+        var customer = Assert.Single(data.Customers);
+        Assert.Equal("Pays late", customer.Notes);
+    }
+
+    [Fact]
+    public void RowGivenAnotherRecordsMadeUpIdTwice_IsAddedOnlyOnce()
+    {
+        var data = new CompanyData();
+        data.Customers.Add(new Customer { Id = "CUS-001", Name = "Alice" });
+
+        ImportRowWithMadeUpId(data, "{\"id\":\"CUS-001\",\"name\":\"Bob\"}", "Bob");
+        ImportRowWithMadeUpId(data, "{\"id\":\"CUS-001\",\"name\":\"Bob\"}", "Bob");
+
+        Assert.Equal(2, data.Customers.Count);
+    }
+
+    [Fact]
+    public void IdWrittenInTheSheet_StillUpdatesTheRecordItNames()
+    {
+        var data = new CompanyData();
+        data.Customers.Add(new Customer { Id = "CUS-001", Name = "Alice" });
+        List<List<List<string>>> rows = [[["CUS-001", "Alice Smith"]]];
+        LlmProcessedData?[] chunks = [Customers("{\"id\":\"CUS-001\",\"name\":\"Alice Smith\"}")];
+
+        SpreadsheetAnalysisService.NoteMadeUpIds(rows, chunks);
+        new SpreadsheetImportService().ImportProcessedEntities(data, [chunks[0]!], "Customers");
+
+        var customer = Assert.Single(data.Customers);
+        Assert.Equal("Alice Smith", customer.Name);
     }
 }

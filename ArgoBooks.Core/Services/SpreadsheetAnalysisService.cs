@@ -499,6 +499,7 @@ public class SpreadsheetAnalysisService(
         await Task.WhenAll(tasks);
 
         MakeMadeUpIdsUniqueAcrossChunks(chunks.Select(c => c.Rows).ToList(), chunkResults);
+        NoteMadeUpIds(chunks.Select(c => c.Rows).ToList(), chunkResults);
 
         var results = new List<LlmProcessedData>();
         var failedRows = 0;
@@ -566,6 +567,24 @@ public class SpreadsheetAnalysisService(
                 }
 
                 chunkOfId.TryAdd(id, chunk);
+            }
+        }
+    }
+
+    /// <summary>Records on each chunk the ids that are not in its rows, so the import can tell them from ids the sheet gave.</summary>
+    internal static void NoteMadeUpIds(IReadOnlyList<List<List<string>>> chunkRows, IList<LlmProcessedData?> chunkResults)
+    {
+        for (var chunk = 0; chunk < chunkResults.Count; chunk++)
+        {
+            if (chunkResults[chunk] is not { } result)
+                continue;
+
+            var cellsInChunk = new HashSet<string>(chunkRows[chunk].SelectMany(row => row).Select(cell => cell.Trim()),
+                StringComparer.OrdinalIgnoreCase);
+            foreach (var entity in result.Entities)
+            {
+                if (IdOf(entity) is { } id && !CameFromTheSheet(id, cellsInChunk))
+                    result.MadeUpIds.Add(id);
             }
         }
     }
@@ -1449,12 +1468,23 @@ Choose EXTRACT only when you are confident real per-row records are present. Whe
                     FailedRows = chunk.FailedRows
                 };
                 foreach (var entity in chunk.Entities)
-                    withCategory.Entities.Add(WithUniqueId(InjectCategoryName(entity, category), idsSeen));
+                {
+                    var unique = WithUniqueId(InjectCategoryName(entity, category), idsSeen);
+                    withCategory.Entities.Add(unique);
+                    if (IdOf(entity) is { } id && chunk.MadeUpIds.Contains(id) && IdOf(unique) is { } uniqueId)
+                        withCategory.MadeUpIds.Add(uniqueId);
+                }
                 results.Add(withCategory);
             }
         }
         return results;
     }
+
+    private static string? IdOf(JsonElement entity) =>
+        entity.ValueKind == JsonValueKind.Object && entity.TryGetProperty("id", out var idElement)
+        && idElement.ValueKind == JsonValueKind.String && idElement.GetString() is { Length: > 0 } id
+            ? id
+            : null;
 
     // An invoice with two lines is two rows with one number, and the second would overwrite the first if they shared an id.
     internal static JsonElement WithUniqueId(JsonElement entity, Dictionary<string, int> idsSeen)

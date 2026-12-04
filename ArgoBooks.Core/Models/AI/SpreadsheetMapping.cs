@@ -145,6 +145,11 @@ public class LlmProcessedData
     public List<JsonElement> Entities { get; set; } = [];
 
     /// <summary>
+    /// Ids the AI wrote that appear in none of the rows it read, so they name no existing record.
+    /// </summary>
+    public HashSet<string> MadeUpIds { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
     /// Number of source rows that were processed to produce these entities.
     /// </summary>
     public int SourceRowsProcessed { get; set; }
