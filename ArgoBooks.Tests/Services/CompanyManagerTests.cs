@@ -545,12 +545,44 @@ public class CompanyManagerTests : IDisposable
 
             Assert.False(saved);
             Assert.True(_manager.HasUnsavedChanges);
+            Assert.True(_manager.HasChangesWithoutUndo);
         }
         finally
         {
             await _manager.CloseCompanyAsync();
             if (File.Exists(path)) File.Delete(path);
             if (File.Exists(backup)) File.Delete(backup);
+        }
+    }
+
+    /// <summary>
+    /// A change with no undo entry keeps closing from skipping the save prompt until a save has
+    /// written it, and belongs only to the company it was made in.
+    /// </summary>
+    [Fact]
+    public async Task ChangeWithoutUndo_LastsUntilASaveWritesIt()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        try
+        {
+            await _manager.CreateCompanyAsync(path, "Acme");
+            Assert.False(_manager.HasChangesWithoutUndo);
+
+            _manager.MarkChangedWithoutUndo();
+            Assert.True(_manager.HasChangesWithoutUndo);
+
+            await _manager.SaveCompanyAsync();
+            Assert.False(_manager.HasChangesWithoutUndo);
+
+            _manager.MarkChangedWithoutUndo();
+            await _manager.CloseCompanyAsync();
+            await _manager.OpenCompanyAsync(path);
+            Assert.False(_manager.HasChangesWithoutUndo);
+        }
+        finally
+        {
+            await _manager.CloseCompanyAsync();
+            if (File.Exists(path)) File.Delete(path);
         }
     }
 

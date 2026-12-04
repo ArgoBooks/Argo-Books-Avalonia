@@ -75,12 +75,7 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
 
     // How the business files is a preference rather than a change to its books, so it is saved straight away
     // with the company's settings, the way the owner email is, and doesn't leave the company unsaved.
-    private static async void SaveSetting()
-    {
-        if (App.CompanyManager == null) return;
-        try { await App.CompanyManager.SaveSettingsNowOrLaterAsync(); }
-        catch (Exception ex) { App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.FileSystem, "Failed to save the sales tax setting"); }
-    }
+    private static async void SaveSetting() => await App.SaveSettingChangeAsync("the sales tax setting");
 
     private SalesTaxFrequency Frequency => Enum.TryParse<SalesTaxFrequency>(SelectedFrequency, out var f) ? f : SalesTaxFrequency.Quarterly;
 

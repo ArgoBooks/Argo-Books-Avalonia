@@ -50,6 +50,10 @@ public class CompanyManager : IDisposable
     // True while the working folder holds records or images the company's file does not, after a save that failed part way, a backup of unsaved edits, or a new logo or photo.
     private bool _workingFolderAheadOfFile;
 
+    // The company that holds an unsaved change with no undo entry, and the change count it was made at.
+    private CompanyData? _changedWithoutUndoIn;
+    private long _changedWithoutUndoAt;
+
     /// <summary>Reads receipts.json from a working directory. Tests replace it to make a read fail.</summary>
     internal Func<string, Task<List<Models.Tracking.Receipt>>>? ReceiptsReaderOverride { get; set; }
 
@@ -81,6 +85,12 @@ public class CompanyManager : IDisposable
     /// Gets whether the current company has unsaved changes.
     /// </summary>
     public bool HasUnsavedChanges => CompanyData?.ChangesMade ?? false;
+
+    /// <summary>
+    /// Gets whether the open company holds an unsaved change that has no undo entry, which undoing
+    /// back to the last save does not take away.
+    /// </summary>
+    public bool HasChangesWithoutUndo => CompanyData != null && ReferenceEquals(_changedWithoutUndoIn, CompanyData);
 
     /// <summary>
     /// Gets whether the current company file is encrypted.
@@ -1338,6 +1348,7 @@ public class CompanyManager : IDisposable
             _workingFolderAheadOfFile = false;
 
             CompanyData!.MarkAsSaved(changeCount);
+            ForgetChangesWithoutUndoUpTo(changeCount);
 
             // Now that the file at the new path contains the freshly-written footer with the updated company name, listeners can refresh recent-company UI from disk and pick up the new name.
             if (wasRenamed)
@@ -1443,6 +1454,7 @@ public class CompanyManager : IDisposable
             }
 
             CompanyData!.MarkAsSaved(changeCount);
+            ForgetChangesWithoutUndoUpTo(changeCount);
 
             // Add to recent companies
             _settingsService.AddRecentCompany(newFilePath);
@@ -1482,6 +1494,7 @@ public class CompanyManager : IDisposable
             _currentPassword = null;
             PendingRenamePath = null;
             _workingFolderAheadOfFile = false;
+            _changedWithoutUndoIn = null;
 
             // Drop any in-flight receipts load so it can't merge into the next company.
             lock (_receiptsLock)
@@ -2321,8 +2334,29 @@ public class CompanyManager : IDisposable
     {
         var saved = await SaveSettingsOnlyAsync(cancellationToken);
         if (!saved)
-            MarkAsChanged();
+            MarkChangedWithoutUndo();
         return saved;
+    }
+
+    /// <summary>
+    /// Marks the company changed by an edit that has no undo entry, so closing still asks to save
+    /// it after the user undoes everything else.
+    /// </summary>
+    public void MarkChangedWithoutUndo()
+    {
+        if (CompanyData == null)
+            return;
+
+        MarkAsChanged();
+        _changedWithoutUndoIn = CompanyData;
+        _changedWithoutUndoAt = CompanyData.ChangeCount;
+    }
+
+    // A save writes every edit made up to the count it read, so a change made while it was writing is still unsaved.
+    private void ForgetChangesWithoutUndoUpTo(long changeCount)
+    {
+        if (_changedWithoutUndoAt <= changeCount)
+            _changedWithoutUndoIn = null;
     }
 
     /// <summary>

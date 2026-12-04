@@ -820,7 +820,7 @@ public partial class App : Application
                 Avalonia.Threading.Dispatcher.UIThread.Post(() =>
                 {
                     if (!saved)
-                        CompanyManager?.MarkAsChanged();
+                        CompanyManager?.MarkChangedWithoutUndo();
 
                     _receiptsPageViewModel?.RefreshReceiptsCommand.Execute(null);
                     _expensesPageViewModel?.RefreshExpensesCommand.Execute(null);
@@ -1371,6 +1371,40 @@ public partial class App : Application
     public static bool HasReportsPageUnsavedChanges => _appShellViewModel?.HasReportsPageUnsavedChanges ?? false;
 
     /// <summary>
+    /// Gets whether the open company has edits that are not in its file: undoable ones since the last
+    /// save, or a change with no undo entry.
+    /// </summary>
+    public static bool HasUnsavedCompanyChanges =>
+        !UndoRedoManager.IsAtSavedState || CompanyManager?.HasChangesWithoutUndo == true;
+
+    /// <summary>
+    /// Writes a settings change that has no undo entry to the company's file at once; when it can't
+    /// be written now, it waits for the next save and closing asks about it.
+    /// </summary>
+    public static async Task SaveSettingChangeAsync(string description)
+    {
+        if (CompanyManager is not { } manager)
+            return;
+
+        // The sample company is only ever saved as a new file.
+        if (manager.IsSampleCompany)
+        {
+            manager.MarkChangedWithoutUndo();
+            return;
+        }
+
+        try
+        {
+            await manager.SaveSettingsNowOrLaterAsync();
+        }
+        catch (Exception ex)
+        {
+            ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, $"Failed to save {description}");
+            manager.MarkChangedWithoutUndo();
+        }
+    }
+
+    /// <summary>
     /// Shows a confirmation dialog for reports unsaved changes and returns whether to proceed.
     /// </summary>
     public static Task<bool> ConfirmReportsUnsavedChangesAsync()
@@ -1633,7 +1667,7 @@ public partial class App : Application
             // Sync HasUnsavedChanges with undo/redo state (both MainWindow and Header)
             UndoRedoManager.StateChanged += (_, _) =>
             {
-                var hasChanges = !UndoRedoManager.IsAtSavedState;
+                var hasChanges = HasUnsavedCompanyChanges;
                 _mainWindowViewModel.HasUnsavedChanges = hasChanges;
                 _appShellViewModel.HeaderViewModel.HasUnsavedChanges = hasChanges;
             };
@@ -1642,7 +1676,7 @@ public partial class App : Application
             void RefreshDerivedDataAfterUndoRedo()
             {
                 CompanyManager?.NotifyDataChanged();
-                var hasChanges = !UndoRedoManager.IsAtSavedState;
+                var hasChanges = HasUnsavedCompanyChanges;
                 if (_mainWindowViewModel != null)
                     _mainWindowViewModel.HasUnsavedChanges = hasChanges;
                 if (_appShellViewModel != null)
@@ -4452,9 +4486,8 @@ public partial class App : Application
         if (!await ConfirmReportsUnsavedChangesAsync())
             return false;
 
-        // UndoRedoManager's saved state, which correctly accounts for undoing back to the
-        // last-saved point.
-        if (UndoRedoManager.IsAtSavedState)
+        // Undoing back to the last save counts as nothing to save, but a change with no undo entry still does.
+        if (!HasUnsavedCompanyChanges)
             return true;
 
         switch (await ShowUnsavedChangesDialogAsync())

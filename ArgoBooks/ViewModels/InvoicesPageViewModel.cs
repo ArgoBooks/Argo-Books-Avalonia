@@ -1466,7 +1466,7 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
             Details = $"Invoice re-sent to {customerEmail}",
             Timestamp = DateTime.UtcNow
         });
-        App.CompanyManager?.MarkAsChanged();
+        App.CompanyManager?.MarkChangedWithoutUndo();
 
         LoadInvoices();
 

@@ -1671,28 +1671,7 @@ public partial class SettingsModalViewModel : ViewModelBase
             await SaveIntegrationChangeAsync();
     }
 
-    /// <summary>Saves an integration change at once, because closing asks only about changes that can be undone and this one cannot; when it cannot be saved now, it waits for the next save.</summary>
-    private static async Task SaveIntegrationChangeAsync()
-    {
-        if (App.CompanyManager is not { } manager)
-            return;
-
-        if (manager.IsSampleCompany)
-        {
-            manager.MarkAsChanged();
-            return;
-        }
-
-        try
-        {
-            await manager.SaveSettingsNowOrLaterAsync();
-        }
-        catch (Exception ex)
-        {
-            App.ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "Failed to save an integration change");
-            manager.MarkAsChanged();
-        }
-    }
+    private static Task SaveIntegrationChangeAsync() => App.SaveSettingChangeAsync("an integration change");
 
     [RelayCommand]
     private async Task DisconnectStripeIntegration()

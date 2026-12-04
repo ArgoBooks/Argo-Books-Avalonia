@@ -465,7 +465,7 @@ public partial class SendToAccountantModalViewModel : ViewModelBase
 
         company.AccountantName = name;
         company.AccountantEmail = email;
-        App.CompanyManager.MarkAsChanged();
+        _ = App.SaveSettingChangeAsync("the accountant's details");
     }
 
     private static AccountantPackAttachment Attachment(string fileName, byte[] bytes) => new()

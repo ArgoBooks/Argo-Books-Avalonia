@@ -968,7 +968,8 @@ public partial class App
                         || oldAddress != newAddress
                         || oldProvinceState != newProvinceState
                         || oldOpeningBalance != newOpeningBalance
-                        || oldLogoFileName != newLogoFileName;
+                        || oldLogoFileName != newLogoFileName
+                        || !(oldLogoBytes ?? []).AsSpan().SequenceEqual(newLogoBytes ?? []);
 
                     if (!hasNonCurrencyChanges) return;
 
@@ -1197,7 +1198,7 @@ public partial class App
             }
         };
 
-        settings.AutoLockSettingsChanged += (_, args) =>
+        settings.AutoLockSettingsChanged += async (_, args) =>
         {
             if (_idleDetectionService != null)
             {
@@ -1209,7 +1210,7 @@ public partial class App
             {
                 CompanyManager.CurrentCompanySettings.Security.AutoLockEnabled = args.TimeoutMinutes > 0;
                 CompanyManager.CurrentCompanySettings.Security.AutoLockMinutes = args.TimeoutMinutes;
-                CompanyManager.MarkAsChanged();
+                await SaveSettingChangeAsync("the auto-lock setting");
             }
         };
 
@@ -1256,12 +1257,11 @@ public partial class App
         };
 
         // biometric login setting changed (after successful authentication)
-        settings.BiometricLoginChanged += (_, args) =>
+        settings.BiometricLoginChanged += async (_, args) =>
         {
             if (CompanyManager?.CurrentCompanySettings != null)
             {
                 CompanyManager.CurrentCompanySettings.Security.BiometricEnabled = args.Enabled;
-                CompanyManager.MarkAsChanged();
 
                 // Store or clear password for biometric unlock
                 if (CompanyManager.CurrentFilePath != null)
@@ -1284,6 +1284,8 @@ public partial class App
                         platformService.ClearPasswordForBiometric(fileId);
                     }
                 }
+
+                await SaveSettingChangeAsync("the biometric login setting");
             }
         };
 
