@@ -669,6 +669,7 @@ public class InsightsService(
         // Calculate the forecast period multiplier based on the date range
         var periodMonths = GetForecastPeriodMonths(dateRange);
         forecast.PeriodMonths = periodMonths;
+        var leadMonths = LeadMonths(dateRange);
 
         // Get monthly data for forecasting. Revenue uses gross (Total) + paid-only so the forecasted figure matches the Revenue stat card.
         var monthlyRevenue = GetMonthlyTotals(
@@ -696,13 +697,13 @@ public class InsightsService(
         {
             var periodsToForecast = Math.Max(1, (int)Math.Ceiling(periodMonths));
             var revenueForecast = mlForecastingService.GenerateEnhancedForecast(
-                monthlyRevenue, periodsToForecast, ForecastMethod.Auto, methodAccuracy);
+                monthlyRevenue, leadMonths + periodsToForecast, ForecastMethod.Auto, methodAccuracy);
 
             // Scale by period months for partial months
             var scaleFactor = periodMonths / periodsToForecast;
-            forecast.ForecastedRevenue = Math.Max(0, revenueForecast.ForecastedValues.Sum() * scaleFactor);
-            forecast.ForecastedRevenueLower = Math.Max(0, revenueForecast.LowerBounds.Sum() * scaleFactor);
-            forecast.ForecastedRevenueUpper = revenueForecast.UpperBounds.Sum() * scaleFactor;
+            forecast.ForecastedRevenue = Math.Max(0, revenueForecast.ForecastedValues.Skip(leadMonths).Sum() * scaleFactor);
+            forecast.ForecastedRevenueLower = Math.Max(0, revenueForecast.LowerBounds.Skip(leadMonths).Sum() * scaleFactor);
+            forecast.ForecastedRevenueUpper = revenueForecast.UpperBounds.Skip(leadMonths).Sum() * scaleFactor;
 
             // A seasonal narrative needs a full year of history, matching DetectSeasonality, because Holt-Winters fits noise with fewer points.
             if (monthlyRevenue.Count >= 12 && revenueForecast.SeasonalPattern.SeasonalStrength > 0.1)
@@ -733,12 +734,12 @@ public class InsightsService(
         {
             var periodsToForecast = Math.Max(1, (int)Math.Ceiling(periodMonths));
             var expenseForecast = mlForecastingService.GenerateEnhancedForecast(
-                monthlyExpenses, periodsToForecast, ForecastMethod.Auto, methodAccuracy);
+                monthlyExpenses, leadMonths + periodsToForecast, ForecastMethod.Auto, methodAccuracy);
 
             var scaleFactor = periodMonths / periodsToForecast;
-            forecast.ForecastedExpenses = Math.Max(0, expenseForecast.ForecastedValues.Sum() * scaleFactor);
-            forecast.ForecastedExpensesLower = Math.Max(0, expenseForecast.LowerBounds.Sum() * scaleFactor);
-            forecast.ForecastedExpensesUpper = expenseForecast.UpperBounds.Sum() * scaleFactor;
+            forecast.ForecastedExpenses = Math.Max(0, expenseForecast.ForecastedValues.Skip(leadMonths).Sum() * scaleFactor);
+            forecast.ForecastedExpensesLower = Math.Max(0, expenseForecast.LowerBounds.Skip(leadMonths).Sum() * scaleFactor);
+            forecast.ForecastedExpensesUpper = expenseForecast.UpperBounds.Skip(leadMonths).Sum() * scaleFactor;
 
             var historicalExpenses = GetScaledHistoricalValue(monthlyExpenses, periodMonths);
             if (historicalExpenses > 0)
@@ -771,12 +772,12 @@ public class InsightsService(
             var periodsToForecast = Math.Max(1, (int)Math.Ceiling(periodMonths));
             var customerData = monthlyNewCustomers.Select(x => (decimal)x).ToList();
             var customerForecast = mlForecastingService.GenerateEnhancedForecast(
-                customerData, periodsToForecast, ForecastMethod.HoltWinters);
+                customerData, leadMonths + periodsToForecast, ForecastMethod.HoltWinters);
 
             var scaleFactor = periodMonths / periodsToForecast;
-            forecast.ExpectedNewCustomers = Math.Max(0, (int)Math.Round(customerForecast.ForecastedValues.Sum() * scaleFactor));
-            forecast.ExpectedNewCustomersLower = Math.Max(0, (int)Math.Round(customerForecast.LowerBounds.Sum() * scaleFactor));
-            forecast.ExpectedNewCustomersUpper = Math.Max(0, (int)Math.Round(customerForecast.UpperBounds.Sum() * scaleFactor));
+            forecast.ExpectedNewCustomers = Math.Max(0, (int)Math.Round(customerForecast.ForecastedValues.Skip(leadMonths).Sum() * scaleFactor));
+            forecast.ExpectedNewCustomersLower = Math.Max(0, (int)Math.Round(customerForecast.LowerBounds.Skip(leadMonths).Sum() * scaleFactor));
+            forecast.ExpectedNewCustomersUpper = Math.Max(0, (int)Math.Round(customerForecast.UpperBounds.Skip(leadMonths).Sum() * scaleFactor));
 
             var historicalCustomers = GetScaledHistoricalValue(customerData, periodMonths);
             if (historicalCustomers > 0)
@@ -853,6 +854,13 @@ public class InsightsService(
     /// Determines how many months the forecast period covers based on the date range.
     /// Returns a decimal for precise day-based scaling.
     /// </summary>
+    /// <summary>The months the forecast steps through before the period starts, since the monthly series end with last month.</summary>
+    private int LeadMonths(AnalysisDateRange dateRange)
+    {
+        var today = _today();
+        return Math.Max(0, (dateRange.StartDate.Year - today.Year) * 12 + dateRange.StartDate.Month - today.Month);
+    }
+
     private static decimal GetForecastPeriodMonths(AnalysisDateRange dateRange)
     {
         var periodDays = dateRange.DayCount;
@@ -1177,9 +1185,11 @@ public class InsightsService(
     private List<decimal> GetMonthlyTotals<T>(List<T> transactions, Func<T, decimal> amountSelector)
         where T : Transaction
     {
-        var cutoff = DateTime.UtcNow.AddMonths(-24);
+        // This month isn't over, so counting it as a whole month would pull every forecast down.
+        var thisMonth = new DateTime(_today().Year, _today().Month, 1);
+        var cutoff = thisMonth.AddMonths(-24);
         var monthlyAmounts = transactions
-            .Where(t => t.Date >= cutoff)
+            .Where(t => t.Date >= cutoff && t.Date < thisMonth)
             .GroupBy(t => new DateTime(t.Date.Year, t.Date.Month, 1))
             .ToDictionary(g => g.Key, g => g.Sum(amountSelector));
 
@@ -1187,7 +1197,7 @@ public class InsightsService(
             return new List<decimal>();
 
         var startMonth = monthlyAmounts.Keys.Min();
-        var endMonth = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1);
+        var endMonth = thisMonth.AddMonths(-1);
 
         return InterpolateMonthlyGaps(monthlyAmounts, startMonth, endMonth);
     }
@@ -1260,14 +1270,15 @@ public class InsightsService(
 
     private List<int> GetMonthlyNewCustomers(CompanyData companyData)
     {
-        var cutoff = DateTime.UtcNow.AddMonths(-24);
+        var thisMonth = new DateTime(_today().Year, _today().Month, 1);
+        var cutoff = thisMonth.AddMonths(-24);
         var firstPurchaseByCustomer = companyData.Revenues
             .GroupBy(s => s.CustomerId)
             .Select(g => new { CustomerId = g.Key, FirstPurchase = g.Min(s => s.Date) })
             .ToList();
 
         var monthlyCounts = firstPurchaseByCustomer
-            .Where(c => c.FirstPurchase >= cutoff)
+            .Where(c => c.FirstPurchase >= cutoff && c.FirstPurchase < thisMonth)
             .GroupBy(c => new DateTime(c.FirstPurchase.Year, c.FirstPurchase.Month, 1))
             .ToDictionary(g => g.Key, g => g.Count());
 
@@ -1276,7 +1287,7 @@ public class InsightsService(
 
         // Build a continuous monthly series with zero-fill for missing months
         var startMonth = monthlyCounts.Keys.Min();
-        var endMonth = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1);
+        var endMonth = thisMonth.AddMonths(-1);
 
         var result = new List<int>();
         var current = startMonth;

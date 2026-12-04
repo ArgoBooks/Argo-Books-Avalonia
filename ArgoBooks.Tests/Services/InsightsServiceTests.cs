@@ -76,6 +76,21 @@ public class InsightsServiceTests
         Assert.Empty(data.ForecastRecords);
     }
 
+    // On Dec 3 only two days of December are in, so December can't be read as a whole month.
+    [Fact]
+    public async Task GenerateForecastAsync_EarlyInTheMonth_ForecastsNextMonthFromWholeMonths()
+    {
+        var today = new DateTime(2026, 12, 3);
+        var data = new CompanyData();
+        for (var month = new DateTime(2025, 12, 15); month < today.AddDays(-15); month = month.AddMonths(1))
+            data.Revenues.Add(UsdRevenue($"R{month:yyyyMM}", month, 10000m));
+        data.Revenues.Add(UsdRevenue("R20261202", new DateTime(2026, 12, 2), 700m));
+
+        var forecast = await ServiceOn(today).GenerateForecastAsync(data, NextMonth(today));
+
+        Assert.InRange(forecast.ForecastedRevenue / forecast.PeriodMonths, 9800m, 10200m);
+    }
+
     #endregion
 
     #region Trends for a future range
