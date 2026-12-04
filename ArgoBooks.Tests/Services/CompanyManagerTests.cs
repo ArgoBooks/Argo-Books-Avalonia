@@ -154,6 +154,31 @@ public class CompanyManagerTests : IDisposable
 
     #endregion
 
+    #region New Company Language
+
+    // Opening a company switches the app to the company's language, so a new one has to start in
+    // the language the app is in, or creating it switches a French user to English.
+    [Fact]
+    public async Task ANewCompany_StartsInTheAppsLanguage()
+    {
+        var filePath = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        string? languageWhenOpened = null;
+        _manager.CompanyOpened += (_, _) => languageWhenOpened = _manager.CompanyData?.Settings.Localization.Language;
+        try
+        {
+            await _manager.CreateCompanyAsync(filePath, "Acme", language: "French");
+
+            Assert.Equal("French", languageWhenOpened);
+        }
+        finally
+        {
+            await _manager.CloseCompanyAsync();
+            if (File.Exists(filePath)) File.Delete(filePath);
+        }
+    }
+
+    #endregion
+
     #region Deferred Receipts Round-Trip Tests
 
     [Fact]

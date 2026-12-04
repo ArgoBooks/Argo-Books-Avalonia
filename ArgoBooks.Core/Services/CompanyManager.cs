@@ -693,6 +693,7 @@ public class CompanyManager : IDisposable
     /// <param name="password">Optional password for encryption.</param>
     /// <param name="companyInfo">Optional company information.</param>
     /// <param name="openingBalance">The bank balance the company starts from, if the user gave one.</param>
+    /// <param name="language">The language the app is in, which the company starts in.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     public async Task CreateCompanyAsync(
         string filePath,
@@ -701,6 +702,7 @@ public class CompanyManager : IDisposable
         CompanyInfo? companyInfo = null,
         string? defaultCurrency = null,
         OpeningBalance? openingBalance = null,
+        string? language = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(filePath);
@@ -743,9 +745,11 @@ public class CompanyManager : IDisposable
             if (string.IsNullOrEmpty(CompanyData.Settings.Company.Name))
                 CompanyData.Settings.Company.Name = companyName;
 
-            // Before CompanyOpened is raised below, so its subscribers see the chosen currency.
+            // Before CompanyOpened is raised below, so its subscribers see the chosen currency and language.
             if (!string.IsNullOrEmpty(defaultCurrency))
                 CompanyData.Settings.Localization.Currency = defaultCurrency;
+            if (!string.IsNullOrEmpty(language))
+                CompanyData.Settings.Localization.Language = language;
 
             CompanyData.Settings.OpeningBalance = openingBalance;
 

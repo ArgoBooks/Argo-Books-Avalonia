@@ -115,11 +115,13 @@ public partial class App
                     }
                 }
 
-                var language = companySettings.Localization.Language;
-                if (!string.IsNullOrEmpty(language))
-                {
-                    await LanguageService.Instance.SetLanguageAsync(language);
+                // The sample is the same file for everyone, so it takes the language the app is already in.
+                if (CompanyManager.IsSampleCompany && !string.IsNullOrEmpty(SettingsService?.GlobalSettings.Ui.Language))
+                    companySettings.Localization.Language = SettingsService.GlobalSettings.Ui.Language;
 
+                var language = companySettings.Localization.Language;
+                if (!string.IsNullOrEmpty(language) && await LanguageService.Instance.SetLanguageAsync(language))
+                {
                     // Also update global setting so WelcomeScreen uses same language
                     if (SettingsService != null)
                     {
@@ -631,7 +633,8 @@ public partial class App
                         args.Password,
                         companyInfo,
                         args.DefaultCurrency,
-                        args.OpeningBalance);
+                        args.OpeningBalance,
+                        SettingsService?.GlobalSettings.Ui.Language);
 
                     // The company exists by now, so a logo that can't be added is reported once it is saved rather than failing the whole creation.
                     var logoFailed = false;
