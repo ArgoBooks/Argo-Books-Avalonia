@@ -185,10 +185,25 @@ public class ArgoApiImporter
         {
             Id = new IdGenerator(data).NextProductId(_taken.Products),
             Name = api.Name,
+            Sku = api.Sku ?? string.Empty,
+            Description = api.Description ?? string.Empty,
             CategoryId = categoryId,
             Type = productType,
             ItemType = "Service"
         };
+
+        // A product's prices are in the company's currency, so one pushed in another currency is left without a price rather than given a wrong one.
+        var companyCurrency = ImportLookup.NormalizeCurrency(data.Settings.Localization.Currency);
+        var priceCurrency = ImportLookup.NormalizeCurrency(api.Currency, companyCurrency);
+        if (api.UnitAmount is { } unitAmount && priceCurrency == companyCurrency)
+        {
+            var price = ArgoMoney.ToDecimal(unitAmount, priceCurrency);
+            if (productType == CategoryType.Expense)
+                product.CostPrice = price;
+            else
+                product.UnitPrice = price;
+        }
+
         data.Products.Add(product);
         creation.Entities.Add(product);
         Claim(creation, api.Id, product.Id);
