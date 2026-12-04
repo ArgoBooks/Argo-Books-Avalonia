@@ -2202,8 +2202,10 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         }).ToList();
 
         Invoice invoice;
+        DraftState? before = null;
         if (existingDraft != null)
         {
+            before = DraftState.Of(existingDraft, companyData);
             invoice = existingDraft;
             invoice.CustomerId = SelectedCustomer?.Id ?? string.Empty;
             invoice.IssueDate = ModalIssueDate?.DateTime ?? DateTime.Now;
@@ -2316,6 +2318,10 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                     return true;
                 }));
         }
+        else
+        {
+            RecordDraftEdit(invoice, before!, DraftState.Of(invoice, companyData), companyData);
+        }
 
         LastSavedInvoiceId = invoice.Id;
         InvoiceSaved?.Invoke(this, EventArgs.Empty);
@@ -2333,6 +2339,110 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     /// <summary>
     /// Links an invoice to any rental records referenced by its line items.
     /// </summary>
+    private void RecordDraftEdit(Invoice invoice, DraftState before, DraftState after, CompanyData companyData)
+    {
+        var addedSchedule = before.RecurringInvoiceId != after.RecurringInvoiceId
+            ? companyData.RecurringInvoices.FirstOrDefault(s => s.Id == after.RecurringInvoiceId)
+            : null;
+
+        bool PutBack(DraftState state, bool undoing)
+        {
+            // Sending it emailed the customer and published it to the portal, so the invoice has to stay as they got it.
+            if (invoice.Status != InvoiceStatus.Draft)
+            {
+                App.AddNotification(
+                    (undoing ? "Cannot undo" : "Cannot redo").Translate(),
+                    "This invoice has been sent, so this change can no longer be undone.".Translate(),
+                    NotificationType.Warning);
+                return false;
+            }
+
+            UnlinkInvoiceFromRentals(invoice, companyData);
+            state.PutInto(invoice, companyData);
+            LinkInvoiceToRentals(invoice, companyData);
+            if (addedSchedule != null)
+            {
+                if (undoing)
+                    companyData.RecurringInvoices.RemoveRecord(addedSchedule);
+                else
+                    companyData.RecurringInvoices.RestoreRecord(addedSchedule);
+            }
+            companyData.MarkAsModified();
+            InvoiceSaved?.Invoke(this, EventArgs.Empty);
+            return true;
+        }
+
+        App.UndoRedoManager.RecordAction(new GuardedDelegateAction(
+            $"Edit invoice '{invoice.Id}'",
+            () => PutBack(before, undoing: true),
+            () => PutBack(after, undoing: false)));
+    }
+
+    /// <summary>Everything saving a draft over itself changes, so undo can put it back.</summary>
+    private sealed record DraftState(
+        string CustomerId, DateTime IssueDate, DateTime DueDate, List<LineItem> LineItems,
+        decimal Subtotal, decimal TaxRate, bool TaxIsFixed, decimal TaxAmount, decimal Total,
+        decimal SecurityDeposit, decimal ShippingAmount,
+        string CustomFeeLabel, decimal CustomFeeAmount, bool CustomFeeIsPercent,
+        decimal DiscountAmount, bool DiscountIsPercent, string Notes, string TemplateId,
+        bool? PassProcessingFee, bool? ShowCompanyAddress, bool? ShowCompanyPhone, bool? ShowDueDateProminent,
+        string OriginalCurrency, decimal TotalUSD, decimal Balance, decimal BalanceUSD, bool IsPendingConversion,
+        decimal AmountPaid, decimal AmountRefunded, decimal AmountCredited,
+        InvoiceStatus Status, InvoiceStatus? StatusBeforePayment, string? RecurringInvoiceId,
+        List<PendingConversion> Queued)
+    {
+        public static DraftState Of(Invoice i, CompanyData companyData) => new(
+            i.CustomerId, i.IssueDate, i.DueDate, [.. i.LineItems],
+            i.Subtotal, i.TaxRate, i.TaxIsFixed, i.TaxAmount, i.Total,
+            i.SecurityDeposit, i.ShippingAmount,
+            i.CustomFeeLabel, i.CustomFeeAmount, i.CustomFeeIsPercent,
+            i.DiscountAmount, i.DiscountIsPercent, i.Notes, i.TemplateId,
+            i.PassProcessingFee, i.ShowCompanyAddress, i.ShowCompanyPhone, i.ShowDueDateProminent,
+            i.OriginalCurrency, i.TotalUSD, i.Balance, i.BalanceUSD, i.IsPendingConversion,
+            i.AmountPaid, i.AmountRefunded, i.AmountCredited,
+            i.Status, i.StatusBeforePayment, i.RecurringInvoiceId,
+            UsdConversion.Snapshot(companyData, [UsdConversion.KeyOf(i)]));
+
+        public void PutInto(Invoice i, CompanyData companyData)
+        {
+            i.CustomerId = CustomerId;
+            i.IssueDate = IssueDate;
+            i.DueDate = DueDate;
+            i.LineItems = [.. LineItems];
+            i.Subtotal = Subtotal;
+            i.TaxRate = TaxRate;
+            i.TaxIsFixed = TaxIsFixed;
+            i.TaxAmount = TaxAmount;
+            i.Total = Total;
+            i.SecurityDeposit = SecurityDeposit;
+            i.ShippingAmount = ShippingAmount;
+            i.CustomFeeLabel = CustomFeeLabel;
+            i.CustomFeeAmount = CustomFeeAmount;
+            i.CustomFeeIsPercent = CustomFeeIsPercent;
+            i.DiscountAmount = DiscountAmount;
+            i.DiscountIsPercent = DiscountIsPercent;
+            i.Notes = Notes;
+            i.TemplateId = TemplateId;
+            i.PassProcessingFee = PassProcessingFee;
+            i.ShowCompanyAddress = ShowCompanyAddress;
+            i.ShowCompanyPhone = ShowCompanyPhone;
+            i.ShowDueDateProminent = ShowDueDateProminent;
+            i.OriginalCurrency = OriginalCurrency;
+            i.TotalUSD = TotalUSD;
+            i.Balance = Balance;
+            i.BalanceUSD = BalanceUSD;
+            i.IsPendingConversion = IsPendingConversion;
+            i.AmountPaid = AmountPaid;
+            i.AmountRefunded = AmountRefunded;
+            i.AmountCredited = AmountCredited;
+            i.Status = Status;
+            i.StatusBeforePayment = StatusBeforePayment;
+            i.RecurringInvoiceId = RecurringInvoiceId;
+            i.UpdatedAt = DateTime.UtcNow;
+            UsdConversion.Restore(companyData, [UsdConversion.KeyOf(i)], Queued);
+        }
+    }
+
     private static void LinkInvoiceToRentals(Invoice invoice, CompanyData companyData)
     {
         foreach (var rentalId in invoice.LineItems

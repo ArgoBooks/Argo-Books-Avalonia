@@ -61,4 +61,57 @@ public class InvoiceDraftEditTests : ModalViewModelTestBase
 
         Assert.True(vm.HasEditModalChanges);
     }
+
+    [Fact]
+    public async Task SaveAsDraft_WhenContinuingADraft_CanBeUndoneAndRedone()
+    {
+        var vm = ContinueDraft();
+        vm.ModalNotes = "Thanks for your business";
+        vm.LineItems[0].UnitPrice = 150m;
+
+        await vm.SaveAsDraftCommand.ExecuteAsync(null);
+        var invoice = Assert.Single(Company.Invoices);
+        Assert.Equal(("Thanks for your business", 150m), (invoice.Notes, invoice.LineItems[0].UnitPrice));
+
+        Undo();
+        Assert.Equal((string.Empty, 100m, 100m), (invoice.Notes, invoice.LineItems[0].UnitPrice, invoice.Total));
+
+        Redo();
+        Assert.Equal(("Thanks for your business", 150m, 150m), (invoice.Notes, invoice.LineItems[0].UnitPrice, invoice.Total));
+    }
+
+    [Fact]
+    public async Task UndoingADraftEdit_AfterTheInvoiceWasSent_LeavesWhatTheCustomerGot()
+    {
+        var vm = ContinueDraft();
+        vm.ModalNotes = "Thanks for your business";
+        await vm.SaveAsDraftCommand.ExecuteAsync(null);
+        var invoice = Assert.Single(Company.Invoices);
+        invoice.Status = InvoiceStatus.Sent;
+
+        Assert.False(App.UndoRedoManager.Undo());
+
+        Assert.Equal("Thanks for your business", invoice.Notes);
+    }
+
+    private InvoiceModalsViewModel ContinueDraft()
+    {
+        Company.Customers.Add(new Customer { Id = "CUS-1", Name = "Acme" });
+        Company.Invoices.Add(new Invoice
+        {
+            Id = "INV-1",
+            InvoiceNumber = "INV-1",
+            CustomerId = "CUS-1",
+            Status = InvoiceStatus.Draft,
+            Subtotal = 100.00m,
+            Total = 100.00m,
+            TotalUSD = 100.00m,
+            Balance = 100.00m,
+            LineItems = { new LineItem { Description = "Widget", Quantity = 1, UnitPrice = 100.00m } }
+        });
+
+        var vm = new InvoiceModalsViewModel();
+        vm.ContinueDraftInvoice(new InvoiceDisplayItem { Id = "INV-1" });
+        return vm;
+    }
 }
