@@ -1798,11 +1798,14 @@ public partial class App : Application
             StartupTimeline.MarkWindowBuilt();
 
             // Exiting does not close the company, so its decrypted copy is removed here.
-            desktop.Exit += (_, _) =>
+            static void RemoveDecryptedCopies()
             {
                 CompanyManager?.DeleteWorkingDirectoryOnExit();
                 ReceiptTempCleanup.ClearProtected();
-            };
+            }
+            desktop.Exit += (_, _) => RemoveDecryptedCopies();
+            // Installing an update ends the process directly, which skips the Exit event above.
+            AppDomain.CurrentDomain.ProcessExit += (_, _) => RemoveDecryptedCopies();
 
             // Close the splash only once the main window is actually on screen.
             if (splash != null)
