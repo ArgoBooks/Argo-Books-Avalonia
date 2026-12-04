@@ -169,6 +169,13 @@ public partial class ReviewViewModel : ViewModelBase
             return;
         }
 
+        // The desktop turns away a receipt with no total, so it is caught here while it can still be fixed.
+        if (parsedTotal <= 0)
+        {
+            ErrorMessage = "Enter the receipt's total. It has to be more than zero.";
+            return;
+        }
+
         var parsedTax = 0m;
         if (!string.IsNullOrWhiteSpace(TaxText) && !ReviewFieldParser.TryParseAmount(TaxText, culture, out parsedTax))
         {
