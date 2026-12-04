@@ -1049,6 +1049,7 @@ public class InsightsService(
 
         // Revenues are grouped by customer once, carrying the last purchase date and the count, so the check below filters this list rather than rescanning.
         var purchasesByCustomer = companyData.Revenues
+            .Where(s => !string.IsNullOrEmpty(s.CustomerId))
             .GroupBy(s => s.CustomerId)
             .Select(g => new { LastPurchase = g.Max(s => s.Date), PurchaseCount = g.Count() })
             .ToList();
@@ -1145,9 +1146,13 @@ public class InsightsService(
 
     private InsightItem? AnalyzeCustomerConcentration(CompanyData companyData, AnalysisDateRange dateRange)
     {
-        var customerRevenue = companyData.Revenues
+        var collected = companyData.Revenues
             .Where(s => s.Date >= dateRange.StartDate && s.Date <= dateRange.EndDate)
             .Where(RevenueAggregator.IsCollected)
+            .ToList();
+        // Sales with no customer are walk-ins: they count toward revenue but are never one customer.
+        var customerRevenue = collected
+            .Where(s => !string.IsNullOrEmpty(s.CustomerId))
             .GroupBy(s => s.CustomerId)
             .Select(g => new { CustomerId = g.Key, Revenue = g.Sum(s => s.EffectiveTotalUSD) })
             .OrderByDescending(c => c.Revenue)
@@ -1155,7 +1160,7 @@ public class InsightsService(
 
         if (customerRevenue.Count < 3) return null;
 
-        var totalRevenue = customerRevenue.Sum(c => c.Revenue);
+        var totalRevenue = collected.Sum(s => s.EffectiveTotalUSD);
         if (totalRevenue == 0) return null;
 
         var topCustomer = customerRevenue.First();
@@ -1275,6 +1280,7 @@ public class InsightsService(
         var thisMonth = new DateTime(_today().Year, _today().Month, 1);
         var cutoff = thisMonth.AddMonths(-24);
         var firstPurchaseByCustomer = companyData.Revenues
+            .Where(s => !string.IsNullOrEmpty(s.CustomerId))
             .GroupBy(s => s.CustomerId)
             .Select(g => new { CustomerId = g.Key, FirstPurchase = g.Min(s => s.Date) })
             .ToList();

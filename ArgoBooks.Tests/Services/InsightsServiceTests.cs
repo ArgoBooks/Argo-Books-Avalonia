@@ -105,6 +105,36 @@ public class InsightsServiceTests
         Assert.DoesNotContain(insights.Anomalies, a => a.Title == "Return Rate Above Normal");
     }
 
+    // Sales with no customer are walk-ins, not one customer who buys a lot.
+    [Fact]
+    public async Task GenerateInsightsAsync_WalkInSales_AreNotTheTopCustomer()
+    {
+        var today = DateTime.Today;
+        var data = DailyRevenue(today.AddDays(-60), today.AddDays(-1), 100m);
+        foreach (var customer in new[] { "CUS-1", "CUS-2", "CUS-3" })
+            for (var day = 1; day <= 4; day++)
+            {
+                var sale = UsdRevenue($"{customer}-{day}", today.AddDays(-day), 100m);
+                sale.CustomerId = customer;
+                data.Revenues.Add(sale);
+            }
+
+        var insights = await new InsightsService().GenerateInsightsAsync(data, AnalysisDateRange.Custom(today.AddDays(-30), today));
+
+        Assert.DoesNotContain(insights.Recommendations, r => r.Title == "Revenue Concentration Risk");
+    }
+
+    [Fact]
+    public async Task GenerateInsightsAsync_WalkInSalesThatStopped_AreNotAnInactiveCustomer()
+    {
+        var today = DateTime.Today;
+        var data = DailyRevenue(today.AddDays(-200), today.AddDays(-100), 100m);
+
+        var insights = await new InsightsService().GenerateInsightsAsync(data, AnalysisDateRange.Custom(today.AddDays(-30), today));
+
+        Assert.DoesNotContain(insights.Recommendations, r => r.Title == "Customer Retention Opportunity");
+    }
+
     #endregion
 
     #region Trends for a future range
