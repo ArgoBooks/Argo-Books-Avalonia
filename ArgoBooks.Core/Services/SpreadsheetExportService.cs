@@ -212,7 +212,7 @@ public class SpreadsheetExportService
         // Data rows
         foreach (var row in rows)
         {
-            sb.AppendLine(string.Join(",", row.Select(v => EscapeCsv(FormatValue(v)))));
+            sb.AppendLine(string.Join(",", row.Select(v => EscapeCsv(FormatValue(v, EveryDecimal)))));
         }
 
         sb.AppendLine();
@@ -262,7 +262,7 @@ public class SpreadsheetExportService
                 foreach (var value in row)
                 {
                     table.Cell().Background(bgColor)
-                        .Padding(3).Text(FormatValue(value)).FontSize(10);
+                        .Padding(3).Text(FormatValue(value, ReadableDecimal)).FontSize(10);
                 }
             }
 
@@ -950,13 +950,17 @@ public class SpreadsheetExportService
         return true;
     }
 
-    private static string FormatValue(object? value)
+    // A CSV can be imported back, so it keeps every digit; a PDF is only read, so it stops at six places.
+    private const string EveryDecimal = "0.00##########################";
+    private const string ReadableDecimal = "0.00####";
+
+    private static string FormatValue(object? value, string decimalFormat)
     {
         return value switch
         {
             null => "",
             DateTime dt => dt == DateTime.MinValue ? "" : dt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            decimal d => d.ToString("F2", CultureInfo.InvariantCulture),
+            decimal d => d.ToString(decimalFormat, CultureInfo.InvariantCulture),
             _ => value.ToString() ?? ""
         };
     }
