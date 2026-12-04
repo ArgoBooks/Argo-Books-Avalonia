@@ -133,17 +133,26 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
 
     #region Edit Modal
 
-    public override void OpenEditModal(ExpenseDisplayItem? item)
+    public override async void OpenEditModal(ExpenseDisplayItem? item)
     {
-        if (item == null || LoadIntoForm(item) is not { } expense) return;
+        try
+        {
+            if (item == null) return;
+            await WaitForReceiptsAsync();
+            if (LoadIntoForm(item) is not { } expense) return;
 
-        EditingTransactionId = expense.Id;
-        ModalId = expense.Id;
-        IsEditMode = true;
-        ModalTitle = $"Edit Expense {expense.Id}";
-        SaveButtonText = "Save Changes";
+            EditingTransactionId = expense.Id;
+            ModalId = expense.Id;
+            IsEditMode = true;
+            ModalTitle = $"Edit Expense {expense.Id}";
+            SaveButtonText = "Save Changes";
 
-        IsAddEditModalOpen = true;
+            IsAddEditModalOpen = true;
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, ErrorCategory.UI, "Expense.OpenEditModal");
+        }
     }
 
     /// <summary>Ticks "this is an asset" and fills in its type and life when the expense bought one.</summary>
@@ -215,6 +224,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
                     "Are you sure you want to delete this expense?\n\nID: {0}\nProduct: {1}\nAmount: {2}".TranslateFormat(item.Id, item.ProductDescription, item.TotalFormatted)))
                 return;
 
+            await WaitForReceiptsAsync();
             DeleteExpense(item.Id);
         }
         catch (Exception ex)

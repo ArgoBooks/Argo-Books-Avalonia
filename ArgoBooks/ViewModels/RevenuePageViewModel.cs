@@ -738,6 +738,7 @@ public RevenuePageViewModel()
                     : "Delete the {0} selected sales? You can undo this.".TranslateFormat(count)))
             return;
 
+        await modals.WaitForReceiptsAsync();
         var result = modals.DeleteMany(Selection.SelectedIds.ToList());
         Selection.ShowResult(result,
             result.Changed == 1 ? "Deleted 1 sale.".Translate() : "Deleted {0} sales.".TranslateFormat(result.Changed),
