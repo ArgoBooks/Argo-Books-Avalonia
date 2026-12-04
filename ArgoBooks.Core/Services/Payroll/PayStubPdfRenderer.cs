@@ -163,7 +163,7 @@ public static class PayStubPdfRenderer
                 c.Item().Text("YEAR TO DATE").FontSize(9).SemiBold().FontColor(Colors.Grey.Darken2);
                 c.Item().PaddingTop(6).Column(rows =>
                 {
-                    Amount(rows, "Gross pay", Money(ytd.PensionableEarnings + line.GrossPay, currencySymbol));
+                    Amount(rows, "Gross pay", Money(ytd.GrossPay + line.GrossPay, currencySymbol));
                     Amount(rows, quebec ? "QPP" : "CPP",
                         Money(ytd.CppEmployee + line.CppEmployee, currencySymbol));
 

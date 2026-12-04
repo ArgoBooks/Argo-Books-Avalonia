@@ -227,7 +227,9 @@ public class PayrollService(PayrollRateService? rateService = null)
 
             foreach (PayRunLine line in run.Lines.Where(l => l.EmployeeId == employeeId))
             {
-                ytd.PensionableEarnings += line.GrossPay;
+                ytd.GrossPay += line.GrossPay;
+                if (!line.CppExempt)
+                    ytd.PensionableEarnings += line.GrossPay;
                 ytd.InsurableEarnings += line.GrossPay;
                 ytd.CppEmployee += line.CppEmployee;
                 ytd.Cpp2Employee += line.Cpp2Employee;

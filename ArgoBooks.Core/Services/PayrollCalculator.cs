@@ -466,6 +466,10 @@ public class PayrollInput
 /// </summary>
 public class PayrollYearToDate
 {
+    /// <summary>Everything paid this year, which the pay stub prints.</summary>
+    public decimal GrossPay { get; set; }
+
+    /// <summary>Pay this year that CPP was due on, which places the employee in the CPP2 band. Pay while exempt is left out.</summary>
     public decimal PensionableEarnings { get; set; }
 
     public decimal InsurableEarnings { get; set; }
