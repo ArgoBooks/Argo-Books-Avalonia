@@ -1972,6 +1972,8 @@ public class CompanyManager : IDisposable
             if (receipt.TransactionId == oldId) receipt.TransactionId = newId;
         foreach (var ret in CompanyData.Returns)
             if (ret.OriginalTransactionId == oldId) ret.OriginalTransactionId = newId;
+        foreach (var lost in CompanyData.LostDamagedFor(oldId, isExpense: conversionType == "Expense"))
+            lost.InventoryItemId = newId;
         foreach (var pending in CompanyData.PendingConversions)
             if (pending.TransactionId == oldId && pending.TransactionType == conversionType)
                 pending.TransactionId = newId;

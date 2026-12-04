@@ -2198,6 +2198,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
             return new BulkEditResult(0, 0, madeElsewhere, 0, 0, null);
 
         var receipts = targets.Select(r => data.Receipts.Where(x => x.TransactionId == r.Id).ToList()).ToList();
+        var lost = targets.Select(r => data.LostDamagedFor(r.Id, IsExpenseForm)).ToList();
         var keys = targets.Select(UsdConversion.KeyOf).ToList();
         var queued = new List<PendingConversion>[targets.Count];
         var stockChanges = new List<StockChange>[targets.Count];
@@ -2212,6 +2213,8 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
                 BulkRemove(data, targets[i]);
                 foreach (var receipt in receipts[i])
                     data.Receipts.RemoveRecord(receipt);
+                foreach (var record in lost[i])
+                    data.LostDamaged.RemoveRecord(record);
                 queued[i] = UsdConversion.Snapshot(data, [keys[i]]);
                 UsdConversion.Set(data, keys[i], null);
                 returns[i] = TransactionReturns.RemoveAll(data, targets[i].Id);
@@ -2228,6 +2231,8 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
                 BulkRestore(data, targets[i]);
                 foreach (var receipt in receipts[i])
                     data.Receipts.RestoreRecord(receipt);
+                foreach (var record in lost[i])
+                    data.LostDamaged.RestoreRecord(record);
                 UsdConversion.Restore(data, [keys[i]], queued[i]);
                 RevertInventoryAdjustments(data, stockChanges[i]);
                 TransactionReturns.PutBackAll(data, returns[i]);
@@ -2265,6 +2270,8 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     {
         TrackImportedRecordDeleted(transaction);
         var receipts = companyData.Receipts.Where(r => r.TransactionId == transaction.Id).ToList();
+        // A loss recorded against the purchase or sale goes with it, or the loss reports keep counting it.
+        var lost = companyData.LostDamagedFor(transaction.Id, isExpense);
         var reason = isExpense ? "Expense deleted" : "Revenue deleted";
         var queueKey = UsdConversion.KeyOf(transaction);
         List<StockChange> stockChanges = [];
@@ -2281,6 +2288,8 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
             {
                 foreach (var receipt in receipts)
                     companyData.Receipts.RemoveRecord(receipt);
+                foreach (var record in lost)
+                    companyData.LostDamaged.RemoveRecord(record);
                 queued = UsdConversion.Snapshot(companyData, [queueKey]);
                 UsdConversion.Set(companyData, queueKey, null);
                 returns = TransactionReturns.RemoveAll(companyData, transaction.Id);
@@ -2292,6 +2301,8 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
             {
                 foreach (var receipt in receipts)
                     companyData.Receipts.RestoreRecord(receipt);
+                foreach (var record in lost)
+                    companyData.LostDamaged.RestoreRecord(record);
                 UsdConversion.Restore(companyData, [queueKey], queued);
                 RevertInventoryAdjustments(companyData, stockChanges);
                 TransactionReturns.PutBackAll(companyData, returns);

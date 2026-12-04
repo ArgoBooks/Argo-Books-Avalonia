@@ -227,4 +227,32 @@ public class TransactionIdRenameTests
         Assert.Equal("PUR-1", expense.Id);
         Assert.Equal("PUR-1", data.Receipts[0].TransactionId);
     }
+
+    /// <summary>A purchase marked lost or damaged is named by its id on the loss record, which is what shows it as lost.</summary>
+    [Fact]
+    public void RenamingAnExpense_CarriesItsLostOrDamagedRecord()
+    {
+        var data = new CompanyData();
+        var expense = new Expense { Id = "PUR-1", Amount = 50m };
+        data.Expenses.Add(expense);
+        data.LostDamaged.Add(new LostDamaged { Id = "LOS-1", InventoryItemId = "PUR-1" });
+
+        OpenCompany(data).ChangeExpenseId(expense, "BILL-77");
+
+        Assert.Equal("BILL-77", data.LostDamaged[0].InventoryItemId);
+    }
+
+    [Fact]
+    public void RenamingAnExpense_LeavesALossOnASaleWithTheSameIdAlone()
+    {
+        var data = new CompanyData();
+        var expense = new Expense { Id = "T-1", Amount = 50m };
+        data.Expenses.Add(expense);
+        data.Revenues.Add(new Revenue { Id = "T-1", Amount = 80m });
+        data.LostDamaged.Add(new LostDamaged { Id = "LOS-1", InventoryItemId = "T-1" });
+
+        OpenCompany(data).ChangeExpenseId(expense, "T-2");
+
+        Assert.Equal("T-1", data.LostDamaged[0].InventoryItemId);
+    }
 }
