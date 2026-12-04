@@ -64,6 +64,77 @@ public class InsightsServiceTests
         Assert.Equal(end, record.PeriodEndDate);
     }
 
+    // Past Predictions scores each saved forecast, so only the one the page shows may be saved.
+    [Fact]
+    public async Task GenerateInsightsAsync_SavesNoForecast()
+    {
+        var today = DateTime.Today;
+        var data = DailyRevenue(today.AddDays(-120), today.AddDays(-1), 100m);
+
+        await new InsightsService().GenerateInsightsAsync(data, AnalysisDateRange.Custom(today.AddDays(-90), today));
+
+        Assert.Empty(data.ForecastRecords);
+    }
+
+    // On Dec 3 only two days of December are in, so December can't be read as a whole month.
+    [Fact]
+    public async Task GenerateForecastAsync_EarlyInTheMonth_ForecastsNextMonthFromWholeMonths()
+    {
+        var today = new DateTime(2026, 12, 3);
+        var data = new CompanyData();
+        for (var month = new DateTime(2025, 12, 15); month < today.AddDays(-15); month = month.AddMonths(1))
+            data.Revenues.Add(UsdRevenue($"R{month:yyyyMM}", month, 10000m));
+        data.Revenues.Add(UsdRevenue("R20261202", new DateTime(2026, 12, 2), 700m));
+
+        var forecast = await ServiceOn(today).GenerateForecastAsync(data, NextMonth(today));
+
+        Assert.InRange(forecast.ForecastedRevenue / forecast.PeriodMonths, 9800m, 10200m);
+    }
+
+    // A return to a supplier isn't a sale coming back, so it can't raise the sales return rate.
+    [Fact]
+    public async Task GenerateInsightsAsync_ReturnsToSuppliers_LeaveTheReturnRateAlone()
+    {
+        var today = DateTime.Today;
+        var data = DailyRevenue(today.AddDays(-240), today.AddDays(-1), 100m);
+        for (var i = 1; i <= 5; i++)
+            data.Returns.Add(new Core.Models.Tracking.Return { Id = $"RET-{i}", ReturnDate = today.AddDays(-i), ReturnType = "Expense" });
+
+        var insights = await new InsightsService().GenerateInsightsAsync(data, AnalysisDateRange.Custom(today.AddDays(-30), today));
+
+        Assert.DoesNotContain(insights.Anomalies, a => a.Title == "Return Rate Above Normal");
+    }
+
+    // Sales with no customer are walk-ins, not one customer who buys a lot.
+    [Fact]
+    public async Task GenerateInsightsAsync_WalkInSales_AreNotTheTopCustomer()
+    {
+        var today = DateTime.Today;
+        var data = DailyRevenue(today.AddDays(-60), today.AddDays(-1), 100m);
+        foreach (var customer in new[] { "CUS-1", "CUS-2", "CUS-3" })
+            for (var day = 1; day <= 4; day++)
+            {
+                var sale = UsdRevenue($"{customer}-{day}", today.AddDays(-day), 100m);
+                sale.CustomerId = customer;
+                data.Revenues.Add(sale);
+            }
+
+        var insights = await new InsightsService().GenerateInsightsAsync(data, AnalysisDateRange.Custom(today.AddDays(-30), today));
+
+        Assert.DoesNotContain(insights.Recommendations, r => r.Title == "Revenue Concentration Risk");
+    }
+
+    [Fact]
+    public async Task GenerateInsightsAsync_WalkInSalesThatStopped_AreNotAnInactiveCustomer()
+    {
+        var today = DateTime.Today;
+        var data = DailyRevenue(today.AddDays(-200), today.AddDays(-100), 100m);
+
+        var insights = await new InsightsService().GenerateInsightsAsync(data, AnalysisDateRange.Custom(today.AddDays(-30), today));
+
+        Assert.DoesNotContain(insights.Recommendations, r => r.Title == "Customer Retention Opportunity");
+    }
+
     #endregion
 
     #region Trends for a future range

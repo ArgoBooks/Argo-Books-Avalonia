@@ -51,6 +51,24 @@ public class SnapshotBuilderTests
         Assert.Equal(60m, snap.Dashboard.Profit);
     }
 
+    // The phone's monthly chart sits under the Money In and Money Out cards, so it counts only money that moved, the way they do.
+    [Fact]
+    public void Build_monthly_cash_flow_counts_what_the_cards_count()
+    {
+        var data = new CompanyData();
+        data.Revenues.Add(new Revenue { Id = "REV-1", Date = new DateTime(2026, 1, 5), Total = 100m });
+        data.Revenues.Add(new Revenue { Id = "REV-2", Date = new DateTime(2026, 1, 10), Total = 50m, PaymentStatus = RevenuePaymentStatus.Pending });
+        data.Expenses.Add(new Expense { Id = "EXP-1", Date = new DateTime(2026, 1, 3), Total = 40m });
+        data.Expenses.Add(new Expense { Id = "EXP-2", Date = new DateTime(2026, 2, 2), Total = 30m, DueDate = new DateTime(2026, 3, 2) });
+
+        var snap = SnapshotBuilder.Build(data);
+
+        var month = Assert.Single(snap.MonthlyCashFlow);
+        Assert.Equal(("2026-01", 100m, 40m), (month.Month, month.MoneyIn, month.MoneyOut));
+        Assert.Equal(snap.Dashboard.MoneyIn, snap.MonthlyCashFlow.Sum(m => m.MoneyIn));
+        Assert.Equal(snap.Dashboard.MoneyOut, snap.MonthlyCashFlow.Sum(m => m.MoneyOut));
+    }
+
     // The phone shows the status every desktop screen shows (docs/Calculations.md §6), never the saved one.
     [Fact]
     public void Build_invoice_rows_show_the_displayed_status()

@@ -38,6 +38,9 @@ public partial class PayRunModalsViewModel : ViewModelBase
     /// <summary>True while a rate download is in flight, so a rapid date change cannot start several.</summary>
     private bool _fetchingRates;
 
+    /// <summary>The editions this run of the app has already asked the website about.</summary>
+    private static readonly HashSet<string> CheckedEditions = new(StringComparer.OrdinalIgnoreCase);
+
     public PayRunModalsViewModel() => _payroll = new PayrollService(_rates);
 
     [ObservableProperty]
@@ -262,6 +265,24 @@ public partial class PayRunModalsViewModel : ViewModelBase
 
         BlockingError = string.Empty;
         RateEditionNote = $"Using CRA tables effective {table.EffectiveFrom:d MMMM yyyy}.";
+
+        // CRA can amend an edition part way through its period, and the correction reaches the website as a file.
+        if (CheckedEditions.Add(table.EditionId))
+            _ = CheckForCorrectionAsync(table.EditionId);
+    }
+
+    /// <summary>Takes a corrected copy of an edition already in use from the website, in the background.</summary>
+    private async Task CheckForCorrectionAsync(string editionId)
+    {
+        try
+        {
+            if (await new PayrollRateUpdateService(_rates).TryUpdateAsync(editionId))
+                await Dispatcher.UIThread.InvokeAsync(RefreshRateEdition);
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.Api, "Payroll.CheckForCorrection");
+        }
     }
 
     /// <summary>

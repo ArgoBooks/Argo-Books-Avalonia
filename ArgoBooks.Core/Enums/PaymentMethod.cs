@@ -63,6 +63,16 @@ public static class PaymentMethodExtensions
         return PaymentMethod.Cash;
     }
 
+    /// <summary>Sets a form's options to the common ones plus the method the form is showing, since a dropdown saves a method it doesn't list as Cash.</summary>
+    public static void ListWith(IList<string> options, string current)
+    {
+        var common = GetCommonOptions();
+        foreach (var extra in options.Where(o => !common.Contains(o) && o != current).ToList())
+            options.Remove(extra);
+        if (!options.Contains(current))
+            options.Add(current);
+    }
+
     /// <summary>
     /// Gets the common payment method options for transaction forms.
     /// </summary>

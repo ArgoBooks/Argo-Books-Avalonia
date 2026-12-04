@@ -82,6 +82,39 @@ public class TransactionIdRenameTests
         Assert.Equal("BILL-77", data.BankImportSessions[0].Lines[0].MatchedRecordId);
     }
 
+    /// <summary>A pay run says which expense paid its remittance, and a purchase return which expense is its supplier credit.</summary>
+    [Fact]
+    public void RenamingARemittanceOrSupplierCredit_CarriesThePayRunAndReturn()
+    {
+        var data = new CompanyData();
+        var remittance = new Expense { Id = "EXP-9", Amount = 300m };
+        var credit = new Expense { Id = "EXP-10", Amount = -40m };
+        data.Expenses.AddRange([remittance, credit]);
+        data.PayRuns.Add(new PayRun { Id = "RUN-1", CraRemittanceExpenseId = "EXP-9", QuebecRemittanceExpenseId = "EXP-9" });
+        data.Returns.Add(new Return { Id = "RET-1", ReturnType = "Expense", RefundRecordId = "EXP-10" });
+        var manager = OpenCompany(data);
+
+        manager.ChangeExpenseId(remittance, "CRA-2026-06");
+        manager.ChangeExpenseId(credit, "CR-7");
+
+        Assert.Equal("CRA-2026-06", data.PayRuns[0].CraRemittanceExpenseId);
+        Assert.Equal("CRA-2026-06", data.PayRuns[0].QuebecRemittanceExpenseId);
+        Assert.Equal("CR-7", data.Returns[0].RefundRecordId);
+    }
+
+    [Fact]
+    public void RenamingAnExpense_LeavesASaleRefundWithTheSameIdAlone()
+    {
+        var data = new CompanyData();
+        var expense = new Expense { Id = "T-1", Amount = 50m };
+        data.Expenses.Add(expense);
+        data.Returns.Add(new Return { Id = "RET-1", ReturnType = "Revenue", RefundRecordId = "T-1" });
+
+        OpenCompany(data).ChangeExpenseId(expense, "T-2");
+
+        Assert.Equal("T-1", data.Returns[0].RefundRecordId);
+    }
+
     /// <summary>
     /// A sale and an expense can hold the same id, and a bank line or a pending conversion says
     /// which kind it matched, so renaming one must leave the other's references alone.
@@ -193,5 +226,33 @@ public class TransactionIdRenameTests
 
         Assert.Equal("PUR-1", expense.Id);
         Assert.Equal("PUR-1", data.Receipts[0].TransactionId);
+    }
+
+    /// <summary>A purchase marked lost or damaged is named by its id on the loss record, which is what shows it as lost.</summary>
+    [Fact]
+    public void RenamingAnExpense_CarriesItsLostOrDamagedRecord()
+    {
+        var data = new CompanyData();
+        var expense = new Expense { Id = "PUR-1", Amount = 50m };
+        data.Expenses.Add(expense);
+        data.LostDamaged.Add(new LostDamaged { Id = "LOS-1", InventoryItemId = "PUR-1" });
+
+        OpenCompany(data).ChangeExpenseId(expense, "BILL-77");
+
+        Assert.Equal("BILL-77", data.LostDamaged[0].InventoryItemId);
+    }
+
+    [Fact]
+    public void RenamingAnExpense_LeavesALossOnASaleWithTheSameIdAlone()
+    {
+        var data = new CompanyData();
+        var expense = new Expense { Id = "T-1", Amount = 50m };
+        data.Expenses.Add(expense);
+        data.Revenues.Add(new Revenue { Id = "T-1", Amount = 80m });
+        data.LostDamaged.Add(new LostDamaged { Id = "LOS-1", InventoryItemId = "T-1" });
+
+        OpenCompany(data).ChangeExpenseId(expense, "T-2");
+
+        Assert.Equal("T-1", data.LostDamaged[0].InventoryItemId);
     }
 }

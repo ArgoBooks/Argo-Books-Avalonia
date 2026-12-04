@@ -46,6 +46,13 @@ public static class AtomicFile
         }
     }
 
+    /// <summary>Deletes the scratch file unless the failed swap already removed the file it was replacing, which leaves the scratch file the only copy.</summary>
+    public static void TryDeleteTemp(string tempPath, string finalPath)
+    {
+        if (File.Exists(finalPath))
+            TryDeleteTemp(tempPath);
+    }
+
     /// <summary>
     /// Opens a file for reading, retrying the same way <see cref="ReplaceAsync"/> does when it is
     /// transiently locked.

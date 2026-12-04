@@ -153,9 +153,15 @@ public static class IntegrationImportFlow
                         () =>
                         {
                             var hold = App.HoldUnsavedMarker();
+                            // An undo the server never heard about left the objects claimed, so there is nothing to claim again.
+                            var stillClaimed = creation.BatchId is { } batchId
+                                && data.Settings.Integrations.ArgoApi.UnreleasedBatches.Remove(batchId);
                             creation.Redo(data);
                             Changed(host);
-                            _ = ReclaimAsync(svc, data, creation, host, hold);
+                            if (stillClaimed)
+                                hold.Dispose();
+                            else
+                                _ = ReclaimAsync(svc, data, creation, host, hold);
                         }));
                 }
                 Changed(host);
@@ -287,8 +293,12 @@ public static class IntegrationImportFlow
     {
         using (hold)
         {
-            if (batchId != null && await svc.TryReleaseBatchAsync(data, batchId))
+            // A release the server missed is kept in the file as owed, so the undo is saved either way.
+            if (batchId != null)
+            {
+                await svc.TryReleaseBatchAsync(data, batchId);
                 await SaveToMatchServerAsync();
+            }
         }
         if (host.AfterQueueChange != null) await host.AfterQueueChange();
     }

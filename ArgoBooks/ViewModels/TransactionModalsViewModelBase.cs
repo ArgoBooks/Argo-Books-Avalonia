@@ -809,6 +809,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         ReceiptFilePath = null;
         ReceiptFileName = "No receipt attached";
         Attachments.Clear();
+        _listedReceiptIds.Clear();
         OnPropertyChanged(nameof(HasReceipt));
         // A copy is a new purchase, so it becomes an asset only when ticked for itself.
         ModalIsAsset = false;
@@ -856,7 +857,9 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
 
         // GetDisplayName, not ToString: the dropdown holds display names, and only a value
         // that is in that list can be selected.
-        SelectedPaymentMethod = transaction.PaymentMethod.GetDisplayName();
+        var paymentMethod = transaction.PaymentMethod.GetDisplayName();
+        PaymentMethodExtensions.ListWith(PaymentMethodOptions, paymentMethod);
+        SelectedPaymentMethod = paymentMethod;
         ModalNotes = transaction.Notes;
 
         LineItems.Clear();
@@ -1016,6 +1019,8 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         CurrentReasonOptions = new ObservableCollection<string>(reasonOptions);
         SelectedItemStatusReason = null;
         ItemStatusNotes = string.Empty;
+        HasItemStatusReasonError = false;
+        ItemStatusReasonErrorMessage = string.Empty;
         IsItemStatusModalOpen = true;
     }
 
@@ -1582,6 +1587,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         ModalDiscount = 0;
         ModalFee = 0;
         SelectedPaymentMethod = "Cash";
+        PaymentMethodExtensions.ListWith(PaymentMethodOptions, SelectedPaymentMethod);
         ModalNotes = string.Empty;
         PrepareAssetTypes();
         ModalIsAsset = false;
@@ -1595,6 +1601,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         ReceiptFileName = "No receipt attached";
         ReceiptFilePath = null;
         Attachments.Clear();
+        _listedReceiptIds.Clear();
         OnPropertyChanged(nameof(HasReceipt));
         SaveCurrency = "USD";
         SaveRate = 1m;
@@ -1794,14 +1801,36 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         OnPropertyChanged(nameof(HasReceipt));
     }
 
+    /// <summary>The receipts the form listed when it opened, which are the only ones a save may take off the record.</summary>
+    private readonly HashSet<string> _listedReceiptIds = [];
+
     /// <summary>Fills the list from the receipts already filed against this transaction.</summary>
     protected void LoadAttachments(Transaction transaction)
     {
         Attachments.Clear();
+        _listedReceiptIds.Clear();
         var receipts = App.CompanyManager?.CompanyData?.ReceiptsFor(transaction, TransactionTypeName) ?? [];
         foreach (var receipt in receipts)
+        {
             Attachments.Add(new TransactionAttachment(receipt.Id, receipt.FileName, receipt.OriginalFilePath));
+            _listedReceiptIds.Add(receipt.Id);
+        }
         OnPropertyChanged(nameof(HasReceipt));
+    }
+
+    /// <summary>Waits for the receipts a company loads after it opens, so a form or a delete sees every receipt a record has.</summary>
+    public async Task WaitForReceiptsAsync()
+    {
+        if (App.CompanyManager is not { } manager)
+            return;
+        try
+        {
+            await manager.EnsureReceiptsLoadedAsync();
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "Transaction.WaitForReceipts");
+        }
     }
 
     /// <summary>
@@ -1816,7 +1845,8 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         var removed = new List<Receipt>();
 
         var kept = Attachments.Where(a => a.Id != null).Select(a => a.Id).ToHashSet();
-        foreach (var receipt in companyData.ReceiptsFor(transaction, transactionType).Where(r => !kept.Contains(r.Id)))
+        foreach (var receipt in companyData.ReceiptsFor(transaction, transactionType)
+                     .Where(r => _listedReceiptIds.Contains(r.Id) && !kept.Contains(r.Id)))
             if (companyData.Receipts.RemoveRecord(receipt))
                 removed.Add(receipt);
 
@@ -1830,7 +1860,9 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         }
 
         var documents = companyData.ReceiptsFor(transaction, transactionType);
-        transaction.ReceiptId = documents.FirstOrDefault()?.Id;
+        // A receipt still loading when the form opened was never listed, so the form leaves it on the record.
+        transaction.ReceiptId = documents.FirstOrDefault()?.Id
+            ?? (transaction.ReceiptId is { } unlisted && !_listedReceiptIds.Contains(unlisted) ? unlisted : null);
 
         SyncDocumentsToRecord(companyData, transaction, transactionType);
 
@@ -2171,6 +2203,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
             return new BulkEditResult(0, 0, madeElsewhere, 0, 0, null);
 
         var receipts = targets.Select(r => data.Receipts.Where(x => x.TransactionId == r.Id).ToList()).ToList();
+        var lost = targets.Select(r => data.LostDamagedFor(r.Id, IsExpenseForm)).ToList();
         var keys = targets.Select(UsdConversion.KeyOf).ToList();
         var queued = new List<PendingConversion>[targets.Count];
         var stockChanges = new List<StockChange>[targets.Count];
@@ -2185,6 +2218,8 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
                 BulkRemove(data, targets[i]);
                 foreach (var receipt in receipts[i])
                     data.Receipts.RemoveRecord(receipt);
+                foreach (var record in lost[i])
+                    data.LostDamaged.RemoveRecord(record);
                 queued[i] = UsdConversion.Snapshot(data, [keys[i]]);
                 UsdConversion.Set(data, keys[i], null);
                 returns[i] = TransactionReturns.RemoveAll(data, targets[i].Id);
@@ -2201,6 +2236,8 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
                 BulkRestore(data, targets[i]);
                 foreach (var receipt in receipts[i])
                     data.Receipts.RestoreRecord(receipt);
+                foreach (var record in lost[i])
+                    data.LostDamaged.RestoreRecord(record);
                 UsdConversion.Restore(data, [keys[i]], queued[i]);
                 RevertInventoryAdjustments(data, stockChanges[i]);
                 TransactionReturns.PutBackAll(data, returns[i]);
@@ -2238,6 +2275,8 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     {
         TrackImportedRecordDeleted(transaction);
         var receipts = companyData.Receipts.Where(r => r.TransactionId == transaction.Id).ToList();
+        // A loss recorded against the purchase or sale goes with it, or the loss reports keep counting it.
+        var lost = companyData.LostDamagedFor(transaction.Id, isExpense);
         var reason = isExpense ? "Expense deleted" : "Revenue deleted";
         var queueKey = UsdConversion.KeyOf(transaction);
         List<StockChange> stockChanges = [];
@@ -2254,6 +2293,8 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
             {
                 foreach (var receipt in receipts)
                     companyData.Receipts.RemoveRecord(receipt);
+                foreach (var record in lost)
+                    companyData.LostDamaged.RemoveRecord(record);
                 queued = UsdConversion.Snapshot(companyData, [queueKey]);
                 UsdConversion.Set(companyData, queueKey, null);
                 returns = TransactionReturns.RemoveAll(companyData, transaction.Id);
@@ -2265,6 +2306,8 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
             {
                 foreach (var receipt in receipts)
                     companyData.Receipts.RestoreRecord(receipt);
+                foreach (var record in lost)
+                    companyData.LostDamaged.RestoreRecord(record);
                 UsdConversion.Restore(companyData, [queueKey], queued);
                 RevertInventoryAdjustments(companyData, stockChanges);
                 TransactionReturns.PutBackAll(companyData, returns);

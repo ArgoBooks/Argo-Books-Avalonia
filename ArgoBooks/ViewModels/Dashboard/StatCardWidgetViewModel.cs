@@ -285,7 +285,7 @@ public partial class StatCardWidgetViewModel : WidgetViewModelBase
     internal static (string Value, string SecondaryText) PayrollRemittanceCard(CompanyData data, DateTime today)
     {
         (decimal cra, decimal quebec, DateTime due) = PayrollService.NextRemittanceByAgency(
-            data.PayRuns, today, data.Settings.Company.RemitterType);
+            data.PayRuns, today, data.Settings.Company.RemitterType, data.Expenses);
 
         string secondary = cra <= 0 && quebec <= 0
             ? "Nothing owing"

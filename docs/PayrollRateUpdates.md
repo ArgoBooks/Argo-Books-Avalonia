@@ -6,7 +6,7 @@ Each edition lives in two places.
 
 | | Where | Who it serves |
 |---|---|---|
-| **Upload** | `resources/downloads/payroll/` on the website | Everyone already running the app. They fetch it the first time a pay run needs an edition they do not hold. |
+| **Upload** | `resources/downloads/payroll/` on the website | Everyone already running the app. They fetch it the first time a pay run needs an edition they do not hold, and take a corrected copy of one they hold once per run of the app. |
 | **Commit** | `ArgoBooks.Core/Resources/Payroll/` in this repo | A fresh or offline install, which calculates from the embedded copy until it can reach the server. |
 
 Uploading to the server alone leaves a new install unable to run payroll until it syncs. Committing to the desktop repo alone means nobody gets it until they update the app.
@@ -21,6 +21,8 @@ Uploading to the server alone leaves a new install unable to run payroll until i
 Aim to have it uploaded a week early.
 
 **An edition can be amended after it is published, so check that it still says what it said.** The guide carries its own revision stamp at the top, reading `Rev. YY (YY/MM)`, and the month is when that text was last touched. The January 2026 edition says `Rev. 26 (26/05)`, five months into the period it governs, because PEI gained a bracket in May. If the stamp is later than the day you built the file, something moved after you read it.
+
+**Amending an edition means raising its `revision` by one**, in both the uploaded and the committed copy. An app replaces an edition it already holds only with a higher revision, and a file with no `revision` counts as 0. A corrected file uploaded with the same revision reaches only installs that never had the edition.
 
 ## What happens if the date passes
 
@@ -336,7 +338,7 @@ Upload it to the server and commit it to the desktop repo, as set out at the top
 
 ### How the download works
 
-`PayrollRateUpdateService` fetches `{ApiConfig.BaseUrl}/resources/downloads/payroll/{edition}.json`, the same shape `LanguageService` uses for translations. It runs when a pay run meets a date no loaded edition covers, which is the moment the user actually needs one, and the edition id is derived from the pay date rather than looked up: `2027-01` for January to June, `2027-07` after.
+`PayrollRateUpdateService` fetches `{ApiConfig.BaseUrl}/resources/downloads/payroll/{edition}.json`, the same shape `LanguageService` uses for translations. It runs when a pay run meets a date no loaded edition covers, which is the moment the user actually needs one, and the edition id is derived from the pay date rather than looked up: `2027-01` for January to June, `2027-07` after. It also runs once per run of the app for the edition a pay run is using, and then keeps the download only when its `revision` is higher than the copy in use. When the cache and the embedded copy hold the same edition, the higher revision wins, and on a tie the cached one.
 
 **It refuses far more than it accepts, and every refusal leaves the cache alone.** A download is only written if it parses, its `editionId` matches the filename that was asked for, and it passes `PayrollRateValidator`: every derived maximum reproducing from its own rate, and every bracket ascending, ending open and meeting its neighbour at the boundary. A 404, an offline machine, a captive portal answering 200 with HTML, and a truncated file all take the same path, which is to change nothing.
 

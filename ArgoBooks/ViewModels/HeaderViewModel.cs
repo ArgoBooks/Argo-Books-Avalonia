@@ -315,11 +315,11 @@ public partial class HeaderViewModel : ViewModelBase
         // Sync HasUnsavedChanges with undo/redo state
         SharedUndoRedoManager.StateChanged += (_, _) =>
         {
-            HasUnsavedChanges = !SharedUndoRedoManager.IsAtSavedState;
+            HasUnsavedChanges = App.HasUnsavedCompanyChanges;
         };
 
         // Initialize with the current undo/redo state (should be at saved state initially)
-        HasUnsavedChanges = !SharedUndoRedoManager.IsAtSavedState;
+        HasUnsavedChanges = App.HasUnsavedCompanyChanges;
     }
 
     #region Commands

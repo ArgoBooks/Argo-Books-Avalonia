@@ -294,6 +294,61 @@ public class TransactionEditCurrencyTests : ModalViewModelTestBase
         Assert.Equal((250m, 250m), afterRedo);
     }
 
+    [Fact]
+    public async Task UndoingAnEditThatRenamedAPendingExpense_QueuesItsOriginalAmountUnderItsOldId()
+    {
+        var service = UseCurrencyWithNoRate();
+        var vm = new ExpenseModalsViewModel();
+        vm.OpenAddModal();
+        FillLine(vm.LineItems.First(), vm.ProductOptions, 100m);
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+        var id = Company.Expenses.Single().Id;
+
+        vm.OpenEditModal(new ExpenseDisplayItem { Id = id });
+        vm.ModalId = "PUR-RENAMED";
+        vm.LineItems.First().UnitPrice = 250m;
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+
+        Undo();
+        var afterUndo = QueueOf(service, id, "PUR-RENAMED");
+        Redo();
+        var afterRedo = QueueOf(service, id, "PUR-RENAMED");
+
+        Assert.Equal($"{id}=100 | {id}=100", afterUndo);
+        Assert.Equal("PUR-RENAMED=250 | PUR-RENAMED=250", afterRedo);
+    }
+
+    [Fact]
+    public async Task UndoingAnEditThatRenamedAPendingRevenue_QueuesItsOriginalAmountUnderItsOldId()
+    {
+        var service = UseCurrencyWithNoRate();
+        var vm = new RevenueModalsViewModel();
+        vm.OpenAddModal();
+        FillLine(vm.LineItems.First(), vm.ProductOptions, 100m);
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+        var id = Company.Revenues.Single().Id;
+
+        vm.OpenEditModal(new RevenueDisplayItem { Id = id });
+        vm.ModalId = "SAL-RENAMED";
+        vm.LineItems.First().UnitPrice = 250m;
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+
+        Undo();
+        var afterUndo = QueueOf(service, id, "SAL-RENAMED");
+        Redo();
+        var afterRedo = QueueOf(service, id, "SAL-RENAMED");
+
+        Assert.Equal($"{id}=100 | {id}=100", afterUndo);
+        Assert.Equal("SAL-RENAMED=250 | SAL-RENAMED=250", afterRedo);
+    }
+
+    /// <summary>What the company file's queue, then the service's own copy, holds for these ids, as id=total.</summary>
+    private string QueueOf(PendingConversionService service, params string[] ids) =>
+        $"{Describe(Company.PendingConversions, ids)} | {Describe(service.Entries, ids)}";
+
+    private static string Describe(IEnumerable<PendingConversion> entries, string[] ids) =>
+        string.Join(",", entries.Where(p => ids.Contains(p.TransactionId)).Select(p => $"{p.TransactionId}={N(p.Total)}"));
+
     /// <summary>
     /// A EUR company whose rate lookups all come back empty, so every save waits for its rate.
     /// Returns the conversion service the view models queue with.

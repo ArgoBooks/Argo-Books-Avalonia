@@ -1274,6 +1274,7 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
                 var syncResult = PaymentPortalService.ProcessSyncedPayments(
                     syncResponse.Payments, companyData);
                 var newPayments = syncResult.NewPayments;
+                App.AnnounceUnmatchedPortalPayments(syncResult.Unmatched);
 
                 // Only confirm payments that were actually processed locally. Skipped ones (e.g. invoice not found) stay unconfirmed so the server returns them next time.
                 var processedPortalIds = newPayments
@@ -1437,6 +1438,22 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
                         ? "The payment portal rejected the request."
                         : response.Message;
                 }
+                else if (!response.EmailSent)
+                {
+                    failure = "The payment portal could not send the email. Please try again.";
+                }
+
+                // A resend can be an invoice's first publish, and only an invoice marked published has its payments pushed to the portal.
+                if (response.Success && !invoice.History.Any(h => h.Action == "Published to Portal"))
+                {
+                    invoice.History.Add(new InvoiceHistoryEntry
+                    {
+                        Action = "Published to Portal",
+                        Details = "Invoice published to online payment portal",
+                        Timestamp = DateTime.UtcNow
+                    });
+                    App.CompanyManager?.MarkChangedWithoutUndo();
+                }
             }
             else
             {
@@ -1466,7 +1483,7 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
             Details = $"Invoice re-sent to {customerEmail}",
             Timestamp = DateTime.UtcNow
         });
-        App.CompanyManager?.MarkAsChanged();
+        App.CompanyManager?.MarkChangedWithoutUndo();
 
         LoadInvoices();
 

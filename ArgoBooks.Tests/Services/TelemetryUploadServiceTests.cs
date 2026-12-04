@@ -1,3 +1,5 @@
+using System.Text.Json;
+using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Services;
 using Xunit;
 
@@ -20,6 +22,27 @@ public class TelemetryUploadServiceTests
 
         // Without an API key, it should either fail or backup
         Assert.NotNull(result);
+    }
+
+    [Fact]
+    public void BuildEventDto_SessionEnd_SendsIdleTimeAndMemoryPeaks()
+    {
+        var end = new SessionEvent
+        {
+            Action = SessionAction.SessionEnd,
+            DurationSeconds = 600,
+            LastPage = "SalesTax",
+            IdleSeconds = 420,
+            Clean = false,
+            PeakManagedMemoryMb = 180,
+            PeakWorkingSetMb = 512,
+        };
+
+        var json = JsonSerializer.Serialize(TelemetryUploadService.BuildEventDto(end));
+
+        Assert.Contains("\"idleSeconds\":420", json);
+        Assert.Contains("\"peakManagedMemoryMb\":180", json);
+        Assert.Contains("\"peakWorkingSetMb\":512", json);
     }
 
     #endregion

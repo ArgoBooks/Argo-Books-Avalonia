@@ -1045,6 +1045,9 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
     /// </summary>
     private byte[]? _sendPdfBytes;
 
+    /// <summary>Counts the send form's openings and closings, so a render that finishes late can't fill in the PDF for a different order.</summary>
+    private int _sendRender;
+
     /// <summary>
     /// Cancellation source for an in-flight send. The Cancel button trips this so the
     /// HTTP request aborts instead of hanging the user behind the sending overlay.
@@ -1107,7 +1110,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
 
         IsSendModalOpen = true;
 
-        _ = GenerateSendPreviewAsync(order, companyData);
+        _ = GenerateSendPreviewAsync(order, companyData, ++_sendRender);
     }
 
     [RelayCommand]
@@ -1128,6 +1131,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
         SendPdfPreview?.Dispose();
         SendPdfPreview = null;
         _sendPdfBytes = null;
+        _sendRender++;
     }
 
     /// <summary>
@@ -1345,11 +1349,12 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
         }
     }
 
-    private async Task GenerateSendPreviewAsync(PurchaseOrder order, CompanyData companyData)
+    private async Task GenerateSendPreviewAsync(PurchaseOrder order, CompanyData companyData, int render)
     {
         try
         {
             var bytes = await Task.Run(() => PurchaseOrderPdfRenderer.Render(order, companyData));
+            if (render != _sendRender) return;
             _sendPdfBytes = bytes;
 
             var rendered = await PdfThumbnailService.Instance.RenderPdfFirstPageAsync(bytes);
@@ -1357,7 +1362,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
 
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
-                if (!IsSendModalOpen || SendingOrder?.Id != order.Id) return;
+                if (!IsSendModalOpen || render != _sendRender) return;
                 try
                 {
                     using var ms = new MemoryStream(rendered.Value.Image);

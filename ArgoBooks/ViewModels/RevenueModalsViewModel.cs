@@ -132,18 +132,27 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
 
     #region Edit Modal
 
-    public override void OpenEditModal(RevenueDisplayItem? item)
+    public override async void OpenEditModal(RevenueDisplayItem? item)
     {
-        if (item == null || LoadIntoForm(item) is not Revenue revenue) return;
+        try
+        {
+            if (item == null) return;
+            await WaitForReceiptsAsync();
+            if (LoadIntoForm(item) is not Revenue revenue) return;
 
-        EditingTransactionId = revenue.Id;
-        ModalId = revenue.Id;
-        IsEditMode = true;
-        ModalTitle = $"Edit Revenue {revenue.Id}";
-        SaveButtonText = "Save Changes";
-        ModalPaid = RevenueAggregator.IsCollected(revenue);
+            EditingTransactionId = revenue.Id;
+            ModalId = revenue.Id;
+            IsEditMode = true;
+            ModalTitle = $"Edit Revenue {revenue.Id}";
+            SaveButtonText = "Save Changes";
+            ModalPaid = RevenueAggregator.IsCollected(revenue);
 
-        IsAddEditModalOpen = true;
+            IsAddEditModalOpen = true;
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, ErrorCategory.UI, "Revenue.OpenEditModal");
+        }
     }
 
     protected override Transaction? LoadIntoForm(RevenueDisplayItem item)
@@ -203,6 +212,7 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
                     "Are you sure you want to delete this revenue?\n\nID: {0}\nProduct: {1}\nAmount: {2}".TranslateFormat(item.Id, item.ProductDescription, item.TotalFormatted)))
                 return;
 
+            await WaitForReceiptsAsync();
             DeleteRevenue(item.Id);
         }
         catch (Exception ex)
@@ -558,7 +568,6 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
             $"Edit revenue {EditingTransactionId}",
             () =>
             {
-                if (renamedId != oldId) App.CompanyManager?.ChangeRevenueId(revenue, oldId);
                 RestoreTransactionState(revenue, original);
                 SyncDocumentsToRecord(companyData, revenue, "Revenue");
                 UsdConversion.Restore(companyData, [queueKey], originalQueued);
@@ -567,6 +576,8 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
                 foreach (var r in capturedRemoved)
                     companyData.Receipts.RestoreRecord(r);
                 RevertInventoryAdjustments(companyData, editResults);
+                // Everything above was saved while the record had its new id, so it takes its old id back last and the rename carries all of it along.
+                if (renamedId != oldId) App.CompanyManager?.ChangeRevenueId(revenue, oldId);
                 RaiseTransactionSaved();
             },
             () =>

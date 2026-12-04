@@ -115,11 +115,13 @@ public partial class App
                     }
                 }
 
-                var language = companySettings.Localization.Language;
-                if (!string.IsNullOrEmpty(language))
-                {
-                    await LanguageService.Instance.SetLanguageAsync(language);
+                // The sample is the same file for everyone, so it takes the language the app is already in.
+                if (CompanyManager.IsSampleCompany && !string.IsNullOrEmpty(SettingsService?.GlobalSettings.Ui.Language))
+                    companySettings.Localization.Language = SettingsService.GlobalSettings.Ui.Language;
 
+                var language = companySettings.Localization.Language;
+                if (!string.IsNullOrEmpty(language) && await LanguageService.Instance.SetLanguageAsync(language))
+                {
                     // Also update global setting so WelcomeScreen uses same language
                     if (SettingsService != null)
                     {
@@ -267,6 +269,9 @@ public partial class App
 
                     ApplyPortalSyncInterval();
 
+                    await AutoMobileSyncAsync();
+                    StartMobileSyncTimer();
+
                     // Here as well as on the Revenue page, so data a connected app sent while the app was closed is announced without visiting it.
                     await ArgoApiPendingNotice.CheckAsync(CompanyManager.CompanyData, SharedHttpClient);
                 }
@@ -358,8 +363,16 @@ public partial class App
         };
 
         // A save that renames the file strips the old path from the recent-companies caches but adds the new one only to settings.json, so the caches refresh from disk.
-        CompanyManager.CompanyRenamed += async (_, _) =>
+        CompanyManager.CompanyRenamed += async (_, e) =>
         {
+            MoveBiometricPassword(e.OldFilePath, e.NewFilePath);
+            if (SettingsService != null)
+            {
+                SettingsService.CarryCompanySettings(e.OldFilePath, e.NewFilePath, keepOld: false);
+                _ = SettingsService.SaveGlobalSettingsAsync();
+            }
+            ChartSettingsService.Instance.FollowCompanyTo(e.NewFilePath);
+
             // The menus leave the open company out of their recent lists by its path, which the rename has just changed.
             _appShellViewModel.FileMenuPanelViewModel.SetCurrentCompany(CompanyManager.CurrentFilePath);
             _appShellViewModel.CompanySwitcherPanelViewModel.CurrentCompanyPath = CompanyManager.CurrentFilePath;
@@ -629,7 +642,8 @@ public partial class App
                         args.Password,
                         companyInfo,
                         args.DefaultCurrency,
-                        args.OpeningBalance);
+                        args.OpeningBalance,
+                        SettingsService?.GlobalSettings.Ui.Language);
 
                     // The company exists by now, so a logo that can't be added is reported once it is saved rather than failing the whole creation.
                     var logoFailed = false;
@@ -916,7 +930,7 @@ public partial class App
                     settings.ChangesMade = true;
 
                     // If company name changed, schedule a file rename (skip for sample company). The rename is deferred to save time so that closing without saving leaves the original file untouched.
-                    var oldFilePath = CompanyManager.CurrentFilePath;
+                    var renameBefore = CompanyManager.PendingRenamePath;
                     if (nameChanged && CompanyManager.CurrentFilePath != null && !CompanyManager.IsSampleCompany)
                     {
                         var currentPath = CompanyManager.CurrentFilePath;
@@ -929,7 +943,7 @@ public partial class App
                             CompanyManager.SetPendingRename(newPath);
                         }
                     }
-                    var newFilePath = CompanyManager.PendingRenamePath ?? CompanyManager.CurrentFilePath;
+                    var renameAfter = CompanyManager.PendingRenamePath;
 
                     // Update UI
                     _mainWindowViewModel?.OpenCompany(args.CompanyName);
@@ -968,7 +982,8 @@ public partial class App
                         || oldAddress != newAddress
                         || oldProvinceState != newProvinceState
                         || oldOpeningBalance != newOpeningBalance
-                        || oldLogoFileName != newLogoFileName;
+                        || oldLogoFileName != newLogoFileName
+                        || !(oldLogoBytes ?? []).AsSpan().SequenceEqual(newLogoBytes ?? []);
 
                     if (!hasNonCurrencyChanges) return;
 
@@ -1008,11 +1023,8 @@ public partial class App
                             settings.Company.ProvinceState = oldProvinceState;
                             settings.OpeningBalance = oldOpeningBalance;
 
-                            // Clear pending rename (revert to original file name)
-                            if (oldFilePath != newFilePath)
-                            {
-                                CompanyManager.ClearPendingRename();
-                            }
+                            // An earlier edit may have queued a rename of its own, which stays queued.
+                            CompanyManager?.RestorePendingRename(renameBefore);
 
                             settings.ChangesMade = true;
                             CompanyManager?.RestoreCompanyLogo(oldLogoFileName, oldLogoBytes, () => RefreshCompanyUi(oldName));
@@ -1031,11 +1043,7 @@ public partial class App
                             settings.Company.ProvinceState = newProvinceState;
                             settings.OpeningBalance = newOpeningBalance;
 
-                            // Re-schedule the file rename
-                            if (oldFilePath != newFilePath && newFilePath != null)
-                            {
-                                CompanyManager.SetPendingRename(newFilePath);
-                            }
+                            CompanyManager?.RestorePendingRename(renameAfter);
 
                             settings.ChangesMade = true;
                             CompanyManager?.RestoreCompanyLogo(newLogoFileName, newLogoBytes, () => RefreshCompanyUi(newName));
@@ -1197,7 +1205,7 @@ public partial class App
             }
         };
 
-        settings.AutoLockSettingsChanged += (_, args) =>
+        settings.AutoLockSettingsChanged += async (_, args) =>
         {
             if (_idleDetectionService != null)
             {
@@ -1209,7 +1217,7 @@ public partial class App
             {
                 CompanyManager.CurrentCompanySettings.Security.AutoLockEnabled = args.TimeoutMinutes > 0;
                 CompanyManager.CurrentCompanySettings.Security.AutoLockMinutes = args.TimeoutMinutes;
-                CompanyManager.MarkAsChanged();
+                await SaveSettingChangeAsync("the auto-lock setting");
             }
         };
 
@@ -1256,12 +1264,11 @@ public partial class App
         };
 
         // biometric login setting changed (after successful authentication)
-        settings.BiometricLoginChanged += (_, args) =>
+        settings.BiometricLoginChanged += async (_, args) =>
         {
             if (CompanyManager?.CurrentCompanySettings != null)
             {
                 CompanyManager.CurrentCompanySettings.Security.BiometricEnabled = args.Enabled;
-                CompanyManager.MarkAsChanged();
 
                 // Store or clear password for biometric unlock
                 if (CompanyManager.CurrentFilePath != null)
@@ -1284,6 +1291,8 @@ public partial class App
                         platformService.ClearPasswordForBiometric(fileId);
                     }
                 }
+
+                await SaveSettingChangeAsync("the biometric login setting");
             }
         };
 

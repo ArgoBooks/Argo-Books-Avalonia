@@ -490,7 +490,7 @@ public partial class MainWindow : Window
                 }
 
                 // User confirmed, check for other unsaved changes before closing
-                var hasAppUnsavedChanges = App.UndoRedoManager.IsAtSavedState == false;
+                var hasAppUnsavedChanges = App.HasUnsavedCompanyChanges;
                 if (!hasAppUnsavedChanges)
                 {
                     // No other unsaved changes, do telemetry upload and close
@@ -500,9 +500,7 @@ public partial class MainWindow : Window
                 // Fall through to handle app-level unsaved changes
             }
 
-            // Check for unsaved changes - use UndoRedoManager's saved state tracking
-            // which correctly handles undo back to original state
-            var hasUnsavedChanges = !App.UndoRedoManager.IsAtSavedState;
+            var hasUnsavedChanges = App.HasUnsavedCompanyChanges;
             if (hasUnsavedChanges)
             {
                 // Cancel the close event to show dialog

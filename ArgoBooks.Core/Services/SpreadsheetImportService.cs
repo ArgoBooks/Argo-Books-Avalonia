@@ -596,12 +596,20 @@ public class SpreadsheetImportService
                     if (line == null) continue;
 
                     line.Id = Guid.NewGuid().ToString("N");
-                    // Fall back to Credit - Debit when the AI mapped separate columns instead of a
-                    // single signed amount (matches BankStatementImportService: in is positive, out negative).
+                    // Separate debit and credit columns make the signed amount, and a debit some banks write as negative is still money out.
                     if (line.Amount == 0 && (line.Debit.HasValue || line.Credit.HasValue))
-                        line.Amount = (line.Credit ?? 0) - (line.Debit ?? 0);
+                        line.Amount = Math.Abs(line.Credit ?? 0) - Math.Abs(line.Debit ?? 0);
                     lines.Add(line);
                 }
+            }
+
+            // A statement imported before would have each of its lines matched twice.
+            var fresh = BankStatementImportService.WithoutAlreadyImported(lines, companyData.BankImportSessions);
+            if (fresh.Count < lines.Count)
+            {
+                sheetResult.Skipped += lines.Count - fresh.Count;
+                sheetResult.SkipReasons.Add($"{lines.Count - fresh.Count} bank transactions skipped (already imported)");
+                lines = fresh;
             }
 
             if (lines.Count > 0)
@@ -630,7 +638,7 @@ public class SpreadsheetImportService
         var reportedFailures = new HashSet<string>(StringComparer.Ordinal);
 
         // Collect all (chunk, entityJson) pairs, then reverse-iterate to keep the last occurrence of each ID
-        var allEntities = new List<(SpreadsheetSheetType EntityType, JsonElement Entity)>();
+        var allEntities = new List<(SpreadsheetSheetType EntityType, JsonElement Entity, bool MadeUpId)>();
         foreach (var chunk in processedData)
         {
             foreach (var entityJson in chunk.Entities)
@@ -648,12 +656,13 @@ public class SpreadsheetImportService
                 var id = entityJson.TryGetProperty("id", out var idProp) && idProp.ValueKind == JsonValueKind.Number
                     ? idProp.GetRawText()
                     : null;
-                allEntities.Add((chunk.EntityType, id != null ? WithId(entityJson, id) : entityJson));
+                var madeUpId = ExtractEntityId(entityJson) is { } givenId && chunk.MadeUpIds.Contains(givenId);
+                allEntities.Add((chunk.EntityType, id != null ? WithId(entityJson, id) : entityJson, madeUpId));
             }
         }
 
         // Walk backwards so the last occurrence of a duplicate ID wins
-        var deduplicatedEntities = new List<(SpreadsheetSheetType EntityType, JsonElement Entity)>();
+        var deduplicatedEntities = new List<(SpreadsheetSheetType EntityType, JsonElement Entity, bool MadeUpId)>();
         for (int i = allEntities.Count - 1; i >= 0; i--)
         {
             var id = ExtractEntityId(allEntities[i].Entity);
@@ -688,10 +697,15 @@ public class SpreadsheetImportService
 
         int reimportMatches = 0;
 
-        foreach (var (chunkEntityType, entityJson) in deduplicatedEntities)
+        foreach (var (chunkEntityType, entityJson, madeUpId) in deduplicatedEntities)
         {
             var existingId = ExtractEntityId(entityJson);
-            if (!string.IsNullOrEmpty(existingId))
+
+            // An id the AI made up names an existing record only by chance, so the row keeps it only when it is that record again.
+            var madeUpIdTaken = madeUpId && !string.IsNullOrEmpty(existingId)
+                && ExistingIdsFor(chunkEntityType).Contains(existingId)
+                && !IsSameRecord(entityJson, ExistingRecordJson(companyData, chunkEntityType, existingId));
+            if (!string.IsNullOrEmpty(existingId) && !madeUpIdTaken)
             {
                 // Real id (the common case): flow through unchanged. Count a re-import match if
                 // it lands on a record that already existed before this import.
@@ -714,7 +728,7 @@ public class SpreadsheetImportService
             }
 
             // Id-less row: try to derive a deterministic id from its natural key.
-            var naturalKey = NaturalKey(chunkEntityType, entityJson);
+            var naturalKey = NaturalKey(chunkEntityType, entityJson) ?? (madeUpIdTaken ? ContentKey(entityJson) : null);
             if (naturalKey == null)
             {
                 // Not enough fields to form a meaningful key. Do not invent an opaque id that could collide arbitrarily.
@@ -1517,6 +1531,42 @@ public class SpreadsheetImportService
         return string.Join("|", parts);
     }
 
+    /// <summary>Every value of a row except its id, for a row with too few identifying fields to have a <see cref="NaturalKey"/>.</summary>
+    private static string ContentKey(JsonElement json) =>
+        "row|" + string.Join("|", json.EnumerateObject()
+            .Where(p => !string.Equals(p.Name, "id", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(p => p.Name, StringComparer.Ordinal)
+            .Select(p => $"{p.Name}={p.Value.GetRawText()}"));
+
+    /// <summary>True when the existing record has the row's name or invoice number, or for a record with neither, at least two of its date, amount, total and description.</summary>
+    private static bool IsSameRecord(JsonElement row, JsonElement existing)
+    {
+        foreach (var field in new[] { "name", "invoiceNumber" })
+        {
+            if (NormalizeKeyField(row, field) is { Length: > 0 } value)
+                return value == NormalizeKeyField(existing, field);
+        }
+
+        // As with a natural key, one value alone is too weak to say two rows are the same record.
+        var matched = 0;
+        foreach (var field in new[] { "date", "amount", "total", "description" })
+        {
+            var value = NormalizeKeyField(row, field);
+            if (value.Length == 0)
+                continue;
+            if (value != NormalizeKeyField(existing, field))
+                return false;
+            matched++;
+        }
+        return matched >= 2;
+    }
+
+    private static JsonElement ExistingRecordJson(CompanyData data, SpreadsheetSheetType type, string id)
+    {
+        var record = GetExistingRecords(data, type).First(r => string.Equals(r.Id, id, StringComparison.OrdinalIgnoreCase));
+        return JsonSerializer.SerializeToElement(record, record.GetType(), FileService.JsonOptions);
+    }
+
     /// <summary>
     /// Reads a field from the raw JSON and normalizes it for keying: numbers use the invariant
     /// round-trip form (so "10" and "10.0" key the same), dates use the date component, strings
@@ -1620,26 +1670,29 @@ public class SpreadsheetImportService
     /// Snapshot of the ids currently present for a given entity type. Used to count how many
     /// incoming rows land on a pre-existing record (re-import detection).
     /// </summary>
-    private static IEnumerable<string> GetExistingEntityIds(CompanyData data, SpreadsheetSheetType type) => type switch
+    private static IEnumerable<string> GetExistingEntityIds(CompanyData data, SpreadsheetSheetType type) =>
+        GetExistingRecords(data, type).Select(r => r.Id);
+
+    private static IEnumerable<IRecord> GetExistingRecords(CompanyData data, SpreadsheetSheetType type) => type switch
     {
-        SpreadsheetSheetType.Customers => data.Customers.Select(c => c.Id),
-        SpreadsheetSheetType.Suppliers => data.Suppliers.Select(s => s.Id),
-        SpreadsheetSheetType.Products => data.Products.Select(p => p.Id),
-        SpreadsheetSheetType.Invoices => data.Invoices.Select(i => i.Id),
-        SpreadsheetSheetType.Expenses => data.Expenses.Select(e => e.Id),
-        SpreadsheetSheetType.Revenue => data.Revenues.Select(r => r.Id),
-        SpreadsheetSheetType.Payments => data.Payments.Select(p => p.Id),
-        SpreadsheetSheetType.Categories => data.Categories.Select(c => c.Id),
-        SpreadsheetSheetType.Locations => data.Locations.Select(l => l.Id),
-        SpreadsheetSheetType.Inventory => data.Inventory.Select(i => i.Id),
-        SpreadsheetSheetType.RentalInventory => data.RentalInventory.Select(r => r.Id),
-        SpreadsheetSheetType.RentalRecords => data.Rentals.Select(r => r.Id),
-        SpreadsheetSheetType.RecurringInvoices => data.RecurringInvoices.Select(r => r.Id),
-        SpreadsheetSheetType.StockAdjustments => data.StockAdjustments.Select(s => s.Id),
-        SpreadsheetSheetType.PurchaseOrders => data.PurchaseOrders.Select(p => p.Id),
-        SpreadsheetSheetType.Returns => data.Returns.Select(r => r.Id),
-        SpreadsheetSheetType.LostDamaged => data.LostDamaged.Select(l => l.Id),
-        SpreadsheetSheetType.Assets => data.Assets.Select(a => a.Id),
+        SpreadsheetSheetType.Customers => data.Customers,
+        SpreadsheetSheetType.Suppliers => data.Suppliers,
+        SpreadsheetSheetType.Products => data.Products,
+        SpreadsheetSheetType.Invoices => data.Invoices,
+        SpreadsheetSheetType.Expenses => data.Expenses,
+        SpreadsheetSheetType.Revenue => data.Revenues,
+        SpreadsheetSheetType.Payments => data.Payments,
+        SpreadsheetSheetType.Categories => data.Categories,
+        SpreadsheetSheetType.Locations => data.Locations,
+        SpreadsheetSheetType.Inventory => data.Inventory,
+        SpreadsheetSheetType.RentalInventory => data.RentalInventory,
+        SpreadsheetSheetType.RentalRecords => data.Rentals,
+        SpreadsheetSheetType.RecurringInvoices => data.RecurringInvoices,
+        SpreadsheetSheetType.StockAdjustments => data.StockAdjustments,
+        SpreadsheetSheetType.PurchaseOrders => data.PurchaseOrders,
+        SpreadsheetSheetType.Returns => data.Returns,
+        SpreadsheetSheetType.LostDamaged => data.LostDamaged,
+        SpreadsheetSheetType.Assets => data.Assets,
         _ => []
     };
 
@@ -3451,6 +3504,10 @@ Respond with ONLY a JSON array, one entry per product in the same order:
                     return;
                 }
 
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
             }
             catch (Exception ex)
             {

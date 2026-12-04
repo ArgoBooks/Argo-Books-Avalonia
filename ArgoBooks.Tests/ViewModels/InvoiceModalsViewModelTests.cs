@@ -19,6 +19,18 @@ namespace ArgoBooks.Tests.ViewModels;
 /// </summary>
 public class InvoiceModalsViewModelTests : ModalViewModelTestBase
 {
+    // A new company has no invoice templates until the form first opens, and adding the built-in ones is not an edit.
+    [Fact]
+    public void OpeningTheCreateForm_InANewCompany_LeavesItSaved()
+    {
+        var vm = new InvoiceModalsViewModel();
+
+        vm.OpenCreateModal();
+
+        Assert.NotEmpty(Company.InvoiceTemplates);
+        Assert.False(Company.ChangesMade);
+    }
+
     [Fact]
     public void SetLogoFromPaper_AppliesTheLogoToEveryTemplate()
     {

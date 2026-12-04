@@ -833,6 +833,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
             if (await BlockIfInUseAsync(
                     usages => "This customer cannot be deleted because it is referenced by one or more: {0}.".TranslateFormat(usages),
                     (companyData.Invoices.Any(i => i.CustomerId == item.Id), "Invoice".Translate()),
+                    (companyData.Quotes.Any(q => q.CustomerId == item.Id), "Quote".Translate()),
                     (companyData.Revenues.Any(r => r.CustomerId == item.Id), "Revenue".Translate()),
                     (companyData.Rentals.Any(r => r.CustomerId == item.Id), "Rental".Translate()),
                     (companyData.RecurringInvoices.Any(ri => ri.CustomerId == item.Id), "Recurring Invoice".Translate()),

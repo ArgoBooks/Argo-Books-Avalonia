@@ -499,6 +499,17 @@ public partial class App : Application
         _portalSyncTimerMinutes = minutes;
     }
 
+    private static Timer? _mobileSyncTimer;
+
+    /// <summary>Syncs with the paired phone every 15 minutes; a run with no paired company open returns at once, so the timer is never stopped.</summary>
+    internal static void StartMobileSyncTimer()
+    {
+        var interval = TimeSpan.FromMinutes(15);
+        _mobileSyncTimer ??= new Timer(
+            state => Avalonia.Threading.Dispatcher.UIThread.Post(() => { _ = AutoMobileSyncAsync(); }),
+            null, interval, interval);
+    }
+
     private static void StopPortalSyncTimer()
     {
         _portalSyncTimer?.Dispose();
@@ -548,6 +559,8 @@ public partial class App : Application
             var syncResult = PaymentPortalService.ProcessSyncedPayments(
                 syncResponse.Payments, companyData);
             var newPayments = syncResult.NewPayments;
+            if (syncResult.Unmatched.Count > 0)
+                Avalonia.Threading.Dispatcher.UIThread.Post(() => AnnounceUnmatchedPortalPayments(syncResult.Unmatched));
 
             // Only confirm payments that were actually processed into local records.
             var processedPortalIds = newPayments
@@ -611,6 +624,26 @@ public partial class App : Application
 
         // After the payments, on the same trigger and the same connection: an accepted quote is as time-sensitive as a paid invoice, and nothing else pulls it.
         await AutoSyncPortalQuoteResponsesAsync();
+    }
+
+    private static readonly HashSet<int> AnnouncedUnmatchedPayments = [];
+
+    /// <summary>
+    /// Tells the user, once a session, about money a customer paid on the portal for an invoice
+    /// that is not in this company, such as one deleted after it was sent.
+    /// </summary>
+    internal static void AnnounceUnmatchedPortalPayments(IEnumerable<PortalPaymentRecord> unmatched)
+    {
+        foreach (var payment in unmatched)
+        {
+            if (!AnnouncedUnmatchedPayments.Add(payment.Id))
+                continue;
+            AddNotification(
+                "Payment for a Missing Invoice".Translate(),
+                "A customer paid {0} {1} on your payment portal for invoice {2}, which is not in this company, so the payment has not been recorded."
+                    .TranslateFormat(payment.Amount.ToString("N2"), payment.Currency, payment.InvoiceId),
+                NotificationType.Warning);
+        }
     }
 
     /// <summary>
@@ -735,7 +768,7 @@ public partial class App : Application
             {
                 var snap = SnapshotBuilder.Build(companyData);
                 var bytes = SnapshotBuilder.Serialize(snap);
-                var cipher = SyncCrypto.Encrypt(bytes, syncKey);
+                var cipher = await Task.Run(() => SyncCrypto.Encrypt(bytes, syncKey), ct);
                 await syncService.UploadSnapshotAsync(companyUid, cipher, ct);
             }
             catch (Exception ex)
@@ -749,16 +782,31 @@ public partial class App : Application
             var items = await syncService.PullQueueAsync(companyUid, ct);
             if (CompanyChanged()) return;
 
-            var malformedIds = new List<int>();
-            var ingestedIds = new List<int>();
-            var duplicateIds = new List<int>();
-            foreach (var item in items)
+            // Every item takes a slow key stretch to decrypt, so the batch is read off the UI thread.
+            var decoded = await Task.Run(() => items.Select(item =>
             {
                 try
                 {
                     var plain = SyncCrypto.Decrypt(item.Ciphertext, syncKey);
-                    var tx = System.Text.Json.JsonSerializer.Deserialize<CapturedTransaction>(plain);
-                    var newId = CaptureIngestService.Ingest(companyData, tx!);
+                    return (item.Id, Tx: System.Text.Json.JsonSerializer.Deserialize<CapturedTransaction>(plain), Error: (Exception?)null);
+                }
+                catch (Exception ex)
+                {
+                    return (item.Id, Tx: (CapturedTransaction?)null, Error: ex);
+                }
+            }).ToList(), ct);
+            if (CompanyChanged()) return;
+
+            var malformedIds = new List<int>();
+            var ingestedIds = new List<int>();
+            var duplicateIds = new List<int>();
+            foreach (var item in decoded)
+            {
+                try
+                {
+                    if (item.Error != null)
+                        System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(item.Error);
+                    var newId = CaptureIngestService.Ingest(companyData, item.Tx!);
                     if (newId == null)
                         // Already ingested in a prior cycle: nothing new to add, but see below for
                         // when it is safe to ack.
@@ -820,7 +868,7 @@ public partial class App : Application
                 Avalonia.Threading.Dispatcher.UIThread.Post(() =>
                 {
                     if (!saved)
-                        CompanyManager?.MarkAsChanged();
+                        CompanyManager?.MarkChangedWithoutUndo();
 
                     _receiptsPageViewModel?.RefreshReceiptsCommand.Execute(null);
                     _expensesPageViewModel?.RefreshExpensesCommand.Execute(null);
@@ -1371,6 +1419,40 @@ public partial class App : Application
     public static bool HasReportsPageUnsavedChanges => _appShellViewModel?.HasReportsPageUnsavedChanges ?? false;
 
     /// <summary>
+    /// Gets whether the open company has edits that are not in its file: undoable ones since the last
+    /// save, or a change with no undo entry.
+    /// </summary>
+    public static bool HasUnsavedCompanyChanges =>
+        !UndoRedoManager.IsAtSavedState || CompanyManager?.HasChangesWithoutUndo == true;
+
+    /// <summary>
+    /// Writes a settings change that has no undo entry to the company's file at once; when it can't
+    /// be written now, it waits for the next save and closing asks about it.
+    /// </summary>
+    public static async Task SaveSettingChangeAsync(string description)
+    {
+        if (CompanyManager is not { } manager)
+            return;
+
+        // The sample company is only ever saved as a new file.
+        if (manager.IsSampleCompany)
+        {
+            manager.MarkChangedWithoutUndo();
+            return;
+        }
+
+        try
+        {
+            await manager.SaveSettingsNowOrLaterAsync();
+        }
+        catch (Exception ex)
+        {
+            ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, $"Failed to save {description}");
+            manager.MarkChangedWithoutUndo();
+        }
+    }
+
+    /// <summary>
     /// Shows a confirmation dialog for reports unsaved changes and returns whether to proceed.
     /// </summary>
     public static Task<bool> ConfirmReportsUnsavedChangesAsync()
@@ -1390,6 +1472,7 @@ public partial class App : Application
 
     public override void Initialize()
     {
+        Utilities.NumberCulture.Apply();
         AvaloniaXamlLoader.Load(this);
     }
 
@@ -1633,7 +1716,7 @@ public partial class App : Application
             // Sync HasUnsavedChanges with undo/redo state (both MainWindow and Header)
             UndoRedoManager.StateChanged += (_, _) =>
             {
-                var hasChanges = !UndoRedoManager.IsAtSavedState;
+                var hasChanges = HasUnsavedCompanyChanges;
                 _mainWindowViewModel.HasUnsavedChanges = hasChanges;
                 _appShellViewModel.HeaderViewModel.HasUnsavedChanges = hasChanges;
             };
@@ -1642,7 +1725,7 @@ public partial class App : Application
             void RefreshDerivedDataAfterUndoRedo()
             {
                 CompanyManager?.NotifyDataChanged();
-                var hasChanges = !UndoRedoManager.IsAtSavedState;
+                var hasChanges = HasUnsavedCompanyChanges;
                 if (_mainWindowViewModel != null)
                     _mainWindowViewModel.HasUnsavedChanges = hasChanges;
                 if (_appShellViewModel != null)
@@ -1764,11 +1847,14 @@ public partial class App : Application
             StartupTimeline.MarkWindowBuilt();
 
             // Exiting does not close the company, so its decrypted copy is removed here.
-            desktop.Exit += (_, _) =>
+            static void RemoveDecryptedCopies()
             {
                 CompanyManager?.DeleteWorkingDirectoryOnExit();
                 ReceiptTempCleanup.ClearProtected();
-            };
+            }
+            desktop.Exit += (_, _) => RemoveDecryptedCopies();
+            // Installing an update ends the process directly, which skips the Exit event above.
+            AppDomain.CurrentDomain.ProcessExit += (_, _) => RemoveDecryptedCopies();
 
             // Close the splash only once the main window is actually on screen.
             if (splash != null)
@@ -2645,6 +2731,28 @@ public partial class App : Application
             EventLogService.CommitPendingEvents(UndoRedoManager.UndoHistory);
 
             EventLogService.SyncToCompanyData(CompanyManager.CompanyData);
+        }
+    }
+
+    /// <summary>
+    /// Moves the password fingerprint unlock uses to a company's new file path, since it is stored under the path.
+    /// </summary>
+    private static void MoveBiometricPassword(string oldFilePath, string newFilePath)
+    {
+        try
+        {
+            var platformService = PlatformServiceFactory.GetPlatformService();
+            var oldId = GetBiometricFileId(oldFilePath);
+            var password = platformService.GetPasswordForBiometric(oldId);
+            if (string.IsNullOrEmpty(password))
+                return;
+
+            platformService.StorePasswordForBiometric(GetBiometricFileId(newFilePath), password);
+            platformService.ClearPasswordForBiometric(oldId);
+        }
+        catch (Exception ex)
+        {
+            ErrorLogger?.LogError(ex, ErrorCategory.Authentication, "Failed to move the biometric password to the renamed file");
         }
     }
 
@@ -4452,9 +4560,8 @@ public partial class App : Application
         if (!await ConfirmReportsUnsavedChangesAsync())
             return false;
 
-        // UndoRedoManager's saved state, which correctly accounts for undoing back to the
-        // last-saved point.
-        if (UndoRedoManager.IsAtSavedState)
+        // Undoing back to the last save counts as nothing to save, but a change with no undo entry still does.
+        if (!HasUnsavedCompanyChanges)
             return true;
 
         switch (await ShowUnsavedChangesDialogAsync())
@@ -4492,6 +4599,22 @@ public partial class App : Application
             default:
                 return false;
         }
+    }
+
+    /// <summary>
+    /// Asks what closing the window asks before an update closes the app: about the report designer,
+    /// which is saved apart from the company, and about changes to the sample, which only Save As keeps.
+    /// </summary>
+    /// <returns>False when the user chose to stay, so the update waits.</returns>
+    internal static async Task<bool> ConfirmBeforeUpdateAsync()
+    {
+        if (CompanyManager?.IsSampleCompany != true || !HasUnsavedCompanyChanges)
+            return await ConfirmReportsUnsavedChangesAsync();
+
+        var confirmed = await ConfirmLeavingCompanyAsync();
+        // A save leaves its overlay up for the caller, and the update would leave it covering the app if it is called off.
+        _mainWindowViewModel?.HideLoading();
+        return confirmed;
     }
 
     /// <summary>
@@ -4724,7 +4847,14 @@ public partial class App : Application
             {
                 // Suppress the default CompanySaved feedback, we show our own with forceSaved
                 _suppressSavedFeedback = true;
-                await CompanyManager!.SaveCompanyAsAsync(filePath);
+                var oldFilePath = CompanyManager!.CurrentFilePath;
+                await CompanyManager.SaveCompanyAsAsync(filePath);
+                if (oldFilePath != null && CompanyManager.CurrentFilePath is { } newFilePath && SettingsService != null)
+                {
+                    SettingsService.CarryCompanySettings(oldFilePath, newFilePath, keepOld: true);
+                    _ = SettingsService.SaveGlobalSettingsAsync();
+                }
+                ChartSettingsService.Instance.FollowCompanyTo(CompanyManager.CurrentFilePath);
 
                 // Refresh UI with the (possibly updated) company name
                 var newName = CompanyManager.CurrentCompanyName ?? "Company";

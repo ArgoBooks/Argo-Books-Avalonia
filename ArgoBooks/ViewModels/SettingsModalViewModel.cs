@@ -1671,28 +1671,7 @@ public partial class SettingsModalViewModel : ViewModelBase
             await SaveIntegrationChangeAsync();
     }
 
-    /// <summary>Saves an integration change at once, because closing asks only about changes that can be undone and this one cannot; when it cannot be saved now, it waits for the next save.</summary>
-    private static async Task SaveIntegrationChangeAsync()
-    {
-        if (App.CompanyManager is not { } manager)
-            return;
-
-        if (manager.IsSampleCompany)
-        {
-            manager.MarkAsChanged();
-            return;
-        }
-
-        try
-        {
-            await manager.SaveSettingsNowOrLaterAsync();
-        }
-        catch (Exception ex)
-        {
-            App.ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "Failed to save an integration change");
-            manager.MarkAsChanged();
-        }
-    }
+    private static Task SaveIntegrationChangeAsync() => App.SaveSettingChangeAsync("an integration change");
 
     [RelayCommand]
     private async Task DisconnectStripeIntegration()
@@ -2938,17 +2917,21 @@ public partial class SettingsModalViewModel : ViewModelBase
                     continue;
                 }
 
-                if (status?.PhonePublicKey is not { Length: > 0 } phonePublicKey) continue;
+                // A phone that scanned the QR code took the sync key from the code itself, so there is nothing to deliver.
+                if (status?.Status != "redeemed")
+                {
+                    if (status?.PhonePublicKey is not { Length: > 0 } phonePublicKey) continue;
 
-                // Defense in depth: re-check the same guard used in ConnectPhoneAsync right before encrypting/delivering the key.
-                if (!ShouldContinuePairing(ct.IsCancellationRequested, IsOpen, SelectedTabIndex)) return;
+                    // Defense in depth: re-check the same guard used in ConnectPhoneAsync right before encrypting/delivering the key.
+                    if (!ShouldContinuePairing(ct.IsCancellationRequested, IsOpen, SelectedTabIndex)) return;
 
-                var mobileSync = App.CompanyManager?.CompanyData?.Settings.MobileSync;
-                if (string.IsNullOrEmpty(mobileSync?.SyncKeyBase64)) return;
+                    var mobileSync = App.CompanyManager?.CompanyData?.Settings.MobileSync;
+                    if (string.IsNullOrEmpty(mobileSync?.SyncKeyBase64)) return;
 
-                var keyBytes = Convert.FromBase64String(mobileSync.SyncKeyBase64);
-                var ciphertext = PairingKeyExchange.EncryptSyncKey(phonePublicKey, keyBytes);
-                await syncService.DeliverKeyAsync(pairingToken, ciphertext, ct);
+                    var keyBytes = Convert.FromBase64String(mobileSync.SyncKeyBase64);
+                    var ciphertext = PairingKeyExchange.EncryptSyncKey(phonePublicKey, keyBytes);
+                    await syncService.DeliverKeyAsync(pairingToken, ciphertext, ct);
+                }
 
                 await Dispatcher.UIThread.InvokeAsync(async () =>
                 {
@@ -3559,6 +3542,10 @@ public partial class SettingsModalViewModel : ViewModelBase
                     if (settings != null)
                     {
                         settings.Localization.Language = previousLanguage;
+
+                        // The file was saved with the language above, and opening the company would switch to it.
+                        if (App.CompanyManager?.IsCompanyOpen == true && !App.CompanyManager.IsSampleCompany)
+                            await App.CompanyManager.SaveSettingsNowOrLaterAsync();
                     }
 
                     // Revert in global settings and save

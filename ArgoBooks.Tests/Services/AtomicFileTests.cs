@@ -94,4 +94,30 @@ public class AtomicFileTests : IDisposable
 
         Assert.True(await AtomicFile.StaysGoneAsync(final));
     }
+
+    [Fact]
+    public void FailedSwapThatRemovedTheFile_KeepsTheTempAsTheOnlyCopy()
+    {
+        var temp = Path.Combine(_dir, "b.tmp");
+        var final = Path.Combine(_dir, "b.argo");
+        File.WriteAllText(temp, "new");
+
+        AtomicFile.TryDeleteTemp(temp, final);
+
+        Assert.True(File.Exists(temp));
+    }
+
+    [Fact]
+    public void FailedSwapThatLeftTheFile_DeletesTheTemp()
+    {
+        var temp = Path.Combine(_dir, "c.tmp");
+        var final = Path.Combine(_dir, "c.argo");
+        File.WriteAllText(temp, "new");
+        File.WriteAllText(final, "old");
+
+        AtomicFile.TryDeleteTemp(temp, final);
+
+        Assert.False(File.Exists(temp));
+        Assert.Equal("old", File.ReadAllText(final));
+    }
 }

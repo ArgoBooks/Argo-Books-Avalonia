@@ -141,7 +141,7 @@ A revenue's or expense's lines follow one rule in both imports (`SpreadsheetImpo
 | `AmountPaid` | Σ `Amount` of the payments that aren't refunds, in the invoice's currency | Refunds don't reduce it. |
 | `AmountRefunded` | Σ of the refund amounts as positive numbers, in the invoice's currency, leaving out credit notes | Never negative. |
 | `AmountCredited` | Σ of the credit note amounts as positive numbers, in the invoice's currency | What returns took off what the customer owed (§10). |
-| `Balance` / `BalanceUSD` | `max(0, Total − AmountPaid − AmountCredited)`. In USD: `max(0, TotalUSD − Σ EffectiveAmountUSD of the payments that aren't refunds − Σ |EffectiveAmountUSD| of the credit notes)` | What the customer still owes. A refund doesn't increase it. |
+| `Balance` / `BalanceUSD` | `max(0, Total − AmountPaid − AmountCredited)`. In USD: `TotalUSD × Balance / Total` when every payment and credit note is in the invoice's currency, so what is still owed is valued at the invoice's rate. Otherwise `max(0, TotalUSD − Σ EffectiveAmountUSD of the payments that aren't refunds − Σ |EffectiveAmountUSD| of the credit notes)` | What the customer still owes. A refund doesn't increase it. |
 
 When a company opens, these totals are recalculated once for every invoice that has payments, to repair any old errors (`CompanyManager.HealInvoiceTotalsIfNeeded`). It only runs again when that repair logic changes. An invoice imported without payments keeps the `AmountPaid` the import gave it.
 
@@ -329,7 +329,7 @@ Bank Matching (`BankMatchingService`) only marks revenue, expenses, invoices and
 
 ### Mobile app
 
-The phone shows a snapshot the desktop builds (`SnapshotBuilder`), covering all time. Money In is worked out the same way as the dashboard's Total Revenue card: collected revenue less refunds (Rule 2, §8). Money Out is every expense, and Profit is Money In minus Money Out. Like a report, the snapshot picks one currency for everything (`DisplayCurrency.Resolve`, Rule 4) and converts each row at its own date. It sends the numbers together with that currency, and the phone writes them out with the currency's symbol. Each invoice row carries the status the desktop shows (`InvoiceTotalsService.DisplayStatus`, §6), as text the phone displays as it is.
+The phone shows a snapshot the desktop builds (`SnapshotBuilder`), covering all time. Money In is worked out the same way as the dashboard's Total Revenue card: collected revenue less refunds (Rule 2, §8). Money Out is every paid expense, and Profit is Money In minus Money Out. The monthly chart under those cards is worked out the same way, one month at a time. Like a report, the snapshot picks one currency for everything (`DisplayCurrency.Resolve`, Rule 4) and converts each row at its own date. It sends the numbers together with that currency, and the phone writes them out with the currency's symbol. Each invoice row carries the status the desktop shows (`InvoiceTotalsService.DisplayStatus`, §6), as text the phone displays as it is.
 
 ---
 

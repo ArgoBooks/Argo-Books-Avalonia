@@ -53,6 +53,24 @@ public class PayrollServiceTests
         Assert.Equal(221.98m, payroll.YearToDateFor(data, "EMP-001", backDated, includeLaterRuns: true).CppEmployee);
     }
 
+    // Pay while exempt from CPP owed no CPP, so it does not move the employee toward the CPP2 band, though the stub still counts it.
+    [Fact]
+    public void YearToDate_LeavesPayWhileCppExemptOutOfPensionableEarnings()
+    {
+        CompanyData data = DataWithEmployee();
+        PayRun exempt = ApprovedRun("PR-0001", new DateTime(2026, 1, 16), "EMP-001", 3000m, 0m, 48.90m);
+        exempt.Lines[0].CppExempt = true;
+        data.PayRuns.Add(exempt);
+        data.PayRuns.Add(ApprovedRun("PR-0002", new DateTime(2026, 6, 12), "EMP-001", 2000m, 110.99m, 32.60m));
+        PayRun draft = ApprovedRun("PR-0003", new DateTime(2026, 9, 11), "EMP-001", 2000m, 0m, 0m);
+        draft.Status = PayRunStatus.Draft;
+
+        PayrollYearToDate ytd = new PayrollService().YearToDateFor(data, "EMP-001", draft);
+
+        Assert.Equal(2000m, ytd.PensionableEarnings);
+        Assert.Equal(5000m, ytd.GrossPay);
+    }
+
     [Fact]
     public void YearToDate_KeepsEiWithheldInQuebecApart()
     {

@@ -80,7 +80,7 @@ public class ReportTemplateStorage
             }
             catch
             {
-                AtomicFile.TryDeleteTemp(tempPath);
+                AtomicFile.TryDeleteTemp(tempPath, filePath);
                 throw;
             }
 

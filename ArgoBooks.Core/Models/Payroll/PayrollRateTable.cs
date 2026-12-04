@@ -17,6 +17,10 @@ public class PayrollRateTable
     [JsonPropertyName("editionId")]
     public string EditionId { get; set; } = string.Empty;
 
+    /// <summary>Raised by one with every correction to the edition, so the app only replaces its copy with a newer one.</summary>
+    [JsonPropertyName("revision")]
+    public int Revision { get; set; }
+
     /// <summary>First pay date this edition applies to.</summary>
     [JsonPropertyName("effectiveFrom")]
     public DateTime EffectiveFrom { get; set; }

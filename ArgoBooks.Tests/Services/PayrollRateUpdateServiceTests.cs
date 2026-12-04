@@ -79,6 +79,32 @@ public class PayrollRateUpdateServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task ACorrectionOfAnEditionInUse_ReplacesIt()
+    {
+        PayrollRateService rates = Rates();
+        await Updater(rates, HttpStatusCode.OK, ValidEdition()).TryUpdateAsync("2027-01");
+        string corrected = ValidEdition().Replace("\"editionId\"", "\"revision\": 1, \"editionId\"").Replace("\"rate\": 0.10", "\"rate\": 0.11");
+
+        bool updated = await Updater(rates, HttpStatusCode.OK, corrected).TryUpdateAsync("2027-01");
+
+        Assert.True(updated);
+        Assert.Equal(0.11m, rates.GetForDate(new DateTime(2027, 3, 1))!.Provinces["AB"].Brackets[0].Rate);
+    }
+
+    [Fact]
+    public async Task TheSameRevisionOfAnEditionInUse_IsLeftAlone()
+    {
+        PayrollRateService rates = Rates();
+        await Updater(rates, HttpStatusCode.OK, ValidEdition()).TryUpdateAsync("2027-01");
+        string sameRevision = ValidEdition().Replace("\"rate\": 0.10", "\"rate\": 0.11");
+
+        bool updated = await Updater(rates, HttpStatusCode.OK, sameRevision).TryUpdateAsync("2027-01");
+
+        Assert.False(updated);
+        Assert.Equal(0.10m, rates.GetForDate(new DateTime(2027, 3, 1))!.Provinces["AB"].Brackets[0].Rate);
+    }
+
+    [Fact]
     public async Task AnEditionThatContradictsItself_IsNotWrittenAtAll()
     {
         // A CPP maximum that does not follow from its own rate.

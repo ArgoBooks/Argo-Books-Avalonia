@@ -181,6 +181,17 @@ public class PayrollRateServiceTests : IDisposable
         Assert.Equal(0.5m, table.Federal.Brackets[0].Rate);
     }
 
+    [Theory]
+    [InlineData("a.json", "b.json")]
+    [InlineData("b.json", "a.json")]
+    public void TwoCopiesOfOneEdition_TheHigherRevisionIsUsed(string newer, string older)
+    {
+        WriteCached(newer, Edition("2027-01", "2027-01-01", "2027-06-30").Replace("\"editionId\"", "\"revision\": 2, \"editionId\""));
+        WriteCached(older, Edition("2027-01", "2027-01-01", "2027-06-30").Replace("\"editionId\"", "\"revision\": 1, \"editionId\""));
+
+        Assert.Equal(2, Service().GetForDate(new DateTime(2027, 3, 1))!.Revision);
+    }
+
     [Fact]
     public void ACorruptDeliveredFile_IsSteppedOverRatherThanTakingTheRestDown()
     {

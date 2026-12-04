@@ -289,6 +289,8 @@ public partial class CheckForUpdateModalViewModel : ViewModelBase
     {
         if (_updateService == null) return;
 
+        if (!await App.ConfirmBeforeUpdateAsync()) return;
+
         // Applying saves the company while blocking the UI thread, which a save already running
         // needs in order to finish, so that one has to end first.
         if (App.CompanyManager != null)

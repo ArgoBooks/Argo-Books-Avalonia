@@ -154,6 +154,31 @@ public class CompanyManagerTests : IDisposable
 
     #endregion
 
+    #region New Company Language
+
+    // Opening a company switches the app to the company's language, so a new one has to start in
+    // the language the app is in, or creating it switches a French user to English.
+    [Fact]
+    public async Task ANewCompany_StartsInTheAppsLanguage()
+    {
+        var filePath = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        string? languageWhenOpened = null;
+        _manager.CompanyOpened += (_, _) => languageWhenOpened = _manager.CompanyData?.Settings.Localization.Language;
+        try
+        {
+            await _manager.CreateCompanyAsync(filePath, "Acme", language: "French");
+
+            Assert.Equal("French", languageWhenOpened);
+        }
+        finally
+        {
+            await _manager.CloseCompanyAsync();
+            if (File.Exists(filePath)) File.Delete(filePath);
+        }
+    }
+
+    #endregion
+
     #region Deferred Receipts Round-Trip Tests
 
     [Fact]
@@ -545,12 +570,73 @@ public class CompanyManagerTests : IDisposable
 
             Assert.False(saved);
             Assert.True(_manager.HasUnsavedChanges);
+            Assert.True(_manager.HasChangesWithoutUndo);
         }
         finally
         {
             await _manager.CloseCompanyAsync();
             if (File.Exists(path)) File.Delete(path);
             if (File.Exists(backup)) File.Delete(backup);
+        }
+    }
+
+    /// <summary>
+    /// What is stored under the file's path, such as the password fingerprint unlock uses, has to
+    /// follow it, so the rename says where the file was as well as where it is.
+    /// </summary>
+    [Fact]
+    public async Task SaveThatRenamesTheFile_SaysWhereItWasAndIs()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        var renamed = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        try
+        {
+            await _manager.CreateCompanyAsync(path, "Acme");
+            CompanyRenamedEventArgs? raised = null;
+            _manager.CompanyRenamed += (_, e) => raised = e;
+            _manager.SetPendingRename(renamed);
+
+            await _manager.SaveCompanyAsync();
+
+            Assert.NotNull(raised);
+            Assert.Equal((path, renamed), (raised.OldFilePath, raised.NewFilePath));
+        }
+        finally
+        {
+            await _manager.CloseCompanyAsync();
+            if (File.Exists(path)) File.Delete(path);
+            if (File.Exists(renamed)) File.Delete(renamed);
+        }
+    }
+
+    /// <summary>
+    /// A change with no undo entry keeps closing from skipping the save prompt until a save has
+    /// written it, and belongs only to the company it was made in.
+    /// </summary>
+    [Fact]
+    public async Task ChangeWithoutUndo_LastsUntilASaveWritesIt()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        try
+        {
+            await _manager.CreateCompanyAsync(path, "Acme");
+            Assert.False(_manager.HasChangesWithoutUndo);
+
+            _manager.MarkChangedWithoutUndo();
+            Assert.True(_manager.HasChangesWithoutUndo);
+
+            await _manager.SaveCompanyAsync();
+            Assert.False(_manager.HasChangesWithoutUndo);
+
+            _manager.MarkChangedWithoutUndo();
+            await _manager.CloseCompanyAsync();
+            await _manager.OpenCompanyAsync(path);
+            Assert.False(_manager.HasChangesWithoutUndo);
+        }
+        finally
+        {
+            await _manager.CloseCompanyAsync();
+            if (File.Exists(path)) File.Delete(path);
         }
     }
 
@@ -626,6 +712,83 @@ public class CompanyManagerTests : IDisposable
         {
             await _manager.CloseCompanyAsync();
             if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    /// <summary>Edit Company can be undone and waits for the full save, so a settings-only save leaves its details as the file has them.</summary>
+    [Fact]
+    public async Task SaveSettingsOnly_LeavesUnsavedCompanyDetailsOutOfTheFile()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        try
+        {
+            await _manager.CreateCompanyAsync(path, "Acme");
+            var company = _manager.CompanyData!.Settings.Company;
+            company.Address = "1 Old Street";
+            await _manager.SaveCompanyAsync();
+
+            company.Address = "2 New Street";
+            company.Email = "owner@example.com";
+            Assert.True(await _manager.SaveSettingsOnlyAsync());
+            await _manager.CloseCompanyAsync();
+
+            await _manager.OpenCompanyAsync(path);
+            Assert.Equal("1 Old Street", _manager.CompanyData!.Settings.Company.Address);
+            Assert.Equal("owner@example.com", _manager.CompanyData.Settings.Company.Email);
+        }
+        finally
+        {
+            await _manager.CloseCompanyAsync();
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    /// <summary>A new logo is in the working folder before it is saved, so a settings-only save must not pack the folder into the file.</summary>
+    [Fact]
+    public async Task SaveSettingsOnly_AfterAnUnsavedLogo_LeavesTheFileAsSaved()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        var logo = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.png");
+        try
+        {
+            await File.WriteAllBytesAsync(logo, [1, 2, 3]);
+            await _manager.CreateCompanyAsync(path, "Acme");
+            await _manager.SaveCompanyAsync();
+
+            await _manager.SetCompanyLogoAsync(logo);
+            Assert.False(await _manager.SaveSettingsOnlyAsync());
+            await _manager.CloseCompanyAsync();
+
+            await _manager.OpenCompanyAsync(path);
+            Assert.Null(_manager.CurrentCompanyLogoPath);
+        }
+        finally
+        {
+            await _manager.CloseCompanyAsync();
+            foreach (var p in new[] { path, logo })
+                if (File.Exists(p)) File.Delete(p);
+        }
+    }
+
+    [Fact]
+    public async Task SaveSettingsOnly_AfterTheLogoIsSaved_WritesTheSettingsAgain()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        var logo = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.png");
+        try
+        {
+            await File.WriteAllBytesAsync(logo, [1, 2, 3]);
+            await _manager.CreateCompanyAsync(path, "Acme");
+            await _manager.SetCompanyLogoAsync(logo);
+            await _manager.SaveCompanyAsync();
+
+            Assert.True(await _manager.SaveSettingsOnlyAsync());
+        }
+        finally
+        {
+            await _manager.CloseCompanyAsync();
+            foreach (var p in new[] { path, logo })
+                if (File.Exists(p)) File.Delete(p);
         }
     }
 
@@ -1068,6 +1231,34 @@ public class CompanyManagerTests : IDisposable
             _manager.ChangeSupplierId(supplier, "SUP-2");
 
             Assert.Equal("SUP-2", data.RecurringTransactions[0].ExpenseTemplate!.SupplierId);
+        }
+        finally
+        {
+            await _manager.CloseCompanyAsync();
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    /// <summary>A quote names its customer and the products on its lines, so both renames reach it.</summary>
+    [Fact]
+    public async Task ChangeCustomerAndProductId_CarryQuotes()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        try
+        {
+            await _manager.CreateCompanyAsync(path, "Acme");
+            var data = _manager.CompanyData!;
+            var customer = new Customer { Id = "CUS-1", Name = "Acme" };
+            var product = new Product { Id = "PRD-1", Name = "Chair" };
+            data.Customers.Add(customer);
+            data.Products.Add(product);
+            data.Quotes.Add(new Quote { Id = "QUO-1", CustomerId = "CUS-1", LineItems = [new LineItem { ProductId = "PRD-1" }] });
+
+            _manager.ChangeCustomerId(customer, "CUS-2");
+            _manager.ChangeProductId(product, "PRD-2");
+
+            Assert.Equal("CUS-2", data.Quotes[0].CustomerId);
+            Assert.Equal("PRD-2", data.Quotes[0].LineItems[0].ProductId);
         }
         finally
         {

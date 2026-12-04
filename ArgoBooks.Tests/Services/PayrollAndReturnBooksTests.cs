@@ -147,6 +147,19 @@ public class PayrollAndReturnBooksTests
         Assert.Equal(0m, PayrollService.NextRemittanceByAgency(data.PayRuns, today).Cra);
     }
 
+    /// <summary>Deleting the expense that recorded a remittance makes it owing again, as the Record remittance button already treats it.</summary>
+    [Fact]
+    public void NextRemittance_CountsOneWhoseExpenseWasDeleted()
+    {
+        var data = PaidRun();
+        var today = new DateTime(2024, 6, 20);
+        var recorded = PayrollBooks.RecordRemittance(data, today);
+
+        data.Expenses.Remove(recorded.Single(r => r.Agency == PayrollBooks.Agency.Cra).Expense);
+
+        Assert.Equal(258.4m, PayrollService.NextRemittanceByAgency(data.PayRuns, today, expenses: data.Expenses).Cra);
+    }
+
     [Fact]
     public void Charts_PutPayrollInItsOwnSlice_AndLeaveItOutOfSupplierCountries()
     {

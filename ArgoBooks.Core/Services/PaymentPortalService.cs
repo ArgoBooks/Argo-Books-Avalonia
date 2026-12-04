@@ -125,8 +125,7 @@ public class PaymentPortalService : IDisposable
         Balance = Math.Max(0m, invoice.Balance),
         Currency = invoice.OriginalCurrency,
         Notes = invoice.Notes,
-        // The portal works out overdue from the due date itself, and a stored Overdue means nothing (docs/Calculations.md §6).
-        Status = (invoice.Status == InvoiceStatus.Overdue ? InvoiceStatus.Sent : invoice.Status).ToString().ToLowerInvariant(),
+        Status = PortalStatusOf(invoice),
         SendEmail = !string.IsNullOrWhiteSpace(customer.Email),
         // Per-invoice override wins over the template's setting.
         // Per-invoice setting (default on).
@@ -143,15 +142,42 @@ public class PaymentPortalService : IDisposable
         }).ToList()
     };
 
+    /// <summary>The invoice's status as the portal takes it.</summary>
+    public static string PortalStatusOf(Invoice invoice) =>
+        // The portal works out overdue from the due date itself, and a stored Overdue means nothing (docs/Calculations.md §6).
+        (invoice.Status == InvoiceStatus.Overdue ? InvoiceStatus.Sent : invoice.Status).ToString().ToLowerInvariant();
+
     /// <summary>
     /// Publishes an invoice to the payment portal so customers can view and pay it online.
     /// </summary>
-    public async Task<PortalPublishResponse> PublishInvoiceAsync(
+    public Task<PortalPublishResponse> PublishInvoiceAsync(
         Invoice invoice,
         CompanyData companyData,
         InvoiceTemplate? template = null,
         string currencySymbol = "$",
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        PostInvoiceAsync(invoice, companyData, template, currencySymbol, status: null, cancellationToken);
+
+    /// <summary>
+    /// Sets an invoice already on the portal to <paramref name="status"/> without emailing the
+    /// customer, such as "cancelled" when it is deleted, so it can no longer be paid or reminded.
+    /// </summary>
+    public Task<PortalPublishResponse> SetPublishedInvoiceStatusAsync(
+        Invoice invoice,
+        CompanyData companyData,
+        string status,
+        InvoiceTemplate? template = null,
+        string currencySymbol = "$",
+        CancellationToken cancellationToken = default) =>
+        PostInvoiceAsync(invoice, companyData, template, currencySymbol, status, cancellationToken);
+
+    private async Task<PortalPublishResponse> PostInvoiceAsync(
+        Invoice invoice,
+        CompanyData companyData,
+        InvoiceTemplate? template,
+        string currencySymbol,
+        string? status,
+        CancellationToken cancellationToken)
     {
         if (!PortalSettings.IsConfigured)
         {
@@ -177,6 +203,11 @@ public class PaymentPortalService : IDisposable
         try
         {
             var publishRequest = BuildPublishRequest(invoice, companyData, customer);
+            if (status != null)
+            {
+                publishRequest.Status = status;
+                publishRequest.SendEmail = false;
+            }
 
             // Render the invoice HTML so the portal displays the exact desktop template
             if (template != null)
@@ -666,8 +697,10 @@ public class PaymentPortalService : IDisposable
     /// in-place because a newer release added a column the original sync
     /// didn't populate (currently <c>ProviderPaymentId</c> and
     /// <c>ProcessingFee</c>). Callers should persist when either is &gt; 0.
+    /// <c>Unmatched</c> holds payments for an invoice that is not in the company, which are left
+    /// unconfirmed so they come back once the invoice does.
     /// </summary>
-    public sealed record PortalPaymentSyncResult(List<Payment> NewPayments, int BackfilledRows);
+    public sealed record PortalPaymentSyncResult(List<Payment> NewPayments, int BackfilledRows, List<PortalPaymentRecord> Unmatched);
 
     /// <summary>
     /// Processes synced payment records into local Payment objects and updates invoice balances.
@@ -678,6 +711,7 @@ public class PaymentPortalService : IDisposable
     {
         var newPayments = new List<Payment>();
         var backfilledRows = 0;
+        var unmatched = new List<PortalPaymentRecord>();
 
         foreach (var portalPayment in portalPayments)
         {
@@ -705,7 +739,12 @@ public class PaymentPortalService : IDisposable
 
             // Find the matching invoice
             var invoice = companyData.GetInvoice(portalPayment.InvoiceId);
-            if (invoice == null) continue;
+            if (invoice == null)
+            {
+                if (!portalPayment.IsRefund)
+                    unmatched.Add(portalPayment);
+                continue;
+            }
 
             // Map payment method
             var method = portalPayment.PaymentMethod.ToLowerInvariant() switch
@@ -830,7 +869,7 @@ public class PaymentPortalService : IDisposable
             invoice.UpdatedAt = DateTime.UtcNow;
         }
 
-        return new PortalPaymentSyncResult(newPayments, backfilledRows);
+        return new PortalPaymentSyncResult(newPayments, backfilledRows, unmatched);
     }
 
     /// <summary>
@@ -1218,7 +1257,7 @@ public class PaymentPortalService : IDisposable
     /// originally sent, so this does not restyle old invoices when the
     /// merchant's default template changes.
     /// </remarks>
-    public static PortalBalanceSyncItem BuildBalanceSyncItem(Invoice invoice, CompanyData companyData)
+    public static PortalBalanceSyncItem BuildBalanceSyncItem(Invoice invoice, CompanyData companyData, bool paymentsChanged = false)
     {
         string invoiceCurrency = string.IsNullOrWhiteSpace(invoice.OriginalCurrency)
             ? "USD"
@@ -1248,8 +1287,8 @@ public class PaymentPortalService : IDisposable
             Currency = invoiceCurrency,
             DueDate = invoice.DueDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             Cancelled = invoice.Status == InvoiceStatus.Cancelled,
-            // Only worth sending once something has been paid. An untouched invoice's stored snapshot is still accurate, and the HTML is by far the largest thing in this payload.
-            CustomInvoiceHtml = invoice.AmountPaid > 0 || invoice.AmountCredited > 0
+            // The HTML is by far the largest thing in this payload, and the copy of an invoice nobody has paid or changed is still accurate.
+            CustomInvoiceHtml = paymentsChanged || invoice.AmountPaid > 0 || invoice.AmountCredited > 0
                 ? RenderInvoiceHtml(invoice, companyData, invoiceCurrency)
                 : null,
         };

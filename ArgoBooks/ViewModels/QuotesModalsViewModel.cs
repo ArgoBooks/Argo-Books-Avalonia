@@ -1350,11 +1350,17 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
             quote.History.Add(new InvoiceHistoryEntry
             {
                 Action = oldStatus == QuoteStatus.Draft ? "Sent" : "Resent",
-                Details = $"Quote sent to {recipient}",
+                Details = response.EmailSent
+                    ? $"Quote sent to {recipient}"
+                    : $"Quote published to the portal, but the email to {recipient} could not be sent",
                 Timestamp = DateTime.UtcNow
             });
-            SendSuccessTitle = "Quote sent.";
-            SendSuccessDetail = "You will see their answer here once they accept or decline.";
+
+            // The portal still publishes when its email fails, so the quote is out but the customer has not been told.
+            SendSuccessTitle = response.EmailSent ? "Quote sent." : "Email Not Sent";
+            SendSuccessDetail = response.EmailSent
+                ? "You will see their answer here once they accept or decline."
+                : "Your quote is on your payment portal, but the email to {0} could not be sent. Resend it to try again.".TranslateFormat(recipient);
         }
         companyData.MarkAsModified();
 

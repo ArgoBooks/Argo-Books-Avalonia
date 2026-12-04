@@ -1,6 +1,12 @@
+using System;
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.Threading.Tasks;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Sync;
 using ArgoBooks.Shared.Mobile;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace ArgoBooks.Mobile.ViewModels;
 
@@ -47,6 +53,9 @@ public partial class ReviewViewModel : ViewModelBase
     private bool _isBusy;
 
     [ObservableProperty]
+    private string _errorMessage = string.Empty;
+
+    [ObservableProperty]
     private bool _isProductPickerOpen;
 
     [ObservableProperty]
@@ -73,7 +82,7 @@ public partial class ReviewViewModel : ViewModelBase
 
         _isExpense = _reviewModel.Type == CapturedTransactionType.Expense;
         _supplierOrCustomer = _reviewModel.SupplierOrCustomer;
-        _dateText = _reviewModel.Date.ToString("MMM d, yyyy", CultureInfo.InvariantCulture);
+        _dateText = _reviewModel.Date.ToString(ReviewFieldParser.DateFormat, CultureInfo.InvariantCulture);
         _totalText = _reviewModel.Total.ToString("0.00", CultureInfo.InvariantCulture);
         _taxText = _reviewModel.Tax.ToString("0.00", CultureInfo.InvariantCulture);
 
@@ -147,26 +156,42 @@ public partial class ReviewViewModel : ViewModelBase
             return;
         }
 
+        var culture = CultureInfo.CurrentCulture;
+        if (!ReviewFieldParser.TryParseDate(DateText, culture, out var parsedDate))
+        {
+            ErrorMessage = $"Enter the date like {DateTime.Today.ToString(ReviewFieldParser.DateFormat, CultureInfo.InvariantCulture)}.";
+            return;
+        }
+
+        if (!ReviewFieldParser.TryParseAmount(TotalText, culture, out var parsedTotal))
+        {
+            ErrorMessage = "Enter the total as a number.";
+            return;
+        }
+
+        // The desktop turns away a receipt with no total, so it is caught here while it can still be fixed.
+        if (parsedTotal <= 0)
+        {
+            ErrorMessage = "Enter the receipt's total. It has to be more than zero.";
+            return;
+        }
+
+        var parsedTax = 0m;
+        if (!string.IsNullOrWhiteSpace(TaxText) && !ReviewFieldParser.TryParseAmount(TaxText, culture, out parsedTax))
+        {
+            ErrorMessage = "Enter the tax as a number, or leave it empty.";
+            return;
+        }
+
+        ErrorMessage = string.Empty;
         IsBusy = true;
         try
         {
             _reviewModel.Type = IsExpense ? CapturedTransactionType.Expense : CapturedTransactionType.Revenue;
             _reviewModel.SupplierOrCustomer = SupplierOrCustomer?.Trim() ?? string.Empty;
-
-            if (DateTime.TryParse(DateText, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedDate))
-            {
-                _reviewModel.Date = parsedDate;
-            }
-
-            if (decimal.TryParse(TotalText, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsedTotal))
-            {
-                _reviewModel.Total = parsedTotal;
-            }
-
-            if (decimal.TryParse(TaxText, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsedTax))
-            {
-                _reviewModel.Tax = parsedTax;
-            }
+            _reviewModel.Date = parsedDate;
+            _reviewModel.Total = parsedTotal;
+            _reviewModel.Tax = parsedTax;
 
             var imageBase64 = _imageBytes.Length > 0 ? Convert.ToBase64String(_imageBytes) : null;
             var transaction = ReviewModelMapper.BuildCapturedTransaction(_reviewModel, imageBase64);

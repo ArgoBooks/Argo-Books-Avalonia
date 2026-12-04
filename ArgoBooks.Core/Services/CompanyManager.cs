@@ -47,8 +47,12 @@ public class CompanyManager : IDisposable
     private string? _receiptsLoadDirectory;
     private bool _receiptsMerged;
 
-    // True while the working folder holds records the company's file does not, after a save that failed part way or a backup of unsaved edits.
+    // True while the working folder holds records or images the company's file does not, after a save that failed part way, a backup of unsaved edits, or a new logo or photo.
     private bool _workingFolderAheadOfFile;
+
+    // The company that holds an unsaved change with no undo entry, and the change count it was made at.
+    private CompanyData? _changedWithoutUndoIn;
+    private long _changedWithoutUndoAt;
 
     /// <summary>Reads receipts.json from a working directory. Tests replace it to make a read fail.</summary>
     internal Func<string, Task<List<Models.Tracking.Receipt>>>? ReceiptsReaderOverride { get; set; }
@@ -81,6 +85,12 @@ public class CompanyManager : IDisposable
     /// Gets whether the current company has unsaved changes.
     /// </summary>
     public bool HasUnsavedChanges => CompanyData?.ChangesMade ?? false;
+
+    /// <summary>
+    /// Gets whether the open company holds an unsaved change that has no undo entry, which undoing
+    /// back to the last save does not take away.
+    /// </summary>
+    public bool HasChangesWithoutUndo => CompanyData != null && ReferenceEquals(_changedWithoutUndoIn, CompanyData);
 
     /// <summary>
     /// Gets whether the current company file is encrypted.
@@ -197,6 +207,7 @@ public class CompanyManager : IDisposable
             if (data == null || !ReferenceEquals(CompanyData, data) || _currentTempDirectory == null)
                 throw new InvalidOperationException("No company is currently open.");
 
+            _workingFolderAheadOfFile = true;
             await write();
         }
         finally
@@ -216,6 +227,7 @@ public class CompanyManager : IDisposable
         {
             try
             {
+                _workingFolderAheadOfFile = true;
                 write();
             }
             finally
@@ -237,6 +249,7 @@ public class CompanyManager : IDisposable
             if (data == null || !ReferenceEquals(CompanyData, data) || _currentTempDirectory == null)
                 return;
 
+            _workingFolderAheadOfFile = true;
             write();
 
             // The save this waited for may have written the company before the change reached it.
@@ -565,6 +578,14 @@ public class CompanyManager : IDisposable
     }
 
     /// <summary>
+    /// Puts back the rename that was queued at an earlier point, or none, as undoing or redoing an edit does.
+    /// </summary>
+    public void RestorePendingRename(string? path)
+    {
+        PendingRenamePath = path;
+    }
+
+    /// <summary>
     /// Gets the path the file will be renamed to on next save, or null if no rename is pending.
     /// </summary>
     public string? PendingRenamePath { get; private set; }
@@ -613,7 +634,7 @@ public class CompanyManager : IDisposable
     /// Event raised when the open company's file was renamed during a save.
     /// Listeners should refresh any cached recent-company UI to reflect the new path.
     /// </summary>
-    public event EventHandler? CompanyRenamed;
+    public event EventHandler<CompanyRenamedEventArgs>? CompanyRenamed;
 
     /// <summary>
     /// Event raised when the company data changes.
@@ -672,6 +693,7 @@ public class CompanyManager : IDisposable
     /// <param name="password">Optional password for encryption.</param>
     /// <param name="companyInfo">Optional company information.</param>
     /// <param name="openingBalance">The bank balance the company starts from, if the user gave one.</param>
+    /// <param name="language">The language the app is in, which the company starts in.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     public async Task CreateCompanyAsync(
         string filePath,
@@ -680,6 +702,7 @@ public class CompanyManager : IDisposable
         CompanyInfo? companyInfo = null,
         string? defaultCurrency = null,
         OpeningBalance? openingBalance = null,
+        string? language = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(filePath);
@@ -722,9 +745,11 @@ public class CompanyManager : IDisposable
             if (string.IsNullOrEmpty(CompanyData.Settings.Company.Name))
                 CompanyData.Settings.Company.Name = companyName;
 
-            // Before CompanyOpened is raised below, so its subscribers see the chosen currency.
+            // Before CompanyOpened is raised below, so its subscribers see the chosen currency and language.
             if (!string.IsNullOrEmpty(defaultCurrency))
                 CompanyData.Settings.Localization.Currency = defaultCurrency;
+            if (!string.IsNullOrEmpty(language))
+                CompanyData.Settings.Localization.Language = language;
 
             CompanyData.Settings.OpeningBalance = openingBalance;
 
@@ -1282,7 +1307,7 @@ public class CompanyManager : IDisposable
             await _fileService.SaveCompanyDataAsync(companyDir, CompanyData!, cancellationToken);
 
             // Apply pending rename before saving so the file is saved at the new path.
-            var wasRenamed = false;
+            string? renamedFrom = null;
 
             if (PendingRenamePath != null && PendingRenamePath != CurrentFilePath)
             {
@@ -1316,7 +1341,7 @@ public class CompanyManager : IDisposable
                     _settingsService.RemoveRecentCompany(oldPath);
                     _settingsService.AddRecentCompany(CurrentFilePath);
                     await _settingsService.SaveGlobalSettingsAsync(cancellationToken);
-                    wasRenamed = true;
+                    renamedFrom = oldPath;
                 }
 
                 PendingRenamePath = null;
@@ -1335,11 +1360,12 @@ public class CompanyManager : IDisposable
             _workingFolderAheadOfFile = false;
 
             CompanyData!.MarkAsSaved(changeCount);
+            ForgetChangesWithoutUndoUpTo(changeCount);
 
             // Now that the file at the new path contains the freshly-written footer with the updated company name, listeners can refresh recent-company UI from disk and pick up the new name.
-            if (wasRenamed)
+            if (renamedFrom != null)
             {
-                CompanyRenamed?.Invoke(this, EventArgs.Empty);
+                CompanyRenamed?.Invoke(this, new CompanyRenamedEventArgs(renamedFrom, CurrentFilePath));
             }
 
             CompanySaved?.Invoke(this, CreateSavedEventArgs(kind, stopwatch, CurrentFilePath, IsEncrypted));
@@ -1440,6 +1466,7 @@ public class CompanyManager : IDisposable
             }
 
             CompanyData!.MarkAsSaved(changeCount);
+            ForgetChangesWithoutUndoUpTo(changeCount);
 
             // Add to recent companies
             _settingsService.AddRecentCompany(newFilePath);
@@ -1479,6 +1506,7 @@ public class CompanyManager : IDisposable
             _currentPassword = null;
             PendingRenamePath = null;
             _workingFolderAheadOfFile = false;
+            _changedWithoutUndoIn = null;
 
             // Drop any in-flight receipts load so it can't merge into the next company.
             lock (_receiptsLock)
@@ -1718,6 +1746,8 @@ public class CompanyManager : IDisposable
         // Cascade FK references
         foreach (var inv in CompanyData.Invoices)
             if (inv.CustomerId == oldId) inv.CustomerId = trimmed;
+        foreach (var quote in CompanyData.Quotes)
+            if (quote.CustomerId == oldId) quote.CustomerId = trimmed;
         foreach (var rev in CompanyData.Revenues)
             if (rev.CustomerId == oldId) rev.CustomerId = trimmed;
         foreach (var pay in CompanyData.Payments)
@@ -1825,6 +1855,8 @@ public class CompanyManager : IDisposable
         // PurchaseOrder uses its own PurchaseOrderLineItem so the loop is inlined.
         foreach (var inv in CompanyData.Invoices)
             CascadeProductIdInLineItems(inv.LineItems, oldId, trimmed);
+        foreach (var quote in CompanyData.Quotes)
+            CascadeProductIdInLineItems(quote.LineItems, oldId, trimmed);
         foreach (var rev in CompanyData.Revenues)
             CascadeProductIdInLineItems(rev.LineItems, oldId, trimmed);
         foreach (var exp in CompanyData.Expenses)
@@ -1929,11 +1961,19 @@ public class CompanyManager : IDisposable
 
         // The wage expense is recorded per employee line, which is what a void reverses.
         foreach (var run in CompanyData.PayRuns)
+        {
             foreach (var line in run.Lines)
                 if (line.ExpenseId == oldId) line.ExpenseId = trimmed;
+            if (run.CraRemittanceExpenseId == oldId) run.CraRemittanceExpenseId = trimmed;
+            if (run.QuebecRemittanceExpenseId == oldId) run.QuebecRemittanceExpenseId = trimmed;
+        }
 
         foreach (var asset in CompanyData.Assets)
             if (asset.ExpenseId == oldId) asset.ExpenseId = trimmed;
+
+        // A purchase return names its supplier credit, while a sale's return names a refund payment.
+        foreach (var ret in CompanyData.Returns)
+            if (ret.ReturnType == "Expense" && ret.RefundRecordId == oldId) ret.RefundRecordId = trimmed;
 
         CascadeTransactionId(oldId, trimmed, "Expense", BookRecordType.Expense);
 
@@ -1957,6 +1997,8 @@ public class CompanyManager : IDisposable
             if (receipt.TransactionId == oldId) receipt.TransactionId = newId;
         foreach (var ret in CompanyData.Returns)
             if (ret.OriginalTransactionId == oldId) ret.OriginalTransactionId = newId;
+        foreach (var lost in CompanyData.LostDamagedFor(oldId, isExpense: conversionType == "Expense"))
+            lost.InventoryItemId = newId;
         foreach (var pending in CompanyData.PendingConversions)
             if (pending.TransactionId == oldId && pending.TransactionType == conversionType)
                 pending.TransactionId = newId;
@@ -2196,6 +2238,24 @@ public class CompanyManager : IDisposable
         toWrite.Stripe.ImportedPayouts = saved.Stripe.ImportedPayouts;
         toWrite.ArgoApi.LastSyncTime = saved.ArgoApi.LastSyncTime;
         toWrite.ArgoApi.ImportedBatches = saved.ArgoApi.ImportedBatches;
+        toWrite.ArgoApi.UnreleasedBatches = saved.ArgoApi.UnreleasedBatches;
+    }
+
+    /// <summary>Keeps the details Edit Company changes as the file has them, because that edit can be undone and waits for the full save like a record.</summary>
+    private static void KeepCompanyDetailsAsSaved(CompanySettings toWrite, CompanySettings saved)
+    {
+        // The owner email is left as it is now, because confirming a new one saves it on its own.
+        var company = toWrite.Company;
+        company.Name = saved.Company.Name;
+        company.BusinessType = saved.Company.BusinessType;
+        company.Industry = saved.Company.Industry;
+        company.Phone = saved.Company.Phone;
+        company.Country = saved.Company.Country;
+        company.City = saved.Company.City;
+        company.Address = saved.Company.Address;
+        company.ProvinceState = saved.Company.ProvinceState;
+        company.LogoFileName = saved.Company.LogoFileName;
+        toWrite.OpeningBalance = saved.OpeningBalance;
     }
 
     private static void KeepStripeProgressAsSaved(Models.Integrations.StripeIntegrationSettings toWrite, Models.Integrations.StripeIntegrationSettings saved)
@@ -2239,7 +2299,10 @@ public class CompanyManager : IDisposable
             settings.LastBacktestedMonth = onDisk?.LastBacktestedMonth;
 
             if (onDisk != null)
+            {
                 KeepImportProgressAsSaved(settings.Integrations, onDisk.Integrations);
+                KeepCompanyDetailsAsSaved(settings, onDisk);
+            }
 
             if (onDisk == null)
             {
@@ -2283,8 +2346,29 @@ public class CompanyManager : IDisposable
     {
         var saved = await SaveSettingsOnlyAsync(cancellationToken);
         if (!saved)
-            MarkAsChanged();
+            MarkChangedWithoutUndo();
         return saved;
+    }
+
+    /// <summary>
+    /// Marks the company changed by an edit that has no undo entry, so closing still asks to save
+    /// it after the user undoes everything else.
+    /// </summary>
+    public void MarkChangedWithoutUndo()
+    {
+        if (CompanyData == null)
+            return;
+
+        MarkAsChanged();
+        _changedWithoutUndoIn = CompanyData;
+        _changedWithoutUndoAt = CompanyData.ChangeCount;
+    }
+
+    // A save writes every edit made up to the count it read, so a change made while it was writing is still unsaved.
+    private void ForgetChangesWithoutUndoUpTo(long changeCount)
+    {
+        if (_changedWithoutUndoAt <= changeCount)
+            _changedWithoutUndoIn = null;
     }
 
     /// <summary>
@@ -2429,6 +2513,13 @@ public class CompanyManager : IDisposable
 /// <summary>
 /// Event args for company opened event.
 /// </summary>
+/// <summary>Event args for a save that renamed the company's file.</summary>
+public class CompanyRenamedEventArgs(string oldFilePath, string newFilePath) : EventArgs
+{
+    public string OldFilePath { get; } = oldFilePath;
+    public string NewFilePath { get; } = newFilePath;
+}
+
 public class CompanyOpenedEventArgs(string companyName, string filePath, bool isEncrypted) : EventArgs
 {
     public string CompanyName { get; } = companyName;
