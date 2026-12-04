@@ -329,7 +329,7 @@ Bank Matching (`BankMatchingService`) only marks revenue, expenses, invoices and
 
 ### Mobile app
 
-The phone shows a snapshot the desktop builds (`SnapshotBuilder`), covering all time. Money In is worked out the same way as the dashboard's Total Revenue card: collected revenue less refunds (Rule 2, §8). Money Out is every expense, and Profit is Money In minus Money Out. Like a report, the snapshot picks one currency for everything (`DisplayCurrency.Resolve`, Rule 4) and converts each row at its own date. It sends the numbers together with that currency, and the phone writes them out with the currency's symbol. Each invoice row carries the status the desktop shows (`InvoiceTotalsService.DisplayStatus`, §6), as text the phone displays as it is.
+The phone shows a snapshot the desktop builds (`SnapshotBuilder`), covering all time. Money In is worked out the same way as the dashboard's Total Revenue card: collected revenue less refunds (Rule 2, §8). Money Out is every paid expense, and Profit is Money In minus Money Out. The monthly chart under those cards is worked out the same way, one month at a time. Like a report, the snapshot picks one currency for everything (`DisplayCurrency.Resolve`, Rule 4) and converts each row at its own date. It sends the numbers together with that currency, and the phone writes them out with the currency's symbol. Each invoice row carries the status the desktop shows (`InvoiceTotalsService.DisplayStatus`, §6), as text the phone displays as it is.
 
 ---
 
