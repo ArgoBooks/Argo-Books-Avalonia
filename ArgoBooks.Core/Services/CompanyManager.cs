@@ -578,6 +578,14 @@ public class CompanyManager : IDisposable
     }
 
     /// <summary>
+    /// Puts back the rename that was queued at an earlier point, or none, as undoing or redoing an edit does.
+    /// </summary>
+    public void RestorePendingRename(string? path)
+    {
+        PendingRenamePath = path;
+    }
+
+    /// <summary>
     /// Gets the path the file will be renamed to on next save, or null if no rename is pending.
     /// </summary>
     public string? PendingRenamePath { get; private set; }

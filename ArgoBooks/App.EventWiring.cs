@@ -916,7 +916,7 @@ public partial class App
                     settings.ChangesMade = true;
 
                     // If company name changed, schedule a file rename (skip for sample company). The rename is deferred to save time so that closing without saving leaves the original file untouched.
-                    var oldFilePath = CompanyManager.CurrentFilePath;
+                    var renameBefore = CompanyManager.PendingRenamePath;
                     if (nameChanged && CompanyManager.CurrentFilePath != null && !CompanyManager.IsSampleCompany)
                     {
                         var currentPath = CompanyManager.CurrentFilePath;
@@ -929,7 +929,7 @@ public partial class App
                             CompanyManager.SetPendingRename(newPath);
                         }
                     }
-                    var newFilePath = CompanyManager.PendingRenamePath ?? CompanyManager.CurrentFilePath;
+                    var renameAfter = CompanyManager.PendingRenamePath;
 
                     // Update UI
                     _mainWindowViewModel?.OpenCompany(args.CompanyName);
@@ -1009,11 +1009,8 @@ public partial class App
                             settings.Company.ProvinceState = oldProvinceState;
                             settings.OpeningBalance = oldOpeningBalance;
 
-                            // Clear pending rename (revert to original file name)
-                            if (oldFilePath != newFilePath)
-                            {
-                                CompanyManager.ClearPendingRename();
-                            }
+                            // An earlier edit may have queued a rename of its own, which stays queued.
+                            CompanyManager?.RestorePendingRename(renameBefore);
 
                             settings.ChangesMade = true;
                             CompanyManager?.RestoreCompanyLogo(oldLogoFileName, oldLogoBytes, () => RefreshCompanyUi(oldName));
@@ -1032,11 +1029,7 @@ public partial class App
                             settings.Company.ProvinceState = newProvinceState;
                             settings.OpeningBalance = newOpeningBalance;
 
-                            // Re-schedule the file rename
-                            if (oldFilePath != newFilePath && newFilePath != null)
-                            {
-                                CompanyManager.SetPendingRename(newFilePath);
-                            }
+                            CompanyManager?.RestorePendingRename(renameAfter);
 
                             settings.ChangesMade = true;
                             CompanyManager?.RestoreCompanyLogo(newLogoFileName, newLogoBytes, () => RefreshCompanyUi(newName));
