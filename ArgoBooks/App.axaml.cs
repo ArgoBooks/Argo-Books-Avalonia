@@ -499,6 +499,17 @@ public partial class App : Application
         _portalSyncTimerMinutes = minutes;
     }
 
+    private static Timer? _mobileSyncTimer;
+
+    /// <summary>Syncs with the paired phone every 15 minutes; a run with no paired company open returns at once, so the timer is never stopped.</summary>
+    internal static void StartMobileSyncTimer()
+    {
+        var interval = TimeSpan.FromMinutes(15);
+        _mobileSyncTimer ??= new Timer(
+            state => Avalonia.Threading.Dispatcher.UIThread.Post(() => { _ = AutoMobileSyncAsync(); }),
+            null, interval, interval);
+    }
+
     private static void StopPortalSyncTimer()
     {
         _portalSyncTimer?.Dispose();

@@ -269,6 +269,9 @@ public partial class App
 
                     ApplyPortalSyncInterval();
 
+                    await AutoMobileSyncAsync();
+                    StartMobileSyncTimer();
+
                     // Here as well as on the Revenue page, so data a connected app sent while the app was closed is announced without visiting it.
                     await ArgoApiPendingNotice.CheckAsync(CompanyManager.CompanyData, SharedHttpClient);
                 }
