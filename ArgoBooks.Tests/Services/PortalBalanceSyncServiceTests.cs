@@ -152,6 +152,30 @@ public class PortalBalanceSyncServiceTests : IDisposable
         Assert.Equal(["INV-CANCELLED", "INV-PAID", "INV-SENT"], sent.Order().ToList());
     }
 
+    /// <summary>
+    /// The portal keeps the copy of the invoice it was last sent, so after a payment is undone it would
+    /// still show the customer a paid invoice unless the push after the change carries a fresh one.
+    /// </summary>
+    [Fact]
+    public async Task FlushAsync_InvoiceWithNothingPaid_SendsAFreshCopy()
+    {
+        AddInvoice("INV-1");
+        _sync.Queue("INV-1");
+        await _sync.FlushAsync();
+
+        Assert.Contains("INV-1", Assert.Single(_handler.Requests).WithCopy);
+    }
+
+    /// <summary>The sweep covers every published invoice, so it leaves out copies that nothing has changed.</summary>
+    [Fact]
+    public async Task ReconcileAsync_InvoiceWithNothingPaid_SendsNoCopy()
+    {
+        AddInvoice("INV-1");
+        await _sync.ReconcileAsync();
+
+        Assert.Empty(Assert.Single(_handler.Requests).WithCopy);
+    }
+
     private void AddInvoice(string id, InvoiceStatus status = InvoiceStatus.Sent, bool published = true)
     {
         var invoice = new Invoice
@@ -169,7 +193,7 @@ public class PortalBalanceSyncServiceTests : IDisposable
         _company.Invoices.Add(invoice);
     }
 
-    private sealed record SentRequest(HttpStatusCode Status, List<string> InvoiceIds);
+    private sealed record SentRequest(HttpStatusCode Status, List<string> InvoiceIds, List<string> WithCopy);
 
     private sealed class RecordingHandler : HttpMessageHandler
     {
@@ -192,11 +216,14 @@ public class PortalBalanceSyncServiceTests : IDisposable
             var status = Status;
             var body = await request.Content!.ReadAsStringAsync(cancellationToken);
             using var json = JsonDocument.Parse(body);
-            var ids = json.RootElement.GetProperty("invoices").EnumerateArray()
+            var invoices = json.RootElement.GetProperty("invoices").EnumerateArray().ToList();
+            var ids = invoices.Select(i => i.GetProperty("invoiceId").GetString()!).ToList();
+            var withCopy = invoices
+                .Where(i => i.TryGetProperty("customInvoiceHtml", out var html) && !string.IsNullOrEmpty(html.GetString()))
                 .Select(i => i.GetProperty("invoiceId").GetString()!)
                 .ToList();
             lock (_gate)
-                _requests.Add(new SentRequest(status, ids));
+                _requests.Add(new SentRequest(status, ids, withCopy));
 
             var reply = status == HttpStatusCode.OK
                 ? """{"success":true}"""

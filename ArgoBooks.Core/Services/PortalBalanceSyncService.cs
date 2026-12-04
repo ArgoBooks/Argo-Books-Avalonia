@@ -17,10 +17,10 @@ namespace ArgoBooks.Core.Services;
 /// unpaid and the reminder cron would chase a customer who has already paid.
 ///
 /// Pushes are debounced because recording a payment often touches an invoice
-/// several times in quick succession (add, recalc, undo). The server applies a
-/// relative delta rather than an absolute balance, so a redundant push is a
-/// no-op and a dropped one is corrected by the next reconcile. That is what
-/// makes it safe to treat every push as best-effort.
+/// several times in quick succession (add, recalc, undo). The server works the
+/// balance out from the totals sent, so a redundant push changes nothing and a
+/// dropped one is corrected by the next reconcile. That is what makes it safe
+/// to treat every push as best-effort.
 /// </remarks>
 public sealed class PortalBalanceSyncService : IDisposable
 {
@@ -137,7 +137,7 @@ public sealed class PortalBalanceSyncService : IDisposable
             if (invoice == null) continue;
             if (!IsPublishedToPortal(invoice)) continue;
 
-            items.Add(PaymentPortalService.BuildBalanceSyncItem(invoice, companyData));
+            items.Add(PaymentPortalService.BuildBalanceSyncItem(invoice, companyData, paymentsChanged: true));
             sent.Add(id);
 
             if (items.Count >= MaxBatchSize) break;
@@ -163,9 +163,9 @@ public sealed class PortalBalanceSyncService : IDisposable
     /// </summary>
     /// <remarks>
     /// Called from the periodic portal sync, which also runs once on company
-    /// open. Redundant by design: a push whose numbers have not changed is a
-    /// zero delta server-side, so this costs one UPDATE that changes nothing
-    /// rather than needing its own retry queue.
+    /// open. Redundant by design: a push whose numbers have not changed works
+    /// out to the same balance server-side, so this costs one UPDATE that changes
+    /// nothing rather than needing its own retry queue.
     /// </remarks>
     public async Task ReconcileAsync(CancellationToken cancellationToken = default)
     {

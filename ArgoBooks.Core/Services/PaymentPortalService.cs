@@ -1257,7 +1257,7 @@ public class PaymentPortalService : IDisposable
     /// originally sent, so this does not restyle old invoices when the
     /// merchant's default template changes.
     /// </remarks>
-    public static PortalBalanceSyncItem BuildBalanceSyncItem(Invoice invoice, CompanyData companyData)
+    public static PortalBalanceSyncItem BuildBalanceSyncItem(Invoice invoice, CompanyData companyData, bool paymentsChanged = false)
     {
         string invoiceCurrency = string.IsNullOrWhiteSpace(invoice.OriginalCurrency)
             ? "USD"
@@ -1287,8 +1287,8 @@ public class PaymentPortalService : IDisposable
             Currency = invoiceCurrency,
             DueDate = invoice.DueDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             Cancelled = invoice.Status == InvoiceStatus.Cancelled,
-            // Only worth sending once something has been paid. An untouched invoice's stored snapshot is still accurate, and the HTML is by far the largest thing in this payload.
-            CustomInvoiceHtml = invoice.AmountPaid > 0 || invoice.AmountCredited > 0
+            // The HTML is by far the largest thing in this payload, and the copy of an invoice nobody has paid or changed is still accurate.
+            CustomInvoiceHtml = paymentsChanged || invoice.AmountPaid > 0 || invoice.AmountCredited > 0
                 ? RenderInvoiceHtml(invoice, companyData, invoiceCurrency)
                 : null,
         };
