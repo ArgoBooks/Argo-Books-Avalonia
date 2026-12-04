@@ -421,18 +421,30 @@ public class ReportRenderer : IDisposable
 
             _config.TotalPageCount = EffectivePageCount;
 
-            await using var stream = File.Create(filePath);
-            using var document = SKDocument.CreatePdf(stream);
-
-            foreach (var effectivePage in _continuationPlan!.Pages)
+            // The PDF is drawn into a scratch file, so a failure part way leaves any file already at the path untouched.
+            var tempPath = AtomicFile.TempPathFor(filePath);
+            try
             {
-                _config.CurrentPageNumber = effectivePage.EffectivePageNumber;
-                using var canvas = document.BeginPage(scaledWidth, scaledHeight);
-                RenderEffectivePageToCanvas(canvas, effectivePage, scaledWidth, scaledHeight);
-                document.EndPage();
-            }
+                await using (var stream = File.Create(tempPath))
+                using (var document = SKDocument.CreatePdf(stream))
+                {
+                    foreach (var effectivePage in _continuationPlan!.Pages)
+                    {
+                        _config.CurrentPageNumber = effectivePage.EffectivePageNumber;
+                        using var canvas = document.BeginPage(scaledWidth, scaledHeight);
+                        RenderEffectivePageToCanvas(canvas, effectivePage, scaledWidth, scaledHeight);
+                        document.EndPage();
+                    }
 
-            document.Close();
+                    document.Close();
+                }
+
+                await AtomicFile.ReplaceAsync(tempPath, filePath, overwrite: true);
+            }
+            finally
+            {
+                AtomicFile.TryDeleteTemp(tempPath);
+            }
 
             return true;
         }
