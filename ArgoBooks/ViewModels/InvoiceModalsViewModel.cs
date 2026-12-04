@@ -1170,6 +1170,12 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         {
             if (item == null) return;
 
+            // A payment stays in the books as money received, so the invoice it pays has to stay too.
+            if (await BlockIfInUseAsync(
+                    usages => "This invoice cannot be deleted because it is referenced by one or more: {0}.".TranslateFormat(usages),
+                    (App.CompanyManager?.CompanyData?.Payments.Any(p => p.InvoiceId == item.Id) == true, "Payment".Translate())))
+                return;
+
             if (!await ConfirmDeleteAsync("Delete Invoice".Translate(),
                     "Are you sure you want to delete this invoice?\n\nInvoice: {0}\nAmount: {1}".TranslateFormat(item.Id, item.TotalFormatted)))
                 return;

@@ -1,3 +1,4 @@
+using System.Reflection;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Rentals;
@@ -123,4 +124,52 @@ public class InvoiceDeleteUndoTests : ModalViewModelTestBase
         var relinked = Assert.Single(Company.Revenues);
         Assert.Equal("INV-1", relinked.InvoiceId);
     }
+
+    [Fact]
+    public void DeletingAnInvoiceWithAPayment_IsRefused()
+    {
+        var invoice = Seed();
+        Company.Payments.Add(new Payment { Id = "PAY-1", InvoiceId = "INV-1", CustomerId = "CUS-1", Amount = 100m });
+
+        DeleteAnsweringPrimary(invoice);
+
+        Assert.Single(Company.Invoices);
+        Assert.Single(Company.Revenues);
+        Assert.Single(Company.Payments);
+    }
+
+    [Fact]
+    public void DeletingAnInvoiceWithNoPayments_GoesAhead()
+    {
+        var invoice = Seed();
+
+        DeleteAnsweringPrimary(invoice);
+
+        Assert.Empty(Company.Invoices);
+    }
+
+    /// <summary>Starts a delete from the Invoices page and answers each dialog with its primary button.</summary>
+    private static void DeleteAnsweringPrimary(Invoice invoice)
+    {
+        var dialog = new ConfirmationDialogViewModel();
+        var priorDialog = ConfirmationDialogProperty.GetValue(null);
+        var priorContext = SynchronizationContext.Current;
+        // With no context, the delete's await resumes inline as soon as the dialog is answered.
+        SynchronizationContext.SetSynchronizationContext(null);
+        ConfirmationDialogProperty.SetValue(null, dialog);
+        try
+        {
+            new InvoiceModalsViewModel().OpenDeleteConfirm(new InvoiceDisplayItem { Id = invoice.Id, InvoiceNumber = invoice.InvoiceNumber });
+            for (var answered = 0; answered < 3 && dialog.IsOpen; answered++)
+                dialog.PrimaryActionCommand.Execute(null);
+        }
+        finally
+        {
+            ConfirmationDialogProperty.SetValue(null, priorDialog);
+            SynchronizationContext.SetSynchronizationContext(priorContext);
+        }
+    }
+
+    private static readonly PropertyInfo ConfirmationDialogProperty =
+        typeof(App).GetProperty(nameof(App.ConfirmationDialog))!;
 }
