@@ -32,12 +32,6 @@ public partial class ShellViewModel : ViewModelBase
     private readonly PendingScanOutbox _pendingScanOutbox;
     private readonly Stack<(object Page, string Title, AppTab Tab)> _backStack = new();
 
-    // Holds the outbox queue id of a receipt captured offline, which becomes the pushed transaction's ScanUid for idempotency.
-    private string? _activeOfflineQueueId;
-
-    // The company that receipt was captured for, which is not necessarily the active one by the time it gets reviewed.
-    private string? _activeOfflineCompanyUid;
-
     // The outbox retry runs from several refresh paths at once (pull-to-refresh, foreground,
     // opening the Capture tab); this keeps them from stacking up duplicate pushes.
     private bool _isRetryingPushes;
@@ -177,7 +171,7 @@ public partial class ShellViewModel : ViewModelBase
         _dataHub = new DataHubViewModel(OpenSection);
         _analytics = new AnalyticsViewModel(OpenItemDetail);
         _settings = new SettingsViewModel(this);
-        _capture = new CaptureViewModel(secureStore, StartScanFlowAsync, _pendingScanOutbox, _pairedCompanyStore, StartOfflineReviewAsync);
+        _capture = new CaptureViewModel(secureStore, imageBytes => StartScanFlowAsync(imageBytes, offline: null), _pendingScanOutbox, _pairedCompanyStore, StartOfflineReviewAsync);
 
         _currentPage = _dashboard;
     }
@@ -281,23 +275,18 @@ public partial class ShellViewModel : ViewModelBase
     /// <summary>
     /// Pulls the next queued offline image and drives it into the shared review flow, tagging it with
     /// its stable outbox id (reused as the ScanUid) and the company it was captured for. Returns true
-    /// if a review screen was shown, false if there's nothing reviewable left (in which case the
-    /// active offline tags are cleared). Receipts waiting on a company that is no longer paired are
-    /// not offered: reviewing one could not send it anywhere.
+    /// if a review screen was shown, false if there's nothing reviewable left. Receipts waiting on a
+    /// company that is no longer paired are not offered: reviewing one could not send it anywhere.
     /// </summary>
     private async Task<bool> StartNextOfflineReviewAsync()
     {
         var next = await _pendingScanOutbox.PeekNextAsync(await GetPairedCompanyUidsAsync());
         if (next == null)
         {
-            _activeOfflineQueueId = null;
-            _activeOfflineCompanyUid = null;
             return false;
         }
 
-        _activeOfflineQueueId = next.Id;
-        _activeOfflineCompanyUid = next.CompanyUid;
-        await StartScanFlowAsync(next.Image);
+        await StartScanFlowAsync(next.Image, next);
         return true;
     }
 
@@ -372,7 +361,8 @@ public partial class ShellViewModel : ViewModelBase
     /// X-Device-Id (Option A - see DeviceApiAuth). Guards against a stale ScanningViewModel still
     /// completing in the background after the user has already navigated away from it.
     /// </summary>
-    private Task StartScanFlowAsync(byte[] imageBytes)
+    /// <param name="offline">The queued offline capture being reviewed, or null for a fresh scan. It travels with this one scan so leaving the screen can't hand it to the next.</param>
+    private Task StartScanFlowAsync(byte[] imageBytes, PendingScan? offline)
     {
         var scanner = new GeminiReceiptScannerService(ArgoBooks.Core.Services.ApiConfig.BaseUrl, _deviceApiAuth, httpClient: _scanHttpClient);
         var coordinator = new ReceiptScanCoordinator(scanner);
@@ -385,7 +375,7 @@ public partial class ShellViewModel : ViewModelBase
             {
                 if (ReferenceEquals(CurrentPage, scanningViewModel))
                 {
-                    OnScanSucceeded(result, imageBytes);
+                    OnScanSucceeded(result, imageBytes, offline);
                 }
             },
             onRetry: () =>
@@ -410,10 +400,10 @@ public partial class ShellViewModel : ViewModelBase
     /// back stack entry the transient Scanning screen used, so GoBack from here returns straight to
     /// Capture.
     /// </summary>
-    private void OnScanSucceeded(ReceiptScanResult result, byte[] imageBytes)
+    private void OnScanSucceeded(ReceiptScanResult result, byte[] imageBytes, PendingScan? offline)
     {
         var snapshot = _snapshotStore.Current?.Snapshot;
-        CurrentPage = new ReviewViewModel(result, imageBytes, snapshot, OnReviewConfirmedAsync, ReturnToCaptureRoot);
+        CurrentPage = new ReviewViewModel(result, imageBytes, snapshot, transaction => OnReviewConfirmedAsync(transaction, offline), ReturnToCaptureRoot);
         HeaderTitle = "Review scan";
     }
 
@@ -426,12 +416,12 @@ public partial class ShellViewModel : ViewModelBase
     /// corrections lost. Records it in Capture's "Recent scans" list either way, bumps the local
     /// monthly scan counter (<see cref="ScanUsageStore"/>), then returns to the Capture root.
     /// </summary>
-    private async Task OnReviewConfirmedAsync(CapturedTransaction transaction)
+    private async Task OnReviewConfirmedAsync(CapturedTransaction transaction, PendingScan? offline)
     {
         // A scan from the offline queue belongs to the company it was captured for, not whichever
         // one is active now; an online one belongs to the active company.
-        var offlineId = _activeOfflineQueueId;
-        var companyUid = offlineId != null ? _activeOfflineCompanyUid : await GetActiveCompanyUidAsync();
+        var offlineId = offline?.Id;
+        var companyUid = offline != null ? offline.CompanyUid : await GetActiveCompanyUidAsync();
 
         var delivered = await _captureDelivery.DeliverAsync(transaction, offlineId, companyUid, CancellationToken.None);
         await ScanUsageStore.IncrementAsync(_secureStore);
@@ -451,8 +441,6 @@ public partial class ShellViewModel : ViewModelBase
 
     private void ReturnToCaptureRoot()
     {
-        _activeOfflineQueueId = null;
-        _activeOfflineCompanyUid = null;
         ResetToRoot(_capture, "Scan receipt", AppTab.Capture);
         _ = _capture.RefreshOutboxAsync();
     }
