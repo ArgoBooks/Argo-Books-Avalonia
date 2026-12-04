@@ -64,7 +64,7 @@ public class ReportTableTotalsTests
         data.Settings.Localization.Currency = "USD";
         for (var i = 0; i < lines.Length; i++)
         {
-            data.Products.Add(new Product { Id = $"P{i}", Name = $"Product {i}", UnitOfMeasure = lines[i].Unit });
+            data.Products.Add(new Product { Id = $"P{i}", Name = $"Product {i}", UnitOfMeasure = lines[i].Unit! });
             data.Inventory.Add(new InventoryItem { Id = $"INV-{i}", ProductId = $"P{i}", Sku = $"SKU-{i}", InStock = lines[i].InStock });
         }
 
