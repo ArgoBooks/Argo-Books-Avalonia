@@ -1424,6 +1424,7 @@ public partial class App : Application
 
     public override void Initialize()
     {
+        Utilities.NumberCulture.Apply();
         AvaloniaXamlLoader.Load(this);
     }
 
