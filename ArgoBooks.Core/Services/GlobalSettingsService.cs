@@ -79,6 +79,7 @@ public class GlobalSettingsService : IGlobalSettingsService
         if (IsFirstRun)
         {
             GlobalSettings = new GlobalSettings();
+            MoveUtcDefaultToComputerTimeZone(GlobalSettings.Ui);
             return;
         }
 
@@ -99,6 +100,17 @@ public class GlobalSettingsService : IGlobalSettingsService
             throw;
         }
         _licenceOnDisk = LicenceOf(GlobalSettings);
+        MoveUtcDefaultToComputerTimeZone(GlobalSettings.Ui);
+    }
+
+    /// <summary>Settings saved before the time zone followed the computer hold "UTC" as a default nobody picked, which shows stock adjustment times hours off.</summary>
+    private static void MoveUtcDefaultToComputerTimeZone(UiSettings ui)
+    {
+        if (ui.TimeZoneDefaultMoved)
+            return;
+        if (ui.TimeZone == "UTC")
+            ui.TimeZone = TimeZoneInfo.Local.Id;
+        ui.TimeZoneDefaultMoved = true;
     }
 
     /// <summary>Whether there is no settings file, waiting while another open copy of the app is swapping its new one in.</summary>

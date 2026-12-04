@@ -82,10 +82,13 @@ public class UiSettings
     /// </summary>
     public string? LastLanguageVersion { get; set; }
     /// <summary>
-    /// User's preferred timezone for displaying times. Defaults to UTC.
-    /// Uses system timezone identifiers.
+    /// User's preferred timezone for displaying times, as a system timezone identifier.
+    /// Starts as the computer's own.
     /// </summary>
-    public string TimeZone { get; set; } = "UTC";
+    public string TimeZone { get; set; } = TimeZoneInfo.Local.Id;
+
+    /// <summary>Set once a saved "UTC" that nobody chose has been moved to the computer's time zone, so a later pick of UTC is kept.</summary>
+    public bool TimeZoneDefaultMoved { get; set; }
     /// <summary>
     /// User's preferred time format. "12h" for 12-hour (AM/PM), "24h" for 24-hour.
     /// </summary>

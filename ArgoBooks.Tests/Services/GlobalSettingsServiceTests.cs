@@ -178,6 +178,41 @@ public class GlobalSettingsServiceTests : IDisposable
 
     #endregion
 
+    #region Time Zone
+
+    [Fact]
+    public void ANewInstall_ShowsTimesInTheComputersTimeZone()
+    {
+        _settingsService.LoadGlobalSettings();
+
+        Assert.Equal(TimeZoneInfo.Local.Id, _settingsService.GlobalSettings.Ui.TimeZone);
+    }
+
+    [Fact]
+    public async Task SettingsHoldingTheUtcDefault_MoveToTheComputersTimeZone()
+    {
+        await File.WriteAllTextAsync(Path.Combine(_testDirectory, "settings.json"), """{ "ui": { "timeZone": "UTC" } }""");
+
+        _settingsService.LoadGlobalSettings();
+
+        Assert.Equal(TimeZoneInfo.Local.Id, _settingsService.GlobalSettings.Ui.TimeZone);
+    }
+
+    [Fact]
+    public async Task UtcPickedAfterTheMove_IsKept()
+    {
+        _settingsService.LoadGlobalSettings();
+        _settingsService.GlobalSettings.Ui.TimeZone = "UTC";
+        await _settingsService.SaveGlobalSettingsAsync();
+
+        var reopened = new GlobalSettingsService(_platformService);
+        reopened.LoadGlobalSettings();
+
+        Assert.Equal("UTC", reopened.GlobalSettings.Ui.TimeZone);
+    }
+
+    #endregion
+
     #region LoadAsync Tests
 
     [Fact]
