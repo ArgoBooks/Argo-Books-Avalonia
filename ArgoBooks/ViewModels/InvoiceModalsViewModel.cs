@@ -477,8 +477,6 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     /// </summary>
     private bool HasUnsavedWork => _original == null ? HasEnteredData : HasEditModalChanges;
 
-    public ObservableCollection<string> StatusOptions { get; } = new(InvoiceStatusExtensions.GetModalOptions());
-
     /// <summary>
     /// Display string of the currency the invoice is being issued in (e.g., "USD - US Dollar ($)").
     /// Defaults to the company-wide currency; user can override per invoice.
