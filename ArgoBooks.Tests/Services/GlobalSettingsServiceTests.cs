@@ -37,6 +37,58 @@ public class GlobalSettingsServiceTests : IDisposable
         }
     }
 
+    #region Two Open Copies
+
+    // Two copies of the app can be open at once, and each writes its whole settings file.
+    [Fact]
+    public async Task Save_KeepsALicenceAnotherOpenCopyActivated()
+    {
+        var first = new GlobalSettingsService(_platformService);
+        var second = new GlobalSettingsService(_platformService);
+        first.LoadGlobalSettings();
+        second.LoadGlobalSettings();
+
+        SetLicence(first, "premium");
+        await first.SaveGlobalSettingsAsync();
+        second.GlobalSettings.Ui.Theme = "Light";
+        await second.SaveGlobalSettingsAsync();
+
+        var reopened = new GlobalSettingsService(_platformService);
+        reopened.LoadGlobalSettings();
+        Assert.Equal(("premium", "premium-salt", "premium-iv"), Licence(reopened));
+        Assert.Equal("Light", reopened.GlobalSettings.Ui.Theme);
+    }
+
+    [Fact]
+    public async Task Save_KeepsTheLicenceThisCopyEntered()
+    {
+        var first = new GlobalSettingsService(_platformService);
+        var second = new GlobalSettingsService(_platformService);
+        first.LoadGlobalSettings();
+        second.LoadGlobalSettings();
+
+        SetLicence(first, "older");
+        await first.SaveGlobalSettingsAsync();
+        SetLicence(second, "newer");
+        await second.SaveGlobalSettingsAsync();
+
+        var reopened = new GlobalSettingsService(_platformService);
+        reopened.LoadGlobalSettings();
+        Assert.Equal(("newer", "newer-salt", "newer-iv"), Licence(reopened));
+    }
+
+    private static void SetLicence(GlobalSettingsService service, string data)
+    {
+        service.GlobalSettings.License.LicenseData = data;
+        service.GlobalSettings.License.Salt = $"{data}-salt";
+        service.GlobalSettings.License.Iv = $"{data}-iv";
+    }
+
+    private static (string?, string?, string?) Licence(GlobalSettingsService service) =>
+        (service.GlobalSettings.License.LicenseData, service.GlobalSettings.License.Salt, service.GlobalSettings.License.Iv);
+
+    #endregion
+
     #region LoadAsync Tests
 
     [Fact]

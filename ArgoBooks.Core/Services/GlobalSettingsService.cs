@@ -16,6 +16,9 @@ public class GlobalSettingsService : IGlobalSettingsService
     private readonly JsonSerializerOptions _jsonOptions;
     private readonly SemaphoreSlim _saveLock = new(1, 1);
 
+    /// <summary>The licence as this copy last read or wrote it, to tell its own changes from another open copy's.</summary>
+    private (string? Data, string? Salt, string? Iv) _licenceOnDisk;
+
     /// <summary>
     /// Initializes a new instance of the GlobalSettingsService.
     /// </summary>
@@ -77,6 +80,7 @@ public class GlobalSettingsService : IGlobalSettingsService
             // Corrupted settings file, use defaults
             GlobalSettings = new GlobalSettings();
         }
+        _licenceOnDisk = LicenceOf(GlobalSettings);
     }
 
     /// <summary>
@@ -107,6 +111,7 @@ public class GlobalSettingsService : IGlobalSettingsService
             // Corrupted settings file, use defaults
             GlobalSettings = new GlobalSettings();
         }
+        _licenceOnDisk = LicenceOf(GlobalSettings);
     }
 
     public async Task SaveGlobalSettingsAsync(CancellationToken cancellationToken = default)
@@ -122,6 +127,8 @@ public class GlobalSettingsService : IGlobalSettingsService
                 _platformService.EnsureDirectoryExists(directory);
             }
 
+            KeepLicenceFromAnotherCopy(settingsPath);
+
             // Write atomically: write to temp, then move. A crash mid-write would otherwise leave a truncated settings.json and lose recent companies, theme, and language on next launch.
             var tempPath = AtomicFile.TempPathFor(settingsPath);
             try
@@ -136,6 +143,7 @@ public class GlobalSettingsService : IGlobalSettingsService
                         cancellationToken);
                 }
                 await AtomicFile.ReplaceAsync(tempPath, settingsPath, overwrite: true, cancellationToken);
+                _licenceOnDisk = LicenceOf(GlobalSettings);
             }
             catch (Exception ex)
             {
@@ -154,6 +162,35 @@ public class GlobalSettingsService : IGlobalSettingsService
             _saveLock.Release();
         }
     }
+
+    /// <summary>
+    /// Takes the licence in the file when another open copy of the app changed it and this copy
+    /// did not, since writing this copy's older licence would take Premium away.
+    /// </summary>
+    private void KeepLicenceFromAnotherCopy(string settingsPath)
+    {
+        if (LicenceOf(GlobalSettings) != _licenceOnDisk)
+            return;
+
+        LicenseSettings? licence;
+        try
+        {
+            licence = JsonSerializer.Deserialize<GlobalSettings>(File.ReadAllBytes(settingsPath), _jsonOptions)?.License;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return;
+        }
+        if (licence == null)
+            return;
+
+        GlobalSettings.License.LicenseData = licence.LicenseData;
+        GlobalSettings.License.Salt = licence.Salt;
+        GlobalSettings.License.Iv = licence.Iv;
+    }
+
+    private static (string?, string?, string?) LicenceOf(GlobalSettings settings) =>
+        (settings.License.LicenseData, settings.License.Salt, settings.License.Iv);
 
     /// <inheritdoc cref="IGlobalSettingsService.AddRecentCompany"/>
     public void AddRecentCompany(string filePath)
