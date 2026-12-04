@@ -1214,11 +1214,22 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         var linkedRentals = companyData.Rentals.Where(r => r.InvoiceIds.Contains(invoice.Id)).ToList();
         var linkedRevenues = companyData.Revenues.Where(r => r.InvoiceId == invoice.Id).ToList();
 
+        // A queued conversion leaves with its record and comes back with it, keeping the date whose rate it waits for.
+        List<PendingConversionKey> queueKeys = [];
+        List<PendingConversion> queued = [];
+        void TakeOutQueued()
+        {
+            queueKeys = [UsdConversion.KeyOf(invoice), .. linkedRevenues.Where(r => !companyData.Revenues.Contains(r)).Select(UsdConversion.KeyOf)];
+            queued = UsdConversion.Snapshot(companyData, queueKeys);
+            UsdConversion.Restore(companyData, queueKeys, []);
+        }
+
         // Clean up linked records: unlink rentals, and remove/unlink revenues
         UnlinkInvoiceFromRentals(invoice, companyData);
         RemoveAutoCreatedRevenue(invoice, companyData);
 
         companyData.Invoices.RemoveRecord(invoice);
+        TakeOutQueued();
         companyData.MarkAsModified();
         InvoiceDeleted?.Invoke(this, EventArgs.Empty);
 
@@ -1234,6 +1245,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 }
                 foreach (var rental in linkedRentals.Where(r => !r.InvoiceIds.Contains(invoice.Id)))
                     rental.InvoiceIds.Add(invoice.Id);
+                UsdConversion.Restore(companyData, queueKeys, queued);
                 companyData.MarkAsModified();
                 InvoiceSaved?.Invoke(this, EventArgs.Empty);
             },
@@ -1242,6 +1254,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 UnlinkInvoiceFromRentals(invoice, companyData);
                 RemoveAutoCreatedRevenue(invoice, companyData);
                 companyData.Invoices.RemoveRecord(invoice);
+                TakeOutQueued();
                 companyData.MarkAsModified();
                 InvoiceSaved?.Invoke(this, EventArgs.Empty);
             }));

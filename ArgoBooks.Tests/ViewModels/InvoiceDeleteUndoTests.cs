@@ -67,6 +67,29 @@ public class InvoiceDeleteUndoTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void UndoingTheDelete_PutsBackTheConversionsTheInvoiceAndItsRevenueWaitFor()
+    {
+        var invoice = Seed();
+        Company.PendingConversions.Add(Queued("INV-1", PendingConversionType.Invoice));
+        Company.PendingConversions.Add(Queued("REV-1", PendingConversionType.Revenue));
+        new InvoiceModalsViewModel().DeleteInvoice(invoice);
+        Assert.Empty(Company.PendingConversions);
+
+        Undo();
+
+        Assert.Equal(["INV-1", "REV-1"], Company.PendingConversions.Select(p => p.TransactionId).Order());
+    }
+
+    private static PendingConversion Queued(string id, string type) => new()
+    {
+        TransactionId = id,
+        TransactionType = type,
+        OriginalCurrency = "EUR",
+        TransactionDate = new DateTime(2026, 3, 1),
+        Total = 100m
+    };
+
+    [Fact]
     public void RedoingTheDelete_RemovesAllThreeAgain()
     {
         var invoice = Seed();
