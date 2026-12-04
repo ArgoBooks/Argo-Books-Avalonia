@@ -33,6 +33,28 @@ public class InvoiceTotalsServiceTests
         Assert.Equal(expected, invoice.IsPaidInFull);
     }
 
+    // A payment converts at its own date's rate, so a euro invoice paid in full can differ from its total in USD by the rate's move.
+    [Theory]
+    [InlineData("100", "90", "0")]
+    [InlineData("95", "104.50", "5")]
+    public void BalanceUSD_IsWhatIsStillOwedAtTheInvoicesRate(string paid, string paidUSD, string expectedUSD)
+    {
+        var invoice = new Invoice { Id = "INV-1", Total = 100m, TotalUSD = 100m, Status = InvoiceStatus.Sent, OriginalCurrency = "EUR" };
+        var payments = new[]
+        {
+            new Payment
+            {
+                InvoiceId = "INV-1", OriginalCurrency = "EUR",
+                Amount = decimal.Parse(paid, CultureInfo.InvariantCulture),
+                AmountUSD = decimal.Parse(paidUSD, CultureInfo.InvariantCulture)
+            }
+        };
+
+        InvoiceTotalsService.RecalculateFromPayments(invoice, payments);
+
+        Assert.Equal(decimal.Parse(expectedUSD, CultureInfo.InvariantCulture), invoice.BalanceUSD);
+    }
+
     // Nothing is owed on an invoice with no total, so it is not "paid in full" either.
     [Fact]
     public void IsPaidInFull_IsFalseWhenThereIsNoTotal()
