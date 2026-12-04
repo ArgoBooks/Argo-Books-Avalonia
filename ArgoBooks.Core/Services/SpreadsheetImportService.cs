@@ -596,12 +596,20 @@ public class SpreadsheetImportService
                     if (line == null) continue;
 
                     line.Id = Guid.NewGuid().ToString("N");
-                    // Fall back to Credit - Debit when the AI mapped separate columns instead of a
-                    // single signed amount (matches BankStatementImportService: in is positive, out negative).
+                    // Separate debit and credit columns make the signed amount, and a debit some banks write as negative is still money out.
                     if (line.Amount == 0 && (line.Debit.HasValue || line.Credit.HasValue))
-                        line.Amount = (line.Credit ?? 0) - (line.Debit ?? 0);
+                        line.Amount = Math.Abs(line.Credit ?? 0) - Math.Abs(line.Debit ?? 0);
                     lines.Add(line);
                 }
+            }
+
+            // A statement imported before would have each of its lines matched twice.
+            var fresh = BankStatementImportService.WithoutAlreadyImported(lines, companyData.BankImportSessions);
+            if (fresh.Count < lines.Count)
+            {
+                sheetResult.Skipped += lines.Count - fresh.Count;
+                sheetResult.SkipReasons.Add($"{lines.Count - fresh.Count} bank transactions skipped (already imported)");
+                lines = fresh;
             }
 
             if (lines.Count > 0)
