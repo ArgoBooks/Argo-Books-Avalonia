@@ -113,6 +113,12 @@ public class PayrollRateUpdateService
             return false;
         }
 
+        // Checking an edition already in use only takes a correction of it.
+        if (_rates.GetEdition(editionId) is { } held && table.Revision <= held.Revision)
+        {
+            return false;
+        }
+
         return Write(editionId, json);
     }
 

@@ -52,6 +52,10 @@ public class PayrollRateService
         return LoadAll().FirstOrDefault(t => t.Covers(payDate));
     }
 
+    /// <summary>The edition with this id, or null when none is loaded.</summary>
+    public PayrollRateTable? GetEdition(string editionId) =>
+        LoadAll().FirstOrDefault(t => string.Equals(t.EditionId, editionId, StringComparison.OrdinalIgnoreCase));
+
     /// <summary>
     /// Drops the in-memory copies so a newly downloaded edition is picked up without a
     /// restart.
@@ -69,25 +73,35 @@ public class PayrollRateService
         }
 
         var tables = new List<PayrollRateTable>();
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var slots = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
-        // Cache first, so a delivered edition supersedes the embedded copy of the same id.
-        foreach (string path in CachedFiles())
+        // An edition can be corrected after it is published, so the higher revision wins, and on a tie the delivered copy.
+        void Keep(PayrollRateTable? table)
         {
-            PayrollRateTable? table = ReadFile(path);
-            if (table != null && seen.Add(table.EditionId))
+            if (table == null)
             {
+                return;
+            }
+
+            if (!slots.TryGetValue(table.EditionId, out int slot))
+            {
+                slots[table.EditionId] = tables.Count;
                 tables.Add(table);
             }
+            else if (table.Revision > tables[slot].Revision)
+            {
+                tables[slot] = table;
+            }
+        }
+
+        foreach (string path in CachedFiles())
+        {
+            Keep(ReadFile(path));
         }
 
         foreach (string name in EmbeddedNames())
         {
-            PayrollRateTable? table = ReadEmbedded(name);
-            if (table != null && seen.Add(table.EditionId))
-            {
-                tables.Add(table);
-            }
+            Keep(ReadEmbedded(name));
         }
 
         _all = tables;
