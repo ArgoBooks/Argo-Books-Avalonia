@@ -568,7 +568,6 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
             $"Edit revenue {EditingTransactionId}",
             () =>
             {
-                if (renamedId != oldId) App.CompanyManager?.ChangeRevenueId(revenue, oldId);
                 RestoreTransactionState(revenue, original);
                 SyncDocumentsToRecord(companyData, revenue, "Revenue");
                 UsdConversion.Restore(companyData, [queueKey], originalQueued);
@@ -577,6 +576,8 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
                 foreach (var r in capturedRemoved)
                     companyData.Receipts.RestoreRecord(r);
                 RevertInventoryAdjustments(companyData, editResults);
+                // Everything above was saved while the record had its new id, so it takes its old id back last and the rename carries all of it along.
+                if (renamedId != oldId) App.CompanyManager?.ChangeRevenueId(revenue, oldId);
                 RaiseTransactionSaved();
             },
             () =>

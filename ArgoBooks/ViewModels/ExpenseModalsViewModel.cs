@@ -553,7 +553,6 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
             $"Edit expense {EditingTransactionId}",
             () =>
             {
-                if (renamedId != oldId) App.CompanyManager?.ChangeExpenseId(expense, oldId);
                 RestoreTransactionState(expense, original);
                 SyncDocumentsToRecord(companyData, expense, "Expense");
                 UsdConversion.Restore(companyData, [queueKey], originalQueued);
@@ -563,6 +562,8 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
                     companyData.Receipts.RestoreRecord(r);
                 RevertInventoryAdjustments(companyData, editResults);
                 assetChange?.Undo();
+                // Everything above was saved while the record had its new id, so it takes its old id back last and the rename carries all of it along.
+                if (renamedId != oldId) App.CompanyManager?.ChangeExpenseId(expense, oldId);
                 RaiseTransactionSaved();
             },
             () =>
