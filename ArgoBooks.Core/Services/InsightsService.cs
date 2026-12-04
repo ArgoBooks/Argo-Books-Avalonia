@@ -96,7 +96,6 @@ public class InsightsService(
             insights.Anomalies = DetectAnomalies(companyData, dateRange);
             insights.Forecasts = GenerateForecastInsights(companyData, dateRange);
             insights.Recommendations = GenerateRecommendations(companyData, dateRange);
-            insights.Forecast = GenerateForecast(companyData, dateRange);
 
             // Calculate summary
             insights.Summary = new InsightsSummary

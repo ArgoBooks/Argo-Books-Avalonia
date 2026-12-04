@@ -64,6 +64,18 @@ public class InsightsServiceTests
         Assert.Equal(end, record.PeriodEndDate);
     }
 
+    // Past Predictions scores each saved forecast, so only the one the page shows may be saved.
+    [Fact]
+    public async Task GenerateInsightsAsync_SavesNoForecast()
+    {
+        var today = DateTime.Today;
+        var data = DailyRevenue(today.AddDays(-120), today.AddDays(-1), 100m);
+
+        await new InsightsService().GenerateInsightsAsync(data, AnalysisDateRange.Custom(today.AddDays(-90), today));
+
+        Assert.Empty(data.ForecastRecords);
+    }
+
     #endregion
 
     #region Trends for a future range

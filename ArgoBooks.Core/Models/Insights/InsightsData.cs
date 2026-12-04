@@ -14,11 +14,6 @@ public class InsightsData
     public InsightsSummary Summary { get; set; } = new();
 
     /// <summary>
-    /// Forecasted growth metrics.
-    /// </summary>
-    public ForecastData Forecast { get; set; } = new();
-
-    /// <summary>
     /// Revenue trend insights.
     /// </summary>
     public List<InsightItem> RevenueTrends { get; set; } = [];
