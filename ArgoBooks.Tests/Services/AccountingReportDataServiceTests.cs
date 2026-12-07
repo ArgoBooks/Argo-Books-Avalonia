@@ -426,6 +426,23 @@ public class AccountingReportDataServiceTests
         Assert.Equal(26m, AmountOf(result, "NET TAX LIABILITY"));
     }
 
+    [Fact]
+    public void GetReportData_TaxSummary_KeepsALineRateWithDecimals()
+    {
+        var data = new CompanyData();
+        data.Revenues.Add(new Revenue
+        {
+            Id = "REV-2024-00001", Date = new DateTime(2024, 6, 1), OriginalCurrency = "USD",
+            TaxRate = 9.75m, TaxAmount = 9.75m, TaxAmountUSD = 9.75m, Total = 109.75m, TotalUSD = 109.75m,
+            LineItems = [new LineItem { Description = "A", Quantity = 1, UnitPrice = 100m, TaxRate = 0.0975m }]
+        });
+
+        var result = new AccountingReportDataService(data, CreateDefaultFilters())
+            .GetReportData(AccountingReportType.TaxSummary);
+
+        Assert.Contains(result.Rows, r => r.Label.Contains("9.75%"));
+    }
+
     // docs/Calculations.md §8: $86.91 + $32.09 tax = $119, paid Mar 1 and refunded in full Mar 10.
     private static CompanyData RefundedSale()
     {

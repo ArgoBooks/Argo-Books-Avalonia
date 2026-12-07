@@ -297,7 +297,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         foreach (var (line, share) in LineAllocation.AllocateTax(txn.LineItems, taxDisplay).Shares)
         {
             if (share == 0) continue;
-            var rate = Math.Round(line.TaxRate, 2);
+            var rate = Math.Round(line.TaxRate, 4);
             byRate[rate] = byRate.GetValueOrDefault(rate) + share;
         }
     }
