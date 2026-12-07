@@ -1463,7 +1463,9 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
 
             foreach (var entry in sortedEntries)
             {
-                runningBalance += entry.Debit - entry.Credit;
+                // A negative debit, such as a supplier credit, is a credit, so each entry shows on the side its net amount falls.
+                var net = entry.Debit - entry.Credit;
+                runningBalance += net;
 
                 data.Rows.Add(new AccountingRow
                 {
@@ -1472,8 +1474,8 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                     [
                         entry.Description,
                         entry.Reference,
-                        entry.Debit > 0 ? FormatCurrency(entry.Debit) : "",
-                        entry.Credit > 0 ? FormatCurrency(entry.Credit) : "",
+                        net > 0 ? FormatCurrency(net) : "",
+                        net < 0 ? FormatCurrency(-net) : "",
                         FormatCurrencyWithSign(runningBalance)
                     ],
                     RowType = AccountingRowType.DataRow

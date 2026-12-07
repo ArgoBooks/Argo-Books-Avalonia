@@ -293,6 +293,24 @@ public class AccountingReportDataServiceTests
     }
 
     [Fact]
+    public void GetReportData_GeneralLedger_ShowsASupplierCreditAsACredit()
+    {
+        var data = new CompanyData();
+        data.Expenses.Add(new Expense
+        {
+            Id = "EXP-2024-00001", Date = new DateTime(2024, 6, 1), Description = "Refund for EXP-2024-00000",
+            OriginalCurrency = "USD", Quantity = 1, UnitPrice = -40m, Amount = -40m, Total = -40m, TotalUSD = -40m
+        });
+
+        var result = new AccountingReportDataService(data, CreateDefaultFilters())
+            .GetReportData(AccountingReportType.GeneralLedger);
+
+        var row = result.Rows.Find(r => r.Values.Count >= 5 && r.Values[1] == "EXP-2024-00001")!;
+        Assert.Equal("", row.Values[2]);
+        Assert.Equal(40m, ParseAmount(row.Values[3]));
+    }
+
+    [Fact]
     public void GetReportData_GeneralLedger_RefundPayment_ShowsAmountInLedgerRow()
     {
         // A refund is stored as a Payment with a negative Amount.
