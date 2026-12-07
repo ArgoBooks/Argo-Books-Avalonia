@@ -200,6 +200,26 @@ public class RecurringScheduleEditorViewModelTests : ModalViewModelTestBase
     }
 
     /// <summary>
+    /// Rent on the 20th, done through last month. Moving it to the 5th books this month on the 5th
+    /// rather than leaving this month out and carrying on from next month.
+    /// </summary>
+    [Fact]
+    public async Task Save_StartDayMovedEarlier_DoesNotSkipThisMonth()
+    {
+        var thisMonth = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+        var schedule = Rent(thisMonth.AddMonths(-3).AddDays(19));
+        schedule.NextDate = thisMonth.AddDays(19);
+        var vm = new RecurringScheduleEditorViewModel();
+        vm.ShowEdit(schedule);
+        vm.StartDate = new DateTimeOffset(thisMonth.AddMonths(-3).AddDays(4));
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        var fifth = thisMonth.AddDays(4);
+        Assert.True(schedule.NextDate == fifth || Company.Expenses.Any(e => e.OccurrenceDate == fifth));
+    }
+
+    /// <summary>
     /// Months of rent were booked and then deleted to tidy up. Those months were still booked once,
     /// so nudging the start must not bring every one of them back as a back-dated entry.
     /// </summary>

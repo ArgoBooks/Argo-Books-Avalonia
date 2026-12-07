@@ -357,7 +357,7 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
             {
                 var hasRun = existing.LastGeneratedAt != null || dateBefore.Date > before.Start.Date;
                 existing.NextDate = hasRun
-                    ? RecurrenceSchedule.FirstOnOrAfter(start, existing.Frequency, start.Day, dateBefore)
+                    ? RecurrenceSchedule.NextAfterChange(before.Start, before.Freq, dateBefore, start, existing.Frequency)
                     : start;
             }
 

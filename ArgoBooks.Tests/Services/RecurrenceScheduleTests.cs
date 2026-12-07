@@ -69,4 +69,22 @@ public class RecurrenceScheduleTests
             new DateTime(2027, 3, 4),
             RecurrenceSchedule.AdvanceDate(new DateTime(2026, 3, 4), Frequency.Annually));
     }
+
+    /// <summary>
+    /// Monthly rent booked through Dec 15, so Jan 15 is next. Moving the day to the 5th books
+    /// January on the 5th rather than skipping to February; moving it to the 25th does not add a
+    /// second December entry.
+    /// </summary>
+    [Theory]
+    [InlineData(5, 2027, 1, 5)]
+    [InlineData(25, 2027, 1, 25)]
+    public void NextAfterChange_StartDayMoved_PicksUpInTheMonthOfTheOldNextDate(
+        int newDay, int year, int month, int day)
+    {
+        var next = RecurrenceSchedule.NextAfterChange(
+            new DateTime(2026, 1, 15), Frequency.Monthly, new DateTime(2027, 1, 15),
+            new DateTime(2026, 1, newDay), Frequency.Monthly);
+
+        Assert.Equal(new DateTime(year, month, day), next);
+    }
 }

@@ -37,6 +37,45 @@ public static class RecurrenceSchedule
         return next;
     }
 
+    /// <summary>
+    /// Where a schedule that has already run picks up after its start date or cadence is changed.
+    /// The dates the old series reached before <paramref name="oldNext"/> are done, and the new
+    /// series picks up in the month (or, for a weekly cadence, the week) the old next date falls in,
+    /// so moving the day earlier does not skip a period and moving it later does not book one twice.
+    /// </summary>
+    public static DateTime NextAfterChange(
+        DateTime oldStart, Frequency oldFrequency, DateTime oldNext, DateTime newStart, Frequency newFrequency)
+    {
+        var floor = oldNext.Date;
+        var lastReached = LastBefore(oldStart, oldFrequency, oldNext);
+        if (lastReached != null)
+        {
+            var periodStart = newFrequency switch
+            {
+                Frequency.Weekly => floor.AddDays(-6),
+                Frequency.BiWeekly => floor.AddDays(-13),
+                _ => new DateTime(floor.Year, floor.Month, 1)
+            };
+            var dayAfterLast = lastReached.Value.AddDays(1);
+            floor = periodStart > dayAfterLast ? periodStart : dayAfterLast;
+        }
+
+        return FirstOnOrAfter(newStart, newFrequency, newStart.Day, floor);
+    }
+
+    /// <summary>The last date of the series from <paramref name="start"/> that falls before <paramref name="date"/>.</summary>
+    private static DateTime? LastBefore(DateTime start, Frequency frequency, DateTime date)
+    {
+        DateTime? last = null;
+        var next = start.Date;
+        while (next < date.Date)
+        {
+            last = next;
+            next = AdvanceDate(next, frequency, start.Day);
+        }
+        return last;
+    }
+
     private static DateTime AddMonthsAnchored(DateTime date, int months, int anchorDay)
     {
         var shifted = date.AddMonths(months);
