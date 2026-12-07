@@ -152,7 +152,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         App.PlanStatusChanged -= OnPlanStatusChanged;
     }
 
-    private void OnPlanStatusChanged(object? sender, PlanStatusChangedEventArgs e) => HasPremium = e.HasPremium;
+    private void OnPlanStatusChanged(object? sender, PlanStatusChangedEventArgs e) => HasPremium = e.HasTrialFeatures;
 
     private void OnPayRunChanged(object? sender, EventArgs e) => Load();
 

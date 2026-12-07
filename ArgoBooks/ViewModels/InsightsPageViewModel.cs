@@ -766,7 +766,7 @@ public partial class InsightsPageViewModel : ViewModelBase, ICleanupViewModel
 
     private void OnPlanStatusChanged(object? sender, PlanStatusChangedEventArgs e)
     {
-        HasPremium = e.HasPremium;
+        HasPremium = e.HasTrialFeatures;
     }
 
     // The displayed amounts are baked into the generated insight strings and forecast cards, so a

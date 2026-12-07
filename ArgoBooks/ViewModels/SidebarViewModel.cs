@@ -80,6 +80,10 @@ public partial class SidebarViewModel : ViewModelBase
     [ObservableProperty]
     private bool _hasPremium; // Premium plan
 
+    /// <summary>Premium or a running trial, for the features the trial unlocks.</summary>
+    [ObservableProperty]
+    private bool _hasTrialFeatures;
+
     #endregion
 
     #region Premium Feature Items

@@ -1076,10 +1076,14 @@ public partial class App : Application
     /// <summary>
     /// Raises the PlanStatusChanged event.
     /// </summary>
-    public static void RaisePlanStatusChanged(bool hasPremium)
+    public static void RaisePlanStatusChanged(bool hasPremium, bool hasTrialFeatures)
     {
-        PlanStatusChanged?.Invoke(null, new PlanStatusChangedEventArgs(hasPremium));
+        PlanStatusChanged?.Invoke(null, new PlanStatusChangedEventArgs(hasPremium, hasTrialFeatures));
     }
+
+    /// <summary>Whether this computer's Premium trial is running, from the end date last read from the website.</summary>
+    public static bool IsPremiumTrialActive =>
+        PremiumTrialService.IsActive(SettingsService?.GlobalSettings.PremiumTrialEndsUtc, DateTime.UtcNow);
 
     /// <summary>
     /// Opens the upgrade modal from anywhere in the app.
@@ -1217,6 +1221,9 @@ public partial class App : Application
     private static string? _macActivationFile;
     private static bool _startupCompanyHandled;
     private static string? _fileToOpenAfterUpdate;
+
+    // The website starts a new computer's trial when it records the first run, so the trial is read after that report.
+    private static Task _firstRunReport = Task.CompletedTask;
 
     // Cached page ViewModels to improve performance and prevent memory leaks from event subscriptions
     private static DashboardPageViewModel? _dashboardPageViewModel;
@@ -2039,7 +2046,7 @@ public partial class App : Application
                 var capturedErrorLogger = ErrorLogger;
                 if (SharedHttpClient is { } firstRunClient)
                 {
-                    _ = Task.Run(async () =>
+                    _firstRunReport = Task.Run(async () =>
                     {
                         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
                         var firstRunReporter = new FirstRunReporter(
@@ -2120,8 +2127,14 @@ public partial class App : Application
                 }
                 else
                 {
+                    if (IsPremiumTrialActive)
+                    {
+                        _appShellViewModel.SetPlanStatus(false);
+                    }
+
                     // Fetch plan details from API so the upgrade modal is ready
                     _ = _appShellViewModel.UpgradeModalViewModel.FetchPlansAsync();
+                    _ = RefreshPremiumTrialAsync();
                 }
             }
 
@@ -2133,6 +2146,80 @@ public partial class App : Application
             // Log error but don't crash the app
             ErrorLogger?.LogError(ex, ErrorCategory.Unknown, "Error during async initialization");
         }
+    }
+
+    /// <summary>
+    /// Reads this computer's Premium trial from the website and applies it, then shows the end notice once when it has run out.
+    /// </summary>
+    private static async Task RefreshPremiumTrialAsync()
+    {
+        try
+        {
+            await _firstRunReport;
+            if (SharedHttpClient is not { } client || SettingsService is not { } settingsService)
+            {
+                return;
+            }
+
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            var status = await PremiumTrialService.FetchAsync(client, LicenseAuthHelper.GetDeviceId(), timeout.Token);
+            if (status != null)
+            {
+                var settings = settingsService.GlobalSettings;
+                var ends = PremiumTrialService.EndsFrom(status, DateTime.UtcNow);
+
+                // The end time is worked out from seconds left, so it moves a little on every check and is saved only when it really changed.
+                var changed = (settings.PremiumTrialEndsUtc, ends) switch
+                {
+                    (null, null) => false,
+                    ({ } saved, { } fresh) => Math.Abs((saved - fresh).TotalMinutes) >= 1,
+                    _ => true
+                };
+                if (changed)
+                {
+                    settings.PremiumTrialEndsUtc = ends;
+                    await settingsService.SaveGlobalSettingsAsync();
+                }
+            }
+
+            await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(async () =>
+            {
+                if (_appShellViewModel is not { } shell || shell.SidebarViewModel.HasPremium)
+                {
+                    return;
+                }
+
+                shell.SetPlanStatus(false);
+                await ShowTrialEndedOnceAsync();
+            });
+        }
+        catch (Exception ex)
+        {
+            NetworkFailure.Report(ErrorLogger, ex, "Premium trial check failed");
+        }
+    }
+
+    /// <summary>
+    /// Opens the upgrade screen with a note the first time the app starts after the trial has ended.
+    /// </summary>
+    private static async Task ShowTrialEndedOnceAsync()
+    {
+        if (SettingsService is not { } settingsService || _appShellViewModel is not { } shell)
+        {
+            return;
+        }
+
+        var settings = settingsService.GlobalSettings;
+        if (settings.PremiumTrialEndShown || !PremiumTrialService.HasEnded(settings.PremiumTrialEndsUtc, DateTime.UtcNow))
+        {
+            return;
+        }
+
+        settings.PremiumTrialEndShown = true;
+        await settingsService.SaveGlobalSettingsAsync();
+
+        shell.UpgradeModalViewModel.Notice = "Your Premium trial has ended. Insights, payroll, fingerprint and face sign-in, and the API are part of Premium.".Translate();
+        OpenUpgradeModal("trial-ended");
     }
 
     /// <summary>
@@ -5309,7 +5396,7 @@ public partial class App : Application
         navigationService.RegisterPage("Insights", _ =>
         {
             _insightsPageViewModel ??= new InsightsPageViewModel();
-            _insightsPageViewModel.HasPremium = _appShellViewModel?.SidebarViewModel.HasPremium ?? false;
+            _insightsPageViewModel.HasPremium = _appShellViewModel?.SidebarViewModel.HasTrialFeatures ?? false;
             return new InsightsPage { DataContext = _insightsPageViewModel };
         });
         navigationService.RegisterPage("Reports", _ => new ReportsPage { DataContext = _reportsPageViewModel ??= new ReportsPageViewModel() });
@@ -5497,7 +5584,7 @@ public partial class App : Application
                 _payRunsPageViewModel = new PayRunsPageViewModel();
                 _payRunsPageViewModel.UpgradeRequested += (_, _) => _appShellViewModel!.UpgradeModalViewModel.OpenCommand.Execute(null);
             }
-            _payRunsPageViewModel.HasPremium = _appShellViewModel!.SidebarViewModel.HasPremium;
+            _payRunsPageViewModel.HasPremium = _appShellViewModel!.SidebarViewModel.HasTrialFeatures;
             _payRunsPageViewModel.Load();
             return new PayRunsPage { DataContext = _payRunsPageViewModel };
         });
@@ -5601,7 +5688,10 @@ public partial class App : Application
 /// <summary>
 /// Event arguments for plan status changes.
 /// </summary>
-public class PlanStatusChangedEventArgs(bool hasPremium) : EventArgs
+public class PlanStatusChangedEventArgs(bool hasPremium, bool hasTrialFeatures) : EventArgs
 {
     public bool HasPremium { get; } = hasPremium;
+
+    /// <summary>Premium or a running trial: what Insights, payroll, biometric sign-in and the API check. Limits check HasPremium.</summary>
+    public bool HasTrialFeatures { get; } = hasTrialFeatures;
 }

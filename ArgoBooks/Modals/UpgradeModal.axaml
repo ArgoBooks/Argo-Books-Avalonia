@@ -90,6 +90,14 @@
                             <!-- Plan Cards (only shown when loaded successfully). -->
                             <StackPanel Margin="24,16,24,20" Spacing="16" IsVisible="{Binding ShowPlans}">
 
+                                <TextBlock Text="{Binding Notice}"
+                                           IsVisible="{Binding Notice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                           HorizontalAlignment="Center"
+                                           TextAlignment="Center"
+                                           TextWrapping="Wrap"
+                                           MaxWidth="560"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+
                                 <!-- Billing cycle toggle (above both cards, centered) -->
                                 <Border Classes="cycle-toggle" HorizontalAlignment="Center">
                                     <!-- UniformGrid, not a star Grid: the toggle is centered so it sizes to

@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Localization;
 using Avalonia.Media;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -78,6 +79,27 @@ public partial class HeaderViewModel : ViewModelBase
     partial void OnHasPremiumChanged(bool value)
     {
         OnPropertyChanged(nameof(ShowUpgrade));
+        OnPropertyChanged(nameof(ShowTrial));
+    }
+
+    /// <summary>How long the Premium trial has left, shown beside the upgrade button while it runs.</summary>
+    [ObservableProperty]
+    private string? _trialText;
+
+    public bool ShowTrial => !HasPremium && TrialText != null;
+
+    partial void OnTrialTextChanged(string? value) => OnPropertyChanged(nameof(ShowTrial));
+
+    /// <summary>Reads the trial's end date again, after the website has been asked or the plan has changed.</summary>
+    public void RefreshTrial()
+    {
+        var days = PremiumTrialService.DaysLeft(App.SettingsService?.GlobalSettings.PremiumTrialEndsUtc, DateTime.UtcNow);
+        TrialText = days switch
+        {
+            0 => null,
+            1 => "Premium trial: 1 day left".Translate(),
+            _ => "Premium trial: {0} days left".TranslateFormat(days)
+        };
     }
 
     #endregion

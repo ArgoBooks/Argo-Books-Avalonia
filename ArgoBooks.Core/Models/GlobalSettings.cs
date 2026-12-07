@@ -38,6 +38,12 @@ public class GlobalSettings
     /// removed, so the one-time cleanup does not run again.
     /// </summary>
     public bool LegacyFileAssociationsCleared { get; set; }
+
+    /// <summary>When this computer's Premium trial ends, as last read from the website, so its features keep working offline. Null when it never had one.</summary>
+    public DateTime? PremiumTrialEndsUtc { get; set; }
+
+    /// <summary>Set once the app has said the trial is over, so it says so only once.</summary>
+    public bool PremiumTrialEndShown { get; set; }
 }
 
 public class UpdateSettings

@@ -31,6 +31,10 @@ public partial class UpgradeModalViewModel : ViewModelBase
     [ObservableProperty]
     private bool _isOpen;
 
+    /// <summary>A line shown above the plans when the app opens this screen to explain why, such as the trial ending.</summary>
+    [ObservableProperty]
+    private string? _notice;
+
     [ObservableProperty]
     private bool _isEnterKeyModalOpen;
 
@@ -438,6 +442,7 @@ public partial class UpgradeModalViewModel : ViewModelBase
     private void Close()
     {
         IsOpen = false;
+        Notice = null;
         IsEnterKeyModalOpen = false;
         IsVerificationSuccess = false;
         IsEmailCaptureStep = false;
