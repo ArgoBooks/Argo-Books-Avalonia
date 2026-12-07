@@ -301,17 +301,13 @@ public class BankMatchingService
 
     /// <summary>
     /// Returns all unmatched, in-scope records the user can manually pick to match a line,
-    /// filtered to the line's direction (money out -> expenses, money in -> revenue). Not scored.
+    /// filtered to the line's direction: each record's amount is already signed the way its money
+    /// moves, so a refund payment is money out and a refunded sales tax return is money in. Not scored.
     /// </summary>
     public List<BankMatchCandidate> GetManualMatchOptions(BankStatementLine line, CompanyData data, BankMatchingOptions options)
     {
-        // A sales tax return is money out when it paid and money in when it was refunded.
         return UnmatchedRecordRefs(data, options.Scope)
-            .Where(r => line.Amount == 0
-                        || (r.Type == BookRecordType.SalesTaxFiling
-                            ? Math.Sign(r.Amount) == Math.Sign(line.Amount)
-                            : (line.Amount < 0 && r.Type == BookRecordType.Expense)
-                              || (line.Amount > 0 && r.Type != BookRecordType.Expense)))
+            .Where(r => line.Amount == 0 || r.Amount == 0 || Math.Sign(r.Amount) == Math.Sign(line.Amount))
             .OrderByDescending(r => r.Date)
             .Select(r => new BankMatchCandidate
             {
