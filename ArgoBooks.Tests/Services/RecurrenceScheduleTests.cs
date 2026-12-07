@@ -87,4 +87,19 @@ public class RecurrenceScheduleTests
 
         Assert.Equal(new DateTime(year, month, day), next);
     }
+
+    /// <summary>Weekly booked through Jan 19 goes monthly on Feb 5; monthly booked through April goes yearly next January.</summary>
+    [Theory]
+    [InlineData(Frequency.Weekly, 2026, 1, 26, Frequency.Monthly, 2026, 2, 5)]
+    [InlineData(Frequency.Monthly, 2026, 5, 15, Frequency.Annually, 2027, 1, 15)]
+    public void NextAfterChange_FrequencyChanged_FollowsTheNewCadence(
+        Frequency oldFrequency, int oldYear, int oldMonth, int oldDay,
+        Frequency newFrequency, int year, int month, int day)
+    {
+        var start = new DateTime(2026, 1, oldFrequency == Frequency.Weekly ? 5 : 15);
+        var next = RecurrenceSchedule.NextAfterChange(
+            start, oldFrequency, new DateTime(oldYear, oldMonth, oldDay), start, newFrequency);
+
+        Assert.Equal(new DateTime(year, month, day), next);
+    }
 }

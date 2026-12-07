@@ -219,6 +219,25 @@ public class RecurringScheduleEditorViewModelTests : ModalViewModelTestBase
         Assert.True(schedule.NextDate == fifth || Company.Expenses.Any(e => e.OccurrenceDate == fifth));
     }
 
+    /// <summary>Weekly rent switched to monthly carries on from the start day, not from the next weekly date.</summary>
+    [Fact]
+    public async Task Save_FrequencyChanged_NextDateFollowsTheNewCadence()
+    {
+        var start = DateTime.Today.AddDays(-14);
+        var schedule = Rent(start);
+        schedule.Frequency = Frequency.Weekly;
+        schedule.NextDate = DateTime.Today.AddDays(7);
+        var vm = new RecurringScheduleEditorViewModel();
+        vm.ShowEdit(schedule);
+        vm.FrequencyIndex = (int)Frequency.Monthly;
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        Assert.Empty(Company.Expenses);
+        Assert.True(schedule.NextDate > DateTime.Today);
+        Assert.Equal(RecurrenceSchedule.FirstOnOrAfter(start, Frequency.Monthly, start.Day, schedule.NextDate), schedule.NextDate);
+    }
+
     /// <summary>
     /// Months of rent were booked and then deleted to tidy up. Those months were still booked once,
     /// so nudging the start must not bring every one of them back as a back-dated entry.

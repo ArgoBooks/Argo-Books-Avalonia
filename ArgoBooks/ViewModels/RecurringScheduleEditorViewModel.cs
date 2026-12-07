@@ -344,6 +344,7 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
             var dateBefore = existing.NextDate;
             var lastGeneratedBefore = existing.LastGeneratedAt;
             var startChanged = existing.StartDate.Date != start;
+            var frequencyChanged = existing.Frequency != (Frequency)FrequencyIndex;
             var oldAmount = existing.Template?.Total ?? 0m;
             var amountChanged = existing.Template != null && oldAmount != amount;
 
@@ -352,8 +353,8 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
             existing.EndDate = end;
             await ApplyTemplateAsync(existing, amount, start);
 
-            // The next date came from the old start. Until the schedule has run it is simply the start.
-            if (startChanged)
+            // The next date came from the old start and cadence. Until the schedule has run it is simply the start.
+            if (startChanged || frequencyChanged)
             {
                 var hasRun = existing.LastGeneratedAt != null || dateBefore.Date > before.Start.Date;
                 existing.NextDate = hasRun
