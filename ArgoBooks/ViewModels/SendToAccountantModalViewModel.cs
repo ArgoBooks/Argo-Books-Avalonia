@@ -385,6 +385,22 @@ public partial class SendToAccountantModalViewModel : ViewModelBase
 
         var staging = Path.Combine(Core.Services.AppPaths.Temp, "AccountantPack", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(staging);
+        try
+        {
+            var pack = await BuildInAsync(staging, manager, data, start, end);
+            if (pack == null)
+                DeleteStaging(staging);
+            return pack;
+        }
+        catch
+        {
+            DeleteStaging(staging);
+            throw;
+        }
+    }
+
+    private async Task<Pack?> BuildInAsync(string staging, CompanyManager manager, Core.Data.CompanyData data, DateTime start, DateTime end)
+    {
         var files = new List<(string EntryName, string FilePath)>();
 
         if (IncludeReports)
@@ -409,8 +425,14 @@ public partial class SendToAccountantModalViewModel : ViewModelBase
                         LanguageServiceTranslationProvider.Instance, App.ErrorLogger, Data.Regions.NameFor);
                     return await renderer.ExportToPdfAsync(path);
                 });
-                if (rendered)
-                    files.Add(($"Reports/{fileName}", path));
+                // The accountant is told the pack holds every statement, so one that could not be made stops it.
+                if (!rendered)
+                {
+                    ErrorMessage = "Could not create the {0}, so the pack was not made. Please try again."
+                        .TranslateFormat(Path.GetFileNameWithoutExtension(fileName).Translate());
+                    return null;
+                }
+                files.Add(($"Reports/{fileName}", path));
             }
         }
 
@@ -480,11 +502,13 @@ public partial class SendToAccountantModalViewModel : ViewModelBase
         Data = Convert.ToBase64String(bytes)
     };
 
-    private static void DeleteStaging(Pack pack)
+    private static void DeleteStaging(Pack pack) => DeleteStaging(pack.StagingDirectory);
+
+    private static void DeleteStaging(string stagingDirectory)
     {
         try
         {
-            Directory.Delete(pack.StagingDirectory, recursive: true);
+            Directory.Delete(stagingDirectory, recursive: true);
         }
         catch (Exception ex)
         {
