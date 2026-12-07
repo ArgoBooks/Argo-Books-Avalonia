@@ -289,4 +289,52 @@ public class BankMatchingServiceTests
         Assert.Equal(BankLineMatchStatus.Unmatched, a.MatchStatus);
         Assert.Equal(BankLineMatchStatus.Matched, b.MatchStatus);
     }
+
+    [Fact]
+    public void MatchDeterministic_DeletedMatchedRecordBroughtBack_TakesItsLineBack()
+    {
+        var date = new DateTime(2025, 1, 5);
+        var data = NewCompany();
+        var expense = new Expense { Id = "EXP-1", Total = 50m, Date = date, Description = "zzzz" };
+        data.Expenses.Add(expense);
+        var line = Line(-50m, date, "qqqq");
+        var matcher = new BankMatchingService();
+        matcher.ConfirmMatch(line, new BankMatchCandidate { RecordType = BookRecordType.Expense, RecordId = "EXP-1", Confidence = 0.6 }, data);
+
+        data.Expenses.Remove(expense);
+        matcher.MatchDeterministic([line], data, new BankMatchingOptions());
+        Assert.NotEqual(BankLineMatchStatus.Matched, line.MatchStatus);
+
+        data.Expenses.Add(expense);
+        var result = matcher.MatchDeterministic([line], data, new BankMatchingOptions());
+
+        Assert.Equal(BankLineMatchStatus.Matched, line.MatchStatus);
+        Assert.Equal("EXP-1", line.MatchedRecordId);
+        Assert.True(expense.BankMatched);
+        Assert.DoesNotContain(result.UnmatchedBookRecords, r => r.Id == "EXP-1");
+    }
+
+    [Fact]
+    public void MatchDeterministic_RecordBroughtBackAfterItsLineMatchedAnother_IsUnmatched()
+    {
+        var date = new DateTime(2025, 1, 5);
+        var data = NewCompany();
+        var expense = new Expense { Id = "EXP-1", Total = 50m, Date = date, Description = "zzzz" };
+        data.Expenses.Add(expense);
+        data.Expenses.Add(new Expense { Id = "EXP-2", Total = 50m, Date = date, Description = "zzzz" });
+        var line = Line(-50m, date, "qqqq");
+        var matcher = new BankMatchingService();
+        matcher.ConfirmMatch(line, new BankMatchCandidate { RecordType = BookRecordType.Expense, RecordId = "EXP-1", Confidence = 0.6 }, data);
+
+        data.Expenses.Remove(expense);
+        matcher.MatchDeterministic([line], data, new BankMatchingOptions());
+        matcher.ConfirmMatch(line, new BankMatchCandidate { RecordType = BookRecordType.Expense, RecordId = "EXP-2", Confidence = 0.6 }, data);
+
+        data.Expenses.Add(expense);
+        var result = matcher.MatchDeterministic([line], data, new BankMatchingOptions());
+
+        Assert.Equal("EXP-2", line.MatchedRecordId);
+        Assert.False(expense.BankMatched);
+        Assert.Contains(result.UnmatchedBookRecords, r => r.Id == "EXP-1");
+    }
 }

@@ -38,6 +38,7 @@ public class BankMatchingService
         var result = new BankMatchingResult { Lines = lines.ToList() };
 
         ReleaseStaleMatches(result.Lines, data);
+        ReconnectRestoredRecords(result.Lines, data);
         AutoIgnoreStripePayouts(result.Lines, data, options);
 
         // All in-scope book records, aligned to bank sign convention, that aren't already matched.
@@ -170,6 +171,49 @@ public class BankMatchingService
         }
 
         if (released) data.MarkAsModified();
+    }
+
+    /// <summary>
+    /// A record still flagged to a line that no longer names it, which is what undoing the record's
+    /// delete leaves, takes the line back while the line is free, and otherwise lets go of the flag.
+    /// Matching skips flagged records, so without this the record would stay matched to nothing.
+    /// </summary>
+    private void ReconnectRestoredRecords(List<BankStatementLine> lines, CompanyData data)
+    {
+        var lineById = new Dictionary<string, BankStatementLine>(StringComparer.Ordinal);
+        foreach (var line in lines)
+            if (!string.IsNullOrEmpty(line.Id)) lineById.TryAdd(line.Id, line);
+
+        var flagged = data.Expenses.Select(e => (BookRecordType.Expense, e.Id, e.BankMatched, e.BankMatchedLineId, e.BankMatchedDate))
+            .Concat(data.Revenues.Select(r => (BookRecordType.Revenue, r.Id, r.BankMatched, r.BankMatchedLineId, r.BankMatchedDate)))
+            .Concat(data.Invoices.Select(i => (BookRecordType.Invoice, i.Id, i.BankMatched, i.BankMatchedLineId, i.BankMatchedDate)))
+            .Concat(data.Payments.Select(p => (BookRecordType.Payment, p.Id, p.BankMatched, p.BankMatchedLineId, p.BankMatchedDate)))
+            .Concat(data.SalesTaxFilings.Select(f => (BookRecordType.SalesTaxFiling, f.Id, f.BankMatched, f.BankMatchedLineId, f.BankMatchedDate)))
+            .Where(r => r.BankMatched && r.BankMatchedLineId != null)
+            .ToList();
+
+        var changed = false;
+        foreach (var (type, id, _, lineId, matchedDate) in flagged)
+        {
+            if (!lineById.TryGetValue(lineId!, out var line)) continue;
+            if (line.MatchStatus == BankLineMatchStatus.Matched && line.MatchedRecordType == type && line.MatchedRecordId == id) continue;
+
+            if (line.MatchStatus is BankLineMatchStatus.Unmatched or BankLineMatchStatus.Suggested)
+            {
+                line.MatchStatus = BankLineMatchStatus.Matched;
+                line.MatchedRecordType = type;
+                line.MatchedRecordId = id;
+                line.MatchedDate = matchedDate ?? DateTime.UtcNow;
+                line.MatchConfidence = 1.0;
+            }
+            else
+            {
+                SetRecordMatchState(data, type, id, matched: false, null, null);
+            }
+            changed = true;
+        }
+
+        if (changed) data.MarkAsModified();
     }
 
     /// <summary>
