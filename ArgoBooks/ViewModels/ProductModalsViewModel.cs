@@ -612,6 +612,7 @@ public partial class ProductModalsViewModel : ViewModelBase
                          oldUnitPrice != newUnitPrice ||
                          oldCostPrice != newCostPrice ||
                          oldTrackInventory != newTrackInventory ||
+                         oldUnitOfMeasure != newUnitOfMeasure ||
                          oldReorderPoint != newReorderPoint ||
                          oldOverstockThreshold != newOverstockThreshold;
 
@@ -666,6 +667,13 @@ public partial class ProductModalsViewModel : ViewModelBase
         productToEdit.OverstockThreshold = newOverstockThreshold;
         productToEdit.UpdatedAt = DateTime.UtcNow;
 
+        // Each stock record shows its quantity in its product's unit, so the records follow the product.
+        var stockUnits = companyData.Inventory
+            .Where(i => i.ProductId == productToEdit.Id && i.UnitOfMeasure != newUnitOfMeasure)
+            .Select(i => (Item: i, OldUnit: i.UnitOfMeasure))
+            .ToList();
+        foreach (var (item, _) in stockUnits) item.UnitOfMeasure = newUnitOfMeasure;
+
         companyData.MarkAsModified();
 
         App.UndoRedoManager.RecordAction(new DelegateAction(
@@ -685,6 +693,7 @@ public partial class ProductModalsViewModel : ViewModelBase
                 productToEdit.UnitOfMeasure = oldUnitOfMeasure;
                 productToEdit.ReorderPoint = oldReorderPoint;
                 productToEdit.OverstockThreshold = oldOverstockThreshold;
+                foreach (var (item, oldUnit) in stockUnits) item.UnitOfMeasure = oldUnit;
                 companyData.MarkAsModified();
                 ProductSaved?.Invoke(this, EventArgs.Empty);
             },
@@ -703,6 +712,7 @@ public partial class ProductModalsViewModel : ViewModelBase
                 productToEdit.UnitOfMeasure = newUnitOfMeasure;
                 productToEdit.ReorderPoint = newReorderPoint;
                 productToEdit.OverstockThreshold = newOverstockThreshold;
+                foreach (var (item, _) in stockUnits) item.UnitOfMeasure = newUnitOfMeasure;
                 companyData.MarkAsModified();
                 ProductSaved?.Invoke(this, EventArgs.Empty);
             }));

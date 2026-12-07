@@ -1,5 +1,6 @@
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.ViewModels;
 using Xunit;
 
@@ -85,5 +86,28 @@ public class ProductModalsViewModelTests : ModalViewModelTestBase
 
         vm.ModalItemType = "Service";
         Assert.Equal("Add Service", vm.FormSaveText);
+    }
+
+    [Fact]
+    public void SaveEdit_UnitOnly_SavesTheUnitOnTheProductAndItsStock()
+    {
+        Company.Categories.Add(new Category { Id = "CAT-PUR-001", Name = "Ingredients", Type = CategoryType.Expense });
+        Company.Products.Add(new Product { Id = "PRD-1", Name = "Flour", Sku = "PRD-1", CategoryId = "CAT-PUR-001", TrackInventory = true, UnitOfMeasure = StockUnits.Each });
+        Company.Inventory.Add(new InventoryItem { Id = "INV-1", ProductId = "PRD-1", LocationId = "LOC-1", UnitOfMeasure = StockUnits.Each });
+        var vm = new ProductModalsViewModel();
+        vm.OpenEditModal(new ProductDisplayItem { Id = "PRD-1", Name = "Flour" });
+
+        vm.ModalUnitOfMeasure = "kg";
+        vm.SaveEditedProduct();
+
+        Assert.Equal("kg", Company.Products.Single().UnitOfMeasure);
+        Assert.Equal("kg", Company.Inventory.Single().UnitOfMeasure);
+
+        Undo();
+        Assert.Equal(StockUnits.Each, Company.Products.Single().UnitOfMeasure);
+        Assert.Equal(StockUnits.Each, Company.Inventory.Single().UnitOfMeasure);
+
+        Redo();
+        Assert.Equal("kg", Company.Inventory.Single().UnitOfMeasure);
     }
 }
