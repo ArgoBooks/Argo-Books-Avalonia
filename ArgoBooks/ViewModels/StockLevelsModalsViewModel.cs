@@ -713,6 +713,24 @@ public partial class StockLevelsModalsViewModel : ViewModelBase
         companyData.Inventory.Add(newItem);
         InventoryStockService.StartAtCostPrice(companyData, newItem, product, DateTime.Today);
         var pendingCost = UsdConversion.Queued(companyData, UsdConversion.KeyOf(newItem));
+
+        // Reports work out past stock by taking back later adjustments, so the starting quantity is one, dated today, or it would count as on hand on every earlier day.
+        StockAdjustment? starting = null;
+        if (quantity > 0)
+        {
+            starting = new StockAdjustment
+            {
+                Id = new IdGenerator(companyData).NextStockAdjustmentId(),
+                InventoryItemId = newItem.Id,
+                AdjustmentType = Core.Enums.AdjustmentType.Add,
+                Quantity = quantity,
+                PreviousStock = 0,
+                NewStock = quantity,
+                Reason = "Starting stock",
+                Timestamp = DateTime.UtcNow
+            };
+            companyData.StockAdjustments.Add(starting);
+        }
         companyData.MarkAsModified();
 
         App.UndoRedoManager.RecordAction(new DelegateAction(
@@ -720,6 +738,7 @@ public partial class StockLevelsModalsViewModel : ViewModelBase
             () =>
             {
                 companyData.Inventory.RemoveRecord(newItem);
+                if (starting != null) companyData.StockAdjustments.RemoveRecord(starting);
                 UsdConversion.Set(companyData, UsdConversion.KeyOf(newItem), null);
                 companyData.MarkAsModified();
                 ItemSaved?.Invoke(this, EventArgs.Empty);
@@ -727,6 +746,7 @@ public partial class StockLevelsModalsViewModel : ViewModelBase
             () =>
             {
                 companyData.Inventory.RestoreRecord(newItem);
+                if (starting != null) companyData.StockAdjustments.RestoreRecord(starting);
                 UsdConversion.Set(companyData, UsdConversion.KeyOf(newItem), newItem.IsPendingConversion ? pendingCost : null);
                 companyData.MarkAsModified();
                 ItemSaved?.Invoke(this, EventArgs.Empty);

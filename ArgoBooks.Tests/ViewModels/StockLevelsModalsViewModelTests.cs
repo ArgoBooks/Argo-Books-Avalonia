@@ -220,6 +220,23 @@ public class StockLevelsModalsViewModelTests : ModalViewModelTestBase
         Assert.Equal(2.5m, restored.UnitCost);
     }
 
+    // Past Balance Sheets work out stock by taking back later adjustments, so the starting quantity needs one.
+    [Fact]
+    public async Task SaveNewItem_StartingQuantity_IsNotOnHandBeforeTheDayItWasAdded()
+    {
+        var product = SeedProductAndLocation(costPrice: 2.5m);
+
+        await OpenAddItem(product, "12").SaveNewItemCommand.ExecuteAsync(null);
+
+        Assert.Equal(12m, InventoryValuationService.ItemsAsOf(Company, DateTime.Today).Single().Quantity);
+        Assert.Equal(0m, InventoryValuationService.ItemsAsOf(Company, DateTime.Today.AddDays(-1)).Single().Quantity);
+
+        Undo();
+        Assert.Empty(Company.StockAdjustments);
+        Redo();
+        Assert.Single(Company.StockAdjustments);
+    }
+
     /// <summary>
     /// With no exchange rate for the company currency yet, the starting cost waits in the conversion
     /// queue rather than being stored unconverted. Undo has to take that queue entry away with the
