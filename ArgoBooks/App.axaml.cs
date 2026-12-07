@@ -1222,9 +1222,6 @@ public partial class App : Application
     private static bool _startupCompanyHandled;
     private static string? _fileToOpenAfterUpdate;
 
-    // The website starts a new computer's trial when it records the first run, so the trial is read after that report.
-    private static Task _firstRunReport = Task.CompletedTask;
-
     // Cached page ViewModels to improve performance and prevent memory leaks from event subscriptions
     private static DashboardPageViewModel? _dashboardPageViewModel;
     private static AnalyticsPageViewModel? _analyticsPageViewModel;
@@ -2046,7 +2043,7 @@ public partial class App : Application
                 var capturedErrorLogger = ErrorLogger;
                 if (SharedHttpClient is { } firstRunClient)
                 {
-                    _firstRunReport = Task.Run(async () =>
+                    _ = Task.Run(async () =>
                     {
                         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
                         var firstRunReporter = new FirstRunReporter(
@@ -2155,7 +2152,6 @@ public partial class App : Application
     {
         try
         {
-            await _firstRunReport;
             if (SharedHttpClient is not { } client || SettingsService is not { } settingsService)
             {
                 return;

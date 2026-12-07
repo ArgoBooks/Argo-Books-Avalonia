@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace ArgoBooks.Core.Services;
 
-/// <summary>The Premium trial a computer gets from its first run, timed by the website and kept in the settings so it works offline.</summary>
+/// <summary>The Premium trial a free computer gets once, timed by the website and kept in the settings so it works offline.</summary>
 public static class PremiumTrialService
 {
     public const string Endpoint = "/api/premium-trial.php";
@@ -22,7 +22,7 @@ public static class PremiumTrialService
     public static DateTime? EndsFrom(TrialStatus status, DateTime nowUtc) =>
         status.HasTrial ? nowUtc.AddSeconds(Math.Max(0, status.SecondsLeft)) : null;
 
-    /// <summary>Asks the website for this computer's trial. Returns null when it could not be reached, so the caller keeps what it knew.</summary>
+    /// <summary>Asks the website for this computer's trial, which starts it the first time. Returns null when it could not be reached, so the caller keeps what it knew.</summary>
     public static async Task<TrialStatus?> FetchAsync(HttpClient httpClient, string? deviceId, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrEmpty(deviceId))
@@ -30,7 +30,7 @@ public static class PremiumTrialService
             return null;
         }
 
-        using var request = new HttpRequestMessage(HttpMethod.Get, $"{ApiConfig.BaseUrl}{Endpoint}");
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"{ApiConfig.BaseUrl}{Endpoint}");
         LicenseAuthHelper.AddAuthHeaders(request, licenseKey: null, deviceId);
 
         using var response = await httpClient.SendAsync(request, cancellationToken);
