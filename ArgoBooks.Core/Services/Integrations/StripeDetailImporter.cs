@@ -150,11 +150,12 @@ public class StripeDetailImporter
     }
 
     /// <summary>
-    /// Marks refunded charges as returns against the original imported sale. Falls back
-    /// to a "Stripe refund" expense when the charge predates the integration and has no
-    /// matching Revenue.
+    /// Marks refunded charges as returns against the original imported sale, each with its refund
+    /// payment so the money comes off revenue, tax and cash. Falls back to a "Stripe refund"
+    /// expense when the charge predates the integration and has no matching Revenue.
+    /// <paramref name="refunds"/> are the refunds fetched in the same sync, which date each one.
     /// </summary>
-    public int ApplyRefunds(CompanyData data, IReadOnlyList<StripeChargeDetail> charges)
+    public int ApplyRefunds(CompanyData data, IReadOnlyList<StripeChargeDetail> charges, IReadOnlyList<StripeRefund>? refunds = null)
     {
         var made = 0;
         var ids = new IdGenerator(data);
@@ -171,16 +172,18 @@ public class StripeDetailImporter
             {
                 if (data.Returns.Any(rt => rt.OriginalTransactionId == rev.Id)) continue; // already recorded
 
-                data.Returns.Add(new Return
+                var ret = new Return
                 {
                     Id = ids.NextReturnId(returnIds),
                     OriginalTransactionId = rev.Id,
                     ReturnType = "Customer",
                     CustomerId = rev.CustomerId ?? string.Empty,
-                    ReturnDate = DateTime.Now,
+                    ReturnDate = RefundedOn(ch, refunds),
                     RefundAmount = amount,
                     Status = ReturnStatus.Completed
-                });
+                };
+                data.Returns.Add(ret);
+                ReturnRefunds.Record(data, ret);
                 made++;
             }
             else
@@ -189,7 +192,7 @@ public class StripeDetailImporter
                 if (data.Expenses.Any(e => e.ReferenceNumber == ch.ChargeId && e.Description == "Stripe refund"))
                     continue;
 
-                var refundDate = DateTime.Now;
+                var refundDate = RefundedOn(ch, refunds);
                 var exp = new Expense
                 {
                     Id = ids.NextExpenseId(refundDate, expenseIds),
@@ -230,7 +233,7 @@ public class StripeDetailImporter
             if (SaleAwaiting(data, refund) is not { } rev) continue;
 
             var currency = ImportLookup.NormalizeCurrency(refund.Currency, fallback: rev.OriginalCurrency);
-            data.Returns.Add(new Return
+            var ret = new Return
             {
                 Id = ids.NextReturnId(returnIds),
                 OriginalTransactionId = rev.Id,
@@ -240,7 +243,9 @@ public class StripeDetailImporter
                 RefundAmount = ArgoMoney.ToDecimal(refund.AmountCents, currency),
                 Status = ReturnStatus.Completed,
                 Notes = RefundNote + refund.Id
-            });
+            };
+            data.Returns.Add(ret);
+            ReturnRefunds.Record(data, ret);
             made++;
         }
 
@@ -284,6 +289,19 @@ public class StripeDetailImporter
 
     private static DateTime RefundDate(StripeRefund refund) =>
         DateTimeOffset.FromUnixTimeSeconds(refund.CreatedUnix).LocalDateTime;
+
+    /// <summary>
+    /// When a charge's refunds were made: the latest of them when <paramref name="refunds"/> holds every
+    /// one, or now when one is missing, so a later sync still finds each refund the return covers dated
+    /// on or before it (<see cref="SaleAwaiting"/>).
+    /// </summary>
+    private static DateTime RefundedOn(StripeChargeDetail charge, IReadOnlyList<StripeRefund>? refunds)
+    {
+        var listed = refunds?.Where(r => r.ChargeId == charge.ChargeId).ToList() ?? [];
+        return listed.Count > 0 && listed.Sum(r => r.AmountCents) == charge.AmountRefundedCents
+            ? listed.Max(RefundDate)
+            : DateTime.Now;
+    }
 
     private string ResolveStripeCategory(CompanyData data)
     {

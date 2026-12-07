@@ -366,6 +366,7 @@ public class ArgoApiImporter
             Notes = api.Reason ?? string.Empty
         };
         data.Returns.Add(ret);
+        ReturnRefunds.Record(data, ret);
         creation.Returns.Add(ret);
         Claim(creation, api.Id, ret.Id);
     }

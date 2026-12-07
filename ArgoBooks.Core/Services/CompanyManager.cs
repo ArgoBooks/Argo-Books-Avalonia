@@ -909,6 +909,8 @@ public class CompanyManager : IDisposable
             // goods sold again when it sells.
             StartCostOfGoodsIfNeeded(CompanyData);
 
+            RecordImportedRefundsIfNeeded(CompanyData);
+
             CurrentFilePath = filePath;
             _currentPassword = password;
 
@@ -1189,6 +1191,46 @@ public class CompanyManager : IDisposable
         }
 
         data.Settings.CostOfGoodsStartedVersion = CostOfGoodsStartVersion;
+    }
+
+    /// <summary>
+    /// Version of <see cref="RecordImportedRefundsIfNeeded"/>. Changing it runs the pass again.
+    /// </summary>
+    public const string ImportedRefundsVersion = "1";
+
+    /// <summary>
+    /// Records the refund for each return a Stripe or Argo Books API sync brought in without one, so the
+    /// money it gave back comes off revenue, tax and cash on the return's date (docs/Calculations.md §10).
+    /// Only returns with no items on a sale those syncs imported are touched: one made in the app lists
+    /// what came back and records its refund itself.
+    ///
+    /// Same version-marker approach as <see cref="HealInvoiceTotalsIfNeeded"/>.
+    /// </summary>
+    public static void RecordImportedRefundsIfNeeded(CompanyData data)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        if (data.Settings.ImportedRefundsRecordedVersion == ImportedRefundsVersion)
+            return;
+
+        var imported = data.Revenues
+            .Where(r => r.Notes == "Imported from Stripe" || r.Notes.Contains("Imported from the Argo Books API ("))
+            .Select(r => r.Id)
+            .ToHashSet();
+        var waiting = data.Returns
+            .Where(r => r.ReturnType == "Customer" && r.Status == ReturnStatus.Completed && r.Items.Count == 0
+                        && string.IsNullOrEmpty(r.RefundRecordId) && string.IsNullOrEmpty(r.CreditNoteId)
+                        && imported.Contains(r.OriginalTransactionId))
+            .OrderBy(r => r.ReturnDate)
+            .ToList();
+
+        foreach (var returnRecord in waiting)
+        {
+            if (ReturnRefunds.Record(data, returnRecord) != null)
+                data.ChangesMade = true;
+        }
+
+        data.Settings.ImportedRefundsRecordedVersion = ImportedRefundsVersion;
     }
 
     /// <summary>
@@ -2295,6 +2337,7 @@ public class CompanyManager : IDisposable
             settings.InvoiceTotalsHealedVersion = onDisk?.InvoiceTotalsHealedVersion;
             settings.RevenuePaymentsMigratedVersion = onDisk?.RevenuePaymentsMigratedVersion;
             settings.CostOfGoodsStartedVersion = onDisk?.CostOfGoodsStartedVersion;
+            settings.ImportedRefundsRecordedVersion = onDisk?.ImportedRefundsRecordedVersion;
             settings.BacktestVersion = onDisk?.BacktestVersion;
             settings.LastBacktestedMonth = onDisk?.LastBacktestedMonth;
 

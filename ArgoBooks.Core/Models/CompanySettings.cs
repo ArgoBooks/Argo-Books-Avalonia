@@ -74,6 +74,13 @@ public class CompanySettings
     public string? CostOfGoodsStartedVersion { get; set; }
 
     /// <summary>
+    /// Set once the returns a Stripe or Argo Books API sync brought in have had their refunds recorded.
+    /// See CompanyManager.RecordImportedRefundsIfNeeded.
+    /// </summary>
+    [JsonPropertyName("importedRefundsRecordedVersion")]
+    public string? ImportedRefundsRecordedVersion { get; set; }
+
+    /// <summary>
     /// Set when the invoice editor's prompt about blank company details is dismissed, for the user
     /// who leaves the address, phone and email off their invoices deliberately.
     /// </summary>

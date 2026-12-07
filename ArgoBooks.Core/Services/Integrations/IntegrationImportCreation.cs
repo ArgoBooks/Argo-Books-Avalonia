@@ -19,6 +19,9 @@ public abstract class IntegrationImportCreation
     public List<Return> Returns { get; } = [];
     public List<StockChange> StockChanges { get; private set; } = [];
 
+    /// <summary>The refund each return recorded, kept while the import is undone so redo puts the same one back.</summary>
+    private readonly Dictionary<Return, ReturnRefunds.Refund> _refunds = [];
+
     public DateTime? PreviousSyncTime { get; set; }
     public DateTime? NewSyncTime { get; set; }
 
@@ -58,7 +61,15 @@ public abstract class IntegrationImportCreation
             else if (ent is Product p) data.Products.RemoveRecord(p);
             else if (ent is Category cat) data.Categories.RemoveRecord(cat);
         }
-        foreach (var ret in Returns) data.Returns.RemoveRecord(ret);
+        foreach (var ret in Returns)
+        {
+            if (ReturnRefunds.Find(data, ret) is { } refund)
+            {
+                _refunds[ret] = refund;
+                ReturnRefunds.Remove(data, refund);
+            }
+            data.Returns.RemoveRecord(ret);
+        }
 
         // The rows are gone, so their queued currency conversions have nothing left to convert.
         ForgetPendingConversions(data);
@@ -86,7 +97,12 @@ public abstract class IntegrationImportCreation
         foreach (var r in Revenues) UsdConversion.Requeue(data, r);
         foreach (var e in Expenses) UsdConversion.Requeue(data, e);
         ApplyStock(data);
-        foreach (var ret in Returns) data.Returns.RestoreRecord(ret);
+        foreach (var ret in Returns)
+        {
+            data.Returns.RestoreRecord(ret);
+            if (_refunds.TryGetValue(ret, out var refund))
+                ReturnRefunds.Restore(data, ret, refund);
+        }
 
         RedoIntegrationState(data);
 
