@@ -88,6 +88,13 @@ public static class PayrollBooks
             .ToList();
 
     /// <summary>
+    /// What a remittance to <paramref name="agency"/> would pay for runs paid by <paramref name="date"/>. Zero when a
+    /// voided run leaves a credit, which stays unpaid so it comes off the next real remittance.
+    /// </summary>
+    public static decimal Owed(CompanyData data, Agency agency, DateTime date) =>
+        Math.Max(0m, Unremitted(data, agency, date).Sum(r => AmountFor(r, agency)));
+
+    /// <summary>
     /// Records paying every remittance still owed for runs paid by <paramref name="date"/>: one expense per
     /// agency, dated <paramref name="date"/>, which each of those runs then points at.
     /// </summary>
@@ -100,7 +107,7 @@ public static class PayrollBooks
         {
             var runs = Unremitted(data, agency, date);
             var amount = runs.Sum(r => AmountFor(r, agency));
-            if (amount == 0)
+            if (amount <= 0)
                 continue;
 
             var name = agency == Agency.Cra ? "CRA" : "Revenu Quebec";

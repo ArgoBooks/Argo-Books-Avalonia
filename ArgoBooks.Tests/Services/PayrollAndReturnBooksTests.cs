@@ -135,6 +135,31 @@ public class PayrollAndReturnBooksTests
     }
 
     [Fact]
+    public void RecordRemittance_LeavesAVoidedRunsCreditForTheNextRemittance()
+    {
+        var data = PaidRun();
+        PayrollBooks.RecordRemittance(data, new DateTime(2024, 7, 15));
+        new PayrollService().Void(data, data.PayRuns[0]);
+
+        Assert.Equal(0m, PayrollBooks.Owed(data, PayrollBooks.Agency.Cra, new DateTime(2024, 7, 20)));
+        Assert.Empty(PayrollBooks.RecordRemittance(data, new DateTime(2024, 7, 20)));
+        Assert.DoesNotContain(data.Expenses, e => e.Total < 0);
+
+        var next = PaidRun().PayRuns[0];
+        next.Id = "PR-0003";
+        next.PayDate = new DateTime(2024, 7, 26);
+        next.Lines[0].ExpenseId = null;
+        next.Lines[0].FederalTax = 180m;
+        data.PayRuns.Add(next);
+
+        var recorded = Assert.Single(PayrollBooks.RecordRemittance(data, new DateTime(2024, 8, 15)));
+
+        // The next run owes $358.40 and the voided one's $258.40 comes off it.
+        Assert.Equal(100m, recorded.Expense.Total);
+        Assert.Equal(2, recorded.Runs.Count);
+    }
+
+    [Fact]
     public void NextRemittance_LeavesOutOneAlreadyRecorded()
     {
         var data = PaidRun();

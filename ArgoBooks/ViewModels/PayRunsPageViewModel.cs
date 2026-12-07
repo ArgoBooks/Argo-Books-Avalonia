@@ -212,8 +212,8 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
             return;
 
         var today = DateTime.Today;
-        var cra = PayrollBooks.Unremitted(data, PayrollBooks.Agency.Cra, today).Sum(r => r.CraRemittance);
-        var quebec = PayrollBooks.Unremitted(data, PayrollBooks.Agency.Quebec, today).Sum(r => r.QuebecRemittance);
+        var cra = PayrollBooks.Owed(data, PayrollBooks.Agency.Cra, today);
+        var quebec = PayrollBooks.Owed(data, PayrollBooks.Agency.Quebec, today);
         if (cra == 0 && quebec == 0)
             return;
 
@@ -575,10 +575,10 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
 
         // A voided run and its reversal cancel out, so it is what they add up to that says whether anything is owed.
         HasRemittanceOwing = App.CompanyManager?.CompanyData is { } data
-                             && (PayrollBooks.Unremitted(data, PayrollBooks.Agency.Cra, DateTime.Today).Sum(r => r.CraRemittance) != 0
-                                 || PayrollBooks.Unremitted(data, PayrollBooks.Agency.Quebec, DateTime.Today).Sum(r => r.QuebecRemittance) != 0);
+                             && (PayrollBooks.Owed(data, PayrollBooks.Agency.Cra, DateTime.Today) > 0
+                                 || PayrollBooks.Owed(data, PayrollBooks.Agency.Quebec, DateTime.Today) > 0);
 
-        RemittanceDue = CurrencyService.Format(due);
+        RemittanceDue = CurrencyService.Format(Math.Max(0m, due));
         RemittanceDueLabel = $"Due to CRA by {dueDate:d MMMM}";
         RemittanceDueQuebec = quebec > 0 ? $"Plus {CurrencyService.Format(quebec)} to Revenu Quebec" : null;
         RemittanceScheduleHint =
