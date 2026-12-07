@@ -3,6 +3,7 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Core.Models.Reports;
+using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
 using Xunit;
@@ -681,6 +682,35 @@ public class AccountingReportDataServiceTests
         // Cash is the $400 received by Jan 31; the $600 still owed is a receivable.
         Assert.Equal(600m, AmountOf(result, "Accounts Receivable"));
         Assert.Equal(1000m, AmountOf(result, "TOTAL ASSETS"));
+    }
+
+    [Fact]
+    public void GetReportData_BalanceSheet_AnUnpaidSaleWithNoInvoiceIsAReceivable()
+    {
+        var data = new CompanyData();
+        data.Revenues.Add(new Revenue
+        {
+            Id = "REV-2024-00001", Date = new DateTime(2024, 1, 10), OriginalCurrency = "USD",
+            PaymentStatus = RevenuePaymentStatus.Unpaid,
+            Subtotal = 100m, Amount = 100m, TaxAmount = 10m, Total = 110m, TotalUSD = 110m
+        });
+        data.Payments.Add(new Payment
+        {
+            Id = "PAY-1", Date = new DateTime(2024, 1, 20), Amount = -30m, AmountUSD = -30m,
+            OriginalCurrency = "USD", IsRefund = true, IsCreditNote = true
+        });
+        data.Returns.Add(new Return
+        {
+            Id = "RET-001", OriginalTransactionId = "REV-2024-00001", ReturnType = "Customer",
+            ReturnDate = new DateTime(2024, 1, 20), RefundAmount = 30m, CreditNoteId = "PAY-1"
+        });
+
+        var result = new AccountingReportDataService(data, January2024).GetReportData(AccountingReportType.BalanceSheet);
+
+        Assert.Equal(0m, AmountOf(result, "Cash (Estimated)"));
+        Assert.Equal(80m, AmountOf(result, "Accounts Receivable"));
+        Assert.Equal(80m, AmountOf(result, "TOTAL ASSETS"));
+        Assert.Equal(0m, AmountOf(result, "Owner's Equity"));
     }
 
     [Fact]

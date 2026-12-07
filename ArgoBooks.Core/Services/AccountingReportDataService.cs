@@ -227,6 +227,25 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
     }
 
     /// <summary>
+    /// What the sales with no invoice that are not marked paid were still owed on the end date, in
+    /// <see cref="DisplayCode"/>: each sale's total less the credit notes its returns gave by then.
+    /// </summary>
+    private decimal UnpaidSalesOwedAtEndDate()
+    {
+        var creditedUSD = companyData!.Returns
+            .Where(r => !string.IsNullOrEmpty(r.CreditNoteId))
+            .Select(r => (r.OriginalTransactionId, Note: companyData.Payments.FirstOrDefault(p => p.Id == r.CreditNoteId)))
+            .Where(c => c.Note != null && IsOnOrBeforeEndDate(c.Note.Date))
+            .ToLookup(c => c.OriginalTransactionId, c => Math.Abs(c.Note!.EffectiveAmountUSD));
+
+        return companyData.Revenues
+            .Where(r => !RevenueAggregator.IsCollected(r)
+                        && string.IsNullOrEmpty(r.InvoiceId)
+                        && IsOnOrBeforeEndDate(r.Date))
+            .Sum(r => ToDisplay(Math.Max(0m, r.EffectiveTotalUSD - creditedUSD[r.Id].Sum()), r.Date));
+    }
+
+    /// <summary>
     /// Dispatches to the appropriate report generation method based on report type.
     /// </summary>
     public AccountingTableData GetReportData(AccountingReportType reportType, IncomeComparison comparison = IncomeComparison.None)
@@ -1027,9 +1046,10 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         var cash = openingCash + cashFromRevenue + cashFromPayments - cashPaidForExpenses + cashFromAssetSales - salesTaxPaidSinceOpening;
 
         // Accounts Receivable = what was still owed at the end date, each balance converted at the
-        // invoice's issue date.
+        // invoice's issue date, plus the sales with no invoice not yet marked paid.
         var accountsReceivable = GetReceivablesAsOfEndDate()
-            .Sum(r => ToDisplay(r.BalanceUSD, r.Invoice.IssueDate));
+            .Sum(r => ToDisplay(r.BalanceUSD, r.Invoice.IssueDate))
+            + UnpaidSalesOwedAtEndDate();
 
         // Inventory valued at current unit cost, using stock levels reconstructed as of the report end date. See docs/Calculations.md §10.
         var inventoryValue = ToDisplay(
