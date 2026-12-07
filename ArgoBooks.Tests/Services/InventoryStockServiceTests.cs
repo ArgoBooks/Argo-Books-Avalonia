@@ -220,17 +220,33 @@ public class InventoryStockServiceTests
         Assert.Equal(2m, item.UnitCost);
     }
 
-    // Saved while the product did not track stock, so the purchase added none, and editing it has to add its quantity rather than reverse one that was never there.
+    // Saved while the product did not track stock, or brought in from a bank statement, so the purchase added none and stays an expense when edited.
     [Fact]
-    public void Edit_OfAPurchaseThatNeverMovedStock_AddsItsStock()
+    public void Edit_OfAPurchaseThatNeverMovedStock_LeavesStockAndCostAlone()
     {
         var data = Company(Shop);
         var item = Stock(data, inStock: 0, unitCost: 2m);
-        var purchase = Purchase(Line("PRD-1", 10, 3m));
+        var purchase = Purchase(Line("PRD-1", 1, 500m));
+        var edited = new List<LineItem> { Line("PRD-1", 1, 500m) };
 
-        InventoryStockService.ApplyEdit(data, purchase.LineItems, [Line("PRD-1", 10, 3m)], purchase, isPurchase: true, "Expense edited");
+        var changes = InventoryStockService.ApplyEdit(data, purchase.LineItems, edited, purchase, isPurchase: true, "Expense edited");
 
-        Assert.Equal(10m, item.InStock);
+        Assert.Empty(changes);
+        Assert.Equal(0m, item.InStock);
+        Assert.Equal(2m, item.UnitCost);
+        Assert.False(edited[0].IsStockPurchase);
+    }
+
+    [Fact]
+    public void Edit_AddingATrackedProductToASaleWithNone_MovesItsStock()
+    {
+        var data = Company(Shop);
+        var item = Stock(data, inStock: 5, unitCost: 2m);
+        var sale = Sale(Line("PRD-2", 1, 20m));
+
+        InventoryStockService.ApplyEdit(data, sale.LineItems, [Line("PRD-2", 1, 20m), Line("PRD-1", 2, 10m)], sale, isPurchase: false, "Revenue edited");
+
+        Assert.Equal(3m, item.InStock);
     }
 
     [Fact]
