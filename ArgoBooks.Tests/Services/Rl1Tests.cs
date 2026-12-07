@@ -234,6 +234,17 @@ public class Rl1Tests
     }
 
     [Fact]
+    public void AnEmployeeExemptAllYear_ReportsNil_AfterTheirSettingChanges()
+    {
+        CompanyData data = Data(Person());
+        PayRun run = Run("PR-0001", new DateTime(2026, 7, 3), "EMP-001", 2000m, qpp: 0m, ei: 0m, qpip: 0m);
+        run.Lines[0].CppExempt = true;
+        data.PayRuns.Add(run);
+
+        Assert.Equal(0m, Built(data).Slips[0].QppPensionableSalary);
+    }
+
+    [Fact]
     public void BoxG_IsCappedAtTheAdditionalMaximum_WhenThereIsAQpp2Contribution()
     {
         // RL-1.G-V section 5.9 gives box G two maximums, the pensionable earnings one and the additional one when box B.B is also filled.

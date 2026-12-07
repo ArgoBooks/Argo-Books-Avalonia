@@ -1024,4 +1024,22 @@ public class T4Tests
         Assert.Equal(60000m, slip.EmploymentIncome);
         Assert.Equal(30000m, slip.PensionableEarnings);
     }
+
+    [Fact]
+    public void ExemptAllYear_FollowsThePayRunsRatherThanTheEmployeesSettingToday()
+    {
+        Employee employee = Person();
+        CompanyData data = Data(employee);
+        PayRun run = Run("PR-0001", new DateTime(2026, 7, 3), employee.Id, 2000m, cpp: 0m, ei: 0m);
+        run.Lines[0].CppExempt = true;
+        run.Lines[0].EiExempt = true;
+        data.PayRuns.Add(run);
+
+        T4Slip slip = Assert.Single(BuiltReturn(data).Slips);
+
+        Assert.True(slip.CppExemptAllYear);
+        Assert.True(slip.EiExemptAllYear);
+        Assert.Equal(0m, slip.PensionableEarnings);
+        Assert.Equal(0m, slip.InsurableEarnings);
+    }
 }
