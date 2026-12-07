@@ -172,7 +172,43 @@ public static class InventoryStockService
             }
         }
 
+        if (isPurchase)
+            RestorePreviousPurchaseCost(data, oldLines, newLines, transaction, Track);
+
         return RecordAdjustments(data, touched, reason, transaction.Id);
+    }
+
+    /// <summary>
+    /// Stock is costed at its last purchase, so when a purchase that set a record's cost no longer buys
+    /// that stock, the record goes back to the cost of the latest purchase that still does.
+    /// </summary>
+    private static void RestorePreviousPurchaseCost(
+        CompanyData data, IReadOnlyList<LineItem> oldLines, IReadOnlyList<LineItem> newLines, Transaction transaction,
+        Func<InventoryItem, Product, bool, StockChange.Builder> track)
+    {
+        var removed = oldLines
+            .Where(l => l.IsStockPurchase && !string.IsNullOrEmpty(l.ProductId))
+            .Select(l => (ProductId: l.ProductId!, l.LocationId))
+            .Distinct()
+            .Where(key => !newLines.Any(l => l.IsStockPurchase && l.ProductId == key.ProductId && l.LocationId == key.LocationId));
+
+        foreach (var (productId, locationId) in removed)
+        {
+            var product = data.GetProduct(productId);
+            var item = data.Inventory.FirstOrDefault(i => i.ProductId == productId && i.LocationId == locationId);
+            if (product == null || item == null) continue;
+
+            bool Buys(LineItem l) => l.IsStockPurchase && l.ProductId == productId && l.LocationId == locationId && l.Quantity > 0;
+            var others = data.Expenses.Where(e => e.Id != transaction.Id && e.LineItems.Any(Buys)).ToList();
+            if (others.Any(e => e.Date > transaction.Date)) continue;
+
+            var previous = others.OrderBy(e => e.Date).LastOrDefault();
+            if (previous == null) continue;
+
+            var line = previous.LineItems.Last(Buys);
+            track(item, product, false);
+            SetUnitCost(data, item, line.Subtotal / line.Quantity, OriginalCurrency(previous), previous.Date, UsdPerNative(previous));
+        }
     }
 
     /// <summary>

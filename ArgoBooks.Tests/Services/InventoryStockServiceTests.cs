@@ -388,4 +388,51 @@ public class InventoryStockServiceTests
         Assert.Equal(8m, item.UnitCost);
         Assert.Equal(20m, item.InStock);
     }
+
+    [Fact]
+    public void Delete_OfTheLatestPurchase_PutsBackTheCostOfThePurchaseBefore()
+    {
+        var data = Company(Shop);
+        var january = Purchase(Line("PRD-1", 10, 5m));
+        InventoryStockService.Apply(data, january.LineItems, january, isPurchase: true);
+        data.Expenses.Add(january);
+        var march = new Expense
+        {
+            Id = "PUR-2", Date = new DateTime(2026, 3, 5), OriginalCurrency = "USD", Total = 80m, Amount = 80m,
+            LineItems = [Line("PRD-1", 10, 8m)]
+        };
+        InventoryStockService.Apply(data, march.LineItems, march, isPurchase: true);
+        data.Expenses.Add(march);
+        var item = data.Inventory.Single();
+
+        var changes = InventoryStockService.ApplyEdit(data, march.LineItems, [], march, isPurchase: true, "Expense deleted");
+
+        Assert.Equal(5m, item.UnitCost);
+        Assert.Equal(10m, item.InStock);
+
+        InventoryStockService.Revert(data, changes);
+
+        Assert.Equal(8m, item.UnitCost);
+        Assert.Equal(20m, item.InStock);
+    }
+
+    [Fact]
+    public void Delete_OfAnEarlierPurchase_KeepsTheCostALaterPurchaseSet()
+    {
+        var data = Company(Shop);
+        var january = Purchase(Line("PRD-1", 10, 5m));
+        InventoryStockService.Apply(data, january.LineItems, january, isPurchase: true);
+        data.Expenses.Add(january);
+        var march = new Expense
+        {
+            Id = "PUR-2", Date = new DateTime(2026, 3, 5), OriginalCurrency = "USD", Total = 80m, Amount = 80m,
+            LineItems = [Line("PRD-1", 10, 8m)]
+        };
+        InventoryStockService.Apply(data, march.LineItems, march, isPurchase: true);
+        data.Expenses.Add(march);
+
+        InventoryStockService.ApplyEdit(data, january.LineItems, [], january, isPurchase: true, "Expense deleted");
+
+        Assert.Equal(8m, data.Inventory.Single().UnitCost);
+    }
 }
