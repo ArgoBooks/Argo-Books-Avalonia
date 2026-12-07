@@ -4024,6 +4024,19 @@ public partial class App : Application
         Action<List<Core.Models.BankMatching.BankStatementLine>>? sampleAdded = null)
     {
         var isSample = sampleAdded != null;
+
+        // Lines go straight onto the page with no review, so a card statement that lists purchases as positive amounts is turned around here, before it is checked against statements already imported.
+        if (!isSample && BankStatementImportService.IsMostlyMoneyIn(lines) &&
+            await ConfirmDialogAsync(
+                "Bank Matching".Translate(),
+                "Most of the {0} transactions in this statement are money in. Card statements often list purchases as positive amounts. Should they be money out instead?"
+                    .TranslateFormat(lines.Count),
+                "Make them money out".Translate(),
+                "Keep as money in".Translate()))
+        {
+            BankStatementImportService.SwapMoneyInAndOut(lines);
+        }
+
         // A statement overlapping one already imported would double those lines, so it is asked about rather than assumed.
         var readCount = lines.Count;
         var fresh = BankStatementImportService.WithoutAlreadyImported(lines, companyData.BankImportSessions);

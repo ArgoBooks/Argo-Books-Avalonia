@@ -321,4 +321,24 @@ public class BankStatementImportServiceTests
 
         Assert.Equal(["Date", "Transaction Date", "Description", "Amount"], headers);
     }
+
+    [Fact]
+    public void SwapMoneyInAndOut_TurnsACardStatementsPurchasesIntoMoneyOut()
+    {
+        List<BankStatementLine> lines =
+        [
+            new() { Amount = 40m, Debit = 40m },
+            new() { Amount = 12.5m, Debit = 12.5m },
+            new() { Amount = -100m, Credit = 100m }
+        ];
+
+        Assert.True(BankStatementImportService.IsMostlyMoneyIn(lines));
+
+        BankStatementImportService.SwapMoneyInAndOut(lines);
+
+        Assert.Equal([-40m, -12.5m, 100m], lines.Select(l => l.Amount));
+        Assert.Equal([null, null, 100m], lines.Select(l => l.Debit));
+        Assert.Equal([40m, 12.5m, null], lines.Select(l => l.Credit));
+        Assert.False(BankStatementImportService.IsMostlyMoneyIn(lines));
+    }
 }

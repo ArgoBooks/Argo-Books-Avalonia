@@ -287,6 +287,23 @@ public class BankStatementImportService(IErrorLogger? errorLogger = null)
     }
 
     /// <summary>
+    /// True when most of a statement's lines are money in, which is how a card statement that lists
+    /// purchases as positive amounts reads.
+    /// </summary>
+    public static bool IsMostlyMoneyIn(IReadOnlyCollection<BankStatementLine> lines) =>
+        lines.Count > 0 && lines.Count(l => l.Amount > 0) * 2 > lines.Count;
+
+    /// <summary>Turns every line's money in into money out and back.</summary>
+    public static void SwapMoneyInAndOut(IEnumerable<BankStatementLine> lines)
+    {
+        foreach (var line in lines)
+        {
+            line.Amount = -line.Amount;
+            (line.Debit, line.Credit) = (line.Credit, line.Debit);
+        }
+    }
+
+    /// <summary>
     /// The lines of a newly read statement that are not in one already imported. Counted rather
     /// than simply matched, so two identical purchases on one day both survive: a line is left
     /// out only as many times as it is already held.
