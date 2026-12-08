@@ -2121,15 +2121,18 @@ public partial class AnalyticsPageViewModel : ChartPageViewModelBase, ICleanupVi
         NewCustomersChangeValue = hasPrevNewCustomers ? newCustomersChange : null;
         NewCustomersChangeText = hasPrevNewCustomers ? $"{(newCustomersChange >= 0 ? "+" : "")}{newCustomersChange:F1}%" : null;
 
-        var sales = data.Revenues
+        // Sales with no customer are walk-ins, which are neither one customer nor anyone's spending.
+        var customerSales = data.Revenues.Where(s => !string.IsNullOrEmpty(s.CustomerId)).ToList();
+        var customerIds = customerSales
             .Where(s => s.Date >= StartDate && s.Date <= EndDate)
             .Where(RevenueAggregator.IsCollected)
+            .Select(s => s.CustomerId)
+            .Distinct()
             .ToList();
-        var customerIds = sales.Select(s => s.CustomerId).Distinct().ToList();
         // Convert each sale at its OWN date (Calculations.md Rule 4), then divide by the
         // same distinct-customer count.
         var custSalesComplete = CurrencyService.TryComputeDisplay(convert =>
-            RevenueAggregator.SumCollectedRevenueDisplay(data.Revenues, StartDate, EndDate, convert), out var salesValueDisplay);
+            RevenueAggregator.SumCollectedRevenueDisplay(customerSales, StartDate, EndDate, convert), out var salesValueDisplay);
         var avgValueDisplay = customerIds.Count > 0 ? salesValueDisplay / customerIds.Count : 0;
 
         RetentionRate = "N/A";

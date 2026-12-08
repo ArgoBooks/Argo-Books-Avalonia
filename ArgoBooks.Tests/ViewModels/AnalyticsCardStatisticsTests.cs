@@ -1,5 +1,7 @@
 using System.Reflection;
+using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Tracking;
+using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Services;
 using ArgoBooks.ViewModels;
 using Xunit;
@@ -33,6 +35,26 @@ public class AnalyticsCardStatisticsTests : ModalViewModelTestBase
         Assert.Equal(1.ToString("N0"), vm.TotalReturns);
         Assert.Equal(CurrencyService.Format(40m), vm.ReturnsFinancialImpact);
     }
+
+    // Sales with no customer are walk-ins, so they are neither one more customer nor part of what customers spend.
+    [Fact]
+    public void LoadCustomerStatistics_LeavesOutWalkInSales()
+    {
+        Company.Revenues.Add(Sale("REV-1", "CUS-1", 100m));
+        Company.Revenues.Add(Sale("REV-2", "CUS-2", 300m));
+        Company.Revenues.Add(Sale("REV-3", null, 1000m));
+        Company.Revenues.Add(Sale("REV-4", "", 1000m));
+
+        var vm = Load("LoadCustomerStatistics");
+
+        Assert.Equal(CurrencyService.Format(200m), vm.AvgCustomerValue);
+    }
+
+    private static Revenue Sale(string id, string? customerId, decimal total) => new()
+    {
+        Id = id, CustomerId = customerId, Date = new DateTime(2024, 6, 1), OriginalCurrency = "USD",
+        Subtotal = total, Total = total, TotalUSD = total, PaymentStatus = RevenuePaymentStatus.Paid
+    };
 
     private AnalyticsPageViewModel Load(string method)
     {
