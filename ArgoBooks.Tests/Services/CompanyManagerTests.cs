@@ -1,6 +1,7 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
+using ArgoBooks.Core.Models.BankMatching;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Telemetry;
@@ -1336,6 +1337,40 @@ public class CompanyManagerTests : IDisposable
 
             Assert.Equal("CUS-2", data.Quotes[0].CustomerId);
             Assert.Equal("PRD-2", data.Quotes[0].LineItems[0].ProductId);
+        }
+        finally
+        {
+            await _manager.CloseCompanyAsync();
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    /// <summary>A learned bank import rule follows a rename of the product, customer or supplier it names.</summary>
+    [Fact]
+    public async Task ChangeIds_CarryBankImportRules()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        try
+        {
+            await _manager.CreateCompanyAsync(path, "Acme");
+            var data = _manager.CompanyData!;
+            var customer = new Customer { Id = "X-1", Name = "Acme" };
+            var supplier = new Supplier { Id = "X-1", Name = "Landlord" };
+            var product = new Product { Id = "PRD-1", Name = "Rent" };
+            data.Customers.Add(customer);
+            data.Suppliers.Add(supplier);
+            data.Products.Add(product);
+            var revenueRule = new BankCategoryRule { Id = "R1", ProductId = "PRD-1", CounterpartyId = "X-1", TransactionType = BookRecordType.Revenue };
+            var expenseRule = new BankCategoryRule { Id = "R2", ProductId = "PRD-1", CounterpartyId = "X-1", TransactionType = BookRecordType.Expense };
+            data.Settings.BankCategoryRules.AddRange([revenueRule, expenseRule]);
+
+            _manager.ChangeCustomerId(customer, "CUS-2");
+            _manager.ChangeSupplierId(supplier, "SUP-2");
+            _manager.ChangeProductId(product, "PRD-2");
+
+            Assert.Equal("CUS-2", revenueRule.CounterpartyId);
+            Assert.Equal("SUP-2", expenseRule.CounterpartyId);
+            Assert.Equal(["PRD-2", "PRD-2"], data.Settings.BankCategoryRules.Select(r => r.ProductId));
         }
         finally
         {

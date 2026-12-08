@@ -1783,7 +1783,7 @@ public class CompanyManager : IDisposable
 
     /// <summary>
     /// Renames a customer's Id, cascading to every reference inside the open company
-    /// (invoices, revenues, payments, rentals, recurring invoices, returns) and moving
+    /// (invoices, revenues, payments, rentals, recurring invoices, returns, bank import rules) and moving
     /// the avatar file. Throws if newId is empty, equals an existing customer's Id,
     /// or if no company is open. A no-op when newId equals the current Id.
     /// </summary>
@@ -1828,6 +1828,10 @@ public class CompanyManager : IDisposable
                 rt.RevenueTemplate.CustomerId = trimmed;
         foreach (var ret in CompanyData.Returns)
             if (ret.CustomerId == oldId) ret.CustomerId = trimmed;
+        // A bank import rule names a customer when it makes revenue, and a supplier otherwise.
+        foreach (var rule in CompanyData.Settings.BankCategoryRules)
+            if (rule.CounterpartyId == oldId && rule.TransactionType is null or BookRecordType.Revenue)
+                rule.CounterpartyId = trimmed;
 
         TryMoveEntityAvatarOnRename(customer, trimmed, CustomerAvatarSubdirectory);
 
@@ -1842,7 +1846,7 @@ public class CompanyManager : IDisposable
 
     /// <summary>
     /// Renames a supplier's Id, cascading to every reference inside the open company
-    /// (products, purchase orders, returns, expenses).
+    /// (products, purchase orders, returns, expenses, bank import rules).
     /// </summary>
     public void ChangeSupplierId(Supplier supplier, string newId)
     {
@@ -1874,6 +1878,9 @@ public class CompanyManager : IDisposable
         foreach (var rt in CompanyData.RecurringTransactions)
             if (rt.ExpenseTemplate != null && rt.ExpenseTemplate.SupplierId == oldId)
                 rt.ExpenseTemplate.SupplierId = trimmed;
+        foreach (var rule in CompanyData.Settings.BankCategoryRules)
+            if (rule.CounterpartyId == oldId && rule.TransactionType != BookRecordType.Revenue)
+                rule.CounterpartyId = trimmed;
 
         TryMoveEntityAvatarOnRename(supplier, trimmed, SupplierAvatarSubdirectory);
 
@@ -1887,7 +1894,7 @@ public class CompanyManager : IDisposable
     /// <summary>
     /// Renames a product's Id, cascading to every reference inside the open company
     /// (inventory items, line items on invoices/revenues/expenses, purchase orders,
-    /// lost-damaged records, return items).
+    /// lost-damaged records, return items, bank import rules).
     /// </summary>
     public void ChangeProductId(Product product, string newId)
     {
@@ -1942,6 +1949,9 @@ public class CompanyManager : IDisposable
             foreach (var ri in ret.Items)
                 if (ri.ProductId == oldId) ri.ProductId = trimmed;
         }
+
+        foreach (var rule in CompanyData.Settings.BankCategoryRules)
+            if (rule.ProductId == oldId) rule.ProductId = trimmed;
 
         product.Id = trimmed;
         product.UpdatedAt = DateTime.UtcNow;
