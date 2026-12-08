@@ -109,6 +109,37 @@ public sealed class BackupService(IErrorLogger? errorLogger = null)
         }
     }
 
+    /// <summary>
+    /// Locks this company's existing copies with its new password, so they cannot be opened with
+    /// the old one or none. Returns how many could not be rewritten. Never throws.
+    /// </summary>
+    public async Task<int> ReencryptAsync(
+        CompanyManager companyManager,
+        BackupSettings settings,
+        string? oldPassword,
+        string newPassword,
+        CancellationToken cancellationToken = default)
+    {
+        var skipped = 0;
+        foreach (var backup in List(FolderFor(settings, companyManager.CurrentFilePath), companyManager.CurrentCompanyName))
+        {
+            try
+            {
+                if (!await companyManager.ReencryptBackupAsync(backup.Path, oldPassword, newPassword, cancellationToken))
+                    skipped++;
+            }
+            catch (Exception ex)
+            {
+                skipped++;
+                errorLogger?.LogError(ex, ErrorCategory.FileSystem, "Could not lock a backup copy with the new password");
+            }
+        }
+
+        if (skipped > 0)
+            errorLogger?.LogWarning($"{skipped} backup copies were left under an earlier password", "Backup");
+        return skipped;
+    }
+
     /// <summary>Copies of this company in <paramref name="folder"/>, newest first.</summary>
     public IReadOnlyList<BackupFile> List(string? folder, string? companyName)
     {

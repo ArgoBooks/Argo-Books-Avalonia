@@ -2193,6 +2193,49 @@ public class CompanyManager : IDisposable
     }
 
     /// <summary>
+    /// Rewrites a backup copy under a new password, keeping its date, so a password change also
+    /// covers the copies taken before it. Returns false when the copy does not open with the old password.
+    /// </summary>
+    public async Task<bool> ReencryptBackupAsync(
+        string backupPath,
+        string? oldPassword,
+        string? newPassword,
+        CancellationToken cancellationToken = default)
+    {
+        var footer = await _footerService.ReadFooterAsync(backupPath, cancellationToken);
+        if (footer == null || (footer.IsEncrypted && string.IsNullOrEmpty(oldPassword)))
+            return false;
+
+        var takenAt = File.GetLastWriteTimeUtc(backupPath);
+        string copy;
+        try
+        {
+            copy = await Task.Run(
+                () => _fileService.OpenCompanyAsync(backupPath, footer.IsEncrypted ? oldPassword : null, cancellationToken),
+                cancellationToken);
+        }
+        catch (CompanyPasswordException)
+        {
+            return false;
+        }
+
+        try
+        {
+            var passwordToUse = string.IsNullOrEmpty(newPassword) ? null : newPassword;
+            await Task.Run(
+                () => _fileService.SaveCompanyAsync(backupPath, copy, passwordToUse, cancellationToken), cancellationToken);
+        }
+        finally
+        {
+            await Task.Run(() => _fileService.CloseCompanyAsync(copy));
+        }
+
+        // Backups are listed and pruned by this date.
+        File.SetLastWriteTimeUtc(backupPath, takenAt);
+        return true;
+    }
+
+    /// <summary>
     /// Exports a backup of the current company to a .argobk file.
     /// This saves the current in-memory state to a separate file without affecting
     /// the working file, file lock, or unsaved changes state.

@@ -1105,6 +1105,23 @@ public partial class App
             settings.SetBiometricLoginWithoutAuth(false);
         }
 
+        // Copies taken before the password was set or changed would otherwise still open without it.
+        async Task ReencryptBackupsAsync(string? oldPassword, string newPassword)
+        {
+            if (CompanyManager is not { } manager || SettingsService?.GlobalSettings.Backups is not { } backupSettings)
+                return;
+
+            _mainWindowViewModel?.ShowLoading("Updating backups...".Translate());
+            try
+            {
+                await new BackupService(ErrorLogger).ReencryptAsync(manager, backupSettings, oldPassword, newPassword);
+            }
+            finally
+            {
+                _mainWindowViewModel?.HideLoading();
+            }
+        }
+
         settings.AddPasswordRequested += async (_, args) =>
         {
             if (CompanyManager?.IsCompanyOpen != true || args.NewPassword == null) return;
@@ -1112,6 +1129,7 @@ public partial class App
             try
             {
                 await CompanyManager.ChangePasswordAsync(args.NewPassword);
+                await ReencryptBackupsAsync(oldPassword: null, args.NewPassword);
 
                 // The file had no password until now, so any enrolment still on disk belongs
                 // to an older password. Start clean and let the user re-enable biometrics.
@@ -1142,7 +1160,9 @@ public partial class App
 
             try
             {
+                var oldPassword = CompanyManager.GetCurrentPassword();
                 await CompanyManager.ChangePasswordAsync(args.NewPassword);
+                await ReencryptBackupsAsync(oldPassword, args.NewPassword);
 
                 // Re-store so fingerprint or face unlock keeps working with the new password
                 // instead of quietly failing on the next open.
