@@ -536,10 +536,16 @@ public class CustomerHistoryItem
     public DateTime Date { get; set; }
     public string Type { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
+    /// <summary>The amount in the display currency.</summary>
     public decimal Amount { get; set; }
+
+    /// <summary>True while the exchange rate for the record's date is not known yet.</summary>
+    public bool IsPending { get; set; }
+
     public string Status { get; set; } = string.Empty;
 
     public string DateFormatted => Date.ToString(Core.Data.DateFormats.Short);
-    public string AmountFormatted => Amount < 0 ? $"-{CurrencyService.Format(Math.Abs(Amount))}" : CurrencyService.Format(Amount);
+    public string AmountFormatted => IsPending ? CurrencyService.PendingMarker
+        : Amount < 0 ? $"-{CurrencyService.Format(Math.Abs(Amount))}" : CurrencyService.Format(Amount);
 }
 

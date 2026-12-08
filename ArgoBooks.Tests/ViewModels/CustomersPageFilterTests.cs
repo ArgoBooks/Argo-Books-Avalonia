@@ -167,6 +167,26 @@ public class CustomersPageFilterTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void History_ShowsARecordInAnotherCurrencyInTheDisplayCurrency()
+    {
+        var (_, modals) = Wired();
+        Company.Invoices.Add(new Invoice
+        {
+            Id = "INV-EUR", CustomerId = "CUS-2", Status = InvoiceStatus.Sent, OriginalCurrency = "EUR",
+            Total = 100m, TotalUSD = 110m, IssueDate = DateTime.Today, DueDate = DateTime.Today.AddDays(30)
+        });
+        Company.Payments.Add(new Payment
+        {
+            Id = "PAY-EUR", CustomerId = "CUS-2", OriginalCurrency = "EUR", Amount = 50m, AmountUSD = 55m, Date = DateTime.Today
+        });
+
+        modals.OpenHistoryModal(new CustomerDisplayItem { Id = "CUS-2", Name = "Recently Late" });
+
+        Assert.Equal(110m, Assert.Single(modals.CustomerHistory, h => h.Type == "Invoice" && h.Date == DateTime.Today).Amount);
+        Assert.Equal(-55m, Assert.Single(modals.CustomerHistory, h => h.Type == "Payment").Amount);
+    }
+
+    [Fact]
     public void ClearingFilters_ShowsEveryCustomerAgain()
     {
         var (page, modals) = Wired();

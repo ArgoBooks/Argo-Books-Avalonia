@@ -975,12 +975,14 @@ public partial class CustomerModalsViewModel : ViewModelBase
         var invoices = companyData.Invoices.Where(i => i.CustomerId == customerId);
         foreach (var invoice in invoices)
         {
+            var total = InDisplayCurrency(invoice.Total, invoice.OriginalCurrency, invoice.EffectiveTotalUSD, invoice.IsPendingConversion, invoice.IssueDate);
             historyItems.Add(new CustomerHistoryItem
             {
                 Date = invoice.IssueDate,
                 Type = "Invoice",
                 Description = $"Invoice #{invoice.InvoiceNumber}",
-                Amount = invoice.Total,
+                Amount = total ?? 0m,
+                IsPending = total == null,
                 Status = InvoiceTotalsService.DisplayStatus(invoice).ToDisplayText()
             });
         }
@@ -989,13 +991,14 @@ public partial class CustomerModalsViewModel : ViewModelBase
         var payments = companyData.Payments.Where(p => p.CustomerId == customerId);
         foreach (var payment in payments)
         {
-            historyItems.Add(payment.IsCreditNote
+            var paid = InDisplayCurrency(payment.Amount, payment.OriginalCurrency, payment.EffectiveAmountUSD, payment.IsPendingConversion, payment.Date);
+            var item = payment.IsCreditNote
                 ? new CustomerHistoryItem
                 {
                     Date = payment.Date,
                     Type = "Credit note",
                     Description = "Credit note for returned items",
-                    Amount = -Math.Abs(payment.Amount),
+                    Amount = -Math.Abs(paid ?? 0m),
                     Status = "Completed"
                 }
                 : payment.IsRefund
@@ -1004,7 +1007,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
                     Date = payment.Date,
                     Type = "Refund",
                     Description = $"Refund - {payment.PaymentMethod}",
-                    Amount = -Math.Abs(payment.Amount),
+                    Amount = -Math.Abs(paid ?? 0m),
                     Status = "Completed"
                 }
                 : new CustomerHistoryItem
@@ -1012,9 +1015,11 @@ public partial class CustomerModalsViewModel : ViewModelBase
                     Date = payment.Date,
                     Type = "Payment",
                     Description = $"Payment - {payment.PaymentMethod}",
-                    Amount = -payment.Amount, // Negative because it reduces balance
+                    Amount = -(paid ?? 0m), // Negative because it reduces balance
                     Status = "Completed"
-                });
+                };
+            item.IsPending = paid == null;
+            historyItems.Add(item);
         }
 
         // Add rentals
@@ -1037,12 +1042,15 @@ public partial class CustomerModalsViewModel : ViewModelBase
         {
             var firstItem = returnItem.Items.FirstOrDefault();
             var product = firstItem != null ? companyData.Products?.FirstOrDefault(p => p.Id == firstItem.ProductId) : null;
+            var refunded = CurrencyService.GetDisplayAmountFromNative(
+                returnItem.RefundAmount, ReturnLossAmounts.CurrencyOf(companyData, returnItem), returnItem.ReturnDate);
             historyItems.Add(new CustomerHistoryItem
             {
                 Date = returnItem.ReturnDate,
                 Type = "Return",
                 Description = $"Return - {product?.Name ?? "Unknown Product"}",
-                Amount = -returnItem.RefundAmount,
+                Amount = -(refunded ?? 0m),
+                IsPending = refunded == null,
                 Status = returnItem.Status.ToString()
             });
         }
@@ -1054,6 +1062,16 @@ public partial class CustomerModalsViewModel : ViewModelBase
         {
             CustomerHistory.Add(historyItem);
         }
+    }
+
+    /// <summary>A record in the display currency at its own date, as the Invoices page shows it, or null while that rate is unknown.</summary>
+    private static decimal? InDisplayCurrency(decimal amount, string currency, decimal amountUSD, bool pending, DateTime date)
+    {
+        if (string.Equals(currency, CurrencyService.CurrentCurrencyCode, StringComparison.OrdinalIgnoreCase))
+            return amount;
+        if (pending)
+            return null;
+        return CurrencyService.TryGetDisplayFromUSD(amountUSD, date, out var shown) ? shown : null;
     }
 
     /// <summary>
