@@ -557,6 +557,49 @@ public class InventoryStockServiceTests
         Assert.Equal(8m, product.CostPrice);
     }
 
+    private static Expense SavePurchase(CompanyData data, string id, int month, decimal unitPrice, string locationId)
+    {
+        var purchase = new Expense
+        {
+            Id = id, Date = new DateTime(2026, month, 5), OriginalCurrency = "USD", Total = 10 * unitPrice, Amount = 10 * unitPrice,
+            LineItems = [Line("PRD-1", 10, unitPrice, locationId)]
+        };
+        InventoryStockService.Apply(data, purchase.LineItems, purchase, isPurchase: true);
+        data.Expenses.Add(purchase);
+        return purchase;
+    }
+
+    [Fact]
+    public void Delete_OfAPurchase_PutsBackTheCostPriceOfTheProductsLatestPurchaseAtAnyLocation()
+    {
+        var data = Company(Shop, Warehouse);
+        Stock(data, inStock: 0, unitCost: 2m, locationId: "LOC-1");
+        Stock(data, inStock: 0, unitCost: 2m, locationId: "LOC-2");
+        SavePurchase(data, "PUR-1", 1, 10m, "LOC-1");
+        var february = SavePurchase(data, "PUR-2", 2, 11m, "LOC-1");
+        SavePurchase(data, "PUR-3", 3, 12m, "LOC-2");
+
+        InventoryStockService.ApplyEdit(data, february.LineItems, [], february, isPurchase: true, "Expense deleted");
+
+        Assert.Equal(10m, data.Inventory.Single(i => i.LocationId == "LOC-1").UnitCost);
+        Assert.Equal(12m, data.GetProduct("PRD-1")!.CostPrice);
+    }
+
+    [Fact]
+    public void Edit_OfAnEarlierPurchase_KeepsTheCostPriceALaterPurchaseAtAnotherLocationSet()
+    {
+        var data = Company(Shop, Warehouse);
+        Stock(data, inStock: 0, unitCost: 2m, locationId: "LOC-1");
+        Stock(data, inStock: 0, unitCost: 2m, locationId: "LOC-2");
+        var january = SavePurchase(data, "PUR-1", 1, 10m, "LOC-1");
+        SavePurchase(data, "PUR-3", 3, 12m, "LOC-2");
+        var edited = january.LineItems.Select(l => l.Clone()).ToList();
+
+        InventoryStockService.ApplyEdit(data, january.LineItems, edited, january, isPurchase: true, "Expense edited");
+
+        Assert.Equal(12m, data.GetProduct("PRD-1")!.CostPrice);
+    }
+
     [Fact]
     public void MovingTheLatestPurchaseBeforeAnother_PutsBackTheOthersCost()
     {

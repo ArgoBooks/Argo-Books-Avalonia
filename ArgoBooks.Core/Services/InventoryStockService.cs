@@ -96,7 +96,7 @@ public static class InventoryStockService
 
         var usdPerNative = UsdPerNative(transaction);
         var currency = OriginalCurrency(transaction);
-        var inCompanyCurrency = string.Equals(currency, data.Settings.Localization.Currency, StringComparison.OrdinalIgnoreCase);
+        var inCompanyCurrency = InCompanyCurrency(data, transaction);
 
         // A purchase or sale saved before cost of goods sold began was expensed, or sold at no cost, and its stock is part of the opening units.
         var savedBeforeCostOfGoods =
@@ -147,7 +147,8 @@ public static class InventoryStockService
                 if (line.Quantity > 0)
                     SetUnitCost(data, item, CostOfGoodsAggregator.LineCost(transaction, newLines, line) / line.Quantity, currency, transaction.Date, usdPerNative);
 
-                if (inCompanyCurrency && costPriceChanged.Add(product))
+                if (inCompanyCurrency && !CostPriceSetSince(data, product.Id, transaction, transaction.Date, supplierCredits)
+                    && costPriceChanged.Add(product))
                 {
                     builder.RecordCostPrice(product);
                     product.CostPrice = CostOfGoodsAggregator.UnitCostPrice(transaction, newLines, line);
@@ -214,7 +215,8 @@ public static class InventoryStockService
         var bought = oldLines
             .Where(l => l.IsStockPurchase && !string.IsNullOrEmpty(l.ProductId))
             .Select(l => (ProductId: l.ProductId!, l.LocationId))
-            .Distinct();
+            .Distinct()
+            .ToList();
         // A supplier credit copies the returned purchase lines, but it sends goods back rather than buying them.
         var supplierCredits = ReturnRefunds.SupplierCreditIds(data);
 
@@ -236,19 +238,39 @@ public static class InventoryStockService
             if (previous == null) continue;
 
             var line = previous.LineItems.Last(Buys);
-            var builder = track(item, product, false);
-            var currency = OriginalCurrency(previous);
-            SetUnitCost(data, item, CostOfGoodsAggregator.LineCost(previous, previous.LineItems, line) / line.Quantity, currency, previous.Date, UsdPerNative(previous));
+            track(item, product, false);
+            SetUnitCost(data, item, CostOfGoodsAggregator.LineCost(previous, previous.LineItems, line) / line.Quantity, OriginalCurrency(previous), previous.Date, UsdPerNative(previous));
+        }
 
-            // The product's cost price follows its latest purchase in the company's currency, as saving a purchase sets it.
-            if (string.Equals(currency, data.Settings.Localization.Currency, StringComparison.OrdinalIgnoreCase)
-                && costPriceChanged.Add(product))
-            {
-                builder.RecordCostPrice(product);
-                product.CostPrice = CostOfGoodsAggregator.UnitCostPrice(previous, previous.LineItems, line);
-            }
+        // A product has one cost price for every location, so it goes back to the product's latest purchase anywhere in the company's currency.
+        foreach (var productId in bought.Select(b => b.ProductId).Distinct())
+        {
+            var product = data.GetProduct(productId);
+            var item = data.Inventory.FirstOrDefault(i => i.ProductId == productId && bought.Contains((productId, i.LocationId)));
+            if (product == null || item == null || costPriceChanged.Contains(product)) continue;
+
+            bool Buys(LineItem l) => l.IsStockPurchase && l.ProductId == productId && l.Quantity > 0;
+            if (CostPriceSetSince(data, productId, transaction, previousDate, supplierCredits)) continue;
+            if (InCompanyCurrency(data, transaction) && newLines.Any(Buys)
+                && !CostPriceSetSince(data, productId, transaction, transaction.Date, supplierCredits)) continue;
+
+            var previous = data.Expenses
+                .Where(e => e.Id != transaction.Id && !supplierCredits.Contains(e.Id) && InCompanyCurrency(data, e) && e.LineItems.Any(Buys))
+                .OrderBy(e => e.Date)
+                .LastOrDefault();
+            if (previous == null) continue;
+
+            track(item, product, false).RecordCostPrice(product);
+            costPriceChanged.Add(product);
+            product.CostPrice = CostOfGoodsAggregator.UnitCostPrice(previous, previous.LineItems, previous.LineItems.Last(Buys));
         }
     }
+
+    /// <summary>Whether another purchase of the product in the company's currency, at any location, is dated after <paramref name="date"/>.</summary>
+    private static bool CostPriceSetSince(
+        CompanyData data, string productId, Transaction transaction, DateTime date, HashSet<string> supplierCredits) =>
+        data.Expenses.Any(e => e.Id != transaction.Id && e.Date > date && !supplierCredits.Contains(e.Id) && InCompanyCurrency(data, e)
+            && e.LineItems.Any(l => l.IsStockPurchase && l.ProductId == productId && l.Quantity > 0));
 
     /// <summary>
     /// Adds a purchase order's received units to stock. Each line goes to its product's first stock
@@ -802,6 +824,9 @@ public static class InventoryStockService
 
     private static string OriginalCurrency(Transaction transaction) =>
         string.IsNullOrEmpty(transaction.OriginalCurrency) ? "USD" : transaction.OriginalCurrency;
+
+    private static bool InCompanyCurrency(CompanyData data, Transaction transaction) =>
+        string.Equals(OriginalCurrency(transaction), data.Settings.Localization.Currency, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Moves a return's goods: back into stock when a customer returns them, out of it when they go back
