@@ -1411,9 +1411,14 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             .OrderBy(p => p.Date)
             .ToList() ?? [];
 
+        var returnRefundIds = App.CompanyManager?.CompanyData?.Returns
+            .Where(r => r.ReturnType != "Expense" && r.RefundRecordId != null)
+            .Select(r => r.RefundRecordId!)
+            .ToHashSet() ?? [];
+
         foreach (var payment in payments)
         {
-            // A credit note is changed through its return, on the Revenue or Returns page.
+            // A credit note or a return's refund is changed through its return, on the Revenue or Returns page.
             historyEntries.Add(new InvoiceHistoryDisplayItem
             {
                 ActionType = "Payment",
@@ -1422,7 +1427,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                     : $"Payment of {CurrencyService.Format(payment.Amount)} received via {payment.PaymentMethod}",
                 DateTime = payment.Date,
                 PaymentId = payment.Id,
-                CanEditPayment = payment.Source != PaymentSource.Online && !payment.IsCreditNote
+                CanEditPayment = payment.Source != PaymentSource.Online && !payment.IsCreditNote && !returnRefundIds.Contains(payment.Id)
             });
         }
 
