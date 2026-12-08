@@ -439,6 +439,8 @@ operatingExpenseUSD(expense) = expense.EffectiveTotalUSD − stockPurchaseUSD(ex
 
 A supplier credit is below zero throughout, so for one the same limits apply the other way round. Tax, shipping and fees on the purchase are still expenses. The stock record's `UnitCost` is set to the line's cost per unit before tax (`lineCost(li) / li.Quantity`), in USD, at the purchase's exchange rate. Helper: `CostOfGoodsAggregator.LineCost`. While that rate is missing, the cost is pending (see Stock value below). If the purchase is in the company's currency, the product's `CostPrice` is set to the line's unit price too.
 
+A purchase recorded with **Record Bill** on the Purchase Orders page is the supplier's bill for that order (`Expense.PurchaseOrderId`). Its lines are stock purchases like any other and set the stock's cost, but they add only the units the order's receipts have not already put in stock, so editing or deleting the bill moves none of those. Deleting a purchase order takes back the stock its receipts added, and undoing the delete puts it back; an order with a bill can't be deleted until the bill is.
+
 ### Selling tracked stock
 
 A sale line for a tracked product takes its quantity out of stock and saves its cost on the line, in USD:
