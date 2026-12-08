@@ -1792,6 +1792,13 @@ public partial class App
             {
                 if (CompanyManager.IsCompanyOpen != true) return;
 
+                // While another company opens, the user may already have chosen not to save this one's changes.
+                if (CompanyManager.IsOpening || _appShellViewModel.PasswordPromptModalViewModel.IsOpen)
+                {
+                    _idleDetectionService.RecordActivity();
+                    return;
+                }
+
                 // Check for unsaved changes (skip auto-save for sample company)
                 var saving = CompanyManager.HasUnsavedChanges && !CompanyManager.IsSampleCompany;
                 if (saving)
