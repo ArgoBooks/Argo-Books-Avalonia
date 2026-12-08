@@ -219,6 +219,21 @@ public class RecurringScheduleEditorViewModelTests : ModalViewModelTestBase
         Assert.True(schedule.NextDate == fifth || Company.Expenses.Any(e => e.OccurrenceDate == fifth));
     }
 
+    /// <summary>Rent set up in USD keeps its currency when edited after the company switches to yen.</summary>
+    [Fact]
+    public async Task Save_AfterTheCompanyCurrencyChanges_KeepsTheScheduleCurrency()
+    {
+        var schedule = Rent(DateTime.Today.AddDays(35));
+        UseCurrencyWithNoRate();
+        var vm = new RecurringScheduleEditorViewModel();
+        vm.ShowEdit(schedule);
+        vm.EndDate = new DateTimeOffset(DateTime.Today.AddYears(1));
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal(("USD", 2000m, 2000m), (schedule.Template!.OriginalCurrency, schedule.Template.Total, schedule.Template.TotalUSD));
+    }
+
     /// <summary>Weekly rent switched to monthly carries on from the start day, not from the next weekly date.</summary>
     [Fact]
     public async Task Save_FrequencyChanged_NextDateFollowsTheNewCadence()

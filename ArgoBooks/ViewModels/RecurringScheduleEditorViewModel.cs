@@ -461,13 +461,14 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// The amount is entered in the display currency, so it is converted to USD the same way a
-    /// hand-entered transaction is. Without this the entry is stored as if it were already USD,
-    /// which both misstates the books and leaves the Total column showing "Pending".
+    /// The amount is entered in the schedule's own currency (the display currency for a new one),
+    /// so it is converted to USD the same way a hand-entered transaction is. Without this the entry
+    /// is stored as if it were already USD, which both misstates the books and leaves the Total
+    /// column showing "Pending".
     /// </summary>
     private async Task ApplyTemplateAsync(RecurringTransaction schedule, decimal amount, DateTime date)
     {
-        var currency = CurrencyService.CurrentCurrencyCode;
+        var currency = schedule.Template?.OriginalCurrency ?? CurrencyService.CurrentCurrencyCode;
         var rate = await UsdConversion.FetchRateAsync(currency, date);
 
         var description = SelectedProduct?.Name ?? string.Empty;
