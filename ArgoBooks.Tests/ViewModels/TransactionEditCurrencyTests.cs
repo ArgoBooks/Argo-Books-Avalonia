@@ -5,6 +5,7 @@ using System.Text;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
@@ -173,6 +174,41 @@ public class TransactionEditCurrencyTests : ModalViewModelTestBase
         Assert.Equal("€100.00 EUR", vm.TotalFormatted);
         Assert.Equal("€60.00", vm.LineItems[0].AmountFormatted);
         Assert.False(vm.HasEditModalChanges);
+    }
+
+    [Theory]
+    [InlineData("USD")]
+    [InlineData("CAD")]
+    public async Task EditingOnlyTheNotesOfAEuroPurchaseOrder_KeepsItInEurosAtItsDatesRate(string companyCurrency)
+    {
+        UseRates(new EurHandler(usdToEur: 0.8m));
+        Company.Settings.Localization.Currency = companyCurrency;
+        Company.Suppliers.Add(new Supplier { Id = "S1", Name = "Acme" });
+        Company.Products.Add(new Product { Id = "P1", Name = "Widget" });
+        var order = new PurchaseOrder
+        {
+            Id = "PO-1",
+            SupplierId = "S1",
+            OrderDate = new DateTime(2026, 3, 1),
+            ExpectedDeliveryDate = new DateTime(2026, 3, 8),
+            LineItems = [new() { ProductId = "P1", Quantity = 3, UnitCost = 30m }],
+            Subtotal = 90m,
+            ShippingCost = 10m,
+            Total = 100m,
+            OriginalCurrency = "EUR",
+            TotalUSD = 125m
+        };
+        Company.PurchaseOrders.Add(order);
+
+        var vm = new PurchaseOrdersModalsViewModel();
+        vm.OpenEditModal(new PurchaseOrderDisplayItem { Id = "PO-1" });
+        Assert.Equal("€100.00 EUR", vm.TotalDisplay);
+        Assert.Equal("€90.00", vm.LineItems[0].TotalDisplay);
+        vm.Notes = "Edited";
+        await vm.SaveOrderCommand.ExecuteAsync(null);
+
+        Assert.Equal(("EUR", 100m, 125m, false, "Edited"),
+            (order.OriginalCurrency, order.Total, order.TotalUSD, order.IsPendingConversion, order.Notes));
     }
 
     private const string EntryId = "TXN-2026-00001";
