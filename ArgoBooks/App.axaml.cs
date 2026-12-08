@@ -628,10 +628,7 @@ public partial class App : Application
 
     private static readonly HashSet<int> AnnouncedUnmatchedPayments = [];
 
-    /// <summary>
-    /// Tells the user, once a session, about money a customer paid on the portal for an invoice
-    /// that is not in this company, such as one deleted after it was sent.
-    /// </summary>
+    /// <summary>Tells the user once a session about a portal payment for an invoice not in this company, since the payment cannot be recorded without it.</summary>
     internal static void AnnounceUnmatchedPortalPayments(IEnumerable<PortalPaymentRecord> unmatched)
     {
         foreach (var payment in unmatched)
@@ -4871,11 +4868,7 @@ public partial class App : Application
         }
     }
 
-    /// <summary>
-    /// Asks what closing the window asks before an update closes the app: about the report designer,
-    /// which is saved apart from the company, and about changes to the sample, which only Save As keeps.
-    /// </summary>
-    /// <returns>False when the user chose to stay, so the update waits.</returns>
+    /// <summary>Asks what closing the window asks before an update closes the app, and returns false when the user stays so the update waits.</summary>
     internal static async Task<bool> ConfirmBeforeUpdateAsync()
     {
         if (CompanyManager?.IsSampleCompany != true || !HasUnsavedCompanyChanges)

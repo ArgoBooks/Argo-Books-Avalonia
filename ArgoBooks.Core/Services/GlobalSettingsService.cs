@@ -112,7 +112,7 @@ public class GlobalSettingsService : IGlobalSettingsService
         MoveUtcDefaultToComputerTimeZone(GlobalSettings.Ui);
     }
 
-    /// <summary>Settings saved before the time zone followed the computer hold "UTC" as a default nobody picked, which shows stock adjustment times hours off.</summary>
+    /// <summary>Sets a "UTC" time zone nobody picked to the computer's own, since UTC shows stock adjustment times hours off.</summary>
     private static void MoveUtcDefaultToComputerTimeZone(UiSettings ui)
     {
         if (ui.TimeZoneDefaultMoved)
@@ -225,11 +225,7 @@ public class GlobalSettingsService : IGlobalSettingsService
         _backupsOnDisk = BackupsOf(GlobalSettings);
     }
 
-    /// <summary>
-    /// Takes in what another open copy of the app saved since this copy last read the file, since
-    /// writing this copy's older licence would take Premium away and its older recent list and
-    /// backup settings would undo what the other copy did.
-    /// </summary>
+    /// <summary>Takes in what another open copy saved since this one read the file, so this copy's older licence, recent list and backup settings do not overwrite it.</summary>
     private void KeepChangesFromAnotherCopy(string settingsPath)
     {
         GlobalSettings? onDisk;
@@ -299,10 +295,7 @@ public class GlobalSettingsService : IGlobalSettingsService
     private string BackupsOf(GlobalSettings settings) =>
         JsonSerializer.Serialize(settings.Backups, _jsonOptions);
 
-    /// <summary>
-    /// Carries the dashboard layout and chart choices kept under a company's file path to its new
-    /// path: moved after a rename, and copied after a Save As, which leaves the old file in place.
-    /// </summary>
+    /// <summary>Moves a company's dashboard layout and chart choices to its new path after a rename, and copies them after a Save As, which keeps the old file.</summary>
     public void CarryCompanySettings(string oldPath, string newPath, bool keepOld)
     {
         if (oldPath == newPath)

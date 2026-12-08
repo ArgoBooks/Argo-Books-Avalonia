@@ -7,16 +7,7 @@ using Microsoft.Maui.ApplicationModel;
 
 namespace ArgoBooks.Mobile.Services;
 
-/// <summary>
-/// Shows the AndroidX BiometricPrompt system UI, requesting either a class-3 ("strong")
-/// biometric (fingerprint/face) OR the device's own PIN/pattern/password as a fallback, so the
-/// app lock still works on phones with no biometric enrolled. Android 9 and 10 accept any enrolled
-/// biometric instead, since they can't pair a strong one with the PIN. Real device auth - not stubbed.
-///
-/// Not unit-tested: BiometricPrompt requires a live FragmentActivity and real hardware/OS prompt
-/// UI. Device-verified separately (see task-7-report.md). The lock screen and grace-period logic
-/// that call into this are tested independently (AppLockPolicy) or are simple UI wiring.
-/// </summary>
+/// <summary>Shows Android's lock prompt, which also takes the phone's PIN, pattern or password so the lock works with no biometric enrolled.</summary>
 public class AppLockService
 {
     /// <summary>
@@ -39,6 +30,7 @@ public class AppLockService
             return tcs.Task;
         }
 
+        // Android 9 and 10 cannot pair a strong biometric with the PIN, so they accept any enrolled biometric.
         int allowedAuthenticators = OperatingSystem.IsAndroidVersionAtLeast(30)
             ? BiometricManager.Authenticators.BiometricStrong | BiometricManager.Authenticators.DeviceCredential
             : BiometricManager.Authenticators.BiometricWeak | BiometricManager.Authenticators.DeviceCredential;

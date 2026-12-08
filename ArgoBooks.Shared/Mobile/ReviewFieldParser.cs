@@ -3,20 +3,13 @@ using System.Text;
 
 namespace ArgoBooks.Shared.Mobile;
 
-/// <summary>
-/// Reads the amounts and date typed on the phone's Review screen. Kept apart from ReviewViewModel
-/// so it can be tested without a device.
-/// </summary>
+/// <summary>Reads the amounts and date typed on the phone's Review screen, apart from ReviewViewModel so it can be tested without a device.</summary>
 public static class ReviewFieldParser
 {
     /// <summary>How the Review screen shows a scanned date, which is always read back first.</summary>
     public const string DateFormat = "MMM d, yyyy";
 
-    /// <summary>
-    /// Reads an amount whichever of "." and "," the owner uses for cents, ignoring currency signs
-    /// and spaces. A lone separator followed by three digits is ambiguous, so the phone's own
-    /// number format decides whether "1,250" means 1250 or 1.25.
-    /// </summary>
+    /// <summary>Reads an amount with either "." or "," for cents, and lets the phone's number format decide whether "1,250" means 1250 or 1.25.</summary>
     public static bool TryParseAmount(string? text, CultureInfo culture, out decimal value)
     {
         value = 0m;
