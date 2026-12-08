@@ -476,10 +476,21 @@ public static class InventoryStockService
             SourceOldStock = source.InStock,
             SourceOldOpeningUnits = source.OpeningUnits,
             DestinationOldStock = destination.InStock,
-            DestinationOldOpeningUnits = destination.OpeningUnits
+            DestinationOldOpeningUnits = destination.OpeningUnits,
+            DestinationOldUnitCost = destination.UnitCost
         };
 
         var openingMoved = source.OpeningUnits - OpeningUnitsAfter(source, source.InStock - quantity);
+
+        // Opening units cost nothing when sold, so only the units that carry a cost are averaged (docs/Calculations.md §14).
+        var movedCosted = quantity - openingMoved;
+        var destinationCosted = destination.InStock - destination.OpeningUnits;
+        if (!destinationCreated && movedCosted > 0 && !source.IsPendingConversion && !destination.IsPendingConversion)
+        {
+            destination.UnitCost = destinationCosted <= 0
+                ? source.UnitCost
+                : (destinationCosted * destination.UnitCost + movedCosted * source.UnitCost) / (destinationCosted + movedCosted);
+        }
 
         source.InStock -= quantity;
         source.OpeningUnits -= openingMoved;
@@ -552,6 +563,9 @@ public static class InventoryStockService
         result.Source.OpeningUnits = result.SourceOldOpeningUnits;
         result.Destination.InStock = result.DestinationOldStock;
         result.Destination.OpeningUnits = result.DestinationOldOpeningUnits;
+        // A cost that has started waiting for its rate since the transfer is left for the queue to fill in.
+        if (!result.Destination.IsPendingConversion)
+            result.Destination.UnitCost = result.DestinationOldUnitCost;
 
         foreach (var item in new[] { result.Source, result.Destination })
         {
@@ -943,6 +957,7 @@ public sealed class StockTransferResult
     public decimal SourceOldOpeningUnits { get; init; }
     public decimal DestinationOldStock { get; init; }
     public decimal DestinationOldOpeningUnits { get; init; }
+    public decimal DestinationOldUnitCost { get; init; }
     public StockTransfer Transfer { get; set; } = null!;
     public StockAdjustment OutAdjustment { get; set; } = null!;
     public StockAdjustment InAdjustment { get; set; } = null!;

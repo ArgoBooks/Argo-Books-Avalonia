@@ -360,6 +360,38 @@ public class InventoryStockServiceTests
         Assert.Empty(data.StockAdjustments);
     }
 
+    [Fact]
+    public void Transfer_IntoExistingStock_AveragesTheCostByCostedUnits_AndRevertPutsItBack()
+    {
+        var data = Company(Shop, Warehouse);
+        var source = Stock(data, inStock: 10, unitCost: 6m, locationId: "LOC-1");
+        var destination = Stock(data, inStock: 6, unitCost: 2m, openingUnits: 2, locationId: "LOC-2");
+
+        var result = InventoryStockService.Transfer(data, source, "LOC-2", 4m, "");
+
+        // 4 costed units at 2 and 4 moved at 6.
+        Assert.Equal(4m, destination.UnitCost);
+
+        InventoryStockService.RevertTransfer(data, result);
+
+        Assert.Equal(2m, destination.UnitCost);
+        Assert.Equal(6m, destination.InStock);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-3)]
+    public void Transfer_IntoStockAtOrBelowZero_TakesTheSourceCost(decimal destinationStock)
+    {
+        var data = Company(Shop, Warehouse);
+        var source = Stock(data, inStock: 10, unitCost: 6m, locationId: "LOC-1");
+        var destination = Stock(data, inStock: destinationStock, unitCost: 2m, locationId: "LOC-2");
+
+        InventoryStockService.Transfer(data, source, "LOC-2", 5m, "");
+
+        Assert.Equal(6m, destination.UnitCost);
+    }
+
     // Revenue made from an invoice moves no stock, so correcting its description must not either.
     [Fact]
     public void Edit_OfRevenueCreatedFromAnInvoice_LeavesStockAlone()
