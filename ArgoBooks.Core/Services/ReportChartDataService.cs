@@ -1073,9 +1073,9 @@ public class ReportChartDataService(CompanyData? companyData, ReportFilters filt
     }
 
     /// <summary>
-    /// Gets return financial impact (refund amounts) by month. With <paramref name="toDisplay"/>, each
-    /// amount is converted from its sale's currency at the return's date before summing, as in
-    /// <see cref="GetReturnFinancialImpactDaily"/>.
+    /// Gets the financial impact of customer returns (refund amounts) by month. With
+    /// <paramref name="toDisplay"/>, each amount is converted from its sale's currency at the return's
+    /// date before summing, as in <see cref="GetReturnFinancialImpactDaily"/>.
     /// </summary>
     public List<ChartDataPoint> GetReturnFinancialImpact(Func<decimal, string, DateTime, decimal?>? toDisplay = null)
     {
@@ -1085,7 +1085,7 @@ public class ReportChartDataService(CompanyData? companyData, ReportFilters filt
         var (startDate, endDate) = GetDateRange();
 
         return companyData.Returns
-            .Where(r => r.ReturnDate >= startDate && r.ReturnDate <= endDate)
+            .Where(r => r.ReturnType != "Expense" && r.ReturnDate >= startDate && r.ReturnDate <= endDate)
             .GroupBy(r => new DateTime(r.ReturnDate.Year, r.ReturnDate.Month, 1))
             .OrderBy(g => g.Key)
             .Select(g => new ChartDataPoint
@@ -1100,8 +1100,8 @@ public class ReportChartDataService(CompanyData? companyData, ReportFilters filt
     }
 
     /// <summary>
-    /// Gets return financial impact (refund amounts) grouped by day. With <paramref name="toDisplay"/>,
-    /// each amount is converted from its sale's currency at the return's date, and one whose rate
+    /// Gets the financial impact of customer returns (refund amounts) grouped by day. With
+    /// <paramref name="toDisplay"/>, each amount is converted from its sale's currency at the return's date, and one whose rate
     /// is unavailable (null) counts as 0.
     /// </summary>
     public List<ChartDataPoint> GetReturnFinancialImpactDaily(Func<decimal, string, DateTime, decimal?>? toDisplay = null)
@@ -1112,7 +1112,7 @@ public class ReportChartDataService(CompanyData? companyData, ReportFilters filt
         var (startDate, endDate) = GetDateRange();
 
         return companyData.Returns
-            .Where(r => r.ReturnDate >= startDate && r.ReturnDate <= endDate)
+            .Where(r => r.ReturnType != "Expense" && r.ReturnDate >= startDate && r.ReturnDate <= endDate)
             .GroupBy(r => r.ReturnDate.Date)
             .OrderBy(g => g.Key)
             .Select(g => new ChartDataPoint

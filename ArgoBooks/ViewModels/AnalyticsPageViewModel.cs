@@ -2143,8 +2143,9 @@ public partial class AnalyticsPageViewModel : ChartPageViewModelBase, ICleanupVi
 
     private void LoadReturnsStatistics(CompanyData data)
     {
-        // Filter returns by date range
-        var returns = data.Returns.Where(r => r.ReturnDate >= StartDate && r.ReturnDate <= EndDate).ToList();
+        // A return to a supplier is money coming back, not a sale coming back, so only customer returns count here.
+        var customerReturns = data.Returns.Where(r => r.ReturnType != "Expense").ToList();
+        var returns = customerReturns.Where(r => r.ReturnDate >= StartDate && r.ReturnDate <= EndDate).ToList();
 
         var totalReturnsCount = returns.Count;
         // Refund amounts are in their sale's own currency, so each converts from it at the return's date.
@@ -2159,7 +2160,7 @@ public partial class AnalyticsPageViewModel : ChartPageViewModelBase, ICleanupVi
         // Calculate previous period for comparison
         var (prevStartDate, prevEndDate) = ComparisonRange();
 
-        var prevReturns = data.Returns.Where(r => r.ReturnDate >= prevStartDate && r.ReturnDate <= prevEndDate).ToList();
+        var prevReturns = customerReturns.Where(r => r.ReturnDate >= prevStartDate && r.ReturnDate <= prevEndDate).ToList();
         var prevReturnsCount = prevReturns.Count;
         DisplayCurrency.TrySumFromNative(prevReturns, r => r.RefundAmount,
             r => ReturnLossAmounts.CurrencyOf(data, r), r => r.ReturnDate,

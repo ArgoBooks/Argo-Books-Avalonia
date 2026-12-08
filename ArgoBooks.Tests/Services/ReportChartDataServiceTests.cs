@@ -404,6 +404,20 @@ public class ReportChartDataServiceTests
         Assert.Equal((1d, 2d), (SumOf(returns, "Revenue Returns"), SumOf(returns, "Expense Returns")));
     }
 
+    // A supplier's refund is money coming back, so it never adds to what returns cost.
+    [Fact]
+    public void ReturnFinancialImpact_LeavesOutReturnsToSuppliers()
+    {
+        var data = new CompanyData();
+        data.Returns.Add(new Core.Models.Tracking.Return { Id = "RET-1", ReturnDate = new DateTime(2024, 8, 3), RefundAmount = 40m });
+        data.Returns.Add(new Core.Models.Tracking.Return { Id = "RET-2", ReturnDate = new DateTime(2024, 8, 5), RefundAmount = 90m, ReturnType = "Expense" });
+        var filters = new ReportFilters { StartDate = new DateTime(2024, 8, 1), EndDate = new DateTime(2024, 8, 31), IncludeReturns = true };
+        var service = new ReportChartDataService(data, filters);
+
+        Assert.Equal(40d, service.GetReturnFinancialImpact().Sum(p => p.Value));
+        Assert.Equal(40d, service.GetReturnFinancialImpactDaily().Sum(p => p.Value));
+    }
+
     // $500 paid Jan 5 and refunded Jan 20 nets to nothing, as it does on the Revenue card. The daily
     // series feeds the dashboard and Analytics chart and the non-USD report path.
     [Fact]
