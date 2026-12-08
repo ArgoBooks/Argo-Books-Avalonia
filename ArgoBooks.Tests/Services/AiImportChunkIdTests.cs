@@ -148,6 +148,25 @@ public class AiImportChunkIdTests
     }
 
     [Fact]
+    public void StockAdjustmentSheetWithNoIdImportedTwice_IsAddedOnlyOnce()
+    {
+        var data = new CompanyData();
+        const string row = "{\"id\":\"ADJ-001\",\"inventoryItemId\":\"INV-ITM-1\",\"adjustmentType\":\"Add\",\"quantity\":5,\"timestamp\":\"2026-03-01\",\"reason\":\"Count\"}";
+
+        for (var i = 0; i < 2; i++)
+        {
+            List<List<List<string>>> rows = [[["Widget", "5", "2026-03-01", "Count"]]];
+            var chunk = new LlmProcessedData { EntityType = SpreadsheetSheetType.StockAdjustments };
+            chunk.Entities.Add(JsonDocument.Parse(row).RootElement.Clone());
+            LlmProcessedData?[] chunks = [chunk];
+            SpreadsheetAnalysisService.NoteMadeUpIds(rows, chunks);
+            new SpreadsheetImportService().ImportProcessedEntities(data, [chunk], "Stock Adjustments");
+        }
+
+        Assert.Single(data.StockAdjustments);
+    }
+
+    [Fact]
     public void IdWrittenInTheSheet_StillUpdatesTheRecordItNames()
     {
         var data = new CompanyData();

@@ -1542,7 +1542,7 @@ public class SpreadsheetImportService
             .OrderBy(p => p.Name, StringComparer.Ordinal)
             .Select(p => $"{p.Name}={p.Value.GetRawText()}"));
 
-    /// <summary>True when the existing record has the row's name or invoice number, or for a record with neither, at least two of its date, amount, total and description.</summary>
+    /// <summary>True when the existing record has the row's name or invoice number, or for a record with neither, at least two of its date, amount, total and description, or failing those, every value the row gives.</summary>
     private static bool IsSameRecord(JsonElement row, JsonElement existing)
     {
         foreach (var field in new[] { "name", "invoiceNumber" })
@@ -1562,7 +1562,25 @@ public class SpreadsheetImportService
                 return false;
             matched++;
         }
-        return matched >= 2;
+        return matched >= 2 || HasEveryValueOf(row, existing);
+    }
+
+    /// <summary>True when the row gives at least one value and the existing record holds each value the row gives.</summary>
+    private static bool HasEveryValueOf(JsonElement row, JsonElement existing)
+    {
+        var compared = 0;
+        foreach (var property in row.EnumerateObject())
+        {
+            if (string.Equals(property.Name, "id", StringComparison.OrdinalIgnoreCase))
+                continue;
+            var value = NormalizeKeyField(row, property.Name);
+            if (value.Length == 0)
+                continue;
+            if (value != NormalizeKeyField(existing, property.Name))
+                return false;
+            compared++;
+        }
+        return compared > 0;
     }
 
     private static JsonElement ExistingRecordJson(CompanyData data, SpreadsheetSheetType type, string id)
