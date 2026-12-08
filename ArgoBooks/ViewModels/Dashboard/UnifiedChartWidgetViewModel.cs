@@ -186,8 +186,7 @@ public partial class UnifiedChartWidgetViewModel : WidgetViewModelBase
         }
         else if (ChartDataType.IsMultiSeries())
         {
-            // The tax and average transaction charts bucket by month, so their rows convert at their own
-            // dates in the data service; converting a month's point at the 1st would use the wrong rate.
+            // These charts group by month, so each row converts at its own date rather than at the month's first day.
             var convertedPerRow = ChartDataType is ChartDataType.TaxCollectedVsPaid or ChartDataType.ExpenseVsRevenueTax
                 or ChartDataType.AverageTransactionValue;
             var result = convertedPerRow

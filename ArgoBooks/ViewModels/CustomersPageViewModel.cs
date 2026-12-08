@@ -97,7 +97,7 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
     [ObservableProperty]
     private string _filterCountry = "All";
 
-    /// <summary>Outstanding balance bounds, compared in USD.</summary>
+    /// <summary>Outstanding balance bounds, compared in the display currency.</summary>
     [ObservableProperty]
     private string? _filterOutstandingMin;
 
