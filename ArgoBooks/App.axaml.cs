@@ -2948,13 +2948,19 @@ public partial class App : Application
     {
         try
         {
-            var platformService = PlatformServiceFactory.GetPlatformService();
             var oldId = GetBiometricFileId(oldFilePath);
+            var newId = GetBiometricFileId(newFilePath);
+
+            // A rename that only changes capital letters keeps the same id, so clearing the old one would delete the password just stored.
+            if (oldId == newId)
+                return;
+
+            var platformService = PlatformServiceFactory.GetPlatformService();
             var password = platformService.GetPasswordForBiometric(oldId);
             if (string.IsNullOrEmpty(password))
                 return;
 
-            platformService.StorePasswordForBiometric(GetBiometricFileId(newFilePath), password);
+            platformService.StorePasswordForBiometric(newId, password);
             if (!keepOld)
                 platformService.ClearPasswordForBiometric(oldId);
         }
