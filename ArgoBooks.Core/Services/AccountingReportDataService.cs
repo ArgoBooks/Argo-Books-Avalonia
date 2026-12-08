@@ -308,7 +308,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         // LineItem.TaxRate is a fraction (0.08); Transaction.TaxRate is a percentage (8).
         if (!LineAllocation.HasLineTax(txn.LineItems))
         {
-            var rate = Math.Round(txn.TaxRate / 100m, 4);
+            var rate = SummaryRate(txn.TaxRate / 100m, txn.Amount - txn.Discount);
             byRate[rate] = byRate.GetValueOrDefault(rate) + taxDisplay;
             return;
         }
@@ -316,9 +316,29 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         foreach (var (line, share) in LineAllocation.AllocateTax(txn.LineItems, taxDisplay).Shares)
         {
             if (share == 0) continue;
-            var rate = Math.Round(line.TaxRate, 4);
+            var rate = SummaryRate(line.TaxRate, line.Subtotal);
             byRate[rate] = byRate.GetValueOrDefault(rate) + share;
         }
+    }
+
+    /// <summary>
+    /// The rate a line's tax is listed under. A rate worked out from imported cent amounts, such as
+    /// 13.026% from $0.65 on $4.99, goes under the shortest rate that gives the same tax on the same amount.
+    /// </summary>
+    internal static decimal SummaryRate(decimal rate, decimal taxableBase)
+    {
+        // A rate typed in has at most three decimals of a percent, like Quebec's 9.975%, and is kept as it is.
+        if (rate == Math.Round(rate, 5) || taxableBase <= 0)
+            return Math.Round(rate, 5);
+
+        var tax = Math.Round(taxableBase * rate, 2, MidpointRounding.AwayFromZero);
+        for (var places = 2; places < 5; places++)
+        {
+            var shorter = Math.Round(rate, places);
+            if (Math.Round(taxableBase * shorter, 2, MidpointRounding.AwayFromZero) == tax)
+                return shorter;
+        }
+        return Math.Round(rate, 5);
     }
 
     /// <summary>
@@ -3159,7 +3179,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             var ratePercent = kvp.Key * 100;
             data.Rows.Add(new AccountingRow
             {
-                Label = string.Format(t.TaxCollectedLineFormat, ratePercent.ToString("0.##")),
+                Label = string.Format(t.TaxCollectedLineFormat, ratePercent.ToString("0.###")),
                 Values = [FormatCurrency(kvp.Value)],
                 IndentLevel = 1,
                 RowType = AccountingRowType.DataRow
@@ -3201,7 +3221,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                 var ratePercent = kvp.Key * 100;
                 data.Rows.Add(new AccountingRow
                 {
-                    Label = string.Format(t.TaxPaidLineFormat, ratePercent.ToString("0.##")),
+                    Label = string.Format(t.TaxPaidLineFormat, ratePercent.ToString("0.###")),
                     Values = [FormatCurrency(kvp.Value)],
                     IndentLevel = 1,
                     RowType = AccountingRowType.DataRow

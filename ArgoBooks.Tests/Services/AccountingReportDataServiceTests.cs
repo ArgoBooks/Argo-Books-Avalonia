@@ -462,6 +462,34 @@ public class AccountingReportDataServiceTests
         Assert.Contains(result.Rows, r => r.Label.Contains("9.75%"));
     }
 
+    [Fact]
+    public void GetReportData_TaxSummary_ListsImportedSalesAtOneRate()
+    {
+        var data = new CompanyData();
+        foreach (var (id, price, tax) in new[] { ("REV-2024-00001", 4.99m, 0.65m), ("REV-2024-00002", 9.99m, 1.30m) })
+        {
+            data.Revenues.Add(new Revenue
+            {
+                Id = id, Date = new DateTime(2024, 6, 1), OriginalCurrency = "USD",
+                TaxRate = tax / price * 100m, TaxAmount = tax, TaxAmountUSD = tax, Total = price + tax, TotalUSD = price + tax,
+                LineItems = [new LineItem { Description = "A", Quantity = 1, UnitPrice = price, TaxRate = tax / price }]
+            });
+        }
+
+        var result = new AccountingReportDataService(data, CreateDefaultFilters())
+            .GetReportData(AccountingReportType.TaxSummary);
+
+        var row = Assert.Single(result.Rows, r => r.Label.Contains('%'));
+        Assert.Contains("13%", row.Label);
+    }
+
+    [Fact]
+    public void SummaryRate_KeepsATypedRate_EvenWhenAShorterOneGivesTheSameTax()
+    {
+        Assert.Equal(0.09975m, AccountingReportDataService.SummaryRate(0.09975m, 1.00m));
+        Assert.Equal(0.0975m, AccountingReportDataService.SummaryRate(0.0975m, 4.99m));
+    }
+
     // docs/Calculations.md §8: $86.91 + $32.09 tax = $119, paid Mar 1 and refunded in full Mar 10.
     private static CompanyData RefundedSale()
     {
