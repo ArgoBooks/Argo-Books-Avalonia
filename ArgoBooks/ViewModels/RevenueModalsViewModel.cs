@@ -408,7 +408,7 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
             InventoryItemId = revenue.Id,
             Quantity = (int)revenue.Quantity,
             Reason = reason,
-            DateDiscovered = DateTime.UtcNow,
+            DateDiscovered = DateTime.Now,
             ValueLost = valueLost,
             Notes = $"From revenue {revenue.Id}. {ItemStatusNotes}".Trim(),
             InsuranceClaim = false,

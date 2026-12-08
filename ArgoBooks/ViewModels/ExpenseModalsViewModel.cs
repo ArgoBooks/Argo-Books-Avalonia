@@ -397,7 +397,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
             InventoryItemId = purchase.Id,
             Quantity = (int)purchase.Quantity,
             Reason = reason,
-            DateDiscovered = DateTime.UtcNow,
+            DateDiscovered = DateTime.Now,
             ValueLost = valueLost,
             Notes = $"From purchase {purchase.Id}. {ItemStatusNotes}".Trim(),
             InsuranceClaim = false,
