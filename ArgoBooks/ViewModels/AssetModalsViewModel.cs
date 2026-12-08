@@ -287,6 +287,13 @@ public partial class AssetModalsViewModel : ViewModelBase
             return;
         }
 
+        if (data.Returns.Any(r => r.OriginalTransactionId == expenseId))
+        {
+            _ = App.ShowInfoDialogAsync("Make this an asset".Translate(),
+                "This purchase has a return, so it can't become an asset. Undo the return first.".Translate());
+            return;
+        }
+
         ResetForm();
         _sourceExpenseId = expense.Id;
         _currency = expense.OriginalCurrency;

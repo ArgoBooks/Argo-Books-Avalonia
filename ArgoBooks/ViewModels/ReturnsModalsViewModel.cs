@@ -369,6 +369,14 @@ public partial class ReturnsModalsViewModel : ViewModelBase
         var companyData = App.CompanyManager?.CompanyData;
         if (companyData == null) return;
 
+        // An asset stays on the books and keeps depreciating after its purchase is returned, so it leaves through the Assets page instead.
+        if (transaction is Expense && ExpenseAssetLink.AssetFor(companyData, transaction.Id) != null)
+        {
+            _ = App.ShowInfoDialogAsync("Mark as Returned".Translate(),
+                "This purchase is recorded as an asset. To return it, sell or dispose of the asset on the Assets page.".Translate());
+            return;
+        }
+
         _returning = transaction;
         var isPurchase = transaction is Expense;
         var counterparty = isPurchase
