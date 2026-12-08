@@ -153,6 +153,15 @@ public class PayRunLine
     [JsonPropertyName("vacationPay")]
     public decimal VacationPay { get; set; }
 
+    /// <summary>The vacation pay is for vacation not taken, such as a payout on leaving, so income tax treats it like a bonus.</summary>
+    [JsonPropertyName("vacationPaidOut")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool VacationPaidOut { get; set; }
+
+    /// <summary>The pay that does not recur every period, which T4127 taxes without annualising it.</summary>
+    [JsonIgnore]
+    public decimal NonPeriodicPay => Bonus + (VacationPaidOut ? VacationPay : 0m);
+
     #endregion
 
     #region Stored results

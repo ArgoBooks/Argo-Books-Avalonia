@@ -126,8 +126,7 @@ public class PayrollService(PayrollRateService? rateService = null)
                 {
                     GrossPay = gross,
 
-                    // Only the bonus is treated as non-periodic.
-                    NonPeriodicPay = line.Bonus,
+                    NonPeriodicPay = line.NonPeriodicPay,
                     RegularPayPerPeriod = RegularPayPerPeriod(data, employee, run),
                     Province = employee.Province,
                     PayPeriodsPerYear = employee.PayFrequency.PeriodsPerYear(),
@@ -186,7 +185,7 @@ public class PayrollService(PayrollRateService? rateService = null)
                         && r.PayDate <= run.PayDate)
             .OrderByDescending(r => r.PayDate)
             .SelectMany(r => r.Lines.Where(l => l.EmployeeId == employee.Id))
-            .Select(l => l.GrossPay - l.Bonus)
+            .Select(l => l.GrossPay - l.NonPeriodicPay)
             .FirstOrDefault(regular => regular > 0);
     }
 
@@ -241,7 +240,7 @@ public class PayrollService(PayrollRateService? rateService = null)
 
                 // T4127's B1. A second bonus has to be taxed on top of the first rather than as
                 // though it were the only one this year.
-                ytd.NonPeriodicPay += line.Bonus;
+                ytd.NonPeriodicPay += line.NonPeriodicPay;
             }
         }
 
@@ -540,6 +539,7 @@ public class PayrollService(PayrollRateService? rateService = null)
                 BasePay = -line.BasePay,
                 Bonus = -line.Bonus,
                 VacationPay = -line.VacationPay,
+                VacationPaidOut = line.VacationPaidOut,
                 GrossPay = -line.GrossPay,
                 CppEmployee = -line.CppEmployee,
                 CppEmployer = -line.CppEmployer,

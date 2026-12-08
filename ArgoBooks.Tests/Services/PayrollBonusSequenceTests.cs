@@ -96,4 +96,40 @@ public class PayrollBonusSequenceTests
             Assert.Equal(before.ProvincialTax, line.ProvincialTax);
         }
     }
+
+    /// <summary>Drafts one run and lets the test change the line before it is worked out.</summary>
+    private static PayRunLine Drafted(Action<PayRunLine> change)
+    {
+        var payroll = new PayrollService();
+        CompanyData data = Company();
+        var payDate = new DateTime(2026, 8, 28);
+        PayRun run = payroll.CreateDraft(data, payDate, payDate.AddDays(-13), payDate)!;
+        change(run.Lines[0]);
+        payroll.Recalculate(data, run);
+        return run.Lines[0];
+    }
+
+    [Fact]
+    public void VacationPaidOutOnTheLastCheque_IsTaxedLikeABonus()
+    {
+        PayRunLine asBonus = Drafted(l => l.Bonus = 10_000m);
+        PayRunLine paidOut = Drafted(l => { l.VacationPay = 10_000m; l.VacationPaidOut = true; });
+        PayRunLine taken = Drafted(l => l.VacationPay = 10_000m);
+
+        Assert.Equal(asBonus.GrossPay, paidOut.GrossPay);
+        Assert.Equal(asBonus.FederalTax, paidOut.FederalTax);
+        Assert.Equal(asBonus.ProvincialTax, paidOut.ProvincialTax);
+        Assert.True(taken.FederalTax > paidOut.FederalTax, "vacation pay taken as time off is annualised with the rest of the cheque");
+    }
+
+    [Fact]
+    public void AVacationPayoutOnItsOwn_IsTaxedLikeABonusOnItsOwn()
+    {
+        PayRunLine asBonus = Drafted(l => { l.BasePay = 0m; l.Bonus = 3_000m; });
+        PayRunLine paidOut = Drafted(l => { l.BasePay = 0m; l.VacationPay = 3_000m; l.VacationPaidOut = true; });
+
+        Assert.True(paidOut.FederalTax > 0m);
+        Assert.Equal(asBonus.FederalTax, paidOut.FederalTax);
+        Assert.Equal(asBonus.ProvincialTax, paidOut.ProvincialTax);
+    }
 }

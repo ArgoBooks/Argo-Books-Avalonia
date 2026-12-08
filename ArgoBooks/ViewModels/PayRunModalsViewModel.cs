@@ -511,7 +511,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
         // What has already been typed, keyed by employee.
         var typed = AmountRows.ToDictionary(
             r => r.EmployeeId,
-            r => (r.Hours, r.Bonus, r.VacationPay),
+            r => (r.Hours, r.Bonus, r.VacationPay, r.VacationPaidOut),
             StringComparer.Ordinal);
 
         ClearAmountRows();
@@ -541,6 +541,9 @@ public partial class PayRunModalsViewModel : ViewModelBase
                 BasePay = hourly ? string.Empty : line.BasePay.ToString("0.00", CultureInfo.CurrentCulture),
                 Bonus = string.Empty,
                 VacationPay = string.Empty,
+
+                // Vacation pay on someone's last cheque is almost always the payout of what they did not take.
+                VacationPaidOut = employee?.EndDate is { } leaving && leaving.Date <= _draft.PeriodEnd.Date,
             };
 
             // Restored before the handler is attached, so putting the figures back does not
@@ -550,6 +553,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
                 row.Hours = previous.Hours;
                 row.Bonus = previous.Bonus;
                 row.VacationPay = previous.VacationPay;
+                row.VacationPaidOut = previous.VacationPaidOut;
             }
 
             row.Changed += OnAmountChanged;
@@ -587,6 +591,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
             line.HoursWorked = Parse(row.Hours);
             line.Bonus = Parse(row.Bonus);
             line.VacationPay = Parse(row.VacationPay);
+            line.VacationPaidOut = row.VacationPaidOut;
 
             // A salaried person's base pay stays editable, since a mid-period start or an
             // unpaid day is entered by adjusting it.
@@ -917,6 +922,10 @@ public partial class PayRunAmountRow : ObservableObject
     [ObservableProperty]
     private string _vacationPay = string.Empty;
 
+    /// <summary>The vacation pay is for vacation not taken, so income tax treats it like a bonus.</summary>
+    [ObservableProperty]
+    private bool _vacationPaidOut;
+
     [ObservableProperty]
     private string _grossDisplay = string.Empty;
 
@@ -924,6 +933,7 @@ public partial class PayRunAmountRow : ObservableObject
     partial void OnBasePayChanged(string value) => Changed?.Invoke(this, EventArgs.Empty);
     partial void OnBonusChanged(string value) => Changed?.Invoke(this, EventArgs.Empty);
     partial void OnVacationPayChanged(string value) => Changed?.Invoke(this, EventArgs.Empty);
+    partial void OnVacationPaidOutChanged(bool value) => Changed?.Invoke(this, EventArgs.Empty);
 }
 
 /// <summary>One employee's breakdown on step 3.</summary>

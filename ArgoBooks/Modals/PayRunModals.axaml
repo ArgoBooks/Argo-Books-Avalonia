@@ -213,11 +213,16 @@
                                                                  behaviors:NumericInputBehavior.IsDecimalOnly="True"
                                                                  MaxLength="13" />
 
-                                                        <TextBox Grid.Column="3" Margin="0,0,8,0"
-                                                                 Text="{Binding VacationPay, Mode=TwoWay}"
-                                                                 Classes="form-input" PlaceholderText="0.00"
-                                                                 behaviors:NumericInputBehavior.IsDecimalOnly="True"
-                                                                 MaxLength="13" />
+                                                        <!-- Vacation not taken, such as a payout on leaving, is taxed like a bonus rather than as a regular cheque. -->
+                                                        <StackPanel Grid.Column="3" Margin="0,0,8,0" Spacing="4">
+                                                            <TextBox Text="{Binding VacationPay, Mode=TwoWay}"
+                                                                     Classes="form-input" PlaceholderText="0.00"
+                                                                     behaviors:NumericInputBehavior.IsDecimalOnly="True"
+                                                                     MaxLength="13" />
+                                                            <CheckBox IsChecked="{Binding VacationPaidOut, Mode=TwoWay}"
+                                                                      Content="{loc:Loc 'Paid out, not taken'}"
+                                                                      FontSize="12" />
+                                                        </StackPanel>
 
                                                         <TextBlock Grid.Column="4" Text="{Binding GrossDisplay}"
                                                                    FontSize="14" HorizontalAlignment="Right"

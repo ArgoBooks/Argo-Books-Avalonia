@@ -173,7 +173,7 @@ public class RoeService
 
         // The schedule is read off the last regular pay, because a bonus run's period end is usually just the day it was paid.
         DateTime scheduleEnd = paid
-            .Where(p => p.Lines.Sum(l => l.GrossPay - l.Bonus) != 0m || p.Lines.Sum(l => l.HoursWorked) != 0m)
+            .Where(p => p.Lines.Sum(l => l.GrossPay - l.NonPeriodicPay) != 0m || p.Lines.Sum(l => l.HoursWorked) != 0m)
             .Select(p => (DateTime?)p.End)
             .FirstOrDefault() ?? lastPaid;
 
@@ -220,7 +220,7 @@ public class RoeService
 
         foreach (var period in periods)
         {
-            decimal regularPay = period.Lines.Sum(l => l.GrossPay - l.Bonus);
+            decimal regularPay = period.Lines.Sum(l => l.GrossPay - l.NonPeriodicPay);
 
             worksheet.Periods.Add(new RoePayPeriod
             {
@@ -235,7 +235,7 @@ public class RoeService
                     : employee.PayType == PayType.Hourly
                         ? period.Lines.Sum(l => l.HoursWorked)
 
-                        // A salaried period that paid nothing, or only a bonus, had no work in it, so contract hours would be invented.
+                        // A salaried period that paid nothing, or only a bonus or a vacation payout, had no work in it, so contract hours would be invented.
                         : regularPay == 0m
                             ? 0m
                             : HoursPerPeriod(employee.StandardHoursPerWeek ?? 0m, employee.PayFrequency),
