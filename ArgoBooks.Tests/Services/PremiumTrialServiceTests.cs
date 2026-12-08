@@ -26,6 +26,15 @@ public class PremiumTrialServiceTests
     }
 
     [Fact]
+    public void TrialNow_AClockTurnedBackGainsNoTime()
+    {
+        Assert.Equal(Now, PremiumTrialService.TrialNow(Now.AddDays(-30), Now));
+        Assert.Equal(Now, PremiumTrialService.TrialNow(Now, Now.AddHours(-1)));
+        Assert.Equal(Now, PremiumTrialService.TrialNow(Now, null));
+        Assert.False(PremiumTrialService.IsActive(Now.AddDays(-1), PremiumTrialService.TrialNow(Now.AddDays(-30), Now)));
+    }
+
+    [Fact]
     public void DaysLeft_CountsAPartDayAsOne()
     {
         Assert.Equal(14, PremiumTrialService.DaysLeft(Now.AddDays(14), Now));

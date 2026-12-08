@@ -14,6 +14,10 @@ public static class PremiumTrialService
     /// <summary>Whether a trial ending at <paramref name="endsUtc"/> has run out by <paramref name="nowUtc"/>.</summary>
     public static bool HasEnded(DateTime? endsUtc, DateTime nowUtc) => endsUtc is { } ends && nowUtc >= ends;
 
+    /// <summary>The time a trial is measured at: the computer's clock, but never earlier than <paramref name="latestUtc"/>, the latest time already measured.</summary>
+    public static DateTime TrialNow(DateTime nowUtc, DateTime? latestUtc) =>
+        latestUtc is { } latest && latest > nowUtc ? latest : nowUtc;
+
     /// <summary>Whole days left, counting a part day as one, so the last day reads "1 day left" rather than "0".</summary>
     public static int DaysLeft(DateTime? endsUtc, DateTime nowUtc) =>
         endsUtc is { } ends && nowUtc < ends ? (int)Math.Ceiling((ends - nowUtc).TotalDays) : 0;

@@ -42,6 +42,9 @@ public class GlobalSettings
     /// <summary>When this computer's Premium trial ends, as last read from the website, so its features keep working offline. Null when it never had one.</summary>
     public DateTime? PremiumTrialEndsUtc { get; set; }
 
+    /// <summary>The latest time the trial has been measured at, so turning the computer's clock back while offline gains no trial time.</summary>
+    public DateTime? PremiumTrialClockUtc { get; set; }
+
     /// <summary>Set once the app has said the trial is over, so it says so only once.</summary>
     public bool PremiumTrialEndShown { get; set; }
 }

@@ -93,7 +93,7 @@ public partial class HeaderViewModel : ViewModelBase
     /// <summary>Reads the trial's end date again, after the website has been asked or the plan has changed.</summary>
     public void RefreshTrial()
     {
-        var days = PremiumTrialService.DaysLeft(App.SettingsService?.GlobalSettings.PremiumTrialEndsUtc, DateTime.UtcNow);
+        var days = PremiumTrialService.DaysLeft(App.SettingsService?.GlobalSettings.PremiumTrialEndsUtc, App.PremiumTrialNowUtc);
         TrialText = days switch
         {
             0 => null,

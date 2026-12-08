@@ -1083,7 +1083,32 @@ public partial class App : Application
 
     /// <summary>Whether this computer's Premium trial is running, from the end date last read from the website.</summary>
     public static bool IsPremiumTrialActive =>
-        PremiumTrialService.IsActive(SettingsService?.GlobalSettings.PremiumTrialEndsUtc, DateTime.UtcNow);
+        PremiumTrialService.IsActive(SettingsService?.GlobalSettings.PremiumTrialEndsUtc, PremiumTrialNowUtc);
+
+    private static readonly System.Diagnostics.Stopwatch _premiumTrialClockWatch = new();
+
+    /// <summary>The time the trial is measured at, which keeps moving forward with the time the app has run even when the computer's clock is turned back.</summary>
+    public static DateTime PremiumTrialNowUtc
+    {
+        get
+        {
+            var latest = SettingsService?.GlobalSettings.PremiumTrialClockUtc;
+            if (latest != null && _premiumTrialClockWatch.IsRunning)
+                latest += _premiumTrialClockWatch.Elapsed;
+            return PremiumTrialService.TrialNow(DateTime.UtcNow, latest);
+        }
+    }
+
+    /// <summary>Keeps the time the trial has been measured at, so a restart with the clock turned back still counts from it.</summary>
+    private static void AdvancePremiumTrialClock()
+    {
+        if (SettingsService is not { } settingsService || settingsService.GlobalSettings.PremiumTrialEndsUtc == null)
+            return;
+
+        settingsService.GlobalSettings.PremiumTrialClockUtc = PremiumTrialNowUtc;
+        _premiumTrialClockWatch.Restart();
+        _ = settingsService.SaveGlobalSettingsAsync();
+    }
 
     private static Task<bool>? _startupLicenseLoad;
 
@@ -2140,6 +2165,7 @@ public partial class App : Application
                 }
                 else
                 {
+                    AdvancePremiumTrialClock();
                     if (IsPremiumTrialActive)
                     {
                         _appShellViewModel.SetPlanStatus(false);
@@ -2188,9 +2214,12 @@ public partial class App : Application
                     ({ } saved, { } fresh) => Math.Abs((saved - fresh).TotalMinutes) >= 1,
                     _ => true
                 };
-                if (changed)
+
+                // The website's answer is timed from this computer's clock as it reads now, so the kept measuring time starts again from it.
+                if (changed || settings.PremiumTrialClockUtc != null)
                 {
                     settings.PremiumTrialEndsUtc = ends;
+                    settings.PremiumTrialClockUtc = null;
                     await settingsService.SaveGlobalSettingsAsync();
                 }
             }
@@ -2223,12 +2252,12 @@ public partial class App : Application
         _premiumTrialTimer = null;
 
         var ends = SettingsService?.GlobalSettings.PremiumTrialEndsUtc;
-        if (hasPremium || ends is not { } endsUtc || !PremiumTrialService.IsActive(endsUtc, DateTime.UtcNow))
+        if (hasPremium || ends is not { } endsUtc || !PremiumTrialService.IsActive(endsUtc, PremiumTrialNowUtc))
         {
             return;
         }
 
-        var untilEnd = (endsUtc - DateTime.UtcNow).Ticks;
+        var untilEnd = (endsUtc - PremiumTrialNowUtc).Ticks;
         var timer = new Avalonia.Threading.DispatcherTimer
         {
             Interval = TimeSpan.FromTicks(Math.Clamp(untilEnd, TimeSpan.TicksPerSecond, TimeSpan.TicksPerHour))
@@ -2255,6 +2284,7 @@ public partial class App : Application
             return;
         }
 
+        AdvancePremiumTrialClock();
         if (IsPremiumTrialActive)
         {
             shell.HeaderViewModel.RefreshTrial();
@@ -2277,7 +2307,7 @@ public partial class App : Application
         }
 
         var settings = settingsService.GlobalSettings;
-        if (settings.PremiumTrialEndShown || !PremiumTrialService.HasEnded(settings.PremiumTrialEndsUtc, DateTime.UtcNow))
+        if (settings.PremiumTrialEndShown || !PremiumTrialService.HasEnded(settings.PremiumTrialEndsUtc, PremiumTrialNowUtc))
         {
             return;
         }
