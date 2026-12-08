@@ -805,7 +805,16 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         // Named after the record being copied, as the edit form is named after the one being edited.
         ModalTitle = $"Duplicate {TransactionTypeName} {original.Id}";
         SaveButtonText = $"Add {TransactionTypeName}";
+        var billTermDays = ModalBillDueDate is { } due && ModalDate is { } date ? Math.Max(0, (due.Date - date.Date).Days) : 0;
         ModalDate = DateTimeOffset.Now;
+        // A copy of a bill is a new bill, still to pay and due as long after its date as the original was.
+        if (IsEditingBill)
+        {
+            IsEditingBill = false;
+            ModalBillPaidDate = null;
+            ModalBillDueDate = ModalDate.Value.AddDays(billTermDays);
+            ModalBillPaid = false;
+        }
         ReceiptFilePath = null;
         ReceiptFileName = "No receipt attached";
         Attachments.Clear();
