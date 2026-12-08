@@ -330,7 +330,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
     public ObservableCollection<string> HistoryTypeOptions { get; } = ["All", "Invoice", "Payment", "Refund", "Credit note", "Rental", "Return"];
     public ObservableCollection<string> HistoryStatusOptions { get; } =
     [
-        "All", "Completed", "Draft", "Pending", "Sent", "Viewed", "Partial", "Paid", "Overdue", "Refunded", "PartiallyRefunded",
+        "All", "Completed", "Draft", "Pending", "Sent", "Viewed", "Partial", "Paid", "Overdue", "Refunded", "Partially Refunded",
         "Reserved", "Active", "Returned", "Approved", "Rejected", "Cancelled"
     ];
 
@@ -981,7 +981,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
                 Type = "Invoice",
                 Description = $"Invoice #{invoice.InvoiceNumber}",
                 Amount = invoice.Total,
-                Status = InvoiceTotalsService.DisplayStatus(invoice).ToString()
+                Status = InvoiceTotalsService.DisplayStatus(invoice).ToDisplayText()
             });
         }
 

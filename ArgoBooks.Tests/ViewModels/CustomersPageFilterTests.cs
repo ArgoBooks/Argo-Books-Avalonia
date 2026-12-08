@@ -151,6 +151,22 @@ public class CustomersPageFilterTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void History_ShowsAnInvoiceStatusInWords_AndFiltersByIt()
+    {
+        var (_, modals) = Wired();
+        var invoice = NewInvoice("CUS-1", InvoiceStatus.PartiallyRefunded, balance: 0m, dueDaysAgo: -10);
+        invoice.Id = "INV-PR";
+        Company.Invoices.Add(invoice);
+
+        modals.OpenHistoryModal(new CustomerDisplayItem { Id = "CUS-1", Name = "Paid Up" });
+        modals.HistoryFilterStatus = "Partially Refunded";
+        modals.ApplyHistoryFiltersCommand.Execute(null);
+
+        Assert.Contains("Partially Refunded", modals.HistoryStatusOptions);
+        Assert.Equal("Partially Refunded", Assert.Single(modals.CustomerHistory).Status);
+    }
+
+    [Fact]
     public void ClearingFilters_ShowsEveryCustomerAgain()
     {
         var (page, modals) = Wired();

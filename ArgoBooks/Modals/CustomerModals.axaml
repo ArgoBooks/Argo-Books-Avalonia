@@ -307,7 +307,7 @@
                                                     <TextBlock Grid.Column="3" Text="{Binding AmountFormatted}" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
                                                     <Border Grid.Column="4" VerticalAlignment="Center" HorizontalAlignment="Left" Padding="8,4" CornerRadius="4"
                                                             Background="{Binding Status, Converter={x:Static local:StatusConverters.HistoryStatusBadgeBackground}}">
-                                                        <TextBlock Text="{Binding Status}" FontSize="12" FontWeight="Medium"
+                                                        <TextBlock Text="{Binding Status, Converter={StaticResource TranslateConverter}}" FontSize="12" FontWeight="Medium"
                                                                    Foreground="{Binding Status, Converter={x:Static local:StatusConverters.HistoryStatusBadgeForeground}}" />
                                                     </Border>
                                                 </Grid>
