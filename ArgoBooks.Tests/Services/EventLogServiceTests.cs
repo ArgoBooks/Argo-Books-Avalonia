@@ -1,3 +1,4 @@
+using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Services;
 using Xunit;
@@ -50,6 +51,46 @@ public class EventLogServiceTests
         _service.RecordEvent(CreateMockAction("Added customer"), "Added customer", AuditAction.Added, "Customer", "John");
 
         Assert.True(eventRaised);
+    }
+
+    #endregion
+
+    #region Backup Tests
+
+    [Fact]
+    public void SyncToCompanyDataForBackup_LeavesUnsavedEventsForTheNextSaveToSettle()
+    {
+        var kept = CreateMockAction("Added customer 1");
+        var undone = CreateMockAction("Added customer 2");
+        _service.RecordEvent(kept, "Added customer 1", AuditAction.Added, "Customer", "John");
+        _service.RecordEvent(undone, "Added customer 2", AuditAction.Added, "Customer", "Jane");
+        var data = new CompanyData();
+
+        // Taken while both edits are still in the undo stack.
+        _service.SyncToCompanyDataForBackup(data, [kept, undone]);
+
+        Assert.Equal(2, data.EventLog.Count);
+        Assert.All(_service.GetEvents(), e => Assert.False(e.IsSaved));
+
+        // The second edit is undone before the next save, so the save drops its entry.
+        _service.CommitPendingEvents([kept]);
+
+        Assert.Equal("John", Assert.Single(_service.GetEvents()).EntityName);
+    }
+
+    [Fact]
+    public void SyncToCompanyDataForBackup_LeavesOutEditsAlreadyUndone()
+    {
+        var kept = CreateMockAction("Added customer 1");
+        var undone = CreateMockAction("Added customer 2");
+        _service.RecordEvent(kept, "Added customer 1", AuditAction.Added, "Customer", "John");
+        _service.RecordEvent(undone, "Added customer 2", AuditAction.Added, "Customer", "Jane");
+        var data = new CompanyData();
+
+        _service.SyncToCompanyDataForBackup(data, [kept]);
+
+        Assert.Equal("John", Assert.Single(data.EventLog).EntityName);
+        Assert.Equal(2, _service.GetEvents().Count);
     }
 
     #endregion

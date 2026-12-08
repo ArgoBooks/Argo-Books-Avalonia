@@ -288,6 +288,43 @@ public class EventLogService
     /// <param name="activeUndoActions">The current undo stack actions from UndoRedoManager.</param>
     public void CommitPendingEvents(IReadOnlyList<IUndoableAction> activeUndoActions)
     {
+        var eventsToRemove = FindUndoneEvents(activeUndoActions);
+
+        // Remove stale events
+        foreach (var evt in eventsToRemove)
+        {
+            _events.Remove(evt);
+            if (_undoableActions.TryGetValue(evt.Id, out var action))
+            {
+                _actionToEventId.Remove(action);
+                _undoableActions.Remove(evt.Id);
+            }
+        }
+
+        // Mark all remaining unsaved events as saved
+        foreach (var evt in _events)
+        {
+            evt.IsSaved = true;
+        }
+
+        if (eventsToRemove.Count > 0)
+            EventsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// Writes the events a save would keep into the CompanyData for a backup, leaving the unsaved
+    /// ones unsaved here so the next save still drops those whose actions are undone by then.
+    /// </summary>
+    public void SyncToCompanyDataForBackup(CompanyData companyData, IReadOnlyList<IUndoableAction> activeUndoActions)
+    {
+        var undone = FindUndoneEvents(activeUndoActions);
+        companyData.EventLog.Clear();
+        companyData.EventLog.AddRange(_events.Where(e => !undone.Contains(e)));
+    }
+
+    /// <summary>Unsaved events whose actions are no longer in the undo stack, with the undo and redo records that follow them.</summary>
+    private List<AuditEvent> FindUndoneEvents(IReadOnlyList<IUndoableAction> activeUndoActions)
+    {
         var activeSet = new HashSet<IUndoableAction>(activeUndoActions);
 
         // Find unsaved events whose actions are no longer active (undone via Ctrl+Z)
@@ -321,25 +358,7 @@ public class EventLogService
             eventsToRemove.Add(evt);
         }
 
-        // Remove stale events
-        foreach (var evt in eventsToRemove)
-        {
-            _events.Remove(evt);
-            if (_undoableActions.TryGetValue(evt.Id, out var action))
-            {
-                _actionToEventId.Remove(action);
-                _undoableActions.Remove(evt.Id);
-            }
-        }
-
-        // Mark all remaining unsaved events as saved
-        foreach (var evt in _events)
-        {
-            evt.IsSaved = true;
-        }
-
-        if (eventsToRemove.Count > 0)
-            EventsChanged?.Invoke(this, EventArgs.Empty);
+        return eventsToRemove;
     }
 
     /// <summary>

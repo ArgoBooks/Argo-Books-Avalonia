@@ -604,7 +604,7 @@ public class CompanyManager : IDisposable
     /// Event raised just before a company is saved, allowing listeners to sync
     /// in-memory state (like the event log) to CompanyData before persistence.
     /// </summary>
-    public event EventHandler? CompanySaving;
+    public event EventHandler<CompanySavingEventArgs>? CompanySaving;
 
     /// <summary>
     /// Event raised when a company is saved, with how long the save took.
@@ -1357,7 +1357,7 @@ public class CompanyManager : IDisposable
             await EnsureReceiptsLoadedAsync();
 
             // Notify listeners to sync in-memory state before saving
-            CompanySaving?.Invoke(this, EventArgs.Empty);
+            CompanySaving?.Invoke(this, new CompanySavingEventArgs(isBackup: false));
 
             // An edit made during the awaits below may miss the file, so it must stay unsaved.
             var changeCount = CompanyData!.ChangeCount;
@@ -1469,7 +1469,7 @@ public class CompanyManager : IDisposable
             await EnsureReceiptsLoadedAsync();
 
             // Notify listeners to sync in-memory state before saving
-            CompanySaving?.Invoke(this, EventArgs.Empty);
+            CompanySaving?.Invoke(this, new CompanySavingEventArgs(isBackup: false));
             var changeCount = CompanyData!.ChangeCount;
 
             // Determine password to use
@@ -2260,7 +2260,7 @@ public class CompanyManager : IDisposable
             await EnsureReceiptsLoadedAsync();
 
             // Sync in-memory state before exporting (e.g., event log)
-            CompanySaving?.Invoke(this, EventArgs.Empty);
+            CompanySaving?.Invoke(this, new CompanySavingEventArgs(isBackup: true));
 
             // Save current data to temp directory
             var companyDir = GetCompanyDirectory(_currentTempDirectory);
@@ -2623,6 +2623,15 @@ public class CompanyRenamedEventArgs(string oldFilePath, string newFilePath) : E
 {
     public string OldFilePath { get; } = oldFilePath;
     public string NewFilePath { get; } = newFilePath;
+}
+
+/// <summary>
+/// Event args for the moment before a save. <see cref="IsBackup"/> is set when the company is
+/// copied to a backup, which leaves its own file and its unsaved state alone.
+/// </summary>
+public class CompanySavingEventArgs(bool isBackup) : EventArgs
+{
+    public bool IsBackup { get; } = isBackup;
 }
 
 public class CompanyOpenedEventArgs(string companyName, string filePath, bool isEncrypted) : EventArgs

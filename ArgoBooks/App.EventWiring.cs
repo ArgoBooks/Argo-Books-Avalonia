@@ -33,8 +33,16 @@ public partial class App
             return;
 
         // Sync event log to CompanyData before every save (centralized handler)
-        CompanyManager.CompanySaving += (_, _) =>
+        CompanyManager.CompanySaving += (_, e) =>
         {
+            if (e.IsBackup)
+            {
+                // A backup is not a save, so edits undone since the last save must still drop from the history at the next one.
+                if (EventLogService != null && CompanyManager.CompanyData != null)
+                    EventLogService.SyncToCompanyDataForBackup(CompanyManager.CompanyData, UndoRedoManager.UndoHistory);
+                return;
+            }
+
             _saveUndoPoint = UndoRedoManager.SavePoint;
             SyncEventLogBeforeSave();
         };
