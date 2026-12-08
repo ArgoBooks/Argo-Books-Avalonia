@@ -3918,18 +3918,24 @@ public partial class App : Application
 
         try
         {
+            // A company left open on the file the backup replaces would save its own data over the restored copy.
+            if (CompanyManager.CurrentFilePath is { } currentPath
+                && PlatformServiceFactory.GetPlatformService().PathComparer.Equals(Path.GetFullPath(currentPath), Path.GetFullPath(destPath)))
+            {
+                await CompanyManager.CloseCompanyAsync();
+            }
+
             // Copy the backup file to the new .argo path
             File.Copy(backupPath, destPath, overwrite: true);
             PlatformServiceFactory.GetPlatformService().ClearPasswordForBiometric(GetBiometricFileId(destPath));
 
             // Open it as a new company (this closes the current one)
             _restoringCompanyPath = destPath;
-            await OpenCompanyWithRetryAsync(destPath, "backup", leavingConfirmed: true);
+            var opened = await OpenCompanyWithRetryAsync(destPath, "backup", leavingConfirmed: true);
             _ = TelemetryManager?.TrackFeatureAsync(FeatureName.BackupRestored);
 
             // No password is stored for fingerprint unlock under the restored copy's path, so its biometric login starts off.
-            if (CompanyManager.CurrentFilePath is { } openPath && IsSameBiometricFile(openPath, destPath)
-                && CompanyManager.CurrentCompanySettings?.Security is { BiometricEnabled: true } security)
+            if (opened && CompanyManager.CurrentCompanySettings?.Security is { BiometricEnabled: true } security)
             {
                 security.BiometricEnabled = false;
                 _appShellViewModel.SettingsModalViewModel.SetBiometricLoginWithoutAuth(false);
@@ -4887,12 +4893,13 @@ public partial class App : Application
     /// <param name="filePath">The company file to open.</param>
     /// <param name="source">How the file was reached, reported with the open's timing.</param>
     /// <param name="leavingConfirmed">True when the caller has already asked about unsaved changes.</param>
-    private static async Task OpenCompanyWithRetryAsync(string filePath, string source, bool leavingConfirmed = false)
+    /// <returns>True when the company opened.</returns>
+    private static async Task<bool> OpenCompanyWithRetryAsync(string filePath, string source, bool leavingConfirmed = false)
     {
-        if (CompanyManager == null || _mainWindowViewModel == null || _appShellViewModel == null) return;
+        if (CompanyManager == null || _mainWindowViewModel == null || _appShellViewModel == null) return false;
         // A recent company clicked twice asks again while the first open is still loading.
-        if (CompanyManager.IsOpening) return;
-        if (!leavingConfirmed && !await ConfirmLeavingCompanyAsync()) return;
+        if (CompanyManager.IsOpening) return false;
+        if (!leavingConfirmed && !await ConfirmLeavingCompanyAsync()) return false;
 
         var passwordModal = _appShellViewModel.PasswordPromptModalViewModel;
 
@@ -4912,14 +4919,13 @@ public partial class App : Application
                 passwordModal.Close();
 
                 await LoadRecentCompaniesAsync();
+                return true;
             }
-            else
-            {
-                // User cancelled password prompt
-                _isOpeningCompany = false;
-                _mainWindowViewModel.HideLoading();
-                CancelCompanyOpenTiming();
-            }
+
+            // User cancelled password prompt
+            _mainWindowViewModel.HideLoading();
+            CancelCompanyOpenTiming();
+            return false;
         }
         catch (CompanyPasswordException)
         {
@@ -4937,12 +4943,12 @@ public partial class App : Application
             {
                 // User cancelled
                 passwordModal.Close();
-                return;
+                return false;
             }
 
             // Close the modal and retry with the new password
             passwordModal.Close();
-            await OpenCompanyWithPasswordRetryAsync(filePath, newPassword, source);
+            return await OpenCompanyWithPasswordRetryAsync(filePath, newPassword, source);
         }
         catch (FileNotFoundException)
         {
@@ -5003,6 +5009,7 @@ public partial class App : Application
             ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "Failed to open company file");
             await ShowErrorDialogAsync("Error".Translate(), "Failed to open file: {0}".TranslateFormat(ErrorText.For(ex)));
         }
+        return false;
     }
 
     /// <summary>
