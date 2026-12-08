@@ -1074,14 +1074,10 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                 assetsPending = true;
             }
         }
-        // Accounts Payable = purchase orders placed but not received or cancelled, each converted at
-        // the order date. A draft has not been sent to a supplier, so nothing is owed on it yet.
+        // Accounts Payable = what sent purchase orders had not yet received or been billed for by the
+        // end date, each converted at the order date. A draft has not been sent, so nothing is owed on it.
         var accountsPayable = companyData.PurchaseOrders
-            .Where(po => po.Status != PurchaseOrderStatus.Received
-                         && po.Status != PurchaseOrderStatus.Cancelled
-                         && po.Status != PurchaseOrderStatus.Draft
-                         && IsOnOrBeforeEndDate(po.OrderDate))
-            .Sum(po => ToDisplay(po.EffectiveTotalUSD, po.OrderDate));
+            .Sum(po => ToDisplay(PurchaseOrderPayable.OwedUSD(companyData, po, EndDateForValuation), po.OrderDate));
 
         // Plus the bills received by the end date and not paid by then, each at its own date's rate.
         accountsPayable += companyData.Expenses
