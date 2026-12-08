@@ -579,7 +579,7 @@ public partial class App
     private static async Task ClearRecentCompaniesAsync()
     {
         if (SettingsService == null) return;
-        SettingsService.GlobalSettings.RecentCompanies.Clear();
+        SettingsService.ClearRecentCompanies();
         await SettingsService.SaveGlobalSettingsAsync();
         await LoadRecentCompaniesAsync();
     }

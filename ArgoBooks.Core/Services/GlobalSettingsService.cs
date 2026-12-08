@@ -19,6 +19,14 @@ public class GlobalSettingsService : IGlobalSettingsService
     /// <summary>The licence as this copy last read or wrote it, to tell its own changes from another open copy's.</summary>
     private (string? Data, string? Salt, string? Iv) _licenceOnDisk;
 
+    /// <summary>Companies this copy opened or took off the recent list since it last read or wrote the file.</summary>
+    private readonly List<string> _openedSinceRead = [];
+    private readonly List<string> _removedSinceRead = [];
+    private bool _recentClearedSinceRead;
+
+    /// <summary>The backup settings as this copy last read or wrote them.</summary>
+    private string _backupsOnDisk = string.Empty;
+
     /// <summary>
     /// Initializes a new instance of the GlobalSettingsService.
     /// </summary>
@@ -79,6 +87,7 @@ public class GlobalSettingsService : IGlobalSettingsService
         if (IsFirstRun)
         {
             GlobalSettings = new GlobalSettings();
+            RememberWhatIsOnDisk();
             MoveUtcDefaultToComputerTimeZone(GlobalSettings.Ui);
             return;
         }
@@ -99,7 +108,7 @@ public class GlobalSettingsService : IGlobalSettingsService
             _couldNotRead = true;
             throw;
         }
-        _licenceOnDisk = LicenceOf(GlobalSettings);
+        RememberWhatIsOnDisk();
         MoveUtcDefaultToComputerTimeZone(GlobalSettings.Ui);
     }
 
@@ -171,7 +180,7 @@ public class GlobalSettingsService : IGlobalSettingsService
                 _platformService.EnsureDirectoryExists(directory);
             }
 
-            KeepLicenceFromAnotherCopy(settingsPath);
+            KeepChangesFromAnotherCopy(settingsPath);
 
             // Write atomically: write to temp, then move. A crash mid-write would otherwise leave a truncated settings.json and lose recent companies, theme, and language on next launch.
             var tempPath = AtomicFile.TempPathFor(settingsPath);
@@ -187,7 +196,7 @@ public class GlobalSettingsService : IGlobalSettingsService
                         cancellationToken);
                 }
                 await AtomicFile.ReplaceAsync(tempPath, settingsPath, overwrite: true, cancellationToken);
-                _licenceOnDisk = LicenceOf(GlobalSettings);
+                RememberWhatIsOnDisk();
             }
             catch (Exception ex)
             {
@@ -207,34 +216,88 @@ public class GlobalSettingsService : IGlobalSettingsService
         }
     }
 
-    /// <summary>
-    /// Takes the licence in the file when another open copy of the app changed it and this copy
-    /// did not, since writing this copy's older licence would take Premium away.
-    /// </summary>
-    private void KeepLicenceFromAnotherCopy(string settingsPath)
+    private void RememberWhatIsOnDisk()
     {
-        if (LicenceOf(GlobalSettings) != _licenceOnDisk)
-            return;
+        _licenceOnDisk = LicenceOf(GlobalSettings);
+        _openedSinceRead.Clear();
+        _removedSinceRead.Clear();
+        _recentClearedSinceRead = false;
+        _backupsOnDisk = BackupsOf(GlobalSettings);
+    }
 
-        LicenseSettings? licence;
+    /// <summary>
+    /// Takes in what another open copy of the app saved since this copy last read the file, since
+    /// writing this copy's older licence would take Premium away and its older recent list and
+    /// backup settings would undo what the other copy did.
+    /// </summary>
+    private void KeepChangesFromAnotherCopy(string settingsPath)
+    {
+        GlobalSettings? onDisk;
         try
         {
-            licence = JsonSerializer.Deserialize<GlobalSettings>(File.ReadAllBytes(settingsPath), _jsonOptions)?.License;
+            if (!File.Exists(settingsPath))
+                return;
+            onDisk = JsonSerializer.Deserialize<GlobalSettings>(File.ReadAllBytes(settingsPath), _jsonOptions);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
             return;
         }
-        if (licence == null)
+        if (onDisk == null)
             return;
 
-        GlobalSettings.License.LicenseData = licence.LicenseData;
-        GlobalSettings.License.Salt = licence.Salt;
-        GlobalSettings.License.Iv = licence.Iv;
+        if (LicenceOf(GlobalSettings) == _licenceOnDisk && onDisk.License != null)
+        {
+            GlobalSettings.License.LicenseData = onDisk.License.LicenseData;
+            GlobalSettings.License.Salt = onDisk.License.Salt;
+            GlobalSettings.License.Iv = onDisk.License.Iv;
+        }
+
+        if (onDisk.Backups != null && BackupsOf(GlobalSettings) == _backupsOnDisk)
+        {
+            var backups = GlobalSettings.Backups;
+            backups.Enabled = onDisk.Backups.Enabled;
+            backups.Frequency = onDisk.Backups.Frequency;
+            backups.CopiesToKeep = onDisk.Backups.CopiesToKeep;
+            backups.BeforeImports = onDisk.Backups.BeforeImports;
+            backups.Folder = onDisk.Backups.Folder;
+        }
+
+        if (onDisk.RecentCompanies != null)
+            MergeRecentCompanies(onDisk.RecentCompanies);
+    }
+
+    /// <summary>
+    /// Puts the companies this copy opened since it last read the file first, then the list as the
+    /// file has it, leaving out any this copy took off the list.
+    /// </summary>
+    private void MergeRecentCompanies(List<string> onDisk)
+    {
+        var comparer = _platformService.PathComparer;
+        var mine = GlobalSettings.RecentCompanies;
+
+        var merged = new List<string>();
+        List<string> fromDisk = _recentClearedSinceRead ? [] : onDisk;
+        foreach (var path in mine.Where(p => _openedSinceRead.Contains(p, comparer)).Concat(fromDisk).Concat(mine))
+        {
+            if (!merged.Contains(path, comparer) && !_removedSinceRead.Contains(path, comparer))
+                merged.Add(path);
+        }
+
+        var maxRecent = _platformService.MaxRecentCompanies;
+        if (merged.Count > maxRecent)
+            merged.RemoveRange(maxRecent, merged.Count - maxRecent);
+
+        // A new list rather than an edit, so code reading the old one meanwhile is not disturbed.
+        if (!merged.SequenceEqual(mine, comparer))
+            GlobalSettings.RecentCompanies = merged;
     }
 
     private static (string?, string?, string?) LicenceOf(GlobalSettings settings) =>
         (settings.License.LicenseData, settings.License.Salt, settings.License.Iv);
+
+    private string BackupsOf(GlobalSettings settings) =>
+        JsonSerializer.Serialize(settings.Backups, _jsonOptions);
 
     /// <summary>
     /// Carries the dashboard layout and chart choices kept under a company's file path to its new
@@ -280,6 +343,8 @@ public class GlobalSettingsService : IGlobalSettingsService
 
         // Add to the beginning
         recentCompanies.Insert(0, normalizedPath);
+        _openedSinceRead.Add(normalizedPath);
+        _removedSinceRead.RemoveAll(p => _platformService.PathComparer.Equals(p, normalizedPath));
 
         // Trim to max size
         var maxRecent = _platformService.MaxRecentCompanies;
@@ -304,6 +369,17 @@ public class GlobalSettingsService : IGlobalSettingsService
         {
             recentCompanies.RemoveAt(existingIndex);
         }
+        _removedSinceRead.Add(normalizedPath);
+        _openedSinceRead.RemoveAll(p => _platformService.PathComparer.Equals(p, normalizedPath));
+    }
+
+    /// <summary>Empties the recent list, including companies another open copy added to it.</summary>
+    public void ClearRecentCompanies()
+    {
+        GlobalSettings.RecentCompanies.Clear();
+        _openedSinceRead.Clear();
+        _removedSinceRead.Clear();
+        _recentClearedSinceRead = true;
     }
 
     /// <summary>

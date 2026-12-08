@@ -79,6 +79,54 @@ public class GlobalSettingsServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Save_KeepsCompaniesAnotherOpenCopyOpened()
+    {
+        var first = new GlobalSettingsService(_platformService);
+        var second = new GlobalSettingsService(_platformService);
+        first.LoadGlobalSettings();
+        second.LoadGlobalSettings();
+        var older = Path.Combine(_testDirectory, "Older.argo");
+        var fromFirst = Path.Combine(_testDirectory, "First.argo");
+        var fromSecond = Path.Combine(_testDirectory, "Second.argo");
+
+        first.AddRecentCompany(older);
+        await first.SaveGlobalSettingsAsync();
+        second.LoadGlobalSettings();
+        first.AddRecentCompany(fromFirst);
+        await first.SaveGlobalSettingsAsync();
+        second.RemoveRecentCompany(older);
+        second.AddRecentCompany(fromSecond);
+        await second.SaveGlobalSettingsAsync();
+
+        var reopened = new GlobalSettingsService(_platformService);
+        reopened.LoadGlobalSettings();
+        Assert.Equal(
+            [_platformService.NormalizePath(fromSecond), _platformService.NormalizePath(fromFirst)],
+            reopened.GlobalSettings.RecentCompanies);
+    }
+
+    [Fact]
+    public async Task Save_KeepsBackupSettingsAnotherOpenCopyChanged()
+    {
+        var first = new GlobalSettingsService(_platformService);
+        var second = new GlobalSettingsService(_platformService);
+        first.LoadGlobalSettings();
+        second.LoadGlobalSettings();
+
+        first.GlobalSettings.Backups.Enabled = true;
+        first.GlobalSettings.Backups.CopiesToKeep = 10;
+        await first.SaveGlobalSettingsAsync();
+        second.GlobalSettings.Ui.Theme = "Light";
+        await second.SaveGlobalSettingsAsync();
+
+        var reopened = new GlobalSettingsService(_platformService);
+        reopened.LoadGlobalSettings();
+        Assert.True(reopened.GlobalSettings.Backups.Enabled);
+        Assert.Equal(10, reopened.GlobalSettings.Backups.CopiesToKeep);
+        Assert.Equal("Light", reopened.GlobalSettings.Ui.Theme);
+    }
+
+    [Fact]
     public async Task ASettingsFileLockedAtLaunch_IsNeverSavedOver()
     {
         var settingsPath = await SaveThemeAsync("Light");
