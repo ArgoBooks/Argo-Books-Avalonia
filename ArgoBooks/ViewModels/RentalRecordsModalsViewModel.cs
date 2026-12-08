@@ -1010,6 +1010,8 @@ public partial class RentalRecordsModalsViewModel : ViewModelBase
         var cash = SecurityDeposits.RecordGivenBack(companyData, invoice, Math.Min(refund, held),
             rental.ReturnDate ?? DateTime.Now, $"Security deposit returned, rental {rental.Id}.");
         companyData.MarkAsModified();
+        // The credit note lowers what the invoice owes, and the payment portal keeps its own copy of that.
+        App.PortalBalanceSyncService?.Queue(invoice.Id);
         if (cash == null)
             return;
 
