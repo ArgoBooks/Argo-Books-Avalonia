@@ -714,7 +714,8 @@ public class PaymentPortalService : IDisposable
             var invoice = companyData.GetInvoice(portalPayment.InvoiceId);
             if (invoice == null)
             {
-                if (!portalPayment.IsRefund)
+                // A payment recorded before is one the user removed along with its invoice, so it is not news.
+                if (!portalPayment.IsRefund && !portalPayment.SyncedToArgo)
                     unmatched.Add(portalPayment);
                 continue;
             }
