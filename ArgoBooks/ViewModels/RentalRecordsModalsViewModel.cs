@@ -1426,6 +1426,12 @@ public partial class RentalRecordsModalsViewModel : ViewModelBase
         }
     }
 
+    // A line left as it was saved keeps its rate, so notes or dates still save on a rental made at no charge.
+    private bool KeepsSavedRate(RentalModalLineItem li) =>
+        _editingRecord != null && _editingRecord.EffectiveLineItems().Any(saved =>
+            saved.RentalItemId == li.SelectedItem?.Id && saved.RateType.ToString() == li.RateType
+            && saved.RateAmount.ToString("0.00") == li.RateAmount);
+
     private bool ValidateModal()
     {
         ClearModalErrors();
@@ -1466,7 +1472,7 @@ public partial class RentalRecordsModalsViewModel : ViewModelBase
                 isValid = false;
             }
 
-            if (li.SelectedItem != null && (!decimal.TryParse(li.RateAmount, out var rate) || rate <= 0))
+            if (li.SelectedItem != null && (!decimal.TryParse(li.RateAmount, out var rate) || rate <= 0) && !KeepsSavedRate(li))
             {
                 li.RateError = "This item has no rate for this rate type.".Translate();
                 isValid = false;
@@ -1665,6 +1671,8 @@ public partial class RentalModalLineItem : ObservableObject
             var item = companyData?.RentalInventory.FirstOrDefault(i => i.Id == value.Id);
             if (item != null)
             {
+                // The form has no rate-type picker per line, so a line charges the first rate the item has.
+                RateType = item.DailyRate > 0 ? "Daily" : item.WeeklyRate > 0 ? "Weekly" : item.MonthlyRate > 0 ? "Monthly" : RateType;
                 RateAmount = RateType switch
                 {
                     "Weekly" => item.WeeklyRate.ToString("0.00"),

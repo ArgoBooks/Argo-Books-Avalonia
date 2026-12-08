@@ -429,6 +429,41 @@ public class RentalRecordsModalsViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void NewRental_OfAnItemWithOnlyAWeeklyRate_ChargesTheWeeklyRate()
+    {
+        SeedRentableStock(5);
+        var item = Company.RentalInventory.Single();
+        item.DailyRate = 0m;
+        item.WeeklyRate = 50m;
+        var vm = NewRental("1", startIn: 0, dueIn: 2);
+
+        vm.SaveNewRecord();
+
+        var line = Assert.Single(Company.Rentals).EffectiveLineItems().Single();
+        Assert.Equal((RateType.Weekly, 50m), (line.RateType, line.RateAmount));
+    }
+
+    [Fact]
+    public void EditRental_SavedWithNoRate_StillSavesADueDateChange()
+    {
+        SeedRentableStock(7);
+        var record = new RentalRecord
+        {
+            Id = "RNT-1", CustomerId = "CUST-1", RentalItemId = "RI-1", Quantity = 3,
+            RateType = RateType.Daily, RateAmount = 0m, Status = RentalStatus.Active,
+            StartDate = DateTime.Today, DueDate = DateTime.Today.AddDays(1)
+        };
+        Company.Rentals.Add(record);
+        var vm = new RentalRecordsModalsViewModel();
+
+        vm.OpenEditModal(new RentalRecordDisplayItem { Id = "RNT-1", IsActive = true });
+        vm.ModalDueDate = new DateTimeOffset(DateTime.Today.AddDays(5));
+        vm.SaveEditedRecord();
+
+        Assert.Equal(DateTime.Today.AddDays(5), record.DueDate);
+    }
+
+    [Fact]
     public void ReturnRental_WithANegativeDeposit_CanStillComeBack()
     {
         var record = SeedActiveRental();
