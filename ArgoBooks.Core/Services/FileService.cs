@@ -270,6 +270,7 @@ public class FileService(
             RecoveryBlob = recoveryBlob,
             RecoveryKeyId = recoveryKeyId,
             CompanyName = GetCompanyNameFromDirectory(tempDirectory, cachedSettings),
+            CompanyCreatedAt = cachedSettings?.CreatedAt,
             Accountants = await GetAccountantNamesAsync(tempDirectory, cancellationToken),
             ModifiedAt = DateTime.UtcNow,
             // Biometric unlock substitutes for typing the password, so it is meaningless without one.

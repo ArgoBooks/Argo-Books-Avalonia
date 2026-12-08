@@ -121,10 +121,19 @@ public sealed class BackupService(IErrorLogger? errorLogger = null)
         CancellationToken cancellationToken = default)
     {
         var skipped = 0;
+        var companyCreatedAt = companyManager.CompanyData?.Settings.CreatedAt;
+        if (companyCreatedAt == null && companyManager.CurrentFilePath is { } companyPath)
+            companyCreatedAt = (await companyManager.GetFileInfoAsync(companyPath, cancellationToken))?.CreatedAt;
+
         foreach (var backup in List(FolderFor(settings, companyManager.CurrentFilePath), companyManager.CurrentCompanyName))
         {
             try
             {
+                // A copy of another company with the same name, kept in the same folder, is left under its own password.
+                if ((await companyManager.GetFileInfoAsync(backup.Path, cancellationToken))?.CompanyCreatedAt is { } copyOf
+                    && copyOf != companyCreatedAt)
+                    continue;
+
                 if (!await companyManager.ReencryptBackupAsync(backup.Path, oldPassword, newPassword, cancellationToken))
                     skipped++;
             }

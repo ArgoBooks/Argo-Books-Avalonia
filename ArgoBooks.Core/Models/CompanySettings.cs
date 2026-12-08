@@ -14,6 +14,13 @@ public class CompanySettings
     [JsonPropertyName("appVersion")]
     public string AppVersion { get; set; } = "1.0.0";
 
+    /// <summary>
+    /// When the company's file was created. Its backup copies carry it, which tells them apart from
+    /// the copies of another company with the same name kept in the same folder.
+    /// </summary>
+    [JsonPropertyName("createdAt")]
+    public DateTime? CreatedAt { get; set; }
+
     private bool _changesMade;
 
     /// <summary>

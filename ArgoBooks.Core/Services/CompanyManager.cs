@@ -906,6 +906,7 @@ public class CompanyManager : IDisposable
             // Load company data, but defer receipts (they carry base64 image data and aren't needed to show the dashboard).
             var companyData = await Task.Run(
                 () => _fileService.LoadCompanyDataAsync(openedDirectory, cancellationToken, loadReceipts: false));
+            companyData.Settings.CreatedAt ??= (await _footerService.ReadFooterAsync(filePath, cancellationToken))?.CreatedAt;
 
             // Checked again because another window can open the file while the password prompt is up.
             if (_instanceLock.IsHeldByAnotherInstance(filePath))

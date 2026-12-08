@@ -127,6 +127,38 @@ public class BackupRestoreTests : IDisposable
         }
     }
 
+    [Fact]
+    public async Task ReencryptBackups_AnotherCompanyWithTheSameName_KeepsItsCopiesAsTheyWere()
+    {
+        var shared = Path.Combine(_root, "backups");
+        var otherPath = Path.Combine(_root, "other", "Acme.argo");
+        var otherCopy = Path.Combine(shared, "Acme--backup-20260930-143200.argobk");
+        var ownCopy = Path.Combine(shared, "Acme--backup-20261001-090000.argobk");
+        Directory.CreateDirectory(shared);
+        Directory.CreateDirectory(Path.GetDirectoryName(otherPath)!);
+        try
+        {
+            await _manager.CreateCompanyAsync(otherPath, "Acme");
+            await _manager.CloseCompanyAsync();
+            Assert.True(await _manager.OpenCompanyAsync(otherPath));
+            await _manager.ExportBackupAsync(otherCopy);
+            await _manager.CreateCompanyAsync(_companyPath, "Acme");
+            await _manager.CloseCompanyAsync();
+            Assert.True(await _manager.OpenCompanyAsync(_companyPath));
+            await _manager.ExportBackupAsync(ownCopy);
+
+            await _manager.ChangePasswordAsync(Password);
+            await new BackupService().ReencryptAsync(_manager, new BackupSettings { Folder = shared }, null, Password);
+
+            Assert.False((await _manager.GetFileInfoAsync(otherCopy))!.IsEncrypted);
+            Assert.True((await _manager.GetFileInfoAsync(ownCopy))!.IsEncrypted);
+        }
+        finally
+        {
+            await _manager.CloseCompanyAsync();
+        }
+    }
+
     /// <summary>
     /// Receipts load in the background after a company opens. A backup taken before they finish,
     /// such as the one taken just before an import, must still contain them, or restoring it would
