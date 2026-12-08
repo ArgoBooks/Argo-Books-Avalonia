@@ -158,6 +158,19 @@ public class StockLevelsModalsViewModelTests : ModalViewModelTestBase
         Assert.Equal(4m, item.OpeningUnits);
     }
 
+    [Fact]
+    public void AddItem_PickingAProduct_StartsAtItsThresholds()
+    {
+        var product = SeedProductAndLocation(0);
+        product.ReorderPoint = 4;
+        product.OverstockThreshold = 40;
+
+        var vm = OpenAddItem(product, "1");
+
+        Assert.Equal(4m, decimal.Parse(vm.AddItemReorderPoint));
+        Assert.Equal(40m, decimal.Parse(vm.AddItemOverstockThreshold));
+    }
+
     private StockLevelsModalsViewModel OpenAddItem(Product product, string quantity)
     {
         var vm = new StockLevelsModalsViewModel();

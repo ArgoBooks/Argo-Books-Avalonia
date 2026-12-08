@@ -250,6 +250,8 @@ public partial class StockLevelsModalsViewModel : ViewModelBase
         if (value != null)
         {
             AddItemProductError = null;
+            AddItemReorderPoint = value.ReorderPoint.ToString();
+            AddItemOverstockThreshold = value.OverstockThreshold.ToString();
         }
     }
 

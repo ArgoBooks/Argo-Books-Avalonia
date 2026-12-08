@@ -674,6 +674,23 @@ public partial class ProductModalsViewModel : ViewModelBase
             .ToList();
         foreach (var (item, _) in stockUnits) item.UnitOfMeasure = newUnitOfMeasure;
 
+        // Each stock record judges low stock and overstock by its own thresholds, so a change on the product carries over to them.
+        var thresholdsChanged = oldReorderPoint != newReorderPoint || oldOverstockThreshold != newOverstockThreshold;
+        var stockThresholds = companyData.Inventory
+            .Where(i => thresholdsChanged && i.ProductId == productToEdit.Id)
+            .Select(i => (Item: i, OldReorderPoint: i.ReorderPoint, OldOverstockThreshold: i.OverstockThreshold, OldStatus: i.Status))
+            .ToList();
+        void ApplyStockThresholds()
+        {
+            foreach (var (item, _, _, _) in stockThresholds)
+            {
+                if (oldReorderPoint != newReorderPoint) item.ReorderPoint = newReorderPoint;
+                if (oldOverstockThreshold != newOverstockThreshold) item.OverstockThreshold = newOverstockThreshold;
+                item.Status = item.CalculateStatus();
+            }
+        }
+        ApplyStockThresholds();
+
         companyData.MarkAsModified();
 
         App.UndoRedoManager.RecordAction(new DelegateAction(
@@ -694,6 +711,12 @@ public partial class ProductModalsViewModel : ViewModelBase
                 productToEdit.ReorderPoint = oldReorderPoint;
                 productToEdit.OverstockThreshold = oldOverstockThreshold;
                 foreach (var (item, oldUnit) in stockUnits) item.UnitOfMeasure = oldUnit;
+                foreach (var (item, oldRp, oldOt, oldStatus) in stockThresholds)
+                {
+                    item.ReorderPoint = oldRp;
+                    item.OverstockThreshold = oldOt;
+                    item.Status = oldStatus;
+                }
                 companyData.MarkAsModified();
                 ProductSaved?.Invoke(this, EventArgs.Empty);
             },
@@ -713,6 +736,7 @@ public partial class ProductModalsViewModel : ViewModelBase
                 productToEdit.ReorderPoint = newReorderPoint;
                 productToEdit.OverstockThreshold = newOverstockThreshold;
                 foreach (var (item, _) in stockUnits) item.UnitOfMeasure = newUnitOfMeasure;
+                ApplyStockThresholds();
                 companyData.MarkAsModified();
                 ProductSaved?.Invoke(this, EventArgs.Empty);
             }));
