@@ -1,3 +1,4 @@
+using System.Reflection;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Inventory;
@@ -213,5 +214,56 @@ public class PurchaseOrdersModalsViewModelTests : ModalViewModelTestBase
         Redo();
         Assert.Equal(13, stock.InStock);
         Assert.Equal(3, Company.StockAdjustments.Sum(InventoryValuationService.SignedDelta));
+    }
+    /// <summary>Deletes the order, answering the confirmation with Delete.</summary>
+    private static void DeleteConfirmed(PurchaseOrdersModalsViewModel vm, PurchaseOrder order)
+    {
+        var dialogProperty = typeof(App).GetProperty(nameof(App.ConfirmationDialog))!;
+        var dialog = new ConfirmationDialogViewModel();
+        var priorDialog = dialogProperty.GetValue(null);
+        var priorContext = SynchronizationContext.Current;
+        // With no context, the delete's await resumes inline as soon as the dialog is answered.
+        SynchronizationContext.SetSynchronizationContext(null);
+        dialogProperty.SetValue(null, dialog);
+        try
+        {
+            vm.OpenDeleteConfirm(new PurchaseOrderDisplayItem { Id = order.Id, PoNumber = order.PoNumber });
+            if (dialog.IsOpen)
+                dialog.PrimaryActionCommand.Execute(null);
+        }
+        finally
+        {
+            dialogProperty.SetValue(null, priorDialog);
+            SynchronizationContext.SetSynchronizationContext(priorContext);
+        }
+    }
+
+    [Fact]
+    public void DeletingAReceivedOrder_TakesBackItsStock_UndoPutsItBack()
+    {
+        var order = SeedOrderToReceive(quantity: 5, alreadyReceived: 0);
+        var stock = new InventoryItem { Id = "INV-1", ProductId = "P1", InStock = 10 };
+        Company.Inventory.Add(stock);
+        var vm = new PurchaseOrdersModalsViewModel();
+        Receive(vm, "3");
+        Assert.Equal(13, stock.InStock);
+
+        DeleteConfirmed(vm, order);
+        Assert.Empty(Company.PurchaseOrders);
+        Assert.Equal(10, stock.InStock);
+        Assert.Equal(0, Company.StockAdjustments.Sum(InventoryValuationService.SignedDelta));
+
+        Undo();
+        Assert.Single(Company.PurchaseOrders);
+        Assert.Equal(13, stock.InStock);
+        Assert.Equal(3, Company.StockAdjustments.Sum(InventoryValuationService.SignedDelta));
+
+        Redo();
+        Assert.Equal(10, stock.InStock);
+
+        Undo();
+        Undo();
+        Assert.Equal(10, stock.InStock);
+        Assert.Equal(0, order.LineItems[0].QuantityReceived);
     }
 }

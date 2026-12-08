@@ -965,10 +965,22 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
             var order = companyData?.PurchaseOrders.FirstOrDefault(o => o.Id == item.Id);
             if (companyData == null || order == null) return;
 
+            // The stock the order's receipts added leaves with it and comes back on undo.
+            List<StockChange> stockChanges = [];
             RemoveWithUndo(companyData, companyData.PurchaseOrders, order, $"Delete order '{item.PoNumber}'",
                 () => OrderDeleted?.Invoke(this, EventArgs.Empty),
-                onRemove: () => UsdConversion.Set(companyData, UsdConversion.KeyOf(order), null),
-                onRestore: () => UsdConversion.Requeue(companyData, order));
+                onRemove: () =>
+                {
+                    UsdConversion.Set(companyData, UsdConversion.KeyOf(order), null);
+                    stockChanges = InventoryStockService.TakeBackPurchaseOrder(companyData, order);
+                    foreach (var change in stockChanges)
+                        App.CheckAndNotifyStockStatus(change.Item, change.OldStock);
+                },
+                onRestore: () =>
+                {
+                    UsdConversion.Requeue(companyData, order);
+                    InventoryStockService.Revert(companyData, stockChanges);
+                });
         }
         catch (Exception ex)
         {
