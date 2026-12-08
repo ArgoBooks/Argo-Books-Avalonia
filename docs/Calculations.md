@@ -530,7 +530,7 @@ The rental's `SecurityDeposit` is the per-unit deposit × quantity, added up ove
 
 An invoice made after the rental is back bills no deposit, since the deposit is already settled. The part kept is a line on it like any other charge, so it becomes revenue with the invoice.
 
-If the invoice was paid online, the refunded deposit goes back through the payment provider, and the Balance Sheet stops counting it as held once that refund syncs. Extra charges, such as a late fee or damage, are billed on top of the rental and don't come out of the deposit.
+If the invoice was paid online, the refunded deposit goes back through the payment provider, and the Balance Sheet stops counting it as held once that refund syncs. Otherwise the return records it straight away, dated on the return (`SecurityDeposits.RecordGivenBack`): the part the customer still owed comes off the invoice as a credit note, and the rest is a refund payment, at most what was paid. Both are all deposit, so neither comes off revenue. Extra charges, such as a late fee or damage, are billed on top of the rental and don't come out of the deposit.
 
 ### Paid without an invoice
 

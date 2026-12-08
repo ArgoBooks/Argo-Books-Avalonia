@@ -981,12 +981,12 @@ public partial class RentalRecordsModalsViewModel : ViewModelBase
 
     /// <summary>
     /// A deposit billed on an invoice paid online has to go back through the provider, so its refund
-    /// window opens with only the deposit selected. An invoice paid any other way has no refund to record.
+    /// window opens with only the deposit selected. On an invoice paid any other way it is recorded here.
     /// </summary>
     private static void OfferDepositRefund(CompanyData companyData, RentalRecord rental, decimal refund)
     {
         var invoice = refund > 0 ? RentalBookings.DepositInvoice(rental, companyData) : null;
-        if (invoice == null || App.RefundModalsViewModel is not { } refunds)
+        if (invoice == null)
             return;
 
         var held = SecurityDeposits.StillHeld(invoice, companyData.Payments, companyData.Revenues);
@@ -999,7 +999,7 @@ public partial class RentalRecordsModalsViewModel : ViewModelBase
         {
             // Closing the refund window without finishing left nothing behind: no request, no
             // money moved, and a rental still recording the deposit as returned.
-            _ = refunds.OpenForInvoiceAsync(companyData, invoice,
+            _ = App.RefundModalsViewModel?.OpenForInvoiceAsync(companyData, invoice,
                 onClosed: () => WarnIfDepositStillHeld(companyData, invoice, rental),
                 depositOnly: Math.Min(refund, held),
                 reason: $"Security deposit, rental {rental.Id}");
@@ -1007,10 +1007,16 @@ public partial class RentalRecordsModalsViewModel : ViewModelBase
         }
 
         // There is no card payment to refund against, so the money goes back however it came in.
+        var cash = SecurityDeposits.RecordGivenBack(companyData, invoice, Math.Min(refund, held),
+            rental.ReturnDate ?? DateTime.Now, $"Security deposit returned, rental {rental.Id}.");
+        companyData.MarkAsModified();
+        if (cash == null)
+            return;
+
         _ = App.ShowWarningDialogAsync(
             "Return the deposit yourself".Translate(),
             "This invoice was not paid online, so Argo Books cannot send {0} back. Return it the same way you took it."
-                .TranslateFormat(CurrencyService.Format(Math.Min(refund, held))));
+                .TranslateFormat(CurrencyService.Format(Math.Abs(cash.Amount))));
     }
 
 

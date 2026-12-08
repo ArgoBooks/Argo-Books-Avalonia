@@ -3,6 +3,7 @@ using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Core.Models.Rentals;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services;
 using ArgoBooks.ViewModels;
 using Xunit;
 
@@ -130,6 +131,39 @@ public class RentalRecordsModalsViewModelTests : ModalViewModelTestBase
 
         Assert.Equal(15m, record.DepositRefunded);
         Assert.Equal(5m, Assert.Single(Company.Revenues).Total);
+    }
+
+    [Fact]
+    public void ReturnRental_GivingTheDepositBackOnAnInvoicePaidOffline_RecordsTheRefund()
+    {
+        SeedDepositInvoice(SeedActiveRental());
+        Company.Payments.Add(new Payment
+        {
+            Id = "PAY-001", InvoiceId = "INV-1", CustomerId = "CUST-1", Amount = 70m, AmountUSD = 70m,
+            PaymentMethod = PaymentMethod.Cash, OriginalCurrency = "USD", Date = DateTime.Today.AddDays(-5)
+        });
+
+        Return(new RentalRecordsModalsViewModel(), refund: "15");
+
+        var refund = Assert.Single(Company.Payments, p => p.IsRefund);
+        Assert.Equal((-15m, 15m, false, DateTime.Today, PaymentMethod.Cash),
+            (refund.Amount, refund.DepositAmount, refund.IsCreditNote, refund.Date.Date, refund.PaymentMethod));
+        Assert.Equal(0m, SecurityDeposits.StillHeld(Company.Invoices.Single(), Company.Payments, Company.Revenues));
+    }
+
+    [Fact]
+    public void ReturnRental_GivingTheDepositBackOnAnUnpaidInvoice_TakesItOffWhatIsOwed()
+    {
+        SeedDepositInvoice(SeedActiveRental());
+        var invoice = Company.Invoices.Single();
+        invoice.AmountPaid = 0m;
+        invoice.Status = InvoiceStatus.Sent;
+
+        Return(new RentalRecordsModalsViewModel(), refund: "20");
+
+        var creditNote = Assert.Single(Company.Payments);
+        Assert.Equal((-20m, 20m, true), (creditNote.Amount, creditNote.DepositAmount, creditNote.IsCreditNote));
+        Assert.Equal(50m, invoice.Balance);
     }
 
     [Fact]
