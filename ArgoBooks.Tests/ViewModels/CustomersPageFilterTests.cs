@@ -127,6 +127,30 @@ public class CustomersPageFilterTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void History_EveryRowsTypeAndStatusIsAFilterOption_AndARefundIsItsOwnRow()
+    {
+        var (_, modals) = Wired();
+        Company.Payments.Add(new Payment { Id = "PAY-1", CustomerId = "CUS-1", Amount = 40m, Date = DateTime.Today });
+        Company.Payments.Add(new Payment { Id = "PAY-2", CustomerId = "CUS-1", Amount = -15m, IsRefund = true, Date = DateTime.Today });
+        Company.Rentals.Add(new RentalRecord { Id = "R1", CustomerId = "CUS-1", StartDate = DateTime.Today, Status = RentalStatus.Reserved });
+
+        modals.OpenHistoryModal(new CustomerDisplayItem { Id = "CUS-1", Name = "Paid Up" });
+
+        Assert.All(modals.CustomerHistory, h =>
+        {
+            Assert.Contains(h.Type, modals.HistoryTypeOptions);
+            Assert.Contains(h.Status, modals.HistoryStatusOptions);
+        });
+        var refund = Assert.Single(modals.CustomerHistory, h => h.Type == "Refund");
+        Assert.Equal(-15m, refund.Amount);
+
+        modals.HistoryFilterType = "Refund";
+        modals.ApplyHistoryFiltersCommand.Execute(null);
+
+        Assert.Equal("Refund", Assert.Single(modals.CustomerHistory).Type);
+    }
+
+    [Fact]
     public void ClearingFilters_ShowsEveryCustomerAgain()
     {
         var (page, modals) = Wired();

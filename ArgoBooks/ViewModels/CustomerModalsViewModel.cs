@@ -326,8 +326,13 @@ public partial class CustomerModalsViewModel : ViewModelBase
     [ObservableProperty]
     private string? _historyFilterAmountMax;
 
-    public ObservableCollection<string> HistoryTypeOptions { get; } = ["All", "Rental", "Purchase", "Return", "Payment"];
-    public ObservableCollection<string> HistoryStatusOptions { get; } = ["All", "Completed", "Pending", "Overdue", "Refunded"];
+    // The values the history rows carry: an invoice's status, a rental's, a return's, or Completed for money that has moved.
+    public ObservableCollection<string> HistoryTypeOptions { get; } = ["All", "Invoice", "Payment", "Refund", "Credit note", "Rental", "Return"];
+    public ObservableCollection<string> HistoryStatusOptions { get; } =
+    [
+        "All", "Completed", "Draft", "Pending", "Sent", "Viewed", "Partial", "Paid", "Overdue", "Refunded", "PartiallyRefunded",
+        "Reserved", "Active", "Returned", "Approved", "Rejected", "Cancelled"
+    ];
 
     #endregion
 
@@ -990,6 +995,15 @@ public partial class CustomerModalsViewModel : ViewModelBase
                     Date = payment.Date,
                     Type = "Credit note",
                     Description = "Credit note for returned items",
+                    Amount = -Math.Abs(payment.Amount),
+                    Status = "Completed"
+                }
+                : payment.IsRefund
+                ? new CustomerHistoryItem
+                {
+                    Date = payment.Date,
+                    Type = "Refund",
+                    Description = $"Refund - {payment.PaymentMethod}",
                     Amount = -Math.Abs(payment.Amount),
                     Status = "Completed"
                 }

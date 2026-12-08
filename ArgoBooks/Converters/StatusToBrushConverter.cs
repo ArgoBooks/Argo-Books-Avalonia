@@ -233,18 +233,22 @@ public static class StatusConverters
         new Dictionary<string, string>
         {
             ["Rental"] = BlueBg,
-            ["Purchase"] = PurpleBg,
+            ["Invoice"] = PurpleBg,
             ["Return"] = OrangeBg,
-            ["Payment"] = GreenBg
+            ["Payment"] = GreenBg,
+            ["Refund"] = IndigoBg,
+            ["Credit note"] = IndigoBg
         });
 
     public static readonly IValueConverter HistoryTypeBadgeForeground = new StatusToBrushConverter(
         new Dictionary<string, string>
         {
             ["Rental"] = BlueFg,
-            ["Purchase"] = PurpleFg,
+            ["Invoice"] = PurpleFg,
             ["Return"] = OrangeFg,
-            ["Payment"] = GreenFg
+            ["Payment"] = GreenFg,
+            ["Refund"] = IndigoFg,
+            ["Credit note"] = IndigoFg
         }, GrayFg);
 
     #endregion
