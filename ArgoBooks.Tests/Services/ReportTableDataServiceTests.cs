@@ -190,6 +190,18 @@ public class ReportTableDataServiceTests
         Assert.Equal("500 g", StockUnits.Format(row.InStock, row.Unit));
     }
 
+    [Fact]
+    public void GetInventoryTableData_StockBelowZeroSavedAsLowStock_ShowsAsOutOfStock()
+    {
+        var data = new CompanyData();
+        data.Inventory.Add(new InventoryItem { Id = "INV1", ProductId = "P1", InStock = -2, ReorderPoint = 5, Status = InventoryStatus.LowStock });
+
+        var row = Assert.Single(new ReportTableDataService(data, CreateDefaultFilters())
+            .GetInventoryTableData(CreateDefaultTableConfig()));
+
+        Assert.Equal(InventoryStatus.OutOfStock.ToString(), row.Status);
+    }
+
     #endregion
 
     #region Entity Table Tests

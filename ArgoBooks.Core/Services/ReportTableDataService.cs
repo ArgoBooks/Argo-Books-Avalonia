@@ -365,7 +365,7 @@ public class ReportTableDataService(CompanyData? companyData, ReportFilters filt
                 Available = i.Available,
                 UnitCost = i.UnitCost,
                 TotalValue = i.TotalValue,
-                Status = i.Status.ToString()
+                Status = i.CalculateStatus().ToString()
             };
         }).ToList();
     }
