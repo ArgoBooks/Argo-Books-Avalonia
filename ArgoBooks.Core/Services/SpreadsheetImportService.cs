@@ -271,6 +271,7 @@ public class SpreadsheetImportService
         ArgumentNullException.ThrowIfNull(companyData);
 
         options ??= new ImportOptions();
+        _stockFieldsImported.Clear();
 
         try
         {
@@ -336,6 +337,7 @@ public class SpreadsheetImportService
 
         options ??= new ImportOptions();
         var result = new SpreadsheetImportResult();
+        _stockFieldsImported.Clear();
 
         try
         {
@@ -394,6 +396,7 @@ public class SpreadsheetImportService
         ArgumentNullException.ThrowIfNull(analysis);
 
         var result = new SpreadsheetImportResult();
+        _stockFieldsImported.Clear();
 
         try
         {
@@ -1340,7 +1343,7 @@ public class SpreadsheetImportService
     /// <summary>Existing products the current import updated, with their thresholds before it, carried to their stock by <see cref="FinishImport"/>.</summary>
     private readonly Dictionary<string, (decimal ReorderPoint, decimal OverstockThreshold)> _productThresholdsBefore = [];
 
-    /// <summary>Stock record fields the current import's Inventory rows set, which a product's threshold change leaves alone.</summary>
+    /// <summary>Stock record fields the Inventory rows of every sheet in the current file set, which a product's threshold change leaves alone.</summary>
     private readonly HashSet<(string ItemId, string Field)> _stockFieldsImported = [];
 
     private void NoteRevenueNamingAnInvoice(Revenue revenue, bool isNew, string? invoiceBefore, bool amountDerived)
@@ -1447,7 +1450,6 @@ public class SpreadsheetImportService
             }
         }
         _productThresholdsBefore.Clear();
-        _stockFieldsImported.Clear();
     }
 
     /// <summary>

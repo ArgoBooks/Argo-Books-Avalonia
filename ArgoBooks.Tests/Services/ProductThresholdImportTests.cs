@@ -90,6 +90,27 @@ public class ProductThresholdImportTests : IDisposable
         Assert.Equal(50, shop.OverstockThreshold);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AiImport_InventorySheetKeepsTheReorderPointItSets_WhicheverSheetComesFirst(bool inventoryFirst)
+    {
+        var (data, shop, _) = Company();
+        var products = new LlmProcessedData { EntityType = SpreadsheetSheetType.Products };
+        products.Entities.Add(JsonDocument.Parse("""{ "id": "PRD-1", "reorderPoint": 10 }""").RootElement.Clone());
+        var inventory = new LlmProcessedData { EntityType = SpreadsheetSheetType.Inventory };
+        inventory.Entities.Add(JsonDocument.Parse("""{ "id": "INV-1", "productId": "PRD-1", "locationId": "LOC-1", "reorderPoint": 2 }""").RootElement.Clone());
+        var service = new SpreadsheetImportService();
+
+        foreach (var (chunk, sheet) in inventoryFirst
+                     ? new[] { (inventory, "Inventory"), (products, "Products") }
+                     : [(products, "Products"), (inventory, "Inventory")])
+            service.ImportProcessedEntities(data, [chunk], sheet);
+
+        Assert.Equal(10, data.Products.Single().ReorderPoint);
+        Assert.Equal(2, shop.ReorderPoint);
+    }
+
     private string Workbook(params (string Name, string[][] Cells)[] sheets)
     {
         var path = Path.Combine(Path.GetTempPath(), $"argo-thresholds-{Guid.NewGuid():N}.xlsx");
