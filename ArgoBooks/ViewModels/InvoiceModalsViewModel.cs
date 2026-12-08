@@ -860,8 +860,11 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 1, rental.ExtraCharges, rental.Id);
         }
 
-        // Store security deposit separately (not as a line item)
-        SecurityDeposit = rental.SecurityDeposit;
+        // Once the rental is back the deposit is settled, so only the part kept is billed, as a charge.
+        var kept = RentalBookings.KeptDeposit(rental);
+        if (kept > 0)
+            AddRentalLine(null, "Kept security deposit", 1, kept, rental.Id);
+        SecurityDeposit = rental.Status == RentalStatus.Returned ? 0 : rental.SecurityDeposit;
 
         UpdateTotals();
         // Setting the customer drew the paper while it still held the blank placeholder line.

@@ -181,10 +181,7 @@ public static class RentalBookings
     /// </summary>
     public static Revenue? PaidRevenue(CompanyData data, RentalRecord rental, DateTime date, string currency)
     {
-        var kept = rental.Status == RentalStatus.Returned
-            ? Math.Max(0m, rental.SecurityDeposit - (rental.DepositRefunded ?? rental.SecurityDeposit))
-            : 0m;
-        var amount = (rental.TotalCost ?? 0m) + kept;
+        var amount = (rental.TotalCost ?? 0m) + KeptDeposit(rental);
         if (amount <= 0)
             return null;
 
@@ -194,6 +191,12 @@ public static class RentalBookings
         UsdConversion.Apply(data, revenue, UsdConversion.CachedRate(currency, date));
         return revenue;
     }
+
+    /// <summary>The part of a returned rental's deposit the business keeps.</summary>
+    public static decimal KeptDeposit(RentalRecord rental) =>
+        rental.Status == RentalStatus.Returned
+            ? Math.Max(0m, rental.SecurityDeposit - (rental.DepositRefunded ?? rental.SecurityDeposit))
+            : 0m;
 
     private static int UnitsOf(RentalRecord rental, string rentalItemId) =>
         rental.EffectiveLineItems().Where(li => li.RentalItemId == rentalItemId).Sum(li => li.Quantity);
