@@ -447,4 +447,50 @@ public class InventoryStockServiceTests
 
         Assert.Equal(8m, data.Inventory.Single().UnitCost);
     }
+
+    // A supplier credit copies the returned purchase's lines, but it sends goods back rather than buying them.
+    private static void ReturnPartOf(CompanyData data, Expense purchase, DateTime date) =>
+        TransactionReturns.Record(data, purchase, new TransactionReturns.Request(
+            new Dictionary<int, decimal> { [0] = 2 }, false, false, 0m, true, "Defective", "", date));
+
+    [Fact]
+    public void BackdatedPurchase_SetsTheCost_WhenOnlyASupplierCreditCameAfterIt()
+    {
+        var data = Company(Shop);
+        var january = Purchase(Line("PRD-1", 10, 5m));
+        InventoryStockService.Apply(data, january.LineItems, january, isPurchase: true);
+        data.Expenses.Add(january);
+        ReturnPartOf(data, january, new DateTime(2026, 4, 1));
+
+        var march = new Expense
+        {
+            Id = "PUR-2", Date = new DateTime(2026, 3, 5), OriginalCurrency = "USD", Total = 80m, Amount = 80m,
+            LineItems = [Line("PRD-1", 10, 8m)]
+        };
+        InventoryStockService.Apply(data, march.LineItems, march, isPurchase: true);
+        data.Expenses.Add(march);
+
+        Assert.Equal(8m, data.Inventory.Single().UnitCost);
+    }
+
+    [Fact]
+    public void Delete_OfTheLatestPurchase_PutsBackTheEarlierCost_PastALaterSupplierCredit()
+    {
+        var data = Company(Shop);
+        var january = Purchase(Line("PRD-1", 10, 5m));
+        InventoryStockService.Apply(data, january.LineItems, january, isPurchase: true);
+        data.Expenses.Add(january);
+        var march = new Expense
+        {
+            Id = "PUR-2", Date = new DateTime(2026, 3, 5), OriginalCurrency = "USD", Total = 80m, Amount = 80m,
+            LineItems = [Line("PRD-1", 10, 8m)]
+        };
+        InventoryStockService.Apply(data, march.LineItems, march, isPurchase: true);
+        data.Expenses.Add(march);
+        ReturnPartOf(data, january, new DateTime(2026, 4, 1));
+
+        InventoryStockService.ApplyEdit(data, march.LineItems, [], march, isPurchase: true, "Expense deleted");
+
+        Assert.Equal(5m, data.Inventory.Single().UnitCost);
+    }
 }

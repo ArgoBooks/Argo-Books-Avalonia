@@ -106,6 +106,7 @@ public static class InventoryStockService
                 .GroupBy(l => (l.ProductId, l.LocationId))
                 .ToDictionary(g => g.Key, g => g.Sum(l => l.CostOfGoodsUSD!.Value) / g.Sum(l => l.Quantity - l.OpeningUnitsUsed));
 
+        HashSet<string>? supplierCredits = null;
         foreach (var line in newLines)
         {
             line.CostOfGoodsUSD = null;
@@ -130,8 +131,9 @@ public static class InventoryStockService
 
                 // Stock is costed at its last purchase. Editing an earlier one, to fix a note
                 // say, must not put its price back over the one a later purchase set.
+                supplierCredits ??= ReturnRefunds.SupplierCreditIds(data);
                 var boughtAgainSince = data.Expenses.Any(e =>
-                    e.Id != transaction.Id && e.Date > transaction.Date
+                    e.Id != transaction.Id && e.Date > transaction.Date && !supplierCredits.Contains(e.Id)
                     && e.LineItems.Any(l => l.IsStockPurchase && l.ProductId == product.Id && l.LocationId == item.LocationId));
                 if (boughtAgainSince) continue;
 
@@ -196,6 +198,8 @@ public static class InventoryStockService
             .Select(l => (ProductId: l.ProductId!, l.LocationId))
             .Distinct()
             .Where(key => !newLines.Any(l => l.IsStockPurchase && l.ProductId == key.ProductId && l.LocationId == key.LocationId));
+        // A supplier credit copies the returned purchase lines, but it sends goods back rather than buying them.
+        var supplierCredits = ReturnRefunds.SupplierCreditIds(data);
 
         foreach (var (productId, locationId) in removed)
         {
@@ -204,7 +208,7 @@ public static class InventoryStockService
             if (product == null || item == null) continue;
 
             bool Buys(LineItem l) => l.IsStockPurchase && l.ProductId == productId && l.LocationId == locationId && l.Quantity > 0;
-            var others = data.Expenses.Where(e => e.Id != transaction.Id && e.LineItems.Any(Buys)).ToList();
+            var others = data.Expenses.Where(e => e.Id != transaction.Id && !supplierCredits.Contains(e.Id) && e.LineItems.Any(Buys)).ToList();
             if (others.Any(e => e.Date > transaction.Date)) continue;
 
             var previous = others.OrderBy(e => e.Date).LastOrDefault();
