@@ -1,5 +1,7 @@
 using System.Reflection;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.ViewModels;
 using Xunit;
@@ -80,6 +82,27 @@ public class TransactionPageFilterTests : ModalViewModelTestBase
         var row = Assert.Single(revenue.Revenue);
         Assert.Equal(60m, row.Total);
         Assert.Equal(72m, row.TotalUSD);
+        revenue.Cleanup();
+    }
+
+    [Fact]
+    public void TheCategoryFilter_FindsARecordByAnyOfItsLines()
+    {
+        Company.Settings.Localization.Currency = "USD";
+        Company.Products.Add(new Product { Id = "P1", Name = "Paper", CategoryId = "CAT-1" });
+        Company.Products.Add(new Product { Id = "P2", Name = "Toner", CategoryId = "CAT-2" });
+        List<LineItem> Lines() => [new LineItem { ProductId = "P1", Quantity = 1, UnitPrice = 5m }, new LineItem { ProductId = "P2", Quantity = 1, UnitPrice = 5m }];
+        Company.Expenses.Add(new Expense { Id = "E1", Date = new DateTime(2026, 3, 1), OriginalCurrency = "USD", Total = 10m, LineItems = Lines() });
+        Company.Revenues.Add(new Revenue { Id = "R1", Date = new DateTime(2026, 3, 1), OriginalCurrency = "USD", Total = 10m, LineItems = Lines() });
+
+        var expenses = new ExpensesPageViewModel { FilterCategoryId = "CAT-2" };
+        Refilter(expenses, "FilterExpenses");
+        var revenue = new RevenuePageViewModel { FilterCategoryId = "CAT-2" };
+        Refilter(revenue, "FilterRevenue");
+
+        Assert.Equal(["E1"], Ids(expenses));
+        Assert.Equal(["R1"], Ids(revenue));
+        expenses.Cleanup();
         revenue.Cleanup();
     }
 }

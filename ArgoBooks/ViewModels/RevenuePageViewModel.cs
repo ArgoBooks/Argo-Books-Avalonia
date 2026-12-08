@@ -513,15 +513,11 @@ public RevenuePageViewModel()
             filtered = filtered.Where(s => s.LineItems.Any(li => li.ProductId == FilterProductId));
         }
 
-        // Apply category filter (via line item product category)
+        // Any line whose product is in the category counts, as for the product filter above.
         if (!string.IsNullOrEmpty(FilterCategoryId))
         {
-            filtered = filtered.Where(s =>
-            {
-                var productId = s.LineItems.FirstOrDefault()?.ProductId;
-                var product = productId != null ? companyData?.GetProduct(productId) : null;
-                return product?.CategoryId == FilterCategoryId;
-            });
+            filtered = filtered.Where(s => s.LineItems.Any(li =>
+                li.ProductId != null && companyData?.GetProduct(li.ProductId)?.CategoryId == FilterCategoryId));
         }
 
         if (decimal.TryParse(FilterAmountMin, out var minAmount))
