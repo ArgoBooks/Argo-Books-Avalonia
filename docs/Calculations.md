@@ -554,7 +554,7 @@ A fixed asset is something the business keeps for years: land, a building, a veh
 
 ### Cost
 
-- **Bought with an expense** (`FixedAsset.ExpenseId`): what the expense cost the business, `PurchaseTax.Cost` (its total less the tax claimed back, Rule 1), so shipping, fees and any tax not claimed back are part of the cost, in the expense's currency. A cost already saved stays as it is when the company's country or province changes. When the expense changes, an asset that took all of it follows its new amount and one given a smaller cost keeps its own (`ExpenseAssetLink`). Both move to the expense's new currency, and one given a smaller cost keeps its amount in it, since a new currency usually corrects a wrong label. An asset whose expense is deleted counts as one owned before.
+- **Bought with an expense** (`FixedAsset.ExpenseId`): what the expense cost the business, `PurchaseTax.Cost` (its total less the tax claimed back, Rule 1), so shipping, fees and any tax not claimed back are part of the cost, in the expense's currency. A cost already saved stays as it is when the company's country or province changes. When the expense changes, an asset that took all of it follows its new amount and one given a smaller cost keeps its own (`ExpenseAssetLink`). Both move to the expense's new currency, and one given a smaller cost keeps its amount in it, since a new currency usually corrects a wrong label. Deleting the expense deletes the assets it bought, and undoing the delete puts them back.
 - **Owned before the books started:** it can carry `PriorDepreciation`, the depreciation claimed in earlier books up to `TrackedFrom` (1 January of the year it was added). These books depreciate it from that date.
 
 ### Depreciation
