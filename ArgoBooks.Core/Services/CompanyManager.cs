@@ -1304,7 +1304,7 @@ public class CompanyManager : IDisposable
         if (data.Settings.RecurringSourcesLinkedVersion == RecurringSourcesLinkVersion)
             return;
 
-        foreach (var schedule in data.RecurringInvoices.Where(s => string.IsNullOrEmpty(s.SourceInvoiceId)))
+        foreach (var schedule in data.RecurringInvoices.Where(s => string.IsNullOrEmpty(s.SourceInvoiceId) && s.LastGeneratedAt == null))
         {
             // A schedule that has made no invoice of its own yet has only the one it was set up from.
             var invoices = data.Invoices.Where(i => i.RecurringInvoiceId == schedule.Id).Take(2).ToList();

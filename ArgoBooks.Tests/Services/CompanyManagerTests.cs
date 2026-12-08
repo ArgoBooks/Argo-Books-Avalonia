@@ -189,6 +189,21 @@ public class CompanyManagerTests : IDisposable
         Assert.Equal(CompanyManager.RecurringSourcesLinkVersion, data.Settings.RecurringSourcesLinkedVersion);
     }
 
+    // The source invoice was deleted, so the one draft left is the schedule's own.
+    [Fact]
+    public void LinkRecurringSourcesIfNeeded_LeavesAScheduleWhoseOnlyDraftItMadeItself()
+    {
+        var data = new CompanyData
+        {
+            RecurringInvoices = { new RecurringInvoice { Id = "REC-1", LastGeneratedAt = new DateTime(2026, 11, 1) } },
+            Invoices = { new Invoice { Id = "INV-2", RecurringInvoiceId = "REC-1", Status = InvoiceStatus.Draft } }
+        };
+
+        CompanyManager.LinkRecurringSourcesIfNeeded(data);
+
+        Assert.Null(data.RecurringInvoices[0].SourceInvoiceId);
+    }
+
     [Fact]
     public void LinkRecurringSourcesIfNeeded_LeavesAScheduleThatHasMadeInvoicesAlone()
     {
