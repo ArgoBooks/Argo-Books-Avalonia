@@ -73,6 +73,7 @@ public class ReportTemplateStorage
 
             // Written beside the template and swapped in, so a full drive or a crash part way leaves the saved template as it was.
             var tempPath = AtomicFile.TempPathFor(filePath);
+            var replacing = File.Exists(filePath);
             try
             {
                 await File.WriteAllTextAsync(tempPath, json);
@@ -80,7 +81,7 @@ public class ReportTemplateStorage
             }
             catch
             {
-                AtomicFile.TryDeleteTemp(tempPath, filePath);
+                AtomicFile.TryDeleteTemp(tempPath, filePath, replacing);
                 throw;
             }
 

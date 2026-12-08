@@ -102,9 +102,21 @@ public class AtomicFileTests : IDisposable
         var final = Path.Combine(_dir, "b.argo");
         File.WriteAllText(temp, "new");
 
-        AtomicFile.TryDeleteTemp(temp, final);
+        AtomicFile.TryDeleteTemp(temp, final, finalExisted: true);
 
         Assert.True(File.Exists(temp));
+    }
+
+    [Fact]
+    public void FailedWriteOfAFileThatNeverExisted_DeletesTheTemp()
+    {
+        var temp = Path.Combine(_dir, "d.tmp");
+        var final = Path.Combine(_dir, "d.argo");
+        File.WriteAllText(temp, "half");
+
+        AtomicFile.TryDeleteTemp(temp, final, finalExisted: false);
+
+        Assert.False(File.Exists(temp));
     }
 
     [Fact]
@@ -115,7 +127,7 @@ public class AtomicFileTests : IDisposable
         File.WriteAllText(temp, "new");
         File.WriteAllText(final, "old");
 
-        AtomicFile.TryDeleteTemp(temp, final);
+        AtomicFile.TryDeleteTemp(temp, final, finalExisted: true);
 
         Assert.False(File.Exists(temp));
         Assert.Equal("old", File.ReadAllText(final));

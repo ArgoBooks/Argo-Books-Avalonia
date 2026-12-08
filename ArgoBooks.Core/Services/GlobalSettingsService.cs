@@ -184,6 +184,7 @@ public class GlobalSettingsService : IGlobalSettingsService
 
             // Write atomically: write to temp, then move. A crash mid-write would otherwise leave a truncated settings.json and lose recent companies, theme, and language on next launch.
             var tempPath = AtomicFile.TempPathFor(settingsPath);
+            var replacing = File.Exists(settingsPath);
             try
             {
                 await using (var fileStream = new FileStream(
@@ -200,7 +201,7 @@ public class GlobalSettingsService : IGlobalSettingsService
             }
             catch (Exception ex)
             {
-                AtomicFile.TryDeleteTemp(tempPath, settingsPath);
+                AtomicFile.TryDeleteTemp(tempPath, settingsPath, replacing);
 
                 // Only transient filesystem interference is treated as best-effort.
                 if (ex is not IOException and not UnauthorizedAccessException)

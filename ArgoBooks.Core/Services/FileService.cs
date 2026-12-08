@@ -287,6 +287,7 @@ public class FileService(
 
         // Write to file (atomic: write to temp, then move)
         var tempPath = filePath + ".tmp";
+        var replacing = File.Exists(filePath);
         try
         {
             await using (var fileStream = new FileStream(
@@ -303,7 +304,7 @@ public class FileService(
         }
         catch
         {
-            AtomicFile.TryDeleteTemp(tempPath, filePath);
+            AtomicFile.TryDeleteTemp(tempPath, filePath, replacing);
             throw;
         }
     }

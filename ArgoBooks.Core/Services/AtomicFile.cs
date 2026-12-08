@@ -47,9 +47,9 @@ public static class AtomicFile
     }
 
     /// <summary>Deletes the scratch file unless the failed swap already removed the file it was replacing, which leaves the scratch file the only copy.</summary>
-    public static void TryDeleteTemp(string tempPath, string finalPath)
+    public static void TryDeleteTemp(string tempPath, string finalPath, bool finalExisted)
     {
-        if (File.Exists(finalPath))
+        if (!finalExisted || File.Exists(finalPath))
             TryDeleteTemp(tempPath);
     }
 
