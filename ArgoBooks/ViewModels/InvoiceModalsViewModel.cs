@@ -2381,9 +2381,6 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         }
     }
 
-    /// <summary>
-    /// Links an invoice to any rental records referenced by its line items.
-    /// </summary>
     private void RecordDraftEdit(Invoice invoice, DraftState before, DraftState after, CompanyData companyData)
     {
         var addedSchedule = before.RecurringInvoiceId != after.RecurringInvoiceId
@@ -2507,6 +2504,9 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         }
     }
 
+    /// <summary>
+    /// Links an invoice to any rental records referenced by its line items.
+    /// </summary>
     private static void LinkInvoiceToRentals(Invoice invoice, CompanyData companyData)
     {
         foreach (var rentalId in invoice.LineItems

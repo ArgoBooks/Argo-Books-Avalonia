@@ -2625,9 +2625,6 @@ public class CompanyManager : IDisposable
     }
 }
 
-/// <summary>
-/// Event args for company opened event.
-/// </summary>
 /// <summary>Event args for a save that renamed the company's file.</summary>
 public class CompanyRenamedEventArgs(string oldFilePath, string newFilePath) : EventArgs
 {
@@ -2644,6 +2641,9 @@ public class CompanySavingEventArgs(bool isBackup) : EventArgs
     public bool IsBackup { get; } = isBackup;
 }
 
+/// <summary>
+/// Event args for company opened event.
+/// </summary>
 public class CompanyOpenedEventArgs(string companyName, string filePath, bool isEncrypted) : EventArgs
 {
     public string CompanyName { get; } = companyName;

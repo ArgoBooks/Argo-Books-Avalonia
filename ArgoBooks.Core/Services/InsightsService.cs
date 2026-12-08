@@ -859,10 +859,6 @@ public class InsightsService(
         return monthlyAverage * periodMonths;
     }
 
-    /// <summary>
-    /// Determines how many months the forecast period covers based on the date range.
-    /// Returns a decimal for precise day-based scaling.
-    /// </summary>
     /// <summary>The months the forecast steps through before the period starts, since the monthly series end with last month.</summary>
     private int LeadMonths(AnalysisDateRange dateRange)
     {
@@ -870,6 +866,10 @@ public class InsightsService(
         return Math.Max(0, (dateRange.StartDate.Year - today.Year) * 12 + dateRange.StartDate.Month - today.Month);
     }
 
+    /// <summary>
+    /// Determines how many months the forecast period covers based on the date range.
+    /// Returns a decimal for precise day-based scaling.
+    /// </summary>
     private static decimal GetForecastPeriodMonths(AnalysisDateRange dateRange)
     {
         var periodDays = dateRange.DayCount;
