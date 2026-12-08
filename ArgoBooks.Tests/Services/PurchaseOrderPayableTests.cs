@@ -80,6 +80,28 @@ public class PurchaseOrderPayableTests
     }
 
     [Fact]
+    public void AReceivedOrderWithNoReceiptRecords_CountsAsReceivedOnItsExpectedDeliveryDate()
+    {
+        var (data, order) = OrderOfTenWidgets(PurchaseOrderStatus.Received);
+        order.LineItems[0].QuantityReceived = 10;
+        order.ExpectedDeliveryDate = new DateTime(2024, 12, 20);
+        order.UpdatedAt = new DateTime(2025, 11, 1);
+
+        Assert.Equal(105m, PurchaseOrderPayable.OwedUSD(data, order, new DateTime(2024, 12, 19)));
+        Assert.Equal(0m, PurchaseOrderPayable.OwedUSD(data, order, December31));
+    }
+
+    [Fact]
+    public void AReceivedOrderWithNoReceiptRecordsOrDeliveryDate_CountsAsReceivedOnItsOrderDate()
+    {
+        var (data, order) = OrderOfTenWidgets(PurchaseOrderStatus.Received);
+        order.LineItems[0].QuantityReceived = 10;
+        order.UpdatedAt = new DateTime(2025, 11, 1);
+
+        Assert.Equal(0m, PurchaseOrderPayable.OwedUSD(data, order, December31));
+    }
+
+    [Fact]
     public void ADraftOwesNothing()
     {
         var (data, order) = OrderOfTenWidgets(PurchaseOrderStatus.Draft);

@@ -24,7 +24,7 @@ public static class PurchaseOrderPayable
         decimal owed;
         if (order.LineItems.Count == 0)
         {
-            var received = order.Status == PurchaseOrderStatus.Received && LocalDay(order.UpdatedAt) <= asOf.Date;
+            var received = order.Status == PurchaseOrderStatus.Received && UnrecordedReceiptDay(order) <= asOf.Date;
             owed = received || bills.Count > 0 ? 0m : order.Total;
         }
         else
@@ -57,8 +57,8 @@ public static class PurchaseOrderPayable
 
     /// <summary>
     /// Units of each product received by the end of <paramref name="asOf"/>, each receipt on the day
-    /// it was recorded. Units with no receipt record, such as an untracked product's, count from the
-    /// order's last change, which is its last receipt once anything has been received.
+    /// it was recorded. Units with no receipt record, such as an untracked product's or an imported
+    /// order's, count from <see cref="UnrecordedReceiptDay"/>.
     /// </summary>
     private static Dictionary<string, decimal> ReceivedBy(CompanyData data, PurchaseOrder order, DateTime asOf)
     {
@@ -75,7 +75,7 @@ public static class PurchaseOrderPayable
                 byDay[productId] = byDay.GetValueOrDefault(productId) + units;
         }
 
-        if (LocalDay(order.UpdatedAt) <= asOf.Date)
+        if (UnrecordedReceiptDay(order) <= asOf.Date)
         {
             foreach (var product in order.LineItems.GroupBy(l => l.ProductId))
             {
@@ -87,6 +87,13 @@ public static class PurchaseOrderPayable
 
         return byDay;
     }
+
+    /// <summary>
+    /// The day units received without a receipt record count from: the order's expected delivery date,
+    /// or its order date when it has none. Its last change is no guide, as an import or the sample company sets it.
+    /// </summary>
+    private static DateTime UnrecordedReceiptDay(PurchaseOrder order) =>
+        order.ExpectedDeliveryDate != default ? order.ExpectedDeliveryDate.Date : order.OrderDate.Date;
 
     // Record times are stamped in UTC, but the as-of date is a local day.
     private static DateTime LocalDay(DateTime stamp) =>
