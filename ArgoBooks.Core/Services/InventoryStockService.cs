@@ -103,9 +103,9 @@ public static class InventoryStockService
             moved.Count > 0 &&
             !oldLines.Any(l => l.IsStockPurchase || l.CostOfGoodsUSD != null);
 
-        // An edited sale keeps the unit cost it was saved at, so a later purchase that changed the stock's cost doesn't rewrite its past profit. Only a product the edit adds takes today's cost.
-        var receivedForBill = ReceivedForBill(data, transaction);
+        var orderProducts = ProductsOnOrder(data, transaction);
 
+        // An edited sale keeps the unit cost it was saved at, so a later purchase that changed the stock's cost doesn't rewrite its past profit. Only a product the edit adds takes today's cost.
         var savedUnitCost = oldLines
                 .Where(l => !isPurchase && l.CostOfGoodsUSD != null && !l.IsCostOfGoodsPending && l.ProductId != null && l.Quantity - l.OpeningUnitsUsed > 0)
                 .GroupBy(l => (l.ProductId, l.LocationId))
@@ -130,11 +130,9 @@ public static class InventoryStockService
 
             if (isPurchase)
             {
-                // A bill for a purchase order adds only the units its receipts did not already put in stock.
-                var alreadyInStock = Math.Clamp(line.Quantity, 0, Math.Max(receivedForBill.GetValueOrDefault(product.Id), 0));
-                if (alreadyInStock > 0)
-                    receivedForBill[product.Id] -= alreadyInStock;
-                item.InStock += line.Quantity - alreadyInStock;
+                // Receiving the purchase order puts its products in stock, so the order's bill only costs them.
+                if (!orderProducts.Contains(product.Id))
+                    item.InStock += line.Quantity;
                 if (savedBeforeCostOfGoods) continue;
                 line.IsStockPurchase = true;
 
@@ -195,25 +193,14 @@ public static class InventoryStockService
         && !lines.Any(l => l.CostOfGoodsUSD != null || l.IsStockPurchase || l.OpeningUnitsUsed != 0);
 
     /// <summary>
-    /// For a supplier's bill entered against a purchase order, the units of each product the order's
-    /// receipts put in stock that its other bills don't already account for. Empty for any other record.
+    /// For a supplier's bill entered against a purchase order, the products on that order, whose stock
+    /// comes only from receiving it. Empty for any other record.
     /// </summary>
-    private static Dictionary<string, decimal> ReceivedForBill(CompanyData data, Transaction transaction)
-    {
-        if (transaction is not Expense { PurchaseOrderId.Length: > 0 } bill
-            || data.PurchaseOrders.FirstOrDefault(o => o.Id == bill.PurchaseOrderId) is not { } order)
-            return new Dictionary<string, decimal>();
-
-        var units = order.LineItems
-            .GroupBy(l => l.ProductId)
-            .ToDictionary(g => g.Key, g => g.Sum(l => l.QuantityReceived));
-        foreach (var line in data.Expenses.Where(e => e.Id != bill.Id && e.PurchaseOrderId == order.Id).SelectMany(e => e.LineItems))
-        {
-            if (line.ProductId != null && units.ContainsKey(line.ProductId))
-                units[line.ProductId] -= line.Quantity;
-        }
-        return units;
-    }
+    private static HashSet<string> ProductsOnOrder(CompanyData data, Transaction transaction) =>
+        transaction is Expense { PurchaseOrderId.Length: > 0 } bill
+        && data.PurchaseOrders.FirstOrDefault(o => o.Id == bill.PurchaseOrderId) is { } order
+            ? order.LineItems.Select(l => l.ProductId).ToHashSet()
+            : [];
 
     /// <summary>
     /// Stock is costed at its last purchase, so when a purchase that set a record's cost no longer buys

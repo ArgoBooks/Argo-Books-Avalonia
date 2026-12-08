@@ -112,6 +112,37 @@ public class InventoryStockServiceTests
     }
 
     [Fact]
+    public void BillForAPurchaseOrder_CostsTheOrderedStockWhileOnlyReceivingAddsIt()
+    {
+        var data = Company(Shop);
+        data.Products.Add(new Product { Id = "PRD-3", Name = "Sugar", Sku = "SGR", TrackInventory = true });
+        var item = Stock(data, inStock: 0, unitCost: 8m);
+        var order = new PurchaseOrder
+        {
+            Id = "PO-1", PoNumber = "#PO-1", OrderDate = new DateTime(2026, 1, 1), OriginalCurrency = "USD",
+            LineItems = [new PurchaseOrderLineItem { ProductId = "PRD-1", Quantity = 10, UnitCost = 10m }]
+        };
+        data.PurchaseOrders.Add(order);
+        InventoryStockService.ReceivePurchaseOrder(data, order, [(order.LineItems[0], 4m)]);
+        order.LineItems[0].QuantityReceived = 4;
+
+        var bill = Purchase(Line("PRD-1", 10, 10m), Line("PRD-3", 2, 5m));
+        bill.PurchaseOrderId = order.Id;
+        InventoryStockService.Apply(data, bill.LineItems, bill, isPurchase: true);
+        data.Expenses.Add(bill);
+
+        Assert.Equal((4m, 10m), (item.InStock, item.UnitCost));
+        Assert.Equal(2m, data.Inventory.Single(i => i.ProductId == "PRD-3").InStock);
+
+        InventoryStockService.ReceivePurchaseOrder(data, order, [(order.LineItems[0], 6m)]);
+        Assert.Equal(10m, item.InStock);
+
+        InventoryStockService.ApplyEdit(data, bill.LineItems, [], bill, isPurchase: true, "Expense deleted");
+        Assert.Equal(10m, item.InStock);
+        Assert.Equal(0m, data.Inventory.Single(i => i.ProductId == "PRD-3").InStock);
+    }
+
+    [Fact]
     public void Sale_RecordsCostOfGoodsSoldAtTheStockUnitCost()
     {
         var data = Company(Shop);
