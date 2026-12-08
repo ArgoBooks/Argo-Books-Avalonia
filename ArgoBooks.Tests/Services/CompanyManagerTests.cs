@@ -376,10 +376,12 @@ public class CompanyManagerTests : IDisposable
             await _manager.CreateCompanyAsync(originalPath, "Acme");
             await _manager.SaveCompanyAsync();
             var nameBefore = _manager.CompanyData!.Settings.Company.Name;
+            var createdBefore = _manager.CompanyData.Settings.CreatedAt;
 
             await Assert.ThrowsAnyAsync<IOException>(() => _manager.SaveCompanyAsAsync(unreachable));
 
             Assert.Equal(nameBefore, _manager.CompanyData!.Settings.Company.Name);
+            Assert.Equal(createdBefore, _manager.CompanyData.Settings.CreatedAt);
             Assert.Equal(originalPath, _manager.CurrentFilePath);
             await _manager.SaveCompanyAsync();
             await _manager.CloseCompanyAsync();
@@ -389,6 +391,34 @@ public class CompanyManagerTests : IDisposable
         {
             await _manager.CloseCompanyAsync();
             if (File.Exists(originalPath)) File.Delete(originalPath);
+        }
+    }
+
+    [Fact]
+    public async Task SaveCompanyAs_GivesTheNewFileItsOwnCreationTime()
+    {
+        var originalPath = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        var saveAsPath = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        try
+        {
+            await _manager.CreateCompanyAsync(originalPath, "Acme");
+            await _manager.CloseCompanyAsync();
+            Assert.True(await _manager.OpenCompanyAsync(originalPath));
+            await _manager.SaveCompanyAsync();
+            var originalCreatedAt = _manager.CompanyData!.Settings.CreatedAt;
+            Assert.NotNull(originalCreatedAt);
+
+            await _manager.SaveCompanyAsAsync(saveAsPath);
+
+            Assert.NotEqual(originalCreatedAt, _manager.CompanyData!.Settings.CreatedAt);
+            Assert.Equal(originalCreatedAt, (await _manager.GetFileInfoAsync(originalPath))!.CompanyCreatedAt);
+            Assert.Equal(_manager.CompanyData.Settings.CreatedAt, (await _manager.GetFileInfoAsync(saveAsPath))!.CompanyCreatedAt);
+        }
+        finally
+        {
+            await _manager.CloseCompanyAsync();
+            foreach (var p in new[] { originalPath, saveAsPath })
+                if (File.Exists(p)) File.Delete(p);
         }
     }
 

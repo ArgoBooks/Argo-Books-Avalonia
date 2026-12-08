@@ -1550,6 +1550,14 @@ public class CompanyManager : IDisposable
                 CompanyData.Settings.Company.Name = newName;
             }
 
+            // The new file is a company of its own, so its backups must not pass for the original's.
+            var originalCreatedAt = CompanyData.Settings.CreatedAt;
+            if (CurrentFilePath == null || !ArgoBooks.Core.Platform.PlatformServiceFactory.GetPlatformService().PathComparer
+                    .Equals(Path.GetFullPath(CurrentFilePath), Path.GetFullPath(newFilePath)))
+            {
+                CompanyData.Settings.CreatedAt = DateTime.UtcNow;
+            }
+
             var moved = false;
             try
             {
@@ -1586,6 +1594,7 @@ public class CompanyManager : IDisposable
             {
                 // The company stays in its old file, so it keeps the name that file has.
                 CompanyData!.Settings.Company.Name = originalName;
+                CompanyData.Settings.CreatedAt = originalCreatedAt;
                 throw;
             }
 
