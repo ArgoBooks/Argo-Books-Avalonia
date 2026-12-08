@@ -150,34 +150,12 @@ public class PaymentPortalService : IDisposable
     /// <summary>
     /// Publishes an invoice to the payment portal so customers can view and pay it online.
     /// </summary>
-    public Task<PortalPublishResponse> PublishInvoiceAsync(
+    public async Task<PortalPublishResponse> PublishInvoiceAsync(
         Invoice invoice,
         CompanyData companyData,
         InvoiceTemplate? template = null,
         string currencySymbol = "$",
-        CancellationToken cancellationToken = default) =>
-        PostInvoiceAsync(invoice, companyData, template, currencySymbol, status: null, cancellationToken);
-
-    /// <summary>
-    /// Sets an invoice already on the portal to <paramref name="status"/> without emailing the
-    /// customer, such as "cancelled" when it is deleted, so it can no longer be paid or reminded.
-    /// </summary>
-    public Task<PortalPublishResponse> SetPublishedInvoiceStatusAsync(
-        Invoice invoice,
-        CompanyData companyData,
-        string status,
-        InvoiceTemplate? template = null,
-        string currencySymbol = "$",
-        CancellationToken cancellationToken = default) =>
-        PostInvoiceAsync(invoice, companyData, template, currencySymbol, status, cancellationToken);
-
-    private async Task<PortalPublishResponse> PostInvoiceAsync(
-        Invoice invoice,
-        CompanyData companyData,
-        InvoiceTemplate? template,
-        string currencySymbol,
-        string? status,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken = default)
     {
         if (!PortalSettings.IsConfigured)
         {
@@ -203,11 +181,6 @@ public class PaymentPortalService : IDisposable
         try
         {
             var publishRequest = BuildPublishRequest(invoice, companyData, customer);
-            if (status != null)
-            {
-                publishRequest.Status = status;
-                publishRequest.SendEmail = false;
-            }
 
             // Render the invoice HTML so the portal displays the exact desktop template
             if (template != null)

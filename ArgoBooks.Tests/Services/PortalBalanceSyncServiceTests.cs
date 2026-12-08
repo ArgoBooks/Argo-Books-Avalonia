@@ -176,7 +176,35 @@ public class PortalBalanceSyncServiceTests : IDisposable
         Assert.Empty(Assert.Single(_handler.Requests).WithCopy);
     }
 
-    private void AddInvoice(string id, InvoiceStatus status = InvoiceStatus.Sent, bool published = true)
+    /// <summary>A deleted invoice is gone from the company, but the portal still has to stop taking payment for it.</summary>
+    [Fact]
+    public async Task FlushAsync_DeletedInvoice_IsCancelledOnThePortal()
+    {
+        var invoice = AddInvoice("INV-1");
+        _company.Invoices.Remove(invoice);
+        _sync.QueueDeleted(invoice);
+        await _sync.FlushAsync();
+
+        Assert.Equal(["INV-1"], Assert.Single(_handler.Requests).Cancelled);
+    }
+
+    /// <summary>Undoing the delete before the push goes out sends only the invoice as it stands, so the portal never cancels it.</summary>
+    [Fact]
+    public async Task FlushAsync_DeleteThenUndo_LeavesTheInvoiceOpenOnThePortal()
+    {
+        var invoice = AddInvoice("INV-1");
+        _company.Invoices.Remove(invoice);
+        _sync.QueueDeleted(invoice);
+        _company.Invoices.Add(invoice);
+        _sync.Queue(invoice.Id);
+        await _sync.FlushAsync();
+
+        var request = Assert.Single(_handler.Requests);
+        Assert.Equal(["INV-1"], request.InvoiceIds);
+        Assert.Empty(request.Cancelled);
+    }
+
+    private Invoice AddInvoice(string id, InvoiceStatus status = InvoiceStatus.Sent, bool published = true)
     {
         var invoice = new Invoice
         {
@@ -191,9 +219,10 @@ public class PortalBalanceSyncServiceTests : IDisposable
         if (published)
             invoice.History.Add(new InvoiceHistoryEntry { Action = PublishedAction });
         _company.Invoices.Add(invoice);
+        return invoice;
     }
 
-    private sealed record SentRequest(HttpStatusCode Status, List<string> InvoiceIds, List<string> WithCopy);
+    private sealed record SentRequest(HttpStatusCode Status, List<string> InvoiceIds, List<string> WithCopy, List<string> Cancelled);
 
     private sealed class RecordingHandler : HttpMessageHandler
     {
@@ -222,8 +251,12 @@ public class PortalBalanceSyncServiceTests : IDisposable
                 .Where(i => i.TryGetProperty("customInvoiceHtml", out var html) && !string.IsNullOrEmpty(html.GetString()))
                 .Select(i => i.GetProperty("invoiceId").GetString()!)
                 .ToList();
+            var cancelled = invoices
+                .Where(i => i.TryGetProperty("cancelled", out var flag) && flag.GetBoolean())
+                .Select(i => i.GetProperty("invoiceId").GetString()!)
+                .ToList();
             lock (_gate)
-                _requests.Add(new SentRequest(status, ids, withCopy));
+                _requests.Add(new SentRequest(status, ids, withCopy, cancelled));
 
             var reply = status == HttpStatusCode.OK
                 ? """{"success":true}"""

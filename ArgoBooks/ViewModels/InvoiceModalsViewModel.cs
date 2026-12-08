@@ -1245,7 +1245,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         // A published invoice stays payable and reminded on the portal until it is cancelled there.
         var published = invoice.History.Any(h => h.Action == "Published to Portal");
         if (published)
-            _ = SetPortalStatusAsync(invoice, companyData, "cancelled");
+            App.PortalBalanceSyncService?.QueueDeleted(invoice);
 
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Delete invoice '{invoice.Id}'",
@@ -1263,7 +1263,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 companyData.MarkAsModified();
                 InvoiceSaved?.Invoke(this, EventArgs.Empty);
                 if (published)
-                    _ = SetPortalStatusAsync(invoice, companyData, PaymentPortalService.PortalStatusOf(invoice));
+                    App.PortalBalanceSyncService?.Queue(invoice.Id);
             },
             () =>
             {
@@ -1274,22 +1274,8 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 companyData.MarkAsModified();
                 InvoiceSaved?.Invoke(this, EventArgs.Empty);
                 if (published)
-                    _ = SetPortalStatusAsync(invoice, companyData, "cancelled");
+                    App.PortalBalanceSyncService?.QueueDeleted(invoice);
             }));
-    }
-
-    /// <summary>Changes the invoice's status on the portal without emailing the customer, as a best effort the delete does not wait on.</summary>
-    private static async Task SetPortalStatusAsync(Invoice invoice, CompanyData companyData, string status)
-    {
-        if (!PortalSettings.IsConfigured || App.PaymentPortalService is not { } portalService)
-            return;
-
-        var template = companyData.InvoiceTemplates.FirstOrDefault(t => t.Id == invoice.TemplateId)
-            ?? companyData.InvoiceTemplates.FirstOrDefault(t => t.IsDefault);
-        var response = await portalService.SetPublishedInvoiceStatusAsync(
-            invoice, companyData, status, template, CurrencyInfo.GetSymbol(invoice.OriginalCurrency));
-        if (!response.Success)
-            App.ErrorLogger?.LogWarning($"Could not set invoice {invoice.Id} to {status} on the portal: {response.Message}", "Invoice.PortalStatus");
     }
 
     #endregion
