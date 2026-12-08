@@ -486,6 +486,39 @@ public class InventoryStockServiceTests
     }
 
     [Fact]
+    public void MovingTheLatestPurchaseBeforeAnother_PutsBackTheOthersCost()
+    {
+        var data = Company(Shop);
+        var january = Purchase(Line("PRD-1", 10, 5m));
+        january.Date = new DateTime(2026, 1, 10);
+        InventoryStockService.Apply(data, january.LineItems, january, isPurchase: true);
+        data.Expenses.Add(january);
+        var march = new Expense
+        {
+            Id = "PUR-2", Date = new DateTime(2026, 3, 1), OriginalCurrency = "USD", Total = 80m, Amount = 80m,
+            LineItems = [Line("PRD-1", 10, 8m)]
+        };
+        InventoryStockService.Apply(data, march.LineItems, march, isPurchase: true);
+        data.Expenses.Add(march);
+        var item = data.Inventory.Single();
+        var oldLines = march.LineItems.Select(l => l.Clone()).ToList();
+
+        march.Date = new DateTime(2026, 1, 1);
+        var newLines = march.LineItems.Select(l => l.Clone()).ToList();
+        var changes = InventoryStockService.ApplyEdit(data, oldLines, newLines, march, isPurchase: true, "Expense edited",
+            previousDate: new DateTime(2026, 3, 1));
+
+        Assert.Equal(5m, item.UnitCost);
+        Assert.Equal(5m, data.GetProduct("PRD-1")!.CostPrice);
+        Assert.Equal(20m, item.InStock);
+
+        InventoryStockService.Revert(data, changes);
+
+        Assert.Equal(8m, item.UnitCost);
+        Assert.Equal(8m, data.GetProduct("PRD-1")!.CostPrice);
+    }
+
+    [Fact]
     public void Delete_OfAnEarlierPurchase_KeepsTheCostALaterPurchaseSet()
     {
         var data = Company(Shop);

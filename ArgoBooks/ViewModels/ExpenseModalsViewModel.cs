@@ -597,7 +597,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         var (addedReceipts, removedReceipts) = ApplyAttachments(companyData, expense, "Expense", SelectedSupplier?.Name ?? "");
 
         // Adjust inventory with net diff (single adjustment per product)
-        var editResults = AdjustInventoryForEdit(companyData, expense, original.LineItems, modelLineItems, isExpense: true);
+        var editResults = AdjustInventoryForEdit(companyData, expense, original.LineItems, modelLineItems, isExpense: true, previousDate: original.Date);
 
         var assetChange = ApplyAssetChoice(companyData, expense, costBeforeEdit, currencyBeforeEdit);
 
@@ -632,7 +632,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
                     companyData.Receipts.RemoveRecord(r);
                 foreach (var r in capturedAdded)
                     companyData.Receipts.RestoreRecord(r);
-                editResults = AdjustInventoryForEdit(companyData, expense, original.LineItems, modelLineItems, isExpense: true);
+                editResults = AdjustInventoryForEdit(companyData, expense, original.LineItems, modelLineItems, isExpense: true, previousDate: original.Date);
                 assetChange?.Redo();
                 RaiseTransactionSaved();
             });

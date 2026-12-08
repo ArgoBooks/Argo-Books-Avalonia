@@ -40,11 +40,11 @@ public static class InventoryStockService
     /// <summary>
     /// Replaces what <paramref name="oldLines"/> did to stock with what <paramref name="newLines"/>
     /// do, recording one adjustment per stock record for the net change. Pass no new lines to undo a
-    /// deleted transaction's stock.
+    /// deleted transaction's stock, and <paramref name="previousDate"/> when the edit moved its date.
     /// </summary>
     public static List<StockChange> ApplyEdit(
         CompanyData data, IReadOnlyList<LineItem> oldLines, IReadOnlyList<LineItem> newLines,
-        Transaction transaction, bool isPurchase, string reason)
+        Transaction transaction, bool isPurchase, string reason, DateTime? previousDate = null)
     {
         var touched = new List<StockChange.Builder>();
         var byItem = new Dictionary<InventoryItem, StockChange.Builder>();
@@ -176,7 +176,7 @@ public static class InventoryStockService
         }
 
         if (isPurchase)
-            RestorePreviousPurchaseCost(data, oldLines, newLines, transaction, costPriceChanged, Track);
+            RestorePreviousPurchaseCost(data, oldLines, newLines, transaction, previousDate ?? transaction.Date, costPriceChanged, Track);
 
         return RecordAdjustments(data, touched, reason, transaction.Id);
     }
@@ -214,21 +214,21 @@ public static class InventoryStockService
 
     /// <summary>
     /// Stock is costed at its last purchase, so when a purchase that set a record's cost no longer buys
-    /// that stock, the record goes back to the cost of the latest purchase that still does.
+    /// that stock, or is moved before another purchase of it, the record goes back to the cost of the
+    /// latest purchase that still does.
     /// </summary>
     private static void RestorePreviousPurchaseCost(
         CompanyData data, IReadOnlyList<LineItem> oldLines, IReadOnlyList<LineItem> newLines, Transaction transaction,
-        HashSet<Product> costPriceChanged, Func<InventoryItem, Product, bool, StockChange.Builder> track)
+        DateTime previousDate, HashSet<Product> costPriceChanged, Func<InventoryItem, Product, bool, StockChange.Builder> track)
     {
-        var removed = oldLines
+        var bought = oldLines
             .Where(l => l.IsStockPurchase && !string.IsNullOrEmpty(l.ProductId))
             .Select(l => (ProductId: l.ProductId!, l.LocationId))
-            .Distinct()
-            .Where(key => !newLines.Any(l => l.IsStockPurchase && l.ProductId == key.ProductId && l.LocationId == key.LocationId));
+            .Distinct();
         // A supplier credit copies the returned purchase lines, but it sends goods back rather than buying them.
         var supplierCredits = ReturnRefunds.SupplierCreditIds(data);
 
-        foreach (var (productId, locationId) in removed)
+        foreach (var (productId, locationId) in bought)
         {
             var product = data.GetProduct(productId);
             var item = data.Inventory.FirstOrDefault(i => i.ProductId == productId && i.LocationId == locationId);
@@ -236,7 +236,11 @@ public static class InventoryStockService
 
             bool Buys(LineItem l) => l.IsStockPurchase && l.ProductId == productId && l.LocationId == locationId && l.Quantity > 0;
             var others = data.Expenses.Where(e => e.Id != transaction.Id && !supplierCredits.Contains(e.Id) && e.LineItems.Any(Buys)).ToList();
-            if (others.Any(e => e.Date > transaction.Date)) continue;
+            if (others.Any(e => e.Date > previousDate)) continue;
+
+            var stillLatest = newLines.Any(l => l.IsStockPurchase && l.ProductId == productId && l.LocationId == locationId)
+                              && !others.Any(e => e.Date > transaction.Date);
+            if (stillLatest) continue;
 
             var previous = others.OrderBy(e => e.Date).LastOrDefault();
             if (previous == null) continue;

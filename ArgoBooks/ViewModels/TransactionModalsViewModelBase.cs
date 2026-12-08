@@ -2039,11 +2039,11 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     /// </summary>
     protected static List<StockChange> AdjustInventoryForEdit(
         CompanyData companyData, Transaction transaction, List<LineItem> oldLineItems, List<LineItem> newLineItems,
-        bool isExpense, string? reason = null)
+        bool isExpense, string? reason = null, DateTime? previousDate = null)
     {
         var changes = InventoryStockService.ApplyEdit(
             companyData, oldLineItems, newLineItems, transaction, isExpense,
-            reason ?? (isExpense ? "Expense edited" : "Revenue edited"));
+            reason ?? (isExpense ? "Expense edited" : "Revenue edited"), previousDate);
         NotifyStockStatus(changes);
         return changes;
     }
