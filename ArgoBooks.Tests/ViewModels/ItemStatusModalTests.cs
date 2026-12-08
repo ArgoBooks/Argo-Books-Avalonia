@@ -41,4 +41,24 @@ public class ItemStatusModalTests : ModalViewModelTestBase
         Assert.Equal(DateTimeKind.Local, loss.DateDiscovered.Kind);
         Assert.Equal(DateTime.Today, loss.DateDiscovered.Date);
     }
+
+    // The goods are what was lost, so the tax, shipping and fees paid with them stay out of the value.
+    [Fact]
+    public void MarkingAPurchaseLost_ValuesItBeforeTax_AndKeepsAFractionalQuantity()
+    {
+        Company.Expenses.Add(new Expense
+        {
+            Id = "PUR-2026-00001", Date = DateTime.Today, Quantity = 2.5m, UnitPrice = 20m, Amount = 50m,
+            TaxAmount = 6.5m, ShippingCost = 10m, Fee = 3m, Total = 69.5m
+        });
+        var vm = new ExpenseModalsViewModel();
+        vm.OpenMarkAsLostDamagedModal(new ExpenseDisplayItem { Id = "PUR-2026-00001" });
+        vm.SelectedItemStatusReason = "Lost";
+
+        vm.ConfirmItemStatusCommand.Execute(null);
+
+        var loss = Assert.Single(Company.LostDamaged);
+        Assert.Equal(50m, loss.ValueLost);
+        Assert.Equal(2.5m, loss.Quantity);
+    }
 }

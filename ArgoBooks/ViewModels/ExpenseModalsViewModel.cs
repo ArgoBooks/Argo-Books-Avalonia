@@ -389,14 +389,15 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
     {
         var reason = MapToLostDamagedReason(SelectedItemStatusReason ?? "Other");
         var productId = purchase.LineItems.FirstOrDefault()?.ProductId ?? "";
-        var valueLost = purchase.Total;
+        // The goods are what was lost, so the tax, shipping and fees paid with them stay out of their value.
+        var valueLost = purchase.Amount;
 
         var lostDamaged = new LostDamaged
         {
             Id = new IdGenerator(companyData).NextLostDamagedId(),
             ProductId = productId,
             InventoryItemId = purchase.Id,
-            Quantity = (int)purchase.Quantity,
+            Quantity = purchase.Quantity,
             Reason = reason,
             DateDiscovered = DateTime.Now,
             ValueLost = valueLost,

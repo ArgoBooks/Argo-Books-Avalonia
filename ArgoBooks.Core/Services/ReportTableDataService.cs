@@ -858,7 +858,7 @@ public class LossTableRow
     public string ProductName { get; set; } = string.Empty;
     public string? Unit { get; set; }
     public string CategoryName { get; set; } = string.Empty;
-    public int Quantity { get; set; }
+    public decimal Quantity { get; set; }
     /// <summary>In <see cref="Currency"/>, the currency of the sale or purchase it came from; not USD-normalized.</summary>
     public decimal EstimatedValue { get; set; }
     public string Currency { get; set; } = "USD";

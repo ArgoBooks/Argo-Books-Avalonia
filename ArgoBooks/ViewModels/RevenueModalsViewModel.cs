@@ -411,7 +411,7 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
             Id = new IdGenerator(companyData).NextLostDamagedId(),
             ProductId = productId,
             InventoryItemId = revenue.Id,
-            Quantity = (int)revenue.Quantity,
+            Quantity = revenue.Quantity,
             Reason = reason,
             DateDiscovered = DateTime.Now,
             ValueLost = valueLost,

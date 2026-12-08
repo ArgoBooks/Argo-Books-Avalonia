@@ -5462,7 +5462,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
                 lostDamaged.InventoryItemId = GetNullableString(row, headers, "Inventory Item ID");
             if (Set("Quantity"))
             {
-                lostDamaged.Quantity = GetInt(row, headers, "Quantity");
+                lostDamaged.Quantity = GetDecimal(row, headers, "Quantity");
                 if (lostDamaged.Quantity == 0)
                     lostDamaged.Quantity = 1;
             }

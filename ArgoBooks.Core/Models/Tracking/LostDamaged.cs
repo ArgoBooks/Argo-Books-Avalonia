@@ -30,7 +30,7 @@ public class LostDamaged : IRecord
     /// Quantity lost or damaged.
     /// </summary>
     [JsonPropertyName("quantity")]
-    public int Quantity { get; set; }
+    public decimal Quantity { get; set; }
 
     /// <summary>
     /// Reason for loss/damage.
