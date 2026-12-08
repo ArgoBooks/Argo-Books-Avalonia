@@ -701,29 +701,60 @@ public class SpreadsheetRoundTripFidelityTests : IDisposable
 
     #region Purchase orders
 
-    [Fact]
-    public async Task APurchaseOrderKeepsItsLines()
+    private static CompanyData SourceWithOrder()
     {
         CompanyData source = Source();
         source.PurchaseOrders.Add(new PurchaseOrder
         {
             Id = "PO-001",
+            PoNumber = "#PO-2026-001",
             SupplierId = "SUP-014",
             OrderDate = new DateTime(2026, 5, 2),
-            Total = 240m,
+            Subtotal = 240m,
+            ShippingCost = 15m,
+            Total = 255m,
+            Notes = "Leave at the back door",
             LineItems =
             {
                 new PurchaseOrderLineItem { ProductId = "PRD-001", Quantity = 20, UnitCost = 12m },
             },
         });
+        return source;
+    }
 
-        CompanyData target = await RoundTripAsync(source);
+    [Fact]
+    public async Task APurchaseOrderKeepsItsLines()
+    {
+        CompanyData target = await RoundTripAsync(SourceWithOrder());
 
         PurchaseOrder order = Assert.Single(target.PurchaseOrders);
         PurchaseOrderLineItem line = Assert.Single(order.LineItems);
 
         Assert.Equal("PRD-001", line.ProductId);
         Assert.Equal(20, line.Quantity);
+        Assert.Equal(("#PO-2026-001", 15m, 255m, "Leave at the back door"),
+            (order.PoNumber, order.ShippingCost, order.Total, order.Notes));
+    }
+
+    [Fact]
+    public async Task APurchaseOrderFromASheetWithoutNumberOrShipping_IsNumberedAndKeepsItsShipping()
+    {
+        await new SpreadsheetExportService().ExportToExcelAsync(_path, SourceWithOrder(), [.. AllSheets], null, null);
+        using (var workbook = new ClosedXML.Excel.XLWorkbook(_path))
+        {
+            var sheet = workbook.Worksheet("Purchase Orders");
+            foreach (var header in new[] { "PO Number", "Shipping", "Notes" })
+                sheet.FirstRow().CellsUsed().Single(c => c.GetString() == header).WorksheetColumn().Delete();
+            workbook.Save();
+        }
+
+        var target = new CompanyData();
+        target.Settings.Localization.Currency = "USD";
+        await new SpreadsheetImportService().ImportFromExcelAsync(_path, target);
+
+        PurchaseOrder order = Assert.Single(target.PurchaseOrders);
+        Assert.Equal(15m, order.ShippingCost);
+        Assert.StartsWith("#PO-", order.PoNumber);
     }
 
     #endregion

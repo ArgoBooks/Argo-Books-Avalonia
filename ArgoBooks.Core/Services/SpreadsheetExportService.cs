@@ -705,18 +705,21 @@ public class SpreadsheetExportService
     {
         var supplierNames = NameLookup(data.Suppliers, s => s.Id, s => s.Name);
 
-        var headers = new[] { "ID", "Supplier ID", "Supplier Name", "Order Date", "Expected Date", "Total", "Status", "Currency" };
+        var headers = new[] { "ID", "PO Number", "Supplier ID", "Supplier Name", "Order Date", "Expected Date", "Shipping", "Total", "Status", "Currency", "Notes" };
         var filtered = data.PurchaseOrders.Where(p => IsInDateRange(p.OrderDate, startDate, endDate));
         var rows = filtered.Select(p => new object[]
         {
             p.Id,
+            p.PoNumber,
             p.SupplierId,
             Named(supplierNames, p.SupplierId),
             p.OrderDate,
             p.ExpectedDeliveryDate,
+            p.ShippingCost,
             p.Total,
             p.Status.ToString(),
-            p.OriginalCurrency
+            p.OriginalCurrency,
+            p.Notes
         }).ToList();
         return (headers, rows);
     }

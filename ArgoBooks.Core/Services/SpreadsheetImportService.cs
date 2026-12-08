@@ -1993,6 +1993,12 @@ public class SpreadsheetImportService
                     var existing = data.PurchaseOrders.FirstOrDefault(p => p.Id == po.Id);
                     if (skipExisting && existing != null) return ImportEntityResult.SkippedExisting;
                     po = Merge(po, existing);
+                    if (existing == null && string.IsNullOrWhiteSpace(po.PoNumber))
+                    {
+                        var poIds = new IdGenerator(data);
+                        poIds.NextPurchaseOrderId();
+                        po.PoNumber = poIds.NextPurchaseOrderNumber();
+                    }
 
                     // Convert at the exact order date from the row's own currency or else the record's or the company's, deferring (pending + enqueue) when unpriceable. Shared with Tier 1.
                     if (Changes(existing, ["orderDate", "total", "originalCurrency"]))
@@ -5158,7 +5164,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
 
     private void ImportPurchaseOrders(CompanyData data, List<string> headers, List<List<object?>> rows, ImportOptions? options = null)
     {
-        var takenIds = TakenIds(data.PurchaseOrders.SelectMany(p => new[] { p.Id, p.PoNumber }), headers, rows, "ID");
+        var takenIds = TakenIds(data.PurchaseOrders.SelectMany(p => new[] { p.Id, p.PoNumber }), headers, rows, "ID", "PO Number");
 
         for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++)
         {
@@ -5174,8 +5180,10 @@ Respond with ONLY a JSON array, one entry per product in the same order:
                 continue;
 
             // Blank ID: mint a unique one so distinct rows aren't collapsed into a single record.
-            if (string.IsNullOrWhiteSpace(id))
-                id = new IdGenerator(data).NextPurchaseOrderId(takenIds);
+            var ids = new IdGenerator(data);
+            var mintedId = string.IsNullOrWhiteSpace(id);
+            if (mintedId)
+                id = ids.NextPurchaseOrderId(takenIds);
 
             var existing = data.PurchaseOrders.FirstOrDefault(p => p.Id == id);
             if (options?.SkipExistingRecords == true && existing != null) { options.SkippedCount++; continue; }
@@ -5186,16 +5194,30 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             bool Set(params string[] columns) => existing == null || columns.Any(headers.Contains);
 
             po.Id = id;
+            var poNumber = GetString(row, headers, "PO Number");
+            if (!string.IsNullOrWhiteSpace(poNumber))
+                po.PoNumber = poNumber;
+            // An order without a number is numbered as the Purchase Orders page numbers a new one.
+            else if (existing == null)
+            {
+                if (!mintedId)
+                    ids.NextPurchaseOrderId(takenIds);
+                po.PoNumber = ids.NextPurchaseOrderNumber();
+            }
             if (Set("Supplier ID"))
                 po.SupplierId = supplierId;
             if (Set("Order Date"))
                 po.OrderDate = orderDate;
             if (Set("Expected Date"))
                 po.ExpectedDeliveryDate = GetDateTime(row, headers, "Expected Date");
+            if (Set("Shipping"))
+                po.ShippingCost = GetDecimal(row, headers, "Shipping");
             if (Set("Total"))
                 po.Total = total;
             if (Set("Status"))
                 po.Status = ParseEnum(GetString(row, headers, "Status"), PurchaseOrderStatus.Draft);
+            if (Set("Notes"))
+                po.Notes = GetString(row, headers, "Notes");
 
             // Per-row currency detected from the amount cells, else the record's own when updating,
             // else the company currency. Left as it is when nothing it is priced from changed.
@@ -5317,6 +5339,9 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             po.LineItems = lineItems;
             // Calculate subtotal from line items
             po.Subtotal = lineItems.Sum(li => li.Total);
+            // A sheet without shipping still carries it as the gap between the total and the lines.
+            if (po.ShippingCost == 0 && po.Total > po.Subtotal)
+                po.ShippingCost = po.Total - po.Subtotal;
 
             if (options != null)
             {
