@@ -1008,7 +1008,12 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
         var order = companyData?.PurchaseOrders.FirstOrDefault(o => o.Id == item.Id);
         if (companyData == null || order == null || App.ExpenseModalsViewModel is not { } expenses) return;
 
-        if (companyData.Expenses.FirstOrDefault(e => e.PurchaseOrderId == order.Id) is { } bill)
+        var bill = companyData.Expenses.FirstOrDefault(e => e.PurchaseOrderId == order.Id);
+        // A return points at the bill's lines and amounts, so the bill stays as it is while it has one.
+        if (bill != null && companyData.Returns.Any(r => r.OriginalTransactionId == bill.Id))
+            _ = App.ShowInfoDialogAsync("Record Bill".Translate(),
+                "The bill for this order, {0}, has a return, so it can't be changed. You can find it on the Expenses page.".TranslateFormat(bill.Id));
+        else if (bill != null)
             expenses.OpenEditModal(new ExpenseDisplayItem { Id = bill.Id });
         else
             expenses.OpenRecordBillModal(order);
