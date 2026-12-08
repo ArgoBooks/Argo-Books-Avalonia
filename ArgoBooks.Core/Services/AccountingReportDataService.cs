@@ -292,53 +292,77 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         return category?.Name ?? "Uncategorized";
     }
 
+    /// <summary>One transaction's tax at one rate, before the Tax Summary decides which rate to list it under.</summary>
+    internal readonly record struct TaxPart(decimal Rate, decimal Taxable, bool Synced, decimal Amount);
+
     /// <summary>
-    /// Adds a transaction's tax, by rate, to <paramref name="byRate"/> for the Tax Summary. The amount
-    /// is the transaction's own recorded tax (<c>EffectiveTaxAmountUSD</c>), the figure the Balance
-    /// Sheet and the tax charts use, shared across its lines by each line's own tax
-    /// (<see cref="LineAllocation.AllocateTax"/>). A transaction whose lines carry no tax goes under
-    /// its own rate.
+    /// A transaction's tax, by rate, for the Tax Summary. The amount is the transaction's own recorded
+    /// tax (<c>EffectiveTaxAmountUSD</c>), the figure the Balance Sheet and the tax charts use, shared
+    /// across its lines by each line's own tax (<see cref="LineAllocation.AllocateTax"/>). A transaction
+    /// whose lines carry no tax goes under its own rate.
     /// </summary>
-    private void AddTaxByRate(Dictionary<decimal, decimal> byRate, Transaction txn)
+    private List<TaxPart> TaxParts(Transaction txn)
     {
         var taxDisplay = ToDisplay(txn.EffectiveTaxAmountUSD, txn.Date);
         if (taxDisplay == 0)
-            return;
+            return [];
+
+        var synced = ImportTracking.IsFromSync(txn);
 
         // LineItem.TaxRate is a fraction (0.08); Transaction.TaxRate is a percentage (8).
         if (!LineAllocation.HasLineTax(txn.LineItems))
-        {
-            var rate = SummaryRate(txn.TaxRate / 100m, txn.Amount - txn.Discount);
-            byRate[rate] = byRate.GetValueOrDefault(rate) + taxDisplay;
-            return;
-        }
+            return [new TaxPart(txn.TaxRate / 100m, txn.Amount - txn.Discount, synced, taxDisplay)];
 
-        foreach (var (line, share) in LineAllocation.AllocateTax(txn.LineItems, taxDisplay).Shares)
-        {
-            if (share == 0) continue;
-            var rate = SummaryRate(line.TaxRate, line.Subtotal);
-            byRate[rate] = byRate.GetValueOrDefault(rate) + share;
-        }
+        var linesSubtotal = txn.LineItems.Sum(l => l.Subtotal);
+        return LineAllocation.AllocateTax(txn.LineItems, taxDisplay).Shares
+            .Where(s => s.AmountUSD != 0)
+            .Select(s => new TaxPart(
+                s.Line.TaxRate,
+                linesSubtotal == 0 ? s.Line.Subtotal : s.Line.Subtotal - txn.Discount * s.Line.Subtotal / linesSubtotal,
+                synced,
+                s.AmountUSD))
+            .ToList();
     }
 
-    /// <summary>
-    /// The rate a line's tax is listed under. A rate worked out from imported cent amounts, such as
-    /// 13.026% from $0.65 on $4.99, goes under the shortest rate that gives the same tax on the same amount.
-    /// </summary>
-    internal static decimal SummaryRate(decimal rate, decimal taxableBase)
+    /// <summary>Totals tax by rate, putting a tax several rates fit under one that other lines in the report use.</summary>
+    internal static Dictionary<decimal, decimal> TaxByRate(IEnumerable<TaxPart> parts, IReadOnlyCollection<TaxPart> all)
     {
-        // A rate typed in has at most three decimals of a percent, like Quebec's 9.975%, and is kept as it is.
-        if (rate == Math.Round(rate, 5) || taxableBase <= 0)
-            return Math.Round(rate, 5);
+        var known = all
+            .Select(p => SummaryRates(p.Rate, p.Taxable, p.Synced))
+            .Where(r => r.Count == 1)
+            .Select(r => r[0])
+            .ToHashSet();
 
-        var tax = Math.Round(taxableBase * rate, 2, MidpointRounding.AwayFromZero);
-        for (var places = 2; places < 5; places++)
+        var byRate = new Dictionary<decimal, decimal>();
+        foreach (var part in parts)
         {
-            var shorter = Math.Round(rate, places);
-            if (Math.Round(taxableBase * shorter, 2, MidpointRounding.AwayFromZero) == tax)
-                return shorter;
+            var rates = SummaryRates(part.Rate, part.Taxable, part.Synced);
+            var rate = rates.Where(known.Contains).DefaultIfEmpty(rates[0]).MinBy(r => Math.Abs(r - part.Rate));
+            byRate[rate] = byRate.GetValueOrDefault(rate) + part.Amount;
         }
-        return Math.Round(rate, 5);
+        return byRate;
+    }
+
+    /// <summary>A synced sale's rate is its tax divided by its price, so it may go under any of the shortest rates that give that tax to the cent.</summary>
+    internal static IReadOnlyList<decimal> SummaryRates(decimal rate, decimal taxableBase, bool synced)
+    {
+        if (!synced || taxableBase < 0.01m)
+            return [Math.Round(rate, 5)];
+
+        // Half a cent either way allows for the seller's system rounding a half cent up or down.
+        var tax = Math.Round(taxableBase * rate, 2, MidpointRounding.AwayFromZero);
+        var low = (tax - 0.005m) / taxableBase;
+        var high = (tax + 0.005m) / taxableBase;
+        for (var places = 2; places <= 5; places++)
+        {
+            var step = 1m / (decimal)Math.Pow(10, places);
+            var rates = new List<decimal>();
+            for (var candidate = Math.Ceiling(low / step) * step; candidate <= high; candidate += step)
+                rates.Add(Math.Round(candidate, places));
+            if (rates.Count > 0)
+                return rates.OrderBy(r => Math.Abs(r - rate)).ToList();
+        }
+        return [Math.Round(rate, 5)];
     }
 
     /// <summary>
@@ -3136,24 +3160,29 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             .Where(r => IsInDateRange(r.Date))
             .ToList();
 
-        var taxCollectedByRate = new Dictionary<decimal, decimal>();
-        foreach (var rev in filteredRevenues)
-            AddTaxByRate(taxCollectedByRate, rev);
+        var collectedParts = filteredRevenues.SelectMany(TaxParts).ToList();
 
         // Tax paid on expenses, grouped by tax rate
         var filteredExpenses = companyData.Expenses
             .Where(e => IsInDateRange(e.Date))
             .ToList();
 
-        var taxPaidByRate = new Dictionary<decimal, decimal>();
+        var paidParts = new List<TaxPart>();
+        var claimedAtRuleRate = new List<(decimal Rate, decimal Amount)>();
         foreach (var exp in filteredExpenses)
         {
             var claimableUSD = PurchaseTax.ClaimableUSD(exp, Rule);
             if (claimableUSD == exp.EffectiveTaxAmountUSD)
-                AddTaxByRate(taxPaidByRate, exp);
+                paidParts.AddRange(TaxParts(exp));
             else if (claimableUSD != 0 && Rule.ClaimableRate is { } rate)
-                taxPaidByRate[rate] = taxPaidByRate.GetValueOrDefault(rate) + ToDisplay(claimableUSD, exp.Date);
+                claimedAtRuleRate.Add((rate, ToDisplay(claimableUSD, exp.Date)));
         }
+
+        var allParts = collectedParts.Concat(paidParts).ToList();
+        var taxCollectedByRate = TaxByRate(collectedParts, allParts);
+        var taxPaidByRate = TaxByRate(paidParts, allParts);
+        foreach (var (rate, amount) in claimedAtRuleRate)
+            taxPaidByRate[rate] = taxPaidByRate.GetValueOrDefault(rate) + amount;
 
         // Tax handed back on refunds in range is no longer owed (docs/Calculations.md §8).
         var taxRefunded = RefundAggregator.GetRefundedTaxInDateRangeDisplay(

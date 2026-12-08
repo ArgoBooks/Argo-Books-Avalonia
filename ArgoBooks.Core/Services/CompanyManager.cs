@@ -1271,7 +1271,7 @@ public class CompanyManager : IDisposable
             return;
 
         var imported = data.Revenues
-            .Where(r => r.Notes == "Imported from Stripe" || r.Notes.Contains("Imported from the Argo Books API ("))
+            .Where(ImportTracking.IsFromSync)
             .Select(r => r.Id)
             .ToHashSet();
         var waiting = data.Returns
