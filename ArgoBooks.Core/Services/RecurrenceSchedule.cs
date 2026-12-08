@@ -37,12 +37,7 @@ public static class RecurrenceSchedule
         return next;
     }
 
-    /// <summary>
-    /// Where a schedule that has already run picks up after its start date or cadence is changed.
-    /// The dates the old series reached before <paramref name="oldNext"/> are done, and the new
-    /// series picks up in the month (or, for a weekly cadence, the week) the old next date falls in,
-    /// so moving the day earlier does not skip a period and moving it later does not book one twice.
-    /// </summary>
+    /// <summary>Where a schedule that has already run picks up after its start or cadence changes, so no period is skipped or booked twice.</summary>
     public static DateTime NextAfterChange(
         DateTime oldStart, Frequency oldFrequency, DateTime oldNext, DateTime newStart, Frequency newFrequency)
     {
@@ -54,6 +49,9 @@ public static class RecurrenceSchedule
             {
                 Frequency.Weekly => floor.AddDays(-6),
                 Frequency.BiWeekly => floor.AddDays(-13),
+                // A quarter or a year runs across months, so a new date within half a period of the old one still counts as that period's.
+                Frequency.Quarterly => floor.AddDays(-45),
+                Frequency.Annually => floor.AddMonths(-6),
                 _ => new DateTime(floor.Year, floor.Month, 1)
             };
             var dayAfterLast = lastReached.Value.AddDays(1);

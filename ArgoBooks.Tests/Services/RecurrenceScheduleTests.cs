@@ -88,6 +88,24 @@ public class RecurrenceScheduleTests
         Assert.Equal(new DateTime(year, month, day), next);
     }
 
+    /// <summary>
+    /// A yearly or quarterly schedule booked through March 2026 and due in March 2027 keeps the 2027
+    /// date when it moves into February, and moving it later in March does not book 2026 again.
+    /// </summary>
+    [Theory]
+    [InlineData(Frequency.Annually, 2027, 2, 10, 2027, 2, 10)]
+    [InlineData(Frequency.Annually, 2026, 3, 20, 2027, 3, 20)]
+    [InlineData(Frequency.Quarterly, 2026, 2, 10, 2026, 5, 10)]
+    public void NextAfterChange_MovedIntoAnEarlierMonth_KeepsThatPeriod(
+        Frequency frequency, int startYear, int startMonth, int startDay, int year, int month, int day)
+    {
+        var oldNext = frequency == Frequency.Annually ? new DateTime(2027, 3, 15) : new DateTime(2026, 6, 15);
+        var next = RecurrenceSchedule.NextAfterChange(
+            new DateTime(2026, 3, 15), frequency, oldNext, new DateTime(startYear, startMonth, startDay), frequency);
+
+        Assert.Equal(new DateTime(year, month, day), next);
+    }
+
     /// <summary>Weekly booked through Jan 19 goes monthly on Feb 5; monthly booked through April goes yearly next January.</summary>
     [Theory]
     [InlineData(Frequency.Weekly, 2026, 1, 26, Frequency.Monthly, 2026, 2, 5)]
