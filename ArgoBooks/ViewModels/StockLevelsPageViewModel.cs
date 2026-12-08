@@ -378,12 +378,14 @@ public partial class StockLevelsPageViewModel : SortablePageViewModelBase
 
         if (FilterLocation != "All")
         {
-            var locationId = (companyData.Locations)
-                .FirstOrDefault(l => l.Name == FilterLocation)?.Id;
+            var locationIds = companyData.Locations
+                .Where(l => l.Name == FilterLocation)
+                .Select(l => l.Id)
+                .ToHashSet();
 
-            if (locationId != null)
+            if (locationIds.Count > 0)
             {
-                filtered = filtered.Where(i => i.LocationId == locationId);
+                filtered = filtered.Where(i => locationIds.Contains(i.LocationId));
             }
         }
 

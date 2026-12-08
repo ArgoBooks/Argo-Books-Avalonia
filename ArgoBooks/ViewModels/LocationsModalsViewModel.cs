@@ -586,6 +586,14 @@ public partial class LocationsModalsViewModel : ViewModelBase
             ModalNameError = "Location name is required.".Translate();
             isValid = false;
         }
+        else if (App.CompanyManager?.CompanyData?.Locations.Any(l =>
+                     l.Name.Equals(ModalName.Trim(), StringComparison.OrdinalIgnoreCase) &&
+                     (_editingLocation == null || l.Id != _editingLocation.Id)) == true)
+        {
+            // Stock pages pick a location by its name, so two with the same name could not be told apart.
+            ModalNameError = "A location with this name already exists.".Translate();
+            isValid = false;
+        }
 
         return isValid;
     }

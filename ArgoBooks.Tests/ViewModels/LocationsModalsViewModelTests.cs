@@ -54,4 +54,15 @@ public class LocationsModalsViewModelTests : ModalViewModelTestBase
     {
         Assert.Equal("Retail Store", LocationsPageViewModel.GetLocationType(new Location { Name = "Corner store" }));
     }
+
+    [Fact]
+    public void SaveNew_NameAlreadyUsed_IsRefused()
+    {
+        var vm = new LocationsModalsViewModel();
+        Add(vm, "Main");
+        Add(vm, "main");
+
+        Assert.Single(Company.Locations);
+        Assert.NotNull(vm.ModalNameError);
+    }
 }
