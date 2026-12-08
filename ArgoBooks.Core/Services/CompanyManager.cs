@@ -207,13 +207,38 @@ public class CompanyManager : IDisposable
             if (data == null || !ReferenceEquals(CompanyData, data) || _currentTempDirectory == null)
                 throw new InvalidOperationException("No company is currently open.");
 
+            try
+            {
+                await write();
+            }
+            catch (Exception ex) when (MayHaveChangedFiles(ex))
+            {
+                _workingFolderAheadOfFile = true;
+                throw;
+            }
             _workingFolderAheadOfFile = true;
-            await write();
         }
         finally
         {
             _saveLock.Release();
         }
+    }
+
+    /// <summary>A write that stops on a file system failure, a full disk say, can leave a file part written; any other failure comes before a file is touched.</summary>
+    private static bool MayHaveChangedFiles(Exception ex) => ex is IOException or UnauthorizedAccessException;
+
+    private void RunTempWrite(Action write)
+    {
+        try
+        {
+            write();
+        }
+        catch (Exception ex) when (MayHaveChangedFiles(ex))
+        {
+            _workingFolderAheadOfFile = true;
+            throw;
+        }
+        _workingFolderAheadOfFile = true;
     }
 
     /// <summary>
@@ -227,8 +252,7 @@ public class CompanyManager : IDisposable
         {
             try
             {
-                _workingFolderAheadOfFile = true;
-                write();
+                RunTempWrite(write);
             }
             finally
             {
@@ -249,8 +273,7 @@ public class CompanyManager : IDisposable
             if (data == null || !ReferenceEquals(CompanyData, data) || _currentTempDirectory == null)
                 return;
 
-            _workingFolderAheadOfFile = true;
-            write();
+            RunTempWrite(write);
 
             // The save this waited for may have written the company before the change reached it.
             data.ChangesMade = true;

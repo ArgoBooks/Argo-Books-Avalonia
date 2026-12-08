@@ -814,6 +814,31 @@ public class CompanyManagerTests : IDisposable
         }
     }
 
+    [Fact]
+    public async Task SaveSettingsOnly_AfterAPictureThatCouldNotBeRead_StillWritesTheSettings()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        var notAnImage = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.png");
+        try
+        {
+            await File.WriteAllTextAsync(notAnImage, "not an image");
+            await _manager.CreateCompanyAsync(path, "Acme");
+            var customer = new Customer { Id = "CUS-001", Name = "Alice" };
+            _manager.CompanyData!.Customers.Add(customer);
+            await _manager.SaveCompanyAsync();
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => _manager.SetCustomerAvatarAsync(customer, notAnImage));
+
+            Assert.True(await _manager.SaveSettingsOnlyAsync());
+        }
+        finally
+        {
+            await _manager.CloseCompanyAsync();
+            foreach (var p in new[] { path, notAnImage })
+                if (File.Exists(p)) File.Delete(p);
+        }
+    }
+
     #endregion
 
     #region ChangePassword Tests
