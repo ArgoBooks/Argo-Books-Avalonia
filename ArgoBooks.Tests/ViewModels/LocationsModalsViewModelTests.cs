@@ -1,3 +1,4 @@
+using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.ViewModels;
 using Xunit;
 
@@ -25,5 +26,32 @@ public class LocationsModalsViewModelTests : ModalViewModelTestBase
         Add(vm, "Garage");
 
         Assert.Equal(["LOC-002", "LOC-001", "LOC-003"], Company.Locations.Select(l => l.Id));
+    }
+
+    [Fact]
+    public void Type_IsSavedAndShown_AndUndoPutsItBack()
+    {
+        var vm = new LocationsModalsViewModel();
+        vm.OpenAddModal();
+        vm.ModalName = "Main Warehouse";
+        vm.ModalType = "Retail Store";
+        vm.SaveFormCommand.Execute(null);
+
+        var location = Company.Locations.Single();
+        Assert.Equal("Retail Store", LocationsPageViewModel.GetLocationType(location));
+
+        vm.OpenEditModal(new LocationDisplayItem { Id = location.Id, Name = location.Name, Type = "Retail Store" });
+        vm.ModalType = "Factory";
+        vm.SaveFormCommand.Execute(null);
+        Assert.Equal("Factory", location.Type);
+
+        Undo();
+        Assert.Equal("Retail Store", location.Type);
+    }
+
+    [Fact]
+    public void Type_NotSaved_IsGuessedFromTheName()
+    {
+        Assert.Equal("Retail Store", LocationsPageViewModel.GetLocationType(new Location { Name = "Corner store" }));
     }
 }
