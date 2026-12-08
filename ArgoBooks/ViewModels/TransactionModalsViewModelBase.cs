@@ -875,7 +875,8 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
                     SelectedCategory = CategoryOptionFor(selectedProduct),
                     Description = li.Description,
                     Quantity = li.Quantity,
-                    UnitPrice = li.UnitPrice
+                    UnitPrice = li.UnitPrice,
+                    Discount = li.Discount
                 };
                 // Fill each box's text along with its selection, so what the box shows never depends
                 // on which of its two bindings the dropdown applies first.
@@ -1304,7 +1305,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
             Quantity = li.Quantity ?? 0,
             UnitPrice = li.UnitPrice ?? 0,
             TaxRate = 0,
-            Discount = 0
+            Discount = li.Discount
         }).ToList();
     }
 
@@ -2455,7 +2456,15 @@ public abstract partial class TransactionLineItemBase : ObservableObject
 
     public bool HasPriceUnitHint => PriceUnitHint.Length > 0;
 
-    public decimal Amount => (Quantity ?? 0) * (UnitPrice ?? 0);
+    /// <summary>
+    /// The line's own discount, which only a sale made from an invoice carries. The form has no box
+    /// for it, so it is kept as loaded and taken off the line as the invoice took it.
+    /// </summary>
+    public decimal Discount { get; init; }
+
+    public decimal Amount => Discount == 0
+        ? (Quantity ?? 0) * (UnitPrice ?? 0)
+        : LineItem.SubtotalOf(Quantity ?? 0, UnitPrice ?? 0, Discount);
     public string AmountFormatted => CurrencyCode == null
         ? CurrencyService.Format(Amount)
         : CurrencyInfo.GetByCode(CurrencyCode).Format(Amount);

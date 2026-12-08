@@ -1456,8 +1456,12 @@ public class SpreadsheetImportService
             UnitPrice = invoice.Subtotal,
             Subtotal = invoice.Subtotal,
             Amount = invoice.Subtotal,
+            TaxRate = invoice.TaxRate,
             TaxAmount = invoice.TaxAmount,
-            Total = invoice.Total,
+            Fee = InvoiceMath.CustomFee(invoice.Subtotal, invoice.CustomFeeAmount, invoice.CustomFeeIsPercent) + invoice.ShippingAmount,
+            Discount = InvoiceMath.Discount(invoice.Subtotal, invoice.DiscountAmount, invoice.DiscountIsPercent),
+            // The deposit is held for the customer, not earned, so it stays out of the revenue (docs/Calculations.md §4).
+            Total = invoice.Total - invoice.SecurityDeposit,
             PaymentMethod = PaymentMethod.Other,
             PaymentStatus = isPaid && invoice.AmountPaid > 0 ? RevenuePaymentStatus.Paid
                 : invoice.AmountPaid > 0 ? RevenuePaymentStatus.Partial
