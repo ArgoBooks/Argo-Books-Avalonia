@@ -1337,6 +1337,12 @@ public class SpreadsheetImportService
     /// </summary>
     private readonly List<(Revenue Revenue, bool IsNew, string? InvoiceBefore, bool AmountDerived)> _revenuesNamingAnInvoice = [];
 
+    /// <summary>Existing products the current import updated, with their thresholds before it, carried to their stock by <see cref="FinishImport"/>.</summary>
+    private readonly Dictionary<string, (decimal ReorderPoint, decimal OverstockThreshold)> _productThresholdsBefore = [];
+
+    /// <summary>Stock record fields the current import's Inventory rows set, which a product's threshold change leaves alone.</summary>
+    private readonly HashSet<(string ItemId, string Field)> _stockFieldsImported = [];
+
     private void NoteRevenueNamingAnInvoice(Revenue revenue, bool isNew, string? invoiceBefore, bool amountDerived)
     {
         if (!string.IsNullOrEmpty(revenue.InvoiceId))
@@ -1404,6 +1410,44 @@ public class SpreadsheetImportService
                 AddAutoRevenueForInvoice(data, awaiting);
         }
         _invoicesAwaitingRevenue.Clear();
+
+        CarryProductThresholdsToStock(data);
+    }
+
+    /// <summary>Gives a product's new thresholds to its stock records still at the old ones, as editing the product in the app does.</summary>
+    private void CarryProductThresholdsToStock(CompanyData data)
+    {
+        foreach (var (productId, before) in _productThresholdsBefore)
+        {
+            var product = data.Products.FirstOrDefault(p => p.Id == productId);
+            if (product == null)
+                continue;
+            var reorderPointChanged = product.ReorderPoint != before.ReorderPoint;
+            var overstockChanged = product.OverstockThreshold != before.OverstockThreshold;
+            if (!reorderPointChanged && !overstockChanged)
+                continue;
+
+            foreach (var item in data.Inventory.Where(i => i.ProductId == product.Id))
+            {
+                var changed = false;
+                if (reorderPointChanged && item.ReorderPoint == before.ReorderPoint
+                    && !_stockFieldsImported.Contains((item.Id, "reorderPoint")))
+                {
+                    item.ReorderPoint = product.ReorderPoint;
+                    changed = true;
+                }
+                if (overstockChanged && item.OverstockThreshold == before.OverstockThreshold
+                    && !_stockFieldsImported.Contains((item.Id, "overstockThreshold")))
+                {
+                    item.OverstockThreshold = product.OverstockThreshold;
+                    changed = true;
+                }
+                if (changed)
+                    item.Status = item.CalculateStatus();
+            }
+        }
+        _productThresholdsBefore.Clear();
+        _stockFieldsImported.Clear();
     }
 
     /// <summary>
@@ -1779,6 +1823,9 @@ public class SpreadsheetImportService
                     if (existing == null || categoryGiven)
                         ResolveProductCategory(data, product, entityJson);
 
+                    if (existing != null)
+                        _productThresholdsBefore.TryAdd(existing.Id, (existing.ReorderPoint, existing.OverstockThreshold));
+
                     data.Products.AddOrUpdate(existing, product);
                     return existing != null ? ImportEntityResult.Updated : ImportEntityResult.Inserted;
                 }
@@ -1951,9 +1998,11 @@ public class SpreadsheetImportService
                 if (invItem != null && !string.IsNullOrEmpty(invItem.Id))
                 {
                     if (skipExisting && data.Inventory.Any(i => i.Id == invItem.Id)) return ImportEntityResult.SkippedExisting;
-                    return InventoryStockService.ImportStockRecord(data, invItem, given)
-                        ? ImportEntityResult.Inserted
-                        : ImportEntityResult.Updated;
+                    var stockCreated = InventoryStockService.ImportStockRecord(data, invItem, given);
+                    IEnumerable<string> stockFieldsSet = stockCreated ? ["reorderPoint", "overstockThreshold"] : given;
+                    foreach (var field in stockFieldsSet)
+                        _stockFieldsImported.Add((invItem.Id, field));
+                    return stockCreated ? ImportEntityResult.Inserted : ImportEntityResult.Updated;
                 }
                 return ImportEntityResult.Failed;
             case SpreadsheetSheetType.RentalInventory:
@@ -3970,6 +4019,8 @@ Respond with ONLY a JSON array, one entry per product in the same order:
                 product.SupplierId = supplierId;
 
             // Handle Reorder Point and Overstock Threshold
+            if (existing != null)
+                _productThresholdsBefore.TryAdd(product.Id, (product.ReorderPoint, product.OverstockThreshold));
             if (Set("Reorder Point"))
                 product.ReorderPoint = GetDecimal(row, headers, "Reorder Point");
             if (Set("Overstock Threshold"))
@@ -4039,7 +4090,11 @@ Respond with ONLY a JSON array, one entry per product in the same order:
                 LastUpdated = GetDateTime(row, headers, "Last Updated")
             };
 
-            if (!InventoryStockService.ImportStockRecord(data, record, fields) && options != null)
+            var created = InventoryStockService.ImportStockRecord(data, record, fields);
+            IEnumerable<string> fieldsSet = created ? ["reorderPoint", "overstockThreshold"] : fields;
+            foreach (var field in fieldsSet)
+                _stockFieldsImported.Add((id, field));
+            if (!created && options != null)
                 options.UpdatedCount++;
         }
     }
