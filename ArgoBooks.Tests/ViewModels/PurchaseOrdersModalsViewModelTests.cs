@@ -268,6 +268,22 @@ public class PurchaseOrdersModalsViewModelTests : ModalViewModelTestBase
         Assert.Equal(0, order.LineItems[0].QuantityReceived);
     }
     [Fact]
+    public void TheBillForAnOrder_IsDatedTheDayItsLastUnitsWereReceived()
+    {
+        var order = SeedOrderToReceive(quantity: 5, alreadyReceived: 0);
+        order.OrderDate = new DateTime(2026, 3, 1);
+        Company.Inventory.Add(new InventoryItem { Id = "INV-1", ProductId = "P1", InStock = 10, UnitCost = 8m });
+        Receive(new PurchaseOrdersModalsViewModel(), "3");
+        var receipt = Assert.Single(InventoryStockService.ReceiptAdjustments(Company, order));
+        receipt.Timestamp = new DateTime(2026, 5, 20, 12, 0, 0, DateTimeKind.Utc);
+
+        var expenses = new ExpenseModalsViewModel();
+        expenses.OpenRecordBillModal(order);
+
+        Assert.Equal(new DateTime(2026, 5, 20), expenses.ModalDate?.Date);
+    }
+
+    [Fact]
     public async Task RecordingTheBillForAReceivedOrder_SetsTheCostButLeavesTheStock()
     {
         var order = SeedOrderToReceive(quantity: 5, alreadyReceived: 0);

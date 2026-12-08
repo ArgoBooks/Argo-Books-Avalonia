@@ -214,7 +214,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
 
     /// <summary>
     /// Opens the add form filled in as the supplier's bill for what a purchase order has received:
-    /// its supplier, date, currency and shipping, and a line per product at the order's unit cost.
+    /// its supplier, currency and shipping, the day of its last receipt, and a line per product at the order's unit cost.
     /// Saved, the bill is linked to the order and leaves alone the stock the receipts already added.
     /// </summary>
     public void OpenRecordBillModal(PurchaseOrder order)
@@ -227,10 +227,16 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         LoadProductOptions();
         ResetForm();
 
-        var receivedInto = InventoryStockService.ReceiptAdjustments(companyData, order)
+        var receipts = InventoryStockService.ReceiptAdjustments(companyData, order).ToList();
+        var receivedInto = receipts
             .Select(a => companyData.Inventory.FirstOrDefault(i => i.Id == a.InventoryItemId))
             .OfType<InventoryItem>()
             .ToList();
+        // A supplier bills once the goods arrive, so the bill starts on the day the last of them was received.
+        var lastReceived = receipts
+            .Select(a => (a.Timestamp.Kind == DateTimeKind.Utc ? a.Timestamp.ToLocalTime() : a.Timestamp).Date)
+            .DefaultIfEmpty(DateTime.Today)
+            .Max();
         var lines = order.LineItems
             .Where(l => l.QuantityReceived > 0)
             .Select(l => new LineItem
@@ -245,7 +251,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
             .ToList();
         var bill = new Expense
         {
-            Date = order.OrderDate,
+            Date = lastReceived,
             SupplierId = order.SupplierId,
             OriginalCurrency = order.OriginalCurrency,
             LineItems = lines,
