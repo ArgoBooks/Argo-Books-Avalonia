@@ -2889,6 +2889,21 @@ public partial class App : Application
     }
 
     /// <summary>
+    /// Gives a renamed company's backup copies its new name, so they are still listed, pruned and timed from.
+    /// </summary>
+    private static void RenameBackupCopies(string oldFilePath, string newFilePath)
+    {
+        if (SettingsService?.GlobalSettings.Backups is not { } settings || CompanyManager?.CurrentCompanyName is not { } newName)
+            return;
+
+        // A name ending in a dot is saved with the dot left off the file name but kept on its copies.
+        var oldName = Path.GetFileNameWithoutExtension(oldFilePath);
+        var backups = new BackupService(ErrorLogger);
+        backups.RenameCopies(settings, newFilePath, oldName, newName);
+        backups.RenameCopies(settings, newFilePath, oldName + ".", newName);
+    }
+
+    /// <summary>
     /// Moves or copies the password fingerprint unlock uses to a company's new file path, since it is stored under the path.
     /// </summary>
     private static void MoveBiometricPassword(string oldFilePath, string newFilePath, bool keepOld = false)

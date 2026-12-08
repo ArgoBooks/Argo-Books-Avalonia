@@ -140,6 +140,34 @@ public sealed class BackupService(IErrorLogger? errorLogger = null)
         return skipped;
     }
 
+    /// <summary>
+    /// Renames a company's copies to follow its new name, since copies are found by the name they
+    /// start with. A copy whose new name is already taken keeps its old one. Never throws.
+    /// </summary>
+    public void RenameCopies(BackupSettings settings, string? companyFilePath, string oldCompanyName, string newCompanyName)
+    {
+        var oldPrefix = CompanyManager.ToCompanyFileName(oldCompanyName) + Marker;
+        var newPrefix = CompanyManager.ToCompanyFileName(newCompanyName) + Marker;
+        if (string.Equals(oldPrefix, newPrefix, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        foreach (var copy in List(FolderFor(settings, companyFilePath), oldCompanyName))
+        {
+            try
+            {
+                var target = Path.Combine(
+                    Path.GetDirectoryName(copy.Path)!,
+                    newPrefix + Path.GetFileName(copy.Path)[oldPrefix.Length..]);
+                if (!File.Exists(target))
+                    File.Move(copy.Path, target);
+            }
+            catch (Exception ex)
+            {
+                errorLogger?.LogWarning($"Could not rename a backup copy: {ex.Message}", "Backup");
+            }
+        }
+    }
+
     /// <summary>Copies of this company in <paramref name="folder"/>, newest first.</summary>
     public IReadOnlyList<BackupFile> List(string? folder, string? companyName)
     {

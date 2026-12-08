@@ -366,6 +366,7 @@ public partial class App
         CompanyManager.CompanyRenamed += async (_, e) =>
         {
             MoveBiometricPassword(e.OldFilePath, e.NewFilePath);
+            RenameBackupCopies(e.OldFilePath, e.NewFilePath);
             if (SettingsService != null)
             {
                 SettingsService.CarryCompanySettings(e.OldFilePath, e.NewFilePath, keepOld: false);
