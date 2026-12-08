@@ -197,6 +197,15 @@ public partial class PasswordPromptModalViewModel : ViewModelBase
         }
     }
 
+    /// <summary>
+    /// Closes the prompt without asking and answers its wait as cancelled.
+    /// </summary>
+    public void Dismiss()
+    {
+        CloseCore();
+        _completionSource?.TrySetResult(null);
+    }
+
     private void CloseCore()
     {
         IsOpen = false;

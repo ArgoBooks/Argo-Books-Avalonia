@@ -1364,50 +1364,23 @@ public partial class App
                 biometricAvailable = await platformService.IsBiometricAvailableAsync();
             }
 
-            var password = await passwordModal.ShowAsync(companyName, filePath, biometricAvailable,
-                "Password is required to make changes to the payment portal.".Translate());
-
-            if (password == null)
+            // An auto-lock closes the company under the prompt, after which its password can no longer be checked.
+            void DismissOnClose(object? sender, EventArgs e) => passwordModal.Dismiss();
+            CompanyManager.CompanyClosed += DismissOnClose;
+            try
             {
-                // User cancelled
-                return false;
-            }
+                var password = await passwordModal.ShowAsync(companyName, filePath, biometricAvailable,
+                    "Password is required to make changes to the payment portal.".Translate());
 
-            if (passwordModal.IsBiometricAnswer(password))
-            {
-                // biometric login succeeded, retrieve stored password and verify
-                var fileId = GetBiometricFileId(filePath);
-                var storedPassword = platformService.GetPasswordForBiometric(fileId);
-                if (!string.IsNullOrEmpty(storedPassword) && CompanyManager.VerifyCurrentPassword(storedPassword))
+                if (password == null)
                 {
-                    passwordModal.Close();
-                    return true;
+                    // User cancelled
+                    return false;
                 }
 
-                // Stored password didn't match, fall back to manual entry
-                passwordModal.ShowError("Stored password not found. Please enter the password manually.".Translate());
-                password = await passwordModal.WaitForPasswordAsync();
-                if (password == null)
-                    return false;
-            }
-
-            // Verify the entered password
-            while (true)
-            {
-                if (CompanyManager.VerifyCurrentPassword(password))
-                {
-                    passwordModal.Close();
-                    return true;
-                }
-
-                passwordModal.ShowError("Incorrect password. Please try again.".Translate());
-                password = await passwordModal.WaitForPasswordAsync();
-                if (password == null)
-                    return false;
-
-                // Handle biometric login retry
                 if (passwordModal.IsBiometricAnswer(password))
                 {
+                    // biometric login succeeded, retrieve stored password and verify
                     var fileId = GetBiometricFileId(filePath);
                     var storedPassword = platformService.GetPasswordForBiometric(fileId);
                     if (!string.IsNullOrEmpty(storedPassword) && CompanyManager.VerifyCurrentPassword(storedPassword))
@@ -1415,11 +1388,48 @@ public partial class App
                         passwordModal.Close();
                         return true;
                     }
+
+                    // Stored password didn't match, fall back to manual entry
                     passwordModal.ShowError("Stored password not found. Please enter the password manually.".Translate());
                     password = await passwordModal.WaitForPasswordAsync();
                     if (password == null)
                         return false;
                 }
+
+                // Verify the entered password
+                while (true)
+                {
+                    if (CompanyManager.VerifyCurrentPassword(password))
+                    {
+                        passwordModal.Close();
+                        return true;
+                    }
+
+                    passwordModal.ShowError("Incorrect password. Please try again.".Translate());
+                    password = await passwordModal.WaitForPasswordAsync();
+                    if (password == null)
+                        return false;
+
+                    // Handle biometric login retry
+                    if (passwordModal.IsBiometricAnswer(password))
+                    {
+                        var fileId = GetBiometricFileId(filePath);
+                        var storedPassword = platformService.GetPasswordForBiometric(fileId);
+                        if (!string.IsNullOrEmpty(storedPassword) && CompanyManager.VerifyCurrentPassword(storedPassword))
+                        {
+                            passwordModal.Close();
+                            return true;
+                        }
+                        passwordModal.ShowError("Stored password not found. Please enter the password manually.".Translate());
+                        password = await passwordModal.WaitForPasswordAsync();
+                        if (password == null)
+                            return false;
+                    }
+                }
+            }
+            finally
+            {
+                CompanyManager.CompanyClosed -= DismissOnClose;
             }
         };
 
