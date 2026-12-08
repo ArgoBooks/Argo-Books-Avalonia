@@ -111,10 +111,12 @@ public static class ExpenseAssetLink
         existing.PurchaseDate = expense.Date;
 
         // An asset that took the whole expense follows its new amount; one that took only part of it keeps the cost it was given.
-        if (costBeforeEdit is { } oldCost && existing.Cost == oldCost
-            && string.Equals(existing.Currency, currencyBeforeEdit, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(existing.Currency, currencyBeforeEdit, StringComparison.OrdinalIgnoreCase))
         {
-            existing.Cost = PurchaseTax.Cost(expense, rule);
+            if (costBeforeEdit is { } oldCost && existing.Cost == oldCost)
+                existing.Cost = PurchaseTax.Cost(expense, rule);
+
+            // A new currency on the expense usually corrects a wrong label, so a part's amount is kept and moves to it too.
             existing.Currency = expense.OriginalCurrency;
         }
 
