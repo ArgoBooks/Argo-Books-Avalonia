@@ -124,6 +124,16 @@ public class CurrencyImportPreparerTests : IDisposable
         Assert.Equal("ISK", CurrencyImportPreparer.ScanRows(["Total"], rows, "USD")[0]);
     }
 
+    [Fact]
+    public void ScanRows_WholeNumberAmount_IsTheCompanysCurrencyWhenThatHasNoDecimals()
+    {
+        IReadOnlyList<IReadOnlyList<object?>> yen = [new List<object?> { "¥95,000" }];
+        IReadOnlyList<IReadOnlyList<object?>> kronur = [new List<object?> { "kr 500" }];
+
+        Assert.Equal("JPY", CurrencyImportPreparer.ScanRows(["Total"], yen, "JPY")[0]);
+        Assert.Equal("ISK", CurrencyImportPreparer.ScanRows(["Total"], kronur, "ISK")[0]);
+    }
+
     private static SpreadsheetAnalysisResult RevenueAnalysis() => new()
     {
         Sheets =

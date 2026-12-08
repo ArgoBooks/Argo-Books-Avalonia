@@ -286,7 +286,7 @@ public static class CurrencyImportPreparer
     /// uniquely identifies one candidate (e.g. "¥95,000" -> JPY (0 dp), "¥1,200.00" -> CNY (2 dp)).
     /// Returns <c>null</c> when the symbol is unknown, has a single candidate, or more than one
     /// candidate shares the displayed decimal count (e.g. "$" -> USD/CAD/AUD are all 2 dp).
-    /// A whole number is also left unresolved when the company's own currency is a candidate.
+    /// A whole number is the company's own currency when that is a candidate with no decimals, and is left unresolved when it is one with decimals.
     /// </summary>
     private static string? DisambiguateByDecimals(string symbol, string formattedText, string? companyCurrency)
     {
@@ -298,7 +298,7 @@ public static class CurrencyImportPreparer
 
         // Amounts are often written without cents, so "kr 500" in a Swedish company is more likely kronor than Icelandic krónur, and the user is asked.
         if (shown == 0 && companyCurrency != null && candidates.Contains(companyCurrency, StringComparer.OrdinalIgnoreCase))
-            return null;
+            return CurrencyInfo.GetByCode(companyCurrency).DecimalPlaces == 0 ? companyCurrency.ToUpperInvariant() : null;
         string? match = null;
         foreach (var code in candidates)
         {
