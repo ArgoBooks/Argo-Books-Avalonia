@@ -443,8 +443,9 @@ public partial class QuotesPageViewModel : SortablePageViewModelBase
 
         if (!await ConfirmAnswerAsync(item, quote, status, oldStatus)) return;
 
+        var respondedAt = DateTime.UtcNow;
         quote.Status = status;
-        quote.RespondedAt = DateTime.UtcNow;
+        quote.RespondedAt = respondedAt;
         quote.UpdatedAt = DateTime.UtcNow;
         quote.History.Add(new InvoiceHistoryEntry
         {
@@ -466,6 +467,7 @@ public partial class QuotesPageViewModel : SortablePageViewModelBase
             () =>
             {
                 quote.Status = status;
+                quote.RespondedAt = respondedAt;
                 companyData.MarkAsModified();
                 LoadQuotes();
             }));
