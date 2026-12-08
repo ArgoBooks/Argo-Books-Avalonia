@@ -24,6 +24,9 @@ public sealed class BackupService(IErrorLogger? errorLogger = null)
     /// <summary>The date and time that follow <see cref="Marker"/> in a copy's file name.</summary>
     private static readonly Regex Stamp = new(@"^\d{8}-\d{6}$", RegexOptions.Compiled);
 
+    /// <summary>Held while copies are written, pruned or rewritten, so a copy is never deleted while a password change is rewriting it.</summary>
+    private static readonly SemaphoreSlim CopiesLock = new(1, 1);
+
     /// <summary>
     /// Whether enough time has passed for the chosen frequency. Measured from this company's newest
     /// copy on disk rather than from the app starting, so saving twice in a minute does not produce
@@ -96,10 +99,18 @@ public sealed class BackupService(IErrorLogger? errorLogger = null)
                 folder,
                 $"{CompanyManager.ToCompanyFileName(companyName)}{Marker}{DateTime.Now:yyyyMMdd-HHmmss}{FileFormatConstants.BackupFileExtension}");
 
-            await companyManager.ExportBackupAsync(path, cancellationToken);
+            await CopiesLock.WaitAsync(cancellationToken);
+            try
+            {
+                await companyManager.ExportBackupAsync(path, cancellationToken);
 
-            // Only after the new copy exists, so a failed write never costs an older good one.
-            Prune(folder, companyName, settings.CopiesToKeep);
+                // Only after the new copy exists, so a failed write never costs an older good one.
+                Prune(folder, companyName, settings.CopiesToKeep);
+            }
+            finally
+            {
+                CopiesLock.Release();
+            }
             return path;
         }
         catch (Exception ex)
@@ -122,26 +133,32 @@ public sealed class BackupService(IErrorLogger? errorLogger = null)
     {
         var skipped = 0;
         var companyCreatedAt = companyManager.CompanyData?.Settings.CreatedAt;
-        if (companyCreatedAt == null && companyManager.CurrentFilePath is { } companyPath)
-            companyCreatedAt = (await companyManager.GetFileInfoAsync(companyPath, cancellationToken))?.CreatedAt;
 
-        foreach (var backup in List(FolderFor(settings, companyManager.CurrentFilePath), companyManager.CurrentCompanyName))
+        await CopiesLock.WaitAsync(cancellationToken);
+        try
         {
-            try
+            foreach (var backup in List(FolderFor(settings, companyManager.CurrentFilePath), companyManager.CurrentCompanyName))
             {
-                // A copy of another company with the same name, kept in the same folder, is left under its own password.
-                if ((await companyManager.GetFileInfoAsync(backup.Path, cancellationToken))?.CompanyCreatedAt is { } copyOf
-                    && copyOf != companyCreatedAt)
-                    continue;
+                try
+                {
+                    // A copy of another company with the same name, kept in the same folder, is left under its own password.
+                    if ((await companyManager.GetFileInfoAsync(backup.Path, cancellationToken))?.CompanyCreatedAt is { } copyOf
+                        && copyOf != companyCreatedAt)
+                        continue;
 
-                if (!await companyManager.ReencryptBackupAsync(backup.Path, oldPassword, newPassword, cancellationToken))
+                    if (!await companyManager.ReencryptBackupAsync(backup.Path, oldPassword, newPassword, cancellationToken))
+                        skipped++;
+                }
+                catch (Exception ex)
+                {
                     skipped++;
+                    errorLogger?.LogError(ex, ErrorCategory.FileSystem, "Could not lock a backup copy with the new password");
+                }
             }
-            catch (Exception ex)
-            {
-                skipped++;
-                errorLogger?.LogError(ex, ErrorCategory.FileSystem, "Could not lock a backup copy with the new password");
-            }
+        }
+        finally
+        {
+            CopiesLock.Release();
         }
 
         if (skipped > 0)
