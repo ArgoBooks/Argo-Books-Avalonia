@@ -1342,8 +1342,10 @@ public partial class RentalRecordsModalsViewModel : ViewModelBase
         if (companyData == null)
             return;
 
+        // A rental being edited keeps its own item and customer even after they stop being active.
+        var editingItemIds = _editingRecord?.EffectiveLineItems().Select(li => li.RentalItemId).ToHashSet() ?? [];
         AvailableItems.Clear();
-        foreach (var rentalItem in companyData.RentalInventory.Where(i => i.Status == EntityStatus.Active))
+        foreach (var rentalItem in companyData.RentalInventory.Where(i => i.Status == EntityStatus.Active || editingItemIds.Contains(i.Id)))
         {
             var invItem = companyData.Inventory.FirstOrDefault(inv => inv.Id == rentalItem.InventoryItemId);
             var product = invItem != null ? companyData.Products.FirstOrDefault(p => p.Id == invItem.ProductId) : null;
@@ -1361,7 +1363,8 @@ public partial class RentalRecordsModalsViewModel : ViewModelBase
         foreach (var item in sorted)
             AvailableItems.Add(item);
 
-        OptionLoader.Fill(AvailableCustomers, OptionLoader.Customers(companyData, activeOnly: true).AsOptions<CustomerOption>());
+        OptionLoader.Fill(AvailableCustomers, OptionLoader.Customers(companyData)
+            .Where(c => c.Status == EntityStatus.Active || c.Id == _editingRecord?.CustomerId).AsOptions<CustomerOption>());
         OptionLoader.Fill(AvailableAccountants, OptionLoader.Accountants(companyData).AsOptions<AccountantOption>());
     }
 

@@ -380,4 +380,27 @@ public class RentalRecordsModalsViewModelTests : ModalViewModelTestBase
         Assert.Equal(7, stock.InStock);
         Assert.DoesNotContain(Company.StockAdjustments, a => a.Reason == "Rental edited");
     }
+
+    [Fact]
+    public void EditRental_WhoseItemAndCustomerAreNoLongerActive_StillSaves()
+    {
+        SeedRentableStock(7);
+        Company.RentalInventory.Single().Status = EntityStatus.Inactive;
+        Company.Customers.Single().Status = EntityStatus.Inactive;
+        var record = new RentalRecord
+        {
+            Id = "RNT-1", CustomerId = "CUST-1", RentalItemId = "RI-1", Quantity = 3,
+            RateType = RateType.Daily, RateAmount = 10m, Status = RentalStatus.Active,
+            StartDate = DateTime.Today, DueDate = DateTime.Today.AddDays(1)
+        };
+        Company.Rentals.Add(record);
+        var vm = new RentalRecordsModalsViewModel();
+
+        vm.OpenEditModal(new RentalRecordDisplayItem { Id = "RNT-1", IsActive = true });
+        vm.ModalDueDate = new DateTimeOffset(DateTime.Today.AddDays(5));
+        vm.SaveEditedRecord();
+
+        Assert.Equal(("CUST-1", "RI-1", DateTime.Today.AddDays(5)),
+            (record.CustomerId, record.EffectiveLineItems().Single().RentalItemId, record.DueDate));
+    }
 }
