@@ -295,12 +295,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
     /// <summary>One transaction's tax at one rate, before the Tax Summary decides which rate to list it under.</summary>
     internal readonly record struct TaxPart(decimal Rate, decimal Taxable, bool Synced, decimal Amount);
 
-    /// <summary>
-    /// A transaction's tax, by rate, for the Tax Summary. The amount is the transaction's own recorded
-    /// tax (<c>EffectiveTaxAmountUSD</c>), the figure the Balance Sheet and the tax charts use, shared
-    /// across its lines by each line's own tax (<see cref="LineAllocation.AllocateTax"/>). A transaction
-    /// whose lines carry no tax goes under its own rate.
-    /// </summary>
+    /// <summary>Shares the transaction's recorded tax across its lines, so the Tax Summary agrees with the Balance Sheet and the tax charts.</summary>
     private List<TaxPart> TaxParts(Transaction txn)
     {
         var taxDisplay = ToDisplay(txn.EffectiveTaxAmountUSD, txn.Date);

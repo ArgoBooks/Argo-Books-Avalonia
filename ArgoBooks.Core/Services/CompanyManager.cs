@@ -1293,10 +1293,7 @@ public class CompanyManager : IDisposable
     /// <summary>Version of <see cref="LinkRecurringSourcesIfNeeded"/>. Changing it runs the pass again.</summary>
     public const string RecurringSourcesLinkVersion = "1";
 
-    /// <summary>
-    /// Links a recurring schedule saved without its source invoice to the draft it was set up from, so finishing
-    /// that draft still updates what later invoices copy. Same version-marker approach as <see cref="HealInvoiceTotalsIfNeeded"/>.
-    /// </summary>
+    /// <summary>Links older schedules to the draft they were set up from, so finishing that draft still updates what later invoices copy.</summary>
     public static void LinkRecurringSourcesIfNeeded(CompanyData data)
     {
         ArgumentNullException.ThrowIfNull(data);

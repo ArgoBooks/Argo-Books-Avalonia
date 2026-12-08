@@ -203,11 +203,7 @@ public static class InventoryStockService
             ? order.LineItems.Select(l => l.ProductId).ToHashSet()
             : [];
 
-    /// <summary>
-    /// Stock is costed at its last purchase, so when a purchase that set a record's cost no longer buys
-    /// that stock, or is moved before another purchase of it, the record goes back to the cost of the
-    /// latest purchase that still does.
-    /// </summary>
+    /// <summary>Stock is costed at its last purchase, so a purchase that no longer is the last puts back the cost of the one that now is.</summary>
     private static void RestorePreviousPurchaseCost(
         CompanyData data, IReadOnlyList<LineItem> oldLines, IReadOnlyList<LineItem> newLines, Transaction transaction,
         DateTime previousDate, HashSet<Product> costPriceChanged, Func<InventoryItem, Product, bool, StockChange.Builder> track)

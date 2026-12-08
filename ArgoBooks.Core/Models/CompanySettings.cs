@@ -87,10 +87,7 @@ public class CompanySettings
     [JsonPropertyName("importedRefundsRecordedVersion")]
     public string? ImportedRefundsRecordedVersion { get; set; }
 
-    /// <summary>
-    /// Set once each recurring schedule has been linked to the draft invoice it was set up from.
-    /// See CompanyManager.LinkRecurringSourcesIfNeeded.
-    /// </summary>
+    /// <summary>Records that the schedules in this file are linked to their drafts, so the link runs once per file.</summary>
     [JsonPropertyName("recurringSourcesLinkedVersion")]
     public string? RecurringSourcesLinkedVersion { get; set; }
 
