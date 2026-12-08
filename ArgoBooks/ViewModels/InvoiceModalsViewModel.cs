@@ -831,40 +831,50 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             item.PropertyChanged -= OnLineItemPropertyChanged;
         LineItems.Clear();
 
-        // One line per item for the days out: to the return, or to the due date while it is still out.
-        var days = RentalBookings.ChargeableDays(rental.StartDate, rental.ReturnDate ?? rental.DueDate);
-        foreach (var line in rental.EffectiveLineItems())
+        // A rental already invoiced gets a follow-up for only what its invoices left out.
+        if (rental.HasInvoices)
         {
-            var itemName = RentalBookings.ItemName(companyData, line.RentalItemId);
-            var unitCost = RentalBookings.UnitCost(line, days);
-
-            // Try to match rental item to a product by name, or create a synthetic one
-            var product = ProductOptions.FirstOrDefault(p =>
-                string.Equals(p.Name, itemName, StringComparison.OrdinalIgnoreCase));
-            if (product == null)
+            AddRentalLine(null, $"Rental {rental.Id}: charges not on its earlier invoices", 1,
+                RentalBookings.Unbilled(companyData, rental), rental.Id);
+        }
+        else
+        {
+            // One line per item for the days out: to the return, or to the due date while it is still out.
+            var days = RentalBookings.ChargeableDays(rental.StartDate, rental.ReturnDate ?? rental.DueDate);
+            foreach (var line in rental.EffectiveLineItems())
             {
-                product = new ProductOption { Id = line.RentalItemId, Name = itemName, Description = itemName, UnitPrice = unitCost };
-                ProductOptions.Add(product);
+                var itemName = RentalBookings.ItemName(companyData, line.RentalItemId);
+                var unitCost = RentalBookings.UnitCost(line, days);
+
+                // Try to match rental item to a product by name, or create a synthetic one
+                var product = ProductOptions.FirstOrDefault(p =>
+                    string.Equals(p.Name, itemName, StringComparison.OrdinalIgnoreCase));
+                if (product == null)
+                {
+                    product = new ProductOption { Id = line.RentalItemId, Name = itemName, Description = itemName, UnitPrice = unitCost };
+                    ProductOptions.Add(product);
+                }
+
+                var period = line.RateType switch { RateType.Weekly => "week", RateType.Monthly => "month", _ => "day" };
+                AddRentalLine(product,
+                    $"Rental: {itemName} ({CurrencyService.Format(line.RateAmount)}/{period}, {days} {(days == 1 ? "day" : "days")})",
+                    line.Quantity, unitCost, rental.Id);
             }
 
-            var period = line.RateType switch { RateType.Weekly => "week", RateType.Monthly => "month", _ => "day" };
-            AddRentalLine(product,
-                $"Rental: {itemName} ({CurrencyService.Format(line.RateAmount)}/{period}, {days} {(days == 1 ? "day" : "days")})",
-                line.Quantity, unitCost, rental.Id);
+            if (rental.ExtraCharges > 0)
+            {
+                AddRentalLine(null,
+                    string.IsNullOrWhiteSpace(rental.ExtraChargesNote) ? "Extra charges" : $"Extra charges: {rental.ExtraChargesNote}",
+                    1, rental.ExtraCharges, rental.Id);
+            }
+
+            // Once the rental is back the deposit is settled, so only the part kept is billed, as a charge.
+            var kept = RentalBookings.KeptDeposit(rental);
+            if (kept > 0)
+                AddRentalLine(null, "Kept security deposit", 1, kept, rental.Id);
         }
 
-        if (rental.ExtraCharges > 0)
-        {
-            AddRentalLine(null,
-                string.IsNullOrWhiteSpace(rental.ExtraChargesNote) ? "Extra charges" : $"Extra charges: {rental.ExtraChargesNote}",
-                1, rental.ExtraCharges, rental.Id);
-        }
-
-        // Once the rental is back the deposit is settled, so only the part kept is billed, as a charge.
-        var kept = RentalBookings.KeptDeposit(rental);
-        if (kept > 0)
-            AddRentalLine(null, "Kept security deposit", 1, kept, rental.Id);
-        SecurityDeposit = rental.Status == RentalStatus.Returned ? 0 : rental.SecurityDeposit;
+        SecurityDeposit = rental.Status == RentalStatus.Returned || rental.HasInvoices ? 0 : rental.SecurityDeposit;
 
         UpdateTotals();
         // Setting the customer drew the paper while it still held the blank placeholder line.

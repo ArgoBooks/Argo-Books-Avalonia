@@ -2,6 +2,7 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Core.Models.Rentals;
+using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.ViewModels;
 using Xunit;
 
@@ -81,5 +82,33 @@ public class RentalInvoiceTests : ModalViewModelTestBase
 
         Assert.Equal(new[] { 20m }, vm.LineItems.Select(li => (li.Quantity ?? 0m) * (li.UnitPrice ?? 0m)));
         Assert.Equal(100m, vm.SecurityDeposit);
+    }
+
+    [Fact]
+    public void InvoiceFromAnInvoicedRental_BillsOnlyWhatTheReturnAdded()
+    {
+        SeedOneItemRental(RentalStatus.Returned, depositRefunded: 100m);
+        Company.Invoices.Add(new Invoice
+        {
+            Id = "INV-1", CustomerId = "CUST-1", SecurityDeposit = 100m,
+            LineItems = [new() { RentalRecordId = "RNT-1", Quantity = 1, UnitPrice = 10m }]
+        });
+        Company.Rentals.Single().InvoiceIds.Add("INV-1");
+
+        var vm = new InvoiceModalsViewModel();
+        vm.OpenCreateFromRental("RNT-1");
+
+        Assert.Equal(new[] { 10m }, vm.LineItems.Select(li => (li.Quantity ?? 0m) * (li.UnitPrice ?? 0m)));
+        Assert.Equal(0m, vm.SecurityDeposit);
+    }
+
+    [Fact]
+    public void CreateInvoice_IsOfferedAgainOnlyForChargesNotYetInvoiced()
+    {
+        var row = new RentalRecordDisplayItem { Status = nameof(RentalStatus.Returned), HasInvoices = true };
+        Assert.False(row.CanGenerateInvoice);
+
+        row = new RentalRecordDisplayItem { Status = nameof(RentalStatus.Returned), HasInvoices = true, Paid = true, HasUnbilledCharges = true };
+        Assert.True(row.CanGenerateInvoice);
     }
 }

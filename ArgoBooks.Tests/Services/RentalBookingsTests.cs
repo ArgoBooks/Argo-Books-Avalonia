@@ -283,4 +283,47 @@ public class RentalBookingsTests
         Assert.Equal((120m, 120m, "CUST-1", "RNT-001", RevenuePaymentStatus.Paid),
             (revenue.Total, revenue.TotalUSD, revenue.CustomerId, revenue.ReferenceNumber, revenue.PaymentStatus));
     }
+
+    private static (CompanyData Data, RentalRecord Rental) ReturnedRentalInvoicedFor(decimal billed, decimal invoiceDeposit)
+    {
+        var data = CompanyWithStock(1);
+        var rental = Rental("RNT-001", RentalStatus.Returned, -5, -2);
+        rental.TotalCost = 75m;
+        rental.SecurityDeposit = 20m;
+        rental.DepositRefunded = 5m;
+        rental.InvoiceIds.Add("INV-1");
+        data.Invoices.Add(new Invoice
+        {
+            Id = "INV-1", SecurityDeposit = invoiceDeposit,
+            LineItems = [new() { RentalRecordId = "RNT-001", Quantity = 1, UnitPrice = billed }]
+        });
+        data.Rentals.Add(rental);
+        return (data, rental);
+    }
+
+    [Fact]
+    public void Unbilled_IsWhatTheReturnAddedToTheInvoicedCharges()
+    {
+        var (data, rental) = ReturnedRentalInvoicedFor(billed: 30m, invoiceDeposit: 20m);
+
+        // The deposit was billed, so the 15 kept is already revenue and only the charges remain.
+        Assert.Equal(45m, RentalBookings.Unbilled(data, rental));
+    }
+
+    [Fact]
+    public void Unbilled_IncludesTheKeptDeposit_WhenNoInvoiceBilledTheDeposit()
+    {
+        var (data, rental) = ReturnedRentalInvoicedFor(billed: 30m, invoiceDeposit: 0m);
+
+        Assert.Equal(60m, RentalBookings.Unbilled(data, rental));
+    }
+
+    [Fact]
+    public void Unbilled_IsNothingWhileTheRentalIsOut()
+    {
+        var (data, rental) = ReturnedRentalInvoicedFor(billed: 30m, invoiceDeposit: 20m);
+        rental.Status = RentalStatus.Active;
+
+        Assert.Equal(0m, RentalBookings.Unbilled(data, rental));
+    }
 }

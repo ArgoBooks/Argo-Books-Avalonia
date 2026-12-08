@@ -198,6 +198,23 @@ public static class RentalBookings
             ? Math.Max(0m, rental.SecurityDeposit - (rental.DepositRefunded ?? rental.SecurityDeposit))
             : 0m;
 
+    /// <summary>What a returned rental charges beyond the lines its invoices already bill, such as late days or extra charges.</summary>
+    public static decimal Unbilled(CompanyData data, RentalRecord rental)
+    {
+        if (rental.Status != RentalStatus.Returned || rental.RevenueId != null)
+            return 0m;
+
+        var billed = rental.InvoiceIds
+            .Select(data.GetInvoice)
+            .OfType<Invoice>()
+            .SelectMany(i => i.LineItems)
+            .Where(li => li.RentalRecordId == rental.Id)
+            .Sum(li => li.Quantity * li.UnitPrice);
+        // An invoice that billed the deposit already had the kept part made revenue by the return.
+        var kept = DepositInvoice(rental, data) == null ? KeptDeposit(rental) : 0m;
+        return Math.Max(0m, Math.Round((rental.TotalCost ?? 0m) + kept - billed, 2, MidpointRounding.AwayFromZero));
+    }
+
     private static int UnitsOf(RentalRecord rental, string rentalItemId) =>
         rental.EffectiveLineItems().Where(li => li.RentalItemId == rentalItemId).Sum(li => li.Quantity);
 }

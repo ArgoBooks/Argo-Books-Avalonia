@@ -398,6 +398,7 @@ public partial class RentalRecordsPageViewModel : SortablePageViewModelBase
                 SettledByInvoice = settledByInvoice,
                 DepositRefundPending = depositRefundPending,
                 HasInvoices = record.HasInvoices,
+                HasUnbilledCharges = companyData != null && RentalBookings.Unbilled(companyData, record) > 0,
                 InvoiceId = record.InvoiceIds.FirstOrDefault() ?? string.Empty,
                 IsHighlighted = record.Id == HighlightTransactionId
             };
@@ -602,6 +603,9 @@ public partial class RentalRecordDisplayItem : ObservableObject
     /// <summary>The return recorded a deposit refund that has not reached the payments ledger.</summary>
     public bool DepositRefundPending { get; init; }
 
+    /// <summary>Returned with charges its invoices don't bill yet, such as late days or extra charges.</summary>
+    public bool HasUnbilledCharges { get; init; }
+
     public bool HasInvoiceId => !string.IsNullOrEmpty(InvoiceId);
 
     public string StartDateFormatted => StartDate.ToString(Core.Data.DateFormats.Short);
@@ -610,7 +614,7 @@ public partial class RentalRecordDisplayItem : ObservableObject
     public string TotalCostFormatted => CurrencyService.Format(TotalCost);
     public string DepositFormatted => CurrencyService.Format(SecurityDeposit);
     public string DaysOverdueText => DaysOverdue > 0 ? $"{DaysOverdue} days" : "-";
-    public bool CanGenerateInvoice => !Paid && !HasInvoices && Status != nameof(RentalStatus.Cancelled);
+    public bool CanGenerateInvoice => Status != nameof(RentalStatus.Cancelled) && (HasInvoices ? HasUnbilledCharges : !Paid);
     public bool CanMarkAsPaid => !Paid && !HasInvoices && !IsActive && !IsReserved && Status != nameof(RentalStatus.Cancelled);
     public bool CanRefundDeposit => DepositRefundPending;
     public bool CanEdit => IsActive || IsReserved;

@@ -519,7 +519,7 @@ line (Monthly)  = rate × ceil(days / 30) × quantity
 TotalCost       = Σ lines + ExtraCharges
 ```
 
-Days are counted by date, not time, so out Monday and back Wednesday is two days, and every rental is at least one day. Estimates are worked out to the due date. An invoice made from a rental has one line per item, charged up to the return date (or the due date if the rental is still out), plus a line for any extra charges.
+Days are counted by date, not time, so out Monday and back Wednesday is two days, and every rental is at least one day. Estimates are worked out to the due date. An invoice made from a rental has one line per item, charged up to the return date (or the due date if the rental is still out), plus a line for any extra charges. A rental that comes back with more to charge than its invoices bill, such as late days or extra charges, can be invoiced again for only the difference (`RentalBookings.Unbilled`): its charges, plus the kept deposit when no invoice billed the deposit, less the rental's lines on its invoices.
 
 ### Deposits and extra charges
 

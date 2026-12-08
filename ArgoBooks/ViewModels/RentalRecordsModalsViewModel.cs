@@ -910,6 +910,15 @@ public partial class RentalRecordsModalsViewModel : ViewModelBase
 
         RecordReturned?.Invoke(this, EventArgs.Empty);
         CloseReturnModal();
+
+        var unbilled = rental.HasInvoices ? RentalBookings.Unbilled(companyData, rental) : 0m;
+        if (unbilled > 0)
+        {
+            App.AddNotification("Charges not invoiced yet".Translate(),
+                "Rental {0} has {1} in charges its invoice doesn't cover. Use Create Invoice on the rental to bill them."
+                    .TranslateFormat(rental.Id, CurrencyService.Format(unbilled)));
+        }
+
         OfferDepositRefund(companyData, rental, refund);
     }
 
