@@ -335,6 +335,36 @@ public class CcaRateTests : IDisposable
         Assert.Equal(25m, asset.RatePercent);
     }
 
+    [Fact]
+    public void ExpenseLink_SavingTheExpenseAgain_KeepsAStraightLineChosenOnTheAssetsPage()
+    {
+        var data = new CompanyData();
+        var expense = new Expense
+        {
+            Id = "EXP-1", Date = new DateTime(2026, 3, 15), Description = "Truck", OriginalCurrency = "CAD",
+            Total = 10000m, TotalUSD = 7300m
+        };
+        data.Expenses.Add(expense);
+        var cca = new ExpenseAssetLink.CcaChoice("10", 30m, 1.5m);
+        ExpenseAssetLink.Apply(data, expense, null, null, true, AssetType.Vehicle, null, cca);
+        var asset = Assert.Single(data.Assets);
+        asset.Method = DepreciationMethod.StraightLine;
+        asset.UsefulLifeYears = 5m;
+        asset.RatePercent = null;
+        asset.FirstYearFactor = null;
+
+        ExpenseAssetLink.Apply(data, expense, 10000m, "CAD", true, AssetType.Vehicle, 5m, cca);
+
+        Assert.Equal(DepreciationMethod.StraightLine, asset.Method);
+        Assert.Equal(5m, asset.UsefulLifeYears);
+        Assert.False(asset.FollowsCca);
+
+        ExpenseAssetLink.Apply(data, expense, 10000m, "CAD", true, AssetType.Vehicle, 5m, new ExpenseAssetLink.CcaChoice("10.1", 30m, 0.5m));
+
+        Assert.True(asset.FollowsCca);
+        Assert.Equal("10.1", asset.CcaClass);
+    }
+
     #endregion
 
     private sealed class StubHandler(HttpStatusCode status, string body) : HttpMessageHandler

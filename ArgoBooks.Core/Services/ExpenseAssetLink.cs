@@ -90,12 +90,16 @@ public static class ExpenseAssetLink
         existing.Type = type;
         if (type != AssetType.Land && cca != null)
         {
-            // A rate changed by hand on the Assets page is kept while the class stays the same.
-            var keepRate = existing.FollowsCca && existing.CcaClass == cca.ClassNumber;
-            var rate = existing.RatePercent;
-            UseCca(existing, cca);
-            if (keepRate)
-                existing.RatePercent = rate;
+            // A method or rate changed by hand on the Assets page is kept while the class stays the same.
+            var sameClass = existing.CcaClass == cca.ClassNumber;
+            if (existing.FollowsCca || !sameClass)
+            {
+                var keepRate = existing.FollowsCca && sameClass;
+                var rate = existing.RatePercent;
+                UseCca(existing, cca);
+                if (keepRate)
+                    existing.RatePercent = rate;
+            }
         }
         else if (type != AssetType.Land && usefulLifeYears.HasValue)
         {
