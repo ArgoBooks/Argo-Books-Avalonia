@@ -1,5 +1,6 @@
 using System.Globalization;
 using ArgoBooks.Services;
+using ArgoBooks.Utilities;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -66,10 +67,12 @@ public static class CurrencyInputBehavior
             return;
         }
 
-        string current = box.Text ?? string.Empty;
+        string typed = box.Text ?? string.Empty;
+        // A comma typed as the decimal point is counted as the point, so the caret lands after it.
+        string current = WithPoint(typed, NumberCulture.ComputerDecimalSeparator);
         string formatted = Format(current, padFraction: false);
 
-        if (formatted == current)
+        if (formatted == typed)
         {
             return;
         }
@@ -122,35 +125,16 @@ public static class CurrencyInputBehavior
     /// does not have it completed to "5.00" under them and then have to delete a digit they did
     /// not type. It is on once focus leaves.
     /// </summary>
-    private static string Format(string text, bool padFraction)
+    private static string Format(string text, bool padFraction) =>
+        Format(text, padFraction, NumberCulture.ComputerDecimalSeparator);
+
+    internal static string Format(string text, bool padFraction, char computerSeparator)
     {
         var currency = CurrencyService.CurrentCurrency;
         int places = currency.DecimalPlaces;
 
         string digits = new(text.Where(char.IsDigit).ToArray());
-
-        // The decimal separator, which may be the one the machine uses rather than the one the box was written with.
-        int dot = -1;
-
-        if (places > 0)
-        {
-            char cultureSeparator = CultureInfo.CurrentCulture.NumberFormat
-                .NumberDecimalSeparator.FirstOrDefault('.');
-
-            for (int i = 0; i < text.Length; i++)
-            {
-                if (text[i] != '.' && text[i] != cultureSeparator)
-                {
-                    continue;
-                }
-
-                if (text[(i + 1)..].Count(char.IsDigit) <= places)
-                {
-                    dot = i;
-                    break;
-                }
-            }
-        }
+        int dot = DecimalPoint(text, places, computerSeparator);
 
         string wholeText = dot < 0 ? text : text[..dot];
         string whole = new(wholeText.Where(char.IsDigit).ToArray());
@@ -186,6 +170,31 @@ public static class CurrencyInputBehavior
         return dot < 0
             ? currency.Symbol + grouped
             : currency.Symbol + grouped + "." + fraction;
+    }
+
+    /// <summary>A "." or the computer's own separator counts as the decimal point only with no more digits after it than the currency has, so a grouping comma never does.</summary>
+    private static int DecimalPoint(string text, int places, char computerSeparator)
+    {
+        if (places == 0)
+        {
+            return -1;
+        }
+
+        for (int i = 0; i < text.Length; i++)
+        {
+            if ((text[i] == '.' || text[i] == computerSeparator) && text[(i + 1)..].Count(char.IsDigit) <= places)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private static string WithPoint(string text, char computerSeparator)
+    {
+        int dot = DecimalPoint(text, CurrencyService.CurrentCurrency.DecimalPlaces, computerSeparator);
+        return dot < 0 || text[dot] == '.' ? text : text[..dot] + "." + text[(dot + 1)..];
     }
 
     /// <summary>Digits and the decimal point. Separators and the symbol are not.</summary>

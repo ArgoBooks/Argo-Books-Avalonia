@@ -124,4 +124,11 @@ public class CurrencyInputParsingTests
             CultureInfo.CurrentCulture = original;
         }
     }
+
+    [Theory]
+    [InlineData(',', "25,50", "25.50")]
+    [InlineData(',', "2,550", "2,550")]
+    [InlineData('.', "25,50", "2,550")]
+    public void TypingInTheBox_TakesTheComputersOwnDecimalSeparator(char computer, string typed, string shown) =>
+        Assert.Equal(ArgoBooks.Services.CurrencyService.CurrentSymbol + shown, CurrencyInputBehavior.Format(typed, padFraction: false, computer));
 }
