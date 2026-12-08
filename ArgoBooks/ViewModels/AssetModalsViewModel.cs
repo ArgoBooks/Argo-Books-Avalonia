@@ -62,6 +62,19 @@ public partial class AssetModalsViewModel : ViewModelBase
         RaiseAssetsChanged();
     }
 
+    /// <summary>Fetches the rates for an asset's purchase and sale dates, so reports and totals can show it in the company's currency.</summary>
+    private static async Task WarmRatesAsync(CompanyData data)
+    {
+        try
+        {
+            await CurrencyService.WarmCompanyRatesAsync(data);
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogWarning($"Could not fetch an asset's exchange rates: {ex.Message}", "ExchangeRate");
+        }
+    }
+
     private string Money(decimal amount) => CurrencyInfo.FormatAmount(amount, _currency);
 
     #region Add / Edit Form
@@ -330,6 +343,7 @@ public partial class AssetModalsViewModel : ViewModelBase
         }
 
         IsFormOpen = false;
+        _ = WarmRatesAsync(data);
     }
 
     private bool ValidateForm()
@@ -539,6 +553,8 @@ public partial class AssetModalsViewModel : ViewModelBase
 
         IsDisposeOpen = false;
         _disposing = null;
+        if (Data is { } data)
+            _ = WarmRatesAsync(data);
     }
 
     private void UpdateDisposeResult()
