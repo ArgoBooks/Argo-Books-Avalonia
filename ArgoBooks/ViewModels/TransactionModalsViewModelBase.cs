@@ -2107,6 +2107,13 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         return (targets, selected.Count - targets.Count);
     }
 
+    // A return and its refund point at the record's lines and its customer or supplier, so those stay as they were while it has one.
+    private static int RemoveReturned(CompanyData data, List<Transaction> targets)
+    {
+        var returned = data.Returns.Select(r => r.OriginalTransactionId).ToHashSet();
+        return targets.RemoveAll(t => returned.Contains(t.Id));
+    }
+
     /// <summary>Gives each one-line record the product, as editing its line in the form would; a line that moves stock keeps its product.</summary>
     public BulkEditResult SetProduct(IReadOnlyCollection<string> ids, string productId)
     {
@@ -2115,6 +2122,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         if (data == null || product == null || product.TrackInventory) return BulkEditResult.Nothing;
 
         var (targets, madeElsewhere) = BulkTargets(data, ids);
+        var withReturn = RemoveReturned(data, targets);
         var notOneLine = 0;
         var movesStock = 0;
         var unchanged = 0;
@@ -2137,7 +2145,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         }
 
         if (edits.Count == 0)
-            return new BulkEditResult(0, unchanged, madeElsewhere, notOneLine, movesStock, null);
+            return new BulkEditResult(0, unchanged, madeElsewhere, notOneLine, movesStock, null, withReturn);
 
         void Apply(bool toNew)
         {
@@ -2161,7 +2169,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         App.CompanyManager?.MarkAsChanged();
         RaiseTransactionSaved();
         TrackBulkEdit("product", edits.Count);
-        return new BulkEditResult(edits.Count, unchanged, madeElsewhere, notOneLine, movesStock, action);
+        return new BulkEditResult(edits.Count, unchanged, madeElsewhere, notOneLine, movesStock, action, withReturn);
     }
 
     /// <summary>Gives each record the supplier or customer, or none when <paramref name="counterpartyId"/> is null, and its receipts follow.</summary>
@@ -2171,10 +2179,11 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         if (data == null) return BulkEditResult.Nothing;
 
         var (targets, madeElsewhere) = BulkTargets(data, ids);
+        var withReturn = RemoveReturned(data, targets);
         var changed = targets.Where(r => CounterpartyIdOf(r) != counterpartyId).ToList();
         var unchanged = targets.Count - changed.Count;
         if (changed.Count == 0)
-            return new BulkEditResult(0, unchanged, madeElsewhere, 0, 0, null);
+            return new BulkEditResult(0, unchanged, madeElsewhere, 0, 0, null, withReturn);
 
         var before = changed.Select(CounterpartyIdOf).ToList();
 
@@ -2200,7 +2209,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         App.CompanyManager?.MarkAsChanged();
         RaiseTransactionSaved();
         TrackBulkEdit(IsExpenseForm ? "supplier" : "customer", changed.Count);
-        return new BulkEditResult(changed.Count, unchanged, madeElsewhere, 0, 0, action);
+        return new BulkEditResult(changed.Count, unchanged, madeElsewhere, 0, 0, action, withReturn);
     }
 
     /// <summary>Deletes each record the way deleting it alone would, as one undo step.</summary>
