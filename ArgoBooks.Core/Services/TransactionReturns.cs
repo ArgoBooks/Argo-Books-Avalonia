@@ -248,7 +248,6 @@ public static class TransactionReturns
             changes[i].PutBack(data);
     }
 
-    /// <summary>The transaction's lines, or one line of its whole amount when it has none.</summary>
     /// <summary>
     /// What the goods a sale's return put back in stock had cost, in USD, from the sale's lines as they
     /// are now. Worked out again when a cost that was waiting for its rate comes in.
@@ -266,6 +265,7 @@ public static class TransactionReturns
             });
     }
 
+    /// <summary>The transaction's lines, or one line of its whole amount when it has none.</summary>
     internal static List<LineItem> ItemsOf(Transaction transaction)
     {
         if (transaction.LineItems.Count > 0)
