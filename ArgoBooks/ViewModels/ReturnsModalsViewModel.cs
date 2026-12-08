@@ -397,7 +397,8 @@ public partial class ReturnsModalsViewModel : ViewModelBase
         RefundFeeLabel = "Refund the fee ({0})".TranslateFormat(CurrencyInfo.FormatAmount(transaction.Fee, transaction.OriginalCurrency));
         RefundFee = false;
 
-        ShowMoveStock = ReturnLines.Any(r => InventoryStockService.TracksStock(companyData, r.Line.Item));
+        ShowMoveStock = !InventoryStockService.MovedNoStock(companyData, transaction, transaction.LineItems)
+                        && ReturnLines.Any(r => InventoryStockService.TracksStock(companyData, r.Line.Item));
         MoveStockLabel = isPurchase
             ? "Take the returned items out of stock".Translate()
             : "Put the returned items back in stock".Translate();

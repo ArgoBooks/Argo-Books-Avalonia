@@ -462,7 +462,7 @@ Net profit is the Rule 1 formula. The dashboard counts only paid sales, for both
 
 ### Returned stock
 
-A return can move the stock of tracked products (`InventoryStockService.ApplyReturn`). Goods a customer returns go back into stock, and goods sent back to a supplier come out of it. Each move is a stock adjustment marked automatic, with the return's id as its reference, so undoing the return finds and reverses it (`InventoryStockService.RemoveReturn`).
+A return can move the stock of tracked products (`InventoryStockService.ApplyReturn`). Goods a customer returns go back into stock, and goods sent back to a supplier come out of it. Each move is a stock adjustment marked automatic, with the return's id as its reference, so undoing the return finds and reverses it (`InventoryStockService.RemoveReturn`). A return moves no stock for a sale or purchase that never moved any, such as a sale made from an invoice or an imported or scanned purchase (`InventoryStockService.MovedNoStock`), and the return form doesn't offer it.
 
 When a customer's goods go back into stock they were not sold after all, so what they cost comes off cost of goods sold on the return date:
 

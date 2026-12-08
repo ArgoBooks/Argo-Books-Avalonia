@@ -205,7 +205,9 @@ public static class TransactionReturns
         };
         data.Returns.Add(record);
 
-        var stockLines = chosen.Where(c => InventoryStockService.TracksStock(data, c.Line.Item)).ToList();
+        var stockLines = InventoryStockService.MovedNoStock(data, transaction, transaction.LineItems)
+            ? []
+            : chosen.Where(c => InventoryStockService.TracksStock(data, c.Line.Item)).ToList();
         if (request.MoveStock && stockLines.Count > 0)
         {
             InventoryStockService.ApplyReturn(data, stockLines.Select(c => (c.Line.Item, c.Quantity)), isPurchase, record.Id);

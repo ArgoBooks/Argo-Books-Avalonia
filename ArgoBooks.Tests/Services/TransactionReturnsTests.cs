@@ -227,7 +227,7 @@ public class TransactionReturnsTests
             Amount = 30m, Total = 30m, TotalUSD = 30m,
             LineItems =
             [
-                new LineItem { ProductId = "PRD-1", Quantity = 10, UnitPrice = 2m },
+                new LineItem { ProductId = "PRD-1", Quantity = 10, UnitPrice = 2m, IsStockPurchase = true },
                 new LineItem { Description = "Lamp", ProductId = "PRD-2", Quantity = 1, UnitPrice = 10m }
             ]
         };
@@ -242,6 +242,49 @@ public class TransactionReturnsTests
         Assert.Equal("PRD-1", line.ProductId);
         Assert.Equal(4m, line.Quantity);
         Assert.Contains(credit.Id, ReturnRefunds.SupplierCreditIds(data));
+    }
+
+    [Fact]
+    public void ReturnOfASaleFromAnInvoice_PutsNoStockBack()
+    {
+        var data = Company();
+        var item = new InventoryItem { Id = "INV-1", ProductId = "PRD-1", InStock = 8, UnitCost = 2m };
+        data.Inventory.Add(item);
+        var sale = new Revenue
+        {
+            Id = "REV-2", Date = new DateTime(2026, 1, 10), OriginalCurrency = "USD", Amount = 20m, Total = 20m, TotalUSD = 20m,
+            PaymentStatus = RevenuePaymentStatus.Paid, InvoiceId = "INV-100",
+            LineItems = [new LineItem { ProductId = "PRD-1", Quantity = 2, UnitPrice = 10m }]
+        };
+        data.Revenues.Add(sale);
+
+        var change = TransactionReturns.Record(data, sale, Request(new() { [0] = 1 }));
+
+        Assert.Equal(8m, item.InStock);
+        Assert.False(change.Record.Restocked);
+        Assert.Empty(data.StockAdjustments);
+        change.TakeOut(data);
+        change.PutBack(data);
+        Assert.Equal(8m, item.InStock);
+    }
+
+    [Fact]
+    public void ReturnOfAnImportedPurchase_TakesNoStockOut()
+    {
+        var data = Company();
+        var item = new InventoryItem { Id = "INV-1", ProductId = "PRD-1", InStock = 10, UnitCost = 2m };
+        data.Inventory.Add(item);
+        var purchase = new Expense
+        {
+            Id = "PUR-1", Date = new DateTime(2026, 1, 5), OriginalCurrency = "USD", Amount = 20m, Total = 20m, TotalUSD = 20m,
+            LineItems = [new LineItem { ProductId = "PRD-1", Quantity = 10, UnitPrice = 2m }]
+        };
+        data.Expenses.Add(purchase);
+
+        var change = TransactionReturns.Record(data, purchase, Request(new() { [0] = 4 }));
+
+        Assert.Equal(10m, item.InStock);
+        Assert.False(change.Record.Restocked);
     }
 
     private static Expense Bill() => new()
