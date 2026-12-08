@@ -2,6 +2,7 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services;
 using ArgoBooks.ViewModels;
 using Xunit;
 
@@ -92,6 +93,59 @@ public class InvoiceDraftEditTests : ModalViewModelTestBase
         Assert.False(App.UndoRedoManager.Undo());
 
         Assert.Equal("Thanks for your business", invoice.Notes);
+    }
+
+    /// <summary>The schedule set up from a draft copies the draft as it is finished, and undo puts the schedule back too.</summary>
+    [Fact]
+    public async Task SaveAsDraft_TheDraftAScheduleWasSetUpFrom_UpdatesTheSchedule()
+    {
+        var vm = ContinueDraft();
+        var schedule = LinkSchedule(sourceInvoiceId: "INV-1");
+        vm.LineItems[0].UnitPrice = 150m;
+
+        await vm.SaveAsDraftCommand.ExecuteAsync(null);
+        var saved = (schedule.Amount, schedule.Template!.Total);
+        Undo();
+        var undone = (schedule.Amount, schedule.Template!.Total);
+        Redo();
+
+        Assert.Equal((150m, 150m), saved);
+        Assert.Equal((100m, 100m), undone);
+        Assert.Equal((150m, 150m), (schedule.Amount, schedule.Template!.Total));
+    }
+
+    /// <summary>A draft the schedule generated is not its source, so editing it leaves the schedule as it was.</summary>
+    [Fact]
+    public async Task SaveAsDraft_AnInvoiceTheScheduleGenerated_LeavesTheScheduleAlone()
+    {
+        var vm = ContinueDraft();
+        var schedule = LinkSchedule(sourceInvoiceId: "INV-0");
+        vm.LineItems[0].UnitPrice = 150m;
+
+        await vm.SaveAsDraftCommand.ExecuteAsync(null);
+
+        Assert.Equal((100m, 100m), (schedule.Amount, schedule.Template!.Total));
+    }
+
+    private RecurringInvoice LinkSchedule(string sourceInvoiceId)
+    {
+        var invoice = Company.Invoices.Single();
+        var schedule = new RecurringInvoice
+        {
+            Id = "REC-INV-001",
+            CustomerId = "CUS-1",
+            Amount = 100m,
+            Description = "Widget",
+            Frequency = Frequency.Monthly,
+            StartDate = DateTime.Today.AddMonths(1),
+            NextInvoiceDate = DateTime.Today.AddMonths(1),
+            Status = RecurringInvoiceStatus.Active,
+            SourceInvoiceId = sourceInvoiceId,
+            Template = RecurringInvoiceService.BuildTemplateFrom(invoice)
+        };
+        invoice.RecurringInvoiceId = schedule.Id;
+        Company.RecurringInvoices.Add(schedule);
+        return schedule;
     }
 
     private InvoiceModalsViewModel ContinueDraft()

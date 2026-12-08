@@ -1885,6 +1885,8 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
 
         // If "Repeat this invoice" was set, create the recurring schedule here too.
         CreateRecurringScheduleIfNeeded(invoice, companyData, new IdGenerator(companyData));
+        if (isContinuingDraft && ScheduleFollowing(invoice, companyData) is { } followed)
+            RecurringInvoiceService.CopyFromSource(followed, invoice);
 
         // Auto-create a Revenue transaction if this invoice isn't already linked to one. Path A (Revenue → Invoice): revenue already exists, LinkInvoiceToRevenue linked it above.
         var hasLinkedRevenue = companyData.Revenues.Any(r => r.InvoiceId == invoice.Id && !r.IsKeptDeposit);
@@ -2149,22 +2151,29 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         var schedule = new RecurringInvoice
         {
             Id = idGenerator.NextRecurringInvoiceId(),
-            CustomerId = invoice.CustomerId,
-            Amount = invoice.Total,
-            Description = invoice.LineItems.FirstOrDefault()?.Description ?? string.Empty,
             Frequency = RecurringFrequency,
             StartDate = startDate,
             EndDate = RecurringEndDate?.Date,
             NextInvoiceDate = RecurrenceSchedule.FirstOnOrAfter(
                 startDate, RecurringFrequency, startDate.Day, invoice.IssueDate.Date.AddDays(1)),
-            // Inherit the terms the user set on this invoice (its issue->due span) instead of a fixed default.
-            PaymentTerms = RecurringInvoiceService.FormatPaymentTerms(invoice.IssueDate, invoice.DueDate),
             Status = RecurringInvoiceStatus.Active,
-            Template = RecurringInvoiceService.BuildTemplateFrom(invoice)
+            SourceInvoiceId = invoice.Id
         };
+        RecurringInvoiceService.CopyFromSource(schedule, invoice);
         invoice.RecurringInvoiceId = schedule.Id;
         companyData.RecurringInvoices.Add(schedule);
     }
+
+    /// <summary>
+    /// The schedule that was set up from <paramref name="draft"/>, which follows it while it is a
+    /// draft. Invoices the schedule generates are drafts too, but are not its source, so editing one
+    /// leaves the schedule alone.
+    /// </summary>
+    private static RecurringInvoice? ScheduleFollowing(Invoice draft, CompanyData companyData) =>
+        string.IsNullOrEmpty(draft.RecurringInvoiceId)
+            ? null
+            : companyData.RecurringInvoices.FirstOrDefault(
+                s => s.Id == draft.RecurringInvoiceId && s.SourceInvoiceId == draft.Id);
 
     private void ShowValidation(string message)
     {
@@ -2301,6 +2310,8 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         LinkInvoiceToRentals(invoice, companyData);
 
         CreateRecurringScheduleIfNeeded(invoice, companyData, idGenerator);
+        if (existingDraft != null && ScheduleFollowing(invoice, companyData) is { } followed)
+            RecurringInvoiceService.CopyFromSource(followed, invoice);
 
         // Editing an already-published invoice changes what the customer owes, so the portal needs the new total or it would chase the old one.
         App.PortalBalanceSyncService?.Queue(invoice.Id);
@@ -2419,7 +2430,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         string OriginalCurrency, decimal TotalUSD, decimal Balance, decimal BalanceUSD, bool IsPendingConversion,
         decimal AmountPaid, decimal AmountRefunded, decimal AmountCredited,
         InvoiceStatus Status, InvoiceStatus? StatusBeforePayment, string? RecurringInvoiceId,
-        List<PendingConversion> Queued)
+        List<PendingConversion> Queued, ScheduleCopy? Schedule)
     {
         public static DraftState Of(Invoice i, CompanyData companyData) => new(
             i.CustomerId, i.IssueDate, i.DueDate, [.. i.LineItems],
@@ -2431,7 +2442,8 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             i.OriginalCurrency, i.TotalUSD, i.Balance, i.BalanceUSD, i.IsPendingConversion,
             i.AmountPaid, i.AmountRefunded, i.AmountCredited,
             i.Status, i.StatusBeforePayment, i.RecurringInvoiceId,
-            UsdConversion.Snapshot(companyData, [UsdConversion.KeyOf(i)]));
+            UsdConversion.Snapshot(companyData, [UsdConversion.KeyOf(i)]),
+            ScheduleCopy.Of(ScheduleFollowing(i, companyData)));
 
         public void PutInto(Invoice i, CompanyData companyData)
         {
@@ -2470,6 +2482,24 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             i.RecurringInvoiceId = RecurringInvoiceId;
             i.UpdatedAt = DateTime.UtcNow;
             UsdConversion.Restore(companyData, [UsdConversion.KeyOf(i)], Queued);
+            Schedule?.PutBack();
+        }
+    }
+
+    /// <summary>What a schedule takes from the draft it was set up from, so undoing an edit to the draft puts it back too.</summary>
+    private sealed record ScheduleCopy(
+        RecurringInvoice Schedule, string CustomerId, decimal Amount, string Description, string PaymentTerms, Invoice? Template)
+    {
+        public static ScheduleCopy? Of(RecurringInvoice? s) =>
+            s == null ? null : new(s, s.CustomerId, s.Amount, s.Description, s.PaymentTerms, s.Template);
+
+        public void PutBack()
+        {
+            Schedule.CustomerId = CustomerId;
+            Schedule.Amount = Amount;
+            Schedule.Description = Description;
+            Schedule.PaymentTerms = PaymentTerms;
+            Schedule.Template = Template;
         }
     }
 

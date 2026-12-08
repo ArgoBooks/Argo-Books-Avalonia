@@ -96,6 +96,13 @@ public class RecurringInvoice : IRecord
     public Invoice? Template { get; set; }
 
     /// <summary>
+    /// The invoice the schedule was set up from. While that invoice is still a draft, saving or
+    /// sending it updates <see cref="Template"/>, so later invoices copy the finished one.
+    /// </summary>
+    [JsonPropertyName("sourceInvoiceId")]
+    public string? SourceInvoiceId { get; set; }
+
+    /// <summary>
     /// Whether the recurring schedule is active.
     /// </summary>
     [JsonIgnore]
