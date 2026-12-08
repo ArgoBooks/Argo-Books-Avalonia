@@ -234,7 +234,9 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
             .ToList();
         // A supplier bills once the goods arrive, so the bill starts on the day the last of them was received.
         var lastReceived = receipts
-            .Select(a => (a.Timestamp.Kind == DateTimeKind.Utc ? a.Timestamp.ToLocalTime() : a.Timestamp).Date)
+            .Select(a => a.Timestamp)
+            .Concat(order.UnstockedReceipts.Select(r => r.Date))
+            .Select(stamp => (stamp.Kind == DateTimeKind.Utc ? stamp.ToLocalTime() : stamp).Date)
             .DefaultIfEmpty(DateTime.Today)
             .Max();
         var lines = order.LineItems

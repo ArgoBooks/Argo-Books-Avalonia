@@ -102,6 +102,31 @@ public class PurchaseOrderPayableTests
     }
 
     [Fact]
+    public void UnitsReceivedWithoutAddingStock_CountFromTheDayTheOrderNotes()
+    {
+        var (data, order) = OrderOfTenWidgets(PurchaseOrderStatus.Received);
+        order.LineItems[0].QuantityReceived = 10;
+        order.ExpectedDeliveryDate = new DateTime(2024, 12, 16);
+        order.UnstockedReceipts.Add(new PurchaseOrderReceipt { Date = new DateTime(2024, 12, 20), ProductId = "P1", Quantity = 4 });
+        order.UnstockedReceipts.Add(new PurchaseOrderReceipt { Date = new DateTime(2025, 1, 10), ProductId = "P1", Quantity = 6 });
+
+        Assert.Equal(105m, PurchaseOrderPayable.OwedUSD(data, order, new DateTime(2024, 12, 18)));
+        Assert.Equal(65m, PurchaseOrderPayable.OwedUSD(data, order, December31));
+        Assert.Equal(0m, PurchaseOrderPayable.OwedUSD(data, order, new DateTime(2025, 1, 31)));
+    }
+
+    [Fact]
+    public void UnitsWithAStockAdjustment_AreNotCountedAgainFromTheOrdersNotes()
+    {
+        var (data, order) = OrderOfTenWidgets(PurchaseOrderStatus.PartiallyReceived);
+        Receive(data, order, 4, new DateTime(2025, 1, 10));
+        order.LineItems[0].QuantityReceived += 3;
+        order.UnstockedReceipts.Add(new PurchaseOrderReceipt { Date = new DateTime(2024, 12, 20), ProductId = "P1", Quantity = 3 });
+
+        Assert.Equal(75m, PurchaseOrderPayable.OwedUSD(data, order, December31));
+    }
+
+    [Fact]
     public void ADraftOwesNothing()
     {
         var (data, order) = OrderOfTenWidgets(PurchaseOrderStatus.Draft);

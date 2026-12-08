@@ -57,7 +57,7 @@ public static class PurchaseOrderPayable
 
     /// <summary>
     /// Units of each product received by the end of <paramref name="asOf"/>, each receipt on the day
-    /// it was recorded. Units with no receipt record, such as an untracked product's or an imported
+    /// it was recorded, as a stock adjustment or on the order. Units with neither, such as an imported
     /// order's, count from <see cref="UnrecordedReceiptDay"/>.
     /// </summary>
     private static Dictionary<string, decimal> ReceivedBy(CompanyData data, PurchaseOrder order, DateTime asOf)
@@ -75,14 +75,21 @@ public static class PurchaseOrderPayable
                 byDay[productId] = byDay.GetValueOrDefault(productId) + units;
         }
 
-        if (UnrecordedReceiptDay(order) <= asOf.Date)
+        foreach (var product in order.LineItems.GroupBy(l => l.ProductId))
         {
-            foreach (var product in order.LineItems.GroupBy(l => l.ProductId))
+            var unrecorded = product.Sum(l => l.QuantityReceived) - recorded.GetValueOrDefault(product.Key);
+            foreach (var receipt in order.UnstockedReceipts.Where(r => r.ProductId == product.Key).OrderBy(r => r.Date))
             {
-                var unrecorded = product.Sum(l => l.QuantityReceived) - recorded.GetValueOrDefault(product.Key);
-                if (unrecorded > 0)
-                    byDay[product.Key] = byDay.GetValueOrDefault(product.Key) + unrecorded;
+                if (unrecorded <= 0) break;
+
+                var units = Math.Min(receipt.Quantity, unrecorded);
+                unrecorded -= units;
+                if (LocalDay(receipt.Date) <= asOf.Date)
+                    byDay[product.Key] = byDay.GetValueOrDefault(product.Key) + units;
             }
+
+            if (unrecorded > 0 && UnrecordedReceiptDay(order) <= asOf.Date)
+                byDay[product.Key] = byDay.GetValueOrDefault(product.Key) + unrecorded;
         }
 
         return byDay;

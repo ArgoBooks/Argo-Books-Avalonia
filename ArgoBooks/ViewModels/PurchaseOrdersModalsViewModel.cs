@@ -869,7 +869,9 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
                 received.Add((order.LineItems[i], qty));
             }
         }
+        var receiptsBefore = order.UnstockedReceipts.Count;
         var stockChanges = InventoryStockService.ReceivePurchaseOrder(companyData, order, received);
+        var addedReceipts = order.UnstockedReceipts.Skip(receiptsBefore).ToList();
 
         // Update order status
         if (order.IsFullyReceived)
@@ -903,6 +905,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
                     if (!stockChanges[i].WasCreated)
                         App.CheckAndNotifyStockStatus(stockChanges[i].Item, stockBeforeUndo[i]);
                 }
+                receivedOrder.UnstockedReceipts.RemoveAll(addedReceipts.Contains);
                 receivedOrder.Status = oldStatus;
                 companyData.MarkAsModified();
                 OrderSaved?.Invoke(this, EventArgs.Empty);
@@ -912,7 +915,9 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
                 for (var i = 0; i < receivedOrder.LineItems.Count; i++)
                     receivedOrder.LineItems[i].QuantityReceived = newLineItemReceived[i];
 
+                var redoReceiptsBefore = receivedOrder.UnstockedReceipts.Count;
                 stockChanges = InventoryStockService.ReceivePurchaseOrder(companyData, receivedOrder, received);
+                addedReceipts = receivedOrder.UnstockedReceipts.Skip(redoReceiptsBefore).ToList();
                 receivedOrder.Status = newStatus;
                 companyData.MarkAsModified();
                 OrderSaved?.Invoke(this, EventArgs.Empty);

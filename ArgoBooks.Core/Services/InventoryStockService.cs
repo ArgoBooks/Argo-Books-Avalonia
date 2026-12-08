@@ -272,7 +272,7 @@ public static class InventoryStockService
     /// Adds a purchase order's received units to stock. Each line goes to its product's first stock
     /// record; a tracked product with none gets one at the company's first location, costed from the
     /// order line at the order's own rate, or pending while the order waits for that rate.
-    /// Receiving into an existing record leaves its cost as it is.
+    /// Receiving into an existing record leaves its cost as it is. Units that add no stock are noted on the order.
     /// </summary>
     public static List<StockChange> ReceivePurchaseOrder(
         CompanyData data, PurchaseOrder order, IReadOnlyList<(PurchaseOrderLineItem Line, decimal Quantity)> received)
@@ -288,7 +288,11 @@ public static class InventoryStockService
             var item = FindStockItem(data, line.ProductId, null);
             if (item == null)
             {
-                if (product is not { TrackInventory: true }) continue;
+                if (product is not { TrackInventory: true })
+                {
+                    order.UnstockedReceipts.Add(new PurchaseOrderReceipt { Date = DateTime.UtcNow, ProductId = line.ProductId, Quantity = quantity });
+                    continue;
+                }
 
                 item = CreateStockItem(data, product, null, order.OrderDate);
                 SetUnitCost(data, item, line.UnitCost, OrderCurrency(order), order.OrderDate, UsdPerNative(order));

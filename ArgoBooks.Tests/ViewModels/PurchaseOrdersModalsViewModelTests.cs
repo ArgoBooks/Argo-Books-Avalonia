@@ -240,6 +240,28 @@ public class PurchaseOrdersModalsViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void ReceivingAProductThatTracksNoStock_NotesTheReceiptOnTheOrder_UndoRemovesIt()
+    {
+        var order = SeedOrderToReceive(quantity: 5, alreadyReceived: 0);
+        Company.Products.Single().TrackInventory = false;
+        var vm = new PurchaseOrdersModalsViewModel();
+
+        Receive(vm, "3");
+        var receipt = Assert.Single(order.UnstockedReceipts);
+        Assert.Equal(("P1", 3m), (receipt.ProductId, receipt.Quantity));
+        Assert.Empty(Company.StockAdjustments);
+
+        Undo();
+        Assert.Empty(order.UnstockedReceipts);
+
+        Redo();
+        Assert.Single(order.UnstockedReceipts);
+
+        Undo();
+        Assert.Empty(order.UnstockedReceipts);
+    }
+
+    [Fact]
     public void DeletingAReceivedOrder_TakesBackItsStock_UndoPutsItBack()
     {
         var order = SeedOrderToReceive(quantity: 5, alreadyReceived: 0);
