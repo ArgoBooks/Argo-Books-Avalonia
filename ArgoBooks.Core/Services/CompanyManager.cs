@@ -1100,13 +1100,19 @@ public class CompanyManager : IDisposable
         }
 
         // Version 3: a security deposit is held, not earned (Calculations.md §4).
-        foreach (var invoice in data.Invoices.Where(i => i.SecurityDeposit > 0))
-            healed |= TakeDepositOutOfRevenue(data, invoice) | SplitDepositOutOfRefunds(data, invoice);
+        if (HealedVersionNumber(data.Settings.InvoiceTotalsHealedVersion) < 3)
+        {
+            foreach (var invoice in data.Invoices.Where(i => i.SecurityDeposit > 0))
+                healed |= TakeDepositOutOfRevenue(data, invoice) | SplitDepositOutOfRefunds(data, invoice);
+        }
 
         data.Settings.InvoiceTotalsHealedVersion = InvoiceTotalsHealVersion;
         if (healed)
             data.ChangesMade = true;
     }
+
+    private static int HealedVersionNumber(string? version) =>
+        int.TryParse(version, out var number) ? number : 0;
 
     private static bool TakeDepositOutOfRevenue(CompanyData data, Invoice invoice)
     {
