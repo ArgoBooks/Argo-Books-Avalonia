@@ -286,6 +286,15 @@
                                                             <PathIcon Data="{x:Static icons:Icons.Inbox}"
                                                                       Width="16" Height="16" />
                                                         </Button>
+                                                        <!-- Record Bill -->
+                                                        <Button Classes="icon-button"
+                                                                ToolTip.Tip="{loc:Loc 'Record Bill'}"
+                                                                IsVisible="{Binding HasReceived}"
+                                                                Command="{Binding $parent[ItemsControl].((vm:PurchaseOrdersPageViewModel)DataContext).RecordBillCommand}"
+                                                                CommandParameter="{Binding}">
+                                                            <PathIcon Data="{x:Static icons:Icons.Receipts}"
+                                                                      Width="16" Height="16" />
+                                                        </Button>
                                                         <!-- Delete -->
                                                         <Button Classes="icon-button danger"
                                                                 ToolTip.Tip="{loc:Loc Delete}"

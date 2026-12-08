@@ -965,6 +965,12 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
             var order = companyData?.PurchaseOrders.FirstOrDefault(o => o.Id == item.Id);
             if (companyData == null || order == null) return;
 
+            // The bill counts on the order's receipts for its stock, so it goes first.
+            if (await BlockIfInUseAsync(
+                    usages => "This purchase order cannot be deleted because it is referenced by one or more: {0}.".TranslateFormat(usages),
+                    (companyData.Expenses.Any(e => e.PurchaseOrderId == order.Id), "Expense".Translate())))
+                return;
+
             // The stock the order's receipts added leaves with it and comes back on undo.
             List<StockChange> stockChanges = [];
             RemoveWithUndo(companyData, companyData.PurchaseOrders, order, $"Delete order '{item.PoNumber}'",
@@ -986,6 +992,26 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
         {
             App.ErrorLogger?.LogError(ex, ErrorCategory.UI, "PurchaseOrder.OpenDeleteConfirm");
         }
+    }
+
+    #endregion
+
+    #region Record Bill
+
+    /// <summary>
+    /// Opens the supplier's bill for what the order has received: the one already recorded for it,
+    /// or a new one filled in from the order.
+    /// </summary>
+    public void RecordBill(PurchaseOrderDisplayItem item)
+    {
+        var companyData = App.CompanyManager?.CompanyData;
+        var order = companyData?.PurchaseOrders.FirstOrDefault(o => o.Id == item.Id);
+        if (companyData == null || order == null || App.ExpenseModalsViewModel is not { } expenses) return;
+
+        if (companyData.Expenses.FirstOrDefault(e => e.PurchaseOrderId == order.Id) is { } bill)
+            expenses.OpenEditModal(new ExpenseDisplayItem { Id = bill.Id });
+        else
+            expenses.OpenRecordBillModal(order);
     }
 
     #endregion

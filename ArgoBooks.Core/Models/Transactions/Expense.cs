@@ -26,6 +26,10 @@ public class Expense : Transaction
     [JsonPropertyName("paidByBankLineId")]
     public string? PaidByBankLineId { get; set; }
 
+    /// <summary>The purchase order this is the supplier's bill for, whose receipts already put its units in stock.</summary>
+    [JsonPropertyName("purchaseOrderId")]
+    public string? PurchaseOrderId { get; set; }
+
     /// <summary>Whether this is a bill, paid after it was received rather than on the day.</summary>
     [JsonIgnore]
     public bool IsBill => DueDate != null;

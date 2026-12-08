@@ -2,6 +2,7 @@ using System.Reflection;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Inventory;
+using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
 using ArgoBooks.ViewModels;
 using Xunit;
@@ -265,5 +266,41 @@ public class PurchaseOrdersModalsViewModelTests : ModalViewModelTestBase
         Undo();
         Assert.Equal(10, stock.InStock);
         Assert.Equal(0, order.LineItems[0].QuantityReceived);
+    }
+    [Fact]
+    public async Task RecordingTheBillForAReceivedOrder_SetsTheCostButLeavesTheStock()
+    {
+        var order = SeedOrderToReceive(quantity: 5, alreadyReceived: 0);
+        Company.Suppliers.Add(new Supplier { Id = "S1", Name = "Acme" });
+        order.OrderDate = new DateTime(2026, 3, 1);
+        order.OriginalCurrency = "USD";
+        order.ShippingCost = 6m;
+        var stock = new InventoryItem { Id = "INV-1", ProductId = "P1", InStock = 10, UnitCost = 8m };
+        Company.Inventory.Add(stock);
+        var orders = new PurchaseOrdersModalsViewModel();
+        Receive(orders, "3");
+        Assert.Equal(13, stock.InStock);
+
+        var expenses = new ExpenseModalsViewModel();
+        expenses.OpenRecordBillModal(order);
+        var line = Assert.Single(expenses.LineItems);
+        Assert.Equal((3m, 10m), (line.Quantity, line.UnitPrice));
+        Assert.Equal(6m, expenses.ModalShipping);
+        await expenses.SaveTransactionCommand.ExecuteAsync(null);
+
+        var bill = Assert.Single(Company.Expenses);
+        Assert.Equal(("PO-1", 36m), (bill.PurchaseOrderId, bill.Total));
+        Assert.Equal(13, stock.InStock);
+        Assert.Equal(10m, stock.UnitCost);
+        Assert.True(bill.LineItems.Single().IsStockPurchase);
+
+        expenses.DeleteExpense(bill.Id);
+        Assert.Equal(13, stock.InStock);
+
+        Undo();
+        Assert.Equal(13, stock.InStock);
+        Undo();
+        Assert.Empty(Company.Expenses);
+        Assert.Equal((13m, 8m), (stock.InStock, stock.UnitCost));
     }
 }

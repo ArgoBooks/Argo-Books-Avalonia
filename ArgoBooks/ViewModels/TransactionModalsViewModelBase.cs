@@ -390,6 +390,9 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
 
     protected bool IsPendingConversion => SaveRate == null;
 
+    /// <summary>The purchase order the bill being added is for, or null.</summary>
+    protected PurchaseOrder? BillForPurchaseOrder;
+
     public ObservableCollection<CounterpartyOption> CounterpartyOptions { get; } = [];
     public ObservableCollection<CategoryOption> CategoryOptions { get; } = [];
     public ObservableCollection<ProductOption> ProductOptions { get; } = [];
@@ -1616,6 +1619,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         OnPropertyChanged(nameof(HasReceipt));
         SaveCurrency = "USD";
         SaveRate = 1m;
+        BillForPurchaseOrder = null;
         ClearValidationErrors();
     }
 

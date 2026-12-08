@@ -6,6 +6,7 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Assets;
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
@@ -209,6 +210,58 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         ModalBillPaidDate = expense.PaidDate is { } paid ? new DateTimeOffset(paid) : null;
         ModalBillPaid = expense.IsPaid;
         return expense;
+    }
+
+    /// <summary>
+    /// Opens the add form filled in as the supplier's bill for what a purchase order has received:
+    /// its supplier, date, currency and shipping, and a line per product at the order's unit cost.
+    /// Saved, the bill is linked to the order and leaves alone the stock the receipts already added.
+    /// </summary>
+    public void OpenRecordBillModal(PurchaseOrder order)
+    {
+        var companyData = App.CompanyManager?.CompanyData;
+        if (companyData == null) return;
+
+        LoadCounterpartyOptions();
+        LoadCategoryOptions();
+        LoadProductOptions();
+        ResetForm();
+
+        var receivedInto = InventoryStockService.ReceiptAdjustments(companyData, order)
+            .Select(a => companyData.Inventory.FirstOrDefault(i => i.Id == a.InventoryItemId))
+            .OfType<InventoryItem>()
+            .ToList();
+        var lines = order.LineItems
+            .Where(l => l.QuantityReceived > 0)
+            .Select(l => new LineItem
+            {
+                ProductId = l.ProductId,
+                Description = companyData.GetProduct(l.ProductId)?.Name ?? string.Empty,
+                Quantity = l.QuantityReceived,
+                UnitPrice = l.UnitCost,
+                LocationId = (receivedInto.FirstOrDefault(i => i.ProductId == l.ProductId)
+                    ?? InventoryStockService.FindStockItem(companyData, l.ProductId, null))?.LocationId
+            })
+            .ToList();
+        var bill = new Expense
+        {
+            Date = order.OrderDate,
+            SupplierId = order.SupplierId,
+            OriginalCurrency = order.OriginalCurrency,
+            LineItems = lines,
+            ShippingCost = order.ShippingCost,
+            Total = lines.Sum(l => l.Quantity * l.UnitPrice) + order.ShippingCost
+        };
+
+        SelectedSupplier = SupplierOptions.FirstOrDefault(s => s.Id == order.SupplierId);
+        PopulateFormFromTransaction(bill);
+        ModalBillPaid = false;
+        BillForPurchaseOrder = order;
+        IsEditMode = false;
+        ModalTitle = "Record Bill for {0}".TranslateFormat(order.PoNumber);
+        SaveButtonText = $"Add {TransactionTypeName}";
+        IsAddEditModalOpen = true;
+        CaptureOriginalValues();
     }
 
     #endregion
@@ -441,7 +494,8 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
             Total = Total,
             PaymentMethod = PaymentMethodExtensions.ParseDisplayName(SelectedPaymentMethod),
             Notes = ModalNotes,
-            ReferenceNumber = string.Empty,
+            ReferenceNumber = BillForPurchaseOrder?.PoNumber ?? string.Empty,
+            PurchaseOrderId = BillForPurchaseOrder?.Id,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow,
             OriginalCurrency = SaveCurrency
