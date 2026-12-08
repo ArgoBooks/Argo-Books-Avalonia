@@ -674,18 +674,20 @@ public partial class ProductModalsViewModel : ViewModelBase
             .ToList();
         foreach (var (item, _) in stockUnits) item.UnitOfMeasure = newUnitOfMeasure;
 
-        // Each stock record judges low stock and overstock by its own thresholds, so a change on the product carries over to them.
-        var thresholdsChanged = oldReorderPoint != newReorderPoint || oldOverstockThreshold != newOverstockThreshold;
+        // A change on the product carries over to stock records still at the product's old threshold; one set for its location keeps its own.
         var stockThresholds = companyData.Inventory
-            .Where(i => thresholdsChanged && i.ProductId == productToEdit.Id)
-            .Select(i => (Item: i, OldReorderPoint: i.ReorderPoint, OldOverstockThreshold: i.OverstockThreshold, OldStatus: i.Status))
+            .Where(i => i.ProductId == productToEdit.Id)
+            .Select(i => (Item: i, OldReorderPoint: i.ReorderPoint, OldOverstockThreshold: i.OverstockThreshold, OldStatus: i.Status,
+                FollowsReorderPoint: oldReorderPoint != newReorderPoint && i.ReorderPoint == oldReorderPoint,
+                FollowsOverstock: oldOverstockThreshold != newOverstockThreshold && i.OverstockThreshold == oldOverstockThreshold))
+            .Where(t => t.FollowsReorderPoint || t.FollowsOverstock)
             .ToList();
         void ApplyStockThresholds()
         {
-            foreach (var (item, _, _, _) in stockThresholds)
+            foreach (var (item, _, _, _, followsReorderPoint, followsOverstock) in stockThresholds)
             {
-                if (oldReorderPoint != newReorderPoint) item.ReorderPoint = newReorderPoint;
-                if (oldOverstockThreshold != newOverstockThreshold) item.OverstockThreshold = newOverstockThreshold;
+                if (followsReorderPoint) item.ReorderPoint = newReorderPoint;
+                if (followsOverstock) item.OverstockThreshold = newOverstockThreshold;
                 item.Status = item.CalculateStatus();
             }
         }
@@ -711,7 +713,7 @@ public partial class ProductModalsViewModel : ViewModelBase
                 productToEdit.ReorderPoint = oldReorderPoint;
                 productToEdit.OverstockThreshold = oldOverstockThreshold;
                 foreach (var (item, oldUnit) in stockUnits) item.UnitOfMeasure = oldUnit;
-                foreach (var (item, oldRp, oldOt, oldStatus) in stockThresholds)
+                foreach (var (item, oldRp, oldOt, oldStatus, _, _) in stockThresholds)
                 {
                     item.ReorderPoint = oldRp;
                     item.OverstockThreshold = oldOt;

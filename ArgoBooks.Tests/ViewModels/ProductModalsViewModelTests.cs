@@ -136,4 +136,33 @@ public class ProductModalsViewModelTests : ModalViewModelTestBase
         Redo();
         Assert.Equal(10, item.ReorderPoint);
     }
+
+    [Fact]
+    public void SaveEdit_Thresholds_LeaveOnesSetForALocationAlone()
+    {
+        Company.Categories.Add(new Category { Id = "CAT-PUR-001", Name = "Ingredients", Type = CategoryType.Expense });
+        Company.Products.Add(new Product { Id = "PRD-1", Name = "Flour", Sku = "PRD-1", CategoryId = "CAT-PUR-001", TrackInventory = true, ReorderPoint = 2, OverstockThreshold = 50 });
+        var shop = new InventoryItem { Id = "INV-1", ProductId = "PRD-1", LocationId = "LOC-1", InStock = 8, ReorderPoint = 2, OverstockThreshold = 50 };
+        var warehouse = new InventoryItem { Id = "INV-2", ProductId = "PRD-1", LocationId = "LOC-2", InStock = 8, ReorderPoint = 5, OverstockThreshold = 50 };
+        Company.Inventory.Add(shop);
+        Company.Inventory.Add(warehouse);
+        var vm = new ProductModalsViewModel();
+        vm.OpenEditModal(new ProductDisplayItem { Id = "PRD-1", Name = "Flour" });
+
+        vm.ModalReorderPoint = "10";
+        vm.ModalOverstockThreshold = "200";
+        vm.SaveEditedProduct();
+
+        Assert.Equal(10, shop.ReorderPoint);
+        Assert.Equal(5, warehouse.ReorderPoint);
+        Assert.Equal(200, warehouse.OverstockThreshold);
+
+        Undo();
+        Assert.Equal(5, warehouse.ReorderPoint);
+        Assert.Equal(50, warehouse.OverstockThreshold);
+
+        Redo();
+        Assert.Equal(5, warehouse.ReorderPoint);
+        Assert.Equal(200, warehouse.OverstockThreshold);
+    }
 }
