@@ -337,6 +337,8 @@ public static class IntegrationImportFlow
         // An undo the server never heard about left the objects claimed, so there is nothing to claim again.
         if (creation.BatchId is { } batchId && data.Settings.Integrations.ArgoApi.UnreleasedBatches.Remove(batchId))
         {
+            // The undo's save wrote the batch as still owed to the server.
+            App.CompanyManager?.MarkAsChanged();
             hold.Dispose();
             return;
         }
