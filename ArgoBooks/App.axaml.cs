@@ -2923,6 +2923,28 @@ public partial class App : Application
     }
 
     /// <summary>
+    /// Swaps a passed fingerprint or face check for the password stored for the file, asking for
+    /// the password by hand while none is stored. Any other answer comes back unchanged.
+    /// </summary>
+    private static async Task<string?> PasswordFromPromptAnswerAsync(string? answer, string filePath)
+    {
+        var passwordModal = _appShellViewModel!.PasswordPromptModalViewModel;
+        while (passwordModal.IsBiometricAnswer(answer))
+        {
+            var stored = PlatformServiceFactory.GetPlatformService().GetPasswordForBiometric(GetBiometricFileId(filePath));
+            if (!string.IsNullOrEmpty(stored))
+            {
+                return stored;
+            }
+
+            passwordModal.ShowError("Stored password not found. Please enter the password manually.".Translate());
+            answer = await passwordModal.WaitForPasswordAsync();
+        }
+
+        return answer;
+    }
+
+    /// <summary>
     /// Shows the OS image picker, decodes the result into a Bitmap, and hands the pair to the
     /// caller. Every avatar and logo picker goes through here, so they accept the same formats
     /// and explain an unreadable file the same way.
@@ -4835,7 +4857,7 @@ public partial class App : Application
             passwordModal.ShowError("Invalid password. Please try again.".Translate());
 
             // Wait for the user to retry
-            var newPassword = await passwordModal.WaitForPasswordAsync();
+            var newPassword = await PasswordFromPromptAnswerAsync(await passwordModal.WaitForPasswordAsync(), filePath);
 
             if (string.IsNullOrEmpty(newPassword))
             {
@@ -4956,7 +4978,7 @@ public partial class App : Application
             passwordModal.ShowError("Invalid password. Please try again.".Translate());
 
             // Wait for the user to retry
-            var newPassword = await passwordModal.WaitForPasswordAsync();
+            var newPassword = await PasswordFromPromptAnswerAsync(await passwordModal.WaitForPasswordAsync(), filePath);
 
             if (string.IsNullOrEmpty(newPassword))
             {

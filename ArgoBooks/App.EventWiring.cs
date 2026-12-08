@@ -399,23 +399,9 @@ public partial class App
                 biometricAvailable = await platformService.IsBiometricAvailableAsync();
             }
 
-            var password = await _appShellViewModel.PasswordPromptModalViewModel.ShowAsync(
-                companyName, filePath, biometricAvailable);
-
-            // Handle biometric login success - retrieve stored password
-            if (_appShellViewModel.PasswordPromptModalViewModel.IsBiometricAnswer(password))
-            {
-                var fileId = GetBiometricFileId(filePath);
-                password = platformService.GetPasswordForBiometric(fileId);
-
-                if (string.IsNullOrEmpty(password))
-                {
-                    // Password not found in secure storage - fall back to manual entry
-                    _appShellViewModel.PasswordPromptModalViewModel.ShowError(
-                        "Stored password not found. Please enter the password manually.".Translate());
-                    password = await _appShellViewModel.PasswordPromptModalViewModel.WaitForPasswordAsync();
-                }
-            }
+            var password = await PasswordFromPromptAnswerAsync(
+                await _appShellViewModel.PasswordPromptModalViewModel.ShowAsync(companyName, filePath, biometricAvailable),
+                filePath);
 
             // Close the password modal and show loading before returning
             if (!string.IsNullOrEmpty(password))
