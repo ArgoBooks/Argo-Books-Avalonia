@@ -1793,7 +1793,7 @@ public partial class App
                 if (CompanyManager.IsCompanyOpen != true) return;
 
                 // While another company opens, the user may already have chosen not to save this one's changes.
-                if (CompanyManager.IsOpening || _appShellViewModel.PasswordPromptModalViewModel.IsOpen)
+                if (CompanyManager.IsOpening || _awaitingOpenPassword)
                 {
                     _idleDetectionService.RecordActivity();
                     return;

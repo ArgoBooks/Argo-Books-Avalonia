@@ -1347,6 +1347,9 @@ public partial class App : Application
     private static bool _suppressSavedFeedback;
     private static bool _isOpeningCompany;
 
+    // True while the password prompt waits for another retry at opening a company.
+    private static bool _awaitingOpenPassword;
+
     // Started by each way of opening a company and reported once its dashboard is showing. The path
     // stops a created company, which also raises CompanyOpened, reporting a failed open's timer.
     private sealed record CompanyOpenTiming(System.Diagnostics.Stopwatch Timer, string Kind, string FilePath);
@@ -4937,7 +4940,7 @@ public partial class App : Application
             passwordModal.ShowError("Invalid password. Please try again.".Translate());
 
             // Wait for the user to retry
-            var newPassword = await PasswordFromPromptAnswerAsync(await passwordModal.WaitForPasswordAsync(), filePath);
+            var newPassword = await WaitForRetryPasswordAsync(filePath);
 
             if (string.IsNullOrEmpty(newPassword))
             {
@@ -5013,6 +5016,22 @@ public partial class App : Application
     }
 
     /// <summary>
+    /// Waits for the user to answer the password prompt again after a wrong password.
+    /// </summary>
+    private static async Task<string?> WaitForRetryPasswordAsync(string filePath)
+    {
+        _awaitingOpenPassword = true;
+        try
+        {
+            return await PasswordFromPromptAnswerAsync(await _appShellViewModel!.PasswordPromptModalViewModel.WaitForPasswordAsync(), filePath);
+        }
+        finally
+        {
+            _awaitingOpenPassword = false;
+        }
+    }
+
+    /// <summary>
     /// Shows the friendly "this company is already open in another window" notice, as information
     /// rather than an error since it's an expected, recoverable situation.
     /// </summary>
@@ -5062,7 +5081,7 @@ public partial class App : Application
             passwordModal.ShowError("Invalid password. Please try again.".Translate());
 
             // Wait for the user to retry
-            var newPassword = await PasswordFromPromptAnswerAsync(await passwordModal.WaitForPasswordAsync(), filePath);
+            var newPassword = await WaitForRetryPasswordAsync(filePath);
 
             if (string.IsNullOrEmpty(newPassword))
             {
