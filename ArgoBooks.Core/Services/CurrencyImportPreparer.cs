@@ -62,7 +62,8 @@ public static class CurrencyImportPreparer
     /// Scans the financial, Tier 1 sheets of <paramref name="filePath"/> for in-cell currency.
     /// CSV files are not scanned here (single sheet, handled by the caller's CSV path if needed).
     /// </summary>
-    public static CurrencyScanResult ScanWorkbook(string filePath, SpreadsheetAnalysisResult analysis)
+    /// <param name="companyCurrency">The company's currency, which a whole-number amount could be written in, or null when not known.</param>
+    public static CurrencyScanResult ScanWorkbook(string filePath, SpreadsheetAnalysisResult analysis, string? companyCurrency = null)
     {
         var result = new CurrencyScanResult();
         if (SpreadsheetFiles.IsDelimitedText(filePath))
@@ -86,7 +87,7 @@ public static class CurrencyImportPreparer
             if (!workbook.TryGetWorksheet(sheet.SourceSheetName, out var ws))
                 continue;
 
-            ScanSheet(ws, sheet, result, ambiguousCounts);
+            ScanSheet(ws, sheet, result, ambiguousCounts, companyCurrency);
         }
 
         foreach (var (symbol, count) in ambiguousCounts)
@@ -112,7 +113,7 @@ public static class CurrencyImportPreparer
     /// path has no symbol-resolution dialog.
     /// </summary>
     public static Dictionary<int, string> ScanRows(
-        IReadOnlyList<string> mappedHeaders, IReadOnlyList<IReadOnlyList<object?>> rows)
+        IReadOnlyList<string> mappedHeaders, IReadOnlyList<IReadOnlyList<object?>> rows, string? companyCurrency = null)
     {
         var resolved = new Dictionary<int, string>();
 
@@ -148,7 +149,7 @@ public static class CurrencyImportPreparer
                     if (d.Code != null) { code = d.Code; break; }
                     if (d.AmbiguousSymbol != null)
                     {
-                        var byFormat = DisambiguateByDecimals(d.AmbiguousSymbol, text);
+                        var byFormat = DisambiguateByDecimals(d.AmbiguousSymbol, text, companyCurrency);
                         if (byFormat != null) { code = byFormat; break; }
                     }
                 }
@@ -163,7 +164,7 @@ public static class CurrencyImportPreparer
 
     private static void ScanSheet(
         IXLWorksheet ws, SheetAnalysis sheet, CurrencyScanResult result,
-        Dictionary<string, int> ambiguousCounts)
+        Dictionary<string, int> ambiguousCounts, string? companyCurrency)
     {
         var headerRow = SpreadsheetRowReader.FindHeaderRow(ws);
         var headers = SpreadsheetRowReader.GetHeaders(ws, headerRow);
@@ -233,7 +234,7 @@ public static class CurrencyImportPreparer
                     if (d.AmbiguousSymbol != null)
                     {
                         // A symbol shared by currencies with different decimal conventions, such as yen for JPY and CNY, is resolved from the cell's own formatting.
-                        var byFormat = DisambiguateByDecimals(d.AmbiguousSymbol, text);
+                        var byFormat = DisambiguateByDecimals(d.AmbiguousSymbol, text, companyCurrency);
                         if (byFormat != null) { resolved = byFormat; break; }
                         pendingSymbol ??= d.AmbiguousSymbol;
                     }
@@ -285,14 +286,19 @@ public static class CurrencyImportPreparer
     /// uniquely identifies one candidate (e.g. "¥95,000" -> JPY (0 dp), "¥1,200.00" -> CNY (2 dp)).
     /// Returns <c>null</c> when the symbol is unknown, has a single candidate, or more than one
     /// candidate shares the displayed decimal count (e.g. "$" -> USD/CAD/AUD are all 2 dp).
+    /// A whole number is also left unresolved when the company's own currency is a candidate.
     /// </summary>
-    private static string? DisambiguateByDecimals(string symbol, string formattedText)
+    private static string? DisambiguateByDecimals(string symbol, string formattedText, string? companyCurrency)
     {
         var candidates = CurrencyInfo.CandidatesForSymbol(symbol);
         if (candidates.Count < 2)
             return null;
 
         var shown = DisplayedDecimalPlaces(formattedText);
+
+        // Amounts are often written without cents, so "kr 500" in a Swedish company is more likely kronor than Icelandic krónur, and the user is asked.
+        if (shown == 0 && companyCurrency != null && candidates.Contains(companyCurrency, StringComparer.OrdinalIgnoreCase))
+            return null;
         string? match = null;
         foreach (var code in candidates)
         {

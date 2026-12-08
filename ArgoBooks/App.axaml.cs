@@ -3386,7 +3386,7 @@ public partial class App : Application
             // Detect currency written into the amount cells (symbols/codes).
             try
             {
-                var currencyScan = CurrencyImportPreparer.ScanWorkbook(filePath, updatedAnalysis);
+                var currencyScan = CurrencyImportPreparer.ScanWorkbook(filePath, updatedAnalysis, companyData.Settings.Localization.Currency);
                 if (currencyScan.Ambiguities.Count > 0)
                 {
                     var companyCurrency = companyData.Settings.Localization.Currency;

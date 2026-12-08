@@ -428,7 +428,7 @@ public class SpreadsheetImportService
                     var csvSheetName = Path.GetFileNameWithoutExtension(filePath);
 
                     // The workbook scan does not cover CSV, so per-row currency is detected here and handed to the importer by row index.
-                    var csvCurrency = CurrencyImportPreparer.ScanRows(headers, rows);
+                    var csvCurrency = CurrencyImportPreparer.ScanRows(headers, rows, CompanyCurrency(companyData));
                     if (csvCurrency.Count > 0)
                     {
                         options ??= new ImportOptions();
