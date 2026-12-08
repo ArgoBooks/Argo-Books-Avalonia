@@ -461,6 +461,31 @@ public class InventoryStockServiceTests
     }
 
     [Fact]
+    public void Delete_OfTheLatestPurchase_PutsBackTheProductsCostPrice()
+    {
+        var data = Company(Shop);
+        var january = Purchase(Line("PRD-1", 10, 5m));
+        InventoryStockService.Apply(data, january.LineItems, january, isPurchase: true);
+        data.Expenses.Add(january);
+        var march = new Expense
+        {
+            Id = "PUR-2", Date = new DateTime(2026, 3, 5), OriginalCurrency = "USD", Total = 80m, Amount = 80m,
+            LineItems = [Line("PRD-1", 10, 8m)]
+        };
+        InventoryStockService.Apply(data, march.LineItems, march, isPurchase: true);
+        data.Expenses.Add(march);
+        var product = data.GetProduct("PRD-1")!;
+
+        var changes = InventoryStockService.ApplyEdit(data, march.LineItems, [], march, isPurchase: true, "Expense deleted");
+
+        Assert.Equal(5m, product.CostPrice);
+
+        InventoryStockService.Revert(data, changes);
+
+        Assert.Equal(8m, product.CostPrice);
+    }
+
+    [Fact]
     public void Delete_OfAnEarlierPurchase_KeepsTheCostALaterPurchaseSet()
     {
         var data = Company(Shop);

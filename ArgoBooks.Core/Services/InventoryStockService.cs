@@ -176,7 +176,7 @@ public static class InventoryStockService
         }
 
         if (isPurchase)
-            RestorePreviousPurchaseCost(data, oldLines, newLines, transaction, Track);
+            RestorePreviousPurchaseCost(data, oldLines, newLines, transaction, costPriceChanged, Track);
 
         return RecordAdjustments(data, touched, reason, transaction.Id);
     }
@@ -218,7 +218,7 @@ public static class InventoryStockService
     /// </summary>
     private static void RestorePreviousPurchaseCost(
         CompanyData data, IReadOnlyList<LineItem> oldLines, IReadOnlyList<LineItem> newLines, Transaction transaction,
-        Func<InventoryItem, Product, bool, StockChange.Builder> track)
+        HashSet<Product> costPriceChanged, Func<InventoryItem, Product, bool, StockChange.Builder> track)
     {
         var removed = oldLines
             .Where(l => l.IsStockPurchase && !string.IsNullOrEmpty(l.ProductId))
@@ -242,8 +242,17 @@ public static class InventoryStockService
             if (previous == null) continue;
 
             var line = previous.LineItems.Last(Buys);
-            track(item, product, false);
-            SetUnitCost(data, item, CostOfGoodsAggregator.LineCost(previous, previous.LineItems, line) / line.Quantity, OriginalCurrency(previous), previous.Date, UsdPerNative(previous));
+            var builder = track(item, product, false);
+            var currency = OriginalCurrency(previous);
+            SetUnitCost(data, item, CostOfGoodsAggregator.LineCost(previous, previous.LineItems, line) / line.Quantity, currency, previous.Date, UsdPerNative(previous));
+
+            // The product's cost price follows its latest purchase in the company's currency, as saving a purchase sets it.
+            if (string.Equals(currency, data.Settings.Localization.Currency, StringComparison.OrdinalIgnoreCase)
+                && costPriceChanged.Add(product))
+            {
+                builder.RecordCostPrice(product);
+                product.CostPrice = line.UnitPrice;
+            }
         }
     }
 
