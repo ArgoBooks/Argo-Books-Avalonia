@@ -1,5 +1,6 @@
 using System.Reflection;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Services;
@@ -48,6 +49,18 @@ public class AnalyticsCardStatisticsTests : ModalViewModelTestBase
         var vm = Load("LoadCustomerStatistics");
 
         Assert.Equal(CurrencyService.Format(200m), vm.AvgCustomerValue);
+    }
+
+    // Customers are stamped in UTC, so one added late on the period's last local day or early on its first still counts.
+    [Fact]
+    public void LoadCustomerStatistics_CountsNewCustomersByTheLocalDayTheyWereAdded()
+    {
+        Company.Customers.Add(new Customer { Id = "CUS-1", CreatedAt = PeriodStart.AddMinutes(30).ToUniversalTime() });
+        Company.Customers.Add(new Customer { Id = "CUS-2", CreatedAt = PeriodLastDay.AddHours(23.5).ToUniversalTime() });
+
+        var vm = Load("LoadCustomerStatistics");
+
+        Assert.Equal(2.ToString("N0"), vm.NewCustomers);
     }
 
     private static Revenue Sale(string id, string? customerId, decimal total) => new()

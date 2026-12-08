@@ -256,7 +256,8 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
         ActiveCustomers = _allCustomers.Count(c => c.Status == EntityStatus.Active);
         BannedCustomers = _allCustomers.Count(c => c.Status == EntityStatus.Archived);
         var monthStart = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
-        NewThisMonth = _allCustomers.Count(c => c.CreatedAt >= monthStart);
+        // Customers are stamped in UTC when created, but the month starts at local midnight.
+        NewThisMonth = _allCustomers.Count(c => (c.CreatedAt.Kind == DateTimeKind.Utc ? c.CreatedAt.ToLocalTime() : c.CreatedAt) >= monthStart);
     }
 
     /// <summary>

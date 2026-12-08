@@ -2103,15 +2103,18 @@ public partial class AnalyticsPageViewModel : ChartPageViewModelBase, ICleanupVi
         var totalCustomersCount = data.Customers.Count;
         TotalCustomers = totalCustomersCount.ToString("N0");
 
-        // New customers (created within date range)
-        var newCustomersCount = data.Customers.Count(c => c.CreatedAt >= StartDate && c.CreatedAt <= EndDate);
+        // Customers are stamped in UTC when created, but the date range is in local days.
+        var createdTimes = data.Customers
+            .Select(c => c.CreatedAt.Kind == DateTimeKind.Utc ? c.CreatedAt.ToLocalTime() : c.CreatedAt)
+            .ToList();
+        var newCustomersCount = createdTimes.Count(t => t >= StartDate && t <= EndDate);
         NewCustomers = newCustomersCount.ToString("N0");
 
         // Calculate previous period for comparison
         var (prevStartDate, prevEndDate) = ComparisonRange();
 
         // Previous new customers
-        var prevNewCustomers = data.Customers.Count(c => c.CreatedAt >= prevStartDate && c.CreatedAt <= prevEndDate);
+        var prevNewCustomers = createdTimes.Count(t => t >= prevStartDate && t <= prevEndDate);
         var hasPrevNewCustomers = prevNewCustomers > 0;
         var newCustomersChange = prevNewCustomers > 0 ? ((double)(newCustomersCount - prevNewCustomers) / prevNewCustomers) * 100 : 0;
 
