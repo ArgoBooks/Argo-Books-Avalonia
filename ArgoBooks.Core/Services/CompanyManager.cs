@@ -907,6 +907,12 @@ public class CompanyManager : IDisposable
             var companyData = await Task.Run(
                 () => _fileService.LoadCompanyDataAsync(openedDirectory, cancellationToken, loadReceipts: false));
 
+            // Checked again because another window can open the file while the password prompt is up.
+            if (_instanceLock.IsHeldByAnotherInstance(filePath))
+            {
+                throw new CompanyAlreadyOpenException(filePath);
+            }
+
             // Close any existing company (this releases the previous company's instance lock).
             if (IsCompanyOpen)
             {

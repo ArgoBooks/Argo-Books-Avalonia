@@ -989,6 +989,39 @@ public class CompanyManagerTests : IDisposable
         }
     }
 
+    [Fact]
+    public async Task OpenCompany_TakenByAnotherWindowDuringThePasswordPrompt_KeepsTheCurrentCompanyOpen()
+    {
+        using var manager = CreateEncryptingManager();
+        using var other = CreateEncryptingManager();
+        var current = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        var locked = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        try
+        {
+            await manager.CreateCompanyAsync(locked, "Locked");
+            await manager.ChangePasswordAsync("CorrectHorse#1");
+            await manager.CloseCompanyAsync();
+            await manager.CreateCompanyAsync(current, "Current");
+            manager.PasswordRequestCallback = async _ =>
+            {
+                await other.OpenCompanyAsync(locked, "CorrectHorse#1");
+                return "CorrectHorse#1";
+            };
+
+            await Assert.ThrowsAsync<CompanyAlreadyOpenException>(() => manager.OpenCompanyAsync(locked));
+
+            Assert.True(manager.IsCompanyOpen);
+            Assert.Equal(current, manager.CurrentFilePath);
+        }
+        finally
+        {
+            await other.CloseCompanyAsync();
+            await manager.CloseCompanyAsync();
+            foreach (var p in new[] { current, locked })
+                if (File.Exists(p)) File.Delete(p);
+        }
+    }
+
     #endregion
 
     #region Logo Tests
