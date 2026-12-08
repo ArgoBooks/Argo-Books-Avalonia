@@ -1,5 +1,6 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Reports;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
@@ -549,12 +550,17 @@ public class ReportTableDataService(CompanyData? companyData, ReportFilters filt
         if (companyData?.Customers == null)
             return [];
 
+        var (startDate, endDate) = GetDateRange();
+        var purchases = TopCustomers.ByCustomer(companyData.Revenues, RefundAggregator.ForPaidSales(companyData), startDate, endDate);
+        CustomerRevenue PurchasesOf(Customer c) => purchases.GetValueOrDefault(c.Id) ?? new CustomerRevenue(c.Id, [], []);
+        decimal TotalUSD(Customer c) => PurchasesOf(c).Total((amountUSD, _) => amountUSD);
+
         var query = companyData.Customers.AsEnumerable();
 
         query = tableConfig.SortOrder switch
         {
-            TableSortOrder.AmountAscending => query.OrderBy(c => c.TotalPurchases),
-            TableSortOrder.AmountDescending => query.OrderByDescending(c => c.TotalPurchases),
+            TableSortOrder.AmountAscending => query.OrderBy(TotalUSD),
+            TableSortOrder.AmountDescending => query.OrderByDescending(TotalUSD),
             _ => query.OrderBy(c => c.Name)
         };
 
@@ -567,7 +573,7 @@ public class ReportTableDataService(CompanyData? companyData, ReportFilters filt
             Name = c.Name,
             CompanyName = c.CompanyName ?? "",
             Country = c.Address.Country,
-            TotalPurchases = c.TotalPurchases,
+            Purchases = PurchasesOf(c),
             Status = c.Status.ToString()
         }).ToList();
     }
@@ -1014,7 +1020,10 @@ public class CustomerTableRow
     public string Name { get; set; } = string.Empty;
     public string CompanyName { get; set; } = string.Empty;
     public string Country { get; set; } = string.Empty;
-    public decimal TotalPurchases { get; set; }
+
+    /// <summary>The customer's collected sales less refunds in the report's date range; the renderer converts each at its own date.</summary>
+    public CustomerRevenue Purchases { get; set; } = new(string.Empty, [], []);
+
     public string Status { get; set; } = string.Empty;
 }
 

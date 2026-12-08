@@ -2779,7 +2779,7 @@ public class ReportRenderer : IDisposable
                         "Name" => r.Name,
                         "Company" => r.CompanyName,
                         "Country" => r.Country,
-                        "Total" => FormatCurrency(r.TotalPurchases),
+                        "Total" => FormatCurrency(r.Purchases.Total(ToDisplayCurrency)),
                         "Status" => r.Status,
                         _ => ""
                     }).ToList());

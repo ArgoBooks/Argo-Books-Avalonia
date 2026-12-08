@@ -337,6 +337,7 @@ public class SpreadsheetExportService
     {
         var (stateLabel, _, postalLabel, _) = ImportSchemaDefinition.GetAddressLabels(_country);
         var headers = new[] { "ID", "Name", "Company", "Email", "Phone", "Street", "City", stateLabel, postalLabel, "Country", "Notes", "Status", "Total Purchases" };
+        var purchases = TopCustomers.ByCustomer(data.Revenues, RefundAggregator.ForPaidSales(data), DateTime.MinValue, DateTime.MaxValue);
         var rows = data.Customers.Select(c => new object[]
         {
             c.Id,
@@ -351,7 +352,7 @@ public class SpreadsheetExportService
             c.Address.Country,
             c.Notes,
             c.Status.ToString(),
-            c.TotalPurchases
+            Math.Round(purchases.GetValueOrDefault(c.Id)?.Total((amountUSD, _) => amountUSD) ?? 0, 2)
         }).ToList();
         return (headers, rows);
     }

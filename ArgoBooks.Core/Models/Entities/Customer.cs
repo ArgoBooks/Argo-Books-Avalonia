@@ -39,7 +39,7 @@ public class Customer : BaseEntity, IAvatarOwner
     public EntityStatus Status { get; set; } = EntityStatus.Active;
 
     /// <summary>
-    /// Total value of all purchases.
+    /// The total an imported sheet gave. Reports and exports work out the total from the customer's sales instead.
     /// </summary>
     [JsonPropertyName("totalPurchases")]
     public decimal TotalPurchases { get; set; }

@@ -342,6 +342,7 @@ Use this table to check where a number on screen comes from. For a new chart or 
 |---|---|---|---|---|
 | Total Revenue card (dashboard, Analytics and the Revenue page's Monthly Revenue card), Revenue Over Time, Revenue Growth (Analytics) | `EffectiveTotalUSD` | — | Yes | Yes, in full |
 | Top Customers (the Analytics chart and the dashboard widget, both over the selected date range, `TopCustomers.Rank`) | `EffectiveTotalUSD` | — | Yes | Yes, in full, the refunds issued in the range. A customer left at or below 0 is not listed |
+| Customer Total (the customers table in a report, over the report's date range, and the Total Purchases column of a customer export, over all time in USD, `TopCustomers.ByCustomer`) | `EffectiveTotalUSD` | — | Yes | Yes, in full, the refunds issued in the range |
 | Total Expenses card (dashboard, Analytics and the Expenses page's Monthly Expenses card), Expenses Over Time | — | `EffectiveTotalUSD`, paid expenses only (§9) | n/a | n/a |
 | Bills to Pay card (Expenses page) | — | `EffectiveTotalUSD` of unpaid bills and their unpaid supplier credits, leaving out bills returned in full | n/a | n/a |
 | Net Profit card, Profit Margin (Analytics), Profit Over Time | `EffectiveSubtotalUSD`, plus fixed asset sale prices (§16) | `OperatingExpenseUSD` (`PurchaseTax.CostUSD` less tracked stock), plus cost of goods sold (§14) | Yes | Yes, the pre-tax part |

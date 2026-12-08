@@ -205,6 +205,24 @@ public class ReportTableDataServiceTests
     }
 
     [Fact]
+    public void GetCustomersTableData_Total_IsCollectedSalesLessRefundsInTheRange()
+    {
+        var data = new CompanyData();
+        data.Customers.Add(new Customer { Id = "CUS-1", Name = "Jane", TotalPurchases = 999m });
+        data.Revenues.AddRange([
+            new Revenue { Id = "R1", CustomerId = "CUS-1", Date = new DateTime(2024, 3, 1), Total = 300m, OriginalCurrency = "USD", PaymentStatus = RevenuePaymentStatus.Paid },
+            new Revenue { Id = "R2", CustomerId = "CUS-1", Date = new DateTime(2024, 4, 1), Total = 100m, OriginalCurrency = "USD", PaymentStatus = RevenuePaymentStatus.Unpaid },
+            new Revenue { Id = "R3", CustomerId = "CUS-1", Date = new DateTime(2023, 4, 1), Total = 500m, OriginalCurrency = "USD", PaymentStatus = RevenuePaymentStatus.Paid }
+        ]);
+        data.Payments.Add(new Payment { Id = "P1", CustomerId = "CUS-1", Date = new DateTime(2024, 5, 1), Amount = -50m, OriginalCurrency = "USD", IsRefund = true });
+
+        var row = Assert.Single(new ReportTableDataService(data, CreateDefaultFilters())
+            .GetCustomersTableData(CreateDefaultTableConfig()));
+
+        Assert.Equal(250m, row.Purchases.Total((usd, _) => usd));
+    }
+
+    [Fact]
     public void GetSuppliersTableData_NullCompanyData_ReturnsEmptyList()
     {
         var service = new ReportTableDataService(null, CreateDefaultFilters());
