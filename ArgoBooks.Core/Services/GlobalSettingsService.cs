@@ -275,7 +275,7 @@ public class GlobalSettingsService : IGlobalSettingsService
 
         var merged = new List<string>();
         List<string> fromDisk = _recentClearedSinceRead ? [] : onDisk;
-        foreach (var path in mine.Where(p => _openedSinceRead.Contains(p, comparer)).Concat(fromDisk).Concat(mine))
+        foreach (var path in mine.Where(p => _openedSinceRead.Contains(p, comparer)).Concat(fromDisk))
         {
             if (!merged.Contains(path, comparer) && !_removedSinceRead.Contains(path, comparer))
                 merged.Add(path);

@@ -106,6 +106,49 @@ public class GlobalSettingsServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Save_KeepsACompanyAnotherOpenCopyRemovedOffTheList()
+    {
+        var first = new GlobalSettingsService(_platformService);
+        var kept = Path.Combine(_testDirectory, "Kept.argo");
+        var removed = Path.Combine(_testDirectory, "Removed.argo");
+        first.LoadGlobalSettings();
+        first.AddRecentCompany(removed);
+        first.AddRecentCompany(kept);
+        await first.SaveGlobalSettingsAsync();
+        var second = new GlobalSettingsService(_platformService);
+        second.LoadGlobalSettings();
+
+        second.RemoveRecentCompany(removed);
+        await second.SaveGlobalSettingsAsync();
+        first.GlobalSettings.Ui.Theme = "Light";
+        await first.SaveGlobalSettingsAsync();
+
+        var reopened = new GlobalSettingsService(_platformService);
+        reopened.LoadGlobalSettings();
+        Assert.Equal([_platformService.NormalizePath(kept)], reopened.GlobalSettings.RecentCompanies);
+    }
+
+    [Fact]
+    public async Task Save_KeepsTheRecentListAnotherOpenCopyCleared()
+    {
+        var first = new GlobalSettingsService(_platformService);
+        first.LoadGlobalSettings();
+        first.AddRecentCompany(Path.Combine(_testDirectory, "Company.argo"));
+        await first.SaveGlobalSettingsAsync();
+        var second = new GlobalSettingsService(_platformService);
+        second.LoadGlobalSettings();
+
+        second.ClearRecentCompanies();
+        await second.SaveGlobalSettingsAsync();
+        first.GlobalSettings.Ui.Theme = "Light";
+        await first.SaveGlobalSettingsAsync();
+
+        var reopened = new GlobalSettingsService(_platformService);
+        reopened.LoadGlobalSettings();
+        Assert.Empty(reopened.GlobalSettings.RecentCompanies);
+    }
+
+    [Fact]
     public async Task Save_KeepsBackupSettingsAnotherOpenCopyChanged()
     {
         var first = new GlobalSettingsService(_platformService);
