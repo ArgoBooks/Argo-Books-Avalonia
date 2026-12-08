@@ -375,7 +375,7 @@ public class ReportChartDataService(CompanyData? companyData, ReportFilters filt
             return new ChartDataPoint
             {
                 Label = month.ToString("MMM yyyy"),
-                Value = companyData.Expenses.Count(p => p.Date >= clampedStart && p.Date <= clampedEnd),
+                Value = PaidExpenses.Count(p => p.Date >= clampedStart && p.Date <= clampedEnd),
                 Date = month
             };
         }).ToList();
@@ -1828,7 +1828,7 @@ public class ReportChartDataService(CompanyData? companyData, ReportFilters filt
     {
         var (windowStart, windowEnd) = MonthWindow(month, start, end);
         return companyData!.Revenues.Where(RevenueAggregator.IsCollected).Any(s => s.Date >= windowStart && s.Date <= windowEnd)
-               || companyData.Expenses.Any(p => p.Date >= windowStart && p.Date <= windowEnd);
+               || PaidExpenses.Any(p => p.Date >= windowStart && p.Date <= windowEnd);
     }
 
     /// <summary>

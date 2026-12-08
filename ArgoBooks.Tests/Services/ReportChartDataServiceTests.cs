@@ -258,6 +258,22 @@ public class ReportChartDataServiceTests
         Assert.Equal(8d, SumOf(service.GetTaxCollectedVsPaid(), "Tax Collected"));
     }
 
+    // A bill not paid yet is no purchase made, as on the Analytics Total Transactions card.
+    [Fact]
+    public void TransactionCount_LeavesOutUnpaidBills()
+    {
+        var data = new CompanyData();
+        data.Expenses.Add(new Expense { Id = "E1", Date = new DateTime(2024, 1, 10), Total = 50m, TotalUSD = 50m });
+        data.Expenses.Add(new Expense { Id = "E2", Date = new DateTime(2024, 1, 12), DueDate = new DateTime(2024, 2, 12), Total = 80m, TotalUSD = 80m });
+        data.Expenses.Add(new Expense { Id = "E3", Date = new DateTime(2024, 3, 12), DueDate = new DateTime(2024, 4, 12), Total = 80m, TotalUSD = 80m });
+        var service = new ReportChartDataService(data, CreateDefaultFilters());
+
+        var counts = service.GetTransactionCountBySeries();
+
+        Assert.Equal(1d, SumOf(counts, "Expenses"));
+        Assert.Single(counts.First(s => s.Name == "Expenses").DataPoints);
+    }
+
     // Accounting reports count the whole end day, so a sale in its final second has to reach the
     // charts beside them too.
     [Theory]
