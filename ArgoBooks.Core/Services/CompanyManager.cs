@@ -938,6 +938,7 @@ public class CompanyManager : IDisposable
             StartCostOfGoodsIfNeeded(CompanyData);
 
             RecordImportedRefundsIfNeeded(CompanyData);
+            LinkRecurringSourcesIfNeeded(CompanyData);
 
             CurrentFilePath = filePath;
             _currentPassword = password;
@@ -1274,6 +1275,34 @@ public class CompanyManager : IDisposable
         }
 
         data.Settings.ImportedRefundsRecordedVersion = ImportedRefundsVersion;
+    }
+
+    /// <summary>Version of <see cref="LinkRecurringSourcesIfNeeded"/>. Changing it runs the pass again.</summary>
+    public const string RecurringSourcesLinkVersion = "1";
+
+    /// <summary>
+    /// Links a recurring schedule saved without its source invoice to the draft it was set up from, so finishing
+    /// that draft still updates what later invoices copy. Same version-marker approach as <see cref="HealInvoiceTotalsIfNeeded"/>.
+    /// </summary>
+    public static void LinkRecurringSourcesIfNeeded(CompanyData data)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        if (data.Settings.RecurringSourcesLinkedVersion == RecurringSourcesLinkVersion)
+            return;
+
+        foreach (var schedule in data.RecurringInvoices.Where(s => string.IsNullOrEmpty(s.SourceInvoiceId)))
+        {
+            // A schedule that has made no invoice of its own yet has only the one it was set up from.
+            var invoices = data.Invoices.Where(i => i.RecurringInvoiceId == schedule.Id).Take(2).ToList();
+            if (invoices is [{ Status: InvoiceStatus.Draft } source])
+            {
+                schedule.SourceInvoiceId = source.Id;
+                data.ChangesMade = true;
+            }
+        }
+
+        data.Settings.RecurringSourcesLinkedVersion = RecurringSourcesLinkVersion;
     }
 
     /// <summary>
@@ -2434,6 +2463,7 @@ public class CompanyManager : IDisposable
             settings.RevenuePaymentsMigratedVersion = onDisk?.RevenuePaymentsMigratedVersion;
             settings.CostOfGoodsStartedVersion = onDisk?.CostOfGoodsStartedVersion;
             settings.ImportedRefundsRecordedVersion = onDisk?.ImportedRefundsRecordedVersion;
+            settings.RecurringSourcesLinkedVersion = onDisk?.RecurringSourcesLinkedVersion;
             settings.BacktestVersion = onDisk?.BacktestVersion;
             settings.LastBacktestedMonth = onDisk?.LastBacktestedMonth;
 

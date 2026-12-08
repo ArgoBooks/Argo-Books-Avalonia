@@ -174,6 +174,39 @@ public class CompanyManagerTests : IDisposable
         Assert.Equal(66m, data.Invoices[0].BalanceUSD);
     }
 
+    [Fact]
+    public void LinkRecurringSourcesIfNeeded_LinksAScheduleToTheDraftItWasSetUpFrom()
+    {
+        var data = new CompanyData
+        {
+            RecurringInvoices = { new RecurringInvoice { Id = "REC-1" } },
+            Invoices = { new Invoice { Id = "INV-1", RecurringInvoiceId = "REC-1", Status = InvoiceStatus.Draft } }
+        };
+
+        CompanyManager.LinkRecurringSourcesIfNeeded(data);
+
+        Assert.Equal("INV-1", data.RecurringInvoices[0].SourceInvoiceId);
+        Assert.Equal(CompanyManager.RecurringSourcesLinkVersion, data.Settings.RecurringSourcesLinkedVersion);
+    }
+
+    [Fact]
+    public void LinkRecurringSourcesIfNeeded_LeavesAScheduleThatHasMadeInvoicesAlone()
+    {
+        var data = new CompanyData
+        {
+            RecurringInvoices = { new RecurringInvoice { Id = "REC-1" } },
+            Invoices =
+            {
+                new Invoice { Id = "INV-1", RecurringInvoiceId = "REC-1", Status = InvoiceStatus.Sent },
+                new Invoice { Id = "INV-2", RecurringInvoiceId = "REC-1", Status = InvoiceStatus.Draft }
+            }
+        };
+
+        CompanyManager.LinkRecurringSourcesIfNeeded(data);
+
+        Assert.Null(data.RecurringInvoices[0].SourceInvoiceId);
+    }
+
     #endregion
 
     #region New Company Language
