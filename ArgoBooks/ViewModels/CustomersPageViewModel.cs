@@ -307,14 +307,14 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
         var outstandingMax = ParseAmount(FilterOutstandingMax);
         if (FilterPaymentStatus != "All" || outstandingMin.HasValue || outstandingMax.HasValue)
         {
-            var standings = PaymentStandings(App.CompanyManager?.CompanyData?.Invoices ?? [], DateTime.Today);
+            var standings = PaymentStandings(App.CompanyManager?.CompanyData?.Invoices ?? [], DateTime.Today, CurrencyService.GetDisplayAmount);
             var paymentStatus = FilterPaymentStatus;
             filtered = filtered.Where(c =>
             {
                 var standing = standings.GetValueOrDefault(c.Id);
                 return (paymentStatus == "All" || PaymentStatusOf(standing) == paymentStatus)
-                       && (!outstandingMin.HasValue || standing.OutstandingUSD >= outstandingMin.Value)
-                       && (!outstandingMax.HasValue || standing.OutstandingUSD <= outstandingMax.Value);
+                       && (!outstandingMin.HasValue || standing.Outstanding >= outstandingMin.Value)
+                       && (!outstandingMax.HasValue || standing.Outstanding <= outstandingMax.Value);
             });
         }
 
@@ -381,22 +381,24 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
             .GroupBy(r => r.CustomerId)
             .ToDictionary(g => g.Key, g => g.Max(r => r.StartDate).Date);
 
-    /// <summary>What a customer owes on open invoices, in USD, and how many days late the oldest overdue one is.</summary>
-    internal readonly record struct PaymentStanding(decimal OutstandingUSD, int DaysPastDue);
+    /// <summary>What a customer owes on open invoices, in the currency the amounts are typed in, and how many days late the oldest overdue one is.</summary>
+    internal readonly record struct PaymentStanding(decimal Outstanding, int DaysPastDue);
 
     /// <summary>Beyond the AR aging report's last bucket (90+ days).</summary>
     internal const int DelinquentAfterDays = 90;
 
     /// <summary>
     /// Standings by customer id, over the invoices the Invoices page counts as outstanding: drafts
-    /// were never sent, and paid or cancelled invoices are settled.
+    /// were never sent, and paid or cancelled invoices are settled. Each balance converts from USD
+    /// through <paramref name="convert"/> at its invoice's issue date, as invoices do everywhere else.
     /// </summary>
-    internal static Dictionary<string, PaymentStanding> PaymentStandings(IEnumerable<Invoice> invoices, DateTime today) =>
+    internal static Dictionary<string, PaymentStanding> PaymentStandings(
+        IEnumerable<Invoice> invoices, DateTime today, Func<decimal, DateTime, decimal> convert) =>
         invoices
             .Where(i => i.Status is not (InvoiceStatus.Draft or InvoiceStatus.Paid or InvoiceStatus.Cancelled))
             .GroupBy(i => i.CustomerId)
             .ToDictionary(g => g.Key, g => new PaymentStanding(
-                g.Sum(i => i.EffectiveBalanceUSD),
+                g.Sum(i => convert(i.EffectiveBalanceUSD, i.IssueDate)),
                 g.Where(i => i.IsOverdue)
                     .Select(i => Math.Max(1, (today.Date - i.DueDate.Date).Days))
                     .DefaultIfEmpty(0)

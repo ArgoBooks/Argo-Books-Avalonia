@@ -115,6 +115,18 @@ public class CustomersPageFilterTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void Standings_ConvertEachBalanceAtItsIssueDate()
+    {
+        var early = NewInvoice("CUS-1", InvoiceStatus.Sent, balance: 100m, dueDaysAgo: 5);
+        var late = NewInvoice("CUS-1", InvoiceStatus.Sent, balance: 50m, dueDaysAgo: -5);
+
+        var standings = CustomersPageViewModel.PaymentStandings([early, late], DateTime.Today,
+            (usd, date) => date == early.IssueDate ? usd * 2 : usd * 3);
+
+        Assert.Equal(350m, standings["CUS-1"].Outstanding);
+    }
+
+    [Fact]
     public void ClearingFilters_ShowsEveryCustomerAgain()
     {
         var (page, modals) = Wired();
