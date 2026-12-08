@@ -267,6 +267,8 @@ public partial class SettingsModalViewModel : ViewModelBase
     private bool _hasPremium; // Whether user has Premium plan
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowBiometricLoginSwitch))]
+    [NotifyPropertyChangedFor(nameof(ShowBiometricUpgrade))]
     private bool _biometricLoginEnabled;
 
     [ObservableProperty]
@@ -285,6 +287,16 @@ public partial class SettingsModalViewModel : ViewModelBase
     /// Shows when user has Premium plan but no password.
     /// </summary>
     public bool NeedsPasswordForBiometricLogin => HasPremium && !HasPassword;
+
+    /// <summary>
+    /// Whether the biometric login switch shows. It stays while biometric login is on, so it can be turned off after the plan no longer includes it.
+    /// </summary>
+    public bool ShowBiometricLoginSwitch => CanEnableBiometricLogin || BiometricLoginEnabled;
+
+    /// <summary>
+    /// Whether the upgrade button shows in the biometric login row, which it shares with the switch.
+    /// </summary>
+    public bool ShowBiometricUpgrade => !HasPremium && !BiometricLoginEnabled;
 
     /// <summary>
     /// Whether the user needs to set a password before enabling Auto-Lock.
@@ -439,6 +451,7 @@ public partial class SettingsModalViewModel : ViewModelBase
         // Notify biometric login and Auto-Lock computed properties
         OnPropertyChanged(nameof(CanEnableBiometricLogin));
         OnPropertyChanged(nameof(NeedsPasswordForBiometricLogin));
+        OnPropertyChanged(nameof(ShowBiometricLoginSwitch));
         OnPropertyChanged(nameof(NeedsPasswordForAutoLock));
 
         // Disable biometric login if password is removed
@@ -455,6 +468,8 @@ public partial class SettingsModalViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(CanEnableBiometricLogin));
         OnPropertyChanged(nameof(NeedsPasswordForBiometricLogin));
+        OnPropertyChanged(nameof(ShowBiometricLoginSwitch));
+        OnPropertyChanged(nameof(ShowBiometricUpgrade));
 
         // The license check can finish after the settings have loaded.
         if (value && ArgoApiEnabled)
@@ -469,7 +484,11 @@ public partial class SettingsModalViewModel : ViewModelBase
         // Skip if we're programmatically updating (e.g., after auth result)
         if (_isUpdatingBiometricLogin) return;
 
-        if (value)
+        if (value && !CanEnableBiometricLogin)
+        {
+            SetBiometricLoginWithoutAuth(false);
+        }
+        else if (value)
         {
             // User is trying to enable - request authentication first
             BiometricAuthRequested?.Invoke(this, EventArgs.Empty);

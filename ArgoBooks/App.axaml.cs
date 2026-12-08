@@ -1085,6 +1085,21 @@ public partial class App : Application
     public static bool IsPremiumTrialActive =>
         PremiumTrialService.IsActive(SettingsService?.GlobalSettings.PremiumTrialEndsUtc, DateTime.UtcNow);
 
+    private static Task<bool>? _startupLicenseLoad;
+
+    /// <summary>
+    /// Whether the plan includes fingerprint and face sign-in, waiting for the saved licence when a company opens at startup before the plan is applied.
+    /// </summary>
+    private static async Task<bool> PlanIncludesBiometricLoginAsync()
+    {
+        if (_appShellViewModel?.SidebarViewModel.HasTrialFeatures == true || IsPremiumTrialActive)
+        {
+            return true;
+        }
+
+        return _startupLicenseLoad is { } pending && await pending;
+    }
+
     /// <summary>
     /// Opens the upgrade modal from anywhere in the app.
     /// </summary>
@@ -1959,6 +1974,7 @@ public partial class App : Application
             var licenseLoad = LicenseService is { } licenseService
                 ? Task.Run(() => licenseService.LoadLicense())
                 : Task.FromResult(false);
+            _startupLicenseLoad = licenseLoad;
 
             // Load recent companies asynchronously (footer reads from .argo files)
             await LoadRecentCompaniesAsync();
@@ -2134,6 +2150,7 @@ public partial class App : Application
                     _ = RefreshPremiumTrialAsync();
                 }
             }
+            _startupLicenseLoad = null;
 
             // Check for updates in the background (desktop only)
             await CheckForUpdatesInBackgroundAsync();

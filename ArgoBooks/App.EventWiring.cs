@@ -390,7 +390,7 @@ public partial class App
             var companyName = footer?.CompanyName ?? Path.GetFileNameWithoutExtension(filePath);
 
             // Check if biometric login is enabled for this file and available on the system
-            var biometricEnabled = footer?.BiometricEnabled ?? false;
+            var biometricEnabled = footer?.BiometricEnabled == true && await PlanIncludesBiometricLoginAsync();
             var biometricAvailable = false;
             var platformService = PlatformServiceFactory.GetPlatformService();
 
@@ -1343,7 +1343,7 @@ public partial class App
             var biometricAvailable = false;
             var platformService = PlatformServiceFactory.GetPlatformService();
             var securitySettings = CompanyManager.CurrentCompanySettings?.Security;
-            if (securitySettings?.BiometricEnabled == true)
+            if (securitySettings?.BiometricEnabled == true && await PlanIncludesBiometricLoginAsync())
             {
                 biometricAvailable = await platformService.IsBiometricAvailableAsync();
             }
