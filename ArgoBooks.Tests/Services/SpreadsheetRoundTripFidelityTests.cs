@@ -444,6 +444,17 @@ public class SpreadsheetRoundTripFidelityTests : IDisposable
         Assert.Equal("RCPT-88", expense.ReferenceNumber);
     }
 
+    [Fact]
+    public async Task APurchaseOrdersBill_StaysLinkedToItsOrder()
+    {
+        var source = Source();
+        source.Expenses[0].PurchaseOrderId = "PO-00001";
+
+        CompanyData target = await RoundTripAsync(source);
+
+        Assert.Equal("PO-00001", Assert.Single(target.Expenses).PurchaseOrderId);
+    }
+
     #endregion
 
     #region Currency
