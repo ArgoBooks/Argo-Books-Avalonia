@@ -95,10 +95,7 @@ public static class PurchaseOrderPayable
         return byDay;
     }
 
-    /// <summary>
-    /// The day units received without a receipt record count from: the order's expected delivery date,
-    /// or its order date when it has none. Its last change is no guide, as an import or the sample company sets it.
-    /// </summary>
+    /// <summary>The day received units with no receipt record count from, since an imported order has only its own dates to go on.</summary>
     private static DateTime UnrecordedReceiptDay(PurchaseOrder order) =>
         order.ExpectedDeliveryDate != default ? order.ExpectedDeliveryDate.Date : order.OrderDate.Date;
 

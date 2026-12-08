@@ -212,11 +212,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         return expense;
     }
 
-    /// <summary>
-    /// Opens the add form filled in as the supplier's bill for what a purchase order has received:
-    /// its supplier, currency and shipping, the day of its last receipt, and a line per product at the order's unit cost.
-    /// Saved, the bill is linked to the order and leaves alone the stock the receipts already added.
-    /// </summary>
+    /// <summary>Opens the add form as the supplier's bill for what a purchase order has received, linked to the order so it adds no stock again.</summary>
     public void OpenRecordBillModal(PurchaseOrder order)
     {
         var companyData = App.CompanyManager?.CompanyData;

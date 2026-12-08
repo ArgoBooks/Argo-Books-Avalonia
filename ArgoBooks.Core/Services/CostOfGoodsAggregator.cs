@@ -44,7 +44,6 @@ public static class CostOfGoodsAggregator
     /// <summary>
     /// What a purchase line cost before tax, in the purchase's currency: its subtotal less its share
     /// of the purchase-wide discount, which is spread over <paramref name="lines"/> by their subtotals.
-    /// A purchase without <see cref="Expense.StockCostAfterDiscount"/> costs the line at its subtotal.
     /// </summary>
     public static decimal LineCost(Transaction purchase, IReadOnlyList<LineItem> lines, LineItem line)
     {
@@ -54,10 +53,7 @@ public static class CostOfGoodsAggregator
         return Math.Max(0, line.Subtotal - purchase.Discount * line.Subtotal / linesSubtotal);
     }
 
-    /// <summary>
-    /// What one unit on a purchase line cost, in the purchase's currency, as a product's cost price
-    /// records it: after the line's share of the discount on a purchase that costs its stock that way.
-    /// </summary>
+    /// <summary>What one unit on a purchase line cost in the purchase's currency, the figure a product's cost price records.</summary>
     public static decimal UnitCostPrice(Transaction purchase, IReadOnlyList<LineItem> lines, LineItem line) =>
         purchase is Expense { StockCostAfterDiscount: true } && line.Quantity > 0
             ? LineCost(purchase, lines, line) / line.Quantity
