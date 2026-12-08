@@ -6,6 +6,7 @@ using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Helpers;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.Rentals;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Services;
 using ArgoBooks.Utilities;
@@ -285,14 +286,14 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
             filtered = filtered.Where(c => c.Status == status);
         }
 
-        // Apply last rental date filter
-        if (FilterLastRentalFrom.HasValue)
+        if (FilterLastRentalFrom.HasValue || FilterLastRentalTo.HasValue)
         {
-            filtered = filtered.Where(c => c.LastTransactionDate?.Date >= FilterLastRentalFrom.Value.Date);
-        }
-        if (FilterLastRentalTo.HasValue)
-        {
-            filtered = filtered.Where(c => c.LastTransactionDate?.Date <= FilterLastRentalTo.Value.Date);
+            var lastRentals = LastRentalDates(App.CompanyManager?.CompanyData?.Rentals ?? []);
+            var from = FilterLastRentalFrom?.Date;
+            var to = FilterLastRentalTo?.Date;
+            filtered = filtered.Where(c => lastRentals.TryGetValue(c.Id, out var last)
+                                           && (from == null || last >= from)
+                                           && (to == null || last <= to));
         }
 
         if (FilterCountry != "All")
@@ -372,6 +373,13 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
 
         Customers.ReplaceAll(pagedCustomers);
     }
+
+    /// <summary>The day each customer's latest rental starts, leaving out cancelled rentals, which never happened.</summary>
+    internal static Dictionary<string, DateTime> LastRentalDates(IEnumerable<RentalRecord> rentals) =>
+        rentals
+            .Where(r => r.Status != RentalStatus.Cancelled && !string.IsNullOrEmpty(r.CustomerId))
+            .GroupBy(r => r.CustomerId)
+            .ToDictionary(g => g.Key, g => g.Max(r => r.StartDate).Date);
 
     /// <summary>What a customer owes on open invoices, in USD, and how many days late the oldest overdue one is.</summary>
     internal readonly record struct PaymentStanding(decimal OutstandingUSD, int DaysPastDue);

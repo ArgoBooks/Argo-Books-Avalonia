@@ -1,6 +1,7 @@
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.Rentals;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.ViewModels;
 using Xunit;
@@ -94,6 +95,23 @@ public class CustomersPageFilterTests : ModalViewModelTestBase
         modals.ApplyFiltersCommand.Execute(null);
 
         Assert.Equal(["Recently Late"], Names(page));
+    }
+
+    [Fact]
+    public void LastRentalDate_UsesEachCustomersLatestRentalThatWasNotCancelled()
+    {
+        var (page, modals) = Wired();
+        Company.Rentals.Add(new RentalRecord { Id = "R1", CustomerId = "CUS-1", StartDate = new DateTime(2026, 1, 5), Status = RentalStatus.Returned });
+        Company.Rentals.Add(new RentalRecord { Id = "R2", CustomerId = "CUS-1", StartDate = new DateTime(2026, 3, 10, 15, 0, 0), Status = RentalStatus.Active });
+        Company.Rentals.Add(new RentalRecord { Id = "R3", CustomerId = "CUS-2", StartDate = new DateTime(2026, 3, 12), Status = RentalStatus.Cancelled });
+        Company.Rentals.Add(new RentalRecord { Id = "R4", CustomerId = "CUS-2", StartDate = new DateTime(2026, 2, 1), Status = RentalStatus.Returned });
+        modals.OpenFilterModal();
+
+        modals.FilterLastRentalFrom = new DateTime(2026, 3, 1);
+        modals.FilterLastRentalTo = new DateTime(2026, 3, 10);
+        modals.ApplyFiltersCommand.Execute(null);
+
+        Assert.Equal(["Paid Up"], Names(page));
     }
 
     [Fact]
