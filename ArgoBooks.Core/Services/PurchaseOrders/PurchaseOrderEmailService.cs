@@ -54,9 +54,8 @@ public class PurchaseOrderEmailService(ArgoEmailClient client) : IDisposable
                 : companyData.Settings.Company.Name,
             ReplyTo = string.IsNullOrWhiteSpace(emailSettings.ReplyToEmail) ? null : emailSettings.ReplyToEmail,
             Cc = string.IsNullOrWhiteSpace(cc) ? null : cc,
-            Bcc = !string.IsNullOrWhiteSpace(bcc)
-                ? bcc
-                : (string.IsNullOrWhiteSpace(emailSettings.BccEmail) ? null : emailSettings.BccEmail),
+            // The Send form starts from the saved BCC, so what it sends is what the user left in the box.
+            Bcc = string.IsNullOrWhiteSpace(bcc) ? null : bcc,
             Subject = subject,
             Text = body,
             PurchaseOrderId = order.Id,

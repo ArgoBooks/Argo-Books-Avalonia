@@ -166,6 +166,19 @@ public class ArgoEmailClientTests
             PurchaseOrderEmailService.FillTemplate("{PoNumber} to {SupplierName}: {Total}", order, data));
     }
 
+    [Fact]
+    public async Task APurchaseOrderSentWithTheBccCleared_IsNotBlindCopied()
+    {
+        var handler = Handler.Respond(HttpStatusCode.OK, "{}");
+        using var service = new PurchaseOrderEmailService(Client(handler));
+        var settings = new PurchaseOrderEmailSettings { BccEmail = "books@x.test" };
+
+        await service.SendAsync(new PurchaseOrder { PoNumber = "#PO-2026-001" }, new CompanyData(), settings,
+            "supplier@x.test", "Order", "Body", cc: null, bcc: null, pdfBytes: [1]);
+
+        Assert.Contains("\"bcc\":null", handler.LastBody);
+    }
+
     private sealed class Handler : HttpMessageHandler
     {
         private Func<HttpResponseMessage> _respond = () => new HttpResponseMessage(HttpStatusCode.OK);
