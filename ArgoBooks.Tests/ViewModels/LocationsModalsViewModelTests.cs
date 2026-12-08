@@ -65,4 +65,32 @@ public class LocationsModalsViewModelTests : ModalViewModelTestBase
         Assert.Single(Company.Locations);
         Assert.NotNull(vm.ModalNameError);
     }
+
+    [Fact]
+    public void SaveEdited_NameSharedBeforehand_CanStillBeEdited()
+    {
+        var first = new Location { Id = "LOC-001", Name = "Main" };
+        var second = new Location { Id = "LOC-002", Name = "Main" };
+        Company.Locations.Add(first);
+        Company.Locations.Add(second);
+        var vm = new LocationsModalsViewModel();
+
+        vm.OpenEditModal(new LocationDisplayItem { Id = second.Id, Name = second.Name, Type = "Warehouse" });
+        vm.ModalType = "Factory";
+        vm.SaveFormCommand.Execute(null);
+
+        Assert.Null(vm.ModalNameError);
+        Assert.Equal("Factory", second.Type);
+
+        vm.OpenEditModal(new LocationDisplayItem { Id = second.Id, Name = second.Name, Type = "Factory" });
+        vm.ModalName = "Back room";
+        vm.SaveFormCommand.Execute(null);
+        Assert.Equal("Back room", second.Name);
+
+        vm.OpenEditModal(new LocationDisplayItem { Id = second.Id, Name = second.Name, Type = "Factory" });
+        vm.ModalName = "main";
+        vm.SaveFormCommand.Execute(null);
+        Assert.NotNull(vm.ModalNameError);
+        Assert.Equal("Back room", second.Name);
+    }
 }

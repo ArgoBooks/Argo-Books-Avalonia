@@ -586,7 +586,9 @@ public partial class LocationsModalsViewModel : ViewModelBase
             ModalNameError = "Location name is required.".Translate();
             isValid = false;
         }
-        else if (App.CompanyManager?.CompanyData?.Locations.Any(l =>
+        else if ((_editingLocation == null ||
+                  !_editingLocation.Name.Trim().Equals(ModalName.Trim(), StringComparison.OrdinalIgnoreCase)) &&
+                 App.CompanyManager?.CompanyData?.Locations.Any(l =>
                      l.Name.Equals(ModalName.Trim(), StringComparison.OrdinalIgnoreCase) &&
                      (_editingLocation == null || l.Id != _editingLocation.Id)) == true)
         {
