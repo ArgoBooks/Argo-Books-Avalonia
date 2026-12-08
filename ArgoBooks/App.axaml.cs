@@ -5031,12 +5031,14 @@ public partial class App : Application
 
         var passwordModal = _appShellViewModel.PasswordPromptModalViewModel;
 
+        _isOpeningCompany = true;
         _mainWindowViewModel.ShowLoading("Opening company...".Translate());
         StartFileOpenTiming(filePath, source);
 
         try
         {
             var success = await CompanyManager.OpenCompanyAsync(filePath, password);
+            _isOpeningCompany = false;
             if (success)
             {
                 passwordModal.Close();
@@ -5053,6 +5055,7 @@ public partial class App : Application
         catch (CompanyPasswordException)
         {
             // Wrong password again - show error and retry
+            _isOpeningCompany = false;
             _mainWindowViewModel.HideLoading();
             CancelCompanyOpenTiming();
 
@@ -5074,6 +5077,7 @@ public partial class App : Application
         }
         catch (CompanyAlreadyOpenException)
         {
+            _isOpeningCompany = false;
             _mainWindowViewModel.HideLoading();
             CancelCompanyOpenTiming();
             passwordModal.Close();
@@ -5082,6 +5086,7 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
+            _isOpeningCompany = false;
             _mainWindowViewModel.HideLoading();
             CancelCompanyOpenTiming();
             passwordModal.Close();
