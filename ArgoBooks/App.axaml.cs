@@ -2195,8 +2195,62 @@ public partial class App : Application
         }
     }
 
+    private static Avalonia.Threading.DispatcherTimer? _premiumTrialTimer;
+
     /// <summary>
-    /// Opens the upgrade screen with a note the first time the app starts after the trial has ended.
+    /// Wakes the app every hour while the trial runs to move the header's countdown, and at its end to turn the trial features off.
+    /// </summary>
+    public static void SchedulePremiumTrialCheck(bool hasPremium)
+    {
+        _premiumTrialTimer?.Stop();
+        _premiumTrialTimer = null;
+
+        var ends = SettingsService?.GlobalSettings.PremiumTrialEndsUtc;
+        if (hasPremium || ends is not { } endsUtc || !PremiumTrialService.IsActive(endsUtc, DateTime.UtcNow))
+        {
+            return;
+        }
+
+        var untilEnd = (endsUtc - DateTime.UtcNow).Ticks;
+        var timer = new Avalonia.Threading.DispatcherTimer
+        {
+            Interval = TimeSpan.FromTicks(Math.Clamp(untilEnd, TimeSpan.TicksPerSecond, TimeSpan.TicksPerHour))
+        };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            if (_premiumTrialTimer != timer)
+            {
+                return;
+            }
+
+            _premiumTrialTimer = null;
+            OnPremiumTrialTimerTick();
+        };
+        _premiumTrialTimer = timer;
+        timer.Start();
+    }
+
+    private static void OnPremiumTrialTimerTick()
+    {
+        if (_appShellViewModel is not { } shell || shell.SidebarViewModel.HasPremium)
+        {
+            return;
+        }
+
+        if (IsPremiumTrialActive)
+        {
+            shell.HeaderViewModel.RefreshTrial();
+            SchedulePremiumTrialCheck(hasPremium: false);
+            return;
+        }
+
+        shell.SetPlanStatus(false);
+        _ = ShowTrialEndedOnceAsync();
+    }
+
+    /// <summary>
+    /// Opens the upgrade screen with a note the first time the app sees that the trial has ended.
     /// </summary>
     private static async Task ShowTrialEndedOnceAsync()
     {

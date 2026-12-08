@@ -1120,6 +1120,7 @@ public partial class AppShellViewModel : ViewModelBase
         UpgradeModalViewModel.HasPremium = hasPremium;
         HeaderViewModel.HasPremium = hasPremium;
         HeaderViewModel.RefreshTrial();
+        App.SchedulePremiumTrialCheck(hasPremium);
 
         if (_invoiceModalsViewModel != null)
             _invoiceModalsViewModel.HasPremium = hasPremium;
