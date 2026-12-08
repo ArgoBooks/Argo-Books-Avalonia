@@ -268,11 +268,11 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
         }
 
         var now = DateTime.Now;
-        SentInvoicesThisMonthCount = companyData.Invoices.Count(i =>
-            i.Status != InvoiceStatus.Draft &&
-            i.Status != InvoiceStatus.Cancelled &&
-            i.CreatedAt.Year == now.Year &&
-            i.CreatedAt.Month == now.Month);
+        // Invoices are stamped in UTC when created, but the month is the computer's local month.
+        SentInvoicesThisMonthCount = companyData.Invoices
+            .Where(i => i.Status != InvoiceStatus.Draft && i.Status != InvoiceStatus.Cancelled)
+            .Select(i => i.CreatedAt.Kind == DateTimeKind.Utc ? i.CreatedAt.ToLocalTime() : i.CreatedAt)
+            .Count(t => t.Year == now.Year && t.Month == now.Month);
     }
 
     #endregion
