@@ -1,9 +1,11 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using ArgoBooks.Services;
 using ArgoBooks.Utilities;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 
 namespace ArgoBooks.Behaviors;
 
@@ -37,6 +39,8 @@ public static class CurrencyInputBehavior
     /// <summary>Guards the re-entrant TextChanged that setting Text raises. UI thread only.</summary>
     private static bool _formatting;
 
+    private static readonly ConditionalWeakTable<TextBox, string> Shown = new();
+
     static CurrencyInputBehavior()
     {
         FormatAsCurrencyProperty.Changed.AddClassHandler<TextBox>(OnFormatAsCurrencyChanged);
@@ -52,13 +56,22 @@ public static class CurrencyInputBehavior
         // Detaching first keeps this idempotent if the property is ever set twice on one box.
         textBox.TextChanged -= OnTextChanged;
         textBox.LostFocus -= OnLostFocus;
+        textBox.RemoveHandler(InputElement.TextInputEvent, OnTextInput);
 
         if (e.NewValue is true)
         {
             textBox.TextChanged += OnTextChanged;
             textBox.LostFocus += OnLostFocus;
+            textBox.AddHandler(InputElement.TextInputEvent, OnTextInput, RoutingStrategies.Tunnel);
         }
     }
+
+    /// <summary>The decimal separator a person types on a comma computer goes in as the point, since the box's own commas are grouping.</summary>
+    private static void OnTextInput(object? sender, TextInputEventArgs e) =>
+        e.Text = TypedText(e.Text, NumberCulture.ComputerDecimalSeparator);
+
+    internal static string? TypedText(string? text, char computerSeparator) =>
+        computerSeparator == '.' ? text : text?.Replace(computerSeparator, '.');
 
     private static void OnTextChanged(object? sender, TextChangedEventArgs e)
     {
@@ -68,9 +81,12 @@ public static class CurrencyInputBehavior
         }
 
         string typed = box.Text ?? string.Empty;
-        // A comma typed as the decimal point is counted as the point, so the caret lands after it.
-        string current = WithPoint(typed, NumberCulture.ComputerDecimalSeparator);
-        string formatted = Format(current, padFraction: false);
+        string before = Shown.TryGetValue(box, out string? shown) ? shown : string.Empty;
+        char separator = PointSeparator(before, NumberCulture.ComputerDecimalSeparator);
+        // A comma pasted in as the decimal point is counted as the point, so the caret lands after it.
+        string current = WithPoint(typed, separator);
+        string formatted = Format(current, padFraction: false, separator);
+        Shown.AddOrUpdate(box, formatted);
 
         if (formatted == typed)
         {
@@ -92,6 +108,10 @@ public static class CurrencyInputBehavior
         }
     }
 
+    /// <summary>Once the box shows grouping commas, a comma in it is one of those and not the point.</summary>
+    internal static char PointSeparator(string before, char computerSeparator) =>
+        before.Contains(',') ? '.' : computerSeparator;
+
     /// <summary>Finishes the figure off with its full decimals once the field is done with.</summary>
     private static void OnLostFocus(object? sender, FocusChangedEventArgs e)
     {
@@ -100,7 +120,8 @@ public static class CurrencyInputBehavior
             return;
         }
 
-        string padded = Format(box.Text, padFraction: true);
+        // The box already holds formatted text, whose commas are all grouping.
+        string padded = Format(box.Text, padFraction: true, '.');
         if (padded == box.Text)
         {
             return;
@@ -125,9 +146,6 @@ public static class CurrencyInputBehavior
     /// does not have it completed to "5.00" under them and then have to delete a digit they did
     /// not type. It is on once focus leaves.
     /// </summary>
-    private static string Format(string text, bool padFraction) =>
-        Format(text, padFraction, NumberCulture.ComputerDecimalSeparator);
-
     internal static string Format(string text, bool padFraction, char computerSeparator)
     {
         var currency = CurrencyService.CurrentCurrency;
