@@ -839,22 +839,10 @@ public class CompanyManager : IDisposable
             throw new CompanyAlreadyOpenException(filePath);
         }
 
-        // Close any existing company (this releases the previous company's instance lock).
-        if (IsCompanyOpen)
-        {
-            await CloseCompanyAsync(cancellationToken);
-        }
-
-        // Authoritatively claim the lock now that the current company is closed. Re-checked here (not
-        // just via the peek above) to close the small race between the peek and this point. Taken
-        // before the password prompt so the user isn't asked to unlock a file they can't open anyway;
-        // every early exit below releases it, and on success the open company keeps holding it.
-        if (!_instanceLock.TryAcquire(filePath))
-        {
-            throw new CompanyAlreadyOpenException(filePath);
-        }
-
-        // The instance lock is held from here, so encryption detection, the password prompt and the load share one try and the finally releases it.
+        // The new file is unlocked and read before the current company closes, so a cancelled password prompt or a file that cannot be opened leaves the current company open.
+        string? tempDirectory = null;
+        FileStream? workingDirectoryLock = null;
+        var claimed = false;
         var opened = false;
         try
         {
@@ -887,15 +875,32 @@ public class CompanyManager : IDisposable
             }
 
             // Key derivation, decryption, decompression, extraction and parsing all run on the thread pool: parts of them complete synchronously, which froze the UI for the whole open.
-            var tempDirectory = await Task.Run(
+            var openedDirectory = await Task.Run(
                 () => _fileService.OpenCompanyAsync(filePath, password, cancellationToken));
-            _currentTempDirectory = tempDirectory;
-            _workingDirectoryLock = SecureTempDirectory.Hold(tempDirectory);
+            tempDirectory = openedDirectory;
+            workingDirectoryLock = SecureTempDirectory.Hold(openedDirectory);
 
             // Load company data, but defer receipts (they carry base64 image data and aren't needed to show the dashboard).
-            CompanyData = await Task.Run(
-                () => _fileService.LoadCompanyDataAsync(tempDirectory, cancellationToken, loadReceipts: false));
-            StartReceiptsBackgroundLoad(tempDirectory, CompanyData);
+            var companyData = await Task.Run(
+                () => _fileService.LoadCompanyDataAsync(openedDirectory, cancellationToken, loadReceipts: false));
+
+            // Close any existing company (this releases the previous company's instance lock).
+            if (IsCompanyOpen)
+            {
+                await CloseCompanyAsync(cancellationToken);
+            }
+
+            // Claimed for real now that the current company is closed, since the peek above can race another window opening the same file.
+            if (!_instanceLock.TryAcquire(filePath))
+            {
+                throw new CompanyAlreadyOpenException(filePath);
+            }
+
+            claimed = true;
+            _currentTempDirectory = openedDirectory;
+            _workingDirectoryLock = workingDirectoryLock;
+            CompanyData = companyData;
+            StartReceiptsBackgroundLoad(openedDirectory, CompanyData);
 
             // Runs before the heal: it removes Payment rows, and the heal
             // recalculates invoice totals from whatever is left.
@@ -939,26 +944,35 @@ public class CompanyManager : IDisposable
         }
         catch (CompanyPasswordException)
         {
-            // Invalid password - let UI handle retry. The finally releases the instance lock so the
-            // retry (a fresh OpenCompanyAsync) can re-acquire it instead of colliding with our hold.
+            // Invalid password - let UI handle retry.
             throw;
         }
         catch (Exception ex)
         {
-            // Clean up on failure (the finally releases the instance lock).
-            ReleaseFileLock();
             // The app asks the user to update instead, so an older copy opening a newer file is not a fault.
-            if (ex is not CompanyFileTooNewException)
+            if (ex is not (CompanyFileTooNewException or CompanyAlreadyOpenException))
                 UserFileFailure.Report(_errorLogger, ex, "Failed to open company", ErrorCategory.FileSystem, "CompanyFileUnreadable");
-            DeleteTempDirectoryAfterFailure();
-            CompanyData = null;
+            if (claimed)
+            {
+                ReleaseFileLock();
+                CompanyData = null;
+            }
             throw;
         }
         finally
         {
             if (!opened)
             {
-                _instanceLock.Release();
+                if (claimed)
+                {
+                    _instanceLock.Release();
+                    DeleteTempDirectoryAfterFailure();
+                }
+                else
+                {
+                    workingDirectoryLock?.Dispose();
+                    DeleteDirectoryAfterFailure(tempDirectory);
+                }
             }
         }
     }
@@ -974,6 +988,11 @@ public class CompanyManager : IDisposable
         _currentTempDirectory = null;
         _workingDirectoryLock?.Dispose();
         _workingDirectoryLock = null;
+        DeleteDirectoryAfterFailure(tempDirectory);
+    }
+
+    private void DeleteDirectoryAfterFailure(string? tempDirectory)
+    {
         if (tempDirectory == null)
             return;
 

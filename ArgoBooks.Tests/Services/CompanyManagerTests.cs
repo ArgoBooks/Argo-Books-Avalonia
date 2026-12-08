@@ -834,6 +834,83 @@ public class CompanyManagerTests : IDisposable
 
     #endregion
 
+    #region Opening Another Company Tests
+
+    private static CompanyManager CreateEncryptingManager()
+    {
+        var footerService = new FooterService();
+        return new CompanyManager(
+            new FileService(new CompressionService(), footerService, new EncryptionService()),
+            new GlobalSettingsService(new MockPlatformService()),
+            footerService);
+    }
+
+    [Fact]
+    public async Task OpenCompany_PasswordPromptCancelled_KeepsTheCurrentCompanyOpen()
+    {
+        using var manager = CreateEncryptingManager();
+        var current = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        var locked = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        try
+        {
+            await manager.CreateCompanyAsync(locked, "Locked");
+            await manager.ChangePasswordAsync("CorrectHorse#1");
+            await manager.CloseCompanyAsync();
+            await manager.CreateCompanyAsync(current, "Current");
+            var closed = false;
+            manager.CompanyClosed += (_, _) => closed = true;
+            manager.PasswordRequestCallback = _ => Task.FromResult<string?>(null);
+
+            Assert.False(await manager.OpenCompanyAsync(locked));
+
+            Assert.False(closed);
+            Assert.True(manager.IsCompanyOpen);
+            Assert.Equal(current, manager.CurrentFilePath);
+            await manager.SaveCompanyAsync();
+        }
+        finally
+        {
+            await manager.CloseCompanyAsync();
+            foreach (var p in new[] { current, locked })
+                if (File.Exists(p)) File.Delete(p);
+        }
+    }
+
+    [Fact]
+    public async Task OpenCompany_WrongPasswordOrUnreadableFile_KeepsTheCurrentCompanyOpen()
+    {
+        using var manager = CreateEncryptingManager();
+        var current = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        var locked = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        var unreadable = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        try
+        {
+            await File.WriteAllBytesAsync(unreadable, [1, 2, 3, 4]);
+            await manager.CreateCompanyAsync(locked, "Locked");
+            await manager.ChangePasswordAsync("CorrectHorse#1");
+            await manager.CloseCompanyAsync();
+            await manager.CreateCompanyAsync(current, "Current");
+
+            await Assert.ThrowsAsync<CompanyPasswordException>(() => manager.OpenCompanyAsync(locked, "wrong"));
+            await Assert.ThrowsAnyAsync<Exception>(() => manager.OpenCompanyAsync(unreadable));
+
+            Assert.True(manager.IsCompanyOpen);
+            Assert.Equal(current, manager.CurrentFilePath);
+            await manager.SaveCompanyAsync();
+
+            Assert.True(await manager.OpenCompanyAsync(locked, "CorrectHorse#1"));
+            Assert.Equal(locked, manager.CurrentFilePath);
+        }
+        finally
+        {
+            await manager.CloseCompanyAsync();
+            foreach (var p in new[] { current, locked, unreadable })
+                if (File.Exists(p)) File.Delete(p);
+        }
+    }
+
+    #endregion
+
     #region Logo Tests
 
     private static void WriteImage(string path, SkiaSharp.SKColor color, SkiaSharp.SKEncodedImageFormat format)
