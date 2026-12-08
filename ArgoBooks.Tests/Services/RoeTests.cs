@@ -494,6 +494,25 @@ public class RoeTests
         Assert.Equal(new DateTime(2026, 7, 10), sheet.Periods[1].PeriodEnd);
     }
 
+    [Fact]
+    public void APayoutAfterTheLastDay_GoesIntoThePeriodHoldingThatDay()
+    {
+        CompanyData data = Data(Person());
+        AddRuns(data, 3);
+        PayRun payout = OneRun("PR-PAYOUT", new DateTime(2026, 7, 15), gross: 900m, hours: 0m);
+        payout.Lines[0].VacationPay = 900m;
+        payout.Lines[0].VacationPaidOut = true;
+        data.PayRuns.Add(payout);
+
+        RoeWorksheet sheet = Built(data);
+
+        Assert.Equal(new DateTime(2026, 7, 10), sheet.FinalPeriodEnd);
+        Assert.Equal(new DateTime(2026, 7, 10), sheet.LastDayPaid);
+        Assert.Equal(3, sheet.Periods.Count);
+        Assert.Equal(2900m, sheet.Periods[0].InsurableEarnings);
+        Assert.Equal(900m, sheet.VacationPay);
+    }
+
     [Theory]
     [InlineData(PayFrequency.SemiMonthly, "2026-07-31", "2026-07-15,2026-06-30,2026-06-15,2026-05-31")]
     [InlineData(PayFrequency.SemiMonthly, "2026-03-15", "2026-02-28,2026-02-15,2026-01-31,2026-01-15")]

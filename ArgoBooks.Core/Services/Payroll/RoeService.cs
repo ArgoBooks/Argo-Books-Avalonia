@@ -177,18 +177,30 @@ public class RoeService
             .Select(p => (DateTime?)p.End)
             .FirstOrDefault() ?? lastPaid;
 
+        // Pay after the employee's last day, such as a vacation payout, belongs to the final period, the one holding that day.
+        DateTime? lastDay = employee.EndDate?.Date;
+        bool paidAfterLastDay = lastDay < lastPaid;
+        DateTime target = !paidAfterLastDay ? lastPaid
+            : lastDay!.Value > runs[^1].PeriodEnd.Date ? lastDay.Value : runs[^1].PeriodEnd.Date;
+
         DateTime finalEnd = scheduleEnd;
-        for (int steps = 1; finalEnd < lastPaid; steps++)
+        for (int steps = 1; finalEnd < target; steps++)
         {
             finalEnd = ShiftPeriodEnd(scheduleEnd, employee.PayFrequency, steps);
         }
+        for (int steps = -1; ShiftPeriodEnd(scheduleEnd, employee.PayFrequency, steps) >= target; steps--)
+        {
+            finalEnd = ShiftPeriodEnd(scheduleEnd, employee.PayFrequency, steps);
+        }
+        DateTime coveredTo = paidAfterLastDay ? DateTime.MaxValue : finalEnd;
 
         // Every period on the employee's schedule gets a row, paid or not, and a run paid off the schedule, such as a bonus, goes into the period it falls in.
         var periods = PayCalendar(finalEnd, employee.PayFrequency, runs[^1].PeriodEnd.Date, worksheet.HoursPeriodCount)
             .Select(p => new
             {
                 PeriodEnd = p.End,
-                Lines = LinesFor(runs.Where(r => r.PeriodEnd.Date > p.After && r.PeriodEnd.Date <= p.End), employeeId),
+                Lines = LinesFor(runs.Where(r => r.PeriodEnd.Date > p.After
+                                                 && r.PeriodEnd.Date <= (p.End == finalEnd ? coveredTo : p.End)), employeeId),
             })
             .ToList();
 
@@ -216,7 +228,7 @@ public class RoeService
 
         // For lines saved before the exemption was recorded on them.
         bool exemptThroughout = employee.IsEiExempt
-                                && LinesFor(runs.Where(r => r.PeriodEnd.Date <= finalEnd), employeeId).All(l => l.EiEmployee == 0m);
+                                && LinesFor(runs.Where(r => r.PeriodEnd.Date <= coveredTo), employeeId).All(l => l.EiEmployee == 0m);
 
         foreach (var period in periods)
         {
@@ -260,11 +272,7 @@ public class RoeService
     private static List<PayRunLine> LinesFor(IEnumerable<PayRun> runs, string employeeId) =>
         runs.SelectMany(r => r.Lines).Where(l => l.EmployeeId == employeeId).ToList();
 
-    /// <summary>
-    /// The employee's pay periods, most recent first, from the one ending on <paramref name="finalEnd"/> back to the
-    /// one holding <paramref name="earliest"/>, and no more than <paramref name="count"/>. Each runs from the day
-    /// after <c>After</c> to <c>End</c>.
-    /// </summary>
+    /// <summary>The employee's pay periods, most recent first, from <paramref name="finalEnd"/> back to the one holding <paramref name="earliest"/>, at most <paramref name="count"/>.</summary>
     internal static List<(DateTime After, DateTime End)> PayCalendar(
         DateTime finalEnd, PayFrequency frequency, DateTime earliest, int count)
     {
