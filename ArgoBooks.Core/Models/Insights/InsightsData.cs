@@ -199,6 +199,9 @@ public class ForecastData
     /// </summary>
     public int DataMonthsUsed { get; set; }
 
+    /// <summary>False when there are too few whole months to forecast from, and the figures are all zero.</summary>
+    public bool HasSufficientData { get; set; } = true;
+
     /// <summary>
     /// The forecasting method used (e.g., "Combined (SSA + Holt-Winters)").
     /// </summary>

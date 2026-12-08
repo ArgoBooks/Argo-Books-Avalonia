@@ -53,7 +53,7 @@ public class InsightsServiceTests
     public async Task GenerateForecastAsync_FutureRange_SavesTheForecastUnderThatRange()
     {
         var service = new InsightsService();
-        var data = new CompanyData();
+        var data = DailyRevenue(DateTime.Today.AddDays(-120), DateTime.Today.AddDays(-1), 100m);
         var start = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(1);
         var end = start.AddMonths(1).AddSeconds(-1);
 
@@ -73,6 +73,19 @@ public class InsightsServiceTests
 
         await new InsightsService().GenerateInsightsAsync(data, AnalysisDateRange.Custom(today.AddDays(-90), today));
 
+        Assert.Empty(data.ForecastRecords);
+    }
+
+    // A business in its second month has one whole month behind it, which is no trend to forecast from.
+    [Fact]
+    public async Task GenerateForecastAsync_WithOneWholeMonth_ForecastsAndSavesNothing()
+    {
+        var today = new DateTime(2026, 12, 7);
+        var data = DailyRevenue(new DateTime(2026, 11, 10), today.AddDays(-1), 100m);
+
+        var forecast = await ServiceOn(today).GenerateForecastAsync(data, NextMonth(today));
+
+        Assert.False(forecast.HasSufficientData);
         Assert.Empty(data.ForecastRecords);
     }
 

@@ -40,7 +40,7 @@ Forecast horizons of Next Month, Next Quarter, Next Year, and rolling 30/90/365 
 
 Months with no transactions are interpolated linearly, never zero-filled. Zero-filling would create phantom seasonal patterns and conflate "no recorded activity" with "no business."
 
-Forecasts are built from whole months only. The current month joins the history once it ends, since a few days of it would read as a very slow month.
+Forecasts are built from whole months only. The current month joins the history once it ends, since a few days of it would read as a very slow month. With fewer than two whole months there is no forecast, and the page says so.
 
 ## Forecast accuracy
 

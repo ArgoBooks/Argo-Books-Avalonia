@@ -681,6 +681,13 @@ public class InsightsService(
 
         forecast.DataMonthsUsed = Math.Max(monthlyRevenue.Count, monthlyExpenses.Count);
 
+        // A single whole month shows no trend, so nothing is forecast or saved rather than a forecast of zero.
+        if (forecast.DataMonthsUsed < MinimumMonthsForForecasting)
+        {
+            forecast.HasSufficientData = false;
+            return forecast;
+        }
+
         // Validate past forecasts and get accuracy data
         var accuracyData = forecastAccuracyService.GetAccuracyData(companyData);
         forecast.ValidatedForecastCount = accuracyData.ValidatedForecastCount;

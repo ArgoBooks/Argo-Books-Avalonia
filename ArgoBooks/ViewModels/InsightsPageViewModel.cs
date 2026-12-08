@@ -336,10 +336,23 @@ public partial class InsightsPageViewModel : ViewModelBase, ICleanupViewModel
     private bool _isRefreshing;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsForecast), nameof(ForecastNotice))]
     private bool _hasInsufficientData;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ForecastNotice))]
     private string _insufficientDataMessage = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsForecast), nameof(ForecastNotice))]
+    private bool _forecastLacksHistory;
+
+    public bool ShowsForecast => !HasInsufficientData && !ForecastLacksHistory;
+
+    /// <summary>Said in place of the forecast cards when there is nothing to forecast from.</summary>
+    public string ForecastNotice => HasInsufficientData
+        ? InsufficientDataMessage
+        : "Forecasts start once there are two full months of sales or expenses to learn from.";
 
     #endregion
 
@@ -1027,6 +1040,7 @@ public partial class InsightsPageViewModel : ViewModelBase, ICleanupViewModel
     /// </summary>
     private void ApplyForecastToCards(ForecastData forecast, bool convertFromUsd = true)
     {
+        ForecastLacksHistory = !forecast.HasSufficientData;
         // Real forecast values are USD projections, so convert them to the display currency at today's rate ("as of now"; warmed by the caller).
         string Card(decimal amount) => convertFromUsd
             ? FormatForecastAmount(amount)
