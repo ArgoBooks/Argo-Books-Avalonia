@@ -2245,11 +2245,19 @@ public partial class App : Application
 
     /// <summary>
     /// Wakes the app every hour while the trial runs to move the header's countdown, and at its end to turn the trial features off.
+    /// Called on every plan change, so it also settles whether the trial's end still needs announcing.
     /// </summary>
     public static void SchedulePremiumTrialCheck(bool hasPremium)
     {
         _premiumTrialTimer?.Stop();
         _premiumTrialTimer = null;
+
+        // Someone who has had Premium is not told their trial ended when the subscription later lapses.
+        if (hasPremium && SettingsService is { GlobalSettings.PremiumTrialEndShown: false } settingsService)
+        {
+            settingsService.GlobalSettings.PremiumTrialEndShown = true;
+            _ = settingsService.SaveGlobalSettingsAsync();
+        }
 
         var ends = SettingsService?.GlobalSettings.PremiumTrialEndsUtc;
         if (hasPremium || ends is not { } endsUtc || !PremiumTrialService.IsActive(endsUtc, PremiumTrialNowUtc))
