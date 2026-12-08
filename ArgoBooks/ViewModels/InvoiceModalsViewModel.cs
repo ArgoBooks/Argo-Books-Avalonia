@@ -1917,7 +1917,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         }
 
         // Show success animation instead of closing immediately
-        SuccessTitle = (emailFailed ? "Email Not Sent" : "Invoice Sent!").Translate();
+        SuccessTitle = emailFailed ? "Email Not Sent".Translate() : "Invoice Sent!".Translate();
         SuccessMessage = emailFailed
             ? "Your invoice is on your payment portal, but the email to {0} could not be sent. Resend it from the Invoices page to try again.".TranslateFormat(customer.Email)
             : "Your invoice has been sent to {0} at {1}".TranslateFormat(customer.Name, customer.Email);

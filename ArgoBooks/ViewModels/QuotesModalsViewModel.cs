@@ -1357,7 +1357,7 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
             });
 
             // The portal still publishes when its email fails, so the quote is out but the customer has not been told.
-            SendSuccessTitle = response.EmailSent ? "Quote sent." : "Email Not Sent";
+            SendSuccessTitle = response.EmailSent ? "Quote sent.".Translate() : "Email Not Sent".Translate();
             SendSuccessDetail = response.EmailSent
                 ? "You will see their answer here once they accept or decline."
                 : "Your quote is on your payment portal, but the email to {0} could not be sent. Resend it to try again.".TranslateFormat(recipient);
