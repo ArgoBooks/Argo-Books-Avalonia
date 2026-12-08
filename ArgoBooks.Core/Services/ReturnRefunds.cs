@@ -276,6 +276,7 @@ public static class ReturnRefunds
             PaymentMethod = purchase.PaymentMethod,
             Notes = $"Supplier credit for return {returnRecord.Id}.",
             OriginalCurrency = purchase.OriginalCurrency,
+            StockCostAfterDiscount = purchase.StockCostAfterDiscount,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };

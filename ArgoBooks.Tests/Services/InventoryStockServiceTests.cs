@@ -86,6 +86,29 @@ public class InventoryStockServiceTests
         InventoryStockService.Apply(data, purchase.LineItems, purchase, isPurchase: true);
 
         Assert.Equal(8m, Assert.Single(data.Inventory).UnitCost);
+        Assert.Equal(8m, data.GetProduct("PRD-1")!.CostPrice);
+        Assert.True(purchase.StockCostAfterDiscount);
+    }
+
+    [Fact]
+    public void DeletingTheLatestPurchase_RestoresAnOlderDiscountedPurchaseAtTheFullPriceItWasCostedAt()
+    {
+        var data = Company(Shop);
+        var older = Purchase(Line("PRD-1", 10, 10m));
+        older.Discount = 20m;
+        InventoryStockService.Apply(data, older.LineItems, older, isPurchase: true);
+        older.StockCostAfterDiscount = false;
+        data.Expenses.Add(older);
+        var latest = Purchase(Line("PRD-1", 5, 6m));
+        latest.Id = "PUR-2";
+        latest.Date = new DateTime(2026, 2, 5);
+        InventoryStockService.Apply(data, latest.LineItems, latest, isPurchase: true);
+        data.Expenses.Add(latest);
+
+        InventoryStockService.ApplyEdit(data, latest.LineItems, [], latest, isPurchase: true, "Expense deleted");
+
+        Assert.Equal(10m, Assert.Single(data.Inventory).UnitCost);
+        Assert.Equal(10m, data.GetProduct("PRD-1")!.CostPrice);
     }
 
     [Fact]

@@ -30,6 +30,14 @@ public class Expense : Transaction
     [JsonPropertyName("purchaseOrderId")]
     public string? PurchaseOrderId { get; set; }
 
+    /// <summary>
+    /// Whether the stock this purchase bought is costed after its share of the purchase's discount. A purchase
+    /// last saved before that rule keeps counting its stock at full price, as its stock and past sales were costed.
+    /// </summary>
+    [JsonPropertyName("stockCostAfterDiscount")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool StockCostAfterDiscount { get; set; }
+
     /// <summary>Whether this is a bill, paid after it was received rather than on the day.</summary>
     [JsonIgnore]
     public bool IsBill => DueDate != null;

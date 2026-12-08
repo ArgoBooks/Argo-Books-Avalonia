@@ -736,6 +736,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         state.DueDate = expense.DueDate;
         state.PaidDate = expense.PaidDate;
         state.PaidByBankLineId = expense.PaidByBankLineId;
+        state.StockCostAfterDiscount = expense.StockCostAfterDiscount;
         return state;
     }
 
@@ -746,6 +747,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         expense.DueDate = state.DueDate;
         expense.PaidDate = state.PaidDate;
         expense.PaidByBankLineId = state.PaidByBankLineId;
+        expense.StockCostAfterDiscount = state.StockCostAfterDiscount;
     }
 
     #endregion
@@ -803,6 +805,7 @@ internal class TransactionState
     public DateTime? DueDate { get; set; }
     public DateTime? PaidDate { get; set; }
     public string? PaidByBankLineId { get; set; }
+    public bool StockCostAfterDiscount { get; set; }
 
     /// <summary>The fields an edit can change that every transaction has. The caller adds anything of its own.</summary>
     public static TransactionState Capture(Transaction transaction, string? counterpartyId) => new()

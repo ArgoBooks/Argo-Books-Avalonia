@@ -32,6 +32,9 @@ public static class CostOfGoodsAggregator
 
         // A supplier credit is an expense below zero, so its stock part is below zero too.
         var stockUSD = Math.Sign(expense.Total) * stockNative * Math.Abs(expense.EffectiveTotalUSD / expense.Total);
+        if (!expense.StockCostAfterDiscount)
+            return expense.Total < 0 ? Math.Max(stockUSD, expense.EffectiveTotalUSD) : Math.Min(stockUSD, expense.EffectiveTotalUSD);
+
         var preTaxUSD = expense.EffectiveSubtotalUSD;
         return expense.Total < 0
             ? Math.Min(0, Math.Max(stockUSD, preTaxUSD))
@@ -41,14 +44,24 @@ public static class CostOfGoodsAggregator
     /// <summary>
     /// What a purchase line cost before tax, in the purchase's currency: its subtotal less its share
     /// of the purchase-wide discount, which is spread over <paramref name="lines"/> by their subtotals.
+    /// A purchase without <see cref="Expense.StockCostAfterDiscount"/> costs the line at its subtotal.
     /// </summary>
     public static decimal LineCost(Transaction purchase, IReadOnlyList<LineItem> lines, LineItem line)
     {
         var linesSubtotal = lines.Sum(l => l.Subtotal);
-        if (purchase.Discount == 0 || linesSubtotal == 0)
+        if (purchase is not Expense { StockCostAfterDiscount: true } || purchase.Discount == 0 || linesSubtotal == 0)
             return line.Subtotal;
         return Math.Max(0, line.Subtotal - purchase.Discount * line.Subtotal / linesSubtotal);
     }
+
+    /// <summary>
+    /// What one unit on a purchase line cost, in the purchase's currency, as a product's cost price
+    /// records it: after the line's share of the discount on a purchase that costs its stock that way.
+    /// </summary>
+    public static decimal UnitCostPrice(Transaction purchase, IReadOnlyList<LineItem> lines, LineItem line) =>
+        purchase is Expense { StockCostAfterDiscount: true } && line.Quantity > 0
+            ? LineCost(purchase, lines, line) / line.Quantity
+            : line.UnitPrice;
 
     /// <summary>What an expense cost the business, less any tracked stock it bought and the tax <paramref name="rule"/> claims back, in USD.</summary>
     public static decimal OperatingExpenseUSD(Expense expense, PurchaseTaxRule rule) =>
