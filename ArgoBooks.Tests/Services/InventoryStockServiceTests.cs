@@ -378,6 +378,24 @@ public class InventoryStockServiceTests
         Assert.Equal(6m, destination.InStock);
     }
 
+    [Fact]
+    public void RevertTransfer_IntoStockWaitingForItsRate_KeepsTheCostFilledInSince()
+    {
+        var data = Company(Shop, Warehouse);
+        var source = Stock(data, inStock: 10, unitCost: 6m, locationId: "LOC-1");
+        var destination = Stock(data, inStock: 3, unitCost: 0m, locationId: "LOC-2");
+        destination.IsPendingConversion = true;
+
+        var result = InventoryStockService.Transfer(data, source, "LOC-2", 4m, "");
+        destination.UnitCost = 5m;
+        destination.IsPendingConversion = false;
+
+        InventoryStockService.RevertTransfer(data, result);
+
+        Assert.Equal(5m, destination.UnitCost);
+        Assert.Equal(3m, destination.InStock);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(-3)]

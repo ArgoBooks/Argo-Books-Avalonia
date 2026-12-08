@@ -503,6 +503,7 @@ public static class InventoryStockService
             destination.UnitCost = destinationCosted <= 0
                 ? source.UnitCost
                 : (destinationCosted * destination.UnitCost + movedCosted * source.UnitCost) / (destinationCosted + movedCosted);
+            result.DestinationCostAveraged = true;
         }
 
         source.InStock -= quantity;
@@ -577,7 +578,7 @@ public static class InventoryStockService
         result.Destination.InStock = result.DestinationOldStock;
         result.Destination.OpeningUnits = result.DestinationOldOpeningUnits;
         // A cost that has started waiting for its rate since the transfer is left for the queue to fill in.
-        if (!result.Destination.IsPendingConversion)
+        if (result.DestinationCostAveraged && !result.Destination.IsPendingConversion)
             result.Destination.UnitCost = result.DestinationOldUnitCost;
 
         foreach (var item in new[] { result.Source, result.Destination })
@@ -971,6 +972,7 @@ public sealed class StockTransferResult
     public decimal DestinationOldStock { get; init; }
     public decimal DestinationOldOpeningUnits { get; init; }
     public decimal DestinationOldUnitCost { get; init; }
+    public bool DestinationCostAveraged { get; set; }
     public StockTransfer Transfer { get; set; } = null!;
     public StockAdjustment OutAdjustment { get; set; } = null!;
     public StockAdjustment InAdjustment { get; set; } = null!;
