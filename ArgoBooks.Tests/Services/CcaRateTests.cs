@@ -302,6 +302,23 @@ public class CcaRateTests : IDisposable
     }
 
     [Fact]
+    public void Cca_AClass101CarTakesHalfAYearTheYearItIsSold()
+    {
+        var car = Truck(0.5m);
+        car.CcaClass = "10.1";
+        car.DisposedDate = new DateTime(2027, 11, 1);
+        car.DisposalKind = AssetDisposalKind.Sold;
+        car.SalePrice = 9000m;
+
+        Assert.Equal(1275m, AssetDepreciation.Between(car, new DateTime(2027, 1, 1), new DateTime(2027, 11, 1)));
+        Assert.Equal(7225m, AssetDepreciation.BookValueAtDisposal(car));
+        Assert.Equal(1775m, AssetDepreciation.GainOnDisposal(car));
+
+        car.DisposedDate = new DateTime(2026, 11, 1);
+        Assert.Empty(AssetDepreciation.Months(car));
+    }
+
+    [Fact]
     public void Cca_ACarriedOverAssetGetsNoFirstYearShare()
     {
         var truck = Truck(0.5m);

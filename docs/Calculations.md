@@ -577,7 +577,7 @@ first year  = Cost × RatePercent / 100 × FirstYearFactor
 later years = value left at the start of the year × RatePercent / 100
 ```
 
-`FirstYearFactor` is 0.5 under the half-year rule and 1.5 under the Accelerated Investment Incentive, taken from the rate file for the purchase date and stored on the asset when it is saved. Each year's amount is spread over the months the asset was held in it, so a report for part of a year counts part of it. The year it is sold or disposed of has none. One carried over from earlier books (`TrackedFrom`) is past its first year. Where the rates come from, and what this leaves out, is in [AssetRateUpdates.md](AssetRateUpdates.md).
+`FirstYearFactor` is 0.5 under the half-year rule and 1.5 under the Accelerated Investment Incentive, taken from the rate file for the purchase date and stored on the asset when it is saved. Each year's amount is spread over the months the asset was held in it, so a report for part of a year counts part of it. The year it is sold or disposed of has none, except a class 10.1 car owned since the year began, which takes half the year's amount, spread over the months up to the day it left (Income Tax Regulation 1100(2.5)). One carried over from earlier books (`TrackedFrom`) is past its first year. Where the rates come from, and what this leaves out, is in [AssetRateUpdates.md](AssetRateUpdates.md).
 
 ### Book value
 
