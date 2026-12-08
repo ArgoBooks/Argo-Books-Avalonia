@@ -62,4 +62,24 @@ public class TransactionPageFilterTests : ModalViewModelTestBase
         expenses.Cleanup();
         revenue.Cleanup();
     }
+
+    [Fact]
+    public void APartlyRefundedSaleInAnotherCurrency_ShowsAndFiltersWhatIsLeft()
+    {
+        Company.Settings.Localization.Currency = "USD";
+        Company.Revenues.Add(new Revenue
+        {
+            Id = "R1", Date = new DateTime(2026, 3, 1), OriginalCurrency = "EUR", Total = 100m, TotalUSD = 120m,
+            InvoiceId = "INV-1", PaymentStatus = RevenuePaymentStatus.Paid
+        });
+        Company.Payments.Add(new Payment { Id = "PAY-1", InvoiceId = "INV-1", Amount = -40m, IsRefund = true, Date = new DateTime(2026, 3, 5) });
+
+        var revenue = new RevenuePageViewModel { FilterAmountMax = "70" };
+        Refilter(revenue, "FilterRevenue");
+
+        var row = Assert.Single(revenue.Revenue);
+        Assert.Equal(60m, row.Total);
+        Assert.Equal(72m, row.TotalUSD);
+        revenue.Cleanup();
+    }
 }

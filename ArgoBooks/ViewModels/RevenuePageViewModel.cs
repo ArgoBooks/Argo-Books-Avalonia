@@ -492,6 +492,9 @@ public RevenuePageViewModel()
         decimal RefundedForRevenue(Revenue r) =>
             !r.IsKeptDeposit && !string.IsNullOrEmpty(r.InvoiceId) && refundedByInvoiceId.TryGetValue(r.InvoiceId, out var amt) ? amt : 0m;
 
+        // The row shows what is left after refunds, so the amount filter compares that.
+        decimal NetTotal(Revenue r) => Math.Max(0, r.Total - RefundedForRevenue(r));
+
         string StatusOf(Revenue r) => r.IsPendingConversion ? "Pending" : GetStatusDisplay(r, lostDamagedIds, returned, RefundedForRevenue(r));
 
         if (FilterStatus != "All")
@@ -523,11 +526,11 @@ public RevenuePageViewModel()
 
         if (decimal.TryParse(FilterAmountMin, out var minAmount))
         {
-            filtered = filtered.Where(s => s.Total >= minAmount);
+            filtered = filtered.Where(s => NetTotal(s) >= minAmount);
         }
         if (decimal.TryParse(FilterAmountMax, out var maxAmount))
         {
-            filtered = filtered.Where(s => s.Total <= maxAmount);
+            filtered = filtered.Where(s => NetTotal(s) <= maxAmount);
         }
 
         if (FilterDateFrom.HasValue)
@@ -550,8 +553,7 @@ public RevenuePageViewModel()
             var categoryId = product?.CategoryId;
             var category = categoryId != null ? companyData?.GetCategory(categoryId) : null;
             var accountant = companyData?.GetAccountant(revenue.AccountantId ?? "");
-            var refundedAmount = RefundedForRevenue(revenue);
-            var netTotal = Math.Max(0, revenue.Total - refundedAmount);
+            var netTotal = NetTotal(revenue);
             var statusDisplay = StatusOf(revenue);
             var isFromPortal = !string.IsNullOrEmpty(revenue.InvoiceId) &&
                 onlinePaymentInvoiceIds.Contains(revenue.InvoiceId);
@@ -573,7 +575,7 @@ public RevenuePageViewModel()
                 CategoryName = category?.Name ?? "-",
                 Date = revenue.Date,
                 Total = netTotal,
-                TotalUSD = revenue.EffectiveTotalUSD,
+                TotalUSD = revenue.Total != 0 ? revenue.EffectiveTotalUSD * (netTotal / revenue.Total) : revenue.EffectiveTotalUSD,
                 AmountUSD = revenue.Amount > 0 && revenue.Total > 0 ? revenue.EffectiveTotalUSD * (revenue.Amount / revenue.Total) : 0,
                 TaxAmountUSD = revenue.TaxAmountUSD > 0 ? revenue.TaxAmountUSD : revenue.TaxAmount,
                 ShippingCostUSD = revenue.EffectiveShippingCostUSD,
