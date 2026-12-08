@@ -158,6 +158,11 @@ public partial class App
                     ErrorLogger?.LogError(ex, ErrorCategory.Unknown, "Failed to prepare sample company");
                 }
             }
+            else
+            {
+                // A company opened after the sample would otherwise keep the sample's banner.
+                SyncSampleCompanyState();
+            }
 
             // Load this company's portal API key into the process-level cache (cheap, so any
             // portal-dependent UI has it on first paint; the actual sync is deferred below).
