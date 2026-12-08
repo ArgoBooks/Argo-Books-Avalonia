@@ -472,6 +472,7 @@ public ExpensesPageViewModel()
             companyData?.LostDamaged.Select(ld => ld.InventoryItemId ?? "") ?? []);
         var returned = companyData == null ? [] : TransactionReturns.ReturnedById(companyData, _allExpenses);
         IEnumerable<Expense> filtered = _allExpenses;
+        string StatusOf(Expense p) => p.IsPendingConversion ? "Pending" : GetStatusDisplay(p, lostDamagedIds, returned);
 
         // Apply search filter
         if (!string.IsNullOrWhiteSpace(SearchQuery))
@@ -483,7 +484,7 @@ public ExpensesPageViewModel()
 
         if (FilterStatus != "All")
         {
-            filtered = filtered.Where(p => GetStatusDisplay(p, lostDamagedIds, returned) == FilterStatus);
+            filtered = filtered.Where(p => StatusOf(p) == FilterStatus);
         }
 
         if (!string.IsNullOrEmpty(FilterSupplierId))
@@ -547,7 +548,7 @@ public ExpensesPageViewModel()
             var categoryId = product?.CategoryId;
             var category = categoryId != null ? companyData?.GetCategory(categoryId) : null;
             var accountant = companyData?.GetAccountant(purchase.AccountantId ?? "");
-            var statusDisplay = purchase.IsPendingConversion ? "Pending" : GetStatusDisplay(purchase, lostDamagedIds, returned);
+            var statusDisplay = StatusOf(purchase);
             var (productName, productMoreText) = Utilities.TransactionDisplay.ProductSummary(purchase);
             var hasReceipt = !string.IsNullOrEmpty(purchase.ReceiptId);
             var receipt = hasReceipt ? companyData?.GetReceipt(purchase.ReceiptId!) : null;

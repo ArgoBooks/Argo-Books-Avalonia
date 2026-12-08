@@ -492,10 +492,11 @@ public RevenuePageViewModel()
         decimal RefundedForRevenue(Revenue r) =>
             !r.IsKeptDeposit && !string.IsNullOrEmpty(r.InvoiceId) && refundedByInvoiceId.TryGetValue(r.InvoiceId, out var amt) ? amt : 0m;
 
+        string StatusOf(Revenue r) => r.IsPendingConversion ? "Pending" : GetStatusDisplay(r, lostDamagedIds, returned, RefundedForRevenue(r));
+
         if (FilterStatus != "All")
         {
-            filtered = filtered.Where(s =>
-                GetStatusDisplay(s, lostDamagedIds, returned, RefundedForRevenue(s)) == FilterStatus);
+            filtered = filtered.Where(s => StatusOf(s) == FilterStatus);
         }
 
         if (!string.IsNullOrEmpty(FilterCustomerId))
@@ -551,7 +552,7 @@ public RevenuePageViewModel()
             var accountant = companyData?.GetAccountant(revenue.AccountantId ?? "");
             var refundedAmount = RefundedForRevenue(revenue);
             var netTotal = Math.Max(0, revenue.Total - refundedAmount);
-            var statusDisplay = revenue.IsPendingConversion ? "Pending" : GetStatusDisplay(revenue, lostDamagedIds, returned, refundedAmount);
+            var statusDisplay = StatusOf(revenue);
             var isFromPortal = !string.IsNullOrEmpty(revenue.InvoiceId) &&
                 onlinePaymentInvoiceIds.Contains(revenue.InvoiceId);
             var (productName, productMoreText) = Utilities.TransactionDisplay.ProductSummary(revenue);

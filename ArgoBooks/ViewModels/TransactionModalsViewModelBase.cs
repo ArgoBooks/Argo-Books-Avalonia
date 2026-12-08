@@ -694,7 +694,8 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
 
     public ObservableCollection<string> ReceiptFilterOptions { get; } = ["All", "With Receipt", "No Receipt"];
 
-    public ObservableCollection<string> StatusFilterOptions { get; } = new(TransactionStatusExtensions.GetFilterOptions());
+    /// <summary>The statuses a row can show on both pages. Each form adds its own after Completed.</summary>
+    public ObservableCollection<string> StatusFilterOptions { get; } = ["All", "Completed", "Pending", "Partial Return", "Returned", "Lost / Damaged"];
 
     #endregion
 

@@ -22,6 +22,10 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
 {
     public RevenueModalsViewModel()
     {
+        StatusFilterOptions.Insert(2, "Unpaid");
+        StatusFilterOptions.Insert(3, "Partially Refunded");
+        StatusFilterOptions.Insert(4, "Refunded");
+
         // Reset ModalPaid to true when opening the add modal
         PropertyChanged += OnRevenuePropertyChanged;
     }

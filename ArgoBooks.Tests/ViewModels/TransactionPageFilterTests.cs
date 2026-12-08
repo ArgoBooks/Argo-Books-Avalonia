@@ -1,4 +1,5 @@
 using System.Reflection;
+using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.ViewModels;
 using Xunit;
@@ -36,6 +37,28 @@ public class TransactionPageFilterTests : ModalViewModelTestBase
 
         Assert.Equal(["E1", "E2"], Ids(expenses));
         Assert.Equal(["R1", "R2"], Ids(revenue));
+        expenses.Cleanup();
+        revenue.Cleanup();
+    }
+
+    [Fact]
+    public void TheStatusFilter_MatchesTheStatusEachRowShows()
+    {
+        Company.Settings.Localization.Currency = "USD";
+        Company.Expenses.Add(new Expense { Id = "E1", Date = new DateTime(2026, 3, 1), OriginalCurrency = "EUR", Total = 10m, IsPendingConversion = true });
+        Company.Expenses.Add(new Expense { Id = "E2", Date = new DateTime(2026, 3, 1), OriginalCurrency = "USD", Total = 10m });
+        Company.Revenues.Add(new Revenue { Id = "R1", Date = new DateTime(2026, 3, 1), OriginalCurrency = "USD", Total = 10m, PaymentStatus = RevenuePaymentStatus.Unpaid });
+        Company.Revenues.Add(new Revenue { Id = "R2", Date = new DateTime(2026, 3, 1), OriginalCurrency = "USD", Total = 10m, PaymentStatus = RevenuePaymentStatus.Paid });
+
+        var expenses = new ExpensesPageViewModel { FilterStatus = "Pending" };
+        Refilter(expenses, "FilterExpenses");
+        var revenue = new RevenuePageViewModel { FilterStatus = "Unpaid" };
+        Refilter(revenue, "FilterRevenue");
+
+        Assert.Equal(["E1"], Ids(expenses));
+        Assert.Equal(["R1"], Ids(revenue));
+        Assert.Equal(["Unpaid", "Overdue", "Pending"], new ExpenseModalsViewModel().StatusFilterOptions.Intersect(["Unpaid", "Overdue", "Pending", "Cancelled"]));
+        Assert.Equal(["Unpaid", "Partially Refunded", "Refunded", "Pending"], new RevenueModalsViewModel().StatusFilterOptions.Intersect(["Unpaid", "Partially Refunded", "Refunded", "Pending", "Overdue", "Cancelled"]));
         expenses.Cleanup();
         revenue.Cleanup();
     }
