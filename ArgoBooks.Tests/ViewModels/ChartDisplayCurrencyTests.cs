@@ -118,6 +118,17 @@ public class ChartDisplayCurrencyTests : ModalViewModelTestBase
         Assert.Equal(CurrencyService.Format(13.5m), vm.AvgShippingCost);
     }
 
+    // The widget's monthly average converts each sale at its own date, which has a rate where the 1st of the month has none.
+    [Fact]
+    public async Task AverageTransactionWidget_ConvertsEachSaleAtItsOwnDate()
+    {
+        if (Today == MonthStart) return;
+        await SeedEuroRatesAsync(Today);
+        Company.Revenues.Add(new Revenue { Id = "REV-1", Date = Today, OriginalCurrency = "USD", Total = 100m });
+
+        Assert.Equal(90d, Ys(LoadWidget(ChartDataType.AverageTransactionValue).Series).Max(), 6);
+    }
+
     // A due date still to come has no rate; the issue date does.
     [Fact]
     public async Task UpcomingInvoices_ConvertAtTheIssueDate()
