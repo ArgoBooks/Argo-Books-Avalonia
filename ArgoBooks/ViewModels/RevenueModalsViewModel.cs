@@ -150,6 +150,7 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
             ModalTitle = $"Edit Revenue {revenue.Id}";
             SaveButtonText = "Save Changes";
             ModalPaid = RevenueAggregator.IsCollected(revenue);
+            CaptureOriginalValues();
 
             IsAddEditModalOpen = true;
         }

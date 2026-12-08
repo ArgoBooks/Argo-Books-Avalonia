@@ -413,9 +413,10 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         string ItemText, string CategoryText, string? LocationId);
 
     private sealed record EditState(
-        DateTimeOffset? Date, string? CounterpartyId, string NewCounterpartyName, string? CategoryId, decimal TaxAmount, decimal Shipping,
+        string Id, DateTimeOffset? Date, string? CounterpartyId, string NewCounterpartyName, string? CategoryId, decimal TaxAmount, decimal Shipping,
         decimal Discount, decimal Fee, string PaymentMethod, string Notes, string Attachments,
-        Helpers.EquatableArray<LineState> LineItems, bool IsAsset, string AssetType, decimal? AssetUsefulLife, string? AssetClass);
+        Helpers.EquatableArray<LineState> LineItems, bool IsAsset, string AssetType, decimal? AssetUsefulLife, string? AssetClass,
+        bool AssetUsesRate, bool Paid, bool BillPaid, DateTime? BillDueDate, DateTime? BillPaidDate);
     // ReSharper restore NotAccessedPositionalProperty.Local
 
     // The form as it opened filled in from a record, for change detection. Null on a blank form.
@@ -424,7 +425,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     // The box's text counts only with nothing picked. Picked, it is that record's own name, which
     // the box fills in for itself some time after the form has loaded.
     private EditState Capture() => new(
-        ModalDate, SelectedCounterparty?.Id,
+        ModalId.Trim(), ModalDate, SelectedCounterparty?.Id,
         SelectedCounterparty == null ? CounterpartyText?.Trim() ?? string.Empty : string.Empty,
         SelectedCategory?.Id, ModalTaxAmount, ModalShipping,
         ModalDiscount, ModalFee, SelectedPaymentMethod, ModalNotes, AttachmentSignature,
@@ -432,7 +433,9 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
             li.SelectedProduct?.Id, li.SelectedCategory?.Id, li.Description, li.Quantity, li.UnitPrice,
             li.ItemText?.Trim() ?? string.Empty, li.CategoryText?.Trim() ?? string.Empty,
             li.SelectedLocation?.Id))),
-        ModalIsAsset, ModalAssetType?.Label ?? string.Empty, ModalAssetUsefulLife, ModalAssetType?.CcaClass);
+        ModalIsAsset, ModalAssetType?.Label ?? string.Empty, ModalAssetUsefulLife, ModalAssetType?.CcaClass,
+        // A bill's dates are saved as whole days, so only the day counts.
+        ModalAssetUsesRate, ModalPaid, ModalBillPaid, ModalBillDueDate?.Date, ModalBillPaidDate?.Date);
 
     /// <summary>
     /// Returns true if any data has been entered in the Add modal.
@@ -825,11 +828,11 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         ModalIsAsset = false;
         ModalAssetUsesRate = false;
         ModalAssetType = DefaultAssetType();
-        // Taken again now the date has moved, so closing an untouched copy does not ask first.
-        CaptureOriginalValues();
         // The mismatch warning stays. The copy is saved at what its lines add up to, so when the
         // original's total was something else, this is the only sign the two will differ.
         IsAddEditModalOpen = true;
+        // Taken once the form is open, since opening a new sale ticks Paid, so closing an untouched copy does not ask first.
+        CaptureOriginalValues();
     }
 
     #endregion
@@ -941,9 +944,6 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
 
         // Check if stored total matches recomputed total (catches AI receipt scan mismatches)
         ValidateTotalMismatch(transaction.Total);
-
-        // Capture original values for change detection
-        CaptureOriginalValues();
     }
 
     #endregion

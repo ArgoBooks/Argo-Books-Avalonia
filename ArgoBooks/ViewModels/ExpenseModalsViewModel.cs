@@ -146,6 +146,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
             IsEditMode = true;
             ModalTitle = $"Edit Expense {expense.Id}";
             SaveButtonText = "Save Changes";
+            CaptureOriginalValues();
 
             IsAddEditModalOpen = true;
         }
