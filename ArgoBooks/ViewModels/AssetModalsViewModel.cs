@@ -165,10 +165,10 @@ public partial class AssetModalsViewModel : ViewModelBase
         {
             if (_sourceExpenseId != null || _editing?.ExpenseId != null || ModalPurchaseDate is not { } purchased)
                 return null;
-            // A saved asset with no start date is depreciated from its purchase date, as an imported one is, so editing it keeps that.
-            if (_editing is { TrackedFrom: null })
+            // An asset saved as bought before the year it was added came with its whole history, as an imported one does, so editing it keeps that.
+            if (_editing is { TrackedFrom: null } && _editing.PurchaseDate.Year < _editing.CreatedAt.ToLocalTime().Year)
                 return null;
-            var startYear = _editing?.TrackedFrom?.Year ?? DateTime.Today.Year;
+            var startYear = _editing?.TrackedFrom?.Year ?? _editing?.CreatedAt.ToLocalTime().Year ?? DateTime.Today.Year;
             return purchased.Year < startYear ? startYear : null;
         }
     }
