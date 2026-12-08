@@ -531,11 +531,11 @@ public RevenuePageViewModel()
 
         if (FilterDateFrom.HasValue)
         {
-            filtered = filtered.Where(s => s.Date >= FilterDateFrom.Value.DateTime);
+            filtered = filtered.Where(s => s.Date.Date >= FilterDateFrom.Value.Date);
         }
         if (FilterDateTo.HasValue)
         {
-            filtered = filtered.Where(s => s.Date <= FilterDateTo.Value.DateTime);
+            filtered = filtered.Where(s => s.Date.Date <= FilterDateTo.Value.Date);
         }
 
         // Materialize filtered results

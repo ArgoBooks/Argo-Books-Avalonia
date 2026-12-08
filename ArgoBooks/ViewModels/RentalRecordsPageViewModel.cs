@@ -348,19 +348,19 @@ public partial class RentalRecordsPageViewModel : SortablePageViewModelBase
         // Apply date filters
         if (FilterStartDateFrom.HasValue)
         {
-            filtered = filtered.Where(r => r.StartDate >= FilterStartDateFrom.Value);
+            filtered = filtered.Where(r => r.StartDate.Date >= FilterStartDateFrom.Value.Date);
         }
         if (FilterStartDateTo.HasValue)
         {
-            filtered = filtered.Where(r => r.StartDate <= FilterStartDateTo.Value);
+            filtered = filtered.Where(r => r.StartDate.Date <= FilterStartDateTo.Value.Date);
         }
         if (FilterDueDateFrom.HasValue)
         {
-            filtered = filtered.Where(r => r.DueDate >= FilterDueDateFrom.Value);
+            filtered = filtered.Where(r => r.DueDate.Date >= FilterDueDateFrom.Value.Date);
         }
         if (FilterDueDateTo.HasValue)
         {
-            filtered = filtered.Where(r => r.DueDate <= FilterDueDateTo.Value);
+            filtered = filtered.Where(r => r.DueDate.Date <= FilterDueDateTo.Value.Date);
         }
 
         var displayItems = filtered.Select(record =>

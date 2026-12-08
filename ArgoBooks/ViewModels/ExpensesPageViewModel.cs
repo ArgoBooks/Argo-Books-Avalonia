@@ -519,11 +519,11 @@ public ExpensesPageViewModel()
 
         if (FilterDateFrom.HasValue)
         {
-            filtered = filtered.Where(p => p.Date >= FilterDateFrom.Value.DateTime);
+            filtered = filtered.Where(p => p.Date.Date >= FilterDateFrom.Value.Date);
         }
         if (FilterDateTo.HasValue)
         {
-            filtered = filtered.Where(p => p.Date <= FilterDateTo.Value.DateTime);
+            filtered = filtered.Where(p => p.Date.Date <= FilterDateTo.Value.Date);
         }
 
         if (FilterReceiptStatus != "All")

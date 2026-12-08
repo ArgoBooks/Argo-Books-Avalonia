@@ -742,20 +742,20 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
 
         if (FilterIssueDateFrom.HasValue)
         {
-            filtered = filtered.Where(i => i.IssueDate >= FilterIssueDateFrom.Value.DateTime);
+            filtered = filtered.Where(i => i.IssueDate.Date >= FilterIssueDateFrom.Value.Date);
         }
         if (FilterIssueDateTo.HasValue)
         {
-            filtered = filtered.Where(i => i.IssueDate <= FilterIssueDateTo.Value.DateTime);
+            filtered = filtered.Where(i => i.IssueDate.Date <= FilterIssueDateTo.Value.Date);
         }
 
         if (FilterDueDateFrom.HasValue)
         {
-            filtered = filtered.Where(i => i.DueDate >= FilterDueDateFrom.Value.DateTime);
+            filtered = filtered.Where(i => i.DueDate.Date >= FilterDueDateFrom.Value.Date);
         }
         if (FilterDueDateTo.HasValue)
         {
-            filtered = filtered.Where(i => i.DueDate <= FilterDueDateTo.Value.DateTime);
+            filtered = filtered.Where(i => i.DueDate.Date <= FilterDueDateTo.Value.Date);
         }
 
         var payments = companyData?.Payments ?? [];

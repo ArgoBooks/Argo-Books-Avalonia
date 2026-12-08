@@ -496,11 +496,11 @@ public partial class ReceiptsPageViewModel : SortablePageViewModelBase
 
         if (filterDateFrom.HasValue)
         {
-            filtered = filtered.Where(r => r.Date >= filterDateFrom.Value.DateTime);
+            filtered = filtered.Where(r => r.Date.Date >= filterDateFrom.Value.Date);
         }
         if (filterDateTo.HasValue)
         {
-            filtered = filtered.Where(r => r.Date <= filterDateTo.Value.DateTime);
+            filtered = filtered.Where(r => r.Date.Date <= filterDateTo.Value.Date);
         }
 
         // The page lists records, not files, so a record's documents collapse onto one row. A

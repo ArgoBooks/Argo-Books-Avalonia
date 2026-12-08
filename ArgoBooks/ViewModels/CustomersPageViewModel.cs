@@ -288,11 +288,11 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
         // Apply last rental date filter
         if (FilterLastRentalFrom.HasValue)
         {
-            filtered = filtered.Where(c => c.LastTransactionDate >= FilterLastRentalFrom.Value);
+            filtered = filtered.Where(c => c.LastTransactionDate?.Date >= FilterLastRentalFrom.Value.Date);
         }
         if (FilterLastRentalTo.HasValue)
         {
-            filtered = filtered.Where(c => c.LastTransactionDate <= FilterLastRentalTo.Value);
+            filtered = filtered.Where(c => c.LastTransactionDate?.Date <= FilterLastRentalTo.Value.Date);
         }
 
         if (FilterCountry != "All")

@@ -236,11 +236,11 @@ public partial class LostDamagedPageViewModel : SortablePageViewModelBase
 
         if (filterDateFrom.HasValue)
         {
-            filtered = filtered.Where(item => item.DateDiscovered >= filterDateFrom.Value.DateTime);
+            filtered = filtered.Where(item => item.DateDiscovered.Date >= filterDateFrom.Value.Date);
         }
         if (filterDateTo.HasValue)
         {
-            filtered = filtered.Where(item => item.DateDiscovered <= filterDateTo.Value.DateTime);
+            filtered = filtered.Where(item => item.DateDiscovered.Date <= filterDateTo.Value.Date);
         }
 
         var displayItems = filtered.Select(CreateDisplayItem).ToList();
