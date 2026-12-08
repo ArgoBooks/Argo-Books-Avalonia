@@ -160,6 +160,29 @@ public class PayrollAndReturnBooksTests
     }
 
     [Fact]
+    public void NextRemittance_TakesAVoidedRunsCreditOff_AsRecordingTheRemittanceDoes()
+    {
+        var data = PaidRun();
+        PayrollBooks.RecordRemittance(data, new DateTime(2024, 7, 15));
+        new PayrollService().Void(data, data.PayRuns[0]);
+
+        Assert.Equal(0m, PayrollService.NextRemittanceByAgency(data.PayRuns, new DateTime(2024, 7, 20), expenses: data.Expenses).Cra);
+
+        var next = PaidRun().PayRuns[0];
+        next.Id = "PR-0003";
+        next.PayDate = new DateTime(2024, 7, 26);
+        next.Lines[0].ExpenseId = null;
+        next.Lines[0].FederalTax = 180m;
+        data.PayRuns.Add(next);
+
+        var today = new DateTime(2024, 8, 1);
+        var due = PayrollService.NextRemittanceByAgency(data.PayRuns, today, expenses: data.Expenses).Cra;
+
+        Assert.Equal(100m, due);
+        Assert.Equal(due, Assert.Single(PayrollBooks.RecordRemittance(data, today)).Expense.Total);
+    }
+
+    [Fact]
     public void NextRemittance_LeavesOutOneAlreadyRecorded()
     {
         var data = PaidRun();

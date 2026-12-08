@@ -291,18 +291,23 @@ public class PayrollService(PayrollRateService? rateService = null)
 
         (DateTime start, DateTime end, DateTime dueDate) = NextRemittancePeriod(today.Date, remitterType);
 
-        List<PayRun> inPeriod = runs
-            .Where(r => r.Status != PayRunStatus.Draft
-                        && r.PayDate.Date >= start
-                        && r.PayDate.Date <= end)
-            .ToList();
+        List<PayRun> recorded = runs.Where(r => r.Status != PayRunStatus.Draft && r.PayDate.Date <= end).ToList();
 
         // A remittance is paid while the expense that recorded it is in the books, so deleting that expense makes it due again.
         var expenseIds = expenses?.Select(e => e.Id).ToHashSet();
         bool Paid(string? expenseId) => !string.IsNullOrEmpty(expenseId) && (expenseIds == null || expenseIds.Contains(expenseId));
 
-        return (inPeriod.Where(r => !Paid(r.CraRemittanceExpenseId)).Sum(r => r.CraRemittance),
-            inPeriod.Where(r => !Paid(r.QuebecRemittanceExpenseId)).Sum(r => r.QuebecRemittance),
+        decimal Due(Func<PayRun, string?> expenseId, Func<PayRun, decimal> amount)
+        {
+            var unpaid = recorded.Where(r => !Paid(expenseId(r))).ToList();
+            var thisPeriod = unpaid.Where(r => r.PayDate.Date >= start).Sum(amount);
+            // A run voided after its remittance was paid leaves a credit that comes off the next remittance, as recording one takes it off.
+            var earlierCredit = Math.Min(0m, unpaid.Where(r => r.PayDate.Date < start).Sum(amount));
+            return Math.Max(0m, thisPeriod + earlierCredit);
+        }
+
+        return (Due(r => r.CraRemittanceExpenseId, r => r.CraRemittance),
+            Due(r => r.QuebecRemittanceExpenseId, r => r.QuebecRemittance),
             dueDate);
     }
 

@@ -578,7 +578,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
                              && (PayrollBooks.Owed(data, PayrollBooks.Agency.Cra, DateTime.Today) > 0
                                  || PayrollBooks.Owed(data, PayrollBooks.Agency.Quebec, DateTime.Today) > 0);
 
-        RemittanceDue = CurrencyService.Format(Math.Max(0m, due));
+        RemittanceDue = CurrencyService.Format(due);
         RemittanceDueLabel = $"Due to CRA by {dueDate:d MMMM}";
         RemittanceDueQuebec = quebec > 0 ? $"Plus {CurrencyService.Format(quebec)} to Revenu Quebec" : null;
         RemittanceScheduleHint =
