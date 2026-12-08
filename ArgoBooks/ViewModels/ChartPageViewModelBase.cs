@@ -44,6 +44,9 @@ public abstract partial class ChartPageViewModelBase : ChartContextMenuViewModel
         get => ChartSettings.SelectedDateRange;
         set
         {
+            // The dropdown sends no selection while its list is rebuilt for a new language, which is not a choice of range.
+            if (value is null) return;
+
             if (ChartSettings.SelectedDateRange != value)
             {
                 var oldValue = ChartSettings.SelectedDateRange;
@@ -178,10 +181,11 @@ public abstract partial class ChartPageViewModelBase : ChartContextMenuViewModel
         App.CustomDateRangeModal?.Open(modalStartDate, EndDate,
             onApply: (start, end) =>
             {
-                StartDate = start.Date;
                 // Inclusive end-of-day so transactions stored later in the user's day (or with a UTC timestamp ahead of local time) aren't filtered out of stat-card aggregations.
-                EndDate = end.Date.AddDays(1).AddTicks(-1);
-                HasAppliedCustomRange = true;
+                ChartSettings.ApplyCustomRange(start.Date, end.Date.AddDays(1).AddTicks(-1));
+                OnPropertyChanged(nameof(StartDate));
+                OnPropertyChanged(nameof(EndDate));
+                OnPropertyChanged(nameof(HasAppliedCustomRange));
                 OnPropertyChanged(nameof(AppliedDateRangeText));
                 OnPropertyChanged(nameof(DateRangeDisplayText));
                 ReloadForChartSettings(styleChangeOnly: false);
