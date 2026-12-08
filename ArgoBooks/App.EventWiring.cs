@@ -390,7 +390,8 @@ public partial class App
             var companyName = footer?.CompanyName ?? Path.GetFileNameWithoutExtension(filePath);
 
             // Check if biometric login is enabled for this file and available on the system
-            var biometricEnabled = footer?.BiometricEnabled == true && await PlanIncludesBiometricLoginAsync();
+            var biometricEnabled = footer?.BiometricEnabled == true && !IsSameBiometricFile(filePath, _restoringCompanyPath)
+                && await PlanIncludesBiometricLoginAsync();
             var biometricAvailable = false;
             var platformService = PlatformServiceFactory.GetPlatformService();
 

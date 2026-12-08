@@ -2889,9 +2889,9 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// Moves the password fingerprint unlock uses to a company's new file path, since it is stored under the path.
+    /// Moves or copies the password fingerprint unlock uses to a company's new file path, since it is stored under the path.
     /// </summary>
-    private static void MoveBiometricPassword(string oldFilePath, string newFilePath)
+    private static void MoveBiometricPassword(string oldFilePath, string newFilePath, bool keepOld = false)
     {
         try
         {
@@ -2902,11 +2902,12 @@ public partial class App : Application
                 return;
 
             platformService.StorePasswordForBiometric(GetBiometricFileId(newFilePath), password);
-            platformService.ClearPasswordForBiometric(oldId);
+            if (!keepOld)
+                platformService.ClearPasswordForBiometric(oldId);
         }
         catch (Exception ex)
         {
-            ErrorLogger?.LogError(ex, ErrorCategory.Authentication, "Failed to move the biometric password to the renamed file");
+            ErrorLogger?.LogError(ex, ErrorCategory.Authentication, "Failed to carry the biometric password to the company's new file");
         }
     }
 
@@ -3863,10 +3864,21 @@ public partial class App : Application
         {
             // Copy the backup file to the new .argo path
             File.Copy(backupPath, destPath, overwrite: true);
+            PlatformServiceFactory.GetPlatformService().ClearPasswordForBiometric(GetBiometricFileId(destPath));
 
             // Open it as a new company (this closes the current one)
+            _restoringCompanyPath = destPath;
             await OpenCompanyWithRetryAsync(destPath, "backup", leavingConfirmed: true);
             _ = TelemetryManager?.TrackFeatureAsync(FeatureName.BackupRestored);
+
+            // No password is stored for fingerprint unlock under the restored copy's path, so its biometric login starts off.
+            if (CompanyManager.CurrentFilePath is { } openPath && IsSameBiometricFile(openPath, destPath)
+                && CompanyManager.CurrentCompanySettings?.Security is { BiometricEnabled: true } security)
+            {
+                security.BiometricEnabled = false;
+                _appShellViewModel.SettingsModalViewModel.SetBiometricLoginWithoutAuth(false);
+                await SaveSettingChangeAsync("the biometric login setting");
+            }
         }
         catch (Exception ex)
         {
@@ -3874,7 +3886,17 @@ public partial class App : Application
             ErrorLogger?.LogError(ex, ErrorCategory.Import, "Failed to restore from backup");
             await ShowErrorDialogAsync("Restore Failed".Translate(), "Failed to restore from backup: {0}".TranslateFormat(ErrorText.For(ex)));
         }
+        finally
+        {
+            _restoringCompanyPath = null;
+        }
     }
+
+    /// <summary>The company file a restore from backup is opening, whose password prompt leaves out fingerprint unlock.</summary>
+    private static string? _restoringCompanyPath;
+
+    private static bool IsSameBiometricFile(string filePath, string? otherPath) =>
+        otherPath != null && GetBiometricFileId(filePath) == GetBiometricFileId(otherPath);
 
     /// <summary>
     /// Set while several files are imported as one job, after the copy for the whole job is taken.
@@ -5038,10 +5060,14 @@ public partial class App : Application
                 _suppressSavedFeedback = true;
                 var oldFilePath = CompanyManager!.CurrentFilePath;
                 await CompanyManager.SaveCompanyAsAsync(filePath);
-                if (oldFilePath != null && CompanyManager.CurrentFilePath is { } newFilePath && SettingsService != null)
+                if (oldFilePath != null && CompanyManager.CurrentFilePath is { } newFilePath)
                 {
-                    SettingsService.CarryCompanySettings(oldFilePath, newFilePath, keepOld: true);
-                    _ = SettingsService.SaveGlobalSettingsAsync();
+                    MoveBiometricPassword(oldFilePath, newFilePath, keepOld: true);
+                    if (SettingsService != null)
+                    {
+                        SettingsService.CarryCompanySettings(oldFilePath, newFilePath, keepOld: true);
+                        _ = SettingsService.SaveGlobalSettingsAsync();
+                    }
                 }
                 ChartSettingsService.Instance.FollowCompanyTo(CompanyManager.CurrentFilePath);
 
