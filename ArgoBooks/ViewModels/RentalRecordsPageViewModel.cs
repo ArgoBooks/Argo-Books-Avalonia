@@ -611,7 +611,7 @@ public partial class RentalRecordDisplayItem : ObservableObject
     public string DepositFormatted => CurrencyService.Format(SecurityDeposit);
     public string DaysOverdueText => DaysOverdue > 0 ? $"{DaysOverdue} days" : "-";
     public bool CanGenerateInvoice => !Paid && !HasInvoices && Status != nameof(RentalStatus.Cancelled);
-    public bool CanMarkAsPaid => !Paid && !IsActive && !IsReserved && Status != nameof(RentalStatus.Cancelled);
+    public bool CanMarkAsPaid => !Paid && !HasInvoices && !IsActive && !IsReserved && Status != nameof(RentalStatus.Cancelled);
     public bool CanRefundDeposit => DepositRefundPending;
     public bool CanEdit => IsActive || IsReserved;
     // Marking it unpaid by hand would do nothing when an invoice is what paid it: the

@@ -210,6 +210,16 @@ public class RentalRecordsModalsViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void MarkAsPaid_IsNotOfferedForAnInvoicedRental()
+    {
+        var row = new RentalRecordDisplayItem { Id = "RNT-1", Status = nameof(RentalStatus.Returned) };
+        Assert.True(row.CanMarkAsPaid);
+
+        row.HasInvoices = true;
+        Assert.False(row.CanMarkAsPaid);
+    }
+
+    [Fact]
     public void MarkAsUnpaid_RemovesTheRevenue_AndUndoPutsItBack()
     {
         var record = SeedActiveRental();
