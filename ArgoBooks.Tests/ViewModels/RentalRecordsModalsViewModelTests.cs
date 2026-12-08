@@ -382,6 +382,31 @@ public class RentalRecordsModalsViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void NewRental_OfAnItemWithNoRate_IsRefused()
+    {
+        SeedRentableStock(5);
+        Company.RentalInventory.Single().DailyRate = 0m;
+        var vm = NewRental("1", startIn: 0, dueIn: 2);
+
+        vm.SaveNewRecord();
+
+        Assert.Empty(Company.Rentals);
+        Assert.NotNull(vm.RentalLineItems.Single().RateError);
+    }
+
+    [Fact]
+    public void ReturnRental_WithANegativeDeposit_CanStillComeBack()
+    {
+        var record = SeedActiveRental();
+        record.SecurityDeposit = -5m;
+
+        Return(new RentalRecordsModalsViewModel(), refund: "0");
+
+        Assert.Equal(RentalStatus.Returned, record.Status);
+        Assert.Empty(Company.Revenues);
+    }
+
+    [Fact]
     public void EditRental_WhoseItemAndCustomerAreNoLongerActive_StillSaves()
     {
         SeedRentableStock(7);

@@ -824,8 +824,8 @@ public partial class RentalRecordsModalsViewModel : ViewModelBase
         ReturnRateType = rentalRecord.RateType.ToString();
         ReturnRateAmount = rentalRecord.RateAmount;
         ReturnDate = DateTimeOffset.Now;
-        ReturnDeposit = rentalRecord.SecurityDeposit;
-        ReturnDepositRefund = rentalRecord.SecurityDeposit.ToString("0.00");
+        ReturnDeposit = Math.Max(0m, rentalRecord.SecurityDeposit);
+        ReturnDepositRefund = ReturnDeposit.ToString("0.00");
         ReturnDepositRefundError = null;
         ReturnExtraCharges = string.Empty;
         ReturnExtraChargesNote = string.Empty;
@@ -870,9 +870,9 @@ public partial class RentalRecordsModalsViewModel : ViewModelBase
 
         var rental = _returningRecord;
         var refund = ReturnRefundAmount;
-        if (refund < 0 || refund > rental.SecurityDeposit)
+        if (refund < 0 || refund > ReturnDeposit)
         {
-            ReturnDepositRefundError = "Enter an amount from 0 to {0}.".TranslateFormat(CurrencyService.Format(rental.SecurityDeposit));
+            ReturnDepositRefundError = "Enter an amount from 0 to {0}.".TranslateFormat(CurrencyService.Format(ReturnDeposit));
             return;
         }
 
@@ -1448,6 +1448,17 @@ public partial class RentalRecordsModalsViewModel : ViewModelBase
             if (!int.TryParse(li.Quantity, out var qty) || qty <= 0)
             {
                 li.QuantityError = "Invalid quantity.".Translate();
+                isValid = false;
+            }
+
+            if (li.SelectedItem != null && (!decimal.TryParse(li.RateAmount, out var rate) || rate <= 0))
+            {
+                li.RateError = "This item has no rate for this rate type.".Translate();
+                isValid = false;
+            }
+            else if (decimal.TryParse(li.SecurityDeposit, out var deposit) && deposit < 0)
+            {
+                li.RateError = "The deposit can't be negative.".Translate();
                 isValid = false;
             }
         }

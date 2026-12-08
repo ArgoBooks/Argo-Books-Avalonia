@@ -100,6 +100,9 @@ public partial class RentalInventoryModalsViewModel : ViewModelBase
     [ObservableProperty]
     private string? _modalDailyRateError;
 
+    [ObservableProperty]
+    private string? _modalSecurityDepositError;
+
     private RentalItem? _editingItem;
 
     private sealed record EditState(
@@ -200,6 +203,9 @@ public partial class RentalInventoryModalsViewModel : ViewModelBase
     [ObservableProperty]
     private string? _rentOutDueDateError;
 
+    [ObservableProperty]
+    private string? _rentOutRateError;
+
     private RentalItem? _rentingItem;
 
     public string RentOutEstimatedTotal =>
@@ -254,8 +260,11 @@ public partial class RentalInventoryModalsViewModel : ViewModelBase
         ModalDailyRateError = null;
     }
 
+    partial void OnModalSecurityDepositChanged(string value) => ModalSecurityDepositError = null;
+
     partial void OnRentOutRateTypeChanged(string value)
     {
+        RentOutRateError = null;
         UpdateRentOutRateAmount();
         OnPropertyChanged(nameof(RentOutEstimatedTotal));
     }
@@ -811,6 +820,12 @@ public partial class RentalInventoryModalsViewModel : ViewModelBase
             isValid = false;
         }
 
+        if (RentOutRateAmount <= 0)
+        {
+            RentOutRateError = "This item has no rate for this rate type.".Translate();
+            isValid = false;
+        }
+
         var companyData = App.CompanyManager?.CompanyData;
         if (!int.TryParse(RentOutQuantity, out var qty) || qty <= 0)
         {
@@ -849,6 +864,7 @@ public partial class RentalInventoryModalsViewModel : ViewModelBase
         RentOutCustomerError = null;
         RentOutQuantityError = null;
         RentOutDueDateError = null;
+        RentOutRateError = null;
     }
 
     #endregion
@@ -898,6 +914,7 @@ public partial class RentalInventoryModalsViewModel : ViewModelBase
     {
         ModalInventoryItemError = null;
         ModalDailyRateError = null;
+        ModalSecurityDepositError = null;
     }
 
     private bool ValidateModal()
@@ -928,14 +945,27 @@ public partial class RentalInventoryModalsViewModel : ViewModelBase
         var hasWeekly = decimal.TryParse(ModalWeeklyRate, out var weekly) && weekly > 0;
         var hasMonthly = decimal.TryParse(ModalMonthlyRate, out var monthly) && monthly > 0;
 
-        if (!hasDaily && !hasWeekly && !hasMonthly)
+        if (new[] { ModalDailyRate, ModalWeeklyRate, ModalMonthlyRate }.Any(IsNegative))
+        {
+            ModalDailyRateError = "Rates can't be negative.".Translate();
+            isValid = false;
+        }
+        else if (!hasDaily && !hasWeekly && !hasMonthly)
         {
             ModalDailyRateError = "Please enter at least one rental rate.".Translate();
             isValid = false;
         }
 
+        if (IsNegative(ModalSecurityDeposit))
+        {
+            ModalSecurityDepositError = "The deposit can't be negative.".Translate();
+            isValid = false;
+        }
+
         return isValid;
     }
+
+    private static bool IsNegative(string text) => decimal.TryParse(text, out var value) && value < 0;
 
     /// <summary>
     /// Resolves a display name for a rental item by tracing InventoryItem → Product.

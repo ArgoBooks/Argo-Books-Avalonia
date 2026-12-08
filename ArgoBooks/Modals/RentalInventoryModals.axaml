@@ -90,6 +90,8 @@
                                     <TextBlock Text="{loc:Loc 'Security Deposit'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                                     <TextBox Text="{Binding ModalSecurityDeposit, Mode=TwoWay}" Classes="form-input" PlaceholderText="0.00"
                                              behaviors:NumericInputBehavior.IsDecimalOnly="True" MaxLength="13" />
+                                    <TextBlock TextWrapping="Wrap" Text="{Binding ModalSecurityDepositError}" FontSize="12" Foreground="{DynamicResource ErrorBrush}"
+                                               IsVisible="{Binding ModalSecurityDepositError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
                             </Grid>
 
@@ -252,6 +254,8 @@
                                 <StackPanel Grid.Column="2" Spacing="6">
                                     <TextBlock Text="{loc:Loc 'Rate Amount'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                                     <TextBlock Text="{Binding RentOutRateFormatted}" FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}" Padding="12,10" />
+                                    <TextBlock TextWrapping="Wrap" Text="{Binding RentOutRateError}" FontSize="12" Foreground="{DynamicResource ErrorBrush}"
+                                               IsVisible="{Binding RentOutRateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
                             </Grid>
 
