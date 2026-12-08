@@ -111,7 +111,7 @@ public class InventoryItem : IRecord
     /// </summary>
     public InventoryStatus CalculateStatus(decimal stock)
     {
-        if (stock == 0)
+        if (stock <= 0)
             return InventoryStatus.OutOfStock;
         if (stock >= OverstockThreshold && OverstockThreshold > 0)
             return InventoryStatus.Overstock;

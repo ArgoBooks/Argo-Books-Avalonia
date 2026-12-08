@@ -154,6 +154,19 @@ public class InventoryItemTests
     }
 
     [Fact]
+    public void CalculateStatus_NegativeStock_ReturnsOutOfStock()
+    {
+        var item = new InventoryItem
+        {
+            InStock = -3,
+            ReorderPoint = 10,
+            OverstockThreshold = 100
+        };
+
+        Assert.Equal(InventoryStatus.OutOfStock, item.CalculateStatus());
+    }
+
+    [Fact]
     public void CalculateStatus_BelowReorderPoint_ReturnsLowStock()
     {
         var item = new InventoryItem
