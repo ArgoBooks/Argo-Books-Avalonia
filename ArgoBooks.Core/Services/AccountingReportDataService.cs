@@ -1637,7 +1637,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         // Age receivables "as of" the report's end date (matching the Balance Sheet), not today.
         var asOf = EndDateForValuation;
 
-        // The same set and balances the Balance Sheet's Accounts Receivable uses.
+        // The same invoices and balances as the invoiced part of the Balance Sheet's Accounts Receivable.
         var byCustomer = GetReceivablesAsOfEndDate()
             .GroupBy(r => r.Invoice.CustomerId)
             .OrderBy(g => companyData.GetCustomer(g.Key)?.Name ?? "Unknown");
@@ -1960,10 +1960,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
 
     #region Open Invoices
 
-    /// <summary>
-    /// Each invoice still owed on the report's end date, oldest due first, adding up to the Balance Sheet's
-    /// Accounts Receivable and the total of the Accounts Receivable Aging report.
-    /// </summary>
+    /// <summary>Each invoice still owed on the report's end date, oldest due first, adding up to the Accounts Receivable Aging total and the invoiced part of the Balance Sheet's Accounts Receivable.</summary>
     private AccountingTableData GetOpenInvoicesData()
     {
         var t = GetAccountingTerms();
