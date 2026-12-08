@@ -1011,7 +1011,7 @@ public class CompanyManager : IDisposable
     /// Current version of the invoice-totals healing logic. Bump this when the
     /// healing rules change so the pass re-runs once on the next open.
     /// </summary>
-    public const string InvoiceTotalsHealVersion = "3";
+    public const string InvoiceTotalsHealVersion = "4";
 
     /// <summary>
     /// One-time recalc that heals any historic drift between Invoice totals and
@@ -1046,6 +1046,7 @@ public class CompanyManager : IDisposable
             {
                 var before = (invoice.AmountPaid, invoice.AmountRefunded, invoice.AmountCredited, invoice.Balance,
                     invoice.BalanceUSD, invoice.Status);
+                // Version 4: what is still owed in USD is valued at the invoice's own rate.
                 InvoiceTotalsService.Recalculate(invoice, data.Payments);
                 var after = (invoice.AmountPaid, invoice.AmountRefunded, invoice.AmountCredited, invoice.Balance,
                     invoice.BalanceUSD, invoice.Status);

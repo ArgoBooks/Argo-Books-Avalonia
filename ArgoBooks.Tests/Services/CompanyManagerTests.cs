@@ -153,6 +153,27 @@ public class CompanyManagerTests : IDisposable
         Assert.Equal(0m, data.Invoices[0].AmountPaid);
     }
 
+    [Fact]
+    public void HealInvoiceTotalsIfNeeded_HealedBeforeVersion4_ValuesTheUsdBalanceAtTheInvoicesRate()
+    {
+        var data = new CompanyData
+        {
+            Settings = new CompanySettings { InvoiceTotalsHealedVersion = "3" },
+            Invoices =
+            {
+                new Invoice { Id = "INV-1", Total = 100m, TotalUSD = 110m, OriginalCurrency = "EUR", BalanceUSD = 60m }
+            },
+            Payments =
+            {
+                new Payment { InvoiceId = "INV-1", Amount = 40m, AmountUSD = 50m, OriginalCurrency = "EUR" }
+            }
+        };
+
+        CompanyManager.HealInvoiceTotalsIfNeeded(data);
+
+        Assert.Equal(66m, data.Invoices[0].BalanceUSD);
+    }
+
     #endregion
 
     #region New Company Language
