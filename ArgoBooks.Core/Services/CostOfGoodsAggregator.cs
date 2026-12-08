@@ -1,5 +1,6 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 
@@ -16,21 +17,37 @@ public static class CostOfGoodsAggregator
         transaction.IsPendingConversion ? 0 : transaction.LineItems.Sum(li => li.CostOfGoodsUSD ?? 0);
 
     /// <summary>
-    /// The part of an expense that bought tracked stock, in USD: those lines' pre-tax amounts at the
-    /// expense's own rate. Tax, shipping and fees on the expense stay expenses.
+    /// The part of an expense that bought tracked stock, in USD: those lines' pre-tax amounts, less
+    /// their share of the purchase's discount, at the expense's own rate. Tax, shipping and fees on
+    /// the expense stay expenses.
     /// </summary>
     public static decimal StockPurchaseUSD(Expense expense)
     {
         if (expense.IsPendingConversion || expense.Total == 0)
             return 0;
 
-        var stockNative = expense.LineItems.Where(li => li.IsStockPurchase).Sum(li => li.Subtotal);
+        var stockNative = expense.LineItems.Where(li => li.IsStockPurchase).Sum(li => LineCost(expense, expense.LineItems, li));
         if (stockNative == 0)
             return 0;
 
         // A supplier credit is an expense below zero, so its stock part is below zero too.
         var stockUSD = Math.Sign(expense.Total) * stockNative * Math.Abs(expense.EffectiveTotalUSD / expense.Total);
-        return expense.Total < 0 ? Math.Max(stockUSD, expense.EffectiveTotalUSD) : Math.Min(stockUSD, expense.EffectiveTotalUSD);
+        var preTaxUSD = expense.EffectiveSubtotalUSD;
+        return expense.Total < 0
+            ? Math.Min(0, Math.Max(stockUSD, preTaxUSD))
+            : Math.Max(0, Math.Min(stockUSD, preTaxUSD));
+    }
+
+    /// <summary>
+    /// What a purchase line cost before tax, in the purchase's currency: its subtotal less its share
+    /// of the purchase-wide discount, which is spread over <paramref name="lines"/> by their subtotals.
+    /// </summary>
+    public static decimal LineCost(Transaction purchase, IReadOnlyList<LineItem> lines, LineItem line)
+    {
+        var linesSubtotal = lines.Sum(l => l.Subtotal);
+        if (purchase.Discount == 0 || linesSubtotal == 0)
+            return line.Subtotal;
+        return Math.Max(0, line.Subtotal - purchase.Discount * line.Subtotal / linesSubtotal);
     }
 
     /// <summary>What an expense cost the business, less any tracked stock it bought and the tax <paramref name="rule"/> claims back, in USD.</summary>

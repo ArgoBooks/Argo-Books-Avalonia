@@ -428,15 +428,16 @@ Products with **Track Inventory** turned on are treated differently for profit: 
 
 ### Buying tracked stock
 
-A purchase line for a tracked product adds its quantity to stock and is marked `LineItem.IsStockPurchase`. Its price before tax counts as stock, not as an expense:
+A purchase line for a tracked product adds its quantity to stock and is marked `LineItem.IsStockPurchase`. Its cost before tax counts as stock, not as an expense. That cost is the line's subtotal less its share of the purchase-wide discount, which is spread over all the purchase's lines by their subtotals:
 
 ```
-stockPurchaseUSD(expense)    = min( Σ over stock lines of li.Subtotal × (expense.EffectiveTotalUSD / expense.Total),
-                                    expense.EffectiveTotalUSD )
+lineCost(li)                 = max(0, li.Subtotal − expense.Discount × li.Subtotal / Σ over all lines of Subtotal)
+stockPurchaseUSD(expense)    = max(0, min( Σ over stock lines of lineCost(li) × (expense.EffectiveTotalUSD / expense.Total),
+                                           expense.EffectiveSubtotalUSD ))
 operatingExpenseUSD(expense) = expense.EffectiveTotalUSD − stockPurchaseUSD(expense)
 ```
 
-Tax, shipping and fees on the purchase are still expenses. The stock record's `UnitCost` is set to the line's price per unit before tax, in USD, at the purchase's exchange rate. While that rate is missing, the cost is pending (see Stock value below). If the purchase is in the company's currency, the product's `CostPrice` is set to the line's unit price too.
+A supplier credit is below zero throughout, so for one the same limits apply the other way round. Tax, shipping and fees on the purchase are still expenses. The stock record's `UnitCost` is set to the line's cost per unit before tax (`lineCost(li) / li.Quantity`), in USD, at the purchase's exchange rate. Helper: `CostOfGoodsAggregator.LineCost`. While that rate is missing, the cost is pending (see Stock value below). If the purchase is in the company's currency, the product's `CostPrice` is set to the line's unit price too.
 
 ### Selling tracked stock
 

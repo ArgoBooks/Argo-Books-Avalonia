@@ -77,6 +77,18 @@ public class InventoryStockServiceTests
     }
 
     [Fact]
+    public void DiscountedPurchase_CostsTheStockAfterItsShareOfTheDiscount()
+    {
+        var data = Company(Shop);
+        var purchase = Purchase(Line("PRD-1", 10, 10m), Line("PRD-2", 1, 100m));
+        purchase.Discount = 40m;
+
+        InventoryStockService.Apply(data, purchase.LineItems, purchase, isPurchase: true);
+
+        Assert.Equal(8m, Assert.Single(data.Inventory).UnitCost);
+    }
+
+    [Fact]
     public void Sale_RecordsCostOfGoodsSoldAtTheStockUnitCost()
     {
         var data = Company(Shop);

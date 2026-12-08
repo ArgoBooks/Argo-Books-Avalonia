@@ -141,7 +141,7 @@ public static class InventoryStockService
                 if (boughtAgainSince) continue;
 
                 if (line.Quantity > 0)
-                    SetUnitCost(data, item, line.Subtotal / line.Quantity, currency, transaction.Date, usdPerNative);
+                    SetUnitCost(data, item, CostOfGoodsAggregator.LineCost(transaction, newLines, line) / line.Quantity, currency, transaction.Date, usdPerNative);
 
                 if (inCompanyCurrency && costPriceChanged.Add(product))
                 {
@@ -207,7 +207,7 @@ public static class InventoryStockService
 
             var line = previous.LineItems.Last(Buys);
             track(item, product, false);
-            SetUnitCost(data, item, line.Subtotal / line.Quantity, OriginalCurrency(previous), previous.Date, UsdPerNative(previous));
+            SetUnitCost(data, item, CostOfGoodsAggregator.LineCost(previous, previous.LineItems, line) / line.Quantity, OriginalCurrency(previous), previous.Date, UsdPerNative(previous));
         }
     }
 
