@@ -1,4 +1,5 @@
 using ArgoBooks.Core.Models;
+using ArgoBooks.Core.Models.Dashboard;
 using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
 using Xunit;
@@ -36,6 +37,272 @@ public class GlobalSettingsServiceTests : IDisposable
             }
         }
     }
+
+    #region Two Open Copies
+
+    // Two copies of the app can be open at once, and each writes its whole settings file.
+    [Fact]
+    public async Task Save_KeepsALicenceAnotherOpenCopyActivated()
+    {
+        var first = new GlobalSettingsService(_platformService);
+        var second = new GlobalSettingsService(_platformService);
+        first.LoadGlobalSettings();
+        second.LoadGlobalSettings();
+
+        SetLicence(first, "premium");
+        await first.SaveGlobalSettingsAsync();
+        second.GlobalSettings.Ui.Theme = "Light";
+        await second.SaveGlobalSettingsAsync();
+
+        var reopened = new GlobalSettingsService(_platformService);
+        reopened.LoadGlobalSettings();
+        Assert.Equal(("premium", "premium-salt", "premium-iv"), Licence(reopened));
+        Assert.Equal("Light", reopened.GlobalSettings.Ui.Theme);
+    }
+
+    [Fact]
+    public async Task Save_KeepsTheLicenceThisCopyEntered()
+    {
+        var first = new GlobalSettingsService(_platformService);
+        var second = new GlobalSettingsService(_platformService);
+        first.LoadGlobalSettings();
+        second.LoadGlobalSettings();
+
+        SetLicence(first, "older");
+        await first.SaveGlobalSettingsAsync();
+        SetLicence(second, "newer");
+        await second.SaveGlobalSettingsAsync();
+
+        var reopened = new GlobalSettingsService(_platformService);
+        reopened.LoadGlobalSettings();
+        Assert.Equal(("newer", "newer-salt", "newer-iv"), Licence(reopened));
+    }
+
+    [Fact]
+    public async Task Save_KeepsCompaniesAnotherOpenCopyOpened()
+    {
+        var first = new GlobalSettingsService(_platformService);
+        var second = new GlobalSettingsService(_platformService);
+        first.LoadGlobalSettings();
+        second.LoadGlobalSettings();
+        var older = Path.Combine(_testDirectory, "Older.argo");
+        var fromFirst = Path.Combine(_testDirectory, "First.argo");
+        var fromSecond = Path.Combine(_testDirectory, "Second.argo");
+
+        first.AddRecentCompany(older);
+        await first.SaveGlobalSettingsAsync();
+        second.LoadGlobalSettings();
+        first.AddRecentCompany(fromFirst);
+        await first.SaveGlobalSettingsAsync();
+        second.RemoveRecentCompany(older);
+        second.AddRecentCompany(fromSecond);
+        await second.SaveGlobalSettingsAsync();
+
+        var reopened = new GlobalSettingsService(_platformService);
+        reopened.LoadGlobalSettings();
+        Assert.Equal(
+            [_platformService.NormalizePath(fromSecond), _platformService.NormalizePath(fromFirst)],
+            reopened.GlobalSettings.RecentCompanies);
+    }
+
+    [Fact]
+    public async Task Save_KeepsACompanyAnotherOpenCopyRemovedOffTheList()
+    {
+        var first = new GlobalSettingsService(_platformService);
+        var kept = Path.Combine(_testDirectory, "Kept.argo");
+        var removed = Path.Combine(_testDirectory, "Removed.argo");
+        first.LoadGlobalSettings();
+        first.AddRecentCompany(removed);
+        first.AddRecentCompany(kept);
+        await first.SaveGlobalSettingsAsync();
+        var second = new GlobalSettingsService(_platformService);
+        second.LoadGlobalSettings();
+
+        second.RemoveRecentCompany(removed);
+        await second.SaveGlobalSettingsAsync();
+        first.GlobalSettings.Ui.Theme = "Light";
+        await first.SaveGlobalSettingsAsync();
+
+        var reopened = new GlobalSettingsService(_platformService);
+        reopened.LoadGlobalSettings();
+        Assert.Equal([_platformService.NormalizePath(kept)], reopened.GlobalSettings.RecentCompanies);
+    }
+
+    [Fact]
+    public async Task Save_KeepsTheRecentListAnotherOpenCopyCleared()
+    {
+        var first = new GlobalSettingsService(_platformService);
+        first.LoadGlobalSettings();
+        first.AddRecentCompany(Path.Combine(_testDirectory, "Company.argo"));
+        await first.SaveGlobalSettingsAsync();
+        var second = new GlobalSettingsService(_platformService);
+        second.LoadGlobalSettings();
+
+        second.ClearRecentCompanies();
+        await second.SaveGlobalSettingsAsync();
+        first.GlobalSettings.Ui.Theme = "Light";
+        await first.SaveGlobalSettingsAsync();
+
+        var reopened = new GlobalSettingsService(_platformService);
+        reopened.LoadGlobalSettings();
+        Assert.Empty(reopened.GlobalSettings.RecentCompanies);
+    }
+
+    [Fact]
+    public async Task Save_KeepsBackupSettingsAnotherOpenCopyChanged()
+    {
+        var first = new GlobalSettingsService(_platformService);
+        var second = new GlobalSettingsService(_platformService);
+        first.LoadGlobalSettings();
+        second.LoadGlobalSettings();
+
+        first.GlobalSettings.Backups.Enabled = true;
+        first.GlobalSettings.Backups.CopiesToKeep = 10;
+        await first.SaveGlobalSettingsAsync();
+        second.GlobalSettings.Ui.Theme = "Light";
+        await second.SaveGlobalSettingsAsync();
+
+        var reopened = new GlobalSettingsService(_platformService);
+        reopened.LoadGlobalSettings();
+        Assert.True(reopened.GlobalSettings.Backups.Enabled);
+        Assert.Equal(10, reopened.GlobalSettings.Backups.CopiesToKeep);
+        Assert.Equal("Light", reopened.GlobalSettings.Ui.Theme);
+    }
+
+    [Fact]
+    public async Task ASettingsFileLockedAtLaunch_IsNeverSavedOver()
+    {
+        var settingsPath = await SaveThemeAsync("Light");
+        var service = new GlobalSettingsService(_platformService);
+        using (new FileStream(settingsPath, FileMode.Open, FileAccess.Read, FileShare.None))
+            Assert.ThrowsAny<IOException>(service.LoadGlobalSettings);
+
+        await service.SaveGlobalSettingsAsync();
+
+        var reopened = new GlobalSettingsService(_platformService);
+        reopened.LoadGlobalSettings();
+        Assert.Equal("Light", reopened.GlobalSettings.Ui.Theme);
+    }
+
+    [Fact]
+    public async Task ASettingsFileLockedForAMoment_IsReadOnceItIsFree()
+    {
+        var settingsPath = await SaveThemeAsync("Light");
+        var service = new GlobalSettingsService(_platformService);
+        var scanner = new FileStream(settingsPath, FileMode.Open, FileAccess.Read, FileShare.None);
+        _ = Task.Delay(20).ContinueWith(_ => scanner.Dispose());
+
+        service.LoadGlobalSettings();
+
+        Assert.Equal("Light", service.GlobalSettings.Ui.Theme);
+    }
+
+    [Fact]
+    public async Task ASettingsFileAnotherCopyIsSwappingIn_IsWaitedFor()
+    {
+        var settingsPath = await SaveThemeAsync("Light");
+        var otherCopysFile = $"{settingsPath}.99999.tmp";
+        File.Move(settingsPath, otherCopysFile);
+        _ = Task.Delay(20).ContinueWith(_ => File.Move(otherCopysFile, settingsPath));
+
+        var service = new GlobalSettingsService(_platformService);
+        service.LoadGlobalSettings();
+
+        Assert.False(service.IsFirstRun);
+        Assert.Equal("Light", service.GlobalSettings.Ui.Theme);
+    }
+
+    private async Task<string> SaveThemeAsync(string theme)
+    {
+        var writer = new GlobalSettingsService(_platformService);
+        writer.GlobalSettings.Ui.Theme = theme;
+        await writer.SaveGlobalSettingsAsync();
+        return Path.Combine(_testDirectory, "settings.json");
+    }
+
+    private static void SetLicence(GlobalSettingsService service, string data)
+    {
+        service.GlobalSettings.License.LicenseData = data;
+        service.GlobalSettings.License.Salt = $"{data}-salt";
+        service.GlobalSettings.License.Iv = $"{data}-iv";
+    }
+
+    private static (string?, string?, string?) Licence(GlobalSettingsService service) =>
+        (service.GlobalSettings.License.LicenseData, service.GlobalSettings.License.Salt, service.GlobalSettings.License.Iv);
+
+    #endregion
+
+    #region Company Path Moves
+
+    // The dashboard layout and chart choices are kept under the company file's path.
+    [Fact]
+    public void RenamingACompany_MovesItsDashboardAndCharts()
+    {
+        var ui = _settingsService.GlobalSettings.Ui;
+        var layout = DashboardLayout.CreateDefault();
+        var charts = new CompanyChartPreferences { ChartType = "Area" };
+        ui.CompanyDashboardLayouts["C:/Books/Old.argo"] = layout;
+        ui.CompanyChartSettings["C:/Books/Old.argo"] = charts;
+
+        _settingsService.CarryCompanySettings("C:/Books/Old.argo", "C:/Books/New.argo", keepOld: false);
+
+        Assert.Same(layout, ui.CompanyDashboardLayouts["C:/Books/New.argo"]);
+        Assert.Same(charts, ui.CompanyChartSettings["C:/Books/New.argo"]);
+        Assert.False(ui.CompanyDashboardLayouts.ContainsKey("C:/Books/Old.argo"));
+        Assert.False(ui.CompanyChartSettings.ContainsKey("C:/Books/Old.argo"));
+    }
+
+    [Fact]
+    public void SaveAs_GivesTheCopyTheSameDashboardAndCharts()
+    {
+        var ui = _settingsService.GlobalSettings.Ui;
+        ui.CompanyDashboardLayouts["C:/Books/Old.argo"] = DashboardLayout.CreateDefault();
+        ui.CompanyChartSettings["C:/Books/Old.argo"] = new CompanyChartPreferences { ChartType = "Area" };
+
+        _settingsService.CarryCompanySettings("C:/Books/Old.argo", "C:/Books/Copy.argo", keepOld: true);
+
+        Assert.Equal("Area", ui.CompanyChartSettings["C:/Books/Copy.argo"].ChartType);
+        Assert.True(ui.CompanyDashboardLayouts.ContainsKey("C:/Books/Copy.argo"));
+        Assert.True(ui.CompanyChartSettings.ContainsKey("C:/Books/Old.argo"));
+        Assert.True(ui.CompanyDashboardLayouts.ContainsKey("C:/Books/Old.argo"));
+    }
+
+    #endregion
+
+    #region Time Zone
+
+    [Fact]
+    public void ANewInstall_ShowsTimesInTheComputersTimeZone()
+    {
+        _settingsService.LoadGlobalSettings();
+
+        Assert.Equal(TimeZoneInfo.Local.Id, _settingsService.GlobalSettings.Ui.TimeZone);
+    }
+
+    [Fact]
+    public async Task SettingsHoldingTheUtcDefault_MoveToTheComputersTimeZone()
+    {
+        await File.WriteAllTextAsync(Path.Combine(_testDirectory, "settings.json"), """{ "ui": { "timeZone": "UTC" } }""");
+
+        _settingsService.LoadGlobalSettings();
+
+        Assert.Equal(TimeZoneInfo.Local.Id, _settingsService.GlobalSettings.Ui.TimeZone);
+    }
+
+    [Fact]
+    public async Task UtcPickedAfterTheMove_IsKept()
+    {
+        _settingsService.LoadGlobalSettings();
+        _settingsService.GlobalSettings.Ui.TimeZone = "UTC";
+        await _settingsService.SaveGlobalSettingsAsync();
+
+        var reopened = new GlobalSettingsService(_platformService);
+        reopened.LoadGlobalSettings();
+
+        Assert.Equal("UTC", reopened.GlobalSettings.Ui.TimeZone);
+    }
+
+    #endregion
 
     #region LoadAsync Tests
 

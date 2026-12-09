@@ -344,6 +344,7 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
             var dateBefore = existing.NextDate;
             var lastGeneratedBefore = existing.LastGeneratedAt;
             var startChanged = existing.StartDate.Date != start;
+            var frequencyChanged = existing.Frequency != (Frequency)FrequencyIndex;
             var oldAmount = existing.Template?.Total ?? 0m;
             var amountChanged = existing.Template != null && oldAmount != amount;
 
@@ -352,12 +353,12 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
             existing.EndDate = end;
             await ApplyTemplateAsync(existing, amount, start);
 
-            // The next date came from the old start. Until the schedule has run it is simply the start.
-            if (startChanged)
+            // The next date came from the old start and cadence. Until the schedule has run it is simply the start.
+            if (startChanged || frequencyChanged)
             {
                 var hasRun = existing.LastGeneratedAt != null || dateBefore.Date > before.Start.Date;
                 existing.NextDate = hasRun
-                    ? RecurrenceSchedule.FirstOnOrAfter(start, existing.Frequency, start.Day, dateBefore)
+                    ? RecurrenceSchedule.NextAfterChange(before.Start, before.Freq, dateBefore, start, existing.Frequency)
                     : start;
             }
 
@@ -460,13 +461,14 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// The amount is entered in the display currency, so it is converted to USD the same way a
-    /// hand-entered transaction is. Without this the entry is stored as if it were already USD,
-    /// which both misstates the books and leaves the Total column showing "Pending".
+    /// The amount is entered in the schedule's own currency (the display currency for a new one),
+    /// so it is converted to USD the same way a hand-entered transaction is. Without this the entry
+    /// is stored as if it were already USD, which both misstates the books and leaves the Total
+    /// column showing "Pending".
     /// </summary>
     private async Task ApplyTemplateAsync(RecurringTransaction schedule, decimal amount, DateTime date)
     {
-        var currency = CurrencyService.CurrentCurrencyCode;
+        var currency = schedule.Template?.OriginalCurrency ?? CurrencyService.CurrentCurrencyCode;
         var rate = await UsdConversion.FetchRateAsync(currency, date);
 
         var description = SelectedProduct?.Name ?? string.Empty;

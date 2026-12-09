@@ -53,6 +53,34 @@ public class CostOfGoodsProfitTests
     }
 
     [Fact]
+    public void DiscountedStockPurchase_CountsTheStockAfterTheDiscountAndBeforeTax()
+    {
+        var expense = new Expense
+        {
+            Id = "PUR-1", Date = new DateTime(2026, 1, 5), OriginalCurrency = "USD",
+            Discount = 20m, TaxAmount = 10.40m, Total = 90.40m, Amount = 100m, StockCostAfterDiscount = true,
+            LineItems = [new LineItem { ProductId = "PRD-1", Quantity = 10, UnitPrice = 10m, IsStockPurchase = true }]
+        };
+
+        Assert.Equal(80m, CostOfGoodsAggregator.StockPurchaseUSD(expense));
+        Assert.Equal(0m, CostOfGoodsAggregator.OperatingExpenseUSD(expense, PurchaseTaxRule.All));
+        Assert.Equal(10.40m, CostOfGoodsAggregator.OperatingExpenseUSD(expense, PurchaseTaxRule.None));
+    }
+
+    [Fact]
+    public void DiscountedStockPurchaseSavedBeforeTheDiscountRule_CountsTheStockAtFullPrice()
+    {
+        var expense = new Expense
+        {
+            Id = "PUR-1", Date = new DateTime(2026, 1, 5), OriginalCurrency = "USD",
+            Discount = 20m, TaxAmount = 10.40m, Total = 90.40m, Amount = 100m,
+            LineItems = [new LineItem { ProductId = "PRD-1", Quantity = 10, UnitPrice = 10m, IsStockPurchase = true }]
+        };
+
+        Assert.Equal(90.40m, CostOfGoodsAggregator.StockPurchaseUSD(expense));
+    }
+
+    [Fact]
     public void ExpenseWithoutStock_IsCountedInFull()
     {
         var expense = StockAndDeliveryPurchase();

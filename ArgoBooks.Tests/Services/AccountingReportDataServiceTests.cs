@@ -3,6 +3,7 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Core.Models.Reports;
+using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
 using Xunit;
@@ -292,6 +293,24 @@ public class AccountingReportDataServiceTests
     }
 
     [Fact]
+    public void GetReportData_GeneralLedger_ShowsASupplierCreditAsACredit()
+    {
+        var data = new CompanyData();
+        data.Expenses.Add(new Expense
+        {
+            Id = "EXP-2024-00001", Date = new DateTime(2024, 6, 1), Description = "Refund for EXP-2024-00000",
+            OriginalCurrency = "USD", Quantity = 1, UnitPrice = -40m, Amount = -40m, Total = -40m, TotalUSD = -40m
+        });
+
+        var result = new AccountingReportDataService(data, CreateDefaultFilters())
+            .GetReportData(AccountingReportType.GeneralLedger);
+
+        var row = result.Rows.Find(r => r.Values.Count >= 5 && r.Values[1] == "EXP-2024-00001")!;
+        Assert.Equal("", row.Values[2]);
+        Assert.Equal(40m, ParseAmount(row.Values[3]));
+    }
+
+    [Fact]
     public void GetReportData_GeneralLedger_RefundPayment_ShowsAmountInLedgerRow()
     {
         // A refund is stored as a Payment with a negative Amount.
@@ -424,6 +443,84 @@ public class AccountingReportDataServiceTests
         var collected = result.Rows.First(r => r.RowType == AccountingRowType.SubtotalRow);
         Assert.Contains("26", collected.Values[0]);
         Assert.Equal(26m, AmountOf(result, "NET TAX LIABILITY"));
+    }
+
+    [Fact]
+    public void GetReportData_TaxSummary_KeepsALineRateWithDecimals()
+    {
+        var data = new CompanyData();
+        data.Revenues.Add(new Revenue
+        {
+            Id = "REV-2024-00001", Date = new DateTime(2024, 6, 1), OriginalCurrency = "USD",
+            TaxRate = 9.75m, TaxAmount = 9.75m, TaxAmountUSD = 9.75m, Total = 109.75m, TotalUSD = 109.75m,
+            LineItems = [new LineItem { Description = "A", Quantity = 1, UnitPrice = 100m, TaxRate = 0.0975m }]
+        });
+
+        var result = new AccountingReportDataService(data, CreateDefaultFilters())
+            .GetReportData(AccountingReportType.TaxSummary);
+
+        Assert.Contains(result.Rows, r => r.Label.Contains("9.75%"));
+    }
+
+    // 13% sales from Stripe, whose rates are each tax divided by its price: 13.026%, 13.013%, 13.2%, 14% and 13.125%.
+    [Fact]
+    public void GetReportData_TaxSummary_ListsImportedSalesAtOneRate()
+    {
+        var data = new CompanyData();
+        var sales = new[] { (4.99m, 0.65m), (9.99m, 1.30m), (2.50m, 0.33m), (0.50m, 0.07m), (1.60m, 0.21m) };
+        foreach (var (price, tax) in sales)
+        {
+            data.Revenues.Add(new Revenue
+            {
+                Id = $"REV-2024-{data.Revenues.Count + 1:00000}", Date = new DateTime(2024, 6, 1), OriginalCurrency = "USD",
+                TaxRate = tax / price * 100m, TaxAmount = tax, TaxAmountUSD = tax, Total = price + tax, TotalUSD = price + tax,
+                Notes = "Imported from Stripe",
+                LineItems = [new LineItem { Description = "A", Quantity = 1, UnitPrice = price, TaxRate = tax / price }]
+            });
+        }
+
+        var result = new AccountingReportDataService(data, CreateDefaultFilters())
+            .GetReportData(AccountingReportType.TaxSummary);
+
+        var row = Assert.Single(result.Rows, r => r.Label.Contains('%'));
+        Assert.Contains("13%", row.Label);
+    }
+
+    [Fact]
+    public void SummaryRates_KeepATypedRate_EvenWhenAShorterOneGivesTheSameTax()
+    {
+        Assert.Equal([0.09975m], AccountingReportDataService.SummaryRates(0.09975m, 1.00m, synced: false));
+        Assert.Equal([0.132m], AccountingReportDataService.SummaryRates(0.132m, 2.50m, synced: false));
+    }
+
+    [Fact]
+    public void SummaryRates_KeepTheDecimalsASyncedRateNeeds() =>
+        Assert.Equal([0.09975m], AccountingReportDataService.SummaryRates(99.75m / 1000m, 1000m, synced: true));
+
+    // $0.07 of tax on $0.50 is 13%, 14% or 15% to the cent.
+    [Fact]
+    public void GetReportData_TaxSummary_ListsATaxSeveralRatesFitUnderTheRateTypedSalesUse()
+    {
+        var data = new CompanyData();
+        data.Revenues.Add(new Revenue
+        {
+            Id = "REV-2024-00001", Date = new DateTime(2024, 6, 1), OriginalCurrency = "USD",
+            TaxRate = 15m, TaxAmount = 15m, TaxAmountUSD = 15m, Total = 115m, TotalUSD = 115m,
+            LineItems = [new LineItem { Description = "A", Quantity = 1, UnitPrice = 100m, TaxRate = 0.15m }]
+        });
+        data.Revenues.Add(new Revenue
+        {
+            Id = "REV-2024-00002", Date = new DateTime(2024, 6, 1), OriginalCurrency = "USD",
+            TaxRate = 14m, TaxAmount = 0.07m, TaxAmountUSD = 0.07m, Total = 0.57m, TotalUSD = 0.57m,
+            Notes = "Imported from the Argo Books API (rev_1)",
+            LineItems = [new LineItem { Description = "B", Quantity = 1, UnitPrice = 0.50m, TaxRate = 0.14m }]
+        });
+
+        var result = new AccountingReportDataService(data, CreateDefaultFilters())
+            .GetReportData(AccountingReportType.TaxSummary);
+
+        var row = Assert.Single(result.Rows, r => r.Label.Contains('%'));
+        Assert.Contains("15%", row.Label);
     }
 
     // docs/Calculations.md §8: $86.91 + $32.09 tax = $119, paid Mar 1 and refunded in full Mar 10.
@@ -664,6 +761,35 @@ public class AccountingReportDataServiceTests
         // Cash is the $400 received by Jan 31; the $600 still owed is a receivable.
         Assert.Equal(600m, AmountOf(result, "Accounts Receivable"));
         Assert.Equal(1000m, AmountOf(result, "TOTAL ASSETS"));
+    }
+
+    [Fact]
+    public void GetReportData_BalanceSheet_AnUnpaidSaleWithNoInvoiceIsAReceivable()
+    {
+        var data = new CompanyData();
+        data.Revenues.Add(new Revenue
+        {
+            Id = "REV-2024-00001", Date = new DateTime(2024, 1, 10), OriginalCurrency = "USD",
+            PaymentStatus = RevenuePaymentStatus.Unpaid,
+            Subtotal = 100m, Amount = 100m, TaxAmount = 10m, Total = 110m, TotalUSD = 110m
+        });
+        data.Payments.Add(new Payment
+        {
+            Id = "PAY-1", Date = new DateTime(2024, 1, 20), Amount = -30m, AmountUSD = -30m,
+            OriginalCurrency = "USD", IsRefund = true, IsCreditNote = true
+        });
+        data.Returns.Add(new Return
+        {
+            Id = "RET-001", OriginalTransactionId = "REV-2024-00001", ReturnType = "Customer",
+            ReturnDate = new DateTime(2024, 1, 20), RefundAmount = 30m, CreditNoteId = "PAY-1"
+        });
+
+        var result = new AccountingReportDataService(data, January2024).GetReportData(AccountingReportType.BalanceSheet);
+
+        Assert.Equal(0m, AmountOf(result, "Cash (Estimated)"));
+        Assert.Equal(80m, AmountOf(result, "Accounts Receivable"));
+        Assert.Equal(80m, AmountOf(result, "TOTAL ASSETS"));
+        Assert.Equal(0m, AmountOf(result, "Owner's Equity"));
     }
 
     [Fact]

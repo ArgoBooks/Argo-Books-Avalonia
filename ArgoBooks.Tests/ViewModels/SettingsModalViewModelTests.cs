@@ -121,6 +121,36 @@ public class SettingsModalViewModelTests
     }
 
     [Fact]
+    public void BiometricLoginSwitch_WithoutPremiumWhileOn_StaysSoItCanBeTurnedOff()
+    {
+        _viewModel.HasPassword = true;
+        _viewModel.SetBiometricLoginWithoutAuth(true);
+        _viewModel.HasPremium = false;
+
+        Assert.True(_viewModel.ShowBiometricLoginSwitch);
+        Assert.False(_viewModel.ShowBiometricUpgrade);
+
+        _viewModel.BiometricLoginEnabled = false;
+
+        Assert.False(_viewModel.ShowBiometricLoginSwitch);
+        Assert.True(_viewModel.ShowBiometricUpgrade);
+    }
+
+    [Fact]
+    public void BiometricLogin_WithoutPremium_CannotBeTurnedOn()
+    {
+        var requested = false;
+        _viewModel.BiometricAuthRequested += (_, _) => requested = true;
+        _viewModel.HasPremium = false;
+        _viewModel.HasPassword = true;
+
+        _viewModel.BiometricLoginEnabled = true;
+
+        Assert.False(_viewModel.BiometricLoginEnabled);
+        Assert.False(requested);
+    }
+
+    [Fact]
     public void NeedsPasswordForAutoLock_WhenNoPassword_ReturnsTrue()
     {
         _viewModel.HasPassword = false;

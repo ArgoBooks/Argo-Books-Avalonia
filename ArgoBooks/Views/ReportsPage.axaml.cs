@@ -376,7 +376,7 @@ public partial class ReportsPage : UserControl
             vm.CanvasRefreshRequested -= OnCanvasRefreshRequested;
             vm.PageScrollRequested -= OnPageScrollRequested;
             vm.UndoRedoManager.StateChanged -= OnUndoRedoStateChanged;
-            vm.Cleanup();
+            // App keeps this view model for the next visit and cleans it up when the company closes.
         }
     }
 

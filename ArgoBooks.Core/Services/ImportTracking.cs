@@ -26,6 +26,10 @@ public static class ImportTracking
             _ => BankFile
         };
 
+    /// <summary>Whether a Stripe or Argo Books API sync brought the record in, which mark it only in its notes.</summary>
+    public static bool IsFromSync(Transaction record) =>
+        record.Notes == "Imported from Stripe" || record.Notes.Contains("Imported from the Argo Books API (");
+
     /// <summary>The import a record came from, while a change to it still says something about that import.</summary>
     public static string? SourceOf(Transaction record, DateTime utcNow) =>
         record.ImportSource != null && utcNow - record.CreatedAt <= Window ? record.ImportSource : null;

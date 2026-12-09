@@ -348,19 +348,19 @@ public partial class RentalRecordsPageViewModel : SortablePageViewModelBase
         // Apply date filters
         if (FilterStartDateFrom.HasValue)
         {
-            filtered = filtered.Where(r => r.StartDate >= FilterStartDateFrom.Value);
+            filtered = filtered.Where(r => r.StartDate.Date >= FilterStartDateFrom.Value.Date);
         }
         if (FilterStartDateTo.HasValue)
         {
-            filtered = filtered.Where(r => r.StartDate <= FilterStartDateTo.Value);
+            filtered = filtered.Where(r => r.StartDate.Date <= FilterStartDateTo.Value.Date);
         }
         if (FilterDueDateFrom.HasValue)
         {
-            filtered = filtered.Where(r => r.DueDate >= FilterDueDateFrom.Value);
+            filtered = filtered.Where(r => r.DueDate.Date >= FilterDueDateFrom.Value.Date);
         }
         if (FilterDueDateTo.HasValue)
         {
-            filtered = filtered.Where(r => r.DueDate <= FilterDueDateTo.Value);
+            filtered = filtered.Where(r => r.DueDate.Date <= FilterDueDateTo.Value.Date);
         }
 
         var displayItems = filtered.Select(record =>
@@ -398,6 +398,7 @@ public partial class RentalRecordsPageViewModel : SortablePageViewModelBase
                 SettledByInvoice = settledByInvoice,
                 DepositRefundPending = depositRefundPending,
                 HasInvoices = record.HasInvoices,
+                HasUnbilledCharges = companyData != null && RentalBookings.Unbilled(companyData, record) > 0,
                 InvoiceId = record.InvoiceIds.FirstOrDefault() ?? string.Empty,
                 IsHighlighted = record.Id == HighlightTransactionId
             };
@@ -602,6 +603,9 @@ public partial class RentalRecordDisplayItem : ObservableObject
     /// <summary>The return recorded a deposit refund that has not reached the payments ledger.</summary>
     public bool DepositRefundPending { get; init; }
 
+    /// <summary>Returned with charges its invoices don't bill yet, such as late days or extra charges.</summary>
+    public bool HasUnbilledCharges { get; init; }
+
     public bool HasInvoiceId => !string.IsNullOrEmpty(InvoiceId);
 
     public string StartDateFormatted => StartDate.ToString(Core.Data.DateFormats.Short);
@@ -610,8 +614,8 @@ public partial class RentalRecordDisplayItem : ObservableObject
     public string TotalCostFormatted => CurrencyService.Format(TotalCost);
     public string DepositFormatted => CurrencyService.Format(SecurityDeposit);
     public string DaysOverdueText => DaysOverdue > 0 ? $"{DaysOverdue} days" : "-";
-    public bool CanGenerateInvoice => !Paid && !HasInvoices && Status != nameof(RentalStatus.Cancelled);
-    public bool CanMarkAsPaid => !Paid && !IsActive && !IsReserved && Status != nameof(RentalStatus.Cancelled);
+    public bool CanGenerateInvoice => Status != nameof(RentalStatus.Cancelled) && (HasInvoices ? HasUnbilledCharges : !Paid);
+    public bool CanMarkAsPaid => !Paid && !HasInvoices && !IsActive && !IsReserved && Status != nameof(RentalStatus.Cancelled);
     public bool CanRefundDeposit => DepositRefundPending;
     public bool CanEdit => IsActive || IsReserved;
     // Marking it unpaid by hand would do nothing when an invoice is what paid it: the

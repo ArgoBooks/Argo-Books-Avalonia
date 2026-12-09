@@ -24,6 +24,9 @@ public sealed class BackupService(IErrorLogger? errorLogger = null)
     /// <summary>The date and time that follow <see cref="Marker"/> in a copy's file name.</summary>
     private static readonly Regex Stamp = new(@"^\d{8}-\d{6}$", RegexOptions.Compiled);
 
+    /// <summary>Held while copies are written, pruned or rewritten, so a copy is never deleted while a password change is rewriting it.</summary>
+    private static readonly SemaphoreSlim CopiesLock = new(1, 1);
+
     /// <summary>
     /// Whether enough time has passed for the chosen frequency. Measured from this company's newest
     /// copy on disk rather than from the app starting, so saving twice in a minute does not produce
@@ -96,16 +99,98 @@ public sealed class BackupService(IErrorLogger? errorLogger = null)
                 folder,
                 $"{CompanyManager.ToCompanyFileName(companyName)}{Marker}{DateTime.Now:yyyyMMdd-HHmmss}{FileFormatConstants.BackupFileExtension}");
 
-            await companyManager.ExportBackupAsync(path, cancellationToken);
+            await CopiesLock.WaitAsync(cancellationToken);
+            try
+            {
+                await companyManager.ExportBackupAsync(path, cancellationToken);
 
-            // Only after the new copy exists, so a failed write never costs an older good one.
-            Prune(folder, companyName, settings.CopiesToKeep);
+                // Only after the new copy exists, so a failed write never costs an older good one.
+                Prune(folder, companyName, settings.CopiesToKeep);
+            }
+            finally
+            {
+                CopiesLock.Release();
+            }
             return path;
         }
         catch (Exception ex)
         {
             errorLogger?.LogError(ex, ErrorCategory.FileSystem, "Could not write a backup copy");
             return null;
+        }
+    }
+
+    /// <summary>
+    /// Locks this company's existing copies with its new password, so they cannot be opened with
+    /// the old one or none. Returns how many could not be rewritten. Never throws.
+    /// </summary>
+    public async Task<int> ReencryptAsync(
+        CompanyManager companyManager,
+        BackupSettings settings,
+        string? oldPassword,
+        string newPassword,
+        CancellationToken cancellationToken = default)
+    {
+        var skipped = 0;
+        var companyCreatedAt = companyManager.CompanyData?.Settings.CreatedAt;
+
+        await CopiesLock.WaitAsync(cancellationToken);
+        try
+        {
+            foreach (var backup in List(FolderFor(settings, companyManager.CurrentFilePath), companyManager.CurrentCompanyName))
+            {
+                try
+                {
+                    // A copy of another company with the same name, kept in the same folder, is left under its own password.
+                    if ((await companyManager.GetFileInfoAsync(backup.Path, cancellationToken))?.CompanyCreatedAt is { } copyOf
+                        && copyOf != companyCreatedAt)
+                        continue;
+
+                    if (!await companyManager.ReencryptBackupAsync(backup.Path, oldPassword, newPassword, cancellationToken))
+                        skipped++;
+                }
+                catch (Exception ex)
+                {
+                    skipped++;
+                    errorLogger?.LogError(ex, ErrorCategory.FileSystem, "Could not lock a backup copy with the new password");
+                }
+            }
+        }
+        finally
+        {
+            CopiesLock.Release();
+        }
+
+        if (skipped > 0)
+            errorLogger?.LogWarning($"{skipped} backup copies were left under an earlier password", "Backup");
+        return skipped;
+    }
+
+    /// <summary>
+    /// Renames a company's copies to follow its new name, since copies are found by the name they
+    /// start with. A copy whose new name is already taken keeps its old one. Never throws.
+    /// </summary>
+    public void RenameCopies(BackupSettings settings, string? companyFilePath, string oldCompanyName, string newCompanyName)
+    {
+        var oldPrefix = CompanyManager.ToCompanyFileName(oldCompanyName) + Marker;
+        var newPrefix = CompanyManager.ToCompanyFileName(newCompanyName) + Marker;
+        if (string.Equals(oldPrefix, newPrefix, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        foreach (var copy in List(FolderFor(settings, companyFilePath), oldCompanyName))
+        {
+            try
+            {
+                var target = Path.Combine(
+                    Path.GetDirectoryName(copy.Path)!,
+                    newPrefix + Path.GetFileName(copy.Path)[oldPrefix.Length..]);
+                if (!File.Exists(target))
+                    File.Move(copy.Path, target);
+            }
+            catch (Exception ex)
+            {
+                errorLogger?.LogWarning($"Could not rename a backup copy: {ex.Message}", "Backup");
+            }
         }
     }
 

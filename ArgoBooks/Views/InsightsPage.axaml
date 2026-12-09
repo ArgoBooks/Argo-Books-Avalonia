@@ -101,7 +101,7 @@
                     </Grid>
 
                     <!-- Scenario Mode Selector (Conservative / Baseline / Optimistic) -->
-                    <StackPanel IsVisible="{Binding !HasInsufficientData}" Spacing="6">
+                    <StackPanel IsVisible="{Binding ShowsForecast}" Spacing="6">
                         <TabControl Classes="page-tabs"
                                     Margin="0"
                                     Padding="0"
@@ -120,7 +120,7 @@
                     </StackPanel>
 
                     <!-- Forecast Cards Row (visible when data is available) -->
-                    <controls:StatCardsRow IsVisible="{Binding !HasInsufficientData}">
+                    <controls:StatCardsRow IsVisible="{Binding ShowsForecast}">
                         <controls:StatCard Label="{Binding RevenueLabel}"
                                            Value="{Binding ForecastedRevenue}"
                                            ChangeValue="{Binding RevenueGrowthValue}"
@@ -149,7 +149,7 @@
                     </controls:StatCardsRow>
 
                     <!-- Insufficient Data Message (visible when no data) -->
-                    <Border IsVisible="{Binding HasInsufficientData}"
+                    <Border IsVisible="{Binding !ShowsForecast}"
                             Background="{DynamicResource SurfaceAltBrush}"
                             CornerRadius="8"
                             Padding="32">
@@ -167,7 +167,7 @@
                                        FontWeight="SemiBold"
                                        Foreground="{DynamicResource TextPrimaryBrush}"
                                        HorizontalAlignment="Center" />
-                            <TextBlock Text="{Binding InsufficientDataMessage}"
+                            <TextBlock Text="{Binding ForecastNotice}"
                                        FontSize="13"
                                        Foreground="{DynamicResource TextSecondaryBrush}"
                                        HorizontalAlignment="Center"
@@ -178,7 +178,7 @@
                     </Border>
 
                     <!-- Confidence Indicator (visible when data is available) -->
-                    <Border IsVisible="{Binding !HasInsufficientData}"
+                    <Border IsVisible="{Binding ShowsForecast}"
                             Background="{DynamicResource SurfaceAltBrush}"
                             CornerRadius="8"
                             Padding="16">
@@ -296,7 +296,7 @@
                     </Border>
 
                     <!-- Disclaimer -->
-                    <TextBlock IsVisible="{Binding !HasInsufficientData}"
+                    <TextBlock IsVisible="{Binding ShowsForecast}"
                                Text="{loc:Loc 'Disclaimer: These forecasts are estimates and should not be relied upon. Actual results often vary.'}"
                                FontSize="12"
                                FontStyle="Italic"

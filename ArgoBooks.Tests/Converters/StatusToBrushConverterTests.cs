@@ -156,7 +156,7 @@ public class StatusToBrushConverterTests
 
     [Theory]
     [InlineData("Rental", "#DBEAFE")]
-    [InlineData("Purchase", "#F3E8FF")]
+    [InlineData("Invoice", "#F3E8FF")]
     [InlineData("Return", "#FFEDD5")]
     [InlineData("Payment", "#DCFCE7")]
     public void HistoryTypeBadgeBackground_ReturnsCorrectColor(string status, string expectedHex)

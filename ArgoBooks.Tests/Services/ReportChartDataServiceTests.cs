@@ -258,6 +258,22 @@ public class ReportChartDataServiceTests
         Assert.Equal(8d, SumOf(service.GetTaxCollectedVsPaid(), "Tax Collected"));
     }
 
+    // A bill not paid yet is no purchase made, as on the Analytics Total Transactions card.
+    [Fact]
+    public void TransactionCount_LeavesOutUnpaidBills()
+    {
+        var data = new CompanyData();
+        data.Expenses.Add(new Expense { Id = "E1", Date = new DateTime(2024, 1, 10), Total = 50m, TotalUSD = 50m });
+        data.Expenses.Add(new Expense { Id = "E2", Date = new DateTime(2024, 1, 12), DueDate = new DateTime(2024, 2, 12), Total = 80m, TotalUSD = 80m });
+        data.Expenses.Add(new Expense { Id = "E3", Date = new DateTime(2024, 3, 12), DueDate = new DateTime(2024, 4, 12), Total = 80m, TotalUSD = 80m });
+        var service = new ReportChartDataService(data, CreateDefaultFilters());
+
+        var counts = service.GetTransactionCountBySeries();
+
+        Assert.Equal(1d, SumOf(counts, "Expenses"));
+        Assert.Single(counts.First(s => s.Name == "Expenses").DataPoints);
+    }
+
     // Accounting reports count the whole end day, so a sale in its final second has to reach the
     // charts beside them too.
     [Theory]
@@ -388,6 +404,34 @@ public class ReportChartDataServiceTests
         Assert.Equal(1d, SumOf(losses, "Expense Losses"));
         Assert.Single(returns.First(s => s.Name == "Revenue Returns").DataPoints);
         Assert.Single(losses.First(s => s.Name == "Expense Losses").DataPoints);
+    }
+
+    [Fact]
+    public void ReturnsComparison_SplitsCustomerReturnsFromReturnsToSuppliers()
+    {
+        var data = new CompanyData();
+        data.Returns.Add(new Core.Models.Tracking.Return { Id = "RET-1", ReturnDate = new DateTime(2024, 8, 3) });
+        data.Returns.Add(new Core.Models.Tracking.Return { Id = "RET-2", ReturnDate = new DateTime(2024, 8, 5), ReturnType = "Expense" });
+        data.Returns.Add(new Core.Models.Tracking.Return { Id = "RET-3", ReturnDate = new DateTime(2024, 8, 9), ReturnType = "Expense" });
+        var filters = new ReportFilters { StartDate = new DateTime(2024, 8, 1), EndDate = new DateTime(2024, 8, 31), IncludeReturns = true };
+
+        var returns = new ReportChartDataService(data, filters).GetExpenseVsRevenueReturns();
+
+        Assert.Equal((1d, 2d), (SumOf(returns, "Revenue Returns"), SumOf(returns, "Expense Returns")));
+    }
+
+    // A supplier's refund is money coming back, so it never adds to what returns cost.
+    [Fact]
+    public void ReturnFinancialImpact_LeavesOutReturnsToSuppliers()
+    {
+        var data = new CompanyData();
+        data.Returns.Add(new Core.Models.Tracking.Return { Id = "RET-1", ReturnDate = new DateTime(2024, 8, 3), RefundAmount = 40m });
+        data.Returns.Add(new Core.Models.Tracking.Return { Id = "RET-2", ReturnDate = new DateTime(2024, 8, 5), RefundAmount = 90m, ReturnType = "Expense" });
+        var filters = new ReportFilters { StartDate = new DateTime(2024, 8, 1), EndDate = new DateTime(2024, 8, 31), IncludeReturns = true };
+        var service = new ReportChartDataService(data, filters);
+
+        Assert.Equal(40d, service.GetReturnFinancialImpact().Sum(p => p.Value));
+        Assert.Equal(40d, service.GetReturnFinancialImpactDaily().Sum(p => p.Value));
     }
 
     // $500 paid Jan 5 and refunded Jan 20 nets to nothing, as it does on the Revenue card. The daily

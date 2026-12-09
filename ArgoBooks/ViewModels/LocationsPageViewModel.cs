@@ -334,8 +334,11 @@ public partial class LocationsPageViewModel : SortablePageViewModelBase
     /// <summary>
     /// Gets the location type based on naming convention.
     /// </summary>
-    private static string GetLocationType(Location location)
+    internal static string GetLocationType(Location location)
     {
+        if (!string.IsNullOrEmpty(location.Type))
+            return location.Type;
+
         var name = location.Name.ToLowerInvariant();
         if (name.Contains("warehouse")) return "Warehouse";
         if (name.Contains("storage")) return "Storage Facility";

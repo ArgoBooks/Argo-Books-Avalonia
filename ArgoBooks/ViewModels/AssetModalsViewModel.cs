@@ -62,6 +62,19 @@ public partial class AssetModalsViewModel : ViewModelBase
         RaiseAssetsChanged();
     }
 
+    /// <summary>Fetches the rates for an asset's purchase and sale dates, so reports and totals can show it in the company's currency.</summary>
+    private static async Task WarmRatesAsync(CompanyData data)
+    {
+        try
+        {
+            await CurrencyService.WarmCompanyRatesAsync(data);
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogWarning($"Could not fetch an asset's exchange rates: {ex.Message}", "ExchangeRate");
+        }
+    }
+
     private string Money(decimal amount) => CurrencyInfo.FormatAmount(amount, _currency);
 
     #region Add / Edit Form
@@ -151,6 +164,9 @@ public partial class AssetModalsViewModel : ViewModelBase
         get
         {
             if (_sourceExpenseId != null || _editing?.ExpenseId != null || ModalPurchaseDate is not { } purchased)
+                return null;
+            // An asset saved as bought before the year it was added came with its whole history, as an imported one does, so editing it keeps that.
+            if (_editing is { TrackedFrom: null } && _editing.PurchaseDate.Year < _editing.CreatedAt.ToLocalTime().Year)
                 return null;
             var startYear = _editing?.TrackedFrom?.Year ?? _editing?.CreatedAt.ToLocalTime().Year ?? DateTime.Today.Year;
             return purchased.Year < startYear ? startYear : null;
@@ -271,6 +287,13 @@ public partial class AssetModalsViewModel : ViewModelBase
             return;
         }
 
+        if (data.Returns.Any(r => r.OriginalTransactionId == expenseId))
+        {
+            _ = App.ShowInfoDialogAsync("Make this an asset".Translate(),
+                "This purchase has a return, so it can't become an asset. Undo the return first.".Translate());
+            return;
+        }
+
         ResetForm();
         _sourceExpenseId = expense.Id;
         _currency = expense.OriginalCurrency;
@@ -327,6 +350,7 @@ public partial class AssetModalsViewModel : ViewModelBase
         }
 
         IsFormOpen = false;
+        _ = WarmRatesAsync(data);
     }
 
     private bool ValidateForm()
@@ -536,6 +560,8 @@ public partial class AssetModalsViewModel : ViewModelBase
 
         IsDisposeOpen = false;
         _disposing = null;
+        if (Data is { } data)
+            _ = WarmRatesAsync(data);
     }
 
     private void UpdateDisposeResult()

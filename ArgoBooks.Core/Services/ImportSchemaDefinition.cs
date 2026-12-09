@@ -196,6 +196,7 @@ public static class ImportSchemaDefinition
                 new("Shipping", "decimal", "Cost of shipping", JsonName: "shippingCost"),
                 new("Due Date", "datetime", "When a bill paid after it arrived is due. Leave unmapped unless the sheet tracks bills to pay later", JsonName: "dueDate"),
                 new("Paid Date", "datetime", "When a bill with a due date was paid. Blank means it is still owed", JsonName: "paidDate"),
+                new("Purchase Order ID", "string", "ID of the purchase order this expense is the supplier's bill for (e.g., PO-00001). Leave unmapped unless the sheet has such a column", JsonName: "purchaseOrderId"),
                 new("Currency", "string", "ISO currency code the amounts are in (e.g., USD, EUR, GBP). Map when the sheet has a per-row currency column, OR when an amount cell itself contains a currency symbol or code (e.g. '£100', '$10 CAD'): output the ISO code, or the raw symbol if the code is unclear. Leave unmapped if all amounts are plainly in the company currency", JsonName: "originalCurrency"),
             ],
 
@@ -312,12 +313,15 @@ public static class ImportSchemaDefinition
             [SpreadsheetSheetType.PurchaseOrders] =
             [
                 new("ID", "string", "Unique identifier (e.g., PO-001)", Required: true, JsonName: "id"),
+                new("PO Number", "string", "Purchase order number shown to the supplier (e.g., #PO-2026-001)", JsonName: "poNumber"),
                 new("Supplier ID", "string", "Supplier identifier", Required: true, JsonName: "supplierId"),
                 new("Order Date", "datetime", "Date order was placed", JsonName: "orderDate"),
                 new("Expected Date", "datetime", "Expected delivery date", JsonName: "expectedDeliveryDate"),
+                new("Shipping", "decimal", "Shipping cost included in the total", JsonName: "shippingCost"),
                 new("Total", "decimal", "Order total", JsonName: "total"),
                 new("Status", "enum:Draft,Submitted,Approved,Received,Cancelled", "Order status", JsonName: "status"),
                 new("Currency", "string", "ISO currency code the amounts are in (e.g., USD, EUR, GBP). Map when the sheet has a per-row currency column, OR when an amount cell itself contains a currency symbol or code (e.g. '£100', '$10 CAD'): output the ISO code, or the raw symbol if the code is unclear. Leave unmapped if all amounts are plainly in the company currency", JsonName: "originalCurrency"),
+                new("Notes", "string", "Additional notes", JsonName: "notes"),
             ],
 
             [SpreadsheetSheetType.InvoiceLineItems] =

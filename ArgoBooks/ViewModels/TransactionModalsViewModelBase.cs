@@ -390,6 +390,9 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
 
     protected bool IsPendingConversion => SaveRate == null;
 
+    /// <summary>The purchase order the bill being added is for, or null.</summary>
+    protected PurchaseOrder? BillForPurchaseOrder;
+
     public ObservableCollection<CounterpartyOption> CounterpartyOptions { get; } = [];
     public ObservableCollection<CategoryOption> CategoryOptions { get; } = [];
     public ObservableCollection<ProductOption> ProductOptions { get; } = [];
@@ -413,9 +416,10 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         string ItemText, string CategoryText, string? LocationId);
 
     private sealed record EditState(
-        DateTimeOffset? Date, string? CounterpartyId, string NewCounterpartyName, string? CategoryId, decimal TaxAmount, decimal Shipping,
+        string Id, DateTimeOffset? Date, string? CounterpartyId, string NewCounterpartyName, string? CategoryId, decimal TaxAmount, decimal Shipping,
         decimal Discount, decimal Fee, string PaymentMethod, string Notes, string Attachments,
-        Helpers.EquatableArray<LineState> LineItems, bool IsAsset, string AssetType, decimal? AssetUsefulLife, string? AssetClass);
+        Helpers.EquatableArray<LineState> LineItems, bool IsAsset, string AssetType, decimal? AssetUsefulLife, string? AssetClass,
+        bool AssetUsesRate, bool Paid, bool BillPaid, DateTime? BillDueDate, DateTime? BillPaidDate);
     // ReSharper restore NotAccessedPositionalProperty.Local
 
     // The form as it opened filled in from a record, for change detection. Null on a blank form.
@@ -424,7 +428,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     // The box's text counts only with nothing picked. Picked, it is that record's own name, which
     // the box fills in for itself some time after the form has loaded.
     private EditState Capture() => new(
-        ModalDate, SelectedCounterparty?.Id,
+        ModalId.Trim(), ModalDate, SelectedCounterparty?.Id,
         SelectedCounterparty == null ? CounterpartyText?.Trim() ?? string.Empty : string.Empty,
         SelectedCategory?.Id, ModalTaxAmount, ModalShipping,
         ModalDiscount, ModalFee, SelectedPaymentMethod, ModalNotes, AttachmentSignature,
@@ -432,7 +436,9 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
             li.SelectedProduct?.Id, li.SelectedCategory?.Id, li.Description, li.Quantity, li.UnitPrice,
             li.ItemText?.Trim() ?? string.Empty, li.CategoryText?.Trim() ?? string.Empty,
             li.SelectedLocation?.Id))),
-        ModalIsAsset, ModalAssetType?.Label ?? string.Empty, ModalAssetUsefulLife, ModalAssetType?.CcaClass);
+        ModalIsAsset, ModalAssetType?.Label ?? string.Empty, ModalAssetUsefulLife, ModalAssetType?.CcaClass,
+        // A bill's dates are saved as whole days, so only the day counts.
+        ModalAssetUsesRate, ModalPaid, ModalBillPaid, ModalBillDueDate?.Date, ModalBillPaidDate?.Date);
 
     /// <summary>
     /// Returns true if any data has been entered in the Add modal.
@@ -694,7 +700,8 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
 
     public ObservableCollection<string> ReceiptFilterOptions { get; } = ["All", "With Receipt", "No Receipt"];
 
-    public ObservableCollection<string> StatusFilterOptions { get; } = new(TransactionStatusExtensions.GetFilterOptions());
+    /// <summary>The statuses a row can show on both pages. Each form adds its own after Completed.</summary>
+    public ObservableCollection<string> StatusFilterOptions { get; } = ["All", "Completed", "Pending", "Partial Return", "Returned", "Lost / Damaged"];
 
     #endregion
 
@@ -805,20 +812,30 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         // Named after the record being copied, as the edit form is named after the one being edited.
         ModalTitle = $"Duplicate {TransactionTypeName} {original.Id}";
         SaveButtonText = $"Add {TransactionTypeName}";
+        var billTermDays = ModalBillDueDate is { } due && ModalDate is { } date ? Math.Max(0, (due.Date - date.Date).Days) : 0;
         ModalDate = DateTimeOffset.Now;
+        // A copy of a bill is a new bill, still to pay and due as long after its date as the original was.
+        if (IsEditingBill)
+        {
+            IsEditingBill = false;
+            ModalBillPaidDate = null;
+            ModalBillDueDate = ModalDate.Value.AddDays(billTermDays);
+            ModalBillPaid = false;
+        }
         ReceiptFilePath = null;
         ReceiptFileName = "No receipt attached";
         Attachments.Clear();
+        _listedReceiptIds.Clear();
         OnPropertyChanged(nameof(HasReceipt));
         // A copy is a new purchase, so it becomes an asset only when ticked for itself.
         ModalIsAsset = false;
         ModalAssetUsesRate = false;
         ModalAssetType = DefaultAssetType();
-        // Taken again now the date has moved, so closing an untouched copy does not ask first.
-        CaptureOriginalValues();
         // The mismatch warning stays. The copy is saved at what its lines add up to, so when the
         // original's total was something else, this is the only sign the two will differ.
         IsAddEditModalOpen = true;
+        // Taken once the form is open, since opening a new sale ticks Paid, so closing an untouched copy does not ask first.
+        CaptureOriginalValues();
     }
 
     #endregion
@@ -856,7 +873,9 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
 
         // GetDisplayName, not ToString: the dropdown holds display names, and only a value
         // that is in that list can be selected.
-        SelectedPaymentMethod = transaction.PaymentMethod.GetDisplayName();
+        var paymentMethod = transaction.PaymentMethod.GetDisplayName();
+        PaymentMethodExtensions.ListWith(PaymentMethodOptions, paymentMethod);
+        SelectedPaymentMethod = paymentMethod;
         ModalNotes = transaction.Notes;
 
         LineItems.Clear();
@@ -872,7 +891,8 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
                     SelectedCategory = CategoryOptionFor(selectedProduct),
                     Description = li.Description,
                     Quantity = li.Quantity,
-                    UnitPrice = li.UnitPrice
+                    UnitPrice = li.UnitPrice,
+                    Discount = li.Discount
                 };
                 // Fill each box's text along with its selection, so what the box shows never depends
                 // on which of its two bindings the dropdown applies first.
@@ -927,9 +947,6 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
 
         // Check if stored total matches recomputed total (catches AI receipt scan mismatches)
         ValidateTotalMismatch(transaction.Total);
-
-        // Capture original values for change detection
-        CaptureOriginalValues();
     }
 
     #endregion
@@ -1016,6 +1033,8 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         CurrentReasonOptions = new ObservableCollection<string>(reasonOptions);
         SelectedItemStatusReason = null;
         ItemStatusNotes = string.Empty;
+        HasItemStatusReasonError = false;
+        ItemStatusReasonErrorMessage = string.Empty;
         IsItemStatusModalOpen = true;
     }
 
@@ -1299,7 +1318,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
             Quantity = li.Quantity ?? 0,
             UnitPrice = li.UnitPrice ?? 0,
             TaxRate = 0,
-            Discount = 0
+            Discount = li.Discount
         }).ToList();
     }
 
@@ -1582,6 +1601,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         ModalDiscount = 0;
         ModalFee = 0;
         SelectedPaymentMethod = "Cash";
+        PaymentMethodExtensions.ListWith(PaymentMethodOptions, SelectedPaymentMethod);
         ModalNotes = string.Empty;
         PrepareAssetTypes();
         ModalIsAsset = false;
@@ -1595,9 +1615,11 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         ReceiptFileName = "No receipt attached";
         ReceiptFilePath = null;
         Attachments.Clear();
+        _listedReceiptIds.Clear();
         OnPropertyChanged(nameof(HasReceipt));
         SaveCurrency = "USD";
         SaveRate = 1m;
+        BillForPurchaseOrder = null;
         ClearValidationErrors();
     }
 
@@ -1794,14 +1816,36 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         OnPropertyChanged(nameof(HasReceipt));
     }
 
+    /// <summary>The receipts the form listed when it opened, which are the only ones a save may take off the record.</summary>
+    private readonly HashSet<string> _listedReceiptIds = [];
+
     /// <summary>Fills the list from the receipts already filed against this transaction.</summary>
     protected void LoadAttachments(Transaction transaction)
     {
         Attachments.Clear();
+        _listedReceiptIds.Clear();
         var receipts = App.CompanyManager?.CompanyData?.ReceiptsFor(transaction, TransactionTypeName) ?? [];
         foreach (var receipt in receipts)
+        {
             Attachments.Add(new TransactionAttachment(receipt.Id, receipt.FileName, receipt.OriginalFilePath));
+            _listedReceiptIds.Add(receipt.Id);
+        }
         OnPropertyChanged(nameof(HasReceipt));
+    }
+
+    /// <summary>Waits for the receipts a company loads after it opens, so a form or a delete sees every receipt a record has.</summary>
+    public async Task WaitForReceiptsAsync()
+    {
+        if (App.CompanyManager is not { } manager)
+            return;
+        try
+        {
+            await manager.EnsureReceiptsLoadedAsync();
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "Transaction.WaitForReceipts");
+        }
     }
 
     /// <summary>
@@ -1816,7 +1860,8 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         var removed = new List<Receipt>();
 
         var kept = Attachments.Where(a => a.Id != null).Select(a => a.Id).ToHashSet();
-        foreach (var receipt in companyData.ReceiptsFor(transaction, transactionType).Where(r => !kept.Contains(r.Id)))
+        foreach (var receipt in companyData.ReceiptsFor(transaction, transactionType)
+                     .Where(r => _listedReceiptIds.Contains(r.Id) && !kept.Contains(r.Id)))
             if (companyData.Receipts.RemoveRecord(receipt))
                 removed.Add(receipt);
 
@@ -1830,7 +1875,9 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         }
 
         var documents = companyData.ReceiptsFor(transaction, transactionType);
-        transaction.ReceiptId = documents.FirstOrDefault()?.Id;
+        // A receipt still loading when the form opened was never listed, so the form leaves it on the record.
+        transaction.ReceiptId = documents.FirstOrDefault()?.Id
+            ?? (transaction.ReceiptId is { } unlisted && !_listedReceiptIds.Contains(unlisted) ? unlisted : null);
 
         SyncDocumentsToRecord(companyData, transaction, transactionType);
 
@@ -1992,11 +2039,11 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     /// </summary>
     protected static List<StockChange> AdjustInventoryForEdit(
         CompanyData companyData, Transaction transaction, List<LineItem> oldLineItems, List<LineItem> newLineItems,
-        bool isExpense, string? reason = null)
+        bool isExpense, string? reason = null, DateTime? previousDate = null)
     {
         var changes = InventoryStockService.ApplyEdit(
             companyData, oldLineItems, newLineItems, transaction, isExpense,
-            reason ?? (isExpense ? "Expense edited" : "Revenue edited"));
+            reason ?? (isExpense ? "Expense edited" : "Revenue edited"), previousDate);
         NotifyStockStatus(changes);
         return changes;
     }
@@ -2064,6 +2111,13 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         return (targets, selected.Count - targets.Count);
     }
 
+    // A return and its refund point at the record's lines and its customer or supplier, so those stay as they were while it has one.
+    private static int RemoveReturned(CompanyData data, List<Transaction> targets)
+    {
+        var returned = data.Returns.Select(r => r.OriginalTransactionId).ToHashSet();
+        return targets.RemoveAll(t => returned.Contains(t.Id));
+    }
+
     /// <summary>Gives each one-line record the product, as editing its line in the form would; a line that moves stock keeps its product.</summary>
     public BulkEditResult SetProduct(IReadOnlyCollection<string> ids, string productId)
     {
@@ -2072,6 +2126,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         if (data == null || product == null || product.TrackInventory) return BulkEditResult.Nothing;
 
         var (targets, madeElsewhere) = BulkTargets(data, ids);
+        var withReturn = RemoveReturned(data, targets);
         var notOneLine = 0;
         var movesStock = 0;
         var unchanged = 0;
@@ -2094,7 +2149,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         }
 
         if (edits.Count == 0)
-            return new BulkEditResult(0, unchanged, madeElsewhere, notOneLine, movesStock, null);
+            return new BulkEditResult(0, unchanged, madeElsewhere, notOneLine, movesStock, null, withReturn);
 
         void Apply(bool toNew)
         {
@@ -2118,7 +2173,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         App.CompanyManager?.MarkAsChanged();
         RaiseTransactionSaved();
         TrackBulkEdit("product", edits.Count);
-        return new BulkEditResult(edits.Count, unchanged, madeElsewhere, notOneLine, movesStock, action);
+        return new BulkEditResult(edits.Count, unchanged, madeElsewhere, notOneLine, movesStock, action, withReturn);
     }
 
     /// <summary>Gives each record the supplier or customer, or none when <paramref name="counterpartyId"/> is null, and its receipts follow.</summary>
@@ -2128,10 +2183,11 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         if (data == null) return BulkEditResult.Nothing;
 
         var (targets, madeElsewhere) = BulkTargets(data, ids);
+        var withReturn = RemoveReturned(data, targets);
         var changed = targets.Where(r => CounterpartyIdOf(r) != counterpartyId).ToList();
         var unchanged = targets.Count - changed.Count;
         if (changed.Count == 0)
-            return new BulkEditResult(0, unchanged, madeElsewhere, 0, 0, null);
+            return new BulkEditResult(0, unchanged, madeElsewhere, 0, 0, null, withReturn);
 
         var before = changed.Select(CounterpartyIdOf).ToList();
 
@@ -2157,7 +2213,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         App.CompanyManager?.MarkAsChanged();
         RaiseTransactionSaved();
         TrackBulkEdit(IsExpenseForm ? "supplier" : "customer", changed.Count);
-        return new BulkEditResult(changed.Count, unchanged, madeElsewhere, 0, 0, action);
+        return new BulkEditResult(changed.Count, unchanged, madeElsewhere, 0, 0, action, withReturn);
     }
 
     /// <summary>Deletes each record the way deleting it alone would, as one undo step.</summary>
@@ -2171,6 +2227,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
             return new BulkEditResult(0, 0, madeElsewhere, 0, 0, null);
 
         var receipts = targets.Select(r => data.Receipts.Where(x => x.TransactionId == r.Id).ToList()).ToList();
+        var lost = targets.Select(r => data.LostDamagedFor(r.Id, IsExpenseForm)).ToList();
         var keys = targets.Select(UsdConversion.KeyOf).ToList();
         var queued = new List<PendingConversion>[targets.Count];
         var stockChanges = new List<StockChange>[targets.Count];
@@ -2185,6 +2242,8 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
                 BulkRemove(data, targets[i]);
                 foreach (var receipt in receipts[i])
                     data.Receipts.RemoveRecord(receipt);
+                foreach (var record in lost[i])
+                    data.LostDamaged.RemoveRecord(record);
                 queued[i] = UsdConversion.Snapshot(data, [keys[i]]);
                 UsdConversion.Set(data, keys[i], null);
                 returns[i] = TransactionReturns.RemoveAll(data, targets[i].Id);
@@ -2201,6 +2260,8 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
                 BulkRestore(data, targets[i]);
                 foreach (var receipt in receipts[i])
                     data.Receipts.RestoreRecord(receipt);
+                foreach (var record in lost[i])
+                    data.LostDamaged.RestoreRecord(record);
                 UsdConversion.Restore(data, [keys[i]], queued[i]);
                 RevertInventoryAdjustments(data, stockChanges[i]);
                 TransactionReturns.PutBackAll(data, returns[i]);
@@ -2238,6 +2299,8 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     {
         TrackImportedRecordDeleted(transaction);
         var receipts = companyData.Receipts.Where(r => r.TransactionId == transaction.Id).ToList();
+        // A loss recorded against the purchase or sale goes with it, or the loss reports keep counting it.
+        var lost = companyData.LostDamagedFor(transaction.Id, isExpense);
         var reason = isExpense ? "Expense deleted" : "Revenue deleted";
         var queueKey = UsdConversion.KeyOf(transaction);
         List<StockChange> stockChanges = [];
@@ -2254,6 +2317,8 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
             {
                 foreach (var receipt in receipts)
                     companyData.Receipts.RemoveRecord(receipt);
+                foreach (var record in lost)
+                    companyData.LostDamaged.RemoveRecord(record);
                 queued = UsdConversion.Snapshot(companyData, [queueKey]);
                 UsdConversion.Set(companyData, queueKey, null);
                 returns = TransactionReturns.RemoveAll(companyData, transaction.Id);
@@ -2265,6 +2330,8 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
             {
                 foreach (var receipt in receipts)
                     companyData.Receipts.RestoreRecord(receipt);
+                foreach (var record in lost)
+                    companyData.LostDamaged.RestoreRecord(record);
                 UsdConversion.Restore(companyData, [queueKey], queued);
                 RevertInventoryAdjustments(companyData, stockChanges);
                 TransactionReturns.PutBackAll(companyData, returns);
@@ -2412,7 +2479,15 @@ public abstract partial class TransactionLineItemBase : ObservableObject
 
     public bool HasPriceUnitHint => PriceUnitHint.Length > 0;
 
-    public decimal Amount => (Quantity ?? 0) * (UnitPrice ?? 0);
+    /// <summary>
+    /// The line's own discount, which only a sale made from an invoice carries. The form has no box
+    /// for it, so it is kept as loaded and taken off the line as the invoice took it.
+    /// </summary>
+    public decimal Discount { get; init; }
+
+    public decimal Amount => Discount == 0
+        ? (Quantity ?? 0) * (UnitPrice ?? 0)
+        : LineItem.SubtotalOf(Quantity ?? 0, UnitPrice ?? 0, Discount);
     public string AmountFormatted => CurrencyCode == null
         ? CurrencyService.Format(Amount)
         : CurrencyInfo.GetByCode(CurrencyCode).Format(Amount);

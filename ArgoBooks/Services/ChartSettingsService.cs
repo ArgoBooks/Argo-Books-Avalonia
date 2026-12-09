@@ -100,6 +100,9 @@ public partial class ChartSettingsService : ObservableObject
         _isInitialized = true;
     }
 
+    /// <summary>Keeps saving the open company's choices under its path after a rename or Save As gives it a new one.</summary>
+    public void FollowCompanyTo(string? companyPath) => _currentCompanyPath = companyPath;
+
     /// <summary>
     /// Loads chart settings for a specific company. Resets to defaults first,
     /// then loads saved per-company preferences if they exist.
@@ -178,7 +181,8 @@ public partial class ChartSettingsService : ObservableObject
                 EndDate = chartSettings.CustomEndDate.Value;
                 HasAppliedCustomRange = true;
             }
-            else if (DateRangeOptions.Contains(chartSettings.DateRange))
+            else if (DateRangeOptions.Contains(chartSettings.DateRange) &&
+                     chartSettings.DateRange != DateRangePreset.CustomRange.GetDisplayName())
             {
                 SelectedDateRange = chartSettings.DateRange;
                 UpdateDateRangeFromSelection();
@@ -218,6 +222,17 @@ public partial class ChartSettingsService : ObservableObject
         }
 
         _globalSettingsService?.SaveSettings(settings);
+    }
+
+    /// <summary>
+    /// Applies a custom date range chosen by the user and saves it with the company's chart settings.
+    /// </summary>
+    public void ApplyCustomRange(DateTime start, DateTime end)
+    {
+        StartDate = start;
+        EndDate = end;
+        HasAppliedCustomRange = true;
+        SaveToGlobalSettings();
     }
 
     partial void OnSelectedChartTypeChanged(string value)

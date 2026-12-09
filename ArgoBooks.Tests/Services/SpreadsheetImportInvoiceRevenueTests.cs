@@ -70,4 +70,19 @@ public class SpreadsheetImportInvoiceRevenueTests
 
         Assert.Equal(RevenuePaymentStatus.Paid, Assert.Single(data.Revenues).PaymentStatus);
     }
+
+    [Fact]
+    public void AnInvoiceWithASecurityDeposit_GetsARevenueWithoutTheDeposit()
+    {
+        var data = new CompanyData();
+        var chunk = new LlmProcessedData { EntityType = SpreadsheetSheetType.Invoices };
+        chunk.Entities.Add(JsonDocument.Parse("""
+            { "id": "INV-1", "customerId": "Acme", "issueDate": "2026-03-01", "dueDate": "2026-03-31",
+              "subtotal": 100, "total": 150, "securityDeposit": 50, "amountPaid": 0, "balance": 150, "status": "Sent" }
+            """).RootElement.Clone());
+
+        new SpreadsheetImportService().ImportProcessedEntities(data, [chunk], "Invoices");
+
+        Assert.Equal(100m, Assert.Single(data.Revenues).Total);
+    }
 }

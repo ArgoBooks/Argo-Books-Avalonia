@@ -68,7 +68,7 @@ public static class SnapshotBuilder
             Customers = data.Customers
                 .OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
                 .Select(c => Money(c.Name, string.IsNullOrEmpty(c.CompanyName) ? c.Status.ToString() : c.CompanyName,
-                    data.Invoices.Where(i => i.CustomerId == c.Id).Sum(i => Convert(i.EffectiveBalanceUSD, i.IssueDate))))
+                    data.Invoices.Where(i => i.CustomerId == c.Id && IsOwed(i)).Sum(i => Convert(i.EffectiveBalanceUSD, i.IssueDate))))
                 .ToList(),
             Suppliers = data.Suppliers
                 .OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
@@ -76,12 +76,40 @@ public static class SnapshotBuilder
                     data.Expenses.Where(e => e.SupplierId == s.Id).Sum(e => Convert(e.EffectiveTotalUSD, e.Date))))
                 .ToList(),
             Products = BuildProductRows(data),
+            MonthlyCashFlow = BuildMonthlyCashFlow(data, Convert),
             GeneratedAt = DateTime.UtcNow
         };
     }
 
+    private static List<MonthlyCashFlowDto> BuildMonthlyCashFlow(CompanyData data, Func<decimal, DateTime, decimal> convert)
+    {
+        var refunds = RefundAggregator.ForPaidSales(data).ToList();
+        return data.Revenues.Where(RevenueAggregator.IsCollected).Select(r => r.Date)
+            .Concat(data.Expenses.Where(e => e.IsPaid).Select(e => e.Date))
+            .Concat(refunds.Where(p => p.IsRefund).Select(p => p.Date))
+            .Select(date => new DateTime(date.Year, date.Month, 1))
+            .Distinct()
+            .OrderBy(month => month)
+            .Select(month =>
+            {
+                var end = month.AddMonths(1).AddTicks(-1);
+                return new MonthlyCashFlowDto
+                {
+                    Month = month.ToString("yyyy-MM", CultureInfo.InvariantCulture),
+                    MoneyIn = RevenueAggregator.SumCollectedRevenueDisplay(data.Revenues, month, end, convert)
+                              - RefundAggregator.GetRefundedInDateRangeDisplay(refunds, month, end, convert),
+                    MoneyOut = ExpenseAggregator.SumExpensesDisplay(data.Expenses, month, end, convert),
+                };
+            })
+            .ToList();
+    }
+
     /// <summary>Serializes a snapshot to UTF-8 JSON bytes (input to the later encrypt/upload task).</summary>
     public static byte[] Serialize(MobileSnapshot snap) => JsonSerializer.SerializeToUtf8Bytes(snap);
+
+    // The Customers page counts the same invoices: a draft was never sent and a cancelled one is not owed.
+    private static bool IsOwed(Models.Transactions.Invoice invoice) =>
+        invoice.Status is not (InvoiceStatus.Draft or InvoiceStatus.Paid or InvoiceStatus.Cancelled);
 
     private static string FormatDate(DateTime date) => date.ToString(Data.DateFormats.Short, CultureInfo.InvariantCulture);
 

@@ -291,4 +291,54 @@ public class BankStatementImportServiceTests
         Assert.Contains(fresh, l => l.Description == "COFFEE");
         Assert.Contains(fresh, l => l.Description == "DEPOSIT");
     }
+
+    /// <summary>Chase's checking export puts DEBIT or CREDIT in a Details column ahead of the real Description.</summary>
+    [Fact]
+    public async Task ParseCsvAsync_ChaseChecking_ReadsTheDescriptionColumn()
+    {
+        var path = await WriteTempCsvAsync(
+            "Details,Posting Date,Description,Amount,Type,Balance,Check or Slip #\n" +
+            "DEBIT,01/15/2025,\"STARBUCKS STORE 1234\",-5.75,DEBIT_CARD,1234.56,,\n" +
+            "DEBIT,01/15/2025,\"SHELL OIL 5678\",-5.75,DEBIT_CARD,1240.31,,\n");
+        try
+        {
+            var lines = await new BankStatementImportService().ParseCsvAsync(path);
+
+            Assert.Equal(["STARBUCKS STORE 1234", "SHELL OIL 5678"], lines.Select(l => l.Description));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void MapBankHeaders_SecondDateColumn_IsNotTakenAsTheDescription()
+    {
+        List<string> headers = ["Date", "Transaction Date", "Description", "Amount"];
+
+        BankStatementImportService.MapBankHeaders(headers);
+
+        Assert.Equal(["Date", "Transaction Date", "Description", "Amount"], headers);
+    }
+
+    [Fact]
+    public void SwapMoneyInAndOut_TurnsACardStatementsPurchasesIntoMoneyOut()
+    {
+        List<BankStatementLine> lines =
+        [
+            new() { Amount = 40m, Debit = 40m },
+            new() { Amount = 12.5m, Debit = 12.5m },
+            new() { Amount = -100m, Credit = 100m }
+        ];
+
+        Assert.True(BankStatementImportService.IsMostlyMoneyIn(lines));
+
+        BankStatementImportService.SwapMoneyInAndOut(lines);
+
+        Assert.Equal([-40m, -12.5m, 100m], lines.Select(l => l.Amount));
+        Assert.Equal([null, null, 100m], lines.Select(l => l.Debit));
+        Assert.Equal([40m, 12.5m, null], lines.Select(l => l.Credit));
+        Assert.False(BankStatementImportService.IsMostlyMoneyIn(lines));
+    }
 }

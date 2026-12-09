@@ -202,6 +202,23 @@ public class FixedAssetTests
     }
 
     [Fact]
+    public void ExpenseLink_AssetGivenPartOfTheExpense_MovesToItsNewCurrency()
+    {
+        var data = new CompanyData();
+        var expense = Purchase("EXP-1", 1000m, 0m, new DateTime(2024, 2, 20));
+        data.Expenses.Add(expense);
+        ExpenseAssetLink.Apply(data, expense, null, null, true, AssetType.Equipment, 5m);
+        data.Assets[0].Cost = 700m;
+
+        expense.OriginalCurrency = "CAD";
+        ExpenseAssetLink.Apply(data, expense, 1000m, "USD", true, AssetType.Equipment, 5m);
+
+        Assert.Equal(700m, data.Assets[0].Cost);
+        Assert.Equal("CAD", data.Assets[0].Currency);
+        Assert.Equal(0.7m, AssetDepreciation.CapitalizedShare(expense, data.Assets, PurchaseTaxRule.All));
+    }
+
+    [Fact]
     public void ExpenseLink_Unticked_RemovesTheAsset()
     {
         var data = new CompanyData();

@@ -19,6 +19,18 @@ namespace ArgoBooks.Tests.ViewModels;
 /// </summary>
 public class InvoiceModalsViewModelTests : ModalViewModelTestBase
 {
+    // A new company has no invoice templates until the form first opens, and adding the built-in ones is not an edit.
+    [Fact]
+    public void OpeningTheCreateForm_InANewCompany_LeavesItSaved()
+    {
+        var vm = new InvoiceModalsViewModel();
+
+        vm.OpenCreateModal();
+
+        Assert.NotEmpty(Company.InvoiceTemplates);
+        Assert.False(Company.ChangesMade);
+    }
+
     [Fact]
     public void SetLogoFromPaper_AppliesTheLogoToEveryTemplate()
     {
@@ -266,5 +278,21 @@ public class InvoiceModalsViewModelTests : ModalViewModelTestBase
         Assert.Equal(total, draft.Total);
         Assert.Equal(100m, Assert.Single(draft.LineItems).UnitPrice);
         Assert.Equal(InvoiceStatus.Draft, draft.Status);
+    }
+
+    // A return's refund is undone through its return, so the invoice history offers no edit or delete for it.
+    [Fact]
+    public void History_OffersNoEditForARefundRecordedByAReturn()
+    {
+        Company.Invoices.Add(new ArgoBooks.Core.Models.Transactions.Invoice { Id = "INV-1", InvoiceNumber = "INV-1", CustomerId = "CUS-1" });
+        Company.Payments.Add(new ArgoBooks.Core.Models.Transactions.Payment { Id = "PAY-1", InvoiceId = "INV-1", Amount = 100m, Date = new DateTime(2026, 1, 5) });
+        Company.Payments.Add(new ArgoBooks.Core.Models.Transactions.Payment { Id = "PAY-2", InvoiceId = "INV-1", Amount = -40m, Date = new DateTime(2026, 1, 9) });
+        Company.Returns.Add(new ArgoBooks.Core.Models.Tracking.Return { Id = "RET-1", ReturnType = "Customer", OriginalTransactionId = "REV-1", RefundRecordId = "PAY-2" });
+        var vm = new InvoiceModalsViewModel();
+
+        vm.OpenHistoryModal(new InvoiceDisplayItem { Id = "INV-1" });
+
+        Assert.True(vm.HistoryItems.Single(h => h.PaymentId == "PAY-1").CanEditPayment);
+        Assert.False(vm.HistoryItems.Single(h => h.PaymentId == "PAY-2").CanEditPayment);
     }
 }

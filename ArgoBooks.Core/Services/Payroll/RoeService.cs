@@ -163,27 +163,49 @@ public class RoeService
             return worksheet;
         }
 
-        // Runs are grouped by period rather than taken one to one, because a void and its
-        // reversal share a period and must net out instead of consuming two of the 27 slots.
-        var periods = runs
-            .GroupBy(r => r.PeriodEnd)
-            .OrderByDescending(g => g.Key)
-            .Select(g => new
+        // A later period that paid nothing is not the final one. A void and its reversal share a period end, so they are added up together.
+        var paid = runs
+            .GroupBy(r => r.PeriodEnd.Date)
+            .Select(g => (End: g.Key, Lines: LinesFor(g, employeeId)))
+            .Where(p => p.Lines.Sum(l => l.GrossPay) != 0m || p.Lines.Sum(l => l.HoursWorked) != 0m)
+            .ToList();
+        DateTime lastPaid = paid.Count > 0 ? paid[0].End : runs[0].PeriodEnd.Date;
+
+        // The schedule is read off the last regular pay, because a bonus run's period end is usually just the day it was paid.
+        DateTime scheduleEnd = paid
+            .Where(p => p.Lines.Sum(l => l.GrossPay - l.NonPeriodicPay) != 0m || p.Lines.Sum(l => l.HoursWorked) != 0m)
+            .Select(p => (DateTime?)p.End)
+            .FirstOrDefault() ?? lastPaid;
+
+        // Pay after the employee's last day, such as a vacation payout, belongs to the final period, the one holding that day.
+        DateTime? lastDay = employee.EndDate?.Date;
+        bool paidAfterLastDay = lastDay < lastPaid;
+        DateTime target = !paidAfterLastDay ? lastPaid
+            : lastDay!.Value > runs[^1].PeriodEnd.Date ? lastDay.Value : runs[^1].PeriodEnd.Date;
+
+        DateTime finalEnd = scheduleEnd;
+        for (int steps = 1; finalEnd < target; steps++)
+        {
+            finalEnd = ShiftPeriodEnd(scheduleEnd, employee.PayFrequency, steps);
+        }
+        for (int steps = -1; ShiftPeriodEnd(scheduleEnd, employee.PayFrequency, steps) >= target; steps--)
+        {
+            finalEnd = ShiftPeriodEnd(scheduleEnd, employee.PayFrequency, steps);
+        }
+        DateTime coveredTo = paidAfterLastDay ? DateTime.MaxValue : finalEnd;
+
+        // Every period on the employee's schedule gets a row, paid or not, and a run paid off the schedule, such as a bonus, goes into the period it falls in.
+        var periods = PayCalendar(finalEnd, employee.PayFrequency, runs[^1].PeriodEnd.Date, worksheet.HoursPeriodCount)
+            .Select(p => new
             {
-                PeriodEnd = g.Key,
-                Lines = g.SelectMany(r => r.Lines).Where(l => l.EmployeeId == employeeId).ToList(),
+                PeriodEnd = p.End,
+                Lines = LinesFor(runs.Where(r => r.PeriodEnd.Date > p.After
+                                                 && r.PeriodEnd.Date <= (p.End == finalEnd ? coveredTo : p.End)), employeeId),
             })
             .ToList();
 
-        // A later period that paid nothing is not the final one.
-        int lastPaid = periods.FindIndex(p => p.Lines.Sum(l => l.GrossPay) != 0m || p.Lines.Sum(l => l.HoursWorked) != 0m);
-        if (lastPaid > 0)
-        {
-            periods.RemoveRange(0, lastPaid);
-        }
-
-        worksheet.LastDayPaid = employee.EndDate ?? periods[0].PeriodEnd;
-        worksheet.FinalPeriodEnd = periods[0].PeriodEnd;
+        worksheet.LastDayPaid = employee.EndDate ?? finalEnd;
+        worksheet.FinalPeriodEnd = finalEnd;
 
         // Block 12 can never be earlier than block 11. An end date after the last pay period,
         // which is what a final unpaid week looks like, would otherwise produce exactly that.
@@ -205,11 +227,12 @@ public class RoeService
         }
 
         // For lines saved before the exemption was recorded on them.
-        bool exemptThroughout = employee.IsEiExempt && periods.All(p => p.Lines.All(l => l.EiEmployee == 0m));
+        bool exemptThroughout = employee.IsEiExempt
+                                && LinesFor(runs.Where(r => r.PeriodEnd.Date <= coveredTo), employeeId).All(l => l.EiEmployee == 0m);
 
-        foreach (var period in periods.Take(worksheet.HoursPeriodCount))
+        foreach (var period in periods)
         {
-            decimal gross = period.Lines.Sum(l => l.GrossPay);
+            decimal regularPay = period.Lines.Sum(l => l.GrossPay - l.NonPeriodicPay);
 
             worksheet.Periods.Add(new RoePayPeriod
             {
@@ -224,9 +247,8 @@ public class RoeService
                     : employee.PayType == PayType.Hourly
                         ? period.Lines.Sum(l => l.HoursWorked)
 
-                        // A salaried nil period earned nothing and so worked nothing. Crediting
-                        // contract hours to it would invent hours nobody worked.
-                        : gross == 0m
+                        // A salaried period that paid nothing, or only a bonus or a vacation payout, had no work in it, so contract hours would be invented.
+                        : regularPay == 0m
                             ? 0m
                             : HoursPerPeriod(employee.StandardHoursPerWeek ?? 0m, employee.PayFrequency),
             });
@@ -245,6 +267,62 @@ public class RoeService
         worksheet.VacationPay = periods[0].Lines.Sum(l => l.VacationPay);
 
         return worksheet;
+    }
+
+    private static List<PayRunLine> LinesFor(IEnumerable<PayRun> runs, string employeeId) =>
+        runs.SelectMany(r => r.Lines).Where(l => l.EmployeeId == employeeId).ToList();
+
+    /// <summary>The employee's pay periods, most recent first, from <paramref name="finalEnd"/> back to the one holding <paramref name="earliest"/>, at most <paramref name="count"/>.</summary>
+    internal static List<(DateTime After, DateTime End)> PayCalendar(
+        DateTime finalEnd, PayFrequency frequency, DateTime earliest, int count)
+    {
+        var periods = new List<(DateTime After, DateTime End)>();
+        DateTime end = finalEnd;
+
+        for (int steps = 1; periods.Count < count && end >= earliest; steps++)
+        {
+            DateTime after = ShiftPeriodEnd(finalEnd, frequency, -steps);
+            periods.Add((after, end));
+            end = after;
+        }
+
+        return periods;
+    }
+
+    /// <summary>The end of the pay period <paramref name="steps"/> periods after the one ending on <paramref name="end"/>, or before it when negative.</summary>
+    private static DateTime ShiftPeriodEnd(DateTime end, PayFrequency frequency, int steps)
+    {
+        bool monthEnd = end.Day == DateTime.DaysInMonth(end.Year, end.Month);
+
+        switch (frequency)
+        {
+            case PayFrequency.Weekly:
+                return end.AddDays(7 * steps);
+
+            case PayFrequency.Monthly:
+            {
+                DateTime month = end.AddMonths(steps);
+                return monthEnd ? new DateTime(month.Year, month.Month, DateTime.DaysInMonth(month.Year, month.Month)) : month;
+            }
+
+            case PayFrequency.SemiMonthly:
+            {
+                // Periods end on the 15th and the last day of the month, or on two other days fifteen apart.
+                bool usual = end.Day == 15 || monthEnd;
+                bool secondHalf = monthEnd || end.Day > 15;
+                int firstDay = usual ? 15 : secondHalf ? end.Day - 15 : end.Day;
+
+                int half = ((end.Year * 12) + end.Month - 1) * 2 + (secondHalf ? 1 : 0) + steps;
+                int year = half / 24;
+                int monthNumber = half / 2 % 12 + 1;
+                int days = DateTime.DaysInMonth(year, monthNumber);
+                int day = half % 2 == 0 ? firstDay : usual ? days : Math.Min(firstDay + 15, days);
+                return new DateTime(year, monthNumber, day);
+            }
+
+            default:
+                return end.AddDays(14 * steps);
+        }
     }
 
     /// <summary>

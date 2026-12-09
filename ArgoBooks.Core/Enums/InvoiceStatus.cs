@@ -61,22 +61,6 @@ public static class InvoiceStatusExtensions
     };
 
     /// <summary>
-    /// Gets the modal status options (statuses selectable when creating/editing).
-    /// </summary>
-    public static string[] GetModalOptions()
-    {
-        return
-        [
-            nameof(InvoiceStatus.Draft),
-            nameof(InvoiceStatus.Pending),
-            nameof(InvoiceStatus.Sent),
-            nameof(InvoiceStatus.Partial),
-            nameof(InvoiceStatus.Paid),
-            nameof(InvoiceStatus.Cancelled)
-        ];
-    }
-
-    /// <summary>
     /// Gets filter options including "All" as the first entry.
     /// </summary>
     public static string[] GetFilterOptions()

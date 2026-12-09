@@ -81,6 +81,19 @@ public static class RecurringInvoiceService
     }
 
     /// <summary>
+    /// Sets everything a schedule takes from the invoice it was set up from: the customer, amount,
+    /// description, payment terms and the template every later invoice is copied from.
+    /// </summary>
+    public static void CopyFromSource(RecurringInvoice schedule, Invoice source)
+    {
+        schedule.CustomerId = source.CustomerId;
+        schedule.Amount = source.Total;
+        schedule.Description = source.LineItems.FirstOrDefault()?.Description ?? string.Empty;
+        schedule.PaymentTerms = FormatPaymentTerms(source.IssueDate, source.DueDate);
+        schedule.Template = BuildTemplateFrom(source);
+    }
+
+    /// <summary>
     /// Generates every occurrence that has come due (NextInvoiceDate on or before
     /// <paramref name="today"/>, the local calendar date), appending them to
     /// <see cref="CompanyData.Invoices"/> and advancing each schedule. Schedule dates are calendar

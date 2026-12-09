@@ -76,6 +76,23 @@ public class ArgoApiRefundImportTests
         Assert.Contains("ref_1", creation.ClaimedObjectIds);
     }
 
+    [Fact]
+    public void RefundOfASaleInTheBooks_TakesTheMoneyOffOnItsDate()
+    {
+        var data = Company();
+        var preview = new ArgoApiSyncPreview([], [], [], [], [], [Sale("rev_new")], [RefundOf("rev_new")],
+            new Dictionary<string, ArgoExternalRef>());
+
+        new ArgoApiImporter().Import(data, preview, new ArgoApiImportCreation());
+
+        var ret = Assert.Single(data.Returns);
+        var refund = Assert.Single(data.Payments);
+        Assert.True(refund.IsRefund);
+        Assert.Equal(-50.00m, refund.Amount);
+        Assert.Equal(new DateTime(2026, 8, 20), refund.Date);
+        Assert.Equal(refund.Id, ret.RefundRecordId);
+    }
+
     /// <summary>
     /// Whatever makes an import fail partway, the rows it already wrote must go with it: nothing
     /// was claimed, so the next sync offers the same objects again and would add them twice.

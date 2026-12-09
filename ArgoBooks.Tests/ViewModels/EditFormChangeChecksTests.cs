@@ -90,4 +90,60 @@ public class EditFormChangeChecksTests : ModalViewModelTestBase
 
         Assert.True(vm.HasEditModalChanges);
     }
+
+    [Fact]
+    public void ChangingOnlyWhetherASaleIsPaidCountsAsAChange()
+    {
+        Company.Revenues.Add(new Revenue
+        {
+            Id = "SAL-1", Date = new DateTime(2026, 5, 1), OriginalCurrency = "USD", Total = 10m,
+            PaymentStatus = RevenuePaymentStatus.Unpaid
+        });
+
+        var vm = new RevenueModalsViewModel();
+        vm.OpenEditModal(new RevenueDisplayItem { Id = "SAL-1" });
+        Assert.False(vm.HasEditModalChanges);
+
+        vm.ModalPaid = true;
+
+        Assert.True(vm.HasEditModalChanges);
+    }
+
+    [Fact]
+    public void ChangingOnlyABillsDueDateOrIdCountsAsAChange()
+    {
+        Company.Expenses.Add(new Expense
+        {
+            Id = "PUR-1", Date = new DateTime(2026, 5, 1), OriginalCurrency = "USD", Total = 10m,
+            DueDate = new DateTime(2026, 5, 31)
+        });
+
+        var vm = new ExpenseModalsViewModel();
+        vm.OpenEditModal(new ExpenseDisplayItem { Id = "PUR-1" });
+        Assert.False(vm.HasEditModalChanges);
+
+        vm.ModalBillDueDate = new DateTimeOffset(new DateTime(2026, 6, 15));
+        Assert.True(vm.HasEditModalChanges);
+
+        vm.ModalBillDueDate = new DateTimeOffset(new DateTime(2026, 5, 31));
+        Assert.False(vm.HasEditModalChanges);
+
+        vm.ModalId = "PUR-2";
+        Assert.True(vm.HasEditModalChanges);
+    }
+
+    [Fact]
+    public void AnUntouchedCopyOfAnUnpaidSaleHasNoChanges()
+    {
+        Company.Revenues.Add(new Revenue
+        {
+            Id = "SAL-1", Date = new DateTime(2026, 5, 1), OriginalCurrency = "USD", Total = 10m,
+            PaymentStatus = RevenuePaymentStatus.Unpaid
+        });
+
+        var vm = new RevenueModalsViewModel();
+        vm.OpenDuplicateModal(new RevenueDisplayItem { Id = "SAL-1" });
+
+        Assert.False(vm.HasEditModalChanges);
+    }
 }

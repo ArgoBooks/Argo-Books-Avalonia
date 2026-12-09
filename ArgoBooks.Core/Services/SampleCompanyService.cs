@@ -283,8 +283,13 @@ public class SampleCompanyService
     /// </summary>
     private static void RemoveAutoCreatedInvoiceRevenues(CompanyData data)
     {
-        data.Revenues.RemoveAll(r =>
-            r.Notes.Contains("Auto-created from imported invoice"));
+        foreach (var revenue in data.Revenues.Where(r => r.Notes.Contains("Auto-created from imported invoice")).ToList())
+        {
+            data.Revenues.Remove(revenue);
+
+            // A queue entry left behind would be converted on every open, which marks the sample as edited.
+            UsdConversion.Set(data, UsdConversion.KeyOf(revenue), null);
+        }
     }
 
     /// <summary>
@@ -974,33 +979,43 @@ public class SampleCompanyService
     /// $1,287.12 sale would show as another amount. A record whose rate is not held yet waits in
     /// the conversion queue. Money tied to an invoice converts at the invoice's rate (Rule 4).
     /// </summary>
-    public static void ConvertAtShiftedDates(CompanyData data)
+    public static void ConvertAtShiftedDates(CompanyData data, UsdRateSource? rates = null)
     {
         foreach (var invoice in data.Invoices)
-            UsdConversion.Apply(data, invoice, UsdConversion.CachedRate(invoice.OriginalCurrency, invoice.IssueDate));
+            UsdConversion.Apply(data, invoice, UsdConversion.CachedRate(invoice.OriginalCurrency, invoice.IssueDate, rates));
 
         var invoices = data.Invoices.ToDictionary(i => i.Id);
         foreach (var revenue in data.Revenues)
         {
             if (revenue.InvoiceId is { } invoiceId && invoices.TryGetValue(invoiceId, out var invoice))
-                UsdConversion.Apply(data, revenue, UsdConversion.InvoiceRate(invoice), invoice.IssueDate);
+                UsdConversion.Apply(data, revenue, UsdConversion.InvoiceRate(invoice, rates), invoice.IssueDate);
             else
-                UsdConversion.Apply(data, revenue, UsdConversion.CachedRate(revenue.OriginalCurrency, revenue.Date));
+                UsdConversion.Apply(data, revenue, UsdConversion.CachedRate(revenue.OriginalCurrency, revenue.Date, rates));
         }
 
         foreach (var expense in data.Expenses)
-            UsdConversion.Apply(data, expense, UsdConversion.CachedRate(expense.OriginalCurrency, expense.Date));
+            UsdConversion.Apply(data, expense, UsdConversion.CachedRate(expense.OriginalCurrency, expense.Date, rates));
 
         foreach (var payment in data.Payments)
         {
             if (payment.Source == PaymentSource.Online && payment.InvoiceId is { } invoiceId && invoices.TryGetValue(invoiceId, out var invoice))
-                UsdConversion.Apply(data, payment, UsdConversion.InvoiceRate(invoice), invoice.IssueDate);
+                UsdConversion.Apply(data, payment, UsdConversion.InvoiceRate(invoice, rates), invoice.IssueDate);
             else
-                UsdConversion.Apply(data, payment, UsdConversion.CachedRate(payment.OriginalCurrency, payment.Date));
+                UsdConversion.Apply(data, payment, UsdConversion.CachedRate(payment.OriginalCurrency, payment.Date, rates));
         }
 
         foreach (var order in data.PurchaseOrders)
-            UsdConversion.Apply(data, order, UsdConversion.CachedRate(order.OriginalCurrency, order.OrderDate));
+            UsdConversion.Apply(data, order, UsdConversion.CachedRate(order.OriginalCurrency, order.OrderDate, rates));
+
+        // The build has no rates, so the stock costs arrive waiting in the queue.
+        foreach (var entry in data.PendingConversions.Where(e => e.TransactionType == PendingConversionType.InventoryItem).ToList())
+        {
+            if (UsdConversion.CachedRate(entry.OriginalCurrency, entry.TransactionDate, rates) is not { } rate)
+                continue;
+
+            InventoryStockService.ApplyConvertedCost(data, entry, rate);
+            UsdConversion.Set(data, entry.Key, null);
+        }
     }
 
     private static DateTime FindMaxDate(CompanyData data)
@@ -1190,5 +1205,9 @@ public class SampleCompanyService
             run.CreatedAt = Shift(run.CreatedAt);
             run.ApprovedAt = ShiftNullable(run.ApprovedAt);
         }
+
+        // A queued conversion waits for its record's rate, so it moves with the record.
+        foreach (var entry in data.PendingConversions)
+            entry.TransactionDate = Shift(entry.TransactionDate);
     }
 }

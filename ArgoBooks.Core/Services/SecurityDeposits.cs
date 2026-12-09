@@ -1,3 +1,5 @@
+using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Transactions;
 
 namespace ArgoBooks.Core.Services;
@@ -22,4 +24,50 @@ public static class SecurityDeposits
     /// </summary>
     public static decimal RefundPortion(decimal refundAmount, decimal? namedDepositPart, decimal stillHeld) =>
         Math.Max(0m, Math.Min(Math.Min(namedDepositPart ?? refundAmount, refundAmount), stillHeld));
+
+    /// <summary>Records a deposit given back by hand: a credit note for what was still owed, and a refund payment for the rest, up to what was paid.</summary>
+    /// <returns>The refund payment, which is money the business has to hand back itself.</returns>
+    public static Payment? RecordGivenBack(CompanyData data, Invoice invoice, decimal amount, DateTime date, string note)
+    {
+        amount = Math.Min(amount, StillHeld(invoice, data.Payments, data.Revenues));
+        var owed = Math.Max(0m, invoice.Total - invoice.AmountPaid - invoice.AmountCredited);
+        var credit = Math.Max(0m, Math.Min(amount, owed));
+        var cash = Math.Max(0m, Math.Min(amount - credit, invoice.NetPaid));
+        var method = data.Payments
+            .Where(p => p.InvoiceId == invoice.Id && !p.IsRefund)
+            .Select(p => p.PaymentMethod)
+            .FirstOrDefault(PaymentMethod.Other);
+
+        Payment? Record(decimal part, bool isCreditNote)
+        {
+            if (part <= 0)
+                return null;
+
+            var payment = new Payment
+            {
+                Id = new IdGenerator(data).NextPaymentId(),
+                InvoiceId = invoice.Id,
+                CustomerId = invoice.CustomerId,
+                Date = date,
+                Amount = -part,
+                PaymentMethod = method,
+                Notes = note,
+                IsRefund = true,
+                IsCreditNote = isCreditNote,
+                DepositAmount = part,
+                RefundTaxAmount = 0m,
+                OriginalCurrency = invoice.OriginalCurrency,
+                CreatedAt = DateTime.UtcNow
+            };
+            UsdConversion.Apply(data, payment, UsdConversion.InvoiceRate(invoice), invoice.IssueDate);
+            data.Payments.Add(payment);
+            return payment;
+        }
+
+        Record(credit, isCreditNote: true);
+        var refund = Record(cash, isCreditNote: false);
+        InvoiceTotalsService.Recalculate(invoice, data.Payments);
+        InvoiceTotalsService.SyncLinkedRevenueStatus(invoice, data.Revenues);
+        return refund;
+    }
 }

@@ -38,6 +38,7 @@ public class BankMatchingService
         var result = new BankMatchingResult { Lines = lines.ToList() };
 
         ReleaseStaleMatches(result.Lines, data);
+        ReconnectRestoredRecords(result.Lines, data);
         AutoIgnoreStripePayouts(result.Lines, data, options);
 
         // All in-scope book records, aligned to bank sign convention, that aren't already matched.
@@ -173,6 +174,49 @@ public class BankMatchingService
     }
 
     /// <summary>
+    /// A record still flagged to a line that no longer names it, which is what undoing the record's
+    /// delete leaves, takes the line back while the line is free, and otherwise lets go of the flag.
+    /// Matching skips flagged records, so without this the record would stay matched to nothing.
+    /// </summary>
+    private void ReconnectRestoredRecords(List<BankStatementLine> lines, CompanyData data)
+    {
+        var lineById = new Dictionary<string, BankStatementLine>(StringComparer.Ordinal);
+        foreach (var line in lines)
+            if (!string.IsNullOrEmpty(line.Id)) lineById.TryAdd(line.Id, line);
+
+        var flagged = data.Expenses.Select(e => (BookRecordType.Expense, e.Id, e.BankMatched, e.BankMatchedLineId, e.BankMatchedDate))
+            .Concat(data.Revenues.Select(r => (BookRecordType.Revenue, r.Id, r.BankMatched, r.BankMatchedLineId, r.BankMatchedDate)))
+            .Concat(data.Invoices.Select(i => (BookRecordType.Invoice, i.Id, i.BankMatched, i.BankMatchedLineId, i.BankMatchedDate)))
+            .Concat(data.Payments.Select(p => (BookRecordType.Payment, p.Id, p.BankMatched, p.BankMatchedLineId, p.BankMatchedDate)))
+            .Concat(data.SalesTaxFilings.Select(f => (BookRecordType.SalesTaxFiling, f.Id, f.BankMatched, f.BankMatchedLineId, f.BankMatchedDate)))
+            .Where(r => r.BankMatched && r.BankMatchedLineId != null)
+            .ToList();
+
+        var changed = false;
+        foreach (var (type, id, _, lineId, matchedDate) in flagged)
+        {
+            if (!lineById.TryGetValue(lineId!, out var line)) continue;
+            if (line.MatchStatus == BankLineMatchStatus.Matched && line.MatchedRecordType == type && line.MatchedRecordId == id) continue;
+
+            if (line.MatchStatus is BankLineMatchStatus.Unmatched or BankLineMatchStatus.Suggested)
+            {
+                line.MatchStatus = BankLineMatchStatus.Matched;
+                line.MatchedRecordType = type;
+                line.MatchedRecordId = id;
+                line.MatchedDate = matchedDate ?? DateTime.UtcNow;
+                line.MatchConfidence = 1.0;
+            }
+            else
+            {
+                SetRecordMatchState(data, type, id, matched: false, null, null);
+            }
+            changed = true;
+        }
+
+        if (changed) data.MarkAsModified();
+    }
+
+    /// <summary>
     /// Auto-ignores deposits that are an already-imported Stripe payout (amount within one minor
     /// unit, a cent or a yen, OR 1%, date within DateWindowDays), so they aren't double-counted
     /// against a book record. A payout accounts for one deposit, the closest by date and then by
@@ -257,17 +301,13 @@ public class BankMatchingService
 
     /// <summary>
     /// Returns all unmatched, in-scope records the user can manually pick to match a line,
-    /// filtered to the line's direction (money out -> expenses, money in -> revenue). Not scored.
+    /// filtered to the line's direction: each record's amount is already signed the way its money
+    /// moves, so a refund payment is money out and a refunded sales tax return is money in. Not scored.
     /// </summary>
     public List<BankMatchCandidate> GetManualMatchOptions(BankStatementLine line, CompanyData data, BankMatchingOptions options)
     {
-        // A sales tax return is money out when it paid and money in when it was refunded.
         return UnmatchedRecordRefs(data, options.Scope)
-            .Where(r => line.Amount == 0
-                        || (r.Type == BookRecordType.SalesTaxFiling
-                            ? Math.Sign(r.Amount) == Math.Sign(line.Amount)
-                            : (line.Amount < 0 && r.Type == BookRecordType.Expense)
-                              || (line.Amount > 0 && r.Type != BookRecordType.Expense)))
+            .Where(r => line.Amount == 0 || r.Amount == 0 || Math.Sign(r.Amount) == Math.Sign(line.Amount))
             .OrderByDescending(r => r.Date)
             .Select(r => new BankMatchCandidate
             {

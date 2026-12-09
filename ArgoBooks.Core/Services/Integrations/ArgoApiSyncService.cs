@@ -74,6 +74,10 @@ public class ArgoApiSyncService
 
         var key = api.DesktopKey!;
 
+        // Objects an undo took out of the books offline are still claimed, so they are handed back before the queue is read.
+        foreach (var batchId in api.UnreleasedBatches.ToList())
+            await TryReleaseBatchAsync(data, batchId, ct);
+
         // Sequential rather than concurrent: the server rate-limits per key, and
         // seven parallel paginated drains is the one client most likely to trip it.
         var categories = await _client.ListPendingAsync<ArgoCategory>(key, "categories", ct: ct);
@@ -488,10 +492,19 @@ public class ArgoApiSyncService
         try
         {
             await _client.RevertImportBatchAsync(api.DesktopKey!, batchId, ct);
+            api.UnreleasedBatches.Remove(batchId);
             return true;
+        }
+        catch (ArgoApiException ex) when (ex.Code != "resource_missing")
+        {
+            // The undo has already taken the objects out of the books, so the server is told on a later sync.
+            if (!api.UnreleasedBatches.Contains(batchId))
+                api.UnreleasedBatches.Add(batchId);
+            return false;
         }
         catch (ArgoApiException)
         {
+            api.UnreleasedBatches.Remove(batchId);
             return false;
         }
     }

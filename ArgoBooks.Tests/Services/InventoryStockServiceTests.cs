@@ -77,6 +77,72 @@ public class InventoryStockServiceTests
     }
 
     [Fact]
+    public void DiscountedPurchase_CostsTheStockAfterItsShareOfTheDiscount()
+    {
+        var data = Company(Shop);
+        var purchase = Purchase(Line("PRD-1", 10, 10m), Line("PRD-2", 1, 100m));
+        purchase.Discount = 40m;
+
+        InventoryStockService.Apply(data, purchase.LineItems, purchase, isPurchase: true);
+
+        Assert.Equal(8m, Assert.Single(data.Inventory).UnitCost);
+        Assert.Equal(8m, data.GetProduct("PRD-1")!.CostPrice);
+        Assert.True(purchase.StockCostAfterDiscount);
+    }
+
+    [Fact]
+    public void DeletingTheLatestPurchase_RestoresAnOlderDiscountedPurchaseAtTheFullPriceItWasCostedAt()
+    {
+        var data = Company(Shop);
+        var older = Purchase(Line("PRD-1", 10, 10m));
+        older.Discount = 20m;
+        InventoryStockService.Apply(data, older.LineItems, older, isPurchase: true);
+        older.StockCostAfterDiscount = false;
+        data.Expenses.Add(older);
+        var latest = Purchase(Line("PRD-1", 5, 6m));
+        latest.Id = "PUR-2";
+        latest.Date = new DateTime(2026, 2, 5);
+        InventoryStockService.Apply(data, latest.LineItems, latest, isPurchase: true);
+        data.Expenses.Add(latest);
+
+        InventoryStockService.ApplyEdit(data, latest.LineItems, [], latest, isPurchase: true, "Expense deleted");
+
+        Assert.Equal(10m, Assert.Single(data.Inventory).UnitCost);
+        Assert.Equal(10m, data.GetProduct("PRD-1")!.CostPrice);
+    }
+
+    [Fact]
+    public void BillForAPurchaseOrder_CostsTheOrderedStockWhileOnlyReceivingAddsIt()
+    {
+        var data = Company(Shop);
+        data.Products.Add(new Product { Id = "PRD-3", Name = "Sugar", Sku = "SGR", TrackInventory = true });
+        var item = Stock(data, inStock: 0, unitCost: 8m);
+        var order = new PurchaseOrder
+        {
+            Id = "PO-1", PoNumber = "#PO-1", OrderDate = new DateTime(2026, 1, 1), OriginalCurrency = "USD",
+            LineItems = [new PurchaseOrderLineItem { ProductId = "PRD-1", Quantity = 10, UnitCost = 10m }]
+        };
+        data.PurchaseOrders.Add(order);
+        InventoryStockService.ReceivePurchaseOrder(data, order, [(order.LineItems[0], 4m)]);
+        order.LineItems[0].QuantityReceived = 4;
+
+        var bill = Purchase(Line("PRD-1", 10, 10m), Line("PRD-3", 2, 5m));
+        bill.PurchaseOrderId = order.Id;
+        InventoryStockService.Apply(data, bill.LineItems, bill, isPurchase: true);
+        data.Expenses.Add(bill);
+
+        Assert.Equal((4m, 10m), (item.InStock, item.UnitCost));
+        Assert.Equal(2m, data.Inventory.Single(i => i.ProductId == "PRD-3").InStock);
+
+        InventoryStockService.ReceivePurchaseOrder(data, order, [(order.LineItems[0], 6m)]);
+        Assert.Equal(10m, item.InStock);
+
+        InventoryStockService.ApplyEdit(data, bill.LineItems, [], bill, isPurchase: true, "Expense deleted");
+        Assert.Equal(10m, item.InStock);
+        Assert.Equal(0m, data.Inventory.Single(i => i.ProductId == "PRD-3").InStock);
+    }
+
+    [Fact]
     public void Sale_RecordsCostOfGoodsSoldAtTheStockUnitCost()
     {
         var data = Company(Shop);
@@ -220,17 +286,33 @@ public class InventoryStockServiceTests
         Assert.Equal(2m, item.UnitCost);
     }
 
-    // Saved while the product did not track stock, so the purchase added none, and editing it has to add its quantity rather than reverse one that was never there.
+    // Saved while the product did not track stock, or brought in from a bank statement, so the purchase added none and stays an expense when edited.
     [Fact]
-    public void Edit_OfAPurchaseThatNeverMovedStock_AddsItsStock()
+    public void Edit_OfAPurchaseThatNeverMovedStock_LeavesStockAndCostAlone()
     {
         var data = Company(Shop);
         var item = Stock(data, inStock: 0, unitCost: 2m);
-        var purchase = Purchase(Line("PRD-1", 10, 3m));
+        var purchase = Purchase(Line("PRD-1", 1, 500m));
+        var edited = new List<LineItem> { Line("PRD-1", 1, 500m) };
 
-        InventoryStockService.ApplyEdit(data, purchase.LineItems, [Line("PRD-1", 10, 3m)], purchase, isPurchase: true, "Expense edited");
+        var changes = InventoryStockService.ApplyEdit(data, purchase.LineItems, edited, purchase, isPurchase: true, "Expense edited");
 
-        Assert.Equal(10m, item.InStock);
+        Assert.Empty(changes);
+        Assert.Equal(0m, item.InStock);
+        Assert.Equal(2m, item.UnitCost);
+        Assert.False(edited[0].IsStockPurchase);
+    }
+
+    [Fact]
+    public void Edit_AddingATrackedProductToASaleWithNone_MovesItsStock()
+    {
+        var data = Company(Shop);
+        var item = Stock(data, inStock: 5, unitCost: 2m);
+        var sale = Sale(Line("PRD-2", 1, 20m));
+
+        InventoryStockService.ApplyEdit(data, sale.LineItems, [Line("PRD-2", 1, 20m), Line("PRD-1", 2, 10m)], sale, isPurchase: false, "Revenue edited");
+
+        Assert.Equal(3m, item.InStock);
     }
 
     [Fact]
@@ -332,6 +414,56 @@ public class InventoryStockServiceTests
         Assert.Empty(data.StockAdjustments);
     }
 
+    [Fact]
+    public void Transfer_IntoExistingStock_AveragesTheCostByCostedUnits_AndRevertPutsItBack()
+    {
+        var data = Company(Shop, Warehouse);
+        var source = Stock(data, inStock: 10, unitCost: 6m, locationId: "LOC-1");
+        var destination = Stock(data, inStock: 6, unitCost: 2m, openingUnits: 2, locationId: "LOC-2");
+
+        var result = InventoryStockService.Transfer(data, source, "LOC-2", 4m, "");
+
+        // 4 costed units at 2 and 4 moved at 6.
+        Assert.Equal(4m, destination.UnitCost);
+
+        InventoryStockService.RevertTransfer(data, result);
+
+        Assert.Equal(2m, destination.UnitCost);
+        Assert.Equal(6m, destination.InStock);
+    }
+
+    [Fact]
+    public void RevertTransfer_IntoStockWaitingForItsRate_KeepsTheCostFilledInSince()
+    {
+        var data = Company(Shop, Warehouse);
+        var source = Stock(data, inStock: 10, unitCost: 6m, locationId: "LOC-1");
+        var destination = Stock(data, inStock: 3, unitCost: 0m, locationId: "LOC-2");
+        destination.IsPendingConversion = true;
+
+        var result = InventoryStockService.Transfer(data, source, "LOC-2", 4m, "");
+        destination.UnitCost = 5m;
+        destination.IsPendingConversion = false;
+
+        InventoryStockService.RevertTransfer(data, result);
+
+        Assert.Equal(5m, destination.UnitCost);
+        Assert.Equal(3m, destination.InStock);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-3)]
+    public void Transfer_IntoStockAtOrBelowZero_TakesTheSourceCost(decimal destinationStock)
+    {
+        var data = Company(Shop, Warehouse);
+        var source = Stock(data, inStock: 10, unitCost: 6m, locationId: "LOC-1");
+        var destination = Stock(data, inStock: destinationStock, unitCost: 2m, locationId: "LOC-2");
+
+        InventoryStockService.Transfer(data, source, "LOC-2", 5m, "");
+
+        Assert.Equal(6m, destination.UnitCost);
+    }
+
     // Revenue made from an invoice moves no stock, so correcting its description must not either.
     [Fact]
     public void Edit_OfRevenueCreatedFromAnInvoice_LeavesStockAlone()
@@ -371,5 +503,199 @@ public class InventoryStockServiceTests
 
         Assert.Equal(8m, item.UnitCost);
         Assert.Equal(20m, item.InStock);
+    }
+
+    [Fact]
+    public void Delete_OfTheLatestPurchase_PutsBackTheCostOfThePurchaseBefore()
+    {
+        var data = Company(Shop);
+        var january = Purchase(Line("PRD-1", 10, 5m));
+        InventoryStockService.Apply(data, january.LineItems, january, isPurchase: true);
+        data.Expenses.Add(january);
+        var march = new Expense
+        {
+            Id = "PUR-2", Date = new DateTime(2026, 3, 5), OriginalCurrency = "USD", Total = 80m, Amount = 80m,
+            LineItems = [Line("PRD-1", 10, 8m)]
+        };
+        InventoryStockService.Apply(data, march.LineItems, march, isPurchase: true);
+        data.Expenses.Add(march);
+        var item = data.Inventory.Single();
+
+        var changes = InventoryStockService.ApplyEdit(data, march.LineItems, [], march, isPurchase: true, "Expense deleted");
+
+        Assert.Equal(5m, item.UnitCost);
+        Assert.Equal(10m, item.InStock);
+
+        InventoryStockService.Revert(data, changes);
+
+        Assert.Equal(8m, item.UnitCost);
+        Assert.Equal(20m, item.InStock);
+    }
+
+    [Fact]
+    public void Delete_OfTheLatestPurchase_PutsBackTheProductsCostPrice()
+    {
+        var data = Company(Shop);
+        var january = Purchase(Line("PRD-1", 10, 5m));
+        InventoryStockService.Apply(data, january.LineItems, january, isPurchase: true);
+        data.Expenses.Add(january);
+        var march = new Expense
+        {
+            Id = "PUR-2", Date = new DateTime(2026, 3, 5), OriginalCurrency = "USD", Total = 80m, Amount = 80m,
+            LineItems = [Line("PRD-1", 10, 8m)]
+        };
+        InventoryStockService.Apply(data, march.LineItems, march, isPurchase: true);
+        data.Expenses.Add(march);
+        var product = data.GetProduct("PRD-1")!;
+
+        var changes = InventoryStockService.ApplyEdit(data, march.LineItems, [], march, isPurchase: true, "Expense deleted");
+
+        Assert.Equal(5m, product.CostPrice);
+
+        InventoryStockService.Revert(data, changes);
+
+        Assert.Equal(8m, product.CostPrice);
+    }
+
+    private static Expense SavePurchase(CompanyData data, string id, int month, decimal unitPrice, string locationId)
+    {
+        var purchase = new Expense
+        {
+            Id = id, Date = new DateTime(2026, month, 5), OriginalCurrency = "USD", Total = 10 * unitPrice, Amount = 10 * unitPrice,
+            LineItems = [Line("PRD-1", 10, unitPrice, locationId)]
+        };
+        InventoryStockService.Apply(data, purchase.LineItems, purchase, isPurchase: true);
+        data.Expenses.Add(purchase);
+        return purchase;
+    }
+
+    [Fact]
+    public void Delete_OfAPurchase_PutsBackTheCostPriceOfTheProductsLatestPurchaseAtAnyLocation()
+    {
+        var data = Company(Shop, Warehouse);
+        Stock(data, inStock: 0, unitCost: 2m, locationId: "LOC-1");
+        Stock(data, inStock: 0, unitCost: 2m, locationId: "LOC-2");
+        SavePurchase(data, "PUR-1", 1, 10m, "LOC-1");
+        var february = SavePurchase(data, "PUR-2", 2, 11m, "LOC-1");
+        SavePurchase(data, "PUR-3", 3, 12m, "LOC-2");
+
+        InventoryStockService.ApplyEdit(data, february.LineItems, [], february, isPurchase: true, "Expense deleted");
+
+        Assert.Equal(10m, data.Inventory.Single(i => i.LocationId == "LOC-1").UnitCost);
+        Assert.Equal(12m, data.GetProduct("PRD-1")!.CostPrice);
+    }
+
+    [Fact]
+    public void Edit_OfAnEarlierPurchase_KeepsTheCostPriceALaterPurchaseAtAnotherLocationSet()
+    {
+        var data = Company(Shop, Warehouse);
+        Stock(data, inStock: 0, unitCost: 2m, locationId: "LOC-1");
+        Stock(data, inStock: 0, unitCost: 2m, locationId: "LOC-2");
+        var january = SavePurchase(data, "PUR-1", 1, 10m, "LOC-1");
+        SavePurchase(data, "PUR-3", 3, 12m, "LOC-2");
+        var edited = january.LineItems.Select(l => l.Clone()).ToList();
+
+        InventoryStockService.ApplyEdit(data, january.LineItems, edited, january, isPurchase: true, "Expense edited");
+
+        Assert.Equal(12m, data.GetProduct("PRD-1")!.CostPrice);
+    }
+
+    [Fact]
+    public void MovingTheLatestPurchaseBeforeAnother_PutsBackTheOthersCost()
+    {
+        var data = Company(Shop);
+        var january = Purchase(Line("PRD-1", 10, 5m));
+        january.Date = new DateTime(2026, 1, 10);
+        InventoryStockService.Apply(data, january.LineItems, january, isPurchase: true);
+        data.Expenses.Add(january);
+        var march = new Expense
+        {
+            Id = "PUR-2", Date = new DateTime(2026, 3, 1), OriginalCurrency = "USD", Total = 80m, Amount = 80m,
+            LineItems = [Line("PRD-1", 10, 8m)]
+        };
+        InventoryStockService.Apply(data, march.LineItems, march, isPurchase: true);
+        data.Expenses.Add(march);
+        var item = data.Inventory.Single();
+        var oldLines = march.LineItems.Select(l => l.Clone()).ToList();
+
+        march.Date = new DateTime(2026, 1, 1);
+        var newLines = march.LineItems.Select(l => l.Clone()).ToList();
+        var changes = InventoryStockService.ApplyEdit(data, oldLines, newLines, march, isPurchase: true, "Expense edited",
+            previousDate: new DateTime(2026, 3, 1));
+
+        Assert.Equal(5m, item.UnitCost);
+        Assert.Equal(5m, data.GetProduct("PRD-1")!.CostPrice);
+        Assert.Equal(20m, item.InStock);
+
+        InventoryStockService.Revert(data, changes);
+
+        Assert.Equal(8m, item.UnitCost);
+        Assert.Equal(8m, data.GetProduct("PRD-1")!.CostPrice);
+    }
+
+    [Fact]
+    public void Delete_OfAnEarlierPurchase_KeepsTheCostALaterPurchaseSet()
+    {
+        var data = Company(Shop);
+        var january = Purchase(Line("PRD-1", 10, 5m));
+        InventoryStockService.Apply(data, january.LineItems, january, isPurchase: true);
+        data.Expenses.Add(january);
+        var march = new Expense
+        {
+            Id = "PUR-2", Date = new DateTime(2026, 3, 5), OriginalCurrency = "USD", Total = 80m, Amount = 80m,
+            LineItems = [Line("PRD-1", 10, 8m)]
+        };
+        InventoryStockService.Apply(data, march.LineItems, march, isPurchase: true);
+        data.Expenses.Add(march);
+
+        InventoryStockService.ApplyEdit(data, january.LineItems, [], january, isPurchase: true, "Expense deleted");
+
+        Assert.Equal(8m, data.Inventory.Single().UnitCost);
+    }
+
+    // A supplier credit copies the returned purchase's lines, but it sends goods back rather than buying them.
+    private static void ReturnPartOf(CompanyData data, Expense purchase, DateTime date) =>
+        TransactionReturns.Record(data, purchase, new TransactionReturns.Request(
+            new Dictionary<int, decimal> { [0] = 2 }, false, false, 0m, true, "Defective", "", date));
+
+    [Fact]
+    public void BackdatedPurchase_SetsTheCost_WhenOnlyASupplierCreditCameAfterIt()
+    {
+        var data = Company(Shop);
+        var january = Purchase(Line("PRD-1", 10, 5m));
+        InventoryStockService.Apply(data, january.LineItems, january, isPurchase: true);
+        data.Expenses.Add(january);
+        ReturnPartOf(data, january, new DateTime(2026, 4, 1));
+
+        var march = new Expense
+        {
+            Id = "PUR-2", Date = new DateTime(2026, 3, 5), OriginalCurrency = "USD", Total = 80m, Amount = 80m,
+            LineItems = [Line("PRD-1", 10, 8m)]
+        };
+        InventoryStockService.Apply(data, march.LineItems, march, isPurchase: true);
+        data.Expenses.Add(march);
+
+        Assert.Equal(8m, data.Inventory.Single().UnitCost);
+    }
+
+    [Fact]
+    public void Delete_OfTheLatestPurchase_PutsBackTheEarlierCost_PastALaterSupplierCredit()
+    {
+        var data = Company(Shop);
+        var january = Purchase(Line("PRD-1", 10, 5m));
+        InventoryStockService.Apply(data, january.LineItems, january, isPurchase: true);
+        data.Expenses.Add(january);
+        var march = new Expense
+        {
+            Id = "PUR-2", Date = new DateTime(2026, 3, 5), OriginalCurrency = "USD", Total = 80m, Amount = 80m,
+            LineItems = [Line("PRD-1", 10, 8m)]
+        };
+        InventoryStockService.Apply(data, march.LineItems, march, isPurchase: true);
+        data.Expenses.Add(march);
+        ReturnPartOf(data, january, new DateTime(2026, 4, 1));
+
+        InventoryStockService.ApplyEdit(data, march.LineItems, [], march, isPurchase: true, "Expense deleted");
+
+        Assert.Equal(5m, data.Inventory.Single().UnitCost);
     }
 }

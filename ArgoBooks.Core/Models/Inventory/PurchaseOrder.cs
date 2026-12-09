@@ -47,6 +47,30 @@ public class PurchaseOrderLineItem
 }
 
 /// <summary>
+/// Units of a purchase order received in the app that added no stock, such as a product that doesn't track it.
+/// </summary>
+public class PurchaseOrderReceipt
+{
+    /// <summary>
+    /// When the units were received, in UTC.
+    /// </summary>
+    [JsonPropertyName("date")]
+    public DateTime Date { get; set; }
+
+    /// <summary>
+    /// Product ID.
+    /// </summary>
+    [JsonPropertyName("productId")]
+    public string ProductId { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Units received.
+    /// </summary>
+    [JsonPropertyName("quantity")]
+    public decimal Quantity { get; set; }
+}
+
+/// <summary>
 /// Represents a purchase order to a supplier.
 /// </summary>
 public class PurchaseOrder : IRecord
@@ -86,6 +110,12 @@ public class PurchaseOrder : IRecord
     /// </summary>
     [JsonPropertyName("lineItems")]
     public List<PurchaseOrderLineItem> LineItems { get; set; } = [];
+
+    /// <summary>
+    /// Receipts that added no stock, which keep the day those units arrived for the Balance Sheet.
+    /// </summary>
+    [JsonPropertyName("unstockedReceipts")]
+    public List<PurchaseOrderReceipt> UnstockedReceipts { get; set; } = [];
 
     /// <summary>
     /// Subtotal before shipping.

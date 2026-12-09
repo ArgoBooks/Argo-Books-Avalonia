@@ -304,6 +304,7 @@ public class ChartReportElement : ReportElementBase
             IsVisible = IsVisible,
             ChartType = ChartType,
             ChartStyle = ChartStyle,
+            GeoLevel = GeoLevel,
             ShowLegend = ShowLegend,
             ShowTitle = ShowTitle,
             FontFamily = FontFamily,

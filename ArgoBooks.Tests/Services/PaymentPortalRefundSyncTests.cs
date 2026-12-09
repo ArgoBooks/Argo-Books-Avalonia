@@ -73,6 +73,33 @@ public class PaymentPortalRefundSyncTests
             RefundReason = reason,
         };
 
+    // A customer can pay a portal invoice that is no longer in the company, and that money must not go unmentioned.
+    [Fact]
+    public void Sync_PaymentForAnInvoiceNotInTheCompany_IsReportedAndNotRecorded()
+    {
+        var (company, _, _) = Seed();
+
+        var result = PaymentPortalService.ProcessSyncedPayments(
+            new List<PortalPaymentRecord> { MakeOriginalPayment("INV-DELETED", 80m, serverId: 7) },
+            company);
+
+        Assert.Empty(company.Payments);
+        Assert.Equal(7, Assert.Single(result.Unmatched).Id);
+    }
+
+    // Deleting a payment and then its invoice is on purpose, so the forced sync that returns every payment does not report it again.
+    [Fact]
+    public void Sync_PaymentAlreadyRecordedOnce_IsNotReportedWhenItsInvoiceIsGone()
+    {
+        var (company, _, _) = Seed();
+        var payment = MakeOriginalPayment("INV-DELETED", 80m, serverId: 7);
+        payment.SyncedToArgo = true;
+
+        var result = PaymentPortalService.ProcessSyncedPayments([payment], company);
+
+        Assert.Empty(result.Unmatched);
+    }
+
     [Fact]
     public void Sync_FullRefund_AfterFullPayment_TransitionsInvoiceToRefunded()
     {

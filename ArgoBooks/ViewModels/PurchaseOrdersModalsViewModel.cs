@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Core.Services.PurchaseOrders;
@@ -142,14 +143,24 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
     public decimal CalculatedTotal => CalculatedSubtotal + (decimal.TryParse(ShippingCost, out var sc) ? sc : 0);
 
     /// <summary>
+    /// The currency of the order being edited when it isn't the company's, otherwise null. An order
+    /// keeps its own currency, so its amounts load and save as recorded.
+    /// </summary>
+    private string? _orderCurrency;
+
+    /// <summary>
     /// Subtotal display string.
     /// </summary>
-    public string SubtotalDisplay => CurrencyService.Format(CalculatedSubtotal);
+    public string SubtotalDisplay => _orderCurrency == null
+        ? CurrencyService.Format(CalculatedSubtotal)
+        : CurrencyInfo.GetByCode(_orderCurrency).Format(CalculatedSubtotal);
 
     /// <summary>
     /// Total display string.
     /// </summary>
-    public string TotalDisplay => CurrencyService.Format(CalculatedTotal);
+    public string TotalDisplay => _orderCurrency == null
+        ? CurrencyService.Format(CalculatedTotal)
+        : CurrencyInfo.GetByCode(_orderCurrency).Format(CalculatedTotal, includeCode: true);
 
     /// <summary>
     /// Modal title based on mode.
@@ -263,6 +274,8 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
         // Populate fields
         IsEditMode = true;
         EditingOrderId = order.Id;
+        var orderCurrency = string.IsNullOrEmpty(order.OriginalCurrency) ? "USD" : order.OriginalCurrency.ToUpperInvariant();
+        _orderCurrency = string.Equals(orderCurrency, CurrencyService.CurrentCurrencyCode, StringComparison.OrdinalIgnoreCase) ? null : orderCurrency;
         SelectedSupplier = AvailableSuppliers.FirstOrDefault(s => s.Id == order.SupplierId);
         OrderDate = new DateTimeOffset(order.OrderDate);
         ExpectedDeliveryDate = new DateTimeOffset(order.ExpectedDeliveryDate);
@@ -278,6 +291,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
             var product = products.FirstOrDefault(p => p.Id == lineItem.ProductId);
             var vm = new OrderLineItemViewModel
             {
+                CurrencyCode = _orderCurrency,
                 ProductId = lineItem.ProductId,
                 ProductName = product?.Name ?? "Unknown Product",
                 Quantity = lineItem.Quantity.ToString(),
@@ -383,7 +397,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
     [RelayCommand]
     private void AddLineItem()
     {
-        var vm = new OrderLineItemViewModel();
+        var vm = new OrderLineItemViewModel { CurrencyCode = _orderCurrency };
         vm.PropertyChanged += OnOrderLineItemPropertyChanged;
         LineItems.Add(vm);
         UpdateCalculatedTotals();
@@ -517,7 +531,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
 
         // Fetch the order-date rate up front (like manual entry) so the saved order shows its amount
         // immediately instead of a momentary "Pending".
-        await CurrencyService.WarmRateForDateAsync(OrderDate?.DateTime ?? DateTime.Today);
+        await CurrencyService.WarmRateForDateAsync(OrderDate?.DateTime ?? DateTime.Today, _orderCurrency ?? CurrencyService.CurrentCurrencyCode);
 
         return IsEditMode && !string.IsNullOrEmpty(EditingOrderId)
             ? SaveEditedOrder(companyData, shipping)
@@ -558,7 +572,8 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
             UpdatedAt = DateTime.UtcNow
         };
 
-        ApplyDisplayCurrency(companyData, order);
+        order.OriginalCurrency = CurrencyService.CurrentCurrencyCode;
+        ApplyUsdTotal(companyData, order);
 
         companyData.PurchaseOrders.Add(order);
         _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.PurchaseOrderCreated);
@@ -585,14 +600,11 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// Tags a purchase order with the company's display currency and its USD total, so a non-USD
-    /// company's PO rows show the amount instead of "Pending". Converts at the order date when that
-    /// rate is held; otherwise it is pending and queued until it is. The display is right straight
-    /// away because the order's currency is the display currency.
+    /// Stores the order's USD total at its order date's rate in its own currency, or leaves it
+    /// pending and queued until that rate is held.
     /// </summary>
-    private static void ApplyDisplayCurrency(CompanyData companyData, PurchaseOrder order)
+    private static void ApplyUsdTotal(CompanyData companyData, PurchaseOrder order)
     {
-        order.OriginalCurrency = CurrencyService.CurrentCurrencyCode;
         UsdConversion.Apply(companyData, order,
             UsdConversion.CachedRate(order.OriginalCurrency, order.OrderDate));
     }
@@ -611,7 +623,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
         var oldShipping = order.ShippingCost;
         var oldTotal = order.Total;
         var oldNotes = order.Notes;
-        // Currency-conversion fields are changed by ApplyDisplayCurrency below, which also queues or
+        // Currency-conversion fields are changed by ApplyUsdTotal below, which also queues or
         // unqueues the order, so undo and redo put them back and queue the order to match.
         var oldOriginalCurrency = order.OriginalCurrency;
         var oldTotalUSD = order.TotalUSD;
@@ -633,7 +645,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
         order.Total = order.Subtotal + shipping;
         order.Notes = Notes;
         order.UpdatedAt = DateTime.UtcNow;
-        ApplyDisplayCurrency(companyData, order);
+        ApplyUsdTotal(companyData, order);
         companyData.MarkAsModified();
 
         // Record undo action. Capture the NEW values as locals so redo restores the edit itself.
@@ -646,7 +658,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
         var newShipping = order.ShippingCost;
         var newTotal = order.Total;
         var newNotes = order.Notes;
-        // Post-ApplyDisplayCurrency currency state, captured so redo restores the edited conversion.
+        // Post-ApplyUsdTotal currency state, captured so redo restores the edited conversion.
         var newOriginalCurrency = order.OriginalCurrency;
         var newTotalUSD = order.TotalUSD;
         var newIsPendingConversion = order.IsPendingConversion;
@@ -717,6 +729,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
         Notes = string.Empty;
         AddModalError = null;
         HasSupplierError = false;
+        _orderCurrency = null;
         foreach (var li in LineItems)
             li.PropertyChanged -= OnOrderLineItemPropertyChanged;
         LineItems.Clear();
@@ -758,11 +771,15 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
         if (order == null) return;
 
         var products = companyData?.Products ?? [];
+        var currency = string.Equals(order.OriginalCurrency, CurrencyService.CurrentCurrencyCode, StringComparison.OrdinalIgnoreCase)
+            ? null
+            : string.IsNullOrEmpty(order.OriginalCurrency) ? "USD" : order.OriginalCurrency;
         foreach (var li in order.LineItems)
         {
             var product = products.FirstOrDefault(p => p.Id == li.ProductId);
             ViewLineItems.Add(new ViewLineItemDisplay
             {
+                CurrencyCode = currency,
                 ProductName = product?.Name ?? "Unknown Product",
                 ProductSku = product?.Sku ?? "-",
                 Unit = product?.UnitOfMeasure,
@@ -852,7 +869,9 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
                 received.Add((order.LineItems[i], qty));
             }
         }
+        var receiptsBefore = order.UnstockedReceipts.Count;
         var stockChanges = InventoryStockService.ReceivePurchaseOrder(companyData, order, received);
+        var addedReceipts = order.UnstockedReceipts.Skip(receiptsBefore).ToList();
 
         // Update order status
         if (order.IsFullyReceived)
@@ -886,6 +905,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
                     if (!stockChanges[i].WasCreated)
                         App.CheckAndNotifyStockStatus(stockChanges[i].Item, stockBeforeUndo[i]);
                 }
+                receivedOrder.UnstockedReceipts.RemoveAll(addedReceipts.Contains);
                 receivedOrder.Status = oldStatus;
                 companyData.MarkAsModified();
                 OrderSaved?.Invoke(this, EventArgs.Empty);
@@ -895,7 +915,9 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
                 for (var i = 0; i < receivedOrder.LineItems.Count; i++)
                     receivedOrder.LineItems[i].QuantityReceived = newLineItemReceived[i];
 
+                var redoReceiptsBefore = receivedOrder.UnstockedReceipts.Count;
                 stockChanges = InventoryStockService.ReceivePurchaseOrder(companyData, receivedOrder, received);
+                addedReceipts = receivedOrder.UnstockedReceipts.Skip(redoReceiptsBefore).ToList();
                 receivedOrder.Status = newStatus;
                 companyData.MarkAsModified();
                 OrderSaved?.Invoke(this, EventArgs.Empty);
@@ -948,15 +970,58 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
             var order = companyData?.PurchaseOrders.FirstOrDefault(o => o.Id == item.Id);
             if (companyData == null || order == null) return;
 
+            // The bill counts on the order's receipts for its stock, so it goes first.
+            if (await BlockIfInUseAsync(
+                    usages => "This purchase order cannot be deleted because it is referenced by one or more: {0}.".TranslateFormat(usages),
+                    (companyData.Expenses.Any(e => e.PurchaseOrderId == order.Id), "Expense".Translate())))
+                return;
+
+            // The stock the order's receipts added leaves with it and comes back on undo.
+            List<StockChange> stockChanges = [];
             RemoveWithUndo(companyData, companyData.PurchaseOrders, order, $"Delete order '{item.PoNumber}'",
                 () => OrderDeleted?.Invoke(this, EventArgs.Empty),
-                onRemove: () => UsdConversion.Set(companyData, UsdConversion.KeyOf(order), null),
-                onRestore: () => UsdConversion.Requeue(companyData, order));
+                onRemove: () =>
+                {
+                    UsdConversion.Set(companyData, UsdConversion.KeyOf(order), null);
+                    stockChanges = InventoryStockService.TakeBackPurchaseOrder(companyData, order);
+                    foreach (var change in stockChanges)
+                        App.CheckAndNotifyStockStatus(change.Item, change.OldStock);
+                },
+                onRestore: () =>
+                {
+                    UsdConversion.Requeue(companyData, order);
+                    InventoryStockService.Revert(companyData, stockChanges);
+                });
         }
         catch (Exception ex)
         {
             App.ErrorLogger?.LogError(ex, ErrorCategory.UI, "PurchaseOrder.OpenDeleteConfirm");
         }
+    }
+
+    #endregion
+
+    #region Record Bill
+
+    /// <summary>
+    /// Opens the supplier's bill for what the order has received: the one already recorded for it,
+    /// or a new one filled in from the order.
+    /// </summary>
+    public void RecordBill(PurchaseOrderDisplayItem item)
+    {
+        var companyData = App.CompanyManager?.CompanyData;
+        var order = companyData?.PurchaseOrders.FirstOrDefault(o => o.Id == item.Id);
+        if (companyData == null || order == null || App.ExpenseModalsViewModel is not { } expenses) return;
+
+        var bill = companyData.Expenses.FirstOrDefault(e => e.PurchaseOrderId == order.Id);
+        // A return points at the bill's lines and amounts, so the bill stays as it is while it has one.
+        if (bill != null && companyData.Returns.Any(r => r.OriginalTransactionId == bill.Id))
+            _ = App.ShowInfoDialogAsync("Record Bill".Translate(),
+                "The bill for this order, {0}, has a return, so it can't be changed. You can find it on the Expenses page.".TranslateFormat(bill.Id));
+        else if (bill != null)
+            expenses.OpenEditModal(new ExpenseDisplayItem { Id = bill.Id });
+        else
+            expenses.OpenRecordBillModal(order);
     }
 
     #endregion
@@ -1045,6 +1110,9 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
     /// </summary>
     private byte[]? _sendPdfBytes;
 
+    /// <summary>Counts the send form's openings and closings, so a render that finishes late can't fill in the PDF for a different order.</summary>
+    private int _sendRender;
+
     /// <summary>
     /// Cancellation source for an in-flight send. The Cancel button trips this so the
     /// HTTP request aborts instead of hanging the user behind the sending overlay.
@@ -1107,7 +1175,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
 
         IsSendModalOpen = true;
 
-        _ = GenerateSendPreviewAsync(order, companyData);
+        _ = GenerateSendPreviewAsync(order, companyData, ++_sendRender);
     }
 
     [RelayCommand]
@@ -1128,6 +1196,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
         SendPdfPreview?.Dispose();
         SendPdfPreview = null;
         _sendPdfBytes = null;
+        _sendRender++;
     }
 
     /// <summary>
@@ -1345,11 +1414,12 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
         }
     }
 
-    private async Task GenerateSendPreviewAsync(PurchaseOrder order, CompanyData companyData)
+    private async Task GenerateSendPreviewAsync(PurchaseOrder order, CompanyData companyData, int render)
     {
         try
         {
             var bytes = await Task.Run(() => PurchaseOrderPdfRenderer.Render(order, companyData));
+            if (render != _sendRender) return;
             _sendPdfBytes = bytes;
 
             var rendered = await PdfThumbnailService.Instance.RenderPdfFirstPageAsync(bytes);
@@ -1357,7 +1427,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
 
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
-                if (!IsSendModalOpen || SendingOrder?.Id != order.Id) return;
+                if (!IsSendModalOpen || render != _sendRender) return;
                 try
                 {
                     using var ms = new MemoryStream(rendered.Value.Image);
@@ -1499,6 +1569,9 @@ public partial class OrderLineItemViewModel : ObservableObject
     [ObservableProperty]
     private bool _hasProductError;
 
+    /// <summary>The order's currency when it isn't the company's, otherwise null.</summary>
+    public string? CurrencyCode { get; init; }
+
     /// <summary>
     /// Available products for the dropdown.
     /// </summary>
@@ -1548,7 +1621,9 @@ public partial class OrderLineItemViewModel : ObservableObject
     /// <summary>
     /// Total display string.
     /// </summary>
-    public string TotalDisplay => CurrencyService.Format(Total);
+    public string TotalDisplay => CurrencyCode == null
+        ? CurrencyService.Format(Total)
+        : CurrencyInfo.GetByCode(CurrencyCode).Format(Total);
 
     partial void OnQuantityChanged(string value)
     {
@@ -1575,8 +1650,10 @@ public class ViewLineItemDisplay
     public decimal UnitCost { get; set; }
     public decimal Total { get; set; }
     public string? Unit { get; set; }
-    public string UnitCostDisplay => CurrencyService.Format(UnitCost);
-    public string TotalDisplay => CurrencyService.Format(Total);
+    /// <summary>The order's currency when it isn't the company's, otherwise null.</summary>
+    public string? CurrencyCode { get; set; }
+    public string UnitCostDisplay => CurrencyCode == null ? CurrencyService.Format(UnitCost) : CurrencyInfo.GetByCode(CurrencyCode).Format(UnitCost);
+    public string TotalDisplay => CurrencyCode == null ? CurrencyService.Format(Total) : CurrencyInfo.GetByCode(CurrencyCode).Format(Total);
     public string QuantityDisplay => $"{StockUnits.Format(QuantityReceived)}/{StockUnits.Format(Quantity, Unit)}";
 }
 

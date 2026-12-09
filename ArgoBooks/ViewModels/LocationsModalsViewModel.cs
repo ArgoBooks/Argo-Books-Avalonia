@@ -276,6 +276,7 @@ public partial class LocationsModalsViewModel : ViewModelBase
         {
             Id = newId,
             Name = ModalName.Trim(),
+            Type = ModalType,
             Address = new Address
             {
                 Street = ModalStreetAddress.Trim(),
@@ -388,6 +389,7 @@ public partial class LocationsModalsViewModel : ViewModelBase
 
         // Store old values for undo
         var oldName = _editingLocation.Name;
+        var oldType = _editingLocation.Type;
         var oldAddress = new Address
         {
             Street = _editingLocation.Address.Street,
@@ -399,6 +401,8 @@ public partial class LocationsModalsViewModel : ViewModelBase
 
         // Store new values
         var newName = ModalName.Trim();
+        var oldShownType = LocationsPageViewModel.GetLocationType(_editingLocation);
+        var newType = ModalType;
         var newAddress = new Address
         {
             Street = ModalStreetAddress.Trim(),
@@ -412,11 +416,13 @@ public partial class LocationsModalsViewModel : ViewModelBase
         var locationToEdit = _editingLocation;
         var changes = new Dictionary<string, FieldChange>();
         if (oldName != newName) changes["Name"] = new FieldChange { OldValue = oldName, NewValue = newName };
+        if (oldShownType != ModalType) changes["Type"] = new FieldChange { OldValue = oldShownType, NewValue = ModalType };
         var oldAddr = $"{oldAddress.Street}, {oldAddress.City}, {oldAddress.State} {oldAddress.ZipCode}".Trim(' ', ',');
         var newAddr = $"{newAddress.Street}, {newAddress.City}, {newAddress.State} {newAddress.ZipCode}".Trim(' ', ',');
         if (oldAddr != newAddr) changes["Address"] = new FieldChange { OldValue = oldAddr, NewValue = newAddr };
         if (changes.Count > 0) App.EventLogService?.SetPendingChanges(changes);
         locationToEdit.Name = newName;
+        locationToEdit.Type = newType;
         locationToEdit.Address = newAddress;
 
         companyData.MarkAsModified();
@@ -426,6 +432,7 @@ public partial class LocationsModalsViewModel : ViewModelBase
             () =>
             {
                 locationToEdit.Name = oldName;
+                locationToEdit.Type = oldType;
                 locationToEdit.Address = oldAddress;
                 companyData.MarkAsModified();
                 LocationSaved?.Invoke(this, EventArgs.Empty);
@@ -433,6 +440,7 @@ public partial class LocationsModalsViewModel : ViewModelBase
             () =>
             {
                 locationToEdit.Name = newName;
+                locationToEdit.Type = newType;
                 locationToEdit.Address = newAddress;
                 companyData.MarkAsModified();
                 LocationSaved?.Invoke(this, EventArgs.Empty);
@@ -576,6 +584,16 @@ public partial class LocationsModalsViewModel : ViewModelBase
         if (string.IsNullOrWhiteSpace(ModalName))
         {
             ModalNameError = "Location name is required.".Translate();
+            isValid = false;
+        }
+        else if ((_editingLocation == null ||
+                  !_editingLocation.Name.Trim().Equals(ModalName.Trim(), StringComparison.OrdinalIgnoreCase)) &&
+                 App.CompanyManager?.CompanyData?.Locations.Any(l =>
+                     l.Name.Equals(ModalName.Trim(), StringComparison.OrdinalIgnoreCase) &&
+                     (_editingLocation == null || l.Id != _editingLocation.Id)) == true)
+        {
+            // Stock pages pick a location by its name, so two with the same name could not be told apart.
+            ModalNameError = "A location with this name already exists.".Translate();
             isValid = false;
         }
 

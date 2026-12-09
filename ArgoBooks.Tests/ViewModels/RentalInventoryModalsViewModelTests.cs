@@ -80,4 +80,41 @@ public class RentalInventoryModalsViewModelTests : ModalViewModelTestBase
         Assert.Equal((60m, 20m, 3), (rental.SecurityDeposit, rental.LineItems.Single().SecurityDeposit, rental.Quantity));
         Assert.Equal(2m, stock.InStock);
     }
+
+    [Theory]
+    [InlineData("10", "-5", "20")]
+    [InlineData("10", "", "-20")]
+    public void SavingAnItem_WithANegativeRateOrDeposit_IsRefused(string daily, string weekly, string deposit)
+    {
+        Company.Products.Add(new Product { Id = "P1", Name = "Ladder" });
+        Company.Inventory.Add(new InventoryItem { Id = "INV-1", ProductId = "P1", InStock = 5 });
+        var vm = new RentalInventoryModalsViewModel();
+
+        vm.OpenAddModal();
+        vm.ModalInventoryItem = vm.AvailableInventoryItems.Single();
+        vm.ModalDailyRate = daily;
+        vm.ModalWeeklyRate = weekly;
+        vm.ModalSecurityDeposit = deposit;
+        vm.SaveNewItem();
+
+        Assert.Empty(Company.RentalInventory);
+    }
+
+    [Fact]
+    public void RentOut_AtARateTypeTheItemHasNoRateFor_IsRefused()
+    {
+        Company.Customers.Add(new Customer { Id = "CUST-1", Name = "Bob" });
+        Company.Products.Add(new Product { Id = "P1", Name = "Ladder" });
+        Company.Inventory.Add(new InventoryItem { Id = "INV-1", ProductId = "P1", InStock = 5 });
+        Company.RentalInventory.Add(new RentalItem { Id = "RI-1", InventoryItemId = "INV-1", DailyRate = 10m });
+        var vm = new RentalInventoryModalsViewModel();
+
+        vm.OpenRentOutModal(new RentalItemDisplayItem { Id = "RI-1", Name = "Ladder" });
+        vm.RentOutCustomer = vm.AvailableCustomers.Single();
+        vm.RentOutRateType = "Weekly";
+        vm.ConfirmRentOut();
+
+        Assert.Empty(Company.Rentals);
+        Assert.NotNull(vm.RentOutRateError);
+    }
 }

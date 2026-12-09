@@ -9,7 +9,8 @@ public record StripeSyncPreview(
     IReadOnlyList<StripePayoutSummary> NewPayouts,
     IReadOnlyList<StripeRefund> LaterRefunds,
     string? NewRefundCursor,
-    IReadOnlyList<string> PendingChargeIds)
+    IReadOnlyList<string> PendingChargeIds,
+    IReadOnlyList<StripeRefund>? ChargeRefunds = null)
 {
     /// <summary>True when there's anything to import: new revenue/fees, refunds on earlier sales, or new payouts to remember.</summary>
     public bool HasActivity => Charges.Count > 0 || NewPayouts.Count > 0 || LaterRefunds.Count > 0;
@@ -30,6 +31,16 @@ public record StripeSyncPreview(
         {
             var currency = ImportLookup.NormalizeCurrency(c.FeeCurrency, fallback: ImportLookup.NormalizeCurrency(c.Currency));
             return new IncomingAmount(ArgoMoney.ToDecimal(c.FeeCents, currency), currency, DateOf(c));
+        })
+        .ToList();
+
+    /// <summary>Each refund the import records, in its own currency, on the day it was made.</summary>
+    public IReadOnlyList<IncomingAmount> Refunds => LaterRefunds.Concat(ChargeRefunds ?? [])
+        .Select(r =>
+        {
+            var currency = ImportLookup.NormalizeCurrency(r.Currency);
+            return new IncomingAmount(ArgoMoney.ToDecimal(r.AmountCents, currency), currency,
+                DateTimeOffset.FromUnixTimeSeconds(r.CreatedUnix).LocalDateTime);
         })
         .ToList();
 
@@ -105,8 +116,10 @@ public class StripeSyncService(StripeApiClient client)
         var laterRefunds = refunds.Refunds
             .Where(r => StripeDetailImporter.SaleAwaiting(data, r) != null)
             .ToList();
+        var chargeIds = charges.Select(c => c.ChargeId).ToHashSet(StringComparer.Ordinal);
+        var chargeRefunds = refunds.Refunds.Where(r => chargeIds.Contains(r.ChargeId)).ToList();
 
-        return new StripeSyncPreview(charges, newCursor, newPayouts, laterRefunds, refunds.Cursor, stillPending);
+        return new StripeSyncPreview(charges, newCursor, newPayouts, laterRefunds, refunds.Cursor, stillPending, chargeRefunds);
     }
 
     /// <summary>
@@ -138,7 +151,7 @@ public class StripeSyncService(StripeApiClient client)
         IProgress<int>? rateProgress = null, CancellationToken ct = default)
     {
         await IntegrationRates.EnsureAsync(
-            preview.Sales.Concat(preview.Fees),
+            preview.Sales.Concat(preview.Fees).Concat(preview.Refunds),
             data.Settings.Localization.Currency,
             rateProgress,
             ct: ct);
@@ -173,7 +186,7 @@ public class StripeSyncService(StripeApiClient client)
 
         var importer = new StripeDetailImporter();
         importer.ImportCharges(data, preview.Charges);
-        importer.ApplyRefunds(data, preview.Charges);
+        importer.ApplyRefunds(data, preview.Charges, preview.ChargeRefunds);
         importer.ApplyLaterRefunds(data, preview.LaterRefunds);
 
         // Remember each new payout so a later bank import auto-ignores the matching deposit.

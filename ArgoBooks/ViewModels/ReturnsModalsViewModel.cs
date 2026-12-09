@@ -369,6 +369,14 @@ public partial class ReturnsModalsViewModel : ViewModelBase
         var companyData = App.CompanyManager?.CompanyData;
         if (companyData == null) return;
 
+        // An asset stays on the books and keeps depreciating after its purchase is returned, so it leaves through the Assets page instead.
+        if (transaction is Expense && ExpenseAssetLink.AssetFor(companyData, transaction.Id) != null)
+        {
+            _ = App.ShowInfoDialogAsync("Mark as Returned".Translate(),
+                "This purchase is recorded as an asset. To return it, sell or dispose of the asset on the Assets page.".Translate());
+            return;
+        }
+
         _returning = transaction;
         var isPurchase = transaction is Expense;
         var counterparty = isPurchase
@@ -397,7 +405,8 @@ public partial class ReturnsModalsViewModel : ViewModelBase
         RefundFeeLabel = "Refund the fee ({0})".TranslateFormat(CurrencyInfo.FormatAmount(transaction.Fee, transaction.OriginalCurrency));
         RefundFee = false;
 
-        ShowMoveStock = ReturnLines.Any(r => InventoryStockService.TracksStock(companyData, r.Line.Item));
+        ShowMoveStock = !InventoryStockService.MovedNoStock(companyData, transaction, transaction.LineItems)
+                        && ReturnLines.Any(r => InventoryStockService.TracksStock(companyData, r.Line.Item));
         MoveStockLabel = isPurchase
             ? "Take the returned items out of stock".Translate()
             : "Put the returned items back in stock".Translate();

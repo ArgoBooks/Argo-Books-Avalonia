@@ -24,21 +24,33 @@ public static class TopCustomers
     /// </summary>
     public static List<(CustomerRevenue Customer, decimal Amount)> Rank(
         IEnumerable<Revenue> revenues, IEnumerable<Payment> payments, DateTime start, DateTime end,
-        Func<decimal, DateTime, decimal> convert)
+        Func<decimal, DateTime, decimal> convert) =>
+        ByCustomer(revenues, payments, start, end).Values
+            .Select(c => (Customer: c, Amount: c.Total(convert)))
+            .Where(c => c.Amount > 0)
+            .OrderByDescending(c => c.Amount)
+            .ToList();
+
+    /// <summary>
+    /// Each customer's collected sales and refunds in the range, keyed by customer id. A customer
+    /// with neither in the range has no entry.
+    /// </summary>
+    public static Dictionary<string, CustomerRevenue> ByCustomer(
+        IEnumerable<Revenue> revenues, IEnumerable<Payment> payments, DateTime start, DateTime end)
     {
         var refundsByCustomer = payments
             .Where(p => p.IsRefund && p.Date >= start && p.Date <= end && !string.IsNullOrEmpty(p.CustomerId))
             .GroupBy(p => p.CustomerId)
             .ToDictionary(g => g.Key, g => (IReadOnlyList<Payment>)g.ToList());
 
-        return revenues
+        var salesByCustomer = revenues
             .Where(r => r.Date >= start && r.Date <= end && !string.IsNullOrEmpty(r.CustomerId))
             .Where(RevenueAggregator.IsCollected)
             .GroupBy(r => r.CustomerId!)
-            .Select(g => new CustomerRevenue(g.Key, g.ToList(), refundsByCustomer.GetValueOrDefault(g.Key, [])))
-            .Select(c => (Customer: c, Amount: c.Total(convert)))
-            .Where(c => c.Amount > 0)
-            .OrderByDescending(c => c.Amount)
-            .ToList();
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<Revenue>)g.ToList());
+
+        return salesByCustomer.Keys.Union(refundsByCustomer.Keys).ToDictionary(
+            id => id,
+            id => new CustomerRevenue(id, salesByCustomer.GetValueOrDefault(id, []), refundsByCustomer.GetValueOrDefault(id, [])));
     }
 }

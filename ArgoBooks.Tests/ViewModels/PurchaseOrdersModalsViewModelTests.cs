@@ -1,6 +1,8 @@
+using System.Reflection;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Inventory;
+using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
 using ArgoBooks.ViewModels;
 using Xunit;
@@ -213,5 +215,130 @@ public class PurchaseOrdersModalsViewModelTests : ModalViewModelTestBase
         Redo();
         Assert.Equal(13, stock.InStock);
         Assert.Equal(3, Company.StockAdjustments.Sum(InventoryValuationService.SignedDelta));
+    }
+    /// <summary>Deletes the order, answering the confirmation with Delete.</summary>
+    private static void DeleteConfirmed(PurchaseOrdersModalsViewModel vm, PurchaseOrder order)
+    {
+        var dialogProperty = typeof(App).GetProperty(nameof(App.ConfirmationDialog))!;
+        var dialog = new ConfirmationDialogViewModel();
+        var priorDialog = dialogProperty.GetValue(null);
+        var priorContext = SynchronizationContext.Current;
+        // With no context, the delete's await resumes inline as soon as the dialog is answered.
+        SynchronizationContext.SetSynchronizationContext(null);
+        dialogProperty.SetValue(null, dialog);
+        try
+        {
+            vm.OpenDeleteConfirm(new PurchaseOrderDisplayItem { Id = order.Id, PoNumber = order.PoNumber });
+            if (dialog.IsOpen)
+                dialog.PrimaryActionCommand.Execute(null);
+        }
+        finally
+        {
+            dialogProperty.SetValue(null, priorDialog);
+            SynchronizationContext.SetSynchronizationContext(priorContext);
+        }
+    }
+
+    [Fact]
+    public void ReceivingAProductThatTracksNoStock_NotesTheReceiptOnTheOrder_UndoRemovesIt()
+    {
+        var order = SeedOrderToReceive(quantity: 5, alreadyReceived: 0);
+        Company.Products.Single().TrackInventory = false;
+        var vm = new PurchaseOrdersModalsViewModel();
+
+        Receive(vm, "3");
+        var receipt = Assert.Single(order.UnstockedReceipts);
+        Assert.Equal(("P1", 3m), (receipt.ProductId, receipt.Quantity));
+        Assert.Empty(Company.StockAdjustments);
+
+        Undo();
+        Assert.Empty(order.UnstockedReceipts);
+
+        Redo();
+        Assert.Single(order.UnstockedReceipts);
+
+        Undo();
+        Assert.Empty(order.UnstockedReceipts);
+    }
+
+    [Fact]
+    public void DeletingAReceivedOrder_TakesBackItsStock_UndoPutsItBack()
+    {
+        var order = SeedOrderToReceive(quantity: 5, alreadyReceived: 0);
+        var stock = new InventoryItem { Id = "INV-1", ProductId = "P1", InStock = 10 };
+        Company.Inventory.Add(stock);
+        var vm = new PurchaseOrdersModalsViewModel();
+        Receive(vm, "3");
+        Assert.Equal(13, stock.InStock);
+
+        DeleteConfirmed(vm, order);
+        Assert.Empty(Company.PurchaseOrders);
+        Assert.Equal(10, stock.InStock);
+        Assert.Equal(0, Company.StockAdjustments.Sum(InventoryValuationService.SignedDelta));
+
+        Undo();
+        Assert.Single(Company.PurchaseOrders);
+        Assert.Equal(13, stock.InStock);
+        Assert.Equal(3, Company.StockAdjustments.Sum(InventoryValuationService.SignedDelta));
+
+        Redo();
+        Assert.Equal(10, stock.InStock);
+
+        Undo();
+        Undo();
+        Assert.Equal(10, stock.InStock);
+        Assert.Equal(0, order.LineItems[0].QuantityReceived);
+    }
+    [Fact]
+    public void TheBillForAnOrder_IsDatedTheDayItsLastUnitsWereReceived()
+    {
+        var order = SeedOrderToReceive(quantity: 5, alreadyReceived: 0);
+        order.OrderDate = new DateTime(2026, 3, 1);
+        Company.Inventory.Add(new InventoryItem { Id = "INV-1", ProductId = "P1", InStock = 10, UnitCost = 8m });
+        Receive(new PurchaseOrdersModalsViewModel(), "3");
+        var receipt = Assert.Single(InventoryStockService.ReceiptAdjustments(Company, order));
+        receipt.Timestamp = new DateTime(2026, 5, 20, 12, 0, 0, DateTimeKind.Utc);
+
+        var expenses = new ExpenseModalsViewModel();
+        expenses.OpenRecordBillModal(order);
+
+        Assert.Equal(new DateTime(2026, 5, 20), expenses.ModalDate?.Date);
+    }
+
+    [Fact]
+    public async Task RecordingTheBillForAReceivedOrder_SetsTheCostButLeavesTheStock()
+    {
+        var order = SeedOrderToReceive(quantity: 5, alreadyReceived: 0);
+        Company.Suppliers.Add(new Supplier { Id = "S1", Name = "Acme" });
+        order.OrderDate = new DateTime(2026, 3, 1);
+        order.OriginalCurrency = "USD";
+        order.ShippingCost = 6m;
+        var stock = new InventoryItem { Id = "INV-1", ProductId = "P1", InStock = 10, UnitCost = 8m };
+        Company.Inventory.Add(stock);
+        var orders = new PurchaseOrdersModalsViewModel();
+        Receive(orders, "3");
+        Assert.Equal(13, stock.InStock);
+
+        var expenses = new ExpenseModalsViewModel();
+        expenses.OpenRecordBillModal(order);
+        var line = Assert.Single(expenses.LineItems);
+        Assert.Equal((3m, 10m), (line.Quantity, line.UnitPrice));
+        Assert.Equal(6m, expenses.ModalShipping);
+        await expenses.SaveTransactionCommand.ExecuteAsync(null);
+
+        var bill = Assert.Single(Company.Expenses);
+        Assert.Equal(("PO-1", 36m), (bill.PurchaseOrderId, bill.Total));
+        Assert.Equal(13, stock.InStock);
+        Assert.Equal(10m, stock.UnitCost);
+        Assert.True(bill.LineItems.Single().IsStockPurchase);
+
+        expenses.DeleteExpense(bill.Id);
+        Assert.Equal(13, stock.InStock);
+
+        Undo();
+        Assert.Equal(13, stock.InStock);
+        Undo();
+        Assert.Empty(Company.Expenses);
+        Assert.Equal((13m, 8m), (stock.InStock, stock.UnitCost));
     }
 }

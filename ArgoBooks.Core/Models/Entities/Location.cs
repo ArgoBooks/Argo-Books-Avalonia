@@ -20,6 +20,13 @@ public class Location : IRecord
     public string Name { get; set; } = string.Empty;
 
     /// <summary>
+    /// The kind of place, such as Warehouse or Retail Store. Null when none was picked, and the
+    /// Locations page then guesses it from the name.
+    /// </summary>
+    [JsonPropertyName("type")]
+    public string? Type { get; set; }
+
+    /// <summary>
     /// Physical address.
     /// </summary>
     [JsonPropertyName("address")]

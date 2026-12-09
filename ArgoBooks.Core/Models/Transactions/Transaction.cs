@@ -230,10 +230,11 @@ public abstract class Transaction : IRecord
     /// </summary>
     [JsonIgnore]
     public decimal EffectiveTaxAmountUSD => IsPendingConversion ? 0
-        : TaxAmountUSD > 0 ? TaxAmountUSD
+        // A supplier credit stores its amounts below zero, so a stored or derivable figure is any that isn't zero.
+        : TaxAmountUSD != 0 ? TaxAmountUSD
         // Full-precision derivation (no 2dp round) so it stays consistent with the unrounded USD base
         // and EffectiveSubtotalUSD; display rounds at the boundary. See docs/Calculations.md Rule 3.
-        : TotalUSD > 0 && Total > 0 ? TaxAmount * (TotalUSD / Total)
+        : TotalUSD != 0 && Total != 0 ? TaxAmount * (TotalUSD / Total)
         : IsUSD ? TaxAmount : 0;
 
     /// <summary>

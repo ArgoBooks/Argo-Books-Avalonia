@@ -2103,15 +2103,18 @@ public partial class AnalyticsPageViewModel : ChartPageViewModelBase, ICleanupVi
         var totalCustomersCount = data.Customers.Count;
         TotalCustomers = totalCustomersCount.ToString("N0");
 
-        // New customers (created within date range)
-        var newCustomersCount = data.Customers.Count(c => c.CreatedAt >= StartDate && c.CreatedAt <= EndDate);
+        // Customers are stamped in UTC when created, but the date range is in local days.
+        var createdTimes = data.Customers
+            .Select(c => c.CreatedAt.Kind == DateTimeKind.Utc ? c.CreatedAt.ToLocalTime() : c.CreatedAt)
+            .ToList();
+        var newCustomersCount = createdTimes.Count(t => t >= StartDate && t <= EndDate);
         NewCustomers = newCustomersCount.ToString("N0");
 
         // Calculate previous period for comparison
         var (prevStartDate, prevEndDate) = ComparisonRange();
 
         // Previous new customers
-        var prevNewCustomers = data.Customers.Count(c => c.CreatedAt >= prevStartDate && c.CreatedAt <= prevEndDate);
+        var prevNewCustomers = createdTimes.Count(t => t >= prevStartDate && t <= prevEndDate);
         var hasPrevNewCustomers = prevNewCustomers > 0;
         var newCustomersChange = prevNewCustomers > 0 ? ((double)(newCustomersCount - prevNewCustomers) / prevNewCustomers) * 100 : 0;
 
@@ -2121,15 +2124,18 @@ public partial class AnalyticsPageViewModel : ChartPageViewModelBase, ICleanupVi
         NewCustomersChangeValue = hasPrevNewCustomers ? newCustomersChange : null;
         NewCustomersChangeText = hasPrevNewCustomers ? $"{(newCustomersChange >= 0 ? "+" : "")}{newCustomersChange:F1}%" : null;
 
-        var sales = data.Revenues
+        // Sales with no customer are walk-ins, which are neither one customer nor anyone's spending.
+        var customerSales = data.Revenues.Where(s => !string.IsNullOrEmpty(s.CustomerId)).ToList();
+        var customerIds = customerSales
             .Where(s => s.Date >= StartDate && s.Date <= EndDate)
             .Where(RevenueAggregator.IsCollected)
+            .Select(s => s.CustomerId)
+            .Distinct()
             .ToList();
-        var customerIds = sales.Select(s => s.CustomerId).Distinct().ToList();
         // Convert each sale at its OWN date (Calculations.md Rule 4), then divide by the
         // same distinct-customer count.
         var custSalesComplete = CurrencyService.TryComputeDisplay(convert =>
-            RevenueAggregator.SumCollectedRevenueDisplay(data.Revenues, StartDate, EndDate, convert), out var salesValueDisplay);
+            RevenueAggregator.SumCollectedRevenueDisplay(customerSales, StartDate, EndDate, convert), out var salesValueDisplay);
         var avgValueDisplay = customerIds.Count > 0 ? salesValueDisplay / customerIds.Count : 0;
 
         RetentionRate = "N/A";
@@ -2143,8 +2149,9 @@ public partial class AnalyticsPageViewModel : ChartPageViewModelBase, ICleanupVi
 
     private void LoadReturnsStatistics(CompanyData data)
     {
-        // Filter returns by date range
-        var returns = data.Returns.Where(r => r.ReturnDate >= StartDate && r.ReturnDate <= EndDate).ToList();
+        // A return to a supplier is money coming back, not a sale coming back, so only customer returns count here.
+        var customerReturns = data.Returns.Where(r => r.ReturnType != "Expense").ToList();
+        var returns = customerReturns.Where(r => r.ReturnDate >= StartDate && r.ReturnDate <= EndDate).ToList();
 
         var totalReturnsCount = returns.Count;
         // Refund amounts are in their sale's own currency, so each converts from it at the return's date.
@@ -2159,7 +2166,7 @@ public partial class AnalyticsPageViewModel : ChartPageViewModelBase, ICleanupVi
         // Calculate previous period for comparison
         var (prevStartDate, prevEndDate) = ComparisonRange();
 
-        var prevReturns = data.Returns.Where(r => r.ReturnDate >= prevStartDate && r.ReturnDate <= prevEndDate).ToList();
+        var prevReturns = customerReturns.Where(r => r.ReturnDate >= prevStartDate && r.ReturnDate <= prevEndDate).ToList();
         var prevReturnsCount = prevReturns.Count;
         DisplayCurrency.TrySumFromNative(prevReturns, r => r.RefundAmount,
             r => ReturnLossAmounts.CurrencyOf(data, r), r => r.ReturnDate,

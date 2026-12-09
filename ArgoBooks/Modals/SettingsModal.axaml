@@ -771,14 +771,14 @@
                                         <!-- Toggle when user has Premium AND password -->
                                         <ToggleSwitch Grid.Column="1"
                                                       IsChecked="{Binding BiometricLoginEnabled}"
-                                                      IsVisible="{Binding CanEnableBiometricLogin}"
+                                                      IsVisible="{Binding ShowBiometricLoginSwitch}"
                                                       VerticalAlignment="Center" />
                                         <!-- Upgrade button when user doesn't have Premium -->
                                         <Button Grid.Column="1"
                                                 Classes="primary-button"
                                                 Content="{loc:Loc 'Upgrade Now'}"
                                                 Command="{Binding UpgradeNowCommand}"
-                                                IsVisible="{Binding !HasPremium}"
+                                                IsVisible="{Binding ShowBiometricUpgrade}"
                                                 VerticalAlignment="Center"
                                                 MinWidth="140"
                                                 Padding="12,6"

@@ -22,6 +22,21 @@ public class ReceiptTempCleanupTests
     }
 
     [Fact]
+    public async Task AnOldAccountantPackStagingFolder_IsDeleted()
+    {
+        var folder = Path.Combine(AppPaths.Temp, "AccountantPack", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        var file = Path.Combine(folder, "Balance Sheet.pdf");
+        await File.WriteAllBytesAsync(file, [0x25, 0x50]);
+        File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddDays(-8));
+
+        await ReceiptTempCleanup.CleanOldFilesAsync();
+
+        Assert.False(File.Exists(file));
+        Assert.False(Directory.Exists(folder));
+    }
+
+    [Fact]
     public async Task ARecentConvertedTiffReceipt_IsKept()
     {
         var folder = Path.Combine(AppPaths.Temp, "ConvertedReceipts", Guid.NewGuid().ToString("N"));

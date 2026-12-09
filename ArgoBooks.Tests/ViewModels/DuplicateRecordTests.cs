@@ -88,6 +88,36 @@ public class DuplicateRecordTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public async Task DuplicatingAPaidBill_SavesAnUnpaidBillDueAsLongAfterToday()
+    {
+        Company.Settings.Localization.Currency = "USD";
+        Company.Categories.Add(new Category { Id = "CAT-E", Name = "Office", Type = CategoryType.Expense });
+        Company.Products.Add(new Product { Id = "P1", Name = "Hosting", CategoryId = "CAT-E", CostPrice = 40m });
+        var original = new Expense
+        {
+            Id = "PUR-2025-00001",
+            Date = new DateTime(2025, 1, 10),
+            DueDate = new DateTime(2025, 1, 24),
+            PaidDate = new DateTime(2025, 1, 20),
+            OriginalCurrency = "USD",
+            LineItems = [new LineItem { ProductId = "P1", Description = "Hosting", Quantity = 1, UnitPrice = 40m }],
+            Amount = 40m,
+            Total = 40m,
+            TotalUSD = 40m
+        };
+        Company.Expenses.Add(original);
+
+        var vm = new ExpenseModalsViewModel();
+        vm.OpenDuplicateModal(new ExpenseDisplayItem { Id = original.Id });
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+
+        var copy = Company.Expenses.Single(e => e != original);
+        Assert.Equal(DateTime.Today.AddDays(14), copy.DueDate);
+        Assert.Null(copy.PaidDate);
+        Assert.Equal((new DateTime(2025, 1, 24), new DateTime(2025, 1, 20)), (original.DueDate, original.PaidDate));
+    }
+
+    [Fact]
     public async Task DuplicatingARevenueFromAnInvoice_SavesAPaidRevenueWithNoInvoiceAndMovesStockAgain()
     {
         Company.Settings.Localization.Currency = "USD";

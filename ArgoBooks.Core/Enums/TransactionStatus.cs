@@ -25,20 +25,4 @@ public static class TransactionStatusExtensions
             _ => status.ToString()
         };
     }
-
-    /// <summary>
-    /// Gets filter options including "All" as the first entry.
-    /// </summary>
-    public static string[] GetFilterOptions()
-    {
-        return
-        [
-            "All",
-            TransactionStatus.Completed.GetDisplayName(),
-            TransactionStatus.Pending.GetDisplayName(),
-            TransactionStatus.PartialReturn.GetDisplayName(),
-            TransactionStatus.Returned.GetDisplayName(),
-            TransactionStatus.Cancelled.GetDisplayName()
-        ];
-    }
 }

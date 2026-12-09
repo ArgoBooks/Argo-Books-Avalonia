@@ -824,8 +824,8 @@ public partial class RentalRecordsModalsViewModel : ViewModelBase
         ReturnRateType = rentalRecord.RateType.ToString();
         ReturnRateAmount = rentalRecord.RateAmount;
         ReturnDate = DateTimeOffset.Now;
-        ReturnDeposit = rentalRecord.SecurityDeposit;
-        ReturnDepositRefund = rentalRecord.SecurityDeposit.ToString("0.00");
+        ReturnDeposit = Math.Max(0m, rentalRecord.SecurityDeposit);
+        ReturnDepositRefund = ReturnDeposit.ToString("0.00");
         ReturnDepositRefundError = null;
         ReturnExtraCharges = string.Empty;
         ReturnExtraChargesNote = string.Empty;
@@ -870,9 +870,9 @@ public partial class RentalRecordsModalsViewModel : ViewModelBase
 
         var rental = _returningRecord;
         var refund = ReturnRefundAmount;
-        if (refund < 0 || refund > rental.SecurityDeposit)
+        if (refund < 0 || refund > ReturnDeposit)
         {
-            ReturnDepositRefundError = "Enter an amount from 0 to {0}.".TranslateFormat(CurrencyService.Format(rental.SecurityDeposit));
+            ReturnDepositRefundError = "Enter an amount from 0 to {0}.".TranslateFormat(CurrencyService.Format(ReturnDeposit));
             return;
         }
 
@@ -910,6 +910,15 @@ public partial class RentalRecordsModalsViewModel : ViewModelBase
 
         RecordReturned?.Invoke(this, EventArgs.Empty);
         CloseReturnModal();
+
+        var unbilled = rental.HasInvoices ? RentalBookings.Unbilled(companyData, rental) : 0m;
+        if (unbilled > 0)
+        {
+            App.AddNotification("Charges not invoiced yet".Translate(),
+                "Rental {0} has {1} in charges its invoice doesn't cover. Use Create Invoice on the rental to bill them."
+                    .TranslateFormat(rental.Id, CurrencyService.Format(unbilled)));
+        }
+
         OfferDepositRefund(companyData, rental, refund);
     }
 
@@ -972,12 +981,12 @@ public partial class RentalRecordsModalsViewModel : ViewModelBase
 
     /// <summary>
     /// A deposit billed on an invoice paid online has to go back through the provider, so its refund
-    /// window opens with only the deposit selected. An invoice paid any other way has no refund to record.
+    /// window opens with only the deposit selected. On an invoice paid any other way it is recorded here.
     /// </summary>
     private static void OfferDepositRefund(CompanyData companyData, RentalRecord rental, decimal refund)
     {
         var invoice = refund > 0 ? RentalBookings.DepositInvoice(rental, companyData) : null;
-        if (invoice == null || App.RefundModalsViewModel is not { } refunds)
+        if (invoice == null)
             return;
 
         var held = SecurityDeposits.StillHeld(invoice, companyData.Payments, companyData.Revenues);
@@ -990,7 +999,7 @@ public partial class RentalRecordsModalsViewModel : ViewModelBase
         {
             // Closing the refund window without finishing left nothing behind: no request, no
             // money moved, and a rental still recording the deposit as returned.
-            _ = refunds.OpenForInvoiceAsync(companyData, invoice,
+            _ = App.RefundModalsViewModel?.OpenForInvoiceAsync(companyData, invoice,
                 onClosed: () => WarnIfDepositStillHeld(companyData, invoice, rental),
                 depositOnly: Math.Min(refund, held),
                 reason: $"Security deposit, rental {rental.Id}");
@@ -998,10 +1007,18 @@ public partial class RentalRecordsModalsViewModel : ViewModelBase
         }
 
         // There is no card payment to refund against, so the money goes back however it came in.
+        var cash = SecurityDeposits.RecordGivenBack(companyData, invoice, Math.Min(refund, held),
+            rental.ReturnDate ?? DateTime.Now, $"Security deposit returned, rental {rental.Id}.");
+        companyData.MarkAsModified();
+        // The credit note lowers what the invoice owes, and the payment portal keeps its own copy of that.
+        App.PortalBalanceSyncService?.Queue(invoice.Id);
+        if (cash == null)
+            return;
+
         _ = App.ShowWarningDialogAsync(
             "Return the deposit yourself".Translate(),
             "This invoice was not paid online, so Argo Books cannot send {0} back. Return it the same way you took it."
-                .TranslateFormat(CurrencyService.Format(Math.Min(refund, held))));
+                .TranslateFormat(CurrencyService.Format(Math.Abs(cash.Amount))));
     }
 
 
@@ -1342,8 +1359,10 @@ public partial class RentalRecordsModalsViewModel : ViewModelBase
         if (companyData == null)
             return;
 
+        // A rental being edited keeps its own item and customer even after they stop being active.
+        var editingItemIds = _editingRecord?.EffectiveLineItems().Select(li => li.RentalItemId).ToHashSet() ?? [];
         AvailableItems.Clear();
-        foreach (var rentalItem in companyData.RentalInventory.Where(i => i.Status == EntityStatus.Active))
+        foreach (var rentalItem in companyData.RentalInventory.Where(i => i.Status == EntityStatus.Active || editingItemIds.Contains(i.Id)))
         {
             var invItem = companyData.Inventory.FirstOrDefault(inv => inv.Id == rentalItem.InventoryItemId);
             var product = invItem != null ? companyData.Products.FirstOrDefault(p => p.Id == invItem.ProductId) : null;
@@ -1361,7 +1380,8 @@ public partial class RentalRecordsModalsViewModel : ViewModelBase
         foreach (var item in sorted)
             AvailableItems.Add(item);
 
-        OptionLoader.Fill(AvailableCustomers, OptionLoader.Customers(companyData, activeOnly: true).AsOptions<CustomerOption>());
+        OptionLoader.Fill(AvailableCustomers, OptionLoader.Customers(companyData)
+            .Where(c => c.Status == EntityStatus.Active || c.Id == _editingRecord?.CustomerId).AsOptions<CustomerOption>());
         OptionLoader.Fill(AvailableAccountants, OptionLoader.Accountants(companyData).AsOptions<AccountantOption>());
     }
 
@@ -1408,6 +1428,12 @@ public partial class RentalRecordsModalsViewModel : ViewModelBase
         }
     }
 
+    // A line left as it was saved keeps its rate, so notes or dates still save on a rental made at no charge.
+    private bool KeepsSavedRate(RentalModalLineItem li) =>
+        _editingRecord != null && _editingRecord.EffectiveLineItems().Any(saved =>
+            saved.RentalItemId == li.SelectedItem?.Id && saved.RateType.ToString() == li.RateType
+            && saved.RateAmount.ToString("0.00") == li.RateAmount);
+
     private bool ValidateModal()
     {
         ClearModalErrors();
@@ -1445,6 +1471,17 @@ public partial class RentalRecordsModalsViewModel : ViewModelBase
             if (!int.TryParse(li.Quantity, out var qty) || qty <= 0)
             {
                 li.QuantityError = "Invalid quantity.".Translate();
+                isValid = false;
+            }
+
+            if (li.SelectedItem != null && (!decimal.TryParse(li.RateAmount, out var rate) || rate <= 0) && !KeepsSavedRate(li))
+            {
+                li.RateError = "This item has no rate for this rate type.".Translate();
+                isValid = false;
+            }
+            else if (decimal.TryParse(li.SecurityDeposit, out var deposit) && deposit < 0)
+            {
+                li.RateError = "The deposit can't be negative.".Translate();
                 isValid = false;
             }
         }
@@ -1636,6 +1673,8 @@ public partial class RentalModalLineItem : ObservableObject
             var item = companyData?.RentalInventory.FirstOrDefault(i => i.Id == value.Id);
             if (item != null)
             {
+                // The form has no rate-type picker per line, so a line charges the first rate the item has.
+                RateType = item.DailyRate > 0 ? "Daily" : item.WeeklyRate > 0 ? "Weekly" : item.MonthlyRate > 0 ? "Monthly" : RateType;
                 RateAmount = RateType switch
                 {
                     "Weekly" => item.WeeklyRate.ToString("0.00"),

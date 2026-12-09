@@ -14,6 +14,10 @@ public class CompanySettings
     [JsonPropertyName("appVersion")]
     public string AppVersion { get; set; } = "1.0.0";
 
+    /// <summary>When the company was created, which tells its backups apart from those of another company with the same name.</summary>
+    [JsonPropertyName("createdAt")]
+    public DateTime? CreatedAt { get; set; }
+
     private bool _changesMade;
 
     /// <summary>
@@ -72,6 +76,17 @@ public class CompanySettings
     /// </summary>
     [JsonPropertyName("costOfGoodsStartedVersion")]
     public string? CostOfGoodsStartedVersion { get; set; }
+
+    /// <summary>
+    /// Set once the returns a Stripe or Argo Books API sync brought in have had their refunds recorded.
+    /// See CompanyManager.RecordImportedRefundsIfNeeded.
+    /// </summary>
+    [JsonPropertyName("importedRefundsRecordedVersion")]
+    public string? ImportedRefundsRecordedVersion { get; set; }
+
+    /// <summary>Records that the schedules in this file are linked to their drafts, so the link runs once per file.</summary>
+    [JsonPropertyName("recurringSourcesLinkedVersion")]
+    public string? RecurringSourcesLinkedVersion { get; set; }
 
     /// <summary>
     /// Set when the invoice editor's prompt about blank company details is dismissed, for the user

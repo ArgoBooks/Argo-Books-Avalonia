@@ -377,6 +377,7 @@ public partial class PurchaseOrdersPageViewModel : SortablePageViewModelBase
                     order.Total, order.OriginalCurrency, order.EffectiveTotalUSD, order.OrderDate),
                 OriginalCurrency = order.OriginalCurrency,
                 Status = order.Status,
+                HasReceived = order.LineItems.Any(l => l.QuantityReceived > 0),
                 StatusDisplay = FormatStatus(order.Status),
                 ExpectedDeliveryDate = order.ExpectedDeliveryDate,
                 ExpectedDisplay = order.ExpectedDeliveryDate.ToString(Core.Data.DateFormats.Short),
@@ -519,6 +520,16 @@ public partial class PurchaseOrdersPageViewModel : SortablePageViewModelBase
     }
 
     /// <summary>
+    /// Opens the supplier's bill for what the order has received.
+    /// </summary>
+    [RelayCommand]
+    private void RecordBill(PurchaseOrderDisplayItem? item)
+    {
+        if (item == null) return;
+        App.PurchaseOrdersModalsViewModel?.RecordBill(item);
+    }
+
+    /// <summary>
     /// Opens the Send modal for the given order.
     /// </summary>
     [RelayCommand]
@@ -587,6 +598,10 @@ public partial class PurchaseOrderDisplayItem : ObservableObject
 
     [ObservableProperty]
     private PurchaseOrderStatus _status;
+
+    /// <summary>Whether any of the order's units have been received, so its bill can be recorded.</summary>
+    [ObservableProperty]
+    private bool _hasReceived;
 
     [ObservableProperty]
     private string _statusDisplay = string.Empty;

@@ -111,4 +111,23 @@ public class BulkEditRevenueTests : ModalViewModelTestBase
         Undo();
         Assert.Equal(3, Company.Revenues.Count);
     }
+
+    // A return and its refund point at the sale's customer and lines, so the sale keeps them.
+    [Fact]
+    public void BulkEdits_LeaveSalesWithAReturn()
+    {
+        AddProductsAndCustomers();
+        var plain = AddSale("SAL-1", "C1", "P1", "Consulting");
+        var returned = AddSale("SAL-2", "C1", "P1", "Consulting");
+        Company.Returns.Add(new ArgoBooks.Core.Models.Tracking.Return { Id = "RET-1", ReturnType = "Customer", OriginalTransactionId = returned.Id, CustomerId = "C1" });
+        var vm = new RevenueModalsViewModel();
+
+        var customer = vm.SetCounterparty([plain.Id, returned.Id], "C2");
+        var product = vm.SetProduct([plain.Id, returned.Id], "P2");
+
+        Assert.Equal((1, 1), (customer.Changed, customer.WithReturn));
+        Assert.Equal((1, 1), (product.Changed, product.WithReturn));
+        Assert.Equal("C1", returned.CustomerId);
+        Assert.Equal("P1", returned.LineItems[0].ProductId);
+    }
 }

@@ -122,6 +122,23 @@ public class InvoiceRevenueHealTests
         Assert.Equal([200m, 0m], data.Payments.Select(p => p.DepositAmount));
     }
 
+    // A refund recorded after the deposit heal ran, such as one for returned goods, has no deposit part.
+    [Fact]
+    public void Heal_LeavesRefundsAloneInAFileTheDepositHealAlreadyRanOn()
+    {
+        var (data, _) = DepositInvoice();
+        data.Settings.InvoiceTotalsHealedVersion = "3";
+        data.Payments.Add(new Payment
+        {
+            Id = "PAY-1", InvoiceId = "INV-1", OriginalCurrency = "EUR", Amount = -100m, AmountUSD = -110m,
+            IsRefund = true, Date = new DateTime(2026, 5, 1)
+        });
+
+        CompanyManager.HealInvoiceTotalsIfNeeded(data);
+
+        Assert.Equal(0m, data.Payments.Single().DepositAmount);
+    }
+
     // Revenue the user entered before making the invoice from it never had the deposit in it.
     [Fact]
     public void Heal_LeavesRevenueThatNeverHadTheDepositAlone()

@@ -348,8 +348,8 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
                 template.ShowLogo = true;
             }
         }
-        // Mark dirty so the logo is saved even if the user cancels this document (it's a company setting).
-        App.CompanyManager?.MarkAsChanged();
+        // The logo belongs to the company's templates, so it stays to be saved even if the user cancels this document.
+        App.CompanyManager?.MarkChangedWithoutUndo();
     }
 
     protected void LoadCustomerOptions() =>

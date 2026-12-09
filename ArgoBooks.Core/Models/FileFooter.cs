@@ -103,6 +103,10 @@ public class FileFooter
     [JsonPropertyName("createdAt")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
+    /// <summary>When the company this file holds was created, so a backup can be matched to its company without opening it.</summary>
+    [JsonPropertyName("companyCreatedAt")]
+    public DateTime? CompanyCreatedAt { get; set; }
+
     /// <summary>
     /// When the file was last modified.
     /// </summary>

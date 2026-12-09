@@ -5,6 +5,7 @@ using System.Text;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
@@ -175,6 +176,41 @@ public class TransactionEditCurrencyTests : ModalViewModelTestBase
         Assert.False(vm.HasEditModalChanges);
     }
 
+    [Theory]
+    [InlineData("USD")]
+    [InlineData("CAD")]
+    public async Task EditingOnlyTheNotesOfAEuroPurchaseOrder_KeepsItInEurosAtItsDatesRate(string companyCurrency)
+    {
+        UseRates(new EurHandler(usdToEur: 0.8m));
+        Company.Settings.Localization.Currency = companyCurrency;
+        Company.Suppliers.Add(new Supplier { Id = "S1", Name = "Acme" });
+        Company.Products.Add(new Product { Id = "P1", Name = "Widget" });
+        var order = new PurchaseOrder
+        {
+            Id = "PO-1",
+            SupplierId = "S1",
+            OrderDate = new DateTime(2026, 3, 1),
+            ExpectedDeliveryDate = new DateTime(2026, 3, 8),
+            LineItems = [new() { ProductId = "P1", Quantity = 3, UnitCost = 30m }],
+            Subtotal = 90m,
+            ShippingCost = 10m,
+            Total = 100m,
+            OriginalCurrency = "EUR",
+            TotalUSD = 125m
+        };
+        Company.PurchaseOrders.Add(order);
+
+        var vm = new PurchaseOrdersModalsViewModel();
+        vm.OpenEditModal(new PurchaseOrderDisplayItem { Id = "PO-1" });
+        Assert.Equal("€100.00 EUR", vm.TotalDisplay);
+        Assert.Equal("€90.00", vm.LineItems[0].TotalDisplay);
+        vm.Notes = "Edited";
+        await vm.SaveOrderCommand.ExecuteAsync(null);
+
+        Assert.Equal(("EUR", 100m, 125m, false, "Edited"),
+            (order.OriginalCurrency, order.Total, order.TotalUSD, order.IsPendingConversion, order.Notes));
+    }
+
     private const string EntryId = "TXN-2026-00001";
 
     /// <summary>
@@ -293,6 +329,61 @@ public class TransactionEditCurrencyTests : ModalViewModelTestBase
         Assert.Equal((100m, 100m), afterUndo);
         Assert.Equal((250m, 250m), afterRedo);
     }
+
+    [Fact]
+    public async Task UndoingAnEditThatRenamedAPendingExpense_QueuesItsOriginalAmountUnderItsOldId()
+    {
+        var service = UseCurrencyWithNoRate();
+        var vm = new ExpenseModalsViewModel();
+        vm.OpenAddModal();
+        FillLine(vm.LineItems.First(), vm.ProductOptions, 100m);
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+        var id = Company.Expenses.Single().Id;
+
+        vm.OpenEditModal(new ExpenseDisplayItem { Id = id });
+        vm.ModalId = "PUR-RENAMED";
+        vm.LineItems.First().UnitPrice = 250m;
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+
+        Undo();
+        var afterUndo = QueueOf(service, id, "PUR-RENAMED");
+        Redo();
+        var afterRedo = QueueOf(service, id, "PUR-RENAMED");
+
+        Assert.Equal($"{id}=100 | {id}=100", afterUndo);
+        Assert.Equal("PUR-RENAMED=250 | PUR-RENAMED=250", afterRedo);
+    }
+
+    [Fact]
+    public async Task UndoingAnEditThatRenamedAPendingRevenue_QueuesItsOriginalAmountUnderItsOldId()
+    {
+        var service = UseCurrencyWithNoRate();
+        var vm = new RevenueModalsViewModel();
+        vm.OpenAddModal();
+        FillLine(vm.LineItems.First(), vm.ProductOptions, 100m);
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+        var id = Company.Revenues.Single().Id;
+
+        vm.OpenEditModal(new RevenueDisplayItem { Id = id });
+        vm.ModalId = "SAL-RENAMED";
+        vm.LineItems.First().UnitPrice = 250m;
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+
+        Undo();
+        var afterUndo = QueueOf(service, id, "SAL-RENAMED");
+        Redo();
+        var afterRedo = QueueOf(service, id, "SAL-RENAMED");
+
+        Assert.Equal($"{id}=100 | {id}=100", afterUndo);
+        Assert.Equal("SAL-RENAMED=250 | SAL-RENAMED=250", afterRedo);
+    }
+
+    /// <summary>What the company file's queue, then the service's own copy, holds for these ids, as id=total.</summary>
+    private string QueueOf(PendingConversionService service, params string[] ids) =>
+        $"{Describe(Company.PendingConversions, ids)} | {Describe(service.Entries, ids)}";
+
+    private static string Describe(IEnumerable<PendingConversion> entries, string[] ids) =>
+        string.Join(",", entries.Where(p => ids.Contains(p.TransactionId)).Select(p => $"{p.TransactionId}={N(p.Total)}"));
 
     /// <summary>
     /// A EUR company whose rate lookups all come back empty, so every save waits for its rate.

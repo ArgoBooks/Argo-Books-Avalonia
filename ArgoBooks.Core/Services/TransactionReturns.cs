@@ -205,15 +205,16 @@ public static class TransactionReturns
         };
         data.Returns.Add(record);
 
-        var stockLines = chosen.Where(c => InventoryStockService.TracksStock(data, c.Line.Item)).ToList();
+        var stockLines = InventoryStockService.MovedNoStock(data, transaction, transaction.LineItems)
+            ? []
+            : chosen.Where(c => InventoryStockService.TracksStock(data, c.Line.Item)).ToList();
         if (request.MoveStock && stockLines.Count > 0)
         {
             InventoryStockService.ApplyReturn(data, stockLines.Select(c => (c.Line.Item, c.Quantity)), isPurchase, record.Id);
             record.Restocked = true;
             // Goods back on the shelf were not sold after all, so what they cost comes off cost of goods sold.
             if (!isPurchase)
-                record.CostOfGoodsReturnedUSD = stockLines.Sum(c =>
-                    c.Line.Item.Quantity != 0 ? (c.Line.Item.CostOfGoodsUSD ?? 0m) * c.Quantity / c.Line.Item.Quantity : 0m);
+                record.CostOfGoodsReturnedUSD = ReturnedCostUSD(data, transaction, record);
         }
 
         var refund = ReturnRefunds.Record(data, record);
@@ -245,6 +246,23 @@ public static class TransactionReturns
     {
         for (var i = changes.Count - 1; i >= 0; i--)
             changes[i].PutBack(data);
+    }
+
+    /// <summary>
+    /// What the goods a sale's return put back in stock had cost, in USD, from the sale's lines as they
+    /// are now. Worked out again when a cost that was waiting for its rate comes in.
+    /// </summary>
+    internal static decimal ReturnedCostUSD(CompanyData data, Transaction sale, Return record)
+    {
+        var items = ItemsOf(sale);
+        return record.Items
+            .Where(i => i.LineIndex is { } index && index >= 0 && index < items.Count
+                        && InventoryStockService.TracksStock(data, items[index]))
+            .Sum(i =>
+            {
+                var line = items[i.LineIndex!.Value];
+                return line.Quantity != 0 ? (line.CostOfGoodsUSD ?? 0m) * i.Quantity / line.Quantity : 0m;
+            });
     }
 
     /// <summary>The transaction's lines, or one line of its whole amount when it has none.</summary>

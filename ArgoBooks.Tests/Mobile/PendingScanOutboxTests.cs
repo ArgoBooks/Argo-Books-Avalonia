@@ -96,6 +96,20 @@ public class PendingScanOutboxTests
         Assert.False(string.IsNullOrEmpty(next.Id));
     }
 
+    /// <summary>A receipt the scan couldn't read is passed over, so the ones behind it can still be reviewed.</summary>
+    [Fact]
+    public async Task PeekNextAsync_PassesOverTheIdsItIsToldToSkip()
+    {
+        var outbox = new PendingScanOutbox(new InMemoryPendingScanStorage());
+        var unreadable = await outbox.EnqueueAsync([1, 2, 3]);
+        await outbox.EnqueueAsync([4, 5, 6]);
+
+        var next = await outbox.PeekNextAsync(skipIds: [unreadable]);
+
+        Assert.NotNull(next);
+        Assert.Equal([4, 5, 6], next.Image);
+    }
+
     [Fact]
     public async Task PeekNextAsync_EmptyQueue_ReturnsNull()
     {

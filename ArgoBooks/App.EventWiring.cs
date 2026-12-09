@@ -33,8 +33,16 @@ public partial class App
             return;
 
         // Sync event log to CompanyData before every save (centralized handler)
-        CompanyManager.CompanySaving += (_, _) =>
+        CompanyManager.CompanySaving += (_, e) =>
         {
+            if (e.IsBackup)
+            {
+                // A backup is not a save, so edits undone since the last save must still drop from the history at the next one.
+                if (EventLogService != null && CompanyManager.CompanyData != null)
+                    EventLogService.SyncToCompanyDataForBackup(CompanyManager.CompanyData, UndoRedoManager.UndoHistory);
+                return;
+            }
+
             _saveUndoPoint = UndoRedoManager.SavePoint;
             SyncEventLogBeforeSave();
         };
@@ -115,11 +123,13 @@ public partial class App
                     }
                 }
 
-                var language = companySettings.Localization.Language;
-                if (!string.IsNullOrEmpty(language))
-                {
-                    await LanguageService.Instance.SetLanguageAsync(language);
+                // The sample is the same file for everyone, so it takes the language the app is already in.
+                if (CompanyManager.IsSampleCompany && !string.IsNullOrEmpty(SettingsService?.GlobalSettings.Ui.Language))
+                    companySettings.Localization.Language = SettingsService.GlobalSettings.Ui.Language;
 
+                var language = companySettings.Localization.Language;
+                if (!string.IsNullOrEmpty(language) && await LanguageService.Instance.SetLanguageAsync(language))
+                {
                     // Also update global setting so WelcomeScreen uses same language
                     if (SettingsService != null)
                     {
@@ -147,6 +157,11 @@ public partial class App
                     samplePrepareError = ex;
                     ErrorLogger?.LogError(ex, ErrorCategory.Unknown, "Failed to prepare sample company");
                 }
+            }
+            else
+            {
+                // A company opened after the sample would otherwise keep the sample's banner.
+                SyncSampleCompanyState();
             }
 
             // Load this company's portal API key into the process-level cache (cheap, so any
@@ -267,6 +282,9 @@ public partial class App
 
                     ApplyPortalSyncInterval();
 
+                    await AutoMobileSyncAsync();
+                    StartMobileSyncTimer();
+
                     // Here as well as on the Revenue page, so data a connected app sent while the app was closed is announced without visiting it.
                     await ArgoApiPendingNotice.CheckAsync(CompanyManager.CompanyData, SharedHttpClient);
                 }
@@ -358,8 +376,17 @@ public partial class App
         };
 
         // A save that renames the file strips the old path from the recent-companies caches but adds the new one only to settings.json, so the caches refresh from disk.
-        CompanyManager.CompanyRenamed += async (_, _) =>
+        CompanyManager.CompanyRenamed += async (_, e) =>
         {
+            MoveBiometricPassword(e.OldFilePath, e.NewFilePath);
+            RenameBackupCopies(e.OldFilePath, e.NewFilePath);
+            if (SettingsService != null)
+            {
+                SettingsService.CarryCompanySettings(e.OldFilePath, e.NewFilePath, keepOld: false);
+                _ = SettingsService.SaveGlobalSettingsAsync();
+            }
+            ChartSettingsService.Instance.FollowCompanyTo(e.NewFilePath);
+
             // The menus leave the open company out of their recent lists by its path, which the rename has just changed.
             _appShellViewModel.FileMenuPanelViewModel.SetCurrentCompany(CompanyManager.CurrentFilePath);
             _appShellViewModel.CompanySwitcherPanelViewModel.CurrentCompanyPath = CompanyManager.CurrentFilePath;
@@ -377,7 +404,8 @@ public partial class App
             var companyName = footer?.CompanyName ?? Path.GetFileNameWithoutExtension(filePath);
 
             // Check if biometric login is enabled for this file and available on the system
-            var biometricEnabled = footer?.BiometricEnabled ?? false;
+            var biometricEnabled = footer?.BiometricEnabled == true && !IsSameBiometricFile(filePath, _restoringCompanyPath)
+                && await PlanIncludesBiometricLoginAsync();
             var biometricAvailable = false;
             var platformService = PlatformServiceFactory.GetPlatformService();
 
@@ -386,23 +414,9 @@ public partial class App
                 biometricAvailable = await platformService.IsBiometricAvailableAsync();
             }
 
-            var password = await _appShellViewModel.PasswordPromptModalViewModel.ShowAsync(
-                companyName, filePath, biometricAvailable);
-
-            // Handle biometric login success - retrieve stored password
-            if (_appShellViewModel.PasswordPromptModalViewModel.IsBiometricAnswer(password))
-            {
-                var fileId = GetBiometricFileId(filePath);
-                password = platformService.GetPasswordForBiometric(fileId);
-
-                if (string.IsNullOrEmpty(password))
-                {
-                    // Password not found in secure storage - fall back to manual entry
-                    _appShellViewModel.PasswordPromptModalViewModel.ShowError(
-                        "Stored password not found. Please enter the password manually.".Translate());
-                    password = await _appShellViewModel.PasswordPromptModalViewModel.WaitForPasswordAsync();
-                }
-            }
+            var password = await PasswordFromPromptAnswerAsync(
+                await _appShellViewModel.PasswordPromptModalViewModel.ShowAsync(companyName, filePath, biometricAvailable),
+                filePath);
 
             // Close the password modal and show loading before returning
             if (!string.IsNullOrEmpty(password))
@@ -579,7 +593,7 @@ public partial class App
     private static async Task ClearRecentCompaniesAsync()
     {
         if (SettingsService == null) return;
-        SettingsService.GlobalSettings.RecentCompanies.Clear();
+        SettingsService.ClearRecentCompanies();
         await SettingsService.SaveGlobalSettingsAsync();
         await LoadRecentCompaniesAsync();
     }
@@ -629,7 +643,8 @@ public partial class App
                         args.Password,
                         companyInfo,
                         args.DefaultCurrency,
-                        args.OpeningBalance);
+                        args.OpeningBalance,
+                        SettingsService?.GlobalSettings.Ui.Language);
 
                     // The company exists by now, so a logo that can't be added is reported once it is saved rather than failing the whole creation.
                     var logoFailed = false;
@@ -916,7 +931,7 @@ public partial class App
                     settings.ChangesMade = true;
 
                     // If company name changed, schedule a file rename (skip for sample company). The rename is deferred to save time so that closing without saving leaves the original file untouched.
-                    var oldFilePath = CompanyManager.CurrentFilePath;
+                    var renameBefore = CompanyManager.PendingRenamePath;
                     if (nameChanged && CompanyManager.CurrentFilePath != null && !CompanyManager.IsSampleCompany)
                     {
                         var currentPath = CompanyManager.CurrentFilePath;
@@ -929,7 +944,7 @@ public partial class App
                             CompanyManager.SetPendingRename(newPath);
                         }
                     }
-                    var newFilePath = CompanyManager.PendingRenamePath ?? CompanyManager.CurrentFilePath;
+                    var renameAfter = CompanyManager.PendingRenamePath;
 
                     // Update UI
                     _mainWindowViewModel?.OpenCompany(args.CompanyName);
@@ -968,7 +983,8 @@ public partial class App
                         || oldAddress != newAddress
                         || oldProvinceState != newProvinceState
                         || oldOpeningBalance != newOpeningBalance
-                        || oldLogoFileName != newLogoFileName;
+                        || oldLogoFileName != newLogoFileName
+                        || !(oldLogoBytes ?? []).AsSpan().SequenceEqual(newLogoBytes ?? []);
 
                     if (!hasNonCurrencyChanges) return;
 
@@ -1008,11 +1024,8 @@ public partial class App
                             settings.Company.ProvinceState = oldProvinceState;
                             settings.OpeningBalance = oldOpeningBalance;
 
-                            // Clear pending rename (revert to original file name)
-                            if (oldFilePath != newFilePath)
-                            {
-                                CompanyManager.ClearPendingRename();
-                            }
+                            // An earlier edit may have queued a rename of its own, which stays queued.
+                            CompanyManager?.RestorePendingRename(renameBefore);
 
                             settings.ChangesMade = true;
                             CompanyManager?.RestoreCompanyLogo(oldLogoFileName, oldLogoBytes, () => RefreshCompanyUi(oldName));
@@ -1031,11 +1044,7 @@ public partial class App
                             settings.Company.ProvinceState = newProvinceState;
                             settings.OpeningBalance = newOpeningBalance;
 
-                            // Re-schedule the file rename
-                            if (oldFilePath != newFilePath && newFilePath != null)
-                            {
-                                CompanyManager.SetPendingRename(newFilePath);
-                            }
+                            CompanyManager?.RestorePendingRename(renameAfter);
 
                             settings.ChangesMade = true;
                             CompanyManager?.RestoreCompanyLogo(newLogoFileName, newLogoBytes, () => RefreshCompanyUi(newName));
@@ -1110,6 +1119,23 @@ public partial class App
             settings.SetBiometricLoginWithoutAuth(false);
         }
 
+        // Copies taken before the password was set or changed would otherwise still open without it.
+        async Task ReencryptBackupsAsync(string? oldPassword, string newPassword)
+        {
+            if (CompanyManager is not { } manager || SettingsService?.GlobalSettings.Backups is not { } backupSettings)
+                return;
+
+            _mainWindowViewModel?.ShowLoading("Updating backups...".Translate());
+            try
+            {
+                await new BackupService(ErrorLogger).ReencryptAsync(manager, backupSettings, oldPassword, newPassword);
+            }
+            finally
+            {
+                _mainWindowViewModel?.HideLoading();
+            }
+        }
+
         settings.AddPasswordRequested += async (_, args) =>
         {
             if (CompanyManager?.IsCompanyOpen != true || args.NewPassword == null) return;
@@ -1117,6 +1143,7 @@ public partial class App
             try
             {
                 await CompanyManager.ChangePasswordAsync(args.NewPassword);
+                await ReencryptBackupsAsync(oldPassword: null, args.NewPassword);
 
                 // The file had no password until now, so any enrolment still on disk belongs
                 // to an older password. Start clean and let the user re-enable biometrics.
@@ -1147,7 +1174,9 @@ public partial class App
 
             try
             {
+                var oldPassword = CompanyManager.GetCurrentPassword();
                 await CompanyManager.ChangePasswordAsync(args.NewPassword);
+                await ReencryptBackupsAsync(oldPassword, args.NewPassword);
 
                 // Re-store so fingerprint or face unlock keeps working with the new password
                 // instead of quietly failing on the next open.
@@ -1197,7 +1226,7 @@ public partial class App
             }
         };
 
-        settings.AutoLockSettingsChanged += (_, args) =>
+        settings.AutoLockSettingsChanged += async (_, args) =>
         {
             if (_idleDetectionService != null)
             {
@@ -1209,7 +1238,7 @@ public partial class App
             {
                 CompanyManager.CurrentCompanySettings.Security.AutoLockEnabled = args.TimeoutMinutes > 0;
                 CompanyManager.CurrentCompanySettings.Security.AutoLockMinutes = args.TimeoutMinutes;
-                CompanyManager.MarkAsChanged();
+                await SaveSettingChangeAsync("the auto-lock setting");
             }
         };
 
@@ -1256,12 +1285,11 @@ public partial class App
         };
 
         // biometric login setting changed (after successful authentication)
-        settings.BiometricLoginChanged += (_, args) =>
+        settings.BiometricLoginChanged += async (_, args) =>
         {
             if (CompanyManager?.CurrentCompanySettings != null)
             {
                 CompanyManager.CurrentCompanySettings.Security.BiometricEnabled = args.Enabled;
-                CompanyManager.MarkAsChanged();
 
                 // Store or clear password for biometric unlock
                 if (CompanyManager.CurrentFilePath != null)
@@ -1284,6 +1312,8 @@ public partial class App
                         platformService.ClearPasswordForBiometric(fileId);
                     }
                 }
+
+                await SaveSettingChangeAsync("the biometric login setting");
             }
         };
 
@@ -1334,55 +1364,28 @@ public partial class App
             var biometricAvailable = false;
             var platformService = PlatformServiceFactory.GetPlatformService();
             var securitySettings = CompanyManager.CurrentCompanySettings?.Security;
-            if (securitySettings?.BiometricEnabled == true)
+            if (securitySettings?.BiometricEnabled == true && await PlanIncludesBiometricLoginAsync())
             {
                 biometricAvailable = await platformService.IsBiometricAvailableAsync();
             }
 
-            var password = await passwordModal.ShowAsync(companyName, filePath, biometricAvailable,
-                "Password is required to make changes to the payment portal.".Translate());
-
-            if (password == null)
+            // An auto-lock closes the company under the prompt, after which its password can no longer be checked.
+            void DismissOnClose(object? sender, EventArgs e) => passwordModal.Dismiss();
+            CompanyManager.CompanyClosed += DismissOnClose;
+            try
             {
-                // User cancelled
-                return false;
-            }
+                var password = await passwordModal.ShowAsync(companyName, filePath, biometricAvailable,
+                    "Password is required to make changes to the payment portal.".Translate());
 
-            if (passwordModal.IsBiometricAnswer(password))
-            {
-                // biometric login succeeded, retrieve stored password and verify
-                var fileId = GetBiometricFileId(filePath);
-                var storedPassword = platformService.GetPasswordForBiometric(fileId);
-                if (!string.IsNullOrEmpty(storedPassword) && CompanyManager.VerifyCurrentPassword(storedPassword))
+                if (password == null)
                 {
-                    passwordModal.Close();
-                    return true;
+                    // User cancelled
+                    return false;
                 }
 
-                // Stored password didn't match, fall back to manual entry
-                passwordModal.ShowError("Stored password not found. Please enter the password manually.".Translate());
-                password = await passwordModal.WaitForPasswordAsync();
-                if (password == null)
-                    return false;
-            }
-
-            // Verify the entered password
-            while (true)
-            {
-                if (CompanyManager.VerifyCurrentPassword(password))
-                {
-                    passwordModal.Close();
-                    return true;
-                }
-
-                passwordModal.ShowError("Incorrect password. Please try again.".Translate());
-                password = await passwordModal.WaitForPasswordAsync();
-                if (password == null)
-                    return false;
-
-                // Handle biometric login retry
                 if (passwordModal.IsBiometricAnswer(password))
                 {
+                    // biometric login succeeded, retrieve stored password and verify
                     var fileId = GetBiometricFileId(filePath);
                     var storedPassword = platformService.GetPasswordForBiometric(fileId);
                     if (!string.IsNullOrEmpty(storedPassword) && CompanyManager.VerifyCurrentPassword(storedPassword))
@@ -1390,11 +1393,48 @@ public partial class App
                         passwordModal.Close();
                         return true;
                     }
+
+                    // Stored password didn't match, fall back to manual entry
                     passwordModal.ShowError("Stored password not found. Please enter the password manually.".Translate());
                     password = await passwordModal.WaitForPasswordAsync();
                     if (password == null)
                         return false;
                 }
+
+                // Verify the entered password
+                while (true)
+                {
+                    if (CompanyManager.VerifyCurrentPassword(password))
+                    {
+                        passwordModal.Close();
+                        return true;
+                    }
+
+                    passwordModal.ShowError("Incorrect password. Please try again.".Translate());
+                    password = await passwordModal.WaitForPasswordAsync();
+                    if (password == null)
+                        return false;
+
+                    // Handle biometric login retry
+                    if (passwordModal.IsBiometricAnswer(password))
+                    {
+                        var fileId = GetBiometricFileId(filePath);
+                        var storedPassword = platformService.GetPasswordForBiometric(fileId);
+                        if (!string.IsNullOrEmpty(storedPassword) && CompanyManager.VerifyCurrentPassword(storedPassword))
+                        {
+                            passwordModal.Close();
+                            return true;
+                        }
+                        passwordModal.ShowError("Stored password not found. Please enter the password manually.".Translate());
+                        password = await passwordModal.WaitForPasswordAsync();
+                        if (password == null)
+                            return false;
+                    }
+                }
+            }
+            finally
+            {
+                CompanyManager.CompanyClosed -= DismissOnClose;
             }
         };
 
@@ -1766,6 +1806,13 @@ public partial class App
             await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(async () =>
             {
                 if (CompanyManager.IsCompanyOpen != true) return;
+
+                // While another company opens, the user may already have chosen not to save this one's changes.
+                if (CompanyManager.IsOpening || _awaitingOpenPassword)
+                {
+                    _idleDetectionService.RecordActivity();
+                    return;
+                }
 
                 // Check for unsaved changes (skip auto-save for sample company)
                 var saving = CompanyManager.HasUnsavedChanges && !CompanyManager.IsSampleCompany;

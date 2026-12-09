@@ -472,6 +472,7 @@ public ExpensesPageViewModel()
             companyData?.LostDamaged.Select(ld => ld.InventoryItemId ?? "") ?? []);
         var returned = companyData == null ? [] : TransactionReturns.ReturnedById(companyData, _allExpenses);
         IEnumerable<Expense> filtered = _allExpenses;
+        string StatusOf(Expense p) => p.IsPendingConversion ? "Pending" : GetStatusDisplay(p, lostDamagedIds, returned);
 
         // Apply search filter
         if (!string.IsNullOrWhiteSpace(SearchQuery))
@@ -483,7 +484,7 @@ public ExpensesPageViewModel()
 
         if (FilterStatus != "All")
         {
-            filtered = filtered.Where(p => GetStatusDisplay(p, lostDamagedIds, returned) == FilterStatus);
+            filtered = filtered.Where(p => StatusOf(p) == FilterStatus);
         }
 
         if (!string.IsNullOrEmpty(FilterSupplierId))
@@ -497,15 +498,11 @@ public ExpensesPageViewModel()
             filtered = filtered.Where(p => p.LineItems.Any(li => li.ProductId == FilterProductId));
         }
 
-        // Apply category filter (via line item product category)
+        // Any line whose product is in the category counts, as for the product filter above.
         if (!string.IsNullOrEmpty(FilterCategoryId))
         {
-            filtered = filtered.Where(p =>
-            {
-                var productId = p.LineItems.FirstOrDefault()?.ProductId;
-                var product = productId != null ? companyData?.GetProduct(productId) : null;
-                return product?.CategoryId == FilterCategoryId;
-            });
+            filtered = filtered.Where(p => p.LineItems.Any(li =>
+                li.ProductId != null && companyData?.GetProduct(li.ProductId)?.CategoryId == FilterCategoryId));
         }
 
         if (decimal.TryParse(FilterAmountMin, out var minAmount))
@@ -519,11 +516,11 @@ public ExpensesPageViewModel()
 
         if (FilterDateFrom.HasValue)
         {
-            filtered = filtered.Where(p => p.Date >= FilterDateFrom.Value.DateTime);
+            filtered = filtered.Where(p => p.Date.Date >= FilterDateFrom.Value.Date);
         }
         if (FilterDateTo.HasValue)
         {
-            filtered = filtered.Where(p => p.Date <= FilterDateTo.Value.DateTime);
+            filtered = filtered.Where(p => p.Date.Date <= FilterDateTo.Value.Date);
         }
 
         if (FilterReceiptStatus != "All")
@@ -547,7 +544,7 @@ public ExpensesPageViewModel()
             var categoryId = product?.CategoryId;
             var category = categoryId != null ? companyData?.GetCategory(categoryId) : null;
             var accountant = companyData?.GetAccountant(purchase.AccountantId ?? "");
-            var statusDisplay = purchase.IsPendingConversion ? "Pending" : GetStatusDisplay(purchase, lostDamagedIds, returned);
+            var statusDisplay = StatusOf(purchase);
             var (productName, productMoreText) = Utilities.TransactionDisplay.ProductSummary(purchase);
             var hasReceipt = !string.IsNullOrEmpty(purchase.ReceiptId);
             var receipt = hasReceipt ? companyData?.GetReceipt(purchase.ReceiptId!) : null;
@@ -716,6 +713,7 @@ public ExpensesPageViewModel()
                     : "Delete the {0} selected expenses? You can undo this.".TranslateFormat(count)))
             return;
 
+        await modals.WaitForReceiptsAsync();
         var result = modals.DeleteMany(Selection.SelectedIds.ToList());
         Selection.ShowResult(result,
             result.Changed == 1 ? "Deleted 1 expense.".Translate() : "Deleted {0} expenses.".TranslateFormat(result.Changed),

@@ -437,7 +437,7 @@ public partial class RoeModalViewModel : ViewModelBase
         if (App.CompanyManager?.CompanyData is { } data &&
             RoeService.ApplyContact(data.Settings.Company, ContactFirstName, ContactLastName, ContactPhone))
         {
-            App.CompanyManager.MarkAsChanged();
+            _ = App.SaveSettingChangeAsync("the ROE contact");
         }
     }
 

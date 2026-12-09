@@ -1,5 +1,7 @@
+using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Inventory;
+using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
 using ArgoBooks.ViewModels;
 using Xunit;
@@ -187,5 +189,28 @@ public class RevenueModalsViewModelTests : ModalViewModelTestBase
         Redo();
         Assert.Same(newReceipt, Assert.Single(Company.Receipts));
         Assert.Equal(newReceipt.Id, revenue.ReceiptId);
+    }
+
+    [Fact]
+    public async Task EditingASaleWithALineDiscount_KeepsItsTotal()
+    {
+        Company.Settings.Localization.Currency = "USD";
+        Company.Revenues.Add(new Revenue
+        {
+            Id = "SAL-2026-00001", Date = new DateTime(2026, 3, 1), OriginalCurrency = "USD",
+            LineItems = [new LineItem { Description = "Work", Quantity = 10, UnitPrice = 100m, Discount = 100m }],
+            Subtotal = 900m, Amount = 900m, TaxAmount = 117m, Total = 1017m
+        });
+        var vm = new RevenueModalsViewModel();
+
+        vm.OpenEditModal(new RevenueDisplayItem { Id = "SAL-2026-00001" });
+        Assert.False(vm.HasTotalMismatchWarning);
+        vm.SelectedPaymentMethod = vm.PaymentMethodOptions.First(m => m != vm.SelectedPaymentMethod);
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+
+        var revenue = Company.Revenues.Single();
+        Assert.Equal(900m, revenue.Subtotal);
+        Assert.Equal(1017m, revenue.Total);
+        Assert.Equal(100m, revenue.LineItems.Single().Discount);
     }
 }

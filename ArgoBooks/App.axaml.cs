@@ -499,6 +499,17 @@ public partial class App : Application
         _portalSyncTimerMinutes = minutes;
     }
 
+    private static Timer? _mobileSyncTimer;
+
+    /// <summary>Syncs with the paired phone every 15 minutes; a run with no paired company open returns at once, so the timer is never stopped.</summary>
+    internal static void StartMobileSyncTimer()
+    {
+        var interval = TimeSpan.FromMinutes(15);
+        _mobileSyncTimer ??= new Timer(
+            state => Avalonia.Threading.Dispatcher.UIThread.Post(() => { _ = AutoMobileSyncAsync(); }),
+            null, interval, interval);
+    }
+
     private static void StopPortalSyncTimer()
     {
         _portalSyncTimer?.Dispose();
@@ -548,6 +559,8 @@ public partial class App : Application
             var syncResult = PaymentPortalService.ProcessSyncedPayments(
                 syncResponse.Payments, companyData);
             var newPayments = syncResult.NewPayments;
+            if (syncResult.Unmatched.Count > 0)
+                Avalonia.Threading.Dispatcher.UIThread.Post(() => AnnounceUnmatchedPortalPayments(syncResult.Unmatched));
 
             // Only confirm payments that were actually processed into local records.
             var processedPortalIds = newPayments
@@ -611,6 +624,23 @@ public partial class App : Application
 
         // After the payments, on the same trigger and the same connection: an accepted quote is as time-sensitive as a paid invoice, and nothing else pulls it.
         await AutoSyncPortalQuoteResponsesAsync();
+    }
+
+    private static readonly HashSet<int> AnnouncedUnmatchedPayments = [];
+
+    /// <summary>Tells the user once a session about a portal payment for an invoice not in this company, since the payment cannot be recorded without it.</summary>
+    internal static void AnnounceUnmatchedPortalPayments(IEnumerable<PortalPaymentRecord> unmatched)
+    {
+        foreach (var payment in unmatched)
+        {
+            if (!AnnouncedUnmatchedPayments.Add(payment.Id))
+                continue;
+            AddNotification(
+                "Payment for a Missing Invoice".Translate(),
+                "A customer paid {0} {1} on your payment portal for invoice {2}, which is not in this company, so the payment has not been recorded."
+                    .TranslateFormat(payment.Amount.ToString("N2"), payment.Currency, payment.InvoiceId),
+                NotificationType.Warning);
+        }
     }
 
     /// <summary>
@@ -735,7 +765,7 @@ public partial class App : Application
             {
                 var snap = SnapshotBuilder.Build(companyData);
                 var bytes = SnapshotBuilder.Serialize(snap);
-                var cipher = SyncCrypto.Encrypt(bytes, syncKey);
+                var cipher = await Task.Run(() => SyncCrypto.Encrypt(bytes, syncKey), ct);
                 await syncService.UploadSnapshotAsync(companyUid, cipher, ct);
             }
             catch (Exception ex)
@@ -749,16 +779,31 @@ public partial class App : Application
             var items = await syncService.PullQueueAsync(companyUid, ct);
             if (CompanyChanged()) return;
 
-            var malformedIds = new List<int>();
-            var ingestedIds = new List<int>();
-            var duplicateIds = new List<int>();
-            foreach (var item in items)
+            // Every item takes a slow key stretch to decrypt, so the batch is read off the UI thread.
+            var decoded = await Task.Run(() => items.Select(item =>
             {
                 try
                 {
                     var plain = SyncCrypto.Decrypt(item.Ciphertext, syncKey);
-                    var tx = System.Text.Json.JsonSerializer.Deserialize<CapturedTransaction>(plain);
-                    var newId = CaptureIngestService.Ingest(companyData, tx!);
+                    return (item.Id, Tx: System.Text.Json.JsonSerializer.Deserialize<CapturedTransaction>(plain), Error: (Exception?)null);
+                }
+                catch (Exception ex)
+                {
+                    return (item.Id, Tx: (CapturedTransaction?)null, Error: ex);
+                }
+            }).ToList(), ct);
+            if (CompanyChanged()) return;
+
+            var malformedIds = new List<int>();
+            var ingestedIds = new List<int>();
+            var duplicateIds = new List<int>();
+            foreach (var item in decoded)
+            {
+                try
+                {
+                    if (item.Error != null)
+                        System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(item.Error);
+                    var newId = CaptureIngestService.Ingest(companyData, item.Tx!);
                     if (newId == null)
                         // Already ingested in a prior cycle: nothing new to add, but see below for
                         // when it is safe to ack.
@@ -820,7 +865,7 @@ public partial class App : Application
                 Avalonia.Threading.Dispatcher.UIThread.Post(() =>
                 {
                     if (!saved)
-                        CompanyManager?.MarkAsChanged();
+                        CompanyManager?.MarkChangedWithoutUndo();
 
                     _receiptsPageViewModel?.RefreshReceiptsCommand.Execute(null);
                     _expensesPageViewModel?.RefreshExpensesCommand.Execute(null);
@@ -1028,9 +1073,53 @@ public partial class App : Application
     /// <summary>
     /// Raises the PlanStatusChanged event.
     /// </summary>
-    public static void RaisePlanStatusChanged(bool hasPremium)
+    public static void RaisePlanStatusChanged(bool hasPremium, bool hasTrialFeatures)
     {
-        PlanStatusChanged?.Invoke(null, new PlanStatusChangedEventArgs(hasPremium));
+        PlanStatusChanged?.Invoke(null, new PlanStatusChangedEventArgs(hasPremium, hasTrialFeatures));
+    }
+
+    /// <summary>Whether this computer's Premium trial is running, from the end date last read from the website.</summary>
+    public static bool IsPremiumTrialActive =>
+        PremiumTrialService.IsActive(SettingsService?.GlobalSettings.PremiumTrialEndsUtc, PremiumTrialNowUtc);
+
+    private static readonly System.Diagnostics.Stopwatch _premiumTrialClockWatch = new();
+
+    /// <summary>The time the trial is measured at, which keeps moving forward with the time the app has run even when the computer's clock is turned back.</summary>
+    public static DateTime PremiumTrialNowUtc
+    {
+        get
+        {
+            var latest = SettingsService?.GlobalSettings.PremiumTrialClockUtc;
+            if (latest != null && _premiumTrialClockWatch.IsRunning)
+                latest += _premiumTrialClockWatch.Elapsed;
+            return PremiumTrialService.TrialNow(DateTime.UtcNow, latest);
+        }
+    }
+
+    /// <summary>Keeps the time the trial has been measured at, so a restart with the clock turned back still counts from it.</summary>
+    private static void AdvancePremiumTrialClock()
+    {
+        if (SettingsService is not { } settingsService || settingsService.GlobalSettings.PremiumTrialEndsUtc == null)
+            return;
+
+        settingsService.GlobalSettings.PremiumTrialClockUtc = PremiumTrialNowUtc;
+        _premiumTrialClockWatch.Restart();
+        _ = settingsService.SaveGlobalSettingsAsync();
+    }
+
+    private static Task<bool>? _startupLicenseLoad;
+
+    /// <summary>
+    /// Whether the plan includes fingerprint and face sign-in, waiting for the saved licence when a company opens at startup before the plan is applied.
+    /// </summary>
+    private static async Task<bool> PlanIncludesBiometricLoginAsync()
+    {
+        if (_appShellViewModel?.SidebarViewModel.HasTrialFeatures == true || IsPremiumTrialActive)
+        {
+            return true;
+        }
+
+        return _startupLicenseLoad is { } pending && await pending;
     }
 
     /// <summary>
@@ -1258,6 +1347,9 @@ public partial class App : Application
     private static bool _suppressSavedFeedback;
     private static bool _isOpeningCompany;
 
+    // True while the password prompt waits for another retry at opening a company.
+    private static bool _awaitingOpenPassword;
+
     // Started by each way of opening a company and reported once its dashboard is showing. The path
     // stops a created company, which also raises CompanyOpened, reporting a failed open's timer.
     private sealed record CompanyOpenTiming(System.Diagnostics.Stopwatch Timer, string Kind, string FilePath);
@@ -1371,6 +1463,40 @@ public partial class App : Application
     public static bool HasReportsPageUnsavedChanges => _appShellViewModel?.HasReportsPageUnsavedChanges ?? false;
 
     /// <summary>
+    /// Gets whether the open company has edits that are not in its file: undoable ones since the last
+    /// save, or a change with no undo entry.
+    /// </summary>
+    public static bool HasUnsavedCompanyChanges =>
+        !UndoRedoManager.IsAtSavedState || CompanyManager?.HasChangesWithoutUndo == true;
+
+    /// <summary>
+    /// Writes a settings change that has no undo entry to the company's file at once; when it can't
+    /// be written now, it waits for the next save and closing asks about it.
+    /// </summary>
+    public static async Task SaveSettingChangeAsync(string description)
+    {
+        if (CompanyManager is not { } manager)
+            return;
+
+        // The sample company is only ever saved as a new file.
+        if (manager.IsSampleCompany)
+        {
+            manager.MarkChangedWithoutUndo();
+            return;
+        }
+
+        try
+        {
+            await manager.SaveSettingsNowOrLaterAsync();
+        }
+        catch (Exception ex)
+        {
+            ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, $"Failed to save {description}");
+            manager.MarkChangedWithoutUndo();
+        }
+    }
+
+    /// <summary>
     /// Shows a confirmation dialog for reports unsaved changes and returns whether to proceed.
     /// </summary>
     public static Task<bool> ConfirmReportsUnsavedChangesAsync()
@@ -1390,6 +1516,7 @@ public partial class App : Application
 
     public override void Initialize()
     {
+        Utilities.NumberCulture.Apply();
         AvaloniaXamlLoader.Load(this);
     }
 
@@ -1633,7 +1760,7 @@ public partial class App : Application
             // Sync HasUnsavedChanges with undo/redo state (both MainWindow and Header)
             UndoRedoManager.StateChanged += (_, _) =>
             {
-                var hasChanges = !UndoRedoManager.IsAtSavedState;
+                var hasChanges = HasUnsavedCompanyChanges;
                 _mainWindowViewModel.HasUnsavedChanges = hasChanges;
                 _appShellViewModel.HeaderViewModel.HasUnsavedChanges = hasChanges;
             };
@@ -1642,7 +1769,7 @@ public partial class App : Application
             void RefreshDerivedDataAfterUndoRedo()
             {
                 CompanyManager?.NotifyDataChanged();
-                var hasChanges = !UndoRedoManager.IsAtSavedState;
+                var hasChanges = HasUnsavedCompanyChanges;
                 if (_mainWindowViewModel != null)
                     _mainWindowViewModel.HasUnsavedChanges = hasChanges;
                 if (_appShellViewModel != null)
@@ -1764,11 +1891,14 @@ public partial class App : Application
             StartupTimeline.MarkWindowBuilt();
 
             // Exiting does not close the company, so its decrypted copy is removed here.
-            desktop.Exit += (_, _) =>
+            static void RemoveDecryptedCopies()
             {
                 CompanyManager?.DeleteWorkingDirectoryOnExit();
                 ReceiptTempCleanup.ClearProtected();
-            };
+            }
+            desktop.Exit += (_, _) => RemoveDecryptedCopies();
+            // Installing an update ends the process directly, which skips the Exit event above.
+            AppDomain.CurrentDomain.ProcessExit += (_, _) => RemoveDecryptedCopies();
 
             // Close the splash only once the main window is actually on screen.
             if (splash != null)
@@ -1869,6 +1999,7 @@ public partial class App : Application
             var licenseLoad = LicenseService is { } licenseService
                 ? Task.Run(() => licenseService.LoadLicense())
                 : Task.FromResult(false);
+            _startupLicenseLoad = licenseLoad;
 
             // Load recent companies asynchronously (footer reads from .argo files)
             await LoadRecentCompaniesAsync();
@@ -2034,10 +2165,18 @@ public partial class App : Application
                 }
                 else
                 {
+                    AdvancePremiumTrialClock();
+                    if (IsPremiumTrialActive)
+                    {
+                        _appShellViewModel.SetPlanStatus(false);
+                    }
+
                     // Fetch plan details from API so the upgrade modal is ready
                     _ = _appShellViewModel.UpgradeModalViewModel.FetchPlansAsync();
+                    _ = RefreshPremiumTrialAsync();
                 }
             }
+            _startupLicenseLoad = null;
 
             // Check for updates in the background (desktop only)
             await CheckForUpdatesInBackgroundAsync();
@@ -2047,6 +2186,145 @@ public partial class App : Application
             // Log error but don't crash the app
             ErrorLogger?.LogError(ex, ErrorCategory.Unknown, "Error during async initialization");
         }
+    }
+
+    /// <summary>
+    /// Reads this computer's Premium trial from the website and applies it, then shows the end notice once when it has run out.
+    /// </summary>
+    private static async Task RefreshPremiumTrialAsync()
+    {
+        try
+        {
+            if (SharedHttpClient is not { } client || SettingsService is not { } settingsService)
+            {
+                return;
+            }
+
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            var status = await PremiumTrialService.FetchAsync(client, LicenseAuthHelper.GetDeviceId(), timeout.Token);
+            if (status != null)
+            {
+                var settings = settingsService.GlobalSettings;
+                var ends = PremiumTrialService.EndsFrom(status, DateTime.UtcNow);
+
+                // The end time is worked out from seconds left, so it moves a little on every check and is saved only when it really changed.
+                var changed = (settings.PremiumTrialEndsUtc, ends) switch
+                {
+                    (null, null) => false,
+                    ({ } saved, { } fresh) => Math.Abs((saved - fresh).TotalMinutes) >= 1,
+                    _ => true
+                };
+
+                // The website's answer is timed from this computer's clock as it reads now, so the kept measuring time starts again from it.
+                if (changed || settings.PremiumTrialClockUtc != null)
+                {
+                    settings.PremiumTrialEndsUtc = ends;
+                    settings.PremiumTrialClockUtc = null;
+                    await settingsService.SaveGlobalSettingsAsync();
+                }
+            }
+
+            await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(async () =>
+            {
+                if (_appShellViewModel is not { } shell || shell.SidebarViewModel.HasPremium)
+                {
+                    return;
+                }
+
+                shell.SetPlanStatus(false);
+                await ShowTrialEndedOnceAsync();
+            });
+        }
+        catch (Exception ex)
+        {
+            NetworkFailure.Report(ErrorLogger, ex, "Premium trial check failed");
+        }
+    }
+
+    private static Avalonia.Threading.DispatcherTimer? _premiumTrialTimer;
+
+    /// <summary>
+    /// Wakes the app every hour while the trial runs to move the header's countdown, and at its end to turn the trial features off.
+    /// Called on every plan change, so it also settles whether the trial's end still needs announcing.
+    /// </summary>
+    public static void SchedulePremiumTrialCheck(bool hasPremium)
+    {
+        _premiumTrialTimer?.Stop();
+        _premiumTrialTimer = null;
+
+        // Someone who has had Premium is not told their trial ended when the subscription later lapses.
+        if (hasPremium && SettingsService is { GlobalSettings.PremiumTrialEndShown: false } settingsService)
+        {
+            settingsService.GlobalSettings.PremiumTrialEndShown = true;
+            _ = settingsService.SaveGlobalSettingsAsync();
+        }
+
+        var ends = SettingsService?.GlobalSettings.PremiumTrialEndsUtc;
+        if (hasPremium || ends is not { } endsUtc || !PremiumTrialService.IsActive(endsUtc, PremiumTrialNowUtc))
+        {
+            return;
+        }
+
+        var untilEnd = (endsUtc - PremiumTrialNowUtc).Ticks;
+        var timer = new Avalonia.Threading.DispatcherTimer
+        {
+            Interval = TimeSpan.FromTicks(Math.Clamp(untilEnd, TimeSpan.TicksPerSecond, TimeSpan.TicksPerHour))
+        };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            if (_premiumTrialTimer != timer)
+            {
+                return;
+            }
+
+            _premiumTrialTimer = null;
+            OnPremiumTrialTimerTick();
+        };
+        _premiumTrialTimer = timer;
+        timer.Start();
+    }
+
+    private static void OnPremiumTrialTimerTick()
+    {
+        if (_appShellViewModel is not { } shell || shell.SidebarViewModel.HasPremium)
+        {
+            return;
+        }
+
+        AdvancePremiumTrialClock();
+        if (IsPremiumTrialActive)
+        {
+            shell.HeaderViewModel.RefreshTrial();
+            SchedulePremiumTrialCheck(hasPremium: false);
+            return;
+        }
+
+        shell.SetPlanStatus(false);
+        _ = ShowTrialEndedOnceAsync();
+    }
+
+    /// <summary>
+    /// Opens the upgrade screen with a note the first time the app sees that the trial has ended.
+    /// </summary>
+    private static async Task ShowTrialEndedOnceAsync()
+    {
+        if (SettingsService is not { } settingsService || _appShellViewModel is not { } shell)
+        {
+            return;
+        }
+
+        var settings = settingsService.GlobalSettings;
+        if (settings.PremiumTrialEndShown || !PremiumTrialService.HasEnded(settings.PremiumTrialEndsUtc, PremiumTrialNowUtc))
+        {
+            return;
+        }
+
+        settings.PremiumTrialEndShown = true;
+        await settingsService.SaveGlobalSettingsAsync();
+
+        shell.UpgradeModalViewModel.Notice = "Your Premium trial has ended. Insights, payroll, fingerprint and face sign-in, and the API are part of Premium.".Translate();
+        OpenUpgradeModal("trial-ended");
     }
 
     /// <summary>
@@ -2649,6 +2927,50 @@ public partial class App : Application
     }
 
     /// <summary>
+    /// Gives a renamed company's backup copies its new name, so they are still listed, pruned and timed from.
+    /// </summary>
+    private static void RenameBackupCopies(string oldFilePath, string newFilePath)
+    {
+        if (SettingsService?.GlobalSettings.Backups is not { } settings || CompanyManager?.CurrentCompanyName is not { } newName)
+            return;
+
+        // A name ending in a dot is saved with the dot left off the file name but kept on its copies.
+        var oldName = Path.GetFileNameWithoutExtension(oldFilePath);
+        var backups = new BackupService(ErrorLogger);
+        backups.RenameCopies(settings, newFilePath, oldName, newName);
+        backups.RenameCopies(settings, newFilePath, oldName + ".", newName);
+    }
+
+    /// <summary>
+    /// Moves or copies the password fingerprint unlock uses to a company's new file path, since it is stored under the path.
+    /// </summary>
+    private static void MoveBiometricPassword(string oldFilePath, string newFilePath, bool keepOld = false)
+    {
+        try
+        {
+            var oldId = GetBiometricFileId(oldFilePath);
+            var newId = GetBiometricFileId(newFilePath);
+
+            // A rename that only changes capital letters keeps the same id, so clearing the old one would delete the password just stored.
+            if (oldId == newId)
+                return;
+
+            var platformService = PlatformServiceFactory.GetPlatformService();
+            var password = platformService.GetPasswordForBiometric(oldId);
+            if (string.IsNullOrEmpty(password))
+                return;
+
+            platformService.StorePasswordForBiometric(newId, password);
+            if (!keepOld)
+                platformService.ClearPasswordForBiometric(oldId);
+        }
+        catch (Exception ex)
+        {
+            ErrorLogger?.LogError(ex, ErrorCategory.Authentication, "Failed to carry the biometric password to the company's new file");
+        }
+    }
+
+    /// <summary>
     /// Generates a stable file ID for biometric password storage from a file path.
     /// </summary>
     private static string GetBiometricFileId(string filePath)
@@ -2658,6 +2980,28 @@ public partial class App : Application
         var bytes = System.Security.Cryptography.SHA256.HashData(
             System.Text.Encoding.UTF8.GetBytes(normalizedPath));
         return Convert.ToHexString(bytes)[..32]; // First 32 hex chars (16 bytes)
+    }
+
+    /// <summary>
+    /// Swaps a passed fingerprint or face check for the password stored for the file, asking for
+    /// the password by hand while none is stored. Any other answer comes back unchanged.
+    /// </summary>
+    private static async Task<string?> PasswordFromPromptAnswerAsync(string? answer, string filePath)
+    {
+        var passwordModal = _appShellViewModel!.PasswordPromptModalViewModel;
+        while (passwordModal.IsBiometricAnswer(answer))
+        {
+            var stored = PlatformServiceFactory.GetPlatformService().GetPasswordForBiometric(GetBiometricFileId(filePath));
+            if (!string.IsNullOrEmpty(stored))
+            {
+                return stored;
+            }
+
+            passwordModal.ShowError("Stored password not found. Please enter the password manually.".Translate());
+            answer = await passwordModal.WaitForPasswordAsync();
+        }
+
+        return answer;
     }
 
     /// <summary>
@@ -3195,7 +3539,7 @@ public partial class App : Application
             // Detect currency written into the amount cells (symbols/codes).
             try
             {
-                var currencyScan = CurrencyImportPreparer.ScanWorkbook(filePath, updatedAnalysis);
+                var currencyScan = CurrencyImportPreparer.ScanWorkbook(filePath, updatedAnalysis, companyData.Settings.Localization.Currency);
                 if (currencyScan.Ambiguities.Count > 0)
                 {
                     var companyCurrency = companyData.Settings.Localization.Currency;
@@ -3577,12 +3921,29 @@ public partial class App : Application
 
         try
         {
+            // A company left open on the file the backup replaces would save its own data over the restored copy.
+            if (CompanyManager.CurrentFilePath is { } currentPath
+                && PlatformServiceFactory.GetPlatformService().PathComparer.Equals(Path.GetFullPath(currentPath), Path.GetFullPath(destPath)))
+            {
+                await CompanyManager.CloseCompanyAsync();
+            }
+
             // Copy the backup file to the new .argo path
             File.Copy(backupPath, destPath, overwrite: true);
+            PlatformServiceFactory.GetPlatformService().ClearPasswordForBiometric(GetBiometricFileId(destPath));
 
             // Open it as a new company (this closes the current one)
-            await OpenCompanyWithRetryAsync(destPath, "backup", leavingConfirmed: true);
+            _restoringCompanyPath = destPath;
+            var opened = await OpenCompanyWithRetryAsync(destPath, "backup", leavingConfirmed: true);
             _ = TelemetryManager?.TrackFeatureAsync(FeatureName.BackupRestored);
+
+            // No password is stored for fingerprint unlock under the restored copy's path, so its biometric login starts off.
+            if (opened && CompanyManager.CurrentCompanySettings?.Security is { BiometricEnabled: true } security)
+            {
+                security.BiometricEnabled = false;
+                _appShellViewModel.SettingsModalViewModel.SetBiometricLoginWithoutAuth(false);
+                await SaveSettingChangeAsync("the biometric login setting");
+            }
         }
         catch (Exception ex)
         {
@@ -3590,7 +3951,17 @@ public partial class App : Application
             ErrorLogger?.LogError(ex, ErrorCategory.Import, "Failed to restore from backup");
             await ShowErrorDialogAsync("Restore Failed".Translate(), "Failed to restore from backup: {0}".TranslateFormat(ErrorText.For(ex)));
         }
+        finally
+        {
+            _restoringCompanyPath = null;
+        }
     }
+
+    /// <summary>The company file a restore from backup is opening, whose password prompt leaves out fingerprint unlock.</summary>
+    private static string? _restoringCompanyPath;
+
+    private static bool IsSameBiometricFile(string filePath, string? otherPath) =>
+        otherPath != null && GetBiometricFileId(filePath) == GetBiometricFileId(otherPath);
 
     /// <summary>
     /// Set while several files are imported as one job, after the copy for the whole job is taken.
@@ -3833,6 +4204,19 @@ public partial class App : Application
         Action<List<Core.Models.BankMatching.BankStatementLine>>? sampleAdded = null)
     {
         var isSample = sampleAdded != null;
+
+        // Lines go straight onto the page with no review, so a card statement that lists purchases as positive amounts is turned around here, before it is checked against statements already imported.
+        if (!isSample && BankStatementImportService.IsMostlyMoneyIn(lines) &&
+            await ConfirmDialogAsync(
+                "Bank Matching".Translate(),
+                "Most of the {0} transactions in this statement are money in. Card statements often list purchases as positive amounts. Should they be money out instead?"
+                    .TranslateFormat(lines.Count),
+                "Make them money out".Translate(),
+                "Keep as money in".Translate()))
+        {
+            BankStatementImportService.SwapMoneyInAndOut(lines);
+        }
+
         // A statement overlapping one already imported would double those lines, so it is asked about rather than assumed.
         var readCount = lines.Count;
         var fresh = BankStatementImportService.WithoutAlreadyImported(lines, companyData.BankImportSessions);
@@ -4452,9 +4836,8 @@ public partial class App : Application
         if (!await ConfirmReportsUnsavedChangesAsync())
             return false;
 
-        // UndoRedoManager's saved state, which correctly accounts for undoing back to the
-        // last-saved point.
-        if (UndoRedoManager.IsAtSavedState)
+        // Undoing back to the last save counts as nothing to save, but a change with no undo entry still does.
+        if (!HasUnsavedCompanyChanges)
             return true;
 
         switch (await ShowUnsavedChangesDialogAsync())
@@ -4494,6 +4877,18 @@ public partial class App : Application
         }
     }
 
+    /// <summary>Asks what closing the window asks before an update closes the app, and returns false when the user stays so the update waits.</summary>
+    internal static async Task<bool> ConfirmBeforeUpdateAsync()
+    {
+        if (CompanyManager?.IsSampleCompany != true || !HasUnsavedCompanyChanges)
+            return await ConfirmReportsUnsavedChangesAsync();
+
+        var confirmed = await ConfirmLeavingCompanyAsync();
+        // A save leaves its overlay up for the caller, and the update would leave it covering the app if it is called off.
+        _mainWindowViewModel?.HideLoading();
+        return confirmed;
+    }
+
     /// <summary>
     /// Opens a company file with password retry support.
     /// Shows password modal on encrypted files and retries on wrong password.
@@ -4501,12 +4896,13 @@ public partial class App : Application
     /// <param name="filePath">The company file to open.</param>
     /// <param name="source">How the file was reached, reported with the open's timing.</param>
     /// <param name="leavingConfirmed">True when the caller has already asked about unsaved changes.</param>
-    private static async Task OpenCompanyWithRetryAsync(string filePath, string source, bool leavingConfirmed = false)
+    /// <returns>True when the company opened.</returns>
+    private static async Task<bool> OpenCompanyWithRetryAsync(string filePath, string source, bool leavingConfirmed = false)
     {
-        if (CompanyManager == null || _mainWindowViewModel == null || _appShellViewModel == null) return;
+        if (CompanyManager == null || _mainWindowViewModel == null || _appShellViewModel == null) return false;
         // A recent company clicked twice asks again while the first open is still loading.
-        if (CompanyManager.IsOpening) return;
-        if (!leavingConfirmed && !await ConfirmLeavingCompanyAsync()) return;
+        if (CompanyManager.IsOpening) return false;
+        if (!leavingConfirmed && !await ConfirmLeavingCompanyAsync()) return false;
 
         var passwordModal = _appShellViewModel.PasswordPromptModalViewModel;
 
@@ -4526,14 +4922,13 @@ public partial class App : Application
                 passwordModal.Close();
 
                 await LoadRecentCompaniesAsync();
+                return true;
             }
-            else
-            {
-                // User cancelled password prompt
-                _isOpeningCompany = false;
-                _mainWindowViewModel.HideLoading();
-                CancelCompanyOpenTiming();
-            }
+
+            // User cancelled password prompt
+            _mainWindowViewModel.HideLoading();
+            CancelCompanyOpenTiming();
+            return false;
         }
         catch (CompanyPasswordException)
         {
@@ -4545,18 +4940,18 @@ public partial class App : Application
             passwordModal.ShowError("Invalid password. Please try again.".Translate());
 
             // Wait for the user to retry
-            var newPassword = await passwordModal.WaitForPasswordAsync();
+            var newPassword = await WaitForRetryPasswordAsync(filePath);
 
             if (string.IsNullOrEmpty(newPassword))
             {
                 // User cancelled
                 passwordModal.Close();
-                return;
+                return false;
             }
 
             // Close the modal and retry with the new password
             passwordModal.Close();
-            await OpenCompanyWithPasswordRetryAsync(filePath, newPassword, source);
+            return await OpenCompanyWithPasswordRetryAsync(filePath, newPassword, source);
         }
         catch (FileNotFoundException)
         {
@@ -4617,6 +5012,23 @@ public partial class App : Application
             ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "Failed to open company file");
             await ShowErrorDialogAsync("Error".Translate(), "Failed to open file: {0}".TranslateFormat(ErrorText.For(ex)));
         }
+        return false;
+    }
+
+    /// <summary>
+    /// Waits for the user to answer the password prompt again after a wrong password.
+    /// </summary>
+    private static async Task<string?> WaitForRetryPasswordAsync(string filePath)
+    {
+        _awaitingOpenPassword = true;
+        try
+        {
+            return await PasswordFromPromptAnswerAsync(await _appShellViewModel!.PasswordPromptModalViewModel.WaitForPasswordAsync(), filePath);
+        }
+        finally
+        {
+            _awaitingOpenPassword = false;
+        }
     }
 
     /// <summary>
@@ -4638,12 +5050,14 @@ public partial class App : Application
 
         var passwordModal = _appShellViewModel.PasswordPromptModalViewModel;
 
+        _isOpeningCompany = true;
         _mainWindowViewModel.ShowLoading("Opening company...".Translate());
         StartFileOpenTiming(filePath, source);
 
         try
         {
             var success = await CompanyManager.OpenCompanyAsync(filePath, password);
+            _isOpeningCompany = false;
             if (success)
             {
                 passwordModal.Close();
@@ -4660,13 +5074,14 @@ public partial class App : Application
         catch (CompanyPasswordException)
         {
             // Wrong password again - show error and retry
+            _isOpeningCompany = false;
             _mainWindowViewModel.HideLoading();
             CancelCompanyOpenTiming();
 
             passwordModal.ShowError("Invalid password. Please try again.".Translate());
 
             // Wait for the user to retry
-            var newPassword = await passwordModal.WaitForPasswordAsync();
+            var newPassword = await WaitForRetryPasswordAsync(filePath);
 
             if (string.IsNullOrEmpty(newPassword))
             {
@@ -4681,6 +5096,7 @@ public partial class App : Application
         }
         catch (CompanyAlreadyOpenException)
         {
+            _isOpeningCompany = false;
             _mainWindowViewModel.HideLoading();
             CancelCompanyOpenTiming();
             passwordModal.Close();
@@ -4689,6 +5105,7 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
+            _isOpeningCompany = false;
             _mainWindowViewModel.HideLoading();
             CancelCompanyOpenTiming();
             passwordModal.Close();
@@ -4724,7 +5141,18 @@ public partial class App : Application
             {
                 // Suppress the default CompanySaved feedback, we show our own with forceSaved
                 _suppressSavedFeedback = true;
-                await CompanyManager!.SaveCompanyAsAsync(filePath);
+                var oldFilePath = CompanyManager!.CurrentFilePath;
+                await CompanyManager.SaveCompanyAsAsync(filePath);
+                if (oldFilePath != null && CompanyManager.CurrentFilePath is { } newFilePath)
+                {
+                    MoveBiometricPassword(oldFilePath, newFilePath, keepOld: true);
+                    if (SettingsService != null)
+                    {
+                        SettingsService.CarryCompanySettings(oldFilePath, newFilePath, keepOld: true);
+                        _ = SettingsService.SaveGlobalSettingsAsync();
+                    }
+                }
+                ChartSettingsService.Instance.FollowCompanyTo(CompanyManager.CurrentFilePath);
 
                 // Refresh UI with the (possibly updated) company name
                 var newName = CompanyManager.CurrentCompanyName ?? "Company";
@@ -5179,7 +5607,7 @@ public partial class App : Application
         navigationService.RegisterPage("Insights", _ =>
         {
             _insightsPageViewModel ??= new InsightsPageViewModel();
-            _insightsPageViewModel.HasPremium = _appShellViewModel?.SidebarViewModel.HasPremium ?? false;
+            _insightsPageViewModel.HasPremium = _appShellViewModel?.SidebarViewModel.HasTrialFeatures ?? false;
             return new InsightsPage { DataContext = _insightsPageViewModel };
         });
         navigationService.RegisterPage("Reports", _ => new ReportsPage { DataContext = _reportsPageViewModel ??= new ReportsPageViewModel() });
@@ -5367,7 +5795,7 @@ public partial class App : Application
                 _payRunsPageViewModel = new PayRunsPageViewModel();
                 _payRunsPageViewModel.UpgradeRequested += (_, _) => _appShellViewModel!.UpgradeModalViewModel.OpenCommand.Execute(null);
             }
-            _payRunsPageViewModel.HasPremium = _appShellViewModel!.SidebarViewModel.HasPremium;
+            _payRunsPageViewModel.HasPremium = _appShellViewModel!.SidebarViewModel.HasTrialFeatures;
             _payRunsPageViewModel.Load();
             return new PayRunsPage { DataContext = _payRunsPageViewModel };
         });
@@ -5471,7 +5899,10 @@ public partial class App : Application
 /// <summary>
 /// Event arguments for plan status changes.
 /// </summary>
-public class PlanStatusChangedEventArgs(bool hasPremium) : EventArgs
+public class PlanStatusChangedEventArgs(bool hasPremium, bool hasTrialFeatures) : EventArgs
 {
     public bool HasPremium { get; } = hasPremium;
+
+    /// <summary>Premium or a running trial: what Insights, payroll, biometric sign-in and the API check. Limits check HasPremium.</summary>
+    public bool HasTrialFeatures { get; } = hasTrialFeatures;
 }

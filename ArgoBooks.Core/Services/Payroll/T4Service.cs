@@ -109,6 +109,17 @@ public class T4Service
         .Trim()
         .ToUpperInvariant();
 
+    /// <summary>
+    /// Whether the line was earned while CPP exempt. The employee's current setting only counts for a line that withheld
+    /// nothing, because lines saved before October 2026 do not record the exemption.
+    /// </summary>
+    internal static bool WasCppExempt(PayRunLine line, Employee employee) =>
+        line.CppExempt || (employee.IsCppExempt && line.CppEmployee == 0m && line.Cpp2Employee == 0m);
+
+    /// <summary>Whether the line was earned while EI exempt, read the same way as <see cref="WasCppExempt"/>.</summary>
+    internal static bool WasEiExempt(PayRunLine line, Employee employee) =>
+        line.EiExempt || (employee.IsEiExempt && line.EiEmployee == 0m);
+
     private static T4Slip BuildSlip(Employee employee, string province, List<PayRunLine> lines,
                                     EarningsCeilings ceilings, decimal pensionableBefore, decimal insurableBefore)
     {
@@ -119,11 +130,8 @@ public class T4Service
         decimal qpip = lines.Sum(l => l.QpipEmployee);
 
         // Exempt for the WHOLE year, which is what boxes 28 and the nil earnings in 24 and 26 mean.
-        decimal cppWithheld = lines.Sum(l => l.CppEmployee) + lines.Sum(l => l.Cpp2Employee);
-        decimal eiWithheld = lines.Sum(l => l.EiEmployee);
-
-        bool cppExemptAllYear = employee.IsCppExempt && cppWithheld == 0m;
-        bool eiExemptAllYear = employee.IsEiExempt && eiWithheld == 0m;
+        bool cppExemptAllYear = lines.All(l => WasCppExempt(l, employee));
+        bool eiExemptAllYear = lines.All(l => WasEiExempt(l, employee));
 
         // Exempt for PART of the year: only the pay earned while contributing is pensionable or insurable.
         decimal pensionableGross = lines.Where(l => !l.CppExempt).Sum(l => l.GrossPay);

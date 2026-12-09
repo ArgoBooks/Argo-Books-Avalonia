@@ -1,10 +1,18 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.Linq;
 using ArgoBooks.Core.Services.Sync;
+using CommunityToolkit.Mvvm.ComponentModel;
+using LiveChartsCore;
+using LiveChartsCore.SkiaSharpView;
 
 namespace ArgoBooks.Mobile.ViewModels;
 
 /// <summary>
-/// Home tab: money in/out/profit stat cards, a cash-flow chart built from the Revenue/Expenses
-/// row lists (grouped by month), "who owes you" (customers with an outstanding balance), and a
+/// Home tab: money in/out/profit stat cards, a cash-flow chart of the desktop's monthly totals,
+/// "who owes you" (customers with an outstanding balance), and a
 /// short recent-activity feed. Read-only, mirrors the desktop dashboard totals.
 /// </summary>
 public partial class DashboardViewModel : ViewModelBase
@@ -126,8 +134,22 @@ public partial class DashboardViewModel : ViewModelBase
             }
         }
 
-        Accumulate(snapshot.Revenue, isIn: true);
-        Accumulate(snapshot.Expenses, isIn: false);
+        // A snapshot from a desktop that predates the monthly totals is drawn from its rows instead.
+        if (snapshot.MonthlyCashFlow is { Count: > 0 })
+        {
+            foreach (var total in snapshot.MonthlyCashFlow)
+            {
+                if (DateTime.TryParseExact(total.Month, "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out var month))
+                {
+                    months.Add((month, total.MoneyIn, total.MoneyOut));
+                }
+            }
+        }
+        else
+        {
+            Accumulate(snapshot.Revenue, isIn: true);
+            Accumulate(snapshot.Expenses, isIn: false);
+        }
 
         if (months.Count == 0)
         {

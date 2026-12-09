@@ -50,4 +50,8 @@ public class ArgoApiIntegrationSettings
     /// </summary>
     [JsonPropertyName("importedBatches")]
     public List<string> ImportedBatches { get; set; } = new();
+
+    /// <summary>Batches an undo took out of the books while the server could not be told, handed back on the next sync.</summary>
+    [JsonPropertyName("unreleasedBatches")]
+    public List<string> UnreleasedBatches { get; set; } = new();
 }

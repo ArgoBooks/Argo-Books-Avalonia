@@ -212,7 +212,7 @@ public class SpreadsheetExportService
         // Data rows
         foreach (var row in rows)
         {
-            sb.AppendLine(string.Join(",", row.Select(v => EscapeCsv(FormatValue(v)))));
+            sb.AppendLine(string.Join(",", row.Select(v => EscapeCsv(FormatValue(v, EveryDecimal)))));
         }
 
         sb.AppendLine();
@@ -262,7 +262,7 @@ public class SpreadsheetExportService
                 foreach (var value in row)
                 {
                     table.Cell().Background(bgColor)
-                        .Padding(3).Text(FormatValue(value)).FontSize(10);
+                        .Padding(3).Text(FormatValue(value, ReadableDecimal)).FontSize(10);
                 }
             }
 
@@ -337,6 +337,7 @@ public class SpreadsheetExportService
     {
         var (stateLabel, _, postalLabel, _) = ImportSchemaDefinition.GetAddressLabels(_country);
         var headers = new[] { "ID", "Name", "Company", "Email", "Phone", "Street", "City", stateLabel, postalLabel, "Country", "Notes", "Status", "Total Purchases" };
+        var purchases = TopCustomers.ByCustomer(data.Revenues, RefundAggregator.ForPaidSales(data), DateTime.MinValue, DateTime.MaxValue);
         var rows = data.Customers.Select(c => new object[]
         {
             c.Id,
@@ -351,7 +352,7 @@ public class SpreadsheetExportService
             c.Address.Country,
             c.Notes,
             c.Status.ToString(),
-            c.TotalPurchases
+            Math.Round(purchases.GetValueOrDefault(c.Id)?.Total((amountUSD, _) => amountUSD) ?? 0, 2)
         }).ToList();
         return (headers, rows);
     }
@@ -419,7 +420,7 @@ public class SpreadsheetExportService
         // The name sits beside the id so a sheet of scanned receipts can be read on its own, without holding it next to the Suppliers sheet to find out who SUP-014 is. Presentation only.
         var supplierNames = NameLookup(data.Suppliers, s => s.Id, s => s.Name);
 
-        var headers = new[] { "ID", "Date", "Supplier ID", "Supplier Name", "Product", "Quantity", "Unit Price", "Tax", "Shipping", "Total", "Reference", "Payment Method", "Due Date", "Paid Date", "Currency" };
+        var headers = new[] { "ID", "Date", "Supplier ID", "Supplier Name", "Product", "Quantity", "Unit Price", "Tax", "Shipping", "Total", "Reference", "Payment Method", "Due Date", "Paid Date", "Currency", "Purchase Order ID" };
         var filtered = data.Expenses.Where(p => IsInDateRange(p.Date, startDate, endDate));
         var rows = filtered.Select(p => new object[]
         {
@@ -437,7 +438,8 @@ public class SpreadsheetExportService
             p.PaymentMethod.ToString(),
             p.DueDate is { } due ? (object)due : "",
             p.PaidDate is { } paid ? (object)paid : "",
-            p.OriginalCurrency
+            p.OriginalCurrency,
+            p.PurchaseOrderId ?? ""
         }).ToList();
         return (headers, rows);
     }
@@ -705,18 +707,21 @@ public class SpreadsheetExportService
     {
         var supplierNames = NameLookup(data.Suppliers, s => s.Id, s => s.Name);
 
-        var headers = new[] { "ID", "Supplier ID", "Supplier Name", "Order Date", "Expected Date", "Total", "Status", "Currency" };
+        var headers = new[] { "ID", "PO Number", "Supplier ID", "Supplier Name", "Order Date", "Expected Date", "Shipping", "Total", "Status", "Currency", "Notes" };
         var filtered = data.PurchaseOrders.Where(p => IsInDateRange(p.OrderDate, startDate, endDate));
         var rows = filtered.Select(p => new object[]
         {
             p.Id,
+            p.PoNumber,
             p.SupplierId,
             Named(supplierNames, p.SupplierId),
             p.OrderDate,
             p.ExpectedDeliveryDate,
+            p.ShippingCost,
             p.Total,
             p.Status.ToString(),
-            p.OriginalCurrency
+            p.OriginalCurrency,
+            p.Notes
         }).ToList();
         return (headers, rows);
     }
@@ -950,13 +955,17 @@ public class SpreadsheetExportService
         return true;
     }
 
-    private static string FormatValue(object? value)
+    // A CSV can be imported back, so it keeps every digit; a PDF is only read, so it stops at six places.
+    private const string EveryDecimal = "0.00##########################";
+    private const string ReadableDecimal = "0.00####";
+
+    private static string FormatValue(object? value, string decimalFormat)
     {
         return value switch
         {
             null => "",
             DateTime dt => dt == DateTime.MinValue ? "" : dt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            decimal d => d.ToString("F2", CultureInfo.InvariantCulture),
+            decimal d => d.ToString(decimalFormat, CultureInfo.InvariantCulture),
             _ => value.ToString() ?? ""
         };
     }

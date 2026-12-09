@@ -126,8 +126,7 @@ public class PayrollService(PayrollRateService? rateService = null)
                 {
                     GrossPay = gross,
 
-                    // Only the bonus is treated as non-periodic.
-                    NonPeriodicPay = line.Bonus,
+                    NonPeriodicPay = line.NonPeriodicPay,
                     RegularPayPerPeriod = RegularPayPerPeriod(data, employee, run),
                     Province = employee.Province,
                     PayPeriodsPerYear = employee.PayFrequency.PeriodsPerYear(),
@@ -186,7 +185,7 @@ public class PayrollService(PayrollRateService? rateService = null)
                         && r.PayDate <= run.PayDate)
             .OrderByDescending(r => r.PayDate)
             .SelectMany(r => r.Lines.Where(l => l.EmployeeId == employee.Id))
-            .Select(l => l.GrossPay - l.Bonus)
+            .Select(l => l.GrossPay - l.NonPeriodicPay)
             .FirstOrDefault(regular => regular > 0);
     }
 
@@ -227,7 +226,9 @@ public class PayrollService(PayrollRateService? rateService = null)
 
             foreach (PayRunLine line in run.Lines.Where(l => l.EmployeeId == employeeId))
             {
-                ytd.PensionableEarnings += line.GrossPay;
+                ytd.GrossPay += line.GrossPay;
+                if (!line.CppExempt)
+                    ytd.PensionableEarnings += line.GrossPay;
                 ytd.InsurableEarnings += line.GrossPay;
                 ytd.CppEmployee += line.CppEmployee;
                 ytd.Cpp2Employee += line.Cpp2Employee;
@@ -239,7 +240,7 @@ public class PayrollService(PayrollRateService? rateService = null)
 
                 // T4127's B1. A second bonus has to be taxed on top of the first rather than as
                 // though it were the only one this year.
-                ytd.NonPeriodicPay += line.Bonus;
+                ytd.NonPeriodicPay += line.NonPeriodicPay;
             }
         }
 
@@ -283,21 +284,30 @@ public class PayrollService(PayrollRateService? rateService = null)
     /// Revenu Quebec assigns its own schedule, which this app does not record.
     /// </summary>
     public static (decimal Cra, decimal Quebec, DateTime DueDate) NextRemittanceByAgency(
-        IEnumerable<PayRun> runs, DateTime today, RemitterType remitterType = RemitterType.Regular)
+        IEnumerable<PayRun> runs, DateTime today, RemitterType remitterType = RemitterType.Regular,
+        IEnumerable<Expense>? expenses = null)
     {
         ArgumentNullException.ThrowIfNull(runs);
 
         (DateTime start, DateTime end, DateTime dueDate) = NextRemittancePeriod(today.Date, remitterType);
 
-        List<PayRun> inPeriod = runs
-            .Where(r => r.Status != PayRunStatus.Draft
-                        && r.PayDate.Date >= start
-                        && r.PayDate.Date <= end)
-            .ToList();
+        List<PayRun> recorded = runs.Where(r => r.Status != PayRunStatus.Draft && r.PayDate.Date <= end).ToList();
 
-        // A remittance already recorded as paid is no longer due.
-        return (inPeriod.Where(r => string.IsNullOrEmpty(r.CraRemittanceExpenseId)).Sum(r => r.CraRemittance),
-            inPeriod.Where(r => string.IsNullOrEmpty(r.QuebecRemittanceExpenseId)).Sum(r => r.QuebecRemittance),
+        // A remittance is paid while the expense that recorded it is in the books, so deleting that expense makes it due again.
+        var expenseIds = expenses?.Select(e => e.Id).ToHashSet();
+        bool Paid(string? expenseId) => !string.IsNullOrEmpty(expenseId) && (expenseIds == null || expenseIds.Contains(expenseId));
+
+        decimal Due(Func<PayRun, string?> expenseId, Func<PayRun, decimal> amount)
+        {
+            var unpaid = recorded.Where(r => !Paid(expenseId(r))).ToList();
+            var thisPeriod = unpaid.Where(r => r.PayDate.Date >= start).Sum(amount);
+            // A run voided after its remittance was paid leaves a credit that comes off the next remittance, as recording one takes it off.
+            var earlierCredit = Math.Min(0m, unpaid.Where(r => r.PayDate.Date < start).Sum(amount));
+            return Math.Max(0m, thisPeriod + earlierCredit);
+        }
+
+        return (Due(r => r.CraRemittanceExpenseId, r => r.CraRemittance),
+            Due(r => r.QuebecRemittanceExpenseId, r => r.QuebecRemittance),
             dueDate);
     }
 
@@ -534,6 +544,7 @@ public class PayrollService(PayrollRateService? rateService = null)
                 BasePay = -line.BasePay,
                 Bonus = -line.Bonus,
                 VacationPay = -line.VacationPay,
+                VacationPaidOut = line.VacationPaidOut,
                 GrossPay = -line.GrossPay,
                 CppEmployee = -line.CppEmployee,
                 CppEmployer = -line.CppEmployer,

@@ -424,7 +424,9 @@ public partial class RentalAvailabilityModalViewModel : ViewModelBase
                 bool isStillHeld = RentalBookings.HoldsStock(rental);
                 if (rental.Status == RentalStatus.Returned && rental.ReturnDate.HasValue)
                 {
-                    end = rental.ReturnDate.Value;
+                    // Units are back in stock from the day they return, so that day is free.
+                    var lastDayOut = rental.ReturnDate.Value.Date.AddDays(-1);
+                    end = lastDayOut < today ? lastDayOut : today.AddDays(-1);
                 }
                 else
                 {

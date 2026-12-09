@@ -102,6 +102,38 @@ public class CurrencyImportPreparerTests : IDisposable
         Assert.DoesNotContain(scan.Ambiguities, a => a.Symbol == "¥");
     }
 
+    [Fact]
+    public void ScanWorkbook_WholeNumberYen_AsksWhenTheCompanyUsesYuan()
+    {
+        var path = BuildYenFormatRevenueSheet();
+
+        var scan = CurrencyImportPreparer.ScanWorkbook(path, RevenueAnalysis(), "CNY");
+
+        var rows = scan.Resolved["Revenue"];
+        Assert.False(rows.ContainsKey(0)); // "¥95,000" could be yuan written without cents
+        Assert.Equal("CNY", rows[1]);
+        Assert.Equal(1, Assert.Single(scan.Ambiguities, a => a.Symbol == "¥").RowCount);
+    }
+
+    [Fact]
+    public void ScanRows_WholeNumberKronor_StaysInTheCompanysKronaInsteadOfIcelandic()
+    {
+        IReadOnlyList<IReadOnlyList<object?>> rows = [new List<object?> { "kr 500" }];
+
+        Assert.Empty(CurrencyImportPreparer.ScanRows(["Total"], rows, "SEK"));
+        Assert.Equal("ISK", CurrencyImportPreparer.ScanRows(["Total"], rows, "USD")[0]);
+    }
+
+    [Fact]
+    public void ScanRows_WholeNumberAmount_IsTheCompanysCurrencyWhenThatHasNoDecimals()
+    {
+        IReadOnlyList<IReadOnlyList<object?>> yen = [new List<object?> { "¥95,000" }];
+        IReadOnlyList<IReadOnlyList<object?>> kronur = [new List<object?> { "kr 500" }];
+
+        Assert.Equal("JPY", CurrencyImportPreparer.ScanRows(["Total"], yen, "JPY")[0]);
+        Assert.Equal("ISK", CurrencyImportPreparer.ScanRows(["Total"], kronur, "ISK")[0]);
+    }
+
     private static SpreadsheetAnalysisResult RevenueAnalysis() => new()
     {
         Sheets =

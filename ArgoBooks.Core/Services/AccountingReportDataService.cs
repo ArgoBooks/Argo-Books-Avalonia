@@ -227,6 +227,25 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
     }
 
     /// <summary>
+    /// What the sales with no invoice that are not marked paid were still owed on the end date, in
+    /// <see cref="DisplayCode"/>: each sale's total less the credit notes its returns gave by then.
+    /// </summary>
+    private decimal UnpaidSalesOwedAtEndDate()
+    {
+        var creditedUSD = companyData!.Returns
+            .Where(r => !string.IsNullOrEmpty(r.CreditNoteId))
+            .Select(r => (r.OriginalTransactionId, Note: companyData.Payments.FirstOrDefault(p => p.Id == r.CreditNoteId)))
+            .Where(c => c.Note != null && IsOnOrBeforeEndDate(c.Note.Date))
+            .ToLookup(c => c.OriginalTransactionId, c => Math.Abs(c.Note!.EffectiveAmountUSD));
+
+        return companyData.Revenues
+            .Where(r => !RevenueAggregator.IsCollected(r)
+                        && string.IsNullOrEmpty(r.InvoiceId)
+                        && IsOnOrBeforeEndDate(r.Date))
+            .Sum(r => ToDisplay(Math.Max(0m, r.EffectiveTotalUSD - creditedUSD[r.Id].Sum()), r.Date));
+    }
+
+    /// <summary>
     /// Dispatches to the appropriate report generation method based on report type.
     /// </summary>
     public AccountingTableData GetReportData(AccountingReportType reportType, IncomeComparison comparison = IncomeComparison.None)
@@ -273,33 +292,72 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         return category?.Name ?? "Uncategorized";
     }
 
-    /// <summary>
-    /// Adds a transaction's tax, by rate, to <paramref name="byRate"/> for the Tax Summary. The amount
-    /// is the transaction's own recorded tax (<c>EffectiveTaxAmountUSD</c>), the figure the Balance
-    /// Sheet and the tax charts use, shared across its lines by each line's own tax
-    /// (<see cref="LineAllocation.AllocateTax"/>). A transaction whose lines carry no tax goes under
-    /// its own rate.
-    /// </summary>
-    private void AddTaxByRate(Dictionary<decimal, decimal> byRate, Transaction txn)
+    /// <summary>One transaction's tax at one rate, before the Tax Summary decides which rate to list it under.</summary>
+    internal readonly record struct TaxPart(decimal Rate, decimal Taxable, bool Synced, decimal Amount);
+
+    /// <summary>Shares the transaction's recorded tax across its lines, so the Tax Summary agrees with the Balance Sheet and the tax charts.</summary>
+    private List<TaxPart> TaxParts(Transaction txn)
     {
         var taxDisplay = ToDisplay(txn.EffectiveTaxAmountUSD, txn.Date);
         if (taxDisplay == 0)
-            return;
+            return [];
+
+        var synced = ImportTracking.IsFromSync(txn);
 
         // LineItem.TaxRate is a fraction (0.08); Transaction.TaxRate is a percentage (8).
         if (!LineAllocation.HasLineTax(txn.LineItems))
-        {
-            var rate = Math.Round(txn.TaxRate / 100m, 4);
-            byRate[rate] = byRate.GetValueOrDefault(rate) + taxDisplay;
-            return;
-        }
+            return [new TaxPart(txn.TaxRate / 100m, txn.Amount - txn.Discount, synced, taxDisplay)];
 
-        foreach (var (line, share) in LineAllocation.AllocateTax(txn.LineItems, taxDisplay).Shares)
+        var linesSubtotal = txn.LineItems.Sum(l => l.Subtotal);
+        return LineAllocation.AllocateTax(txn.LineItems, taxDisplay).Shares
+            .Where(s => s.AmountUSD != 0)
+            .Select(s => new TaxPart(
+                s.Line.TaxRate,
+                linesSubtotal == 0 ? s.Line.Subtotal : s.Line.Subtotal - txn.Discount * s.Line.Subtotal / linesSubtotal,
+                synced,
+                s.AmountUSD))
+            .ToList();
+    }
+
+    /// <summary>Totals tax by rate, putting a tax several rates fit under one that other lines in the report use.</summary>
+    internal static Dictionary<decimal, decimal> TaxByRate(IEnumerable<TaxPart> parts, IReadOnlyCollection<TaxPart> all)
+    {
+        var known = all
+            .Select(p => SummaryRates(p.Rate, p.Taxable, p.Synced))
+            .Where(r => r.Count == 1)
+            .Select(r => r[0])
+            .ToHashSet();
+
+        var byRate = new Dictionary<decimal, decimal>();
+        foreach (var part in parts)
         {
-            if (share == 0) continue;
-            var rate = Math.Round(line.TaxRate, 2);
-            byRate[rate] = byRate.GetValueOrDefault(rate) + share;
+            var rates = SummaryRates(part.Rate, part.Taxable, part.Synced);
+            var rate = rates.Where(known.Contains).DefaultIfEmpty(rates[0]).MinBy(r => Math.Abs(r - part.Rate));
+            byRate[rate] = byRate.GetValueOrDefault(rate) + part.Amount;
         }
+        return byRate;
+    }
+
+    /// <summary>A synced sale's rate is its tax divided by its price, so it may go under any of the shortest rates that give that tax to the cent.</summary>
+    internal static IReadOnlyList<decimal> SummaryRates(decimal rate, decimal taxableBase, bool synced)
+    {
+        if (!synced || taxableBase < 0.01m)
+            return [Math.Round(rate, 5)];
+
+        // Half a cent either way allows for the seller's system rounding a half cent up or down.
+        var tax = Math.Round(taxableBase * rate, 2, MidpointRounding.AwayFromZero);
+        var low = (tax - 0.005m) / taxableBase;
+        var high = (tax + 0.005m) / taxableBase;
+        for (var places = 2; places <= 5; places++)
+        {
+            var step = 1m / (decimal)Math.Pow(10, places);
+            var rates = new List<decimal>();
+            for (var candidate = Math.Ceiling(low / step) * step; candidate <= high; candidate += step)
+                rates.Add(Math.Round(candidate, places));
+            if (rates.Count > 0)
+                return rates.OrderBy(r => Math.Abs(r - rate)).ToList();
+        }
+        return [Math.Round(rate, 5)];
     }
 
     /// <summary>
@@ -1027,9 +1085,10 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         var cash = openingCash + cashFromRevenue + cashFromPayments - cashPaidForExpenses + cashFromAssetSales - salesTaxPaidSinceOpening;
 
         // Accounts Receivable = what was still owed at the end date, each balance converted at the
-        // invoice's issue date.
+        // invoice's issue date, plus the sales with no invoice not yet marked paid.
         var accountsReceivable = GetReceivablesAsOfEndDate()
-            .Sum(r => ToDisplay(r.BalanceUSD, r.Invoice.IssueDate));
+            .Sum(r => ToDisplay(r.BalanceUSD, r.Invoice.IssueDate))
+            + UnpaidSalesOwedAtEndDate();
 
         // Inventory valued at current unit cost, using stock levels reconstructed as of the report end date. See docs/Calculations.md §10.
         var inventoryValue = ToDisplay(
@@ -1054,14 +1113,10 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                 assetsPending = true;
             }
         }
-        // Accounts Payable = purchase orders placed but not received or cancelled, each converted at
-        // the order date. A draft has not been sent to a supplier, so nothing is owed on it yet.
+        // Accounts Payable = what sent purchase orders had not yet received or been billed for by the
+        // end date, each converted at the order date. A draft has not been sent, so nothing is owed on it.
         var accountsPayable = companyData.PurchaseOrders
-            .Where(po => po.Status != PurchaseOrderStatus.Received
-                         && po.Status != PurchaseOrderStatus.Cancelled
-                         && po.Status != PurchaseOrderStatus.Draft
-                         && IsOnOrBeforeEndDate(po.OrderDate))
-            .Sum(po => ToDisplay(po.EffectiveTotalUSD, po.OrderDate));
+            .Sum(po => ToDisplay(PurchaseOrderPayable.OwedUSD(companyData, po, EndDateForValuation), po.OrderDate));
 
         // Plus the bills received by the end date and not paid by then, each at its own date's rate.
         accountsPayable += companyData.Expenses
@@ -1443,7 +1498,9 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
 
             foreach (var entry in sortedEntries)
             {
-                runningBalance += entry.Debit - entry.Credit;
+                // A negative debit, such as a supplier credit, is a credit, so each entry shows on the side its net amount falls.
+                var net = entry.Debit - entry.Credit;
+                runningBalance += net;
 
                 data.Rows.Add(new AccountingRow
                 {
@@ -1452,8 +1509,8 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                     [
                         entry.Description,
                         entry.Reference,
-                        entry.Debit > 0 ? FormatCurrency(entry.Debit) : "",
-                        entry.Credit > 0 ? FormatCurrency(entry.Credit) : "",
+                        net > 0 ? FormatCurrency(net) : "",
+                        net < 0 ? FormatCurrency(-net) : "",
                         FormatCurrencyWithSign(runningBalance)
                     ],
                     RowType = AccountingRowType.DataRow
@@ -1599,7 +1656,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         // Age receivables "as of" the report's end date (matching the Balance Sheet), not today.
         var asOf = EndDateForValuation;
 
-        // The same set and balances the Balance Sheet's Accounts Receivable uses.
+        // The same invoices and balances as the invoiced part of the Balance Sheet's Accounts Receivable.
         var byCustomer = GetReceivablesAsOfEndDate()
             .GroupBy(r => r.Invoice.CustomerId)
             .OrderBy(g => companyData.GetCustomer(g.Key)?.Name ?? "Unknown");
@@ -1922,10 +1979,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
 
     #region Open Invoices
 
-    /// <summary>
-    /// Each invoice still owed on the report's end date, oldest due first, adding up to the Balance Sheet's
-    /// Accounts Receivable and the total of the Accounts Receivable Aging report.
-    /// </summary>
+    /// <summary>Each invoice still owed on the report's end date, oldest due first, adding up to the Accounts Receivable Aging total and the invoiced part of the Balance Sheet's Accounts Receivable.</summary>
     private AccountingTableData GetOpenInvoicesData()
     {
         var t = GetAccountingTerms();
@@ -3101,24 +3155,29 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             .Where(r => IsInDateRange(r.Date))
             .ToList();
 
-        var taxCollectedByRate = new Dictionary<decimal, decimal>();
-        foreach (var rev in filteredRevenues)
-            AddTaxByRate(taxCollectedByRate, rev);
+        var collectedParts = filteredRevenues.SelectMany(TaxParts).ToList();
 
         // Tax paid on expenses, grouped by tax rate
         var filteredExpenses = companyData.Expenses
             .Where(e => IsInDateRange(e.Date))
             .ToList();
 
-        var taxPaidByRate = new Dictionary<decimal, decimal>();
+        var paidParts = new List<TaxPart>();
+        var claimedAtRuleRate = new List<(decimal Rate, decimal Amount)>();
         foreach (var exp in filteredExpenses)
         {
             var claimableUSD = PurchaseTax.ClaimableUSD(exp, Rule);
             if (claimableUSD == exp.EffectiveTaxAmountUSD)
-                AddTaxByRate(taxPaidByRate, exp);
+                paidParts.AddRange(TaxParts(exp));
             else if (claimableUSD != 0 && Rule.ClaimableRate is { } rate)
-                taxPaidByRate[rate] = taxPaidByRate.GetValueOrDefault(rate) + ToDisplay(claimableUSD, exp.Date);
+                claimedAtRuleRate.Add((rate, ToDisplay(claimableUSD, exp.Date)));
         }
+
+        var allParts = collectedParts.Concat(paidParts).ToList();
+        var taxCollectedByRate = TaxByRate(collectedParts, allParts);
+        var taxPaidByRate = TaxByRate(paidParts, allParts);
+        foreach (var (rate, amount) in claimedAtRuleRate)
+            taxPaidByRate[rate] = taxPaidByRate.GetValueOrDefault(rate) + amount;
 
         // Tax handed back on refunds in range is no longer owed (docs/Calculations.md §8).
         var taxRefunded = RefundAggregator.GetRefundedTaxInDateRangeDisplay(
@@ -3141,7 +3200,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             var ratePercent = kvp.Key * 100;
             data.Rows.Add(new AccountingRow
             {
-                Label = string.Format(t.TaxCollectedLineFormat, ratePercent.ToString("0.##")),
+                Label = string.Format(t.TaxCollectedLineFormat, ratePercent.ToString("0.###")),
                 Values = [FormatCurrency(kvp.Value)],
                 IndentLevel = 1,
                 RowType = AccountingRowType.DataRow
@@ -3183,7 +3242,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                 var ratePercent = kvp.Key * 100;
                 data.Rows.Add(new AccountingRow
                 {
-                    Label = string.Format(t.TaxPaidLineFormat, ratePercent.ToString("0.##")),
+                    Label = string.Format(t.TaxPaidLineFormat, ratePercent.ToString("0.###")),
                     Values = [FormatCurrency(kvp.Value)],
                     IndentLevel = 1,
                     RowType = AccountingRowType.DataRow

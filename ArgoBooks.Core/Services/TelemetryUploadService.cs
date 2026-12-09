@@ -276,7 +276,7 @@ public class TelemetryUploadService : ITelemetryUploadService
         return payload;
     }
 
-    private static object? BuildEventDto(TelemetryEvent e) => e switch
+    internal static object? BuildEventDto(TelemetryEvent e) => e switch
     {
         SessionEvent s => new
         {
@@ -287,9 +287,12 @@ public class TelemetryUploadService : ITelemetryUploadService
             durationSeconds = s.DurationSeconds,
             activeSeconds = s.ActiveSeconds,
             lastPage = s.LastPage,
+            idleSeconds = s.IdleSeconds,
             // Without this a recovered unclean end is indistinguishable from the clean one
             // for the same run, and the pair reads as a duplicate.
             clean = s.Clean,
+            peakManagedMemoryMb = s.PeakManagedMemoryMb,
+            peakWorkingSetMb = s.PeakWorkingSetMb,
         },
         FeatureUsageEvent f => new
         {

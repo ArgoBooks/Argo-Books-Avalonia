@@ -6,7 +6,7 @@ Each edition lives in two places.
 
 | | Where | Who it serves |
 |---|---|---|
-| **Upload** | `resources/downloads/payroll/` on the website | Everyone already running the app. They fetch it the first time a pay run needs an edition they do not hold. |
+| **Upload** | `resources/downloads/payroll/` on the website | Everyone already running the app. They fetch it the first time a pay run needs an edition they do not hold, and take a corrected copy of one they hold once per run of the app. |
 | **Commit** | `ArgoBooks.Core/Resources/Payroll/` in this repo | A fresh or offline install, which calculates from the embedded copy until it can reach the server. |
 
 Uploading to the server alone leaves a new install unable to run payroll until it syncs. Committing to the desktop repo alone means nobody gets it until they update the app.
@@ -21,6 +21,8 @@ Uploading to the server alone leaves a new install unable to run payroll until i
 Aim to have it uploaded a week early.
 
 **An edition can be amended after it is published, so check that it still says what it said.** The guide carries its own revision stamp at the top, reading `Rev. YY (YY/MM)`, and the month is when that text was last touched. The January 2026 edition says `Rev. 26 (26/05)`, five months into the period it governs, because PEI gained a bracket in May. If the stamp is later than the day you built the file, something moved after you read it.
+
+**Amending an edition means raising its `revision` by one**, in both the uploaded and the committed copy. An app replaces an edition it already holds only with a higher revision, and a file with no `revision` counts as 0. A corrected file uploaded with the same revision reaches only installs that never had the edition.
 
 ## What happens if the date passes
 
@@ -336,7 +338,7 @@ Upload it to the server and commit it to the desktop repo, as set out at the top
 
 ### How the download works
 
-`PayrollRateUpdateService` fetches `{ApiConfig.BaseUrl}/resources/downloads/payroll/{edition}.json`, the same shape `LanguageService` uses for translations. It runs when a pay run meets a date no loaded edition covers, which is the moment the user actually needs one, and the edition id is derived from the pay date rather than looked up: `2027-01` for January to June, `2027-07` after.
+`PayrollRateUpdateService` fetches `{ApiConfig.BaseUrl}/resources/downloads/payroll/{edition}.json`, the same shape `LanguageService` uses for translations. It runs when a pay run meets a date no loaded edition covers, which is the moment the user actually needs one, and the edition id is derived from the pay date rather than looked up: `2027-01` for January to June, `2027-07` after. It also runs once per run of the app for the edition a pay run is using, and then keeps the download only when its `revision` is higher than the copy in use. When the cache and the embedded copy hold the same edition, the higher revision wins, and on a tie the cached one.
 
 **It refuses far more than it accepts, and every refusal leaves the cache alone.** A download is only written if it parses, its `editionId` matches the filename that was asked for, and it passes `PayrollRateValidator`: every derived maximum reproducing from its own rate, and every bracket ascending, ending open and meeting its neighbour at the boundary. A 404, an offline machine, a captive portal answering 200 with HTML, and a truncated file all take the same path, which is to change nothing.
 
@@ -399,9 +401,11 @@ Neither column is a clean function of the frequency, so both are transcribed fro
 
 ### Other things worth knowing
 
-- **Block 15C is most recent pay period FIRST**, which is the opposite of storage order. Nil periods are printed as `0.00` rather than skipped: a skipped row shifts every later period into the wrong slot.
+- **Block 15C is most recent pay period FIRST**, which is the opposite of storage order. Nil periods are printed as `0.00` rather than skipped: a skipped row shifts every later period into the wrong slot. The rows follow the employee's pay schedule, counted back from the last regular pay, so a period with no pay run at all still gets its `0.00` row.
 - **Block 15A needs insurable hours, and a salaried pay run records none.** Service Canada's answer for an employer who does not track hours is the contract hours, which is what `Employee.StandardHoursPerWeek` is for. When it is blank the worksheet says the hours are unknown instead of printing zero, because zero hours costs the employee their claim.
-- **A salaried nil period earns no hours.** Crediting contract hours to a period with no earnings would invent hours nobody worked.
+- **A salaried nil period earns no hours.** Crediting contract hours to a period with no earnings would invent hours nobody worked. The same goes for a period that paid only a bonus or a vacation payout.
+- **A bonus run is not a pay period of its own.** Its period end is usually just the day it was paid, so its pay goes into the scheduled period that date falls in.
+- **Pay after the last day stays in the final period.** A vacation payout or bonus paid after the employee's end date goes into the pay period holding that date, so block 11 is never later than it needs to be.
 - **Block 12 can never be earlier than block 11.** An end date after the last pay period, which is what a final unpaid stretch looks like, would otherwise produce exactly that.
 - **Block 16, the reason for issuing, is deliberately absent.** The app knows someone stopped being paid; it does not know whether they quit, were dismissed or went on leave, and those are different legal statements with different consequences for the claim. It is chosen in ROE Web.
 - A voided run and its reversal share a pay period, so they are grouped by `PeriodEnd` before the window is applied. Counting them as two periods would push a real period off the end.

@@ -84,7 +84,17 @@ public partial class App
             sheetResults.Add(result);
         }
 
-        await importService.AiCategorizeMissingProductsAsync(companyData, importCts.Token);
+        try
+        {
+            await importService.AiCategorizeMissingProductsAsync(companyData, importCts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            _mainWindowViewModel?.HideLoading();
+            RollBackUnfinishedImport(companyData, snapshot);
+            _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ImportAbandoned, "cancelled");
+            return;
+        }
         await Task.Yield();
         _mainWindowViewModel?.HideLoading();
 

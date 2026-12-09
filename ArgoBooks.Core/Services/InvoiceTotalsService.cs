@@ -54,7 +54,13 @@ public static class InvoiceTotalsService
         invoice.Balance = Math.Max(0, invoice.Total - invoice.AmountPaid - invoice.AmountCredited);
 
         // Keep USD fields in sync when we have a conversion ratio.
-        if (invoice.TotalUSD > 0)
+        var settledByPayments = invoicePayments.Where(p => (!p.IsRefund && p.Amount > 0) || p.IsCreditNote).ToList();
+        if (invoice.TotalUSD > 0 && invoice.Total > 0 && settledByPayments.All(MatchesInvoiceCurrency))
+        {
+            // What is still owed is valued at the invoice's own rate, as the receivables report values it, so a rate that moved by the payment date leaves nothing behind.
+            invoice.BalanceUSD = invoice.TotalUSD * invoice.Balance / invoice.Total;
+        }
+        else if (invoice.TotalUSD > 0)
         {
             var totalPaidUSD = invoicePayments
                 .Where(p => !p.IsRefund && p.Amount > 0)

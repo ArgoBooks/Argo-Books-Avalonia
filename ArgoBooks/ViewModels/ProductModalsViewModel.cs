@@ -612,6 +612,7 @@ public partial class ProductModalsViewModel : ViewModelBase
                          oldUnitPrice != newUnitPrice ||
                          oldCostPrice != newCostPrice ||
                          oldTrackInventory != newTrackInventory ||
+                         oldUnitOfMeasure != newUnitOfMeasure ||
                          oldReorderPoint != newReorderPoint ||
                          oldOverstockThreshold != newOverstockThreshold;
 
@@ -666,6 +667,32 @@ public partial class ProductModalsViewModel : ViewModelBase
         productToEdit.OverstockThreshold = newOverstockThreshold;
         productToEdit.UpdatedAt = DateTime.UtcNow;
 
+        // Each stock record shows its quantity in its product's unit, so the records follow the product.
+        var stockUnits = companyData.Inventory
+            .Where(i => i.ProductId == productToEdit.Id && i.UnitOfMeasure != newUnitOfMeasure)
+            .Select(i => (Item: i, OldUnit: i.UnitOfMeasure))
+            .ToList();
+        foreach (var (item, _) in stockUnits) item.UnitOfMeasure = newUnitOfMeasure;
+
+        // A change on the product carries over to stock records still at the product's old threshold; one set for its location keeps its own.
+        var stockThresholds = companyData.Inventory
+            .Where(i => i.ProductId == productToEdit.Id)
+            .Select(i => (Item: i, OldReorderPoint: i.ReorderPoint, OldOverstockThreshold: i.OverstockThreshold, OldStatus: i.Status,
+                FollowsReorderPoint: oldReorderPoint != newReorderPoint && i.ReorderPoint == oldReorderPoint,
+                FollowsOverstock: oldOverstockThreshold != newOverstockThreshold && i.OverstockThreshold == oldOverstockThreshold))
+            .Where(t => t.FollowsReorderPoint || t.FollowsOverstock)
+            .ToList();
+        void ApplyStockThresholds()
+        {
+            foreach (var (item, _, _, _, followsReorderPoint, followsOverstock) in stockThresholds)
+            {
+                if (followsReorderPoint) item.ReorderPoint = newReorderPoint;
+                if (followsOverstock) item.OverstockThreshold = newOverstockThreshold;
+                item.Status = item.CalculateStatus();
+            }
+        }
+        ApplyStockThresholds();
+
         companyData.MarkAsModified();
 
         App.UndoRedoManager.RecordAction(new DelegateAction(
@@ -685,6 +712,13 @@ public partial class ProductModalsViewModel : ViewModelBase
                 productToEdit.UnitOfMeasure = oldUnitOfMeasure;
                 productToEdit.ReorderPoint = oldReorderPoint;
                 productToEdit.OverstockThreshold = oldOverstockThreshold;
+                foreach (var (item, oldUnit) in stockUnits) item.UnitOfMeasure = oldUnit;
+                foreach (var (item, oldRp, oldOt, oldStatus, _, _) in stockThresholds)
+                {
+                    item.ReorderPoint = oldRp;
+                    item.OverstockThreshold = oldOt;
+                    item.Status = oldStatus;
+                }
                 companyData.MarkAsModified();
                 ProductSaved?.Invoke(this, EventArgs.Empty);
             },
@@ -703,6 +737,8 @@ public partial class ProductModalsViewModel : ViewModelBase
                 productToEdit.UnitOfMeasure = newUnitOfMeasure;
                 productToEdit.ReorderPoint = newReorderPoint;
                 productToEdit.OverstockThreshold = newOverstockThreshold;
+                foreach (var (item, _) in stockUnits) item.UnitOfMeasure = newUnitOfMeasure;
+                ApplyStockThresholds();
                 companyData.MarkAsModified();
                 ProductSaved?.Invoke(this, EventArgs.Empty);
             }));
@@ -721,6 +757,7 @@ public partial class ProductModalsViewModel : ViewModelBase
         (companyData.Revenues.Any(r => r.LineItems.Any(li => li.ProductId == productId)), "Revenue".Translate()),
         (companyData.Expenses.Any(e => e.LineItems.Any(li => li.ProductId == productId)), "Expense".Translate()),
         (companyData.Invoices.Any(i => i.LineItems.Any(li => li.ProductId == productId)), "Invoice".Translate()),
+        (companyData.Quotes.Any(q => q.LineItems.Any(li => li.ProductId == productId)), "Quote".Translate()),
         (companyData.Inventory.Any(i => i.ProductId == productId), "Inventory".Translate()),
         (companyData.PurchaseOrders.Any(po => po.LineItems.Any(li => li.ProductId == productId)), "Purchase Order".Translate()),
         (companyData.Returns.Any(r => r.Items.Any(ri => ri.ProductId == productId)), "Return".Translate()),

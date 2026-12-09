@@ -181,10 +181,7 @@ public static class RentalBookings
     /// </summary>
     public static Revenue? PaidRevenue(CompanyData data, RentalRecord rental, DateTime date, string currency)
     {
-        var kept = rental.Status == RentalStatus.Returned
-            ? Math.Max(0m, rental.SecurityDeposit - (rental.DepositRefunded ?? rental.SecurityDeposit))
-            : 0m;
-        var amount = (rental.TotalCost ?? 0m) + kept;
+        var amount = (rental.TotalCost ?? 0m) + KeptDeposit(rental);
         if (amount <= 0)
             return null;
 
@@ -193,6 +190,29 @@ public static class RentalBookings
         revenue.ReferenceNumber = rental.Id;
         UsdConversion.Apply(data, revenue, UsdConversion.CachedRate(currency, date));
         return revenue;
+    }
+
+    /// <summary>The part of a returned rental's deposit the business keeps.</summary>
+    public static decimal KeptDeposit(RentalRecord rental) =>
+        rental.Status == RentalStatus.Returned
+            ? Math.Max(0m, rental.SecurityDeposit - (rental.DepositRefunded ?? rental.SecurityDeposit))
+            : 0m;
+
+    /// <summary>What a returned rental charges beyond the lines its invoices already bill, such as late days or extra charges.</summary>
+    public static decimal Unbilled(CompanyData data, RentalRecord rental)
+    {
+        if (rental.Status != RentalStatus.Returned || rental.RevenueId != null)
+            return 0m;
+
+        var billed = rental.InvoiceIds
+            .Select(data.GetInvoice)
+            .OfType<Invoice>()
+            .SelectMany(i => i.LineItems)
+            .Where(li => li.RentalRecordId == rental.Id)
+            .Sum(li => li.Quantity * li.UnitPrice);
+        // An invoice that billed the deposit already had the kept part made revenue by the return.
+        var kept = DepositInvoice(rental, data) == null ? KeptDeposit(rental) : 0m;
+        return Math.Max(0m, Math.Round((rental.TotalCost ?? 0m) + kept - billed, 2, MidpointRounding.AwayFromZero));
     }
 
     private static int UnitsOf(RentalRecord rental, string rentalItemId) =>

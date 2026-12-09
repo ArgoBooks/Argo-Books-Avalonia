@@ -245,5 +245,23 @@ public class BankMatchingCandidateTests
         Assert.Equal(["REV-1"], forMoneyIn.Select(c => c.RecordId));
     }
 
+    // A refund paid back to a customer and a credit on an expense move money the other way from their record type.
+    [Fact]
+    public void GetManualMatchOptions_OffersRefundsForTheDirectionTheirMoneyMoves()
+    {
+        var data = new CompanyData();
+        data.Payments.Add(new Payment { Id = "PAY-REFUND", Amount = -50m, IsRefund = true, Date = Day });
+        data.Payments.Add(new Payment { Id = "PAY-1", Amount = 50m, Date = Day });
+        data.Expenses.Add(new Expense { Id = "EXP-CREDIT", Total = -50m, Date = Day, Description = "x" });
+        var svc = new BankMatchingService();
+        var options = new BankMatchingOptions { Scope = [BookRecordType.Expense, BookRecordType.Revenue, BookRecordType.Payment] };
+
+        var forMoneyOut = svc.GetManualMatchOptions(Line(-50m, Day, "x"), data, options);
+        var forMoneyIn = svc.GetManualMatchOptions(Line(50m, Day, "x"), data, options);
+
+        Assert.Equal(["EXP-CREDIT", "PAY-1"], forMoneyIn.Select(c => c.RecordId).Order());
+        Assert.Equal(["PAY-REFUND"], forMoneyOut.Select(c => c.RecordId));
+    }
+
     #endregion
 }

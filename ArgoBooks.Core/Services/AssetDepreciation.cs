@@ -25,7 +25,7 @@ public static class AssetDepreciation
     public static decimal StartingValue(FixedAsset asset) =>
         asset.Cost - (asset.TrackedFrom.HasValue ? asset.PriorDepreciation : 0m);
 
-    /// <summary>Each month's depreciation until it reaches its end value or leaves the books, leaving out the month it left in (the year, under CRA's method).</summary>
+    /// <summary>Each month's depreciation until it reaches its end value or leaves the books, leaving out the month it left in (the year, under CRA's method, but for a class 10.1 car).</summary>
     public static IEnumerable<DepreciationMonth> Months(FixedAsset asset)
     {
         if (!Depreciates(asset))
@@ -76,7 +76,7 @@ public static class AssetDepreciation
     }
 
     /// <summary>
-    /// CRA's method: each calendar year takes the rate of what is left, the first year only its first-year share, and the year it leaves the books none.
+    /// CRA's method: each calendar year takes the rate of what is left, the first year only its first-year share, and the year it leaves the books none, or half for a class 10.1 car.
     /// </summary>
     private static IEnumerable<DepreciationMonth> CcaMonths(FixedAsset asset)
     {
@@ -90,23 +90,30 @@ public static class AssetDepreciation
 
         for (var year = start.Year; year < start.Year + MaxMonths / 12 && bookValue > floor; year++)
         {
+            DateTime? soldOn = null;
             if (asset.DisposedDate is { } disposed && year >= disposed.Year)
-                yield break;
+            {
+                // Income Tax Regulation 1100(2.5) gives a class 10.1 car half a year in the year it is sold, when it was owned as the year began.
+                if (year > disposed.Year || asset.CcaClass != "10.1" || asset.PurchaseDate.Year >= year)
+                    yield break;
+                soldOn = disposed.Date;
+            }
 
-            var yearAmount = Math.Min(Cents(bookValue * rate * (year == start.Year ? firstYearFactor : 1m)), bookValue - floor);
+            var share = soldOn.HasValue ? 0.5m : year == start.Year ? firstYearFactor : 1m;
+            var yearAmount = Math.Min(Cents(bookValue * rate * share), bookValue - floor);
             if (yearAmount <= 0)
                 yield break;
 
             // The year's amount is spread over the months the asset was held, each the running total rounded to the cent less what is already booked.
             var firstMonth = year == start.Year ? start.Month : 1;
-            var monthCount = 13 - firstMonth;
+            var monthCount = (soldOn?.Month ?? 12) - firstMonth + 1;
             for (var i = 0; i < monthCount; i++)
             {
                 var amount = Cents(yearAmount * (i + 1) / monthCount) - Cents(yearAmount * i / monthCount);
                 if (amount == 0)
                     continue;
-                var month = new DateTime(year, firstMonth + i, 1);
-                yield return new DepreciationMonth(month.AddMonths(1).AddDays(-1), amount);
+                var monthEnd = new DateTime(year, firstMonth + i, 1).AddMonths(1).AddDays(-1);
+                yield return new DepreciationMonth(soldOn is { } sold && sold < monthEnd ? sold : monthEnd, amount);
             }
 
             bookValue -= yearAmount;

@@ -123,7 +123,7 @@ public class Rl1Service(PayrollRateService? rates = null)
             QuebecIncomeTax = lines.Sum(l => l.ProvincialTax),
 
             // Capped at the year's ceilings, as the T4's boxes 24 and 26 are, since somebody earning above one stopped contributing part way through.
-            QppPensionableSalary = employee.IsCppExempt && lines.Sum(l => l.CppEmployee + l.Cpp2Employee) == 0m
+            QppPensionableSalary = lines.All(l => T4Service.WasCppExempt(l, employee))
                 ? 0m
                 : ceilings.CapPensionable(lines.Where(l => !l.CppExempt).Sum(l => l.GrossPay)),
             QpipPremium = qpip,

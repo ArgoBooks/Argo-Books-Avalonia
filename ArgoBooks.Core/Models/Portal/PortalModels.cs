@@ -153,6 +153,10 @@ public class PortalPaymentRecord
     [JsonPropertyName("referenceNumber")]
     public string ReferenceNumber { get; set; } = string.Empty;
 
+    /// <summary>Whether Argo Books already recorded this payment on some earlier sync.</summary>
+    [JsonPropertyName("syncedToArgo")]
+    public bool SyncedToArgo { get; set; }
+
     /// <summary>
     /// When the payment was made.
     /// </summary>

@@ -451,6 +451,14 @@ public class CompanyData
         return documents;
     }
 
+    /// <summary>The lost or damaged records a purchase or sale was marked with, or none when another record shares its id, since they name it by id alone.</summary>
+    public List<LostDamaged> LostDamagedFor(string transactionId, bool isExpense)
+    {
+        var shared = (isExpense ? Revenues.Any(r => r.Id == transactionId) : Expenses.Any(e => e.Id == transactionId))
+                     || Inventory.Any(i => i.Id == transactionId);
+        return shared ? [] : LostDamaged.Where(ld => ld.InventoryItemId == transactionId).ToList();
+    }
+
     /// <summary>
     /// Gets an invoice template by ID.
     /// </summary>

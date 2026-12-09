@@ -492,10 +492,14 @@ public RevenuePageViewModel()
         decimal RefundedForRevenue(Revenue r) =>
             !r.IsKeptDeposit && !string.IsNullOrEmpty(r.InvoiceId) && refundedByInvoiceId.TryGetValue(r.InvoiceId, out var amt) ? amt : 0m;
 
+        // The row shows what is left after refunds, so the amount filter compares that.
+        decimal NetTotal(Revenue r) => Math.Max(0, r.Total - RefundedForRevenue(r));
+
+        string StatusOf(Revenue r) => r.IsPendingConversion ? "Pending" : GetStatusDisplay(r, lostDamagedIds, returned, RefundedForRevenue(r));
+
         if (FilterStatus != "All")
         {
-            filtered = filtered.Where(s =>
-                GetStatusDisplay(s, lostDamagedIds, returned, RefundedForRevenue(s)) == FilterStatus);
+            filtered = filtered.Where(s => StatusOf(s) == FilterStatus);
         }
 
         if (!string.IsNullOrEmpty(FilterCustomerId))
@@ -509,33 +513,29 @@ public RevenuePageViewModel()
             filtered = filtered.Where(s => s.LineItems.Any(li => li.ProductId == FilterProductId));
         }
 
-        // Apply category filter (via line item product category)
+        // Any line whose product is in the category counts, as for the product filter above.
         if (!string.IsNullOrEmpty(FilterCategoryId))
         {
-            filtered = filtered.Where(s =>
-            {
-                var productId = s.LineItems.FirstOrDefault()?.ProductId;
-                var product = productId != null ? companyData?.GetProduct(productId) : null;
-                return product?.CategoryId == FilterCategoryId;
-            });
+            filtered = filtered.Where(s => s.LineItems.Any(li =>
+                li.ProductId != null && companyData?.GetProduct(li.ProductId)?.CategoryId == FilterCategoryId));
         }
 
         if (decimal.TryParse(FilterAmountMin, out var minAmount))
         {
-            filtered = filtered.Where(s => s.Total >= minAmount);
+            filtered = filtered.Where(s => NetTotal(s) >= minAmount);
         }
         if (decimal.TryParse(FilterAmountMax, out var maxAmount))
         {
-            filtered = filtered.Where(s => s.Total <= maxAmount);
+            filtered = filtered.Where(s => NetTotal(s) <= maxAmount);
         }
 
         if (FilterDateFrom.HasValue)
         {
-            filtered = filtered.Where(s => s.Date >= FilterDateFrom.Value.DateTime);
+            filtered = filtered.Where(s => s.Date.Date >= FilterDateFrom.Value.Date);
         }
         if (FilterDateTo.HasValue)
         {
-            filtered = filtered.Where(s => s.Date <= FilterDateTo.Value.DateTime);
+            filtered = filtered.Where(s => s.Date.Date <= FilterDateTo.Value.Date);
         }
 
         // Materialize filtered results
@@ -549,9 +549,8 @@ public RevenuePageViewModel()
             var categoryId = product?.CategoryId;
             var category = categoryId != null ? companyData?.GetCategory(categoryId) : null;
             var accountant = companyData?.GetAccountant(revenue.AccountantId ?? "");
-            var refundedAmount = RefundedForRevenue(revenue);
-            var netTotal = Math.Max(0, revenue.Total - refundedAmount);
-            var statusDisplay = revenue.IsPendingConversion ? "Pending" : GetStatusDisplay(revenue, lostDamagedIds, returned, refundedAmount);
+            var netTotal = NetTotal(revenue);
+            var statusDisplay = StatusOf(revenue);
             var isFromPortal = !string.IsNullOrEmpty(revenue.InvoiceId) &&
                 onlinePaymentInvoiceIds.Contains(revenue.InvoiceId);
             var (productName, productMoreText) = Utilities.TransactionDisplay.ProductSummary(revenue);
@@ -572,7 +571,7 @@ public RevenuePageViewModel()
                 CategoryName = category?.Name ?? "-",
                 Date = revenue.Date,
                 Total = netTotal,
-                TotalUSD = revenue.EffectiveTotalUSD,
+                TotalUSD = revenue.Total != 0 ? revenue.EffectiveTotalUSD * (netTotal / revenue.Total) : revenue.EffectiveTotalUSD,
                 AmountUSD = revenue.Amount > 0 && revenue.Total > 0 ? revenue.EffectiveTotalUSD * (revenue.Amount / revenue.Total) : 0,
                 TaxAmountUSD = revenue.TaxAmountUSD > 0 ? revenue.TaxAmountUSD : revenue.TaxAmount,
                 ShippingCostUSD = revenue.EffectiveShippingCostUSD,
@@ -738,6 +737,7 @@ public RevenuePageViewModel()
                     : "Delete the {0} selected sales? You can undo this.".TranslateFormat(count)))
             return;
 
+        await modals.WaitForReceiptsAsync();
         var result = modals.DeleteMany(Selection.SelectedIds.ToList());
         Selection.ShowResult(result,
             result.Changed == 1 ? "Deleted 1 sale.".Translate() : "Deleted {0} sales.".TranslateFormat(result.Changed),

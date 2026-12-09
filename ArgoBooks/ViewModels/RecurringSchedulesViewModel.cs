@@ -1,6 +1,7 @@
 using ArgoBooks.Core.Data;
 using System.Collections.ObjectModel;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Localization;
@@ -82,7 +83,9 @@ public partial class RecurringSchedulesViewModel : ViewModelBase, ICleanupViewMo
                     Id = schedule.Id,
                     Description = schedule.Template?.Description ?? string.Empty,
                     FrequencyLabel = schedule.Frequency.ToString().Translate(),
-                    AmountFormatted = CurrencyService.Format(schedule.Template?.Total ?? 0m),
+                    AmountFormatted = schedule.Template is { } template
+                        ? CurrencyInfo.FormatAmount(template.Total, template.OriginalCurrency)
+                        : CurrencyService.Format(0m),
                     NextDateFormatted = schedule.NextDate.ToString(Core.Data.DateFormats.Short),
                     StatusLabel = schedule.Status.ToString().Translate(),
                     IsActive = schedule.Status == RecurringTransactionStatus.Active,

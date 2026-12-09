@@ -13,11 +13,11 @@ public interface ISelectableRow
 }
 
 /// <summary>What a bulk change did: how many records changed, already matched or were left alone and why, and the undo step it recorded.</summary>
-public sealed record BulkEditResult(int Changed, int Unchanged, int MadeElsewhere, int NotOneLine, int MovesStock, IUndoableAction? Action)
+public sealed record BulkEditResult(int Changed, int Unchanged, int MadeElsewhere, int NotOneLine, int MovesStock, IUndoableAction? Action, int WithReturn = 0)
 {
     public static readonly BulkEditResult Nothing = new(0, 0, 0, 0, 0, null);
 
-    public int Skipped => MadeElsewhere + NotOneLine + MovesStock;
+    public int Skipped => MadeElsewhere + NotOneLine + MovesStock + WithReturn;
 }
 
 /// <summary>Select mode for a list page: ticked records across every page of the filter, Shift ranges, and the last bulk change with its Undo.</summary>
@@ -143,6 +143,8 @@ public partial class TableSelection : ObservableObject
             skipped.Add(result.NotOneLine == 1 ? "1 without exactly one line".Translate() : "{0} without exactly one line".TranslateFormat(result.NotOneLine));
         if (result.MovesStock > 0)
             skipped.Add(result.MovesStock == 1 ? "1 that moves stock".Translate() : "{0} that move stock".TranslateFormat(result.MovesStock));
+        if (result.WithReturn > 0)
+            skipped.Add(result.WithReturn == 1 ? "1 with a return".Translate() : "{0} with a return".TranslateFormat(result.WithReturn));
         if (skipped.Count > 0)
             parts.Add("Left as they were: {0}.".TranslateFormat(string.Join(", ", skipped)));
 

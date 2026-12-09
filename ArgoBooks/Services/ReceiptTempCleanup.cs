@@ -3,13 +3,14 @@ namespace ArgoBooks.Services;
 /// <summary>
 /// Removes receipt and invoice preview files from the temp directory. Rendered PDF pages, receipt
 /// previews, bulk-scan thumbnails, invoice previews and the JPEGs and PDFs TIFF receipts are
-/// converted to accumulate under %TEMP%/ArgoBooks and are regenerated on demand. Recent ones are kept so reopening a receipt is quick, unless they came
+/// converted to accumulate under %TEMP%/ArgoBooks and are regenerated on demand. An accountant pack's
+/// staging folder is left there too when the app closes while the pack is built. Recent ones are kept so reopening a receipt is quick, unless they came
 /// from a password-protected company: those are readable copies of what the password is meant to
 /// guard, so they go when the company closes.
 /// </summary>
 public static class ReceiptTempCleanup
 {
-    private static readonly string[] Subdirectories = ["Receipts", "ScanPreview", "BulkScanPreview", "InvoicePreviews", "ConvertedReceipts"];
+    private static readonly string[] Subdirectories = ["Receipts", "ScanPreview", "BulkScanPreview", "InvoicePreviews", "ConvertedReceipts", "AccountantPack"];
 
     /// <summary>Files not modified within this window are considered stale and deleted.</summary>
     private static readonly TimeSpan MaxAge = TimeSpan.FromDays(7);

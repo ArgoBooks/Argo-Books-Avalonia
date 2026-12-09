@@ -243,11 +243,11 @@ public partial class ReturnsPageViewModel : SortablePageViewModelBase
 
         if (filterDateFrom.HasValue)
         {
-            filtered = filtered.Where(r => r.ReturnDate >= filterDateFrom.Value.DateTime);
+            filtered = filtered.Where(r => r.ReturnDate.Date >= filterDateFrom.Value.Date);
         }
         if (filterDateTo.HasValue)
         {
-            filtered = filtered.Where(r => r.ReturnDate <= filterDateTo.Value.DateTime);
+            filtered = filtered.Where(r => r.ReturnDate.Date <= filterDateTo.Value.Date);
         }
 
         var displayItems = filtered.Select(CreateDisplayItem).ToList();

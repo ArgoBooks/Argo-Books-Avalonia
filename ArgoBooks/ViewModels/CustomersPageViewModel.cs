@@ -6,6 +6,7 @@ using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Helpers;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.Rentals;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Services;
 using ArgoBooks.Utilities;
@@ -96,7 +97,7 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
     [ObservableProperty]
     private string _filterCountry = "All";
 
-    /// <summary>Outstanding balance bounds, compared in USD.</summary>
+    /// <summary>Outstanding balance bounds, compared in the display currency.</summary>
     [ObservableProperty]
     private string? _filterOutstandingMin;
 
@@ -255,7 +256,8 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
         ActiveCustomers = _allCustomers.Count(c => c.Status == EntityStatus.Active);
         BannedCustomers = _allCustomers.Count(c => c.Status == EntityStatus.Archived);
         var monthStart = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
-        NewThisMonth = _allCustomers.Count(c => c.CreatedAt >= monthStart);
+        // Customers are stamped in UTC when created, but the month starts at local midnight.
+        NewThisMonth = _allCustomers.Count(c => (c.CreatedAt.Kind == DateTimeKind.Utc ? c.CreatedAt.ToLocalTime() : c.CreatedAt) >= monthStart);
     }
 
     /// <summary>
@@ -285,14 +287,14 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
             filtered = filtered.Where(c => c.Status == status);
         }
 
-        // Apply last rental date filter
-        if (FilterLastRentalFrom.HasValue)
+        if (FilterLastRentalFrom.HasValue || FilterLastRentalTo.HasValue)
         {
-            filtered = filtered.Where(c => c.LastTransactionDate >= FilterLastRentalFrom.Value);
-        }
-        if (FilterLastRentalTo.HasValue)
-        {
-            filtered = filtered.Where(c => c.LastTransactionDate <= FilterLastRentalTo.Value);
+            var lastRentals = LastRentalDates(App.CompanyManager?.CompanyData?.Rentals ?? []);
+            var from = FilterLastRentalFrom?.Date;
+            var to = FilterLastRentalTo?.Date;
+            filtered = filtered.Where(c => lastRentals.TryGetValue(c.Id, out var last)
+                                           && (from == null || last >= from)
+                                           && (to == null || last <= to));
         }
 
         if (FilterCountry != "All")
@@ -306,14 +308,14 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
         var outstandingMax = ParseAmount(FilterOutstandingMax);
         if (FilterPaymentStatus != "All" || outstandingMin.HasValue || outstandingMax.HasValue)
         {
-            var standings = PaymentStandings(App.CompanyManager?.CompanyData?.Invoices ?? [], DateTime.Today);
+            var standings = PaymentStandings(App.CompanyManager?.CompanyData?.Invoices ?? [], DateTime.Today, CurrencyService.GetDisplayAmount);
             var paymentStatus = FilterPaymentStatus;
             filtered = filtered.Where(c =>
             {
                 var standing = standings.GetValueOrDefault(c.Id);
                 return (paymentStatus == "All" || PaymentStatusOf(standing) == paymentStatus)
-                       && (!outstandingMin.HasValue || standing.OutstandingUSD >= outstandingMin.Value)
-                       && (!outstandingMax.HasValue || standing.OutstandingUSD <= outstandingMax.Value);
+                       && (!outstandingMin.HasValue || standing.Outstanding >= outstandingMin.Value)
+                       && (!outstandingMax.HasValue || standing.Outstanding <= outstandingMax.Value);
             });
         }
 
@@ -373,22 +375,31 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
         Customers.ReplaceAll(pagedCustomers);
     }
 
-    /// <summary>What a customer owes on open invoices, in USD, and how many days late the oldest overdue one is.</summary>
-    internal readonly record struct PaymentStanding(decimal OutstandingUSD, int DaysPastDue);
+    /// <summary>The day each customer's latest rental starts, leaving out cancelled rentals, which never happened.</summary>
+    internal static Dictionary<string, DateTime> LastRentalDates(IEnumerable<RentalRecord> rentals) =>
+        rentals
+            .Where(r => r.Status != RentalStatus.Cancelled && !string.IsNullOrEmpty(r.CustomerId))
+            .GroupBy(r => r.CustomerId)
+            .ToDictionary(g => g.Key, g => g.Max(r => r.StartDate).Date);
+
+    /// <summary>What a customer owes on open invoices, in the currency the amounts are typed in, and how many days late the oldest overdue one is.</summary>
+    internal readonly record struct PaymentStanding(decimal Outstanding, int DaysPastDue);
 
     /// <summary>Beyond the AR aging report's last bucket (90+ days).</summary>
     internal const int DelinquentAfterDays = 90;
 
     /// <summary>
     /// Standings by customer id, over the invoices the Invoices page counts as outstanding: drafts
-    /// were never sent, and paid or cancelled invoices are settled.
+    /// were never sent, and paid or cancelled invoices are settled. Each balance converts from USD
+    /// through <paramref name="convert"/> at its invoice's issue date, as invoices do everywhere else.
     /// </summary>
-    internal static Dictionary<string, PaymentStanding> PaymentStandings(IEnumerable<Invoice> invoices, DateTime today) =>
+    internal static Dictionary<string, PaymentStanding> PaymentStandings(
+        IEnumerable<Invoice> invoices, DateTime today, Func<decimal, DateTime, decimal> convert) =>
         invoices
             .Where(i => i.Status is not (InvoiceStatus.Draft or InvoiceStatus.Paid or InvoiceStatus.Cancelled))
             .GroupBy(i => i.CustomerId)
             .ToDictionary(g => g.Key, g => new PaymentStanding(
-                g.Sum(i => i.EffectiveBalanceUSD),
+                g.Sum(i => convert(i.EffectiveBalanceUSD, i.IssueDate)),
                 g.Where(i => i.IsOverdue)
                     .Select(i => Math.Max(1, (today.Date - i.DueDate.Date).Days))
                     .DefaultIfEmpty(0)
@@ -525,10 +536,16 @@ public class CustomerHistoryItem
     public DateTime Date { get; set; }
     public string Type { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
+    /// <summary>The amount in the display currency.</summary>
     public decimal Amount { get; set; }
+
+    /// <summary>True while the exchange rate for the record's date is not known yet.</summary>
+    public bool IsPending { get; set; }
+
     public string Status { get; set; } = string.Empty;
 
     public string DateFormatted => Date.ToString(Core.Data.DateFormats.Short);
-    public string AmountFormatted => Amount < 0 ? $"-{CurrencyService.Format(Math.Abs(Amount))}" : CurrencyService.Format(Amount);
+    public string AmountFormatted => IsPending ? CurrencyService.PendingMarker
+        : Amount < 0 ? $"-{CurrencyService.Format(Math.Abs(Amount))}" : CurrencyService.Format(Amount);
 }
 

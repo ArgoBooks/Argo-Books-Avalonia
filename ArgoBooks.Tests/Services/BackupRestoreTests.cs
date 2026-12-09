@@ -1,3 +1,4 @@
+using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
@@ -88,6 +89,69 @@ public class BackupRestoreTests : IDisposable
             Assert.Equal("REV-001", revenue.Id);
             Assert.Equal("CUS-001", revenue.CustomerId);
             Assert.Equal(1234.56m, revenue.Total);
+        }
+        finally
+        {
+            await _manager.CloseCompanyAsync();
+        }
+    }
+
+    /// <summary>
+    /// Changing a company's password also locks the copies taken before it, so they no longer open
+    /// with the old password, and they keep the date they were taken.
+    /// </summary>
+    [Fact]
+    public async Task ReencryptBackups_AfterPasswordChange_OldCopiesNeedTheNewPassword()
+    {
+        const string newPassword = "BatteryStaple#2";
+        try
+        {
+            await _manager.CreateCompanyAsync(_companyPath, "Acme", Password);
+            var settings = new BackupSettings { Folder = _root };
+            await _manager.ExportBackupAsync(_backupPath);
+            var takenAt = new DateTime(2026, 9, 30, 14, 32, 0, DateTimeKind.Utc);
+            File.SetLastWriteTimeUtc(_backupPath, takenAt);
+
+            await _manager.ChangePasswordAsync(newPassword);
+            var skipped = await new BackupService().ReencryptAsync(_manager, settings, Password, newPassword);
+
+            Assert.Equal(0, skipped);
+            Assert.Equal(takenAt, File.GetLastWriteTimeUtc(_backupPath));
+            await RestoreAsync();
+            await Assert.ThrowsAsync<CompanyPasswordException>(() => _manager.OpenCompanyAsync(_restoredPath, Password));
+            Assert.True(await _manager.OpenCompanyAsync(_restoredPath, newPassword));
+        }
+        finally
+        {
+            await _manager.CloseCompanyAsync();
+        }
+    }
+
+    [Fact]
+    public async Task ReencryptBackups_AnotherCompanyWithTheSameName_KeepsItsCopiesAsTheyWere()
+    {
+        var shared = Path.Combine(_root, "backups");
+        var otherPath = Path.Combine(_root, "other", "Acme.argo");
+        var otherCopy = Path.Combine(shared, "Acme--backup-20260930-143200.argobk");
+        var ownCopy = Path.Combine(shared, "Acme--backup-20261001-090000.argobk");
+        Directory.CreateDirectory(shared);
+        Directory.CreateDirectory(Path.GetDirectoryName(otherPath)!);
+        try
+        {
+            await _manager.CreateCompanyAsync(otherPath, "Acme");
+            await _manager.CloseCompanyAsync();
+            Assert.True(await _manager.OpenCompanyAsync(otherPath));
+            await _manager.ExportBackupAsync(otherCopy);
+            await _manager.CreateCompanyAsync(_companyPath, "Acme");
+            await _manager.CloseCompanyAsync();
+            Assert.True(await _manager.OpenCompanyAsync(_companyPath));
+            await _manager.ExportBackupAsync(ownCopy);
+
+            await _manager.ChangePasswordAsync(Password);
+            await new BackupService().ReencryptAsync(_manager, new BackupSettings { Folder = shared }, null, Password);
+
+            Assert.False((await _manager.GetFileInfoAsync(otherCopy))!.IsEncrypted);
+            Assert.True((await _manager.GetFileInfoAsync(ownCopy))!.IsEncrypted);
         }
         finally
         {

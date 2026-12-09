@@ -1,6 +1,7 @@
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.Rentals;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.ViewModels;
 using Xunit;
@@ -94,6 +95,95 @@ public class CustomersPageFilterTests : ModalViewModelTestBase
         modals.ApplyFiltersCommand.Execute(null);
 
         Assert.Equal(["Recently Late"], Names(page));
+    }
+
+    [Fact]
+    public void LastRentalDate_UsesEachCustomersLatestRentalThatWasNotCancelled()
+    {
+        var (page, modals) = Wired();
+        Company.Rentals.Add(new RentalRecord { Id = "R1", CustomerId = "CUS-1", StartDate = new DateTime(2026, 1, 5), Status = RentalStatus.Returned });
+        Company.Rentals.Add(new RentalRecord { Id = "R2", CustomerId = "CUS-1", StartDate = new DateTime(2026, 3, 10, 15, 0, 0), Status = RentalStatus.Active });
+        Company.Rentals.Add(new RentalRecord { Id = "R3", CustomerId = "CUS-2", StartDate = new DateTime(2026, 3, 12), Status = RentalStatus.Cancelled });
+        Company.Rentals.Add(new RentalRecord { Id = "R4", CustomerId = "CUS-2", StartDate = new DateTime(2026, 2, 1), Status = RentalStatus.Returned });
+        modals.OpenFilterModal();
+
+        modals.FilterLastRentalFrom = new DateTime(2026, 3, 1);
+        modals.FilterLastRentalTo = new DateTime(2026, 3, 10);
+        modals.ApplyFiltersCommand.Execute(null);
+
+        Assert.Equal(["Paid Up"], Names(page));
+    }
+
+    [Fact]
+    public void Standings_ConvertEachBalanceAtItsIssueDate()
+    {
+        var early = NewInvoice("CUS-1", InvoiceStatus.Sent, balance: 100m, dueDaysAgo: 5);
+        var late = NewInvoice("CUS-1", InvoiceStatus.Sent, balance: 50m, dueDaysAgo: -5);
+
+        var standings = CustomersPageViewModel.PaymentStandings([early, late], DateTime.Today,
+            (usd, date) => date == early.IssueDate ? usd * 2 : usd * 3);
+
+        Assert.Equal(350m, standings["CUS-1"].Outstanding);
+    }
+
+    [Fact]
+    public void History_EveryRowsTypeAndStatusIsAFilterOption_AndARefundIsItsOwnRow()
+    {
+        var (_, modals) = Wired();
+        Company.Payments.Add(new Payment { Id = "PAY-1", CustomerId = "CUS-1", Amount = 40m, Date = DateTime.Today });
+        Company.Payments.Add(new Payment { Id = "PAY-2", CustomerId = "CUS-1", Amount = -15m, IsRefund = true, Date = DateTime.Today });
+        Company.Rentals.Add(new RentalRecord { Id = "R1", CustomerId = "CUS-1", StartDate = DateTime.Today, Status = RentalStatus.Reserved });
+
+        modals.OpenHistoryModal(new CustomerDisplayItem { Id = "CUS-1", Name = "Paid Up" });
+
+        Assert.All(modals.CustomerHistory, h =>
+        {
+            Assert.Contains(h.Type, modals.HistoryTypeOptions);
+            Assert.Contains(h.Status, modals.HistoryStatusOptions);
+        });
+        var refund = Assert.Single(modals.CustomerHistory, h => h.Type == "Refund");
+        Assert.Equal(-15m, refund.Amount);
+
+        modals.HistoryFilterType = "Refund";
+        modals.ApplyHistoryFiltersCommand.Execute(null);
+
+        Assert.Equal("Refund", Assert.Single(modals.CustomerHistory).Type);
+    }
+
+    [Fact]
+    public void History_ShowsAnInvoiceStatusInWords_AndFiltersByIt()
+    {
+        var (_, modals) = Wired();
+        var invoice = NewInvoice("CUS-1", InvoiceStatus.PartiallyRefunded, balance: 0m, dueDaysAgo: -10);
+        invoice.Id = "INV-PR";
+        Company.Invoices.Add(invoice);
+
+        modals.OpenHistoryModal(new CustomerDisplayItem { Id = "CUS-1", Name = "Paid Up" });
+        modals.HistoryFilterStatus = "Partially Refunded";
+        modals.ApplyHistoryFiltersCommand.Execute(null);
+
+        Assert.Contains("Partially Refunded", modals.HistoryStatusOptions);
+        Assert.Equal("Partially Refunded", Assert.Single(modals.CustomerHistory).Status);
+    }
+
+    [Fact]
+    public void History_ShowsARecordInAnotherCurrencyInTheDisplayCurrency()
+    {
+        var (_, modals) = Wired();
+        Company.Invoices.Add(new Invoice
+        {
+            Id = "INV-EUR", CustomerId = "CUS-2", Status = InvoiceStatus.Sent, OriginalCurrency = "EUR",
+            Total = 100m, TotalUSD = 110m, IssueDate = DateTime.Today, DueDate = DateTime.Today.AddDays(30)
+        });
+        Company.Payments.Add(new Payment
+        {
+            Id = "PAY-EUR", CustomerId = "CUS-2", OriginalCurrency = "EUR", Amount = 50m, AmountUSD = 55m, Date = DateTime.Today
+        });
+
+        modals.OpenHistoryModal(new CustomerDisplayItem { Id = "CUS-2", Name = "Recently Late" });
+
+        Assert.Equal(110m, Assert.Single(modals.CustomerHistory, h => h.Type == "Invoice" && h.Date == DateTime.Today).Amount);
+        Assert.Equal(-55m, Assert.Single(modals.CustomerHistory, h => h.Type == "Payment").Amount);
     }
 
     [Fact]

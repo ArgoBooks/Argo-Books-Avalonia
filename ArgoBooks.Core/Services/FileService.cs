@@ -270,6 +270,7 @@ public class FileService(
             RecoveryBlob = recoveryBlob,
             RecoveryKeyId = recoveryKeyId,
             CompanyName = GetCompanyNameFromDirectory(tempDirectory, cachedSettings),
+            CompanyCreatedAt = cachedSettings?.CreatedAt,
             Accountants = await GetAccountantNamesAsync(tempDirectory, cancellationToken),
             ModifiedAt = DateTime.UtcNow,
             // Biometric unlock substitutes for typing the password, so it is meaningless without one.
@@ -287,6 +288,7 @@ public class FileService(
 
         // Write to file (atomic: write to temp, then move)
         var tempPath = filePath + ".tmp";
+        var replacing = File.Exists(filePath);
         try
         {
             await using (var fileStream = new FileStream(
@@ -303,10 +305,7 @@ public class FileService(
         }
         catch
         {
-            if (File.Exists(tempPath))
-            {
-                try { File.Delete(tempPath); } catch { /* best effort */ }
-            }
+            AtomicFile.TryDeleteTemp(tempPath, filePath, replacing);
             throw;
         }
     }

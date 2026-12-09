@@ -124,4 +124,36 @@ public class CurrencyInputParsingTests
             CultureInfo.CurrentCulture = original;
         }
     }
+
+    [Theory]
+    [InlineData(',', "25,50", "25.50")]
+    [InlineData(',', "2,550", "2,550")]
+    [InlineData('.', "25,50", "2,550")]
+    public void PastingIntoAnEmptyBox_TakesTheComputersOwnDecimalSeparator(char computer, string typed, string shown) =>
+        Assert.Equal(ArgoBooks.Services.CurrencyService.CurrentSymbol + shown, CurrencyInputBehavior.Format(typed, padFraction: false, computer));
+
+    private static string Edit(string shown, string edited, char computer) =>
+        CurrencyInputBehavior.Format(edited, padFraction: false, CurrencyInputBehavior.PointSeparator(shown, computer));
+
+    private static string Type(string keys, char computer)
+    {
+        string shown = string.Empty;
+        foreach (char key in keys)
+            shown = Edit(shown, shown + CurrencyInputBehavior.TypedText(key.ToString(), computer), computer);
+        return shown;
+    }
+
+    [Theory]
+    [InlineData("25,50", "25.50")]
+    [InlineData("2550,5", "2,550.5")]
+    public void TypingInTheBox_TakesACommaAsTheDecimalPointOnACommaComputer(string keys, string shown) =>
+        Assert.Equal(ArgoBooks.Services.CurrencyService.CurrentSymbol + shown, Type(keys, ','));
+
+    [Fact]
+    public void DeletingTheLastDigit_KeepsTheGroupingCommaFromBecomingTheDecimalPoint()
+    {
+        string shown = Type("2550", ',');
+
+        Assert.Equal(ArgoBooks.Services.CurrencyService.CurrentSymbol + "255", Edit(shown, shown[..^1], ','));
+    }
 }

@@ -47,6 +47,24 @@ public sealed class MobileSnapshot
     /// <summary>The currency every amount in this snapshot is in.</summary>
     [JsonPropertyName("currency")]
     public CurrencyDto Currency { get; init; } = new();
+
+    /// <summary>Money in and out for each month with any, counted the way the dashboard cards count them.</summary>
+    [JsonPropertyName("monthlyCashFlow")]
+    public List<MonthlyCashFlowDto> MonthlyCashFlow { get; init; } = [];
+}
+
+/// <summary>One month on the phone's cash-flow chart.</summary>
+public sealed class MonthlyCashFlowDto
+{
+    /// <summary>The month, as yyyy-MM.</summary>
+    [JsonPropertyName("month")]
+    public string Month { get; init; } = string.Empty;
+
+    [JsonPropertyName("moneyIn")]
+    public decimal MoneyIn { get; init; }
+
+    [JsonPropertyName("moneyOut")]
+    public decimal MoneyOut { get; init; }
 }
 
 /// <summary>

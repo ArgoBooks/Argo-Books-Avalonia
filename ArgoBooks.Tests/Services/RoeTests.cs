@@ -441,6 +441,92 @@ public class RoeTests
         Assert.Equal(0m, sheet.Periods[1].InsurableEarnings);
     }
 
+    [Fact]
+    public void APeriodWithNoPayRun_StillGetsAZeroRow()
+    {
+        CompanyData data = Data(Person(PayType.Hourly));
+        AddRuns(data, 5);
+        data.PayRuns.RemoveAll(r => r.PeriodEnd == new DateTime(2026, 6, 26));
+
+        RoeWorksheet sheet = Built(data);
+
+        Assert.Equal(5, sheet.Periods.Count);
+        Assert.Equal(new DateTime(2026, 6, 26), sheet.Periods[1].PeriodEnd);
+        Assert.Equal(0m, sheet.Periods[1].InsurableEarnings);
+        Assert.Equal(0m, sheet.Periods[1].InsurableHours);
+        Assert.Equal(new DateTime(2026, 6, 12), sheet.Periods[2].PeriodEnd);
+    }
+
+    [Fact]
+    public void ABonusRunOffTheSchedule_GoesIntoThePeriodItFallsIn()
+    {
+        CompanyData data = Data(Person());
+        AddRuns(data, 3);
+        PayRun bonus = OneRun("PR-BONUS", new DateTime(2026, 7, 1), gross: 500m, hours: 0m);
+        bonus.Lines[0].Bonus = 500m;
+        data.PayRuns.Add(bonus);
+
+        RoeWorksheet sheet = Built(data);
+
+        Assert.Equal(3, sheet.Periods.Count);
+        Assert.Equal(new DateTime(2026, 7, 10), sheet.Periods[0].PeriodEnd);
+        Assert.Equal(2500m, sheet.Periods[0].InsurableEarnings);
+        Assert.Equal(80m, sheet.Periods[0].InsurableHours);
+    }
+
+    [Fact]
+    public void ABonusPaidAfterTheLastRegularPay_IsItsOwnPeriodOnTheSchedule()
+    {
+        Employee person = Person();
+        person.EndDate = null;
+        CompanyData data = Data(person);
+        AddRuns(data, 3);
+        PayRun bonus = OneRun("PR-BONUS", new DateTime(2026, 7, 15), gross: 500m, hours: 0m);
+        bonus.Lines[0].Bonus = 500m;
+        data.PayRuns.Add(bonus);
+
+        RoeWorksheet sheet = Built(data);
+
+        Assert.Equal(new DateTime(2026, 7, 24), sheet.FinalPeriodEnd);
+        Assert.Equal(4, sheet.Periods.Count);
+        Assert.Equal(500m, sheet.Periods[0].InsurableEarnings);
+        Assert.Equal(0m, sheet.Periods[0].InsurableHours);
+        Assert.Equal(new DateTime(2026, 7, 10), sheet.Periods[1].PeriodEnd);
+    }
+
+    [Fact]
+    public void APayoutAfterTheLastDay_GoesIntoThePeriodHoldingThatDay()
+    {
+        CompanyData data = Data(Person());
+        AddRuns(data, 3);
+        PayRun payout = OneRun("PR-PAYOUT", new DateTime(2026, 7, 15), gross: 900m, hours: 0m);
+        payout.Lines[0].VacationPay = 900m;
+        payout.Lines[0].VacationPaidOut = true;
+        data.PayRuns.Add(payout);
+
+        RoeWorksheet sheet = Built(data);
+
+        Assert.Equal(new DateTime(2026, 7, 10), sheet.FinalPeriodEnd);
+        Assert.Equal(new DateTime(2026, 7, 10), sheet.LastDayPaid);
+        Assert.Equal(3, sheet.Periods.Count);
+        Assert.Equal(2900m, sheet.Periods[0].InsurableEarnings);
+        Assert.Equal(900m, sheet.VacationPay);
+    }
+
+    [Theory]
+    [InlineData(PayFrequency.SemiMonthly, "2026-07-31", "2026-07-15,2026-06-30,2026-06-15,2026-05-31")]
+    [InlineData(PayFrequency.SemiMonthly, "2026-03-15", "2026-02-28,2026-02-15,2026-01-31,2026-01-15")]
+    [InlineData(PayFrequency.Monthly, "2026-03-31", "2026-02-28,2026-01-31,2025-12-31,2025-11-30")]
+    [InlineData(PayFrequency.Weekly, "2026-07-10", "2026-07-03,2026-06-26,2026-06-19,2026-06-12")]
+    public void ThePayCalendar_StepsBackAlongTheSchedule(PayFrequency frequency, string final, string earlier)
+    {
+        var calendar = RoeService.PayCalendar(DateTime.Parse(final), frequency, new DateTime(2020, 1, 1), 5);
+
+        Assert.Equal(DateTime.Parse(final), calendar[0].End);
+        Assert.Equal(earlier.Split(',').Select(DateTime.Parse), calendar.Skip(1).Select(p => p.End));
+        Assert.Equal(calendar.Skip(1).Select(p => p.End), calendar.Take(4).Select(p => p.After));
+    }
+
     #endregion
 
     #region The contact

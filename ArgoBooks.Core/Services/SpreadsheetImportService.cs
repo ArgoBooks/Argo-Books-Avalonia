@@ -271,6 +271,7 @@ public class SpreadsheetImportService
         ArgumentNullException.ThrowIfNull(companyData);
 
         options ??= new ImportOptions();
+        _stockFieldsImported.Clear();
 
         try
         {
@@ -336,6 +337,7 @@ public class SpreadsheetImportService
 
         options ??= new ImportOptions();
         var result = new SpreadsheetImportResult();
+        _stockFieldsImported.Clear();
 
         try
         {
@@ -394,6 +396,7 @@ public class SpreadsheetImportService
         ArgumentNullException.ThrowIfNull(analysis);
 
         var result = new SpreadsheetImportResult();
+        _stockFieldsImported.Clear();
 
         try
         {
@@ -428,7 +431,7 @@ public class SpreadsheetImportService
                     var csvSheetName = Path.GetFileNameWithoutExtension(filePath);
 
                     // The workbook scan does not cover CSV, so per-row currency is detected here and handed to the importer by row index.
-                    var csvCurrency = CurrencyImportPreparer.ScanRows(headers, rows);
+                    var csvCurrency = CurrencyImportPreparer.ScanRows(headers, rows, CompanyCurrency(companyData));
                     if (csvCurrency.Count > 0)
                     {
                         options ??= new ImportOptions();
@@ -596,12 +599,20 @@ public class SpreadsheetImportService
                     if (line == null) continue;
 
                     line.Id = Guid.NewGuid().ToString("N");
-                    // Fall back to Credit - Debit when the AI mapped separate columns instead of a
-                    // single signed amount (matches BankStatementImportService: in is positive, out negative).
+                    // Separate debit and credit columns make the signed amount, and a debit some banks write as negative is still money out.
                     if (line.Amount == 0 && (line.Debit.HasValue || line.Credit.HasValue))
-                        line.Amount = (line.Credit ?? 0) - (line.Debit ?? 0);
+                        line.Amount = Math.Abs(line.Credit ?? 0) - Math.Abs(line.Debit ?? 0);
                     lines.Add(line);
                 }
+            }
+
+            // A statement imported before would have each of its lines matched twice.
+            var fresh = BankStatementImportService.WithoutAlreadyImported(lines, companyData.BankImportSessions);
+            if (fresh.Count < lines.Count)
+            {
+                sheetResult.Skipped += lines.Count - fresh.Count;
+                sheetResult.SkipReasons.Add($"{lines.Count - fresh.Count} bank transactions skipped (already imported)");
+                lines = fresh;
             }
 
             if (lines.Count > 0)
@@ -630,7 +641,7 @@ public class SpreadsheetImportService
         var reportedFailures = new HashSet<string>(StringComparer.Ordinal);
 
         // Collect all (chunk, entityJson) pairs, then reverse-iterate to keep the last occurrence of each ID
-        var allEntities = new List<(SpreadsheetSheetType EntityType, JsonElement Entity)>();
+        var allEntities = new List<(SpreadsheetSheetType EntityType, JsonElement Entity, bool MadeUpId)>();
         foreach (var chunk in processedData)
         {
             foreach (var entityJson in chunk.Entities)
@@ -648,12 +659,13 @@ public class SpreadsheetImportService
                 var id = entityJson.TryGetProperty("id", out var idProp) && idProp.ValueKind == JsonValueKind.Number
                     ? idProp.GetRawText()
                     : null;
-                allEntities.Add((chunk.EntityType, id != null ? WithId(entityJson, id) : entityJson));
+                var madeUpId = ExtractEntityId(entityJson) is { } givenId && chunk.MadeUpIds.Contains(givenId);
+                allEntities.Add((chunk.EntityType, id != null ? WithId(entityJson, id) : entityJson, madeUpId));
             }
         }
 
         // Walk backwards so the last occurrence of a duplicate ID wins
-        var deduplicatedEntities = new List<(SpreadsheetSheetType EntityType, JsonElement Entity)>();
+        var deduplicatedEntities = new List<(SpreadsheetSheetType EntityType, JsonElement Entity, bool MadeUpId)>();
         for (int i = allEntities.Count - 1; i >= 0; i--)
         {
             var id = ExtractEntityId(allEntities[i].Entity);
@@ -688,10 +700,15 @@ public class SpreadsheetImportService
 
         int reimportMatches = 0;
 
-        foreach (var (chunkEntityType, entityJson) in deduplicatedEntities)
+        foreach (var (chunkEntityType, entityJson, madeUpId) in deduplicatedEntities)
         {
             var existingId = ExtractEntityId(entityJson);
-            if (!string.IsNullOrEmpty(existingId))
+
+            // An id the AI made up names an existing record only by chance, so the row keeps it only when it is that record again.
+            var madeUpIdTaken = madeUpId && !string.IsNullOrEmpty(existingId)
+                && ExistingIdsFor(chunkEntityType).Contains(existingId)
+                && !IsSameRecord(entityJson, ExistingRecordJson(companyData, chunkEntityType, existingId));
+            if (!string.IsNullOrEmpty(existingId) && !madeUpIdTaken)
             {
                 // Real id (the common case): flow through unchanged. Count a re-import match if
                 // it lands on a record that already existed before this import.
@@ -714,7 +731,7 @@ public class SpreadsheetImportService
             }
 
             // Id-less row: try to derive a deterministic id from its natural key.
-            var naturalKey = NaturalKey(chunkEntityType, entityJson);
+            var naturalKey = NaturalKey(chunkEntityType, entityJson) ?? (madeUpIdTaken ? ContentKey(entityJson) : null);
             if (naturalKey == null)
             {
                 // Not enough fields to form a meaningful key. Do not invent an opaque id that could collide arbitrarily.
@@ -1323,6 +1340,12 @@ public class SpreadsheetImportService
     /// </summary>
     private readonly List<(Revenue Revenue, bool IsNew, string? InvoiceBefore, bool AmountDerived)> _revenuesNamingAnInvoice = [];
 
+    /// <summary>Existing products the current import updated, with their thresholds before it, carried to their stock by <see cref="FinishImport"/>.</summary>
+    private readonly Dictionary<string, (decimal ReorderPoint, decimal OverstockThreshold)> _productThresholdsBefore = [];
+
+    /// <summary>Stock record fields the Inventory rows of every sheet in the current file set, which a product's threshold change leaves alone.</summary>
+    private readonly HashSet<(string ItemId, string Field)> _stockFieldsImported = [];
+
     private void NoteRevenueNamingAnInvoice(Revenue revenue, bool isNew, string? invoiceBefore, bool amountDerived)
     {
         if (!string.IsNullOrEmpty(revenue.InvoiceId))
@@ -1390,6 +1413,43 @@ public class SpreadsheetImportService
                 AddAutoRevenueForInvoice(data, awaiting);
         }
         _invoicesAwaitingRevenue.Clear();
+
+        CarryProductThresholdsToStock(data);
+    }
+
+    /// <summary>Gives a product's new thresholds to its stock records still at the old ones, as editing the product in the app does.</summary>
+    private void CarryProductThresholdsToStock(CompanyData data)
+    {
+        foreach (var (productId, before) in _productThresholdsBefore)
+        {
+            var product = data.Products.FirstOrDefault(p => p.Id == productId);
+            if (product == null)
+                continue;
+            var reorderPointChanged = product.ReorderPoint != before.ReorderPoint;
+            var overstockChanged = product.OverstockThreshold != before.OverstockThreshold;
+            if (!reorderPointChanged && !overstockChanged)
+                continue;
+
+            foreach (var item in data.Inventory.Where(i => i.ProductId == product.Id))
+            {
+                var changed = false;
+                if (reorderPointChanged && item.ReorderPoint == before.ReorderPoint
+                    && !_stockFieldsImported.Contains((item.Id, "reorderPoint")))
+                {
+                    item.ReorderPoint = product.ReorderPoint;
+                    changed = true;
+                }
+                if (overstockChanged && item.OverstockThreshold == before.OverstockThreshold
+                    && !_stockFieldsImported.Contains((item.Id, "overstockThreshold")))
+                {
+                    item.OverstockThreshold = product.OverstockThreshold;
+                    changed = true;
+                }
+                if (changed)
+                    item.Status = item.CalculateStatus();
+            }
+        }
+        _productThresholdsBefore.Clear();
     }
 
     /// <summary>
@@ -1442,8 +1502,12 @@ public class SpreadsheetImportService
             UnitPrice = invoice.Subtotal,
             Subtotal = invoice.Subtotal,
             Amount = invoice.Subtotal,
+            TaxRate = invoice.TaxRate,
             TaxAmount = invoice.TaxAmount,
-            Total = invoice.Total,
+            Fee = InvoiceMath.CustomFee(invoice.Subtotal, invoice.CustomFeeAmount, invoice.CustomFeeIsPercent) + invoice.ShippingAmount,
+            Discount = InvoiceMath.Discount(invoice.Subtotal, invoice.DiscountAmount, invoice.DiscountIsPercent),
+            // The deposit is held for the customer, not earned, so it stays out of the revenue (docs/Calculations.md §4).
+            Total = invoice.Total - invoice.SecurityDeposit,
             PaymentMethod = PaymentMethod.Other,
             PaymentStatus = isPaid && invoice.AmountPaid > 0 ? RevenuePaymentStatus.Paid
                 : invoice.AmountPaid > 0 ? RevenuePaymentStatus.Partial
@@ -1515,6 +1579,60 @@ public class SpreadsheetImportService
             return null;
 
         return string.Join("|", parts);
+    }
+
+    /// <summary>Every value of a row except its id, for a row with too few identifying fields to have a <see cref="NaturalKey"/>.</summary>
+    private static string ContentKey(JsonElement json) =>
+        "row|" + string.Join("|", json.EnumerateObject()
+            .Where(p => !string.Equals(p.Name, "id", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(p => p.Name, StringComparer.Ordinal)
+            .Select(p => $"{p.Name}={p.Value.GetRawText()}"));
+
+    /// <summary>True when the existing record has the row's name or invoice number, or for a record with neither, at least two of its date, amount, total and description, or failing those, every value the row gives.</summary>
+    private static bool IsSameRecord(JsonElement row, JsonElement existing)
+    {
+        foreach (var field in new[] { "name", "invoiceNumber" })
+        {
+            if (NormalizeKeyField(row, field) is { Length: > 0 } value)
+                return value == NormalizeKeyField(existing, field);
+        }
+
+        // As with a natural key, one value alone is too weak to say two rows are the same record.
+        var matched = 0;
+        foreach (var field in new[] { "date", "amount", "total", "description" })
+        {
+            var value = NormalizeKeyField(row, field);
+            if (value.Length == 0)
+                continue;
+            if (value != NormalizeKeyField(existing, field))
+                return false;
+            matched++;
+        }
+        return matched >= 2 || HasEveryValueOf(row, existing);
+    }
+
+    /// <summary>True when the row gives at least one value and the existing record holds each value the row gives.</summary>
+    private static bool HasEveryValueOf(JsonElement row, JsonElement existing)
+    {
+        var compared = 0;
+        foreach (var property in row.EnumerateObject())
+        {
+            if (string.Equals(property.Name, "id", StringComparison.OrdinalIgnoreCase))
+                continue;
+            var value = NormalizeKeyField(row, property.Name);
+            if (value.Length == 0)
+                continue;
+            if (value != NormalizeKeyField(existing, property.Name))
+                return false;
+            compared++;
+        }
+        return compared > 0;
+    }
+
+    private static JsonElement ExistingRecordJson(CompanyData data, SpreadsheetSheetType type, string id)
+    {
+        var record = GetExistingRecords(data, type).First(r => string.Equals(r.Id, id, StringComparison.OrdinalIgnoreCase));
+        return JsonSerializer.SerializeToElement(record, record.GetType(), FileService.JsonOptions);
     }
 
     /// <summary>
@@ -1620,26 +1738,29 @@ public class SpreadsheetImportService
     /// Snapshot of the ids currently present for a given entity type. Used to count how many
     /// incoming rows land on a pre-existing record (re-import detection).
     /// </summary>
-    private static IEnumerable<string> GetExistingEntityIds(CompanyData data, SpreadsheetSheetType type) => type switch
+    private static IEnumerable<string> GetExistingEntityIds(CompanyData data, SpreadsheetSheetType type) =>
+        GetExistingRecords(data, type).Select(r => r.Id);
+
+    private static IEnumerable<IRecord> GetExistingRecords(CompanyData data, SpreadsheetSheetType type) => type switch
     {
-        SpreadsheetSheetType.Customers => data.Customers.Select(c => c.Id),
-        SpreadsheetSheetType.Suppliers => data.Suppliers.Select(s => s.Id),
-        SpreadsheetSheetType.Products => data.Products.Select(p => p.Id),
-        SpreadsheetSheetType.Invoices => data.Invoices.Select(i => i.Id),
-        SpreadsheetSheetType.Expenses => data.Expenses.Select(e => e.Id),
-        SpreadsheetSheetType.Revenue => data.Revenues.Select(r => r.Id),
-        SpreadsheetSheetType.Payments => data.Payments.Select(p => p.Id),
-        SpreadsheetSheetType.Categories => data.Categories.Select(c => c.Id),
-        SpreadsheetSheetType.Locations => data.Locations.Select(l => l.Id),
-        SpreadsheetSheetType.Inventory => data.Inventory.Select(i => i.Id),
-        SpreadsheetSheetType.RentalInventory => data.RentalInventory.Select(r => r.Id),
-        SpreadsheetSheetType.RentalRecords => data.Rentals.Select(r => r.Id),
-        SpreadsheetSheetType.RecurringInvoices => data.RecurringInvoices.Select(r => r.Id),
-        SpreadsheetSheetType.StockAdjustments => data.StockAdjustments.Select(s => s.Id),
-        SpreadsheetSheetType.PurchaseOrders => data.PurchaseOrders.Select(p => p.Id),
-        SpreadsheetSheetType.Returns => data.Returns.Select(r => r.Id),
-        SpreadsheetSheetType.LostDamaged => data.LostDamaged.Select(l => l.Id),
-        SpreadsheetSheetType.Assets => data.Assets.Select(a => a.Id),
+        SpreadsheetSheetType.Customers => data.Customers,
+        SpreadsheetSheetType.Suppliers => data.Suppliers,
+        SpreadsheetSheetType.Products => data.Products,
+        SpreadsheetSheetType.Invoices => data.Invoices,
+        SpreadsheetSheetType.Expenses => data.Expenses,
+        SpreadsheetSheetType.Revenue => data.Revenues,
+        SpreadsheetSheetType.Payments => data.Payments,
+        SpreadsheetSheetType.Categories => data.Categories,
+        SpreadsheetSheetType.Locations => data.Locations,
+        SpreadsheetSheetType.Inventory => data.Inventory,
+        SpreadsheetSheetType.RentalInventory => data.RentalInventory,
+        SpreadsheetSheetType.RentalRecords => data.Rentals,
+        SpreadsheetSheetType.RecurringInvoices => data.RecurringInvoices,
+        SpreadsheetSheetType.StockAdjustments => data.StockAdjustments,
+        SpreadsheetSheetType.PurchaseOrders => data.PurchaseOrders,
+        SpreadsheetSheetType.Returns => data.Returns,
+        SpreadsheetSheetType.LostDamaged => data.LostDamaged,
+        SpreadsheetSheetType.Assets => data.Assets,
         _ => []
     };
 
@@ -1703,6 +1824,9 @@ public class SpreadsheetImportService
                     // Auto-create category if product has a category name but no matching category
                     if (existing == null || categoryGiven)
                         ResolveProductCategory(data, product, entityJson);
+
+                    if (existing != null)
+                        _productThresholdsBefore.TryAdd(existing.Id, (existing.ReorderPoint, existing.OverstockThreshold));
 
                     data.Products.AddOrUpdate(existing, product);
                     return existing != null ? ImportEntityResult.Updated : ImportEntityResult.Inserted;
@@ -1876,9 +2000,11 @@ public class SpreadsheetImportService
                 if (invItem != null && !string.IsNullOrEmpty(invItem.Id))
                 {
                     if (skipExisting && data.Inventory.Any(i => i.Id == invItem.Id)) return ImportEntityResult.SkippedExisting;
-                    return InventoryStockService.ImportStockRecord(data, invItem, given)
-                        ? ImportEntityResult.Inserted
-                        : ImportEntityResult.Updated;
+                    var stockCreated = InventoryStockService.ImportStockRecord(data, invItem, given);
+                    IEnumerable<string> stockFieldsSet = stockCreated ? ["reorderPoint", "overstockThreshold"] : given;
+                    foreach (var field in stockFieldsSet)
+                        _stockFieldsImported.Add((invItem.Id, field));
+                    return stockCreated ? ImportEntityResult.Inserted : ImportEntityResult.Updated;
                 }
                 return ImportEntityResult.Failed;
             case SpreadsheetSheetType.RentalInventory:
@@ -1936,6 +2062,12 @@ public class SpreadsheetImportService
                     var existing = data.PurchaseOrders.FirstOrDefault(p => p.Id == po.Id);
                     if (skipExisting && existing != null) return ImportEntityResult.SkippedExisting;
                     po = Merge(po, existing);
+                    if (existing == null && string.IsNullOrWhiteSpace(po.PoNumber))
+                    {
+                        var poIds = new IdGenerator(data);
+                        poIds.NextPurchaseOrderId();
+                        po.PoNumber = poIds.NextPurchaseOrderNumber();
+                    }
 
                     // Convert at the exact order date from the row's own currency or else the record's or the company's, deferring (pending + enqueue) when unpriceable. Shared with Tier 1.
                     if (Changes(existing, ["orderDate", "total", "originalCurrency"]))
@@ -3452,6 +3584,10 @@ Respond with ONLY a JSON array, one entry per product in the same order:
                 }
 
             }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
             catch (Exception ex)
             {
                 _errorLogger?.LogError(ex, ErrorCategory.Import, "AI categorization failed, falling back to product name as category");
@@ -3756,6 +3892,8 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             // A paid date means nothing without a due date: an expense with neither was paid on its own date.
             if (Set("Paid Date", "Due Date"))
                 purchase.PaidDate = purchase.DueDate == null ? null : GetNullableDateTime(row, headers, "Paid Date");
+            if (Set("Purchase Order ID"))
+                purchase.PurchaseOrderId = GetNullableString(row, headers, "Purchase Order ID");
 
             // Per-row currency detected from the amount cells, else the record's own when updating,
             // else the company currency. Left as it is when nothing it is priced from changed.
@@ -3885,6 +4023,8 @@ Respond with ONLY a JSON array, one entry per product in the same order:
                 product.SupplierId = supplierId;
 
             // Handle Reorder Point and Overstock Threshold
+            if (existing != null)
+                _productThresholdsBefore.TryAdd(product.Id, (product.ReorderPoint, product.OverstockThreshold));
             if (Set("Reorder Point"))
                 product.ReorderPoint = GetDecimal(row, headers, "Reorder Point");
             if (Set("Overstock Threshold"))
@@ -3954,7 +4094,11 @@ Respond with ONLY a JSON array, one entry per product in the same order:
                 LastUpdated = GetDateTime(row, headers, "Last Updated")
             };
 
-            if (!InventoryStockService.ImportStockRecord(data, record, fields) && options != null)
+            var created = InventoryStockService.ImportStockRecord(data, record, fields);
+            IEnumerable<string> fieldsSet = created ? ["reorderPoint", "overstockThreshold"] : fields;
+            foreach (var field in fieldsSet)
+                _stockFieldsImported.Add((id, field));
+            if (!created && options != null)
                 options.UpdatedCount++;
         }
     }
@@ -4563,7 +4707,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
                 li.ProductId = product.Id;
         }
         if (existing != null)
-            ReplaceLines(data, txn, existing.LineItems, txn.LineItems, isPurchase);
+            ReplaceLines(data, txn, existing.LineItems, txn.LineItems, isPurchase, existing.Date);
     }
 
     /// <summary>
@@ -4588,7 +4732,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
         if (currentLines != null && (!fields.Any || currentLines.Count > 1))
         {
             if (recost)
-                ReplaceLines(data, txn, currentLines, currentLines.Select(l => l.Clone()).ToList(), isPurchase);
+                ReplaceLines(data, txn, currentLines, currentLines.Select(l => l.Clone()).ToList(), isPurchase, costedAt?.Date);
             return;
         }
 
@@ -4615,7 +4759,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
         if (currentLines != null
             && (old == null || recost || line.ProductId != old.ProductId || line.Quantity != old.Quantity
                 || (isPurchase && line.UnitPrice != old.UnitPrice)))
-            ReplaceLines(data, txn, currentLines, lines, isPurchase);
+            ReplaceLines(data, txn, currentLines, lines, isPurchase, costedAt?.Date);
         else
             txn.LineItems = lines;
     }
@@ -4664,11 +4808,12 @@ Respond with ONLY a JSON array, one entry per product in the same order:
     /// (<see cref="InventoryStockService.ApplyEdit"/>), so its cost of goods sold is worked out afresh
     /// rather than lost (docs/Calculations.md §14). The import moves no stock for any other record.
     /// </summary>
-    private static void ReplaceLines(CompanyData data, Transaction txn, List<LineItem> oldLines, List<LineItem> newLines, bool isPurchase)
+    private static void ReplaceLines(CompanyData data, Transaction txn, List<LineItem> oldLines, List<LineItem> newLines, bool isPurchase,
+        DateTime? previousDate = null)
     {
         if (oldLines.Any(l => l.CostOfGoodsUSD != null || l.IsStockPurchase || l.OpeningUnitsUsed != 0)
             || data.StockAdjustments.Any(a => a.IsAutoGenerated && a.ReferenceNumber == txn.Id))
-            InventoryStockService.ApplyEdit(data, oldLines, newLines, txn, isPurchase, isPurchase ? "Expense edited" : "Revenue edited");
+            InventoryStockService.ApplyEdit(data, oldLines, newLines, txn, isPurchase, isPurchase ? "Expense edited" : "Revenue edited", previousDate);
         txn.LineItems = newLines;
     }
 
@@ -5097,7 +5242,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
 
     private void ImportPurchaseOrders(CompanyData data, List<string> headers, List<List<object?>> rows, ImportOptions? options = null)
     {
-        var takenIds = TakenIds(data.PurchaseOrders.SelectMany(p => new[] { p.Id, p.PoNumber }), headers, rows, "ID");
+        var takenIds = TakenIds(data.PurchaseOrders.SelectMany(p => new[] { p.Id, p.PoNumber }), headers, rows, "ID", "PO Number");
 
         for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++)
         {
@@ -5113,8 +5258,10 @@ Respond with ONLY a JSON array, one entry per product in the same order:
                 continue;
 
             // Blank ID: mint a unique one so distinct rows aren't collapsed into a single record.
-            if (string.IsNullOrWhiteSpace(id))
-                id = new IdGenerator(data).NextPurchaseOrderId(takenIds);
+            var ids = new IdGenerator(data);
+            var mintedId = string.IsNullOrWhiteSpace(id);
+            if (mintedId)
+                id = ids.NextPurchaseOrderId(takenIds);
 
             var existing = data.PurchaseOrders.FirstOrDefault(p => p.Id == id);
             if (options?.SkipExistingRecords == true && existing != null) { options.SkippedCount++; continue; }
@@ -5125,16 +5272,30 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             bool Set(params string[] columns) => existing == null || columns.Any(headers.Contains);
 
             po.Id = id;
+            var poNumber = GetString(row, headers, "PO Number");
+            if (!string.IsNullOrWhiteSpace(poNumber))
+                po.PoNumber = poNumber;
+            // An order without a number is numbered as the Purchase Orders page numbers a new one.
+            else if (existing == null)
+            {
+                if (!mintedId)
+                    ids.NextPurchaseOrderId(takenIds);
+                po.PoNumber = ids.NextPurchaseOrderNumber();
+            }
             if (Set("Supplier ID"))
                 po.SupplierId = supplierId;
             if (Set("Order Date"))
                 po.OrderDate = orderDate;
             if (Set("Expected Date"))
                 po.ExpectedDeliveryDate = GetDateTime(row, headers, "Expected Date");
+            if (Set("Shipping"))
+                po.ShippingCost = GetDecimal(row, headers, "Shipping");
             if (Set("Total"))
                 po.Total = total;
             if (Set("Status"))
                 po.Status = ParseEnum(GetString(row, headers, "Status"), PurchaseOrderStatus.Draft);
+            if (Set("Notes"))
+                po.Notes = GetString(row, headers, "Notes");
 
             // Per-row currency detected from the amount cells, else the record's own when updating,
             // else the company currency. Left as it is when nothing it is priced from changed.
@@ -5256,6 +5417,9 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             po.LineItems = lineItems;
             // Calculate subtotal from line items
             po.Subtotal = lineItems.Sum(li => li.Total);
+            // A sheet without shipping still carries it as the gap between the total and the lines.
+            if (po.ShippingCost == 0 && po.Total > po.Subtotal)
+                po.ShippingCost = po.Total - po.Subtotal;
 
             if (options != null)
             {
@@ -5401,7 +5565,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
                 lostDamaged.InventoryItemId = GetNullableString(row, headers, "Inventory Item ID");
             if (Set("Quantity"))
             {
-                lostDamaged.Quantity = GetInt(row, headers, "Quantity");
+                lostDamaged.Quantity = GetDecimal(row, headers, "Quantity");
                 if (lostDamaged.Quantity == 0)
                     lostDamaged.Quantity = 1;
             }

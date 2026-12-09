@@ -1110,11 +1110,17 @@ public partial class AppShellViewModel : ViewModelBase
     /// </summary>
     public void SetPlanStatus(bool hasPremium)
     {
+        var hasTrialFeatures = hasPremium || App.IsPremiumTrialActive;
+
         // SidebarViewModel.HasPremium is the current plan: screens built later read it back from here.
         SidebarViewModel.HasPremium = hasPremium;
-        SettingsModalViewModel.HasPremium = hasPremium;
+        SidebarViewModel.HasTrialFeatures = hasTrialFeatures;
+        // Settings only gates biometric sign-in and the API, both of which the trial unlocks.
+        SettingsModalViewModel.HasPremium = hasTrialFeatures;
         UpgradeModalViewModel.HasPremium = hasPremium;
         HeaderViewModel.HasPremium = hasPremium;
+        HeaderViewModel.RefreshTrial();
+        App.SchedulePremiumTrialCheck(hasPremium);
 
         if (_invoiceModalsViewModel != null)
             _invoiceModalsViewModel.HasPremium = hasPremium;
@@ -1123,7 +1129,7 @@ public partial class AppShellViewModel : ViewModelBase
         _receiptsModalsViewModel?.InvalidateScanServices();
 
         // Notify lazily-created page ViewModels (e.g., InsightsPageViewModel)
-        App.RaisePlanStatusChanged(hasPremium);
+        App.RaisePlanStatusChanged(hasPremium, hasTrialFeatures);
     }
 
     /// <summary>

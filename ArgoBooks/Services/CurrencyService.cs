@@ -331,16 +331,43 @@ public static class CurrencyService
     /// </summary>
     public static async Task WarmCompanyRatesAsync(CompanyData data)
     {
-        var code = CurrentCurrencyCode;
-        if (UsdConversion.IsUsd(code) || ExchangeRateService.Instance is not { } rates)
+        if (ExchangeRateService.Instance is not { } rates)
             return;
 
-        var dates = DisplayCurrency.ReportDates(data, null).ToList();
-        if (dates.All(d => d.Date > DateTime.Today || rates.GetExchangeRate("USD", code, d) > 0))
+        var missing = DatesMissingRates(data, CurrentCurrencyCode, rates);
+        if (missing.Count == 0)
             return;
 
-        await new RateReadinessService(rates, new ConnectivityService(), App.ErrorLogger).EnsureRatesAsync(dates);
+        await new RateReadinessService(rates, new ConnectivityService(), App.ErrorLogger).EnsureRatesAsync(missing);
         NotifyCurrencyChanged();
+    }
+
+    /// <summary>
+    /// The past dates whose rates the company's money is missing: every report date in a non-USD
+    /// <paramref name="displayCode"/>, plus the purchase and sale dates of each asset bought in another
+    /// currency, which convert to USD even when the company's currency is USD.
+    /// </summary>
+    public static List<DateTime> DatesMissingRates(CompanyData data, string displayCode, ExchangeRateService rates)
+    {
+        var needed = new List<(DateTime Date, string Currency)>();
+        if (!UsdConversion.IsUsd(displayCode))
+        {
+            needed.AddRange(DisplayCurrency.ReportDates(data, null)
+                .Concat(data.PendingConversions.Select(p => p.TransactionDate))
+                .Select(d => (d, displayCode)));
+        }
+        foreach (var asset in data.Assets.Where(a => !UsdConversion.IsUsd(a.Currency)))
+        {
+            needed.Add((asset.PurchaseDate, asset.Currency));
+            if (asset.DisposedDate is { } disposed)
+                needed.Add((disposed, asset.Currency));
+        }
+
+        return needed
+            .Where(n => n.Date.Date <= DateTime.Today && rates.GetExchangeRate("USD", n.Currency, n.Date) <= 0)
+            .Select(n => n.Date.Date)
+            .Distinct()
+            .ToList();
     }
 
     /// <summary>

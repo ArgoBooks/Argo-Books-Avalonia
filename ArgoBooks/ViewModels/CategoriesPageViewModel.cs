@@ -223,7 +223,7 @@ public partial class CategoriesPageViewModel : SortablePageViewModelBase
             }
         }
 
-        // Add orphaned categories (have a parent ID that doesn't exist)
+        // Sub-categories whose parent isn't listed: a search can leave the parent out, or the parent no longer exists.
         var orphans = categories.Where(c =>
             !string.IsNullOrEmpty(c.ParentId) &&
             !categories.Any(p => p.Id == c.ParentId));
@@ -231,7 +231,8 @@ public partial class CategoriesPageViewModel : SortablePageViewModelBase
         foreach (var orphan in orphans)
         {
             var childCount = CountChildren(orphan.Id);
-            displayItems.Add(CreateDisplayItem(orphan, "Unknown", childCount, productCountByCategory));
+            var parentName = _allCategories.FirstOrDefault(p => p.Id == orphan.ParentId)?.Name ?? "Unknown";
+            displayItems.Add(CreateDisplayItem(orphan, parentName, childCount, productCountByCategory));
         }
 
         // Apply sorting

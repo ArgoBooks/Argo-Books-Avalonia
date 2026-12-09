@@ -302,6 +302,23 @@ public class CcaRateTests : IDisposable
     }
 
     [Fact]
+    public void Cca_AClass101CarTakesHalfAYearTheYearItIsSold()
+    {
+        var car = Truck(0.5m);
+        car.CcaClass = "10.1";
+        car.DisposedDate = new DateTime(2027, 11, 1);
+        car.DisposalKind = AssetDisposalKind.Sold;
+        car.SalePrice = 9000m;
+
+        Assert.Equal(1275m, AssetDepreciation.Between(car, new DateTime(2027, 1, 1), new DateTime(2027, 11, 1)));
+        Assert.Equal(7225m, AssetDepreciation.BookValueAtDisposal(car));
+        Assert.Equal(1775m, AssetDepreciation.GainOnDisposal(car));
+
+        car.DisposedDate = new DateTime(2026, 11, 1);
+        Assert.Empty(AssetDepreciation.Months(car));
+    }
+
+    [Fact]
     public void Cca_ACarriedOverAssetGetsNoFirstYearShare()
     {
         var truck = Truck(0.5m);
@@ -333,6 +350,36 @@ public class CcaRateTests : IDisposable
         ExpenseAssetLink.Apply(data, expense, 10000m, "CAD", true, AssetType.Vehicle, null, cca);
 
         Assert.Equal(25m, asset.RatePercent);
+    }
+
+    [Fact]
+    public void ExpenseLink_SavingTheExpenseAgain_KeepsAStraightLineChosenOnTheAssetsPage()
+    {
+        var data = new CompanyData();
+        var expense = new Expense
+        {
+            Id = "EXP-1", Date = new DateTime(2026, 3, 15), Description = "Truck", OriginalCurrency = "CAD",
+            Total = 10000m, TotalUSD = 7300m
+        };
+        data.Expenses.Add(expense);
+        var cca = new ExpenseAssetLink.CcaChoice("10", 30m, 1.5m);
+        ExpenseAssetLink.Apply(data, expense, null, null, true, AssetType.Vehicle, null, cca);
+        var asset = Assert.Single(data.Assets);
+        asset.Method = DepreciationMethod.StraightLine;
+        asset.UsefulLifeYears = 5m;
+        asset.RatePercent = null;
+        asset.FirstYearFactor = null;
+
+        ExpenseAssetLink.Apply(data, expense, 10000m, "CAD", true, AssetType.Vehicle, 5m, cca);
+
+        Assert.Equal(DepreciationMethod.StraightLine, asset.Method);
+        Assert.Equal(5m, asset.UsefulLifeYears);
+        Assert.False(asset.FollowsCca);
+
+        ExpenseAssetLink.Apply(data, expense, 10000m, "CAD", true, AssetType.Vehicle, 5m, new ExpenseAssetLink.CcaChoice("10.1", 30m, 0.5m));
+
+        Assert.True(asset.FollowsCca);
+        Assert.Equal("10.1", asset.CcaClass);
     }
 
     #endregion

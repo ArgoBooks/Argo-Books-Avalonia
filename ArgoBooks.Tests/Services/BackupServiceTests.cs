@@ -37,6 +37,25 @@ public class BackupServiceTests : IDisposable
     }
 
     [Fact]
+    public void RenameCopies_MovesThisCompanysCopiesToItsNewName()
+    {
+        var settings = new BackupSettings { Folder = _folder };
+        var takenAt = DateTime.UtcNow.AddDays(-1);
+        Copy("Acme--backup-20260930-143200.argobk", takenAt);
+        Copy("Acme--backup-20261001-090000.argobk", takenAt);
+        Copy("Borealis--backup-20260930-143200.argobk", takenAt);
+        Copy("Northwind--backup-20261001-090000.argobk", takenAt);
+
+        _service.RenameCopies(settings, null, "Acme", "Northwind");
+
+        // The one whose new name is taken stays as it was.
+        Assert.Equal("Acme--backup-20261001-090000.argobk", Path.GetFileName(Assert.Single(_service.List(_folder, "Acme")).Path));
+        Assert.Equal(2, _service.List(_folder, "Northwind").Count);
+        Assert.Single(_service.List(_folder, "Borealis"));
+        Assert.False(_service.IsDue(new BackupSettings { Enabled = true, Folder = _folder }, null, "Northwind", takenAt.AddHours(1)));
+    }
+
+    [Fact]
     public void IsDue_IsMeasuredFromThisCompanysOwnNewestCopy()
     {
         var settings = new BackupSettings { Enabled = true, Frequency = BackupFrequency.Daily, Folder = _folder };

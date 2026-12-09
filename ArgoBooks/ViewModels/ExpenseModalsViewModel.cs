@@ -6,6 +6,7 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Assets;
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
@@ -133,17 +134,27 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
 
     #region Edit Modal
 
-    public override void OpenEditModal(ExpenseDisplayItem? item)
+    public override async void OpenEditModal(ExpenseDisplayItem? item)
     {
-        if (item == null || LoadIntoForm(item) is not { } expense) return;
+        try
+        {
+            if (item == null) return;
+            await WaitForReceiptsAsync();
+            if (LoadIntoForm(item) is not { } expense) return;
 
-        EditingTransactionId = expense.Id;
-        ModalId = expense.Id;
-        IsEditMode = true;
-        ModalTitle = $"Edit Expense {expense.Id}";
-        SaveButtonText = "Save Changes";
+            EditingTransactionId = expense.Id;
+            ModalId = expense.Id;
+            IsEditMode = true;
+            ModalTitle = $"Edit Expense {expense.Id}";
+            SaveButtonText = "Save Changes";
+            CaptureOriginalValues();
 
-        IsAddEditModalOpen = true;
+            IsAddEditModalOpen = true;
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, ErrorCategory.UI, "Expense.OpenEditModal");
+        }
     }
 
     /// <summary>Ticks "this is an asset" and fills in its type and life when the expense bought one.</summary>
@@ -201,6 +212,62 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         return expense;
     }
 
+    /// <summary>Opens the add form as the supplier's bill for what a purchase order has received, linked to the order so it adds no stock again.</summary>
+    public void OpenRecordBillModal(PurchaseOrder order)
+    {
+        var companyData = App.CompanyManager?.CompanyData;
+        if (companyData == null) return;
+
+        LoadCounterpartyOptions();
+        LoadCategoryOptions();
+        LoadProductOptions();
+        ResetForm();
+
+        var receipts = InventoryStockService.ReceiptAdjustments(companyData, order).ToList();
+        var receivedInto = receipts
+            .Select(a => companyData.Inventory.FirstOrDefault(i => i.Id == a.InventoryItemId))
+            .OfType<InventoryItem>()
+            .ToList();
+        // A supplier bills once the goods arrive, so the bill starts on the day the last of them was received.
+        var lastReceived = receipts
+            .Select(a => a.Timestamp)
+            .Concat(order.UnstockedReceipts.Select(r => r.Date))
+            .Select(stamp => (stamp.Kind == DateTimeKind.Utc ? stamp.ToLocalTime() : stamp).Date)
+            .DefaultIfEmpty(DateTime.Today)
+            .Max();
+        var lines = order.LineItems
+            .Where(l => l.QuantityReceived > 0)
+            .Select(l => new LineItem
+            {
+                ProductId = l.ProductId,
+                Description = companyData.GetProduct(l.ProductId)?.Name ?? string.Empty,
+                Quantity = l.QuantityReceived,
+                UnitPrice = l.UnitCost,
+                LocationId = (receivedInto.FirstOrDefault(i => i.ProductId == l.ProductId)
+                    ?? InventoryStockService.FindStockItem(companyData, l.ProductId, null))?.LocationId
+            })
+            .ToList();
+        var bill = new Expense
+        {
+            Date = lastReceived,
+            SupplierId = order.SupplierId,
+            OriginalCurrency = order.OriginalCurrency,
+            LineItems = lines,
+            ShippingCost = order.ShippingCost,
+            Total = lines.Sum(l => l.Quantity * l.UnitPrice) + order.ShippingCost
+        };
+
+        SelectedSupplier = SupplierOptions.FirstOrDefault(s => s.Id == order.SupplierId);
+        PopulateFormFromTransaction(bill);
+        ModalBillPaid = false;
+        BillForPurchaseOrder = order;
+        IsEditMode = false;
+        ModalTitle = "Record Bill for {0}".TranslateFormat(order.PoNumber);
+        SaveButtonText = $"Add {TransactionTypeName}";
+        IsAddEditModalOpen = true;
+        CaptureOriginalValues();
+    }
+
     #endregion
 
     #region Delete
@@ -215,6 +282,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
                     "Are you sure you want to delete this expense?\n\nID: {0}\nProduct: {1}\nAmount: {2}".TranslateFormat(item.Id, item.ProductDescription, item.TotalFormatted)))
                 return;
 
+            await WaitForReceiptsAsync();
             DeleteExpense(item.Id);
         }
         catch (Exception ex)
@@ -378,16 +446,17 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
     {
         var reason = MapToLostDamagedReason(SelectedItemStatusReason ?? "Other");
         var productId = purchase.LineItems.FirstOrDefault()?.ProductId ?? "";
-        var valueLost = purchase.Total;
+        // The goods are what was lost, so the tax, shipping and fees paid with them stay out of their value.
+        var valueLost = purchase.Amount;
 
         var lostDamaged = new LostDamaged
         {
             Id = new IdGenerator(companyData).NextLostDamagedId(),
             ProductId = productId,
             InventoryItemId = purchase.Id,
-            Quantity = (int)purchase.Quantity,
+            Quantity = purchase.Quantity,
             Reason = reason,
-            DateDiscovered = DateTime.UtcNow,
+            DateDiscovered = DateTime.Now,
             ValueLost = valueLost,
             Notes = $"From purchase {purchase.Id}. {ItemStatusNotes}".Trim(),
             InsuranceClaim = false,
@@ -429,7 +498,8 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
             Total = Total,
             PaymentMethod = PaymentMethodExtensions.ParseDisplayName(SelectedPaymentMethod),
             Notes = ModalNotes,
-            ReferenceNumber = string.Empty,
+            ReferenceNumber = BillForPurchaseOrder?.PoNumber ?? string.Empty,
+            PurchaseOrderId = BillForPurchaseOrder?.Id,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow,
             OriginalCurrency = SaveCurrency
@@ -531,7 +601,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         var (addedReceipts, removedReceipts) = ApplyAttachments(companyData, expense, "Expense", SelectedSupplier?.Name ?? "");
 
         // Adjust inventory with net diff (single adjustment per product)
-        var editResults = AdjustInventoryForEdit(companyData, expense, original.LineItems, modelLineItems, isExpense: true);
+        var editResults = AdjustInventoryForEdit(companyData, expense, original.LineItems, modelLineItems, isExpense: true, previousDate: original.Date);
 
         var assetChange = ApplyAssetChoice(companyData, expense, costBeforeEdit, currencyBeforeEdit);
 
@@ -543,7 +613,6 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
             $"Edit expense {EditingTransactionId}",
             () =>
             {
-                if (renamedId != oldId) App.CompanyManager?.ChangeExpenseId(expense, oldId);
                 RestoreTransactionState(expense, original);
                 SyncDocumentsToRecord(companyData, expense, "Expense");
                 UsdConversion.Restore(companyData, [queueKey], originalQueued);
@@ -553,6 +622,8 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
                     companyData.Receipts.RestoreRecord(r);
                 RevertInventoryAdjustments(companyData, editResults);
                 assetChange?.Undo();
+                // Everything above was saved while the record had its new id, so it takes its old id back last and the rename carries all of it along.
+                if (renamedId != oldId) App.CompanyManager?.ChangeExpenseId(expense, oldId);
                 RaiseTransactionSaved();
             },
             () =>
@@ -565,7 +636,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
                     companyData.Receipts.RemoveRecord(r);
                 foreach (var r in capturedAdded)
                     companyData.Receipts.RestoreRecord(r);
-                editResults = AdjustInventoryForEdit(companyData, expense, original.LineItems, modelLineItems, isExpense: true);
+                editResults = AdjustInventoryForEdit(companyData, expense, original.LineItems, modelLineItems, isExpense: true, previousDate: original.Date);
                 assetChange?.Redo();
                 RaiseTransactionSaved();
             });
@@ -669,6 +740,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         state.DueDate = expense.DueDate;
         state.PaidDate = expense.PaidDate;
         state.PaidByBankLineId = expense.PaidByBankLineId;
+        state.StockCostAfterDiscount = expense.StockCostAfterDiscount;
         return state;
     }
 
@@ -679,6 +751,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         expense.DueDate = state.DueDate;
         expense.PaidDate = state.PaidDate;
         expense.PaidByBankLineId = state.PaidByBankLineId;
+        expense.StockCostAfterDiscount = state.StockCostAfterDiscount;
     }
 
     #endregion
@@ -736,6 +809,7 @@ internal class TransactionState
     public DateTime? DueDate { get; set; }
     public DateTime? PaidDate { get; set; }
     public string? PaidByBankLineId { get; set; }
+    public bool StockCostAfterDiscount { get; set; }
 
     /// <summary>The fields an edit can change that every transaction has. The caller adds anything of its own.</summary>
     public static TransactionState Capture(Transaction transaction, string? counterpartyId) => new()

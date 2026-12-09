@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using ArgoBooks.Controls.ColumnWidths;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Helpers;
+using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Services;
@@ -236,11 +237,11 @@ public partial class LostDamagedPageViewModel : SortablePageViewModelBase
 
         if (filterDateFrom.HasValue)
         {
-            filtered = filtered.Where(item => item.DateDiscovered >= filterDateFrom.Value.DateTime);
+            filtered = filtered.Where(item => item.DateDiscovered.Date >= filterDateFrom.Value.Date);
         }
         if (filterDateTo.HasValue)
         {
-            filtered = filtered.Where(item => item.DateDiscovered <= filterDateTo.Value.DateTime);
+            filtered = filtered.Where(item => item.DateDiscovered.Date <= filterDateTo.Value.Date);
         }
 
         var displayItems = filtered.Select(CreateDisplayItem).ToList();
@@ -382,7 +383,7 @@ public partial class LostDamagedDisplayItem : ObservableObject
     private string _notes = string.Empty;
 
     [ObservableProperty]
-    private int _quantity;
+    private decimal _quantity;
 
     [ObservableProperty]
     private bool _insuranceClaim;
@@ -390,6 +391,6 @@ public partial class LostDamagedDisplayItem : ObservableObject
     // Computed properties for display
     public string DateFormatted => DateDiscovered.ToString(Core.Data.DateFormats.Short);
     public string ValueLostFormatted { get; init; } = string.Empty;
-    public string QuantityFormatted => $"{Quantity} unit(s)";
+    public string QuantityFormatted => $"{StockUnits.Format(Quantity)} unit(s)";
 
 }

@@ -139,6 +139,7 @@ public static class IntegrationImportFlow
             {
                 if (creation.AnyCreated)
                 {
+                    var release = Task.CompletedTask;
                     App.UndoRedoManager.RecordAction(new DelegateAction(
                         "Import from the Argo Books API".Translate(),
                         () =>
@@ -148,14 +149,14 @@ public static class IntegrationImportFlow
                             Changed(host);
                             // Hand the objects back on the server too, or the queue keeps reporting as
                             // imported what is no longer in the books.
-                            _ = ReleaseAsync(svc, data, creation.BatchId, host, hold);
+                            release = ReleaseAsync(svc, data, creation.BatchId, host, hold);
                         },
                         () =>
                         {
                             var hold = App.HoldUnsavedMarker();
                             creation.Redo(data);
                             Changed(host);
-                            _ = ReclaimAsync(svc, data, creation, host, hold);
+                            _ = ReclaimAsync(svc, data, creation, host, hold, release);
                         }));
                 }
                 Changed(host);
@@ -287,8 +288,12 @@ public static class IntegrationImportFlow
     {
         using (hold)
         {
-            if (batchId != null && await svc.TryReleaseBatchAsync(data, batchId))
+            // A release the server missed is kept in the file as owed, so the undo is saved either way.
+            if (batchId != null)
+            {
+                await svc.TryReleaseBatchAsync(data, batchId);
                 await SaveToMatchServerAsync();
+            }
         }
         if (host.AfterQueueChange != null) await host.AfterQueueChange();
     }
@@ -324,8 +329,20 @@ public static class IntegrationImportFlow
     /// here (usually something else already took them), so the user is told rather than left to find
     /// the duplicates later.
     /// </summary>
-    private static async Task ReclaimAsync(ArgoApiSyncService svc, CompanyData data, ArgoApiImportCreation creation, Host host, IDisposable hold)
+    private static async Task ReclaimAsync(ArgoApiSyncService svc, CompanyData data, ArgoApiImportCreation creation, Host host, IDisposable hold, Task release)
     {
+        // Whether the server still holds the claim is known only once the undo's release has finished.
+        await release;
+
+        // An undo the server never heard about left the objects claimed, so there is nothing to claim again.
+        if (creation.BatchId is { } batchId && data.Settings.Integrations.ArgoApi.UnreleasedBatches.Remove(batchId))
+        {
+            // The undo's save wrote the batch as still owed to the server.
+            App.CompanyManager?.MarkAsChanged();
+            hold.Dispose();
+            return;
+        }
+
         bool reclaimed;
         using (hold)
         {

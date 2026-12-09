@@ -355,7 +355,7 @@ public partial class YearEndModalViewModel : ViewModelBase
         data.Settings.Company.PayrollContactEmail = ContactEmail.Trim();
         data.Settings.Company.QuebecIdentificationNumber = QuebecIdentificationNumber.Trim();
         data.Settings.Company.RemitterType = RemitterType;
-        App.CompanyManager?.MarkAsChanged();
+        App.CompanyManager?.MarkChangedWithoutUndo();
 
         Rebuild();
     }

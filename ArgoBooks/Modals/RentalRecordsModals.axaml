@@ -165,6 +165,10 @@
                                                                Foreground="{DynamicResource ErrorBrush}"
                                                                FontSize="12"
                                                                IsVisible="{Binding QuantityError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                                    <TextBlock TextWrapping="Wrap" Text="{Binding RateError}"
+                                                               Foreground="{DynamicResource ErrorBrush}"
+                                                               FontSize="12"
+                                                               IsVisible="{Binding RateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                                 </StackPanel>
                                             </Border>
                                         </DataTemplate>

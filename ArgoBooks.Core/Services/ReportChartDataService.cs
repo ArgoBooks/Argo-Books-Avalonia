@@ -375,7 +375,7 @@ public class ReportChartDataService(CompanyData? companyData, ReportFilters filt
             return new ChartDataPoint
             {
                 Label = month.ToString("MMM yyyy"),
-                Value = companyData.Expenses.Count(p => p.Date >= clampedStart && p.Date <= clampedEnd),
+                Value = PaidExpenses.Count(p => p.Date >= clampedStart && p.Date <= clampedEnd),
                 Date = month
             };
         }).ToList();
@@ -1073,9 +1073,9 @@ public class ReportChartDataService(CompanyData? companyData, ReportFilters filt
     }
 
     /// <summary>
-    /// Gets return financial impact (refund amounts) by month. With <paramref name="toDisplay"/>, each
-    /// amount is converted from its sale's currency at the return's date before summing, as in
-    /// <see cref="GetReturnFinancialImpactDaily"/>.
+    /// Gets the financial impact of customer returns (refund amounts) by month. With
+    /// <paramref name="toDisplay"/>, each amount is converted from its sale's currency at the return's
+    /// date before summing, as in <see cref="GetReturnFinancialImpactDaily"/>.
     /// </summary>
     public List<ChartDataPoint> GetReturnFinancialImpact(Func<decimal, string, DateTime, decimal?>? toDisplay = null)
     {
@@ -1085,7 +1085,7 @@ public class ReportChartDataService(CompanyData? companyData, ReportFilters filt
         var (startDate, endDate) = GetDateRange();
 
         return companyData.Returns
-            .Where(r => r.ReturnDate >= startDate && r.ReturnDate <= endDate)
+            .Where(r => r.ReturnType != "Expense" && r.ReturnDate >= startDate && r.ReturnDate <= endDate)
             .GroupBy(r => new DateTime(r.ReturnDate.Year, r.ReturnDate.Month, 1))
             .OrderBy(g => g.Key)
             .Select(g => new ChartDataPoint
@@ -1100,8 +1100,8 @@ public class ReportChartDataService(CompanyData? companyData, ReportFilters filt
     }
 
     /// <summary>
-    /// Gets return financial impact (refund amounts) grouped by day. With <paramref name="toDisplay"/>,
-    /// each amount is converted from its sale's currency at the return's date, and one whose rate
+    /// Gets the financial impact of customer returns (refund amounts) grouped by day. With
+    /// <paramref name="toDisplay"/>, each amount is converted from its sale's currency at the return's date, and one whose rate
     /// is unavailable (null) counts as 0.
     /// </summary>
     public List<ChartDataPoint> GetReturnFinancialImpactDaily(Func<decimal, string, DateTime, decimal?>? toDisplay = null)
@@ -1112,7 +1112,7 @@ public class ReportChartDataService(CompanyData? companyData, ReportFilters filt
         var (startDate, endDate) = GetDateRange();
 
         return companyData.Returns
-            .Where(r => r.ReturnDate >= startDate && r.ReturnDate <= endDate)
+            .Where(r => r.ReturnType != "Expense" && r.ReturnDate >= startDate && r.ReturnDate <= endDate)
             .GroupBy(r => r.ReturnDate.Date)
             .OrderBy(g => g.Key)
             .Select(g => new ChartDataPoint
@@ -1174,8 +1174,7 @@ public class ReportChartDataService(CompanyData? companyData, ReportFilters filt
     }
 
     /// <summary>
-    /// Gets returns comparison over time.
-    /// Note: Current model only tracks revenue returns (returns from customers).
+    /// Gets returns comparison over time: returns from customers against returns to suppliers.
     /// </summary>
     public List<ChartSeriesData> GetExpenseVsRevenueReturns()
     {
@@ -1196,8 +1195,7 @@ public class ReportChartDataService(CompanyData? companyData, ReportFilters filt
         if (monthsWithData.Count == 0)
             return [];
 
-        // Current Return model represents returns from revenue (customer returns)
-        var revenueReturns = monthsWithData.Select(month =>
+        List<ChartDataPoint> CountPerMonth(Func<Models.Tracking.Return, bool> isOfType) => monthsWithData.Select(month =>
         {
             var (clampedStart, clampedEnd) = MonthWindow(month, startDate, endDate);
 
@@ -1205,18 +1203,13 @@ public class ReportChartDataService(CompanyData? companyData, ReportFilters filt
             {
                 Label = month.ToString("MMM yyyy"),
                 Value = companyData.Returns
-                    .Count(r => r.ReturnDate >= clampedStart && r.ReturnDate <= clampedEnd),
+                    .Count(r => isOfType(r) && r.ReturnDate >= clampedStart && r.ReturnDate <= clampedEnd),
                 Date = month
             };
         }).ToList();
 
-        // No expense returns in current model - return empty series
-        var expenseReturns = monthsWithData.Select(month => new ChartDataPoint
-        {
-            Label = month.ToString("MMM yyyy"),
-            Value = 0,
-            Date = month
-        }).ToList();
+        var revenueReturns = CountPerMonth(r => r.ReturnType != "Expense");
+        var expenseReturns = CountPerMonth(r => r.ReturnType == "Expense");
 
         return
         [
@@ -1835,7 +1828,7 @@ public class ReportChartDataService(CompanyData? companyData, ReportFilters filt
     {
         var (windowStart, windowEnd) = MonthWindow(month, start, end);
         return companyData!.Revenues.Where(RevenueAggregator.IsCollected).Any(s => s.Date >= windowStart && s.Date <= windowEnd)
-               || companyData.Expenses.Any(p => p.Date >= windowStart && p.Date <= windowEnd);
+               || PaidExpenses.Any(p => p.Date >= windowStart && p.Date <= windowEnd);
     }
 
     /// <summary>

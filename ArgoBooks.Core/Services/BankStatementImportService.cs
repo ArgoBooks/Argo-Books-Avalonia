@@ -211,10 +211,15 @@ public class BankStatementImportService(IErrorLogger? errorLogger = null)
             return -1;
         }
 
-        void Assign(string canonical, Func<string, bool> predicate)
+        void Assign(string canonical, params Func<string, bool>[] predicates)
         {
-            var i = Pick(predicate);
-            if (i >= 0) headers[i] = canonical;
+            foreach (var predicate in predicates)
+            {
+                var i = Pick(predicate);
+                if (i < 0) continue;
+                headers[i] = canonical;
+                return;
+            }
         }
 
         Assign(ColDate, h => h.Contains("date") || h.Contains("posted"));
@@ -223,7 +228,11 @@ public class BankStatementImportService(IErrorLogger? errorLogger = null)
         Assign(ColBalance, h => h.Contains("balance") || h.Contains("bal"));
         Assign(ColAmount, h => h is "amount" or "value" or "amt" || (h.Contains("amount") && !h.Contains("tax")));
         Assign(ColReference, h => h.Contains("reference") || h is "ref" || h.Contains("ref no") || h.Contains("cheque") || h.Contains("check") || h.Contains("trans id") || h.Contains("transaction id"));
-        Assign(ColDescription, h => h.Contains("desc") || h.Contains("memo") || h.Contains("narrat") || h.Contains("detail") || h.Contains("particular") || h.Contains("payee") || h.Contains("name") || h.Contains("transaction"));
+        // Chase puts DEBIT or CREDIT in a Details column ahead of its Description, so the vaguer names are tried only when no clearer one is there.
+        Assign(ColDescription,
+            h => h.Contains("desc"),
+            h => h.Contains("memo") || h.Contains("narrat") || h.Contains("particular") || h.Contains("payee") || h.Contains("name"),
+            h => !h.Contains("date") && (h.Contains("detail") || h.Contains("transaction")));
     }
 
     private static List<BankStatementLine> BuildLines(List<string> headers, List<List<object?>> rows, CancellationToken cancellationToken)
@@ -275,6 +284,23 @@ public class BankStatementImportService(IErrorLogger? errorLogger = null)
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// True when most of a statement's lines are money in, which is how a card statement that lists
+    /// purchases as positive amounts reads.
+    /// </summary>
+    public static bool IsMostlyMoneyIn(IReadOnlyCollection<BankStatementLine> lines) =>
+        lines.Count > 0 && lines.Count(l => l.Amount > 0) * 2 > lines.Count;
+
+    /// <summary>Turns every line's money in into money out and back.</summary>
+    public static void SwapMoneyInAndOut(IEnumerable<BankStatementLine> lines)
+    {
+        foreach (var line in lines)
+        {
+            line.Amount = -line.Amount;
+            (line.Debit, line.Credit) = (line.Credit, line.Debit);
+        }
     }
 
     /// <summary>

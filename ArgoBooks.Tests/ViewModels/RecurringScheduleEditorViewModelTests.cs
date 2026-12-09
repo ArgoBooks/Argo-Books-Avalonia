@@ -200,6 +200,60 @@ public class RecurringScheduleEditorViewModelTests : ModalViewModelTestBase
     }
 
     /// <summary>
+    /// Rent on the 20th, done through last month. Moving it to the 5th books this month on the 5th
+    /// rather than leaving this month out and carrying on from next month.
+    /// </summary>
+    [Fact]
+    public async Task Save_StartDayMovedEarlier_DoesNotSkipThisMonth()
+    {
+        var thisMonth = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+        var schedule = Rent(thisMonth.AddMonths(-3).AddDays(19));
+        schedule.NextDate = thisMonth.AddDays(19);
+        var vm = new RecurringScheduleEditorViewModel();
+        vm.ShowEdit(schedule);
+        vm.StartDate = new DateTimeOffset(thisMonth.AddMonths(-3).AddDays(4));
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        var fifth = thisMonth.AddDays(4);
+        Assert.True(schedule.NextDate == fifth || Company.Expenses.Any(e => e.OccurrenceDate == fifth));
+    }
+
+    /// <summary>Rent set up in USD keeps its currency when edited after the company switches to yen.</summary>
+    [Fact]
+    public async Task Save_AfterTheCompanyCurrencyChanges_KeepsTheScheduleCurrency()
+    {
+        var schedule = Rent(DateTime.Today.AddDays(35));
+        UseCurrencyWithNoRate();
+        var vm = new RecurringScheduleEditorViewModel();
+        vm.ShowEdit(schedule);
+        vm.EndDate = new DateTimeOffset(DateTime.Today.AddYears(1));
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal(("USD", 2000m, 2000m), (schedule.Template!.OriginalCurrency, schedule.Template.Total, schedule.Template.TotalUSD));
+    }
+
+    /// <summary>Weekly rent switched to monthly carries on from the start day, not from the next weekly date.</summary>
+    [Fact]
+    public async Task Save_FrequencyChanged_NextDateFollowsTheNewCadence()
+    {
+        var start = DateTime.Today.AddDays(-14);
+        var schedule = Rent(start);
+        schedule.Frequency = Frequency.Weekly;
+        schedule.NextDate = DateTime.Today.AddDays(7);
+        var vm = new RecurringScheduleEditorViewModel();
+        vm.ShowEdit(schedule);
+        vm.FrequencyIndex = (int)Frequency.Monthly;
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        Assert.Empty(Company.Expenses);
+        Assert.True(schedule.NextDate > DateTime.Today);
+        Assert.Equal(RecurrenceSchedule.FirstOnOrAfter(start, Frequency.Monthly, start.Day, schedule.NextDate), schedule.NextDate);
+    }
+
+    /// <summary>
     /// Months of rent were booked and then deleted to tidy up. Those months were still booked once,
     /// so nudging the start must not bring every one of them back as a back-dated entry.
     /// </summary>

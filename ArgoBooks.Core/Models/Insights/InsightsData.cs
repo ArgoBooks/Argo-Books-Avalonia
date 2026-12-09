@@ -14,11 +14,6 @@ public class InsightsData
     public InsightsSummary Summary { get; set; } = new();
 
     /// <summary>
-    /// Forecasted growth metrics.
-    /// </summary>
-    public ForecastData Forecast { get; set; } = new();
-
-    /// <summary>
     /// Revenue trend insights.
     /// </summary>
     public List<InsightItem> RevenueTrends { get; set; } = [];
@@ -203,6 +198,9 @@ public class ForecastData
     /// Number of months of data used for forecasting.
     /// </summary>
     public int DataMonthsUsed { get; set; }
+
+    /// <summary>False when there are too few whole months to forecast from, and the figures are all zero.</summary>
+    public bool HasSufficientData { get; set; } = true;
 
     /// <summary>
     /// The forecasting method used (e.g., "Combined (SSA + Holt-Winters)").
