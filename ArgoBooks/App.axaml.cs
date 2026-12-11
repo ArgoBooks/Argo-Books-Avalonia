@@ -3601,7 +3601,15 @@ public partial class App : Application
 
                         if (valResult == ImportValidationDialogResult.Cancel)
                         {
-                            _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ImportAbandoned, "validation-prompt");
+                            // Only the fixed issue kinds and their counts are sent, never values from the user's file.
+                            var blocking = validationResult.Issues
+                                .Where(i => !i.IsAutoFixable)
+                                .GroupBy(i => i.ReferenceType)
+                                .OrderByDescending(g => g.Count())
+                                .Take(3)
+                                .Select(g => $"{g.Key}={g.Count()}")
+                                .Append($"errors={validationResult.Errors.Count}");
+                            _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ImportAbandoned, "validation-prompt:" + string.Join(",", blocking));
                             return;
                         }
 

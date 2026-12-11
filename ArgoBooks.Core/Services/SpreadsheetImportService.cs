@@ -2555,8 +2555,10 @@ public class SpreadsheetImportService
         ImportValidationResult result)
     {
         var existingProducts = data.Products.Select(p => p.Id).ToHashSet();
+        var existingProductNames = data.Products.Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var existingLocations = data.Locations.Select(l => l.Id).ToHashSet();
         var importedProducts = importedIds.GetValueOrDefault("Products") ?? [];
+        var importedProductNames = importedIds.GetValueOrDefault("ProductNames") ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var importedLocations = importedIds.GetValueOrDefault("Locations") ?? [];
 
         for (int i = 0; i < rows.Count; i++)
@@ -2567,12 +2569,15 @@ public class SpreadsheetImportService
             var productId = GetNullableString(row, headers, "Product ID");
             var locationId = GetNullableString(row, headers, "Location ID");
 
+            // A stock sheet usually names its products rather than giving their IDs, so a product it names that does not exist yet is created.
             if (!string.IsNullOrEmpty(productId) &&
                 !existingProducts.Contains(productId) &&
-                !importedProducts.Contains(productId))
+                !importedProducts.Contains(productId) &&
+                !existingProductNames.Contains(productId) &&
+                !importedProductNames.Contains(productId))
             {
-                result.AddIssue(sheetName, rowNumber, "Product ID", productId, "Products",
-                    $"Product '{productId}' not found", isAutoFixable: false, rowId: id);
+                result.AddIssue(sheetName, rowNumber, "Product ID", productId, "Products (stock)",
+                    $"Product '{productId}' not found", isAutoFixable: true, rowId: id);
             }
 
             if (!string.IsNullOrEmpty(locationId) &&
@@ -3121,18 +3126,25 @@ public class SpreadsheetImportService
                 break;
 
             case "Products (by name)":
-                if (data.Products.All(p => p.Name != id))
+            case "Products (stock)":
+            {
+                var named = data.Products.FirstOrDefault(p => p.Name == id);
+                if (named == null)
                 {
-                    var newId = new IdGenerator(data).NextPlaceholderProductId();
-                    data.Products.Add(new Product
+                    named = new Product
                     {
-                        Id = newId,
+                        Id = new IdGenerator(data).NextPlaceholderProductId(),
                         Name = id,
                         Type = CategoryType.Revenue,
                         ItemType = "Product"
-                    });
+                    };
+                    data.Products.Add(named);
                 }
+                // A product created from a stock sheet tracks stock, so its sales and purchases move the stock it was given.
+                if (refType == "Products (stock)")
+                    named.TrackInventory = true;
                 break;
+            }
 
             case "Locations":
                 if (data.Locations.All(l => l.Id != id))
@@ -4063,7 +4075,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
         foreach (var row in rows)
         {
             var id = GetString(row, headers, "ID");
-            var productId = GetString(row, headers, "Product ID");
+            var productId = ResolveInventoryProductId(data, GetString(row, headers, "Product ID"));
             var locationId = GetString(row, headers, "Location ID");
 
             // Skip fully-empty rows (no id and no product/location reference).
@@ -4101,6 +4113,14 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             if (!created && options != null)
                 options.UpdatedCount++;
         }
+    }
+
+    // A stock sheet usually names its products, so a value that is not a product ID is matched to the product of that name.
+    private static string ResolveInventoryProductId(CompanyData data, string value)
+    {
+        if (string.IsNullOrEmpty(value) || data.Products.Any(p => p.Id == value))
+            return value;
+        return FindProductByName(data, value, CategoryType.Revenue)?.Id ?? value;
     }
 
     private void ImportPayments(CompanyData data, List<string> headers, List<List<object?>> rows, ImportOptions? options = null)
