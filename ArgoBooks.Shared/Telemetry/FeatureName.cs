@@ -101,6 +101,9 @@ public enum FeatureName
     // Owner money entered: the context says whether it went in or out.
     OwnerMoneyCreated,
 
+    // A loan added: the context says whether it was already owed before the books started or newly borrowed.
+    LoanCreated,
+
     // A sales tax return filed, with the frequency and whether it paid or was refunded in the context.
     SalesTaxFiled,
 

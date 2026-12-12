@@ -1,0 +1,249 @@
+using System.Reflection;
+using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.ViewModels;
+using Xunit;
+
+namespace ArgoBooks.Tests.ViewModels;
+
+public class LoanModalsViewModelTests : ModalViewModelTestBase
+{
+    private static readonly PropertyInfo ConfirmationDialogProperty =
+        typeof(App).GetProperty(nameof(App.ConfirmationDialog))!;
+
+    private static DateTimeOffset Day(int year, int month, int day) => new(new DateTime(year, month, day));
+
+    private Loan AddLoan(string id = "LOAN-00001", decimal? rate = null, string name = "Truck loan")
+    {
+        var loan = new Loan { Id = id, Name = name, AnnualRatePercent = rate, Currency = Company.Settings.Localization.Currency };
+        Company.Loans.Add(loan);
+        return loan;
+    }
+
+    private LoanEntry AddEntry(string id, Loan loan, LoanEntryKind kind, decimal amount, DateTime date, decimal interest = 0m)
+    {
+        var entry = new LoanEntry { Id = id, LoanId = loan.Id, Kind = kind, Amount = amount, Interest = interest, Date = date };
+        Company.LoanEntries.Add(entry);
+        return entry;
+    }
+
+    private static LoanModalsViewModel NewModals() => new();
+
+    private LoanModalsViewModel SaveNewLoan(string name, string amount, bool existing = false)
+    {
+        var modals = NewModals();
+        modals.OpenNewLoan();
+        modals.FormName = name;
+        modals.FormIsExisting = existing;
+        modals.FormAmountText = amount;
+        modals.FormDate = Day(2026, 1, 10);
+        modals.SaveLoan();
+        return modals;
+    }
+
+    [Fact]
+    public void SaveNewLoan_AddsTheLoanAndItsBorrowing()
+    {
+        var modals = SaveNewLoan("Truck loan", "15000");
+
+        var loan = Assert.Single(Company.Loans);
+        Assert.Equal("LOAN-00001", loan.Id);
+        var entry = Assert.Single(Company.LoanEntries);
+        Assert.Equal("LNE-00001", entry.Id);
+        Assert.Equal(LoanEntryKind.Borrowed, entry.Kind);
+        Assert.Equal(15000m, entry.Amount);
+        Assert.False(modals.IsLoanFormOpen);
+    }
+
+    [Fact]
+    public void SaveNewLoan_AlreadyOwed_AddsAnOpeningEntry()
+    {
+        SaveNewLoan("Truck loan", "8000", existing: true);
+
+        Assert.Equal(LoanEntryKind.Opening, Assert.Single(Company.LoanEntries).Kind);
+    }
+
+    [Fact]
+    public void SaveNewLoan_RequiresANameAndAnAmount()
+    {
+        var modals = SaveNewLoan("", "0");
+
+        Assert.True(modals.IsLoanFormOpen);
+        Assert.NotNull(modals.FormNameError);
+        Assert.NotNull(modals.FormAmountError);
+        Assert.Empty(Company.Loans);
+        Assert.Empty(Company.LoanEntries);
+    }
+
+    [Fact]
+    public void SaveNewLoan_UndoRemovesBoth_RedoRestores()
+    {
+        SaveNewLoan("Truck loan", "15000");
+
+        Undo();
+        Assert.Empty(Company.Loans);
+        Assert.Empty(Company.LoanEntries);
+        Redo();
+        Assert.Single(Company.Loans);
+        Assert.Single(Company.LoanEntries);
+    }
+
+    private (LoanModalsViewModel Modals, Loan Loan) OpenPayment(decimal? rate, decimal borrowed, DateTime borrowedOn)
+    {
+        var loan = AddLoan(rate: rate);
+        AddEntry("LNE-00001", loan, LoanEntryKind.Borrowed, borrowed, borrowedOn);
+        var modals = NewModals();
+        modals.OpenRecordPayment(loan);
+        return (modals, loan);
+    }
+
+    [Fact]
+    public void RecordPayment_FillsInterestFromTheRate()
+    {
+        var (modals, _) = OpenPayment(6.5m, 12000m, new DateTime(2026, 1, 1));
+
+        modals.EntryDate = Day(2026, 1, 31);
+        modals.EntryAmountText = "500";
+
+        Assert.Equal("64.11", modals.EntryInterestText);
+        Assert.Contains("435.89", modals.PrincipalText);
+        Assert.NotNull(modals.InterestHint);
+    }
+
+    [Fact]
+    public void RecordPayment_KeepsTypedInterest()
+    {
+        var (modals, _) = OpenPayment(6.5m, 12000m, new DateTime(2026, 1, 1));
+        modals.EntryDate = Day(2026, 1, 31);
+
+        modals.EntryInterestText = "70";
+        modals.EntryAmountText = "600";
+
+        Assert.Equal("70", modals.EntryInterestText);
+    }
+
+    [Fact]
+    public void RecordPayment_RejectsPayingMoreThanOwed()
+    {
+        var (modals, _) = OpenPayment(null, 1000m, new DateTime(2026, 1, 1));
+        modals.EntryDate = Day(2026, 2, 1);
+        modals.EntryAmountText = "1200";
+        modals.EntryInterestText = "0";
+
+        modals.SaveEntry();
+
+        Assert.NotNull(modals.EntryAmountError);
+        Assert.True(modals.IsEntryFormOpen);
+        Assert.Single(Company.LoanEntries);
+    }
+
+    [Fact]
+    public void RecordPayment_RejectsInterestAboveTheAmount()
+    {
+        var (modals, _) = OpenPayment(null, 1000m, new DateTime(2026, 1, 1));
+        modals.EntryDate = Day(2026, 2, 1);
+        modals.EntryAmountText = "100";
+        modals.EntryInterestText = "150";
+
+        modals.SaveEntry();
+
+        Assert.NotNull(modals.EntryInterestError);
+        Assert.Single(Company.LoanEntries);
+    }
+
+    [Fact]
+    public void RecordPayment_Saves_AndUndoRemovesIt()
+    {
+        var (modals, _) = OpenPayment(null, 1000m, new DateTime(2026, 1, 1));
+        modals.EntryDate = Day(2026, 2, 1);
+        modals.EntryAmountText = "300";
+        modals.EntryInterestText = "20";
+
+        modals.SaveEntry();
+
+        Assert.Equal(2, Company.LoanEntries.Count);
+        Assert.False(modals.IsEntryFormOpen);
+        Undo();
+        Assert.Single(Company.LoanEntries);
+    }
+
+    [Fact]
+    public void EditFinalPayment_Unchanged_Saves()
+    {
+        var loan = AddLoan();
+        AddEntry("LNE-00001", loan, LoanEntryKind.Borrowed, 1000m, new DateTime(2026, 1, 1));
+        var payment = AddEntry("LNE-00002", loan, LoanEntryKind.Payment, 1000m, new DateTime(2026, 2, 1));
+        var modals = NewModals();
+
+        modals.OpenEditEntry(payment);
+        modals.SaveEntry();
+
+        Assert.Null(modals.EntryAmountError);
+        Assert.Null(modals.EntryInterestError);
+        Assert.False(modals.IsEntryFormOpen);
+    }
+
+    [Fact]
+    public void DeleteFirstEntry_DoesNothing()
+    {
+        var loan = AddLoan();
+        var first = AddEntry("LNE-00001", loan, LoanEntryKind.Borrowed, 1000m, new DateTime(2026, 1, 1));
+
+        RunWithConfirmation(() => NewModals().DeleteEntry(first));
+
+        Assert.Single(Company.LoanEntries);
+    }
+
+    [Fact]
+    public void DeleteLoan_RemovesItAndUndoRestores()
+    {
+        var loan = AddLoan();
+        AddEntry("LNE-00001", loan, LoanEntryKind.Borrowed, 1000m, new DateTime(2026, 1, 1));
+
+        RunWithConfirmation(() => NewModals().DeleteLoan(loan));
+
+        Assert.Empty(Company.Loans);
+        Assert.Empty(Company.LoanEntries);
+        Undo();
+        Assert.Single(Company.Loans);
+        Assert.Single(Company.LoanEntries);
+    }
+
+    [Fact]
+    public void History_ListsNewestFirstWithOwedAfter()
+    {
+        var loan = AddLoan();
+        AddEntry("LNE-00001", loan, LoanEntryKind.Borrowed, 1000m, new DateTime(2026, 1, 1));
+        AddEntry("LNE-00002", loan, LoanEntryKind.Payment, 300m, new DateTime(2026, 2, 1), interest: 20m);
+        var modals = NewModals();
+
+        modals.OpenHistory(loan);
+
+        Assert.True(modals.IsHistoryOpen);
+        Assert.Equal(["LNE-00002", "LNE-00001"], modals.HistoryEntries.Select(e => e.Id));
+        Assert.Contains("720", modals.HistoryEntries[0].OwedAfterText);
+        Assert.Contains("1,000", modals.HistoryEntries[1].OwedAfterText);
+        Assert.True(modals.HistoryEntries[0].CanDelete);
+        Assert.False(modals.HistoryEntries[1].CanDelete);
+    }
+
+    private static void RunWithConfirmation(Func<Task> action)
+    {
+        var dialog = new ConfirmationDialogViewModel();
+        var priorDialog = ConfirmationDialogProperty.GetValue(null);
+        var priorContext = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(null);
+        ConfirmationDialogProperty.SetValue(null, dialog);
+        try
+        {
+            _ = action();
+            if (dialog.IsOpen)
+                dialog.PrimaryActionCommand.Execute(null);
+        }
+        finally
+        {
+            ConfirmationDialogProperty.SetValue(null, priorDialog);
+            SynchronizationContext.SetSynchronizationContext(priorContext);
+        }
+    }
+}
