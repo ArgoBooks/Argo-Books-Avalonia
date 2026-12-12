@@ -101,4 +101,62 @@ public class OwnerMoneyModalsViewModelTests : ModalViewModelTestBase
         Undo();
         Assert.Single(Company.OwnerMoney);
     }
+
+    /// <summary>Starts a close request; answers the discard question with Discard or Cancel, and says whether one was asked.</summary>
+    private static bool RequestClose(OwnerMoneyModalsViewModel modals, bool discard)
+    {
+        var dialog = new ConfirmationDialogViewModel();
+        var priorDialog = ConfirmationDialogProperty.GetValue(null);
+        var priorContext = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(null);
+        ConfirmationDialogProperty.SetValue(null, dialog);
+        try
+        {
+            _ = modals.RequestCloseFormAsync();
+            var asked = dialog.IsOpen;
+            if (asked)
+            {
+                if (discard) dialog.PrimaryActionCommand.Execute(null);
+                else dialog.CancelActionCommand.Execute(null);
+            }
+            return asked;
+        }
+        finally
+        {
+            ConfirmationDialogProperty.SetValue(null, priorDialog);
+            SynchronizationContext.SetSynchronizationContext(priorContext);
+        }
+    }
+
+    [Fact]
+    public void RequestClose_UnchangedForm_ClosesWithoutAsking()
+    {
+        var modals = new OwnerMoneyModalsViewModel();
+        modals.OpenAddModal(OwnerMoneyDirection.In);
+
+        Assert.False(RequestClose(modals, discard: false));
+        Assert.False(modals.IsFormOpen);
+    }
+
+    [Fact]
+    public void RequestClose_ChangedForm_DeclinedKeepsItOpen()
+    {
+        var modals = new OwnerMoneyModalsViewModel();
+        modals.OpenAddModal(OwnerMoneyDirection.In);
+        modals.FormAmountText = "75";
+
+        Assert.True(RequestClose(modals, discard: false));
+        Assert.True(modals.IsFormOpen);
+    }
+
+    [Fact]
+    public void RequestClose_ChangedForm_ConfirmedDiscardCloses()
+    {
+        var modals = new OwnerMoneyModalsViewModel();
+        modals.OpenAddModal(OwnerMoneyDirection.In);
+        modals.FormAmountText = "75";
+
+        Assert.True(RequestClose(modals, discard: true));
+        Assert.False(modals.IsFormOpen);
+    }
 }

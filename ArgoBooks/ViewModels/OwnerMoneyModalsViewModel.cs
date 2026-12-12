@@ -101,6 +101,7 @@ public partial class OwnerMoneyModalsViewModel : ViewModelBase
         FormDescription = string.Empty;
         FormNotes = string.Empty;
         IsEditMode = false;
+        _original = Capture();
         IsFormOpen = true;
     }
 
@@ -114,11 +115,27 @@ public partial class OwnerMoneyModalsViewModel : ViewModelBase
         FormDescription = entry.Description;
         FormNotes = entry.Notes;
         IsEditMode = true;
+        _original = Capture();
         IsFormOpen = true;
     }
 
+    private sealed record FormState(OwnerMoneyDirection Direction, DateTimeOffset? Date, string Amount, string Description, string Notes);
+
+    // The form as it opened, so closing it only asks to discard when something was changed.
+    private FormState? _original;
+
+    private FormState Capture() => new(FormDirection, FormDate, FormAmountText, FormDescription, FormNotes);
+
     [RelayCommand]
     private void CloseForm() => IsFormOpen = false;
+
+    [RelayCommand]
+    public async Task RequestCloseFormAsync()
+    {
+        if (Capture() != _original && !(IsEditMode ? await ConfirmDiscardEditsAsync() : await ConfirmDiscardNewAsync()))
+            return;
+        IsFormOpen = false;
+    }
 
     private static bool TryParseAmount(string text, out decimal amount) =>
         decimal.TryParse(text, NumberStyles.Number, CultureInfo.CurrentCulture, out amount)
