@@ -720,7 +720,7 @@ public ExpensesPageViewModel()
             string.Empty, MadeElsewhereText);
     }
 
-    private static string MadeElsewhereText(int count) => "{0} from payroll".TranslateFormat(count);
+    private static string MadeElsewhereText(int count) => "{0} from payroll or loans".TranslateFormat(count);
 
     #endregion
 

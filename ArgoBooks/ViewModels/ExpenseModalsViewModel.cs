@@ -198,6 +198,10 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
             || companyData!.Returns.Any(r => r.OriginalTransactionId == expense.Id))
             return null;
 
+        // Loan interest is changed on the Loans page, where the payment it belongs to is.
+        if (LoanBook.InterestExpenseIds(companyData).Contains(expense.Id))
+            return null;
+
         LoadCounterpartyOptions();
         LoadCategoryOptions();
         LoadProductOptions();
@@ -276,7 +280,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
     {
         try
         {
-            if (item == null) return;
+            if (item == null || IsLoanInterest(item.Id)) return;
 
             if (!await ConfirmDeleteAsync("Delete Expense".Translate(),
                     "Are you sure you want to delete this expense?\n\nID: {0}\nProduct: {1}\nAmount: {2}".TranslateFormat(item.Id, item.ProductDescription, item.TotalFormatted)))
@@ -296,10 +300,13 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         var companyData = App.CompanyManager?.CompanyData;
 
         var expense = companyData?.Expenses.FirstOrDefault(p => p.Id == expenseId);
-        if (companyData == null || expense == null) return;
+        if (companyData == null || expense == null || IsLoanInterest(expenseId)) return;
 
         DeleteTransactionWithUndo(companyData, companyData.Expenses, expense, isExpense: true);
     }
+
+    private static bool IsLoanInterest(string expenseId) =>
+        App.CompanyManager?.CompanyData is { } data && LoanBook.InterestExpenseIds(data).Contains(expenseId);
 
     #endregion
 
@@ -317,13 +324,14 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
 
     protected override void SetCounterpartyId(Transaction record, string? id) => ((Expense)record).SupplierId = id;
 
-    // Payroll wages and remittances stay as the pay run that made them recorded them.
+    // Payroll wages, remittances and loan interest stay as what made them recorded them.
     protected override Func<Transaction, bool> MadeElsewhere(CompanyData data)
     {
         // Wages come from pay runs and supplier credits from returns, so each is changed where it was made.
         var payrollIds = PayrollBooks.ExpenseIds(data);
         var creditIds = ReturnRefunds.SupplierCreditIds(data);
-        return record => payrollIds.Contains(record.Id) || creditIds.Contains(record.Id);
+        var interestIds = LoanBook.InterestExpenseIds(data);
+        return record => payrollIds.Contains(record.Id) || creditIds.Contains(record.Id) || interestIds.Contains(record.Id);
     }
 
     #endregion

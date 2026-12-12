@@ -16,6 +16,7 @@ public enum ReceiptSwitchBlock
     FromInvoice,
     HasReturns,
     UsedByPayRun,
+    LoanInterest,
     BankMatched,
     MovedStock,
     BoughtAsset
@@ -74,6 +75,9 @@ public static class ReceiptTypeConverter
         if (transaction is Expense
             && data.PayRuns.Any(p => p.Lines.Any(l => l.ExpenseId == id)))
             return ReceiptSwitchBlock.UsedByPayRun;
+
+        if (transaction is Expense && LoanBook.InterestExpenseIds(data).Contains(id))
+            return ReceiptSwitchBlock.LoanInterest;
 
         // The statement line names this transaction by id and type.
         if (transaction.BankMatched)
