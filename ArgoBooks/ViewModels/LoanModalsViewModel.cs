@@ -82,6 +82,9 @@ public partial class LoanModalsViewModel : ViewModelBase
             .OrderBy(e => e.Date.Date).ThenBy(e => e.CreatedAt).ThenBy(e => e.Id, StringComparer.Ordinal)
             .ToList();
 
+    private static IEnumerable<LoanEntry> OtherEntries(CompanyData data, string loanId, string? exceptEntryId) =>
+        data.LoanEntries.Where(e => e.LoanId == loanId && e.Id != exceptEntryId);
+
     #region Loan Form
 
     [ObservableProperty]
@@ -300,7 +303,10 @@ public partial class LoanModalsViewModel : ViewModelBase
             if (data == null || loan == null) return;
 
             var count = data.LoanEntries.Count(e => e.LoanId == loan.Id);
-            if (!await ConfirmDeleteAsync("Delete Loan".Translate(), "Delete {0} and its {1} entries?".TranslateFormat(loan.Name, count)))
+            var question = count == 1
+                ? "Delete {0} and its 1 entry?".TranslateFormat(loan.Name)
+                : "Delete {0} and its {1} entries?".TranslateFormat(loan.Name, count);
+            if (!await ConfirmDeleteAsync("Delete Loan".Translate(), question))
                 return;
 
             var entryIds = data.LoanEntries.Where(e => e.LoanId == loan.Id).Select(e => e.Id).ToHashSet();
@@ -578,10 +584,21 @@ public partial class LoanModalsViewModel : ViewModelBase
                 return;
             }
 
-            var owed = LoanBalances.OwedOn(data, loan.Id, date, _editingEntry?.Id);
+            var owed = LoanBalances.LowestOwedFrom(OtherEntries(data, loan.Id, _editingEntry?.Id), date);
             if (amount - interest > owed)
             {
                 EntryAmountError = "This pays more than is owed ({0}).".TranslateFormat(Money(Math.Max(owed, 0m), loan.Currency));
+                return;
+            }
+        }
+        else if (_editingEntry is { } editing)
+        {
+            var moved = editing.Clone();
+            moved.Date = date;
+            moved.Amount = amount;
+            if (!LoanBalances.NeverOwesLessThanZero(OtherEntries(data, loan.Id, editing.Id).Append(moved)))
+            {
+                EntryAmountError = "Later payments would pay more than is owed.".Translate();
                 return;
             }
         }
@@ -624,7 +641,7 @@ public partial class LoanModalsViewModel : ViewModelBase
                 CreatedAt = DateTime.UtcNow
             };
             var change = LoanBook.AddEntry(data, added);
-            var recorded = IsPayment ? $"Record loan payment '{added.Id}'" : $"Record loan borrowing '{added.Id}'";
+            var recorded = IsPayment ? $"Add loan payment '{added.Id}'" : $"Add loan borrowing '{added.Id}'";
             if (_bankLineMatch is { } match)
             {
                 var (undoMatch, redoMatch) = match(added);
@@ -698,6 +715,12 @@ public partial class LoanModalsViewModel : ViewModelBase
 
             // The earliest entry is what the loan starts from, so only deleting the loan removes it.
             if (InOrder(data, entry.LoanId).FirstOrDefault() == entry) return;
+
+            if (entry.Kind != LoanEntryKind.Payment && !LoanBalances.NeverOwesLessThanZero(OtherEntries(data, entry.LoanId, entry.Id)))
+            {
+                await App.ShowWarningDialogAsync("Delete Loan Entry".Translate(), "Later payments would pay more than is owed.".Translate());
+                return;
+            }
 
             var message = "Are you sure you want to delete this entry?\n\n{0}".TranslateFormat(
                 string.IsNullOrWhiteSpace(entry.Description) ? entry.Id : $"{entry.Id}: {entry.Description}");

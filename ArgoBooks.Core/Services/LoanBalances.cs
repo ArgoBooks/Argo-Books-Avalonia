@@ -13,6 +13,32 @@ public static class LoanBalances
             .Where(e => e.LoanId == loanId && e.Id != exceptEntryId && e.Date.Date <= date.Date)
             .Sum(e => e.OwedChange);
 
+    /// <summary>The lowest balance at the end of any day from <paramref name="from"/> onwards, for the entries of one loan.</summary>
+    public static decimal LowestOwedFrom(IEnumerable<LoanEntry> entries, DateTime from)
+    {
+        var list = entries.ToList();
+        var running = list.Where(e => e.Date.Date <= from.Date).Sum(e => e.OwedChange);
+        var lowest = running;
+        foreach (var day in list.Where(e => e.Date.Date > from.Date).GroupBy(e => e.Date.Date).OrderBy(g => g.Key))
+        {
+            running += day.Sum(e => e.OwedChange);
+            lowest = Math.Min(lowest, running);
+        }
+        return lowest;
+    }
+
+    /// <summary>Whether the balance of one loan's entries is at or above zero at the end of every day.</summary>
+    public static bool NeverOwesLessThanZero(IEnumerable<LoanEntry> entries)
+    {
+        var running = 0m;
+        foreach (var day in entries.GroupBy(e => e.Date.Date).OrderBy(g => g.Key))
+        {
+            running += day.Sum(e => e.OwedChange);
+            if (running < 0m) return false;
+        }
+        return true;
+    }
+
     /// <summary>Whether the loan has had a payment and nothing is owed any more.</summary>
     public static bool IsPaidOff(CompanyData data, Loan loan) =>
         data.LoanEntries.Any(e => e.LoanId == loan.Id && e.Kind == LoanEntryKind.Payment)
@@ -70,10 +96,7 @@ public static class LoanBalances
         return (paid, interest, pending);
     }
 
-    /// <summary>
-    /// The interest to suggest on a payment: what is owed times the yearly rate for the days since the last entry.
-    /// Null when the loan has no rate or no earlier entry.
-    /// </summary>
+    /// <summary>The interest to suggest on a payment: what is owed times the yearly rate for the days since the last entry, or null with no rate or no earlier entry.</summary>
     public static decimal? SuggestInterest(CompanyData data, Loan loan, DateTime paymentDate, string? exceptEntryId = null)
     {
         if (loan.AnnualRatePercent is not { } rate) return null;

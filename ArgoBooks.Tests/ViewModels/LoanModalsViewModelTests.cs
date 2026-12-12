@@ -137,6 +137,110 @@ public class LoanModalsViewModelTests : ModalViewModelTestBase
         Assert.Single(Company.LoanEntries);
     }
 
+    private Loan PaidOffLoan()
+    {
+        var loan = AddLoan();
+        AddEntry("LNE-00001", loan, LoanEntryKind.Borrowed, 1000m, new DateTime(2026, 1, 1));
+        AddEntry("LNE-00002", loan, LoanEntryKind.Payment, 1000m, new DateTime(2026, 3, 1));
+        return loan;
+    }
+
+    [Fact]
+    public void RecordPayment_BackdatedBeyondALaterPayoff_IsRefused()
+    {
+        var loan = PaidOffLoan();
+        var modals = NewModals();
+        modals.OpenRecordPayment(loan);
+        modals.EntryDate = Day(2026, 2, 1);
+        modals.EntryAmountText = "500";
+        modals.EntryInterestText = "0";
+
+        modals.SaveEntry();
+
+        Assert.NotNull(modals.EntryAmountError);
+        Assert.Equal(2, Company.LoanEntries.Count);
+    }
+
+    [Fact]
+    public void EditPayment_RaisedPastWhatLaterEntriesAllow_IsRefused()
+    {
+        var loan = AddLoan();
+        AddEntry("LNE-00001", loan, LoanEntryKind.Borrowed, 1000m, new DateTime(2026, 1, 1));
+        var early = AddEntry("LNE-00002", loan, LoanEntryKind.Payment, 200m, new DateTime(2026, 2, 1));
+        AddEntry("LNE-00003", loan, LoanEntryKind.Payment, 800m, new DateTime(2026, 3, 1));
+        var modals = NewModals();
+        modals.OpenEditEntry(early);
+        modals.EntryAmountText = "300";
+        modals.EntryInterestText = "0";
+
+        modals.SaveEntry();
+
+        Assert.NotNull(modals.EntryAmountError);
+        Assert.Equal(200m, early.Amount);
+    }
+
+    [Fact]
+    public void DeleteBorrowing_ThatLaterPaymentsDependOn_IsRefused()
+    {
+        var loan = AddLoan();
+        AddEntry("LNE-00001", loan, LoanEntryKind.Borrowed, 1000m, new DateTime(2026, 1, 1));
+        var second = AddEntry("LNE-00002", loan, LoanEntryKind.Borrowed, 500m, new DateTime(2026, 2, 1));
+        AddEntry("LNE-00003", loan, LoanEntryKind.Payment, 1200m, new DateTime(2026, 3, 1));
+
+        RunWithConfirmation(() => NewModals().DeleteEntry(second));
+
+        Assert.Equal(3, Company.LoanEntries.Count);
+    }
+
+    [Fact]
+    public void EditBorrowing_LoweredBelowWhatLaterPaymentsNeed_IsRefused()
+    {
+        var loan = AddLoan();
+        AddEntry("LNE-00001", loan, LoanEntryKind.Borrowed, 1000m, new DateTime(2026, 1, 1));
+        var second = AddEntry("LNE-00002", loan, LoanEntryKind.Borrowed, 500m, new DateTime(2026, 2, 1));
+        AddEntry("LNE-00003", loan, LoanEntryKind.Payment, 1200m, new DateTime(2026, 3, 1));
+        var modals = NewModals();
+        modals.OpenEditEntry(second);
+        modals.EntryAmountText = "100";
+
+        modals.SaveEntry();
+
+        Assert.Equal("Later payments would pay more than is owed.", modals.EntryAmountError);
+        Assert.Equal(500m, second.Amount);
+    }
+
+    [Fact]
+    public void EditFirstBorrowing_MovedPastAPayment_IsRefused()
+    {
+        var loan = PaidOffLoan();
+        var modals = NewModals();
+        modals.OpenEditEntry(Company.LoanEntries[0]);
+        modals.EntryDate = Day(2026, 4, 1);
+
+        modals.SaveEntry();
+
+        Assert.NotNull(modals.EntryAmountError);
+        Assert.Equal(new DateTime(2026, 1, 1), Company.LoanEntries[0].Date);
+    }
+
+    [Fact]
+    public void RecordPayment_WithinTheBalance_StillSaves()
+    {
+        var loan = AddLoan();
+        AddEntry("LNE-00001", loan, LoanEntryKind.Borrowed, 1000m, new DateTime(2026, 1, 1));
+        AddEntry("LNE-00002", loan, LoanEntryKind.Payment, 400m, new DateTime(2026, 3, 1));
+        var modals = NewModals();
+        modals.OpenRecordPayment(loan);
+        modals.EntryDate = Day(2026, 2, 1);
+        modals.EntryAmountText = "600";
+        modals.EntryInterestText = "0";
+
+        modals.SaveEntry();
+
+        Assert.Null(modals.EntryAmountError);
+        Assert.Equal(3, Company.LoanEntries.Count);
+    }
+
     [Fact]
     public void RecordPayment_RejectsInterestAboveTheAmount()
     {

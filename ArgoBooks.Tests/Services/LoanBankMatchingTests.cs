@@ -144,7 +144,7 @@ public class LoanBankMatchingTests : ModalViewModelTestBase
         Assert.Equal(BankLineMatchStatus.Matched, line.MatchStatus);
         Assert.Equal(BookRecordType.Loan, line.MatchedRecordType);
         Assert.Equal(entry.Id, line.MatchedRecordId);
-        Assert.Equal($"Record loan payment '{entry.Id}'", App.UndoRedoManager.UndoDescription);
+        Assert.Equal($"Add loan payment '{entry.Id}'", App.UndoRedoManager.UndoDescription);
         Assert.Equal(1, App.UndoRedoManager.UndoCount);
 
         Undo();
@@ -194,7 +194,7 @@ public class LoanBankMatchingTests : ModalViewModelTestBase
 
         var entry = Company.LoanEntries.Single(e => e.Kind == LoanEntryKind.Borrowed);
         Assert.Equal(2000m, entry.Amount);
-        Assert.Equal($"Record loan borrowing '{entry.Id}'", App.UndoRedoManager.UndoDescription);
+        Assert.Equal($"Add loan borrowing '{entry.Id}'", App.UndoRedoManager.UndoDescription);
         Assert.Equal(BankLineMatchStatus.Matched, line.MatchStatus);
     }
 
