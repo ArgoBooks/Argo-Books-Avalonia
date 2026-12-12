@@ -329,6 +329,7 @@
         <modals:CategoryModals DataContext="{Binding CategoryModalsViewModel}" />
         <modals:LocationsModals DataContext="{Binding LocationsModalsViewModel}" />
         <modals:AssetModals DataContext="{Binding AssetModalsViewModel}" />
+        <modals:OwnerMoneyModals DataContext="{Binding OwnerMoneyModalsViewModel}" />
         <modals:SalesTaxModals DataContext="{Binding SalesTaxModalsViewModel}" />
         <modals:PayrollModals DataContext="{Binding PayrollModalsViewModel}" />
         <modals:PayRunModals DataContext="{Binding PayRunModalsViewModel}" />

@@ -1,5 +1,8 @@
 using System.Collections.ObjectModel;
+using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using ArgoBooks.Utilities;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -147,6 +150,8 @@ public partial class QuickActionsViewModel : ViewModelBase
             new QuickActionItem("New Quote", "Quote a price before you invoice it", Icons.Quotes, QuickActionType.QuickAction, "Quotes", "OpenAddModal"),
             new QuickActionItem("New Expense", "Record a new expense", Icons.Expenses, QuickActionType.QuickAction, "Expenses", "OpenAddModal"),
             new QuickActionItem("New Revenue", "Record a new revenue entry", Icons.Revenue, QuickActionType.QuickAction, "Revenue", "OpenAddModal"),
+            new QuickActionItem("Money In", "Record money you put into the business", Icons.Add, QuickActionType.QuickAction, "OwnerMoneyIn", "OpenAddModal", pageName: PageNames.OwnerMoney),
+            new QuickActionItem("Money Out", "Record money you took out of the business", Icons.Minus, QuickActionType.QuickAction, "OwnerMoneyOut", "OpenAddModal", pageName: PageNames.OwnerMoney),
             new QuickActionItem("Scan Receipt", "Scan and import a receipt using AI", Icons.ScanReceipt, QuickActionType.QuickAction, "Receipts", "OpenScanModal"),
             new QuickActionItem("Import Bank Statement", "Import transactions from a bank statement", Icons.Bank, QuickActionType.QuickAction, null, "OpenBankImport"),
             new QuickActionItem("New Customer", "Add a new customer", Icons.NewCustomer, QuickActionType.QuickAction, "Customers", "OpenAddModal"),
@@ -171,6 +176,7 @@ public partial class QuickActionsViewModel : ViewModelBase
             // Transactions
             new QuickActionItem("Expenses", "View and manage expenses", Icons.Expenses, QuickActionType.Navigation, "Expenses"),
             new QuickActionItem("Revenue", "View and manage revenue", Icons.Revenue, QuickActionType.Navigation, "Revenue"),
+            new QuickActionItem("Owner Money", "Money you put into the business or took out", Icons.Cash, QuickActionType.Navigation, PageNames.OwnerMoney),
             new QuickActionItem("Invoices", "Manage invoices", Icons.Invoices, QuickActionType.Navigation, "Invoices"),
             new QuickActionItem("Quotes", "Manage quotes", Icons.Quotes, QuickActionType.Navigation, "Quotes"),
             new QuickActionItem("Receipts", "View and manage receipts", Icons.Receipts, QuickActionType.Navigation, "Receipts"),
@@ -389,16 +395,16 @@ public partial class QuickActionsViewModel : ViewModelBase
         Close();
         ActionExecuted?.Invoke(this, EventArgs.Empty);
 
-        if (!string.IsNullOrEmpty(action.NavigationTarget))
+        if (!string.IsNullOrEmpty(action.PageName))
         {
             // For search results, navigate with highlight parameter
             if (action.Type == QuickActionType.SearchResult && action.EntityId != null)
             {
-                _navigationService?.NavigateTo(action.NavigationTarget, new TransactionNavigationParameter(action.EntityId));
+                _navigationService?.NavigateTo(action.PageName, new TransactionNavigationParameter(action.EntityId));
             }
             else
             {
-                _navigationService?.NavigateTo(action.NavigationTarget);
+                _navigationService?.NavigateTo(action.PageName);
             }
         }
 
@@ -564,6 +570,14 @@ public partial class QuickActionsViewModel : ViewModelBase
                 () => new QuickActionItem(r.Description, $"{CurrencyService.Format(r.Amount)} · {r.Date:MMM dd, yyyy}", Icons.Revenue, QuickActionType.SearchResult, "Revenue", entityId: r.Id));
         }
 
+        foreach (var o in companyData.OwnerMoney)
+        {
+            Add(LevenshteinDistance.BestScore(query, o.Id, o.Description), PageNames.OwnerMoney,
+                () => new QuickActionItem(string.IsNullOrWhiteSpace(o.Description) ? o.Id : o.Description,
+                    $"{(o.Direction == OwnerMoneyDirection.In ? "Money in".Translate() : "Money out".Translate())} · {CurrencyInfo.FormatAmount(o.Amount, o.Currency)} · {o.Date:MMM dd, yyyy}",
+                    Icons.Cash, QuickActionType.SearchResult, PageNames.OwnerMoney, entityId: o.Id));
+        }
+
         // Suppliers
         foreach (var s in companyData.Suppliers)
         {
@@ -663,6 +677,11 @@ public class QuickActionItem : ObservableObject
     public string? NavigationTarget { get; }
 
     /// <summary>
+    /// The page the action opens, which is the navigation target unless the action names one of its own.
+    /// </summary>
+    public string? PageName { get; }
+
+    /// <summary>
     /// Action name to execute after navigation (e.g., "OpenAddModal").
     /// </summary>
     public string? ActionName { get; }
@@ -675,13 +694,14 @@ public class QuickActionItem : ObservableObject
     /// <summary>
     /// Creates a new QuickActionItem.
     /// </summary>
-    public QuickActionItem(string title, string description, string iconData, QuickActionType type, string? navigationTarget = null, string? actionName = null, string? entityId = null)
+    public QuickActionItem(string title, string description, string iconData, QuickActionType type, string? navigationTarget = null, string? actionName = null, string? entityId = null, string? pageName = null)
     {
         Title = title;
         Description = description;
         IconData = iconData;
         Type = type;
         NavigationTarget = navigationTarget;
+        PageName = pageName ?? navigationTarget;
         ActionName = actionName;
         EntityId = entityId;
     }

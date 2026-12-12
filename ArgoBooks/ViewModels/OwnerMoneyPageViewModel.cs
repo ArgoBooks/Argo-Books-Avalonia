@@ -1,3 +1,4 @@
+using ArgoBooks.Controls.ColumnWidths;
 using ArgoBooks.Helpers;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
@@ -19,6 +20,45 @@ public partial class OwnerMoneyPageViewModel : SortablePageViewModelBase
 {
     private readonly OwnerMoneyModalsViewModel? _modals;
 
+    /// <summary>
+    /// Column widths manager for the table (shared across page navigations).
+    /// </summary>
+    public OwnerMoneyTableColumnWidths ColumnWidths => App.OwnerMoneyColumnWidths;
+
+    #region Column Visibility
+
+    private static readonly ColumnVisibilityDefaults ColumnDefaults = new("OwnerMoney", new Dictionary<string, bool>
+    {
+        ["Id"] = true,
+        ["Date"] = true,
+        ["Type"] = true,
+        ["Description"] = true,
+        ["Amount"] = true,
+        ["Bank"] = true,
+    });
+
+    protected override ColumnVisibilityDefaults ColumnVisibility => ColumnDefaults;
+
+    [ObservableProperty]
+    private bool _showIdColumn = ColumnDefaults.Load("Id");
+
+    [ObservableProperty]
+    private bool _showDateColumn = ColumnDefaults.Load("Date");
+
+    [ObservableProperty]
+    private bool _showTypeColumn = ColumnDefaults.Load("Type");
+
+    [ObservableProperty]
+    private bool _showDescriptionColumn = ColumnDefaults.Load("Description");
+
+    [ObservableProperty]
+    private bool _showAmountColumn = ColumnDefaults.Load("Amount");
+
+    [ObservableProperty]
+    private bool _showBankColumn = ColumnDefaults.Load("Bank");
+
+    #endregion
+
     [ObservableProperty]
     private string _moneyInThisYear = string.Empty;
 
@@ -38,9 +78,6 @@ public partial class OwnerMoneyPageViewModel : SortablePageViewModelBase
             FilterEntries();
         });
 
-    [ObservableProperty]
-    private int _activeFilterCount;
-
     private readonly List<OwnerMoneyDisplayItem> _allEntries = [];
 
     /// <summary>Entries for display in the table.</summary>
@@ -56,7 +93,11 @@ public partial class OwnerMoneyPageViewModel : SortablePageViewModelBase
         EnableDeferredUndoRefresh(p => p == PageNames.OwnerMoney, LoadEntries);
 
         if (_modals != null)
+        {
             _modals.EntriesChanged += OnEntriesChanged;
+            _modals.FiltersApplied += OnFiltersApplied;
+            _modals.FiltersCleared += OnFiltersCleared;
+        }
     }
 
     /// <summary>Unsubscribes from the modals so this page stops reacting once another company is opened.</summary>
@@ -64,19 +105,23 @@ public partial class OwnerMoneyPageViewModel : SortablePageViewModelBase
     {
         base.Cleanup();
         if (_modals != null)
+        {
             _modals.EntriesChanged -= OnEntriesChanged;
+            _modals.FiltersApplied -= OnFiltersApplied;
+            _modals.FiltersCleared -= OnFiltersCleared;
+        }
     }
 
     private void OnEntriesChanged(object? sender, EventArgs e) => LoadEntries();
 
-    public void OnFiltersApplied(object? sender, EventArgs e)
+    private void OnFiltersApplied(object? sender, EventArgs e)
     {
         ActiveFilterCount = _modals?.ActiveFilterCount ?? 0;
         CurrentPage = 1;
         FilterEntries();
     }
 
-    public void OnFiltersCleared(object? sender, EventArgs e)
+    private void OnFiltersCleared(object? sender, EventArgs e)
     {
         ActiveFilterCount = 0;
         SearchQuery = null;
@@ -149,6 +194,11 @@ public partial class OwnerMoneyPageViewModel : SortablePageViewModelBase
         if (!string.IsNullOrWhiteSpace(SearchQuery))
             list = list.RankBySearch(SearchQuery, e => [e.Id, e.Entry.Description, e.Entry.Notes]).ToList();
 
+        var highlightId = HighlightTransactionId;
+        NavigateToHighlightedItem(list, e => e.Id);
+        foreach (var item in list)
+            item.IsHighlighted = item.Id == highlightId;
+
         Entries.ReplaceAll(Paginate(list, "entry", "entries"));
     }
 
@@ -203,4 +253,7 @@ public class OwnerMoneyDisplayItem(OwnerMoneyEntry entry)
     public string AmountText => (IsIn ? "+" : "−") + CurrencyInfo.FormatAmount(Entry.Amount, Entry.Currency);
 
     public bool IsBankMatched => Entry.BankMatched;
+
+    /// <summary>Set for the entry a Ctrl+K search result opened the page on.</summary>
+    public bool IsHighlighted { get; set; }
 }

@@ -54,7 +54,6 @@ public class OwnerMoneyPageViewModelTests : ModalViewModelTestBase
         Add("OWN-00002", OwnerMoneyDirection.Out, 50m, DateTime.Today);
         var modals = new OwnerMoneyModalsViewModel();
         var page = new OwnerMoneyPageViewModel(modals);
-        modals.FiltersApplied += page.OnFiltersApplied;
 
         modals.OpenFilterCommand.Execute(null);
         modals.FilterType = "Money Out";

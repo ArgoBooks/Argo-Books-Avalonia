@@ -60,7 +60,7 @@ public partial class OwnerMoneyModalsViewModel : ViewModelBase
     private bool _isEditMode;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(FormTitle), nameof(IsMoneyIn))]
+    [NotifyPropertyChangedFor(nameof(FormTitle), nameof(IsMoneyIn), nameof(DescriptionPlaceholder))]
     private OwnerMoneyDirection _formDirection = OwnerMoneyDirection.In;
 
     public string FormTitle => IsEditMode
@@ -72,6 +72,13 @@ public partial class OwnerMoneyModalsViewModel : ViewModelBase
         get => FormDirection == OwnerMoneyDirection.In;
         set => FormDirection = value ? OwnerMoneyDirection.In : OwnerMoneyDirection.Out;
     }
+
+    [RelayCommand]
+    private void SetDirection(OwnerMoneyDirection direction) => FormDirection = direction;
+
+    public string DescriptionPlaceholder => IsMoneyIn
+        ? "Transfer from personal account".Translate()
+        : "Cash taken out for personal use".Translate();
 
     [ObservableProperty]
     private DateTimeOffset? _formDate = DateTimeOffset.Now;

@@ -36,6 +36,7 @@ public partial class AppShellViewModel : ViewModelBase
     private StockLevelsModalsViewModel? _stockLevelsModalsViewModel;
     private LocationsModalsViewModel? _locationsModalsViewModel;
     private AssetModalsViewModel? _assetModalsViewModel;
+    private OwnerMoneyModalsViewModel? _ownerMoneyModalsViewModel;
     private SalesTaxModalsViewModel? _salesTaxModalsViewModel;
     private PayrollModalsViewModel? _payrollModalsViewModel;
     private PayRunModalsViewModel? _payRunModalsViewModel;
@@ -407,6 +408,20 @@ public partial class AppShellViewModel : ViewModelBase
                 OnPropertyChanged();
             }
             return _assetModalsViewModel;
+        }
+    }
+
+    public OwnerMoneyModalsViewModel OwnerMoneyModalsViewModel
+    {
+        get
+        {
+            if (_ownerMoneyModalsViewModel == null)
+            {
+                _ownerMoneyModalsViewModel = new OwnerMoneyModalsViewModel();
+                _ownerMoneyModalsViewModel.EntriesChanged += RaiseUnsavedChanges;
+                OnPropertyChanged();
+            }
+            return _ownerMoneyModalsViewModel;
         }
     }
 
@@ -886,6 +901,12 @@ public partial class AppShellViewModel : ViewModelBase
                             break;
                         case NavigationTarget.Adjustments:
                             StockAdjustmentsModalsViewModel.OpenAddModal();
+                            break;
+                        case NavigationTarget.OwnerMoneyIn:
+                            OwnerMoneyModalsViewModel.OpenAddModal(OwnerMoneyDirection.In);
+                            break;
+                        case NavigationTarget.OwnerMoneyOut:
+                            OwnerMoneyModalsViewModel.OpenAddModal(OwnerMoneyDirection.Out);
                             break;
                     }
                     break;
