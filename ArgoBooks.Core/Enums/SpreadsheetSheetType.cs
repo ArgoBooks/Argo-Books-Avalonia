@@ -42,6 +42,12 @@ public enum SpreadsheetSheetType
     /// <summary>Money the owner put into the business or took out of it.</summary>
     OwnerMoney,
 
+    /// <summary>Loans the business owes. Export only: a loan's entries are recorded on the Loans page, where they post their interest expense.</summary>
+    Loans,
+
+    /// <summary>Borrowings, payments and opening balances on the loans. Export only, like the loans themselves.</summary>
+    LoanEntries,
+
     /// <summary>
     /// Sales tax returns filed. Export only, like pay runs: a return records what was reported to the
     /// government, so it is filed and taken back on the Sales Tax page rather than typed over in a sheet.
@@ -87,6 +93,8 @@ public static class SpreadsheetSheetTypeExtensions
             "pay runs" or "payroll" => SpreadsheetSheetType.PayRuns,
             "assets" or "fixed assets" => SpreadsheetSheetType.Assets,
             "owner money" => SpreadsheetSheetType.OwnerMoney,
+            "loans" => SpreadsheetSheetType.Loans,
+            "loan entries" or "loan payments" => SpreadsheetSheetType.LoanEntries,
             "sales tax filings" => SpreadsheetSheetType.SalesTaxFilings,
             "returns" => SpreadsheetSheetType.Returns,
             "lost damaged" or "lost / damaged" or "lost/damaged" => SpreadsheetSheetType.LostDamaged,

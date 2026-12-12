@@ -303,6 +303,8 @@ public class SpreadsheetExportService
             "Assets" => GetAssetsData(data),
             "Owner Money" => GetOwnerMoneyData(data, startDate, endDate),
             "Sales Tax Filings" => GetSalesTaxFilingsData(data, startDate, endDate),
+            "Loans" => GetLoansData(data, endDate),
+            "Loan Entries" => GetLoanEntriesData(data, startDate, endDate),
             _ => ([], [])
         };
     }
@@ -806,6 +808,52 @@ public class SpreadsheetExportService
             o.Amount,
             o.Currency,
             o.Notes
+        }).ToList();
+
+        return (headers, rows);
+    }
+
+    /// <summary>Every loan with what is owed on it at the end date (today when none), in the loan's own currency.</summary>
+    private static (string[] Headers, List<object[]> Rows) GetLoansData(CompanyData data, DateTime? endDate)
+    {
+        var headers = new[] { "ID", "Name", "Lender", "Rate", "Currency", "Owed", "Notes" };
+        var owedOn = endDate ?? DateTime.Today;
+
+        var rows = data.Loans.Select(l => new object[]
+        {
+            l.Id,
+            l.Name,
+            l.Lender,
+            l.AnnualRatePercent ?? (object)string.Empty,
+            l.Currency,
+            LoanBalances.OwedOn(data, l.Id, owedOn),
+            l.Notes
+        }).ToList();
+
+        return (headers, rows);
+    }
+
+    /// <summary>Every loan entry in the range, with the amount positive and the Type column giving the effect.</summary>
+    private static (string[] Headers, List<object[]> Rows) GetLoanEntriesData(CompanyData data, DateTime? startDate, DateTime? endDate)
+    {
+        var headers = new[] { "ID", "Loan ID", "Date", "Type", "Amount", "Interest", "Principal", "Description", "Notes" };
+
+        var rows = data.LoanEntries.Where(e => IsInDateRange(e.Date, startDate, endDate)).Select(e => new object[]
+        {
+            e.Id,
+            e.LoanId,
+            e.Date,
+            e.Kind switch
+            {
+                LoanEntryKind.Opening => "Opening balance",
+                LoanEntryKind.Borrowed => "Borrowed",
+                _ => "Payment"
+            },
+            e.Amount,
+            e.Interest,
+            e.Principal,
+            e.Description,
+            e.Notes
         }).ToList();
 
         return (headers, rows);

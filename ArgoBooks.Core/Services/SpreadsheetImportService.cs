@@ -958,6 +958,10 @@ public class SpreadsheetImportService
             case SpreadsheetSheetType.SalesTaxFilings:
                 // Export only: a return records what was reported to the government, so it is filed on the Sales Tax page.
                 break;
+            case SpreadsheetSheetType.Loans:
+            case SpreadsheetSheetType.LoanEntries:
+                // Export only: a loan entry posts its interest as an expense, so entries are recorded on the Loans page.
+                break;
             case SpreadsheetSheetType.Returns:
                 ImportReturns(data, headers, rows, options);
                 break;
