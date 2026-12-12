@@ -13,8 +13,10 @@ namespace ArgoBooks.Core.Services;
 /// Aggregates from Revenue, Expense, Invoice, Payment, PurchaseOrder, and InventoryItem data
 /// without using a Chart of Accounts or double-entry bookkeeping.
 /// </summary>
-public class AccountingReportDataService(CompanyData? companyData, ReportFilters filters)
+public class AccountingReportDataService(CompanyData? companyData, ReportFilters filters, ITranslationProvider? translationProvider = null)
 {
+    private readonly ITranslationProvider _translationProvider = translationProvider ?? DefaultTranslationProvider.Instance;
+
     /// <summary>
     /// Gets the company's configured currency code, defaulting to USD.
     /// </summary>
@@ -1631,7 +1633,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                 Date = entry.Date,
                 Description = !string.IsNullOrEmpty(entry.Description)
                     ? entry.Description
-                    : borrowed ? $"Borrowed - {loan.Name}" : $"Payment - {loan.Name}",
+                    : borrowed ? $"{_translationProvider.Translate("Borrowed")} - {loan.Name}" : $"{_translationProvider.Translate("Payment")} - {loan.Name}",
                 Reference = entry.Id,
                 Debit = borrowed ? 0 : amount,
                 Credit = borrowed ? amount : 0,

@@ -571,7 +571,7 @@ public class ReportRenderer : IDisposable
 
             foreach (var element in accountingElements)
             {
-                var dataService = new AccountingReportDataService(_companyData, _config.Filters);
+                var dataService = new AccountingReportDataService(_companyData, _config.Filters, _translationProvider);
                 var tableData = dataService.GetReportData(element.ReportType, element.Comparison);
                 plan.CachedTableData[element.Id] = tableData;
 
@@ -3219,7 +3219,7 @@ public class ReportRenderer : IDisposable
     private void RenderAccountingTable(SKCanvas canvas, AccountingTableReportElement element)
     {
         // Backward-compatible wrapper for designer mode (no continuation plan)
-        var dataService = new AccountingReportDataService(_companyData, _config.Filters);
+        var dataService = new AccountingReportDataService(_companyData, _config.Filters, _translationProvider);
         var tableData = dataService.GetReportData(element.ReportType, element.Comparison);
 
         RenderAccountingTableSlice(canvas, element, tableData,
