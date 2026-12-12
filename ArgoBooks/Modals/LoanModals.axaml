@@ -1,0 +1,437 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:app="using:ArgoBooks"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:table="using:ArgoBooks.Controls.ArgoTable"
+             xmlns:behaviors="using:ArgoBooks.Behaviors"
+             xmlns:models="using:ArgoBooks.Core.Models.Transactions"
+             xmlns:sys="using:System"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="700"
+             x:Class="ArgoBooks.Modals.LoanModals"
+             x:DataType="vm:LoanModalsViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.hint">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <!-- History -->
+        <controls:ModalOverlay IsOpen="{Binding IsHistoryOpen, Mode=OneWay}"
+                               ClosingCommand="{Binding CloseHistoryCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card"
+                        Width="860"
+                        MaxHeight="640">
+                    <Grid RowDefinitions="Auto,*,Auto">
+                        <controls:ModalHeader Grid.Row="0" Title="{Binding HistoryTitle}" CloseCommand="{Binding CloseHistoryCommand}" />
+
+                        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                                <Border Background="{DynamicResource SurfaceAltBrush}"
+                                        BorderBrush="{DynamicResource BorderBrush}"
+                                        BorderThickness="0,0,0,1"
+                                        Padding="24,0,0,0">
+                                    <StackPanel Orientation="Horizontal">
+                                    <table:ArgoTableHeader Header="{loc:Loc Date}" ColumnName="Date"
+                                                           ColumnWidth="{Binding Source={x:Static app:App.LoanEntriesColumnWidths}, Path=DateColumnWidth}"
+                                                           IsSortable="False" IsResizable="False" />
+                                    <table:ArgoTableHeader Header="{loc:Loc Type}" ColumnName="Type"
+                                                           ColumnWidth="{Binding Source={x:Static app:App.LoanEntriesColumnWidths}, Path=TypeColumnWidth}"
+                                                           IsSortable="False" IsResizable="False" />
+                                    <table:ArgoTableHeader Header="{loc:Loc Amount}" ColumnName="Amount"
+                                                           ColumnWidth="{Binding Source={x:Static app:App.LoanEntriesColumnWidths}, Path=AmountColumnWidth}"
+                                                           IsSortable="False" IsResizable="False" />
+                                    <table:ArgoTableHeader Header="{loc:Loc Interest}" ColumnName="Interest"
+                                                           ColumnWidth="{Binding Source={x:Static app:App.LoanEntriesColumnWidths}, Path=InterestColumnWidth}"
+                                                           IsSortable="False" IsResizable="False" />
+                                    <table:ArgoTableHeader Header="{loc:Loc Principal}" ColumnName="Principal"
+                                                           ColumnWidth="{Binding Source={x:Static app:App.LoanEntriesColumnWidths}, Path=PrincipalColumnWidth}"
+                                                           IsSortable="False" IsResizable="False" />
+                                    <table:ArgoTableHeader Header="{loc:Loc 'Owed After'}" ColumnName="OwedAfter"
+                                                           ColumnWidth="{Binding Source={x:Static app:App.LoanEntriesColumnWidths}, Path=OwedAfterColumnWidth}"
+                                                           IsSortable="False" IsResizable="False" />
+                                    <table:ArgoTableHeader Header="{loc:Loc Bank}" ColumnName="Bank"
+                                                           ColumnWidth="{Binding Source={x:Static app:App.LoanEntriesColumnWidths}, Path=BankColumnWidth}"
+                                                           IsSortable="False" IsResizable="False" />
+                                        <table:ArgoTableHeader Header="{loc:Loc Actions}" ColumnName="Actions"
+                                                               ColumnWidth="{Binding Source={x:Static app:App.LoanEntriesColumnWidths}, Path=ActionsColumnWidth}"
+                                                               IsSortable="False" IsResizable="False" ShowSeparator="False" />
+                                    </StackPanel>
+                                </Border>
+                                <ItemsControl Classes="table-rows" ItemsSource="{Binding HistoryEntries}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:LoanEntryDisplayItem">
+                                            <Border Padding="24,0,0,0"
+                                                    BorderBrush="{DynamicResource BorderBrush}"
+                                                    BorderThickness="0,0,0,1"
+                                                    MinHeight="52">
+                                                <StackPanel Orientation="Horizontal">
+                                                <table:ArgoTableCell Text="{Binding DateText}"
+                                                                     ColumnWidth="{Binding Source={x:Static app:App.LoanEntriesColumnWidths}, Path=DateColumnWidth}" />
+                                                <table:ArgoTableCell Text="{Binding KindText}"
+                                                                     ColumnWidth="{Binding Source={x:Static app:App.LoanEntriesColumnWidths}, Path=TypeColumnWidth}" />
+                                                <table:ArgoTableCell Text="{Binding AmountText}"
+                                                                     ColumnWidth="{Binding Source={x:Static app:App.LoanEntriesColumnWidths}, Path=AmountColumnWidth}" />
+                                                <table:ArgoTableCell Text="{Binding InterestText}"
+                                                                     ColumnWidth="{Binding Source={x:Static app:App.LoanEntriesColumnWidths}, Path=InterestColumnWidth}" />
+                                                <table:ArgoTableCell Text="{Binding PrincipalText}"
+                                                                     ColumnWidth="{Binding Source={x:Static app:App.LoanEntriesColumnWidths}, Path=PrincipalColumnWidth}" />
+                                                <table:ArgoTableCell Text="{Binding OwedAfterText}"
+                                                                     ColumnWidth="{Binding Source={x:Static app:App.LoanEntriesColumnWidths}, Path=OwedAfterColumnWidth}" />
+                                                <table:ArgoTableCell ColumnWidth="{Binding Source={x:Static app:App.LoanEntriesColumnWidths}, Path=BankColumnWidth}">
+                                                        <table:ArgoTableCell.CellContent>
+                                                            <PathIcon Data="{x:Static app:Icons.Check}"
+                                                                      Width="16" Height="16"
+                                                                      Foreground="{DynamicResource SuccessBrush}"
+                                                                      HorizontalAlignment="Left"
+                                                                      VerticalAlignment="Center"
+                                                                      IsVisible="{Binding IsBankMatched}"
+                                                                      ToolTip.Tip="{loc:Loc 'Matched to a line on your bank statement'}" />
+                                                        </table:ArgoTableCell.CellContent>
+                                                    </table:ArgoTableCell>
+
+                                                    <table:ArgoTableCell ColumnWidth="{Binding Source={x:Static app:App.LoanEntriesColumnWidths}, Path=ActionsColumnWidth}"
+                                                                         ShowSeparator="False">
+                                                        <table:ArgoTableCell.CellContent>
+                                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Spacing="4">
+                                                                <Button Classes="icon-button" ToolTip.Tip="{loc:Loc Edit}"
+                                                                        Command="{Binding $parent[ItemsControl].((vm:LoanModalsViewModel)DataContext).OpenEditEntryCommand}"
+                                                                        CommandParameter="{Binding Entry}">
+                                                                    <PathIcon Data="{x:Static app:Icons.Edit}" Width="16" Height="16" />
+                                                                </Button>
+                                                                <Button Classes="icon-button danger" ToolTip.Tip="{loc:Loc Delete}"
+                                                                        IsVisible="{Binding CanDelete}"
+                                                                        Command="{Binding $parent[ItemsControl].((vm:LoanModalsViewModel)DataContext).DeleteEntryCommand}"
+                                                                        CommandParameter="{Binding Entry}">
+                                                                    <PathIcon Data="{x:Static app:Icons.Delete}" Width="16" Height="16" />
+                                                                </Button>
+                                                            </StackPanel>
+                                                        </table:ArgoTableCell.CellContent>
+                                                    </table:ArgoTableCell>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+                                <Button Grid.Column="0"
+                                        Classes="primary-button"
+                                        Content="{loc:Loc 'Record Payment'}"
+                                        Command="{Binding OpenRecordPaymentCommand}"
+                                        CommandParameter="{Binding HistoryLoan}"
+                                        Margin="0,0,12,0" />
+                                <Button Grid.Column="1"
+                                        Classes="secondary-button"
+                                        Content="{loc:Loc 'Borrow More'}"
+                                        Command="{Binding OpenBorrowMoreCommand}"
+                                        CommandParameter="{Binding HistoryLoan}" />
+                                <Button Grid.Column="3"
+                                        Classes="secondary-button"
+                                        Content="{loc:Loc Close}"
+                                        Command="{Binding CloseHistoryCommand}" />
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+
+        <!-- Loan form -->
+        <controls:ModalOverlay IsOpen="{Binding IsLoanFormOpen, Mode=OneWay}"
+                               ClosingCommand="{Binding CloseLoanFormCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card"
+                        Width="520"
+                        MaxHeight="700">
+                    <Grid RowDefinitions="Auto,*,Auto">
+                        <controls:ModalHeader Grid.Row="0" Title="{Binding LoanFormTitle}" CloseCommand="{Binding CloseLoanFormCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24" Spacing="16">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="field-label">
+                                        <Run Text="{loc:Loc Name}" /><Run Text=" *" Foreground="{DynamicResource ErrorBrush}" />
+                                    </TextBlock>
+                                    <TextBox Text="{Binding FormName, Mode=TwoWay}"
+                                             Classes="form-input"
+                                             PlaceholderText="{loc:Loc 'For example: Truck loan'}"
+                                             MaxLength="100" />
+                                <TextBlock Text="{Binding FormNameError}"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource ErrorBrush}"
+                                           IsVisible="{Binding FormNameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </StackPanel>
+
+                                <Grid ColumnDefinitions="*,16,*">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc Lender}" />
+                                        <TextBox Text="{Binding FormLender, Mode=TwoWay}"
+                                                 Classes="form-input"
+                                                 MaxLength="100" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Yearly rate (%)'}" />
+                                        <TextBox Text="{Binding FormRateText, Mode=TwoWay}"
+                                                 Classes="form-input"
+                                                 PlaceholderText="0.00"
+                                                 behaviors:NumericInputBehavior.IsDecimalOnly="True"
+                                                 MaxLength="6" />
+                                <TextBlock Text="{Binding FormRateError}"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource ErrorBrush}"
+                                           IsVisible="{Binding FormRateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <CheckBox IsChecked="{Binding FormIsExisting, Mode=TwoWay}"
+                                          IsVisible="{Binding !IsLoanEditMode}"
+                                          Content="{loc:Loc 'I already owed this before these books started'}" />
+
+                                <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding !IsLoanEditMode}">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Classes="field-label">
+                                            <Run Text="{Binding DateLabel}" /><Run Text=" *" Foreground="{DynamicResource ErrorBrush}" />
+                                        </TextBlock>
+                                        <DatePicker SelectedDate="{Binding FormDate}"
+                                                    Classes="form-datepicker"
+                                                    MinWidth="0"
+                                                    HorizontalAlignment="Stretch" />
+                                <TextBlock Text="{Binding FormDateError}"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource ErrorBrush}"
+                                           IsVisible="{Binding FormDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6">
+                                        <TextBlock Classes="field-label">
+                                            <Run Text="{Binding AmountLabel}" /><Run Text=" *" Foreground="{DynamicResource ErrorBrush}" />
+                                        </TextBlock>
+                                        <TextBox Text="{Binding FormAmountText, Mode=TwoWay}"
+                                                 Classes="form-input"
+                                                 PlaceholderText="0.00"
+                                                 behaviors:NumericInputBehavior.IsDecimalOnly="True"
+                                                 MaxLength="13" />
+                                <TextBlock Text="{Binding FormAmountError}"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource ErrorBrush}"
+                                           IsVisible="{Binding FormAmountError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="field-label" Text="{loc:Loc Notes}" />
+                                    <TextBox Text="{Binding FormNotes, Mode=TwoWay}"
+                                             Classes="form-input"
+                                             AcceptsReturn="True"
+                                             TextWrapping="Wrap"
+                                             MinHeight="70"
+                                             MaxHeight="120"
+                                             PlaceholderText="{loc:Loc 'Enter notes'}"
+                                             MaxLength="500" />
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CloseLoanFormCommand}" />
+                                <Button Classes="primary-button" Content="{loc:Loc Save}" Command="{Binding SaveLoanCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+
+        <!-- Payment and borrowing form -->
+        <controls:ModalOverlay IsOpen="{Binding IsEntryFormOpen, Mode=OneWay}"
+                               ClosingCommand="{Binding CloseEntryFormCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card"
+                        Width="520"
+                        MaxHeight="720">
+                    <Grid RowDefinitions="Auto,*,Auto">
+                        <controls:ModalHeader Grid.Row="0" Title="{Binding EntryFormTitle}" CloseCommand="{Binding CloseEntryFormCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24" Spacing="16">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="field-label">
+                                        <Run Text="{loc:Loc Loan}" /><Run Text=" *" Foreground="{DynamicResource ErrorBrush}" />
+                                    </TextBlock>
+                                    <ComboBox ItemsSource="{Binding LoanOptions}"
+                                              SelectedItem="{Binding SelectedLoan}"
+                                              IsEnabled="{Binding !IsEntryEditMode}"
+                                              Classes="form-combobox"
+                                              HorizontalAlignment="Stretch">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="models:Loan">
+                                                <TextBlock Text="{Binding Name}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                </StackPanel>
+
+                                <Grid ColumnDefinitions="*,16,*">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Classes="field-label">
+                                            <Run Text="{loc:Loc Date}" /><Run Text=" *" Foreground="{DynamicResource ErrorBrush}" />
+                                        </TextBlock>
+                                        <DatePicker SelectedDate="{Binding EntryDate}"
+                                                    Classes="form-datepicker"
+                                                    MinWidth="0"
+                                                    HorizontalAlignment="Stretch" />
+                                <TextBlock Text="{Binding EntryDateError}"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource ErrorBrush}"
+                                           IsVisible="{Binding EntryDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6">
+                                        <TextBlock Classes="field-label">
+                                            <Run Text="{loc:Loc Amount}" /><Run Text=" *" Foreground="{DynamicResource ErrorBrush}" />
+                                        </TextBlock>
+                                        <TextBox Text="{Binding EntryAmountText, Mode=TwoWay}"
+                                                 Classes="form-input"
+                                                 PlaceholderText="0.00"
+                                                 behaviors:NumericInputBehavior.IsDecimalOnly="True"
+                                                 MaxLength="13" />
+                                <TextBlock Text="{Binding EntryAmountError}"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource ErrorBrush}"
+                                           IsVisible="{Binding EntryAmountError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <StackPanel Spacing="6" IsVisible="{Binding IsPayment}">
+                                    <TextBlock Classes="field-label" Text="{loc:Loc 'Interest in this payment'}" />
+                                    <TextBox Text="{Binding EntryInterestText, Mode=TwoWay}"
+                                             Classes="form-input"
+                                             PlaceholderText="0.00"
+                                             behaviors:NumericInputBehavior.IsDecimalOnly="True"
+                                             MaxLength="13" />
+                                    <TextBlock Classes="hint"
+                                               Text="{Binding InterestHint}"
+                                               IsVisible="{Binding InterestHint, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                <TextBlock Text="{Binding EntryInterestError}"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource ErrorBrush}"
+                                           IsVisible="{Binding EntryInterestError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </StackPanel>
+
+                                <StackPanel Spacing="4">
+                                    <TextBlock Classes="hint" IsVisible="{Binding IsPayment}">
+                                        <Run Text="{loc:Loc 'Taken off what you owe:'}" /><Run Text=" " /><Run Text="{Binding PrincipalText}" />
+                                    </TextBlock>
+                                    <TextBlock Classes="hint">
+                                        <Run Text="{loc:Loc 'Owed after this:'}" /><Run Text=" " /><Run Text="{Binding OwedAfterText}" />
+                                    </TextBlock>
+                                </StackPanel>
+
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="field-label" Text="{loc:Loc Description}" />
+                                    <TextBox Text="{Binding EntryDescription, Mode=TwoWay}"
+                                             Classes="form-input"
+                                             MaxLength="200" />
+                                </StackPanel>
+
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="field-label" Text="{loc:Loc Notes}" />
+                                    <TextBox Text="{Binding EntryNotes, Mode=TwoWay}"
+                                             Classes="form-input"
+                                             AcceptsReturn="True"
+                                             TextWrapping="Wrap"
+                                             MinHeight="70"
+                                             MaxHeight="120"
+                                             PlaceholderText="{loc:Loc 'Enter notes'}"
+                                             MaxLength="500" />
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CloseEntryFormCommand}" />
+                                <Button Classes="primary-button" Content="{loc:Loc Save}" Command="{Binding SaveEntryCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+
+        <!-- Filter -->
+        <controls:ModalOverlay IsOpen="{Binding IsFilterOpen, Mode=OneWay}"
+                               ClosingCommand="{Binding RequestCloseFilterCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card"
+                        Width="480"
+                        MaxHeight="400">
+                    <Grid RowDefinitions="Auto,*,Auto">
+                        <controls:ModalHeader Grid.Row="0"
+                                              Title="{loc:Loc 'Filter Loans'}"
+                                              CloseCommand="{Binding RequestCloseFilterCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                            <StackPanel Margin="24" Spacing="16">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="field-label" Text="{loc:Loc Status}" />
+                                    <ComboBox ItemsSource="{Binding StatusOptions}"
+                                              SelectedItem="{Binding FilterStatus}"
+                                              Classes="form-combobox"
+                                              HorizontalAlignment="Stretch">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="sys:String">
+                                                <TextBlock Text="{Binding Converter={StaticResource TranslateConverter}}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                                <Button Grid.Column="0"
+                                        Classes="secondary-button"
+                                        Content="{loc:Loc 'Clear filters'}"
+                                        Command="{Binding ClearFiltersCommand}" />
+                                <Button Grid.Column="2"
+                                        Classes="secondary-button"
+                                        Content="{loc:Loc Cancel}"
+                                        Command="{Binding RequestCloseFilterCommand}"
+                                        Margin="0,0,12,0" />
+                                <Button Grid.Column="3"
+                                        Classes="primary-button"
+                                        Content="{loc:Loc 'Apply Filters'}"
+                                        Command="{Binding ApplyFiltersCommand}" />
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

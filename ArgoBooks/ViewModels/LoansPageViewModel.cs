@@ -1,3 +1,4 @@
+using ArgoBooks.Controls.ColumnWidths;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Helpers;
 using ArgoBooks.Core.Models.Common;
@@ -17,6 +18,47 @@ namespace ArgoBooks.ViewModels;
 public partial class LoansPageViewModel : SortablePageViewModelBase
 {
     private readonly LoanModalsViewModel? _modals;
+
+    /// <summary>Column widths manager for the table (shared across page navigations).</summary>
+    public LoansTableColumnWidths ColumnWidths => App.LoansColumnWidths;
+
+    #region Column Visibility
+
+    private static readonly ColumnVisibilityDefaults ColumnDefaults = new("Loans", new Dictionary<string, bool>
+    {
+        ["Id"] = true,
+        ["Name"] = true,
+        ["Lender"] = true,
+        ["Rate"] = true,
+        ["Owed"] = true,
+        ["LastPayment"] = true,
+        ["Status"] = true,
+    });
+
+    protected override ColumnVisibilityDefaults ColumnVisibility => ColumnDefaults;
+
+    [ObservableProperty]
+    private bool _showIdColumn = ColumnDefaults.Load("Id");
+
+    [ObservableProperty]
+    private bool _showNameColumn = ColumnDefaults.Load("Name");
+
+    [ObservableProperty]
+    private bool _showLenderColumn = ColumnDefaults.Load("Lender");
+
+    [ObservableProperty]
+    private bool _showRateColumn = ColumnDefaults.Load("Rate");
+
+    [ObservableProperty]
+    private bool _showOwedColumn = ColumnDefaults.Load("Owed");
+
+    [ObservableProperty]
+    private bool _showLastPaymentColumn = ColumnDefaults.Load("LastPayment");
+
+    [ObservableProperty]
+    private bool _showStatusColumn = ColumnDefaults.Load("Status");
+
+    #endregion
 
     [ObservableProperty]
     private string _owedText = string.Empty;

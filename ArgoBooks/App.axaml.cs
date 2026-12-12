@@ -229,6 +229,7 @@ public partial class App : Application
 
     public static AssetModalsViewModel? AssetModalsViewModel => _appShellViewModel?.AssetModalsViewModel;
     public static OwnerMoneyModalsViewModel? OwnerMoneyModalsViewModel => _appShellViewModel?.OwnerMoneyModalsViewModel;
+    public static LoanModalsViewModel? LoanModalsViewModel => _appShellViewModel?.LoanModalsViewModel;
     public static SalesTaxModalsViewModel? SalesTaxModalsViewModel => _appShellViewModel?.SalesTaxModalsViewModel;
     public static PayrollModalsViewModel? PayrollModalsViewModel => _appShellViewModel?.PayrollModalsViewModel;
 
@@ -1216,6 +1217,8 @@ public partial class App : Application
 
     public static Controls.ColumnWidths.AssetsTableColumnWidths AssetsColumnWidths { get; } = new();
     public static Controls.ColumnWidths.OwnerMoneyTableColumnWidths OwnerMoneyColumnWidths { get; } = new();
+    public static Controls.ColumnWidths.LoansTableColumnWidths LoansColumnWidths { get; } = new();
+    public static Controls.ColumnWidths.LoanEntriesTableColumnWidths LoanEntriesColumnWidths { get; } = new();
     public static Controls.ColumnWidths.SalesTaxTableColumnWidths SalesTaxColumnWidths { get; } = new();
     public static Controls.ColumnWidths.EmployeesTableColumnWidths EmployeesColumnWidths { get; } = new();
 
@@ -1283,6 +1286,7 @@ public partial class App : Application
     private static SuppliersPageViewModel? _suppliersPageViewModel;
     private static AssetsPageViewModel? _assetsPageViewModel;
     private static OwnerMoneyPageViewModel? _ownerMoneyPageViewModel;
+    private static LoansPageViewModel? _loansPageViewModel;
     private static SalesTaxPageViewModel? _salesTaxPageViewModel;
     private static RentalInventoryPageViewModel? _rentalInventoryPageViewModel;
     private static RentalRecordsPageViewModel? _rentalRecordsPageViewModel;
@@ -1304,7 +1308,7 @@ public partial class App : Application
             _stockAdjustmentsPageViewModel, _purchaseOrdersPageViewModel, _categoriesPageViewModel,
             _customersPageViewModel, _suppliersPageViewModel, _assetsPageViewModel, _salesTaxPageViewModel, _rentalInventoryPageViewModel,
             _rentalRecordsPageViewModel, _returnsPageViewModel, _lostDamagedPageViewModel, _receiptsPageViewModel,
-            _employeesPageViewModel, _payRunsPageViewModel, _ownerMoneyPageViewModel
+            _employeesPageViewModel, _payRunsPageViewModel, _ownerMoneyPageViewModel, _loansPageViewModel
         })
             (vm as ICleanupViewModel)?.Cleanup();
 
@@ -1337,6 +1341,7 @@ public partial class App : Application
         _employeesPageViewModel = null;
         _payRunsPageViewModel = null;
         _ownerMoneyPageViewModel = null;
+        _loansPageViewModel = null;
 
         // The "N recurring invoices were generated" banner count is process-wide static state.
         RecurringInvoiceService.ClearPendingGenerated();
@@ -5662,6 +5667,17 @@ public partial class App : Application
                 _ownerMoneyPageViewModel.ApplyHighlight();
             }
             return new OwnerMoneyPage { DataContext = _ownerMoneyPageViewModel };
+        });
+        navigationService.RegisterPage("Loans", param =>
+        {
+            _loansPageViewModel ??= new LoansPageViewModel(_appShellViewModel?.LoanModalsViewModel);
+            _loansPageViewModel.HighlightTransactionId = null;
+            if (param is TransactionNavigationParameter navParam)
+            {
+                _loansPageViewModel.HighlightTransactionId = navParam.TransactionId;
+                _loansPageViewModel.ApplyHighlight();
+            }
+            return new LoansPage { DataContext = _loansPageViewModel };
         });
         navigationService.RegisterPage("Quotes", param =>
         {

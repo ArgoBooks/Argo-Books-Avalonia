@@ -152,6 +152,8 @@ public partial class QuickActionsViewModel : ViewModelBase
             new QuickActionItem("New Revenue", "Record a new revenue entry", Icons.Revenue, QuickActionType.QuickAction, "Revenue", "OpenAddModal"),
             new QuickActionItem("Money In", "Record money you put into the business", Icons.Add, QuickActionType.QuickAction, "OwnerMoneyIn", "OpenAddModal", pageName: PageNames.OwnerMoney),
             new QuickActionItem("Money Out", "Record money you took out of the business", Icons.Minus, QuickActionType.QuickAction, "OwnerMoneyOut", "OpenAddModal", pageName: PageNames.OwnerMoney),
+            new QuickActionItem("New Loan", "Record money you borrowed or still owe", Icons.Add, QuickActionType.QuickAction, "NewLoan", "OpenAddModal", pageName: PageNames.Loans),
+            new QuickActionItem("Record Loan Payment", "Record a payment on a loan", Icons.Payments, QuickActionType.QuickAction, "RecordLoanPayment", "OpenAddModal", pageName: PageNames.Loans),
             new QuickActionItem("Scan Receipt", "Scan and import a receipt using AI", Icons.ScanReceipt, QuickActionType.QuickAction, "Receipts", "OpenScanModal"),
             new QuickActionItem("Import Bank Statement", "Import transactions from a bank statement", Icons.Bank, QuickActionType.QuickAction, null, "OpenBankImport"),
             new QuickActionItem("New Customer", "Add a new customer", Icons.NewCustomer, QuickActionType.QuickAction, "Customers", "OpenAddModal"),
@@ -177,6 +179,7 @@ public partial class QuickActionsViewModel : ViewModelBase
             new QuickActionItem("Expenses", "View and manage expenses", Icons.Expenses, QuickActionType.Navigation, "Expenses"),
             new QuickActionItem("Revenue", "View and manage revenue", Icons.Revenue, QuickActionType.Navigation, "Revenue"),
             new QuickActionItem("Owner Money", "Money you put into the business or took out", Icons.Cash, QuickActionType.Navigation, PageNames.OwnerMoney),
+            new QuickActionItem("Loans", "Money you owe and the payments on it", Icons.DollarCircle, QuickActionType.Navigation, PageNames.Loans),
             new QuickActionItem("Invoices", "Manage invoices", Icons.Invoices, QuickActionType.Navigation, "Invoices"),
             new QuickActionItem("Quotes", "Manage quotes", Icons.Quotes, QuickActionType.Navigation, "Quotes"),
             new QuickActionItem("Receipts", "View and manage receipts", Icons.Receipts, QuickActionType.Navigation, "Receipts"),
@@ -576,6 +579,14 @@ public partial class QuickActionsViewModel : ViewModelBase
                 () => new QuickActionItem(string.IsNullOrWhiteSpace(o.Description) ? o.Id : o.Description,
                     $"{(o.Direction == OwnerMoneyDirection.In ? "Money in".Translate() : "Money out".Translate())} · {CurrencyInfo.FormatAmount(o.Amount, o.Currency)} · {o.Date:MMM dd, yyyy}",
                     Icons.Cash, QuickActionType.SearchResult, PageNames.OwnerMoney, entityId: o.Id));
+        }
+
+        foreach (var l in companyData.Loans)
+        {
+            Add(LevenshteinDistance.BestScore(query, l.Id, l.Name, l.Lender), PageNames.Loans,
+                () => new QuickActionItem(l.Name,
+                    string.IsNullOrWhiteSpace(l.Lender) ? l.Id : $"{l.Lender} · {l.Id}",
+                    Icons.DollarCircle, QuickActionType.SearchResult, PageNames.Loans, entityId: l.Id));
         }
 
         // Suppliers

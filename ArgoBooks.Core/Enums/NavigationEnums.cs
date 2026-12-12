@@ -63,7 +63,9 @@ public enum NavigationTarget
     Locations,
     Adjustments,
     OwnerMoneyIn,
-    OwnerMoneyOut
+    OwnerMoneyOut,
+    NewLoan,
+    RecordLoanPayment
 }
 
 /// <summary>
@@ -95,6 +97,8 @@ public static class NavigationTargetExtensions
             "Adjustments" => NavigationTarget.Adjustments,
             "OwnerMoneyIn" => NavigationTarget.OwnerMoneyIn,
             "OwnerMoneyOut" => NavigationTarget.OwnerMoneyOut,
+            "NewLoan" => NavigationTarget.NewLoan,
+            "RecordLoanPayment" => NavigationTarget.RecordLoanPayment,
             _ => null
         };
     }
