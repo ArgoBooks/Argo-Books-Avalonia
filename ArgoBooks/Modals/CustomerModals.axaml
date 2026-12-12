@@ -385,8 +385,14 @@
                                                 </StackPanel>
                                                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
                                                     <Button Classes="icon-button" ToolTip.Tip="{loc:Loc Color}">
-                                                        <Ellipse Width="14" Height="14" StrokeThickness="2"
-                                                                 Stroke="{DynamicResource TextSecondaryBrush}" />
+                                                        <Panel Width="14" Height="14">
+                                                            <Ellipse Fill="{DynamicResource TextTertiaryBrush}" />
+                                                            <Ellipse Fill="{DynamicResource ErrorBrush}" IsVisible="{Binding Chip.IsRed}" />
+                                                            <Ellipse Fill="{DynamicResource WarningBrush}" IsVisible="{Binding Chip.IsYellow}" />
+                                                            <Ellipse Fill="{DynamicResource SuccessBrush}" IsVisible="{Binding Chip.IsGreen}" />
+                                                            <Ellipse Fill="{DynamicResource TagBlueBrush}" IsVisible="{Binding Chip.IsBlue}" />
+                                                            <Ellipse StrokeThickness="1" Stroke="{DynamicResource BorderBrush}" />
+                                                        </Panel>
                                                         <Button.Flyout>
                                                             <MenuFlyout Placement="BottomEdgeAlignedRight">
                                                                 <MenuItem Header="{loc:Loc Gray}" Command="{Binding Chip.ChooseColorCommand}" CommandParameter="{x:Static enums:CustomerTagColor.Gray}">
@@ -431,10 +437,10 @@
                                             </Grid>
 
                                             <!-- Renaming row -->
-                                            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsRenaming}">
+                                            <Grid Classes="rename-row" ColumnDefinitions="*,Auto" IsVisible="{Binding IsRenaming}">
                                                 <TextBox Grid.Column="0" Classes="form-input"
                                                          Text="{Binding RenameText, Mode=TwoWay}"
-                                                         AttachedToVisualTree="RenameBox_AttachedToVisualTree">
+                                                         >
                                                     <TextBox.KeyBindings>
                                                         <KeyBinding Gesture="Enter"
                                                                     Command="{Binding $parent[ItemsControl].((vm:ManageTagsViewModel)DataContext).SaveRenameCommand}"
