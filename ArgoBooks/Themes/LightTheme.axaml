@@ -82,6 +82,8 @@
     <Color x:Key="TagChipYellowTextColor">#92400E</Color>
     <Color x:Key="TagChipGreenTextColor">#166534</Color>
     <Color x:Key="TagChipBlueTextColor">#1E40AF</Color>
+    <!-- The Blue tag's own background, so the tag stays blue whatever accent colour is chosen. -->
+    <Color x:Key="TagChipBlueBgColor">#EFF6FF</Color>
 
     <!-- Brushes -->
     <SolidColorBrush x:Key="BackgroundBrush" Color="{StaticResource BackgroundColor}" />
@@ -149,6 +151,7 @@
     <SolidColorBrush x:Key="TagChipYellowTextBrush" Color="{StaticResource TagChipYellowTextColor}" />
     <SolidColorBrush x:Key="TagChipGreenTextBrush" Color="{StaticResource TagChipGreenTextColor}" />
     <SolidColorBrush x:Key="TagChipBlueTextBrush" Color="{StaticResource TagChipBlueTextColor}" />
+    <SolidColorBrush x:Key="TagChipBlueBgBrush" Color="{StaticResource TagChipBlueBgColor}" />
 
     <!-- AI Accent (used by AI import badges) -->
     <Color x:Key="AiAccentColor">#7C3AED</Color>

@@ -325,7 +325,7 @@
         <Setter Property="Foreground" Value="{DynamicResource TagChipGreenTextBrush}" />
     </Style>
     <Style Selector="Border.tag-chip.blue">
-        <Setter Property="Background" Value="{DynamicResource PrimaryIconBgBrush}" />
+        <Setter Property="Background" Value="{DynamicResource TagChipBlueBgBrush}" />
     </Style>
     <Style Selector="Border.tag-chip.blue TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource TagChipBlueTextBrush}" />

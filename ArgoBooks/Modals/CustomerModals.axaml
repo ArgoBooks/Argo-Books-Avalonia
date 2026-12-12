@@ -166,7 +166,7 @@
                                                             </MenuItem>
                                                             <MenuItem Header="{loc:Loc Blue}" Command="{Binding ChooseColorCommand}" CommandParameter="{x:Static enums:CustomerTagColor.Blue}">
                                                                 <MenuItem.Icon>
-                                                                    <Ellipse Width="10" Height="10" Fill="{DynamicResource PrimaryBrush}" />
+                                                                    <Ellipse Width="10" Height="10" Fill="{DynamicResource TagBlueBrush}" />
                                                                 </MenuItem.Icon>
                                                             </MenuItem>
                                                             </MenuFlyout>
