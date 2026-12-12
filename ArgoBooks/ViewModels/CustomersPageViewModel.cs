@@ -149,6 +149,7 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
         {
             App.CustomerModalsViewModel.CustomerSaved += OnCustomerSaved;
             App.CustomerModalsViewModel.CustomerDeleted += OnCustomerDeleted;
+            App.CustomerModalsViewModel.ManageTags.TagsChanged += OnTagsChanged;
             App.CustomerModalsViewModel.FiltersApplied += OnFiltersApplied;
             App.CustomerModalsViewModel.FiltersCleared += OnFiltersCleared;
         }
@@ -165,6 +166,7 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
         {
             App.CustomerModalsViewModel.CustomerSaved -= OnCustomerSaved;
             App.CustomerModalsViewModel.CustomerDeleted -= OnCustomerDeleted;
+            App.CustomerModalsViewModel.ManageTags.TagsChanged -= OnTagsChanged;
             App.CustomerModalsViewModel.FiltersApplied -= OnFiltersApplied;
             App.CustomerModalsViewModel.FiltersCleared -= OnFiltersCleared;
         }
@@ -175,6 +177,21 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
     /// </summary>
     private void OnCustomerSaved(object? sender, EventArgs e)
     {
+        LoadCustomers();
+    }
+
+    /// <summary>
+    /// Reloads the list after a tag is renamed, recoloured or deleted, keeping an applied tag filter on the renamed tag.
+    /// </summary>
+    internal void OnTagsChanged(object? sender, TagsChangedEventArgs e)
+    {
+        if (e.RenamedFrom != null && string.Equals(FilterTag, e.RenamedFrom, StringComparison.OrdinalIgnoreCase))
+            FilterTag = e.RenamedTo!;
+        else if (e.Deleted != null && string.Equals(FilterTag, e.Deleted, StringComparison.OrdinalIgnoreCase))
+        {
+            FilterTag = "All";
+            ActiveFilterCount = Math.Max(0, ActiveFilterCount - 1);
+        }
         LoadCustomers();
     }
 

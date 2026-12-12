@@ -392,6 +392,20 @@ public partial class CustomerModalsViewModel : ViewModelBase
     /// </summary>
     public event EventHandler? CustomerSaved;
 
+    /// <summary>The Manage Tags window.</summary>
+    public ManageTagsViewModel ManageTags { get; } = new();
+
+    public CustomerModalsViewModel() => ManageTags.TagsChanged += OnTagsChanged;
+
+    // The form's own tag filter follows a renamed tag, and falls back to All when its tag is deleted.
+    private void OnTagsChanged(object? sender, TagsChangedEventArgs e)
+    {
+        if (e.RenamedFrom != null && string.Equals(FilterTag, e.RenamedFrom, StringComparison.OrdinalIgnoreCase))
+            FilterTag = e.RenamedTo!;
+        else if (e.Deleted != null && string.Equals(FilterTag, e.Deleted, StringComparison.OrdinalIgnoreCase))
+            FilterTag = "All";
+    }
+
     /// <summary>
     /// The Id of the customer most recently created via the Add modal. Lets a caller that
     /// opened "create customer" from another modal auto-select the new customer after save.

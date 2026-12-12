@@ -105,6 +105,74 @@ public static partial class CustomerTags
         settings.CustomerTagColors[tag] = color;
     }
 
+    /// <summary>Every tag in use once, alphabetically, with how many customers have it.</summary>
+    public static IReadOnlyList<(string Tag, int Customers)> Counts(CompanyData data) =>
+        data.Customers
+            .SelectMany(c => c.Tags.Distinct(StringComparer.OrdinalIgnoreCase))
+            .GroupBy(t => t, StringComparer.OrdinalIgnoreCase)
+            .Select(g => (Tag: g.First(), Customers: g.Count()))
+            .OrderBy(x => x.Tag, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+    /// <summary>Whether the name matches, in any case, a tag in use other than <paramref name="from"/>.</summary>
+    public static bool IsOtherTag(CompanyData data, string from, string to) =>
+        !string.Equals(from, to, StringComparison.OrdinalIgnoreCase)
+        && data.Customers.Any(c => c.Tags.Contains(to, StringComparer.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// Renames the tag on every customer, keeping its place; a customer that already has the new name just
+    /// loses the old one. Returns how many customers changed.
+    /// </summary>
+    public static int Rename(CompanyData data, string from, string to)
+    {
+        var combine = IsOtherTag(data, from, to);
+        var target = combine ? Spelling(data, to) : to;
+        var changed = 0;
+
+        foreach (var customer in data.Customers)
+        {
+            var tags = customer.Tags;
+            var index = tags.FindIndex(t => string.Equals(t, from, StringComparison.OrdinalIgnoreCase));
+            if (index < 0)
+                continue;
+
+            if (combine && tags.Contains(target, StringComparer.OrdinalIgnoreCase))
+                tags.RemoveAt(index);
+            else if (tags[index] != target)
+                tags[index] = target;
+            else
+                continue;
+            changed++;
+        }
+
+        var colors = data.Settings.CustomerTagColors;
+        var hadColor = colors.Keys.Any(k => string.Equals(k, from, StringComparison.OrdinalIgnoreCase));
+        var color = ColorOf(data.Settings, from);
+        DropColor(data.Settings, from);
+        if (hadColor && !combine)
+            colors[target] = color;
+        return changed;
+    }
+
+    /// <summary>Takes the tag off every customer and drops its colour. Returns how many customers changed.</summary>
+    public static int Remove(CompanyData data, string tag)
+    {
+        var changed = 0;
+        foreach (var customer in data.Customers)
+        {
+            if (customer.Tags.RemoveAll(t => string.Equals(t, tag, StringComparison.OrdinalIgnoreCase)) > 0)
+                changed++;
+        }
+        DropColor(data.Settings, tag);
+        return changed;
+    }
+
+    private static void DropColor(CompanySettings settings, string tag)
+    {
+        foreach (var name in settings.CustomerTagColors.Keys.Where(k => string.Equals(k, tag, StringComparison.OrdinalIgnoreCase)).ToList())
+            settings.CustomerTagColors.Remove(name);
+    }
+
     /// <summary>The customer's tags that show in red, in the order the customer has them.</summary>
     public static IReadOnlyList<string> RedTags(CompanySettings settings, Customer? customer) =>
         customer == null
