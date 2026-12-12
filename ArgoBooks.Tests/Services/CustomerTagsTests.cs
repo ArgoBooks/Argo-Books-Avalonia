@@ -94,6 +94,25 @@ public class CustomerTagsTests
     }
 
     [Fact]
+    public void Json_NullTags_LoadEmpty()
+    {
+        var customer = JsonSerializer.Deserialize<Customer>("""{"tags":null}""", FileService.JsonOptions)!;
+
+        Assert.NotNull(customer.Tags);
+        Assert.Empty(customer.Tags);
+    }
+
+    [Theory]
+    [InlineData("""{"tags":2026}""", new[] { "2026" })]
+    [InlineData("""{"tags":["Red Flag",2026]}""", new[] { "Red Flag", "2026" })]
+    public void Json_ReadsANumberAsATag(string json, string[] expected)
+    {
+        var customer = JsonSerializer.Deserialize<Customer>(json, FileService.JsonOptions)!;
+
+        Assert.Equal(expected, customer.Tags);
+    }
+
+    [Fact]
     public void Json_OldCustomerWithoutTags_LoadsEmpty()
     {
         var customer = JsonSerializer.Deserialize<Customer>("""{"id":"CUS-1","name":"A"}""", FileService.JsonOptions)!;

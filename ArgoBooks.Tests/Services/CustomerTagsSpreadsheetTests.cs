@@ -94,6 +94,18 @@ public class CustomerTagsSpreadsheetTests : IDisposable
         Assert.Equal(["Red Flag", "2026"], data.Customers.Single(c => c.Id == "CUS-002").Tags);
     }
 
+    [Fact]
+    public void AiImport_NullTags_StillAddsTheCustomer()
+    {
+        var data = new CompanyData();
+        var chunk = new LlmProcessedData { EntityType = SpreadsheetSheetType.Customers };
+        chunk.Entities.Add(JsonDocument.Parse("""{"id":"CUS-002","name":"New","tags":null}""").RootElement.Clone());
+
+        new SpreadsheetImportService().ImportProcessedEntities(data, [chunk], "Customers");
+
+        Assert.Empty(Assert.Single(data.Customers).Tags);
+    }
+
     private string CustomerSheet(params string[][] cells)
     {
         var path = Path.Combine(Path.GetTempPath(), $"argo-customers-{Guid.NewGuid():N}.xlsx");
