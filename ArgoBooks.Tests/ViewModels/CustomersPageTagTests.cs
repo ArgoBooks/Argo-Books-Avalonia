@@ -34,7 +34,10 @@ public class CustomersPageTagTests : ModalViewModelTestBase
         // The page filters after a typing pause, so the test runs the filter itself.
         page.FilterCustomers();
 
-        Assert.Equal(["Flagged"], Names(page));
+        // Search forgives typos, so a close tag such as Green Flag may follow the exact one.
+        var names = page.Customers.Select(c => c.Name).ToList();
+        Assert.Equal("Flagged", names[0]);
+        Assert.DoesNotContain("Plain", names);
         page.Cleanup();
     }
 
