@@ -188,7 +188,7 @@
                                                              SearchText="{Binding TagSearchText, Mode=TwoWay}"
                                                              DisplayMemberPath="Name"
                                                              Placeholder="{loc:Loc 'Add a tag'}"
-                                                             ShowAddNew="True"
+                                                             ShowAddNew="{Binding HasTypedTag}"
                                                              AddNewText="{loc:Loc 'Add tag'}"
                                                              AddNewCommand="{Binding AddTagCommand}"
                                                              EnterAddsNew="True" />

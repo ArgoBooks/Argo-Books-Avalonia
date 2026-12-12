@@ -34,6 +34,25 @@ public class CustomerTagsFormTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void HasTypedTag_OnlyWhileATagIsTyped()
+    {
+        var vm = new CustomerModalsViewModel();
+        vm.OpenAddModal();
+        var raised = new List<string?>();
+        vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+        Assert.False(vm.HasTypedTag);
+        vm.TagSearchText = "   ";
+        Assert.False(vm.HasTypedTag);
+        vm.TagSearchText = "Retail";
+        Assert.True(vm.HasTypedTag);
+        Assert.Contains(nameof(CustomerModalsViewModel.HasTypedTag), raised);
+
+        vm.AddTag(vm.TagSearchText);
+        Assert.False(vm.HasTypedTag);
+    }
+
+    [Fact]
     public void AddTag_WithACommaAddsEachTag()
     {
         var vm = new CustomerModalsViewModel();
