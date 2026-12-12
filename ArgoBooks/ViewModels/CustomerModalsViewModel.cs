@@ -489,6 +489,13 @@ public partial class CustomerModalsViewModel : ViewModelBase
         RefreshTagSuggestions();
     }
 
+    // Saving keeps a tag the user typed but did not press Enter on.
+    private void AddTypedTag()
+    {
+        if (!string.IsNullOrWhiteSpace(TagSearchText))
+            AddTag(TagSearchText);
+    }
+
     private void ClearTagInput()
     {
         TagSearchText = null;
@@ -573,6 +580,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
 
     public async Task SaveNewCustomerAsync()
     {
+        AddTypedTag();
         if (!ValidateModal())
             return;
 
@@ -760,6 +768,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
 
     public async Task SaveEditedCustomerAsync()
     {
+        AddTypedTag();
         if (!ValidateModal() || _editingCustomer == null)
             return;
 

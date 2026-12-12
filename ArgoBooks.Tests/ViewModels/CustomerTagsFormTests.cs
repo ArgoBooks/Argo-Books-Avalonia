@@ -60,6 +60,30 @@ public class CustomerTagsFormTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public async Task SaveNew_KeepsTextLeftInTheTagBox()
+    {
+        var vm = new CustomerModalsViewModel();
+        vm.OpenAddModal();
+        vm.ModalFirstName = "Jane";
+
+        vm.TagSearchText = "VIP";
+        await vm.SaveNewCustomerAsync();
+
+        Assert.Equal(["VIP"], Assert.Single(Company.Customers).Tags);
+    }
+
+    [Fact]
+    public async Task SaveEdit_WithOnlyTextInTheTagBox_SavesThatTag()
+    {
+        var vm = EditJane("Green Flag");
+
+        vm.TagSearchText = "VIP";
+        await vm.SaveEditedCustomerAsync();
+
+        Assert.Equal(["Green Flag", "VIP"], Jane.Tags);
+    }
+
+    [Fact]
     public async Task ColorChange_ReachesSettingsOnlyOnSave()
     {
         var vm = EditJane("Green Flag");
