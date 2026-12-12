@@ -479,6 +479,8 @@ public class FileService(
         // Absent from every file written before sales tax filing shipped.
         var salesTaxFilingsTask   = ReadJsonAsync<List<Models.Transactions.SalesTaxFiling>>(tempDirectory, "salesTaxFilings.json", cancellationToken);
         var ownerMoneyTask        = ReadJsonAsync<List<Models.Transactions.OwnerMoneyEntry>>(tempDirectory, "ownerMoney.json", cancellationToken);
+        var loansTask             = ReadJsonAsync<List<Models.Transactions.Loan>>(tempDirectory, "loans.json", cancellationToken);
+        var loanEntriesTask       = ReadJsonAsync<List<Models.Transactions.LoanEntry>>(tempDirectory, "loanEntries.json", cancellationToken);
 
         // Mobile sync. Absent from every file written before they were persisted, which
         // ReadJsonAsync handles by returning null.
@@ -496,7 +498,7 @@ public class FileService(
             rentalInventoryTask, rentalsTask, returnsTask, lostDamagedTask, receiptsTask,
             invoiceTemplatesTask, eventLogTask, pendingConversionsTask,
             forecastRecordsTask, bankImportSessionsTask,
-            employeesTask, payRunsTask, assetsTask, salesTaxFilingsTask, ownerMoneyTask,
+            employeesTask, payRunsTask, assetsTask, salesTaxFilingsTask, ownerMoneyTask, loansTask, loanEntriesTask,
             pairedDevicesTask, ingestedScanUidsTask
         ];
 
@@ -551,6 +553,8 @@ public class FileService(
             Assets = assetsTask.Result ?? [],
             SalesTaxFilings = salesTaxFilingsTask.Result ?? [],
             OwnerMoney = ownerMoneyTask.Result ?? [],
+            Loans = loansTask.Result ?? [],
+            LoanEntries = loanEntriesTask.Result ?? [],
             PairedDevices = pairedDevicesTask.Result ?? [],
             IngestedScanUids = ingestedScanUidsTask.Result ?? []
         };
@@ -622,6 +626,8 @@ public class FileService(
         Add("assets.json", data.Assets);
         Add("salesTaxFilings.json", data.SalesTaxFilings);
         Add("ownerMoney.json", data.OwnerMoney);
+        Add("loans.json", data.Loans);
+        Add("loanEntries.json", data.LoanEntries);
         Add("pairedDevices.json", data.PairedDevices);
         Add("ingestedScanUids.json", data.IngestedScanUids);
 

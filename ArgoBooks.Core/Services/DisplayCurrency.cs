@@ -85,6 +85,7 @@ public static class DisplayCurrency
         }
         foreach (var f in data.SalesTaxFilings) yield return f.PaidDate;
         foreach (var o in data.OwnerMoney) yield return o.Date;
+        foreach (var l in data.LoanEntries) yield return l.Date;
         yield return endDate ?? DateTime.Today;
     }
 

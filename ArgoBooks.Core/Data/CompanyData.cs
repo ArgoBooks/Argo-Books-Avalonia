@@ -98,6 +98,14 @@ public class CompanyData
     [JsonPropertyName("ownerMoney")]
     public List<OwnerMoneyEntry> OwnerMoney { get; init; } = [];
 
+    /// <summary>Money the business owes a lender, one record per loan.</summary>
+    [JsonPropertyName("loans")]
+    public List<Loan> Loans { get; init; } = [];
+
+    /// <summary>Opening balances, borrowings and payments on the loans.</summary>
+    [JsonPropertyName("loanEntries")]
+    public List<LoanEntry> LoanEntries { get; init; } = [];
+
     #endregion
 
     #region Transactions
@@ -597,6 +605,12 @@ public class IdCounters
 
     [JsonPropertyName("ownerMoney")]
     public int OwnerMoney { get; set; }
+
+    [JsonPropertyName("loan")]
+    public int Loan { get; set; }
+
+    [JsonPropertyName("loanEntry")]
+    public int LoanEntry { get; set; }
 
     [JsonPropertyName("purchaseOrder")]
     public int PurchaseOrder { get; set; }
