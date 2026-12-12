@@ -30,9 +30,6 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
     private int _activeCustomers;
 
     [ObservableProperty]
-    private int _bannedCustomers;
-
-    [ObservableProperty]
     private int _newThisMonth;
 
     #endregion
@@ -254,7 +251,6 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
     {
         TotalCustomers = _allCustomers.Count;
         ActiveCustomers = _allCustomers.Count(c => c.Status == EntityStatus.Active);
-        BannedCustomers = _allCustomers.Count(c => c.Status == EntityStatus.Archived);
         var monthStart = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
         // Customers are stamped in UTC when created, but the month starts at local midnight.
         NewThisMonth = _allCustomers.Count(c => (c.CreatedAt.Kind == DateTimeKind.Utc ? c.CreatedAt.ToLocalTime() : c.CreatedAt) >= monthStart);
@@ -277,13 +273,7 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
 
         if (FilterCustomerStatus != "All")
         {
-            var status = FilterCustomerStatus switch
-            {
-                "Active" => EntityStatus.Active,
-                "Inactive" => EntityStatus.Inactive,
-                "Banned" => EntityStatus.Archived,
-                _ => EntityStatus.Active
-            };
+            var status = FilterCustomerStatus == "Inactive" ? EntityStatus.Inactive : EntityStatus.Active;
             filtered = filtered.Where(c => c.Status == status);
         }
 

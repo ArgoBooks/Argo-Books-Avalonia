@@ -126,9 +126,6 @@ public partial class CustomerModalsViewModel : ViewModelBase
     private string _modalNotes = string.Empty;
 
     [ObservableProperty]
-    private string _modalStatus = "Active";
-
-    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasValidationMessage))]
     private string? _modalIdError;
 
@@ -218,7 +215,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
     private sealed record EditState(
         string Id, string FirstName, string LastName, string CompanyName, string Email, string Phone,
         string StreetAddress, string City, string StateProvince, string PostalCode, string Country, string Notes,
-        string Status, bool AvatarChanged);
+        bool AvatarChanged);
 
     // The form as the edit modal opened, for change detection.
     private EditState? _original;
@@ -226,7 +223,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
     private EditState Capture() => new(
         ModalId.Trim(), ModalFirstName, ModalLastName, ModalCompanyName, ModalEmail, ModalPhone,
         ModalStreetAddress, ModalCity, ModalStateProvince, ModalPostalCode, ModalCountry, ModalNotes,
-        ModalStatus, _pendingAvatarSourcePath != null || _shouldRemoveAvatarOnSave);
+        _pendingAvatarSourcePath != null || _shouldRemoveAvatarOnSave);
 
     /// <summary>
     /// Returns true if any data has been entered in the Add modal.
@@ -338,9 +335,8 @@ public partial class CustomerModalsViewModel : ViewModelBase
 
     #region Dropdown Options
 
-    public ObservableCollection<string> StatusOptions { get; } = ["Active", "Inactive", "Banned"];
     public ObservableCollection<string> PaymentStatusOptions { get; } = ["All", "Current", "Overdue", "Delinquent"];
-    public ObservableCollection<string> CustomerStatusOptions { get; } = ["All", "Active", "Inactive", "Banned"];
+    public ObservableCollection<string> CustomerStatusOptions { get; } = ["All", "Active", "Inactive"];
     public ObservableCollection<string> CountryOptions { get; } = ["All"];
 
     #endregion
@@ -578,13 +574,6 @@ public partial class CustomerModalsViewModel : ViewModelBase
         ModalPostalCode = customer.Address.ZipCode;
         ModalCountry = customer.Address.Country;
         ModalNotes = customer.Notes;
-        ModalStatus = customer.Status switch
-        {
-            EntityStatus.Active => "Active",
-            EntityStatus.Inactive => "Inactive",
-            EntityStatus.Archived => "Banned",
-            _ => "Active"
-        };
 
         // Load existing avatar (if any) into the modal preview. _originalHasAvatar tracks the persisted state (used for change detection so a missing/corrupt file can still be cleared on save).
         _pendingAvatarSourcePath = null;
@@ -657,7 +646,6 @@ public partial class CustomerModalsViewModel : ViewModelBase
             Country = _editingCustomer.Address.Country
         };
         var oldNotes = _editingCustomer.Notes;
-        var oldStatus = _editingCustomer.Status;
 
         var newId = ModalId.Trim();
         var newName = $"{ModalFirstName.Trim()} {ModalLastName.Trim()}".Trim();
@@ -673,13 +661,6 @@ public partial class CustomerModalsViewModel : ViewModelBase
             Country = ModalCountry.Trim()
         };
         var newNotes = ModalNotes.Trim();
-        var newStatus = ModalStatus switch
-        {
-            "Active" => EntityStatus.Active,
-            "Inactive" => EntityStatus.Inactive,
-            "Banned" => EntityStatus.Archived,
-            _ => EntityStatus.Active
-        };
 
         // Check if anything actually changed
         var hasIdChange = oldId != newId;
@@ -693,8 +674,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
                          oldAddress.State != newAddress.State ||
                          oldAddress.ZipCode != newAddress.ZipCode ||
                          oldAddress.Country != newAddress.Country ||
-                         oldNotes != newNotes ||
-                         oldStatus != newStatus;
+                         oldNotes != newNotes;
 
         var hasAvatarChanges = _pendingAvatarSourcePath != null || _shouldRemoveAvatarOnSave;
 
@@ -752,7 +732,6 @@ public partial class CustomerModalsViewModel : ViewModelBase
         var newAddr = $"{newAddress.Street}, {newAddress.City}, {newAddress.State} {newAddress.ZipCode}".Trim(' ', ',');
         if (oldAddr != newAddr) changes["Address"] = new FieldChange { OldValue = oldAddr, NewValue = newAddr };
         if (oldNotes != newNotes) changes["Notes"] = new FieldChange { OldValue = oldNotes, NewValue = newNotes };
-        if (oldStatus != newStatus) changes["Status"] = new FieldChange { OldValue = oldStatus.ToString(), NewValue = newStatus.ToString() };
         if (changes.Count > 0) App.EventLogService?.SetPendingChanges(changes);
 
         // Apply the Id rename FIRST so a failure (e.g. unique-constraint race) doesn't leave the entity with new field values but the old Id.
@@ -776,7 +755,6 @@ public partial class CustomerModalsViewModel : ViewModelBase
         customerToEdit.Phone = newPhone;
         customerToEdit.Address = newAddress;
         customerToEdit.Notes = newNotes;
-        customerToEdit.Status = newStatus;
         customerToEdit.UpdatedAt = DateTime.UtcNow;
 
         companyData.MarkAsModified();
@@ -793,7 +771,6 @@ public partial class CustomerModalsViewModel : ViewModelBase
                 customerToEdit.Phone = oldPhone;
                 customerToEdit.Address = oldAddress;
                 customerToEdit.Notes = oldNotes;
-                customerToEdit.Status = oldStatus;
                 if (hasAvatarChanges)
                     App.CompanyManager?.RestoreCustomerAvatar(customerToEdit, oldAvatarBytes);
                 companyData.MarkAsModified();
@@ -809,7 +786,6 @@ public partial class CustomerModalsViewModel : ViewModelBase
                 customerToEdit.Phone = newPhone;
                 customerToEdit.Address = newAddress;
                 customerToEdit.Notes = newNotes;
-                customerToEdit.Status = newStatus;
                 if (hasAvatarChanges)
                     App.CompanyManager?.RestoreCustomerAvatar(customerToEdit, newAvatarBytes);
                 companyData.MarkAsModified();
@@ -1201,7 +1177,6 @@ public partial class CustomerModalsViewModel : ViewModelBase
         ModalPostalCode = string.Empty;
         ModalCountry = string.Empty;
         ModalNotes = string.Empty;
-        ModalStatus = "Active";
         ModalAvatarSource = null;
         HasModalAvatar = false;
         _pendingAvatarSourcePath = null;

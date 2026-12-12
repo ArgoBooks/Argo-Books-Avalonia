@@ -29,10 +29,6 @@
                                    Value="{Binding ActiveCustomers}"
                                    Icon="{x:Static icons:Icons.Check}"
                                    IconColor="Success" />
-                <controls:StatCard Label="{loc:Loc 'Banned Customers'}"
-                                   Value="{Binding BannedCustomers}"
-                                   Icon="{x:Static icons:Icons.Block}"
-                                   IconColor="Danger" />
                 <controls:StatCard Label="{loc:Loc 'New This Month'}"
                                    Value="{Binding NewThisMonth}"
                                    Icon="{x:Static icons:Icons.NewCustomer}"
