@@ -360,7 +360,7 @@
                                           Title="{loc:Loc 'Manage Tags'}"
                                           CloseCommand="{Binding CloseCommand}" />
 
-                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <StackPanel Margin="24" Spacing="8">
                             <TextBlock Text="{loc:Loc 'No tags yet. Add a tag from a customer\'s form.'}"
                                        TextWrapping="Wrap"
@@ -373,14 +373,15 @@
                                             <!-- Normal row -->
                                             <Grid ColumnDefinitions="*,Auto,Auto" IsVisible="{Binding !IsRenaming}">
                                                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                                                    <Border Classes="tag-chip" Padding="8,3"
+                                                    <Border Classes="tag-chip" Padding="8,3" MaxWidth="200"
                                                             DataContext="{Binding Chip}"
+                                                            ToolTip.Tip="{Binding Name}"
                                                             x:DataType="vm:TagChip"
                                                             Classes.red="{Binding IsRed}" Classes.yellow="{Binding IsYellow}"
                                                             Classes.green="{Binding IsGreen}" Classes.blue="{Binding IsBlue}">
-                                                        <TextBlock Text="{Binding Name}" />
+                                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                                                     </Border>
-                                                    <TextBlock Text="{Binding CountText}" VerticalAlignment="Center"
+                                                    <TextBlock Text="{Binding CountText}" VerticalAlignment="Center" TextWrapping="NoWrap"
                                                                Foreground="{DynamicResource TextSecondaryBrush}" />
                                                 </StackPanel>
                                                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
@@ -439,8 +440,7 @@
                                             <!-- Renaming row -->
                                             <Grid Classes="rename-row" ColumnDefinitions="*,Auto" IsVisible="{Binding IsRenaming}">
                                                 <TextBox Grid.Column="0" Classes="form-input"
-                                                         Text="{Binding RenameText, Mode=TwoWay}"
-                                                         >
+                                                         Text="{Binding RenameText, Mode=TwoWay}">
                                                     <TextBox.KeyBindings>
                                                         <KeyBinding Gesture="Enter"
                                                                     Command="{Binding $parent[ItemsControl].((vm:ManageTagsViewModel)DataContext).SaveRenameCommand}"
