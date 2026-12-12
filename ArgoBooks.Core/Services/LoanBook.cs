@@ -23,10 +23,7 @@ public sealed class LoanBookChange
     public void Redo() => _redo();
 }
 
-/// <summary>
-/// Every change to a loan goes through here. A payment's interest lives only in its own expense,
-/// which this keeps in step with the payment, so the reports count interest once and loans add none of their own.
-/// </summary>
+/// <summary>Every change to a loan goes through here, and a payment's interest lives only in its own expense, which this keeps in step.</summary>
 public static class LoanBook
 {
     /// <summary>The name of the expense category and product that hold loan interest.</summary>
@@ -47,7 +44,7 @@ public static class LoanBook
         return steps.ToChange();
     }
 
-    /// <summary>Writes <paramref name="edited"/> over the loan and rebuilds its interest expenses when the name changes, so their descriptions follow.</summary>
+    /// <summary>Writes <paramref name="edited"/> over the loan and, when the name changes, renames its interest expenses in place.</summary>
     public static LoanBookChange UpdateLoan(CompanyData data, Loan loan, Loan edited)
     {
         var steps = new Steps();
@@ -63,7 +60,7 @@ public static class LoanBook
         foreach (var entry in data.LoanEntries.Where(e => e.LoanId == loan.Id).ToList())
         {
             if (FindExpense(data, entry.InterestExpenseId) is { } expense)
-                ReplaceExpense(data, loan, entry, expense, steps);
+                RenameExpense(expense, loan.Name, steps);
         }
         return steps.ToChange();
     }
@@ -175,7 +172,7 @@ public static class LoanBook
         var counter = data.IdCounters.Expense;
         var expense = TransactionFactory.CreateExpense(data, new TransactionDraft(
             Date: entry.Date,
-            Description: $"Interest - {loan.Name}",
+            Description: InterestDescription(loan.Name),
             Total: entry.Interest,
             CounterpartyId: null,
             Notes: null,
@@ -219,6 +216,24 @@ public static class LoanBook
         Swap(data, old, fresh);
         steps.Add(() => Swap(data, fresh, old), () => Swap(data, old, fresh));
     }
+
+    // Only the text that names the loan changes, so every other field of the expense stays as it was.
+    private static void RenameExpense(Expense expense, string loanName, Steps steps)
+    {
+        var text = InterestDescription(loanName);
+        var oldText = expense.Description;
+        var oldLines = expense.LineItems.Select(l => l.Description).ToList();
+        void Apply(string description, IReadOnlyList<string>? lines)
+        {
+            expense.Description = description;
+            for (var i = 0; i < expense.LineItems.Count; i++)
+                expense.LineItems[i].Description = lines?[i] ?? description;
+        }
+        Apply(text, null);
+        steps.Add(() => Apply(oldText, oldLines), () => Apply(text, null));
+    }
+
+    private static string InterestDescription(string loanName) => $"Interest - {loanName}";
 
     private static void Swap(CompanyData data, Expense from, Expense to)
     {

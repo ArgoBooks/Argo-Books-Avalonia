@@ -227,6 +227,34 @@ public class LoanBookTests
     }
 
     [Fact]
+    public void RenamingTheLoan_ChangesOnlyTheTextInTheExpense()
+    {
+        var (data, loan) = Company();
+        var entry = Payment(loan, 50m);
+        LoanBook.AddEntry(data, entry);
+        var expense = InterestExpense(data, entry);
+        expense.ReceiptId = "RCT-1";
+        expense.PaymentMethod = PaymentMethod.Cash;
+        var updatedAt = new DateTime(2026, 2, 2, 0, 0, 0, DateTimeKind.Utc);
+        expense.UpdatedAt = updatedAt;
+        var edited = loan.Clone();
+        edited.Name = "Van loan";
+
+        var change = LoanBook.UpdateLoan(data, loan, edited);
+
+        Assert.Same(expense, InterestExpense(data, entry));
+        Assert.Equal("Interest - Van loan", expense.Description);
+        Assert.Equal("Interest - Van loan", expense.LineItems[0].Description);
+        Assert.Equal(50m, expense.Total);
+        Assert.Equal("RCT-1", expense.ReceiptId);
+        Assert.Equal(PaymentMethod.Cash, expense.PaymentMethod);
+        Assert.Equal(updatedAt, expense.UpdatedAt);
+        change.Undo();
+        Assert.Equal("Interest - Truck loan", expense.Description);
+        Assert.Equal("Interest - Truck loan", expense.LineItems[0].Description);
+    }
+
+    [Fact]
     public void InterestExpense_CountsInProfitOnce()
     {
         var (data, loan) = Company();
