@@ -189,6 +189,7 @@ public class BankMatchingService
             .Concat(data.Invoices.Select(i => (BookRecordType.Invoice, i.Id, i.BankMatched, i.BankMatchedLineId, i.BankMatchedDate)))
             .Concat(data.Payments.Select(p => (BookRecordType.Payment, p.Id, p.BankMatched, p.BankMatchedLineId, p.BankMatchedDate)))
             .Concat(data.SalesTaxFilings.Select(f => (BookRecordType.SalesTaxFiling, f.Id, f.BankMatched, f.BankMatchedLineId, f.BankMatchedDate)))
+            .Concat(data.OwnerMoney.Select(o => (BookRecordType.OwnerMoney, o.Id, o.BankMatched, o.BankMatchedLineId, o.BankMatchedDate)))
             .Where(r => r.BankMatched && r.BankMatchedLineId != null)
             .ToList();
 
@@ -369,14 +370,15 @@ public class BankMatchingService
 
     private static int RecordTypeRank(BookRecordType type, decimal lineAmount)
     {
-        // For money-in lines, rank Payment ahead of Invoice (payments are the actual cash event).
+        // For money-in lines, rank Payment ahead of Invoice (payments are the actual cash event), and a sale ahead of owner money.
         if (lineAmount > 0)
             return type switch
             {
                 BookRecordType.Payment => 0,
                 BookRecordType.Revenue => 1,
-                BookRecordType.Invoice => 2,
-                _ => 3
+                BookRecordType.OwnerMoney => 2,
+                BookRecordType.Invoice => 3,
+                _ => 4
             };
         return 0;
     }
@@ -488,6 +490,11 @@ public class BankMatchingService
                 filing.BankMatchedDate = date;
                 filing.BankMatchedLineId = lineId;
                 break;
+            case BookRecordType.OwnerMoney when data.OwnerMoney.FirstOrDefault(o => o.Id == id) is { } owner:
+                owner.BankMatched = matched;
+                owner.BankMatchedDate = date;
+                owner.BankMatchedLineId = lineId;
+                break;
         }
 
         // The bank line is the payment: matching one to an unpaid bill pays it that day, and unmatching it owes it again.
@@ -546,6 +553,8 @@ public class BankMatchingService
                 return (p.BankMatched, p.BankMatchedLineId);
             case BookRecordType.SalesTaxFiling when data.SalesTaxFilings.FirstOrDefault(f => f.Id == id) is { } f:
                 return (f.BankMatched, f.BankMatchedLineId);
+            case BookRecordType.OwnerMoney when data.OwnerMoney.FirstOrDefault(o => o.Id == id) is { } o:
+                return (o.BankMatched, o.BankMatchedLineId);
             default:
                 return null;
         }
@@ -608,6 +617,15 @@ public class BankMatchingService
                 Type = BookRecordType.SalesTaxFiling, Id = f.Id, Description = SalesTaxPeriods.Describe(f),
                 Date = f.PaidDate, Amount = -f.Amount
             }, matched[f.Id ?? string.Empty])));
+        }
+
+        if (scope.Contains(BookRecordType.OwnerMoney))
+        {
+            var matched = MatchedById(data.OwnerMoney, o => o.Id, o => o.BankMatched);
+            refs.AddRange(data.OwnerMoney.Select(o => (new BookRecordRef
+            {
+                Type = BookRecordType.OwnerMoney, Id = o.Id, Description = o.Description, Date = o.Date, Amount = o.SignedAmount
+            }, matched[o.Id ?? string.Empty])));
         }
 
         if (scope.Contains(BookRecordType.Invoice))

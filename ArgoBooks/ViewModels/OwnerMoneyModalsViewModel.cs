@@ -5,6 +5,7 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using ArgoBooks.Shared.Telemetry;
@@ -230,10 +231,32 @@ public partial class OwnerMoneyModalsViewModel : ViewModelBase
             if (!await ConfirmDeleteAsync("Delete Owner Money".Translate(), message))
                 return;
 
-            data.OwnerMoney.RemoveRecord(entry);
-            Record($"Delete owner money '{entry.Id}'",
-                () => data.OwnerMoney.RestoreRecord(entry),
-                () => data.OwnerMoney.RemoveRecord(entry));
+            // A bank line matched to the entry is unmatched with it, and matched again if it comes back.
+            var lines = data.BankImportSessions.SelectMany(s => s.Lines)
+                .Where(l => l.MatchedRecordType == BookRecordType.OwnerMoney && l.MatchedRecordId == entry.Id)
+                .Select(l => (Line: l, l.MatchStatus, l.MatchedDate, l.MatchConfidence))
+                .ToList();
+            void Take()
+            {
+                data.OwnerMoney.RemoveRecord(entry);
+                foreach (var (line, _, _, _) in lines)
+                    new BankMatchingService().RejectMatch(line);
+            }
+            void Restore()
+            {
+                data.OwnerMoney.RestoreRecord(entry);
+                foreach (var (line, status, date, confidence) in lines)
+                {
+                    line.MatchStatus = status;
+                    line.MatchedRecordType = BookRecordType.OwnerMoney;
+                    line.MatchedRecordId = entry.Id;
+                    line.MatchedDate = date;
+                    line.MatchConfidence = confidence;
+                }
+            }
+
+            Take();
+            Record($"Delete owner money '{entry.Id}'", Restore, Take);
         }
         catch (Exception ex)
         {
