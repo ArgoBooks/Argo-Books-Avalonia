@@ -6,8 +6,7 @@ namespace ArgoBooks.Tests.Services;
 
 public class ImportSchemaDefinitionTests
 {
-    // Pay runs, sales tax filings, loans and loan entries are exported to be read, not imported: an approved run's figures are frozen so a reprinted
-    // stub still matches, a filed return records what was reported to the government, and loan entries post their interest expense on the Loans page.
+    // These sheets are exported to be read and never imported, because their figures are frozen or are posted on their own pages.
     private static bool IsImportable(SpreadsheetSheetType type) =>
         type is not (SpreadsheetSheetType.PayRuns or SpreadsheetSheetType.SalesTaxFilings or SpreadsheetSheetType.Loans
             or SpreadsheetSheetType.LoanEntries or SpreadsheetSheetType.Unknown);

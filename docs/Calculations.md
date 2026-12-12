@@ -698,6 +698,18 @@ What a loan changes:
 
 Borrowing and principal are never revenue, an expense or profit. The Income Statement, sales tax, the Tax Summary, the dashboard, Analytics, Insights and the mobile app leave them out, and the Income Statement shows only the interest, as a Loan Interest row. Like owner money, an entry is converted from the loan's currency at its own date (Rule 4, `LoanBalances`), and while a rate is missing it shows Pending, never zero.
 
+A loan never owes less than zero: a new or edited payment's principal can be at most the lowest balance from its date onwards, and editing or deleting an opening balance or a borrowing is refused when a later payment would then pay more than is owed. A balance is read at the end of each day, so entries on the same date count together.
+
+### The interest suggestion
+
+When a payment is entered for a loan that has a yearly rate, the Interest box is filled in with a suggestion (`LoanBalances.SuggestInterest`), which can be overwritten. It is the amount owed on the payment's date, times the yearly rate as a percentage, divided by 100, times the days since the loan's latest earlier entry (on or before the payment's date), divided by 365. The result is rounded to two decimals, with halves rounded up. The amount owed is the loan's balance on that date, leaving out the payment being edited. The suggestion is blank when the loan has no rate or no earlier entry, and 0 when no days have passed or nothing is owed.
+
+### The Loans page cards
+
+- **Owed:** what is owed today on every loan, each entry converted to the display currency at its own date (opening balances and borrowing add, a payment's principal takes off). It shows Pending while a rate is missing.
+- **Paid this year:** the whole amount of every payment dated in the current calendar year, interest included, converted at each payment's date. It shows Pending while a rate is missing.
+- **Interest this year:** the interest part of those same payments, converted the same way.
+
 ### In the reports
 
 - **Balance Sheet:** **Loans** is a liability, after Payroll Remittances Owing, shown when it has an amount or is waiting for a rate. It is what was owed on the end date. Cash adds money borrowed and takes off principal repaid, dated on or after the opening balance's date or all of it when there is none, up to the end date. The total liabilities include Loans, and Owner's Equity is what is left, so the sheet still balances. An opening loan adds no cash, so it lowers Owner's Equity by its amount.

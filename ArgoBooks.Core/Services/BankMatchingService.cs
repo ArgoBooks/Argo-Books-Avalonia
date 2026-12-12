@@ -588,7 +588,7 @@ public class BankMatchingService
         if (scope.Contains(BookRecordType.Expense))
         {
             var matched = MatchedById(data.Expenses, e => e.Id, e => e.BankMatched);
-            // A payment's interest is part of the bank line that pays the loan, so it is no expense of its own.
+            // No bank line pays a loan payment's interest alone, so interest expenses are left out of matching.
             var interestIds = LoanBook.InterestExpenseIds(data);
             refs.AddRange(data.Expenses.Where(e => !interestIds.Contains(e.Id ?? string.Empty)).Select(e => (new BookRecordRef
             {

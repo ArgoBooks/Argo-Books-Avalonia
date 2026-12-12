@@ -4,10 +4,7 @@ using ArgoBooks.Core.Models.Common;
 
 namespace ArgoBooks.Core.Models.Transactions;
 
-/// <summary>
-/// One line on a loan. The amount is always positive and <see cref="Kind"/> gives the effect. On a payment the
-/// amount is the whole payment and <see cref="Interest"/> is the part of it that is interest.
-/// </summary>
+/// <summary>One line on a loan: the amount is always positive, <see cref="Kind"/> gives the effect, and on a payment <see cref="Interest"/> is the interest part of the amount.</summary>
 public class LoanEntry : IRecord
 {
     [JsonPropertyName("id")]
