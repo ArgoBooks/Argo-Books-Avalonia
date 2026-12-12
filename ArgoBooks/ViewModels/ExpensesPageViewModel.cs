@@ -744,10 +744,18 @@ public ExpensesPageViewModel()
         App.ExpenseModalsViewModel?.OpenDuplicateModal(item);
     }
 
+    // Loan interest is changed on the Loans page, so the row's own actions show that notice instead.
+    private static bool IsLoanInterestRow(ExpenseDisplayItem? item)
+    {
+        if (item == null || !ExpenseModalsViewModel.IsLoanInterest(item.Id)) return false;
+        _ = ExpenseModalsViewModel.ShowLoanInterestNoticeAsync();
+        return true;
+    }
+
     [RelayCommand]
     private void MakeAsset(ExpenseDisplayItem? item)
     {
-        if (item == null) return;
+        if (item == null || IsLoanInterestRow(item)) return;
         App.AssetModalsViewModel?.OpenForExpense(item.Id);
     }
 
@@ -763,12 +771,14 @@ public ExpensesPageViewModel()
     [RelayCommand]
     private void MarkAsLostDamaged(ExpenseDisplayItem? item)
     {
+        if (IsLoanInterestRow(item)) return;
         App.ExpenseModalsViewModel?.OpenMarkAsLostDamagedModal(item);
     }
 
     [RelayCommand]
     private void MarkAsReturned(ExpenseDisplayItem? item)
     {
+        if (IsLoanInterestRow(item)) return;
         App.ExpenseModalsViewModel?.OpenMarkAsReturnedModal(item);
     }
 

@@ -311,10 +311,10 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         DeleteTransactionWithUndo(companyData, companyData.Expenses, expense, isExpense: true);
     }
 
-    private static Task ShowLoanInterestNoticeAsync() =>
+    internal static Task ShowLoanInterestNoticeAsync() =>
         App.ShowWarningDialogAsync("Loan Interest".Translate(), "Loan interest is changed on the Loans page.".Translate());
 
-    private static bool IsLoanInterest(string expenseId) =>
+    internal static bool IsLoanInterest(string expenseId) =>
         App.CompanyManager?.CompanyData is { } data && LoanBook.InterestExpenseIds(data).Contains(expenseId);
 
     #endregion
@@ -333,10 +333,10 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
 
     protected override void SetCounterpartyId(Transaction record, string? id) => ((Expense)record).SupplierId = id;
 
-    // Payroll wages, remittances and loan interest stay as what made them recorded them.
+    // Payroll wages, remittances and loan interest are changed where they were made, so bulk edits skip them.
     protected override Func<Transaction, bool> MadeElsewhere(CompanyData data)
     {
-        // Wages come from pay runs and supplier credits from returns, so each is changed where it was made.
+        // Wages come from pay runs, supplier credits from returns and interest from loan payments.
         var payrollIds = PayrollBooks.ExpenseIds(data);
         var creditIds = ReturnRefunds.SupplierCreditIds(data);
         var interestIds = LoanBook.InterestExpenseIds(data);
