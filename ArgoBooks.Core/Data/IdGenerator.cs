@@ -186,6 +186,10 @@ public class IdGenerator(CompanyData companyData)
     public string NextStockAdjustmentId(ISet<string>? taken = null) =>
         Next(() => checked(++Counters.StockAdjustment), n => $"ADJ-{n:D5}", taken, companyData.StockAdjustments.Select(a => a.Id));
 
+    /// <summary>Generates a new owner money ID (OWN-00001).</summary>
+    public string NextOwnerMoneyId(ISet<string>? taken = null) =>
+        Next(() => checked(++Counters.OwnerMoney), n => $"OWN-{n:D5}", taken, companyData.OwnerMoney.Select(o => o.Id));
+
     /// <summary>Generates a new stock transfer ID (TRF-00001).</summary>
     public string NextStockTransferId() =>
         Next(() => checked(++Counters.StockTransfer), n => $"TRF-{n:D5}", null, companyData.StockTransfers.Select(t => t.Id));

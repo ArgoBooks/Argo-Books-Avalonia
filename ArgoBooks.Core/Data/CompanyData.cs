@@ -92,6 +92,12 @@ public class CompanyData
     [JsonPropertyName("salesTaxFilings")]
     public List<SalesTaxFiling> SalesTaxFilings { get; init; } = [];
 
+    /// <summary>
+    /// Money the owner put into the business or took out of it.
+    /// </summary>
+    [JsonPropertyName("ownerMoney")]
+    public List<OwnerMoneyEntry> OwnerMoney { get; init; } = [];
+
     #endregion
 
     #region Transactions
@@ -588,6 +594,9 @@ public class IdCounters
 
     [JsonPropertyName("stockTransfer")]
     public int StockTransfer { get; set; }
+
+    [JsonPropertyName("ownerMoney")]
+    public int OwnerMoney { get; set; }
 
     [JsonPropertyName("purchaseOrder")]
     public int PurchaseOrder { get; set; }
