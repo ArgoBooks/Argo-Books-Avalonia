@@ -20,12 +20,12 @@
                                    SecondaryText="{loc:Loc 'Today'}"
                                    Icon="{x:Static icons:Icons.DollarCircle}"
                                    IconColor="Warning" />
-                <controls:StatCard Label="{loc:Loc 'Paid This Year'}"
+                <controls:StatCard Label="{loc:Loc 'Paid this year'}"
                                    Value="{Binding PaidThisYearText}"
-                                   SecondaryText="{loc:Loc 'Taken off what you owe'}"
+                                   SecondaryText="{loc:Loc 'Including interest'}"
                                    Icon="{x:Static icons:Icons.Payments}"
                                    IconColor="Success" />
-                <controls:StatCard Label="{loc:Loc 'Interest This Year'}"
+                <controls:StatCard Label="{loc:Loc 'Interest this year'}"
                                    Value="{Binding InterestThisYearText}"
                                    SecondaryText="{loc:Loc 'Counted as an expense'}"
                                    Icon="{x:Static icons:Icons.Cash}"

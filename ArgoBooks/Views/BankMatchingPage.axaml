@@ -212,7 +212,7 @@
                                                                     <Binding Path="$parent[ItemsControl].((vm:BankMatchingPageViewModel)DataContext).HasLoans" />
                                                                 </MultiBinding>
                                                             </Button.IsVisible>
-                                                            <PathIcon Data="{x:Static icons:Icons.Percent}" Width="16" Height="16" />
+                                                            <PathIcon Data="{x:Static icons:Icons.DollarCircle}" Width="16" Height="16" />
                                                         </Button>
                                                         <!-- Unmatched/Suggested: ignore -->
                                                         <Button Classes="icon-button danger" ToolTip.Tip="{loc:Loc 'Ignore line'}"

@@ -12,7 +12,7 @@ public partial class LoanEntriesTableColumnWidths : TableColumnWidthsBase
     private double _dateColumnWidth = 100;
 
     [ObservableProperty]
-    private double _typeColumnWidth = 120;
+    private double _typeColumnWidth = 180;
 
     [ObservableProperty]
     private double _amountColumnWidth = 100;
@@ -37,7 +37,7 @@ public partial class LoanEntriesTableColumnWidths : TableColumnWidthsBase
         ColumnOrder = ["Date", "Type", "Amount", "Interest", "Principal", "OwedAfter", "Bank", "Actions"];
 
         RegisterColumn("Date", new ColumnDef { IsFixed = true, FixedWidth = 100, MinWidth = 100 }, w => DateColumnWidth = w);
-        RegisterColumn("Type", new ColumnDef { IsFixed = true, FixedWidth = 120, MinWidth = 120 }, w => TypeColumnWidth = w);
+        RegisterColumn("Type", new ColumnDef { IsFixed = true, FixedWidth = 180, MinWidth = 180 }, w => TypeColumnWidth = w);
         RegisterColumn("Amount", new ColumnDef { IsFixed = true, FixedWidth = 100, MinWidth = 100 }, w => AmountColumnWidth = w);
         RegisterColumn("Interest", new ColumnDef { IsFixed = true, FixedWidth = 90, MinWidth = 90 }, w => InterestColumnWidth = w);
         RegisterColumn("Principal", new ColumnDef { IsFixed = true, FixedWidth = 100, MinWidth = 100 }, w => PrincipalColumnWidth = w);

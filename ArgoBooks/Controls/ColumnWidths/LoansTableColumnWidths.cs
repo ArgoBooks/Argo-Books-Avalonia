@@ -9,7 +9,7 @@ namespace ArgoBooks.Controls.ColumnWidths;
 public partial class LoansTableColumnWidths : TableColumnWidthsBase
 {
     [ObservableProperty]
-    private double _idColumnWidth = 100;
+    private double _idColumnWidth = 120;
 
     [ObservableProperty]
     private double _nameColumnWidth = 180;
@@ -36,7 +36,7 @@ public partial class LoansTableColumnWidths : TableColumnWidthsBase
     {
         ColumnOrder = ["Id", "Name", "Lender", "Rate", "Owed", "LastPayment", "Status", "Actions"];
 
-        RegisterColumn("Id", new ColumnDef { StarValue = 0.8, MinWidth = 80, PreferredWidth = 100 }, w => IdColumnWidth = w);
+        RegisterColumn("Id", new ColumnDef { StarValue = 1.0, MinWidth = 110, PreferredWidth = 120 }, w => IdColumnWidth = w);
         RegisterColumn("Name", new ColumnDef { StarValue = 1.6, MinWidth = 120, PreferredWidth = 180 }, w => NameColumnWidth = w);
         RegisterColumn("Lender", new ColumnDef { StarValue = 1.4, MinWidth = 110, PreferredWidth = 160 }, w => LenderColumnWidth = w);
         RegisterColumn("Rate", new ColumnDef { StarValue = 0.5, MinWidth = 60, PreferredWidth = 70 }, w => RateColumnWidth = w);
