@@ -301,6 +301,7 @@ public class SpreadsheetExportService
             "Employees" => GetEmployeesData(data),
             "Pay Runs" => GetPayRunsData(data, startDate, endDate),
             "Assets" => GetAssetsData(data),
+            "Owner Money" => GetOwnerMoneyData(data),
             "Sales Tax Filings" => GetSalesTaxFilingsData(data, startDate, endDate),
             _ => ([], [])
         };
@@ -786,6 +787,25 @@ public class SpreadsheetExportService
             a.DisposalKind?.ToString() ?? "",
             a.SalePrice,
             a.Notes
+        }).ToList();
+
+        return (headers, rows);
+    }
+
+    /// <summary>Every entry of money the owner put in or took out, with the amount positive and the Type column giving the direction.</summary>
+    private static (string[] Headers, List<object[]> Rows) GetOwnerMoneyData(CompanyData data)
+    {
+        var headers = new[] { "ID", "Date", "Type", "Description", "Amount", "Currency", "Notes" };
+
+        var rows = data.OwnerMoney.Select(o => new object[]
+        {
+            o.Id,
+            o.Date,
+            o.Direction.ToString(),
+            o.Description,
+            o.Amount,
+            o.Currency,
+            o.Notes
         }).ToList();
 
         return (headers, rows);

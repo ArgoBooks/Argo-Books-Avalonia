@@ -400,6 +400,17 @@ public static class ImportSchemaDefinition
                 new("Notes", "string", "Additional notes", JsonName: "notes"),
             ],
 
+            [SpreadsheetSheetType.OwnerMoney] =
+            [
+                new("ID", "string", "Unique identifier (e.g., OWN-00001)", Required: true, JsonName: "id"),
+                new("Date", "datetime", "Date the money moved", JsonName: "date"),
+                new("Type", "enum:In,Out,Contribution,Draw,Deposit,Withdrawal", "In (also Contribution or Deposit) for money the owner put into the business, Out (also Draw or Withdrawal) for money the owner took out. Leave unmapped when the sheet signs the amount instead", JsonName: "direction"),
+                new("Description", "string", "What the money was for", JsonName: "description"),
+                new("Amount", "decimal", "The amount, positive. A negative amount with no Type column means money out", Required: true, JsonName: "amount"),
+                new("Currency", "string", "Currency code of the amount", JsonName: "currency"),
+                new("Notes", "string", "Additional notes", JsonName: "notes"),
+            ],
+
             [SpreadsheetSheetType.Returns] =
             [
                 new("ID", "string", "Unique identifier (e.g., RET-001)", Required: true, JsonName: "id"),

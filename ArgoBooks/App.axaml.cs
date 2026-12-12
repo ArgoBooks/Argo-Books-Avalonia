@@ -4548,6 +4548,7 @@ public partial class App : Application
             data.BankImportSessions,
             data.Employees,
             data.Assets,
+            data.OwnerMoney,
             data.PendingConversions
         };
         return System.Text.Json.JsonSerializer.Serialize(snapshot);
@@ -4680,7 +4681,8 @@ public partial class App : Application
                || AnyNew("Receipts", data.Receipts.Select(r => r.Id))
                || AnyNew("BankImportSessions", data.BankImportSessions.Select(r => r.Id))
                || AnyNew("Employees", data.Employees.Select(r => r.Id))
-               || AnyNew("Assets", data.Assets.Select(r => r.Id));
+               || AnyNew("Assets", data.Assets.Select(r => r.Id))
+               || AnyNew("OwnerMoney", data.OwnerMoney.Select(r => r.Id));
     }
 
     /// <summary>
@@ -4736,6 +4738,7 @@ public partial class App : Application
         RestoreList(data.BankImportSessions, "BankImportSessions");
         RestoreList(data.Employees, "Employees");
         RestoreList(data.Assets, "Assets");
+        RestoreList(data.OwnerMoney, "OwnerMoney");
         // An entry the restore leaves as it was stays the same object too: a stock undo reads the
         // rate the queue converted its entry at off the entry it holds (StockChange.OldPendingCost).
         var liveEntries = data.PendingConversions

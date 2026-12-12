@@ -27,7 +27,7 @@ public class ExportLayoutMatcherTests : IDisposable
         "Customers", "Invoices", "Invoice Line Items", "Expenses", "Products", "Inventory", "Payments",
         "Suppliers", "Revenue", "Rental Inventory", "Rental Records", "Categories", "Locations",
         "Recurring Invoices", "Stock Adjustments", "Purchase Orders", "Purchase Order Line Items",
-        "Employees", "Pay Runs", "Assets", "Sales Tax Filings",
+        "Employees", "Pay Runs", "Assets", "Owner Money", "Sales Tax Filings",
     ];
 
     private void Workbook(params (string Sheet, string[] Headers, object[][] Rows)[] sheets)

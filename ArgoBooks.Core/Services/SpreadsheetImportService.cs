@@ -952,6 +952,9 @@ public class SpreadsheetImportService
             case SpreadsheetSheetType.Assets:
                 ImportAssets(data, headers, rows, options);
                 break;
+            case SpreadsheetSheetType.OwnerMoney:
+                ImportOwnerMoney(data, headers, rows, options);
+                break;
             case SpreadsheetSheetType.SalesTaxFilings:
                 // Export only: a return records what was reported to the government, so it is filed on the Sales Tax page.
                 break;
@@ -991,6 +994,7 @@ public class SpreadsheetImportService
         SpreadsheetSheetType.PurchaseOrderLineItems => data.PurchaseOrders.SelectMany(po => po.LineItems).Count(),
         SpreadsheetSheetType.Employees => data.Employees.Count,
         SpreadsheetSheetType.Assets => data.Assets.Count,
+        SpreadsheetSheetType.OwnerMoney => data.OwnerMoney.Count,
         SpreadsheetSheetType.Returns => data.Returns.Count,
         SpreadsheetSheetType.LostDamaged => data.LostDamaged.Count,
         _ => 0
@@ -1761,6 +1765,7 @@ public class SpreadsheetImportService
         SpreadsheetSheetType.Returns => data.Returns,
         SpreadsheetSheetType.LostDamaged => data.LostDamaged,
         SpreadsheetSheetType.Assets => data.Assets,
+        SpreadsheetSheetType.OwnerMoney => data.OwnerMoney,
         _ => []
     };
 
@@ -2167,6 +2172,28 @@ public class SpreadsheetImportService
                     return existingAsset != null ? ImportEntityResult.Updated : ImportEntityResult.Inserted;
                 }
                 return ImportEntityResult.Failed;
+            case SpreadsheetSheetType.OwnerMoney:
+                var ownerMoney = JsonSerializer.Deserialize<OwnerMoneyEntry>(jsonStr, opts);
+                if (ownerMoney != null && !string.IsNullOrEmpty(ownerMoney.Id))
+                {
+                    var existingOwnerMoney = data.OwnerMoney.FirstOrDefault(o => o.Id == ownerMoney.Id);
+                    if (skipExisting && existingOwnerMoney != null) return ImportEntityResult.SkippedExisting;
+                    // The amount is stored positive, with the direction giving the sign.
+                    if (ownerMoney.Amount < 0)
+                    {
+                        ownerMoney.Amount = -ownerMoney.Amount;
+                        if (!given.Contains("direction")) ownerMoney.Direction = OwnerMoneyDirection.Out;
+                    }
+                    if (ownerMoney.Amount == 0) return ImportEntityResult.Failed;
+                    if (existingOwnerMoney == null)
+                    {
+                        ownerMoney.ImportSource = options?.ImportSource;
+                        if (!given.Contains("currency")) ownerMoney.Currency = CompanyCurrency(data);
+                    }
+                    data.OwnerMoney.AddOrUpdate(existingOwnerMoney, Merge(ownerMoney, existingOwnerMoney));
+                    return existingOwnerMoney != null ? ImportEntityResult.Updated : ImportEntityResult.Inserted;
+                }
+                return ImportEntityResult.Failed;
 
             default:
                 return ImportEntityResult.Failed;
@@ -2444,6 +2471,7 @@ public class SpreadsheetImportService
             SpreadsheetSheetType.StockAdjustments => data.StockAdjustments.Select(s => s.Id).ToHashSet(),
             SpreadsheetSheetType.PurchaseOrders => data.PurchaseOrders.Select(p => p.Id).ToHashSet(),
             SpreadsheetSheetType.Assets => data.Assets.Select(a => a.Id).ToHashSet(),
+            SpreadsheetSheetType.OwnerMoney => data.OwnerMoney.Select(o => o.Id).ToHashSet(),
             _ => []
         };
     }
@@ -4486,6 +4514,73 @@ Respond with ONLY a JSON array, one entry per product in the same order:
         }
     }
 
+    /// <summary>Money the owner put in or took out. The amount is stored positive, and the Type word or else the sign of the amount gives the direction.</summary>
+    private void ImportOwnerMoney(CompanyData data, List<string> headers, List<List<object?>> rows, ImportOptions? options = null)
+    {
+        var takenIds = TakenIds(data.OwnerMoney.Select(o => o.Id), headers, rows, "ID");
+
+        foreach (var row in rows)
+        {
+            var id = GetString(row, headers, "ID");
+            var amount = GetDecimal(row, headers, "Amount");
+
+            // Owner money must be above zero, so an unreadable or empty amount is not a row.
+            if (amount == 0)
+                continue;
+
+            var typeWord = new string(GetString(row, headers, "Type").Where(char.IsAsciiLetter).ToArray());
+            OwnerMoneyDirection? direction = typeWord.ToLowerInvariant() switch
+            {
+                "in" or "contribution" or "deposit" => OwnerMoneyDirection.In,
+                "out" or "draw" or "withdrawal" => OwnerMoneyDirection.Out,
+                _ => null
+            };
+
+            if (string.IsNullOrWhiteSpace(id))
+                id = new IdGenerator(data).NextOwnerMoneyId(takenIds);
+
+            var existing = data.OwnerMoney.FirstOrDefault(o => o.Id == id);
+            if (options?.SkipExistingRecords == true && existing != null) { options.SkippedCount++; continue; }
+
+            var entry = existing ?? new OwnerMoneyEntry
+            {
+                Currency = CompanyCurrency(data),
+                Date = DateTime.Today,
+                ImportSource = options?.ImportSource
+            };
+
+            bool Has(string column) => headers.Contains(column);
+
+            entry.Id = id;
+            entry.Amount = Math.Abs(amount);
+            if (direction.HasValue)
+                entry.Direction = direction.Value;
+            else if (amount < 0)
+                entry.Direction = OwnerMoneyDirection.Out;
+            else if (existing == null)
+                entry.Direction = OwnerMoneyDirection.In;
+            if (Has("Date"))
+                entry.Date = GetNullableDateTime(row, headers, "Date") ?? entry.Date;
+            if (Has("Description"))
+                entry.Description = GetString(row, headers, "Description");
+            if (Has("Currency") && !string.IsNullOrWhiteSpace(GetString(row, headers, "Currency")))
+                entry.Currency = GetString(row, headers, "Currency").Trim().ToUpperInvariant();
+            if (Has("Notes"))
+                entry.Notes = GetString(row, headers, "Notes");
+
+            entry.UpdatedAt = DateTime.UtcNow;
+            if (existing == null)
+            {
+                entry.CreatedAt = DateTime.UtcNow;
+                data.OwnerMoney.Add(entry);
+            }
+            else if (options != null)
+            {
+                options.UpdatedCount++;
+            }
+        }
+    }
+
     /// <summary>
     /// Reads a yes/no cell. Excel gives a real bool, a CSV gives whatever was typed, and the
     /// app's own export writes True/False, so all three have to be understood.
@@ -5675,6 +5770,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             case SpreadsheetSheetType.RentalRecords: c.Rental = Math.Max(c.Rental, IdGenerator.HighestNumber(ids, "RNT-")); break;
             case SpreadsheetSheetType.Returns: c.Return = Math.Max(c.Return, IdGenerator.HighestNumber(ids, "RET-")); break;
             case SpreadsheetSheetType.LostDamaged: c.LostDamaged = Math.Max(c.LostDamaged, IdGenerator.HighestNumber(ids, "LOST-")); break;
+            case SpreadsheetSheetType.OwnerMoney: c.OwnerMoney = Math.Max(c.OwnerMoney, IdGenerator.HighestNumber(ids, "OWN-")); break;
         }
     }
 
