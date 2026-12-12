@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.ViewModels;
@@ -80,6 +81,42 @@ public class CustomersPageTagTests : ModalViewModelTestBase
         modals.SelectedTagFilterOption = modals.TagFilterOptions.OfType<TagChip>().Single(c => c.Name == "Green Flag");
 
         Assert.Equal("Green Flag", modals.FilterTag);
+        page.Cleanup();
+    }
+
+    [Fact]
+    public void EmptiedDropdownChoice_KeepsTheTagFilter()
+    {
+        var (page, modals) = Wired();
+        modals.OpenFilterModal();
+        modals.FilterTag = "Red Flag";
+        modals.ApplyFiltersCommand.Execute(null);
+
+        modals.SelectedTagFilterOption = null;
+
+        Assert.Equal("Red Flag", modals.FilterTag);
+        page.Cleanup();
+    }
+
+    [Fact]
+    public void ReopeningTheFilterWindow_KeepsTheAppliedTagChosen()
+    {
+        var (page, modals) = Wired();
+        // The window's dropdown empties its choice whenever its list is refilled.
+        modals.TagFilterOptions.CollectionChanged += (_, e) =>
+        {
+            if (e.Action == NotifyCollectionChangedAction.Reset)
+                modals.SelectedTagFilterOption = null;
+        };
+        modals.OpenFilterModal();
+        modals.SelectedTagFilterOption = modals.TagFilterOptions.OfType<TagChip>().Single(c => c.Name == "Red Flag");
+        modals.ApplyFiltersCommand.Execute(null);
+
+        modals.OpenFilterModal();
+        modals.ApplyFiltersCommand.Execute(null);
+
+        Assert.Equal("Red Flag", Assert.IsType<TagChip>(modals.SelectedTagFilterOption).Name);
+        Assert.Equal(["Flagged"], Names(page));
         page.Cleanup();
     }
 

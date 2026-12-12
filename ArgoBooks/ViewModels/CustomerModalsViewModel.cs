@@ -295,6 +295,9 @@ public partial class CustomerModalsViewModel : ViewModelBase
 
     partial void OnSelectedTagFilterOptionChanged(object? value)
     {
+        // The dropdown empties its choice while its list is refilled, and that is not the user picking All.
+        if (value == null)
+            return;
         var tag = value is TagChip chip ? chip.Name : "All";
         if (!string.Equals(tag, FilterTag, StringComparison.OrdinalIgnoreCase))
             FilterTag = tag;
@@ -1024,12 +1027,15 @@ public partial class CustomerModalsViewModel : ViewModelBase
     {
         // The page matches countries after normalising them, so "US" and "United States" are one choice.
         var addresses = App.CompanyManager?.CompanyData?.Customers.Select(c => c.Address) ?? Enumerable.Empty<Address>();
+        var country = FilterCountry;
         OptionLoader.Fill(CountryOptions,
             OptionLoader.Countries(addresses)
                 .Select(Countries.NormalizeCountryOrKeep)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .OrderBy(c => c),
             "All");
+        // The dropdown empties its choice while its list is refilled, so the applied country is chosen again.
+        FilterCountry = country;
     }
 
     private void UpdateTagFilterOptions()
