@@ -310,25 +310,25 @@
         <Setter Property="Background" Value="{DynamicResource DangerIconBgBrush}" />
     </Style>
     <Style Selector="Border.tag-chip.red TextBlock">
-        <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TagChipRedTextBrush}" />
     </Style>
     <Style Selector="Border.tag-chip.yellow">
         <Setter Property="Background" Value="{DynamicResource WarningIconBgBrush}" />
     </Style>
     <Style Selector="Border.tag-chip.yellow TextBlock">
-        <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TagChipYellowTextBrush}" />
     </Style>
     <Style Selector="Border.tag-chip.green">
         <Setter Property="Background" Value="{DynamicResource SuccessIconBgBrush}" />
     </Style>
     <Style Selector="Border.tag-chip.green TextBlock">
-        <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TagChipGreenTextBrush}" />
     </Style>
     <Style Selector="Border.tag-chip.blue">
         <Setter Property="Background" Value="{DynamicResource PrimaryIconBgBrush}" />
     </Style>
     <Style Selector="Border.tag-chip.blue TextBlock">
-        <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TagChipBlueTextBrush}" />
     </Style>
 
 </Styles>
