@@ -6,10 +6,11 @@ namespace ArgoBooks.Tests.Services;
 
 public class ImportSchemaDefinitionTests
 {
-    // Pay runs and sales tax filings are exported to be read, not imported: an approved run's figures are frozen so a reprinted
-    // stub still matches, and a filed return records what was reported to the government.
+    // Pay runs, sales tax filings, loans and loan entries are exported to be read, not imported: an approved run's figures are frozen so a reprinted
+    // stub still matches, a filed return records what was reported to the government, and loan entries post their interest expense on the Loans page.
     private static bool IsImportable(SpreadsheetSheetType type) =>
-        type is not (SpreadsheetSheetType.PayRuns or SpreadsheetSheetType.SalesTaxFilings or SpreadsheetSheetType.Unknown);
+        type is not (SpreadsheetSheetType.PayRuns or SpreadsheetSheetType.SalesTaxFilings or SpreadsheetSheetType.Loans
+            or SpreadsheetSheetType.LoanEntries or SpreadsheetSheetType.Unknown);
 
     [Fact]
     public void GetSchema_ContainsEveryImportableEntityType()
