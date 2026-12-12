@@ -270,4 +270,38 @@ public class ManageTagsViewModelTests : ModalViewModelTestBase
         Assert.Equal("All", page.FilterTag);
         page.Cleanup();
     }
+
+    [Fact]
+    public void CustomersFilter_ATagNamedAllNeverTouchesTheNoFilterValue()
+    {
+        AddCustomer("CUS-1", "All", "Gone");
+        var page = new CustomersPageViewModel { ActiveFilterCount = 1 };
+        var vm = OpenedViewModel();
+        vm.TagsChanged += page.OnTagsChanged;
+
+        Rename(vm, "All", "Everyone");
+        Assert.Equal("All", page.FilterTag);
+
+        Run(() => vm.DeleteCommand.ExecuteAsync(Row(vm, "Everyone")), accept: true);
+        Assert.Equal("All", page.FilterTag);
+        Assert.Equal(1, page.ActiveFilterCount);
+
+        AddCustomer("CUS-2", "all");
+        vm.Open();
+        Run(() => vm.DeleteCommand.ExecuteAsync(Row(vm, "all")), accept: true);
+        Assert.Equal("All", page.FilterTag);
+        Assert.Equal(1, page.ActiveFilterCount);
+        page.Cleanup();
+    }
+
+    [Fact]
+    public void ModalsFilter_ATagNamedAllNeverTouchesTheNoFilterValue()
+    {
+        AddCustomer("CUS-1", "All");
+        var modals = new CustomerModalsViewModel();
+        modals.ManageTags.Open();
+
+        Rename(modals.ManageTags, "All", "Everyone");
+        Assert.Equal("All", modals.FilterTag);
+    }
 }

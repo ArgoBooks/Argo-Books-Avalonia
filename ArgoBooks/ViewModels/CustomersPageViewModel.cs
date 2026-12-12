@@ -185,9 +185,9 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
     /// </summary>
     internal void OnTagsChanged(object? sender, TagsChangedEventArgs e)
     {
-        if (e.RenamedFrom != null && string.Equals(FilterTag, e.RenamedFrom, StringComparison.OrdinalIgnoreCase))
+        if (e.RenamedFrom != null && FilterTag != "All" && string.Equals(FilterTag, e.RenamedFrom, StringComparison.OrdinalIgnoreCase))
             FilterTag = e.RenamedTo!;
-        else if (e.Deleted != null && string.Equals(FilterTag, e.Deleted, StringComparison.OrdinalIgnoreCase))
+        else if (e.Deleted != null && FilterTag != "All" && string.Equals(FilterTag, e.Deleted, StringComparison.OrdinalIgnoreCase))
         {
             FilterTag = "All";
             ActiveFilterCount = Math.Max(0, ActiveFilterCount - 1);

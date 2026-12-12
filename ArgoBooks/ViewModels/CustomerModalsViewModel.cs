@@ -400,9 +400,9 @@ public partial class CustomerModalsViewModel : ViewModelBase
     // The form's own tag filter follows a renamed tag, and falls back to All when its tag is deleted.
     private void OnTagsChanged(object? sender, TagsChangedEventArgs e)
     {
-        if (e.RenamedFrom != null && string.Equals(FilterTag, e.RenamedFrom, StringComparison.OrdinalIgnoreCase))
+        if (e.RenamedFrom != null && FilterTag != "All" && string.Equals(FilterTag, e.RenamedFrom, StringComparison.OrdinalIgnoreCase))
             FilterTag = e.RenamedTo!;
-        else if (e.Deleted != null && string.Equals(FilterTag, e.Deleted, StringComparison.OrdinalIgnoreCase))
+        else if (e.Deleted != null && FilterTag != "All" && string.Equals(FilterTag, e.Deleted, StringComparison.OrdinalIgnoreCase))
             FilterTag = "All";
     }
 
