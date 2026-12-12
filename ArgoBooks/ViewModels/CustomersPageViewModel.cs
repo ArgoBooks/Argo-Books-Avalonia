@@ -482,6 +482,12 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
 
     #region Filter Modal
 
+    [RelayCommand]
+    private void OpenManageTags()
+    {
+        App.CustomerModalsViewModel?.ManageTags.Open();
+    }
+
     /// <summary>
     /// Opens the filter modal.
     /// </summary>

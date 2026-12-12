@@ -60,6 +60,19 @@
                                 EmptyTitle="{loc:Loc 'No customers found'}"
                                 EmptyMessage="{loc:Loc 'Add your first customer to start managing your customer relationships.'}">
 
+                <table:ArgoTable.ExtraButtonsContent>
+                    <Button Classes="secondary-button"
+                            Classes.compact="{Binding $parent[table:ArgoTable].IsCompactMode}"
+                            Classes.medium="{Binding $parent[table:ArgoTable].IsMediumMode}"
+                            Command="{Binding OpenManageTagsCommand}"
+                            ToolTip.Tip="{loc:Loc 'Rename, recolor or delete tags'}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <PathIcon Data="{x:Static icons:Icons.Categories}" Width="16" Height="16" />
+                            <TextBlock Text="{loc:Loc 'Manage Tags'}" IsVisible="{Binding $parent[table:ArgoTable].ShowButtonText}" />
+                        </StackPanel>
+                    </Button>
+                </table:ArgoTable.ExtraButtonsContent>
+
                 <!-- Table Header Content - Using ArgoTableHeader for reduced boilerplate -->
                 <table:ArgoTable.HeaderContent>
                     <StackPanel Orientation="Horizontal">
