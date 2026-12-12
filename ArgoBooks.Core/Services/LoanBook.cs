@@ -47,7 +47,7 @@ public static class LoanBook
         return steps.ToChange();
     }
 
-    /// <summary>Writes <paramref name="edited"/> over the loan and rebuilds its interest expenses so they carry the new name and currency.</summary>
+    /// <summary>Writes <paramref name="edited"/> over the loan and rebuilds its interest expenses when the name changes, so their descriptions follow.</summary>
     public static LoanBookChange UpdateLoan(CompanyData data, Loan loan, Loan edited)
     {
         var steps = new Steps();
@@ -56,6 +56,9 @@ public static class LoanBook
         after.Id = loan.Id;
         loan.CopyFrom(after);
         steps.Add(() => loan.CopyFrom(before), () => loan.CopyFrom(after));
+
+        if (before.Name == after.Name)
+            return steps.ToChange();
 
         foreach (var entry in data.LoanEntries.Where(e => e.LoanId == loan.Id).ToList())
         {
@@ -166,8 +169,11 @@ public static class LoanBook
 
     #region The interest expense
 
-    private static Expense Build(CompanyData data, Loan loan, LoanEntry entry, string productId) =>
-        TransactionFactory.CreateExpense(data, new TransactionDraft(
+    private static Expense Build(CompanyData data, Loan loan, LoanEntry entry, string productId, string? keepId = null)
+    {
+        // The factory takes the next expense id, so a rebuild hands that number back.
+        var counter = data.IdCounters.Expense;
+        var expense = TransactionFactory.CreateExpense(data, new TransactionDraft(
             Date: entry.Date,
             Description: $"Interest - {loan.Name}",
             Total: entry.Interest,
@@ -175,6 +181,13 @@ public static class LoanBook
             Notes: null,
             OriginalCurrency: loan.Currency,
             ProductId: productId));
+        if (keepId != null)
+        {
+            data.IdCounters.Expense = counter;
+            expense.Id = keepId;
+        }
+        return expense;
+    }
 
     private static Expense AddExpense(CompanyData data, Loan loan, LoanEntry entry, Steps steps)
     {
@@ -200,8 +213,7 @@ public static class LoanBook
     private static void ReplaceExpense(CompanyData data, Loan loan, LoanEntry entry, Expense old, Steps steps)
     {
         var product = EnsureInterestProduct(data, steps);
-        var fresh = Build(data, loan, entry, product.Id);
-        fresh.Id = old.Id;
+        var fresh = Build(data, loan, entry, product.Id, old.Id);
         fresh.CreatedAt = old.CreatedAt;
         UsdConversion.Apply(data, fresh, UsdConversion.CachedRate(loan.Currency, entry.Date));
         Swap(data, old, fresh);

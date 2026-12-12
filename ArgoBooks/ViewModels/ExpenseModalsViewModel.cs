@@ -139,6 +139,11 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         try
         {
             if (item == null) return;
+            if (IsLoanInterest(item.Id))
+            {
+                await ShowLoanInterestNoticeAsync();
+                return;
+            }
             await WaitForReceiptsAsync();
             if (LoadIntoForm(item) is not { } expense) return;
 
@@ -196,10 +201,6 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         // A return points at the purchase's lines and amounts, so they stay as they were while it has one.
         if (ReturnRefunds.ReturnForCredit(companyData!, expense.Id) != null
             || companyData!.Returns.Any(r => r.OriginalTransactionId == expense.Id))
-            return null;
-
-        // Loan interest is changed on the Loans page, where the payment it belongs to is.
-        if (LoanBook.InterestExpenseIds(companyData).Contains(expense.Id))
             return null;
 
         LoadCounterpartyOptions();
@@ -280,7 +281,12 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
     {
         try
         {
-            if (item == null || IsLoanInterest(item.Id)) return;
+            if (item == null) return;
+            if (IsLoanInterest(item.Id))
+            {
+                await ShowLoanInterestNoticeAsync();
+                return;
+            }
 
             if (!await ConfirmDeleteAsync("Delete Expense".Translate(),
                     "Are you sure you want to delete this expense?\n\nID: {0}\nProduct: {1}\nAmount: {2}".TranslateFormat(item.Id, item.ProductDescription, item.TotalFormatted)))
@@ -304,6 +310,9 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
 
         DeleteTransactionWithUndo(companyData, companyData.Expenses, expense, isExpense: true);
     }
+
+    private static Task ShowLoanInterestNoticeAsync() =>
+        App.ShowWarningDialogAsync("Loan Interest".Translate(), "Loan interest is changed on the Loans page.".Translate());
 
     private static bool IsLoanInterest(string expenseId) =>
         App.CompanyManager?.CompanyData is { } data && LoanBook.InterestExpenseIds(data).Contains(expenseId);

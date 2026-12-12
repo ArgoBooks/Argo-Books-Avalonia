@@ -257,6 +257,38 @@ public class LoanBookTests
     }
 
     [Fact]
+    public void UpdatePayment_DoesNotUseUpAnExpenseId()
+    {
+        var (data, loan) = Company();
+        var entry = Payment(loan, 50m);
+        LoanBook.AddEntry(data, entry);
+        var edited = entry.Clone();
+        edited.Interest = 80m;
+        var counter = data.IdCounters.Expense;
+
+        LoanBook.UpdateEntry(data, entry, edited);
+
+        Assert.Equal(counter, data.IdCounters.Expense);
+    }
+
+    [Fact]
+    public void EditingLoanNotes_LeavesInterestExpensesAlone()
+    {
+        var (data, loan) = Company();
+        var entry = Payment(loan, 50m);
+        LoanBook.AddEntry(data, entry);
+        var expense = InterestExpense(data, entry);
+        var updatedAt = expense.UpdatedAt;
+        var edited = loan.Clone();
+        edited.Notes = "Paid monthly";
+
+        LoanBook.UpdateLoan(data, loan, edited);
+
+        Assert.Same(expense, Assert.Single(data.Expenses));
+        Assert.Equal(updatedAt, expense.UpdatedAt);
+    }
+
+    [Fact]
     public void InterestExpenseIds_ListsLinkedExpenses()
     {
         var (data, loan) = Company();
