@@ -82,9 +82,15 @@ public class OwnerMoneyNavigationTests : ModalViewModelTestBase
         });
         var palette = new QuickActionsViewModel();
 
+        var searched = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         palette.SearchQuery = query;
-        for (var i = 0; i < 100 && !palette.SearchResults.Any(r => r.NavigationTarget == PageNames.OwnerMoney); i++)
-            await Task.Delay(50);
+        // Setting the query raises this at once with no results, so listening starts afterwards and only the delayed record search, which raises it after filling the results, can end the wait.
+        palette.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(QuickActionsViewModel.HasSearchResults))
+                searched.TrySetResult();
+        };
+        await searched.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
         var result = Assert.Single(palette.SearchResults, r => r.NavigationTarget == PageNames.OwnerMoney);
         Assert.Equal("OWN-00007", result.EntityId);

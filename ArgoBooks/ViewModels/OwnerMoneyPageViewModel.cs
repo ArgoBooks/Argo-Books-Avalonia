@@ -88,6 +88,8 @@ public partial class OwnerMoneyPageViewModel : SortablePageViewModelBase
     public OwnerMoneyPageViewModel(OwnerMoneyModalsViewModel? modals = null)
     {
         _modals = modals;
+        // The modals outlive this page, so filters applied before it was built still narrow the table and need their count shown.
+        ActiveFilterCount = _modals?.ActiveFilterCount ?? 0;
         LoadEntries();
 
         EnableDeferredUndoRefresh(p => p == PageNames.OwnerMoney, LoadEntries);

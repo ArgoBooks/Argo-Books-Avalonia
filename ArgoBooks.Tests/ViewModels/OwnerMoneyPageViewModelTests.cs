@@ -63,4 +63,21 @@ public class OwnerMoneyPageViewModelTests : ModalViewModelTestBase
         Assert.Equal(1, modals.ActiveFilterCount);
         page.Cleanup();
     }
+
+    [Fact]
+    public void Page_BuiltWhileAFilterIsApplied_CountsIt()
+    {
+        Add("OWN-00001", OwnerMoneyDirection.In, 500m, DateTime.Today);
+        Add("OWN-00002", OwnerMoneyDirection.Out, 50m, DateTime.Today);
+        var modals = new OwnerMoneyModalsViewModel();
+        modals.OpenFilterCommand.Execute(null);
+        modals.FilterType = "Money Out";
+        modals.ApplyFiltersCommand.Execute(null);
+
+        var page = new OwnerMoneyPageViewModel(modals);
+
+        Assert.Equal("OWN-00002", Assert.Single(page.Entries).Id);
+        Assert.Equal(1, page.ActiveFilterCount);
+        page.Cleanup();
+    }
 }
