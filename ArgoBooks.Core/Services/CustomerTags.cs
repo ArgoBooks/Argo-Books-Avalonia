@@ -150,7 +150,7 @@ public static partial class CustomerTags
         var color = ColorOf(data.Settings, from);
         DropColor(data.Settings, from);
         if (hadColor && !combine)
-            colors[target] = color;
+            SetColor(data.Settings, target, color);
         return changed;
     }
 

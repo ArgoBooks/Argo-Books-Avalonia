@@ -55,6 +55,19 @@ public class CustomerTagsManageTests
     }
 
     [Fact]
+    public void Rename_KeepsOneColorEntryWhenAStaleOtherCapitalsEntryExists()
+    {
+        var data = WithCustomers(["Old"]);
+        data.Settings.CustomerTagColors["vip"] = CustomerTagColor.Green;
+        data.Settings.CustomerTagColors["Old"] = CustomerTagColor.Red;
+
+        CustomerTags.Rename(data, "Old", "VIP");
+
+        Assert.Equal(CustomerTagColor.Red, CustomerTags.ColorOf(data.Settings, "VIP"));
+        Assert.Equal(["VIP"], data.Settings.CustomerTagColors.Keys);
+    }
+
+    [Fact]
     public void Rename_IntoAnotherTagCombinesThem()
     {
         var data = WithCustomers(["Old", "Keep"], ["Keep", "Old"], ["Old"]);
