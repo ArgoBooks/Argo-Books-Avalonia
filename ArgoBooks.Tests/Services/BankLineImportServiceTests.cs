@@ -311,4 +311,42 @@ public class BankLineImportServiceTests
         Assert.True(expense.BankMatched);
         Assert.Equal("S1", expense.BankMatchedLineId);
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Undo_ReleasesStatementLinesMatchedToItsOwnerMoney_AndRedoRelinksThem(bool linkToBankLine)
+    {
+        var data = new CompanyData();
+        var date = new DateTime(2026, 4, 5);
+        var statementLine = new BankStatementLine { Id = "S1", Date = date, Description = "OWNER DRAW", Amount = -500m };
+        data.BankImportSessions.Add(new BankImportSession { Id = "SESSION", Lines = [statementLine] });
+
+        var resolutionLine = linkToBankLine
+            ? statementLine
+            : new BankStatementLine { Id = "PARSED", Date = date, Description = "OWNER DRAW", Amount = -500m };
+        var creation = new BankLineImportService().CreateFromLines(data,
+            [new BankLineResolution { Line = resolutionLine, Type = BookRecordType.OwnerMoney }], linkToBankLine);
+        if (!linkToBankLine)
+            new BankMatchingService().MatchDeterministic([statementLine], data, new BankMatchingOptions());
+        var entry = Assert.Single(data.OwnerMoney);
+        Assert.Equal(OwnerMoneyDirection.Out, entry.Direction);
+        Assert.Empty(data.Expenses);
+        Assert.Equal(BookRecordType.OwnerMoney, statementLine.MatchedRecordType);
+        Assert.Equal(entry.Id, statementLine.MatchedRecordId);
+
+        creation.Undo(data);
+
+        Assert.Empty(data.OwnerMoney);
+        Assert.Equal(BankLineMatchStatus.Unmatched, statementLine.MatchStatus);
+        Assert.Null(statementLine.MatchedRecordId);
+
+        creation.Redo(data);
+
+        Assert.Same(entry, Assert.Single(data.OwnerMoney));
+        Assert.Equal(BankLineMatchStatus.Matched, statementLine.MatchStatus);
+        Assert.Equal(entry.Id, statementLine.MatchedRecordId);
+        Assert.True(entry.BankMatched);
+        Assert.Equal("S1", entry.BankMatchedLineId);
+    }
 }

@@ -10,6 +10,7 @@ namespace ArgoBooks.Core.Services;
 public class BankImportCreation
 {
     public List<Transaction> CreatedTransactions { get; } = [];
+    public List<OwnerMoneyEntry> CreatedOwnerMoney { get; } = [];
     public List<object> CreatedEntities { get; } = [];
 
     private readonly List<ReleasedLine> _releasedLines = [];
@@ -23,6 +24,9 @@ public class BankImportCreation
             if (tx is Expense e) data.Expenses.RemoveRecord(e);
             else if (tx is Revenue r) data.Revenues.RemoveRecord(r);
         }
+
+        foreach (var entry in CreatedOwnerMoney)
+            data.OwnerMoney.RemoveRecord(entry);
 
         foreach (var entity in CreatedEntities)
         {
@@ -55,6 +59,9 @@ public class BankImportCreation
             else if (tx is Revenue r) data.Revenues.RestoreRecord(r);
         }
 
+        foreach (var entry in CreatedOwnerMoney)
+            data.OwnerMoney.RestoreRecord(entry);
+
         // A row converted before the undo already has its USD figure, so only still-pending rows requeue.
         foreach (var tx in CreatedTransactions)
             UsdConversion.Requeue(data, tx);
@@ -76,8 +83,10 @@ public class BankImportCreation
             if (line.MatchStatus != BankLineMatchStatus.Matched || line.MatchedRecordType is not { } type)
                 continue;
 
-            var record = CreatedTransactions.FirstOrDefault(t =>
-                t.Id == line.MatchedRecordId && (t is Revenue ? BookRecordType.Revenue : BookRecordType.Expense) == type);
+            IRecord? record = type == BookRecordType.OwnerMoney
+                ? CreatedOwnerMoney.FirstOrDefault(o => o.Id == line.MatchedRecordId)
+                : CreatedTransactions.FirstOrDefault(t =>
+                    t.Id == line.MatchedRecordId && (t is Revenue ? BookRecordType.Revenue : BookRecordType.Expense) == type);
             if (record == null) continue;
 
             _releasedLines.Add(new ReleasedLine(line, record, type, line.MatchedDate, line.MatchConfidence));
@@ -96,9 +105,19 @@ public class BankImportCreation
             // The line was matched or ignored some other way in between, so the row gives up its flag.
             if (released.Line.MatchStatus is BankLineMatchStatus.Matched or BankLineMatchStatus.Ignored)
             {
-                released.Record.BankMatched = false;
-                released.Record.BankMatchedDate = null;
-                released.Record.BankMatchedLineId = null;
+                switch (released.Record)
+                {
+                    case Transaction t:
+                        t.BankMatched = false;
+                        t.BankMatchedDate = null;
+                        t.BankMatchedLineId = null;
+                        break;
+                    case OwnerMoneyEntry o:
+                        o.BankMatched = false;
+                        o.BankMatchedDate = null;
+                        o.BankMatchedLineId = null;
+                        break;
+                }
                 continue;
             }
 
@@ -113,12 +132,12 @@ public class BankImportCreation
     }
 
     private sealed record ReleasedLine(
-        BankStatementLine Line, Transaction Record, BookRecordType Type, DateTime? MatchedDate, double Confidence);
+        BankStatementLine Line, IRecord Record, BookRecordType Type, DateTime? MatchedDate, double Confidence);
 }
 
 /// <summary>
-/// Turns resolved unmatched bank lines into Expense/Revenue transactions, auto-creating any
-/// new supplier/customer/category, and marks each line matched to its new transaction.
+/// Turns resolved unmatched bank lines into Expense/Revenue transactions or owner money entries,
+/// auto-creating any new supplier/customer/category, and marks each line matched to its new record.
 /// </summary>
 /// <param name="rates">
 /// The USD rate for a currency on a date. Injectable so tests needn't install the exchange rate
@@ -142,9 +161,40 @@ public class BankLineImportService(UsdRateSource? rates = null)
         var productCache = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var expenseIds = IdGenerator.TakenSet(data.Expenses.Select(e => e.Id));
         var revenueIds = IdGenerator.TakenSet(data.Revenues.Select(r => r.Id));
+        var ownerMoneyIds = IdGenerator.TakenSet(data.OwnerMoney.Select(o => o.Id));
 
         foreach (var r in resolutions)
         {
+            if (r.Type == BookRecordType.OwnerMoney)
+            {
+                var entry = new OwnerMoneyEntry
+                {
+                    Id = new IdGenerator(data).NextOwnerMoneyId(ownerMoneyIds),
+                    Date = r.Line.Date.Date,
+                    Direction = r.Line.Amount > 0 ? OwnerMoneyDirection.In : OwnerMoneyDirection.Out,
+                    Amount = Math.Abs(r.Line.Amount),
+                    Currency = companyCurrency,
+                    Description = r.Line.Description.Trim(),
+                    ImportSource = "Bank statement",
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                if (linkToBankLine)
+                {
+                    entry.BankMatched = true;
+                    entry.BankMatchedLineId = r.Line.Id;
+                    entry.BankMatchedDate = DateTime.UtcNow;
+                }
+
+                data.OwnerMoney.Add(entry);
+
+                if (linkToBankLine)
+                    MarkLineMatched(r.Line, BookRecordType.OwnerMoney, entry.Id);
+
+                creation.CreatedOwnerMoney.Add(entry);
+                continue;
+            }
+
             var isExpense = r.Type == BookRecordType.Expense;
 
             // Resolve / create counterparty.
@@ -198,18 +248,21 @@ public class BankLineImportService(UsdRateSource? rates = null)
             else data.Revenues.Add((Revenue)tx);
 
             if (linkToBankLine)
-            {
-                r.Line.MatchStatus = BankLineMatchStatus.Matched;
-                r.Line.MatchedRecordType = r.Type;
-                r.Line.MatchedRecordId = tx.Id;
-                r.Line.MatchedDate = DateTime.UtcNow;
-            }
+                MarkLineMatched(r.Line, r.Type, tx.Id);
 
             creation.CreatedTransactions.Add(tx);
         }
 
         data.MarkAsModified();
         return creation;
+    }
+
+    private static void MarkLineMatched(BankStatementLine line, BookRecordType type, string recordId)
+    {
+        line.MatchStatus = BankLineMatchStatus.Matched;
+        line.MatchedRecordType = type;
+        line.MatchedRecordId = recordId;
+        line.MatchedDate = DateTime.UtcNow;
     }
 
 
