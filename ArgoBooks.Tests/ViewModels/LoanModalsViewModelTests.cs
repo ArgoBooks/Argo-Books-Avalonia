@@ -301,4 +301,101 @@ public class LoanModalsViewModelTests : ModalViewModelTestBase
             SynchronizationContext.SetSynchronizationContext(priorContext);
         }
     }
+
+    /// <summary>Starts a close request; answers the discard question with Discard or Cancel, and says whether one was asked.</summary>
+    private static bool RequestClose(Func<Task> close, bool discard)
+    {
+        var dialog = new ConfirmationDialogViewModel();
+        var priorDialog = ConfirmationDialogProperty.GetValue(null);
+        var priorContext = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(null);
+        ConfirmationDialogProperty.SetValue(null, dialog);
+        try
+        {
+            _ = close();
+            var asked = dialog.IsOpen;
+            if (asked)
+            {
+                if (discard) dialog.PrimaryActionCommand.Execute(null);
+                else dialog.CancelActionCommand.Execute(null);
+            }
+            return asked;
+        }
+        finally
+        {
+            ConfirmationDialogProperty.SetValue(null, priorDialog);
+            SynchronizationContext.SetSynchronizationContext(priorContext);
+        }
+    }
+
+    [Fact]
+    public void RequestCloseLoanForm_UnchangedClosesWithoutAsking()
+    {
+        var modals = NewModals();
+        modals.OpenNewLoan();
+
+        Assert.False(RequestClose(modals.RequestCloseLoanFormAsync, discard: false));
+        Assert.False(modals.IsLoanFormOpen);
+    }
+
+    [Fact]
+    public void RequestCloseLoanForm_ChangedAsksAndDeclineKeepsItOpen()
+    {
+        var modals = NewModals();
+        modals.OpenNewLoan();
+        modals.FormName = "Truck loan";
+
+        Assert.True(RequestClose(modals.RequestCloseLoanFormAsync, discard: false));
+        Assert.True(modals.IsLoanFormOpen);
+        Assert.True(RequestClose(modals.RequestCloseLoanFormAsync, discard: true));
+        Assert.False(modals.IsLoanFormOpen);
+    }
+
+    [Fact]
+    public void RequestCloseEntryForm_UnchangedClosesWithoutAsking()
+    {
+        AddEntry("LNE-00001", AddLoan(rate: 6m), LoanEntryKind.Borrowed, 1000m, new DateTime(2026, 1, 1));
+        var modals = NewModals();
+        modals.OpenRecordPayment();
+
+        Assert.False(RequestClose(modals.RequestCloseEntryFormAsync, discard: false));
+        Assert.False(modals.IsEntryFormOpen);
+    }
+
+    [Fact]
+    public void RequestCloseEntryForm_ChangedAsksAndDeclineKeepsItOpen()
+    {
+        AddEntry("LNE-00001", AddLoan(), LoanEntryKind.Borrowed, 1000m, new DateTime(2026, 1, 1));
+        var modals = NewModals();
+        modals.OpenRecordPayment();
+        modals.EntryAmountText = "100";
+
+        Assert.True(RequestClose(modals.RequestCloseEntryFormAsync, discard: false));
+        Assert.True(modals.IsEntryFormOpen);
+        Assert.True(RequestClose(modals.RequestCloseEntryFormAsync, discard: true));
+        Assert.False(modals.IsEntryFormOpen);
+    }
+
+    [Fact]
+    public void OpenRecordPaymentOrNewLoan_WithNoLoansOpensTheLoanForm()
+    {
+        var modals = NewModals();
+
+        modals.OpenRecordPaymentOrNewLoan();
+
+        Assert.True(modals.IsLoanFormOpen);
+        Assert.False(modals.IsEntryFormOpen);
+    }
+
+    [Fact]
+    public void OpenRecordPaymentOrNewLoan_WithALoanOpensThePaymentForm()
+    {
+        AddEntry("LNE-00001", AddLoan(), LoanEntryKind.Borrowed, 1000m, new DateTime(2026, 1, 1));
+        var modals = NewModals();
+
+        modals.OpenRecordPaymentOrNewLoan();
+
+        Assert.True(modals.IsEntryFormOpen);
+        Assert.False(modals.IsLoanFormOpen);
+    }
 }

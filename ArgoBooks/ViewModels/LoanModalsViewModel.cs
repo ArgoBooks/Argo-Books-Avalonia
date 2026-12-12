@@ -151,6 +151,7 @@ public partial class LoanModalsViewModel : ViewModelBase
         FormDate = DateTimeOffset.Now;
         FormNotes = string.Empty;
         ClearLoanErrors();
+        _loanOriginal = CaptureLoan();
         IsLoanFormOpen = true;
     }
 
@@ -165,6 +166,7 @@ public partial class LoanModalsViewModel : ViewModelBase
         FormRateText = RateString(loan.AnnualRatePercent);
         FormNotes = loan.Notes;
         ClearLoanErrors();
+        _loanOriginal = CaptureLoan();
         IsLoanFormOpen = true;
     }
 
@@ -178,6 +180,21 @@ public partial class LoanModalsViewModel : ViewModelBase
 
     [RelayCommand]
     public void CloseLoanForm() => IsLoanFormOpen = false;
+
+    private sealed record LoanFormState(string Name, string Lender, string Rate, bool IsExisting, string Amount, DateTimeOffset? Date, string Notes);
+
+    // The form as it opened, so closing it only asks to discard when something was changed.
+    private LoanFormState? _loanOriginal;
+
+    private LoanFormState CaptureLoan() => new(FormName, FormLender, FormRateText, FormIsExisting, FormAmountText, FormDate, FormNotes);
+
+    [RelayCommand]
+    public async Task RequestCloseLoanFormAsync()
+    {
+        if (CaptureLoan() != _loanOriginal && !(IsLoanEditMode ? await ConfirmDiscardEditsAsync() : await ConfirmDiscardNewAsync()))
+            return;
+        IsLoanFormOpen = false;
+    }
 
     [RelayCommand]
     public void SaveLoan()
@@ -457,7 +474,17 @@ public partial class LoanModalsViewModel : ViewModelBase
 
         FillInterest();
         RefreshEntryFigures();
+        _entryOriginal = CaptureEntry();
         IsEntryFormOpen = true;
+    }
+
+    /// <summary>Opens the payment form, or the New Loan form when there is no loan to pay yet.</summary>
+    public void OpenRecordPaymentOrNewLoan()
+    {
+        if (Data?.Loans.Count > 0)
+            OpenRecordPayment();
+        else
+            OpenNewLoan();
     }
 
     [RelayCommand]
@@ -477,6 +504,21 @@ public partial class LoanModalsViewModel : ViewModelBase
 
     [RelayCommand]
     public void CloseEntryForm() => IsEntryFormOpen = false;
+
+    private sealed record EntryFormState(Loan? Loan, DateTimeOffset? Date, string Amount, string Interest, string Description, string Notes);
+
+    // The form as it opened, so closing it only asks to discard when something was changed.
+    private EntryFormState? _entryOriginal;
+
+    private EntryFormState CaptureEntry() => new(SelectedLoan, EntryDate, EntryAmountText, EntryInterestText, EntryDescription, EntryNotes);
+
+    [RelayCommand]
+    public async Task RequestCloseEntryFormAsync()
+    {
+        if (CaptureEntry() != _entryOriginal && !(IsEntryEditMode ? await ConfirmDiscardEditsAsync() : await ConfirmDiscardNewAsync()))
+            return;
+        IsEntryFormOpen = false;
+    }
 
     [RelayCommand]
     public void SaveEntry()

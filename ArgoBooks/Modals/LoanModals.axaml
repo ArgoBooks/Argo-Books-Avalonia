@@ -38,39 +38,40 @@
                     <Grid RowDefinitions="Auto,*,Auto">
                         <controls:ModalHeader Grid.Row="0" Title="{Binding HistoryTitle}" CloseCommand="{Binding CloseHistoryCommand}" />
 
-                        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
-                            <StackPanel>
-                                <Border Background="{DynamicResource SurfaceAltBrush}"
-                                        BorderBrush="{DynamicResource BorderBrush}"
-                                        BorderThickness="0,0,0,1"
-                                        Padding="24,0,0,0">
-                                    <StackPanel Orientation="Horizontal">
-                                    <table:ArgoTableHeader Header="{loc:Loc Date}" ColumnName="Date"
-                                                           ColumnWidth="{Binding Source={x:Static app:App.LoanEntriesColumnWidths}, Path=DateColumnWidth}"
-                                                           IsSortable="False" IsResizable="False" />
-                                    <table:ArgoTableHeader Header="{loc:Loc Type}" ColumnName="Type"
-                                                           ColumnWidth="{Binding Source={x:Static app:App.LoanEntriesColumnWidths}, Path=TypeColumnWidth}"
-                                                           IsSortable="False" IsResizable="False" />
-                                    <table:ArgoTableHeader Header="{loc:Loc Amount}" ColumnName="Amount"
-                                                           ColumnWidth="{Binding Source={x:Static app:App.LoanEntriesColumnWidths}, Path=AmountColumnWidth}"
-                                                           IsSortable="False" IsResizable="False" />
-                                    <table:ArgoTableHeader Header="{loc:Loc Interest}" ColumnName="Interest"
-                                                           ColumnWidth="{Binding Source={x:Static app:App.LoanEntriesColumnWidths}, Path=InterestColumnWidth}"
-                                                           IsSortable="False" IsResizable="False" />
-                                    <table:ArgoTableHeader Header="{loc:Loc Principal}" ColumnName="Principal"
-                                                           ColumnWidth="{Binding Source={x:Static app:App.LoanEntriesColumnWidths}, Path=PrincipalColumnWidth}"
-                                                           IsSortable="False" IsResizable="False" />
-                                    <table:ArgoTableHeader Header="{loc:Loc 'Owed After'}" ColumnName="OwedAfter"
-                                                           ColumnWidth="{Binding Source={x:Static app:App.LoanEntriesColumnWidths}, Path=OwedAfterColumnWidth}"
-                                                           IsSortable="False" IsResizable="False" />
-                                    <table:ArgoTableHeader Header="{loc:Loc Bank}" ColumnName="Bank"
-                                                           ColumnWidth="{Binding Source={x:Static app:App.LoanEntriesColumnWidths}, Path=BankColumnWidth}"
-                                                           IsSortable="False" IsResizable="False" />
-                                        <table:ArgoTableHeader Header="{loc:Loc Actions}" ColumnName="Actions"
-                                                               ColumnWidth="{Binding Source={x:Static app:App.LoanEntriesColumnWidths}, Path=ActionsColumnWidth}"
-                                                               IsSortable="False" IsResizable="False" ShowSeparator="False" />
-                                    </StackPanel>
-                                </Border>
+                        <Grid Grid.Row="1" RowDefinitions="Auto,*">
+                            <Border Grid.Row="0" Background="{DynamicResource SurfaceAltBrush}"
+                                    BorderBrush="{DynamicResource BorderBrush}"
+                                    BorderThickness="0,0,0,1"
+                                    Padding="24,0,0,0">
+                                <StackPanel Orientation="Horizontal">
+                                <table:ArgoTableHeader Header="{loc:Loc Date}" ColumnName="Date"
+                                                       ColumnWidth="{Binding Source={x:Static app:App.LoanEntriesColumnWidths}, Path=DateColumnWidth}"
+                                                       IsSortable="False" IsResizable="False" />
+                                <table:ArgoTableHeader Header="{loc:Loc Type}" ColumnName="Type"
+                                                       ColumnWidth="{Binding Source={x:Static app:App.LoanEntriesColumnWidths}, Path=TypeColumnWidth}"
+                                                       IsSortable="False" IsResizable="False" />
+                                <table:ArgoTableHeader Header="{loc:Loc Amount}" ColumnName="Amount"
+                                                       ColumnWidth="{Binding Source={x:Static app:App.LoanEntriesColumnWidths}, Path=AmountColumnWidth}"
+                                                       IsSortable="False" IsResizable="False" />
+                                <table:ArgoTableHeader Header="{loc:Loc Interest}" ColumnName="Interest"
+                                                       ColumnWidth="{Binding Source={x:Static app:App.LoanEntriesColumnWidths}, Path=InterestColumnWidth}"
+                                                       IsSortable="False" IsResizable="False" />
+                                <table:ArgoTableHeader Header="{loc:Loc Principal}" ColumnName="Principal"
+                                                       ColumnWidth="{Binding Source={x:Static app:App.LoanEntriesColumnWidths}, Path=PrincipalColumnWidth}"
+                                                       IsSortable="False" IsResizable="False" />
+                                <table:ArgoTableHeader Header="{loc:Loc 'Owed After'}" ColumnName="OwedAfter"
+                                                       ColumnWidth="{Binding Source={x:Static app:App.LoanEntriesColumnWidths}, Path=OwedAfterColumnWidth}"
+                                                       IsSortable="False" IsResizable="False" />
+                                <table:ArgoTableHeader Header="{loc:Loc Bank}" ColumnName="Bank"
+                                                       ColumnWidth="{Binding Source={x:Static app:App.LoanEntriesColumnWidths}, Path=BankColumnWidth}"
+                                                       IsSortable="False" IsResizable="False" />
+                                    <table:ArgoTableHeader Header="{loc:Loc Actions}" ColumnName="Actions"
+                                                           ColumnWidth="{Binding Source={x:Static app:App.LoanEntriesColumnWidths}, Path=ActionsColumnWidth}"
+                                                           IsSortable="False" IsResizable="False" ShowSeparator="False" />
+                                </StackPanel>
+                            </Border>
+
+                            <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
                                 <ItemsControl Classes="table-rows" ItemsSource="{Binding HistoryEntries}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:LoanEntryDisplayItem">
@@ -126,8 +127,8 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                            </StackPanel>
-                        </ScrollViewer>
+                            </ScrollViewer>
+                        </Grid>
 
                         <Border Classes="modal-footer" Grid.Row="2">
                             <Grid ColumnDefinitions="Auto,Auto,*,Auto">
@@ -155,13 +156,13 @@
 
         <!-- Loan form -->
         <controls:ModalOverlay IsOpen="{Binding IsLoanFormOpen, Mode=OneWay}"
-                               ClosingCommand="{Binding CloseLoanFormCommand}">
+                               ClosingCommand="{Binding RequestCloseLoanFormCommand}">
             <controls:ModalOverlay.ModalContent>
                 <Border Classes="modal-card"
                         Width="520"
                         MaxHeight="700">
                     <Grid RowDefinitions="Auto,*,Auto">
-                        <controls:ModalHeader Grid.Row="0" Title="{Binding LoanFormTitle}" CloseCommand="{Binding CloseLoanFormCommand}" />
+                        <controls:ModalHeader Grid.Row="0" Title="{Binding LoanFormTitle}" CloseCommand="{Binding RequestCloseLoanFormCommand}" />
 
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <StackPanel Margin="24" Spacing="16">
@@ -254,7 +255,7 @@
 
                         <Border Classes="modal-footer" Grid.Row="2">
                             <StackPanel Classes="modal-actions">
-                                <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CloseLoanFormCommand}" />
+                                <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding RequestCloseLoanFormCommand}" />
                                 <Button Classes="primary-button" Content="{loc:Loc Save}" Command="{Binding SaveLoanCommand}" />
                             </StackPanel>
                         </Border>
@@ -265,13 +266,13 @@
 
         <!-- Payment and borrowing form -->
         <controls:ModalOverlay IsOpen="{Binding IsEntryFormOpen, Mode=OneWay}"
-                               ClosingCommand="{Binding CloseEntryFormCommand}">
+                               ClosingCommand="{Binding RequestCloseEntryFormCommand}">
             <controls:ModalOverlay.ModalContent>
                 <Border Classes="modal-card"
                         Width="520"
                         MaxHeight="720">
                     <Grid RowDefinitions="Auto,*,Auto">
-                        <controls:ModalHeader Grid.Row="0" Title="{Binding EntryFormTitle}" CloseCommand="{Binding CloseEntryFormCommand}" />
+                        <controls:ModalHeader Grid.Row="0" Title="{Binding EntryFormTitle}" CloseCommand="{Binding RequestCloseEntryFormCommand}" />
 
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <StackPanel Margin="24" Spacing="16">
@@ -341,11 +342,14 @@
                                            IsVisible="{Binding EntryInterestError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
 
-                                <StackPanel Spacing="4">
-                                    <TextBlock Classes="hint" IsVisible="{Binding IsPayment}">
+                                <StackPanel Spacing="4"
+                                            IsVisible="{Binding IsPayment}">
+                                    <TextBlock Classes="hint"
+                                               IsVisible="{Binding PrincipalText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                                         <Run Text="{loc:Loc 'Taken off what you owe:'}" /><Run Text=" " /><Run Text="{Binding PrincipalText}" />
                                     </TextBlock>
-                                    <TextBlock Classes="hint">
+                                    <TextBlock Classes="hint"
+                                               IsVisible="{Binding OwedAfterText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                                         <Run Text="{loc:Loc 'Owed after this:'}" /><Run Text=" " /><Run Text="{Binding OwedAfterText}" />
                                     </TextBlock>
                                 </StackPanel>
@@ -373,7 +377,7 @@
 
                         <Border Classes="modal-footer" Grid.Row="2">
                             <StackPanel Classes="modal-actions">
-                                <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CloseEntryFormCommand}" />
+                                <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding RequestCloseEntryFormCommand}" />
                                 <Button Classes="primary-button" Content="{loc:Loc Save}" Command="{Binding SaveEntryCommand}" />
                             </StackPanel>
                         </Border>

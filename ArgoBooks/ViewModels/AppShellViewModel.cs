@@ -927,7 +927,7 @@ public partial class AppShellViewModel : ViewModelBase
                             LoanModalsViewModel.OpenNewLoan();
                             break;
                         case NavigationTarget.RecordLoanPayment:
-                            LoanModalsViewModel.OpenRecordPayment();
+                            LoanModalsViewModel.OpenRecordPaymentOrNewLoan();
                             break;
                     }
                     break;
