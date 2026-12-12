@@ -8,6 +8,7 @@ using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using Avalonia.Media.Imaging;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -125,6 +126,18 @@ public partial class CustomerModalsViewModel : ViewModelBase
     [ObservableProperty]
     private string _modalNotes = string.Empty;
 
+    /// <summary>The customer's tags on the form, each in the colour it will have once the form is saved.</summary>
+    public ObservableCollection<TagChip> ModalTags { get; } = [];
+
+    /// <summary>The company's tags this customer doesn't have yet, offered in the tag box.</summary>
+    public ObservableCollection<TagChip> TagSuggestions { get; } = [];
+
+    [ObservableProperty]
+    private string? _tagSearchText;
+
+    [ObservableProperty]
+    private TagChip? _selectedTagSuggestion;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasValidationMessage))]
     private string? _modalIdError;
@@ -215,7 +228,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
     private sealed record EditState(
         string Id, string FirstName, string LastName, string CompanyName, string Email, string Phone,
         string StreetAddress, string City, string StateProvince, string PostalCode, string Country, string Notes,
-        bool AvatarChanged);
+        string Tags, bool AvatarChanged);
 
     // The form as the edit modal opened, for change detection.
     private EditState? _original;
@@ -223,7 +236,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
     private EditState Capture() => new(
         ModalId.Trim(), ModalFirstName, ModalLastName, ModalCompanyName, ModalEmail, ModalPhone,
         ModalStreetAddress, ModalCity, ModalStateProvince, ModalPostalCode, ModalCountry, ModalNotes,
-        _pendingAvatarSourcePath != null || _shouldRemoveAvatarOnSave);
+        TagsState(), _pendingAvatarSourcePath != null || _shouldRemoveAvatarOnSave);
 
     /// <summary>
     /// Returns true if any data has been entered in the Add modal.
@@ -240,6 +253,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
         !string.IsNullOrWhiteSpace(ModalPostalCode) ||
         !string.IsNullOrWhiteSpace(ModalCountry) ||
         !string.IsNullOrWhiteSpace(ModalNotes) ||
+        ModalTags.Count > 0 ||
         HasModalAvatar;
 
     /// <summary>
@@ -432,6 +446,96 @@ public partial class CustomerModalsViewModel : ViewModelBase
 
     #endregion
 
+    #region Tags
+
+    partial void OnSelectedTagSuggestionChanged(TagChip? value)
+    {
+        if (value == null)
+            return;
+        AddTagNames(value.Name);
+        // The dropdown writes the picked name back into its box after this runs, so the box is cleared once it has finished.
+        Dispatcher.UIThread.Post(ClearTagInput);
+    }
+
+    /// <summary>Adds what was typed in the tag box. Text with commas adds each tag.</summary>
+    [RelayCommand]
+    public void AddTag(string? text)
+    {
+        AddTagNames(text);
+        ClearTagInput();
+    }
+
+    [RelayCommand]
+    public void RemoveTag(TagChip? chip)
+    {
+        if (chip != null && ModalTags.Remove(chip))
+            RefreshTagSuggestions();
+    }
+
+    private void AddTagNames(string? text)
+    {
+        var data = App.CompanyManager?.CompanyData;
+        if (data == null)
+            return;
+
+        foreach (var tag in CustomerTags.Parse(text).Select(t => CustomerTags.Spelling(data, t)))
+        {
+            if (!ModalTags.Any(c => string.Equals(c.Name, tag, StringComparison.OrdinalIgnoreCase)))
+                ModalTags.Add(TagChip.For(data.Settings, tag));
+        }
+        RefreshTagSuggestions();
+    }
+
+    private void ClearTagInput()
+    {
+        TagSearchText = null;
+        SelectedTagSuggestion = null;
+    }
+
+    private void LoadModalTags(IEnumerable<string> tags)
+    {
+        ModalTags.Clear();
+        var settings = App.CompanyManager?.CompanyData?.Settings;
+        if (settings != null)
+        {
+            foreach (var tag in tags)
+                ModalTags.Add(TagChip.For(settings, tag));
+        }
+        RefreshTagSuggestions();
+    }
+
+    private void RefreshTagSuggestions()
+    {
+        var data = App.CompanyManager?.CompanyData;
+        var suggestions = data == null
+            ? []
+            : CustomerTags.InUse(data)
+                .Where(t => !ModalTags.Any(c => string.Equals(c.Name, t, StringComparison.OrdinalIgnoreCase)))
+                .Select(t => TagChip.For(data.Settings, t))
+                .ToList();
+        OptionLoader.Fill(TagSuggestions, suggestions);
+    }
+
+    /// <summary>The form's tags and their colours as one string, so a change to either counts as an edit.</summary>
+    private string TagsState() => string.Join("\n", ModalTags.Select(t => $"{t.Name}={t.Color}"));
+
+    private bool HasTagColorChanges(CompanySettings settings) =>
+        ModalTags.Any(c => c.Color != CustomerTags.ColorOf(settings, c.Name));
+
+    /// <summary>
+    /// Gives each tag on the form its chosen colour for the whole company, returning the colours from
+    /// before and after so undo and redo can put either back.
+    /// </summary>
+    private (Dictionary<string, CustomerTagColor> Before, Dictionary<string, CustomerTagColor> After) ApplyTagColors(CompanySettings settings)
+    {
+        var before = new Dictionary<string, CustomerTagColor>(settings.CustomerTagColors);
+        foreach (var chip in ModalTags.Where(c => c.Color != CustomerTags.ColorOf(settings, c.Name)))
+            CustomerTags.SetColor(settings, chip.Name, chip.Color);
+        return (before, new Dictionary<string, CustomerTagColor>(settings.CustomerTagColors));
+    }
+
+    #endregion
+
     #region Add Customer
 
     [RelayCommand]
@@ -499,11 +603,13 @@ public partial class CustomerModalsViewModel : ViewModelBase
                 Country = ModalCountry.Trim()
             },
             Notes = ModalNotes.Trim(),
+            Tags = ModalTags.Select(t => t.Name).ToList(),
             Status = EntityStatus.Active,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
 
+        var (colorsBefore, colorsAfter) = ApplyTagColors(companyData.Settings);
         companyData.Customers.Add(newCustomer);
         _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.CustomerCreated);
         companyData.MarkAsModified();
@@ -523,12 +629,14 @@ public partial class CustomerModalsViewModel : ViewModelBase
                 if (newAvatarBytes != null)
                     App.CompanyManager?.RestoreCustomerAvatar(customerToUndo, null);
                 companyData.Customers.RemoveRecord(customerToUndo);
+                companyData.Settings.CustomerTagColors = new(colorsBefore);
                 companyData.MarkAsModified();
                 CustomerSaved?.Invoke(this, EventArgs.Empty);
             },
             () =>
             {
                 companyData.Customers.RestoreRecord(customerToUndo);
+                companyData.Settings.CustomerTagColors = new(colorsAfter);
                 if (newAvatarBytes != null)
                     App.CompanyManager?.RestoreCustomerAvatar(customerToUndo, newAvatarBytes);
                 companyData.MarkAsModified();
@@ -597,6 +705,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
         ModalPostalCode = customer.Address.ZipCode;
         ModalCountry = customer.Address.Country;
         ModalNotes = customer.Notes;
+        LoadModalTags(customer.Tags);
 
         // Load existing avatar (if any) into the modal preview. _originalHasAvatar tracks the persisted state (used for change detection so a missing/corrupt file can still be cleared on save).
         _pendingAvatarSourcePath = null;
@@ -669,6 +778,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
             Country = _editingCustomer.Address.Country
         };
         var oldNotes = _editingCustomer.Notes;
+        var oldTags = _editingCustomer.Tags.ToList();
 
         var newId = ModalId.Trim();
         var newName = $"{ModalFirstName.Trim()} {ModalLastName.Trim()}".Trim();
@@ -684,6 +794,8 @@ public partial class CustomerModalsViewModel : ViewModelBase
             Country = ModalCountry.Trim()
         };
         var newNotes = ModalNotes.Trim();
+        var newTags = ModalTags.Select(t => t.Name).ToList();
+        var hasTagChanges = !oldTags.SequenceEqual(newTags);
 
         // Check if anything actually changed
         var hasIdChange = oldId != newId;
@@ -697,7 +809,9 @@ public partial class CustomerModalsViewModel : ViewModelBase
                          oldAddress.State != newAddress.State ||
                          oldAddress.ZipCode != newAddress.ZipCode ||
                          oldAddress.Country != newAddress.Country ||
-                         oldNotes != newNotes;
+                         oldNotes != newNotes ||
+                         hasTagChanges ||
+                         HasTagColorChanges(companyData.Settings);
 
         var hasAvatarChanges = _pendingAvatarSourcePath != null || _shouldRemoveAvatarOnSave;
 
@@ -755,6 +869,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
         var newAddr = $"{newAddress.Street}, {newAddress.City}, {newAddress.State} {newAddress.ZipCode}".Trim(' ', ',');
         if (oldAddr != newAddr) changes["Address"] = new FieldChange { OldValue = oldAddr, NewValue = newAddr };
         if (oldNotes != newNotes) changes["Notes"] = new FieldChange { OldValue = oldNotes, NewValue = newNotes };
+        if (hasTagChanges) changes["Tags"] = new FieldChange { OldValue = CustomerTags.Join(oldTags), NewValue = CustomerTags.Join(newTags) };
         if (changes.Count > 0) App.EventLogService?.SetPendingChanges(changes);
 
         // Apply the Id rename FIRST so a failure (e.g. unique-constraint race) doesn't leave the entity with new field values but the old Id.
@@ -778,6 +893,8 @@ public partial class CustomerModalsViewModel : ViewModelBase
         customerToEdit.Phone = newPhone;
         customerToEdit.Address = newAddress;
         customerToEdit.Notes = newNotes;
+        customerToEdit.Tags = [.. newTags];
+        var (colorsBefore, colorsAfter) = ApplyTagColors(companyData.Settings);
         customerToEdit.UpdatedAt = DateTime.UtcNow;
 
         companyData.MarkAsModified();
@@ -794,6 +911,8 @@ public partial class CustomerModalsViewModel : ViewModelBase
                 customerToEdit.Phone = oldPhone;
                 customerToEdit.Address = oldAddress;
                 customerToEdit.Notes = oldNotes;
+                customerToEdit.Tags = [.. oldTags];
+                companyData.Settings.CustomerTagColors = new(colorsBefore);
                 if (hasAvatarChanges)
                     App.CompanyManager?.RestoreCustomerAvatar(customerToEdit, oldAvatarBytes);
                 companyData.MarkAsModified();
@@ -809,6 +928,8 @@ public partial class CustomerModalsViewModel : ViewModelBase
                 customerToEdit.Phone = newPhone;
                 customerToEdit.Address = newAddress;
                 customerToEdit.Notes = newNotes;
+                customerToEdit.Tags = [.. newTags];
+                companyData.Settings.CustomerTagColors = new(colorsAfter);
                 if (hasAvatarChanges)
                     App.CompanyManager?.RestoreCustomerAvatar(customerToEdit, newAvatarBytes);
                 companyData.MarkAsModified();
@@ -1209,6 +1330,9 @@ public partial class CustomerModalsViewModel : ViewModelBase
         ModalPostalCode = string.Empty;
         ModalCountry = string.Empty;
         ModalNotes = string.Empty;
+        ModalTags.Clear();
+        ClearTagInput();
+        RefreshTagSuggestions();
         ModalAvatarSource = null;
         HasModalAvatar = false;
         _pendingAvatarSourcePath = null;
