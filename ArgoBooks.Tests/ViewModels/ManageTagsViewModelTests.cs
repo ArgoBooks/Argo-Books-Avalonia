@@ -163,6 +163,8 @@ public class ManageTagsViewModelTests : ModalViewModelTestBase
     {
         var both = AddCustomer("CUS-1", "Old", "Keep");
         var onlyOld = AddCustomer("CUS-2", "Old");
+        Company.Settings.CustomerTagColors["Keep"] = CustomerTagColor.Green;
+        Company.Settings.CustomerTagColors["Old"] = CustomerTagColor.Red;
         var vm = OpenedViewModel();
 
         Rename(vm, "Old", "keep", accept: false);
@@ -173,10 +175,39 @@ public class ManageTagsViewModelTests : ModalViewModelTestBase
         Run(() => vm.SaveRenameCommand.ExecuteAsync(Row(vm, "Old")), accept: true);
         Assert.Equal(["Keep"], both.Tags);
         Assert.Equal(["Keep"], onlyOld.Tags);
+        Assert.Equal(CustomerTagColor.Green, Company.Settings.CustomerTagColors["Keep"]);
+        Assert.False(Company.Settings.CustomerTagColors.ContainsKey("Old"));
 
         Undo();
         Assert.Equal(["Old", "Keep"], both.Tags);
         Assert.Equal(["Old"], onlyOld.Tags);
+        Assert.Equal(2, Company.Settings.CustomerTagColors.Count);
+        Assert.Equal(CustomerTagColor.Green, Company.Settings.CustomerTagColors["Keep"]);
+        Assert.Equal(CustomerTagColor.Red, Company.Settings.CustomerTagColors["Old"]);
+
+        Redo();
+        Assert.Equal(["Keep"], both.Tags);
+        Assert.Equal(["Keep"], Company.Settings.CustomerTagColors.Keys);
+        Assert.Equal(CustomerTagColor.Green, Company.Settings.CustomerTagColors["Keep"]);
+    }
+
+    [Fact]
+    public void CustomersFilter_OnTheCombinedIntoTagStaysAfterUndoAndRedo()
+    {
+        AddCustomer("CUS-1", "Old", "Keep");
+        var page = new CustomersPageViewModel { FilterTag = "Keep" };
+        var vm = OpenedViewModel();
+        vm.TagsChanged += page.OnTagsChanged;
+
+        Rename(vm, "Old", "Keep");
+        Assert.Equal("Keep", page.FilterTag);
+
+        Undo();
+        Assert.Equal("Keep", page.FilterTag);
+
+        Redo();
+        Assert.Equal("Keep", page.FilterTag);
+        page.Cleanup();
     }
 
     [Fact]

@@ -71,6 +71,17 @@ public class CustomerTagsManageTests
     }
 
     [Fact]
+    public void Rename_CombineKeepsTheTargetWhereItIsAndOtherwiseTheOldPosition()
+    {
+        var data = WithCustomers(["Old", "A", "Keep"], ["X", "Old", "Y"], ["Keep"]);
+
+        CustomerTags.Rename(data, "Old", "Keep");
+
+        Assert.Equal(["A", "Keep"], data.Customers[0].Tags);
+        Assert.Equal(["X", "Keep", "Y"], data.Customers[1].Tags);
+    }
+
+    [Fact]
     public void Rename_MovesAColorStoredInOtherCapitals()
     {
         var data = WithCustomers(["Old"]);

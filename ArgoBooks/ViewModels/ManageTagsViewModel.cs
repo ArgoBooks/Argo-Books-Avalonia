@@ -139,10 +139,12 @@ public partial class ManageTagsViewModel : ViewModelBase
         }
 
         var from = row.Name;
+        var combined = CustomerTags.IsOtherTag(data, from, newName);
         Change(data, $"Edit tag '{from}'",
             () => CustomerTags.Rename(data, from, newName),
             new TagsChangedEventArgs(renamedFrom: from, renamedTo: newName),
-            new TagsChangedEventArgs(renamedFrom: newName, renamedTo: from));
+            // The combined-into tag still exists after an undo, so a filter on it stays put.
+            combined ? new TagsChangedEventArgs() : new TagsChangedEventArgs(renamedFrom: newName, renamedTo: from));
     }
 
     [RelayCommand]
