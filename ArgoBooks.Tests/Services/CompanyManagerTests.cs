@@ -843,6 +843,35 @@ public class CompanyManagerTests : IDisposable
         }
     }
 
+    /// <summary>A tag's colour belongs to the customer edit that chose it, which can be undone, so a settings-only save leaves the colours as the file has them.</summary>
+    [Fact]
+    public async Task SaveSettingsOnly_LeavesUnsavedTagColorsOutOfTheFile()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        try
+        {
+            await _manager.CreateCompanyAsync(path, "Acme");
+            var settings = _manager.CompanyData!.Settings;
+            CustomerTags.SetColor(settings, "Red Flag", CustomerTagColor.Red);
+            await _manager.SaveCompanyAsync();
+
+            CustomerTags.SetColor(settings, "Red Flag", CustomerTagColor.Green);
+            CustomerTags.SetColor(settings, "2026", CustomerTagColor.Blue);
+            Assert.True(await _manager.SaveSettingsOnlyAsync());
+            await _manager.CloseCompanyAsync();
+
+            await _manager.OpenCompanyAsync(path);
+            var saved = _manager.CompanyData!.Settings.CustomerTagColors;
+            Assert.Equal(CustomerTagColor.Red, Assert.Single(saved, c => c.Key == "Red Flag").Value);
+            Assert.DoesNotContain("2026", saved.Keys);
+        }
+        finally
+        {
+            await _manager.CloseCompanyAsync();
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
     /// <summary>A new logo is in the working folder before it is saved, so a settings-only save must not pack the folder into the file.</summary>
     [Fact]
     public async Task SaveSettingsOnly_AfterAnUnsavedLogo_LeavesTheFileAsSaved()

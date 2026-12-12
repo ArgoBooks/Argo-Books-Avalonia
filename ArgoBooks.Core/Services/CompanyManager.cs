@@ -2490,6 +2490,8 @@ public class CompanyManager : IDisposable
             {
                 KeepImportProgressAsSaved(settings.Integrations, onDisk.Integrations);
                 KeepCompanyDetailsAsSaved(settings, onDisk);
+                // Tag colours are chosen in a customer edit, which can be undone, so they wait for the full save with that customer.
+                settings.CustomerTagColors = onDisk.CustomerTagColors;
             }
 
             if (onDisk == null)
