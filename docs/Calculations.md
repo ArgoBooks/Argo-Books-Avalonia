@@ -704,3 +704,12 @@ Borrowing and principal are never revenue, an expense or profit. The Income Stat
 - **Cash Flow Statement:** **Financing Activities** adds **Loans Received** and **Loan Principal Repaid** (shown negative) after the owner money rows, and only when either has an amount in the range or is waiting for a rate. Each pair shows Pending only for its own missing rate, and the net lines show it for either. Net Cash from Financing Activities and Net Change in Cash include them.
 - **Trial Balance:** Loans is a credit in the liabilities section, at the Balance Sheet's amount, so the two columns still agree.
 - **General Ledger:** a **Loans** group after the owner money groups lists money borrowed in the range as credits and each payment's principal as debits. The description is the entry's own, or Borrowed or Payment followed by the loan's name when it has none. Opening balances and interest-only payments, which repay no principal, are not listed, and the group is kept apart from any category called Loans.
+
+### Bank statements
+
+- **Bank Matching:** a deposit can be matched to money borrowed and a withdrawal to a whole payment, interest included, since the whole payment left the bank (`BookRecordType.Loan`). An opening balance is never matched, and a payment's interest expense is neither suggested for a line nor listed as missing from the statement. Once a loan exists, an unmatched line can be recorded as a loan: it opens the payment form for a withdrawal or the borrow form for a deposit, filled in from the line, and saving creates the entry, its interest expense and the match as one undo step. Deleting a matched entry or its loan frees the lines, and undoing the delete matches them again.
+- **Statement import:** a row can't be marked as a loan payment. Leave it unticked and record it from Bank Matching or the Loans page.
+
+### Spreadsheets
+
+Export adds a Loans sheet with ID, Name, Lender, Rate, Currency, Owed and Notes, listing every loan with what it owed at the export's end date (today when there is none) in its own currency, and a Loan Entries sheet with ID, Loan ID, Date, Type (Opening balance, Borrowed or Payment), Amount, Interest, Principal, Description and Notes, limited to the export's date range. Import skips both sheets, as it skips pay runs, so loans are added on the Loans page.
