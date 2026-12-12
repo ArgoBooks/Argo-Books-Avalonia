@@ -301,7 +301,7 @@ public class SpreadsheetExportService
             "Employees" => GetEmployeesData(data),
             "Pay Runs" => GetPayRunsData(data, startDate, endDate),
             "Assets" => GetAssetsData(data),
-            "Owner Money" => GetOwnerMoneyData(data),
+            "Owner Money" => GetOwnerMoneyData(data, startDate, endDate),
             "Sales Tax Filings" => GetSalesTaxFilingsData(data, startDate, endDate),
             _ => ([], [])
         };
@@ -793,11 +793,11 @@ public class SpreadsheetExportService
     }
 
     /// <summary>Every entry of money the owner put in or took out, with the amount positive and the Type column giving the direction.</summary>
-    private static (string[] Headers, List<object[]> Rows) GetOwnerMoneyData(CompanyData data)
+    private static (string[] Headers, List<object[]> Rows) GetOwnerMoneyData(CompanyData data, DateTime? startDate, DateTime? endDate)
     {
         var headers = new[] { "ID", "Date", "Type", "Description", "Amount", "Currency", "Notes" };
 
-        var rows = data.OwnerMoney.Select(o => new object[]
+        var rows = data.OwnerMoney.Where(o => IsInDateRange(o.Date, startDate, endDate)).Select(o => new object[]
         {
             o.Id,
             o.Date,

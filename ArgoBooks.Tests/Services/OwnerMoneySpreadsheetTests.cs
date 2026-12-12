@@ -1,8 +1,8 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.AI;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
-using System.Reflection;
 using System.Text.Json;
 using ClosedXML.Excel;
 using Xunit;
@@ -109,6 +109,9 @@ public class OwnerMoneySpreadsheetTests : IDisposable
     [InlineData("OUT", OwnerMoneyDirection.Out)]
     [InlineData("draw", OwnerMoneyDirection.Out)]
     [InlineData("Withdrawal", OwnerMoneyDirection.Out)]
+    [InlineData("Drawings", OwnerMoneyDirection.Out)]
+    [InlineData("Owner's Draw", OwnerMoneyDirection.Out)]
+    [InlineData("Withdraw", OwnerMoneyDirection.Out)]
     public async Task Import_TypeWords_MapToDirection(string word, OwnerMoneyDirection expected)
     {
         var path = WriteSheet(["ID", "Date", "Type", "Amount"], ["OWN-00001", "2026-03-04", word, "100"]);
@@ -158,17 +161,100 @@ public class OwnerMoneySpreadsheetTests : IDisposable
         Assert.Equal("OWN-00008", new IdGenerator(data).NextOwnerMoneyId());
     }
 
+    private static void ImportAi(CompanyData data, string row)
+    {
+        var chunk = new LlmProcessedData { EntityType = SpreadsheetSheetType.OwnerMoney };
+        chunk.Entities.Add(JsonDocument.Parse(row).RootElement.Clone());
+        new SpreadsheetImportService().ImportProcessedEntities(data, [chunk], "OwnerMoney");
+    }
+
     [Theory]
     [InlineData("draw", OwnerMoneyDirection.Out)]
     [InlineData("Contribution", OwnerMoneyDirection.In)]
     public void AiPath_TypeWords_MapToDirection(string word, OwnerMoneyDirection expected)
     {
         var data = new CompanyData();
-        var json = JsonDocument.Parse($$"""{"id":"OWN-00001","direction":"{{word}}","amount":100}""").RootElement;
-        var method = typeof(SpreadsheetImportService).GetMethod("ImportSingleEntity", BindingFlags.Instance | BindingFlags.NonPublic)!;
 
-        method.Invoke(new SpreadsheetImportService(), [data, SpreadsheetSheetType.OwnerMoney, json, null, null]);
+        ImportAi(data, $$"""{"id":"OWN-00001","direction":"{{word}}","amount":100}""");
 
         Assert.Equal(expected, Assert.Single(data.OwnerMoney).Direction);
+    }
+
+    [Fact]
+    public void AiPath_UnknownTypeWord_FailsTheRow()
+    {
+        var data = new CompanyData();
+
+        ImportAi(data, """{"id":"OWN-00001","direction":"Distribution","amount":100}""");
+
+        Assert.Empty(data.OwnerMoney);
+    }
+
+    [Fact]
+    public void AiPath_NegativeAmountWithNoDirection_StaysOutOnAnUpdate()
+    {
+        var data = new CompanyData();
+        data.OwnerMoney.Add(new OwnerMoneyEntry { Id = "OWN-00001", Direction = OwnerMoneyDirection.In, Amount = 10m, Date = new DateTime(2026, 1, 1) });
+
+        ImportAi(data, """{"id":"OWN-00001","amount":-75}""");
+
+        var entry = Assert.Single(data.OwnerMoney);
+        Assert.Equal(OwnerMoneyDirection.Out, entry.Direction);
+        Assert.Equal(75m, entry.Amount);
+    }
+
+    [Fact]
+    public void AiPath_AnUpdateWithNoAmount_ChangesTheOtherFields()
+    {
+        var data = new CompanyData();
+        data.OwnerMoney.Add(new OwnerMoneyEntry { Id = "OWN-00001", Direction = OwnerMoneyDirection.In, Amount = 10m, Description = "Old" });
+
+        ImportAi(data, """{"id":"OWN-00001","description":"New"}""");
+
+        var entry = Assert.Single(data.OwnerMoney);
+        Assert.Equal("New", entry.Description);
+        Assert.Equal(10m, entry.Amount);
+    }
+
+    [Fact]
+    public void AiPath_ANewRowWithNoDate_IsDatedToday_AndItsCurrencyIsUpperCased()
+    {
+        var data = new CompanyData();
+
+        ImportAi(data, """{"id":"OWN-00001","amount":5,"currency":"cad"}""");
+
+        var entry = Assert.Single(data.OwnerMoney);
+        Assert.Equal(DateTime.Today, entry.Date.Date);
+        Assert.Equal("CAD", entry.Currency);
+    }
+
+    [Fact]
+    public async Task Import_AnUnknownTypeWord_ImportsNothing()
+    {
+        var path = WriteSheet(["ID", "Date", "Type", "Amount"], ["OWN-00001", "2026-03-04", "Distribution", "100"]);
+        var data = new CompanyData();
+
+        await new SpreadsheetImportService().ImportFromExcelAsync(path, data);
+
+        Assert.Empty(data.OwnerMoney);
+    }
+
+    [Fact]
+    public async Task Export_LimitedToOneYear_HasOnlyThatYearsEntries()
+    {
+        var data = new CompanyData();
+        data.OwnerMoney.AddRange(
+        [
+            new OwnerMoneyEntry { Id = "OWN-00001", Date = new DateTime(2025, 6, 1), Amount = 10m },
+            new OwnerMoneyEntry { Id = "OWN-00002", Date = new DateTime(2026, 6, 1), Amount = 20m }
+        ]);
+        var path = TempPath();
+
+        await new SpreadsheetExportService().ExportToExcelAsync(path, data, ["Owner Money"], new DateTime(2026, 1, 1), new DateTime(2026, 12, 31));
+
+        using var workbook = new XLWorkbook(path);
+        var sheet = workbook.Worksheet("Owner Money");
+        Assert.Equal("OWN-00002", sheet.Cell(2, 1).GetString());
+        Assert.True(sheet.Cell(3, 1).IsEmpty());
     }
 }

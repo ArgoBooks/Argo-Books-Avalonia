@@ -2175,9 +2175,12 @@ public class SpreadsheetImportService
             case SpreadsheetSheetType.OwnerMoney:
                 // The AI may write any of the Type words the sheet import reads, so they are put as In or Out before reading.
                 if (entityJson.TryGetProperty("direction", out var directionEl) && directionEl.ValueKind == JsonValueKind.String
-                    && OwnerMoneyDirectionFromWord(directionEl.GetString()) is { } mappedDirection
-                    && System.Text.Json.Nodes.JsonNode.Parse(jsonStr) is System.Text.Json.Nodes.JsonObject directionRow)
+                    && !string.IsNullOrWhiteSpace(directionEl.GetString()))
                 {
+                    // The lenient enum reader would turn an unknown word into In, so the row is failed here instead.
+                    if (OwnerMoneyDirectionFromWord(directionEl.GetString()) is not { } mappedDirection
+                        || System.Text.Json.Nodes.JsonNode.Parse(jsonStr) is not System.Text.Json.Nodes.JsonObject directionRow)
+                        return ImportEntityResult.Failed;
                     directionRow["direction"] = mappedDirection.ToString();
                     jsonStr = directionRow.ToJsonString();
                 }
@@ -2187,18 +2190,27 @@ public class SpreadsheetImportService
                     var existingOwnerMoney = data.OwnerMoney.FirstOrDefault(o => o.Id == ownerMoney.Id);
                     if (skipExisting && existingOwnerMoney != null) return ImportEntityResult.SkippedExisting;
                     // The amount is stored positive, with the direction giving the sign.
+                    var signSetDirection = false;
                     if (ownerMoney.Amount < 0)
                     {
                         ownerMoney.Amount = -ownerMoney.Amount;
-                        if (!given.Contains("direction")) ownerMoney.Direction = OwnerMoneyDirection.Out;
+                        if (!given.Contains("direction"))
+                        {
+                            ownerMoney.Direction = OwnerMoneyDirection.Out;
+                            signSetDirection = true;
+                        }
                     }
-                    if (ownerMoney.Amount == 0) return ImportEntityResult.Failed;
+                    // A new entry needs an amount above zero, while an update may leave the amount as it was.
+                    if (existingOwnerMoney == null && ownerMoney.Amount == 0) return ImportEntityResult.Failed;
+                    if (!string.IsNullOrWhiteSpace(ownerMoney.Currency))
+                        ownerMoney.Currency = ownerMoney.Currency.Trim().ToUpperInvariant();
                     if (existingOwnerMoney == null)
                     {
                         ownerMoney.ImportSource = options?.ImportSource;
                         if (!given.Contains("currency")) ownerMoney.Currency = CompanyCurrency(data);
+                        if (!given.Contains("date")) ownerMoney.Date = DateTime.Today;
                     }
-                    data.OwnerMoney.AddOrUpdate(existingOwnerMoney, Merge(ownerMoney, existingOwnerMoney));
+                    data.OwnerMoney.AddOrUpdate(existingOwnerMoney, Merge(ownerMoney, existingOwnerMoney, signSetDirection ? new[] { "direction" } : Array.Empty<string>()));
                     return existingOwnerMoney != null ? ImportEntityResult.Updated : ImportEntityResult.Inserted;
                 }
                 return ImportEntityResult.Failed;
@@ -4523,13 +4535,14 @@ Respond with ONLY a JSON array, one entry per product in the same order:
     }
 
     /// <summary>The direction a Type word means, ignoring case and anything but letters, or null for a word that is not one.</summary>
-    private static OwnerMoneyDirection? OwnerMoneyDirectionFromWord(string? word) =>
-        new string((word ?? "").Where(char.IsAsciiLetter).ToArray()).ToLowerInvariant() switch
-        {
-            "in" or "contribution" or "deposit" => OwnerMoneyDirection.In,
-            "out" or "draw" or "withdrawal" => OwnerMoneyDirection.Out,
-            _ => null
-        };
+    private static OwnerMoneyDirection? OwnerMoneyDirectionFromWord(string? word)
+    {
+        var letters = new string((word ?? "").Where(char.IsAsciiLetter).ToArray()).ToLowerInvariant();
+        if (letters == "in") return OwnerMoneyDirection.In;
+        if (letters == "out" || letters.Contains("draw")) return OwnerMoneyDirection.Out;
+        if (letters.Contains("contribut") || letters.Contains("deposit")) return OwnerMoneyDirection.In;
+        return null;
+    }
 
     /// <summary>Money the owner put in or took out. The amount is stored positive, and the Type word or else the sign of the amount gives the direction.</summary>
     private void ImportOwnerMoney(CompanyData data, List<string> headers, List<List<object?>> rows, ImportOptions? options = null)
@@ -4545,7 +4558,12 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             if (amount == 0)
                 continue;
 
-            var direction = OwnerMoneyDirectionFromWord(GetString(row, headers, "Type"));
+            var typeWord = GetString(row, headers, "Type");
+            var direction = OwnerMoneyDirectionFromWord(typeWord);
+
+            // A Type word that means neither way is left out rather than guessed from the sign.
+            if (!string.IsNullOrWhiteSpace(typeWord) && direction == null)
+                continue;
 
             if (string.IsNullOrWhiteSpace(id))
                 id = new IdGenerator(data).NextOwnerMoneyId(takenIds);
