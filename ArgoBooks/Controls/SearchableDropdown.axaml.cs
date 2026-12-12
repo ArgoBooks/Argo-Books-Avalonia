@@ -328,8 +328,8 @@ public partial class SearchableDropdown : UserControl, INotifyPropertyChanged
     }
 
     /// <summary>
-    /// Gets or sets whether Enter with nothing highlighted hands the typed text to <see cref="AddNewCommand"/>,
-    /// for boxes that collect names such as tags, where a near match must not replace what was typed.
+    /// Gets or sets whether Enter with nothing highlighted picks the top item when it clearly matches the typed text,
+    /// and otherwise hands the typed text to <see cref="AddNewCommand"/>, for boxes that collect names such as tags.
     /// </summary>
     public bool EnterAddsNew
     {
@@ -634,7 +634,10 @@ public partial class SearchableDropdown : UserControl, INotifyPropertyChanged
             case Key.Enter:
                 if (EnterAddsNew && _highlightedIndex < 0 && !IsAddNewHighlighted && !string.IsNullOrWhiteSpace(SearchText))
                 {
-                    AddNewInternalCommand.Execute(null);
+                    if (FindEnterMatch() is { } match)
+                        SelectItem(match);
+                    else
+                        AddNewInternalCommand.Execute(null);
                     e.Handled = true;
                     break;
                 }
