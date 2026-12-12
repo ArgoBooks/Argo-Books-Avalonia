@@ -312,6 +312,19 @@ public class BankLineImportServiceTests
         Assert.Equal("S1", expense.BankMatchedLineId);
     }
 
+    [Fact]
+    public void CreateFromLines_OwnerMoneyLineOfZero_CreatesNoEntry()
+    {
+        var data = new CompanyData();
+        var line = new BankStatementLine { Id = "L1", Date = new DateTime(2026, 4, 5), Description = "OWNER", Amount = 0m };
+
+        var creation = new BankLineImportService().CreateFromLines(data, [new BankLineResolution { Line = line, Type = BookRecordType.OwnerMoney }]);
+
+        Assert.Empty(data.OwnerMoney);
+        Assert.Empty(creation.CreatedOwnerMoney);
+        Assert.Null(line.MatchedRecordId);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

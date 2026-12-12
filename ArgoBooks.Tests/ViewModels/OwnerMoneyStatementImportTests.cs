@@ -1,7 +1,11 @@
+using System.Net;
 using System.Reflection;
+using System.Text;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.BankMatching;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Platform;
+using ArgoBooks.Core.Services;
 using ArgoBooks.ViewModels;
 using Xunit;
 
@@ -146,5 +150,65 @@ public class OwnerMoneyStatementImportTests : ModalViewModelTestBase
         Assert.Single(Company.Revenues);
         Assert.Single(Company.Customers, c => c.Name == "Acme");
         Assert.Single(Company.Products, p => p.Name == "Consulting");
+    }
+
+    [Fact]
+    public async Task OwnerMoneyRow_ZeroAmount_BlocksTheImport()
+    {
+        var row = OwnerRow(0m);
+
+        var vm = await ImportAsync(row);
+
+        Assert.Empty(Company.OwnerMoney);
+        Assert.True(vm.HasValidationMessage);
+        Assert.True(row.HasAmountError);
+    }
+
+    // Owner money is saved without a rate, so a company in another currency imports it even when no rate can be fetched.
+    [Fact]
+    public async Task OwnerMoneyRows_ImportWithoutWaitingForExchangeRates()
+    {
+        Company.Settings.Localization.Currency = "CAD";
+        UseNoExchangeRates();
+        RatesInstance.SetValue(null, new ExchangeRateService(new NoDiskPlatform(), new HttpClient(new NoRatesHandler())));
+
+        await ImportAsync(OwnerRow(300m));
+
+        Assert.Equal("CAD", Assert.Single(Company.OwnerMoney).Currency);
+    }
+
+    private static readonly PropertyInfo RatesInstance =
+        typeof(ExchangeRateService).GetProperty(nameof(ExchangeRateService.Instance), BindingFlags.Public | BindingFlags.Static)!;
+
+    private sealed class NoRatesHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""{ "success": true, "base": "USD", "rates": {} }""", Encoding.UTF8, "application/json")
+            });
+    }
+
+    private sealed class NoDiskPlatform : IPlatformService
+    {
+        public PlatformType Platform => PlatformType.Linux;
+        public string GetAppDataPath() => Path.GetTempPath();
+        public string GetCachePath() => Path.GetTempPath();
+        public void EnsureDirectoryExists(string path) { }
+        public bool SupportsFileSystem => false;
+        public bool SupportsNativeDialogs => false;
+        public bool SupportsBiometrics => false;
+        public Task<bool> IsBiometricAvailableAsync() => Task.FromResult(false);
+        public Task<string> GetBiometricAvailabilityDetailsAsync() => Task.FromResult("");
+        public Task<bool> AuthenticateWithBiometricAsync(string reason) => Task.FromResult(false);
+        public void StorePasswordForBiometric(string fileId, string password) { }
+        public string? GetPasswordForBiometric(string fileId) => null;
+        public void ClearPasswordForBiometric(string fileId) { }
+        public bool SupportsAutoUpdate => false;
+        public int MaxRecentCompanies => 10;
+        public string NormalizePath(string path) => path;
+        public string CombinePaths(params string[] paths) => Path.Combine(paths);
+        public string GetMachineId() => "test-machine-id";
+        public StringComparer PathComparer => StringComparer.Ordinal;
     }
 }

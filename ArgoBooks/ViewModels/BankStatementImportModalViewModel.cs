@@ -211,10 +211,10 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
             }
         }
 
-        // Every record stores a USD equivalent, so rows go in pending unless the rate for their own date is already cached, and a statement is mostly dates the cache has never seen.
+        // Every transaction stores a USD equivalent, so rows go in pending unless the rate for their own date is already cached, and a statement is mostly dates the cache has never seen. Owner money is converted when it is reported, so its dates need no rate now.
         var companyCurrency = data.Settings.Localization.Currency;
         if (!UsdConversion.IsUsd(companyCurrency)
-            && !await App.EnsureImportRatesAsync(toImport.Select(r => r.Date.Date).Distinct().ToList(), "bank"))
+            && !await App.EnsureImportRatesAsync(toImport.Where(r => !r.IsOwnerMoney).Select(r => r.Date.Date).Distinct().ToList(), "bank"))
         {
             return;
         }
@@ -920,6 +920,7 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
             {
                 row.HasProductError = !row.IsOwnerMoney && !row.HasProduct;
                 row.HasCounterpartyError = !row.IsOwnerMoney && !row.HasCounterparty;
+                row.HasAmountError = row.IsOwnerMoney && row.Amount == 0;
             }
         }
         else
@@ -931,6 +932,7 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
         {
             row.HasProductError = false;
             row.HasCounterpartyError = false;
+            row.HasAmountError = false;
         }
     }
 
@@ -1047,6 +1049,9 @@ public partial class ImportLineRow : ObservableObject
     [ObservableProperty] private DateTimeOffset _date;
     [ObservableProperty] private decimal _amount;
 
+    /// <summary>True when an owner money row is left at zero, since an owner entry's amount is above zero.</summary>
+    [ObservableProperty] private bool _hasAmountError;
+
     /// <summary>True = Revenue, False = Expense. It follows the sign of the amount, which is the only place it is set.</summary>
     public bool CreateAsRevenue { get; private set; }
 
@@ -1115,7 +1120,7 @@ public partial class ImportLineRow : ObservableObject
 
     public bool HasProduct => ResolvedProductId != null || !string.IsNullOrWhiteSpace(NewProductName);
     public bool HasCounterparty => ResolvedCounterpartyId != null || !string.IsNullOrWhiteSpace(NewCounterpartyName);
-    public bool IsComplete => IsOwnerMoney || (HasProduct && HasCounterparty);
+    public bool IsComplete => IsOwnerMoney ? Amount != 0 : HasProduct && HasCounterparty;
 
     public string DateFormatted => Date.ToString(Core.Data.DateFormats.Short);
 

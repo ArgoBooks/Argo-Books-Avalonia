@@ -167,6 +167,9 @@ public class BankLineImportService(UsdRateSource? rates = null)
         {
             if (r.Type == BookRecordType.OwnerMoney)
             {
+                // An owner entry's amount is above zero, so a zero line has nothing to record.
+                if (r.Line.Amount == 0) continue;
+
                 var entry = new OwnerMoneyEntry
                 {
                     Id = new IdGenerator(data).NextOwnerMoneyId(ownerMoneyIds),

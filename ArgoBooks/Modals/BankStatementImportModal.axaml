@@ -253,6 +253,12 @@
                                                         HasError="{Binding HasCounterpartyError}" />
                                                 </Grid>
 
+                                                <!-- Only an owner row shows this, and nothing sits under its supplier/customer cell, so the message runs across both cells. -->
+                                                <TextBlock Grid.Row="1" Grid.Column="4" Grid.ColumnSpan="2" Margin="8,2,0,0"
+                                                           Text="{loc:Loc 'Enter an amount above zero.'}"
+                                                           FontSize="12" Foreground="{DynamicResource ErrorBrush}"
+                                                           IsVisible="{Binding HasAmountError}" />
+
                                                 <!-- Owner money has no supplier or customer, so the cell holds the way back instead. -->
                                                 <Button Grid.Row="0" Grid.Column="5" Margin="8,0,0,0"
                                                         Classes="link-button"
