@@ -2,6 +2,8 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
+using System.Reflection;
+using System.Text.Json;
 using ClosedXML.Excel;
 using Xunit;
 
@@ -154,5 +156,19 @@ public class OwnerMoneySpreadsheetTests : IDisposable
         await new SpreadsheetImportService().ImportFromExcelAsync(path, data);
 
         Assert.Equal("OWN-00008", new IdGenerator(data).NextOwnerMoneyId());
+    }
+
+    [Theory]
+    [InlineData("draw", OwnerMoneyDirection.Out)]
+    [InlineData("Contribution", OwnerMoneyDirection.In)]
+    public void AiPath_TypeWords_MapToDirection(string word, OwnerMoneyDirection expected)
+    {
+        var data = new CompanyData();
+        var json = JsonDocument.Parse($$"""{"id":"OWN-00001","direction":"{{word}}","amount":100}""").RootElement;
+        var method = typeof(SpreadsheetImportService).GetMethod("ImportSingleEntity", BindingFlags.Instance | BindingFlags.NonPublic)!;
+
+        method.Invoke(new SpreadsheetImportService(), [data, SpreadsheetSheetType.OwnerMoney, json, null, null]);
+
+        Assert.Equal(expected, Assert.Single(data.OwnerMoney).Direction);
     }
 }

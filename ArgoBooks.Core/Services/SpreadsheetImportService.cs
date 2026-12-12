@@ -2173,6 +2173,14 @@ public class SpreadsheetImportService
                 }
                 return ImportEntityResult.Failed;
             case SpreadsheetSheetType.OwnerMoney:
+                // The AI may write any of the Type words the sheet import reads, so they are put as In or Out before reading.
+                if (entityJson.TryGetProperty("direction", out var directionEl) && directionEl.ValueKind == JsonValueKind.String
+                    && OwnerMoneyDirectionFromWord(directionEl.GetString()) is { } mappedDirection
+                    && System.Text.Json.Nodes.JsonNode.Parse(jsonStr) is System.Text.Json.Nodes.JsonObject directionRow)
+                {
+                    directionRow["direction"] = mappedDirection.ToString();
+                    jsonStr = directionRow.ToJsonString();
+                }
                 var ownerMoney = JsonSerializer.Deserialize<OwnerMoneyEntry>(jsonStr, opts);
                 if (ownerMoney != null && !string.IsNullOrEmpty(ownerMoney.Id))
                 {
@@ -4514,6 +4522,15 @@ Respond with ONLY a JSON array, one entry per product in the same order:
         }
     }
 
+    /// <summary>The direction a Type word means, ignoring case and anything but letters, or null for a word that is not one.</summary>
+    private static OwnerMoneyDirection? OwnerMoneyDirectionFromWord(string? word) =>
+        new string((word ?? "").Where(char.IsAsciiLetter).ToArray()).ToLowerInvariant() switch
+        {
+            "in" or "contribution" or "deposit" => OwnerMoneyDirection.In,
+            "out" or "draw" or "withdrawal" => OwnerMoneyDirection.Out,
+            _ => null
+        };
+
     /// <summary>Money the owner put in or took out. The amount is stored positive, and the Type word or else the sign of the amount gives the direction.</summary>
     private void ImportOwnerMoney(CompanyData data, List<string> headers, List<List<object?>> rows, ImportOptions? options = null)
     {
@@ -4528,13 +4545,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             if (amount == 0)
                 continue;
 
-            var typeWord = new string(GetString(row, headers, "Type").Where(char.IsAsciiLetter).ToArray());
-            OwnerMoneyDirection? direction = typeWord.ToLowerInvariant() switch
-            {
-                "in" or "contribution" or "deposit" => OwnerMoneyDirection.In,
-                "out" or "draw" or "withdrawal" => OwnerMoneyDirection.Out,
-                _ => null
-            };
+            var direction = OwnerMoneyDirectionFromWord(GetString(row, headers, "Type"));
 
             if (string.IsNullOrWhiteSpace(id))
                 id = new IdGenerator(data).NextOwnerMoneyId(takenIds);
