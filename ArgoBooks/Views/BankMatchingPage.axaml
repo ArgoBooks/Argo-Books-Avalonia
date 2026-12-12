@@ -195,6 +195,13 @@
                                                                 CommandParameter="{Binding}">
                                                             <PathIcon Data="{x:Static icons:Icons.Edit}" Width="16" Height="16" />
                                                         </Button>
+                                                        <!-- Unmatched/Suggested: record as owner money -->
+                                                        <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Record as owner money'}"
+                                                                IsVisible="{Binding IsActionable}"
+                                                                Command="{Binding $parent[ItemsControl].((vm:BankMatchingPageViewModel)DataContext).RecordAsOwnerMoneyCommand}"
+                                                                CommandParameter="{Binding}">
+                                                            <PathIcon Data="{x:Static icons:Icons.Cash}" Width="16" Height="16" />
+                                                        </Button>
                                                         <!-- Unmatched/Suggested: ignore -->
                                                         <Button Classes="icon-button danger" ToolTip.Tip="{loc:Loc 'Ignore line'}"
                                                                 IsVisible="{Binding IsActionable}"

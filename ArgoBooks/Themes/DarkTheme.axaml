@@ -77,6 +77,14 @@
     <Color x:Key="WarningNoticeBgColor">#3D2B14</Color>
     <Color x:Key="WarningNoticeTextColor">#FCD34D</Color>
 
+    <!-- Customer tag chip text: the bright brand shades read on the deep chip backgrounds. -->
+    <Color x:Key="TagChipRedTextColor">#DC2626</Color>
+    <Color x:Key="TagChipYellowTextColor">#F59E0B</Color>
+    <Color x:Key="TagChipGreenTextColor">#22C55E</Color>
+    <Color x:Key="TagChipBlueTextColor">#3B82F6</Color>
+    <!-- The Blue tag's own background, so the tag stays blue whatever accent colour is chosen. -->
+    <Color x:Key="TagChipBlueBgColor">#1E3A5F</Color>
+
     <!-- Brushes -->
     <SolidColorBrush x:Key="BackgroundBrush" Color="{StaticResource BackgroundColor}" />
     <SolidColorBrush x:Key="BackgroundSecondaryBrush" Color="{StaticResource BackgroundSecondaryColor}" />
@@ -139,6 +147,11 @@
     <SolidColorBrush x:Key="WarningNoticeBgBrush" Color="{StaticResource WarningNoticeBgColor}" />
     <SolidColorBrush x:Key="WarningNoticeTextBrush" Color="{StaticResource WarningNoticeTextColor}" />
     <SolidColorBrush x:Key="InfoIconBgBrush" Color="{StaticResource InfoIconBgColor}" />
+    <SolidColorBrush x:Key="TagChipRedTextBrush" Color="{StaticResource TagChipRedTextColor}" />
+    <SolidColorBrush x:Key="TagChipYellowTextBrush" Color="{StaticResource TagChipYellowTextColor}" />
+    <SolidColorBrush x:Key="TagChipGreenTextBrush" Color="{StaticResource TagChipGreenTextColor}" />
+    <SolidColorBrush x:Key="TagChipBlueTextBrush" Color="{StaticResource TagChipBlueTextColor}" />
+    <SolidColorBrush x:Key="TagChipBlueBgBrush" Color="{StaticResource TagChipBlueBgColor}" />
 
     <!-- AI Accent (used by AI import badges) - brighter violet so it reads on dark surfaces -->
     <Color x:Key="AiAccentColor">#A78BFA</Color>

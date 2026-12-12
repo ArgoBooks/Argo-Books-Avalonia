@@ -18,7 +18,7 @@ public static class ExportLayoutMatcher
         SpreadsheetSheetType.RentalInventory, SpreadsheetSheetType.RentalRecords, SpreadsheetSheetType.Categories,
         SpreadsheetSheetType.Locations, SpreadsheetSheetType.RecurringInvoices, SpreadsheetSheetType.StockAdjustments,
         SpreadsheetSheetType.PurchaseOrders, SpreadsheetSheetType.PurchaseOrderLineItems, SpreadsheetSheetType.Employees,
-        SpreadsheetSheetType.PayRuns, SpreadsheetSheetType.Assets, SpreadsheetSheetType.SalesTaxFilings,
+        SpreadsheetSheetType.PayRuns, SpreadsheetSheetType.Assets, SpreadsheetSheetType.OwnerMoney, SpreadsheetSheetType.SalesTaxFilings,
     ];
 
     // Columns the export writes for people to read that the import schema doesn't list.

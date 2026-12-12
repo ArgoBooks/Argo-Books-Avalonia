@@ -301,6 +301,7 @@ public class SpreadsheetExportService
             "Employees" => GetEmployeesData(data),
             "Pay Runs" => GetPayRunsData(data, startDate, endDate),
             "Assets" => GetAssetsData(data),
+            "Owner Money" => GetOwnerMoneyData(data, startDate, endDate),
             "Sales Tax Filings" => GetSalesTaxFilingsData(data, startDate, endDate),
             _ => ([], [])
         };
@@ -336,7 +337,7 @@ public class SpreadsheetExportService
     private (string[] Headers, List<object[]> Rows) GetCustomersData(CompanyData data)
     {
         var (stateLabel, _, postalLabel, _) = ImportSchemaDefinition.GetAddressLabels(_country);
-        var headers = new[] { "ID", "Name", "Company", "Email", "Phone", "Street", "City", stateLabel, postalLabel, "Country", "Notes", "Status", "Total Purchases" };
+        var headers = new[] { "ID", "Name", "Company", "Email", "Phone", "Street", "City", stateLabel, postalLabel, "Country", "Notes", "Tags", "Status", "Total Purchases" };
         var purchases = TopCustomers.ByCustomer(data.Revenues, RefundAggregator.ForPaidSales(data), DateTime.MinValue, DateTime.MaxValue);
         var rows = data.Customers.Select(c => new object[]
         {
@@ -351,6 +352,7 @@ public class SpreadsheetExportService
             c.Address.ZipCode,
             c.Address.Country,
             c.Notes,
+            CustomerTags.Join(c.Tags),
             c.Status.ToString(),
             Math.Round(purchases.GetValueOrDefault(c.Id)?.Total((amountUSD, _) => amountUSD) ?? 0, 2)
         }).ToList();
@@ -785,6 +787,25 @@ public class SpreadsheetExportService
             a.DisposalKind?.ToString() ?? "",
             a.SalePrice,
             a.Notes
+        }).ToList();
+
+        return (headers, rows);
+    }
+
+    /// <summary>Every entry of money the owner put in or took out, with the amount positive and the Type column giving the direction.</summary>
+    private static (string[] Headers, List<object[]> Rows) GetOwnerMoneyData(CompanyData data, DateTime? startDate, DateTime? endDate)
+    {
+        var headers = new[] { "ID", "Date", "Type", "Description", "Amount", "Currency", "Notes" };
+
+        var rows = data.OwnerMoney.Where(o => IsInDateRange(o.Date, startDate, endDate)).Select(o => new object[]
+        {
+            o.Id,
+            o.Date,
+            o.Direction.ToString(),
+            o.Description,
+            o.Amount,
+            o.Currency,
+            o.Notes
         }).ToList();
 
         return (headers, rows);

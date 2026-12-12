@@ -101,6 +101,7 @@ public partial class ExportAsModalViewModel : ViewModelBase
         AddDataItem(new ExportDataItem { Name = "Revenue", Key = "Revenue", RecordCount = 0, IsSelected = true });
         AddDataItem(new ExportDataItem { Name = "Expenses", Key = "Expenses", RecordCount = 0, IsSelected = true });
         AddDataItem(new ExportDataItem { Name = "Assets", Key = "Assets", RecordCount = 0, IsSelected = true });
+        AddDataItem(new ExportDataItem { Name = "Owner Money", Key = "Owner Money", RecordCount = 0, IsSelected = true });
         AddDataItem(new ExportDataItem { Name = "Sales Tax Filings", Key = "Sales Tax Filings", RecordCount = 0, IsSelected = true });
         AddDataItem(new ExportDataItem { Name = "Invoices", Key = "Invoices", RecordCount = 0, IsSelected = true });
 
@@ -170,6 +171,7 @@ public partial class ExportAsModalViewModel : ViewModelBase
                 "Revenue" => companyData.Revenues.Count,
                 "Expenses" => companyData.Expenses.Count,
                 "Assets" => companyData.Assets.Count,
+                "Owner Money" => companyData.OwnerMoney.Count,
                 "Sales Tax Filings" => companyData.SalesTaxFilings.Count,
                 "Invoices" => companyData.Invoices.Count,
                 "Invoice Line Items" => companyData.Invoices.Sum(i => i.LineItems.Count),

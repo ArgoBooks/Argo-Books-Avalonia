@@ -208,7 +208,7 @@ const PAGES = {
       free_invoices: { text: "Send 25 invoices a month" },
       free_scans: { text: "Scan 10 receipts a month, no typing" },
       free_bank: { text: "Import 25 bank statements a month" },
-      free_imports: { text: "Import 100 spreadsheets a month" },
+      free_imports: { text: "Import 10 spreadsheets a month" },
       premium_card: { text: "Want unlimited invoicing" },
       premium_price: { text: "CAD/month" },
     },

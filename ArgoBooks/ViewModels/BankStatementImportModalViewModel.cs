@@ -20,7 +20,7 @@ namespace ArgoBooks.ViewModels;
 /// batched AI pass that matches existing products/suppliers/customers or proposes new ones),
 /// lets the user review, then creates plain Expense/Revenue transactions. Each transaction is
 /// attached to a product, which carries its category. A line is an expense or revenue by the
-/// sign of its amount. Entry point: <see cref="OpenAsync"/>.
+/// sign of its amount, unless it is switched to owner money. Entry point: <see cref="OpenAsync"/>.
 /// </summary>
 public partial class BankStatementImportModalViewModel : ViewModelBase
 {
@@ -211,10 +211,10 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
             }
         }
 
-        // Every record stores a USD equivalent, so rows go in pending unless the rate for their own date is already cached, and a statement is mostly dates the cache has never seen.
+        // Every transaction stores a USD equivalent, so rows go in pending unless the rate for their own date is already cached, and a statement is mostly dates the cache has never seen. Owner money is converted when it is reported, so its dates need no rate now.
         var companyCurrency = data.Settings.Localization.Currency;
         if (!UsdConversion.IsUsd(companyCurrency)
-            && !await App.EnsureImportRatesAsync(toImport.Select(r => r.Date.Date).Distinct().ToList(), "bank"))
+            && !await App.EnsureImportRatesAsync(toImport.Where(r => !r.IsOwnerMoney).Select(r => r.Date.Date).Distinct().ToList(), "bank"))
         {
             return;
         }
@@ -222,22 +222,30 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
         // Past every gate, so this is the last moment the books look the way they did before.
         await App.BackUpBeforeRiskyChangeAsync();
 
-        var resolutions = toImport.Select(r => new BankLineResolution
+        var resolutions = toImport.Select(r =>
         {
-            Line = new BankStatementLine
+            var line = new BankStatementLine
             {
                 Id = string.IsNullOrEmpty(r.SourceLine.Id) ? Guid.NewGuid().ToString("N") : r.SourceLine.Id,
                 Date = r.Date.DateTime,
                 Description = r.Description,
                 Amount = r.CreateAsRevenue ? Math.Abs(r.Amount) : -Math.Abs(r.Amount)
-            },
-            Type = r.CreateAsRevenue ? BookRecordType.Revenue : BookRecordType.Expense,
-            ProductId = r.ResolvedProductId,
-            NewProductName = r.ResolvedProductId == null ? r.NewProductName : null,
-            ProductCategoryId = r.NewProductCategoryId,
-            NewProductCategoryName = r.NewProductCategoryId == null ? r.NewProductCategoryName : null,
-            CounterpartyId = r.ResolvedCounterpartyId,
-            NewCounterpartyName = r.ResolvedCounterpartyId == null ? r.NewCounterpartyName : null
+            };
+
+            // An owner row still holds its earlier picks so switching it back restores them, but none of them are created.
+            return r.IsOwnerMoney
+                ? new BankLineResolution { Line = line, Type = BookRecordType.OwnerMoney }
+                : new BankLineResolution
+                {
+                    Line = line,
+                    Type = r.CreateAsRevenue ? BookRecordType.Revenue : BookRecordType.Expense,
+                    ProductId = r.ResolvedProductId,
+                    NewProductName = r.ResolvedProductId == null ? r.NewProductName : null,
+                    ProductCategoryId = r.NewProductCategoryId,
+                    NewProductCategoryName = r.NewProductCategoryId == null ? r.NewProductCategoryName : null,
+                    CounterpartyId = r.ResolvedCounterpartyId,
+                    NewCounterpartyName = r.ResolvedCounterpartyId == null ? r.NewCounterpartyName : null
+                };
         }).ToList();
 
         // Snapshot id counters before CreateFromLines bumps them.
@@ -293,11 +301,7 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
 
         // Whether a line is already in the books depends on whether it is money in or out, so it is checked again.
         if (data != null)
-        {
-            foreach (var row in Rows)
-                row.AlreadyImported = false;
-            FlagAlreadyImported(data);
-        }
+            RecheckAlreadyImported(data);
 
         RefreshState();
     }
@@ -318,6 +322,9 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
 
         foreach (var res in resolutions)
         {
+            // Owner money has no category, so it gives a rule nothing to assign.
+            if (res.Type == BookRecordType.OwnerMoney) continue;
+
             // Resolve the final product id (existing, or the one just created by name+type).
             var type = res.Type == BookRecordType.Revenue ? CategoryType.Revenue : CategoryType.Expense;
             var productId = res.ProductId;
@@ -367,7 +374,7 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
         if (data == null) return;
 
         // The sample never spends an AI import, and its lines are all filled in from their names.
-        var pending = Rows.Where(r => !r.HasProduct || !r.HasCounterparty).ToList();
+        var pending = RowsToCategorize();
         if (pending.Count == 0 || _isSample) return;
 
         try
@@ -442,7 +449,11 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
         AiUnavailableMessage = message;
     }
 
-    private static BankLineCategorizationRequest BuildCategorizationRequest(CompanyData data, List<ImportLineRow> rows)
+    /// <summary>The rows the AI pass fills in: those still missing a product or a supplier or customer, apart from owner money, which needs neither.</summary>
+    internal List<ImportLineRow> RowsToCategorize() =>
+        Rows.Where(r => !r.IsOwnerMoney && (!r.HasProduct || !r.HasCounterparty)).ToList();
+
+    internal static BankLineCategorizationRequest BuildCategorizationRequest(CompanyData data, List<ImportLineRow> rows)
     {
         var req = new BankLineCategorizationRequest();
 
@@ -623,6 +634,10 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
                 {
                     SyncTypedCounterparties();
                 }
+
+                // Owner money is looked for among the owner money entries, not the sales and purchases, so the line is checked again.
+                if (e.PropertyName == nameof(ImportLineRow.IsOwnerMoney) && data != null)
+                    RecheckAlreadyImported(data);
             };
             Rows.Add(row);
         }
@@ -634,9 +649,9 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// Flags rows that already exist as a transaction (matched on type + date + amount +
-    /// description). They stay included and show an "Already imported" note; the import asks the
-    /// user to confirm before creating duplicates from them.
+    /// Flags rows that already exist as a transaction or owner money entry (matched on kind + date +
+    /// amount + description). They stay included and show an "Already imported" note; the import asks
+    /// the user to confirm before creating duplicates from them.
     /// </summary>
     private void FlagAlreadyImported(CompanyData data)
     {
@@ -644,13 +659,18 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
         var existing = new Dictionary<string, int>(StringComparer.Ordinal);
         void Hold(string key) => existing[key] = existing.GetValueOrDefault(key) + 1;
         foreach (var e in data.Expenses)
-            Hold(TxKey(isRevenue: false, e.Date, e.Total, e.Description));
+            Hold(TxKey("E", e.Date, e.Total, e.Description));
         foreach (var r in data.Revenues)
-            Hold(TxKey(isRevenue: true, r.Date, r.Total, r.Description));
+            Hold(TxKey("R", r.Date, r.Total, r.Description));
+        foreach (var o in data.OwnerMoney)
+            Hold(TxKey(o.Direction == OwnerMoneyDirection.In ? "OI" : "OO", o.Date, o.Amount, o.Description));
 
         foreach (var row in Rows)
         {
-            var key = TxKey(row.CreateAsRevenue, row.Date.DateTime, row.Amount, row.Description);
+            var kind = row.IsOwnerMoney
+                ? row.CreateAsRevenue ? "OI" : "OO"
+                : row.CreateAsRevenue ? "R" : "E";
+            var key = TxKey(kind, row.Date.DateTime, row.Amount, row.Description);
             if (existing.TryGetValue(key, out var count) && count > 0)
             {
                 existing[key] = count - 1;
@@ -659,10 +679,17 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Stable key for duplicate detection: type + date (day) + absolute amount + description.</summary>
-    private static string TxKey(bool isRevenue, DateTime date, decimal amount, string? description) =>
+    private void RecheckAlreadyImported(CompanyData data)
+    {
+        foreach (var row in Rows)
+            row.AlreadyImported = false;
+        FlagAlreadyImported(data);
+    }
+
+    /// <summary>Stable key for duplicate detection: kind + date (day) + absolute amount + description.</summary>
+    private static string TxKey(string kind, DateTime date, decimal amount, string? description) =>
         string.Join("|",
-            isRevenue ? "R" : "E",
+            kind,
             date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
             Math.Abs(amount).ToString("F2", System.Globalization.CultureInfo.InvariantCulture),
             (description ?? string.Empty).Trim().ToLowerInvariant());
@@ -670,6 +697,9 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
     /// <summary>Free, instant pre-fill: learned rules first, then an obvious name match against existing entities.</summary>
     private void ApplyDeterministicPrefill(CompanyData data, ImportLineRow row)
     {
+        // The owner money switch wins over a learned rule or a name match.
+        if (row.IsOwnerMoney) return;
+
         // 1. Learned rule (remembers product + counterparty for this merchant). The sign of the amount decides
         // the kind of line, so a rule learned from the other kind, such as a purchase when this is its refund, is left out.
         var rule = CategoryRuleService.Match(data.Settings.BankCategoryRules, row.Description);
@@ -888,8 +918,9 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
 
             foreach (var row in includedRows)
             {
-                row.HasProductError = !row.HasProduct;
-                row.HasCounterpartyError = !row.HasCounterparty;
+                row.HasProductError = !row.IsOwnerMoney && !row.HasProduct;
+                row.HasCounterpartyError = !row.IsOwnerMoney && !row.HasCounterparty;
+                row.HasAmountError = row.IsOwnerMoney && row.Amount == 0;
             }
         }
         else
@@ -901,6 +932,7 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
         {
             row.HasProductError = false;
             row.HasCounterpartyError = false;
+            row.HasAmountError = false;
         }
     }
 
@@ -1004,12 +1036,21 @@ public partial class ImportLineRow : ObservableObject
 
     [ObservableProperty] private bool _isIncluded;
 
-    /// <summary>True when an identical transaction (type + date + amount + description) already
-    /// exists. The row stays included; importing shows a confirmation before creating duplicates.</summary>
+    /// <summary>True when an identical transaction or owner money entry (kind + date + amount + description)
+    /// already exists. The row stays included; importing shows a confirmation before creating duplicates.</summary>
     [ObservableProperty] private bool _alreadyImported;
+
+    /// <summary>True when the line is money the owner put in or took out, which needs no product, category or supplier or customer.</summary>
+    [ObservableProperty] private bool _isOwnerMoney;
+
+    [RelayCommand]
+    private void ToggleOwnerMoney() => IsOwnerMoney = !IsOwnerMoney;
 
     [ObservableProperty] private DateTimeOffset _date;
     [ObservableProperty] private decimal _amount;
+
+    /// <summary>True when an owner money row is left at zero, since an owner entry's amount is above zero.</summary>
+    [ObservableProperty] private bool _hasAmountError;
 
     /// <summary>True = Revenue, False = Expense. It follows the sign of the amount, which is the only place it is set.</summary>
     public bool CreateAsRevenue { get; private set; }
@@ -1079,7 +1120,7 @@ public partial class ImportLineRow : ObservableObject
 
     public bool HasProduct => ResolvedProductId != null || !string.IsNullOrWhiteSpace(NewProductName);
     public bool HasCounterparty => ResolvedCounterpartyId != null || !string.IsNullOrWhiteSpace(NewCounterpartyName);
-    public bool IsComplete => HasProduct && HasCounterparty;
+    public bool IsComplete => IsOwnerMoney ? Amount != 0 : HasProduct && HasCounterparty;
 
     public string DateFormatted => Date.ToString(Core.Data.DateFormats.Short);
 

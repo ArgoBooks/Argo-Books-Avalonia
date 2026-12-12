@@ -228,6 +228,7 @@ public partial class App : Application
     public static LocationsModalsViewModel? LocationsModalsViewModel => _appShellViewModel?.LocationsModalsViewModel;
 
     public static AssetModalsViewModel? AssetModalsViewModel => _appShellViewModel?.AssetModalsViewModel;
+    public static OwnerMoneyModalsViewModel? OwnerMoneyModalsViewModel => _appShellViewModel?.OwnerMoneyModalsViewModel;
     public static SalesTaxModalsViewModel? SalesTaxModalsViewModel => _appShellViewModel?.SalesTaxModalsViewModel;
     public static PayrollModalsViewModel? PayrollModalsViewModel => _appShellViewModel?.PayrollModalsViewModel;
 
@@ -1214,6 +1215,7 @@ public partial class App : Application
     public static Controls.ColumnWidths.LocationsTableColumnWidths LocationsColumnWidths { get; } = new();
 
     public static Controls.ColumnWidths.AssetsTableColumnWidths AssetsColumnWidths { get; } = new();
+    public static Controls.ColumnWidths.OwnerMoneyTableColumnWidths OwnerMoneyColumnWidths { get; } = new();
     public static Controls.ColumnWidths.SalesTaxTableColumnWidths SalesTaxColumnWidths { get; } = new();
     public static Controls.ColumnWidths.EmployeesTableColumnWidths EmployeesColumnWidths { get; } = new();
 
@@ -1280,6 +1282,7 @@ public partial class App : Application
     private static CustomersPageViewModel? _customersPageViewModel;
     private static SuppliersPageViewModel? _suppliersPageViewModel;
     private static AssetsPageViewModel? _assetsPageViewModel;
+    private static OwnerMoneyPageViewModel? _ownerMoneyPageViewModel;
     private static SalesTaxPageViewModel? _salesTaxPageViewModel;
     private static RentalInventoryPageViewModel? _rentalInventoryPageViewModel;
     private static RentalRecordsPageViewModel? _rentalRecordsPageViewModel;
@@ -1301,7 +1304,7 @@ public partial class App : Application
             _stockAdjustmentsPageViewModel, _purchaseOrdersPageViewModel, _categoriesPageViewModel,
             _customersPageViewModel, _suppliersPageViewModel, _assetsPageViewModel, _salesTaxPageViewModel, _rentalInventoryPageViewModel,
             _rentalRecordsPageViewModel, _returnsPageViewModel, _lostDamagedPageViewModel, _receiptsPageViewModel,
-            _employeesPageViewModel, _payRunsPageViewModel
+            _employeesPageViewModel, _payRunsPageViewModel, _ownerMoneyPageViewModel
         })
             (vm as ICleanupViewModel)?.Cleanup();
 
@@ -1333,6 +1336,7 @@ public partial class App : Application
         _receiptsPageViewModel = null;
         _employeesPageViewModel = null;
         _payRunsPageViewModel = null;
+        _ownerMoneyPageViewModel = null;
 
         // The "N recurring invoices were generated" banner count is process-wide static state.
         RecurringInvoiceService.ClearPendingGenerated();
@@ -3601,7 +3605,15 @@ public partial class App : Application
 
                         if (valResult == ImportValidationDialogResult.Cancel)
                         {
-                            _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ImportAbandoned, "validation-prompt");
+                            // Only the fixed issue kinds and their counts are sent, never values from the user's file.
+                            var blocking = validationResult.Issues
+                                .Where(i => !i.IsAutoFixable)
+                                .GroupBy(i => i.ReferenceType)
+                                .OrderByDescending(g => g.Count())
+                                .Take(3)
+                                .Select(g => $"{g.Key}={g.Count()}")
+                                .Append($"errors={validationResult.Errors.Count}");
+                            _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ImportAbandoned, "validation-prompt:" + string.Join(",", blocking));
                             return;
                         }
 
@@ -4536,6 +4548,7 @@ public partial class App : Application
             data.BankImportSessions,
             data.Employees,
             data.Assets,
+            data.OwnerMoney,
             data.PendingConversions
         };
         return System.Text.Json.JsonSerializer.Serialize(snapshot);
@@ -4668,7 +4681,8 @@ public partial class App : Application
                || AnyNew("Receipts", data.Receipts.Select(r => r.Id))
                || AnyNew("BankImportSessions", data.BankImportSessions.Select(r => r.Id))
                || AnyNew("Employees", data.Employees.Select(r => r.Id))
-               || AnyNew("Assets", data.Assets.Select(r => r.Id));
+               || AnyNew("Assets", data.Assets.Select(r => r.Id))
+               || AnyNew("OwnerMoney", data.OwnerMoney.Select(r => r.Id));
     }
 
     /// <summary>
@@ -4724,6 +4738,7 @@ public partial class App : Application
         RestoreList(data.BankImportSessions, "BankImportSessions");
         RestoreList(data.Employees, "Employees");
         RestoreList(data.Assets, "Assets");
+        RestoreList(data.OwnerMoney, "OwnerMoney");
         // An entry the restore leaves as it was stays the same object too: a stock undo reads the
         // rate the queue converted its entry at off the entry it holds (StockChange.OldPendingCost).
         var liveEntries = data.PendingConversions
@@ -5636,6 +5651,17 @@ public partial class App : Application
                 _expensesPageViewModel.ApplyHighlight();
             }
             return new ExpensesPage { DataContext = _expensesPageViewModel };
+        });
+        navigationService.RegisterPage("OwnerMoney", param =>
+        {
+            _ownerMoneyPageViewModel ??= new OwnerMoneyPageViewModel(_appShellViewModel?.OwnerMoneyModalsViewModel);
+            _ownerMoneyPageViewModel.HighlightTransactionId = null;
+            if (param is TransactionNavigationParameter navParam)
+            {
+                _ownerMoneyPageViewModel.HighlightTransactionId = navParam.TransactionId;
+                _ownerMoneyPageViewModel.ApplyHighlight();
+            }
+            return new OwnerMoneyPage { DataContext = _ownerMoneyPageViewModel };
         });
         navigationService.RegisterPage("Quotes", param =>
         {

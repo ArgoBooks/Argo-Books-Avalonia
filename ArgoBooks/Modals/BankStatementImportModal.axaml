@@ -136,6 +136,7 @@
                                                 <controls:SearchableDropdown
                                                     Grid.Row="0" Grid.Column="2" Margin="8,0,0,0" VerticalAlignment="Center"
                                                     Classes="compact"
+                                                    IsVisible="{Binding !IsOwnerMoney}"
                                                     Placeholder="{loc:Loc 'Type a new product, or pick one'}"
                                                     ItemsSource="{Binding $parent[ItemsControl].((vm:BankStatementImportModalViewModel)DataContext).AvailableProducts}"
                                                     SelectedItem="{Binding ResolvedProductObject, Mode=TwoWay}"
@@ -144,7 +145,8 @@
                                                     SearchMemberPath="Id"
                                                     HasError="{Binding HasProductError}" />
 
-                                                <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal" Spacing="6" Margin="8,2,0,0">
+                                                <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal" Spacing="6" Margin="8,2,0,0"
+                                                            IsVisible="{Binding !IsOwnerMoney}">
                                                     <Border Classes="new-badge" IsVisible="{Binding IsNewProduct}">
                                                         <TextBlock Text="{loc:Loc 'New'}" FontSize="11" FontWeight="SemiBold"
                                                                    Foreground="{DynamicResource PrimaryBrush}" />
@@ -157,30 +159,51 @@
                                                 </StackPanel>
 
                                                 <!-- Category. A picked product brings its own, so it reads as plain text; only a product being created gets a box. -->
-                                                <TextBlock Grid.Row="0" Grid.Column="3" Margin="18,0,0,0"
-                                                           Text="{Binding CategorySearchText}"
-                                                           IsVisible="{Binding !IsCategoryEditable}"
-                                                           FontSize="13"
-                                                           Foreground="{DynamicResource TextSecondaryBrush}"
-                                                           TextTrimming="CharacterEllipsis"
-                                                           VerticalAlignment="Center" />
-                                                <controls:SearchableDropdown
-                                                    Grid.Row="0" Grid.Column="3" Margin="8,0,0,0" VerticalAlignment="Center"
-                                                    Classes="compact"
-                                                    IsVisible="{Binding IsCategoryEditable}"
-                                                    Placeholder="{loc:Loc 'Type a new category, or pick one'}"
-                                                    ItemsSource="{Binding CategoryOptions}"
-                                                    SelectedItem="{Binding ResolvedCategoryObject, Mode=TwoWay}"
-                                                    SearchText="{Binding CategorySearchText, Mode=TwoWay}"
-                                                    DisplayMemberPath="Name" />
+                                                <Panel Grid.Row="0" Grid.Column="3" IsVisible="{Binding !IsOwnerMoney}">
+                                                    <TextBlock Margin="18,0,0,0"
+                                                               Text="{Binding CategorySearchText}"
+                                                               IsVisible="{Binding !IsCategoryEditable}"
+                                                               FontSize="13"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               VerticalAlignment="Center" />
+                                                    <controls:SearchableDropdown
+                                                        Margin="8,0,0,0" VerticalAlignment="Center"
+                                                        Classes="compact"
+                                                        IsVisible="{Binding IsCategoryEditable}"
+                                                        Placeholder="{loc:Loc 'Type a new category, or pick one'}"
+                                                        ItemsSource="{Binding CategoryOptions}"
+                                                        SelectedItem="{Binding ResolvedCategoryObject, Mode=TwoWay}"
+                                                        SearchText="{Binding CategorySearchText, Mode=TwoWay}"
+                                                        DisplayMemberPath="Name" />
+                                                </Panel>
 
                                                 <Border Grid.Row="1" Grid.Column="3" Margin="8,2,0,0"
                                                         Classes="new-badge"
-                                                        HorizontalAlignment="Left"
-                                                        IsVisible="{Binding IsNewCategory}">
+                                                        HorizontalAlignment="Left">
+                                                    <Border.IsVisible>
+                                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                            <Binding Path="IsNewCategory" />
+                                                            <Binding Path="!IsOwnerMoney" />
+                                                        </MultiBinding>
+                                                    </Border.IsVisible>
                                                     <TextBlock Text="{loc:Loc 'New'}" FontSize="11" FontWeight="SemiBold"
                                                                Foreground="{DynamicResource PrimaryBrush}" />
                                                 </Border>
+
+                                                <!-- Owner money takes no product or category, so both cells give way to one label saying which way the money went. -->
+                                                <Panel Grid.Row="0" Grid.Column="2" Grid.ColumnSpan="2" Margin="18,0,0,0"
+                                                       VerticalAlignment="Center"
+                                                       IsVisible="{Binding IsOwnerMoney}">
+                                                    <TextBlock Text="{loc:Loc 'Owner money in'}"
+                                                               IsVisible="{Binding CreateAsRevenue}"
+                                                               FontSize="13"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    <TextBlock Text="{loc:Loc 'Owner money out'}"
+                                                               IsVisible="{Binding !CreateAsRevenue}"
+                                                               FontSize="13"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                </Panel>
 
                                                 <!-- Amount. Its sign is what makes the line an expense or revenue, so the box takes a minus. -->
                                                 <TextBox Grid.Column="4" Margin="8,0,0,0"
@@ -196,7 +219,8 @@
 
                                                 <!-- Supplier / Customer column -->
                                                 <Grid Grid.Row="0" Grid.Column="5" Margin="8,0,0,0"
-                                                      VerticalAlignment="Center">
+                                                      VerticalAlignment="Center"
+                                                      IsVisible="{Binding !IsOwnerMoney}">
 
                                                     <!-- Supplier dropdown (expense) -->
                                                     <controls:SearchableDropdown
@@ -229,11 +253,27 @@
                                                         HasError="{Binding HasCounterpartyError}" />
                                                 </Grid>
 
-                                                <!-- Under the supplier/customer picker (row 1): a "New" badge for a to-be-created
-                                                     party, or the validation message. These are mutually exclusive. -->
-                                                <StackPanel Grid.Row="1" Grid.Column="5" Orientation="Horizontal" Spacing="6" Margin="8,2,0,0">
+                                                <!-- Only an owner row shows this, and nothing sits under its supplier/customer cell, so the message runs across both cells. -->
+                                                <TextBlock Grid.Row="1" Grid.Column="4" Grid.ColumnSpan="2" Margin="8,2,0,0"
+                                                           Text="{loc:Loc 'Enter an amount above zero.'}"
+                                                           FontSize="12" Foreground="{DynamicResource ErrorBrush}"
+                                                           IsVisible="{Binding HasAmountError}" />
+
+                                                <!-- Owner money has no supplier or customer, so the cell holds the way back instead. -->
+                                                <Button Grid.Row="0" Grid.Column="5" Margin="8,0,0,0"
+                                                        Classes="link-button"
+                                                        Content="{loc:Loc 'Not owner money'}"
+                                                        Command="{Binding ToggleOwnerMoneyCommand}"
+                                                        IsVisible="{Binding IsOwnerMoney}"
+                                                        HorizontalAlignment="Left"
+                                                        VerticalAlignment="Center" />
+
+                                                <!-- Under the supplier/customer picker (row 1): the "New" badge and the validation message never show together, so they share a cell and the owner money link keeps its own room at the right. -->
+                                                <Grid Grid.Row="1" Grid.Column="5" Margin="8,2,0,0" ColumnDefinitions="*,Auto"
+                                                      IsVisible="{Binding !IsOwnerMoney}">
                                                     <!-- New counterparty: will be created on import -->
                                                     <Border Classes="new-badge"
+                                                            HorizontalAlignment="Left"
                                                             IsVisible="{Binding NewCounterpartyName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                                                         <TextBlock Text="{loc:Loc 'New'}" FontSize="11" FontWeight="SemiBold"
                                                                    Foreground="{DynamicResource PrimaryBrush}" />
@@ -241,6 +281,7 @@
                                                     <!-- Validation -->
                                                     <TextBlock Text="{loc:Loc 'Please select or create a supplier.'}"
                                                                FontSize="12" Foreground="{DynamicResource ErrorBrush}"
+                                                               TextWrapping="Wrap"
                                                                VerticalAlignment="Center">
                                                         <TextBlock.IsVisible>
                                                             <MultiBinding Converter="{x:Static BoolConverters.And}">
@@ -251,6 +292,7 @@
                                                     </TextBlock>
                                                     <TextBlock Text="{loc:Loc 'Please select or create a customer.'}"
                                                                FontSize="12" Foreground="{DynamicResource ErrorBrush}"
+                                                               TextWrapping="Wrap"
                                                                VerticalAlignment="Center">
                                                         <TextBlock.IsVisible>
                                                             <MultiBinding Converter="{x:Static BoolConverters.And}">
@@ -259,7 +301,13 @@
                                                             </MultiBinding>
                                                         </TextBlock.IsVisible>
                                                     </TextBlock>
-                                                </StackPanel>
+                                                    <Button Grid.Column="1" Margin="6,0,0,0"
+                                                            Classes="link-button"
+                                                            FontSize="12"
+                                                            Content="{loc:Loc 'Owner money'}"
+                                                            Command="{Binding ToggleOwnerMoneyCommand}"
+                                                            VerticalAlignment="Top" />
+                                                </Grid>
 
                                             </Grid>
                                         </Border>

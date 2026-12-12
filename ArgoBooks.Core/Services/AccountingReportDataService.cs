@@ -798,8 +798,8 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         var b = BalancesAtEnd();
 
         data.Footnote = (b.OpeningDate is not { } openingDate
-                ? "Cash is estimated from recorded transactions, starting from zero. Enter your opening bank balance in Edit Company to start from it instead. "
-                : $"Cash is the opening bank balance on {DateFormats.Format(openingDate, companyData.Settings.Localization.DateFormat)} plus the money recorded in and out since. ")
+                ? "Cash is estimated from recorded transactions, starting from zero, and includes money the owner put in or took out, recorded on the Owner Money page. Enter your opening bank balance in Edit Company to start from it instead. "
+                : $"Cash is the opening bank balance on {DateFormats.Format(openingDate, companyData.Settings.Localization.DateFormat)} plus the money recorded in and out since, including money the owner put in or took out, recorded on the Owner Money page. ")
             + "Inventory valued at each item's current unit cost (cost "
             + "history is not tracked) applied to stock levels "
             + "reconstructed as of the report date. Retained earnings are the profit to date; owner's equity "
@@ -989,6 +989,25 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             });
         }
 
+        if (b.OwnerContributions != 0 || b.OwnerDraws != 0 || b.OwnerMoneyPending)
+        {
+            data.Rows.Add(new AccountingRow
+            {
+                Label = "Owner Contributions",
+                Values = [b.OwnerMoneyPending ? PendingText : FormatCurrencyWithSign(b.OwnerContributions)],
+                IndentLevel = 1,
+                RowType = AccountingRowType.DataRow
+            });
+
+            data.Rows.Add(new AccountingRow
+            {
+                Label = "Owner Draws",
+                Values = [b.OwnerMoneyPending ? PendingText : FormatCurrencyWithSign(-b.OwnerDraws)],
+                IndentLevel = 1,
+                RowType = AccountingRowType.DataRow
+            });
+        }
+
         data.Rows.Add(new AccountingRow
         {
             Label = "Owner's Equity",
@@ -1030,6 +1049,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
     /// <summary>What the Balance Sheet lists on the report's end date, in <see cref="DisplayCode"/>.</summary>
     private sealed record BalanceFigures(
         DateTime? OpeningDate, decimal OpeningCash, decimal Cash, bool CashPending,
+        decimal OwnerContributions, decimal OwnerDraws, bool OwnerMoneyPending,
         decimal AccountsReceivable, decimal InventoryValue,
         bool HasFixedAssets, decimal FixedAssetCost, decimal AccumulatedDepreciation, bool AssetsPending,
         decimal AccountsPayable, decimal SalesTaxPayable, bool SalesTaxPaidPending,
@@ -1042,8 +1062,8 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         public decimal TotalLiabilities => AccountsPayable + SalesTaxPayable + SecurityDeposits + PayrollOwing;
         public decimal TotalEquity => TotalAssets - TotalLiabilities;
 
-        /// <summary>What is left after everything else: assets owned before these books, and money the owner put in or took out.</summary>
-        public decimal OwnersEquity => TotalEquity - OpeningCash - RetainedEarnings;
+        /// <summary>What is left after everything else, such as assets owned before these books.</summary>
+        public decimal OwnersEquity => TotalEquity - OpeningCash - RetainedEarnings - OwnerContributions + OwnerDraws;
     }
 
     private BalanceFigures BalancesAtEnd()
@@ -1082,7 +1102,12 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         var (salesTaxPaidSinceOpening, salesTaxPending) = SalesTaxPeriods.PaidBetween(companyData, cashFrom, RangeEnd, DisplayCode);
         cashPending |= salesTaxPending;
 
-        var cash = openingCash + cashFromRevenue + cashFromPayments - cashPaidForExpenses + cashFromAssetSales - salesTaxPaidSinceOpening;
+        // Money the owner put in or took out moves cash without being income or an expense (docs/Calculations.md §18).
+        var (ownerContributions, ownerDraws, ownerMoneyPending) = OwnerMoneyTotals.Between(companyData, cashFrom, RangeEnd, DisplayCode);
+        cashPending |= ownerMoneyPending;
+
+        var cash = openingCash + cashFromRevenue + cashFromPayments - cashPaidForExpenses + cashFromAssetSales - salesTaxPaidSinceOpening
+                   + ownerContributions - ownerDraws;
 
         // Accounts Receivable = what was still owed at the end date, each balance converted at the
         // invoice's issue date, plus the sales with no invoice not yet marked paid.
@@ -1170,6 +1195,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
 
         return new BalanceFigures(
             opening?.Date, openingCash, cash, cashPending,
+            ownerContributions, ownerDraws, ownerMoneyPending,
             accountsReceivable, inventoryValue,
             heldAssets.Count > 0, fixedAssetCost, accumulatedDepreciation, assetsPending,
             accountsPayable, salesTaxPayable, salesTaxPaidPending,
@@ -1247,8 +1273,12 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         var totalOperating = cashFromSales + cashFromInvoicePayments - cashPaidForExpenses - salesTaxPaidInRange;
         var totalInvesting = cashFromAssetSales - cashPaidForAssets;
 
-        var netChange = totalOperating + totalInvesting;
+        var (ownerIn, ownerOut, ownerPending) = OwnerMoneyTotals.Between(companyData, RangeStart, RangeEnd, DisplayCode);
+        var totalFinancing = ownerIn - ownerOut;
+
+        var netChange = totalOperating + totalInvesting + totalFinancing;
         string SalesBased(decimal amount) => salesPending ? PendingText : FormatCurrencyWithSign(amount);
+        string OwnerBased(decimal amount) => ownerPending ? PendingText : FormatCurrencyWithSign(amount);
 
         // Operating section
         data.Rows.Add(new AccountingRow
@@ -1337,13 +1367,48 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             data.Rows.Add(new AccountingRow { RowType = AccountingRowType.BlankRow, Values = [""] });
         }
 
+        if (ownerIn != 0 || ownerOut != 0 || ownerPending)
+        {
+            data.Rows.Add(new AccountingRow
+            {
+                Label = "FINANCING ACTIVITIES",
+                RowType = AccountingRowType.SectionHeader,
+                Values = [""]
+            });
+
+            data.Rows.Add(new AccountingRow
+            {
+                Label = "Owner Contributions",
+                Values = [OwnerBased(ownerIn)],
+                IndentLevel = 1,
+                RowType = AccountingRowType.DataRow
+            });
+
+            data.Rows.Add(new AccountingRow
+            {
+                Label = "Owner Draws",
+                Values = [OwnerBased(-ownerOut)],
+                IndentLevel = 1,
+                RowType = AccountingRowType.DataRow
+            });
+
+            data.Rows.Add(new AccountingRow
+            {
+                Label = "Net Cash from Financing Activities",
+                Values = [OwnerBased(totalFinancing)],
+                RowType = AccountingRowType.SubtotalRow
+            });
+
+            data.Rows.Add(new AccountingRow { RowType = AccountingRowType.BlankRow, Values = [""] });
+        }
+
         // Net change
         data.Rows.Add(new AccountingRow { RowType = AccountingRowType.SeparatorLine, Values = [""] });
 
         data.Rows.Add(new AccountingRow
         {
             Label = "NET CHANGE IN CASH",
-            Values = [salesTaxPending ? PendingText : SalesBased(netChange)],
+            Values = [salesTaxPending || ownerPending ? PendingText : SalesBased(netChange)],
             RowType = AccountingRowType.GrandTotalRow
         });
 
@@ -1483,8 +1548,27 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             }
         }
 
+        // Owner money is neither income nor an expense, so its two groups are kept apart from any category with the same name (docs/Calculations.md §18).
+        var ownerEntries = new Dictionary<string, List<LedgerEntry>>();
+        foreach (var own in companyData.OwnerMoney.Where(e => IsInDateRange(e.Date)))
+        {
+            var shown = DisplayCurrency.FromNative(own.Amount, own.Currency, DisplayCode, own.Date.Date);
+            // Without a rate the entry's own amount only decides which column shows Pending.
+            var amount = shown ?? own.Amount;
+            var moneyIn = own.Direction == OwnerMoneyDirection.In;
+            AddLedgerEntry(ownerEntries, moneyIn ? "Owner Contributions" : "Owner Draws", new LedgerEntry
+            {
+                Date = own.Date,
+                Description = own.Description,
+                Reference = own.Id,
+                Debit = moneyIn ? 0 : amount,
+                Credit = moneyIn ? amount : 0,
+                Pending = shown == null
+            });
+        }
+
         // Render grouped entries
-        foreach (var group in entries.OrderBy(g => g.Key))
+        foreach (var group in entries.OrderBy(g => g.Key).Concat(ownerEntries.OrderBy(g => g.Key)))
         {
             data.Rows.Add(new AccountingRow
             {
@@ -1495,12 +1579,14 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
 
             var sortedEntries = group.Value.OrderBy(e => e.Date).ToList();
             var runningBalance = 0m;
+            var balancePending = false;
 
             foreach (var entry in sortedEntries)
             {
                 // A negative debit, such as a supplier credit, is a credit, so each entry shows on the side its net amount falls.
                 var net = entry.Debit - entry.Credit;
                 runningBalance += net;
+                balancePending |= entry.Pending;
 
                 data.Rows.Add(new AccountingRow
                 {
@@ -1509,9 +1595,9 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                     [
                         entry.Description,
                         entry.Reference,
-                        net > 0 ? FormatCurrency(net) : "",
-                        net < 0 ? FormatCurrency(-net) : "",
-                        FormatCurrencyWithSign(runningBalance)
+                        net > 0 ? (entry.Pending ? PendingText : FormatCurrency(net)) : "",
+                        net < 0 ? (entry.Pending ? PendingText : FormatCurrency(-net)) : "",
+                        balancePending ? PendingText : FormatCurrencyWithSign(runningBalance)
                     ],
                     RowType = AccountingRowType.DataRow
                 });
@@ -1543,6 +1629,9 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         public string Reference { get; init; } = "";
         public decimal Debit { get; init; }
         public decimal Credit { get; init; }
+
+        /// <summary>Whether the amount is waiting for an exchange rate.</summary>
+        public bool Pending { get; init; }
     }
 
     #endregion
@@ -1882,6 +1971,8 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
 
             Section("EQUITY",
                 ("Opening Balance", -b.OpeningCash, b.CashPending),
+                ("Owner Contributions", -b.OwnerContributions, b.OwnerMoneyPending),
+                ("Owner Draws", b.OwnerDraws, b.OwnerMoneyPending),
                 ("Owner's Equity", -b.OwnersEquity, equityPending),
                 ("Retained Earnings at Start of Period", income.NetIncome - b.RetainedEarnings, b.EarningsPending || incomePending));
 

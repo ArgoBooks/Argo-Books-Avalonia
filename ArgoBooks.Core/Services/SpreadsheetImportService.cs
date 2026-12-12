@@ -952,6 +952,9 @@ public class SpreadsheetImportService
             case SpreadsheetSheetType.Assets:
                 ImportAssets(data, headers, rows, options);
                 break;
+            case SpreadsheetSheetType.OwnerMoney:
+                ImportOwnerMoney(data, headers, rows, options);
+                break;
             case SpreadsheetSheetType.SalesTaxFilings:
                 // Export only: a return records what was reported to the government, so it is filed on the Sales Tax page.
                 break;
@@ -991,6 +994,7 @@ public class SpreadsheetImportService
         SpreadsheetSheetType.PurchaseOrderLineItems => data.PurchaseOrders.SelectMany(po => po.LineItems).Count(),
         SpreadsheetSheetType.Employees => data.Employees.Count,
         SpreadsheetSheetType.Assets => data.Assets.Count,
+        SpreadsheetSheetType.OwnerMoney => data.OwnerMoney.Count,
         SpreadsheetSheetType.Returns => data.Returns.Count,
         SpreadsheetSheetType.LostDamaged => data.LostDamaged.Count,
         _ => 0
@@ -1761,6 +1765,7 @@ public class SpreadsheetImportService
         SpreadsheetSheetType.Returns => data.Returns,
         SpreadsheetSheetType.LostDamaged => data.LostDamaged,
         SpreadsheetSheetType.Assets => data.Assets,
+        SpreadsheetSheetType.OwnerMoney => data.OwnerMoney,
         _ => []
     };
 
@@ -1796,6 +1801,9 @@ public class SpreadsheetImportService
                     if (skipExisting && existing != null) return ImportEntityResult.SkippedExisting;
                     customer = Merge(customer, existing);
                     customer.Name = NameOrUnknown(customer.Name);
+                    customer.Tags = CustomerTags.Normalize(data, customer.Tags);
+                    if (given.Contains("status"))
+                        customer.Status = CustomerStatus(customer.Status.ToString());
                     data.Customers.AddOrUpdate(existing, customer);
                     return existing != null ? ImportEntityResult.Updated : ImportEntityResult.Inserted;
                 }
@@ -2164,6 +2172,48 @@ public class SpreadsheetImportService
                     return existingAsset != null ? ImportEntityResult.Updated : ImportEntityResult.Inserted;
                 }
                 return ImportEntityResult.Failed;
+            case SpreadsheetSheetType.OwnerMoney:
+                // The AI may write any of the Type words the sheet import reads, so they are put as In or Out before reading.
+                if (entityJson.TryGetProperty("direction", out var directionEl) && directionEl.ValueKind == JsonValueKind.String
+                    && !string.IsNullOrWhiteSpace(directionEl.GetString()))
+                {
+                    // The lenient enum reader would turn an unknown word into In, so the row is failed here instead.
+                    if (OwnerMoneyDirectionFromWord(directionEl.GetString()) is not { } mappedDirection
+                        || System.Text.Json.Nodes.JsonNode.Parse(jsonStr) is not System.Text.Json.Nodes.JsonObject directionRow)
+                        return ImportEntityResult.Failed;
+                    directionRow["direction"] = mappedDirection.ToString();
+                    jsonStr = directionRow.ToJsonString();
+                }
+                var ownerMoney = JsonSerializer.Deserialize<OwnerMoneyEntry>(jsonStr, opts);
+                if (ownerMoney != null && !string.IsNullOrEmpty(ownerMoney.Id))
+                {
+                    var existingOwnerMoney = data.OwnerMoney.FirstOrDefault(o => o.Id == ownerMoney.Id);
+                    if (skipExisting && existingOwnerMoney != null) return ImportEntityResult.SkippedExisting;
+                    // The amount is stored positive, with the direction giving the sign.
+                    var signSetDirection = false;
+                    if (ownerMoney.Amount < 0)
+                    {
+                        ownerMoney.Amount = -ownerMoney.Amount;
+                        if (!given.Contains("direction"))
+                        {
+                            ownerMoney.Direction = OwnerMoneyDirection.Out;
+                            signSetDirection = true;
+                        }
+                    }
+                    // A new entry needs an amount above zero, and an update may leave the amount out but not set it to zero.
+                    if (ownerMoney.Amount == 0 && (existingOwnerMoney == null || given.Contains("amount"))) return ImportEntityResult.Failed;
+                    if (!string.IsNullOrWhiteSpace(ownerMoney.Currency))
+                        ownerMoney.Currency = ownerMoney.Currency.Trim().ToUpperInvariant();
+                    if (existingOwnerMoney == null)
+                    {
+                        ownerMoney.ImportSource = options?.ImportSource;
+                        if (!given.Contains("currency")) ownerMoney.Currency = CompanyCurrency(data);
+                        if (!given.Contains("date")) ownerMoney.Date = DateTime.Today;
+                    }
+                    data.OwnerMoney.AddOrUpdate(existingOwnerMoney, Merge(ownerMoney, existingOwnerMoney, signSetDirection ? new[] { "direction" } : Array.Empty<string>()));
+                    return existingOwnerMoney != null ? ImportEntityResult.Updated : ImportEntityResult.Inserted;
+                }
+                return ImportEntityResult.Failed;
 
             default:
                 return ImportEntityResult.Failed;
@@ -2441,6 +2491,7 @@ public class SpreadsheetImportService
             SpreadsheetSheetType.StockAdjustments => data.StockAdjustments.Select(s => s.Id).ToHashSet(),
             SpreadsheetSheetType.PurchaseOrders => data.PurchaseOrders.Select(p => p.Id).ToHashSet(),
             SpreadsheetSheetType.Assets => data.Assets.Select(a => a.Id).ToHashSet(),
+            SpreadsheetSheetType.OwnerMoney => data.OwnerMoney.Select(o => o.Id).ToHashSet(),
             _ => []
         };
     }
@@ -2555,8 +2606,10 @@ public class SpreadsheetImportService
         ImportValidationResult result)
     {
         var existingProducts = data.Products.Select(p => p.Id).ToHashSet();
+        var existingProductNames = data.Products.Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var existingLocations = data.Locations.Select(l => l.Id).ToHashSet();
         var importedProducts = importedIds.GetValueOrDefault("Products") ?? [];
+        var importedProductNames = importedIds.GetValueOrDefault("ProductNames") ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var importedLocations = importedIds.GetValueOrDefault("Locations") ?? [];
 
         for (int i = 0; i < rows.Count; i++)
@@ -2567,12 +2620,15 @@ public class SpreadsheetImportService
             var productId = GetNullableString(row, headers, "Product ID");
             var locationId = GetNullableString(row, headers, "Location ID");
 
+            // A stock sheet usually names its products rather than giving their IDs, so a product it names that does not exist yet is created.
             if (!string.IsNullOrEmpty(productId) &&
                 !existingProducts.Contains(productId) &&
-                !importedProducts.Contains(productId))
+                !importedProducts.Contains(productId) &&
+                !existingProductNames.Contains(productId) &&
+                !importedProductNames.Contains(productId))
             {
-                result.AddIssue(sheetName, rowNumber, "Product ID", productId, "Products",
-                    $"Product '{productId}' not found", isAutoFixable: false, rowId: id);
+                result.AddIssue(sheetName, rowNumber, "Product ID", productId, "Products (stock)",
+                    $"Product '{productId}' not found", isAutoFixable: true, rowId: id);
             }
 
             if (!string.IsNullOrEmpty(locationId) &&
@@ -3121,18 +3177,25 @@ public class SpreadsheetImportService
                 break;
 
             case "Products (by name)":
-                if (data.Products.All(p => p.Name != id))
+            case "Products (stock)":
+            {
+                var named = data.Products.FirstOrDefault(p => p.Name == id);
+                if (named == null)
                 {
-                    var newId = new IdGenerator(data).NextPlaceholderProductId();
-                    data.Products.Add(new Product
+                    named = new Product
                     {
-                        Id = newId,
+                        Id = new IdGenerator(data).NextPlaceholderProductId(),
                         Name = id,
                         Type = CategoryType.Revenue,
                         ItemType = "Product"
-                    });
+                    };
+                    data.Products.Add(named);
                 }
+                // A product created from a stock sheet tracks stock, so its sales and purchases move the stock it was given.
+                if (refType == "Products (stock)")
+                    named.TrackInventory = true;
                 break;
+            }
 
             case "Locations":
                 if (data.Locations.All(l => l.Id != id))
@@ -3661,6 +3724,10 @@ Respond with ONLY a JSON array, one entry per product in the same order:
         return taken;
     }
 
+    /// <summary>A customer is Inactive only when the sheet says so; every other value, including an old "Archived", is Active.</summary>
+    private static EntityStatus CustomerStatus(string? value) =>
+        string.Equals(value?.Trim(), "Inactive", StringComparison.OrdinalIgnoreCase) ? EntityStatus.Inactive : EntityStatus.Active;
+
     private void ImportCustomers(CompanyData data, List<string> headers, List<List<object?>> rows, ImportOptions? options = null)
     {
         var takenIds = TakenIds(data.Customers.Select(c => c.Id), headers, rows, "ID");
@@ -3702,8 +3769,10 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             }
             if (Set("Notes"))
                 customer.Notes = GetString(row, headers, "Notes");
+            if (Set("Tags"))
+                customer.Tags = CustomerTags.Normalize(data, CustomerTags.Parse(GetString(row, headers, "Tags")));
             if (Set("Status"))
-                customer.Status = ParseEnum(GetString(row, headers, "Status"), EntityStatus.Active);
+                customer.Status = CustomerStatus(GetString(row, headers, "Status"));
             if (Set("Total Purchases"))
                 customer.TotalPurchases = GetDecimal(row, headers, "Total Purchases");
 
@@ -4063,7 +4132,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
         foreach (var row in rows)
         {
             var id = GetString(row, headers, "ID");
-            var productId = GetString(row, headers, "Product ID");
+            var productId = ResolveInventoryProductId(data, GetString(row, headers, "Product ID"));
             var locationId = GetString(row, headers, "Location ID");
 
             // Skip fully-empty rows (no id and no product/location reference).
@@ -4101,6 +4170,14 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             if (!created && options != null)
                 options.UpdatedCount++;
         }
+    }
+
+    // A stock sheet usually names its products, so a value that is not a product ID is matched to the product of that name.
+    private static string ResolveInventoryProductId(CompanyData data, string value)
+    {
+        if (string.IsNullOrEmpty(value) || data.Products.Any(p => p.Id == value))
+            return value;
+        return FindProductByName(data, value, CategoryType.Revenue)?.Id ?? value;
     }
 
     private void ImportPayments(CompanyData data, List<string> headers, List<List<object?>> rows, ImportOptions? options = null)
@@ -4449,6 +4526,86 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             {
                 asset.CreatedAt = DateTime.UtcNow;
                 data.Assets.Add(asset);
+            }
+            else if (options != null)
+            {
+                options.UpdatedCount++;
+            }
+        }
+    }
+
+    /// <summary>The direction a Type word means, ignoring case and anything but letters, or null for a word that is not one.</summary>
+    private static OwnerMoneyDirection? OwnerMoneyDirectionFromWord(string? word)
+    {
+        var letters = new string((word ?? "").Where(char.IsAsciiLetter).ToArray()).ToLowerInvariant();
+        if (letters == "in") return OwnerMoneyDirection.In;
+        if (letters == "out" || letters.Contains("draw")) return OwnerMoneyDirection.Out;
+        if (letters.Contains("contribut") || letters.Contains("deposit")) return OwnerMoneyDirection.In;
+        return null;
+    }
+
+    /// <summary>Money the owner put in or took out. The amount is stored positive, and the Type word or else the sign of the amount gives the direction.</summary>
+    private void ImportOwnerMoney(CompanyData data, List<string> headers, List<List<object?>> rows, ImportOptions? options = null)
+    {
+        var takenIds = TakenIds(data.OwnerMoney.Select(o => o.Id), headers, rows, "ID");
+
+        foreach (var row in rows)
+        {
+            var id = GetString(row, headers, "ID");
+            var amount = GetDecimal(row, headers, "Amount");
+
+            // Owner money must be above zero, so an unreadable or empty amount is not a row.
+            if (amount == 0)
+                continue;
+
+            var typeWord = GetString(row, headers, "Type");
+            var direction = OwnerMoneyDirectionFromWord(typeWord);
+
+            // A Type word that means neither way is left out rather than guessed from the sign.
+            if (!string.IsNullOrWhiteSpace(typeWord) && direction == null)
+                continue;
+
+            if (IsUndatedNewRow(headers, "Date", GetNullableDateTime(row, headers, "Date") ?? DateTime.MinValue,
+                    !string.IsNullOrWhiteSpace(id) && data.OwnerMoney.Any(o => o.Id == id)))
+                continue;
+
+            if (string.IsNullOrWhiteSpace(id))
+                id = new IdGenerator(data).NextOwnerMoneyId(takenIds);
+
+            var existing = data.OwnerMoney.FirstOrDefault(o => o.Id == id);
+            if (options?.SkipExistingRecords == true && existing != null) { options.SkippedCount++; continue; }
+
+            var entry = existing ?? new OwnerMoneyEntry
+            {
+                Currency = CompanyCurrency(data),
+                Date = DateTime.Today,
+                ImportSource = options?.ImportSource
+            };
+
+            bool Has(string column) => headers.Contains(column);
+
+            entry.Id = id;
+            entry.Amount = Math.Abs(amount);
+            if (direction.HasValue)
+                entry.Direction = direction.Value;
+            else if (amount < 0)
+                entry.Direction = OwnerMoneyDirection.Out;
+            else if (existing == null)
+                entry.Direction = OwnerMoneyDirection.In;
+            if (Has("Date"))
+                entry.Date = GetNullableDateTime(row, headers, "Date") ?? entry.Date;
+            if (Has("Description"))
+                entry.Description = GetString(row, headers, "Description");
+            if (Has("Currency") && !string.IsNullOrWhiteSpace(GetString(row, headers, "Currency")))
+                entry.Currency = GetString(row, headers, "Currency").Trim().ToUpperInvariant();
+            if (Has("Notes"))
+                entry.Notes = GetString(row, headers, "Notes");
+
+            entry.UpdatedAt = DateTime.UtcNow;
+            if (existing == null)
+            {
+                entry.CreatedAt = DateTime.UtcNow;
+                data.OwnerMoney.Add(entry);
             }
             else if (options != null)
             {
@@ -5646,6 +5803,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             case SpreadsheetSheetType.RentalRecords: c.Rental = Math.Max(c.Rental, IdGenerator.HighestNumber(ids, "RNT-")); break;
             case SpreadsheetSheetType.Returns: c.Return = Math.Max(c.Return, IdGenerator.HighestNumber(ids, "RET-")); break;
             case SpreadsheetSheetType.LostDamaged: c.LostDamaged = Math.Max(c.LostDamaged, IdGenerator.HighestNumber(ids, "LOST-")); break;
+            case SpreadsheetSheetType.OwnerMoney: c.OwnerMoney = Math.Max(c.OwnerMoney, IdGenerator.HighestNumber(ids, "OWN-")); break;
         }
     }
 

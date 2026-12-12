@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
@@ -81,6 +82,27 @@ public class CustomersPageFilterTests : ModalViewModelTestBase
         modals.ApplyFiltersCommand.Execute(null);
 
         Assert.Equal(["Long Late", "Paid Up"], Names(page));
+    }
+
+    [Fact]
+    public void ReopeningTheFilterWindow_KeepsTheAppliedCountry()
+    {
+        var (page, modals) = Wired();
+        // The window's dropdown empties its choice whenever its list is refilled.
+        modals.CountryOptions.CollectionChanged += (_, e) =>
+        {
+            if (e.Action == NotifyCollectionChangedAction.Reset)
+                modals.FilterCountry = null!;
+        };
+        modals.OpenFilterModal();
+        modals.FilterCountry = "Canada";
+        modals.ApplyFiltersCommand.Execute(null);
+
+        modals.OpenFilterModal();
+        modals.ApplyFiltersCommand.Execute(null);
+
+        Assert.Equal("Canada", modals.FilterCountry);
+        Assert.Equal(["Recently Late"], Names(page));
     }
 
     [Fact]

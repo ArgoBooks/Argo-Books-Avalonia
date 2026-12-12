@@ -131,6 +131,13 @@ public class CompanySettings
     [JsonPropertyName("bankCategoryRules")]
     public List<BankMatching.BankCategoryRule> BankCategoryRules { get; set; } = [];
 
+    /// <summary>
+    /// The colour of each customer tag, by tag name, matched ignoring case. A tag missing here is
+    /// gray. Entries stay when no customer uses the tag, so a tag added back keeps its colour.
+    /// </summary>
+    [JsonPropertyName("customerTagColors")]
+    public Dictionary<string, CustomerTagColor> CustomerTagColors { get; set; } = [];
+
     /// <summary>Logos replaced since documents went out under them. See <see cref="RetiredLogo"/>.</summary>
     [JsonPropertyName("retiredLogos")]
     public List<RetiredLogo> RetiredLogos { get; set; } = [];

@@ -98,6 +98,9 @@ public enum FeatureName
     AssetCreated,
     AssetDisposed,
 
+    // Owner money entered: the context says whether it went in or out.
+    OwnerMoneyCreated,
+
     // A sales tax return filed, with the frequency and whether it paid or was refunded in the context.
     SalesTaxFiled,
 

@@ -24,7 +24,7 @@ public partial class BankLinesTableColumnWidths : TableColumnWidthsBase
     private double _matchedColumnWidth = 200;
 
     [ObservableProperty]
-    private double _actionsColumnWidth = 120;
+    private double _actionsColumnWidth = 156;
 
     public BankLinesTableColumnWidths()
     {
@@ -35,7 +35,7 @@ public partial class BankLinesTableColumnWidths : TableColumnWidthsBase
         RegisterColumn("Amount", new ColumnDef { StarValue = 0.7, MinWidth = 90, PreferredWidth = 110 }, w => AmountColumnWidth = w);
         RegisterColumn("Status", new ColumnDef { StarValue = 0.7, MinWidth = 90, PreferredWidth = 110 }, w => StatusColumnWidth = w);
         RegisterColumn("Matched", new ColumnDef { StarValue = 1.6, MinWidth = 140, PreferredWidth = 200 }, w => MatchedColumnWidth = w);
-        RegisterColumn("Actions", new ColumnDef { IsFixed = true, FixedWidth = ActionsWidth(3), MinWidth = ActionsWidth(3) }, w => ActionsColumnWidth = w);
+        RegisterColumn("Actions", new ColumnDef { IsFixed = true, FixedWidth = ActionsWidth(4), MinWidth = ActionsWidth(4) }, w => ActionsColumnWidth = w);
 
         RecalculateWidths();
     }

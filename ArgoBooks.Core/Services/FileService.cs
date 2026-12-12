@@ -478,6 +478,7 @@ public class FileService(
 
         // Absent from every file written before sales tax filing shipped.
         var salesTaxFilingsTask   = ReadJsonAsync<List<Models.Transactions.SalesTaxFiling>>(tempDirectory, "salesTaxFilings.json", cancellationToken);
+        var ownerMoneyTask        = ReadJsonAsync<List<Models.Transactions.OwnerMoneyEntry>>(tempDirectory, "ownerMoney.json", cancellationToken);
 
         // Mobile sync. Absent from every file written before they were persisted, which
         // ReadJsonAsync handles by returning null.
@@ -495,7 +496,7 @@ public class FileService(
             rentalInventoryTask, rentalsTask, returnsTask, lostDamagedTask, receiptsTask,
             invoiceTemplatesTask, eventLogTask, pendingConversionsTask,
             forecastRecordsTask, bankImportSessionsTask,
-            employeesTask, payRunsTask, assetsTask, salesTaxFilingsTask,
+            employeesTask, payRunsTask, assetsTask, salesTaxFilingsTask, ownerMoneyTask,
             pairedDevicesTask, ingestedScanUidsTask
         ];
 
@@ -549,6 +550,7 @@ public class FileService(
             PayRuns = payRunsTask.Result ?? [],
             Assets = assetsTask.Result ?? [],
             SalesTaxFilings = salesTaxFilingsTask.Result ?? [],
+            OwnerMoney = ownerMoneyTask.Result ?? [],
             PairedDevices = pairedDevicesTask.Result ?? [],
             IngestedScanUids = ingestedScanUidsTask.Result ?? []
         };
@@ -619,6 +621,7 @@ public class FileService(
         Add("payRuns.json", data.PayRuns);
         Add("assets.json", data.Assets);
         Add("salesTaxFilings.json", data.SalesTaxFilings);
+        Add("ownerMoney.json", data.OwnerMoney);
         Add("pairedDevices.json", data.PairedDevices);
         Add("ingestedScanUids.json", data.IngestedScanUids);
 

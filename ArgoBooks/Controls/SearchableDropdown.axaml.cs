@@ -119,6 +119,9 @@ public partial class SearchableDropdown : UserControl, INotifyPropertyChanged
     public static readonly StyledProperty<bool> EnterSelectsBestMatchProperty =
         AvaloniaProperty.Register<SearchableDropdown, bool>(nameof(EnterSelectsBestMatch));
 
+    public static readonly StyledProperty<bool> EnterAddsNewProperty =
+        AvaloniaProperty.Register<SearchableDropdown, bool>(nameof(EnterAddsNew));
+
     #endregion
 
     #region Properties
@@ -322,6 +325,16 @@ public partial class SearchableDropdown : UserControl, INotifyPropertyChanged
     {
         get => GetValue(EnterSelectsBestMatchProperty);
         set => SetValue(EnterSelectsBestMatchProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets whether Enter with nothing highlighted picks the top item when it clearly matches the typed text,
+    /// and otherwise hands the typed text to <see cref="AddNewCommand"/>, for boxes that collect names such as tags.
+    /// </summary>
+    public bool EnterAddsNew
+    {
+        get => GetValue(EnterAddsNewProperty);
+        set => SetValue(EnterAddsNewProperty, value);
     }
 
     /// <summary>
@@ -619,6 +632,16 @@ public partial class SearchableDropdown : UserControl, INotifyPropertyChanged
                 break;
 
             case Key.Enter:
+                if (EnterAddsNew && _highlightedIndex < 0 && !IsAddNewHighlighted && !string.IsNullOrWhiteSpace(SearchText))
+                {
+                    if (FindEnterMatch() is { } match)
+                        SelectItem(match);
+                    else
+                        AddNewInternalCommand.Execute(null);
+                    e.Handled = true;
+                    break;
+                }
+
                 if (IsDropdownOpen)
                 {
                     if (IsAddNewHighlighted)

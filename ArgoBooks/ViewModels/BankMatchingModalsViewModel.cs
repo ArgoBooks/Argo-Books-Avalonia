@@ -195,7 +195,7 @@ public partial class BankMatchingModalsViewModel : ViewModelBase
 
     /// <summary>Record-type filter options for the missing-records dropdown.</summary>
     public ObservableCollection<string> TypeOptions { get; } =
-        ["All", "Expense", "Revenue"];
+        ["All", "Expense", "Revenue", "Owner Money"];
 
     private sealed record MissingFilterValues(DateTimeOffset? StartDate, DateTimeOffset? EndDate, string Type)
     {

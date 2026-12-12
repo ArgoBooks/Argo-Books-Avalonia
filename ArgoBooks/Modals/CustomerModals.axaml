@@ -8,6 +8,8 @@
              xmlns:controls="using:ArgoBooks.Controls"
              xmlns:behaviors="using:ArgoBooks.Behaviors"
              xmlns:loc="using:ArgoBooks.Localization"
+             xmlns:sys="using:System"
+             xmlns:enums="using:ArgoBooks.Core.Enums"
              mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="550"
              x:Class="ArgoBooks.Modals.CustomerModals"
              x:DataType="vm:CustomerModalsViewModel">
@@ -122,6 +124,76 @@
                                            IsVisible="{Binding ModalPhoneError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                             </StackPanel>
 
+                            <!-- Tags: click a tag to pick its colour, which every customer with that tag shares -->
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="{loc:Loc Tags}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <ItemsControl ItemsSource="{Binding ModalTags}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="vm:TagChip">
+                                            <Border Classes="tag-chip" Margin="0,0,6,6" Padding="8,3,4,3"
+                                                    Classes.red="{Binding IsRed}" Classes.yellow="{Binding IsYellow}"
+                                                    Classes.green="{Binding IsGreen}" Classes.blue="{Binding IsBlue}">
+                                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                                    <Button Classes="link" Padding="0" Background="Transparent" BorderThickness="0" Cursor="Hand"
+                                                            ToolTip.Tip="{loc:Loc 'Choose a color'}">
+                                                        <TextBlock Text="{Binding Name}" />
+                                                        <Button.Flyout>
+                                                            <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                                                            <MenuItem Header="{loc:Loc Gray}" Command="{Binding ChooseColorCommand}" CommandParameter="{x:Static enums:CustomerTagColor.Gray}">
+                                                                <MenuItem.Icon>
+                                                                    <Ellipse Width="10" Height="10" Fill="{DynamicResource TextTertiaryBrush}" />
+                                                                </MenuItem.Icon>
+                                                            </MenuItem>
+                                                            <MenuItem Header="{loc:Loc Red}" Command="{Binding ChooseColorCommand}" CommandParameter="{x:Static enums:CustomerTagColor.Red}">
+                                                                <MenuItem.Icon>
+                                                                    <Ellipse Width="10" Height="10" Fill="{DynamicResource ErrorBrush}" />
+                                                                </MenuItem.Icon>
+                                                            </MenuItem>
+                                                            <MenuItem Header="{loc:Loc Yellow}" Command="{Binding ChooseColorCommand}" CommandParameter="{x:Static enums:CustomerTagColor.Yellow}">
+                                                                <MenuItem.Icon>
+                                                                    <Ellipse Width="10" Height="10" Fill="{DynamicResource WarningBrush}" />
+                                                                </MenuItem.Icon>
+                                                            </MenuItem>
+                                                            <MenuItem Header="{loc:Loc Green}" Command="{Binding ChooseColorCommand}" CommandParameter="{x:Static enums:CustomerTagColor.Green}">
+                                                                <MenuItem.Icon>
+                                                                    <Ellipse Width="10" Height="10" Fill="{DynamicResource SuccessBrush}" />
+                                                                </MenuItem.Icon>
+                                                            </MenuItem>
+                                                            <MenuItem Header="{loc:Loc Blue}" Command="{Binding ChooseColorCommand}" CommandParameter="{x:Static enums:CustomerTagColor.Blue}">
+                                                                <MenuItem.Icon>
+                                                                    <Ellipse Width="10" Height="10" Fill="{DynamicResource TagBlueBrush}" />
+                                                                </MenuItem.Icon>
+                                                            </MenuItem>
+                                                            </MenuFlyout>
+                                                        </Button.Flyout>
+                                                    </Button>
+                                                    <Button Classes="icon-button" Width="16" Height="16" Padding="0"
+                                                            ToolTip.Tip="{loc:Loc 'Remove tag'}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:CustomerModalsViewModel)DataContext).RemoveTagCommand}"
+                                                            CommandParameter="{Binding}">
+                                                        <PathIcon Data="{x:Static icons:Icons.Close}" Width="8" Height="8" />
+                                                    </Button>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <controls:SearchableDropdown ItemsSource="{Binding TagSuggestions}"
+                                                             SelectedItem="{Binding SelectedTagSuggestion}"
+                                                             SearchText="{Binding TagSearchText, Mode=TwoWay}"
+                                                             DisplayMemberPath="Name"
+                                                             Placeholder="{loc:Loc 'Add a tag'}"
+                                                             ShowAddNew="True"
+                                                             AddNewText="{loc:Loc 'Add tag'}"
+                                                             AddNewCommand="{Binding AddTagCommand}"
+                                                             EnterAddsNew="True" />
+                            </StackPanel>
+
                             <controls:AddressFields Heading="{loc:Loc 'Address'}"
                                                     Street="{Binding ModalStreetAddress, Mode=TwoWay}"
                                                     Country="{Binding ModalCountry, Mode=TwoWay}"
@@ -206,6 +278,25 @@
                                             <TextBlock Text="{Binding Converter={StaticResource TranslateConverter}}" />
                                         </DataTemplate>
                                     </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
+
+                            <!-- Tag -->
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="{loc:Loc Tag}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <ComboBox ItemsSource="{Binding TagFilterOptions}" SelectedItem="{Binding SelectedTagFilterOption}" Classes="form-combobox" PlaceholderText="{loc:Loc 'All'}">
+                                    <ComboBox.DataTemplates>
+                                        <DataTemplate DataType="vm:TagChip">
+                                            <Border Classes="tag-chip" HorizontalAlignment="Left"
+                                                    Classes.red="{Binding IsRed}" Classes.yellow="{Binding IsYellow}"
+                                                    Classes.green="{Binding IsGreen}" Classes.blue="{Binding IsBlue}">
+                                                <TextBlock Text="{Binding Name}" />
+                                            </Border>
+                                        </DataTemplate>
+                                        <DataTemplate DataType="sys:String">
+                                            <TextBlock Text="{Binding Converter={StaticResource TranslateConverter}}" />
+                                        </DataTemplate>
+                                    </ComboBox.DataTemplates>
                                 </ComboBox>
                             </StackPanel>
 

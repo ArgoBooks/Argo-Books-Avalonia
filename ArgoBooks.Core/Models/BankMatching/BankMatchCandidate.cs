@@ -14,7 +14,16 @@ public class BankMatchCandidate
     public BookRecordType RecordType { get; set; }
 
     /// <summary>The kind of record as the matching screens name it.</summary>
-    public string RecordTypeName => RecordType == BookRecordType.SalesTaxFiling ? "Sales tax" : RecordType.ToString();
+    public string RecordTypeName => TypeName(RecordType);
+
+    /// <summary>A kind of record as the matching screens name it.</summary>
+    public static string TypeName(BookRecordType type) => type switch
+    {
+        BookRecordType.SalesTaxFiling => "Sales tax",
+        BookRecordType.OwnerMoney => "Owner Money",
+        _ => type.ToString()
+    };
+
     public string RecordId { get; set; } = string.Empty;
 
     /// <summary>Display description of the candidate book record.</summary>

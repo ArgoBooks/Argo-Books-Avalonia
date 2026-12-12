@@ -4,6 +4,7 @@ using ArgoBooks.Core;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.BankMatching;
+using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
@@ -310,7 +311,7 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
         IEnumerable<BookRecordRef> query = _allMissing;
 
         if (MissingFilterType != "All")
-            query = query.Where(r => r.Type.ToString() == MissingFilterType);
+            query = query.Where(r => BankMatchCandidate.TypeName(r.Type) == MissingFilterType);
 
         if (MissingFilterStartDate.HasValue)
             query = query.Where(r => r.Date == DateTime.MinValue || r.Date.Date >= MissingFilterStartDate.Value.Date);
@@ -426,6 +427,7 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
             BookRecordType.SalesTaxFiling => data.SalesTaxFilings.FirstOrDefault(f => f.Id == id) is { } filing
                 ? SalesTaxPeriods.Describe(filing)
                 : null,
+            BookRecordType.OwnerMoney => data.OwnerMoney.FirstOrDefault(o => o.Id == id)?.Description,
             _ => null
         };
         if (desc == null) return null;
@@ -479,6 +481,7 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
             BookRecordType.Invoice => data.Invoices.FirstOrDefault(i => i.Id == id) is { } inv ? inv.Total : null,
             BookRecordType.Payment => data.Payments.FirstOrDefault(p => p.Id == id) is { } p ? p.Amount : null,
             BookRecordType.SalesTaxFiling => data.SalesTaxFilings.FirstOrDefault(f => f.Id == id) is { } f ? -f.Amount : null,
+            BookRecordType.OwnerMoney => data.OwnerMoney.FirstOrDefault(o => o.Id == id) is { } o ? o.SignedAmount : null,
             _ => null
         };
     }
@@ -644,6 +647,56 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
             () => { RestoreMatchState(line, before, data); RefreshAfterMatchChange(line); },
             () => { RestoreMatchState(line, after, data); RefreshAfterMatchChange(line); }));
 
+        RefreshAfterMatchChange(line);
+    }
+
+    /// <summary>Records an unmatched line as owner money and matches the line to it, as one undo step.</summary>
+    [RelayCommand]
+    private void RecordAsOwnerMoney(BankLineRow? row)
+    {
+        var data = App.CompanyManager?.CompanyData;
+        if (row == null || data == null || !row.IsActionable || row.Line.Amount == 0) return;
+        var line = row.Line;
+
+        var entry = new OwnerMoneyEntry
+        {
+            Id = new IdGenerator(data).NextOwnerMoneyId(),
+            Date = line.Date.Date,
+            Direction = line.Amount > 0 ? OwnerMoneyDirection.In : OwnerMoneyDirection.Out,
+            Amount = Math.Abs(line.Amount),
+            Currency = data.Settings.Localization.Currency,
+            Description = line.Description.Trim(),
+            ImportSource = "Bank matching",
+            CreatedAt = DateTime.UtcNow
+        };
+        var before = CaptureMatchState(line);
+        data.OwnerMoney.Add(entry);
+        _matcher.ConfirmMatch(line, new BankMatchCandidate
+        {
+            LineId = line.Id,
+            RecordType = BookRecordType.OwnerMoney,
+            RecordId = entry.Id,
+            Confidence = 1.0
+        }, data);
+        _candidatesByLineId.Remove(line.Id);
+        var after = CaptureMatchState(line);
+
+        App.UndoRedoManager.RecordAction(new DelegateAction(
+            $"Add owner money '{entry.Id}'",
+            () =>
+            {
+                RestoreMatchState(line, before, data);
+                data.OwnerMoney.RemoveRecord(entry);
+                RefreshAfterMatchChange(line);
+            },
+            () =>
+            {
+                data.OwnerMoney.RestoreRecord(entry);
+                RestoreMatchState(line, after, data);
+                RefreshAfterMatchChange(line);
+            }));
+
+        _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.OwnerMoneyCreated, entry.Direction.ToString().ToLowerInvariant());
         RefreshAfterMatchChange(line);
     }
 

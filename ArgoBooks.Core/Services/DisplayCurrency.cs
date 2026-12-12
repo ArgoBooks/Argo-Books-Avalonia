@@ -84,6 +84,7 @@ public static class DisplayCurrency
             if (a.DisposedDate is { } disposed) yield return disposed;
         }
         foreach (var f in data.SalesTaxFilings) yield return f.PaidDate;
+        foreach (var o in data.OwnerMoney) yield return o.Date;
         yield return endDate ?? DateTime.Today;
     }
 

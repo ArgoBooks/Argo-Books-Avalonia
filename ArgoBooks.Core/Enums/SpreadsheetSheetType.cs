@@ -39,6 +39,9 @@ public enum SpreadsheetSheetType
     /// <summary>Fixed assets. Depreciation to date and book value are exported but worked out again on import.</summary>
     Assets,
 
+    /// <summary>Money the owner put into the business or took out of it.</summary>
+    OwnerMoney,
+
     /// <summary>
     /// Sales tax returns filed. Export only, like pay runs: a return records what was reported to the
     /// government, so it is filed and taken back on the Sales Tax page rather than typed over in a sheet.
@@ -83,6 +86,7 @@ public static class SpreadsheetSheetTypeExtensions
             "employees" or "staff" => SpreadsheetSheetType.Employees,
             "pay runs" or "payroll" => SpreadsheetSheetType.PayRuns,
             "assets" or "fixed assets" => SpreadsheetSheetType.Assets,
+            "owner money" => SpreadsheetSheetType.OwnerMoney,
             "sales tax filings" => SpreadsheetSheetType.SalesTaxFilings,
             "returns" => SpreadsheetSheetType.Returns,
             "lost damaged" or "lost / damaged" or "lost/damaged" => SpreadsheetSheetType.LostDamaged,
