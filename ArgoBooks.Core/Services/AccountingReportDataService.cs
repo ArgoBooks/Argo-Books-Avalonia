@@ -1548,14 +1548,15 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             }
         }
 
-        // Owner money is neither income nor an expense, so it has two groups of its own (docs/Calculations.md §18).
+        // Owner money is neither income nor an expense, so its two groups are kept apart from any category with the same name (docs/Calculations.md §18).
+        var ownerEntries = new Dictionary<string, List<LedgerEntry>>();
         foreach (var own in companyData.OwnerMoney.Where(e => IsInDateRange(e.Date)))
         {
             var shown = DisplayCurrency.FromNative(own.Amount, own.Currency, DisplayCode, own.Date.Date);
             // Without a rate the entry's own amount only decides which column shows Pending.
             var amount = shown ?? own.Amount;
             var moneyIn = own.Direction == OwnerMoneyDirection.In;
-            AddLedgerEntry(entries, moneyIn ? "Owner Contributions" : "Owner Draws", new LedgerEntry
+            AddLedgerEntry(ownerEntries, moneyIn ? "Owner Contributions" : "Owner Draws", new LedgerEntry
             {
                 Date = own.Date,
                 Description = own.Description,
@@ -1567,7 +1568,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         }
 
         // Render grouped entries
-        foreach (var group in entries.OrderBy(g => g.Key))
+        foreach (var group in entries.OrderBy(g => g.Key).Concat(ownerEntries.OrderBy(g => g.Key)))
         {
             data.Rows.Add(new AccountingRow
             {

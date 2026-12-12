@@ -671,7 +671,7 @@ Owner money is never revenue, an expense or profit. The Income Statement, sales 
 - **Balance Sheet:** Cash adds money in and takes off money out dated on or after the opening balance's date, or all of it when there is no opening balance, up to the end date, since the opening balance already includes what came before it. Equity lists **Owner Contributions** and **Owner Draws** (shown negative) when either has an amount, before Owner's Equity, which is what is left after them (§10). An entry waiting for its rate makes Cash, these two lines and the totals read Pending.
 - **Cash Flow Statement:** **Financing Activities**, after investing, when there is owner money in the range: Owner Contributions, Owner Draws and Net Cash from Financing Activities. Net Change in Cash includes it.
 - **Trial Balance:** Owner Contributions is a credit and Owner Draws a debit in the equity section, at the Balance Sheet's amounts, so the two columns still agree.
-- **General Ledger:** each entry in the range in a group of its own, **Owner Contributions** as a credit or **Owner Draws** as a debit, never with revenue or expenses.
+- **General Ledger:** each entry in the range in a group of its own after the categories, **Owner Contributions** as a credit or **Owner Draws** as a debit, never with revenue or expenses, even when a category has the same name.
 
 ### Bank statements
 

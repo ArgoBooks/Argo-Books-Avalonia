@@ -3,6 +3,8 @@ using System.Reflection;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
+using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Reports;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Platform;
@@ -186,6 +188,34 @@ public class OwnerMoneyReportTests
         Assert.Equal("", draw.Values[3]);
 
         Assert.DoesNotContain(ledger.Rows, r => r.Values.Count >= 5 && r.Values[1] == "OWN-00003");
+    }
+
+    [Fact]
+    public void GeneralLedger_CategoryNamedLikeAnOwnerGroup_StaysApart()
+    {
+        var data = new CompanyData();
+        data.Categories.Add(new Category { Id = "CAT-1", Name = "Owner Draws", Type = CategoryType.Expense });
+        data.Products.Add(new Product { Id = "PRD-1", Name = "Draw", CategoryId = "CAT-1" });
+        data.Expenses.Add(new Expense
+        {
+            Id = "EXP-1", Date = new DateTime(2026, 2, 1), OriginalCurrency = "USD", Total = 120m, Amount = 120m,
+            LineItems = [new LineItem { ProductId = "PRD-1", Description = "Logged as an expense", Quantity = 1, UnitPrice = 120m }]
+        });
+        data.OwnerMoney.Add(Entry("OWN-00001", OwnerMoneyDirection.Out, 300m, new DateTime(2026, 3, 1)));
+
+        var rows = Report(data, AccountingReportType.GeneralLedger).Rows;
+
+        var headers = rows.Select((r, i) => (r, i)).Where(x => x.r.Label == "OWNER DRAWS").Select(x => x.i).ToList();
+        Assert.Equal(2, headers.Count);
+        var expenseGroup = rows.Skip(headers[0] + 1).TakeWhile(r => r.RowType == AccountingRowType.DataRow).ToList();
+        var ownerGroup = rows.Skip(headers[1] + 1).TakeWhile(r => r.RowType == AccountingRowType.DataRow).ToList();
+
+        var expense = Assert.Single(expenseGroup);
+        Assert.Equal("EXP-1", expense.Values[1]);
+        Assert.Equal(120m, ParseAmount(expense.Values[4]));
+        var draw = Assert.Single(ownerGroup);
+        Assert.Equal("OWN-00001", draw.Values[1]);
+        Assert.Equal(300m, ParseAmount(draw.Values[4]));
     }
 
     [Fact]
