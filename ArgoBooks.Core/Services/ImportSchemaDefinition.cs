@@ -118,6 +118,7 @@ public static class ImportSchemaDefinition
                 new(postalLabel, "string", postalDesc, JsonName: "address.zipCode"),
                 new("Country", "string", "Country", JsonName: "address.country"),
                 new("Notes", "string", "Additional notes", JsonName: "notes"),
+                new("Tags", "string", "Labels the business gives the customer, also called labels or groups, separated by commas, such as Red Flag or 2026", JsonName: "tags"),
                 new("Status", "enum:Active,Inactive", "Active or inactive customer", JsonName: "status"),
                 new("Total Purchases", "decimal", "Total purchase amount", JsonName: "totalPurchases"),
             ],

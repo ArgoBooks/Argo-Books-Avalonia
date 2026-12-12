@@ -1796,6 +1796,9 @@ public class SpreadsheetImportService
                     if (skipExisting && existing != null) return ImportEntityResult.SkippedExisting;
                     customer = Merge(customer, existing);
                     customer.Name = NameOrUnknown(customer.Name);
+                    customer.Tags = CustomerTags.Normalize(data, customer.Tags);
+                    if (given.Contains("status"))
+                        customer.Status = CustomerStatus(customer.Status.ToString());
                     data.Customers.AddOrUpdate(existing, customer);
                     return existing != null ? ImportEntityResult.Updated : ImportEntityResult.Inserted;
                 }
@@ -3673,6 +3676,10 @@ Respond with ONLY a JSON array, one entry per product in the same order:
         return taken;
     }
 
+    /// <summary>A customer is Inactive only when the sheet says so; every other value, including an old "Archived", is Active.</summary>
+    private static EntityStatus CustomerStatus(string? value) =>
+        string.Equals(value?.Trim(), "Inactive", StringComparison.OrdinalIgnoreCase) ? EntityStatus.Inactive : EntityStatus.Active;
+
     private void ImportCustomers(CompanyData data, List<string> headers, List<List<object?>> rows, ImportOptions? options = null)
     {
         var takenIds = TakenIds(data.Customers.Select(c => c.Id), headers, rows, "ID");
@@ -3714,8 +3721,10 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             }
             if (Set("Notes"))
                 customer.Notes = GetString(row, headers, "Notes");
+            if (Set("Tags"))
+                customer.Tags = CustomerTags.Normalize(data, CustomerTags.Parse(GetString(row, headers, "Tags")));
             if (Set("Status"))
-                customer.Status = ParseEnum(GetString(row, headers, "Status"), EntityStatus.Active);
+                customer.Status = CustomerStatus(GetString(row, headers, "Status"));
             if (Set("Total Purchases"))
                 customer.TotalPurchases = GetDecimal(row, headers, "Total Purchases");
 
