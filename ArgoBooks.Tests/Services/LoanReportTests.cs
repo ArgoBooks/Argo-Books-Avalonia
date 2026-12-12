@@ -161,6 +161,7 @@ public class LoanReportTests
     public void GeneralLedger_ListsTheLoansGroup()
     {
         var data = BorrowedAndRepaid();
+        AddLoan(data, LoanEntryKind.Opening, 2000m, new DateTime(2026, 1, 1));
         data.Categories.Add(new Category { Id = "CAT-X", Name = "Loans", Type = CategoryType.Expense });
         data.Products.Add(new Product { Id = "PRD-X", Name = "Fee", CategoryId = "CAT-X" });
         data.Expenses.Add(new Expense
@@ -183,6 +184,68 @@ public class LoanReportTests
         var payment = loanGroup.Single(r => r.Values[2] != "");
         Assert.Equal(500m, ParseAmount(payment.Values[2]));
         Assert.DoesNotContain(loanGroup, r => r.Values[0].Contains("Opening", StringComparison.Ordinal));
+    }
+
+    private static OwnerMoneyEntry OwnerIn(decimal amount) => new()
+    {
+        Id = "OWN-00001", Direction = OwnerMoneyDirection.In, Amount = amount, Date = new DateTime(2026, 2, 1), Currency = "USD"
+    };
+
+    [Fact]
+    public void CashFlow_OwnerMoneyOnly_HasNoLoanRows()
+    {
+        var data = Company();
+        data.OwnerMoney.Add(OwnerIn(1000m));
+
+        var table = Report(data, AccountingReportType.CashFlowStatement);
+
+        Assert.Equal(1000m, Amount(table, "Owner Contributions"));
+        Assert.DoesNotContain(table.Rows, r => r.Label is "Loans Received" or "Loan Principal Repaid");
+    }
+
+    [Fact]
+    public void CashFlow_LoansOnly_HasNoOwnerRows()
+    {
+        var table = Report(BorrowedAndRepaid(), AccountingReportType.CashFlowStatement);
+
+        Assert.DoesNotContain(table.Rows, r => r.Label is "Owner Contributions" or "Owner Draws");
+    }
+
+    [Fact]
+    public void CashFlow_OwnerRowsAreNotPendingBecauseOfALoan()
+    {
+        var data = Company();
+        data.OwnerMoney.Add(OwnerIn(1000m));
+        AddLoan(data, LoanEntryKind.Borrowed, 1000m, new DateTime(2026, 2, 1), "EUR");
+
+        var prior = SetInstance(new ExchangeRateService(new NoDiskPlatform(), new HttpClient(new FailingHandler())));
+        try
+        {
+            var table = Report(data, AccountingReportType.CashFlowStatement);
+
+            Assert.Equal(1000m, Amount(table, "Owner Contributions"));
+            Assert.Equal("Pending", table.Rows.Single(r => r.Label == "Loans Received").Values[0]);
+            Assert.Equal("Pending", table.Rows.Single(r => r.Label == "Loan Principal Repaid").Values[0]);
+            Assert.Equal("Pending", table.Rows.Single(r => r.Label == "Net Cash from Financing Activities").Values[0]);
+        }
+        finally
+        {
+            SetInstance(prior);
+        }
+    }
+
+    [Fact]
+    public void GeneralLedger_InterestOnlyPayment_HasNoLoansRow()
+    {
+        var data = Company();
+        var loan = AddLoan(data, LoanEntryKind.Borrowed, 10000m, new DateTime(2026, 2, 1));
+        AddPayment(data, loan, 100m, 100m, new DateTime(2026, 3, 1));
+
+        var rows = Report(data, AccountingReportType.GeneralLedger).Rows;
+
+        var start = rows.FindIndex(r => r.Label == "LOANS");
+        var group = rows.Skip(start + 1).TakeWhile(r => r.RowType == AccountingRowType.DataRow).ToList();
+        Assert.Single(group);
     }
 
     private static ExchangeRateService? SetInstance(ExchangeRateService? service)

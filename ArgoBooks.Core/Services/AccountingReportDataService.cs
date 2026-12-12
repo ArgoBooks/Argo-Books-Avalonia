@@ -1298,7 +1298,11 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
 
         var netChange = totalOperating + totalInvesting + totalFinancing;
         string SalesBased(decimal amount) => salesPending ? PendingText : FormatCurrencyWithSign(amount);
-        string OwnerBased(decimal amount) => ownerPending || loanPending ? PendingText : FormatCurrencyWithSign(amount);
+        string OwnerBased(decimal amount) => ownerPending ? PendingText : FormatCurrencyWithSign(amount);
+        string LoanBased(decimal amount) => loanPending ? PendingText : FormatCurrencyWithSign(amount);
+        string FinancingBased(decimal amount) => ownerPending || loanPending ? PendingText : FormatCurrencyWithSign(amount);
+        var showOwnerRows = ownerIn != 0 || ownerOut != 0 || ownerPending;
+        var showLoanRows = loanBorrowed != 0 || loanRepaid != 0 || loanPending;
 
         // Operating section
         data.Rows.Add(new AccountingRow
@@ -1387,7 +1391,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             data.Rows.Add(new AccountingRow { RowType = AccountingRowType.BlankRow, Values = [""] });
         }
 
-        if (ownerIn != 0 || ownerOut != 0 || ownerPending || loanBorrowed != 0 || loanRepaid != 0 || loanPending)
+        if (showOwnerRows || showLoanRows)
         {
             data.Rows.Add(new AccountingRow
             {
@@ -1396,42 +1400,48 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                 Values = [""]
             });
 
-            data.Rows.Add(new AccountingRow
+            if (showOwnerRows)
             {
-                Label = "Owner Contributions",
-                Values = [OwnerBased(ownerIn)],
-                IndentLevel = 1,
-                RowType = AccountingRowType.DataRow
-            });
+                data.Rows.Add(new AccountingRow
+                {
+                    Label = "Owner Contributions",
+                    Values = [OwnerBased(ownerIn)],
+                    IndentLevel = 1,
+                    RowType = AccountingRowType.DataRow
+                });
 
-            data.Rows.Add(new AccountingRow
-            {
-                Label = "Owner Draws",
-                Values = [OwnerBased(-ownerOut)],
-                IndentLevel = 1,
-                RowType = AccountingRowType.DataRow
-            });
+                data.Rows.Add(new AccountingRow
+                {
+                    Label = "Owner Draws",
+                    Values = [OwnerBased(-ownerOut)],
+                    IndentLevel = 1,
+                    RowType = AccountingRowType.DataRow
+                });
+            }
 
-            data.Rows.Add(new AccountingRow
+            if (showLoanRows)
             {
-                Label = "Loans Received",
-                Values = [OwnerBased(loanBorrowed)],
-                IndentLevel = 1,
-                RowType = AccountingRowType.DataRow
-            });
+                data.Rows.Add(new AccountingRow
+                {
+                    Label = "Loans Received",
+                    Values = [LoanBased(loanBorrowed)],
+                    IndentLevel = 1,
+                    RowType = AccountingRowType.DataRow
+                });
 
-            data.Rows.Add(new AccountingRow
-            {
-                Label = "Loan Principal Repaid",
-                Values = [OwnerBased(-loanRepaid)],
-                IndentLevel = 1,
-                RowType = AccountingRowType.DataRow
-            });
+                data.Rows.Add(new AccountingRow
+                {
+                    Label = "Loan Principal Repaid",
+                    Values = [LoanBased(-loanRepaid)],
+                    IndentLevel = 1,
+                    RowType = AccountingRowType.DataRow
+                });
+            }
 
             data.Rows.Add(new AccountingRow
             {
                 Label = "Net Cash from Financing Activities",
-                Values = [OwnerBased(totalFinancing)],
+                Values = [FinancingBased(totalFinancing)],
                 RowType = AccountingRowType.SubtotalRow
             });
 
@@ -1610,6 +1620,8 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         {
             if (!loansById.TryGetValue(entry.LoanId, out var loan)) continue;
             var borrowed = entry.Kind == LoanEntryKind.Borrowed;
+            // An interest-only payment repays no principal, so it has nothing to list.
+            if (!borrowed && entry.Principal == 0m) continue;
             var native = borrowed ? entry.Amount : entry.Principal;
             var shown = DisplayCurrency.FromNative(native, loan.Currency, DisplayCode, entry.Date.Date);
             // Without a rate the entry's own amount only decides which column shows Pending.
