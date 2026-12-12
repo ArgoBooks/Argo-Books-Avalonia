@@ -42,6 +42,7 @@ public interface ITransactionModalsViewModel
     CounterpartyOption? SelectedCounterparty { get; set; }
     string? CounterpartyText { get; set; }
     bool HasCounterpartyError { get; }
+    string? CustomerTagWarning { get; }
     IRelayCommand OpenCreateCounterpartyCommand { get; }
 
     ICollection LineItems { get; }

@@ -131,6 +131,17 @@
                                     <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                         <StackPanel Margin="16" Spacing="16">
 
+                                            <!-- A red tag on the customer, such as one the business has decided not to serve -->
+                                            <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="8,6"
+                                                    IsVisible="{Binding CustomerTagWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                                <Grid ColumnDefinitions="Auto,6,*">
+                                                    <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Warning}" Width="12" Height="12" VerticalAlignment="Top" Margin="0,2,0,0"
+                                                              Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding CustomerTagWarning}" FontSize="12" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                                </Grid>
+                                            </Border>
+
                                             <Border IsVisible="{Binding !IsPortalReady}"
                                                     Background="{DynamicResource SurfaceAltBrush}"
                                                     BorderBrush="{DynamicResource BorderBrush}"

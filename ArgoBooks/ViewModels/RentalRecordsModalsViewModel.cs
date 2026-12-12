@@ -12,6 +12,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Shared.Telemetry;
+using ArgoBooks.Helpers;
 
 namespace ArgoBooks.ViewModels;
 
@@ -172,12 +173,17 @@ public partial class RentalRecordsModalsViewModel : ViewModelBase
     /// </summary>
     public bool HasEditModalChanges => Capture() != _original;
 
+    /// <summary>Shown when the rental's customer has a red tag.</summary>
+    [ObservableProperty]
+    private string? _modalCustomerTagWarning;
+
     partial void OnModalCustomerChanged(CustomerOption? value)
     {
         if (value != null)
         {
             ModalCustomerError = null;
         }
+        ModalCustomerTagWarning = RedTagWarning.For(App.CompanyManager?.CompanyData, value?.Id);
     }
 
     /// <summary>

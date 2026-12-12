@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:icons="using:ArgoBooks"
              xmlns:conv="using:ArgoBooks.Converters"
              xmlns:behaviors="using:ArgoBooks.Behaviors"
              xmlns:controls="using:ArgoBooks.Controls"
@@ -43,6 +44,16 @@
                                                             AddNewCommand="{Binding OpenCreateCustomerCommand}" />
                                 <TextBlock TextWrapping="Wrap" Text="{Binding ModalCustomerError}" Foreground="{DynamicResource ErrorBrush}" FontSize="12"
                                            IsVisible="{Binding ModalCustomerError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                <!-- A red tag on the customer, such as one the business has decided not to serve -->
+                                <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="8,6"
+                                        IsVisible="{Binding ModalCustomerTagWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                    <Grid ColumnDefinitions="Auto,6,*">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Warning}" Width="12" Height="12" VerticalAlignment="Top" Margin="0,2,0,0"
+                                                  Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                        <TextBlock Grid.Column="2" Text="{Binding ModalCustomerTagWarning}" FontSize="12" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                    </Grid>
+                                </Border>
                             </StackPanel>
 
                             <!-- Start Date and Due Date Row -->

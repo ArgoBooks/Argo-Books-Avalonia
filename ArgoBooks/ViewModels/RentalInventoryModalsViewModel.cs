@@ -11,6 +11,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Shared.Telemetry;
+using ArgoBooks.Helpers;
 
 namespace ArgoBooks.ViewModels;
 
@@ -239,12 +240,17 @@ public partial class RentalInventoryModalsViewModel : ViewModelBase
         }
     }
 
+    /// <summary>Shown when the customer renting has a red tag.</summary>
+    [ObservableProperty]
+    private string? _rentOutCustomerTagWarning;
+
     partial void OnRentOutCustomerChanged(CustomerOption? value)
     {
         if (value != null)
         {
             RentOutCustomerError = null;
         }
+        RentOutCustomerTagWarning = RedTagWarning.For(App.CompanyManager?.CompanyData, value?.Id);
     }
 
     partial void OnModalInventoryItemChanged(InventoryItemOption? value)

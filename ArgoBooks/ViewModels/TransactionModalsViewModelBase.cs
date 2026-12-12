@@ -282,9 +282,14 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     [ObservableProperty]
     private string? _counterpartyText;
 
+    /// <summary>Shown on the sale form when the chosen customer has a red tag.</summary>
+    [ObservableProperty]
+    private string? _customerTagWarning;
+
     // Called when SelectedCounterparty changes - allows derived classes to notify alias properties
     partial void OnSelectedCounterpartyChanged(CounterpartyOption? value)
     {
+        CustomerTagWarning = IsRevenue ? RedTagWarning.For(App.CompanyManager?.CompanyData, value?.Id) : null;
         OnCounterpartyChanged(value);
     }
 
