@@ -2200,8 +2200,8 @@ public class SpreadsheetImportService
                             signSetDirection = true;
                         }
                     }
-                    // A new entry needs an amount above zero, while an update may leave the amount as it was.
-                    if (existingOwnerMoney == null && ownerMoney.Amount == 0) return ImportEntityResult.Failed;
+                    // A new entry needs an amount above zero, and an update may leave the amount out but not set it to zero.
+                    if (ownerMoney.Amount == 0 && (existingOwnerMoney == null || given.Contains("amount"))) return ImportEntityResult.Failed;
                     if (!string.IsNullOrWhiteSpace(ownerMoney.Currency))
                         ownerMoney.Currency = ownerMoney.Currency.Trim().ToUpperInvariant();
                     if (existingOwnerMoney == null)
@@ -4563,6 +4563,10 @@ Respond with ONLY a JSON array, one entry per product in the same order:
 
             // A Type word that means neither way is left out rather than guessed from the sign.
             if (!string.IsNullOrWhiteSpace(typeWord) && direction == null)
+                continue;
+
+            if (IsUndatedNewRow(headers, "Date", GetNullableDateTime(row, headers, "Date") ?? DateTime.MinValue,
+                    !string.IsNullOrWhiteSpace(id) && data.OwnerMoney.Any(o => o.Id == id)))
                 continue;
 
             if (string.IsNullOrWhiteSpace(id))

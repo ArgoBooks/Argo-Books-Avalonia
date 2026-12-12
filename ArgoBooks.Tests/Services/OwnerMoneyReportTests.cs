@@ -76,6 +76,42 @@ public class OwnerMoneyReportTests
     }
 
     [Fact]
+    public void BalanceSheet_CountsAnEntryOnTheOpeningBalanceDate()
+    {
+        var data = new CompanyData();
+        data.Settings.OpeningBalance = new OpeningBalance { Amount = 5000m, Currency = "USD", Date = new DateTime(2026, 6, 1) };
+        data.OwnerMoney.Add(Entry("OWN-00001", OwnerMoneyDirection.In, 300m, new DateTime(2026, 6, 1)));
+
+        var sheet = Report(data, AccountingReportType.BalanceSheet);
+
+        Assert.Equal(5300m, Amount(sheet, "Cash (Estimated)"));
+        Assert.Equal(300m, Amount(sheet, "Owner Contributions"));
+    }
+
+    [Fact]
+    public void BalanceSheet_OwnerRows_AreNotPendingJustBecauseOtherCashIs()
+    {
+        var data = new CompanyData();
+        data.Settings.OpeningBalance = new OpeningBalance { Amount = 5000m, Currency = "EUR", Date = new DateTime(2026, 1, 1) };
+        data.OwnerMoney.Add(Entry("OWN-00001", OwnerMoneyDirection.In, 1000m, new DateTime(2026, 2, 1)));
+        data.OwnerMoney.Add(Entry("OWN-00002", OwnerMoneyDirection.Out, 300m, new DateTime(2026, 3, 1)));
+
+        var prior = SetInstance(new ExchangeRateService(new NoDiskPlatform(), new HttpClient(new FailingHandler())));
+        try
+        {
+            var sheet = Report(data, AccountingReportType.BalanceSheet);
+
+            Assert.Equal("Pending", sheet.Rows.Single(r => r.Label == "Cash (Estimated)").Values[0]);
+            Assert.Equal(1000m, Amount(sheet, "Owner Contributions"));
+            Assert.Equal(-300m, Amount(sheet, "Owner Draws"));
+        }
+        finally
+        {
+            SetInstance(prior);
+        }
+    }
+
+    [Fact]
     public void BalanceSheet_EntryWithoutARate_IsPending()
     {
         var data = new CompanyData();

@@ -151,6 +151,56 @@ public class OwnerMoneySpreadsheetTests : IDisposable
     }
 
     [Fact]
+    public async Task Import_ANewRowWithABlankDate_IsLeftOutAndReported()
+    {
+        var path = TempPath();
+        using (var workbook = new XLWorkbook())
+        {
+            var sheet = workbook.AddWorksheet("Owner Money");
+            string[] headers = ["ID", "Date", "Type", "Amount"];
+            for (var c = 0; c < headers.Length; c++) sheet.Cell(1, c + 1).Value = headers[c];
+            string[] good = ["OWN-00001", "2026-03-04", "In", "100"];
+            string[] blank = ["OWN-00002", "", "In", "200"];
+            for (var c = 0; c < headers.Length; c++)
+            {
+                sheet.Cell(2, c + 1).Value = good[c];
+                sheet.Cell(3, c + 1).Value = blank[c];
+            }
+            workbook.SaveAs(path);
+        }
+        var data = new CompanyData();
+        var analysis = new SpreadsheetAnalysisResult
+        {
+            Sheets =
+            [
+                new SheetAnalysis
+                {
+                    SourceSheetName = "Owner Money",
+                    DetectedType = SpreadsheetSheetType.OwnerMoney,
+                    Tier = ProcessingTier.Tier1_Mapping,
+                    IsIncluded = true
+                }
+            ]
+        };
+
+        var result = await new SpreadsheetImportService().ImportWithMappingsAsync(path, data, analysis, new ImportOptions());
+
+        Assert.Equal("OWN-00001", Assert.Single(data.OwnerMoney).Id);
+        Assert.Contains(result.SheetResults.Single().SkipReasons, r => r.Contains("blank or unreadable date"));
+    }
+
+    [Fact]
+    public async Task Import_WithNoDateColumn_DatesNewRowsToday()
+    {
+        var path = WriteSheet(["ID", "Type", "Amount"], ["OWN-00001", "In", "100"]);
+        var data = new CompanyData();
+
+        await new SpreadsheetImportService().ImportFromExcelAsync(path, data);
+
+        Assert.Equal(DateTime.Today, Assert.Single(data.OwnerMoney).Date.Date);
+    }
+
+    [Fact]
     public async Task Import_RaisesTheIdCounter()
     {
         var path = WriteSheet(["ID", "Date", "Type", "Amount"], ["OWN-00007", "2026-03-04", "In", "100"]);
@@ -214,6 +264,22 @@ public class OwnerMoneySpreadsheetTests : IDisposable
         var entry = Assert.Single(data.OwnerMoney);
         Assert.Equal("New", entry.Description);
         Assert.Equal(10m, entry.Amount);
+    }
+
+    [Fact]
+    public void AiPath_AnUpdateWithAnExplicitZeroAmount_FailsTheRowAndKeepsTheAmount()
+    {
+        var data = new CompanyData();
+        data.OwnerMoney.Add(new OwnerMoneyEntry { Id = "OWN-00001", Direction = OwnerMoneyDirection.In, Amount = 10m, Description = "Old" });
+
+        var chunk = new LlmProcessedData { EntityType = SpreadsheetSheetType.OwnerMoney };
+        chunk.Entities.Add(JsonDocument.Parse("""{"id":"OWN-00001","amount":0,"description":"New"}""").RootElement.Clone());
+        var result = new SpreadsheetImportService().ImportProcessedEntities(data, [chunk], "OwnerMoney");
+
+        var entry = Assert.Single(data.OwnerMoney);
+        Assert.Equal(10m, entry.Amount);
+        Assert.Equal("Old", entry.Description);
+        Assert.Equal(1, result.Skipped);
     }
 
     [Fact]

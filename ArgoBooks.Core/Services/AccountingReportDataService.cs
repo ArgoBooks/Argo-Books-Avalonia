@@ -994,7 +994,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             data.Rows.Add(new AccountingRow
             {
                 Label = "Owner Contributions",
-                Values = [CashBased(b.OwnerContributions)],
+                Values = [b.OwnerMoneyPending ? PendingText : FormatCurrencyWithSign(b.OwnerContributions)],
                 IndentLevel = 1,
                 RowType = AccountingRowType.DataRow
             });
@@ -1002,7 +1002,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             data.Rows.Add(new AccountingRow
             {
                 Label = "Owner Draws",
-                Values = [CashBased(-b.OwnerDraws)],
+                Values = [b.OwnerMoneyPending ? PendingText : FormatCurrencyWithSign(-b.OwnerDraws)],
                 IndentLevel = 1,
                 RowType = AccountingRowType.DataRow
             });
