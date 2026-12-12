@@ -676,8 +676,8 @@ Owner money is never revenue, an expense or profit. The Income Statement, sales 
 ### Bank statements
 
 - **Bank Matching:** a deposit can be matched to money in and a withdrawal to money out, the way a sales tax payment is (`BookRecordType.OwnerMoney`). An unmatched line can be recorded as owner money, which creates the entry from the line's date, amount and description and matches it in one step. Deleting a matched entry frees its line, and undoing the delete matches it again.
-- **Statement import:** any row can be switched to owner money. It then needs no product, category, customer or supplier, is left out of AI categorizing and rule learning, and becomes money in or money out by the sign of its amount.
+- **Statement import:** any row can be switched to owner money. It then needs no product, category, customer or supplier, is left out of AI categorizing and rule learning, and becomes money in or money out by the sign of its amount. It needs no exchange rate to be imported, and a row of zero can't be imported as owner money.
 
 ### Spreadsheets
 
-Export adds an Owner Money sheet with ID, Date, Type (In or Out), Description, Amount, Currency and Notes. Import reads the sheet back, so an exported workbook comes back the same.
+Export adds an Owner Money sheet with ID, Date, Type (In or Out), Description, Amount, Currency and Notes, limited to the export's date range like the other dated sheets. Import reads the sheet back, so an exported workbook comes back the same. Type also accepts the usual bookkeeping words: anything with "draw" in it (Draw, Drawings, Withdrawal) is money out, and Contribution or Deposit is money in. A row whose Type is some other word is skipped and counted in the import summary; a row with no Type is money in or money out by the sign of its amount.
