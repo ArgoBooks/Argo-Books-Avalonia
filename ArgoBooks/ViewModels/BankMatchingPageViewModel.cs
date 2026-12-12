@@ -258,6 +258,7 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
     public void Reload()
     {
         var data = App.CompanyManager?.CompanyData;
+        OnPropertyChanged(nameof(HasLoans));
         if (data == null || data.BankImportSessions.Count == 0)
         {
             _result = null;
@@ -428,6 +429,11 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
                 ? SalesTaxPeriods.Describe(filing)
                 : null,
             BookRecordType.OwnerMoney => data.OwnerMoney.FirstOrDefault(o => o.Id == id)?.Description,
+            BookRecordType.Loan => data.LoanEntries.FirstOrDefault(l => l.Id == id) is { } loanEntry
+                ? (string.IsNullOrWhiteSpace(loanEntry.Description)
+                    ? data.Loans.FirstOrDefault(l => l.Id == loanEntry.LoanId)?.Name ?? string.Empty
+                    : loanEntry.Description)
+                : null,
             _ => null
         };
         if (desc == null) return null;
@@ -482,6 +488,9 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
             BookRecordType.Payment => data.Payments.FirstOrDefault(p => p.Id == id) is { } p ? p.Amount : null,
             BookRecordType.SalesTaxFiling => data.SalesTaxFilings.FirstOrDefault(f => f.Id == id) is { } f ? -f.Amount : null,
             BookRecordType.OwnerMoney => data.OwnerMoney.FirstOrDefault(o => o.Id == id) is { } o ? o.SignedAmount : null,
+            BookRecordType.Loan => data.LoanEntries.FirstOrDefault(l => l.Id == id) is { } le
+                ? le.Kind == LoanEntryKind.Borrowed ? le.Amount : -le.Amount
+                : null,
             _ => null
         };
     }
@@ -698,6 +707,54 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
 
         _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.OwnerMoneyCreated, entry.Direction.ToString().ToLowerInvariant());
         RefreshAfterMatchChange(line);
+    }
+
+    /// <summary>The loan forms, which a test can replace since the app's own exist only inside the running shell.</summary>
+    internal LoanModalsViewModel? LoanModals { get; set; }
+
+    /// <summary>Whether there is a loan to record a line against, which is what shows the "Record as loan" action.</summary>
+    public bool HasLoans => App.CompanyManager?.CompanyData?.Loans.Count > 0;
+
+    /// <summary>Opens the loan form filled in from an unmatched line, and matches the line when the entry is saved, as one undo step.</summary>
+    [RelayCommand]
+    private void RecordAsLoan(BankLineRow? row)
+    {
+        var data = App.CompanyManager?.CompanyData;
+        var modals = LoanModals ?? App.LoanModalsViewModel;
+        if (row == null || data == null || modals == null || !row.IsActionable || row.Line.Amount == 0 || !HasLoans) return;
+        var line = row.Line;
+
+        modals.OpenEntryForBankLine(
+            line.Amount > 0 ? LoanEntryKind.Borrowed : LoanEntryKind.Payment,
+            line.Date.Date,
+            Math.Abs(line.Amount),
+            line.Description.Trim(),
+            entry =>
+            {
+                var before = CaptureMatchState(line);
+                _matcher.ConfirmMatch(line, new BankMatchCandidate
+                {
+                    LineId = line.Id,
+                    RecordType = BookRecordType.Loan,
+                    RecordId = entry.Id,
+                    Confidence = 1.0
+                }, data);
+                _candidatesByLineId.Remove(line.Id);
+                var after = CaptureMatchState(line);
+                RefreshAfterMatchChange(line);
+
+                return (
+                    () =>
+                    {
+                        RestoreMatchState(line, before, data);
+                        RefreshAfterMatchChange(line);
+                    },
+                    () =>
+                    {
+                        RestoreMatchState(line, after, data);
+                        RefreshAfterMatchChange(line);
+                    });
+            });
     }
 
     /// <summary>Opens the AppShell-hosted picker: suggestions plus a full manual list to pick from.</summary>

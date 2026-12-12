@@ -10,5 +10,6 @@ public enum BookRecordType
     Invoice,
     Payment,
     SalesTaxFiling,
-    OwnerMoney
+    OwnerMoney,
+    Loan
 }

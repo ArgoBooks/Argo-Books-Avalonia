@@ -202,6 +202,18 @@
                                                                 CommandParameter="{Binding}">
                                                             <PathIcon Data="{x:Static icons:Icons.Cash}" Width="16" Height="16" />
                                                         </Button>
+                                                        <!-- Unmatched/Suggested: record as a loan payment or borrowing -->
+                                                        <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Record as loan'}"
+                                                                Command="{Binding $parent[ItemsControl].((vm:BankMatchingPageViewModel)DataContext).RecordAsLoanCommand}"
+                                                                CommandParameter="{Binding}">
+                                                            <Button.IsVisible>
+                                                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                                    <Binding Path="IsActionable" />
+                                                                    <Binding Path="$parent[ItemsControl].((vm:BankMatchingPageViewModel)DataContext).HasLoans" />
+                                                                </MultiBinding>
+                                                            </Button.IsVisible>
+                                                            <PathIcon Data="{x:Static icons:Icons.Percent}" Width="16" Height="16" />
+                                                        </Button>
                                                         <!-- Unmatched/Suggested: ignore -->
                                                         <Button Classes="icon-button danger" ToolTip.Tip="{loc:Loc 'Ignore line'}"
                                                                 IsVisible="{Binding IsActionable}"

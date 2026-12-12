@@ -21,6 +21,7 @@ public class BankMatchCandidate
     {
         BookRecordType.SalesTaxFiling => "Sales tax",
         BookRecordType.OwnerMoney => "Owner Money",
+        BookRecordType.Loan => "Loan",
         _ => type.ToString()
     };
 

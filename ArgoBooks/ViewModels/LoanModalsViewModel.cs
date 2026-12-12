@@ -36,19 +36,21 @@ public partial class LoanModalsViewModel : ViewModelBase
         LoansChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private void Record(string description, LoanBookChange change)
+    private void Record(string description, LoanBookChange change) => Record(description, change.Undo, change.Redo);
+
+    private void Record(string description, Action undo, Action redo)
     {
         var data = Data;
         App.UndoRedoManager.RecordAction(new DelegateAction(description,
             () =>
             {
-                change.Undo();
+                undo();
                 data?.MarkAsModified();
                 RaiseLoansChanged();
             },
             () =>
             {
-                change.Redo();
+                redo();
                 data?.MarkAsModified();
                 RaiseLoansChanged();
             }));
@@ -301,7 +303,8 @@ public partial class LoanModalsViewModel : ViewModelBase
             if (!await ConfirmDeleteAsync("Delete Loan".Translate(), "Delete {0} and its {1} entries?".TranslateFormat(loan.Name, count)))
                 return;
 
-            Record($"Delete loan '{loan.Id}'", LoanBook.DeleteLoan(data, loan));
+            var entryIds = data.LoanEntries.Where(e => e.LoanId == loan.Id).Select(e => e.Id).ToHashSet();
+            RecordDelete($"Delete loan '{loan.Id}'", data, LoanBook.DeleteLoan(data, loan), entryIds);
             if (HistoryLoan == loan)
                 CloseHistory();
         }
@@ -451,6 +454,7 @@ public partial class LoanModalsViewModel : ViewModelBase
         var data = Data;
         if (data == null) return;
 
+        _bankLineMatch = null;
         _loadingEntry = true;
         _editingEntry = editing;
         IsEntryEditMode = editing != null;
@@ -492,6 +496,23 @@ public partial class LoanModalsViewModel : ViewModelBase
 
     [RelayCommand]
     public void OpenBorrowMore(Loan? loan = null) => OpenEntryForm(LoanEntryKind.Borrowed, loan, null);
+
+    // Set while the form was opened from a bank line, and run once the entry is saved.
+    private Func<LoanEntry, (Action Undo, Action Redo)>? _bankLineMatch;
+
+    /// <summary>Opens the entry form filled in from a bank line. Saving records the entry and then runs <paramref name="match"/>, as one undo step.</summary>
+    public void OpenEntryForBankLine(LoanEntryKind kind, DateTime date, decimal amount, string description,
+        Func<LoanEntry, (Action Undo, Action Redo)> match)
+    {
+        OpenEntryForm(kind, null, null);
+        if (!IsEntryFormOpen) return;
+
+        EntryDate = new DateTimeOffset(date.Date);
+        EntryAmountText = amount.ToString(CultureInfo.CurrentCulture);
+        EntryDescription = description;
+        _entryOriginal = CaptureEntry();
+        _bankLineMatch = match;
+    }
 
     [RelayCommand]
     public void OpenEditEntry(LoanEntry? entry)
@@ -599,13 +620,72 @@ public partial class LoanModalsViewModel : ViewModelBase
                 Interest = interest,
                 Description = description,
                 Notes = notes,
+                ImportSource = _bankLineMatch != null ? "Bank matching" : null,
                 CreatedAt = DateTime.UtcNow
             };
             var change = LoanBook.AddEntry(data, added);
-            Record(IsPayment ? $"Record loan payment '{added.Id}'" : $"Record loan borrowing '{added.Id}'", change);
+            var recorded = IsPayment ? $"Record loan payment '{added.Id}'" : $"Record loan borrowing '{added.Id}'";
+            if (_bankLineMatch is { } match)
+            {
+                var (undoMatch, redoMatch) = match(added);
+                Record(recorded,
+                    () =>
+                    {
+                        undoMatch();
+                        change.Undo();
+                    },
+                    () =>
+                    {
+                        change.Redo();
+                        redoMatch();
+                    });
+            }
+            else
+            {
+                Record(recorded, change);
+            }
         }
 
+        _bankLineMatch = null;
         IsEntryFormOpen = false;
+    }
+
+    // A bank line matched to a deleted entry is unmatched with it, and matched again if it comes back.
+    private void RecordDelete(string description, CompanyData data, LoanBookChange change, HashSet<string> entryIds)
+    {
+        var lines = data.BankImportSessions.SelectMany(s => s.Lines)
+            .Where(l => l.MatchedRecordType == BookRecordType.Loan && l.MatchedRecordId != null && entryIds.Contains(l.MatchedRecordId))
+            .Select(l => (Line: l, l.MatchStatus, l.MatchedRecordId, l.MatchedDate, l.MatchConfidence))
+            .ToList();
+        void Release()
+        {
+            foreach (var (line, _, _, _, _) in lines)
+                new BankMatchingService().RejectMatch(line);
+        }
+        void Restore()
+        {
+            foreach (var (line, status, recordId, date, confidence) in lines)
+            {
+                line.MatchStatus = status;
+                line.MatchedRecordType = BookRecordType.Loan;
+                line.MatchedRecordId = recordId;
+                line.MatchedDate = date;
+                line.MatchConfidence = confidence;
+            }
+        }
+
+        Release();
+        Record(description,
+            () =>
+            {
+                change.Undo();
+                Restore();
+            },
+            () =>
+            {
+                change.Redo();
+                Release();
+            });
     }
 
     [RelayCommand]
@@ -624,7 +704,7 @@ public partial class LoanModalsViewModel : ViewModelBase
             if (!await ConfirmDeleteAsync("Delete Loan Entry".Translate(), message))
                 return;
 
-            Record($"Delete loan entry '{entry.Id}'", LoanBook.DeleteEntry(data, entry));
+            RecordDelete($"Delete loan entry '{entry.Id}'", data, LoanBook.DeleteEntry(data, entry), [entry.Id]);
         }
         catch (Exception ex)
         {

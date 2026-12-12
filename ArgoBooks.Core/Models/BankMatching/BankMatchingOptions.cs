@@ -27,13 +27,14 @@ public class BankMatchingOptions
     /// for income (invoices auto-create a linked revenue row), so matching only needs Revenue and
     /// Expenses. Invoices and Payments are intentionally excluded to avoid matching the same bank
     /// line to several records for one sale. A sales tax return's payment leaves the bank too, and is no expense,
-    /// and owner money moves through the bank without being income or an expense.
+    /// owner money moves through the bank without being income or an expense, and so does a loan's borrowing or payment.
     /// </summary>
     public HashSet<BookRecordType> Scope { get; set; } =
     [
         BookRecordType.Expense,
         BookRecordType.Revenue,
         BookRecordType.SalesTaxFiling,
-        BookRecordType.OwnerMoney
+        BookRecordType.OwnerMoney,
+        BookRecordType.Loan
     ];
 }
