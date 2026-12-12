@@ -123,6 +123,9 @@ public partial class LoanModalsViewModel : ViewModelBase
     [ObservableProperty]
     private string? _formAmountError;
 
+    [ObservableProperty]
+    private string? _formDateError;
+
     public string AmountLabel => FormIsExisting ? "Balance owed".Translate() : "Amount borrowed".Translate();
 
     public string DateLabel => FormIsExisting ? "Owed on".Translate() : "Date borrowed".Translate();
@@ -170,6 +173,7 @@ public partial class LoanModalsViewModel : ViewModelBase
         FormNameError = null;
         FormRateError = null;
         FormAmountError = null;
+        FormDateError = null;
     }
 
     [RelayCommand]
@@ -208,9 +212,15 @@ public partial class LoanModalsViewModel : ViewModelBase
         var amount = 0m;
         if (_editingLoan == null)
         {
-            if (!TryParseNumber(FormAmountText, out amount) || amount <= 0m || FormDate == null)
+            if (!TryParseNumber(FormAmountText, out amount) || amount <= 0m)
             {
                 FormAmountError = "Enter an amount above zero.".Translate();
+                valid = false;
+            }
+
+            if (FormDate == null)
+            {
+                FormDateError = "Choose a date.".Translate();
                 valid = false;
             }
         }
@@ -346,6 +356,9 @@ public partial class LoanModalsViewModel : ViewModelBase
     [ObservableProperty]
     private string? _entryInterestError;
 
+    [ObservableProperty]
+    private string? _entryDateError;
+
     private LoanEntry? _editingEntry;
     private bool _loadingEntry;
     private bool _fillingInterest;
@@ -383,12 +396,10 @@ public partial class LoanModalsViewModel : ViewModelBase
         if (_interestTyped || EntryDate == null)
             return;
 
-        if (LoanBalances.SuggestInterest(data, loan, EntryDate.Value.Date, _editingEntry?.Id) is { } suggested)
-        {
-            _fillingInterest = true;
-            EntryInterestText = suggested.ToString("0.00", CultureInfo.CurrentCulture);
-            _fillingInterest = false;
-        }
+        var suggested = LoanBalances.SuggestInterest(data, loan, EntryDate.Value.Date, _editingEntry?.Id);
+        _fillingInterest = true;
+        EntryInterestText = suggested?.ToString("0.00", CultureInfo.CurrentCulture) ?? string.Empty;
+        _fillingInterest = false;
     }
 
     private void RefreshEntryFigures()
@@ -398,7 +409,9 @@ public partial class LoanModalsViewModel : ViewModelBase
         if (SelectedLoan is not { } loan || Data is not { } data || EntryDate == null)
             return;
 
-        TryParseNumber(EntryAmountText, out var amount);
+        // Figures from an empty amount would read as a negative principal.
+        if (!TryParseNumber(EntryAmountText, out var amount))
+            return;
         TryParseNumber(EntryInterestText, out var interest);
         var principal = amount - interest;
 
@@ -438,6 +451,7 @@ public partial class LoanModalsViewModel : ViewModelBase
         EntryNotes = editing?.Notes ?? string.Empty;
         EntryAmountError = null;
         EntryInterestError = null;
+        EntryDateError = null;
         _interestTyped = editing != null;
         _loadingEntry = false;
 
@@ -470,8 +484,15 @@ public partial class LoanModalsViewModel : ViewModelBase
         var data = Data;
         EntryAmountError = null;
         EntryInterestError = null;
-        if (data == null || SelectedLoan == null || EntryDate == null)
+        EntryDateError = null;
+        if (data == null || SelectedLoan == null)
             return;
+
+        if (EntryDate == null)
+        {
+            EntryDateError = "Choose a date.".Translate();
+            return;
+        }
 
         var loan = _editingEntry != null
             ? data.Loans.FirstOrDefault(l => l.Id == _editingEntry.LoanId) ?? SelectedLoan

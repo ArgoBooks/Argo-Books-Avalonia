@@ -168,6 +168,61 @@ public class LoanModalsViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void RecordPayment_SwitchingToALoanWithNoRate_ClearsTheFilledInterest()
+    {
+        var rated = AddLoan("LOAN-00001", 6.5m, "A loan");
+        AddEntry("LNE-00001", rated, LoanEntryKind.Borrowed, 12000m, new DateTime(2026, 1, 1));
+        var plain = AddLoan("LOAN-00002", null, "B loan");
+        AddEntry("LNE-00002", plain, LoanEntryKind.Borrowed, 5000m, new DateTime(2026, 1, 1));
+        var modals = NewModals();
+        modals.OpenRecordPayment(rated);
+        modals.EntryDate = Day(2026, 1, 31);
+        Assert.Equal("64.11", modals.EntryInterestText);
+
+        modals.SelectedLoan = plain;
+
+        Assert.Equal(string.Empty, modals.EntryInterestText);
+    }
+
+    [Fact]
+    public void RecordPayment_OpensWithNoFiguresUntilAnAmountIsTyped()
+    {
+        var (modals, _) = OpenPayment(6.5m, 12000m, new DateTime(2026, 1, 1));
+
+        Assert.Equal(string.Empty, modals.PrincipalText);
+        Assert.Equal(string.Empty, modals.OwedAfterText);
+    }
+
+    [Fact]
+    public void SaveNewLoan_WithNoDate_AsksForOne()
+    {
+        var modals = NewModals();
+        modals.OpenNewLoan();
+        modals.FormName = "Truck loan";
+        modals.FormAmountText = "100";
+        modals.FormDate = null;
+
+        modals.SaveLoan();
+
+        Assert.Equal("Choose a date.", modals.FormDateError);
+        Assert.Null(modals.FormAmountError);
+        Assert.Empty(Company.Loans);
+    }
+
+    [Fact]
+    public void SaveEntry_WithNoDate_AsksForOne()
+    {
+        var (modals, _) = OpenPayment(null, 1000m, new DateTime(2026, 1, 1));
+        modals.EntryAmountText = "100";
+        modals.EntryDate = null;
+
+        modals.SaveEntry();
+
+        Assert.Equal("Choose a date.", modals.EntryDateError);
+        Assert.Single(Company.LoanEntries);
+    }
+
+    [Fact]
     public void EditFinalPayment_Unchanged_Saves()
     {
         var loan = AddLoan();
