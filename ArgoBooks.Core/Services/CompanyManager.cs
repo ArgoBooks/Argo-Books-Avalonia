@@ -946,6 +946,7 @@ public class CompanyManager : IDisposable
 
             RecordImportedRefundsIfNeeded(CompanyData);
             LinkRecurringSourcesIfNeeded(CompanyData);
+            ReactivateArchivedCustomers(CompanyData);
 
             CurrentFilePath = filePath;
             _currentPassword = password;
@@ -1313,6 +1314,18 @@ public class CompanyManager : IDisposable
         }
 
         data.Settings.RecurringSourcesLinkedVersion = RecurringSourcesLinkVersion;
+    }
+
+    /// <summary>Makes a customer stored as Archived Active, because a customer is only Active or Inactive and nothing in the app can change an Archived one.</summary>
+    public static void ReactivateArchivedCustomers(CompanyData data)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        foreach (var customer in data.Customers.Where(c => c.Status == EntityStatus.Archived))
+        {
+            customer.Status = EntityStatus.Active;
+            data.ChangesMade = true;
+        }
     }
 
     /// <summary>

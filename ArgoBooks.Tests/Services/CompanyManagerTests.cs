@@ -222,6 +222,36 @@ public class CompanyManagerTests : IDisposable
         Assert.Null(data.RecurringInvoices[0].SourceInvoiceId);
     }
 
+    /// <summary>Customers can no longer be set to Archived, so one stored that way opens as Active, while other records keep Archived.</summary>
+    [Fact]
+    public async Task OpenCompany_ArchivedCustomerOpensActive_AndOtherArchivedRecordsStayArchived()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        try
+        {
+            await _manager.CreateCompanyAsync(path, "Acme");
+            var data = _manager.CompanyData!;
+            data.Customers.Add(new Customer { Id = "CUS-001", Name = "Alice", Status = EntityStatus.Archived });
+            data.Customers.Add(new Customer { Id = "CUS-002", Name = "Bob", Status = EntityStatus.Inactive });
+            data.Products.Add(new Product { Id = "PRD-001", Name = "Widget", Status = EntityStatus.Archived });
+            data.Employees.Add(new ArgoBooks.Core.Models.Payroll.Employee { Id = "EMP-001", Name = "Carol", IsArchived = true });
+            await _manager.SaveCompanyAsync();
+            await _manager.CloseCompanyAsync();
+
+            await _manager.OpenCompanyAsync(path);
+            var reopened = _manager.CompanyData!;
+            Assert.Equal(EntityStatus.Active, reopened.Customers.Single(c => c.Id == "CUS-001").Status);
+            Assert.Equal(EntityStatus.Inactive, reopened.Customers.Single(c => c.Id == "CUS-002").Status);
+            Assert.Equal(EntityStatus.Archived, reopened.Products.Single(p => p.Id == "PRD-001").Status);
+            Assert.True(reopened.Employees.Single(e => e.Id == "EMP-001").IsArchived);
+        }
+        finally
+        {
+            await _manager.CloseCompanyAsync();
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
     #endregion
 
     #region New Company Language
