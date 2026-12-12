@@ -32,6 +32,18 @@ public class PayrollRateValidatorTests
         Assert.Empty(PayrollRateValidator.Validate(Shipped()));
     }
 
+    [Theory]
+    [InlineData(2026, 3, 15)]
+    [InlineData(2026, 8, 15)]
+    [InlineData(2027, 3, 15)]
+    public void EveryShippedEdition_PassesEveryCheck(int y, int m, int d)
+    {
+        PayrollRateTable? table = new PayrollRateService().GetForDate(new DateTime(y, m, d));
+
+        Assert.NotNull(table);
+        Assert.Empty(PayrollRateValidator.Validate(table));
+    }
+
     [Fact]
     public void ACppMaximumThatDoesNotFollowFromItsOwnRate_IsRejected()
     {
