@@ -130,8 +130,27 @@
                                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                         <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="Medium"
                                                                    Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
-                                                        <TextBlock Text="{Binding Id}" FontSize="12"
-                                                                   Foreground="{DynamicResource TextTertiaryBrush}" TextTrimming="CharacterEllipsis" />
+                                                        <StackPanel Orientation="Horizontal" Spacing="6" ClipToBounds="True"
+                                                                    ToolTip.Tip="{Binding TagsTooltip}">
+                                                            <TextBlock Text="{Binding Id}" FontSize="12" VerticalAlignment="Center"
+                                                                       Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                            <ItemsControl ItemsSource="{Binding Tags}" IsVisible="{Binding HasTags}">
+                                                                <ItemsControl.ItemsPanel>
+                                                                    <ItemsPanelTemplate>
+                                                                        <StackPanel Orientation="Horizontal" Spacing="4" />
+                                                                    </ItemsPanelTemplate>
+                                                                </ItemsControl.ItemsPanel>
+                                                                <ItemsControl.ItemTemplate>
+                                                                    <DataTemplate DataType="vm:TagChip">
+                                                                        <Border Classes="tag-chip" Padding="6,0"
+                                                                                Classes.red="{Binding IsRed}" Classes.yellow="{Binding IsYellow}"
+                                                                                Classes.green="{Binding IsGreen}" Classes.blue="{Binding IsBlue}">
+                                                                            <TextBlock Text="{Binding Name}" />
+                                                                        </Border>
+                                                                    </DataTemplate>
+                                                                </ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
+                                                        </StackPanel>
                                                     </StackPanel>
                                                 </Grid>
                                             </table:ArgoTableCell.CellContent>

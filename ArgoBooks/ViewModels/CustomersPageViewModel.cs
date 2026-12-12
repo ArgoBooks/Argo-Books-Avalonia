@@ -107,6 +107,9 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
     [ObservableProperty]
     private DateTime? _filterLastRentalTo;
 
+    [ObservableProperty]
+    private string _filterTag = "All";
+
     #endregion
 
     #region Customers Collection
@@ -197,6 +200,7 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
             FilterOutstandingMax = modals.FilterOutstandingMax;
             FilterLastRentalFrom = modals.FilterLastRentalFrom;
             FilterLastRentalTo = modals.FilterLastRentalTo;
+            FilterTag = modals.FilterTag;
             ActiveFilterCount = modals.ActiveFilterCount;
         }
         CurrentPage = 1;
@@ -218,6 +222,7 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
         FilterOutstandingMax = null;
         FilterLastRentalFrom = null;
         FilterLastRentalTo = null;
+        FilterTag = "All";
         SearchQuery = null;
         CurrentPage = 1;
         FilterCustomers();
@@ -259,7 +264,7 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
     /// <summary>
     /// Filters customers based on search query and filters.
     /// </summary>
-    private void FilterCustomers()
+    internal void FilterCustomers()
     {
         IEnumerable<Customer> filtered = _allCustomers;
 
@@ -267,7 +272,7 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
         if (!string.IsNullOrWhiteSpace(SearchQuery))
         {
             filtered = filtered
-                .RankBySearch(SearchQuery, c => [c.Name, c.Email, c.Phone, c.Id])
+                .RankBySearch(SearchQuery, c => [c.Name, c.Email, c.Phone, c.Id, .. c.Tags])
                 .ToList();
         }
 
@@ -285,6 +290,12 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
             filtered = filtered.Where(c => lastRentals.TryGetValue(c.Id, out var last)
                                            && (from == null || last >= from)
                                            && (to == null || last <= to));
+        }
+
+        if (FilterTag != "All")
+        {
+            var tag = FilterTag;
+            filtered = filtered.Where(c => c.Tags.Contains(tag, StringComparer.OrdinalIgnoreCase));
         }
 
         if (FilterCountry != "All")
@@ -309,6 +320,7 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
             });
         }
 
+        var settings = App.CompanyManager?.CompanyData?.Settings ?? new Core.Models.CompanySettings();
         var displayItems = filtered.Select(customer =>
         {
             var addressParts = new List<string>();
@@ -329,6 +341,7 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
                 Address = addressString,
                 Country = string.IsNullOrWhiteSpace(customer.Address.Country) ? "-" : customer.Address.Country,
                 Status = customer.Status,
+                Tags = customer.Tags.Select(t => TagChip.For(settings, t)).ToList(),
                 IsHighlighted = customer.Id == HighlightTransactionId
             };
         }).ToList();
@@ -508,6 +521,13 @@ public partial class CustomerDisplayItem : ObservableObject
 
     [ObservableProperty]
     private bool _hasAvatar;
+
+    public IReadOnlyList<TagChip> Tags { get; init; } = [];
+
+    public bool HasTags => Tags.Count > 0;
+
+    /// <summary>Every tag in full, for when the row's chips are cut off; null so an untagged row shows no tooltip.</summary>
+    public string? TagsTooltip => HasTags ? CustomerTags.Join(Tags.Select(t => t.Name)) : null;
 
     /// <summary>
     /// Gets the initials from the customer name for avatar display.

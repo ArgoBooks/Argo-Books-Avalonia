@@ -294,4 +294,41 @@
         <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
     </Style>
 
+    <!-- Customer tag chips: gray unless the tag has been given a colour -->
+    <Style Selector="Border.tag-chip">
+        <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="8,2" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.tag-chip TextBlock">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    </Style>
+    <Style Selector="Border.tag-chip.red">
+        <Setter Property="Background" Value="{DynamicResource DangerIconBgBrush}" />
+    </Style>
+    <Style Selector="Border.tag-chip.red TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+    </Style>
+    <Style Selector="Border.tag-chip.yellow">
+        <Setter Property="Background" Value="{DynamicResource WarningIconBgBrush}" />
+    </Style>
+    <Style Selector="Border.tag-chip.yellow TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+    </Style>
+    <Style Selector="Border.tag-chip.green">
+        <Setter Property="Background" Value="{DynamicResource SuccessIconBgBrush}" />
+    </Style>
+    <Style Selector="Border.tag-chip.green TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+    </Style>
+    <Style Selector="Border.tag-chip.blue">
+        <Setter Property="Background" Value="{DynamicResource PrimaryIconBgBrush}" />
+    </Style>
+    <Style Selector="Border.tag-chip.blue TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+    </Style>
+
 </Styles>

@@ -8,6 +8,7 @@
              xmlns:controls="using:ArgoBooks.Controls"
              xmlns:behaviors="using:ArgoBooks.Behaviors"
              xmlns:loc="using:ArgoBooks.Localization"
+             xmlns:sys="using:System"
              mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="550"
              x:Class="ArgoBooks.Modals.CustomerModals"
              x:DataType="vm:CustomerModalsViewModel">
@@ -206,6 +207,25 @@
                                             <TextBlock Text="{Binding Converter={StaticResource TranslateConverter}}" />
                                         </DataTemplate>
                                     </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
+
+                            <!-- Tag -->
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="{loc:Loc Tag}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <ComboBox ItemsSource="{Binding TagFilterOptions}" SelectedItem="{Binding SelectedTagFilterOption}" Classes="form-combobox" PlaceholderText="{loc:Loc 'All'}">
+                                    <ComboBox.DataTemplates>
+                                        <DataTemplate DataType="vm:TagChip">
+                                            <Border Classes="tag-chip" HorizontalAlignment="Left"
+                                                    Classes.red="{Binding IsRed}" Classes.yellow="{Binding IsYellow}"
+                                                    Classes.green="{Binding IsGreen}" Classes.blue="{Binding IsBlue}">
+                                                <TextBlock Text="{Binding Name}" />
+                                            </Border>
+                                        </DataTemplate>
+                                        <DataTemplate DataType="sys:String">
+                                            <TextBlock Text="{Binding Converter={StaticResource TranslateConverter}}" />
+                                        </DataTemplate>
+                                    </ComboBox.DataTemplates>
                                 </ComboBox>
                             </StackPanel>
 

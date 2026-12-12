@@ -272,19 +272,40 @@ public partial class CustomerModalsViewModel : ViewModelBase
     [ObservableProperty]
     private DateTime? _filterLastRentalTo;
 
+    [ObservableProperty]
+    private string _filterTag = "All";
+
+    /// <summary>The Tag dropdown's choice: the "All" text, or a tag shown in its colour.</summary>
+    [ObservableProperty]
+    private object? _selectedTagFilterOption;
+
+    partial void OnSelectedTagFilterOptionChanged(object? value)
+    {
+        var tag = value is TagChip chip ? chip.Name : "All";
+        if (!string.Equals(tag, FilterTag, StringComparison.OrdinalIgnoreCase))
+            FilterTag = tag;
+    }
+
+    partial void OnFilterTagChanged(string value)
+    {
+        var match = TagFilterOptions.FirstOrDefault(o => o is TagChip chip && string.Equals(chip.Name, value, StringComparison.OrdinalIgnoreCase));
+        if (match != null || value == "All")
+            SelectedTagFilterOption = match ?? TagFilterOptions.FirstOrDefault();
+    }
+
     private sealed record FilterValues(
         string PaymentStatus, string CustomerStatus, string Country,
         string? OutstandingMin, string? OutstandingMax,
-        DateTime? LastRentalFrom, DateTime? LastRentalTo)
+        DateTime? LastRentalFrom, DateTime? LastRentalTo, string Tag)
     {
-        public static readonly FilterValues Default = new("All", "All", "All", null, null, null, null);
+        public static readonly FilterValues Default = new("All", "All", "All", null, null, null, null, "All");
     }
 
     private FilterSnapshot<FilterValues>? _filters;
 
     private FilterSnapshot<FilterValues> Filters => _filters ??= new(FilterValues.Default,
         () => new(FilterPaymentStatus, FilterCustomerStatus, FilterCountry,
-            FilterOutstandingMin, FilterOutstandingMax, FilterLastRentalFrom, FilterLastRentalTo),
+            FilterOutstandingMin, FilterOutstandingMax, FilterLastRentalFrom, FilterLastRentalTo, FilterTag),
         v =>
         {
             FilterPaymentStatus = v.PaymentStatus;
@@ -294,6 +315,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
             FilterOutstandingMax = v.OutstandingMax;
             FilterLastRentalFrom = v.LastRentalFrom;
             FilterLastRentalTo = v.LastRentalTo;
+            FilterTag = v.Tag;
         });
 
     #endregion
@@ -338,6 +360,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
     public ObservableCollection<string> PaymentStatusOptions { get; } = ["All", "Current", "Overdue", "Delinquent"];
     public ObservableCollection<string> CustomerStatusOptions { get; } = ["All", "Active", "Inactive"];
     public ObservableCollection<string> CountryOptions { get; } = ["All"];
+    public ObservableCollection<object> TagFilterOptions { get; } = ["All"];
 
     #endregion
 
@@ -871,6 +894,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
     public void OpenFilterModal()
     {
         UpdateCountryOptions();
+        UpdateTagFilterOptions();
         Filters.Capture();
         IsFilterModalOpen = true;
     }
@@ -885,6 +909,14 @@ public partial class CustomerModalsViewModel : ViewModelBase
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .OrderBy(c => c),
             "All");
+    }
+
+    private void UpdateTagFilterOptions()
+    {
+        var data = App.CompanyManager?.CompanyData;
+        var tags = data == null ? [] : CustomerTags.InUse(data).Select(t => (object)TagChip.For(data.Settings, t)).ToList();
+        OptionLoader.Fill(TagFilterOptions, tags, "All");
+        SelectedTagFilterOption = TagFilterOptions.FirstOrDefault(o => o is TagChip chip && string.Equals(chip.Name, FilterTag, StringComparison.OrdinalIgnoreCase)) ?? TagFilterOptions[0];
     }
 
     private void CloseFilterModal() => IsFilterModalOpen = false;
