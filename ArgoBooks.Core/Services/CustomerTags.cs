@@ -61,13 +61,13 @@ public static partial class CustomerTags
         return true;
     }
 
-    /// <summary>Every tag any customer has, each once, in alphabetical order.</summary>
-    public static IReadOnlyList<string> InUse(CompanyData data) =>
-        data.Customers
-            .SelectMany(c => c.Tags)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .Order(StringComparer.OrdinalIgnoreCase)
-            .ToList();
+    /// <summary>Every tag the company has, each once, in alphabetical order.</summary>
+    public static IReadOnlyList<string> InUse(CompanyData data) => Counts(data).Select(x => x.Tag).ToList();
+
+    /// <summary>Whether any customer has the tag, or it was saved with a colour, in any case.</summary>
+    public static bool Exists(CompanyData data, string tag) =>
+        data.Customers.Any(c => c.Tags.Contains(tag, StringComparer.OrdinalIgnoreCase))
+        || data.Settings.CustomerTagColors.Keys.Contains(tag, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The spelling the company already uses for this tag, so "red flag" joins "Red Flag".</summary>
     public static string Spelling(CompanyData data, string tag) =>
@@ -105,19 +105,23 @@ public static partial class CustomerTags
         settings.CustomerTagColors[tag] = color;
     }
 
-    /// <summary>Every tag in use once, alphabetically, with how many customers have it.</summary>
+    /// <summary>
+    /// Every tag once, alphabetically, with how many customers have it. A tag saved with a colour stays
+    /// listed with no customers until it is deleted.
+    /// </summary>
     public static IReadOnlyList<(string Tag, int Customers)> Counts(CompanyData data) =>
         data.Customers
             .SelectMany(c => c.Tags.Distinct(StringComparer.OrdinalIgnoreCase))
-            .GroupBy(t => t, StringComparer.OrdinalIgnoreCase)
-            .Select(g => (Tag: g.First(), Customers: g.Count()))
+            .Select(t => (Tag: t, Customers: 1))
+            .Concat(data.Settings.CustomerTagColors.Keys.Select(t => (Tag: t, Customers: 0)))
+            .GroupBy(x => x.Tag, StringComparer.OrdinalIgnoreCase)
+            .Select(g => (Tag: g.First().Tag, Customers: g.Sum(x => x.Customers)))
             .OrderBy(x => x.Tag, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-    /// <summary>Whether the name matches, in any case, a tag in use other than <paramref name="from"/>.</summary>
+    /// <summary>Whether the name matches, in any case, a tag the company has other than <paramref name="from"/>.</summary>
     public static bool IsOtherTag(CompanyData data, string from, string to) =>
-        !string.Equals(from, to, StringComparison.OrdinalIgnoreCase)
-        && data.Customers.Any(c => c.Tags.Contains(to, StringComparer.OrdinalIgnoreCase));
+        !string.Equals(from, to, StringComparison.OrdinalIgnoreCase) && Exists(data, to);
 
     /// <summary>
     /// Renames the tag on every customer, keeping its place; a customer that already has the new name just

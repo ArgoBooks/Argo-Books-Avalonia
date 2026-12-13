@@ -29,5 +29,12 @@ public partial class CustomerModals : UserControl
     public CustomerModals()
     {
         InitializeComponent();
+
+        // Posted after the overlay's own focus step, so a name brought from the customer form saves with Enter.
+        AddTagOverlay.Opened += (_, _) => Dispatcher.UIThread.Post(() =>
+        {
+            AddTagNameBox.Focus();
+            AddTagNameBox.CaretIndex = AddTagNameBox.Text?.Length ?? 0;
+        }, DispatcherPriority.Loaded);
     }
 }

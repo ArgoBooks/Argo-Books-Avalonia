@@ -188,9 +188,9 @@
                                                              SearchText="{Binding TagSearchText, Mode=TwoWay}"
                                                              DisplayMemberPath="Name"
                                                              Placeholder="{loc:Loc 'Add a tag'}"
-                                                             ShowAddNew="{Binding HasTypedTag}"
-                                                             AddNewText="{loc:Loc 'Add tag'}"
-                                                             AddNewCommand="{Binding AddTagCommand}"
+                                                             ShowAddNew="True"
+                                                             AddNewText="{loc:Loc 'Create new tag'}"
+                                                             AddNewCommand="{Binding OpenCreateTagCommand}"
                                                              EnterAddsNew="True" />
                             </StackPanel>
 
@@ -362,7 +362,7 @@
 
                     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <StackPanel Margin="24" Spacing="8">
-                            <TextBlock Text="{loc:Loc 'No tags yet. Add a tag from a customer\'s form.'}"
+                            <TextBlock Text="{loc:Loc 'No tags yet.'}"
                                        TextWrapping="Wrap"
                                        Foreground="{DynamicResource TextSecondaryBrush}"
                                        IsVisible="{Binding !HasTags}" />
@@ -470,8 +470,9 @@
                     </ScrollViewer>
 
                     <Border Classes="modal-footer" Grid.Row="2">
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <StackPanel Classes="modal-actions">
                             <Button Classes="secondary-button" Content="{loc:Loc Close}" Command="{Binding CloseCommand}" />
+                            <Button Classes="primary-button" Content="{loc:Loc 'Add Tag'}" Command="{Binding OpenAddTagCommand}" />
                         </StackPanel>
                     </Border>
                 </Grid>
@@ -639,6 +640,96 @@
                                 <Button Classes="primary-button" Content="{loc:Loc 'Apply'}" Command="{Binding ApplyHistoryFiltersCommand}" />
                             </StackPanel>
                         </Grid>
+                    </Border>
+                </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+
+        <!-- Add Tag Modal: opened from Manage Tags and from the customer form's "Create new tag" -->
+        <controls:ModalOverlay x:Name="AddTagOverlay"
+                               IsOpen="{Binding ManageTags.IsAddOpen}"
+                               ClosingCommand="{Binding ManageTags.CloseAddCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card"
+                    Width="420"
+                    DataContext="{Binding ManageTags}"
+                    x:DataType="vm:ManageTagsViewModel">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <controls:ModalHeader Grid.Row="0"
+                                          Title="{loc:Loc 'Add Tag'}"
+                                          CloseCommand="{Binding CloseAddCommand}" />
+
+                    <StackPanel Grid.Row="1" Margin="24" Spacing="16">
+                        <StackPanel Spacing="6">
+                            <TextBlock FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}">
+                                <Run Text="{loc:Loc 'Tag Name'}" /><Run Text=" *" Foreground="{DynamicResource ErrorBrush}" />
+                            </TextBlock>
+                            <TextBox x:Name="AddTagNameBox" Text="{Binding AddName, Mode=TwoWay}" Classes="form-input"
+                                     PlaceholderText="{loc:Loc 'Enter tag name'}" MaxLength="30">
+                                <TextBox.KeyBindings>
+                                    <KeyBinding Gesture="Enter" Command="{Binding SaveAddCommand}" />
+                                </TextBox.KeyBindings>
+                            </TextBox>
+                            <TextBlock TextWrapping="Wrap" Text="{Binding AddNameError}" FontSize="12"
+                                       Foreground="{DynamicResource ErrorBrush}"
+                                       IsVisible="{Binding HasAddNameError}" />
+                        </StackPanel>
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="{loc:Loc Color}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <Button Classes="icon-button" ToolTip.Tip="{loc:Loc Gray}"
+                                            Command="{Binding SelectAddColorCommand}" CommandParameter="{x:Static enums:CustomerTagColor.Gray}">
+                                        <Panel Width="28" Height="28">
+                                            <Ellipse Width="20" Height="20" Fill="{DynamicResource TextTertiaryBrush}" />
+                                            <Ellipse StrokeThickness="2" Stroke="{DynamicResource PrimaryBrush}" IsVisible="{Binding IsAddGray}" />
+                                        </Panel>
+                                    </Button>
+                                    <Button Classes="icon-button" ToolTip.Tip="{loc:Loc Red}"
+                                            Command="{Binding SelectAddColorCommand}" CommandParameter="{x:Static enums:CustomerTagColor.Red}">
+                                        <Panel Width="28" Height="28">
+                                            <Ellipse Width="20" Height="20" Fill="{DynamicResource ErrorBrush}" />
+                                            <Ellipse StrokeThickness="2" Stroke="{DynamicResource PrimaryBrush}" IsVisible="{Binding IsAddRed}" />
+                                        </Panel>
+                                    </Button>
+                                    <Button Classes="icon-button" ToolTip.Tip="{loc:Loc Yellow}"
+                                            Command="{Binding SelectAddColorCommand}" CommandParameter="{x:Static enums:CustomerTagColor.Yellow}">
+                                        <Panel Width="28" Height="28">
+                                            <Ellipse Width="20" Height="20" Fill="{DynamicResource WarningBrush}" />
+                                            <Ellipse StrokeThickness="2" Stroke="{DynamicResource PrimaryBrush}" IsVisible="{Binding IsAddYellow}" />
+                                        </Panel>
+                                    </Button>
+                                    <Button Classes="icon-button" ToolTip.Tip="{loc:Loc Green}"
+                                            Command="{Binding SelectAddColorCommand}" CommandParameter="{x:Static enums:CustomerTagColor.Green}">
+                                        <Panel Width="28" Height="28">
+                                            <Ellipse Width="20" Height="20" Fill="{DynamicResource SuccessBrush}" />
+                                            <Ellipse StrokeThickness="2" Stroke="{DynamicResource PrimaryBrush}" IsVisible="{Binding IsAddGreen}" />
+                                        </Panel>
+                                    </Button>
+                                    <Button Classes="icon-button" ToolTip.Tip="{loc:Loc Blue}"
+                                            Command="{Binding SelectAddColorCommand}" CommandParameter="{x:Static enums:CustomerTagColor.Blue}">
+                                        <Panel Width="28" Height="28">
+                                            <Ellipse Width="20" Height="20" Fill="{DynamicResource TagBlueBrush}" />
+                                            <Ellipse StrokeThickness="2" Stroke="{DynamicResource PrimaryBrush}" IsVisible="{Binding IsAddBlue}" />
+                                        </Panel>
+                                    </Button>
+                            </StackPanel>
+                        </StackPanel>
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="{loc:Loc Preview}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <Border Classes="tag-chip" HorizontalAlignment="Left" Padding="8,3"
+                                    Classes.red="{Binding IsAddRed}" Classes.yellow="{Binding IsAddYellow}"
+                                    Classes.green="{Binding IsAddGreen}" Classes.blue="{Binding IsAddBlue}">
+                                <TextBlock Text="{Binding AddPreviewName}" />
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <Border Classes="modal-footer" Grid.Row="2">
+                        <StackPanel Classes="modal-actions">
+                            <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CloseAddCommand}" />
+                            <Button Classes="primary-button" Content="{loc:Loc 'Add Tag'}" Command="{Binding SaveAddCommand}" />
+                        </StackPanel>
                     </Border>
                 </Grid>
                 </Border>

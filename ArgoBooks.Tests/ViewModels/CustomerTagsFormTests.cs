@@ -34,22 +34,23 @@ public class CustomerTagsFormTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public void HasTypedTag_OnlyWhileATagIsTyped()
+    public void CreateNewTag_OpensAddTagWithTheTypedNameAndPutsTheNewTagOnTheForm()
     {
         var vm = new CustomerModalsViewModel();
         vm.OpenAddModal();
-        var raised = new List<string?>();
-        vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
-
-        Assert.False(vm.HasTypedTag);
-        vm.TagSearchText = "   ";
-        Assert.False(vm.HasTypedTag);
         vm.TagSearchText = "Retail";
-        Assert.True(vm.HasTypedTag);
-        Assert.Contains(nameof(CustomerModalsViewModel.HasTypedTag), raised);
 
-        vm.AddTag(vm.TagSearchText);
-        Assert.False(vm.HasTypedTag);
+        vm.OpenCreateTagCommand.Execute(vm.TagSearchText);
+        Assert.True(vm.ManageTags.IsAddOpen);
+        Assert.Equal("Retail", vm.ManageTags.AddName);
+
+        vm.ManageTags.SelectAddColorCommand.Execute(CustomerTagColor.Green);
+        vm.ManageTags.SaveAddCommand.Execute(null);
+
+        Assert.Equal(["Retail"], vm.ModalTags.Select(t => t.Name));
+        Assert.Equal(CustomerTagColor.Green, vm.ModalTags[0].Color);
+        Assert.Null(vm.TagSearchText);
+        Assert.DoesNotContain(vm.TagSuggestions, t => t.Name == "Retail");
     }
 
     [Fact]

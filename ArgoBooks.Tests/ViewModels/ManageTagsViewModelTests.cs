@@ -304,4 +304,109 @@ public class ManageTagsViewModelTests : ModalViewModelTestBase
         Rename(modals.ManageTags, "All", "Everyone");
         Assert.Equal("All", modals.FilterTag);
     }
+
+    [Fact]
+    public void AddTag_SavesTheNameAndColorAsOneUndoStep()
+    {
+        AddCustomer("CUS-1", "VIP");
+        var vm = OpenedViewModel();
+        string? added = null;
+
+        vm.OpenAdd("  Retail ", name => added = name);
+        Assert.True(vm.IsAddOpen);
+        Assert.Equal("Retail", vm.AddName);
+        vm.SelectAddColorCommand.Execute(CustomerTagColor.Blue);
+        Assert.True(vm.IsAddBlue);
+        vm.SaveAddCommand.Execute(null);
+
+        Assert.False(vm.IsAddOpen);
+        Assert.Equal("Retail", added);
+        Assert.Equal(CustomerTagColor.Blue, Company.Settings.CustomerTagColors["Retail"]);
+        Assert.Equal("0 customers", Row(vm, "Retail").CountText);
+        Assert.Equal("Add tag 'Retail'", App.UndoRedoManager.UndoDescription);
+
+        Undo();
+        Assert.False(Company.Settings.CustomerTagColors.ContainsKey("Retail"));
+        Assert.DoesNotContain(vm.Rows, r => r.Name == "Retail");
+
+        Redo();
+        Assert.Equal(CustomerTagColor.Blue, Company.Settings.CustomerTagColors["Retail"]);
+        Assert.Contains(vm.Rows, r => r.Name == "Retail");
+    }
+
+    [Fact]
+    public void AddTag_KeepsAGrayTagInTheList()
+    {
+        var vm = OpenedViewModel();
+
+        vm.OpenAdd(null);
+        Assert.True(vm.IsAddGray);
+        vm.AddName = "Retail";
+        vm.SaveAddCommand.Execute(null);
+
+        Assert.Equal(CustomerTagColor.Gray, Company.Settings.CustomerTagColors["Retail"]);
+        Assert.Equal(["Retail"], vm.Rows.Select(r => r.Name));
+    }
+
+    [Fact]
+    public void AddTag_NeedsANameNoTagHas()
+    {
+        AddCustomer("CUS-1", "VIP");
+        var vm = OpenedViewModel();
+        var calls = 0;
+
+        vm.OpenAdd(null, _ => calls++);
+        vm.SaveAddCommand.Execute(null);
+        Assert.Equal("Enter a tag name.", vm.AddNameError);
+
+        vm.AddName = "vip";
+        Assert.Null(vm.AddNameError);
+        vm.SaveAddCommand.Execute(null);
+        Assert.Equal("A tag with this name already exists.", vm.AddNameError);
+
+        Assert.True(vm.IsAddOpen);
+        Assert.Equal(0, calls);
+        Assert.False(App.UndoRedoManager.CanUndo);
+    }
+
+    [Fact]
+    public void AddTag_StartsEmptyAndGrayEachTimeItOpens()
+    {
+        var vm = OpenedViewModel();
+        vm.OpenAdd("Retail");
+        vm.SelectAddColorCommand.Execute(CustomerTagColor.Red);
+        vm.CloseAddCommand.Execute(null);
+
+        vm.OpenAdd(null);
+
+        Assert.Equal("", vm.AddName);
+        Assert.True(vm.IsAddGray);
+        Assert.Null(vm.AddNameError);
+    }
+
+    [Fact]
+    public void Delete_ATagNoCustomerHasAsksToDeleteIt()
+    {
+        Company.Settings.CustomerTagColors["Retail"] = CustomerTagColor.Gray;
+        var vm = OpenedViewModel();
+        var dialog = new ConfirmationDialogViewModel();
+        var priorDialog = ConfirmationDialogProperty.GetValue(null);
+        var priorContext = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(null);
+        ConfirmationDialogProperty.SetValue(null, dialog);
+        try
+        {
+            _ = vm.DeleteCommand.ExecuteAsync(Row(vm, "Retail"));
+            Assert.Equal("Delete the Retail tag?", dialog.Message);
+            dialog.PrimaryActionCommand.Execute(null);
+        }
+        finally
+        {
+            ConfirmationDialogProperty.SetValue(null, priorDialog);
+            SynchronizationContext.SetSynchronizationContext(priorContext);
+        }
+
+        Assert.Empty(vm.Rows);
+        Assert.False(Company.Settings.CustomerTagColors.ContainsKey("Retail"));
+    }
 }

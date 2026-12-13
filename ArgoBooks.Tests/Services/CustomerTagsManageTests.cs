@@ -55,16 +55,18 @@ public class CustomerTagsManageTests
     }
 
     [Fact]
-    public void Rename_KeepsOneColorEntryWhenAStaleOtherCapitalsEntryExists()
+    public void Rename_IntoATagSavedWithNoCustomersCombinesWithIt()
     {
         var data = WithCustomers(["Old"]);
         data.Settings.CustomerTagColors["vip"] = CustomerTagColor.Green;
         data.Settings.CustomerTagColors["Old"] = CustomerTagColor.Red;
 
+        Assert.True(CustomerTags.IsOtherTag(data, "Old", "VIP"));
         CustomerTags.Rename(data, "Old", "VIP");
 
-        Assert.Equal(CustomerTagColor.Red, CustomerTags.ColorOf(data.Settings, "VIP"));
-        Assert.Equal(["VIP"], data.Settings.CustomerTagColors.Keys);
+        Assert.Equal(["vip"], data.Customers[0].Tags);
+        Assert.Equal(["vip"], data.Settings.CustomerTagColors.Keys);
+        Assert.Equal(CustomerTagColor.Green, CustomerTags.ColorOf(data.Settings, "vip"));
     }
 
     [Fact]
@@ -120,5 +122,28 @@ public class CustomerTagsManageTests
         Assert.Empty(data.Customers[1].Tags);
         Assert.Equal(["B"], data.Customers[2].Tags);
         Assert.Equal(["A"], data.Settings.CustomerTagColors.Keys);
+    }
+
+    [Fact]
+    public void Counts_IncludesASavedTagNoCustomerHasYet()
+    {
+        var data = WithCustomers(["VIP"]);
+        data.Settings.CustomerTagColors["Retail"] = CustomerTagColor.Gray;
+        data.Settings.CustomerTagColors["vip"] = CustomerTagColor.Green;
+
+        Assert.Equal([("Retail", 0), ("VIP", 1)], CustomerTags.Counts(data));
+        Assert.Equal(["Retail", "VIP"], CustomerTags.InUse(data));
+    }
+
+    [Fact]
+    public void Exists_AndIsOtherTag_SeeASavedTagNoCustomerHas()
+    {
+        var data = WithCustomers(["Old"]);
+        data.Settings.CustomerTagColors["Retail"] = CustomerTagColor.Gray;
+
+        Assert.True(CustomerTags.Exists(data, "RETAIL"));
+        Assert.True(CustomerTags.Exists(data, "old"));
+        Assert.False(CustomerTags.Exists(data, "Wholesale"));
+        Assert.True(CustomerTags.IsOtherTag(data, "Old", "retail"));
     }
 }

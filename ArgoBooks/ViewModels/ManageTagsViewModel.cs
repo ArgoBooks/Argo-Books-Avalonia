@@ -46,8 +46,8 @@ public partial class ManageTagRow(string name, int customers, TagChip chip) : Ob
 }
 
 /// <summary>
-/// The Manage Tags window: every tag with its customer count, where a tag is recoloured, renamed
-/// (or combined with another) and deleted. Each change is one undo step.
+/// The Manage Tags window: every tag with its customer count, where a tag is added, recoloured, renamed
+/// (or combined with another) and deleted, and the Add Tag modal. Each change is one undo step.
 /// </summary>
 public partial class ManageTagsViewModel : ViewModelBase
 {
@@ -69,6 +69,92 @@ public partial class ManageTagsViewModel : ViewModelBase
 
     [RelayCommand]
     private void Close() => IsOpen = false;
+
+    #region Add Tag
+
+    [ObservableProperty]
+    private bool _isAddOpen;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AddPreviewName))]
+    private string _addName = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsAddGray), nameof(IsAddRed), nameof(IsAddYellow), nameof(IsAddGreen), nameof(IsAddBlue))]
+    private CustomerTagColor _addColor;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasAddNameError))]
+    private string? _addNameError;
+
+    public bool HasAddNameError => AddNameError != null;
+
+    public bool IsAddGray => AddColor == CustomerTagColor.Gray;
+    public bool IsAddRed => AddColor == CustomerTagColor.Red;
+    public bool IsAddYellow => AddColor == CustomerTagColor.Yellow;
+    public bool IsAddGreen => AddColor == CustomerTagColor.Green;
+    public bool IsAddBlue => AddColor == CustomerTagColor.Blue;
+
+    /// <summary>The preview chip's text, so an empty box still shows how the tag will look.</summary>
+    public string AddPreviewName => CustomerTags.Clean(AddName) ?? "Tag name".Translate();
+
+    private Action<string>? _onAdded;
+
+    /// <summary>Opens the Add Tag modal with <paramref name="name"/> filled in; <paramref name="onAdded"/> gets the saved tag.</summary>
+    public void OpenAdd(string? name, Action<string>? onAdded = null)
+    {
+        AddName = CustomerTags.Clean(name) ?? string.Empty;
+        AddColor = CustomerTagColor.Gray;
+        AddNameError = null;
+        _onAdded = onAdded;
+        IsAddOpen = true;
+    }
+
+    [RelayCommand]
+    private void OpenAddTag() => OpenAdd(null);
+
+    partial void OnAddNameChanged(string value) => AddNameError = null;
+
+    [RelayCommand]
+    private void SelectAddColor(CustomerTagColor color) => AddColor = color;
+
+    [RelayCommand]
+    private void CloseAdd()
+    {
+        IsAddOpen = false;
+        _onAdded = null;
+    }
+
+    [RelayCommand]
+    private void SaveAdd()
+    {
+        if (Data is not { } data)
+            return;
+
+        if (CustomerTags.Clean(AddName) is not { } name)
+        {
+            AddNameError = "Enter a tag name.".Translate();
+            return;
+        }
+
+        if (CustomerTags.Exists(data, name))
+        {
+            AddNameError = "A tag with this name already exists.".Translate();
+            return;
+        }
+
+        var color = AddColor;
+        var onAdded = _onAdded;
+        Change(data, $"Add tag '{name}'", () =>
+        {
+            CustomerTags.SetColor(data.Settings, name, color);
+            return 0;
+        }, new TagsChangedEventArgs(), new TagsChangedEventArgs());
+        CloseAdd();
+        onAdded?.Invoke(name);
+    }
+
+    #endregion
 
     private static CompanyData? Data => App.CompanyManager?.CompanyData;
 
@@ -153,9 +239,12 @@ public partial class ManageTagsViewModel : ViewModelBase
         if (Data is not { } data)
             return;
 
-        var message = row.Customers == 1
-            ? "Remove {0} from 1 customer?".TranslateFormat(row.Name)
-            : "Remove {0} from {1} customers?".TranslateFormat(row.Name, row.Customers);
+        var message = row.Customers switch
+        {
+            0 => "Delete the {0} tag?".TranslateFormat(row.Name),
+            1 => "Remove {0} from 1 customer?".TranslateFormat(row.Name),
+            _ => "Remove {0} from {1} customers?".TranslateFormat(row.Name, row.Customers)
+        };
         if (!await ConfirmDeleteAsync("Delete Tag".Translate(), message))
             return;
 

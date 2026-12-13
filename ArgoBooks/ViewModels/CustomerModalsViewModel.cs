@@ -133,11 +133,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
     public ObservableCollection<TagChip> TagSuggestions { get; } = [];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasTypedTag))]
     private string? _tagSearchText;
-
-    /// <summary>Whether the tag box holds a name, so its "Add tag" button has something to add.</summary>
-    public bool HasTypedTag => !string.IsNullOrWhiteSpace(TagSearchText);
 
     [ObservableProperty]
     private TagChip? _selectedTagSuggestion;
@@ -485,6 +481,15 @@ public partial class CustomerModalsViewModel : ViewModelBase
         AddTagNames(text);
         ClearTagInput();
     }
+
+    /// <summary>Opens Add Tag with whatever is typed, and puts the new tag on this form once it is saved.</summary>
+    [RelayCommand]
+    private void OpenCreateTag(string? typed) =>
+        ManageTags.OpenAdd(typed, name =>
+        {
+            AddTagNames(name);
+            ClearTagInput();
+        });
 
     [RelayCommand]
     public void RemoveTag(TagChip? chip)
