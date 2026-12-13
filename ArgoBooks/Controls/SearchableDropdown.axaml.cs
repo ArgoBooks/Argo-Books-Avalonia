@@ -10,6 +10,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using System.Collections.Concurrent;
 using System.Reflection;
 using ArgoBooks.Utilities;
@@ -460,6 +461,8 @@ public partial class SearchableDropdown : UserControl, INotifyPropertyChanged
             // otherwise fall back to the typed search text, which some consumers use as the new name.
             var parameter = AddNewCommandParameter ?? SearchText;
             IsDropdownOpen = false;
+            // A modal opened by the command gives focus back to whatever had it, and focus on this box opens the list again.
+            this.FindAncestorOfType<ModalOverlay>()?.FocusModal();
             AddNewCommand?.Execute(parameter);
             // The consumer command may set SearchText (showing the pending new name),
             // which re-opens the dropdown via OnSearchTextChanged. Close it again.
