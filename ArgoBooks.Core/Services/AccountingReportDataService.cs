@@ -2746,10 +2746,10 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                 ToDisplay(revenue.EffectiveSubtotalUSD, revenue.Date), ToDisplay(revenue.EffectiveTotalUSD, revenue.Date)));
         }
 
-        foreach (var refund in companyData.Payments.Where(p => p.IsRefund && p.Date >= RangeStart && p.Date <= RangeEnd
+        foreach (var refund in companyData.Payments.Where(p => p.IsRefund && !p.IsBadDebt && p.Date >= RangeStart && p.Date <= RangeEnd
                                                                && RefundCustomerId(p) == customer.Id))
         {
-            var kind = refund.IsBadDebt ? "Written off" : refund.IsCreditNote ? "Credit note" : "Refund";
+            var kind = refund.IsCreditNote ? "Credit note" : "Refund";
             var description = InvoicesById.TryGetValue(refund.InvoiceId ?? "", out var invoice) ? $"{kind} for {invoice.InvoiceNumber}" : kind;
             entries.Add((refund.Date, 1, description, refund.Id,
                 -ToDisplay(RefundAggregator.PreTaxPortionUSD(refund, InvoicesById), refund.Date),

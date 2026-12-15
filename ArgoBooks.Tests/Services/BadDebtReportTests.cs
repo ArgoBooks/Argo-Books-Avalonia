@@ -86,11 +86,12 @@ public class BadDebtReportTests
         Assert.Contains("Written off for Acme", entry.Values);
         Assert.Equal(100m, Parse(entry.Values[2]));
 
-        var revenueRows = report.Rows
-            .SkipWhile(r => r.Label != "REVENUE").Skip(1)
-            .TakeWhile(r => r.RowType == AccountingRowType.DataRow)
+        // The sale is the only other entry and it is a credit, so no entry outside Bad Debts is a debit.
+        var otherEntries = report.Rows
+            .Where(r => r.RowType == AccountingRowType.DataRow && !badDebtRows.Contains(r))
             .ToList();
-        Assert.DoesNotContain(revenueRows, r => r.Values.Any(v => v.StartsWith("Credit note")));
+        Assert.DoesNotContain(otherEntries, r => r.Values[2].Length > 0);
+        Assert.DoesNotContain(otherEntries, r => r.Values.Any(v => v.Contains("Written off") || v.StartsWith("Credit note")));
     }
 
     [Fact]
@@ -151,5 +152,17 @@ public class BadDebtReportTests
         var report = Report(data, AccountingReportType.CashFlowStatement);
 
         Assert.Equal(0m, AmountOf(report, "NET CHANGE IN CASH"));
+    }
+
+    [Fact]
+    public void CustomerSalesDetail_LeavesOutWriteOffs()
+    {
+        var (data, _) = WrittenOffInvoice();
+        var filters = new ReportFilters { StartDate = new DateTime(2024, 1, 1), EndDate = new DateTime(2024, 12, 31), CustomerId = "CUS-1" };
+
+        var detail = Report(data, AccountingReportType.SalesByCustomer, filters);
+
+        Assert.DoesNotContain(detail.Rows, r => r.Values.Any(v => v.Contains("Written off")));
+        Assert.Equal(100m, Parse(detail.Rows.Single(r => r.Label == "Net Sales").Values[2]));
     }
 }
