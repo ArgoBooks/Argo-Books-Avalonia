@@ -131,7 +131,8 @@ public static class StatusConverters
             ["Sent"] = BlueBg,
             ["Viewed"] = BlueBg,
             ["Partial"] = PurpleBg,
-            ["Cancelled"] = GrayBg
+            ["Cancelled"] = GrayBg,
+            ["Written Off"] = GrayBg
         });
 
     public static readonly IValueConverter InvoiceStatusForeground = new StatusToBrushConverter(
@@ -144,7 +145,8 @@ public static class StatusConverters
             ["Sent"] = BlueFg,
             ["Viewed"] = BlueFg,
             ["Partial"] = PurpleFg,
-            ["Cancelled"] = GrayFg
+            ["Cancelled"] = GrayFg,
+            ["Written Off"] = GrayFg
         }, GrayFg);
 
     #endregion

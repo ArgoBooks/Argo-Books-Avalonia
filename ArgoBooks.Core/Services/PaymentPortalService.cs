@@ -145,7 +145,9 @@ public class PaymentPortalService : IDisposable
     /// <summary>The invoice's status as the portal takes it.</summary>
     public static string PortalStatusOf(Invoice invoice) =>
         // The portal works out overdue from the due date itself, and a stored Overdue means nothing (docs/Calculations.md §6).
-        (invoice.Status == InvoiceStatus.Overdue ? InvoiceStatus.Sent : invoice.Status).ToString().ToLowerInvariant();
+        invoice.Status == InvoiceStatus.WrittenOff
+            ? "cancelled"
+            : (invoice.Status == InvoiceStatus.Overdue ? InvoiceStatus.Sent : invoice.Status).ToString().ToLowerInvariant();
 
     /// <summary>
     /// Publishes an invoice to the payment portal so customers can view and pay it online.
@@ -1260,7 +1262,7 @@ public class PaymentPortalService : IDisposable
             ExternalPaid = externalPaid,
             Currency = invoiceCurrency,
             DueDate = invoice.DueDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            Cancelled = invoice.Status == InvoiceStatus.Cancelled,
+            Cancelled = invoice.Status is InvoiceStatus.Cancelled or InvoiceStatus.WrittenOff,
             // The HTML is by far the largest thing in this payload, and the copy of an invoice nobody has paid or changed is still accurate.
             CustomInvoiceHtml = paymentsChanged || invoice.AmountPaid > 0 || invoice.AmountCredited > 0
                 ? RenderInvoiceHtml(invoice, companyData, invoiceCurrency)

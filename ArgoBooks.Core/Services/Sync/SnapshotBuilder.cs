@@ -107,9 +107,9 @@ public static class SnapshotBuilder
     /// <summary>Serializes a snapshot to UTF-8 JSON bytes (input to the later encrypt/upload task).</summary>
     public static byte[] Serialize(MobileSnapshot snap) => JsonSerializer.SerializeToUtf8Bytes(snap);
 
-    // The Customers page counts the same invoices: a draft was never sent and a cancelled one is not owed.
+    // The Customers page counts the same invoices: a draft was never sent and a cancelled or written-off one is not owed.
     private static bool IsOwed(Models.Transactions.Invoice invoice) =>
-        invoice.Status is not (InvoiceStatus.Draft or InvoiceStatus.Paid or InvoiceStatus.Cancelled);
+        invoice.Status is not (InvoiceStatus.Draft or InvoiceStatus.Paid or InvoiceStatus.Cancelled or InvoiceStatus.WrittenOff);
 
     private static string FormatDate(DateTime date) => date.ToString(Data.DateFormats.Short, CultureInfo.InvariantCulture);
 

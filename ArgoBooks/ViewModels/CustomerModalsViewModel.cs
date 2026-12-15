@@ -367,7 +367,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
     public ObservableCollection<string> HistoryStatusOptions { get; } =
     [
         "All", "Completed", "Draft", "Pending", "Sent", "Viewed", "Partial", "Paid", "Overdue", "Refunded", "Partially Refunded",
-        "Reserved", "Active", "Returned", "Approved", "Rejected", "Cancelled"
+        "Reserved", "Active", "Returned", "Approved", "Rejected", "Cancelled", "Written Off"
     ];
 
     #endregion

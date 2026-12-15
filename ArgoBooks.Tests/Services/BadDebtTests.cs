@@ -1,6 +1,7 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
 using Xunit;
@@ -121,4 +122,25 @@ public class BadDebtTests
     [Fact]
     public void ToDisplayText_WrittenOff() =>
         Assert.Equal("Written Off", InvoiceStatus.WrittenOff.ToDisplayText());
+
+    [Fact]
+    public void PortalStatusOf_WrittenOff_IsCancelled()
+    {
+        var (_, invoice, _) = InvoicedSale(paid: 0m);
+        invoice.Status = InvoiceStatus.WrittenOff;
+
+        Assert.Equal("cancelled", PaymentPortalService.PortalStatusOf(invoice));
+    }
+
+    [Fact]
+    public void Snapshot_WrittenOffInvoice_IsNotOwed()
+    {
+        var (data, invoice, _) = InvoicedSale(paid: 0m);
+        data.Customers.Add(new Customer { Id = "CUS-1", Name = "Acme" });
+        invoice.Status = InvoiceStatus.WrittenOff;
+
+        var snapshot = ArgoBooks.Core.Services.Sync.SnapshotBuilder.Build(data);
+
+        Assert.Equal(0m, Assert.Single(snapshot.Customers).Value);
+    }
 }

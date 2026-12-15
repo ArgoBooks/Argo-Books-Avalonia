@@ -480,7 +480,7 @@ public RevenuePageViewModel()
         // Refund totals and online-payment invoice ids, computed once.
         var paymentsForRefunds = companyData?.Payments ?? new List<Payment>();
         var refundedByInvoiceId = paymentsForRefunds
-            .Where(p => p.IsRefund && !string.IsNullOrEmpty(p.InvoiceId))
+            .Where(p => p.IsRefund && !p.IsBadDebt && !string.IsNullOrEmpty(p.InvoiceId))
             .GroupBy(p => p.InvoiceId)
             .ToDictionary(g => g.Key, g => g.Sum(p => Math.Abs(p.Amount) * p.RevenueShare));
         var onlinePaymentInvoiceIds = paymentsForRefunds

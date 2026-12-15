@@ -3375,7 +3375,9 @@ public class SpreadsheetImportService
         ["void"] = InvoiceStatus.Cancelled,
         ["voided"] = InvoiceStatus.Cancelled,
         ["paidinfull"] = InvoiceStatus.Paid,
-        ["partiallypaid"] = InvoiceStatus.Partial
+        ["partiallypaid"] = InvoiceStatus.Partial,
+        ["writtenoff"] = InvoiceStatus.WrittenOff,
+        ["baddebt"] = InvoiceStatus.WrittenOff
     };
 
     /// <summary>
@@ -3462,7 +3464,7 @@ public class SpreadsheetImportService
     private static void SetImportedStatus(Invoice invoice, InvoiceStatus status, bool amountsSet)
     {
         invoice.Status = status == InvoiceStatus.Overdue ? InvoiceStatus.Sent : status;
-        if (status is InvoiceStatus.Cancelled or InvoiceStatus.Refunded or InvoiceStatus.PartiallyRefunded)
+        if (status is InvoiceStatus.Cancelled or InvoiceStatus.Refunded or InvoiceStatus.PartiallyRefunded or InvoiceStatus.WrittenOff)
             return;
         if (!amountsSet && status != InvoiceStatus.Overdue)
             return;

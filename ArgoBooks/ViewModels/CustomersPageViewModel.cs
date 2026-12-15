@@ -416,7 +416,7 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
     internal static Dictionary<string, PaymentStanding> PaymentStandings(
         IEnumerable<Invoice> invoices, DateTime today, Func<decimal, DateTime, decimal> convert) =>
         invoices
-            .Where(i => i.Status is not (InvoiceStatus.Draft or InvoiceStatus.Paid or InvoiceStatus.Cancelled))
+            .Where(i => i.Status is not (InvoiceStatus.Draft or InvoiceStatus.Paid or InvoiceStatus.Cancelled or InvoiceStatus.WrittenOff))
             .GroupBy(i => i.CustomerId)
             .ToDictionary(g => g.Key, g => new PaymentStanding(
                 g.Sum(i => convert(i.EffectiveBalanceUSD, i.IssueDate)),
