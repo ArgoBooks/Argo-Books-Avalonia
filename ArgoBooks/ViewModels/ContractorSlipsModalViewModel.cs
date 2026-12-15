@@ -486,7 +486,7 @@ public partial class ContractorSlipsModalViewModel : ViewModelBase
             return;
         }
 
-        if (!CurrencyInputBehavior.TryParse(row.AmountText, out decimal typed))
+        if (!CurrencyInputBehavior.TryParse(row.AmountText, out decimal typed) || typed < 0m)
         {
             row.ShowAmount(row.Amount, Money(row.Amount));
             return;
