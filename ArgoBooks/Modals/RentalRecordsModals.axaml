@@ -376,6 +376,11 @@
                         <StackPanel Spacing="6">
                             <TextBlock Text="{loc:Loc 'Return Date'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                             <DatePicker SelectedDate="{Binding ReturnDate}" Classes="form-datepicker" HorizontalAlignment="Stretch" />
+                            <TextBlock Text="{Binding ReturnDateError}"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource ErrorTextBrush}"
+                                       TextWrapping="Wrap"
+                                       IsVisible="{Binding ReturnDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         </StackPanel>
 
                         <!-- Total Cost -->
@@ -437,7 +442,8 @@
                     <Border Classes="modal-footer" Grid.Row="2">
                         <StackPanel Classes="modal-actions">
                             <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CloseReturnModalCommand}" />
-                            <Button Classes="primary-button" Content="{loc:Loc 'Confirm Return'}" Command="{Binding ConfirmReturnCommand}" />
+                            <Button Classes="primary-button" Content="{loc:Loc 'Confirm Return'}" Command="{Binding ConfirmReturnCommand}"
+                                    IsEnabled="{Binding ReturnDateError, Converter={x:Static ObjectConverters.IsNull}}" />
                         </StackPanel>
                     </Border>
                 </Grid>

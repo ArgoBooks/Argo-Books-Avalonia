@@ -242,6 +242,9 @@ public partial class RentalRecordsModalsViewModel : ViewModelBase
     private DateTimeOffset? _returnDate = DateTimeOffset.Now;
 
     [ObservableProperty]
+    private string? _returnDateError;
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ReturnAmountDueFormatted), nameof(ReturnCostDetail))]
     private decimal _returnTotalCost;
 
@@ -841,6 +844,7 @@ public partial class RentalRecordsModalsViewModel : ViewModelBase
 
         ReturnTotalCost = RentalBookings.RentalCost(rentalRecord.EffectiveLineItems(), rentalRecord.StartDate,
             ReturnDate?.DateTime ?? DateTime.Today);
+        ReturnDateError = FiledPeriodText.FormError(companyData, ReturnDate);
 
         OnPropertyChanged(nameof(ReturnRateFormatted));
         OnPropertyChanged(nameof(ReturnDepositFormatted));
@@ -852,6 +856,8 @@ public partial class RentalRecordsModalsViewModel : ViewModelBase
     {
         if (_returningRecord == null)
             return;
+
+        ReturnDateError = FiledPeriodText.FormError(App.CompanyManager?.CompanyData, value);
 
         ReturnTotalCost = RentalBookings.RentalCost(_returningRecord.EffectiveLineItems(), _returningRecord.StartDate,
             value?.DateTime ?? DateTime.Today);
@@ -872,6 +878,9 @@ public partial class RentalRecordsModalsViewModel : ViewModelBase
 
         var companyData = App.CompanyManager?.CompanyData;
         if (companyData == null)
+            return;
+
+        if (ReturnDateError != null)
             return;
 
         var rental = _returningRecord;
