@@ -345,7 +345,7 @@ public static class CurrencyService
     /// <summary>
     /// The past dates whose rates the company's money is missing: every report date in a non-USD
     /// <paramref name="displayCode"/>, plus the purchase and sale dates of each asset bought in another
-    /// currency, which convert to USD even when the company's currency is USD.
+    /// currency, and the owner money and loan entries in another currency, which convert to USD even when the company's currency is USD.
     /// </summary>
     public static List<DateTime> DatesMissingRates(CompanyData data, string displayCode, ExchangeRateService rates)
     {
@@ -362,6 +362,12 @@ public static class CurrencyService
             if (asset.DisposedDate is { } disposed)
                 needed.Add((disposed, asset.Currency));
         }
+
+        needed.AddRange(data.OwnerMoney.Where(o => !UsdConversion.IsUsd(o.Currency)).Select(o => (o.Date, o.Currency)));
+        var loanCurrencies = data.Loans.ToDictionary(l => l.Id, l => l.Currency);
+        needed.AddRange(data.LoanEntries
+            .Where(e => loanCurrencies.TryGetValue(e.LoanId, out var code) && !UsdConversion.IsUsd(code))
+            .Select(e => (e.Date, loanCurrencies[e.LoanId])));
 
         return needed
             .Where(n => n.Date.Date <= DateTime.Today && rates.GetExchangeRate("USD", n.Currency, n.Date) <= 0)

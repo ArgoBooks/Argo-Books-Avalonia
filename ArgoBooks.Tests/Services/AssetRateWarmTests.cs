@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Assets;
+using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Services;
@@ -38,6 +39,25 @@ public class AssetRateWarmTests
         data.Assets.Add(new FixedAsset { Id = "AST-001", Currency = "USD", PurchaseDate = new DateTime(2025, 4, 1), Cost = 800m });
 
         Assert.Empty(CurrencyService.DatesMissingRates(data, "USD", rates));
+    }
+
+    [Fact]
+    public void UsdCompany_FetchesTheDatesOfOwnerMoneyAndLoansInEuros()
+    {
+        var ownerDate = new DateTime(2025, 3, 4);
+        var loanDate = new DateTime(2025, 6, 7);
+        var rates = new ExchangeRateService(new NoDiskPlatform(), new HttpClient(new EurHandler()));
+        var data = new CompanyData();
+        data.OwnerMoney.Add(new OwnerMoneyEntry { Id = "OWN-00001", Date = ownerDate, Currency = "EUR", Amount = 100m });
+        data.OwnerMoney.Add(new OwnerMoneyEntry { Id = "OWN-00002", Date = new DateTime(2025, 3, 5), Currency = "USD", Amount = 100m });
+        data.Loans.Add(new Loan { Id = "LON-001", Currency = "EUR" });
+        data.Loans.Add(new Loan { Id = "LON-002", Currency = "USD" });
+        data.LoanEntries.Add(new LoanEntry { Id = "LNE-001", LoanId = "LON-001", Date = loanDate });
+        data.LoanEntries.Add(new LoanEntry { Id = "LNE-002", LoanId = "LON-002", Date = new DateTime(2025, 6, 8) });
+
+        var missing = CurrencyService.DatesMissingRates(data, "USD", rates);
+
+        Assert.Equal([ownerDate, loanDate], missing.Order());
     }
 
     private sealed class EurHandler : HttpMessageHandler
