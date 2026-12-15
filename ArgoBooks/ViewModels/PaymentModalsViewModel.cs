@@ -599,8 +599,13 @@ public partial class PaymentModalsViewModel : ViewModelBase
             if (item == null)
                 return;
 
-            if (!await ConfirmDeleteAsync("Delete Payment".Translate(),
-                    "Are you sure you want to delete this payment?\n\nPayment ID: {0}\nAmount: {1}".TranslateFormat(item.Id, item.AmountFormatted)))
+            var isWriteOff = App.CompanyManager?.CompanyData?.Payments.FirstOrDefault(p => p.Id == item.Id)?.IsBadDebt == true;
+            var confirmed = isWriteOff
+                ? await ConfirmDeleteAsync("Remove Write-off".Translate(),
+                    "Remove this write-off? The invoice will count as owed again.".Translate())
+                : await ConfirmDeleteAsync("Delete Payment".Translate(),
+                    "Are you sure you want to delete this payment?\n\nPayment ID: {0}\nAmount: {1}".TranslateFormat(item.Id, item.AmountFormatted));
+            if (!confirmed)
                 return;
 
             var companyData = App.CompanyManager?.CompanyData;
@@ -620,7 +625,8 @@ public partial class PaymentModalsViewModel : ViewModelBase
 
             // The queued conversion leaves with the payment and comes back as it was, keeping the
             // date whose rate it waits for: a portal payment waits for its invoice's.
-            RemoveWithUndo(companyData, companyData.Payments, payment, $"Delete payment '{payment.Id}'",
+            RemoveWithUndo(companyData, companyData.Payments, payment,
+                isWriteOff ? $"Remove write-off '{payment.InvoiceId}'" : $"Delete payment '{payment.Id}'",
                 () => PaymentDeleted?.Invoke(this, EventArgs.Empty),
                 onRemove: () =>
                 {

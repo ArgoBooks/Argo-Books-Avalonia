@@ -1526,7 +1526,8 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 DateTime = payment.Date,
                 PaymentId = payment.Id,
                 CanEditPayment = canEdit,
-                CanDeletePayment = canEdit || payment.IsBadDebt
+                CanDeletePayment = canEdit || payment.IsBadDebt,
+                DeleteLabel = payment.IsBadDebt ? "Remove Write-off".Translate() : "Delete Payment".Translate()
             });
         }
 
@@ -2953,6 +2954,8 @@ public class InvoiceHistoryDisplayItem
 
     /// <summary>A write-off can be deleted from here although it cannot be edited.</summary>
     public bool CanDeletePayment { get; set; }
+
+    public string DeleteLabel { get; set; } = string.Empty;
 
     public string DateTimeFormatted => TimeZoneService.FormatDateTime(DateTime);
 }

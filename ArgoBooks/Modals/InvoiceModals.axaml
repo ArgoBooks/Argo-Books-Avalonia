@@ -561,8 +561,8 @@
                                                         <PathIcon Data="{x:Static icons:Icons.Edit}" Width="14" Height="14" />
                                                     </Button>
                                                     <Button Classes="icon-button danger"
-                                                            ToolTip.Tip="{loc:Loc 'Delete Payment'}"
-                                                            AutomationProperties.Name="{loc:Loc 'Delete Payment'}"
+                                                            ToolTip.Tip="{Binding DeleteLabel}"
+                                                            AutomationProperties.Name="{Binding DeleteLabel}"
                                                             Command="{Binding $parent[ItemsControl].((vm:InvoiceModalsViewModel)DataContext).DeleteHistoryPaymentCommand}"
                                                             CommandParameter="{Binding}">
                                                         <PathIcon Data="{x:Static icons:Icons.Delete}" Width="14" Height="14" />
