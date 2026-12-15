@@ -57,16 +57,7 @@ public record StripeSyncPreview(
 
         leftOut = Charges.Count - charges.Count + LaterRefunds.Count - laterRefunds.Count
             + (ChargeRefunds?.Count(r => keptIds.Contains(r.ChargeId)) ?? 0) - (chargeRefunds?.Count ?? 0);
-        if (leftOut == 0) return this;
-
-        // Left-out charges stay pending so they are asked about again, and the refund cursor stays put so left-out refunds are fetched again.
-        var pending = PendingChargeIds.Concat(Charges.Where(c => !keptIds.Contains(c.ChargeId)).Select(c => c.ChargeId))
-            .Distinct(StringComparer.Ordinal).ToList();
-        return this with
-        {
-            Charges = charges, LaterRefunds = laterRefunds, ChargeRefunds = chargeRefunds,
-            PendingChargeIds = pending, NewRefundCursor = data.Settings.Integrations.Stripe.LastRefundCursor
-        };
+        return leftOut == 0 ? this : this with { Charges = charges, LaterRefunds = laterRefunds, ChargeRefunds = chargeRefunds };
     }
 
     private static DateTime DateOf(StripeChargeDetail charge) =>

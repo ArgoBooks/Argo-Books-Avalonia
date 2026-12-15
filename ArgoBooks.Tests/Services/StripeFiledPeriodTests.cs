@@ -28,7 +28,7 @@ public class StripeFiledPeriodTests
         new(id, Unix(date), 1000, 30, "USD", null, null, "Widget", 0, 0, 0);
 
     [Fact]
-    public void Stripe_WithoutFiledPeriods_LeavesFiledChargesOut_AndKeepsThemPending()
+    public void Stripe_WithoutFiledPeriods_LeavesFiledChargesOut_AndDoesNotQueueThem()
     {
         var data = BooksWithJanuaryFiled();
         var preview = new StripeSyncPreview(
@@ -39,11 +39,11 @@ public class StripeFiledPeriodTests
 
         Assert.Equal(1, leftOut);
         Assert.Equal("ch_open", Assert.Single(kept.Charges).ChargeId);
-        Assert.Equal(["ch_filed"], kept.PendingChargeIds);
+        Assert.DoesNotContain("ch_filed", kept.PendingChargeIds);
     }
 
     [Fact]
-    public void Stripe_WithoutFiledPeriods_HoldsRefundCursor_WhenARefundIsLeftOut()
+    public void Stripe_WithoutFiledPeriods_AdvancesRefundCursor()
     {
         var data = BooksWithJanuaryFiled();
         var refund = new StripeRefund("re_1", "ch_old", 500, "USD", Unix(new DateTime(2026, 1, 20, 12, 0, 0)));
@@ -53,7 +53,7 @@ public class StripeFiledPeriodTests
 
         Assert.Equal(1, leftOut);
         Assert.Empty(kept.LaterRefunds);
-        Assert.Equal("refund-before", kept.NewRefundCursor);
+        Assert.Equal("refund-after", kept.NewRefundCursor);
     }
 
     [Fact]
