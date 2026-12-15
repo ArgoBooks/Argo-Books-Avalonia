@@ -556,7 +556,9 @@
                                                                   Width="16" Height="16" />
                                                     </Button>
                                                     <Button Classes="icon-button"
-                                                            ToolTip.Tip="{loc:Loc Delete}"
+                                                            ToolTip.Tip="{Binding DeleteTip}"
+                                                            ToolTip.ShowOnDisabled="True"
+                                                            IsEnabled="{Binding !IsLocked}"
                                                             AutomationProperties.Name="{loc:Loc 'Delete'}"
                                                             Command="{Binding $parent[ItemsControl].((vm:InvoicesPageViewModel)DataContext).OpenDeleteConfirmCommand}"
                                                             CommandParameter="{Binding}">

@@ -1,4 +1,5 @@
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Localization;
@@ -14,8 +15,19 @@ public static class FiledPeriodText
     /// <summary>Why a record dated <paramref name="date"/> can't be changed, or null when it can.</summary>
     public static string? Tooltip(CompanyData? data, DateTime date) =>
         data != null && FiledPeriodLock.LockingFiling(data, date) is { } filing
-            ? "This is in your filed {0} return. Unlock it on the Sales Tax page to change it.".TranslateFormat(NameOf(filing))
+            ? TooltipFor(filing)
             : null;
+
+    /// <summary>Why an invoice can't be changed, or null when its sale isn't in a filed period.</summary>
+    public static string? InvoiceTooltip(CompanyData? data, Invoice invoice) =>
+        data != null && FiledPeriodLock.InvoiceLockingFiling(data, invoice) is { } filing ? TooltipFor(filing) : null;
+
+    /// <summary>Why a return can't be changed, or null when none of its dates is in a filed period.</summary>
+    public static string? ReturnTooltip(CompanyData? data, Return ret) =>
+        data != null && FiledPeriodLock.ReturnLockingFiling(data, ret) is { } filing ? TooltipFor(filing) : null;
+
+    private static string TooltipFor(SalesTaxFiling filing) =>
+        "This is in your filed {0} return. Unlock it on the Sales Tax page to change it.".TranslateFormat(NameOf(filing));
 
     /// <summary>What a date field says when its date is in a filed period, or null when it isn't.</summary>
     public static string? FormError(CompanyData? data, DateTimeOffset? date) =>

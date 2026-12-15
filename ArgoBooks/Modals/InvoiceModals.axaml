@@ -554,14 +554,18 @@
                                                             IsVisible="{Binding CanDeletePayment}">
                                                     <Button Classes="icon-button"
                                                             IsVisible="{Binding CanEditPayment}"
-                                                            ToolTip.Tip="{loc:Loc 'Edit Payment'}"
+                                                            ToolTip.Tip="{Binding EditTip}"
+                                                            ToolTip.ShowOnDisabled="True"
+                                                            IsEnabled="{Binding !IsLocked}"
                                                             AutomationProperties.Name="{loc:Loc 'Edit Payment'}"
                                                             Command="{Binding $parent[ItemsControl].((vm:InvoiceModalsViewModel)DataContext).EditHistoryPaymentCommand}"
                                                             CommandParameter="{Binding}">
                                                         <PathIcon Data="{x:Static icons:Icons.Edit}" Width="14" Height="14" />
                                                     </Button>
                                                     <Button Classes="icon-button danger"
-                                                            ToolTip.Tip="{Binding DeleteLabel}"
+                                                            ToolTip.Tip="{Binding DeleteTip}"
+                                                            ToolTip.ShowOnDisabled="True"
+                                                            IsEnabled="{Binding !IsLocked}"
                                                             AutomationProperties.Name="{Binding DeleteLabel}"
                                                             Command="{Binding $parent[ItemsControl].((vm:InvoiceModalsViewModel)DataContext).DeleteHistoryPaymentCommand}"
                                                             CommandParameter="{Binding}">

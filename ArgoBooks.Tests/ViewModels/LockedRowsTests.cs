@@ -1,5 +1,6 @@
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.ViewModels;
 using Xunit;
@@ -88,5 +89,91 @@ public class LockedRowsTests : ModalViewModelTestBase
         Assert.Equal((1, 1), (purchases.Changed, purchases.Locked));
         Assert.Equal([locked.Id], Company.Revenues.Select(r => r.Id));
         Assert.Equal([lockedExpense.Id], Company.Expenses.Select(e => e.Id));
+    }
+
+    private Invoice AddInvoice(string id, DateTime date)
+    {
+        var invoice = new Invoice
+        {
+            Id = id, InvoiceNumber = id, CustomerId = "C1", OriginalCurrency = "USD", IssueDate = date,
+            Subtotal = 50m, Total = 50m, TotalUSD = 50m
+        };
+        Company.Invoices.Add(invoice);
+        AddSale("SAL-" + id, date).InvoiceId = id;
+        return invoice;
+    }
+
+    [Fact]
+    public void InvoiceRow_WithSaleInFiledPeriod_IsLocked()
+    {
+        FileQ1();
+        AddInvoice("INV-1", new DateTime(2026, 2, 10));
+        AddInvoice("INV-2", new DateTime(2026, 4, 10));
+
+        var page = new InvoicesPageViewModel();
+        var locked = page.Invoices.Single(i => i.Id == "INV-1");
+        var open = page.Invoices.Single(i => i.Id == "INV-2");
+
+        Assert.True(locked.IsLocked);
+        Assert.Contains("Q1 2026", locked.LockedTooltip);
+        Assert.Equal(locked.LockedTooltip, locked.DeleteTip);
+        Assert.False(open.IsLocked);
+        Assert.Equal("Delete", open.DeleteTip);
+        page.Cleanup();
+    }
+
+    [Fact]
+    public void HistoryRefundRow_InFiledPeriod_IsLocked_AfterIsNot()
+    {
+        FileQ1();
+        var invoice = AddInvoice("INV-1", new DateTime(2026, 5, 10));
+        Company.Payments.Add(new Payment
+        {
+            Id = "PAY-1", InvoiceId = invoice.Id, Date = new DateTime(2026, 2, 10), Amount = -5m, AmountUSD = -5m,
+            IsRefund = true, OriginalCurrency = "USD"
+        });
+        Company.Payments.Add(new Payment
+        {
+            Id = "PAY-2", InvoiceId = invoice.Id, Date = new DateTime(2026, 4, 10), Amount = -5m, AmountUSD = -5m,
+            IsRefund = true, OriginalCurrency = "USD"
+        });
+        Company.Payments.Add(new Payment
+        {
+            Id = "PAY-3", InvoiceId = invoice.Id, Date = new DateTime(2026, 2, 11), Amount = 5m, AmountUSD = 5m, OriginalCurrency = "USD"
+        });
+
+        var modals = new InvoiceModalsViewModel();
+        modals.OpenHistoryModal(new InvoiceDisplayItem { Id = invoice.Id });
+
+        var rows = modals.HistoryItems.Where(h => h.PaymentId != null).ToDictionary(h => h.PaymentId!);
+        Assert.True(rows["PAY-1"].IsLocked);
+        Assert.Contains("Q1 2026", rows["PAY-1"].DeleteTip);
+        Assert.Equal(rows["PAY-1"].LockedTooltip, rows["PAY-1"].EditTip);
+        Assert.False(rows["PAY-2"].IsLocked);
+        Assert.False(rows["PAY-3"].IsLocked);
+    }
+
+    [Fact]
+    public void ReturnRow_WithRefundInFiledPeriod_IsLocked()
+    {
+        FileQ1();
+        var sale = AddSale("SAL-1", new DateTime(2026, 5, 1));
+        Company.Payments.Add(new Payment
+        {
+            Id = "PAY-1", Date = new DateTime(2026, 2, 10), Amount = -10m, AmountUSD = -10m, IsRefund = true, OriginalCurrency = "USD"
+        });
+        Company.Returns.Add(new Return
+        {
+            Id = "RET-1", OriginalTransactionId = sale.Id, ReturnType = "Customer", RefundRecordId = "PAY-1",
+            ReturnDate = new DateTime(2026, 5, 2)
+        });
+
+        var page = new ReturnsPageViewModel { SelectedTabIndex = 1 };
+        var row = page.Returns.Single();
+
+        Assert.True(row.IsLocked);
+        Assert.Contains("Q1 2026", row.LockedTooltip);
+        Assert.Equal(row.LockedTooltip, row.UndoTip);
+        page.Cleanup();
     }
 }

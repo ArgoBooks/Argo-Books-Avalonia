@@ -1527,7 +1527,8 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 PaymentId = payment.Id,
                 CanEditPayment = canEdit,
                 CanDeletePayment = canEdit || payment.IsBadDebt,
-                DeleteLabel = payment.IsBadDebt ? "Remove Write-off".Translate() : "Delete Payment".Translate()
+                DeleteLabel = payment.IsBadDebt ? "Remove Write-off".Translate() : "Delete Payment".Translate(),
+                LockedTooltip = payment.IsRefund ? FiledPeriodText.Tooltip(App.CompanyManager?.CompanyData, payment.Date) : null
             });
         }
 
@@ -2956,6 +2957,15 @@ public class InvoiceHistoryDisplayItem
     public bool CanDeletePayment { get; set; }
 
     public string DeleteLabel { get; set; } = string.Empty;
+
+    /// <summary>Why a refund, credit note or write-off can't be changed, or null when it isn't in a filed sales tax period.</summary>
+    public string? LockedTooltip { get; init; }
+
+    public bool IsLocked => LockedTooltip != null;
+
+    public string EditTip => LockedTooltip ?? "Edit Payment".Translate();
+
+    public string DeleteTip => LockedTooltip ?? DeleteLabel;
 
     public string DateTimeFormatted => TimeZoneService.FormatDateTime(DateTime);
 }

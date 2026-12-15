@@ -831,7 +831,8 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
                 IsHighlighted = invoice.Id == highlightId,
                 CanRefund = companyData != null
                     && ComputeCanRefund(invoice, paymentsByInvoice[invoice.Id], refundsByPayment),
-                CanWriteOff = BadDebts.CanWriteOff(invoice)
+                CanWriteOff = BadDebts.CanWriteOff(invoice),
+                LockedTooltip = FiledPeriodText.InvoiceTooltip(companyData, invoice)
             };
         }).ToList();
 
@@ -1507,6 +1508,13 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
 /// </summary>
 public partial class InvoiceDisplayItem : ObservableObject
 {
+    /// <summary>Why the invoice can't be deleted, or null when its sale isn't in a filed sales tax period.</summary>
+    public string? LockedTooltip { get; init; }
+
+    public bool IsLocked => LockedTooltip != null;
+
+    public string DeleteTip => LockedTooltip ?? "Delete".Translate();
+
     [ObservableProperty]
     private string _id = string.Empty;
 
