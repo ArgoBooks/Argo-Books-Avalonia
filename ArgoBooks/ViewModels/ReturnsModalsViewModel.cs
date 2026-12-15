@@ -285,6 +285,16 @@ public partial class ReturnsModalsViewModel : ViewModelBase
     [ObservableProperty]
     private DateTimeOffset? _recordReturnDate;
 
+    /// <summary>The red label under the return date when it falls in a filed sales tax period, or null.</summary>
+    [ObservableProperty]
+    private string? _recordReturnDateError;
+
+    partial void OnRecordReturnDateChanged(DateTimeOffset? value)
+    {
+        RecordReturnDateError = FiledPeriodText.FormError(App.CompanyManager?.CompanyData, value);
+        UpdateReturnSummary();
+    }
+
     [ObservableProperty]
     private bool _showRefundShipping;
 
@@ -418,6 +428,7 @@ public partial class ReturnsModalsViewModel : ViewModelBase
         SelectedRecordReturnReason = null;
         HasRecordReturnReasonError = false;
         RecordReturnDate = DateTimeOffset.Now;
+        RecordReturnDateError = FiledPeriodText.FormError(companyData, RecordReturnDate);
         RestockingFee = null;
         RecordReturnNotes = string.Empty;
         ReturnRefundNote = RefundNoteFor(companyData, transaction);
@@ -484,7 +495,7 @@ public partial class ReturnsModalsViewModel : ViewModelBase
         ShowReturnRestocking = restocking != 0;
         ReturnRestockingText = $"-{Money(restocking)}";
         ReturnRefundTotalText = Money(amounts.Total - restocking);
-        CanRecordReturn = quantities.Count > 0 || (RefundShipping && ShowRefundShipping) || (RefundFee && ShowRefundFee);
+        CanRecordReturn = RecordReturnDateError == null && (quantities.Count > 0 || (RefundShipping && ShowRefundShipping) || (RefundFee && ShowRefundFee));
     }
 
     [RelayCommand]

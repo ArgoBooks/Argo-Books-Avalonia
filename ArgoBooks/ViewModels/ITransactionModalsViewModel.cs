@@ -22,6 +22,7 @@ public interface ITransactionModalsViewModel
     string ModalId { get; set; }
     string ModalIdPlaceholder { get; }
     string? ModalIdError { get; }
+    string? ModalDateError { get; }
     string SaveButtonText { get; }
     IAsyncRelayCommand RequestCloseAddEditModalCommand { get; }
     IRelayCommand CloseAddEditModalCommand { get; }

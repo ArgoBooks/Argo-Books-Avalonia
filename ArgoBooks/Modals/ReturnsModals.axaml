@@ -273,6 +273,11 @@
                                                 Classes="form-datepicker"
                                                 MinWidth="0"
                                                 HorizontalAlignment="Stretch" />
+                                    <TextBlock Text="{Binding RecordReturnDateError}"
+                                               FontSize="12"
+                                               Foreground="{DynamicResource ErrorTextBrush}"
+                                               TextWrapping="Wrap"
+                                               IsVisible="{Binding RecordReturnDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="2" Spacing="6">
                                     <TextBlock Text="{loc:Loc 'Restocking fee'}"

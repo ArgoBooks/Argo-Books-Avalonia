@@ -82,6 +82,11 @@
                                     <DatePicker SelectedDate="{Binding ModalDate}"
                                                 Classes="form-datepicker"
                                                 HorizontalAlignment="Stretch" />
+                                    <TextBlock Text="{Binding ModalDateError}"
+                                               FontSize="12"
+                                               Foreground="{DynamicResource ErrorTextBrush}"
+                                               TextWrapping="Wrap"
+                                               IsVisible="{Binding ModalDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
                             </Grid>
 
@@ -647,7 +652,8 @@
                             <Button Grid.Column="3"
                                     Classes="primary-button"
                                     Content="{Binding SaveButtonText}"
-                                    Command="{Binding SaveTransactionCommand}" />
+                                    Command="{Binding SaveTransactionCommand}"
+                                    IsEnabled="{Binding ModalDateError, Converter={x:Static ObjectConverters.IsNull}}" />
                         </Grid>
                     </Border>
                 </Grid>

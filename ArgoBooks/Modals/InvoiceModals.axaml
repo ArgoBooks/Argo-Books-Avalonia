@@ -620,13 +620,19 @@
                                             MinYear="{Binding WriteOffMinDate}"
                                             Classes="form-datepicker"
                                             HorizontalAlignment="Stretch" />
+                                <TextBlock Text="{Binding WriteOffDateError}"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ErrorTextBrush}"
+                                           TextWrapping="Wrap"
+                                           IsVisible="{Binding WriteOffDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                             </StackPanel>
                         </StackPanel>
 
                         <Border Classes="modal-footer" Grid.Row="2">
                             <StackPanel Classes="modal-actions">
                                 <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CloseWriteOffModalCommand}" />
-                                <Button Classes="primary-button" Content="{loc:Loc 'Write off'}" Command="{Binding ConfirmWriteOffCommand}" />
+                                <Button Classes="primary-button" Content="{loc:Loc 'Write off'}" Command="{Binding ConfirmWriteOffCommand}"
+                                        IsEnabled="{Binding WriteOffDateError, Converter={x:Static ObjectConverters.IsNull}}" />
                             </StackPanel>
                         </Border>
                     </Grid>

@@ -204,7 +204,18 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
 
     public string? AssetClassHint => AssetCcaChoice((ModalDate ?? DateTimeOffset.Now).Date) is { } choice ? CanadianAssetRates.Describe(choice) : null;
 
-    partial void OnModalDateChanged(DateTimeOffset? value) => OnPropertyChanged(nameof(AssetClassHint));
+    partial void OnModalDateChanged(DateTimeOffset? value)
+    {
+        OnPropertyChanged(nameof(AssetClassHint));
+        RefreshModalDateError();
+    }
+
+    /// <summary>The red label under the date when it falls in a filed sales tax period, or null.</summary>
+    [ObservableProperty]
+    private string? _modalDateError;
+
+    /// <summary>Recomputes the label from the current date, so it also shows when a modal opens on a date that did not change.</summary>
+    protected void RefreshModalDateError() => ModalDateError = FiledPeriodText.FormError(App.CompanyManager?.CompanyData, ModalDate);
 
     /// <summary>Lists the asset types, each with its CRA class when the open company is in Canada.</summary>
     protected void PrepareAssetTypes()
@@ -790,6 +801,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         IsEditMode = false;
         ModalTitle = $"Add {TransactionTypeName}";
         SaveButtonText = $"Add {TransactionTypeName}";
+        RefreshModalDateError();
         IsAddEditModalOpen = true;
     }
 
@@ -1124,6 +1136,9 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     [RelayCommand]
     protected async Task SaveTransactionAsync()
     {
+        RefreshModalDateError();
+        if (ModalDateError != null) return;
+
         ClearValidationErrors();
         HasSaveError = false;
         SaveErrorMessage = string.Empty;

@@ -1342,6 +1342,13 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     [ObservableProperty]
     private DateTimeOffset? _writeOffDate = DateTimeOffset.Now;
 
+    /// <summary>The red label under the write-off date when it falls in a filed sales tax period, or null.</summary>
+    [ObservableProperty]
+    private string? _writeOffDateError;
+
+    partial void OnWriteOffDateChanged(DateTimeOffset? value) =>
+        WriteOffDateError = FiledPeriodText.FormError(App.CompanyManager?.CompanyData, value);
+
     [ObservableProperty]
     private DateTimeOffset _writeOffMinDate = DateTimeOffset.MinValue;
 
@@ -1369,6 +1376,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         WriteOffMessage = message;
         WriteOffMinDate = new DateTimeOffset(invoice.IssueDate.Date);
         WriteOffDate = DateTimeOffset.Now;
+        WriteOffDateError = FiledPeriodText.FormError(companyData, WriteOffDate);
         IsWriteOffModalOpen = true;
     }
 
@@ -1394,6 +1402,9 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         // A write-off dated before the invoice existed would sit outside its own books.
         var date = (WriteOffDate?.DateTime ?? DateTime.Today).Date;
         if (date < invoice.IssueDate.Date) date = invoice.IssueDate.Date;
+
+        WriteOffDateError = FiledPeriodText.FormError(companyData, new DateTimeOffset(date));
+        if (WriteOffDateError != null) return;
 
         var payment = BadDebts.Create(companyData, invoice, date);
         var currency = string.IsNullOrEmpty(payment.OriginalCurrency) ? "USD" : payment.OriginalCurrency;
@@ -1660,6 +1671,13 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         // Start each attempt from a clean slate so a banner from a previous attempt never lingers.
         HasSendError = false;
         SendErrorMessage = string.Empty;
+
+        // Only sending books the sale, so a draft with a filed issue date can still be saved.
+        if (FiledPeriodText.FormError(companyData, ModalIssueDate) is { } filedDate)
+        {
+            await ShowSendErrorAsync(filedDate);
+            return;
+        }
 
         // Require a customer and a positive total before anything else (including the server usage
         // check). Both are hard requirements for a sendable invoice.
