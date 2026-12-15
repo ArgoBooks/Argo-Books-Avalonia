@@ -58,7 +58,7 @@ public class OwnerMoneyStatementImportTests : ModalViewModelTestBase
         Assert.Equal(Day, entry.Date);
         Assert.Equal("TRANSFER FROM OWNER", entry.Description);
         Assert.Equal(Company.Settings.Localization.Currency, entry.Currency);
-        Assert.Equal("Bank statement", entry.ImportSource);
+        Assert.Equal(ImportTracking.BankFile, entry.ImportSource);
         Assert.Empty(Company.Revenues);
         Assert.Empty(Company.Customers);
         Assert.Empty(Company.Products);
