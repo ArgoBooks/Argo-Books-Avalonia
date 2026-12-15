@@ -80,8 +80,9 @@ public static class T4APdfRenderer
                             e.Item().Text(line);
                         }
 
-                        e.Item().PaddingTop(4).Text($"Box 012  Social insurance number: {Number(slip.Sin, slip.Kind, ContractorKind.Person)}").FontSize(9);
-                        e.Item().Text($"Box 013  Business number: {Number(slip.BusinessNumber, slip.Kind, ContractorKind.Business)}").FontSize(9);
+                        e.Item().PaddingTop(4).Text(slip.Kind == ContractorKind.Person
+                            ? $"Box 012  Social insurance number: {Number(slip.Sin, slip.Kind)}"
+                            : $"Box 013  Business number: {Number(slip.BusinessNumber, slip.Kind)}").FontSize(9);
                     });
 
                     row.ConstantItem(220).Column(d =>
@@ -200,14 +201,8 @@ public static class T4APdfRenderer
         ? $"{slip.Surname}, {slip.GivenName} {slip.Initial}".Replace("  ", " ").Trim().Trim(',').Trim()
         : slip.BusinessName;
 
-    /// <summary>A SIN belongs only to a person and a business number only to a business or corporation, so the other kind prints blank.</summary>
-    private static string Number(string number, ContractorKind actual, ContractorKind field)
-    {
-        bool applies = field == ContractorKind.Person ? actual == ContractorKind.Person : actual != ContractorKind.Person;
-        return applies && !string.IsNullOrWhiteSpace(number)
-            ? ContractorDetails.Format(number, actual, unitedStates: false)
-            : string.Empty;
-    }
+    private static string Number(string number, ContractorKind kind) =>
+        string.IsNullOrWhiteSpace(number) ? string.Empty : ContractorDetails.Format(number, kind, unitedStates: false);
 
     private static string ReportTypeText(T4ReportType type) => type switch
     {
