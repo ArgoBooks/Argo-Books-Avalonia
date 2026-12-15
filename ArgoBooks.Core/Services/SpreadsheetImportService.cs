@@ -3606,11 +3606,12 @@ public class SpreadsheetImportService
     private static void SetImportedStatus(Invoice invoice, InvoiceStatus status, bool amountsSet)
     {
         invoice.Status = status == InvoiceStatus.Overdue ? InvoiceStatus.Sent : status;
-        if (status is InvoiceStatus.Cancelled or InvoiceStatus.Refunded or InvoiceStatus.PartiallyRefunded or InvoiceStatus.WrittenOff)
+        if (status is InvoiceStatus.Cancelled or InvoiceStatus.Refunded or InvoiceStatus.PartiallyRefunded)
             return;
-        if (!amountsSet && status != InvoiceStatus.Overdue)
+        // A sheet can't make a write-off payment, so a written off status is worked out from the amounts too.
+        if (!amountsSet && status is not (InvoiceStatus.Overdue or InvoiceStatus.WrittenOff))
             return;
-        if (invoice.Status is InvoiceStatus.Paid or InvoiceStatus.Partial)
+        if (invoice.Status is InvoiceStatus.Paid or InvoiceStatus.Partial or InvoiceStatus.WrittenOff)
             invoice.Status = invoice.StatusBeforePayment ?? InvoiceStatus.Sent;
         InvoiceTotalsService.RecalculateStatus(invoice);
     }

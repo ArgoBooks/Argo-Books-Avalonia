@@ -37,9 +37,9 @@ public class SpreadsheetImportInvoiceStatusTests : IDisposable
     [InlineData("Cancelled", 50, InvoiceStatus.Cancelled)]
     [InlineData("Draft", 50, InvoiceStatus.Partial)]
     [InlineData("Draft", 100, InvoiceStatus.Paid)]
-    [InlineData("Written off", 0, InvoiceStatus.WrittenOff)]
-    [InlineData("WrittenOff", 50, InvoiceStatus.WrittenOff)]
-    [InlineData("Bad debt", 100, InvoiceStatus.WrittenOff)]
+    [InlineData("Written off", 0, InvoiceStatus.Sent)]
+    [InlineData("WrittenOff", 50, InvoiceStatus.Partial)]
+    [InlineData("Bad debt", 100, InvoiceStatus.Paid)]
     [InlineData("Refunded", 100, InvoiceStatus.Refunded)]
     [InlineData("Refunded", 50, InvoiceStatus.Refunded)]
     [InlineData("PartiallyRefunded", 100, InvoiceStatus.PartiallyRefunded)]
@@ -275,6 +275,36 @@ public class SpreadsheetImportInvoiceStatusTests : IDisposable
 
         var invoice = Assert.Single(data.Invoices);
         Assert.Equal((InvoiceStatus.Sent, 100m), (invoice.Status, invoice.Balance));
+    }
+
+    // A sheet saying written off made no write-off payment, so the invoice kept its balance and could be neither paid nor written off.
+    [Fact]
+    public async Task SheetImport_MarkedWrittenOffWithABalance_IsOwed()
+    {
+        var data = new CompanyData();
+
+        await new SpreadsheetImportService().ImportFromExcelAsync(InvoiceSheet(
+            ["ID", "Invoice #", "Customer ID", "Issue Date", "Due Date", "Total", "Paid", "Status"],
+            ["INV-1", "#INV-1", "CUS-001", "2026-03-01", "2099-03-31", "100", "0", "Written off"]), data);
+
+        var invoice = Assert.Single(data.Invoices);
+        Assert.Equal((InvoiceStatus.Sent, 100m), (invoice.Status, invoice.Balance));
+    }
+
+    [Fact]
+    public async Task StatusOnlyUpdate_ToWrittenOff_LeavesAnInvoiceWithNoWriteOffOwed()
+    {
+        var data = new CompanyData();
+        data.Invoices.Add(new Invoice
+        {
+            Id = "INV-1", InvoiceNumber = "#INV-1", CustomerId = "CUS-001", IssueDate = new DateTime(2026, 3, 1),
+            DueDate = new DateTime(2099, 3, 31), Total = 100m, TotalUSD = 100m, Balance = 100m, Status = InvoiceStatus.Sent,
+            OriginalCurrency = "USD"
+        });
+
+        await new SpreadsheetImportService().ImportFromExcelAsync(InvoiceSheet(["ID", "Status"], ["INV-1", "Written off"]), data);
+
+        Assert.Equal(InvoiceStatus.Sent, Assert.Single(data.Invoices).Status);
     }
 
     // An existing invoice's own Cancelled status is kept like one the sheet gives: an update with
