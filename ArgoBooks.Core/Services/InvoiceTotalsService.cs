@@ -1,4 +1,5 @@
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Transactions;
 
 namespace ArgoBooks.Core.Services;
@@ -47,11 +48,15 @@ public static class InvoiceTotalsService
             .Sum(p => Math.Abs(p.Amount));
 
         invoice.AmountCredited = invoicePayments
-            .Where(p => p.IsCreditNote && MatchesInvoiceCurrency(p))
+            .Where(p => p.IsCreditNote && !p.IsBadDebt && MatchesInvoiceCurrency(p))
+            .Sum(p => Math.Abs(p.Amount));
+
+        invoice.AmountWrittenOff = invoicePayments
+            .Where(p => p.IsBadDebt && MatchesInvoiceCurrency(p))
             .Sum(p => Math.Abs(p.Amount));
 
         // Balance: remaining owed. Refunds don't raise the balance, once the customer paid, returning their money doesn't make them owe again.
-        invoice.Balance = Math.Max(0, invoice.Total - invoice.AmountPaid - invoice.AmountCredited);
+        invoice.Balance = Math.Max(0, invoice.Total - invoice.AmountPaid - invoice.AmountCredited - invoice.AmountWrittenOff);
 
         // Keep USD fields in sync when we have a conversion ratio.
         var settledByPayments = invoicePayments.Where(p => (!p.IsRefund && p.Amount > 0) || p.IsCreditNote).ToList();
@@ -66,9 +71,12 @@ public static class InvoiceTotalsService
                 .Where(p => !p.IsRefund && p.Amount > 0)
                 .Sum(p => p.EffectiveAmountUSD);
             var creditedUSD = invoicePayments
-                .Where(p => p.IsCreditNote)
+                .Where(p => p.IsCreditNote && !p.IsBadDebt)
                 .Sum(p => Math.Abs(p.EffectiveAmountUSD));
-            invoice.BalanceUSD = Math.Max(0, invoice.TotalUSD - totalPaidUSD - creditedUSD);
+            var writtenOffUSD = invoicePayments
+                .Where(p => p.IsBadDebt)
+                .Sum(p => Math.Abs(p.EffectiveAmountUSD));
+            invoice.BalanceUSD = Math.Max(0, invoice.TotalUSD - totalPaidUSD - creditedUSD - writtenOffUSD);
         }
     }
 
@@ -95,7 +103,7 @@ public static class InvoiceTotalsService
     /// </summary>
     public static void RecalculateStatus(Invoice invoice)
     {
-        var hasPayments = invoice.AmountPaid > 0 || invoice.AmountRefunded > 0 || invoice.AmountCredited > 0;
+        var hasPayments = invoice.AmountPaid > 0 || invoice.AmountRefunded > 0 || invoice.AmountCredited > 0 || invoice.AmountWrittenOff > 0;
         if (invoice.Status == InvoiceStatus.Draft
             || invoice.Status == InvoiceStatus.Pending
             || invoice.Status == InvoiceStatus.Sent
@@ -114,6 +122,13 @@ public static class InvoiceTotalsService
             // Every payment was deleted, undone or moved to another invoice, so it is owed again.
             invoice.Status = before;
             invoice.StatusBeforePayment = null;
+            return;
+        }
+
+        var places = CurrencyInfo.GetByCode(invoice.OriginalCurrency).DecimalPlaces;
+        if (invoice.AmountWrittenOff > 0 && Math.Round(invoice.Balance, places, MidpointRounding.AwayFromZero) == 0)
+        {
+            invoice.Status = InvoiceStatus.WrittenOff;
             return;
         }
 
@@ -177,6 +192,8 @@ public static class InvoiceTotalsService
     {
         if (invoice.IsOverdue)
             return InvoiceStatus.Overdue;
+        if (invoice.Status == InvoiceStatus.WrittenOff)
+            return InvoiceStatus.WrittenOff;
         if (invoice.AmountRefunded > 0 && invoice.Total > 0)
             return RefundedStatus(invoice);
         return invoice.Status == InvoiceStatus.Overdue ? InvoiceStatus.Sent : invoice.Status;

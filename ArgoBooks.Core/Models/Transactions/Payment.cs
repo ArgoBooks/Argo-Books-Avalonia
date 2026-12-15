@@ -159,6 +159,13 @@ public class Payment : IRecord
     public bool IsCreditNote { get; set; }
 
     /// <summary>
+    /// True when this credit note writes off what the customer still owes as bad debt. Always also
+    /// IsRefund and IsCreditNote, so it moves no money and is never matched to a bank line.
+    /// </summary>
+    [JsonPropertyName("isBadDebt")]
+    public bool IsBadDebt { get; set; }
+
+    /// <summary>
     /// Local Payment.Id of the original payment this refund offsets, when known.
     /// Null for refunds that arrived before the corresponding payment was synced
     /// (rare, but possible if sync is out of order).
