@@ -570,6 +570,7 @@ public RevenuePageViewModel()
                 ProductMoreText = productMoreText,
                 CategoryName = category?.Name ?? "-",
                 Date = revenue.Date,
+                LockedTooltip = FiledPeriodText.Tooltip(companyData, revenue.Date),
                 Total = netTotal,
                 TotalUSD = revenue.Total != 0 ? revenue.EffectiveTotalUSD * (netTotal / revenue.Total) : revenue.EffectiveTotalUSD,
                 AmountUSD = revenue.Amount > 0 && revenue.Total > 0 ? revenue.EffectiveTotalUSD * (revenue.Amount / revenue.Total) : 0,
@@ -1192,6 +1193,20 @@ public partial class RevenueDisplayItem : ObservableObject, ISelectableRow
 
     /// <summary>A sale with a return keeps its lines as they were, since the return points at them.</summary>
     public bool CanEdit => !IsFromPortal && !HasReturn;
+
+    /// <summary>Why a filed return keeps this row from changing, or null when its date is not in one.</summary>
+    public string? LockedTooltip { get; init; }
+
+    public bool IsLocked => LockedTooltip != null;
+
+    // Each button's tooltip gives the filed-return reason while the row is locked.
+    public string EditTip => LockedTooltip ?? "Edit".Translate();
+    public string DeleteTip => LockedTooltip ?? "Delete".Translate();
+    public string LostTip => LockedTooltip ?? "Mark as Lost / Damaged".Translate();
+    public string UndoLostTip => LockedTooltip ?? "Undo Lost / Damaged".Translate();
+    public string ReturnedTip => LockedTooltip ?? "Mark as Returned".Translate();
+    public string UndoReturnTip => LockedTooltip ?? "Undo Return".Translate();
+    public string InvoiceTip => LockedTooltip ?? "Create Invoice".Translate();
 
     /// <summary>An unpaid sale with a return and no invoice, which can't be edited, is marked paid from its row.</summary>
     public bool CanMarkPaid => HasReturn && !Paid && !HasInvoiceId;

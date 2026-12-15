@@ -561,6 +561,7 @@ public ExpensesPageViewModel()
                 CategoryName = category?.Name ?? "-",
                 SupplierName = supplier?.Name ?? "-",
                 Date = purchase.Date,
+                LockedTooltip = FiledPeriodText.Tooltip(companyData, purchase.Date),
                 Total = purchase.Total,
                 TotalUSD = purchase.EffectiveTotalUSD,
                 AmountUSD = purchase.Amount > 0 && purchase.Total > 0 ? purchase.EffectiveTotalUSD * (purchase.Amount / purchase.Total) : 0,
@@ -985,6 +986,20 @@ public partial class ExpenseDisplayItem : ObservableObject, ISelectableRow
 
     /// <summary>A purchase with a return keeps its lines as they were, since the return points at them.</summary>
     public bool CanEdit => !HasReturn;
+
+    /// <summary>Why a filed return keeps this row from changing, or null when its date is not in one.</summary>
+    public string? LockedTooltip { get; init; }
+
+    public bool IsLocked => LockedTooltip != null;
+
+    // Each button's tooltip gives the filed-return reason while the row is locked.
+    public string EditTip => LockedTooltip ?? "Edit".Translate();
+    public string DeleteTip => LockedTooltip ?? "Delete".Translate();
+    public string LostTip => LockedTooltip ?? "Mark as Lost / Damaged".Translate();
+    public string UndoLostTip => LockedTooltip ?? "Undo Lost / Damaged".Translate();
+    public string ReturnedTip => LockedTooltip ?? "Mark as Returned".Translate();
+    public string UndoReturnTip => LockedTooltip ?? "Undo Return".Translate();
+    public string AssetTip => LockedTooltip ?? "Make this an asset".Translate();
 
     [ObservableProperty]
     private bool _isHighlighted;

@@ -670,7 +670,9 @@
                                                                   Width="16" Height="16" />
                                                     </Button>
                                                     <Button Classes="icon-button"
-                                                            ToolTip.Tip="{loc:Loc 'Edit'}"
+                                                            ToolTip.Tip="{Binding EditTip}"
+                                                            ToolTip.ShowOnDisabled="True"
+                                                            IsEnabled="{Binding !IsLocked}"
                                                             Command="{Binding $parent[ItemsControl].((vm:RevenuePageViewModel)DataContext).OpenEditModalCommand}"
                                                             CommandParameter="{Binding}"
                                                             IsVisible="{Binding CanEdit}">
@@ -686,7 +688,9 @@
                                                     </Button>
                                                     <!-- Mark as Lost/Damaged (shown when not already marked) -->
                                                     <Button Classes="icon-button warning"
-                                                            ToolTip.Tip="{loc:Loc 'Mark as Lost / Damaged'}"
+                                                            ToolTip.Tip="{Binding LostTip}"
+                                                            ToolTip.ShowOnDisabled="True"
+                                                            IsEnabled="{Binding !IsLocked}"
                                                             Command="{Binding $parent[ItemsControl].((vm:RevenuePageViewModel)DataContext).MarkAsLostDamagedCommand}"
                                                             CommandParameter="{Binding}"
                                                             IsVisible="{Binding CanMarkAsLostDamaged}">
@@ -695,7 +699,9 @@
                                                     </Button>
                                                     <!-- Undo Lost/Damaged (shown when already marked as lost/damaged) -->
                                                     <Button Classes="icon-button warning"
-                                                            ToolTip.Tip="{loc:Loc 'Undo Lost / Damaged'}"
+                                                            ToolTip.Tip="{Binding UndoLostTip}"
+                                                            ToolTip.ShowOnDisabled="True"
+                                                            IsEnabled="{Binding !IsLocked}"
                                                             Command="{Binding $parent[ItemsControl].((vm:RevenuePageViewModel)DataContext).UndoLostDamagedCommand}"
                                                             CommandParameter="{Binding}"
                                                             IsVisible="{Binding IsLostDamaged}">
@@ -704,7 +710,9 @@
                                                     </Button>
                                                     <!-- Mark as Returned (shown when not already marked) -->
                                                     <Button Classes="icon-button"
-                                                            ToolTip.Tip="{loc:Loc 'Mark as Returned'}"
+                                                            ToolTip.Tip="{Binding ReturnedTip}"
+                                                            ToolTip.ShowOnDisabled="True"
+                                                            IsEnabled="{Binding !IsLocked}"
                                                             Command="{Binding $parent[ItemsControl].((vm:RevenuePageViewModel)DataContext).MarkAsReturnedCommand}"
                                                             CommandParameter="{Binding}"
                                                             IsVisible="{Binding CanMarkAsReturned}">
@@ -713,7 +721,9 @@
                                                     </Button>
                                                     <!-- Undo Return (shown when already returned) -->
                                                     <Button Classes="icon-button"
-                                                            ToolTip.Tip="{loc:Loc 'Undo Return'}"
+                                                            ToolTip.Tip="{Binding UndoReturnTip}"
+                                                            ToolTip.ShowOnDisabled="True"
+                                                            IsEnabled="{Binding !IsLocked}"
                                                             Command="{Binding $parent[ItemsControl].((vm:RevenuePageViewModel)DataContext).UndoReturnCommand}"
                                                             CommandParameter="{Binding}"
                                                             IsVisible="{Binding HasReturn}">
@@ -722,7 +732,9 @@
                                                     </Button>
                                                     <!-- Create Invoice Button (shown when no invoice linked) -->
                                                     <Button Classes="icon-button"
-                                                            ToolTip.Tip="{loc:Loc 'Create Invoice'}"
+                                                            ToolTip.Tip="{Binding InvoiceTip}"
+                                                            ToolTip.ShowOnDisabled="True"
+                                                            IsEnabled="{Binding !IsLocked}"
                                                             IsVisible="{Binding CanGenerateInvoice}"
                                                             Command="{Binding $parent[ItemsControl].((vm:RevenuePageViewModel)DataContext).GenerateInvoiceCommand}"
                                                             CommandParameter="{Binding}">
@@ -739,7 +751,9 @@
                                                                   Width="16" Height="16" />
                                                     </Button>
                                                     <Button Classes="icon-button danger"
-                                                            ToolTip.Tip="{loc:Loc 'Delete'}"
+                                                            ToolTip.Tip="{Binding DeleteTip}"
+                                                            ToolTip.ShowOnDisabled="True"
+                                                            IsEnabled="{Binding !IsLocked}"
                                                             Command="{Binding $parent[ItemsControl].((vm:RevenuePageViewModel)DataContext).OpenDeleteConfirmCommand}"
                                                             CommandParameter="{Binding}"
                                                             IsVisible="{Binding !HasInvoiceId}">
