@@ -175,6 +175,9 @@ public class SampleCompanyBuildTests
                 Assert.True(row.Period.DueDate >= DateTime.Today || owed.Net == 0);
             }
         }
+
+        Assert.All(data.SalesTaxFilings, f => Assert.True(f.Unlocked));
+        Assert.DoesNotContain(data.Revenues, r => FiledPeriodLock.IsLocked(data, r.Date));
     }
 
     [Fact]

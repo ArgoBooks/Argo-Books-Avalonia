@@ -769,7 +769,9 @@ public class SampleCompanyService
                 Refunded = amounts.Refunded,
                 ClaimedBack = amounts.ClaimedBack,
                 PaymentMethod = "Bank transfer",
-                CreatedAt = paid
+                CreatedAt = paid,
+                // Someone exploring the sample should be able to edit any of its records.
+                Unlocked = true
             });
         }
 
