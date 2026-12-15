@@ -3561,6 +3561,9 @@ public partial class App : Application
                 ImportSource = needsAi ? ImportTracking.Spreadsheet : null
             };
 
+            // Set once the user has answered the filed-rows question, so a second sheet type is not asked again.
+            var skipChosen = false;
+
             // Detect currency written into the amount cells (symbols/codes).
             try
             {
@@ -3659,8 +3662,11 @@ public partial class App : Application
                         _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ImportAbandoned, $"filed:{filedRows}");
                         return;
                     }
-                    importOptions.SkipFiledPeriods = true;
+                    skipChosen = true;
                 }
+
+                // A row the count missed is left out here rather than put back by the guard along with the whole import.
+                importOptions.SkipFiledPeriods = true;
 
                 // Import Tier 1 data
                 await BackUpBeforeRiskyChangeAsync();
@@ -3771,7 +3777,7 @@ public partial class App : Application
                 try { await timerTask; } catch (OperationCanceledException) { }
 
                 // Sheets the AI read are counted only now, so those rows are asked about unless the user already chose to skip them.
-                var aiFiledRows = importOptions.SkipFiledPeriods
+                var aiFiledRows = skipChosen
                     ? 0
                     : allProcessedChunks.Sum(chunks => importService.CountFiledPeriodRows(companyData, chunks));
                 if (aiFiledRows > 0)
@@ -3783,8 +3789,10 @@ public partial class App : Application
                         _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ImportAbandoned, $"filed:{aiFiledRows}");
                         return;
                     }
-                    importOptions.SkipFiledPeriods = true;
+                    skipChosen = true;
                 }
+
+                importOptions.SkipFiledPeriods = true;
 
                 // Phase B: Import sequentially (CompanyData mutation is not thread-safe).
                 // With mapped sheets too, the copy was taken before those went in.
