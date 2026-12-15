@@ -43,6 +43,21 @@ public static class ContractorTotals
         return rows.OrderBy(r => ContractorDetails.DisplayName(r.Supplier), StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
+    /// <summary>The distinct dates of a Canadian company's contractor payments in the year that wait on an exchange rate.</summary>
+    public static List<DateTime> PendingDates(CompanyData data, int taxYear)
+    {
+        if (CraFormat.IsUnitedStates(data.Settings.Company.Country)) return [];
+
+        var ids = data.Suppliers.Where(s => s.IsContractor).Select(s => s.Id).ToHashSet();
+
+        return Payments(data, false, ids, e => e.CashDate!.Value.Year == taxYear)
+            .Where(p => p.Amount == null)
+            .Select(p => p.Expense.CashDate!.Value.Date)
+            .Distinct()
+            .OrderBy(d => d)
+            .ToList();
+    }
+
     /// <summary>The calendar years with a counted payment to a contractor, newest first.</summary>
     public static List<int> Years(CompanyData data)
     {

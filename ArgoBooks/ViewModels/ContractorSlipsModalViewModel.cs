@@ -8,6 +8,7 @@ using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Contractors;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Contractors;
 using ArgoBooks.Core.Services.Payroll;
 using ArgoBooks.Core.Utilities;
@@ -241,6 +242,34 @@ public partial class ContractorSlipsModalViewModel : ViewModelBase
         {
             Rows.Clear();
             Rebuild();
+            _ = FetchPendingRatesAsync();
+        }
+    }
+
+    /// <summary>Fetches the rates Canadian contractor payments are waiting on, then shows the totals again.</summary>
+    private async Task FetchPendingRatesAsync()
+    {
+        try
+        {
+            if (App.CompanyManager?.CompanyData is not { } data || SelectedYear is not { } year
+                || ExchangeRateService.Instance is not { } rates)
+                return;
+
+            List<DateTime> dates = ContractorTotals.PendingDates(data, year);
+            if (dates.Count == 0)
+                return;
+
+            await new RateReadinessService(rates, new ConnectivityService(), App.ErrorLogger).EnsureRatesAsync(dates);
+
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                if (IsOpen && SelectedYear == year)
+                    Rebuild();
+            });
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogWarning($"Could not fetch exchange rates for contractor payments: {ex.Message}", "ExchangeRate");
         }
     }
 
@@ -294,6 +323,7 @@ public partial class ContractorSlipsModalViewModel : ViewModelBase
 
         Rebuild();
         IsOpen = true;
+        _ = FetchPendingRatesAsync();
     }
 
     [RelayCommand]
@@ -457,10 +487,13 @@ public partial class ContractorSlipsModalViewModel : ViewModelBase
         row.UseWorkedText = "Use {0}".TranslateFormat(Money(worked));
         row.UnderThreshold = NeedsSlip(amount)
             ? string.Empty
-            : IsUnitedStates ? "under $2,000".Translate() : "under $500".Translate();
-        row.Pending = pending > 0
-            ? "{0} payment(s) waiting for an exchange rate".TranslateFormat(pending)
-            : string.Empty;
+            : IsUnitedStates ? "under $2,000".Translate() : "$500 or less".Translate();
+        row.Pending = pending switch
+        {
+            0 => string.Empty,
+            1 => "1 payment is waiting for an exchange rate".Translate(),
+            _ => "{0} payments are waiting for an exchange rate".TranslateFormat(pending)
+        };
         row.ShowAmount(amount, Money(amount));
 
         if (!known)
@@ -676,7 +709,9 @@ public partial class ContractorSlipsModalViewModel : ViewModelBase
 
             _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.ContractorSlipsGenerated);
 
-            StatusMessage = "Saved {0} slips and the summary.".TranslateFormat(t4a.Slips.Count);
+            StatusMessage = t4a.Slips.Count == 1
+                ? "Saved the slip and the summary.".Translate()
+                : "Saved {0} slips and the summary.".TranslateFormat(t4a.Slips.Count);
         }
         catch (Exception ex)
         {
@@ -714,7 +749,9 @@ public partial class ContractorSlipsModalViewModel : ViewModelBase
 
             _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.ContractorSlipsGenerated);
 
-            StatusMessage = "Saved {0} copies for your contractors and the figures to enter in IRIS.".TranslateFormat(forms.Slips.Count);
+            StatusMessage = forms.Slips.Count == 1
+                ? "Saved the copy for your contractor and the figures to enter in IRIS.".Translate()
+                : "Saved {0} copies for your contractors and the figures to enter in IRIS.".TranslateFormat(forms.Slips.Count);
         }
         catch (Exception ex)
         {
@@ -769,8 +806,10 @@ public partial class ContractorSlipsModalViewModel : ViewModelBase
             _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.ContractorSlipsFiled);
 
             StatusMessage = IsAmending
-                ? "Saved {0} slip(s). Upload it through CRA's Internet File Transfer. Send it on its own: CRA rejects a return that mixes amended and original slips."
-                    .TranslateFormat(filing.Slips.Count)
+                ? filing.Slips.Count == 1
+                    ? "Saved the slip. Upload it through CRA's Internet File Transfer. Send it on its own: CRA rejects a return that mixes amended and original slips.".Translate()
+                    : "Saved {0} slips. Upload them through CRA's Internet File Transfer. Send them on their own: CRA rejects a return that mixes amended and original slips."
+                        .TranslateFormat(filing.Slips.Count)
                 : "Saved. Upload it through CRA's Internet File Transfer.".Translate();
         }
         catch (Exception ex)
