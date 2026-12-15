@@ -571,6 +571,7 @@ public RevenuePageViewModel()
                 CategoryName = category?.Name ?? "-",
                 Date = revenue.Date,
                 LockedTooltip = FiledPeriodText.Tooltip(companyData, revenue.Date),
+                UndoReturnLockedTooltip = FiledPeriodText.UndoReturnTooltip(companyData, revenue.Id),
                 Total = netTotal,
                 TotalUSD = revenue.Total != 0 ? revenue.EffectiveTotalUSD * (netTotal / revenue.Total) : revenue.EffectiveTotalUSD,
                 AmountUSD = revenue.Amount > 0 && revenue.Total > 0 ? revenue.EffectiveTotalUSD * (revenue.Amount / revenue.Total) : 0,
@@ -1202,7 +1203,12 @@ public partial class RevenueDisplayItem : ObservableObject, ISelectableRow
     // Edit and Delete give the filed-return reason while the row is locked.
     public string EditTip => LockedTooltip ?? "Edit".Translate();
     public string DeleteTip => LockedTooltip ?? "Delete".Translate();
-    public string UndoReturnTip => LockedTooltip ?? "Undo Return".Translate();
+    /// <summary>Why a filed refund keeps the latest return from being undone, or null when its refund is in an open period.</summary>
+    public string? UndoReturnLockedTooltip { get; init; }
+
+    public bool IsUndoReturnLocked => UndoReturnLockedTooltip != null;
+
+    public string UndoReturnTip => UndoReturnLockedTooltip ?? "Undo Return".Translate();
 
     /// <summary>An unpaid sale with a return and no invoice, which can't be edited, is marked paid from its row.</summary>
     public bool CanMarkPaid => HasReturn && !Paid && !HasInvoiceId;

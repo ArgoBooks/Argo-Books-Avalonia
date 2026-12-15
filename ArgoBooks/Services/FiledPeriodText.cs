@@ -26,6 +26,10 @@ public static class FiledPeriodText
     public static string? ReturnTooltip(CompanyData? data, Return ret) =>
         data != null && FiledPeriodLock.ReturnLockingFiling(data, ret) is { } filing ? TooltipFor(filing) : null;
 
+    /// <summary>Why the latest return of a sale or purchase can't be undone, or null when its refund isn't in a filed period.</summary>
+    public static string? UndoReturnTooltip(CompanyData? data, string transactionId) =>
+        data != null && TransactionReturns.LatestFor(data, transactionId) is { } latest ? ReturnTooltip(data, latest) : null;
+
     private static string TooltipFor(SalesTaxFiling filing) =>
         "This is in your filed {0} return. Unlock it on the Sales Tax page to change it.".TranslateFormat(NameOf(filing));
 

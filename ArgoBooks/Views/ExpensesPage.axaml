@@ -582,7 +582,7 @@
                                                     <Button Classes="icon-button"
                                                             ToolTip.Tip="{Binding UndoReturnTip}"
                                                             ToolTip.ShowOnDisabled="True"
-                                                            IsEnabled="{Binding !IsLocked}"
+                                                            IsEnabled="{Binding !IsUndoReturnLocked}"
                                                             Command="{Binding $parent[ItemsControl].((vm:ExpensesPageViewModel)DataContext).UndoReturnCommand}"
                                                             CommandParameter="{Binding}"
                                                             IsVisible="{Binding HasReturn}">

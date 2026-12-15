@@ -215,10 +215,6 @@ public class FiledPeriodLockTests
         refund.Date = new DateTime(2026, 3, 1);
         Assert.True(FiledPeriodLock.IsReturnLocked(data, ret));
 
-        refund.Date = new DateTime(2026, 5, 2);
-        sale.Date = new DateTime(2026, 2, 1);
-        Assert.True(FiledPeriodLock.IsReturnLocked(data, ret));
-
         sale.Date = new DateTime(2026, 5, 1);
         var purchase = new Expense { Id = "PUR-1", Date = new DateTime(2026, 5, 1) };
         var credit = new Expense { Id = "PUR-2", Date = new DateTime(2026, 5, 3), Total = -5m };
@@ -229,5 +225,18 @@ public class FiledPeriodLockTests
 
         credit.Date = new DateTime(2026, 1, 20);
         Assert.True(FiledPeriodLock.IsReturnLocked(data, supplierReturn));
+    }
+
+    [Fact]
+    public void ReturnOfFiledSale_WithRefundInOpenPeriod_IsNotLocked()
+    {
+        var data = new CompanyData();
+        data.SalesTaxFilings.Add(Q1());
+        data.Revenues.Add(Sale("SAL-1", new DateTime(2026, 2, 1)));
+        data.Payments.Add(new Payment { Id = "PAY-1", Date = new DateTime(2026, 5, 2), Amount = -10m, IsRefund = true });
+        var ret = new Return { Id = "RET-1", OriginalTransactionId = "SAL-1", ReturnType = "Customer", RefundRecordId = "PAY-1" };
+        data.Returns.Add(ret);
+
+        Assert.False(FiledPeriodLock.IsReturnLocked(data, ret));
     }
 }

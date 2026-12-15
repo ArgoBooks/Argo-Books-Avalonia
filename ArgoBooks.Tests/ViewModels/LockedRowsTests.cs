@@ -176,4 +176,73 @@ public class LockedRowsTests : ModalViewModelTestBase
         Assert.Equal(row.LockedTooltip, row.UndoTip);
         page.Cleanup();
     }
+
+    [Fact]
+    public void UndoReturn_OnFiledRow_IsEnabledWhenTheRefundIsInAnOpenPeriod()
+    {
+        FileQ1();
+        var sale = AddSale("SAL-1", new DateTime(2026, 2, 10));
+        Company.Payments.Add(new Payment
+        {
+            Id = "PAY-1", Date = new DateTime(2026, 5, 2), Amount = -10m, AmountUSD = -10m, IsRefund = true, OriginalCurrency = "USD"
+        });
+        Company.Returns.Add(new Return
+        {
+            Id = "RET-1", OriginalTransactionId = sale.Id, ReturnType = "Customer", RefundRecordId = "PAY-1",
+            ReturnDate = new DateTime(2026, 5, 2)
+        });
+
+        var page = new RevenuePageViewModel();
+        var row = page.Revenue.Single();
+
+        Assert.True(row.IsLocked);
+        Assert.False(row.IsUndoReturnLocked);
+        Assert.Equal("Undo Return", row.UndoReturnTip);
+        page.Cleanup();
+    }
+
+    [Fact]
+    public void UndoReturn_OnOpenRow_IsLockedWhenTheRefundIsFiled()
+    {
+        FileQ1();
+        var sale = AddSale("SAL-1", new DateTime(2026, 5, 1));
+        Company.Payments.Add(new Payment
+        {
+            Id = "PAY-1", Date = new DateTime(2026, 2, 10), Amount = -10m, AmountUSD = -10m, IsRefund = true, OriginalCurrency = "USD"
+        });
+        Company.Returns.Add(new Return
+        {
+            Id = "RET-1", OriginalTransactionId = sale.Id, ReturnType = "Customer", RefundRecordId = "PAY-1",
+            ReturnDate = new DateTime(2026, 5, 2)
+        });
+
+        var page = new RevenuePageViewModel();
+        var row = page.Revenue.Single();
+
+        Assert.False(row.IsLocked);
+        Assert.True(row.IsUndoReturnLocked);
+        Assert.Contains("Q1 2026", row.UndoReturnTip);
+        page.Cleanup();
+    }
+
+    [Fact]
+    public void UndoReturn_OnExpenseRow_FollowsTheSupplierCredit()
+    {
+        FileQ1();
+        var purchase = AddExpense("PUR-1", new DateTime(2026, 2, 10));
+        var credit = AddExpense("PUR-2", new DateTime(2026, 5, 3));
+        credit.Total = -5m;
+        Company.Returns.Add(new Return
+        {
+            Id = "RET-1", OriginalTransactionId = purchase.Id, ReturnType = "Expense", RefundRecordId = credit.Id,
+            ReturnDate = new DateTime(2026, 5, 2)
+        });
+
+        var page = new ExpensesPageViewModel();
+        var row = page.Expenses.Single(e => e.Id == "PUR-1");
+
+        Assert.True(row.IsLocked);
+        Assert.False(row.IsUndoReturnLocked);
+        page.Cleanup();
+    }
 }

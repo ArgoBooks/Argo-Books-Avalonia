@@ -33,19 +33,15 @@ public static class FiledPeriodLock
     public static SalesTaxFiling? InvoiceLockingFiling(CompanyData data, Invoice invoice) =>
         Latest(data.Revenues.Where(r => r.InvoiceId == invoice.Id).Select(r => LockingFiling(data, r.Date)));
 
-    /// <summary>Whether the return's sale or purchase, its refund, credit note or supplier credit is dated in a locked period.</summary>
+    /// <summary>Whether the return's refund, credit note or supplier credit is dated in a locked period.</summary>
     public static bool IsReturnLocked(CompanyData data, Return ret) => ReturnLockingFiling(data, ret) != null;
 
-    /// <summary>The locked filing covering any of the return's dates with the latest period end, or null.</summary>
+    /// <summary>The locked filing covering the return's refund, credit note or supplier credit with the latest period end, or null.</summary>
     public static SalesTaxFiling? ReturnLockingFiling(CompanyData data, Return ret)
     {
-        var originalDate = ret.ReturnType == "Expense"
-            ? data.Expenses.FirstOrDefault(e => e.Id == ret.OriginalTransactionId)?.Date
-            : data.Revenues.FirstOrDefault(r => r.Id == ret.OriginalTransactionId)?.Date;
         var refund = ReturnRefunds.Find(data, ret);
         return Latest(
         [
-            originalDate is { } original ? LockingFiling(data, original) : null,
             refund?.Payment is { } payment ? LockingFiling(data, payment.Date) : null,
             refund?.CreditNote is { } creditNote ? LockingFiling(data, creditNote.Date) : null,
             refund?.Expense is { } credit ? LockingFiling(data, credit.Date) : null
