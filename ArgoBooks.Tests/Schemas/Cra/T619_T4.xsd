@@ -2,9 +2,16 @@
 
 <!--
 Description	Layout topologie - Common Record Layout
-Version#:	1.26 (version #.yy)
+Version#:	1.27 (version #.yy)
 -->
+<!--
+========================================================
+  CHANGE LOG
+========================================================
+Version 1.27 - 2026-06-03
+  - Added a new tag <elg_prsnl_spprt_wrkr_inc_amt> for T4 Other Info code 96
 
+-->
 <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema"
 	xmlns:sdt="http://www.cra-arc.gc.ca/xmlns/sdt/2-2-0">
 	<xsd:include schemaLocation="simple.xsd"/>

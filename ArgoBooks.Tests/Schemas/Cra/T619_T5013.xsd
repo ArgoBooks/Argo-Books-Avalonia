@@ -2,7 +2,14 @@
 
 <!--
 Description	T5013 Return Complex and Element Types
-Version#:	1.26 (version #.yy)
+Version#:	1.27 (version #.yy)
+-->
+<!--
+========================================================
+  CHANGE LOG
+========================================================
+Version 1.27 - 2026-06-12
+  - Removed values 2 & 5 for RecipientTypeCode
 -->
 
 <xsd:schema xmlns:sdt="http://www.cra-arc.gc.ca/xmlns/sdt/2-2-0"
@@ -98,10 +105,8 @@ Version#:	1.26 (version #.yy)
 		<xsd:simpleType>
 			<xsd:restriction base="sdt:CodeType">
 				<xsd:enumeration value="1"/>
-				<xsd:enumeration value="2"/>
 				<xsd:enumeration value="3"/>
 				<xsd:enumeration value="4"/>
-				<xsd:enumeration value="5"/>
 			</xsd:restriction>
 		</xsd:simpleType>
 	</xsd:element>

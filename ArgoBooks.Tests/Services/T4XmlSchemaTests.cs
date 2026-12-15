@@ -26,7 +26,7 @@ public class T4XmlSchemaTests
     /// Checked against the version named in T4XmlWriter, so refreshing the schemas without
     /// re-reading the specification, or the reverse, fails here instead of in February.
     /// </summary>
-    private const string SchemaVersion = "1.26";
+    private const string SchemaVersion = "1.27";
 
     private const string Bn = "123456789RP0001";
 

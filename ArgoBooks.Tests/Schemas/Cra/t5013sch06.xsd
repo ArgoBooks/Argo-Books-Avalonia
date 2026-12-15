@@ -129,6 +129,8 @@ targetNamespace="http://www.cra-arc.gc.ca/enov/ol/interfaces/efile/partnership/o
 			<xsd:element ref="ols6:Schedule6Part15TotalCapitalGains2Amount"  minOccurs="0" maxOccurs="1"/>
 			<xsd:element ref="ols6:Schedule6Part15DeemedCapitalGains1Amount"  minOccurs="0" maxOccurs="1"/>
 			<xsd:element ref="ols6:Schedule6Part15DeemedCapitalGains2Amount"  minOccurs="0" maxOccurs="1"/>
+			<xsd:element ref="ols6:Schedule6Part15CapitalGainsReserveOpeningAmount"  minOccurs="0" maxOccurs="1"/>
+			<xsd:element ref="ols6:Schedule6Part15CapitalGainsReserveClosingAmount"  minOccurs="0" maxOccurs="1"/>
 		</xsd:sequence>
 	</xsd:complexType>
 
@@ -475,6 +477,8 @@ targetNamespace="http://www.cra-arc.gc.ca/enov/ol/interfaces/efile/partnership/o
 	<xsd:element name="Schedule6Part15TotalCapitalGains2Amount" type="sdt:AmountType"/>
 	<xsd:element name="Schedule6Part15DeemedCapitalGains1Amount" type="sdt:AmountType"/>
 	<xsd:element name="Schedule6Part15DeemedCapitalGains2Amount" type="sdt:AmountType"/>
+	<xsd:element name="Schedule6Part15CapitalGainsReserveOpeningAmount" type="sdt:AmountType"/>
+	<xsd:element name="Schedule6Part15CapitalGainsReserveClosingAmount" type="sdt:AmountType"/>
 
 	
 </xsd:schema>

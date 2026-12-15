@@ -3,8 +3,9 @@
 <!--
 Description:
 T4 First Home Savings Account (T4FHSA) Return Complex and Element Types
-Version#:	1.26 (version #.yy)
+Version#:	1.27 (version #.yy)
 -->
+
 <xsd:schema xmlns:sdt="http://www.cra-arc.gc.ca/xmlns/sdt/2-2-0" 
 	xmlns:ccms="http://www.cra-arc.gc.ca/xmlns/ccms/1-0-0" 
 	xmlns:xsd="http://www.w3.org/2001/XMLSchema">

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- edited with XMLSpy v2023 sp1 (x64) (http://www.altova.com) by Jeremy Allen (Canada Revenue Agency) -->
+
 <xsd:schema xmlns:p20="http://www.cra.gc.ca/pmr/p20/v1" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:stf="urn:oecd:ties:dpistf:v1" xmlns:iso="urn:oecd:ties:isodpitypes:v1" xmlns:vc="http://www.w3.org/2007/XMLSchema-versioning" targetNamespace="http://www.cra.gc.ca/pmr/p20/v1" elementFormDefault="qualified" attributeFormDefault="unqualified" version="3.0">
 	<xsd:import namespace="urn:oecd:ties:isodpitypes:v1" schemaLocation="isodpitypes_v1.0.xsd"/>
 	<xsd:import namespace="urn:oecd:ties:dpistf:v1" schemaLocation="oecddpitypes_v1.0.xsd"/>

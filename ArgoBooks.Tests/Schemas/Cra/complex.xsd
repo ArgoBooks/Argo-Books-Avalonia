@@ -2,7 +2,7 @@
 
 <!--
 Description: 	COMPLEX TYPE DEFINITIONS
-Version#:	1.26 (version #.yy)
+Version#:	1.27 (version #.yy)
 -->
 
 <xsd:schema xmlns:sdt="http://www.cra-arc.gc.ca/xmlns/sdt/2-2-0"
@@ -486,7 +486,6 @@ Version#:	1.26 (version #.yy)
 	</xsd:complexType>
 	<xsd:complexType name="TransmitterAccountNumberType">
 		<xsd:all>
-			<!-- <xsd:element name="sin" type="sinType"/> -->
 			<xsd:element name="nr4" type="nrType" minOccurs="0"/>
 			<xsd:element name="trust" type="trustType" minOccurs="0"/>
 			<xsd:element name="bn15" type="bnType" minOccurs="0"/>
@@ -956,7 +955,7 @@ Version#:	1.26 (version #.yy)
 	</xsd:simpleType>
 
 	<!--                                                        -->
-	<!-- Element definistions                                   -->
+	<!-- Element definitions                                   -->
 	<!--                                                        -->
 
 	<xsd:element name="AddressLine1Text" type="char100Type"/>

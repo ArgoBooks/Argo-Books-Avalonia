@@ -21,9 +21,11 @@ xmlns:olT661Parts1="http://www.cra-arc.gc.ca/enov/ol/interfaces/efile/partnershi
 			<xsd:element ref="olT661Parts1:Field050" minOccurs="0" maxOccurs="1"/>
 			<xsd:element ref="olT661Parts1:Field100" minOccurs="0" maxOccurs="1"/>
 			<xsd:element ref="olT661Parts1:Field105" minOccurs="0" maxOccurs="1"/>
+			<xsd:element ref="olT661Parts1:Field106" minOccurs="0" maxOccurs="1"/>
 			<xsd:element ref="olT661Parts1:Field110" minOccurs="0" maxOccurs="1"/>
 			<xsd:element ref="olT661Parts1:Field115" minOccurs="0" maxOccurs="1"/>
 			<xsd:element ref="olT661Parts1:Field120" minOccurs="0" maxOccurs="1"/>
+			<xsd:element ref="olT661Parts1:Field121" minOccurs="0" maxOccurs="1"/>
 			<xsd:element ref="olT661Parts1:Field125" minOccurs="0" maxOccurs="1"/>
 			<xsd:element ref="olT661Parts1:Field151" minOccurs="0" maxOccurs="1"/>
 			<xsd:element ref="olT661Parts1:Part1TableData" minOccurs="0" maxOccurs="200"/>
@@ -38,9 +40,11 @@ xmlns:olT661Parts1="http://www.cra-arc.gc.ca/enov/ol/interfaces/efile/partnershi
 	<xsd:element name="Field050" type="sdt:CountType"/>
 	<xsd:element name="Field100" type="ccms:Name175CharacterType"/>
 	<xsd:element name="Field105" type="ccms:Name30CharacterType"/>
+	<xsd:element name="Field106" type="ccms:Name30CharacterType"/>
 	<xsd:element name="Field110" type="ccms:Name30CharacterType"/>
 	<xsd:element name="Field115" type="ccms:Name175CharacterType"/>
 	<xsd:element name="Field120" type="ccms:Name30CharacterType"/>
+	<xsd:element name="Field121" type="ccms:Name30CharacterType"/>
 	<xsd:element name="Field125" type="ccms:Name30CharacterType"/>
 	<xsd:element name="Field151" type="ccms:OneTwoCodeType"/>
 	

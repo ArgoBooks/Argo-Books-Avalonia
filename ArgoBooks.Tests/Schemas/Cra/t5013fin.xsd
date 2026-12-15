@@ -19,7 +19,7 @@ Users of this schema:
 	<xsd:element name="OLST5013DataExchange" type="ols:OLST5013DataExchangeType">
 		<xsd:annotation>
 			<xsd:documentation xml:lang="en">Other Levies (OLS) Data exchange - Version 1-0-0</xsd:documentation>
-			<xsd:documentation xml:lang="fr">Système visant les autres prélèvements (SVAP)  Échange de données - Version 1-0-0</xsd:documentation>
+			<xsd:documentation xml:lang="fr">Syst me visant les autres pr l vements (SVAP)   change de donn es - Version 1-0-0</xsd:documentation>
 		</xsd:annotation>
 	</xsd:element>
 	<xsd:complexType name="OLST5013DataExchangeType">
@@ -96,6 +96,7 @@ Users of this schema:
 			<xsd:element ref="ols:CleanTechnologyITCIndicator" minOccurs="0"/>
             <xsd:element ref="ols:CTMITCIndicator" minOccurs="0"/>
 			<xsd:element ref="ols:CleanHydrogenITCIndicator" minOccurs="0"/>
+			<xsd:element ref="ols:CleanElectricityITCIndicator" minOccurs="0"/>			
 			<!-- ADDITIONAL INFORMATION -->
 			<xsd:element ref="ols:InternationalFinancialReportingStandardsIndicator" minOccurs="0"/>
 			<xsd:element ref="ols:MultipleNomineeIndicator" minOccurs="0"/>
@@ -451,6 +452,13 @@ Users of this schema:
         <xsd:annotation>
             <xsd:documentation xml:lang="en"> 
             Is the partnership allocating any clean hydrogen ITC, labour requirements addition to tax, or recapture or recovery of clean hydrogen ITC?
+           </xsd:documentation>
+        </xsd:annotation>
+    </xsd:element>
+	<xsd:element name="CleanElectricityITCIndicator" type="ccms:OneTwoCodeType">
+        <xsd:annotation>
+            <xsd:documentation xml:lang="en"> 
+            Is the partnership allocating any clean electricity ITC, labour requirements addition to tax, or recapture or recovery of clean electricity ITC?
            </xsd:documentation>
         </xsd:annotation>
     </xsd:element>
