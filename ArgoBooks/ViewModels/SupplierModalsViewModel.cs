@@ -195,7 +195,8 @@ public partial class SupplierModalsViewModel : ViewModelBase
     public bool ShowCorporationNote => _isUnitedStatesCompany && ModalContractorKind == ContractorKind.Corporation;
 
     /// <summary>The problem with the number as typed, shown under the box and never blocking the save.</summary>
-    public string TaxNumberError => ContractorDetails.Check(ModalTaxNumber, ModalContractorKind, _isUnitedStatesCompany) switch
+    public string TaxNumberError => ContractorDetails.Check(
+        ContractorDetails.Normalize(ModalTaxNumber, ModalContractorKind, _isUnitedStatesCompany), ModalContractorKind, _isUnitedStatesCompany) switch
     {
         TaxNumberIssue.BadSin => "This isn't a valid SIN. Check the 9 digits.".Translate(),
         TaxNumberIssue.PartialBusinessNumber => "Enter all 15 characters, such as 123456789RT0001, not just the first 9 digits.".Translate(),
@@ -304,13 +305,18 @@ public partial class SupplierModalsViewModel : ViewModelBase
         bool IsContractor, ContractorKind Kind, string GivenName, string Surname, string LegalName, string TaxNumber,
         bool AvatarChanged);
 
+    // The history keeps only the last 3 characters of a tax number so a deleted number can't be read back from it.
+    private static string MaskedTaxNumber(string number) =>
+        number.Length == 0 ? string.Empty : new string('\u2022', 5) + number[^Math.Min(3, number.Length)..];
+
     // The form as the edit modal opened, for change detection.
     private EditState? _original;
 
     private EditState Capture() => new(
         ModalId.Trim(), ModalSupplierName, ModalEmail, ModalPhone, ModalWebsite,
         ModalStreetAddress, ModalCity, ModalStateProvince, ModalPostalCode, ModalCountry, ModalNotes,
-        ModalIsContractor, ModalContractorKind, ModalTaxGivenName.Trim(), ModalTaxSurname.Trim(), ModalTaxLegalName.Trim(), ModalTaxNumber.Trim(),
+        ModalIsContractor, ModalContractorKind, ModalTaxGivenName.Trim(), ModalTaxSurname.Trim(), ModalTaxLegalName.Trim(),
+        ContractorDetails.Normalize(ModalTaxNumber, ModalContractorKind, _isUnitedStatesCompany),
         _pendingAvatarSourcePath != null || _pendingFaviconBytes != null || _shouldRemoveAvatarOnSave);
 
     /// <summary>
@@ -856,7 +862,7 @@ public partial class SupplierModalsViewModel : ViewModelBase
         if (oldGivenName != newGivenName) changes["Tax first name"] = new FieldChange { OldValue = oldGivenName, NewValue = newGivenName };
         if (oldSurname != newSurname) changes["Tax last name"] = new FieldChange { OldValue = oldSurname, NewValue = newSurname };
         if (oldLegalName != newLegalName) changes["Tax legal name"] = new FieldChange { OldValue = oldLegalName, NewValue = newLegalName };
-        if (oldTaxNumber != newTaxNumber) changes["Tax number"] = new FieldChange { OldValue = oldTaxNumber, NewValue = newTaxNumber };
+        if (oldTaxNumber != newTaxNumber) changes["Tax number"] = new FieldChange { OldValue = MaskedTaxNumber(oldTaxNumber), NewValue = MaskedTaxNumber(newTaxNumber) };
         if (changes.Count > 0) App.EventLogService?.SetPendingChanges(changes);
 
         // Apply the Id rename FIRST so a failure doesn't leave the entity with new field values but the old Id. Validation already prevents conflicts; this ordering is defense-in-depth.
