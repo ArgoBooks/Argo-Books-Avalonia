@@ -51,12 +51,13 @@ The file the year end screen exports is built to a specification that is year-st
 
 - [T619, Electronic Transmittal](https://www.canada.ca/en/revenue-agency/services/e-services/filing-information-returns-electronically-t4-t5-other-types-returns-overview/t619-2026.html)
 - [T4, Statement of Remuneration Paid](https://www.canada.ca/en/revenue-agency/services/e-services/filing-information-returns-electronically-t4-t5-other-types-returns-overview/t619-2026/t4-2026.html)
+- [T4A, Statement of Pension, Retirement, Annuity, and Other Income](https://www.canada.ca/en/revenue-agency/services/e-services/filing-information-returns-electronically-t4-t5-other-types-returns-overview/t619-2027/t4a-2027.html)
 
-The year is in the URL, so `t4-2026.html` becomes `t4-2027.html`. Both open with a **What's new** section listing what changed, which makes this a five minute read rather than a re-check of every field.
+The year is in the URL, so `t4-2026.html` becomes `t4-2027.html`. All three open with a **What's new** section listing what changed, which makes this a five minute read rather than a re-check of every field.
 
 Worth doing, because the changes are not cosmetic. Both documents were at 2026V4, four revisions inside one year, and that year the T619 language code became Required while the T4 gained a validation that the account number on the slip and on the summary must match. Either would turn a working export into a rejected one, and the rejection lands at the filing deadline against a file whose every figure is correct.
 
-`T4XmlWriter` names the version it was written against at the top. Update that when you check, so the next person can tell whether anyone has looked since.
+`T4XmlWriter` and `T4AXmlWriter` name the version they were written against at the top. Update those when you check, so the next person can tell whether anyone has looked since.
 
 ### The XML schemas
 
