@@ -195,5 +195,32 @@ public class PayRunVoidUndoTests : ModalViewModelTestBase
             .ToList();
     }
 
+    [Fact]
+    public void PayRunRow_InFiledPeriod_VoidIsLocked()
+    {
+        PayRun run = ApprovedRunWithWages();
+        var vm = new PayRunsPageViewModel();
+        try
+        {
+            Assert.True(vm.PayRuns.Single().CanVoid);
+
+            Company.SalesTaxFilings.Add(new SalesTaxFiling
+            {
+                Id = "STX-001", Frequency = Core.Enums.SalesTaxFrequency.Monthly, PeriodStart = new DateTime(PayDate.Year, 1, 1),
+                PeriodEnd = new DateTime(PayDate.Year, 1, 31), DueDate = new DateTime(PayDate.Year, 2, 28), Currency = "USD", Unlocked = false
+            });
+            vm.Load();
+
+            var row = vm.PayRuns.Single();
+            Assert.True(row.IsApproved);
+            Assert.False(row.CanVoid);
+            Assert.Contains("January", row.VoidTip);
+        }
+        finally
+        {
+            vm.Cleanup();
+        }
+    }
+
     #endregion
 }

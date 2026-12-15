@@ -615,7 +615,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
 
         foreach (PayRun run in Paginate(ordered, "pay run", "pay runs"))
         {
-            PayRuns.Add(PayRunDisplayItem.From(run));
+            PayRuns.Add(PayRunDisplayItem.From(run, App.CompanyManager?.CompanyData));
         }
     }
 
@@ -649,7 +649,14 @@ public partial class PayRunDisplayItem : ObservableObject
     [ObservableProperty]
     private bool _isApproved;
 
-    public static PayRunDisplayItem From(PayRun run) => new()
+    /// <summary>Why a filed return keeps this run from being voided, or null when its pay date is not in one.</summary>
+    public string? LockedTooltip { get; init; }
+
+    public bool CanVoid => IsApproved && LockedTooltip == null;
+
+    public string VoidTip => LockedTooltip ?? "Void".Translate();
+
+    public static PayRunDisplayItem From(PayRun run, CompanyData? data) => new()
     {
         Id = run.Id,
         PayDate = run.PayDate.ToString("yyyy-MM-dd"),
@@ -664,5 +671,6 @@ public partial class PayRunDisplayItem : ObservableObject
             _ => run.VoidsPayRunId is { Length: > 0 } ? "Reversal" : "Approved",
         },
         IsApproved = run.Status == PayRunStatus.Approved && run.VoidsPayRunId is not { Length: > 0 },
+        LockedTooltip = FiledPeriodText.Tooltip(data, run.PayDate),
     };
 }
