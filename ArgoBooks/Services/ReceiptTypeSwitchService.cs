@@ -1,3 +1,4 @@
+using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Tracking;
@@ -29,6 +30,12 @@ public static class ReceiptTypeSwitchService
             if (block != ReceiptSwitchBlock.None)
             {
                 await App.ShowWarningDialogAsync("Cannot Change Type".Translate(), BlockMessage(block, receipt));
+                return false;
+            }
+
+            if (FiledReason(companyData, receipt) is { } filed)
+            {
+                await App.ShowWarningDialogAsync("Cannot Change Type".Translate(), filed);
                 return false;
             }
 
@@ -64,6 +71,15 @@ public static class ReceiptTypeSwitchService
             App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.UI, "Receipt.SwitchType");
             return false;
         }
+    }
+
+    /// <summary>Why the receipt's sale or purchase can't be replaced, or null when it isn't in a filed period.</summary>
+    public static string? FiledReason(CompanyData data, Receipt receipt)
+    {
+        DateTime? date = receipt.TransactionType == ReceiptTypeConverter.Revenue
+            ? data.Revenues.FirstOrDefault(r => r.Id == receipt.TransactionId)?.Date
+            : data.Expenses.FirstOrDefault(e => e.Id == receipt.TransactionId)?.Date;
+        return date is { } day ? FiledPeriodText.Tooltip(data, day) : null;
     }
 
     private static string BlockMessage(ReceiptSwitchBlock block, Receipt receipt) => block switch
