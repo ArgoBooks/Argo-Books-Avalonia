@@ -145,6 +145,32 @@ public class FiledPeriodLockTests
     }
 
     [Fact]
+    public void Fingerprint_IgnoresCompanyLocation()
+    {
+        var data = Books();
+        data.Expenses.Add(new Expense { Id = "PUR-1", Date = new DateTime(2026, 2, 1), Total = 113m, Amount = 100m, TaxAmount = 13m });
+        data.Settings.Company.Country = "Canada";
+        data.Settings.Company.ProvinceState = "ON";
+        var before = Print(data);
+
+        data.Settings.Company.ProvinceState = "BC";
+
+        Assert.Equal(before, Print(data));
+    }
+
+    [Fact]
+    public void Fingerprint_IgnoresDecimalScale()
+    {
+        var data = Books();
+        var before = Print(data);
+
+        data.Revenues[0].Total = 113.00m;
+        data.Revenues[0].TaxAmount = 13.0m;
+
+        Assert.Equal(before, Print(data));
+    }
+
+    [Fact]
     public void Fingerprint_IgnoresOrdinaryPaymentsAndUnlockedFilings()
     {
         var data = Books();

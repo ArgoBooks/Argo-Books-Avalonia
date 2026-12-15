@@ -9,11 +9,12 @@ using Xunit;
 namespace ArgoBooks.Tests.Services;
 
 /// <summary>The guard that puts back a step which changed a record locked by a filed return.</summary>
-public class FiledPeriodGuardTests
+public class FiledPeriodGuardTests : IDisposable
 {
     private readonly UndoRedoManager _undo = new();
     private readonly CompanyData _data = new();
     private readonly List<string> _messages = [];
+    private readonly List<Exception> _errors = [];
 
     private static SalesTaxFiling Q1() => new()
     {
@@ -32,9 +33,11 @@ public class FiledPeriodGuardTests
         Id = id, Date = date, OriginalCurrency = "USD", Amount = 50m, Total = 50m, TotalUSD = 50m
     };
 
+    public void Dispose() => Assert.Empty(_errors);
+
     private FiledPeriodGuard Guard()
     {
-        return new FiledPeriodGuard(_undo, () => _data, _messages.Add);
+        return new FiledPeriodGuard(_undo, () => _data, _messages.Add, _errors.Add);
     }
 
     [Fact]

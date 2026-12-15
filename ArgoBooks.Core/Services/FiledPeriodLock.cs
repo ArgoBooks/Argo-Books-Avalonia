@@ -54,7 +54,6 @@ public static class FiledPeriodLock
         if (locked.Count == 0)
             return result;
 
-        var rule = PurchaseTax.RuleFor(data);
         var lines = locked.ToDictionary(f => f.Id, _ => new List<string>());
 
         void Add(DateTime date, string line)
@@ -67,7 +66,7 @@ public static class FiledPeriodLock
         foreach (var r in data.Revenues)
             Add(r.Date, Line("R", r.Id, r.Date, r.OriginalCurrency, r.Total, r.TaxAmount));
         foreach (var e in data.Expenses)
-            Add(e.Date, Line("E", e.Id, e.Date, e.OriginalCurrency, e.Total, e.TaxAmount, PurchaseTax.Claimable(e, rule)));
+            Add(e.Date, Line("E", e.Id, e.Date, e.OriginalCurrency, e.Total, e.TaxAmount));
         foreach (var p in data.Payments.Where(p => p.IsRefund))
             Add(p.Date, Line("P", p.Id, p.Date, p.OriginalCurrency, p.Amount, p.RefundTaxAmount, p.IsCreditNote, p.IsBadDebt, p.InvoiceId));
 
@@ -81,5 +80,5 @@ public static class FiledPeriodLock
 
     private static string Line(string kind, string id, DateTime date, string currency, params object?[] values) =>
         string.Join('|', new object?[] { kind, id, date.Date.ToString("yyyy-MM-dd"), currency }.Concat(values)
-            .Select(v => Convert.ToString(v, CultureInfo.InvariantCulture)));
+            .Select(v => v is decimal d ? d.ToString("G29", CultureInfo.InvariantCulture) : Convert.ToString(v, CultureInfo.InvariantCulture)));
 }
