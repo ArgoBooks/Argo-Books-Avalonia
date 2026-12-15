@@ -642,4 +642,75 @@ public class SampleCompanyServiceTests
     }
 
     #endregion
+
+    #region Sample owner money and loans
+
+    private static CompanyData WithOneYearOfSales()
+    {
+        var data = new CompanyData();
+        data.Settings.Localization.Currency = "CAD";
+        data.Revenues.Add(new Revenue { Id = "REV-001", Date = new DateTime(2026, 1, 10), Total = 500m });
+        data.Expenses.Add(new Expense { Id = "PUR-001", Date = new DateTime(2026, 11, 20), Total = 100m });
+        return data;
+    }
+
+    [Fact]
+    public void SampleOwnerMoney_AddsAnOpeningInvestmentAndADrawEachFinishedQuarter()
+    {
+        var data = WithOneYearOfSales();
+
+        SampleCompanyService.AddSampleOwnerMoney(data, new DateTime(2026, 11, 20));
+
+        var opening = data.OwnerMoney.First();
+        Assert.Equal(OwnerMoneyDirection.In, opening.Direction);
+        Assert.Equal(new DateTime(2026, 1, 10), opening.Date);
+        Assert.Equal(
+            [new DateTime(2026, 3, 31), new DateTime(2026, 6, 30), new DateTime(2026, 9, 30)],
+            data.OwnerMoney.Where(o => o.Direction == OwnerMoneyDirection.Out).Select(o => o.Date));
+        Assert.All(data.OwnerMoney, o => Assert.Equal("CAD", o.Currency));
+        Assert.Equal(data.OwnerMoney.Count, data.OwnerMoney.Select(o => o.Id).Distinct().Count());
+    }
+
+    [Fact]
+    public void SampleLoans_AddATermLoanAndALineOfCredit_WithTheirInterestAsExpenses()
+    {
+        var data = WithOneYearOfSales();
+
+        SampleCompanyService.AddSampleLoans(data, new DateTime(2026, 11, 20));
+
+        Assert.Equal(2, data.Loans.Count);
+        Assert.All(data.Loans, loan =>
+        {
+            var entries = data.LoanEntries.Where(e => e.LoanId == loan.Id).OrderBy(e => e.Date).ToList();
+            Assert.Equal(LoanEntryKind.Borrowed, entries[0].Kind);
+            Assert.Contains(entries, e => e.Kind == LoanEntryKind.Payment);
+            Assert.All(entries, e => Assert.True(e.Date <= new DateTime(2026, 11, 20)));
+            Assert.True(entries.Sum(e => e.OwedChange) >= 0m);
+            Assert.All(entries.Where(e => e.Kind == LoanEntryKind.Payment), e =>
+            {
+                Assert.True(e.Interest > 0m && e.Interest < e.Amount);
+                Assert.Equal(e.Interest, data.Expenses.Single(x => x.Id == e.InterestExpenseId).Total);
+            });
+        });
+    }
+
+    [Fact]
+    public void TimeShiftSampleData_MovesOwnerMoneyAndLoanEntries()
+    {
+        var data = WithOneYearOfSales();
+        SampleCompanyService.AddSampleOwnerMoney(data, new DateTime(2026, 11, 20));
+        SampleCompanyService.AddSampleLoans(data, new DateTime(2026, 11, 20));
+        var ownerDate = data.OwnerMoney[0].Date;
+        var loanDate = data.LoanEntries[0].Date;
+        var offset = DateTime.Today.AddDays(-1) - new DateTime(2026, 11, 20);
+
+        Assert.True(SampleCompanyService.TimeShiftSampleData(data));
+
+        Assert.Equal(ownerDate + offset, data.OwnerMoney[0].Date);
+        Assert.Equal(loanDate + offset, data.LoanEntries[0].Date);
+        Assert.All(data.LoanEntries.Where(e => e.InterestExpenseId != null), e =>
+            Assert.Equal(e.Date, data.Expenses.Single(x => x.Id == e.InterestExpenseId).Date));
+    }
+
+    #endregion
 }

@@ -156,6 +156,8 @@ public class SampleCompanyService
         AddSampleQuotes(data, maxDate);
 
         AddSampleRecurringExpenses(data, maxDate);
+        AddSampleOwnerMoney(data, maxDate);
+        AddSampleLoans(data, maxDate);
         SampleReceipts.Attach(data);
     }
 
@@ -603,6 +605,98 @@ public class SampleCompanyService
         }
     }
 
+    /// <summary>Adds the owner's opening investment on the sample's first day and a draw at the end of every quarter it has finished.</summary>
+    internal static void AddSampleOwnerMoney(CompanyData data, DateTime referenceDate)
+    {
+        var dates = data.Revenues.Select(r => r.Date).Concat(data.Expenses.Select(e => e.Date)).ToList();
+        if (dates.Count == 0 || data.OwnerMoney.Count > 0) return;
+
+        var ids = new IdGenerator(data);
+        var first = dates.Min().Date;
+        Add(first, OwnerMoneyDirection.In, 25000m, "Owner's opening investment");
+        for (var end = QuarterEnd(first); end <= referenceDate.Date; end = QuarterEnd(end.AddDays(1)))
+            Add(end, OwnerMoneyDirection.Out, 3000m, "Owner's draw");
+
+        static DateTime QuarterEnd(DateTime date) =>
+            new DateTime(date.Year, (date.Month - 1) / 3 * 3 + 1, 1).AddMonths(3).AddDays(-1);
+
+        void Add(DateTime date, OwnerMoneyDirection direction, decimal amount, string description) =>
+            data.OwnerMoney.Add(new OwnerMoneyEntry
+            {
+                Id = ids.NextOwnerMoneyId(),
+                Date = date,
+                Direction = direction,
+                Amount = amount,
+                Currency = data.Settings.Localization.Currency,
+                Description = description,
+                CreatedAt = date
+            });
+    }
+
+    /// <summary>Adds a five-year equipment loan from the sample's first day and a line of credit drawn four months in, each with monthly payments up to the reference date.</summary>
+    internal static void AddSampleLoans(CompanyData data, DateTime referenceDate)
+    {
+        var dates = data.Revenues.Select(r => r.Date).Concat(data.Expenses.Select(e => e.Date)).ToList();
+        if (dates.Count == 0 || data.Loans.Count > 0) return;
+
+        var first = dates.Min().Date;
+        const decimal termRate = 7.5m;
+        const decimal termAmount = 30000m;
+        var monthly = termRate / 100m / 12m;
+        var termPayment = Math.Round(termAmount * monthly / (1m - (decimal)Math.Pow(1d + (double)monthly, -60)), 2, MidpointRounding.AwayFromZero);
+        AddLoan("Equipment loan", termRate, first, termAmount, (_, _) => termPayment);
+
+        // The line of credit pays back $500 of what it owes each month, plus that month's interest.
+        AddLoan("Business line of credit", 9.95m, first.AddMonths(4), 6000m, (owed, interest) => Math.Min(owed, 500m) + interest);
+
+        void AddLoan(string name, decimal rate, DateTime borrowedOn, decimal amount, Func<decimal, decimal, decimal> payment)
+        {
+            if (borrowedOn > referenceDate.Date) return;
+
+            var loan = new Loan
+            {
+                Name = name,
+                Lender = "Northgate Community Bank",
+                AnnualRatePercent = rate,
+                Currency = data.Settings.Localization.Currency,
+                CreatedAt = borrowedOn
+            };
+            LoanBook.CreateLoan(data, loan, new LoanEntry
+            {
+                Date = borrowedOn,
+                Kind = LoanEntryKind.Borrowed,
+                Amount = amount,
+                Description = "Borrowed",
+                CreatedAt = borrowedOn
+            });
+
+            var owed = amount;
+            for (var date = borrowedOn.AddMonths(1); date <= referenceDate.Date && owed > 0m; date = date.AddMonths(1))
+            {
+                var interest = Math.Round(owed * rate / 100m / 12m, 2, MidpointRounding.AwayFromZero);
+                var paid = Math.Min(payment(owed, interest), owed + interest);
+                var entry = new LoanEntry
+                {
+                    LoanId = loan.Id,
+                    Date = date,
+                    Kind = LoanEntryKind.Payment,
+                    Amount = paid,
+                    Interest = interest,
+                    Description = "Monthly payment",
+                    CreatedAt = date
+                };
+                LoanBook.AddEntry(data, entry);
+                owed -= entry.Principal;
+
+                if (data.Expenses.FirstOrDefault(e => e.Id == entry.InterestExpenseId) is { } expense)
+                {
+                    expense.CreatedAt = date;
+                    expense.UpdatedAt = date;
+                }
+            }
+        }
+    }
+
     /// <summary>Makes the drawn logo the company's, and puts it on the invoice templates so the sample's invoices carry it too.</summary>
     internal static void AddLogo(CompanyData data, byte[] logo)
     {
@@ -1032,6 +1126,8 @@ public class SampleCompanyService
         dates.AddRange(data.Payments.Select(p => p.Date));
         dates.AddRange(data.Rentals.Select(r => r.StartDate));
         dates.AddRange(data.PurchaseOrders.Select(po => po.OrderDate));
+        dates.AddRange(data.OwnerMoney.Select(o => o.Date));
+        dates.AddRange(data.LoanEntries.Select(e => e.Date));
 
         return dates.Count > 0 ? dates.Max() : DateTime.MinValue;
     }
@@ -1204,6 +1300,27 @@ public class SampleCompanyService
             run.PeriodEnd = Shift(run.PeriodEnd);
             run.CreatedAt = Shift(run.CreatedAt);
             run.ApprovedAt = ShiftNullable(run.ApprovedAt);
+        }
+
+        foreach (var entry in data.OwnerMoney)
+        {
+            entry.Date = Shift(entry.Date);
+            entry.CreatedAt = Shift(entry.CreatedAt);
+            entry.UpdatedAt = ShiftNullable(entry.UpdatedAt);
+        }
+
+        foreach (var loan in data.Loans)
+        {
+            loan.CreatedAt = Shift(loan.CreatedAt);
+            loan.UpdatedAt = ShiftNullable(loan.UpdatedAt);
+        }
+
+        // Each payment's interest expense was shifted with the other expenses, so the entry moves by the same offset.
+        foreach (var entry in data.LoanEntries)
+        {
+            entry.Date = Shift(entry.Date);
+            entry.CreatedAt = Shift(entry.CreatedAt);
+            entry.UpdatedAt = ShiftNullable(entry.UpdatedAt);
         }
 
         // A queued conversion waits for its record's rate, so it moves with the record.

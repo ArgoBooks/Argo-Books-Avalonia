@@ -20,6 +20,8 @@ public class SampleCompanyBuildTests
         Assert.NotEmpty(data.Revenues);
         Assert.NotEmpty(data.Expenses);
         Assert.NotEmpty(data.Quotes);
+        Assert.NotEmpty(data.OwnerMoney);
+        Assert.NotEmpty(data.Loans);
 
         // Stamped with this version, or the app throws the copy away and makes it again on every open.
         Assert.Equal(AppInfo.VersionNumber, footer?.Version);
