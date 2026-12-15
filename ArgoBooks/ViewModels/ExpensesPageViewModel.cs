@@ -992,14 +992,10 @@ public partial class ExpenseDisplayItem : ObservableObject, ISelectableRow
 
     public bool IsLocked => LockedTooltip != null;
 
-    // Each button's tooltip gives the filed-return reason while the row is locked.
+    // Edit and Delete give the filed-return reason while the row is locked.
     public string EditTip => LockedTooltip ?? "Edit".Translate();
     public string DeleteTip => LockedTooltip ?? "Delete".Translate();
-    public string LostTip => LockedTooltip ?? "Mark as Lost / Damaged".Translate();
-    public string UndoLostTip => LockedTooltip ?? "Undo Lost / Damaged".Translate();
-    public string ReturnedTip => LockedTooltip ?? "Mark as Returned".Translate();
     public string UndoReturnTip => LockedTooltip ?? "Undo Return".Translate();
-    public string AssetTip => LockedTooltip ?? "Make this an asset".Translate();
 
     [ObservableProperty]
     private bool _isHighlighted;

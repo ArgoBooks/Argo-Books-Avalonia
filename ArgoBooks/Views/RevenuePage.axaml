@@ -688,9 +688,7 @@
                                                     </Button>
                                                     <!-- Mark as Lost/Damaged (shown when not already marked) -->
                                                     <Button Classes="icon-button warning"
-                                                            ToolTip.Tip="{Binding LostTip}"
-                                                            ToolTip.ShowOnDisabled="True"
-                                                            IsEnabled="{Binding !IsLocked}"
+                                                            ToolTip.Tip="{loc:Loc 'Mark as Lost / Damaged'}"
                                                             Command="{Binding $parent[ItemsControl].((vm:RevenuePageViewModel)DataContext).MarkAsLostDamagedCommand}"
                                                             CommandParameter="{Binding}"
                                                             IsVisible="{Binding CanMarkAsLostDamaged}">
@@ -699,9 +697,7 @@
                                                     </Button>
                                                     <!-- Undo Lost/Damaged (shown when already marked as lost/damaged) -->
                                                     <Button Classes="icon-button warning"
-                                                            ToolTip.Tip="{Binding UndoLostTip}"
-                                                            ToolTip.ShowOnDisabled="True"
-                                                            IsEnabled="{Binding !IsLocked}"
+                                                            ToolTip.Tip="{loc:Loc 'Undo Lost / Damaged'}"
                                                             Command="{Binding $parent[ItemsControl].((vm:RevenuePageViewModel)DataContext).UndoLostDamagedCommand}"
                                                             CommandParameter="{Binding}"
                                                             IsVisible="{Binding IsLostDamaged}">
@@ -710,9 +706,7 @@
                                                     </Button>
                                                     <!-- Mark as Returned (shown when not already marked) -->
                                                     <Button Classes="icon-button"
-                                                            ToolTip.Tip="{Binding ReturnedTip}"
-                                                            ToolTip.ShowOnDisabled="True"
-                                                            IsEnabled="{Binding !IsLocked}"
+                                                            ToolTip.Tip="{loc:Loc 'Mark as Returned'}"
                                                             Command="{Binding $parent[ItemsControl].((vm:RevenuePageViewModel)DataContext).MarkAsReturnedCommand}"
                                                             CommandParameter="{Binding}"
                                                             IsVisible="{Binding CanMarkAsReturned}">
@@ -732,9 +726,7 @@
                                                     </Button>
                                                     <!-- Create Invoice Button (shown when no invoice linked) -->
                                                     <Button Classes="icon-button"
-                                                            ToolTip.Tip="{Binding InvoiceTip}"
-                                                            ToolTip.ShowOnDisabled="True"
-                                                            IsEnabled="{Binding !IsLocked}"
+                                                            ToolTip.Tip="{loc:Loc 'Create Invoice'}"
                                                             IsVisible="{Binding CanGenerateInvoice}"
                                                             Command="{Binding $parent[ItemsControl].((vm:RevenuePageViewModel)DataContext).GenerateInvoiceCommand}"
                                                             CommandParameter="{Binding}">
