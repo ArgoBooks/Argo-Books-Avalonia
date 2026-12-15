@@ -122,6 +122,29 @@ public class FiledPeriodLockTests
     }
 
     [Fact]
+    public void Fingerprint_IgnoresPaymentStatusBankMatchingAndNotes()
+    {
+        var data = Books();
+        data.Expenses.Add(new Expense { Id = "PUR-1", Date = new DateTime(2026, 2, 1), Total = 55m, Amount = 50m, TaxAmount = 5m });
+        var before = Print(data);
+
+        var sale = data.Revenues[0];
+        sale.PaymentStatus = RevenuePaymentStatus.Pending;
+        sale.BankMatched = true;
+        sale.BankMatchedLineId = "LINE-1";
+        sale.Notes = "paid in May";
+        var purchase = data.Expenses[0];
+        purchase.PaidDate = new DateTime(2026, 5, 1);
+        purchase.PaidByBankLineId = "LINE-2";
+        purchase.Notes = "paid later";
+        data.Payments[0].BankMatched = true;
+        data.Payments[0].BankMatchedLineId = "LINE-3";
+        data.Payments[0].Notes = "matched";
+
+        Assert.Equal(before, Print(data));
+    }
+
+    [Fact]
     public void Fingerprint_IgnoresOrdinaryPaymentsAndUnlockedFilings()
     {
         var data = Books();

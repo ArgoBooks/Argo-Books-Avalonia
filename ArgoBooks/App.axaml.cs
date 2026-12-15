@@ -1789,7 +1789,8 @@ public partial class App : Application
 
             // Puts back any step that changed a record locked by a filed sales tax return.
             var filedPeriodGuard = new FiledPeriodGuard(UndoRedoManager, () => CompanyManager?.CompanyData,
-                message => _ = ShowInfoDialogAsync("Filed period".Translate(), message));
+                message => _ = ShowInfoDialogAsync("Filed period".Translate(), message),
+                ex => ErrorLogger?.LogError(ex, ErrorCategory.Unknown, "Filed period guard"));
             CompanyManager!.CompanyOpened += (_, _) => filedPeriodGuard.Rebaseline();
 
             WireFileMenuEvents(desktop);

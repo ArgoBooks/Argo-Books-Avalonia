@@ -139,10 +139,7 @@ public class UndoRedoManager : ObservableObject, IUndoRedoManager
     /// </summary>
     public event EventHandler<ActionRecordedEventArgs>? ActionRedone;
 
-    /// <summary>
-    /// Raised after a step is recorded, coalesced, undone or redone, once the manager is free again so a
-    /// handler may call <see cref="Undo"/> or <see cref="Redo"/>.
-    /// </summary>
+    /// <summary>Raised after a step is recorded, coalesced, undone or redone, once a handler may call <see cref="Undo"/> or <see cref="Redo"/>.</summary>
     public event EventHandler<ChangeCompletedEventArgs>? ChangeCompleted;
 
     /// <summary>
@@ -378,10 +375,7 @@ public class UndoRedoManager : ObservableObject, IUndoRedoManager
         OnStateChanged();
     }
 
-    /// <summary>
-    /// Removes a step that was just reversed so it can't be undone or redone again. Only the top of
-    /// either stack can go, and the saved-state rules are those of a refused undo or redo.
-    /// </summary>
+    /// <summary>Removes a just-reversed step from the top of either stack, with the saved-state rules of a refused undo or redo.</summary>
     public void Forget(IUndoableAction action)
     {
         if (_undoStack.Count > 0 && ReferenceEquals(_undoStack.Peek(), action))

@@ -121,17 +121,17 @@ public class FiledPeriodGuardTests
         _data.Expenses.Add(Purchase("EXP-1", new DateTime(2026, 2, 1)));
         var undos = 0;
         var redos = 0;
-        _undo.RecordAction(new DelegateAction("edit", () => { undos++; april.Total = 113m; }, () => { redos++; april.Total = 300m; }));
         april.Total = 300m;
+        _undo.RecordAction(new DelegateAction("edit", () => { undos++; april.Total = 113m; }, () => { redos++; april.Total = 300m; }));
         Assert.Equal(300m, april.Total);
         Assert.True(_undo.CanUndo);
         Assert.Empty(_messages);
+        Assert.Equal(1, undos);
+        Assert.Equal(1, redos);
 
-        var undosBefore = undos;
-        var redosBefore = redos;
         _undo.RecordAction(new DelegateAction("again", () => undos++, () => redos++));
-        Assert.Equal(undosBefore, undos);
-        Assert.Equal(redosBefore, redos);
+        Assert.Equal(1, undos);
+        Assert.Equal(1, redos);
     }
 
     [Fact]
@@ -160,12 +160,69 @@ public class FiledPeriodGuardTests
         Guard();
 
         var filing = Q1();
-        _undo.RecordAction(new DelegateAction("file", () => _data.SalesTaxFilings.Remove(filing), () => _data.SalesTaxFilings.Add(filing)));
+        var undone = false;
         _data.SalesTaxFilings.Add(filing);
-        _undo.RecordAction(new DelegateAction("noop", () => { }, () => { }));
+        _undo.RecordAction(new DelegateAction("file", () => { undone = true; _data.SalesTaxFilings.Remove(filing); }, () => _data.SalesTaxFilings.Add(filing)));
 
         Assert.Contains(filing, _data.SalesTaxFilings);
+        Assert.False(undone);
         Assert.Empty(_messages);
-        Assert.Equal(2, _undo.UndoCount);
+        Assert.Equal(1, _undo.UndoCount);
+    }
+
+    [Fact]
+    public void PayingAFiledInvoiceLater_IsKept()
+    {
+        var sale = Sale("SAL-1", new DateTime(2026, 2, 10));
+        _data.Revenues.Add(sale);
+        _data.SalesTaxFilings.Add(Q1());
+        Guard();
+
+        sale.PaymentStatus = RevenuePaymentStatus.Pending;
+        _undo.RecordAction(new DelegateAction("pay", () => sale.PaymentStatus = RevenuePaymentStatus.Paid, () => sale.PaymentStatus = RevenuePaymentStatus.Pending));
+
+        Assert.Equal(RevenuePaymentStatus.Pending, sale.PaymentStatus);
+        Assert.Equal(1, _undo.UndoCount);
+        Assert.Empty(_messages);
+    }
+
+    [Fact]
+    public void RefusedEdit_AfterSave_StaysSaved()
+    {
+        var sale = Sale("SAL-1", new DateTime(2026, 2, 10));
+        _data.Revenues.Add(sale);
+        _data.SalesTaxFilings.Add(Q1());
+        Guard();
+        _undo.RecordAction(new DelegateAction("earlier", () => { }, () => { }));
+        _undo.MarkSaved();
+
+        sale.Total = 200m;
+        _undo.RecordAction(new DelegateAction("edit", () => sale.Total = 113m, () => sale.Total = 200m));
+
+        Assert.Equal(113m, sale.Total);
+        Assert.True(_undo.IsAtSavedState);
+        Assert.False(_undo.HasUnsavedChanges);
+    }
+
+    [Fact]
+    public void RefusedRedo_IsForgotten_DataStaysUndone()
+    {
+        var sale = Sale("SAL-1", new DateTime(2026, 2, 10));
+        _data.Revenues.Add(sale);
+        var guard = Guard();
+        var step = new DelegateAction("edit", () => sale.Total = 113m, () => sale.Total = 200m);
+        sale.Total = 200m;
+        _undo.RecordAction(step);
+        _undo.Undo();
+        _data.SalesTaxFilings.Add(Q1());
+        guard.Rebaseline();
+
+        _undo.Redo();
+
+        Assert.Equal(113m, sale.Total);
+        Assert.False(_undo.CanUndo);
+        Assert.False(_undo.CanRedo);
+        Assert.Single(_messages);
+        Assert.False(_undo.HasUnsavedChanges);
     }
 }
