@@ -13,6 +13,9 @@ public enum T4ProblemField
     ContactName,
     ContactPhone,
     ContactEmail,
+
+    /// <summary>The US employer identification number on the 1099-NEC summary.</summary>
+    Ein,
 }
 
 /// <summary>Something that stops a T4 return being filed.</summary>
