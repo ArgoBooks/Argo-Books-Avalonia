@@ -1,4 +1,5 @@
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Payroll;
@@ -246,5 +247,61 @@ public class FiledPeriodFormTests : ModalViewModelTestBase
         Assert.Contains("Q1 2026 is filed", vm.ErrorMessage);
         Assert.Empty(Company.RecurringTransactions);
         Assert.Empty(Company.Expenses);
+    }
+
+    [Fact]
+    public async Task BulkCreate_LeavesLockedReceiptsInTheList()
+    {
+        FileQ1();
+        var vm = new ReceiptsModalsViewModel();
+        BulkScanItem Item(string name, DateTime date) => new()
+        {
+            FileName = name, ScanFileName = name, Status = BulkScanStatus.Succeeded, IsApproved = true,
+            ScanResult = new ReceiptScanResult { TotalAmount = 20m, Subtotal = 20m, TransactionDate = date, SupplierName = "Shop" }
+        };
+        var locked = Item("feb.jpg", new DateTime(2026, 2, 1));
+        var open = Item("apr.jpg", new DateTime(2026, 4, 1));
+        vm.BulkItems.Add(locked);
+        vm.BulkItems.Add(open);
+
+        await vm.CreateAllApprovedTransactionsCommand.ExecuteAsync(null);
+
+        var expense = Assert.Single(Company.Expenses);
+        Assert.Equal(new DateTime(2026, 4, 1), expense.Date);
+        Assert.Same(locked, Assert.Single(vm.BulkItems));
+        Assert.True(vm.IsBulkReviewOpen || vm.BulkItems.Count == 1);
+    }
+
+    [Fact]
+    public async Task RecurringEdit_WithFiledDatesAlreadyGenerated_Saves()
+    {
+        Company.Settings.Localization.Currency = "USD";
+        Company.Suppliers.Add(new Supplier { Id = "SUP-001", Name = "Landlord" });
+        Company.SalesTaxFilings.Add(new SalesTaxFiling
+        {
+            Id = "STX-002", Frequency = SalesTaxFrequency.Monthly, PeriodStart = new DateTime(2026, 2, 1),
+            PeriodEnd = new DateTime(2026, 2, 28), DueDate = new DateTime(2026, 3, 31), PaidDate = new DateTime(2026, 3, 10),
+            Currency = "USD", Unlocked = false
+        });
+        var schedule = new RecurringTransaction
+        {
+            Id = "REC-1", Type = CategoryType.Expense, Frequency = Frequency.Monthly,
+            StartDate = new DateTime(2026, 2, 1), NextDate = new DateTime(2026, 2, 1),
+            ExpenseTemplate = new Expense { Description = "Rent", Amount = 2000m, Total = 2000m, OriginalCurrency = "USD", SupplierId = "SUP-001" }
+        };
+        Company.RecurringTransactions.Add(schedule);
+        Company.Expenses.Add(new Expense
+        {
+            Id = "EXP-1", Date = new DateTime(2026, 2, 1), OccurrenceDate = new DateTime(2026, 2, 1), RecurringScheduleId = "REC-1",
+            Amount = 2000m, Total = 2000m, OriginalCurrency = "USD"
+        });
+        var vm = new RecurringScheduleEditorViewModel();
+        vm.ShowEdit(schedule);
+        vm.Amount = "2100";
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        Assert.DoesNotContain("is filed", vm.ErrorMessage);
+        Assert.False(vm.IsOpen);
     }
 }

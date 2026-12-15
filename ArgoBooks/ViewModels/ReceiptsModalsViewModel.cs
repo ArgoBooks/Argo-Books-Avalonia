@@ -1535,7 +1535,17 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
         var createdExpenses = new List<Expense>();
         var createdRevenues = new List<Revenue>();
         var createdReceipts = new List<Receipt>();
-        var lockedCount = 0;
+
+        // Receipts in a filed return stay in the list so their dates can be changed.
+        var lockedItems = approvedItems
+            .Where(i => FiledPeriodLock.IsLocked(companyData, i.ScanResult!.TransactionDate ?? DateTime.Now)).ToList();
+        approvedItems = approvedItems.Except(lockedItems).ToList();
+        var lockedMessage = "{0} receipts are dated in a filed return and were left in the list.".TranslateFormat(lockedItems.Count);
+        if (approvedItems.Count == 0)
+        {
+            await App.ShowInfoDialogAsync("Filed period".Translate(), lockedMessage);
+            return;
+        }
 
         // Pre-encode all receipt images in parallel (CPU-bound FixOrientation + Base64)
         var encodedImages = await Task.Run(() =>
@@ -1564,11 +1574,6 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
             var shipping = scanResult.Shipping ?? 0;
             var supplierName = scanResult.SupplierName ?? string.Empty;
             var transactionDate = scanResult.TransactionDate ?? DateTime.Now;
-            if (FiledPeriodLock.IsLocked(companyData, transactionDate))
-            {
-                lockedCount++;
-                continue;
-            }
             var currency = item.CurrencyCode ?? ReceiptCurrency(scanResult.CurrencyCode);
             // Fetch this receipt's date rate up front so the row shows its amount, not "Pending".
             await CurrencyService.WarmRateForDateAsync(transactionDate, currency);
@@ -1686,13 +1691,6 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
             createdReceipts.Add(receipt);
         }
 
-        var lockedMessage = "{0} in a filed return were left as they are.".TranslateFormat(lockedCount);
-        if (createdReceipts.Count == 0 && lockedCount > 0)
-        {
-            await App.ShowInfoDialogAsync("Filed period".Translate(), lockedMessage);
-            return;
-        }
-
         RemoveCreatedEntitiesNotUsedBy(companyData, createdExpenses, createdRevenues);
         var createdEntities = CaptureCreatedEntities();
         var createdTransactions = createdExpenses.Cast<Transaction>().Concat(createdRevenues).ToList();
@@ -1723,11 +1721,19 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
         App.CompanyManager?.MarkAsChanged();
         foreach (var item in approvedItems)
             _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.ReceiptScanSaved, $"bulk:{item.CorrectedFields}");
-        TrackBulkScansDiscarded(BulkSucceededItems.Except(approvedItems).Count());
         ReceiptScanned?.Invoke(this, EventArgs.Empty);
-        CloseBulkReview();
-        if (lockedCount > 0)
+        if (lockedItems.Count > 0)
+        {
+            foreach (var created in approvedItems) BulkItems.Remove(created);
+            _bulkSucceededItemsCache = null;
+            CurrentBulkItem = null;
+            NavigateToBulkItem(0);
             await App.ShowInfoDialogAsync("Filed period".Translate(), lockedMessage);
+            return;
+        }
+
+        TrackBulkScansDiscarded(BulkSucceededItems.Except(approvedItems).Count());
+        CloseBulkReview();
     }
 
     private static void TrackBulkScansDiscarded(int count)
