@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.Media;
 using ArgoBooks.ViewModels;
 
@@ -22,17 +23,41 @@ public partial class InsightsPage : UserControl
 
     private void OnDataContextChanged(object? sender, EventArgs e)
     {
-        if (_previousViewModel != null)
-        {
-            _previousViewModel.PropertyChanged -= OnViewModelPropertyChanged;
-            _previousViewModel = null;
-        }
+        Detach();
+        Attach();
+    }
 
+    protected override void OnLoaded(RoutedEventArgs e)
+    {
+        base.OnLoaded(e);
+        if (_previousViewModel == null)
+            Attach();
+    }
+
+    protected override void OnUnloaded(RoutedEventArgs e)
+    {
+        base.OnUnloaded(e);
+
+        // The view model outlives the page, so a page still listening to it is never freed.
+        Detach();
+    }
+
+    private void Attach()
+    {
         if (DataContext is InsightsPageViewModel vm)
         {
             vm.PropertyChanged += OnViewModelPropertyChanged;
             _previousViewModel = vm;
             UpdateBlur(vm.ShowTeaser);
+        }
+    }
+
+    private void Detach()
+    {
+        if (_previousViewModel != null)
+        {
+            _previousViewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            _previousViewModel = null;
         }
     }
 
