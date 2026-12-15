@@ -417,7 +417,7 @@
                                 <!-- Nothing to advance to with nobody to pay. -->
                                 <Button Classes="primary-button"
                                         Content="{Binding NextButtonText, Converter={StaticResource TranslateConverter}}"
-                                        IsEnabled="{Binding !HasNobodyToPay}"
+                                        IsEnabled="{Binding CanGoNext}"
                                         Command="{Binding NextCommand}" />
                             </StackPanel>
                         </Border>

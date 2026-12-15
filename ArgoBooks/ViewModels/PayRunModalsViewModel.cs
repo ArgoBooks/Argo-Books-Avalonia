@@ -68,6 +68,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
     private DateTimeOffset? _payDate = DateTimeOffset.Now;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanGoNext))]
     private string? _payDateError;
 
     [ObservableProperty]
@@ -115,10 +116,12 @@ public partial class PayRunModalsViewModel : ViewModelBase
     /// read like something had failed to load.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasNobodyToPay))]
+    [NotifyPropertyChangedFor(nameof(HasNobodyToPay), nameof(CanGoNext))]
     private string _noEmployeesMessage = string.Empty;
 
     public bool HasNobodyToPay => NoEmployeesMessage.Length > 0;
+
+    public bool CanGoNext => !HasNobodyToPay && PayDateError == null;
 
     partial void OnPayDateChanged(DateTimeOffset? value)
     {
