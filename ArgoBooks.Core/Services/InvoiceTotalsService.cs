@@ -126,7 +126,8 @@ public static class InvoiceTotalsService
         }
 
         var places = CurrencyInfo.GetByCode(invoice.OriginalCurrency).DecimalPlaces;
-        if (invoice.AmountWrittenOff > 0 && Math.Round(invoice.Balance, places, MidpointRounding.AwayFromZero) == 0)
+        // An invoice the customer paid in full after a write-off reads Paid, so a write-off only wins while payments and credits fall short of the total.
+        if (invoice.AmountWrittenOff > 0 && Math.Round(invoice.Balance, places, MidpointRounding.AwayFromZero) == 0 && !invoice.IsPaidInFull)
         {
             invoice.Status = InvoiceStatus.WrittenOff;
             return;
