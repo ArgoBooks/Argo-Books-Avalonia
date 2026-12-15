@@ -33,6 +33,11 @@ public static class FiledPeriodLock
     public static SalesTaxFiling? InvoiceLockingFiling(CompanyData data, Invoice invoice) =>
         Latest(data.Revenues.Where(r => r.InvoiceId == invoice.Id).Select(r => LockingFiling(data, r.Date)));
 
+    /// <summary>The locked filing keeping an invoice from being deleted: its sale, or any refund, credit note or write-off deleting it would take away.</summary>
+    public static SalesTaxFiling? InvoiceDeleteLockingFiling(CompanyData data, Invoice invoice) =>
+        Latest(data.Payments.Where(p => p.IsRefund && p.InvoiceId == invoice.Id).Select(p => LockingFiling(data, p.Date))
+            .Append(InvoiceLockingFiling(data, invoice)));
+
     /// <summary>Whether the return's refund, credit note or supplier credit is dated in a locked period.</summary>
     public static bool IsReturnLocked(CompanyData data, Return ret) => ReturnLockingFiling(data, ret) != null;
 

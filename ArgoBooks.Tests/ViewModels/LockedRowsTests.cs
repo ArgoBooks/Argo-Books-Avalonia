@@ -104,6 +104,25 @@ public class LockedRowsTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void Invoice_OpenSaleWithFiledWriteOff_DeleteIsLocked()
+    {
+        FileQ1();
+        AddInvoice("INV-1", new DateTime(2026, 5, 10));
+        Company.Payments.Add(new Payment
+        {
+            Id = "PAY-1", InvoiceId = "INV-1", Date = new DateTime(2026, 2, 10), Amount = -50m, AmountUSD = -50m,
+            IsRefund = true, IsBadDebt = true, OriginalCurrency = "USD"
+        });
+
+        var page = new InvoicesPageViewModel();
+        var row = page.Invoices.Single();
+
+        Assert.True(row.IsLocked);
+        Assert.Contains("Q1 2026", row.DeleteTip);
+        page.Cleanup();
+    }
+
+    [Fact]
     public void InvoiceRow_WithSaleInFiledPeriod_IsLocked()
     {
         FileQ1();

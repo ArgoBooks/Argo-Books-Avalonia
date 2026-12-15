@@ -18,9 +18,9 @@ public static class FiledPeriodText
             ? TooltipFor(filing)
             : null;
 
-    /// <summary>Why an invoice can't be changed, or null when its sale isn't in a filed period.</summary>
+    /// <summary>Why an invoice can't be deleted, or null when neither its sale nor its refunds are in a filed period.</summary>
     public static string? InvoiceTooltip(CompanyData? data, Invoice invoice) =>
-        data != null && FiledPeriodLock.InvoiceLockingFiling(data, invoice) is { } filing ? TooltipFor(filing) : null;
+        data != null && FiledPeriodLock.InvoiceDeleteLockingFiling(data, invoice) is { } filing ? TooltipFor(filing) : null;
 
     /// <summary>Why a return can't be changed, or null when none of its dates is in a filed period.</summary>
     public static string? ReturnTooltip(CompanyData? data, Return ret) =>
