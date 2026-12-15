@@ -143,7 +143,9 @@ public static class Form1099NecService
 
             if (slip.PendingPayments > 0)
             {
-                warnings.Add($"{slip.DisplayName}: {slip.PendingPayments} payment(s) are waiting for an exchange rate and aren't counted yet.");
+                warnings.Add(slip.PendingPayments == 1
+                    ? $"{slip.DisplayName}: 1 payment is waiting for an exchange rate and isn't counted yet."
+                    : $"{slip.DisplayName}: {slip.PendingPayments} payments are waiting for an exchange rate and aren't counted yet.");
             }
         }
 
