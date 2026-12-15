@@ -7,8 +7,8 @@ using static ArgoBooks.Core.Services.Payroll.PayrollXml;
 namespace ArgoBooks.Core.Services.Payroll;
 
 /// <summary>
-/// Writes a T4 return as the XML CRA accepts for electronic filing, following the **2027V1**
-/// specification: T619 for the transmittal and T4 for the return.
+/// Writes a T4 return as the XML CRA accepts for electronic filing, following the **T619 2027V1 and T4 2027V2**
+/// specifications: T619 for the transmittal and T4 for the return.
 ///
 /// That version is year-stamped and revised within the year, and both halves changed in ways
 /// that would reject a previously working file: the T619 language code became required, and the
