@@ -211,6 +211,28 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
             }
         }
 
+        // A sale or purchase dated in a filed sales tax return can't be added, so those lines are left out or the import is called off.
+        var filedLines = toImport.Where(r => !r.IsOwnerMoney && FiledPeriodLock.IsLocked(data, r.Date.DateTime)).ToList();
+        if (filedLines.Count > 0)
+        {
+            var skipFiled = App.ConfirmationDialog is not { } filedConfirm
+                || await filedConfirm.ShowAsync(new ConfirmationDialogOptions
+                {
+                    Title = "Filed sales tax return".Translate(),
+                    Message = "{0} rows are dated in a filed sales tax return.".TranslateFormat(filedLines.Count),
+                    PrimaryButtonText = "Skip them".Translate(),
+                    CancelButtonText = "Cancel import".Translate()
+                }) == ConfirmationResult.Primary;
+            if (!skipFiled)
+            {
+                _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.ImportAbandoned, $"bank:filed:{filedLines.Count}");
+                return;
+            }
+
+            toImport.RemoveAll(filedLines.Contains);
+            if (toImport.Count == 0) return;
+        }
+
         // Every transaction stores a USD equivalent, so rows go in pending unless the rate for their own date is already cached, and a statement is mostly dates the cache has never seen. Owner money is converted when it is reported, so its dates need no rate now.
         var companyCurrency = data.Settings.Localization.Currency;
         if (!UsdConversion.IsUsd(companyCurrency)

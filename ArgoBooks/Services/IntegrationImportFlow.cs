@@ -55,9 +55,9 @@ public static class IntegrationImportFlow
         try
         {
             var svc = new StripeSyncService(new StripeApiClient(http));
-            var preview = await svc.PreviewAsync(data);
+            var preview = (await svc.PreviewAsync(data)).WithoutFiledPeriods(data, out var leftOut);
             if (!preview.HasActivity)
-                return await NothingWaitingAsync(title, host);
+                return await NothingWaitingAsync(title, host, leftOut);
 
             await WarmRatesAsync(data, preview.Sales.Concat(preview.Fees), host);
             var confirmed = await ConfirmAsync(host, new ConfirmationDialogOptions
@@ -68,7 +68,8 @@ public static class IntegrationImportFlow
                         : "Import your Stripe activity?".Translate())
                     + (preview.LaterRefunds.Count > 0
                         ? "\n\n" + "Refunds on earlier sales to record: {0}".TranslateFormat(preview.LaterRefunds.Count)
-                        : string.Empty),
+                        : string.Empty)
+                    + FiledNote(leftOut),
                 PrimaryButtonText = "Import".Translate(),
                 CancelButtonText = "Cancel".Translate()
             });
@@ -103,9 +104,9 @@ public static class IntegrationImportFlow
         try
         {
             var svc = new ArgoApiSyncService(new ArgoApiClient(http));
-            var preview = await svc.PreviewAsync(data);
+            var preview = (await svc.PreviewAsync(data)).WithoutFiledPeriods(data, out var leftOut);
             if (!preview.HasActivity)
-                return await NothingWaitingAsync(title, host);
+                return await NothingWaitingAsync(title, host, leftOut);
 
             await WarmRatesAsync(data, preview.RateAmounts, host);
 
@@ -113,7 +114,7 @@ public static class IntegrationImportFlow
             var choice = await ConfirmAsync(host, new ConfirmationDialogOptions
             {
                 Title = "Import from the Argo Books API".Translate(),
-                Message = ArgoApiQuestion(preview.TotalObjects, Amounts(preview.Sales, preview.ExpenseAmounts, costsAreFees: false)),
+                Message = ArgoApiQuestion(preview.TotalObjects, Amounts(preview.Sales, preview.ExpenseAmounts, costsAreFees: false)) + FiledNote(leftOut),
                 PrimaryButtonText = "Import".Translate(),
                 SecondaryButtonText = "Discard".Translate(),
                 IsSecondaryDestructive = true,
@@ -260,9 +261,17 @@ public static class IntegrationImportFlow
         host.AfterChange?.Invoke();
     }
 
-    private static async Task<IntegrationImportResult> NothingWaitingAsync(string title, Host host)
+    /// <summary>What the confirm says about the items left out for being in a filed period, or nothing when none were.</summary>
+    internal static string FiledNote(int leftOut) =>
+        leftOut == 0
+            ? string.Empty
+            : "\n\n" + "{0} items are dated in a filed sales tax return and are left out.".TranslateFormat(leftOut);
+
+    private static async Task<IntegrationImportResult> NothingWaitingAsync(string title, Host host, int leftOut = 0)
     {
-        await host.Inform(title.Translate(), "You're already up to date.".Translate());
+        await host.Inform(title.Translate(), leftOut == 0
+            ? "You're already up to date.".Translate()
+            : "{0} items are dated in a filed sales tax return, so none were imported.".TranslateFormat(leftOut));
         if (host.AfterQueueChange != null) await host.AfterQueueChange();
         return new IntegrationImportResult(IntegrationImportOutcome.NothingWaiting);
     }

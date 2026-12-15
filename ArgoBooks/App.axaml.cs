@@ -3351,6 +3351,14 @@ public partial class App : Application
     }
 
     /// <param name="sample">How the sample spreadsheet reads, which stands in for the AI's analysis.</param>
+    /// <summary>Asks whether an import may leave out its rows dated in a filed sales tax return; false means the import is called off.</summary>
+    private static Task<bool> ConfirmFiledRowsAsync(int rows) =>
+        ConfirmDialogAsync(
+            "Filed sales tax return".Translate(),
+            "{0} rows are dated in a filed sales tax return.".TranslateFormat(rows),
+            "Skip them".Translate(),
+            "Cancel import".Translate());
+
     private static async Task RunAiImportAsync(string filePath, CompanyData companyData, bool isCsv, List<string> convertedFiles, SpreadsheetAnalysisResult? sample = null)
     {
         if (_appShellViewModel == null) return;
@@ -3640,6 +3648,18 @@ public partial class App : Application
                     }
                 }
 
+                // Rows dated in a filed sales tax return are left out or the import is called off, before anything is written.
+                var filedRows = await Task.Run(() => importService.CountFiledPeriodRows(companyData, filePath, updatedAnalysis));
+                if (filedRows > 0)
+                {
+                    if (!await ConfirmFiledRowsAsync(filedRows))
+                    {
+                        _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ImportAbandoned, $"filed:{filedRows}");
+                        return;
+                    }
+                    importOptions.SkipFiledPeriods = true;
+                }
+
                 // Import Tier 1 data
                 await BackUpBeforeRiskyChangeAsync();
                 var importCts = new CancellationTokenSource();
@@ -3747,6 +3767,22 @@ public partial class App : Application
                 // Stop the estimate timer and wait for it to exit cleanly
                 estimateTimerCts.Cancel();
                 try { await timerTask; } catch (OperationCanceledException) { }
+
+                // Sheets the AI read are counted only now, so those rows are asked about unless the user already chose to skip them.
+                var aiFiledRows = importOptions.SkipFiledPeriods
+                    ? 0
+                    : allProcessedChunks.Sum(chunks => importService.CountFiledPeriodRows(companyData, chunks));
+                if (aiFiledRows > 0)
+                {
+                    _mainWindowViewModel?.HideLoading();
+                    if (!await ConfirmFiledRowsAsync(aiFiledRows))
+                    {
+                        RollBackUnfinishedImport(companyData, rollbackSnapshot);
+                        _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ImportAbandoned, $"filed:{aiFiledRows}");
+                        return;
+                    }
+                    importOptions.SkipFiledPeriods = true;
+                }
 
                 // Phase B: Import sequentially (CompanyData mutation is not thread-safe).
                 // With mapped sheets too, the copy was taken before those went in.

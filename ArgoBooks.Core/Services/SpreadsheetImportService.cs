@@ -42,6 +42,12 @@ public class ImportOptions
     /// <summary>Marks the expenses and revenue this import creates, so later corrections to them can be counted. Null for none.</summary>
     public string? ImportSource { get; set; }
 
+    /// <summary>When true, rows dated in a filed sales tax period, or that would change a record dated in one, are left out.</summary>
+    public bool SkipFiledPeriods { get; set; }
+
+    /// <summary>How many rows were left out for being in a filed sales tax period, across every sheet of the import.</summary>
+    public int LockedSkippedCount { get; set; }
+
     /// <summary>
     /// Tracks the number of records actually skipped during import.
     /// Reset before each sheet import. Used internally by import methods.
@@ -141,7 +147,8 @@ public enum ImportEntityResult
     Failed,
     Inserted,
     Updated,
-    SkippedExisting
+    SkippedExisting,
+    SkippedFiled
 }
 
 /// <summary>
@@ -785,6 +792,18 @@ public class SpreadsheetImportService
                     sheetResult.Inserted++;
                 else if (singleResult == ImportEntityResult.Updated)
                     sheetResult.Updated++;
+                else if (singleResult == ImportEntityResult.SkippedFiled)
+                {
+                    const string filedReason = "Dated in a filed sales tax return";
+                    sheetResult.Skipped++;
+                    sheetResult.SkipReasons.Add(filedReason);
+                    sheetResult.UnimportedRows.Add(new UnimportedRow
+                    {
+                        Sheet = sheetName,
+                        Reason = filedReason,
+                        RawValue = ExtractEntityId(entityJson) ?? entityJson.GetRawText()
+                    });
+                }
                 else if (singleResult == ImportEntityResult.SkippedExisting)
                 {
                     var skipReason = $"Existing {chunkEntityType} record skipped";
@@ -1009,6 +1028,7 @@ public class SpreadsheetImportService
         string sheetName, ImportOptions? options = null)
     {
         var countBefore = GetEntityCount(data, sheetType);
+        var lockedBefore = options?.LockedSkippedCount ?? 0;
         if (options != null)
         {
             options.SkippedCount = 0;
@@ -1057,6 +1077,13 @@ public class SpreadsheetImportService
                 result.SkipReasons.Add($"{result.Skipped} {sheetType} records skipped (already exist)");
         }
 
+        var lockedSkipped = (options?.LockedSkippedCount ?? 0) - lockedBefore;
+        if (lockedSkipped > 0)
+        {
+            result.Skipped += lockedSkipped;
+            result.SkipReasons.Add($"{lockedSkipped} rows dated in a filed sales tax return");
+        }
+
         // Detect rows that were silently dropped (e.g., title rows, blank rows, summary rows). Only meaningful where one row maps to one entity.
         bool rowMapsToEntity = sheetType is not (
             SpreadsheetSheetType.RentalRecords or SpreadsheetSheetType.PurchaseOrderLineItems
@@ -1080,6 +1107,115 @@ public class SpreadsheetImportService
         }
 
         return result;
+    }
+
+    /// <summary>Whether a row's new date, or the date of the record it would change, is in a filed period.</summary>
+    private static bool TouchesFiledPeriod(CompanyData data, bool existingLocked, DateTime? newDate) =>
+        existingLocked || newDate is { } date && date != DateTime.MinValue && FiledPeriodLock.IsLocked(data, date);
+
+    /// <summary>True, and counted, when the import is leaving filed-period rows out and this one is in a filed period.</summary>
+    private static bool SkipsForFiledPeriod(ImportOptions? options, CompanyData data, bool existingLocked, DateTime? newDate)
+    {
+        if (options?.SkipFiledPeriods != true || !TouchesFiledPeriod(data, existingLocked, newDate))
+            return false;
+        options.LockedSkippedCount++;
+        return true;
+    }
+
+    /// <summary>The rows of a sheet the import would leave out as being in a filed period; the company is not changed.</summary>
+    public int CountFiledPeriodRows(CompanyData data, SpreadsheetSheetType type, List<string> headers, List<List<object?>> rows)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        if (data.SalesTaxFilings.All(f => f.Unlocked) || type is not (SpreadsheetSheetType.Expenses or SpreadsheetSheetType.Revenue
+                or SpreadsheetSheetType.Payments or SpreadsheetSheetType.Invoices))
+            return 0;
+
+        BeginSheet(rows);
+        var count = 0;
+        foreach (var row in rows)
+        {
+            var id = GetString(row, headers, "ID");
+            if (type == SpreadsheetSheetType.Invoices && string.IsNullOrWhiteSpace(id))
+                id = GetString(row, headers, "Invoice #");
+            var hasId = !string.IsNullOrWhiteSpace(id);
+
+            var touches = type switch
+            {
+                SpreadsheetSheetType.Expenses => data.Expenses.FirstOrDefault(e => hasId && e.Id == id) is var expense
+                    && TouchesFiledPeriod(data, expense != null && FiledPeriodLock.IsLocked(data, expense.Date), GetDateTime(row, headers, "Date")),
+                SpreadsheetSheetType.Revenue => data.Revenues.FirstOrDefault(r => hasId && r.Id == id) is var revenue
+                    && TouchesFiledPeriod(data, revenue != null && FiledPeriodLock.IsLocked(data, revenue.Date), GetDateTime(row, headers, "Date")),
+                SpreadsheetSheetType.Payments => data.Payments.FirstOrDefault(p => hasId && p.Id == id) is var payment
+                    && TouchesFiledPeriod(data, payment is { IsRefund: true } && FiledPeriodLock.IsLocked(data, payment.Date),
+                        payment is { IsRefund: true } ? GetDateTime(row, headers, "Date") : null),
+                _ => data.Invoices.FirstOrDefault(i => hasId && i.Id == id) is var invoice
+                    && TouchesFiledPeriod(data, invoice != null && FiledPeriodLock.IsInvoiceLocked(data, invoice), GetDateTime(row, headers, "Issue Date"))
+            };
+            if (touches) count++;
+        }
+        return count;
+    }
+
+    /// <summary>The rows of the included mapped sheets that the import would leave out as being in a filed period.</summary>
+    public int CountFiledPeriodRows(CompanyData data, string filePath, SpreadsheetAnalysisResult analysis)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        return MappedTier1Sheets(filePath, analysis).Sum(sheet => CountFiledPeriodRows(data, sheet.Type, sheet.Headers, sheet.Rows));
+    }
+
+    /// <summary>The AI-read rows that the import would leave out as being in a filed period.</summary>
+    public int CountFiledPeriodRows(CompanyData data, IEnumerable<LlmProcessedData> processedData)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        return processedData.Sum(chunk => chunk.Entities.Count(entity =>
+            entity.ValueKind == JsonValueKind.Object && AiRowTouchesFiledPeriod(data, chunk.EntityType, entity, GivenFields(entity))));
+    }
+
+    private static bool AiRowTouchesFiledPeriod(CompanyData data, SpreadsheetSheetType type, JsonElement json, HashSet<string> given)
+    {
+        if (data.SalesTaxFilings.All(f => f.Unlocked))
+            return false;
+
+        try
+        {
+            var raw = json.GetRawText();
+            switch (type)
+            {
+                case SpreadsheetSheetType.Expenses:
+                {
+                    if (JsonSerializer.Deserialize<Expense>(raw, ImportJsonOptions) is not { } expense) return false;
+                    var existing = string.IsNullOrEmpty(expense.Id) ? null : data.Expenses.FirstOrDefault(e => e.Id == expense.Id);
+                    return TouchesFiledPeriod(data, existing != null && FiledPeriodLock.IsLocked(data, existing.Date), given.Contains("date") ? expense.Date : null);
+                }
+                case SpreadsheetSheetType.Revenue:
+                {
+                    if (JsonSerializer.Deserialize<Revenue>(raw, ImportJsonOptions) is not { } revenue) return false;
+                    var existing = string.IsNullOrEmpty(revenue.Id) ? null : data.Revenues.FirstOrDefault(r => r.Id == revenue.Id);
+                    return TouchesFiledPeriod(data, existing != null && FiledPeriodLock.IsLocked(data, existing.Date), given.Contains("date") ? revenue.Date : null);
+                }
+                case SpreadsheetSheetType.Payments:
+                {
+                    if (JsonSerializer.Deserialize<Payment>(raw, ImportJsonOptions) is not { } payment) return false;
+                    var existing = string.IsNullOrEmpty(payment.Id) ? null : data.Payments.FirstOrDefault(p => p.Id == payment.Id);
+                    var isRefund = payment.IsRefund || existing is { IsRefund: true };
+                    return TouchesFiledPeriod(data, existing is { IsRefund: true } && FiledPeriodLock.IsLocked(data, existing.Date),
+                        isRefund && given.Contains("date") ? payment.Date : null);
+                }
+                case SpreadsheetSheetType.Invoices:
+                {
+                    if (JsonSerializer.Deserialize<Invoice>(raw, ImportJsonOptions) is not { } invoice) return false;
+                    var id = string.IsNullOrEmpty(invoice.Id) ? invoice.InvoiceNumber : invoice.Id;
+                    var existing = string.IsNullOrEmpty(id) ? null : data.Invoices.FirstOrDefault(i => i.Id == id);
+                    return TouchesFiledPeriod(data, existing != null && FiledPeriodLock.IsInvoiceLocked(data, existing), given.Contains("issueDate") ? invoice.IssueDate : null);
+                }
+                default:
+                    return false;
+            }
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
     }
 
     /// <summary>
@@ -1781,6 +1917,12 @@ public class SpreadsheetImportService
         var opts = ImportJsonOptions;
         var skipExisting = options?.SkipExistingRecords == true;
         var given = GivenFields(entityJson);
+
+        if (options?.SkipFiledPeriods == true && AiRowTouchesFiledPeriod(data, entityType, entityJson, given))
+        {
+            options.LockedSkippedCount++;
+            return ImportEntityResult.SkippedFiled;
+        }
 
         // An update changes only what the row gives, as the column import does; a new record takes
         // the row as it is. Derived fields the importer works out from given ones count as given.
@@ -3831,6 +3973,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
 
             var existing = data.Invoices.FirstOrDefault(i => i.Id == invoiceId);
             if (options?.SkipExistingRecords == true && existing != null) { options.SkippedCount++; continue; }
+            if (SkipsForFiledPeriod(options, data, existing != null && FiledPeriodLock.IsInvoiceLocked(data, existing), issueDate)) continue;
 
             var invoice = existing ?? new Invoice();
 
@@ -3927,6 +4070,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
 
             var existing = data.Expenses.FirstOrDefault(p => p.Id == id);
             if (options?.SkipExistingRecords == true && existing != null) { options.SkippedCount++; continue; }
+            if (SkipsForFiledPeriod(options, data, existing != null && FiledPeriodLock.IsLocked(data, existing.Date), date)) continue;
 
             var purchase = existing ?? new Expense { ImportSource = options?.ImportSource };
             (DateTime Date, string Currency)? costedAt = existing == null ? null : CostedAt(existing);
@@ -4215,6 +4359,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
 
             var existing = data.Payments.FirstOrDefault(p => p.Id == id);
             if (options?.SkipExistingRecords == true && existing != null) { options.SkippedCount++; continue; }
+            if (SkipsForFiledPeriod(options, data, existing is { IsRefund: true } && FiledPeriodLock.IsLocked(data, existing.Date), existing is { IsRefund: true } ? date : null)) continue;
 
             var payment = existing ?? new Payment();
 
@@ -4670,6 +4815,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
 
             var existing = data.Revenues.FirstOrDefault(s => s.Id == id);
             if (options?.SkipExistingRecords == true && existing != null) { options.SkippedCount++; continue; }
+            if (SkipsForFiledPeriod(options, data, existing != null && FiledPeriodLock.IsLocked(data, existing.Date), date)) continue;
 
             var revenue = existing ?? new Revenue { ImportSource = options?.ImportSource };
             var invoiceBefore = existing?.InvoiceId;

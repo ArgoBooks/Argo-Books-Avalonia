@@ -656,7 +656,7 @@ The payment is never an expense: the tax was never the business's money, so prof
 - **Bank Matching:** a return's payment can be matched to a money-out bank line, and a refund to a money-in one, like an expense (`BookRecordType.SalesTaxFiling`).
 - **Spreadsheet export:** a Sales Tax Filings sheet lists each return paid in the range. It is export only, like pay runs: a return records what was reported to the government, so an import skips the sheet.
 
-A filed period's figures aren't locked. If a sale or purchase in it changes after filing, its row says how much more or less it now owes, and that difference is part of what the page shows as owed now, to be put right on the next return.
+A filed period locks the sales, purchases and refunds dated in it, including credit notes and write-offs, until the return is unlocked on the Sales Tax page (`FiledPeriodLock`). A change that gets in anyway, through a sync or an undo, is put back (`FiledPeriodGuard`), and an import leaves out the rows dated in a filed period. If a sale or purchase in an unlocked return changes after filing, its row says how much more or less it now owes, and that difference is part of what the page shows as owed now, to be put right on the next return.
 
 ### Reminder
 
