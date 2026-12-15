@@ -178,7 +178,7 @@ public class BankLineImportService(UsdRateSource? rates = null)
                     Amount = Math.Abs(r.Line.Amount),
                     Currency = companyCurrency,
                     Description = r.Line.Description.Trim(),
-                    ImportSource = "Bank statement",
+                    ImportSource = importSource ?? "Bank statement",
                     CreatedAt = DateTime.UtcNow
                 };
 

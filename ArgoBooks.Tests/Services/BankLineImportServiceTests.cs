@@ -312,6 +312,20 @@ public class BankLineImportServiceTests
         Assert.Equal("S1", expense.BankMatchedLineId);
     }
 
+    [Theory]
+    [InlineData("statement.csv", "statement.csv")]
+    [InlineData(null, "Bank statement")]
+    public void CreateFromLines_OwnerMoneyLine_IsTaggedWithTheStatementFile(string? importSource, string expected)
+    {
+        var data = new CompanyData();
+        var line = new BankStatementLine { Id = "L1", Date = new DateTime(2026, 4, 5), Description = "OWNER", Amount = 100m };
+
+        new BankLineImportService().CreateFromLines(
+            data, [new BankLineResolution { Line = line, Type = BookRecordType.OwnerMoney }], importSource: importSource);
+
+        Assert.Equal(expected, Assert.Single(data.OwnerMoney).ImportSource);
+    }
+
     [Fact]
     public void CreateFromLines_OwnerMoneyLineOfZero_CreatesNoEntry()
     {
