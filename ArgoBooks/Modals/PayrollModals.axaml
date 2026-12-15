@@ -593,10 +593,10 @@
                                                IsVisible="{Binding Roe.ShowCommentWarning}" />
                                 </StackPanel>
 
-                                <!-- Everything still missing, at once. -->
-                                <Border Background="{DynamicResource ErrorBackgroundBrush}"
+                                <!-- Everything missing from other screens, at once. -->
+                                <Border Background="{DynamicResource SurfaceAltBrush}"
                                         CornerRadius="8" Padding="14"
-                                        IsVisible="{Binding !Roe.CanExport}">
+                                        IsVisible="{Binding Roe.HasProblems}">
                                     <StackPanel Spacing="6">
                                         <TextBlock Text="{loc:Loc 'Before this can be exported'}"
                                                    FontSize="13" FontWeight="SemiBold"

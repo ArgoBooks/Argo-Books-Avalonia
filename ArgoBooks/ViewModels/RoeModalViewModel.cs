@@ -136,7 +136,11 @@ public partial class RoeModalViewModel : ViewModelBase
     /// it is being shown or hidden in the same pass is how you get a torn visual tree.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasProblems))]
     private IReadOnlyList<string> _problems = [];
+
+    /// <summary>Missing boxes on this form show under the box itself, so only the rest get the list.</summary>
+    public bool HasProblems => Problems.Count > 0;
 
     /// <summary>
     /// What validation said about one box, held back until Save has been pressed, on the same
