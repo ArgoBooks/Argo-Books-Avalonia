@@ -106,6 +106,10 @@ public class Form1099NecTests
         Assert.Contains(problems, p => p.Field == T4ProblemField.ContactPhone);
         Assert.Contains(problems, p => p.Message == "Jordan Lee: add their address on the supplier form.");
         Assert.Contains(problems, p => p.Message == "Jordan Lee: an SSN or EIN has 9 digits. Check it on the supplier form.");
+        var noName = Slip(Person());
+        noName.Surname = string.Empty;
+        Assert.Contains(Form1099NecService.Validate(Valid(noName)),
+            p => p.Message == "Jordan Lee: add their last name in the Contractor section of the supplier form.");
         Assert.Empty(Form1099NecService.Validate(Valid(Slip(Person()))));
     }
 

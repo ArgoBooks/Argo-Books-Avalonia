@@ -108,6 +108,11 @@ public static class Form1099NecService
                 problems.Add($"{name}: add their address on the supplier form.");
             }
 
+            if (slip.Kind == ContractorKind.Person && string.IsNullOrWhiteSpace(slip.Surname))
+            {
+                problems.Add($"{name}: add their last name in the Contractor section of the supplier form.");
+            }
+
             if (ContractorDetails.Check(slip.Tin, slip.Kind, unitedStates: true) == TaxNumberIssue.NotNineDigits)
             {
                 problems.Add($"{name}: an SSN or EIN has 9 digits. Check it on the supplier form.");
