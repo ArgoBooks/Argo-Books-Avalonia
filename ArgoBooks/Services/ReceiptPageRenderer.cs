@@ -10,10 +10,10 @@ namespace ArgoBooks.Services;
 /// <summary>
 /// Resolves a receipt's displayable page image paths, rendering PDFs to one JPEG per page
 /// (cached in temp) and orienting raster images. Shared by every full-size receipt viewer so the
-/// PDF-vs-image branching, page naming, and temp caching live in one place. Page files are named
-/// <c>&lt;key&gt;_p{n}.jpg</c> (1-based) and the page count is cached in a
-/// <c>&lt;key&gt;.pagecount</c> marker so the viewer can reuse pages already rendered for the
-/// card thumbnail and skip re-rendering them.
+/// PDF-vs-image branching, page naming, and temp caching live in one place. Viewer pages are named
+/// <c>&lt;key&gt;_page{n}.jpg</c> (1-based), apart from the smaller card thumbnail at
+/// <c>&lt;key&gt;_p1.jpg</c>, and the page count is cached in a <c>&lt;key&gt;.pagecount</c> marker
+/// so the viewer knows the full set before it renders.
 ///
 /// Every receipt shares the one temp folder, so a receipt's key is its id plus a hash of its file.
 /// File names repeat (Scan.pdf, IMG_0001.jpg) and so do ids across companies, and a shared key
@@ -29,9 +29,9 @@ public static class ReceiptPageRenderer
 
     private sealed record CachedKey(string FileData, string Key);
 
-    /// <summary>Path of the JPEG for a given 0-based page index of a receipt.</summary>
-    public static string PagePath(Receipt receipt, int zeroBasedIndex)
-        => KeyedPagePath(CacheKey(receipt), zeroBasedIndex);
+    /// <summary>Path of the card thumbnail of a PDF receipt's first page.</summary>
+    public static string ThumbnailPath(Receipt receipt)
+        => Path.Combine(TempDir, $"{CacheKey(receipt)}_p1.jpg");
 
     /// <summary>
     /// Path of the cached image for a non-PDF receipt. Keeps the receipt file's extension, which
@@ -90,7 +90,7 @@ public static class ReceiptPageRenderer
         => $"{SafeFileName.Create(Path.GetFileNameWithoutExtension(name), "receipt")}-{Convert.ToHexString(SHA256.HashData(bytes))[..12]}";
 
     private static string KeyedPagePath(string key, int zeroBasedIndex)
-        => Path.Combine(TempDir, $"{key}_p{zeroBasedIndex + 1}.jpg");
+        => Path.Combine(TempDir, $"{key}_page{zeroBasedIndex + 1}.jpg");
 
     private static string PageCountMarkerPath(string key) => Path.Combine(TempDir, $"{key}.pagecount");
 
@@ -121,8 +121,7 @@ public static class ReceiptPageRenderer
     /// <summary>
     /// Returns the page image paths for a receipt, in order. PDFs render all pages; raster images
     /// return a single oriented file. Returns an empty list when there is no data or rendering
-    /// fails. Pages already on disk (e.g. the card's first-page thumbnail) are reused, and only
-    /// missing pages are rendered.
+    /// fails. Pages the viewer already rendered are reused, and only missing pages are rendered.
     /// </summary>
     /// <param name="receipt">The receipt to render.</param>
     /// <param name="onPage">

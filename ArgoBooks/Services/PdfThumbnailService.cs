@@ -28,11 +28,21 @@ public sealed class PdfThumbnailService
 
     private PdfThumbnailService() { }
 
+    /// <summary>108 dots per inch, which is plenty for a page shown as a small card.</summary>
+    public const double ThumbnailScale = 1.5;
+
+    /// <summary>216 dots per inch, so a page someone can zoom into stays sharp.</summary>
+    public const double FullPageScale = 3;
+
+    private static string Js(double scale) => scale.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
     /// <summary>
     /// Renders the first page of a PDF as a JPEG and reports the document's total page count.
     /// Used for fast card/thumbnail previews. Returns null on failure.
     /// </summary>
-    public async Task<(byte[] Image, int PageCount)?> RenderPdfFirstPageAsync(byte[] pdfData)
+    /// <param name="pdfData">The PDF bytes.</param>
+    /// <param name="scale"><see cref="FullPageScale"/> when the page is shown with a zoom.</param>
+    public async Task<(byte[] Image, int PageCount)?> RenderPdfFirstPageAsync(byte[] pdfData, double scale = ThumbnailScale)
     {
         if (!PlatformSupportsWebView)
             return null;
@@ -41,15 +51,16 @@ public sealed class PdfThumbnailService
         if (!Dispatcher.UIThread.CheckAccess())
         {
             return await Dispatcher.UIThread.InvokeAsync(
-                () => RenderPdfFirstPageCoreAsync(pdfData),
+                () => RenderPdfFirstPageCoreAsync(pdfData, scale),
                 DispatcherPriority.Background);
         }
 
-        return await RenderPdfFirstPageCoreAsync(pdfData);
+        return await RenderPdfFirstPageCoreAsync(pdfData, scale);
     }
 
     /// <summary>
-    /// Renders pages of a PDF as JPEGs, in page order. Returns the pages that were actually
+    /// Renders pages of a PDF as JPEGs at <see cref="FullPageScale"/>, in page order, since every
+    /// caller shows them full size with a zoom. Returns the pages that were actually
     /// rendered (excluding any in <paramref name="skipZeroBasedPages"/>), or null if none could be
     /// rendered.
     /// </summary>
@@ -83,7 +94,7 @@ public sealed class PdfThumbnailService
     private static bool PlatformSupportsWebView =>
         OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() || OperatingSystem.IsLinux();
 
-    private async Task<(byte[] Image, int PageCount)?> RenderPdfFirstPageCoreAsync(byte[] pdfData)
+    private async Task<(byte[] Image, int PageCount)?> RenderPdfFirstPageCoreAsync(byte[] pdfData, double scale)
     {
         await _renderLock.WaitAsync();
         try
@@ -100,7 +111,7 @@ public sealed class PdfThumbnailService
             var pdfBase64 = Convert.ToBase64String(pdfData);
             System.Diagnostics.Debug.WriteLine($"PdfThumbnail: invoking render for {pdfBase64.Length} chars of base64");
 
-            await _webView.InvokeScript($"window.__renderAndPost('{pdfBase64}')");
+            await _webView.InvokeScript($"window.__renderAndPost('{pdfBase64}', {Js(scale)})");
 
             System.Diagnostics.Debug.WriteLine("PdfThumbnail: waiting for render result...");
             if (!await WaitWhileDrainingAsync(_renderTcs.Task, 15000))
@@ -166,10 +177,10 @@ public sealed class PdfThumbnailService
             var skipCsv = skipZeroBasedPages is { Count: > 0 }
                 ? string.Join(",", skipZeroBasedPages)
                 : string.Empty;
-            await _webView.InvokeScript($"window.__renderAllAndPost('{pdfBase64}', '{skipCsv}')");
+            await _webView.InvokeScript($"window.__renderAllAndPost('{pdfBase64}', '{skipCsv}', {Js(FullPageScale)})");
 
-            // Scale timeout with size: base 20s + 4s per 100KB, capped at 120s.
-            var timeoutMs = Math.Min(120_000, 20_000 + pdfData.Length / 1024 / 100 * 4_000);
+            // Scale timeout with size: base 40s + 4s per 100KB, capped at 120s.
+            var timeoutMs = Math.Min(120_000, 40_000 + pdfData.Length / 1024 / 100 * 4_000);
             await WaitWhileDrainingAsync(doneTcs.Task, timeoutMs);
 
             // Return whatever rendered (null only if nothing succeeded).
@@ -523,27 +534,26 @@ public sealed class PdfThumbnailService
         return bytes;
     }
 
-    function renderPageToJpeg(page) {
-        var scale = 1.5;
+    function renderPageToJpeg(page, scale) {
         var viewport = page.getViewport({ scale: scale });
         var canvas = document.createElement('canvas');
         canvas.width = viewport.width;
         canvas.height = viewport.height;
         var ctx = canvas.getContext('2d');
         return page.render({ canvasContext: ctx, viewport: viewport }).promise.then(function() {
-            return canvas.toDataURL('image/jpeg', 0.85);
+            return canvas.toDataURL('image/jpeg', 0.92);
         });
     }
 
     // Called from C# via InvokeScript, renders first page + reports page count.
     // Posts "render-result:<count>:<dataUrl>".
-    window.__renderAndPost = function(base64Data) {
+    window.__renderAndPost = function(base64Data, scale) {
         try {
             var bytes = b64ToBytes(base64Data);
             pdfjsLib.getDocument({ data: bytes }).promise.then(function(pdf) {
                 var count = pdf.numPages;
                 return pdf.getPage(1).then(function(page) {
-                    return renderPageToJpeg(page).then(function(url) {
+                    return renderPageToJpeg(page, scale).then(function(url) {
                         postMsg('render-result:' + count + ':' + url);
                     });
                 });
@@ -556,7 +566,7 @@ public sealed class PdfThumbnailService
     };
 
     // Renders pages sequentially. Posts "render-page:<index>:<dataUrl>" per rendered page, then "render-done:<count>". Sequential to avoid spiking memory on large PDFs.
-    window.__renderAllAndPost = function(base64Data, skipCsv) {
+    window.__renderAllAndPost = function(base64Data, skipCsv, scale) {
         try {
             var skip = {};
             if (skipCsv) {
@@ -574,7 +584,7 @@ public sealed class PdfThumbnailService
                     var pageNum = i;
                     if (skip[pageNum - 1]) { i++; next(); return; }
                     pdf.getPage(pageNum).then(function(page) {
-                        return renderPageToJpeg(page);
+                        return renderPageToJpeg(page, scale);
                     }).then(function(url) {
                         postMsg('render-page:' + (pageNum - 1) + ':' + url);
                         i++; next();
