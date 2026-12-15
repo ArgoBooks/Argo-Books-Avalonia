@@ -6,6 +6,8 @@ using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.Contractors;
+using ArgoBooks.Core.Services.Payroll;
 using ArgoBooks.Core.Validation;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
@@ -120,6 +122,107 @@ public partial class SupplierModalsViewModel : ViewModelBase
     private string _modalNotes = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowContractorFields))]
+    private bool _modalIsContractor;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsPersonContractor), nameof(IsBusinessContractor), nameof(IsCorporationContractor),
+        nameof(TaxNumberLabel), nameof(TaxNumberHint), nameof(ShowTaxNumberHint), nameof(ShowCorporationNote), nameof(TaxNumberError), nameof(HasTaxNumberError))]
+    private ContractorKind _modalContractorKind = ContractorKind.Person;
+
+    [ObservableProperty]
+    private string _modalTaxGivenName = string.Empty;
+
+    [ObservableProperty]
+    private string _modalTaxSurname = string.Empty;
+
+    [ObservableProperty]
+    private string _modalTaxLegalName = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TaxNumberError), nameof(HasTaxNumberError))]
+    private string _modalTaxNumber = string.Empty;
+
+    // Read each time the form opens, since the company's country can change between opens.
+    private bool _isCanadaCompany;
+    private bool _isUnitedStatesCompany;
+
+    /// <summary>Whether the company is in Canada or the United States, the two countries that have contractor slips.</summary>
+    public bool ShowContractorSection => _isCanadaCompany || _isUnitedStatesCompany;
+
+    /// <summary>Whether the name and number fields show, which is only while the box is ticked.</summary>
+    public bool ShowContractorFields => ModalIsContractor;
+
+    /// <summary>Whether the company files US slips instead of Canadian ones.</summary>
+    public bool IsUnitedStatesCompany => _isUnitedStatesCompany;
+
+    public bool IsPersonContractor
+    {
+        get => ModalContractorKind == ContractorKind.Person;
+        set { if (value) ModalContractorKind = ContractorKind.Person; }
+    }
+
+    public bool IsBusinessContractor
+    {
+        get => ModalContractorKind == ContractorKind.Business;
+        set { if (value) ModalContractorKind = ContractorKind.Business; }
+    }
+
+    public bool IsCorporationContractor
+    {
+        get => ModalContractorKind == ContractorKind.Corporation;
+        set { if (value) ModalContractorKind = ContractorKind.Corporation; }
+    }
+
+    public string ContractorLabel => _isUnitedStatesCompany
+        ? "Contractor (gets a 1099-NEC)".Translate()
+        : "Contractor (gets a T4A slip)".Translate();
+
+    public string TaxNumberLabel => (_isUnitedStatesCompany, IsPersonContractor) switch
+    {
+        (false, true) => "SIN".Translate(),
+        (false, false) => "Business number".Translate(),
+        (true, true) => "SSN".Translate(),
+        _ => "EIN".Translate()
+    };
+
+    public string TaxNumberHint => !_isUnitedStatesCompany && !IsPersonContractor
+        ? "All 15 characters, such as 123456789RT0001".Translate()
+        : string.Empty;
+
+    public bool ShowTaxNumberHint => TaxNumberHint.Length > 0;
+
+    public bool ShowCorporationNote => _isUnitedStatesCompany && ModalContractorKind == ContractorKind.Corporation;
+
+    /// <summary>The problem with the number as typed, shown under the box and never blocking the save.</summary>
+    public string TaxNumberError => ContractorDetails.Check(ModalTaxNumber, ModalContractorKind, _isUnitedStatesCompany) switch
+    {
+        TaxNumberIssue.BadSin => "This isn't a valid SIN. Check the 9 digits.".Translate(),
+        TaxNumberIssue.PartialBusinessNumber => "Enter all 15 characters, such as 123456789RT0001, not just the first 9 digits.".Translate(),
+        TaxNumberIssue.BadBusinessNumber => "A business number looks like 123456789RT0001.".Translate(),
+        TaxNumberIssue.NotNineDigits => "This should be 9 digits.".Translate(),
+        _ => string.Empty
+    };
+
+    public bool HasTaxNumberError => TaxNumberError.Length > 0;
+
+    private void RefreshContractorCountry()
+    {
+        var country = App.CompanyManager?.CompanyData?.Settings.Company.Country;
+        _isCanadaCompany = CraFormat.IsCanada(country);
+        _isUnitedStatesCompany = CraFormat.IsUnitedStates(country);
+        OnPropertyChanged(nameof(ShowContractorSection));
+        OnPropertyChanged(nameof(IsUnitedStatesCompany));
+        OnPropertyChanged(nameof(ContractorLabel));
+        OnPropertyChanged(nameof(TaxNumberLabel));
+        OnPropertyChanged(nameof(TaxNumberHint));
+        OnPropertyChanged(nameof(ShowTaxNumberHint));
+        OnPropertyChanged(nameof(ShowCorporationNote));
+        OnPropertyChanged(nameof(TaxNumberError));
+        OnPropertyChanged(nameof(HasTaxNumberError));
+    }
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasValidationMessage))]
     private string? _modalError;
 
@@ -198,6 +301,7 @@ public partial class SupplierModalsViewModel : ViewModelBase
     private sealed record EditState(
         string Id, string Name, string Email, string Phone, string Website,
         string StreetAddress, string City, string StateProvince, string PostalCode, string Country, string Notes,
+        bool IsContractor, ContractorKind Kind, string GivenName, string Surname, string LegalName, string TaxNumber,
         bool AvatarChanged);
 
     // The form as the edit modal opened, for change detection.
@@ -206,6 +310,7 @@ public partial class SupplierModalsViewModel : ViewModelBase
     private EditState Capture() => new(
         ModalId.Trim(), ModalSupplierName, ModalEmail, ModalPhone, ModalWebsite,
         ModalStreetAddress, ModalCity, ModalStateProvince, ModalPostalCode, ModalCountry, ModalNotes,
+        ModalIsContractor, ModalContractorKind, ModalTaxGivenName.Trim(), ModalTaxSurname.Trim(), ModalTaxLegalName.Trim(), ModalTaxNumber.Trim(),
         _pendingAvatarSourcePath != null || _pendingFaviconBytes != null || _shouldRemoveAvatarOnSave);
 
     /// <summary>
@@ -222,6 +327,11 @@ public partial class SupplierModalsViewModel : ViewModelBase
         !string.IsNullOrWhiteSpace(ModalPostalCode) ||
         !string.IsNullOrWhiteSpace(ModalCountry) ||
         !string.IsNullOrWhiteSpace(ModalNotes) ||
+        ModalIsContractor ||
+        !string.IsNullOrWhiteSpace(ModalTaxGivenName) ||
+        !string.IsNullOrWhiteSpace(ModalTaxSurname) ||
+        !string.IsNullOrWhiteSpace(ModalTaxLegalName) ||
+        !string.IsNullOrWhiteSpace(ModalTaxNumber) ||
         HasModalAvatar;
 
     /// <summary>
@@ -396,6 +506,7 @@ public partial class SupplierModalsViewModel : ViewModelBase
     {
         _editingSupplier = null;
         ClearModalFields();
+        RefreshContractorCountry();
         IsAddModalOpen = true;
     }
 
@@ -454,6 +565,12 @@ public partial class SupplierModalsViewModel : ViewModelBase
                 Country = string.IsNullOrWhiteSpace(ModalCountry) ? string.Empty : ModalCountry.Trim()
             },
             Notes = string.IsNullOrWhiteSpace(ModalNotes) ? string.Empty : ModalNotes.Trim(),
+            IsContractor = ModalIsContractor,
+            ContractorKind = ModalContractorKind,
+            TaxGivenName = ModalTaxGivenName.Trim(),
+            TaxSurname = ModalTaxSurname.Trim(),
+            TaxLegalName = ModalTaxLegalName.Trim(),
+            TaxNumber = ContractorDetails.Normalize(ModalTaxNumber, ModalContractorKind, _isUnitedStatesCompany),
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
@@ -571,6 +688,13 @@ public partial class SupplierModalsViewModel : ViewModelBase
         ModalPostalCode = supplier.Address.ZipCode;
         ModalCountry = supplier.Address.Country;
         ModalNotes = supplier.Notes;
+        RefreshContractorCountry();
+        ModalIsContractor = supplier.IsContractor;
+        ModalContractorKind = supplier.ContractorKind;
+        ModalTaxGivenName = supplier.TaxGivenName;
+        ModalTaxSurname = supplier.TaxSurname;
+        ModalTaxLegalName = supplier.TaxLegalName;
+        ModalTaxNumber = supplier.TaxNumber;
 
         _original = Capture();
 
@@ -620,6 +744,12 @@ public partial class SupplierModalsViewModel : ViewModelBase
             Country = _editingSupplier.Address.Country
         };
         var oldNotes = _editingSupplier.Notes;
+        var oldIsContractor = _editingSupplier.IsContractor;
+        var oldKind = _editingSupplier.ContractorKind;
+        var oldGivenName = _editingSupplier.TaxGivenName;
+        var oldSurname = _editingSupplier.TaxSurname;
+        var oldLegalName = _editingSupplier.TaxLegalName;
+        var oldTaxNumber = _editingSupplier.TaxNumber;
 
         var newId = ModalId.Trim();
         var newName = ModalSupplierName.Trim();
@@ -635,6 +765,12 @@ public partial class SupplierModalsViewModel : ViewModelBase
             Country = string.IsNullOrWhiteSpace(ModalCountry) ? string.Empty : ModalCountry.Trim()
         };
         var newNotes = string.IsNullOrWhiteSpace(ModalNotes) ? string.Empty : ModalNotes.Trim();
+        var newIsContractor = ModalIsContractor;
+        var newKind = ModalContractorKind;
+        var newGivenName = ModalTaxGivenName.Trim();
+        var newSurname = ModalTaxSurname.Trim();
+        var newLegalName = ModalTaxLegalName.Trim();
+        var newTaxNumber = ContractorDetails.Normalize(ModalTaxNumber, ModalContractorKind, _isUnitedStatesCompany);
 
         // Check if anything actually changed
         var hasIdChange = oldId != newId;
@@ -648,7 +784,13 @@ public partial class SupplierModalsViewModel : ViewModelBase
                          oldAddress.State != newAddress.State ||
                          oldAddress.ZipCode != newAddress.ZipCode ||
                          oldAddress.Country != newAddress.Country ||
-                         oldNotes != newNotes;
+                         oldNotes != newNotes ||
+                         oldIsContractor != newIsContractor ||
+                         oldKind != newKind ||
+                         oldGivenName != newGivenName ||
+                         oldSurname != newSurname ||
+                         oldLegalName != newLegalName ||
+                         oldTaxNumber != newTaxNumber;
 
         var hasAvatarChanges = _pendingAvatarSourcePath != null
                             || _pendingFaviconBytes != null
@@ -709,6 +851,12 @@ public partial class SupplierModalsViewModel : ViewModelBase
         var newAddr = $"{newAddress.Street}, {newAddress.City}, {newAddress.State} {newAddress.ZipCode}".Trim(' ', ',');
         if (oldAddr != newAddr) changes["Address"] = new FieldChange { OldValue = oldAddr, NewValue = newAddr };
         if (oldNotes != newNotes) changes["Notes"] = new FieldChange { OldValue = oldNotes, NewValue = newNotes };
+        if (oldIsContractor != newIsContractor) changes["Contractor"] = new FieldChange { OldValue = oldIsContractor.ToString(), NewValue = newIsContractor.ToString() };
+        if (oldKind != newKind) changes["Contractor type"] = new FieldChange { OldValue = oldKind.ToString(), NewValue = newKind.ToString() };
+        if (oldGivenName != newGivenName) changes["Tax first name"] = new FieldChange { OldValue = oldGivenName, NewValue = newGivenName };
+        if (oldSurname != newSurname) changes["Tax last name"] = new FieldChange { OldValue = oldSurname, NewValue = newSurname };
+        if (oldLegalName != newLegalName) changes["Tax legal name"] = new FieldChange { OldValue = oldLegalName, NewValue = newLegalName };
+        if (oldTaxNumber != newTaxNumber) changes["Tax number"] = new FieldChange { OldValue = oldTaxNumber, NewValue = newTaxNumber };
         if (changes.Count > 0) App.EventLogService?.SetPendingChanges(changes);
 
         // Apply the Id rename FIRST so a failure doesn't leave the entity with new field values but the old Id. Validation already prevents conflicts; this ordering is defense-in-depth.
@@ -732,6 +880,12 @@ public partial class SupplierModalsViewModel : ViewModelBase
         supplierToEdit.Website = newWebsite;
         supplierToEdit.Address = newAddress;
         supplierToEdit.Notes = newNotes;
+        supplierToEdit.IsContractor = newIsContractor;
+        supplierToEdit.ContractorKind = newKind;
+        supplierToEdit.TaxGivenName = newGivenName;
+        supplierToEdit.TaxSurname = newSurname;
+        supplierToEdit.TaxLegalName = newLegalName;
+        supplierToEdit.TaxNumber = newTaxNumber;
         supplierToEdit.UpdatedAt = DateTime.UtcNow;
 
         companyData.MarkAsModified();
@@ -741,12 +895,14 @@ public partial class SupplierModalsViewModel : ViewModelBase
             () => {
                 if (hasIdChange) App.CompanyManager?.ChangeSupplierId(supplierToEdit, oldId);
                 supplierToEdit.Name = oldName; supplierToEdit.Email = oldEmail; supplierToEdit.Phone = oldPhone; supplierToEdit.Website = oldWebsite; supplierToEdit.Address = oldAddress; supplierToEdit.Notes = oldNotes;
+                supplierToEdit.IsContractor = oldIsContractor; supplierToEdit.ContractorKind = oldKind; supplierToEdit.TaxGivenName = oldGivenName; supplierToEdit.TaxSurname = oldSurname; supplierToEdit.TaxLegalName = oldLegalName; supplierToEdit.TaxNumber = oldTaxNumber;
                 if (hasAvatarChanges) App.CompanyManager?.RestoreSupplierAvatar(supplierToEdit, oldAvatarBytes);
                 companyData.MarkAsModified(); SupplierSaved?.Invoke(this, EventArgs.Empty);
             },
             () => {
                 if (hasIdChange) App.CompanyManager?.ChangeSupplierId(supplierToEdit, newId);
                 supplierToEdit.Name = newName; supplierToEdit.Email = newEmail; supplierToEdit.Phone = newPhone; supplierToEdit.Website = newWebsite; supplierToEdit.Address = newAddress; supplierToEdit.Notes = newNotes;
+                supplierToEdit.IsContractor = newIsContractor; supplierToEdit.ContractorKind = newKind; supplierToEdit.TaxGivenName = newGivenName; supplierToEdit.TaxSurname = newSurname; supplierToEdit.TaxLegalName = newLegalName; supplierToEdit.TaxNumber = newTaxNumber;
                 if (hasAvatarChanges) App.CompanyManager?.RestoreSupplierAvatar(supplierToEdit, newAvatarBytes);
                 companyData.MarkAsModified(); SupplierSaved?.Invoke(this, EventArgs.Empty);
             }));
@@ -915,6 +1071,12 @@ public partial class SupplierModalsViewModel : ViewModelBase
         ModalPostalCode = string.Empty;
         ModalCountry = string.Empty;
         ModalNotes = string.Empty;
+        ModalIsContractor = false;
+        ModalContractorKind = ContractorKind.Person;
+        ModalTaxGivenName = string.Empty;
+        ModalTaxSurname = string.Empty;
+        ModalTaxLegalName = string.Empty;
+        ModalTaxNumber = string.Empty;
         ModalError = null;
         ModalSupplierNameError = null;
         ModalEmailError = null;

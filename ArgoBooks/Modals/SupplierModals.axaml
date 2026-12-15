@@ -86,6 +86,40 @@
                                                    Region="{Binding ModalStateProvince, Mode=TwoWay}"
                                                    City="{Binding ModalCity, Mode=TwoWay}"
                                                    PostalCode="{Binding ModalPostalCode, Mode=TwoWay}" />
+                           <!-- Contractor details for T4A and 1099-NEC slips, shown only for Canadian and US companies -->
+                           <StackPanel Spacing="12" IsVisible="{Binding ShowContractorSection}">
+                               <CheckBox IsChecked="{Binding ModalIsContractor, Mode=TwoWay}" Content="{Binding ContractorLabel}" />
+                               <StackPanel Spacing="12" IsVisible="{Binding ShowContractorFields}">
+                                   <StackPanel Orientation="Horizontal" Spacing="20">
+                                       <RadioButton GroupName="ContractorKind" Content="{loc:Loc 'A person'}" IsChecked="{Binding IsPersonContractor, Mode=TwoWay}" />
+                                       <RadioButton GroupName="ContractorKind" Content="{loc:Loc 'A business'}" IsChecked="{Binding IsBusinessContractor, Mode=TwoWay}" />
+                                       <RadioButton GroupName="ContractorKind" Content="{loc:Loc 'A corporation'}" IsChecked="{Binding IsCorporationContractor, Mode=TwoWay}" />
+                                   </StackPanel>
+                                   <TextBlock Text="{loc:Loc 'Corporations don\'t get a 1099-NEC'}" FontSize="12" TextWrapping="Wrap"
+                                              Foreground="{DynamicResource TextTertiaryBrush}"
+                                              IsVisible="{Binding ShowCorporationNote}" />
+                                   <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding IsPersonContractor}">
+                                       <StackPanel Grid.Column="0" Spacing="6">
+                                           <TextBlock Text="{loc:Loc 'First name'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                           <TextBox Text="{Binding ModalTaxGivenName, Mode=TwoWay}" Classes="form-input" MaxLength="100" />
+                                       </StackPanel>
+                                       <StackPanel Grid.Column="2" Spacing="6">
+                                           <TextBlock Text="{loc:Loc 'Last name'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                           <TextBox Text="{Binding ModalTaxSurname, Mode=TwoWay}" Classes="form-input" MaxLength="100" />
+                                       </StackPanel>
+                                   </Grid>
+                                   <StackPanel Spacing="6" IsVisible="{Binding !IsPersonContractor}">
+                                       <TextBlock Text="{loc:Loc 'Legal name'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                       <TextBox Text="{Binding ModalTaxLegalName, Mode=TwoWay}" Classes="form-input" MaxLength="100" PlaceholderText="{Binding ModalSupplierName}" />
+                                   </StackPanel>
+                                   <StackPanel Spacing="6">
+                                       <TextBlock Text="{Binding TaxNumberLabel}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                       <TextBox Text="{Binding ModalTaxNumber, Mode=TwoWay}" Classes="form-input" MaxLength="20" />
+                                       <TextBlock Text="{Binding TaxNumberHint}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" IsVisible="{Binding ShowTaxNumberHint}" />
+                                       <TextBlock Text="{Binding TaxNumberError}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" IsVisible="{Binding HasTaxNumberError}" />
+                                   </StackPanel>
+                               </StackPanel>
+                           </StackPanel>
                            <StackPanel Spacing="6">
                                <TextBlock Text="{loc:Loc 'Notes'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                                <TextBox Text="{Binding ModalNotes, Mode=TwoWay}" Classes="form-input" PlaceholderText="{loc:Loc 'Enter notes'}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" MaxLength="500" />
