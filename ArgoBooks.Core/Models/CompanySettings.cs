@@ -258,6 +258,10 @@ public class CompanyInfo
     [JsonPropertyName("quebecIdentificationNumber")]
     public string? QuebecIdentificationNumber { get; set; }
 
+    /// <summary>The US employer identification number, digits only.</summary>
+    [JsonPropertyName("ein")]
+    public string? Ein { get; set; }
+
     /// <summary>
     /// How often CRA expects the deductions, which it assigns and tells the employer rather than
     /// anything derivable from the pay runs here.

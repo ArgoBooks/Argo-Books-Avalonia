@@ -481,6 +481,7 @@ public class FileService(
         var ownerMoneyTask        = ReadJsonAsync<List<Models.Transactions.OwnerMoneyEntry>>(tempDirectory, "ownerMoney.json", cancellationToken);
         var loansTask             = ReadJsonAsync<List<Models.Transactions.Loan>>(tempDirectory, "loans.json", cancellationToken);
         var loanEntriesTask       = ReadJsonAsync<List<Models.Transactions.LoanEntry>>(tempDirectory, "loanEntries.json", cancellationToken);
+        var contractorSlipAmountsTask = ReadJsonAsync<List<Models.Entities.ContractorSlipAmount>>(tempDirectory, "contractorSlipAmounts.json", cancellationToken);
 
         // Mobile sync. Absent from every file written before they were persisted, which
         // ReadJsonAsync handles by returning null.
@@ -498,7 +499,7 @@ public class FileService(
             rentalInventoryTask, rentalsTask, returnsTask, lostDamagedTask, receiptsTask,
             invoiceTemplatesTask, eventLogTask, pendingConversionsTask,
             forecastRecordsTask, bankImportSessionsTask,
-            employeesTask, payRunsTask, assetsTask, salesTaxFilingsTask, ownerMoneyTask, loansTask, loanEntriesTask,
+            employeesTask, payRunsTask, assetsTask, salesTaxFilingsTask, ownerMoneyTask, loansTask, loanEntriesTask, contractorSlipAmountsTask,
             pairedDevicesTask, ingestedScanUidsTask
         ];
 
@@ -555,6 +556,7 @@ public class FileService(
             OwnerMoney = ownerMoneyTask.Result ?? [],
             Loans = loansTask.Result ?? [],
             LoanEntries = loanEntriesTask.Result ?? [],
+            ContractorSlipAmounts = contractorSlipAmountsTask.Result ?? [],
             PairedDevices = pairedDevicesTask.Result ?? [],
             IngestedScanUids = ingestedScanUidsTask.Result ?? []
         };
@@ -628,6 +630,7 @@ public class FileService(
         Add("ownerMoney.json", data.OwnerMoney);
         Add("loans.json", data.Loans);
         Add("loanEntries.json", data.LoanEntries);
+        Add("contractorSlipAmounts.json", data.ContractorSlipAmounts);
         Add("pairedDevices.json", data.PairedDevices);
         Add("ingestedScanUids.json", data.IngestedScanUids);
 

@@ -106,6 +106,10 @@ public class CompanyData
     [JsonPropertyName("loanEntries")]
     public List<LoanEntry> LoanEntries { get; init; } = [];
 
+    /// <summary>The amount on each contractor's tax slip for a year.</summary>
+    [JsonPropertyName("contractorSlipAmounts")]
+    public List<ContractorSlipAmount> ContractorSlipAmounts { get; init; } = [];
+
     #endregion
 
     #region Transactions

@@ -1,3 +1,4 @@
+using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
 
 namespace ArgoBooks.Core.Models.Entities;
@@ -42,6 +43,30 @@ public class Supplier : BaseEntity, IAvatarOwner
     /// </summary>
     [JsonPropertyName("notes")]
     public string Notes { get; set; } = string.Empty;
+
+    /// <summary>Whether this supplier is a contractor who gets a year-end tax slip.</summary>
+    [JsonPropertyName("isContractor")]
+    public bool IsContractor { get; set; }
+
+    /// <summary>Whether the contractor is a person, a business or a corporation.</summary>
+    [JsonPropertyName("contractorKind")]
+    public ContractorKind ContractorKind { get; set; } = ContractorKind.Person;
+
+    /// <summary>The person's first name as it appears on their tax slip.</summary>
+    [JsonPropertyName("taxGivenName")]
+    public string TaxGivenName { get; set; } = string.Empty;
+
+    /// <summary>The person's last name as it appears on their tax slip.</summary>
+    [JsonPropertyName("taxSurname")]
+    public string TaxSurname { get; set; } = string.Empty;
+
+    /// <summary>The registered name of a business or corporation, when it differs from <see cref="Name"/>.</summary>
+    [JsonPropertyName("taxLegalName")]
+    public string TaxLegalName { get; set; } = string.Empty;
+
+    /// <summary>The SIN, business number, SSN or EIN, stored as <c>ContractorDetails.Normalize</c> leaves it.</summary>
+    [JsonPropertyName("taxNumber")]
+    public string TaxNumber { get; set; } = string.Empty;
 
     /// <summary>
     /// Relative path (within the company temp directory) to the supplier's avatar image,

@@ -523,7 +523,8 @@ public class SpreadsheetExportService
     private (string[] Headers, List<object[]> Rows) GetSuppliersData(CompanyData data)
     {
         var (stateLabel, _, postalLabel, _) = ImportSchemaDefinition.GetAddressLabels(_country);
-        var headers = new[] { "ID", "Name", "Email", "Phone", "Website", "Street", "City", stateLabel, postalLabel, "Country", "Notes" };
+        var headers = new[] { "ID", "Name", "Email", "Phone", "Website", "Street", "City", stateLabel, postalLabel, "Country", "Notes",
+            "Contractor", "Contractor Type", "Tax First Name", "Tax Last Name", "Tax Legal Name", "Tax Number" };
         var rows = data.Suppliers.Select(s => new object[]
         {
             s.Id,
@@ -536,7 +537,13 @@ public class SpreadsheetExportService
             s.Address.State,
             s.Address.ZipCode,
             s.Address.Country,
-            s.Notes
+            s.Notes,
+            s.IsContractor ? "Yes" : "No",
+            s.ContractorKind.ToString(),
+            s.TaxGivenName,
+            s.TaxSurname,
+            s.TaxLegalName,
+            s.TaxNumber
         }).ToList();
         return (headers, rows);
     }

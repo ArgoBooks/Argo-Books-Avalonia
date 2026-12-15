@@ -136,6 +136,12 @@ public static class ImportSchemaDefinition
                 new(postalLabel, "string", postalDesc, JsonName: "address.zipCode"),
                 new("Country", "string", "Country", JsonName: "address.country"),
                 new("Notes", "string", "Additional notes", JsonName: "notes"),
+                new("Contractor", "enum:Yes,No", "Yes if the supplier is a contractor who gets a tax slip", JsonName: "isContractor"),
+                new("Contractor Type", "enum:Person,Business,Corporation", "Person, Business or Corporation", JsonName: "contractorKind"),
+                new("Tax First Name", "string", "Contractor's first name as it appears on the slip", JsonName: "taxGivenName"),
+                new("Tax Last Name", "string", "Contractor's last name as it appears on the slip", JsonName: "taxSurname"),
+                new("Tax Legal Name", "string", "Registered name of a business or corporation", JsonName: "taxLegalName"),
+                new("Tax Number", "string", "SIN, business number, SSN or EIN", JsonName: "taxNumber"),
             ],
 
             [SpreadsheetSheetType.Products] =

@@ -13,6 +13,8 @@ using ArgoBooks.Core.Models.Rentals;
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.Contractors;
+using ArgoBooks.Core.Services.Payroll;
 using ClosedXML.Excel;
 using static ArgoBooks.Core.Services.SpreadsheetRowReader;
 
@@ -4436,6 +4438,21 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             }
             if (Set("Notes"))
                 supplier.Notes = GetString(row, headers, "Notes");
+            if (Set("Contractor"))
+                supplier.IsContractor = GetString(row, headers, "Contractor").Trim().ToLowerInvariant() is "yes" or "true" or "y" or "1";
+            if (Set("Contractor Type"))
+                supplier.ContractorKind = Enum.TryParse<ContractorKind>(GetString(row, headers, "Contractor Type").Trim(), true, out var kind)
+                    ? kind
+                    : ContractorKind.Person;
+            if (Set("Tax First Name"))
+                supplier.TaxGivenName = GetString(row, headers, "Tax First Name");
+            if (Set("Tax Last Name"))
+                supplier.TaxSurname = GetString(row, headers, "Tax Last Name");
+            if (Set("Tax Legal Name"))
+                supplier.TaxLegalName = GetString(row, headers, "Tax Legal Name");
+            // The kind column is read first above, so a number in the same row is cleaned by the right rules.
+            if (Set("Tax Number"))
+                supplier.TaxNumber = ContractorDetails.Normalize(GetString(row, headers, "Tax Number"), supplier.ContractorKind, CraFormat.IsUnitedStates(data.Settings.Company.Country));
 
             if (existing == null)
                 data.Suppliers.Add(supplier);
