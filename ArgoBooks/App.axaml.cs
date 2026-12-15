@@ -1787,6 +1787,11 @@ public partial class App : Application
             UndoRedoManager.ActionUndone += (_, _) => RefreshDerivedDataAfterUndoRedo();
             UndoRedoManager.ActionRedone += (_, _) => RefreshDerivedDataAfterUndoRedo();
 
+            // Puts back any step that changed a record locked by a filed sales tax return.
+            var filedPeriodGuard = new FiledPeriodGuard(UndoRedoManager, () => CompanyManager?.CompanyData,
+                message => _ = ShowInfoDialogAsync("Filed period".Translate(), message));
+            CompanyManager!.CompanyOpened += (_, _) => filedPeriodGuard.Rebaseline();
+
             WireFileMenuEvents(desktop);
 
             WireCreateCompanyEvents(desktop);
