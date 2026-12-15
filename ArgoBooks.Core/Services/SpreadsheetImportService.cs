@@ -4706,8 +4706,9 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             var id = GetString(row, headers, "ID");
             var amount = GetDecimal(row, headers, "Amount");
 
-            // Owner money must be above zero, so an unreadable or empty amount is not a row.
-            if (amount == 0)
+            // Owner money must be above zero, so an unreadable or empty amount is not a row, unless an update sheet has no Amount column.
+            var hasAmount = headers.Contains("Amount");
+            if (amount == 0 && (hasAmount || string.IsNullOrWhiteSpace(id) || !data.OwnerMoney.Any(o => o.Id == id)))
                 continue;
 
             var typeWord = GetString(row, headers, "Type");
@@ -4737,7 +4738,8 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             bool Has(string column) => headers.Contains(column);
 
             entry.Id = id;
-            entry.Amount = Math.Abs(amount);
+            if (hasAmount)
+                entry.Amount = Math.Abs(amount);
             if (direction.HasValue)
                 entry.Direction = direction.Value;
             else if (amount < 0)

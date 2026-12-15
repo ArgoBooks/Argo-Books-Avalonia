@@ -122,6 +122,24 @@ public class OwnerMoneySpreadsheetTests : IDisposable
         Assert.Equal(expected, Assert.Single(data.OwnerMoney).Direction);
     }
 
+    // An update sheet with no Amount column read the amount as 0 and dropped the row, so the notes never changed.
+    [Fact]
+    public async Task Import_UpdateWithNoAmountColumn_ChangesTheNotesAndKeepsTheAmount()
+    {
+        var path = WriteSheet(["ID", "Notes"], ["OWN-00001", "Checked"]);
+        var data = new CompanyData();
+        data.OwnerMoney.Add(new OwnerMoneyEntry
+        {
+            Id = "OWN-00001", Date = new DateTime(2026, 3, 4), Direction = OwnerMoneyDirection.Out,
+            Amount = 50m, Currency = "USD", Notes = "Old"
+        });
+
+        await new SpreadsheetImportService().ImportFromExcelAsync(path, data);
+
+        var entry = Assert.Single(data.OwnerMoney);
+        Assert.Equal(("Checked", 50m, OwnerMoneyDirection.Out), (entry.Notes, entry.Amount, entry.Direction));
+    }
+
     [Theory]
     [InlineData("-250", OwnerMoneyDirection.Out)]
     [InlineData("250", OwnerMoneyDirection.In)]
