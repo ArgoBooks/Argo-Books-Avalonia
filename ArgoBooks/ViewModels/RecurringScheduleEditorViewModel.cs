@@ -75,6 +75,34 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
 
     partial void OnErrorMessageChanged(string value) => OnPropertyChanged(nameof(HasError));
 
+    partial void OnStartDateChanged(DateTimeOffset? value) => RefreshFiledLabel();
+
+    partial void OnEndDateChanged(DateTimeOffset? value) => RefreshFiledLabel();
+
+    partial void OnFrequencyIndexChanged(int value) => RefreshFiledLabel();
+
+    private string? _filedLabel;
+
+    // The label that saving would give is shown as soon as the schedule's dates make it true, and cleared once they don't.
+    private void RefreshFiledLabel()
+    {
+        if (!IsOpen) return;
+
+        string? label = null;
+        if (App.CompanyManager?.CompanyData is { } data && StartDate is { } start)
+        {
+            var existing = _editingId == null ? null : data.RecurringTransactions.FirstOrDefault(s => s.Id == _editingId);
+            if (FirstLockedCatchUp(data, existing, start.DateTime.Date, EndDate?.DateTime.Date) is { } lockedDate)
+                label = FiledPeriodText.FormError(data, new DateTimeOffset(lockedDate));
+        }
+
+        if (label != null)
+            ErrorMessage = label;
+        else if (_filedLabel != null && ErrorMessage == _filedLabel)
+            ErrorMessage = string.Empty;
+        _filedLabel = label;
+    }
+
     private EventHandler? _counterpartySavedHandler;
     private EventHandler? _productSavedHandler;
     private CategoryType _side = CategoryType.Expense;
@@ -99,6 +127,8 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
         HasProductError = false;
         _originalSnapshot = Snapshot();
         IsOpen = true;
+        _filedLabel = null;
+        RefreshFiledLabel();
     }
 
     public void ShowEdit(RecurringTransaction schedule)
@@ -125,6 +155,8 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
         HasProductError = false;
         _originalSnapshot = Snapshot();
         IsOpen = true;
+        _filedLabel = null;
+        RefreshFiledLabel();
     }
 
     private void LoadCounterparties(CategoryType side)

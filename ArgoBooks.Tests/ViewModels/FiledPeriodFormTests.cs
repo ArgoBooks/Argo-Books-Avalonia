@@ -249,6 +249,23 @@ public class FiledPeriodFormTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void RecurringStart_PickedInFiledPeriod_ShowsLabelBeforeSave()
+    {
+        FileQ1();
+        Company.Settings.Localization.Currency = "USD";
+        Company.Suppliers.Add(new Supplier { Id = "SUP-001", Name = "Landlord" });
+        var vm = new RecurringScheduleEditorViewModel();
+        vm.ShowNew(CategoryType.Expense);
+        Assert.Equal(string.Empty, vm.ErrorMessage);
+
+        vm.StartDate = At(3, 15);
+        Assert.Contains("Q1 2026 is filed", vm.ErrorMessage);
+
+        vm.StartDate = At(5, 15);
+        Assert.Equal(string.Empty, vm.ErrorMessage);
+    }
+
+    [Fact]
     public async Task RecurringStart_WithCatchUpInFiledPeriod_IsRefused()
     {
         FileQ1();
