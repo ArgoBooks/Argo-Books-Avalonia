@@ -606,6 +606,17 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             });
         }
 
+        if (Any(i => i.BadDebts != 0))
+        {
+            data.Rows.Add(new AccountingRow
+            {
+                Label = "Bad Debts",
+                Values = Cells(i => i.BadDebts),
+                IndentLevel = 1,
+                RowType = AccountingRowType.DataRow
+            });
+        }
+
         data.Rows.Add(new AccountingRow
         {
             Label = t.TotalOperatingExpenses,
@@ -711,10 +722,11 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
     private sealed record IncomeFigures(
         Dictionary<string, decimal> RevenueByCategory, decimal Refunds, decimal CostOfGoods,
         Dictionary<string, decimal> ExpenseByCategory, decimal Wages, decimal EmployerContributions,
-        decimal Depreciation, decimal GainOnDisposal, bool AssetsPending, bool PayrollPending, bool CostPending)
+        decimal Depreciation, decimal GainOnDisposal, bool AssetsPending, bool PayrollPending, bool CostPending,
+        decimal BadDebts)
     {
         public decimal TotalRevenue => RevenueByCategory.Values.Sum() - Refunds;
-        public decimal TotalExpenses => ExpenseByCategory.Values.Sum() + Wages + EmployerContributions + Depreciation;
+        public decimal TotalExpenses => ExpenseByCategory.Values.Sum() + Wages + EmployerContributions + Depreciation + BadDebts;
         public decimal NetIncome => TotalRevenue - CostOfGoods - TotalExpenses + GainOnDisposal;
     }
 
@@ -729,6 +741,10 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
 
         // Refunds come off revenue on their own date, before tax (docs/Calculations.md §8).
         var refunds = RefundAggregator.GetRefundedPreTaxInDateRangeDisplay(
+            companyData.Payments, InvoicesById, RangeStart, RangeEnd, ToDisplay);
+
+        // A written-off invoice is an expense of its pre-tax part rather than less revenue.
+        var badDebts = RefundAggregator.GetBadDebtsPreTaxInDateRangeDisplay(
             companyData.Payments, InvoicesById, RangeStart, RangeEnd, ToDisplay);
 
         // A pay run costs its gross pay and the employer's contributions on its pay date, in the company's currency.
@@ -758,7 +774,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             GroupExpensesByCategory(expenses), wages, employer, depreciation, gainOnDisposal,
             assetsPending, payrollPending,
             // A sale waiting for its stock's cost counts none yet, so the figures that subtract cost of goods sold aren't known (Calculations.md §14).
-            CostOfGoodsAggregator.IsCostOfGoodsPending(revenues));
+            CostOfGoodsAggregator.IsCostOfGoodsPending(revenues), badDebts);
     }
 
     private void AddEmptyIncomeStatement(AccountingTableData data, AccountingTerms t)
@@ -1583,7 +1599,18 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             }
 
             // A refund also comes off revenue on its own date, before tax (docs/Calculations.md §8).
-            if (pmt.IsRefund)
+            if (pmt.IsBadDebt)
+            {
+                AddLedgerEntry(entries, "Bad Debts", new LedgerEntry
+                {
+                    Date = pmt.Date,
+                    Description = $"Written off for {customerName}",
+                    Reference = pmt.Id,
+                    Debit = ToDisplay(RefundAggregator.PreTaxPortionUSD(pmt, InvoicesById), pmt.Date),
+                    Credit = 0
+                });
+            }
+            else if (pmt.IsRefund)
             {
                 AddLedgerEntry(entries, t.RevenueCategory, new LedgerEntry
                 {
@@ -2064,6 +2091,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                 ("Wages and Salaries", income.Wages, income.PayrollPending),
                 ("Employer Payroll Contributions", income.EmployerContributions, income.PayrollPending),
                 ("Depreciation", income.Depreciation, income.AssetsPending),
+                ("Bad Debts", income.BadDebts, false),
                 (income.GainOnDisposal > 0 ? "Gain on Sale of Assets" : "Loss on Sale of Assets", -income.GainOnDisposal, income.AssetsPending)
             ]);
 
@@ -2384,7 +2412,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
     }
 
     /// <summary>A payment on a statement invoice. DateKnown is false for a paid amount imported without its payments.</summary>
-    private sealed record StatementPayment(DateTime Date, decimal Amount, bool DateKnown, bool IsCreditNote = false);
+    private sealed record StatementPayment(DateTime Date, decimal Amount, bool DateKnown, bool IsCreditNote = false, bool IsBadDebt = false);
 
     /// <summary>A statement for one customer: what they owe today, or what was invoiced and paid between the dates.</summary>
     private AccountingTableData GetCustomerStatementData()
@@ -2454,7 +2482,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
 
                 // A payment taken before the invoice was issued is shown on the issue date, so it never lands outside the invoice's own period.
                 var date = payment.Date.Date < invoice.IssueDate.Date ? invoice.IssueDate : payment.Date;
-                payments.Add(new StatementPayment(date, amount, true, payment.IsCreditNote));
+                payments.Add(new StatementPayment(date, amount, true, payment.IsCreditNote, payment.IsBadDebt));
             }
 
             result.Add(new StatementInvoice(invoice, total, payments));
@@ -2557,7 +2585,8 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
 
             foreach (var payment in item.Payments.Where(p => p.Date.Date >= start && p.Date.Date <= end))
                 entries.Add((payment.Date, 1,
-                    payment.IsCreditNote ? $"Credit note for {number}"
+                    payment.IsBadDebt ? $"Written off for {number}"
+                    : payment.IsCreditNote ? $"Credit note for {number}"
                     : payment.DateKnown ? $"Payment for {number}" : $"Payment for {number} (date not recorded)",
                     0m, payment.Amount));
         }
@@ -2640,7 +2669,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                 sales[key] = sales.GetValueOrDefault(key) + ToDisplay(revenue.EffectiveSubtotalUSD, revenue.Date);
             }
 
-            foreach (var refund in companyData.Payments.Where(p => p.IsRefund && p.Date >= RangeStart && p.Date <= RangeEnd))
+            foreach (var refund in companyData.Payments.Where(p => p.IsRefund && !p.IsBadDebt && p.Date >= RangeStart && p.Date <= RangeEnd))
             {
                 var key = RefundCustomerId(refund);
                 refunds[key] = refunds.GetValueOrDefault(key) + ToDisplay(RefundAggregator.PreTaxPortionUSD(refund, InvoicesById), refund.Date);
@@ -2720,7 +2749,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         foreach (var refund in companyData.Payments.Where(p => p.IsRefund && p.Date >= RangeStart && p.Date <= RangeEnd
                                                                && RefundCustomerId(p) == customer.Id))
         {
-            var kind = refund.IsCreditNote ? "Credit note" : "Refund";
+            var kind = refund.IsBadDebt ? "Written off" : refund.IsCreditNote ? "Credit note" : "Refund";
             var description = InvoicesById.TryGetValue(refund.InvoiceId ?? "", out var invoice) ? $"{kind} for {invoice.InvoiceNumber}" : kind;
             entries.Add((refund.Date, 1, description, refund.Id,
                 -ToDisplay(RefundAggregator.PreTaxPortionUSD(refund, InvoicesById), refund.Date),

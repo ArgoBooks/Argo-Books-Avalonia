@@ -26,14 +26,25 @@ public static class RefundAggregator
     {
         var credited = data.Returns.Where(r => r.CreditNoteId != null).ToList();
         if (credited.Count == 0)
-            return data.Payments;
+            return data.Payments.Where(p => !p.IsBadDebt);
 
         var paidSales = data.Revenues.Where(RevenueAggregator.IsCollected).Select(r => r.Id).ToHashSet();
         var waiting = credited
             .Where(r => !paidSales.Contains(r.OriginalTransactionId))
             .Select(r => r.CreditNoteId!)
             .ToHashSet();
-        return waiting.Count == 0 ? data.Payments : data.Payments.Where(p => !waiting.Contains(p.Id));
+        return data.Payments.Where(p => !p.IsBadDebt && !waiting.Contains(p.Id));
+    }
+
+    /// <summary>The pre-tax part of the bad debts written off inside [start, end], each converted at its own date: the Bad Debts expense.</summary>
+    public static decimal GetBadDebtsPreTaxInDateRangeDisplay(
+        IEnumerable<Payment> payments,
+        IReadOnlyDictionary<string, Invoice> invoices,
+        DateTime start, DateTime end, Func<decimal, DateTime, decimal> toDisplay)
+    {
+        return payments
+            .Where(p => p.IsBadDebt && p.Date >= start && p.Date <= end)
+            .Sum(p => toDisplay(PreTaxPortionUSD(p, invoices), p.Date));
     }
 
     /// <summary>The part of one refund that comes off revenue (USD, positive): all of it but a deposit it gave back.</summary>
@@ -46,7 +57,7 @@ public static class RefundAggregator
     public static decimal GetRefundedInDateRangeUSD(IEnumerable<Payment> allPayments, DateTime start, DateTime end)
     {
         return allPayments
-            .Where(p => p.IsRefund && p.Date >= start && p.Date <= end)
+            .Where(p => p.IsRefund && !p.IsBadDebt && p.Date >= start && p.Date <= end)
             .Sum(RevenuePortionUSD);
     }
 
@@ -57,13 +68,13 @@ public static class RefundAggregator
     /// </summary>
     /// <summary>Whether a refund in the range is still waiting for its rate, which a display total counts as 0 and so must show as Pending.</summary>
     public static bool AnyRefundWaiting(IEnumerable<Payment> allPayments, DateTime start, DateTime end) =>
-        allPayments.Any(p => p.IsRefund && p.IsPendingConversion && p.Date >= start && p.Date <= end);
+        allPayments.Any(p => p.IsRefund && !p.IsBadDebt && p.IsPendingConversion && p.Date >= start && p.Date <= end);
 
     public static decimal GetRefundedInDateRangeDisplay(
         IEnumerable<Payment> allPayments, DateTime start, DateTime end, Func<decimal, DateTime, decimal> toDisplay)
     {
         return allPayments
-            .Where(p => p.IsRefund && p.Date >= start && p.Date <= end)
+            .Where(p => p.IsRefund && !p.IsBadDebt && p.Date >= start && p.Date <= end)
             .Sum(p => toDisplay(RevenuePortionUSD(p), p.Date));
     }
 
@@ -76,7 +87,7 @@ public static class RefundAggregator
         IEnumerable<Payment> allPayments, DateTime start, DateTime end)
     {
         return allPayments
-            .Where(p => p.IsRefund && p.Date >= start && p.Date <= end)
+            .Where(p => p.IsRefund && !p.IsBadDebt && p.Date >= start && p.Date <= end)
             .GroupBy(p => p.Date.Date)
             .ToDictionary(g => g.Key, g => g.Sum(RevenuePortionUSD));
     }
@@ -134,7 +145,7 @@ public static class RefundAggregator
         DateTime start, DateTime end)
     {
         return allPayments
-            .Where(x => x.IsRefund && x.Date >= start && x.Date <= end)
+            .Where(x => x.IsRefund && !x.IsBadDebt && x.Date >= start && x.Date <= end)
             .Sum(p => PreTaxPortionUSD(p, invoicesById));
     }
 
@@ -149,7 +160,7 @@ public static class RefundAggregator
         DateTime start, DateTime end, Func<decimal, DateTime, decimal> toDisplay)
     {
         return allPayments
-            .Where(x => x.IsRefund && x.Date >= start && x.Date <= end)
+            .Where(x => x.IsRefund && !x.IsBadDebt && x.Date >= start && x.Date <= end)
             .Sum(p => toDisplay(PreTaxPortionUSD(p, invoicesById), p.Date));
     }
 
@@ -162,7 +173,7 @@ public static class RefundAggregator
         DateTime start, DateTime end)
     {
         return allPayments
-            .Where(p => p.IsRefund && p.Date >= start && p.Date <= end)
+            .Where(p => p.IsRefund && !p.IsBadDebt && p.Date >= start && p.Date <= end)
             .GroupBy(p => p.Date.Date)
             .ToDictionary(g => g.Key, g => g.Sum(p => PreTaxPortionUSD(p, invoicesById)));
     }
