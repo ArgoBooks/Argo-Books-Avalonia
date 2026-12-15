@@ -67,6 +67,35 @@ public class RentalRecordsModalsViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void RentalRow_WithFiledRevenue_DeleteAndUnpaidAreLocked()
+    {
+        var record = SeedActiveRental();
+        Company.SalesTaxFilings.Add(new SalesTaxFiling
+        {
+            Id = "STX-001", Frequency = SalesTaxFrequency.Quarterly, PeriodStart = new DateTime(2026, 1, 1),
+            PeriodEnd = new DateTime(2026, 3, 31), DueDate = new DateTime(2026, 4, 30), Currency = "USD", Unlocked = false
+        });
+        Company.Revenues.Add(new Revenue { Id = "SAL-1", Date = new DateTime(2026, 2, 10), OriginalCurrency = "USD", Total = 50m });
+        record.Status = RentalStatus.Returned;
+        record.Paid = true;
+        record.RevenueId = "SAL-1";
+
+        var page = new RentalRecordsPageViewModel();
+        var row = page.Records.Single();
+        Assert.True(row.IsLocked);
+        Assert.Contains("Q1 2026", row.LockedTooltip);
+        Assert.Equal(row.LockedTooltip, row.DeleteTip);
+        Assert.Equal(row.LockedTooltip, row.UnpaidTip);
+
+        page.Cleanup();
+
+        Company.Revenues.Single().Date = new DateTime(2026, 4, 10);
+        page = new RentalRecordsPageViewModel();
+        Assert.False(page.Records.Single().IsLocked);
+        page.Cleanup();
+    }
+
+    [Fact]
     public void ReturnModal_ChangingReturnDate_RecomputesTheChargedCost()
     {
         var record = SeedActiveRental(); // started 5 days ago, 1 unit at 10/day

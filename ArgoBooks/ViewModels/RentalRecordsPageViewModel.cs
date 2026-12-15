@@ -372,10 +372,12 @@ public partial class RentalRecordsPageViewModel : SortablePageViewModelBase
             var settledByInvoice = companyData != null
                 && RentalBookings.SettledByInvoice(companyData, record);
             var depositRefundPending = RentalBookings.DepositRefundPending(companyData, record);
+            var rentalRevenue = companyData?.Revenues.FirstOrDefault(r => r.Id == record.RevenueId);
 
             return new RentalRecordDisplayItem
             {
                 Id = record.Id,
+                LockedTooltip = rentalRevenue != null ? FiledPeriodText.Tooltip(companyData, rentalRevenue.Date) : null,
                 AccountantName = accountant?.Name ?? "System",
                 ItemName = RentalBookings.ItemNames(companyData, record),
                 ItemCount = record.EffectiveLineItems().Count,
@@ -621,4 +623,12 @@ public partial class RentalRecordDisplayItem : ObservableObject
     // Marking it unpaid by hand would do nothing when an invoice is what paid it: the
     // rental's own flag is already false. Unpay the invoice instead.
     public bool CanMarkAsUnpaid => Paid && !SettledByInvoice;
+
+    /// <summary>Why a filed return keeps this rental's revenue from being removed, or null when it isn't in one.</summary>
+    public string? LockedTooltip { get; init; }
+
+    public bool IsLocked => LockedTooltip != null;
+
+    public string DeleteTip => LockedTooltip ?? "Delete".Translate();
+    public string UnpaidTip => LockedTooltip ?? "Mark as Unpaid".Translate();
 }
