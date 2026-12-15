@@ -1966,6 +1966,8 @@ public class CompanyManager : IDisposable
         foreach (var rule in CompanyData.Settings.BankCategoryRules)
             if (rule.CounterpartyId == oldId && rule.TransactionType != BookRecordType.Revenue)
                 rule.CounterpartyId = trimmed;
+        foreach (var amount in CompanyData.ContractorSlipAmounts)
+            if (amount.SupplierId == oldId) amount.SupplierId = trimmed;
 
         TryMoveEntityAvatarOnRename(supplier, trimmed, SupplierAvatarSubdirectory);
 
