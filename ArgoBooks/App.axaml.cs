@@ -236,6 +236,7 @@ public partial class App : Application
     public static PayRunModalsViewModel? PayRunModalsViewModel => _appShellViewModel?.PayRunModalsViewModel;
 
     public static YearEndModalViewModel? YearEndModalViewModel => _appShellViewModel?.YearEndModalViewModel;
+    public static ContractorSlipsModalViewModel? ContractorSlipsModalViewModel => _appShellViewModel?.ContractorSlipsModalViewModel;
     public static SendToAccountantModalViewModel? SendToAccountantModalViewModel => _appShellViewModel?.SendToAccountantModalViewModel;
 
     /// <summary>

@@ -64,6 +64,20 @@
                                 EmptyTitle="{loc:Loc 'No suppliers found'}"
                                 EmptyMessage="{loc:Loc 'Add your first supplier to track vendors and manage your supply chain.'}">
 
+                <table:ArgoTable.ExtraButtonsContent>
+                    <Button Classes="secondary-button"
+                            Classes.compact="{Binding $parent[table:ArgoTable].IsCompactMode}"
+                            Classes.medium="{Binding $parent[table:ArgoTable].IsMediumMode}"
+                            Command="{Binding OpenContractorSlipsCommand}"
+                            IsVisible="{Binding ShowContractorSlips}"
+                            ToolTip.Tip="{loc:Loc 'Tax slips for contractors you paid'}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <PathIcon Data="{x:Static icons:Icons.DocumentText}" Width="16" Height="16" />
+                            <TextBlock Text="{loc:Loc 'Contractor Slips'}" IsVisible="{Binding $parent[table:ArgoTable].ShowButtonText}" />
+                        </StackPanel>
+                    </Button>
+                </table:ArgoTable.ExtraButtonsContent>
+
                 <!-- Table Header Content - Using ArgoTableHeader for reduced boilerplate -->
                 <table:ArgoTable.HeaderContent>
                     <StackPanel Orientation="Horizontal">

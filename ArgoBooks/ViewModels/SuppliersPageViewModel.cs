@@ -3,6 +3,7 @@ using ArgoBooks.Controls.ColumnWidths;
 using ArgoBooks.Helpers;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.Payroll;
 using ArgoBooks.Services;
 using ArgoBooks.Utilities;
 using Avalonia.Media.Imaging;
@@ -99,6 +100,10 @@ public partial class SuppliersPageViewModel : SortablePageViewModelBase
 
     [ObservableProperty]
     private int _totalProductsSupplied;
+
+    /// <summary>Contractor slips are T4As in Canada and 1099-NECs in the US, so the button shows only for companies there.</summary>
+    [ObservableProperty]
+    private bool _showContractorSlips;
 
     #endregion
 
@@ -204,6 +209,9 @@ public partial class SuppliersPageViewModel : SortablePageViewModelBase
         Suppliers.Clear();
 
         var companyData = App.CompanyManager?.CompanyData;
+        var country = companyData?.Settings.Company.Country;
+        ShowContractorSlips = CraFormat.IsCanada(country) || CraFormat.IsUnitedStates(country);
+
         if (companyData?.Suppliers == null)
             return;
 
@@ -400,6 +408,17 @@ public partial class SuppliersPageViewModel : SortablePageViewModelBase
     private void OpenFilterModal()
     {
         App.SupplierModalsViewModel?.OpenFilterModal();
+    }
+
+    #endregion
+
+    #region Contractor Slips
+
+    /// <summary>Opens the contractor slips window.</summary>
+    [RelayCommand]
+    private void OpenContractorSlips()
+    {
+        App.ContractorSlipsModalViewModel?.Open();
     }
 
     #endregion

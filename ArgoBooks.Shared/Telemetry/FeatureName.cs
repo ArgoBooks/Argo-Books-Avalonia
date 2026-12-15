@@ -124,6 +124,8 @@ public enum FeatureName
     T4XmlGenerated,
     RoeWorksheetGenerated,
     RoeXmlGenerated,
+    ContractorSlipsGenerated,
+    ContractorSlipsFiled,
 
     // The dashboard editor
     DashboardCustomized,
