@@ -551,8 +551,9 @@
                                                             Orientation="Horizontal"
                                                             Spacing="4"
                                                             VerticalAlignment="Top"
-                                                            IsVisible="{Binding CanEditPayment}">
+                                                            IsVisible="{Binding CanDeletePayment}">
                                                     <Button Classes="icon-button"
+                                                            IsVisible="{Binding CanEditPayment}"
                                                             ToolTip.Tip="{loc:Loc 'Edit Payment'}"
                                                             AutomationProperties.Name="{loc:Loc 'Edit Payment'}"
                                                             Command="{Binding $parent[ItemsControl].((vm:InvoiceModalsViewModel)DataContext).EditHistoryPaymentCommand}"
@@ -589,6 +590,43 @@
                     </ScrollViewer>
                 </Grid>
             </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+
+        <!-- ======================= WRITE OFF MODAL ======================= -->
+        <controls:ModalOverlay IsOpen="{Binding IsWriteOffModalOpen}"
+                               ClosingCommand="{Binding CloseWriteOffModalCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="440">
+                    <Grid RowDefinitions="Auto,Auto,Auto">
+                        <controls:ModalHeader Grid.Row="0"
+                                              Title="{Binding WriteOffTitle}"
+                                              CloseCommand="{Binding CloseWriteOffModalCommand}" />
+
+                        <StackPanel Grid.Row="1" Margin="24" Spacing="16">
+                            <TextBlock Text="{Binding WriteOffMessage}"
+                                       FontSize="14"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="{loc:Loc Date}"
+                                           FontSize="13" FontWeight="Medium"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <DatePicker SelectedDate="{Binding WriteOffDate}"
+                                            MinYear="{Binding WriteOffMinDate}"
+                                            Classes="form-datepicker"
+                                            HorizontalAlignment="Stretch" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CloseWriteOffModalCommand}" />
+                                <Button Classes="primary-button" Content="{loc:Loc 'Write off'}" Command="{Binding ConfirmWriteOffCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
             </controls:ModalOverlay.ModalContent>
         </controls:ModalOverlay>
     </Panel>

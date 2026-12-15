@@ -1328,6 +1328,115 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
 
     #endregion
 
+    #region Write Off Modal
+
+    [ObservableProperty]
+    private bool _isWriteOffModalOpen;
+
+    [ObservableProperty]
+    private string _writeOffTitle = string.Empty;
+
+    [ObservableProperty]
+    private string _writeOffMessage = string.Empty;
+
+    [ObservableProperty]
+    private DateTimeOffset? _writeOffDate = DateTimeOffset.Now;
+
+    [ObservableProperty]
+    private DateTimeOffset _writeOffMinDate = DateTimeOffset.MinValue;
+
+    private string _writeOffInvoiceId = string.Empty;
+    private Action? _writeOffSaved;
+
+    public void OpenWriteOffModal(InvoiceDisplayItem? item, Action? onSaved)
+    {
+        var companyData = App.CompanyManager?.CompanyData;
+        var invoice = item == null ? null : companyData?.GetInvoice(item.Id);
+        if (companyData == null || invoice == null || !BadDebts.CanWriteOff(invoice)) return;
+
+        var customerName = companyData.GetCustomer(invoice.CustomerId)?.Name ?? "The customer".Translate();
+        var owed = CurrencyService.FormatWithOriginal(invoice.Balance, invoice.OriginalCurrency, invoice.EffectiveBalanceUSD, invoice.IssueDate);
+        var message = "{0} still owes {1}. It will stop counting as owed.".TranslateFormat(customerName, owed);
+        var taxPart = BadDebts.TaxPart(invoice, invoice.Balance);
+        if (taxPart > 0)
+            message += " Its {0} of sales tax comes off your next return.".TranslateFormat(
+                CurrencyService.FormatWithOriginal(taxPart, invoice.OriginalCurrency,
+                    invoice.EffectiveBalanceUSD * taxPart / invoice.Balance, invoice.IssueDate));
+
+        _writeOffInvoiceId = invoice.Id;
+        _writeOffSaved = onSaved;
+        WriteOffTitle = "Write off {0}?".TranslateFormat(invoice.InvoiceNumber);
+        WriteOffMessage = message;
+        WriteOffMinDate = new DateTimeOffset(invoice.IssueDate.Date);
+        WriteOffDate = DateTimeOffset.Now;
+        IsWriteOffModalOpen = true;
+    }
+
+    [RelayCommand]
+    private void CloseWriteOffModal()
+    {
+        IsWriteOffModalOpen = false;
+        _writeOffInvoiceId = string.Empty;
+        _writeOffSaved = null;
+    }
+
+    [RelayCommand]
+    private async Task ConfirmWriteOff()
+    {
+        var companyData = App.CompanyManager?.CompanyData;
+        var invoice = companyData?.GetInvoice(_writeOffInvoiceId);
+        if (companyData == null || invoice == null || !BadDebts.CanWriteOff(invoice))
+        {
+            CloseWriteOffModal();
+            return;
+        }
+
+        // A write-off dated before the invoice existed would sit outside its own books.
+        var date = (WriteOffDate?.DateTime ?? DateTime.Today).Date;
+        if (date < invoice.IssueDate.Date) date = invoice.IssueDate.Date;
+
+        var payment = BadDebts.Create(companyData, invoice, date);
+        var currency = string.IsNullOrEmpty(payment.OriginalCurrency) ? "USD" : payment.OriginalCurrency;
+
+        // At its own date's rate, or pending when there is none (docs/Calculations.md Rule 4).
+        var rate = await UsdConversion.FetchRateAsync(currency, date);
+        UsdConversion.Apply(companyData, payment, rate);
+        companyData.Payments.Add(payment);
+        BadDebts.Recalculate(companyData, invoice);
+        App.PortalBalanceSyncService?.Queue(invoice.Id);
+        companyData.MarkAsModified();
+
+        var invoiceId = invoice.Id;
+        void Resync(Invoice target)
+        {
+            BadDebts.Recalculate(companyData, target);
+            App.PortalBalanceSyncService?.Queue(target.Id);
+            companyData.MarkAsModified();
+            InvoiceSaved?.Invoke(this, EventArgs.Empty);
+        }
+
+        App.UndoRedoManager.RecordAction(new DelegateAction(
+            $"Write off invoice '{invoice.InvoiceNumber}'",
+            () =>
+            {
+                companyData.Payments.RemoveRecord(payment);
+                UsdConversion.Set(companyData, UsdConversion.KeyOf(payment), null);
+                if (companyData.GetInvoice(invoiceId) is { } target) Resync(target);
+            },
+            () =>
+            {
+                companyData.Payments.RestoreRecord(payment);
+                UsdConversion.Requeue(companyData, payment);
+                if (companyData.GetInvoice(invoiceId) is { } target) Resync(target);
+            }));
+
+        var saved = _writeOffSaved;
+        CloseWriteOffModal();
+        saved?.Invoke();
+    }
+
+    #endregion
+
     #region History Modal
 
     /// <summary>
@@ -1405,15 +1514,19 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         foreach (var payment in payments)
         {
             // A credit note or a return's refund is changed through its return, on the Revenue or Returns page.
+            var canEdit = payment.Source != PaymentSource.Online && !payment.IsCreditNote && !returnRefundIds.Contains(payment.Id);
             historyEntries.Add(new InvoiceHistoryDisplayItem
             {
                 ActionType = "Payment",
-                Description = payment.IsCreditNote
+                Description = payment.IsBadDebt
+                    ? "Written off: {0}".TranslateFormat(CurrencyService.Format(Math.Abs(payment.Amount)))
+                    : payment.IsCreditNote
                     ? $"Credit note of {CurrencyService.Format(Math.Abs(payment.Amount))} for returned items"
                     : $"Payment of {CurrencyService.Format(payment.Amount)} received via {payment.PaymentMethod}",
                 DateTime = payment.Date,
                 PaymentId = payment.Id,
-                CanEditPayment = payment.Source != PaymentSource.Online && !payment.IsCreditNote && !returnRefundIds.Contains(payment.Id)
+                CanEditPayment = canEdit,
+                CanDeletePayment = canEdit || payment.IsBadDebt
             });
         }
 
@@ -2837,6 +2950,9 @@ public class InvoiceHistoryDisplayItem
 
     /// <summary>Portal payments are read-only, matching the payment modal's own rule.</summary>
     public bool CanEditPayment { get; set; }
+
+    /// <summary>A write-off can be deleted from here although it cannot be edited.</summary>
+    public bool CanDeletePayment { get; set; }
 
     public string DateTimeFormatted => TimeZoneService.FormatDateTime(DateTime);
 }

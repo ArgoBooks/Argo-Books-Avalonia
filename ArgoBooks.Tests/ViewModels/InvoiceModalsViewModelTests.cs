@@ -295,4 +295,47 @@ public class InvoiceModalsViewModelTests : ModalViewModelTestBase
         Assert.True(vm.HistoryItems.Single(h => h.PaymentId == "PAY-1").CanEditPayment);
         Assert.False(vm.HistoryItems.Single(h => h.PaymentId == "PAY-2").CanEditPayment);
     }
+
+    // A write-off is removed by deleting it, never edited.
+    [Fact]
+    public void History_WriteOffRow_CanBeDeletedNotEdited()
+    {
+        Company.Invoices.Add(new ArgoBooks.Core.Models.Transactions.Invoice { Id = "INV-1", InvoiceNumber = "INV-1", CustomerId = "CUS-1" });
+        Company.Payments.Add(new ArgoBooks.Core.Models.Transactions.Payment
+        {
+            Id = "PAY-1", InvoiceId = "INV-1", Amount = -60m, Date = new DateTime(2026, 1, 9),
+            IsRefund = true, IsCreditNote = true, IsBadDebt = true
+        });
+        var vm = new InvoiceModalsViewModel();
+
+        vm.OpenHistoryModal(new InvoiceDisplayItem { Id = "INV-1" });
+
+        var row = vm.HistoryItems.Single(h => h.PaymentId == "PAY-1");
+        Assert.False(row.CanEditPayment);
+        Assert.True(row.CanDeletePayment);
+        Assert.StartsWith("Written off", row.Description);
+    }
+
+    [Fact]
+    public void WriteOffMessage_MentionsTaxOnlyWhenThereIsTax()
+    {
+        Company.Customers.Add(new Customer { Id = "CUS-1", Name = "Acme" });
+        Company.Invoices.Add(new ArgoBooks.Core.Models.Transactions.Invoice
+        {
+            Id = "INV-1", InvoiceNumber = "INV-1", CustomerId = "CUS-1", Status = InvoiceStatus.Sent,
+            Subtotal = 100m, TaxAmount = 10m, Total = 110m, Balance = 110m
+        });
+        Company.Invoices.Add(new ArgoBooks.Core.Models.Transactions.Invoice
+        {
+            Id = "INV-2", InvoiceNumber = "INV-2", CustomerId = "CUS-1", Status = InvoiceStatus.Sent,
+            Subtotal = 100m, TaxAmount = 0m, Total = 100m, Balance = 100m
+        });
+        var vm = new InvoiceModalsViewModel();
+
+        vm.OpenWriteOffModal(new InvoiceDisplayItem { Id = "INV-1" }, null);
+        Assert.Contains("sales tax", vm.WriteOffMessage);
+
+        vm.OpenWriteOffModal(new InvoiceDisplayItem { Id = "INV-2" }, null);
+        Assert.DoesNotContain("sales tax", vm.WriteOffMessage);
+    }
 }

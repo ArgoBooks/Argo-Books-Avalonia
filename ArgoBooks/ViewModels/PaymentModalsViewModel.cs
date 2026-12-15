@@ -683,7 +683,7 @@ public partial class PaymentModalsViewModel : ViewModelBase
             var totalPaid = companyData.Payments
                 .Where(p => p.InvoiceId == invoice.Id && p.Amount > 0)
                 .Sum(p => p.Amount);
-            var amountDue = invoice.Total - totalPaid - invoice.AmountCredited;
+            var amountDue = invoice.Total - totalPaid - invoice.AmountCredited - invoice.AmountWrittenOff;
             var currency = string.IsNullOrEmpty(invoice.OriginalCurrency)
                 ? CurrencyService.CurrentCurrencyCode
                 : invoice.OriginalCurrency;

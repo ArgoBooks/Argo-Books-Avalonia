@@ -239,7 +239,8 @@ public static class StatusConverters
             ["Return"] = OrangeBg,
             ["Payment"] = GreenBg,
             ["Refund"] = IndigoBg,
-            ["Credit note"] = IndigoBg
+            ["Credit note"] = IndigoBg,
+            ["Written off"] = RedBg
         });
 
     public static readonly IValueConverter HistoryTypeBadgeForeground = new StatusToBrushConverter(
@@ -250,7 +251,8 @@ public static class StatusConverters
             ["Return"] = OrangeFg,
             ["Payment"] = GreenFg,
             ["Refund"] = IndigoFg,
-            ["Credit note"] = IndigoFg
+            ["Credit note"] = IndigoFg,
+            ["Written off"] = RedFg
         }, GrayFg);
 
     #endregion

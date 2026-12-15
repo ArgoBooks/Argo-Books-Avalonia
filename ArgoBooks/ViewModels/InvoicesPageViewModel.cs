@@ -830,7 +830,8 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
                 IsRecurring = !string.IsNullOrEmpty(invoice.RecurringInvoiceId),
                 IsHighlighted = invoice.Id == highlightId,
                 CanRefund = companyData != null
-                    && ComputeCanRefund(invoice, paymentsByInvoice[invoice.Id], refundsByPayment)
+                    && ComputeCanRefund(invoice, paymentsByInvoice[invoice.Id], refundsByPayment),
+                CanWriteOff = BadDebts.CanWriteOff(invoice)
             };
         }).ToList();
 
@@ -894,7 +895,7 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
 
         // Any past refund on this invoice keeps the button visible so the
         // modal can show details, even if nothing's left to refund.
-        if (invoicePayments.Any(r => r.IsRefund)) return true;
+        if (invoicePayments.Any(r => r.IsRefund && !r.IsBadDebt)) return true;
 
         foreach (var p in portalPayments)
         {
@@ -1152,6 +1153,12 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
     private void OpenHistoryModal(InvoiceDisplayItem? item)
     {
         App.InvoiceModalsViewModel?.OpenHistoryModal(item);
+    }
+
+    [RelayCommand]
+    private void WriteOffInvoice(InvoiceDisplayItem? item)
+    {
+        App.InvoiceModalsViewModel?.OpenWriteOffModal(item, onSaved: LoadInvoices);
     }
 
     [RelayCommand]
@@ -1604,6 +1611,10 @@ public partial class InvoiceDisplayItem : ObservableObject
     /// </summary>
     [ObservableProperty]
     private bool _canRefund;
+
+    /// <summary>True when the invoice has a balance that can be written off as bad debt.</summary>
+    [ObservableProperty]
+    private bool _canWriteOff;
 
     [ObservableProperty]
     private bool _isHighlighted;

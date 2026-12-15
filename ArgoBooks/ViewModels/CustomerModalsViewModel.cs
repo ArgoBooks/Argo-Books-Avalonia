@@ -363,7 +363,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
     private string? _historyFilterAmountMax;
 
     // The values the history rows carry: an invoice's status, a rental's, a return's, or Completed for money that has moved.
-    public ObservableCollection<string> HistoryTypeOptions { get; } = ["All", "Invoice", "Payment", "Refund", "Credit note", "Rental", "Return"];
+    public ObservableCollection<string> HistoryTypeOptions { get; } = ["All", "Invoice", "Payment", "Refund", "Credit note", "Written off", "Rental", "Return"];
     public ObservableCollection<string> HistoryStatusOptions { get; } =
     [
         "All", "Completed", "Draft", "Pending", "Sent", "Viewed", "Partial", "Paid", "Overdue", "Refunded", "Partially Refunded",
@@ -1159,7 +1159,16 @@ public partial class CustomerModalsViewModel : ViewModelBase
         foreach (var payment in payments)
         {
             var paid = InDisplayCurrency(payment.Amount, payment.OriginalCurrency, payment.EffectiveAmountUSD, payment.IsPendingConversion, payment.Date);
-            var item = payment.IsCreditNote
+            var item = payment.IsBadDebt
+                ? new CustomerHistoryItem
+                {
+                    Date = payment.Date,
+                    Type = "Written off",
+                    Description = "Written off as bad debt",
+                    Amount = -Math.Abs(paid ?? 0m),
+                    Status = "Completed"
+                }
+                : payment.IsCreditNote
                 ? new CustomerHistoryItem
                 {
                     Date = payment.Date,
