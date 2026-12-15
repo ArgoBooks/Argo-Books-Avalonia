@@ -3350,7 +3350,6 @@ public partial class App : Application
         }
     }
 
-    /// <param name="sample">How the sample spreadsheet reads, which stands in for the AI's analysis.</param>
     /// <summary>Asks whether an import may leave out its rows dated in a filed sales tax return; false means the import is called off.</summary>
     private static Task<bool> ConfirmFiledRowsAsync(int rows) =>
         ConfirmDialogAsync(
@@ -3359,6 +3358,7 @@ public partial class App : Application
             "Skip them".Translate(),
             "Cancel import".Translate());
 
+    /// <param name="sample">How the sample spreadsheet reads, which stands in for the AI's analysis.</param>
     private static async Task RunAiImportAsync(string filePath, CompanyData companyData, bool isCsv, List<string> convertedFiles, SpreadsheetAnalysisResult? sample = null)
     {
         if (_appShellViewModel == null) return;
