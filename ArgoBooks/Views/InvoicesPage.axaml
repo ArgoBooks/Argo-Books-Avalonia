@@ -512,7 +512,7 @@
                                                     <Button Classes="icon-button"
                                                             ToolTip.Tip="{loc:Loc 'Record Payment'}"
                                                             AutomationProperties.Name="{loc:Loc 'Record Payment'}"
-                                                            IsVisible="{Binding CanSend}"
+                                                            IsVisible="{Binding CanRecordPayment}"
                                                             IsEnabled="{Binding $parent[ItemsControl].((vm:InvoicesPageViewModel)DataContext).CanResendInvoice}"
                                                             Command="{Binding $parent[ItemsControl].((vm:InvoicesPageViewModel)DataContext).RecordPaymentCommand}"
                                                             CommandParameter="{Binding}">

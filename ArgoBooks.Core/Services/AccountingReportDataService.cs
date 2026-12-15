@@ -2580,7 +2580,12 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             if (item.Invoice.IssueDate.Date >= start && item.Invoice.IssueDate.Date <= end)
             {
                 var paidInFullToday = item.PaidOnOrBefore(today) >= item.Total;
-                entries.Add((item.Invoice.IssueDate, 0, paidInFullToday ? $"Invoice {number} (now paid)" : $"Invoice {number}", item.Total, 0m));
+                var writtenOff = item.Payments.Any(p => p.IsBadDebt && p.Date.Date <= today);
+                entries.Add((item.Invoice.IssueDate, 0,
+                    !paidInFullToday ? $"Invoice {number}"
+                    : writtenOff ? $"Invoice {number} (written off)"
+                    : $"Invoice {number} (now paid)",
+                    item.Total, 0m));
             }
 
             foreach (var payment in item.Payments.Where(p => p.Date.Date >= start && p.Date.Date <= end))

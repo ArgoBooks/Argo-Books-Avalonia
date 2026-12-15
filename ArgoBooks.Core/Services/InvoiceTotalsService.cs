@@ -94,8 +94,8 @@ public static class InvoiceTotalsService
     }
 
     /// <summary>
-    /// Recompute the invoice's stored Status from AmountPaid / AmountRefunded,
-    /// as Paid / Partial / PartiallyRefunded / Refunded. Lifecycle states
+    /// Recompute the invoice's stored Status from AmountPaid / AmountRefunded / AmountWrittenOff,
+    /// as Paid / Partial / PartiallyRefunded / Refunded / WrittenOff. Lifecycle states
     /// (Draft / Pending / Sent / Viewed / Cancelled / Overdue) are owned by the
     /// surfaces that drive them: one is left only once a payment or refund has
     /// happened, and is remembered in <see cref="Invoice.StatusBeforePayment"/>
@@ -131,6 +131,10 @@ public static class InvoiceTotalsService
             invoice.Status = InvoiceStatus.WrittenOff;
             return;
         }
+
+        // A write-off that no longer covers the balance leaves the invoice owed, so it reads Sent, Partial or Overdue again.
+        if (invoice.Status == InvoiceStatus.WrittenOff && hasPayments)
+            invoice.Status = invoice.StatusBeforePayment ?? InvoiceStatus.Sent;
 
         if (invoice.AmountRefunded > 0 && invoice.AmountPaid > 0)
         {

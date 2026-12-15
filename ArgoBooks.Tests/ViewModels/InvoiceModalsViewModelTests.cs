@@ -317,6 +317,26 @@ public class InvoiceModalsViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void DueThisWeek_LeavesOutWrittenOffInvoices()
+    {
+        var due = DateTime.Today.AddDays(3);
+        Company.Invoices.Add(new ArgoBooks.Core.Models.Transactions.Invoice
+        {
+            Id = "INV-1", InvoiceNumber = "INV-1", CustomerId = "CUS-1", Status = InvoiceStatus.Sent,
+            IssueDate = DateTime.Today, DueDate = due, Total = 100m, Balance = 100m
+        });
+        Company.Invoices.Add(new ArgoBooks.Core.Models.Transactions.Invoice
+        {
+            Id = "INV-2", InvoiceNumber = "INV-2", CustomerId = "CUS-1", Status = InvoiceStatus.WrittenOff,
+            IssueDate = DateTime.Today, DueDate = due, Total = 100m, AmountWrittenOff = 100m
+        });
+
+        var vm = new InvoicesPageViewModel();
+
+        Assert.Equal(1, vm.DueThisWeekCount);
+    }
+
+    [Fact]
     public void WriteOffMessage_MentionsTaxOnlyWhenThereIsTax()
     {
         Company.Customers.Add(new Customer { Id = "CUS-1", Name = "Acme" });

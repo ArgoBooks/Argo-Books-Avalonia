@@ -155,6 +155,21 @@ public class BadDebtReportTests
     }
 
     [Fact]
+    public void StatementActivity_LabelsTheInvoiceWrittenOff()
+    {
+        var (data, _) = WrittenOffInvoice();
+        var filters = new ReportFilters
+        {
+            CustomerId = "CUS-1", StatementShowsActivity = true, StartDate = new DateTime(2024, 1, 1), EndDate = new DateTime(2024, 12, 31)
+        };
+
+        var statement = Report(data, AccountingReportType.CustomerStatement, filters);
+
+        Assert.Contains(statement.Rows, r => r.Label == "Invoice INV-1 (written off)");
+        Assert.DoesNotContain(statement.Rows, r => r.Label.Contains("(now paid)"));
+    }
+
+    [Fact]
     public void CustomerSalesDetail_LeavesOutWriteOffs()
     {
         var (data, _) = WrittenOffInvoice();

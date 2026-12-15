@@ -190,7 +190,7 @@ public partial class Invoice : ObservableObject, IRecord
     private decimal _amountWrittenOff;
 
     /// <summary>
-    /// Remaining balance the customer still owes. Computed as Math.Max(0, Total - AmountPaid - AmountCredited).
+    /// Remaining balance the customer still owes. Computed as Math.Max(0, Total - AmountPaid - AmountCredited - AmountWrittenOff).
     /// Refunds do NOT raise the balance, once a customer paid, they don't owe again just
     /// because we returned money to them.
     /// </summary>

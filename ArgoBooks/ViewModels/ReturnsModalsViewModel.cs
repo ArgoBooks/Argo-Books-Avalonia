@@ -437,7 +437,7 @@ public partial class ReturnsModalsViewModel : ViewModelBase
         var sale = (Revenue)transaction;
         var invoice = string.IsNullOrEmpty(sale.InvoiceId) ? null : data.Invoices.FirstOrDefault(i => i.Id == sale.InvoiceId);
         var paidOnline = invoice != null && data.Payments.Any(p => p.InvoiceId == invoice.Id && p.Source == PaymentSource.Online);
-        var owes = invoice != null ? invoice.Total - invoice.AmountPaid - invoice.AmountCredited > 0 : !RevenueAggregator.IsCollected(sale);
+        var owes = invoice != null ? invoice.Total - invoice.AmountPaid - invoice.AmountCredited - invoice.AmountWrittenOff > 0 : !RevenueAggregator.IsCollected(sale);
         var paidSome = invoice == null ? !owes : invoice.AmountPaid > 0;
 
         if (owes && !paidSome)

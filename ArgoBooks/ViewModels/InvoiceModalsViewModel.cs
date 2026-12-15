@@ -1357,7 +1357,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         var customerName = companyData.GetCustomer(invoice.CustomerId)?.Name ?? "The customer".Translate();
         var owed = CurrencyService.FormatWithOriginal(invoice.Balance, invoice.OriginalCurrency, invoice.EffectiveBalanceUSD, invoice.IssueDate);
         var message = "{0} still owes {1}. It will stop counting as owed.".TranslateFormat(customerName, owed);
-        var taxPart = BadDebts.TaxPart(invoice, invoice.Balance);
+        var taxPart = BadDebts.TaxPart(companyData, invoice);
         if (taxPart > 0)
             message += " Its {0} of sales tax comes off your next return.".TranslateFormat(
                 CurrencyService.FormatWithOriginal(taxPart, invoice.OriginalCurrency,

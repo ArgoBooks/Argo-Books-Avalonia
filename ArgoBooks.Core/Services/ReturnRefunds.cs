@@ -201,7 +201,7 @@ public static class ReturnRefunds
         decimal owed, paid;
         if (invoice != null)
         {
-            owed = Math.Max(0m, invoice.Total - invoice.AmountPaid - invoice.AmountCredited);
+            owed = Math.Max(0m, invoice.Total - invoice.AmountPaid - invoice.AmountCredited - invoice.AmountWrittenOff);
             paid = invoice.NetPaid;
         }
         else if (RevenueAggregator.IsCollected(sale))

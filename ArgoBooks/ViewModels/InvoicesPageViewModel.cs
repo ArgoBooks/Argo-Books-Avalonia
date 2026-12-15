@@ -677,7 +677,7 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
         DueThisWeekCount = _allInvoices
             .Count(i => i.DueDate >= now.Date && i.DueDate <= endOfWeek &&
                        i.Status != InvoiceStatus.Paid && i.Status != InvoiceStatus.Cancelled &&
-                       i.Status != InvoiceStatus.Draft);
+                       i.Status != InvoiceStatus.Draft && i.Status != InvoiceStatus.WrittenOff);
     }
 
     [RelayCommand]
@@ -1603,6 +1603,9 @@ public partial class InvoiceDisplayItem : ObservableObject
     /// Whether this invoice can be sent via email (not drafts or cancelled).
     /// </summary>
     public bool CanSend => Status != InvoiceStatus.Draft && Status != InvoiceStatus.Cancelled;
+
+    /// <summary>Whether a payment can be recorded. A written-off invoice has its write-off deleted first, or the payment would count twice.</summary>
+    public bool CanRecordPayment => CanSend && Status != InvoiceStatus.WrittenOff;
 
     /// <summary>
     /// True when this invoice has at least one refundable portal payment with

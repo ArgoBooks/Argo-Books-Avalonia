@@ -30,7 +30,7 @@ public static class SecurityDeposits
     public static Payment? RecordGivenBack(CompanyData data, Invoice invoice, decimal amount, DateTime date, string note)
     {
         amount = Math.Min(amount, StillHeld(invoice, data.Payments, data.Revenues));
-        var owed = Math.Max(0m, invoice.Total - invoice.AmountPaid - invoice.AmountCredited);
+        var owed = Math.Max(0m, invoice.Total - invoice.AmountPaid - invoice.AmountCredited - invoice.AmountWrittenOff);
         var credit = Math.Max(0m, Math.Min(amount, owed));
         var cash = Math.Max(0m, Math.Min(amount - credit, invoice.NetPaid));
         var method = data.Payments

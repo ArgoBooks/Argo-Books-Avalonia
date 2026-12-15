@@ -163,7 +163,7 @@ public partial class PaymentModalsViewModel : ViewModelBase
                     var totalPaid = companyData?.Payments
                         .Where(p => p.InvoiceId == invoice.Id && p.Amount > 0)
                         .Sum(p => p.Amount) ?? 0;
-                    var remaining = invoice.Total - totalPaid - invoice.AmountCredited;
+                    var remaining = invoice.Total - totalPaid - invoice.AmountCredited - invoice.AmountWrittenOff;
                     if (remaining > 0)
                     {
                         ModalAmount = remaining.ToString("F2");
@@ -673,9 +673,9 @@ public partial class PaymentModalsViewModel : ViewModelBase
         if (companyData?.Invoices == null)
             return;
 
-        // Payments are recorded on sent invoices, as the invoice row offers. A payment on a draft marked it paid while its revenue, created when it is sent, never existed.
+        // Payments are recorded on sent invoices, as the invoice row offers: a draft has no revenue until it is sent, and a written-off invoice has its write-off deleted first so the payment doesn't count twice.
         foreach (var invoice in companyData.Invoices
-                     .Where(i => i.Status != InvoiceStatus.Draft || i.Id == _editingPayment?.InvoiceId)
+                     .Where(i => i.Status is not (InvoiceStatus.Draft or InvoiceStatus.WrittenOff) || i.Id == _editingPayment?.InvoiceId)
                      .OrderByDescending(i => i.IssueDate))
         {
             var customer = companyData.GetCustomer(invoice.CustomerId);
