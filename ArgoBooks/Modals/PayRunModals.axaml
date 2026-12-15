@@ -93,6 +93,9 @@
                                                        Foreground="{DynamicResource TextSecondaryBrush}" />
                                             <DatePicker SelectedDate="{Binding PayDate, Mode=TwoWay}"
                                                         Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
+                                            <TextBlock Text="{Binding PayDateError}" FontSize="14" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource ErrorBrush}"
+                                                       IsVisible="{Binding PayDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                         </StackPanel>
 
                                         <StackPanel Grid.Column="2" Spacing="6">

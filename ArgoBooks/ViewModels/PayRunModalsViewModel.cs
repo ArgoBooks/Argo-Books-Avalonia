@@ -68,6 +68,9 @@ public partial class PayRunModalsViewModel : ViewModelBase
     private DateTimeOffset? _payDate = DateTimeOffset.Now;
 
     [ObservableProperty]
+    private string? _payDateError;
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PeriodError))]
     private DateTimeOffset? _periodStart;
 
@@ -119,6 +122,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
 
     partial void OnPayDateChanged(DateTimeOffset? value)
     {
+        RefreshPayDateError();
         RefreshRateEdition();
         PrefillPeriod();
     }
@@ -177,6 +181,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
         _draft = null;
         Step = 1;
         PayDate = DateTimeOffset.Now;
+        RefreshPayDateError();
         BlockingError = string.Empty;
 
         // Nothing from the last run may survive into this one.
@@ -373,9 +378,16 @@ public partial class PayRunModalsViewModel : ViewModelBase
         Step--;
     }
 
+    // Approving books the wages as expenses dated on the pay date, so a filed date stops the run at the first step.
+    private void RefreshPayDateError() =>
+        PayDateError = FiledPeriodText.FormError(App.CompanyManager?.CompanyData, PayDate);
+
     [RelayCommand]
     private void Next()
     {
+        RefreshPayDateError();
+        if (PayDateError != null) return;
+
         switch (Step)
         {
             case 1:

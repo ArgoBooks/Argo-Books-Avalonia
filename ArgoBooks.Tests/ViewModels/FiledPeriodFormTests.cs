@@ -1,6 +1,7 @@
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.ViewModels;
@@ -159,5 +160,91 @@ public class FiledPeriodFormTests : ModalViewModelTestBase
         vm.OpenEditModal(new RevenueDisplayItem { Id = "REV-1" });
 
         Assert.Contains("Q1 2026 is filed", vm.ModalDateError);
+    }
+
+    [Fact]
+    public async Task ReceiptDate_InFiledPeriod_ShowsLabelAndBlocksCreate()
+    {
+        FileQ1();
+        var vm = new ReceiptsModalsViewModel();
+
+        vm.ExtractedDate = At(2, 1);
+        Assert.Contains("Q1 2026 is filed", vm.ExtractedDateError);
+        vm.ExtractedTotal = "20";
+        await vm.CreateTransactionCommand.ExecuteAsync(null);
+        Assert.Empty(Company.Expenses);
+        Assert.Empty(Company.Revenues);
+
+        vm.ExtractedDate = At(4, 1);
+        Assert.Null(vm.ExtractedDateError);
+    }
+
+    [Fact]
+    public void PayDate_InFiledPeriod_BlocksNext()
+    {
+        FileQ1();
+        Company.Employees.Add(new Employee
+        {
+            Id = "EMP-001", Name = "Dana Smith", Province = "AB", PayType = PayType.Salary, PayRate = 52000m,
+            PayFrequency = PayFrequency.Biweekly
+        });
+        var vm = new PayRunModalsViewModel();
+        vm.OpenRunModal();
+
+        vm.PayDate = At(2, 1);
+        Assert.Contains("Q1 2026 is filed", vm.PayDateError);
+        vm.NextCommand.Execute(null);
+        Assert.Equal(1, vm.Step);
+
+        vm.PayDate = At(4, 1);
+        Assert.Null(vm.PayDateError);
+    }
+
+    [Fact]
+    public void LoanInterestEntry_InFiledPeriod_ShowsError()
+    {
+        FileQ1();
+        Company.Settings.Localization.Currency = "USD";
+        var loan = new Loan { Id = "LOAN-00001", Name = "Truck loan", Currency = "USD" };
+        Company.Loans.Add(loan);
+        Company.LoanEntries.Add(new LoanEntry
+        {
+            Id = "LNE-00001", LoanId = loan.Id, Kind = LoanEntryKind.Borrowed, Amount = 12000m, Date = new DateTime(2025, 12, 1)
+        });
+        var vm = new LoanModalsViewModel();
+        vm.OpenRecordPayment(loan);
+        vm.EntryAmountText = "500";
+        vm.EntryInterestText = "40";
+
+        vm.EntryDate = At(2, 1);
+        Assert.Contains("Q1 2026 is filed", vm.EntryDateError);
+        vm.SaveEntry();
+        Assert.Single(Company.LoanEntries);
+
+        vm.EntryInterestText = "0";
+        Assert.Null(vm.EntryDateError);
+
+        vm.EntryInterestText = "40";
+        vm.EntryDate = At(4, 1);
+        Assert.Null(vm.EntryDateError);
+    }
+
+    [Fact]
+    public async Task RecurringStart_WithCatchUpInFiledPeriod_IsRefused()
+    {
+        FileQ1();
+        Company.Settings.Localization.Currency = "USD";
+        Company.Suppliers.Add(new Supplier { Id = "SUP-001", Name = "Landlord" });
+        var vm = new RecurringScheduleEditorViewModel();
+        vm.ShowNew(CategoryType.Expense);
+        vm.Amount = "2000";
+        vm.SelectedCounterparty = vm.CounterpartyOptions.Single();
+        vm.StartDate = At(3, 15);
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        Assert.Contains("Q1 2026 is filed", vm.ErrorMessage);
+        Assert.Empty(Company.RecurringTransactions);
+        Assert.Empty(Company.Expenses);
     }
 }

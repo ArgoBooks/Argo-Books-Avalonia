@@ -404,6 +404,9 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
     private DateTimeOffset? _extractedDate;
 
     [ObservableProperty]
+    private string? _extractedDateError;
+
+    [ObservableProperty]
     private string _extractedSubtotal = string.Empty;
 
     [ObservableProperty]
@@ -532,6 +535,11 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
         }
         ValidateCurrentBulkItem();
     }
+
+    partial void OnExtractedDateChanged(DateTimeOffset? value) => RefreshExtractedDateError();
+
+    private void RefreshExtractedDateError() =>
+        ExtractedDateError = FiledPeriodText.FormError(App.CompanyManager?.CompanyData, ExtractedDate);
 
     partial void OnExtractedTotalChanged(string value) { ValidateTotals(); ValidateCurrentBulkItem(); }
     partial void OnExtractedSubtotalChanged(string value) => ValidateTotals();
@@ -1527,6 +1535,7 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
         var createdExpenses = new List<Expense>();
         var createdRevenues = new List<Revenue>();
         var createdReceipts = new List<Receipt>();
+        var lockedCount = 0;
 
         // Pre-encode all receipt images in parallel (CPU-bound FixOrientation + Base64)
         var encodedImages = await Task.Run(() =>
@@ -1555,6 +1564,11 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
             var shipping = scanResult.Shipping ?? 0;
             var supplierName = scanResult.SupplierName ?? string.Empty;
             var transactionDate = scanResult.TransactionDate ?? DateTime.Now;
+            if (FiledPeriodLock.IsLocked(companyData, transactionDate))
+            {
+                lockedCount++;
+                continue;
+            }
             var currency = item.CurrencyCode ?? ReceiptCurrency(scanResult.CurrencyCode);
             // Fetch this receipt's date rate up front so the row shows its amount, not "Pending".
             await CurrencyService.WarmRateForDateAsync(transactionDate, currency);
@@ -1672,6 +1686,13 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
             createdReceipts.Add(receipt);
         }
 
+        var lockedMessage = "{0} in a filed return were left as they are.".TranslateFormat(lockedCount);
+        if (createdReceipts.Count == 0 && lockedCount > 0)
+        {
+            await App.ShowInfoDialogAsync("Filed period".Translate(), lockedMessage);
+            return;
+        }
+
         RemoveCreatedEntitiesNotUsedBy(companyData, createdExpenses, createdRevenues);
         var createdEntities = CaptureCreatedEntities();
         var createdTransactions = createdExpenses.Cast<Transaction>().Concat(createdRevenues).ToList();
@@ -1705,6 +1726,8 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
         TrackBulkScansDiscarded(BulkSucceededItems.Except(approvedItems).Count());
         ReceiptScanned?.Invoke(this, EventArgs.Empty);
         CloseBulkReview();
+        if (lockedCount > 0)
+            await App.ShowInfoDialogAsync("Filed period".Translate(), lockedMessage);
     }
 
     private static void TrackBulkScansDiscarded(int count)
@@ -2439,6 +2462,10 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
     [RelayCommand]
     private async Task CreateTransactionAsync()
     {
+        // The date label is under the field, so a locked date stops the save without a second message.
+        RefreshExtractedDateError();
+        if (ExtractedDateError != null) return;
+
         // Validate
         HasValidationMessage = false;
         HasTotalError = false;

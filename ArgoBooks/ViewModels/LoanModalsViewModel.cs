@@ -401,6 +401,7 @@ public partial class LoanModalsViewModel : ViewModelBase
         if (!_fillingInterest && !_loadingEntry)
             _interestTyped = true;
         RefreshEntryFigures();
+        if (!_loadingEntry) RefreshEntryDateLock();
     }
 
     private void EntryInputsChanged()
@@ -408,7 +409,15 @@ public partial class LoanModalsViewModel : ViewModelBase
         if (_loadingEntry) return;
         FillInterest();
         RefreshEntryFigures();
+        RefreshEntryDateLock();
     }
+
+    // Only a payment with interest books an expense, so only that is held to the filed dates.
+    private void RefreshEntryDateLock() =>
+        EntryDateError = RecordsInterest() ? FiledPeriodText.FormError(Data, EntryDate) : null;
+
+    private bool RecordsInterest() =>
+        IsPayment && TryParseNumber(EntryInterestText, out var interest) && interest > 0m;
 
     private void FillInterest()
     {
@@ -483,6 +492,7 @@ public partial class LoanModalsViewModel : ViewModelBase
         _loadingEntry = false;
 
         FillInterest();
+        RefreshEntryDateLock();
         RefreshEntryFigures();
         _entryOriginal = CaptureEntry();
         IsEntryFormOpen = true;
@@ -562,6 +572,9 @@ public partial class LoanModalsViewModel : ViewModelBase
             EntryDateError = "Choose a date.".Translate();
             return;
         }
+
+        RefreshEntryDateLock();
+        if (EntryDateError != null) return;
 
         var loan = _editingEntry != null
             ? data.Loans.FirstOrDefault(l => l.Id == _editingEntry.LoanId) ?? SelectedLoan

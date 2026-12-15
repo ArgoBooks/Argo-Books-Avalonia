@@ -294,6 +294,12 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
             ? null
             : data.RecurringTransactions.FirstOrDefault(s => s.Id == _editingId);
 
+        if (FirstLockedCatchUp(data, existing, start, end) is { } lockedDate)
+        {
+            ErrorMessage = FiledPeriodText.FormError(data, new DateTimeOffset(lockedDate)) ?? string.Empty;
+            return;
+        }
+
         if (existing == null)
         {
             var created = new RecurringTransaction
@@ -404,6 +410,36 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
             if (amountChanged)
                 await OfferRetroactiveCorrection(existing, oldAmount);
         }
+    }
+
+    // Saving generates every occurrence up to today, so a start in a filed period would book sales or purchases there.
+    private DateTime? FirstLockedCatchUp(CompanyData data, RecurringTransaction? existing, DateTime start, DateTime? end)
+    {
+        var frequency = (Frequency)FrequencyIndex;
+        var next = start;
+        if (existing != null)
+        {
+            if (existing.Status == RecurringTransactionStatus.Paused) return null;
+            next = existing.NextDate;
+            if (existing.StartDate.Date != start || existing.Frequency != frequency)
+            {
+                var hasRun = existing.LastGeneratedAt != null || existing.NextDate.Date > existing.StartDate.Date;
+                next = hasRun
+                    ? RecurrenceSchedule.NextAfterChange(existing.StartDate, existing.Frequency, existing.NextDate, start, frequency)
+                    : start;
+            }
+        }
+
+        for (var count = 0; count < RecurringTransactionService.MaxOccurrencesPerSchedulePerRun; count++)
+        {
+            if (next.Date > DateTime.Today || (end != null && next.Date > end.Value)) return null;
+            var skipped = existing?.SkippedDates.Any(d => d.Date == next.Date) ?? false;
+            if (!skipped && FiledPeriodLock.IsLocked(data, next))
+                return next.Date;
+            next = RecurrenceSchedule.AdvanceDate(next, frequency, start.Day);
+        }
+
+        return null;
     }
 
     /// <summary>
