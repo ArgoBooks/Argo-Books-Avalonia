@@ -350,7 +350,7 @@
                                                 <StackPanel Grid.Column="0">
                                                     <TextBlock Text="{loc:Loc 'Total net pay'}" FontSize="14" FontWeight="SemiBold"
                                                                Foreground="{DynamicResource TextPrimaryBrush}" />
-                                                    <TextBlock Text="{loc:Loc 'What leaves your bank'}" FontSize="12"
+                                                    <TextBlock Text="{Binding NetPayDueNote}" FontSize="12"
                                                                Foreground="{DynamicResource TextTertiaryBrush}" />
                                                 </StackPanel>
                                                 <TextBlock Grid.Column="1" Text="{Binding TotalNetPay}" FontSize="16" FontWeight="SemiBold"

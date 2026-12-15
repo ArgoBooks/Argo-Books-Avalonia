@@ -5,6 +5,7 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Payroll;
+using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using ArgoBooks.Shared.Telemetry;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -171,6 +172,10 @@ public partial class PayRunModalsViewModel : ViewModelBase
     /// </summary>
     [ObservableProperty]
     private string _remittanceDueNote = string.Empty;
+
+    /// <summary>When the employees are owed their net pay, worded like the remittance note beside it.</summary>
+    [ObservableProperty]
+    private string _netPayDueNote = string.Empty;
 
     #endregion
 
@@ -509,6 +514,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
         TotalEmployerShare = CurrencyService.Format(0m);
         TotalCost = CurrencyService.Format(0m);
         RemittanceDueNote = string.Empty;
+        NetPayDueNote = string.Empty;
     }
 
     private void ClearAmountRows()
@@ -681,6 +687,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
         TotalWithheld = CurrencyService.Format(_draft.TotalWithheld);
         TotalEmployerShare = CurrencyService.Format(_draft.TotalEmployerShare);
         TotalCost = CurrencyService.Format(_draft.TotalCost);
+        NetPayDueNote = "Due to your employees on {0}.".TranslateFormat($"{_draft.PayDate:d MMMM yyyy}");
 
         // CRA runs four schedules, so this follows the employer's assigned type rather than
         // assuming the 15th. An accelerated remitter's real deadline can be three weeks earlier.
