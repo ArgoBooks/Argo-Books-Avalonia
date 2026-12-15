@@ -1526,6 +1526,8 @@ public partial class App : Application
     public override void Initialize()
     {
         Utilities.NumberCulture.Apply();
+        // The library's own speed is long enough that a page feels slow while its charts are still drawing in.
+        LiveChartsCore.LiveCharts.Configure(settings => settings.WithAnimationsSpeed(TimeSpan.FromMilliseconds(300)));
         AvaloniaXamlLoader.Load(this);
     }
 
