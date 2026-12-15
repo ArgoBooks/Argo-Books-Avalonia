@@ -21,6 +21,9 @@ public partial class DashboardLayoutViewModel : ObservableObject
     public bool HasWidgets => Rows.Any(r => r.Widgets.Any(w => w.WidgetViewModel.IsWidgetVisible));
     public WidgetCatalogViewModel Catalog { get; } = new();
 
+    /// <summary>True while every row is replaced, so the page builds the new rows once instead of once per row.</summary>
+    public bool IsLoadingLayout { get; private set; }
+
     private DashboardRowViewModel? _targetRowForAdd;
 
     /// <summary>The company the rows on screen were built for, so another one always reloads them.</summary>
@@ -60,21 +63,31 @@ public partial class DashboardLayoutViewModel : ObservableObject
         foreach (var row in Rows)
             foreach (var w in row.Widgets)
                 w.Cleanup();
-        Rows.Clear();
 
-        foreach (var row in layout.Rows)
+        IsLoadingLayout = true;
+        try
         {
-            var rowVm = new DashboardRowViewModel();
-            foreach (var entry in row.Widgets)
+            Rows.Clear();
+
+            foreach (var row in layout.Rows)
             {
-                if (!WidgetFactory.IsKnownType(entry.WidgetType))
-                    continue;
-                var host = WidgetFactory.CreateWidgetHost(entry);
-                host.SetCompanyManager(_companyManager);
-                WireUpWidgetEvents(host);
-                rowVm.Widgets.Add(host);
+                var rowVm = new DashboardRowViewModel();
+                foreach (var entry in row.Widgets)
+                {
+                    if (!WidgetFactory.IsKnownType(entry.WidgetType))
+                        continue;
+                    var host = WidgetFactory.CreateWidgetHost(entry);
+                    host.SetCompanyManager(_companyManager);
+                    WireUpWidgetEvents(host);
+                    rowVm.Widgets.Add(host);
+                }
+                Rows.Add(rowVm);
             }
-            Rows.Add(rowVm);
+        }
+        finally
+        {
+            IsLoadingLayout = false;
+            OnPropertyChanged(nameof(IsLoadingLayout));
         }
         OnPropertyChanged(nameof(HasWidgets));
     }
