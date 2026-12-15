@@ -99,6 +99,24 @@ public static class T4AService
                 problems.Add($"{name}: add their last name in the Contractor section of the supplier form.");
             }
 
+            var legalName = slip.Kind == ContractorKind.Person ? slip.Surname : slip.BusinessName;
+            if (!string.IsNullOrWhiteSpace(legalName) && CraFormat.CleanName(legalName).Length == 0)
+            {
+                problems.Add($"{name}: CRA needs the name in English or French letters. Add it in the Contractor section of the supplier form.");
+            }
+
+            // These only apply once something is entered, since the address is checked for presence above.
+            var canadianAddress = string.IsNullOrWhiteSpace(slip.Address.Country) || CraFormat.IsCanada(slip.Address.Country);
+            if (!string.IsNullOrWhiteSpace(slip.Address.State) && canadianAddress && !CraFormat.IsProvinceCode(slip.Address.State))
+            {
+                problems.Add($"{name}: the province \"{slip.Address.State}\" isn't a code CRA accepts. Use two letters, such as BC, on the supplier form.");
+            }
+
+            if (!string.IsNullOrWhiteSpace(slip.Address.ZipCode) && !CraFormat.IsPostalCode(slip.Address.ZipCode, slip.Address.Country))
+            {
+                problems.Add($"{name}: the postal code \"{slip.Address.ZipCode}\" isn't in a form CRA accepts. A Canadian postal code is six characters, such as K1A0B1, on the supplier form.");
+            }
+
             var number = slip.Kind == ContractorKind.Person ? slip.Sin : slip.BusinessNumber;
             switch (ContractorDetails.Check(number, slip.Kind, unitedStates: false))
             {
@@ -139,7 +157,9 @@ public static class T4AService
 
             if (slip.PendingPayments > 0)
             {
-                warnings.Add($"{slip.DisplayName}: {slip.PendingPayments} payment(s) are waiting for an exchange rate and aren't counted yet.");
+                warnings.Add(slip.PendingPayments == 1
+                    ? $"{slip.DisplayName}: 1 payment is waiting for an exchange rate and isn't counted yet."
+                    : $"{slip.DisplayName}: {slip.PendingPayments} payments are waiting for an exchange rate and aren't counted yet.");
             }
         }
 

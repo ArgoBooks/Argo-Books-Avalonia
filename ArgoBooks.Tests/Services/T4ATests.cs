@@ -139,6 +139,40 @@ public class T4ATests
     }
 
     [Fact]
+    public void Validate_FlagsAProvinceThatIsNotACode()
+    {
+        var wrongProvince = Person("V");
+        wrongProvince.Address = new() { Street = "1 Main St", City = "Victoria", State = "British Columbia", ZipCode = "V8W1A1", Country = "CAN" };
+
+        var problems = T4AService.Validate(ValidReturn(Slip(wrongProvince))).Select(p => p.Message).ToList();
+
+        Assert.Contains("Jordan Lee: the province \"British Columbia\" isn't a code CRA accepts. Use two letters, such as BC, on the supplier form.", problems);
+    }
+
+    private static T4ASlip BusinessSlip(Supplier s)
+    {
+        var slip = Slip(s);
+        slip.BusinessName = ContractorDetails.LegalName(s);
+        return slip;
+    }
+
+    [Fact]
+    public void Validate_FlagsANameCleanedToNothing()
+    {
+        var person = Person("C");
+        person.TaxSurname = "\u674e";
+        var business = new Supplier
+        {
+            Id = "B", Name = "Biz", IsContractor = true, ContractorKind = ContractorKind.Business,
+            TaxLegalName = "\u516c\u53f8", TaxNumber = "987654321RT0001", Address = Person().Address
+        };
+
+        var problems = T4AService.Validate(ValidReturn(Slip(person), BusinessSlip(business))).Select(p => p.Message).ToList();
+
+        Assert.Equal(2, problems.Count(p => p.EndsWith("CRA needs the name in English or French letters. Add it in the Contractor section of the supplier form.")));
+    }
+
+    [Fact]
     public void Validate_PayerProblemsAreTaggedWithTheirBox()
     {
         var t4a = ValidReturn(Slip(Person()));
@@ -162,7 +196,7 @@ public class T4ATests
         var warnings = T4AService.Warnings(ValidReturn([.. slips]));
 
         Assert.Contains("Jordan Lee: no SIN or business number. You can file without it, but CRA can charge $100 if you didn't make a reasonable effort to get it.", warnings);
-        Assert.Contains("Jordan Lee: 2 payment(s) are waiting for an exchange rate and aren't counted yet.", warnings);
+        Assert.Contains("Jordan Lee: 2 payments are waiting for an exchange rate and aren't counted yet.", warnings);
         Assert.Contains("With more than 5 T4A slips, CRA requires you to file electronically. Use Export for filing.", warnings);
     }
 }
