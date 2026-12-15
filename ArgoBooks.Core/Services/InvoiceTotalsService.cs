@@ -133,7 +133,7 @@ public static class InvoiceTotalsService
         }
 
         // A write-off that no longer covers the balance leaves the invoice owed, so it reads Sent, Partial or Overdue again.
-        if (invoice.Status == InvoiceStatus.WrittenOff && hasPayments)
+        if (invoice.Status == InvoiceStatus.WrittenOff)
             invoice.Status = invoice.StatusBeforePayment ?? InvoiceStatus.Sent;
 
         if (invoice.AmountRefunded > 0 && invoice.AmountPaid > 0)

@@ -313,4 +313,21 @@ public class InvoiceTotalsServiceTests
 
         Assert.Equal(InvoiceStatus.Paid, invoice.Status);
     }
+
+    // A write-off removed from an invoice that had no earlier status saved left it Written Off with nothing paid or written off.
+    [Fact]
+    public void RecalculateStatus_WrittenOffWithNothingLeft_ReopensAsSent()
+    {
+        var invoice = new Invoice
+        {
+            Id = "INV-1",
+            Total = 100m,
+            Balance = 100m,
+            Status = InvoiceStatus.WrittenOff
+        };
+
+        InvoiceTotalsService.RecalculateStatus(invoice);
+
+        Assert.Equal(InvoiceStatus.Sent, invoice.Status);
+    }
 }
