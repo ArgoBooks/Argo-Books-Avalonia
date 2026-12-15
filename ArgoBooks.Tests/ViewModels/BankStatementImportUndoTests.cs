@@ -81,6 +81,46 @@ public class BankStatementImportUndoTests : ModalViewModelTestBase
         Assert.Equal(new DateTime(2026, 2, 15), kept.Date);
     }
 
+    [Fact]
+    public async Task BankImport_SkipFiled_WhenNothingIsLeft_SaysSo()
+    {
+        Company.SalesTaxFilings.Add(new SalesTaxFiling
+        {
+            Id = "STX-001", Frequency = SalesTaxFrequency.Monthly,
+            PeriodStart = new DateTime(2026, 1, 1), PeriodEnd = new DateTime(2026, 1, 31), DueDate = new DateTime(2026, 2, 28),
+            Currency = "USD"
+        });
+        Company.Categories.Add(new Category { Id = "CAT-PUR-001", Name = "Office", Type = CategoryType.Expense });
+        var supplier = new Supplier { Id = "SUP-001", Name = "Acme" };
+        Company.Suppliers.Add(supplier);
+
+        var vm = new BankStatementImportModalViewModel();
+        vm.Rows.Add(RowFor("ACME", -10m, supplier, new DateTime(2026, 1, 15)));
+
+        var dialog = new ConfirmationDialogViewModel();
+        var property = typeof(App).GetProperty(nameof(App.ConfirmationDialog))!;
+        var priorDialog = property.GetValue(null);
+        var priorContext = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(null);
+        property.SetValue(null, dialog);
+        try
+        {
+            var import = vm.ImportCommand.ExecuteAsync(null);
+            dialog.PrimaryActionCommand.Execute(null);
+            Assert.True(dialog.IsOpen);
+            Assert.Equal("Every line is dated in a filed sales tax return, so nothing was imported.", dialog.Message);
+            dialog.PrimaryActionCommand.Execute(null);
+            await import;
+        }
+        finally
+        {
+            property.SetValue(null, priorDialog);
+            SynchronizationContext.SetSynchronizationContext(priorContext);
+        }
+
+        Assert.Empty(Company.Expenses);
+    }
+
     private static ImportLineRow RowFor(string description, decimal amount, Supplier supplier, DateTime? date = null)
     {
         var row = new ImportLineRow(new BankStatementLine

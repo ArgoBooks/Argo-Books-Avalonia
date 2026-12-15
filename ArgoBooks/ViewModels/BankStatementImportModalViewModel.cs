@@ -232,7 +232,12 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
             }
 
             toImport.RemoveAll(filedLines.Contains);
-            if (toImport.Count == 0) return;
+            if (toImport.Count == 0)
+            {
+                await App.ShowInfoDialogAsync("Filed sales tax return".Translate(),
+                    "Every line is dated in a filed sales tax return, so nothing was imported.".Translate());
+                return;
+            }
         }
 
         // Every transaction stores a USD equivalent, so rows go in pending unless the rate for their own date is already cached, and a statement is mostly dates the cache has never seen. Owner money is converted when it is reported, so its dates need no rate now.
