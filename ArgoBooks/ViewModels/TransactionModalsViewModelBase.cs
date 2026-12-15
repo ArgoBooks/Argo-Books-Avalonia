@@ -831,6 +831,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         SaveButtonText = $"Add {TransactionTypeName}";
         var billTermDays = ModalBillDueDate is { } due && ModalDate is { } date ? Math.Max(0, (due.Date - date.Date).Days) : 0;
         ModalDate = DateTimeOffset.Now;
+        RefreshModalDateError();
         // A copy of a bill is a new bill, still to pay and due as long after its date as the original was.
         if (IsEditingBill)
         {
@@ -874,6 +875,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         ModalBillDueDate = null;
         ModalBillPaidDate = null;
         ModalDate = new DateTimeOffset(transaction.Date);
+        RefreshModalDateError();
         var productId = transaction.LineItems.FirstOrDefault()?.ProductId;
         var product = productId != null ? App.CompanyManager?.CompanyData?.GetProduct(productId) : null;
         SelectedCategory = CategoryOptions.FirstOrDefault(c => c.Id == product?.CategoryId);

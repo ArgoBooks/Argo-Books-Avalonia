@@ -542,7 +542,20 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         RegeneratePaper();
     }
 
-    partial void OnModalIssueDateChanged(DateTimeOffset? value) => RegeneratePaper();
+    partial void OnModalIssueDateChanged(DateTimeOffset? value)
+    {
+        RefreshModalIssueDateError();
+        RegeneratePaper();
+    }
+
+    /// <summary>Warns while the invoice is being filled in, since a filed issue date stops the send but not a draft.</summary>
+    [ObservableProperty]
+    private string? _modalIssueDateError;
+
+    private void RefreshModalIssueDateError() =>
+        ModalIssueDateError = FiledPeriodText.FormError(App.CompanyManager?.CompanyData, ModalIssueDate) is { } text
+            ? text + " " + "You can still save it as a draft.".Translate()
+            : null;
     partial void OnModalDueDateChanged(DateTimeOffset? value) => RegeneratePaper();
 
     partial void OnSelectedCurrencyChanged(string value)
@@ -1088,6 +1101,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         // Populate form
         SelectedCustomer = CustomerOptions.FirstOrDefault(c => c.Id == invoice.CustomerId);
         ModalIssueDate = new DateTimeOffset(invoice.IssueDate);
+        RefreshModalIssueDateError();
         ModalDueDate = new DateTimeOffset(invoice.DueDate);
         ModalStatus = invoice.Status.ToString();
         ModalNotes = invoice.Notes;

@@ -129,4 +129,35 @@ public class FiledPeriodFormTests : ModalViewModelTestBase
         await vm.SaveAsDraftCommand.ExecuteAsync(null);
         Assert.Equal(InvoiceStatus.Draft, Assert.Single(Company.Invoices).Status);
     }
+
+    [Fact]
+    public void InvoiceIssueDate_InFiledPeriod_ShowsLabelBeforeSend()
+    {
+        FileQ1();
+        var vm = new InvoiceModalsViewModel();
+        vm.OpenCreateModal();
+
+        vm.ModalIssueDate = At(2, 1);
+        Assert.Contains("Q1 2026 is filed", vm.ModalIssueDateError);
+        Assert.Contains("save it as a draft", vm.ModalIssueDateError);
+
+        vm.ModalIssueDate = At(4, 1);
+        Assert.Null(vm.ModalIssueDateError);
+    }
+
+    [Fact]
+    public void EditForm_OpensWithFiledDate_ShowsLabel()
+    {
+        FileQ1();
+        Company.Settings.Localization.Currency = "USD";
+        Company.Revenues.Add(new Revenue
+        {
+            Id = "REV-1", Date = new DateTime(2026, 2, 1), OriginalCurrency = "USD", Amount = 50m, Subtotal = 50m, Total = 50m, TotalUSD = 50m,
+            LineItems = [new LineItem { Description = "Chair", Quantity = 1, UnitPrice = 50m }]
+        });
+        var vm = new RevenueModalsViewModel();
+        vm.OpenEditModal(new RevenueDisplayItem { Id = "REV-1" });
+
+        Assert.Contains("Q1 2026 is filed", vm.ModalDateError);
+    }
 }

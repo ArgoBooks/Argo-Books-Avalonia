@@ -240,6 +240,9 @@
                                                 </Border>
                                             </StackPanel>
 
+                                            <TextBlock Text="{Binding ModalIssueDateError}" FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap"
+                                                       IsVisible="{Binding ModalIssueDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
                                             <!-- Validation / send errors -->
                                             <Border Background="{DynamicResource ErrorLightBrush}" BorderBrush="{DynamicResource ErrorBrush}"
                                                     BorderThickness="1" CornerRadius="6" Padding="10,8" IsVisible="{Binding HasValidationMessage}">
