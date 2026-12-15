@@ -79,6 +79,21 @@ public class FiledPeriodGuardTests : IDisposable
     }
 
     [Fact]
+    public void Forget_UnsavedStepOnUndoTop_StaysUnsaved()
+    {
+        var a = new DelegateAction("a", () => { }, () => { });
+        var b = new DelegateAction("b", () => { }, () => { });
+        _undo.RecordAction(a);
+        _undo.MarkSaved();
+        _undo.RecordAction(b);
+
+        _undo.Forget(b);
+
+        Assert.True(_undo.HasUnsavedChanges);
+        Assert.False(_undo.IsAtSavedState);
+    }
+
+    [Fact]
     public void EditOfALockedSale_IsPutBack_AndForgotten()
     {
         var sale = Sale("SAL-1", new DateTime(2026, 2, 10));
