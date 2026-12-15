@@ -1,0 +1,184 @@
+using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Tracking;
+using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services;
+using Xunit;
+
+namespace ArgoBooks.Tests.Services;
+
+/// <summary>Which dates a filed sales tax return locks, and the fingerprint that shows a locked record changed.</summary>
+public class FiledPeriodLockTests
+{
+    private static SalesTaxFiling Filing(string id, DateTime start, DateTime end, bool unlocked = false) => new()
+    {
+        Id = id, Frequency = SalesTaxFrequency.Quarterly, PeriodStart = start, PeriodEnd = end,
+        DueDate = end.AddDays(30), PaidDate = end.AddDays(10), Currency = "USD", Unlocked = unlocked
+    };
+
+    private static SalesTaxFiling Q1(bool unlocked = false) =>
+        Filing("STX-001", new DateTime(2026, 1, 1), new DateTime(2026, 3, 31), unlocked);
+
+    private static Revenue Sale(string id, DateTime date, decimal total = 113m) => new()
+    {
+        Id = id, Date = date, OriginalCurrency = "USD", Amount = total - 13m, TaxAmount = 13m, Total = total,
+        TotalUSD = total, LineItems = [new LineItem { Description = "Chair", Quantity = 1, UnitPrice = total - 13m }]
+    };
+
+    private static CompanyData Books()
+    {
+        var data = new CompanyData();
+        data.SalesTaxFilings.Add(Q1());
+        data.Revenues.Add(Sale("SAL-1", new DateTime(2026, 2, 10)));
+        data.Revenues.Add(Sale("SAL-2", new DateTime(2026, 4, 10)));
+        data.Revenues.Add(Sale("SAL-3", new DateTime(2026, 3, 10)));
+        data.Payments.Add(new Payment
+        {
+            Id = "PAY-1", Date = new DateTime(2026, 2, 12), Amount = -10m, IsRefund = true, OriginalCurrency = "USD", AmountUSD = -10m
+        });
+        return data;
+    }
+
+    private static string Print(CompanyData data) => FiledPeriodLock.Fingerprints(data)["STX-001"];
+
+    [Fact]
+    public void IsLocked_InsideALockedFiling_True_OutsideOrUnlocked_False()
+    {
+        var data = new CompanyData();
+        data.SalesTaxFilings.Add(Q1());
+
+        Assert.True(FiledPeriodLock.IsLocked(data, new DateTime(2026, 3, 31)));
+        Assert.False(FiledPeriodLock.IsLocked(data, new DateTime(2026, 4, 1)));
+
+        data.SalesTaxFilings[0].Unlocked = true;
+        Assert.False(FiledPeriodLock.IsLocked(data, new DateTime(2026, 3, 31)));
+    }
+
+    [Fact]
+    public void OverlappingFilings_LockedIfAnyIsLocked_NamesLatestEnd()
+    {
+        var data = new CompanyData();
+        var february = Filing("STX-002", new DateTime(2026, 2, 1), new DateTime(2026, 2, 28));
+        var q1 = Q1(unlocked: true);
+        data.SalesTaxFilings.AddRange([february, q1]);
+
+        Assert.True(FiledPeriodLock.IsLocked(data, new DateTime(2026, 2, 15)));
+        Assert.Same(february, FiledPeriodLock.LockingFiling(data, new DateTime(2026, 2, 15)));
+        Assert.False(FiledPeriodLock.IsLocked(data, new DateTime(2026, 3, 15)));
+
+        q1.Unlocked = false;
+        Assert.Same(q1, FiledPeriodLock.LockingFiling(data, new DateTime(2026, 2, 15)));
+    }
+
+    [Fact]
+    public void Fingerprint_ChangesOnEditDeleteAndAdd()
+    {
+        var data = Books();
+        var before = Print(data);
+
+        data.Revenues[0].Total = 200m;
+        var edited = Print(data);
+        Assert.NotEqual(before, edited);
+
+        data.Revenues.RemoveAt(0);
+        var deleted = Print(data);
+        Assert.NotEqual(edited, deleted);
+
+        data.Expenses.Add(new Expense { Id = "PUR-1", Date = new DateTime(2026, 2, 1), Total = 55m, Amount = 50m, TaxAmount = 5m });
+        Assert.NotEqual(deleted, Print(data));
+    }
+
+    [Fact]
+    public void Fingerprint_ChangesWhenARecordMovesIn()
+    {
+        var data = Books();
+        var before = Print(data);
+
+        data.Revenues.Single(r => r.Id == "SAL-2").Date = new DateTime(2026, 3, 30);
+        var movedIn = Print(data);
+        Assert.NotEqual(before, movedIn);
+
+        data.Revenues.Single(r => r.Id == "SAL-3").Date = new DateTime(2026, 4, 2);
+        Assert.NotEqual(movedIn, Print(data));
+    }
+
+    [Fact]
+    public void Fingerprint_IgnoresConversionFields()
+    {
+        var data = Books();
+        var before = Print(data);
+
+        var sale = data.Revenues[0];
+        sale.TotalUSD = 999m;
+        sale.IsPendingConversion = true;
+        sale.UpdatedAt = DateTime.UtcNow.AddDays(3);
+        sale.LineItems[0].CostOfGoodsUSD = 42m;
+        sale.LineItems[0].IsCostOfGoodsPending = true;
+        data.Payments[0].AmountUSD = -77m;
+        data.Payments[0].IsPendingConversion = true;
+
+        Assert.Equal(before, Print(data));
+    }
+
+    [Fact]
+    public void Fingerprint_IgnoresOrdinaryPaymentsAndUnlockedFilings()
+    {
+        var data = Books();
+        var before = Print(data);
+
+        data.Payments.Add(new Payment { Id = "PAY-2", Date = new DateTime(2026, 2, 1), Amount = 50m });
+        Assert.Equal(before, Print(data));
+
+        data.SalesTaxFilings.Add(Filing("STX-009", new DateTime(2025, 1, 1), new DateTime(2025, 3, 31), unlocked: true));
+        Assert.False(FiledPeriodLock.Fingerprints(data).ContainsKey("STX-009"));
+    }
+
+    [Fact]
+    public void IsInvoiceLocked_FollowsItsSale()
+    {
+        var data = Books();
+        var invoice = new Invoice { Id = "INV-1" };
+        Assert.False(FiledPeriodLock.IsInvoiceLocked(data, invoice));
+
+        var sale = Sale("SAL-9", new DateTime(2026, 5, 1));
+        sale.InvoiceId = "INV-1";
+        data.Revenues.Add(sale);
+        Assert.False(FiledPeriodLock.IsInvoiceLocked(data, invoice));
+
+        sale.Date = new DateTime(2026, 1, 5);
+        Assert.True(FiledPeriodLock.IsInvoiceLocked(data, invoice));
+    }
+
+    [Fact]
+    public void IsReturnLocked_FollowsAnyLinkedRecord()
+    {
+        var data = new CompanyData();
+        data.SalesTaxFilings.Add(Q1());
+        var sale = Sale("SAL-1", new DateTime(2026, 5, 1));
+        data.Revenues.Add(sale);
+        var refund = new Payment { Id = "PAY-1", Date = new DateTime(2026, 5, 2), Amount = -10m, IsRefund = true };
+        data.Payments.Add(refund);
+        var ret = new Return { Id = "RET-1", OriginalTransactionId = "SAL-1", ReturnType = "Customer", RefundRecordId = "PAY-1" };
+        data.Returns.Add(ret);
+        Assert.False(FiledPeriodLock.IsReturnLocked(data, ret));
+
+        refund.Date = new DateTime(2026, 3, 1);
+        Assert.True(FiledPeriodLock.IsReturnLocked(data, ret));
+
+        refund.Date = new DateTime(2026, 5, 2);
+        sale.Date = new DateTime(2026, 2, 1);
+        Assert.True(FiledPeriodLock.IsReturnLocked(data, ret));
+
+        sale.Date = new DateTime(2026, 5, 1);
+        var purchase = new Expense { Id = "PUR-1", Date = new DateTime(2026, 5, 1) };
+        var credit = new Expense { Id = "PUR-2", Date = new DateTime(2026, 5, 3), Total = -5m };
+        data.Expenses.AddRange([purchase, credit]);
+        var supplierReturn = new Return { Id = "RET-2", OriginalTransactionId = "PUR-1", ReturnType = "Expense", RefundRecordId = "PUR-2" };
+        data.Returns.Add(supplierReturn);
+        Assert.False(FiledPeriodLock.IsReturnLocked(data, supplierReturn));
+
+        credit.Date = new DateTime(2026, 1, 20);
+        Assert.True(FiledPeriodLock.IsReturnLocked(data, supplierReturn));
+    }
+}
