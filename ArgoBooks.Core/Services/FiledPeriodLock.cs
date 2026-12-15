@@ -24,6 +24,23 @@ public static class FiledPeriodLock
             .OrderByDescending(f => f.PeriodEnd)
             .FirstOrDefault();
 
+    /// <summary>The last day of the run of locked filings that starts with <paramref name="filing"/> and carries on from one to the next with no gap.</summary>
+    public static DateTime LockedRunEnd(CompanyData data, SalesTaxFiling filing)
+    {
+        var end = filing.PeriodEnd.Date;
+        var extended = true;
+        while (extended)
+        {
+            extended = false;
+            foreach (var next in data.SalesTaxFilings.Where(f => !f.Unlocked && f.PeriodStart.Date <= end.AddDays(1) && f.PeriodEnd.Date > end))
+            {
+                end = next.PeriodEnd.Date;
+                extended = true;
+            }
+        }
+        return end;
+    }
+
     public static bool IsLocked(CompanyData data, DateTime date) => LockingFiling(data, date) != null;
 
     /// <summary>Whether the sale the invoice made is dated in a locked period.</summary>

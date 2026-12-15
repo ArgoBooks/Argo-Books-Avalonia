@@ -44,7 +44,7 @@ public static class FiledPeriodText
     /// <summary>What a date field says when its date is in a filed period, or null when it isn't.</summary>
     public static string? FormError(CompanyData? data, DateTimeOffset? date) =>
         data != null && date is { } picked && FiledPeriodLock.LockingFiling(data, picked.DateTime) is { } filing
-            ? "{0} is filed. Pick a date after {1}, or unlock it on the Sales Tax page.".TranslateFormat(NameOf(filing), DateFormatService.Format(filing.PeriodEnd))
+            ? "{0} is filed. Pick a date after {1}, or unlock it on the Sales Tax page.".TranslateFormat(NameOf(filing), DateFormatService.Format(FiledPeriodLock.LockedRunEnd(data, filing)))
             : null;
 
     /// <summary>What the user is told when a change to a filed period is put back.</summary>

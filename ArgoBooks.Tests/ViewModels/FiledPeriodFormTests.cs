@@ -5,6 +5,7 @@ using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Services;
 using ArgoBooks.ViewModels;
 using Xunit;
 
@@ -22,6 +23,23 @@ public class FiledPeriodFormTests : ModalViewModelTestBase
         });
 
     private static DateTimeOffset At(int month, int day) => new(new DateTime(2026, month, day), TimeSpan.Zero);
+
+    [Fact]
+    public void FormError_WithTheNextPeriodAlsoLocked_PointsPastBoth()
+    {
+        FileQ1();
+        Company.SalesTaxFilings.Add(new SalesTaxFiling
+        {
+            Id = "STX-002", Frequency = SalesTaxFrequency.Quarterly, PeriodStart = new DateTime(2026, 4, 1),
+            PeriodEnd = new DateTime(2026, 6, 30), DueDate = new DateTime(2026, 7, 31), Currency = "USD", Unlocked = false
+        });
+
+        var message = FiledPeriodText.FormError(Company, At(2, 1));
+
+        Assert.Contains("Q1 2026 is filed", message);
+        Assert.Contains(DateFormatService.Format(new DateTime(2026, 6, 30)), message);
+        Assert.DoesNotContain(DateFormatService.Format(new DateTime(2026, 3, 31)), message);
+    }
 
     [Fact]
     public async Task SaleForm_DateInFiledPeriod_ShowsLabelAndBlocksSave()
