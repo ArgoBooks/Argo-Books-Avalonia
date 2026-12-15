@@ -486,8 +486,9 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         bool Any(Func<IncomeFigures, bool> test) => columns.Any(c => test(c.Figures));
 
         static bool AssetBased(IncomeFigures income) => income.AssetsPending || income.PayrollPending;
+        static bool Expenses(IncomeFigures income) => AssetBased(income) || income.BadDebtsPending;
         static bool AfterCost(IncomeFigures income) => income.CostPending;
-        static bool Net(IncomeFigures income) => AssetBased(income) || income.CostPending;
+        static bool Net(IncomeFigures income) => Expenses(income) || income.CostPending;
 
         List<string> headers = [.. columns.Select(c => c.Header)];
         if (showChange)
@@ -606,12 +607,12 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             });
         }
 
-        if (Any(i => i.BadDebts != 0))
+        if (Any(i => i.BadDebts != 0 || i.BadDebtsPending))
         {
             data.Rows.Add(new AccountingRow
             {
                 Label = "Bad Debts",
-                Values = Cells(i => i.BadDebts),
+                Values = Cells(i => i.BadDebts, i => i.BadDebtsPending),
                 IndentLevel = 1,
                 RowType = AccountingRowType.DataRow
             });
@@ -620,7 +621,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         data.Rows.Add(new AccountingRow
         {
             Label = t.TotalOperatingExpenses,
-            Values = Cells(i => i.TotalExpenses, AssetBased),
+            Values = Cells(i => i.TotalExpenses, Expenses),
             RowType = AccountingRowType.SubtotalRow
         });
 
@@ -723,7 +724,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         Dictionary<string, decimal> RevenueByCategory, decimal Refunds, decimal CostOfGoods,
         Dictionary<string, decimal> ExpenseByCategory, decimal Wages, decimal EmployerContributions,
         decimal Depreciation, decimal GainOnDisposal, bool AssetsPending, bool PayrollPending, bool CostPending,
-        decimal BadDebts)
+        decimal BadDebts, bool BadDebtsPending)
     {
         public decimal TotalRevenue => RevenueByCategory.Values.Sum() - Refunds;
         public decimal TotalExpenses => ExpenseByCategory.Values.Sum() + Wages + EmployerContributions + Depreciation + BadDebts;
@@ -774,7 +775,8 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             GroupExpensesByCategory(expenses), wages, employer, depreciation, gainOnDisposal,
             assetsPending, payrollPending,
             // A sale waiting for its stock's cost counts none yet, so the figures that subtract cost of goods sold aren't known (Calculations.md §14).
-            CostOfGoodsAggregator.IsCostOfGoodsPending(revenues), badDebts);
+            CostOfGoodsAggregator.IsCostOfGoodsPending(revenues), badDebts,
+            RefundAggregator.AnyBadDebtWaiting(companyData.Payments, RangeStart, RangeEnd));
     }
 
     private void AddEmptyIncomeStatement(AccountingTableData data, AccountingTerms t)
@@ -1227,7 +1229,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         // Retained earnings are the profit to date, as the Income Statement counts it from the first record to the end date.
         var earnings = new AccountingReportDataService(companyData, new ReportFilters { EndDate = filters.EndDate }).IncomeInRange();
         var retainedEarnings = earnings.NetIncome;
-        var earningsPending = earnings.AssetsPending || earnings.PayrollPending || earnings.CostPending;
+        var earningsPending = earnings.AssetsPending || earnings.PayrollPending || earnings.CostPending || earnings.BadDebtsPending;
 
         return new BalanceFigures(
             opening?.Date, openingCash, cash, cashPending,
@@ -2054,7 +2056,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         {
             var b = BalancesAtEnd();
             var income = IncomeInRange();
-            var incomePending = income.AssetsPending || income.PayrollPending || income.CostPending;
+            var incomePending = income.AssetsPending || income.PayrollPending || income.CostPending || income.BadDebtsPending;
             var equityPending = b.CashPending || b.AssetsPending || b.PayrollPending || b.SalesTaxPaidPending || b.LoansPending || b.EarningsPending || incomePending;
 
             Section("ASSETS",
@@ -2091,7 +2093,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                 ("Wages and Salaries", income.Wages, income.PayrollPending),
                 ("Employer Payroll Contributions", income.EmployerContributions, income.PayrollPending),
                 ("Depreciation", income.Depreciation, income.AssetsPending),
-                ("Bad Debts", income.BadDebts, false),
+                ("Bad Debts", income.BadDebts, income.BadDebtsPending),
                 (income.GainOnDisposal > 0 ? "Gain on Sale of Assets" : "Loss on Sale of Assets", -income.GainOnDisposal, income.AssetsPending)
             ]);
 

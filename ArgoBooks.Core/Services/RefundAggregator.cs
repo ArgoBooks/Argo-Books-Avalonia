@@ -70,6 +70,10 @@ public static class RefundAggregator
     public static bool AnyRefundWaiting(IEnumerable<Payment> allPayments, DateTime start, DateTime end) =>
         allPayments.Any(p => p.IsRefund && !p.IsBadDebt && p.IsPendingConversion && p.Date >= start && p.Date <= end);
 
+    /// <summary>Whether a write-off in the range is still waiting for its rate, which the Bad Debts expense counts as 0 and so must show as Pending.</summary>
+    public static bool AnyBadDebtWaiting(IEnumerable<Payment> allPayments, DateTime start, DateTime end) =>
+        allPayments.Any(p => p.IsBadDebt && p.IsPendingConversion && p.Date >= start && p.Date <= end);
+
     public static decimal GetRefundedInDateRangeDisplay(
         IEnumerable<Payment> allPayments, DateTime start, DateTime end, Func<decimal, DateTime, decimal> toDisplay)
     {

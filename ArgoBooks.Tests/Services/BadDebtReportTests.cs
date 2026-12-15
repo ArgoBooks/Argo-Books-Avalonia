@@ -71,6 +71,21 @@ public class BadDebtReportTests
         Assert.Equal(0m, AmountOf(report, "NET INCOME"));
     }
 
+    // A write-off waiting for its exchange rate counts as 0, so the report shows Pending instead of a Bad Debts expense of nothing.
+    [Fact]
+    public void IncomeStatement_WriteOffWaitingForItsRate_ShowsPending()
+    {
+        var (data, writeOff) = WrittenOffInvoice();
+        writeOff.IsPendingConversion = true;
+        writeOff.AmountUSD = 0m;
+
+        var report = Report(data, AccountingReportType.IncomeStatement);
+
+        Assert.Equal("Pending", report.Rows.Single(r => r.Label == "Bad Debts").Values[0]);
+        Assert.Equal("Pending", report.Rows.Single(r => r.Label == "Total Operating Expenses").Values[0]);
+        Assert.Equal("Pending", report.Rows.Single(r => r.Label == "NET INCOME").Values[0]);
+    }
+
     [Fact]
     public void GeneralLedger_ListsWriteOffUnderBadDebts()
     {
