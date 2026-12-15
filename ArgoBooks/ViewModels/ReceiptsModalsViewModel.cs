@@ -1540,7 +1540,9 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
         var lockedItems = approvedItems
             .Where(i => FiledPeriodLock.IsLocked(companyData, i.ScanResult!.TransactionDate ?? DateTime.Now)).ToList();
         approvedItems = approvedItems.Except(lockedItems).ToList();
-        var lockedMessage = "{0} receipts are dated in a filed return and were left in the list.".TranslateFormat(lockedItems.Count);
+        var lockedMessage = lockedItems.Count == 1
+            ? "1 receipt is dated in a filed return and was left in the list.".Translate()
+            : "{0} receipts are dated in a filed return and were left in the list.".TranslateFormat(lockedItems.Count);
         if (approvedItems.Count == 0)
         {
             await App.ShowInfoDialogAsync("Filed period".Translate(), lockedMessage);

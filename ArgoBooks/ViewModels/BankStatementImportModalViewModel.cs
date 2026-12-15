@@ -219,7 +219,9 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
                 || await filedConfirm.ShowAsync(new ConfirmationDialogOptions
                 {
                     Title = "Filed sales tax return".Translate(),
-                    Message = "{0} rows are dated in a filed sales tax return.".TranslateFormat(filedLines.Count),
+                    Message = filedLines.Count == 1
+                        ? "1 row is dated in a filed sales tax return.".Translate()
+                        : "{0} rows are dated in a filed sales tax return.".TranslateFormat(filedLines.Count),
                     PrimaryButtonText = "Skip them".Translate(),
                     CancelButtonText = "Cancel import".Translate()
                 }) == ConfirmationResult.Primary;

@@ -265,13 +265,17 @@ public static class IntegrationImportFlow
     internal static string FiledNote(int leftOut) =>
         leftOut == 0
             ? string.Empty
-            : "\n\n" + "{0} items are dated in a filed sales tax return and are left out.".TranslateFormat(leftOut);
+            : "\n\n" + (leftOut == 1
+                ? "1 item is dated in a filed sales tax return and is left out.".Translate()
+                : "{0} items are dated in a filed sales tax return and are left out.".TranslateFormat(leftOut));
 
     private static async Task<IntegrationImportResult> NothingWaitingAsync(string title, Host host, int leftOut = 0)
     {
         await host.Inform(title.Translate(), leftOut == 0
             ? "You're already up to date.".Translate()
-            : "{0} items are dated in a filed sales tax return, so none were imported.".TranslateFormat(leftOut));
+            : leftOut == 1
+                ? "1 item is dated in a filed sales tax return, so it was not imported.".Translate()
+                : "{0} items are dated in a filed sales tax return, so none were imported.".TranslateFormat(leftOut));
         if (host.AfterQueueChange != null) await host.AfterQueueChange();
         return new IntegrationImportResult(IntegrationImportOutcome.NothingWaiting);
     }

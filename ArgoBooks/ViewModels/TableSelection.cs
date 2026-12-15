@@ -148,7 +148,9 @@ public partial class TableSelection : ObservableObject
         if (skipped.Count > 0)
             parts.Add("Left as they were: {0}.".TranslateFormat(string.Join(", ", skipped)));
         if (result.Locked > 0)
-            parts.Add("{0} in a filed return were left as they are.".TranslateFormat(result.Locked));
+            parts.Add(result.Locked == 1
+                ? "1 in a filed return was left as it is.".Translate()
+                : "{0} in a filed return were left as they are.".TranslateFormat(result.Locked));
 
         ResultText = string.Join(" ", parts);
         Notify();

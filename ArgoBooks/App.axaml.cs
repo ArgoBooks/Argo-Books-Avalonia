@@ -3354,7 +3354,9 @@ public partial class App : Application
     private static Task<bool> ConfirmFiledRowsAsync(int rows) =>
         ConfirmDialogAsync(
             "Filed sales tax return".Translate(),
-            "{0} rows are dated in a filed sales tax return.".TranslateFormat(rows),
+            rows == 1
+                ? "1 row is dated in a filed sales tax return.".Translate()
+                : "{0} rows are dated in a filed sales tax return.".TranslateFormat(rows),
             "Skip them".Translate(),
             "Cancel import".Translate());
 
