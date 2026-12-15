@@ -188,7 +188,9 @@
                                                             CommandParameter="{Binding}">
                                                         <PathIcon Data="{x:Static icons:Icons.Edit}" Width="16" Height="16" />
                                                     </Button>
-                                                    <Button Classes="icon-button danger" ToolTip.Tip="{loc:Loc 'Delete'}"
+                                                    <Button Classes="icon-button danger" ToolTip.Tip="{Binding DeleteTip}"
+                                                            ToolTip.ShowOnDisabled="True"
+                                                            IsEnabled="{Binding !IsLocked}"
                                                             Command="{Binding $parent[ItemsControl].((vm:LoansPageViewModel)DataContext).DeleteLoanCommand}"
                                                             CommandParameter="{Binding}">
                                                         <PathIcon Data="{x:Static icons:Icons.Delete}" Width="16" Height="16" />

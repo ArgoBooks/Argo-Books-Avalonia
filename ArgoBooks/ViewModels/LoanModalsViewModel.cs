@@ -412,9 +412,14 @@ public partial class LoanModalsViewModel : ViewModelBase
         RefreshEntryDateLock();
     }
 
-    // Only a payment with interest books an expense, so only that is held to the filed dates.
+    // Only a payment with interest books an expense, so only that is held to the filed dates, and an entry whose interest is already filed stays held.
     private void RefreshEntryDateLock() =>
-        EntryDateError = RecordsInterest() ? FiledPeriodText.FormError(Data, EntryDate) : null;
+        EntryDateError = (RecordsInterest() ? FiledPeriodText.FormError(Data, EntryDate) : null) ?? FiledInterestError();
+
+    private string? FiledInterestError() =>
+        Data is { } data && _editingEntry != null && data.Expenses.FirstOrDefault(e => e.Id == _editingEntry.InterestExpenseId) is { } expense
+            ? FiledPeriodText.FormError(data, new DateTimeOffset(expense.Date))
+            : null;
 
     private bool RecordsInterest() =>
         IsPayment && TryParseNumber(EntryInterestText, out var interest) && interest > 0m;
@@ -783,7 +788,7 @@ public partial class LoanModalsViewModel : ViewModelBase
         foreach (var entry in ordered)
         {
             owed += entry.OwedChange;
-            items.Add(new LoanEntryDisplayItem(entry, loan, owed, canDelete: entry != ordered[0]));
+            items.Add(new LoanEntryDisplayItem(entry, loan, owed, canDelete: entry != ordered[0], FiledPeriodText.LoanEntryTooltip(data, entry)));
         }
 
         items.Reverse();
@@ -861,7 +866,7 @@ public partial class LoanModalsViewModel : ViewModelBase
 }
 
 /// <summary>Display model for one line in a loan's history.</summary>
-public class LoanEntryDisplayItem(LoanEntry entry, Loan loan, decimal owedAfter, bool canDelete)
+public class LoanEntryDisplayItem(LoanEntry entry, Loan loan, decimal owedAfter, bool canDelete, string? lockedTooltip = null)
 {
     public LoanEntry Entry { get; } = entry;
 
@@ -887,4 +892,11 @@ public class LoanEntryDisplayItem(LoanEntry entry, Loan loan, decimal owedAfter,
     public bool IsBankMatched => Entry.BankMatched;
 
     public bool CanDelete { get; } = canDelete;
+
+    /// <summary>Why a filed return keeps the entry from being deleted, or null when its interest isn't in one.</summary>
+    public string? LockedTooltip { get; } = lockedTooltip;
+
+    public bool IsLocked => LockedTooltip != null;
+
+    public string DeleteTip => LockedTooltip ?? "Delete".Translate();
 }

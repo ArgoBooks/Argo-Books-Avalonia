@@ -41,6 +41,59 @@ public class LoanModalsViewModelTests : ModalViewModelTestBase
         return modals;
     }
 
+    private LoanEntry AddFiledInterestPayment()
+    {
+        Company.SalesTaxFilings.Add(new SalesTaxFiling
+        {
+            Id = "STX-001", Frequency = SalesTaxFrequency.Quarterly, PeriodStart = new DateTime(2026, 1, 1),
+            PeriodEnd = new DateTime(2026, 3, 31), DueDate = new DateTime(2026, 4, 30), Currency = "USD", Unlocked = false
+        });
+        var loan = AddLoan();
+        AddEntry("LNE-00001", loan, LoanEntryKind.Borrowed, 1000m, new DateTime(2026, 1, 1));
+        var payment = AddEntry("LNE-00002", loan, LoanEntryKind.Payment, 300m, new DateTime(2026, 2, 10), interest: 20m);
+        Company.Expenses.Add(new Expense { Id = "PUR-1", Date = new DateTime(2026, 2, 10), OriginalCurrency = "USD", Total = 20m });
+        payment.InterestExpenseId = "PUR-1";
+        return payment;
+    }
+
+    [Fact]
+    public void LoanEntry_WithFiledInterest_DeleteIsLocked()
+    {
+        AddFiledInterestPayment();
+        var modals = NewModals();
+        modals.OpenHistory(Company.Loans[0]);
+
+        var payment = modals.HistoryEntries.Single(e => e.Id == "LNE-00002");
+        Assert.True(payment.IsLocked);
+        Assert.Contains("Q1 2026", payment.DeleteTip);
+        Assert.False(modals.HistoryEntries.Single(e => e.Id == "LNE-00001").IsLocked);
+
+        var page = new LoansPageViewModel();
+        var row = page.Loans.Single();
+        Assert.True(row.IsLocked);
+        Assert.Contains("Q1 2026", row.DeleteTip);
+        page.Cleanup();
+    }
+
+    [Fact]
+    public void LoanEntryEdit_MovingFiledInterestOut_ShowsLabel()
+    {
+        var payment = AddFiledInterestPayment();
+        var modals = NewModals();
+        modals.OpenEditEntry(payment);
+        Assert.Contains("Q1 2026", modals.EntryDateError);
+
+        modals.EntryInterestText = "0";
+        Assert.Contains("Q1 2026", modals.EntryDateError);
+
+        modals.EntryDate = Day(2026, 5, 1);
+        Assert.Contains("Q1 2026", modals.EntryDateError);
+
+        modals.SaveEntry();
+        Assert.Equal(new DateTime(2026, 2, 10), payment.Date);
+        Assert.Equal(20m, payment.Interest);
+    }
+
     [Fact]
     public void SaveNewLoan_AddsTheLoanAndItsBorrowing()
     {

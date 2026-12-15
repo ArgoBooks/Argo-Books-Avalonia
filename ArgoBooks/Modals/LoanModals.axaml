@@ -113,7 +113,9 @@
                                                                         CommandParameter="{Binding Entry}">
                                                                     <PathIcon Data="{x:Static app:Icons.Edit}" Width="16" Height="16" />
                                                                 </Button>
-                                                                <Button Classes="icon-button danger" ToolTip.Tip="{loc:Loc Delete}"
+                                                                <Button Classes="icon-button danger" ToolTip.Tip="{Binding DeleteTip}"
+                                                                        ToolTip.ShowOnDisabled="True"
+                                                                        IsEnabled="{Binding !IsLocked}"
                                                                         IsVisible="{Binding CanDelete}"
                                                                         Command="{Binding $parent[ItemsControl].((vm:LoanModalsViewModel)DataContext).DeleteEntryCommand}"
                                                                         CommandParameter="{Binding Entry}">

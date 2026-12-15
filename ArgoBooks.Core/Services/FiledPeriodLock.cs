@@ -48,6 +48,14 @@ public static class FiledPeriodLock
         ]);
     }
 
+    /// <summary>The locked filing covering the entry's interest expense, or null when it has none or it is in an open period.</summary>
+    public static SalesTaxFiling? LoanEntryLockingFiling(CompanyData data, LoanEntry entry) =>
+        data.Expenses.FirstOrDefault(e => e.Id == entry.InterestExpenseId) is { } expense ? LockingFiling(data, expense.Date) : null;
+
+    /// <summary>The locked filing covering any of the loan's interest expenses with the latest period end, or null.</summary>
+    public static SalesTaxFiling? LoanLockingFiling(CompanyData data, Loan loan) =>
+        Latest(data.LoanEntries.Where(e => e.LoanId == loan.Id).Select(e => LoanEntryLockingFiling(data, e)));
+
     private static SalesTaxFiling? Latest(IEnumerable<SalesTaxFiling?> filings) =>
         filings.OfType<SalesTaxFiling>().OrderByDescending(f => f.PeriodEnd).FirstOrDefault();
 

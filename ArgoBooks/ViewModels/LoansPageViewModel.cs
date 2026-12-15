@@ -255,6 +255,13 @@ public class LoanDisplayItem(Loan loan, CompanyData data)
 
     public bool IsPaidOff { get; } = LoanBalances.IsPaidOff(data, loan);
 
+    /// <summary>Why a filed return keeps the loan from being deleted, or null when none of its interest is in one.</summary>
+    public string? LockedTooltip { get; } = FiledPeriodText.LoanTooltip(data, loan);
+
+    public bool IsLocked => LockedTooltip != null;
+
+    public string DeleteTip => LockedTooltip ?? "Delete".Translate();
+
     public string StatusText => IsPaidOff ? "Paid off".Translate() : "Owing".Translate();
 
     /// <summary>Set for the loan a Ctrl+K search result opened the page on.</summary>

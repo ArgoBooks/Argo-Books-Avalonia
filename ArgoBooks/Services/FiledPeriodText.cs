@@ -30,6 +30,14 @@ public static class FiledPeriodText
     public static string? UndoReturnTooltip(CompanyData? data, string transactionId) =>
         data != null && TransactionReturns.LatestFor(data, transactionId) is { } latest ? ReturnTooltip(data, latest) : null;
 
+    /// <summary>Why a loan entry can't be deleted, or null when its interest expense isn't in a filed period.</summary>
+    public static string? LoanEntryTooltip(CompanyData? data, LoanEntry entry) =>
+        data != null && FiledPeriodLock.LoanEntryLockingFiling(data, entry) is { } filing ? TooltipFor(filing) : null;
+
+    /// <summary>Why a loan can't be deleted, or null when none of its interest expenses is in a filed period.</summary>
+    public static string? LoanTooltip(CompanyData? data, Loan loan) =>
+        data != null && FiledPeriodLock.LoanLockingFiling(data, loan) is { } filing ? TooltipFor(filing) : null;
+
     private static string TooltipFor(SalesTaxFiling filing) =>
         "This is in your filed {0} return. Unlock it on the Sales Tax page to change it.".TranslateFormat(NameOf(filing));
 
