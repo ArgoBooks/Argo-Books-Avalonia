@@ -592,7 +592,7 @@
                                                     <Button Classes="icon-button danger"
                                                             ToolTip.Tip="{Binding DeleteTip}"
                                                             ToolTip.ShowOnDisabled="True"
-                                                            IsEnabled="{Binding !IsLocked}"
+                                                            IsEnabled="{Binding !IsDeleteLocked}"
                                                             Command="{Binding $parent[ItemsControl].((vm:ExpensesPageViewModel)DataContext).OpenDeleteConfirmCommand}"
                                                             CommandParameter="{Binding}">
                                                         <PathIcon Data="{x:Static icons:Icons.Delete}"

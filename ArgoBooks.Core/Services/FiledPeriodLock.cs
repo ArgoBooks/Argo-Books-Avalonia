@@ -78,6 +78,10 @@ public static class FiledPeriodLock
     public static SalesTaxFiling? LoanLockingFiling(CompanyData data, Loan loan) =>
         Latest(data.LoanEntries.Where(e => e.LoanId == loan.Id).Select(e => LoanEntryLockingFiling(data, e)));
 
+    /// <summary>The locked filing covering a refund, credit note or supplier credit of any return of the transaction, or null.</summary>
+    public static SalesTaxFiling? TransactionReturnsLockingFiling(CompanyData data, string transactionId) =>
+        Latest(data.Returns.Where(r => r.OriginalTransactionId == transactionId).Select(r => ReturnLockingFiling(data, r)));
+
     private static SalesTaxFiling? Latest(IEnumerable<SalesTaxFiling?> filings) =>
         filings.OfType<SalesTaxFiling>().OrderByDescending(f => f.PeriodEnd).FirstOrDefault();
 

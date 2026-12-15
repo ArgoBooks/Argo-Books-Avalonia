@@ -745,7 +745,7 @@
                                                     <Button Classes="icon-button danger"
                                                             ToolTip.Tip="{Binding DeleteTip}"
                                                             ToolTip.ShowOnDisabled="True"
-                                                            IsEnabled="{Binding !IsLocked}"
+                                                            IsEnabled="{Binding !IsDeleteLocked}"
                                                             Command="{Binding $parent[ItemsControl].((vm:RevenuePageViewModel)DataContext).OpenDeleteConfirmCommand}"
                                                             CommandParameter="{Binding}"
                                                             IsVisible="{Binding !HasInvoiceId}">

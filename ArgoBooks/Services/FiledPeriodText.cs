@@ -38,6 +38,11 @@ public static class FiledPeriodText
     public static string? LoanTooltip(CompanyData? data, Loan loan) =>
         data != null && FiledPeriodLock.LoanLockingFiling(data, loan) is { } filing ? TooltipFor(filing) : null;
 
+    /// <summary>Why a sale or purchase can't be deleted: its own date wins, then the refund of any of its returns; null when neither is filed.</summary>
+    public static string? DeleteTooltip(CompanyData? data, string transactionId, DateTime date) =>
+        Tooltip(data, date)
+        ?? (data != null && FiledPeriodLock.TransactionReturnsLockingFiling(data, transactionId) is { } filing ? TooltipFor(filing) : null);
+
     private static string TooltipFor(SalesTaxFiling filing) =>
         "This is in your filed {0} return. Unlock it on the Sales Tax page to change it.".TranslateFormat(NameOf(filing));
 

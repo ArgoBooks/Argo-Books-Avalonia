@@ -2125,12 +2125,14 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     private static bool MovesStock(CompanyData data, LineItem line) =>
         line.IsStockPurchase || (line.ProductId != null && data.GetProduct(line.ProductId)?.TrackInventory == true);
 
-    private (List<Transaction> Targets, int MadeElsewhere, int Locked) BulkTargets(CompanyData data, IReadOnlyCollection<string> ids)
+    private (List<Transaction> Targets, int MadeElsewhere, int Locked) BulkTargets(CompanyData data, IReadOnlyCollection<string> ids, bool deleting = false)
     {
         var madeElsewhere = MadeElsewhere(data);
         var selected = BulkRecords(data).Where(r => ids.Contains(r.Id)).ToList();
         var editable = selected.Where(r => !madeElsewhere(r)).ToList();
-        var targets = editable.Where(r => !FiledPeriodLock.IsLocked(data, r.Date)).ToList();
+        // Deleting also removes the sale's returns with their refunds, so a filed refund locks it too.
+        var targets = editable.Where(r => !FiledPeriodLock.IsLocked(data, r.Date)
+            && !(deleting && FiledPeriodLock.TransactionReturnsLockingFiling(data, r.Id) != null)).ToList();
         return (targets, selected.Count - editable.Count, editable.Count - targets.Count);
     }
 
@@ -2245,7 +2247,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         var data = App.CompanyManager?.CompanyData;
         if (data == null) return BulkEditResult.Nothing;
 
-        var (targets, madeElsewhere, locked) = BulkTargets(data, ids);
+        var (targets, madeElsewhere, locked) = BulkTargets(data, ids, deleting: true);
         if (targets.Count == 0)
             return new BulkEditResult(0, 0, madeElsewhere, 0, 0, null, 0, locked);
 

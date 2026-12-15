@@ -571,6 +571,7 @@ public RevenuePageViewModel()
                 CategoryName = category?.Name ?? "-",
                 Date = revenue.Date,
                 LockedTooltip = FiledPeriodText.Tooltip(companyData, revenue.Date),
+                DeleteLockedTooltip = FiledPeriodText.DeleteTooltip(companyData, revenue.Id, revenue.Date),
                 UndoReturnLockedTooltip = FiledPeriodText.UndoReturnTooltip(companyData, revenue.Id),
                 Total = netTotal,
                 TotalUSD = revenue.Total != 0 ? revenue.EffectiveTotalUSD * (netTotal / revenue.Total) : revenue.EffectiveTotalUSD,
@@ -1202,7 +1203,12 @@ public partial class RevenueDisplayItem : ObservableObject, ISelectableRow
 
     // Edit and Delete give the filed-return reason while the row is locked.
     public string EditTip => LockedTooltip ?? "Edit".Translate();
-    public string DeleteTip => LockedTooltip ?? "Delete".Translate();
+    /// <summary>Why a filed return keeps this row from being deleted, which includes the refund of one of its returns.</summary>
+    public string? DeleteLockedTooltip { get; init; }
+
+    public bool IsDeleteLocked => DeleteLockedTooltip != null;
+
+    public string DeleteTip => DeleteLockedTooltip ?? "Delete".Translate();
     /// <summary>Why a filed refund keeps the latest return from being undone, or null when its refund is in an open period.</summary>
     public string? UndoReturnLockedTooltip { get; init; }
 

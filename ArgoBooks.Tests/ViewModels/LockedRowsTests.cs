@@ -91,6 +91,78 @@ public class LockedRowsTests : ModalViewModelTestBase
         Assert.Equal([lockedExpense.Id], Company.Expenses.Select(e => e.Id));
     }
 
+    private void AddFiledReturn(Transaction original, string type)
+    {
+        Company.Settings.Localization.Currency = "USD";
+        string refundId;
+        if (type == "Expense")
+        {
+            var credit = AddExpense("PUR-CR", new DateTime(2026, 2, 10));
+            credit.Total = -5m;
+            refundId = credit.Id;
+        }
+        else
+        {
+            Company.Payments.Add(new Payment
+            {
+                Id = "PAY-1", Date = new DateTime(2026, 2, 10), Amount = -10m, AmountUSD = -10m, IsRefund = true, OriginalCurrency = "USD"
+            });
+            refundId = "PAY-1";
+        }
+        Company.Returns.Add(new Return
+        {
+            Id = "RET-1", OriginalTransactionId = original.Id, ReturnType = type == "Expense" ? "Expense" : "Customer",
+            RefundRecordId = refundId, ReturnDate = new DateTime(2026, 5, 2)
+        });
+    }
+
+    [Fact]
+    public void RevenueRow_OpenSaleWithFiledReturnRefund_DeleteIsLocked()
+    {
+        FileQ1();
+        var sale = AddSale("SAL-1", new DateTime(2026, 5, 1));
+        AddFiledReturn(sale, "Customer");
+
+        var page = new RevenuePageViewModel();
+        var row = page.Revenue.Single();
+
+        Assert.False(row.IsLocked);
+        Assert.True(row.IsDeleteLocked);
+        Assert.Contains("Q1 2026", row.DeleteTip);
+        Assert.Equal("Edit", row.EditTip);
+        page.Cleanup();
+    }
+
+    [Fact]
+    public void ExpenseRow_OpenPurchaseWithFiledReturnCredit_DeleteIsLocked()
+    {
+        FileQ1();
+        var purchase = AddExpense("PUR-1", new DateTime(2026, 5, 1));
+        AddFiledReturn(purchase, "Expense");
+
+        var page = new ExpensesPageViewModel();
+        var row = page.Expenses.Single(e => e.Id == "PUR-1");
+
+        Assert.False(row.IsLocked);
+        Assert.True(row.IsDeleteLocked);
+        Assert.Contains("Q1 2026", row.DeleteTip);
+        page.Cleanup();
+    }
+
+    [Fact]
+    public void BulkDelete_SkipsOpenSalesWithFiledReturnRefunds_AndCountsThem()
+    {
+        FileQ1();
+        var returned = AddSale("SAL-1", new DateTime(2026, 5, 1));
+        var plain = AddSale("SAL-2", new DateTime(2026, 5, 2));
+        AddFiledReturn(returned, "Customer");
+
+        var result = new RevenueModalsViewModel().DeleteMany([returned.Id, plain.Id]);
+
+        Assert.Equal((1, 1), (result.Changed, result.Locked));
+        Assert.Equal([returned.Id], Company.Revenues.Select(r => r.Id));
+    }
+
     private Invoice AddInvoice(string id, DateTime date)
     {
         var invoice = new Invoice
