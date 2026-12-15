@@ -2,6 +2,7 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Assets;
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Services.Contractors;
 using ArgoBooks.Core.Services.Payroll;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
@@ -692,6 +693,35 @@ public class SampleCompanyServiceTests
                 Assert.Equal(e.Interest, data.Expenses.Single(x => x.Id == e.InterestExpenseId).Total);
             });
         });
+    }
+
+    [Fact]
+    public void AddSampleContractors_GivesTheWindowSlipsToShow()
+    {
+        var data = WithOneYearOfSales();
+        var company = data.Settings.Company;
+        company.Name = "Sample Company";
+        company.Address = "1 Main St";
+        company.City = "Toronto";
+        company.ProvinceState = "ON";
+        company.PostalCode = "M5V 1A1";
+        company.Country = "Canada";
+        company.PayrollAccountNumber = "123456789RP0001";
+        company.PayrollContactName = "Alex Morgan";
+        company.PayrollContactPhone = "5551000000";
+        company.PayrollContactEmail = "payroll@samplecompany.com";
+        var reference = new DateTime(2026, 11, 20);
+
+        SampleCompanyService.AddSampleContractors(data, reference);
+        var expenseCount = data.Expenses.Count;
+        SampleCompanyService.AddSampleContractors(data, reference);
+
+        Assert.Equal(expenseCount, data.Expenses.Count);
+        Assert.Equal(2, data.Suppliers.Count(s => s.IsContractor));
+        var totals = ContractorTotals.ForYear(data, reference.Year);
+        Assert.Equal(["Jordan Lee Design", "Northline IT Services"], totals.Select(t => t.Supplier.Name));
+        Assert.Equal(1950m, totals[0].Amount);
+        Assert.Empty(T4AService.Validate(T4AService.Build(data, reference.Year)));
     }
 
     [Fact]

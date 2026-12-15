@@ -158,6 +158,7 @@ public class SampleCompanyService
         AddSampleRecurringExpenses(data, maxDate);
         AddSampleOwnerMoney(data, maxDate);
         AddSampleLoans(data, maxDate);
+        AddSampleContractors(data, maxDate);
         SampleReceipts.Attach(data);
     }
 
@@ -602,6 +603,76 @@ public class SampleCompanyService
                     LineItems = [new LineItem { ProductId = product.Id, Description = name, Quantity = 1, UnitPrice = price, TaxRate = 13m }]
                 }
             });
+        }
+    }
+
+    /// <summary>Adds a freelance designer paid per job and an IT firm paid monthly, so the contractor slips have something to show.</summary>
+    internal static void AddSampleContractors(CompanyData data, DateTime referenceDate)
+    {
+        if (data.Suppliers.Any(s => s.Name == "Jordan Lee Design")) return;
+
+        var ids = new IdGenerator(data);
+        var category = data.Categories.FirstOrDefault(c => c.Type == CategoryType.Expense && c.Name == "Contract Services");
+        if (category == null)
+        {
+            category = new Category { Id = ids.NextCategoryId(CategoryType.Expense), Type = CategoryType.Expense, Name = "Contract Services", Icon = "🧾" };
+            data.Categories.Add(category);
+        }
+
+        var designer = new Supplier
+        {
+            Id = ids.NextSupplierId(),
+            Name = "Jordan Lee Design",
+            Address = new Address { Street = "88 Queen St E", City = "Toronto", State = "ON", ZipCode = "M5C 1S6", Country = "Canada" },
+            IsContractor = true,
+            ContractorKind = ContractorKind.Person,
+            TaxGivenName = "Jordan",
+            TaxSurname = "Lee",
+            TaxNumber = "046454286",
+            Notes = "Freelance graphic designer"
+        };
+        data.Suppliers.Add(designer);
+        foreach (var daysAgo in new[] { 210, 120, 30 })
+            AddPayment(designer, "Design work", referenceDate.Date.AddDays(-daysAgo), 650m, 0m, PaymentMethod.BankTransfer);
+
+        var itFirm = new Supplier
+        {
+            Id = ids.NextSupplierId(),
+            Name = "Northline IT Services",
+            Address = new Address { Street = "3030 Hurontario St", City = "Mississauga", State = "ON", ZipCode = "L5B 4N5", Country = "Canada" },
+            IsContractor = true,
+            ContractorKind = ContractorKind.Business,
+            TaxLegalName = "Northline IT Services Inc.",
+            TaxNumber = "987654321RT0001",
+            Notes = "Managed IT support"
+        };
+        data.Suppliers.Add(itFirm);
+        for (var months = 12; months >= 1; months--)
+            AddPayment(itFirm, "Monthly IT support", referenceDate.Date.AddMonths(-months), 300m, 39m, PaymentMethod.Check);
+
+        void AddPayment(Supplier supplier, string description, DateTime date, decimal amount, decimal tax, PaymentMethod method)
+        {
+            var currency = data.Settings.Localization.Currency;
+            var expense = new Expense
+            {
+                Id = ids.NextExpenseId(date),
+                Date = date,
+                SupplierId = supplier.Id,
+                Description = description,
+                Quantity = 1,
+                UnitPrice = amount,
+                Amount = amount,
+                TaxRate = tax > 0m ? 13m : 0m,
+                TaxAmount = tax,
+                Total = amount + tax,
+                PaymentMethod = method,
+                OriginalCurrency = currency,
+                CreatedAt = date,
+                UpdatedAt = date,
+                LineItems = [new LineItem { Description = description, Quantity = 1, UnitPrice = amount, TaxRate = tax > 0m ? 13m : 0m }]
+            };
+            data.Expenses.Add(expense);
+            UsdConversion.Apply(data, expense, UsdConversion.CachedRate(currency, date));
         }
     }
 
