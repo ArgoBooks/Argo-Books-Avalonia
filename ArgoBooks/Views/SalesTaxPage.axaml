@@ -159,10 +159,21 @@
                                     <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:SalesTaxPageViewModel)DataContext).ColumnWidths.PeriodColumnWidth}">
                                         <table:ArgoTableCell.CellContent>
                                             <StackPanel Spacing="2" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding PeriodName}"
-                                                           FontSize="14"
-                                                           FontWeight="Medium"
-                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <TextBlock Text="{Binding PeriodName}"
+                                                               FontSize="14"
+                                                               FontWeight="Medium"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    <PathIcon Data="{x:Static icons:Icons.Lock}" Width="12" Height="12"
+                                                              VerticalAlignment="Center"
+                                                              Foreground="{DynamicResource TextSecondaryBrush}"
+                                                              IsVisible="{Binding IsLocked}" />
+                                                    <TextBlock Text="{loc:Loc 'Unlocked'}"
+                                                               FontSize="11"
+                                                               VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                                               IsVisible="{Binding IsUnlocked}" />
+                                                </StackPanel>
                                                 <TextBlock Text="{Binding DatesText}"
                                                            FontSize="12"
                                                            Foreground="{DynamicResource TextTertiaryBrush}" />
@@ -236,6 +247,19 @@
                                                         CommandParameter="{Binding}">
                                                     <PathIcon Data="{x:Static icons:Icons.Check}" Width="16" Height="16"
                                                               Foreground="{DynamicResource SuccessBrush}" />
+                                                </Button>
+                                                <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Unlock'}"
+                                                        IsVisible="{Binding IsLocked}"
+                                                        Command="{Binding $parent[ItemsControl].((vm:SalesTaxPageViewModel)DataContext).UnlockFilingCommand}"
+                                                        CommandParameter="{Binding}">
+                                                    <PathIcon Data="{x:Static icons:Icons.Lock}" Width="16" Height="16" />
+                                                </Button>
+                                                <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Lock'}"
+                                                        IsVisible="{Binding IsUnlocked}"
+                                                        Command="{Binding $parent[ItemsControl].((vm:SalesTaxPageViewModel)DataContext).LockFilingCommand}"
+                                                        CommandParameter="{Binding}">
+                                                    <PathIcon Data="{x:Static icons:Icons.Lock}" Width="16" Height="16"
+                                                              Foreground="{DynamicResource WarningBrush}" />
                                                 </Button>
                                                 <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Undo filing'}"
                                                         IsVisible="{Binding IsFiled}"

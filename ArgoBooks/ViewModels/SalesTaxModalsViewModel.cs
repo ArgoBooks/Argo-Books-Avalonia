@@ -210,6 +210,26 @@ public partial class SalesTaxModalsViewModel : ViewModelBase
         App.CompanyManager?.MarkAsChanged();
     }
 
+    /// <summary>Opens a filed period's sales and purchases for editing, with undo.</summary>
+    public void Unlock(SalesTaxFiling filing) => SetUnlocked(filing, true, "Unlock sales tax for {0}");
+
+    /// <summary>Locks a filed period's sales and purchases again, with undo.</summary>
+    public void Lock(SalesTaxFiling filing) => SetUnlocked(filing, false, "Lock sales tax for {0}");
+
+    private void SetUnlocked(SalesTaxFiling filing, bool unlocked, string description)
+    {
+        var data = App.CompanyManager?.CompanyData;
+        if (data == null || filing.Unlocked == unlocked) return;
+
+        void Apply() { filing.Unlocked = unlocked; Changed(data); }
+        void Revert() { filing.Unlocked = !unlocked; Changed(data); }
+
+        Apply();
+        var name = SalesTaxPeriods.NameOf(new SalesTaxPeriods.Period(filing.PeriodStart, filing.PeriodEnd, filing.DueDate), filing.Frequency);
+        App.UndoRedoManager.RecordAction(new DelegateAction(description.TranslateFormat(name), Revert, Apply));
+        App.CompanyManager?.MarkAsChanged();
+    }
+
     private void Changed(CompanyData data)
     {
         data.MarkAsModified();

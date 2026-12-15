@@ -180,4 +180,64 @@ public class SalesTaxPageTests : ModalViewModelTestBase
         Assert.Equal(BankLineMatchStatus.Matched, line.MatchStatus);
         page.Cleanup();
     }
+
+    [Fact]
+    public void UnlockAndLock_FlipTheFlag_AndUndo()
+    {
+        Sale();
+        var page = new SalesTaxPageViewModel();
+        var modals = new SalesTaxModalsViewModel();
+        modals.OpenFileModal(Waiting(page));
+        modals.ConfirmFileCommand.Execute(null);
+        var filing = Company.SalesTaxFilings.Single();
+        Assert.False(filing.Unlocked);
+
+        modals.Unlock(filing);
+        Assert.True(filing.Unlocked);
+        modals.Lock(filing);
+        Assert.False(filing.Unlocked);
+
+        Undo();
+        Assert.True(filing.Unlocked);
+        Undo();
+        Assert.False(filing.Unlocked);
+        Redo();
+        Assert.True(filing.Unlocked);
+        page.Cleanup();
+    }
+
+    [Fact]
+    public void FileUnlockLockAndUndo_AreNeverPutBack()
+    {
+        Sale();
+        var messages = new List<string>();
+        var guard = new ArgoBooks.Services.FiledPeriodGuard(App.UndoRedoManager, () => Company, messages.Add);
+        guard.Rebaseline();
+        var page = new SalesTaxPageViewModel();
+        var modals = new SalesTaxModalsViewModel();
+
+        modals.OpenFileModal(Waiting(page));
+        modals.ConfirmFileCommand.Execute(null);
+        var filing = Assert.Single(Company.SalesTaxFilings);
+        modals.Unlock(filing);
+        modals.Lock(filing);
+        Assert.False(filing.Unlocked);
+
+        Undo();
+        Assert.True(filing.Unlocked);
+        Undo();
+        Assert.False(filing.Unlocked);
+        Undo();
+        Assert.Empty(Company.SalesTaxFilings);
+
+        Redo();
+        Assert.Single(Company.SalesTaxFilings);
+        Redo();
+        Assert.True(filing.Unlocked);
+        Redo();
+        Assert.False(filing.Unlocked);
+
+        Assert.Empty(messages);
+        page.Cleanup();
+    }
 }

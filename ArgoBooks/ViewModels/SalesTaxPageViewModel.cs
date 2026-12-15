@@ -246,6 +246,20 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
         if (row?.Filing != null)
             App.SalesTaxModalsViewModel?.RemoveFiling(row.Filing);
     }
+
+    [RelayCommand]
+    private void UnlockFiling(SalesTaxPeriodRow? row)
+    {
+        if (row?.Filing != null)
+            App.SalesTaxModalsViewModel?.Unlock(row.Filing);
+    }
+
+    [RelayCommand]
+    private void LockFiling(SalesTaxPeriodRow? row)
+    {
+        if (row?.Filing != null)
+            App.SalesTaxModalsViewModel?.Lock(row.Filing);
+    }
 }
 
 /// <summary>
@@ -330,6 +344,10 @@ public class SalesTaxPeriodRow
     public bool CanFile => Status is "Due" or "Overdue" or "Nothing to pay" && !IsWaitingForRate;
 
     public bool IsFiled => Filing != null;
+
+    public bool IsLocked => Filing is { Unlocked: false };
+
+    public bool IsUnlocked => Filing is { Unlocked: true };
 
     public string FiledHint => Filing is { } filing
         ? string.IsNullOrWhiteSpace(filing.ConfirmationNumber)
