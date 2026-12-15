@@ -95,6 +95,8 @@
                                        <RadioButton GroupName="ContractorKind" Content="{loc:Loc 'A business'}" IsChecked="{Binding IsBusinessContractor, Mode=TwoWay}" />
                                        <RadioButton GroupName="ContractorKind" Content="{loc:Loc 'A corporation'}" IsChecked="{Binding IsCorporationContractor, Mode=TwoWay}" />
                                    </StackPanel>
+                                   <TextBlock Text="{loc:Loc 'Someone self-employed is A person, even if they use a business name.'}" FontSize="12" TextWrapping="Wrap"
+                                              Foreground="{DynamicResource TextTertiaryBrush}" />
                                    <TextBlock Text="{loc:Loc 'Corporations don\'t get a 1099-NEC'}" FontSize="12" TextWrapping="Wrap"
                                               Foreground="{DynamicResource TextTertiaryBrush}"
                                               IsVisible="{Binding ShowCorporationNote}" />
