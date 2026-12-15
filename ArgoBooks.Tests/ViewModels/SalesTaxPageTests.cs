@@ -211,7 +211,7 @@ public class SalesTaxPageTests : ModalViewModelTestBase
     {
         Sale();
         var messages = new List<string>();
-        var guard = new ArgoBooks.Services.FiledPeriodGuard(App.UndoRedoManager, () => Company, messages.Add);
+        using var guard = new ArgoBooks.Services.FiledPeriodGuard(App.UndoRedoManager, () => Company, messages.Add);
         guard.Rebaseline();
         var page = new SalesTaxPageViewModel();
         var modals = new SalesTaxModalsViewModel();

@@ -4,7 +4,7 @@ using ArgoBooks.Core.Services;
 namespace ArgoBooks.Services;
 
 /// <summary>Reverses any undoable step that changed a record locked by a filed sales tax return.</summary>
-public sealed class FiledPeriodGuard
+public sealed class FiledPeriodGuard : IDisposable
 {
     private readonly UndoRedoManager _undo;
     private readonly Func<CompanyData?> _company;
@@ -22,6 +22,9 @@ public sealed class FiledPeriodGuard
         Rebaseline();
         _undo.ChangeCompleted += OnChangeCompleted;
     }
+
+    /// <summary>Stops watching the undo manager.</summary>
+    public void Dispose() => _undo.ChangeCompleted -= OnChangeCompleted;
 
     /// <summary>Takes the locked records as they are now as the state to protect.</summary>
     public void Rebaseline() => _baseline = Current();

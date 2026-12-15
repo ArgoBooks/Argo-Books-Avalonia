@@ -94,6 +94,21 @@ public class FiledPeriodGuardTests : IDisposable
     }
 
     [Fact]
+    public void DisposedGuard_NoLongerPutsChangesBack()
+    {
+        var sale = Sale("SAL-1", new DateTime(2026, 2, 10));
+        _data.Revenues.Add(sale);
+        _data.SalesTaxFilings.Add(Q1());
+        Guard().Dispose();
+
+        sale.Total = 200m;
+        _undo.RecordAction(new DelegateAction("edit", () => sale.Total = 113m, () => sale.Total = 200m));
+
+        Assert.Equal(200m, sale.Total);
+        Assert.Empty(_messages);
+    }
+
+    [Fact]
     public void EditOfALockedSale_IsPutBack_AndForgotten()
     {
         var sale = Sale("SAL-1", new DateTime(2026, 2, 10));
