@@ -359,7 +359,7 @@ public partial class CarModalsViewModel : ViewModelBase
                 car.UpdatedAt = DateTime.UtcNow;
                 var after = car.Clone();
                 var readings = kind == CarKind.Business ? ChangeReadings(data, car.Id, _year, start, end) : null;
-                Record($"Edit car '{name}'",
+                Record($"Edit mileage car '{name}'",
                     () =>
                     {
                         CopyCar(before, car);
@@ -387,7 +387,7 @@ public partial class CarModalsViewModel : ViewModelBase
         };
         data.Cars.Add(added);
         var addedReadings = kind == CarKind.Business ? ChangeReadings(data, added.Id, _year, start, end) : null;
-        Record($"Add car '{name}'",
+        Record($"Add mileage car '{name}'",
             () =>
             {
                 addedReadings?.Undo();
@@ -489,7 +489,7 @@ public partial class CarModalsViewModel : ViewModelBase
             }
 
             Remove();
-            Record($"Delete car '{car.Name}'", Restore, Remove);
+            Record($"Delete mileage car '{car.Name}'", Restore, Remove);
         }
         catch (Exception ex)
         {
