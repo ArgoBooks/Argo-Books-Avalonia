@@ -102,6 +102,10 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
     [ObservableProperty]
     private string _statusMessage = string.Empty;
 
+    /// <summary>The form's currency, and the books' currency when the amounts are converted from it.</summary>
+    [ObservableProperty]
+    private string _currencyText = string.Empty;
+
     /// <summary>Set while <see cref="AvailableYears"/> is being replaced.</summary>
     private bool _refillingYears;
 
@@ -196,6 +200,11 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
 
         _form = form;
         IsT2125 = form == TaxForm.T2125;
+        string formCurrency = IsT2125 ? "CAD" : "USD";
+        string booksCurrency = data.Settings.Localization.Currency;
+        CurrencyText = string.Equals(booksCurrency, formCurrency, StringComparison.OrdinalIgnoreCase)
+            ? "Amounts in {0}.".TranslateFormat(formCurrency)
+            : "Amounts in {0}, converted from your books in {1} at each day's rate.".TranslateFormat(formCurrency, booksCurrency);
         _lineOptions = OptionsFor(form);
         _activeYears = TaxSummaryService.Years(data);
         StatusMessage = string.Empty;
@@ -471,7 +480,7 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
         List<TaxLineOption> options = TaxLines.For(form)
             .Where(l => l.Pickable)
             .Select(l => new TaxLineOption(l.Code, l.Number,
-                form == TaxForm.T2125 && l.Kind == TaxLineKind.Home ? "Business-use-of-home (Part 7)" : l.Name))
+                form == TaxForm.T2125 && l.Kind == TaxLineKind.Home ? "Business-use-of-home (Part 7)".Translate() : l.Name))
             .ToList();
 
         options.Add(new TaxLineOption(TaxLines.LeftOut, string.Empty, "Leave out (not deductible)".Translate()));

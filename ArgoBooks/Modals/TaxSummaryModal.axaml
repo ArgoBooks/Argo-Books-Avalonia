@@ -48,16 +48,20 @@
 
                         <!-- Header -->
                         <controls:ModalHeader Grid.Row="0" Title="{loc:Loc 'Tax return summary'}" CloseCommand="{Binding CloseCommand}">
-                            <Panel>
-                                <TextBlock Text="{loc:Loc 'Your business income and expenses on the lines of form T2125. For sole proprietors and partners. A corporation files a T2 instead.'}"
-                                           FontSize="14" TextWrapping="Wrap"
-                                           Foreground="{DynamicResource TextSecondaryBrush}"
-                                           IsVisible="{Binding IsT2125}" />
-                                <TextBlock Text="{loc:Loc 'Your business income and expenses on the lines of Schedule C. For sole proprietors and single-member LLCs.'}"
-                                           FontSize="14" TextWrapping="Wrap"
-                                           Foreground="{DynamicResource TextSecondaryBrush}"
-                                           IsVisible="{Binding !IsT2125}" />
-                            </Panel>
+                            <StackPanel Spacing="4">
+                                <Panel>
+                                    <TextBlock Text="{loc:Loc 'Your business income and expenses on the lines of form T2125. For sole proprietors and partners. A corporation files a T2 instead.'}"
+                                               FontSize="14" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                               IsVisible="{Binding IsT2125}" />
+                                    <TextBlock Text="{loc:Loc 'Your business income and expenses on the lines of Schedule C. For sole proprietors and single-member LLCs.'}"
+                                               FontSize="14" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                               IsVisible="{Binding !IsT2125}" />
+                                </Panel>
+                                <TextBlock Text="{Binding CurrencyText}" FontSize="14" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                            </StackPanel>
                         </controls:ModalHeader>
 
                         <!-- Content -->
