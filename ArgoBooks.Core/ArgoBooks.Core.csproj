@@ -22,6 +22,7 @@
         <!-- The CRA rate files are built in so a fresh install works offline, and the app uses a newer downloaded copy when it has one. -->
         <EmbeddedResource Include="Resources\Payroll\*.json" />
         <EmbeddedResource Include="Resources\Assets\*.json" />
+        <EmbeddedResource Include="Resources\Mileage\*.json" />
     </ItemGroup>
 
     <ItemGroup>

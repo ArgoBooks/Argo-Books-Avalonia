@@ -103,9 +103,7 @@ CRA assigns it from the average monthly withholding amount two years back, and i
 
 ### The IRS standard mileage rate
 
-A US company that turns on the standard mileage rate in the tax summary claims its business miles at the IRS rate for each trip's date. The rates are a table of periods in `ArgoBooks.Core/Services/Mileage/MileageRates.cs`, each with a first day, a last day and a rate per mile. Unlike the payroll tables they are code, so a new rate reaches people only in a release.
-
-The IRS announces the next year's rate each December. It sometimes changes the rate partway through a year as well, as Announcement 2026-11 did from July 1, 2026, so look again in June. Either way, add a new period to the table and leave the past ones alone, because summaries for earlier years still read them.
+A US company that turns on the standard mileage rate in the tax summary claims its business miles at the IRS rate for each trip's date. The rates are a data file like the payroll tables, so a new rate is a file upload rather than a release. See `docs/MileageRateUpdates.md` for where it lives, when to look and the sources.
 
 A trip on a day no period covers has no rate, and the summary blocks the download with "The IRS mileage rate for {year} isn't in Argo Books yet." rather than claiming a wrong amount.
 

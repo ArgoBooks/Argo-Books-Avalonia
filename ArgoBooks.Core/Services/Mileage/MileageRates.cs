@@ -1,20 +1,27 @@
+using ArgoBooks.Core.Models.Mileage;
+
 namespace ArgoBooks.Core.Services.Mileage;
 
-/// <summary>The IRS business standard mileage rates, in US dollars per mile.</summary>
+/// <summary>The business mileage rates: the IRS rate in US dollars per mile and CRA's allowance in Canadian dollars per kilometre.</summary>
 public static class MileageRates
 {
-    private sealed record Period(DateTime From, DateTime To, decimal Rate);
+    private static bool _updateChecked;
+
+    public static MileageRateService Rates { get; } = new();
+
+    /// <summary>Checks the website for newer rates once per run of the app, in the background.</summary>
+    public static void CheckForUpdateOnce()
+    {
+        if (_updateChecked)
+            return;
+        _updateChecked = true;
+        _ = new MileageRateUpdateService(Rates).TryUpdateAsync();
+    }
 
     // Each rate covers a period rather than a year because the IRS can change it partway through one, as Announcement 2026-11 does from 1 July 2026.
-    private static readonly Period[] Periods =
-    [
-        new(new DateTime(2024, 1, 1), new DateTime(2024, 12, 31), 0.67m),
-        new(new DateTime(2025, 1, 1), new DateTime(2025, 12, 31), 0.70m),
-        new(new DateTime(2026, 1, 1), new DateTime(2026, 6, 30), 0.725m),
-        new(new DateTime(2026, 7, 1), new DateTime(2026, 12, 31), 0.76m)
-    ];
-
     /// <summary>The rate for a trip on that day, or null when Argo Books has no rate for it.</summary>
-    public static decimal? RateOn(DateTime date) =>
-        Periods.FirstOrDefault(p => date.Date >= p.From && date.Date <= p.To)?.Rate;
+    public static decimal? RateOn(DateTime date) => Rates.Current?.UsRateOn(date);
+
+    /// <summary>CRA's rates for a trip on that day, or null when Argo Books has no rate for it.</summary>
+    public static CanadaMileageRate? CanadaRateOn(DateTime date) => Rates.Current?.CanadaRateOn(date);
 }

@@ -1,0 +1,56 @@
+using ArgoBooks.Core.Models.Mileage;
+
+namespace ArgoBooks.Core.Services.Mileage;
+
+/// <summary>
+/// Checks a mileage rate file before the app uses it, the same check whether it was built into the app or downloaded.
+/// </summary>
+public static class MileageRateValidator
+{
+    /// <summary>Everything wrong with the file, or an empty list when it is fit to use.</summary>
+    public static List<string> Validate(MileageRateFile file)
+    {
+        var problems = new List<string>();
+
+        if (file.Revision < 1)
+            problems.Add("The revision must be 1 or more.");
+
+        foreach (var rate in file.Canada)
+        {
+            if (rate.FirstTier <= 0 || rate.AfterTier <= 0)
+                problems.Add($"The Canadian rate starting {rate.From:yyyy-MM-dd} has a rate that is not above 0.");
+            if (rate.TierLimit <= 0)
+                problems.Add($"The Canadian rate starting {rate.From:yyyy-MM-dd} has a tier limit that is not above 0.");
+            if (rate.TerritoryExtra < 0)
+                problems.Add($"The Canadian rate starting {rate.From:yyyy-MM-dd} has a negative territory amount.");
+            if (rate.To < rate.From)
+                problems.Add($"The Canadian rate starting {rate.From:yyyy-MM-dd} ends before it starts.");
+        }
+
+        foreach (var rate in file.UnitedStates)
+        {
+            if (rate.Rate <= 0)
+                problems.Add($"The US rate starting {rate.From:yyyy-MM-dd} is not above 0.");
+            if (rate.To < rate.From)
+                problems.Add($"The US rate starting {rate.From:yyyy-MM-dd} ends before it starts.");
+        }
+
+        if (Overlaps(file.Canada.Select(r => (r.From, r.To)).ToList()))
+            problems.Add("Canadian rates have dates that overlap.");
+        if (Overlaps(file.UnitedStates.Select(r => (r.From, r.To)).ToList()))
+            problems.Add("US rates have dates that overlap.");
+
+        return problems;
+    }
+
+    private static bool Overlaps(List<(DateTime From, DateTime To)> ranges)
+    {
+        var ordered = ranges.OrderBy(r => r.From).ToList();
+        for (var i = 1; i < ordered.Count; i++)
+        {
+            if (ordered[i].From <= ordered[i - 1].To)
+                return true;
+        }
+        return false;
+    }
+}
