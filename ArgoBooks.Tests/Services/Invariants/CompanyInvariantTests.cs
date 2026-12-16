@@ -61,5 +61,14 @@ public class CompanyInvariantTests
         NoFailures(seed, "no trip is paid twice", MileageChecks.Run(company));
     }
 
+    [Theory]
+    [MemberData(nameof(Seeds))]
+    public async Task EveryLineHoldsItsTaxRateAsAFraction(int seed)
+    {
+        var company = await RandomCompanyMaker.Get(seed);
+
+        NoFailures(seed, "every line's tax rate is a fraction", LineRateChecks.Run(company));
+    }
+
     public static IEnumerable<object[]> Seeds() => InvariantSeeds.All();
 }

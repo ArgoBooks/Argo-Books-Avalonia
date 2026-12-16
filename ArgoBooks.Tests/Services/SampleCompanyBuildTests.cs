@@ -154,6 +154,22 @@ public class SampleCompanyBuildTests
         }
     }
 
+    // A line holds its tax rate as a fraction, so 13% is 0.13; a 13 there shows as 1300% on the Tax Summary.
+    [Fact]
+    public async Task EveryLineInTheSampleHoldsItsTaxRateAsAFraction()
+    {
+        var (data, _, _) = await OpenShippedSampleAsync();
+
+        var lines = data.Revenues.SelectMany(r => r.LineItems)
+            .Concat(data.Expenses.SelectMany(e => e.LineItems))
+            .Concat(data.Invoices.SelectMany(i => i.LineItems))
+            .Concat(data.RecurringTransactions.SelectMany(r => r.ExpenseTemplate?.LineItems ?? []))
+            .ToList();
+
+        Assert.NotEmpty(lines);
+        Assert.All(lines, line => Assert.InRange(line.TaxRate, 0m, 0.5m));
+    }
+
     [Fact]
     public async Task TheSampleFilesEveryReturnPastItsDueDateAndNoOther()
     {

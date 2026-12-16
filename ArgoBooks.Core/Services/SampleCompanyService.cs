@@ -607,7 +607,7 @@ public class SampleCompanyService
                     Total = price + tax,
                     PaymentMethod = PaymentMethod.BankTransfer,
                     OriginalCurrency = data.Settings.Localization.Currency,
-                    LineItems = [new LineItem { ProductId = product.Id, Description = name, Quantity = 1, UnitPrice = price, TaxRate = 13m }]
+                    LineItems = [new LineItem { ProductId = product.Id, Description = name, Quantity = 1, UnitPrice = price, TaxRate = 0.13m }]
                 }
             });
         }
@@ -676,7 +676,7 @@ public class SampleCompanyService
                 OriginalCurrency = currency,
                 CreatedAt = date,
                 UpdatedAt = date,
-                LineItems = [new LineItem { Description = description, Quantity = 1, UnitPrice = amount, TaxRate = tax > 0m ? 13m : 0m }]
+                LineItems = [new LineItem { Description = description, Quantity = 1, UnitPrice = amount, TaxRate = tax > 0m ? 0.13m : 0m }]
             };
             data.Expenses.Add(expense);
             UsdConversion.Apply(data, expense, UsdConversion.CachedRate(currency, date));

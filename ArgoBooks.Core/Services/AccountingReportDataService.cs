@@ -343,7 +343,9 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
     /// <summary>A synced sale's rate is its tax divided by its price, so it may go under any of the shortest rates that give that tax to the cent.</summary>
     internal static IReadOnlyList<decimal> SummaryRates(decimal rate, decimal taxableBase, bool synced)
     {
-        if (!synced || taxableBase < 0.01m)
+        // A rate finer than a thousandth of a percent was not typed but worked out from cents, as a spreadsheet import does, so it is treated like a synced one.
+        var workedOut = synced || Math.Round(rate, 5) != rate;
+        if (!workedOut || taxableBase < 0.01m)
             return [Math.Round(rate, 5)];
 
         // Half a cent either way allows for the seller's system rounding a half cent up or down.
