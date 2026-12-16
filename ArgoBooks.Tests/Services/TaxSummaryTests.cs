@@ -461,14 +461,15 @@ public class TaxSummaryTests : IDisposable
 
         var one = TaxSummaryService.Build(data, TaxForm.ScheduleC, Year);
 
-        Assert.Equal(["1 sale or expense is still waiting for its exchange rate, so it isn't counted yet."], one.Problems);
+        Assert.Equal(["1 sale, expense or refund is still waiting for its exchange rate, so it isn't counted yet."], one.Problems);
         Assert.False(one.CanDownload);
 
         data.Revenues.Add(new Revenue { Id = "R-W", Date = new DateTime(Year, 5, 3), OriginalCurrency = "EUR", Subtotal = 80m, Total = 80m, IsPendingConversion = true });
-        var two = TaxSummaryService.Build(data, TaxForm.ScheduleC, Year);
+        data.Payments.Add(new Payment { Id = "PAY-W", Date = new DateTime(Year, 7, 2), OriginalCurrency = "EUR", Amount = -30m, IsRefund = true, IsPendingConversion = true });
+        var three = TaxSummaryService.Build(data, TaxForm.ScheduleC, Year);
 
-        Assert.Equal(["2 sales and expenses are still waiting for their exchange rates, so they aren't counted yet."], two.Problems);
-        Assert.False(two.CanDownload);
+        Assert.Equal(["3 sales, expenses and refunds are still waiting for their exchange rates, so they aren't counted yet."], three.Problems);
+        Assert.False(three.CanDownload);
     }
 
     [Fact]
@@ -546,6 +547,17 @@ public class TaxSummaryTests : IDisposable
         Assert.Equal(TaxForm.ScheduleC, TaxSummaryService.FormFor(data));
         Assert.Equal(TaxForm.T2125, TaxSummaryService.FormFor(Canadian()));
         Assert.Null(TaxSummaryService.FormFor(Company("France", "EUR")));
+    }
+
+    [Fact]
+    public void Years_LeaveOutNextYear()
+    {
+        var data = American();
+        var thisYear = DateTime.Today.Year;
+        data.Revenues.Add(new Revenue { Id = "R1", Date = new DateTime(thisYear, 1, 1), OriginalCurrency = "USD", Total = 10m });
+        data.Expenses.Add(new Expense { Id = "E1", Date = new DateTime(thisYear + 1, 1, 15), OriginalCurrency = "USD", Total = 10m });
+
+        Assert.Equal([thisYear], TaxSummaryService.Years(data));
     }
 
     private sealed class FixedRateHandler(decimal rate) : HttpMessageHandler

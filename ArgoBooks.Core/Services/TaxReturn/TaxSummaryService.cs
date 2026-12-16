@@ -34,10 +34,10 @@ public static class TaxSummaryService
             : null;
     }
 
-    /// <summary>The years with sales or expenses, newest first.</summary>
+    /// <summary>The years up to this one with sales or expenses, newest first.</summary>
     public static List<int> Years(CompanyData data) =>
         data.Revenues.Select(r => r.Date).Concat(data.Expenses.Select(e => e.Date))
-            .Where(d => d.Year >= 1900)
+            .Where(d => d.Year >= 1900 && d.Year <= DateTime.Today.Year)
             .Select(d => d.Year)
             .Distinct()
             .OrderDescending()
@@ -162,9 +162,9 @@ public static class TaxSummaryService
         public TaxSummary Build()
         {
             if (waiting == 1)
-                _problems.Add("1 sale or expense is still waiting for its exchange rate, so it isn't counted yet.");
+                _problems.Add("1 sale, expense or refund is still waiting for its exchange rate, so it isn't counted yet.");
             else if (waiting > 1)
-                _problems.Add($"{waiting} sales and expenses are still waiting for their exchange rates, so they aren't counted yet.");
+                _problems.Add($"{waiting} sales, expenses and refunds are still waiting for their exchange rates, so they aren't counted yet.");
 
             PlaceCategories();
             AddFixedSources();

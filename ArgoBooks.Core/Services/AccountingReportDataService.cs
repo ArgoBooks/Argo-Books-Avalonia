@@ -765,7 +765,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             CountWaitingForRates(currency) > 0);
     }
 
-    /// <summary>How many sales and expenses in the range can't be valued in <paramref name="currency"/> yet: their own conversion is waiting, or they are dated after today and need a rate from USD.</summary>
+    /// <summary>How many sales, expenses and refunds in the range can't be valued in <paramref name="currency"/> yet: their own conversion is waiting, or they are dated after today and need a rate from USD.</summary>
     public int CountWaitingForRates(string currency)
     {
         if (companyData == null)
@@ -773,8 +773,10 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
 
         var today = DateTime.Today;
         var converts = !UsdConversion.IsUsd(currency);
-        bool Waiting(Transaction t) => t.IsPendingConversion || (converts && t.Date.Date > today);
-        return companyData.Revenues.Count(r => IsInDateRange(r.Date) && Waiting(r)) + IncomeExpenses().Count(Waiting);
+        bool Waiting(bool pending, DateTime date) => pending || (converts && date.Date > today);
+        return companyData.Revenues.Count(r => IsInDateRange(r.Date) && Waiting(r.IsPendingConversion, r.Date))
+               + IncomeExpenses().Count(e => Waiting(e.IsPendingConversion, e.Date))
+               + companyData.Payments.Count(p => p.IsRefund && !p.IsBadDebt && IsInDateRange(p.Date) && Waiting(p.IsPendingConversion, p.Date));
     }
 
     private IncomeFigures IncomeInRange()
