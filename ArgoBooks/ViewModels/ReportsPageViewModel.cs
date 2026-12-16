@@ -3,6 +3,7 @@ using ArgoBooks.Core;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Reports;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.TaxReturn;
 using ArgoBooks.Core.Utilities;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
@@ -150,6 +151,12 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
 
     [RelayCommand]
     private void OpenSendToAccountant() => App.SendToAccountantModalViewModel?.Open();
+
+    /// <summary>Whether the company is in Canada or the United States, the countries whose tax form the summary fills in.</summary>
+    public bool ShowTaxSummary => App.CompanyManager?.CompanyData is { } data && TaxSummaryService.FormFor(data) != null;
+
+    [RelayCommand]
+    private void OpenTaxSummary() => App.TaxSummaryModalViewModel?.Open();
 
     [RelayCommand]
     private async Task GoToPreviousStepAsync()
@@ -2478,10 +2485,11 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
     }
 
     /// <summary>
-    /// Refreshes the report design canvas (e.g. after company logo changes).
+    /// Refreshes the report design canvas (e.g. after company logo changes), and the Tax Return Summary button, which follows the company's country.
     /// </summary>
     public void RefreshCanvas()
     {
+        OnPropertyChanged(nameof(ShowTaxSummary));
         CanvasRefreshRequested?.Invoke(this, EventArgs.Empty);
     }
 

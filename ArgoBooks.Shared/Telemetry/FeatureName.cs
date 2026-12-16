@@ -126,6 +126,7 @@ public enum FeatureName
     RoeXmlGenerated,
     ContractorSlipsGenerated,
     ContractorSlipsFiled,
+    TaxSummaryDownloaded,
 
     // The dashboard editor
     DashboardCustomized,
