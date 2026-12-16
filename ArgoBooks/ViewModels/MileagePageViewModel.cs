@@ -209,14 +209,17 @@ public partial class MileagePageViewModel : SortablePageViewModelBase
         BusinessDistanceText = MileageLog.FormatDistance(summary.BusinessDistance, summary.Unit);
         TotalDistanceText = summary.TotalDistance is { } total ? MileageLog.FormatDistance(total, summary.Unit) : "—";
         BusinessUseText = summary.BusinessPercent is { } percent ? MileageLog.FormatNumber(percent) + "%" : "—";
-        ReadingsHint = summary.HasReadings ? string.Empty : "Add the odometer readings in Cars.".Translate();
+        // Only a business car has readings, so a company that just pays staff back has none to add.
+        ReadingsHint = summary.HasReadings || data.Cars.All(c => c.Kind != CarKind.Business)
+            ? string.Empty
+            : "Add the odometer readings in Cars.".Translate();
 
         ShowOwedCard = data.Cars.Any(c => c.Kind == CarKind.Personal);
-        var everyone = ShowOwedCard ? MileagePayback.Owed(data, DateTime.Today) : [];
-        var owed = everyone.Where(p => p.Trips.Count > 0).ToList();
+        // Someone whose trips have no rate yet still counts, since the table shows them as owed.
+        var owed = ShowOwedCard ? MileagePayback.Owed(data, DateTime.Today) : [];
         OwedText = CurrencyService.Format(owed.Sum(p => p.Amount));
         OwedPeopleText = owed.Count == 1 ? "{0} person".TranslateFormat(owed.Count) : "{0} people".TranslateFormat(owed.Count);
-        CanPayBack = everyone.Count > 0;
+        CanPayBack = owed.Count > 0;
 
         HasCars = data.Cars.Count > 0;
         EmptyTitle = HasCars ? "No trips in {0}".TranslateFormat(summary.Year) : "Add your car to start your mileage log".Translate();
