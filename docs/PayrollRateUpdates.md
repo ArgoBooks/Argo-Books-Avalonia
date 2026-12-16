@@ -101,6 +101,14 @@ Until that happens the RL-1 PDFs stay worksheets, and `Rl1Service.FilingNotice` 
 
 CRA assigns it from the average monthly withholding amount two years back, and it decides the deadline shown on the Pay runs page, the pay run review and the dashboard's Next Remittance Due card, which all read it through `PayrollService`. It is a company setting, not a calculation, because a new employer has no history to read it from. The four schedules are in `RemitterType` and their due dates in `PayrollService.PeriodsStartingIn`; both come straight from CRA's table of remitter types and have not moved in years, but the table is worth a glance when the thresholds change.
 
+### The IRS standard mileage rate
+
+A US company that turns on the standard mileage rate in the tax summary claims its business miles at the IRS rate for each trip's date. The rates are a table of periods in `ArgoBooks.Core/Services/Mileage/MileageRates.cs`, each with a first day, a last day and a rate per mile. Unlike the payroll tables they are code, so a new rate reaches people only in a release.
+
+The IRS announces the next year's rate each December. It sometimes changes the rate partway through a year as well, as Announcement 2026-11 did from July 1, 2026, so look again in June. Either way, add a new period to the table and leave the past ones alone, because summaries for earlier years still read them.
+
+A trip on a day no period covers has no rate, and the summary blocks the download with "The IRS mileage rate for {year} isn't in Argo Books yet." rather than claiming a wrong amount.
+
 ### What does not need touching
 
 There are no hardcoded years anywhere in the payroll code. Every figure that changes lives in a rate file, and the only year-stamped things in code are the comments naming the spec version.

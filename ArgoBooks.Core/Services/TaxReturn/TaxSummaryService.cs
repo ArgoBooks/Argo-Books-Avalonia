@@ -4,8 +4,10 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Assets;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.Mileage;
 using ArgoBooks.Core.Models.Reports;
 using ArgoBooks.Core.Models.TaxReturn;
+using ArgoBooks.Core.Services.Mileage;
 using ArgoBooks.Core.Services.Payroll;
 
 namespace ArgoBooks.Core.Services.TaxReturn;
@@ -43,23 +45,30 @@ public static class TaxSummaryService
             .OrderDescending()
             .ToList();
 
-    /// <summary>The business-use shares stored for the year, else a copy of the latest earlier year's, else a vehicle used only for business and no home.</summary>
+    /// <summary>The business-use shares stored for the year, else a copy of the latest earlier year's, else a vehicle used only for business and no home. A new year's vehicle share comes from the latest earlier mileage log unless a stored year is newer than that log.</summary>
     public static TaxSummaryYear InputsFor(CompanyData data, int year)
     {
         if (data.TaxSummaryYears.FirstOrDefault(y => y.Year == year) is { } stored)
             return stored;
 
         var earlier = data.TaxSummaryYears.Where(y => y.Year < year).MaxBy(y => y.Year);
-        return earlier == null
-            ? new TaxSummaryYear { Year = year, VehiclePercent = 100m }
-            : new TaxSummaryYear
-            {
-                Year = year,
-                VehiclePercent = earlier.VehiclePercent,
-                HomePercent = earlier.HomePercent,
-                HomeSquareFeet = earlier.HomeSquareFeet,
-                BusinessSquareFeet = earlier.BusinessSquareFeet
-            };
+        var from = earlier?.Year ?? int.MinValue;
+        var logged = data.Trips.Select(t => t.Date.Year)
+            .Where(y => y >= from && y < year)
+            .Distinct()
+            .OrderDescending()
+            .Select(y => MileageLog.For(data, y).LogPercent)
+            .FirstOrDefault(p => p != null);
+
+        return new TaxSummaryYear
+        {
+            Year = year,
+            VehiclePercent = logged ?? earlier?.VehiclePercent ?? 100m,
+            HomePercent = earlier?.HomePercent ?? 0m,
+            HomeSquareFeet = earlier?.HomeSquareFeet ?? 0m,
+            BusinessSquareFeet = earlier?.BusinessSquareFeet ?? 0m,
+            UseStandardMileageRate = earlier?.UseStandardMileageRate ?? false
+        };
     }
 
     /// <summary>The line the user chose for the category on this form, else the guess from its name.</summary>
@@ -75,11 +84,12 @@ public static class TaxSummaryService
         var inputs = InputsFor(data, year);
         var service = new AccountingReportDataService(data, new ReportFilters { StartDate = new DateTime(year, 1, 1), EndDate = new DateTime(year, 12, 31) });
         var figures = service.IncomeStatementFiguresIn(currency);
+        var mileage = MileageLog.For(data, year);
         if (figures.NeedsRates)
-            return new TaxSummary(form, year, currency, true, [], [], [], [], inputs, false, false, 0m);
+            return new TaxSummary(form, year, currency, true, [], [], [], [], inputs, false, false, 0m) { Mileage = mileage };
 
         var waiting = figures.ConversionsPending ? service.CountWaitingForRates(currency) : 0;
-        return new Builder(data, form, year, currency, inputs, figures, waiting).Build();
+        return new Builder(data, form, year, currency, inputs, figures, waiting, mileage).Build();
     }
 
     /// <summary>Every date whose exchange rate the year's summary converts at, up to today, for the window to fetch.</summary>
@@ -121,7 +131,7 @@ public static class TaxSummaryService
         }
     }
 
-    private sealed class Builder(CompanyData data, TaxForm form, int year, string currency, TaxSummaryYear inputs, IncomeStatementFigures figures, int waiting)
+    private sealed class Builder(CompanyData data, TaxForm form, int year, string currency, TaxSummaryYear inputs, IncomeStatementFigures figures, int waiting, MileageSummary mileage)
     {
         private readonly Dictionary<string, LineWork> _lines = [];
         private readonly HashSet<string> _hidden = [];
@@ -144,7 +154,16 @@ public static class TaxSummaryService
         /// <summary>The day closing inventory is valued at: the year's end, or today while the year is still running.</summary>
         private DateTime ClosingDate => YearEnd < DateTime.Today ? YearEnd : DateTime.Today;
 
-        private decimal VehicleShare => inputs.VehiclePercent / 100m;
+        private decimal VehiclePercent => mileage.LogPercent ?? inputs.VehiclePercent;
+
+        private decimal VehicleShare => VehiclePercent / 100m;
+
+        private bool UsesStandardRate => !IsT2125 && inputs.UseStandardMileageRate;
+
+        /// <summary>What a vehicle line at the business share says: the distances from the mileage log when it gives the share, else the typed share.</summary>
+        private string ShareDetail => mileage is { LogPercent: { } percent, TotalDistance: { } total }
+            ? $"{MileageLog.FormatNumber(mileage.BusinessDistance)} of {MileageLog.FormatDistance(total, mileage.Unit)} for business ({Percent(percent)})"
+            : $"{Percent(inputs.VehiclePercent)} business use";
 
         private string Money(decimal amount) => CurrencyInfo.FormatAmount(amount, currency);
 
@@ -168,6 +187,7 @@ public static class TaxSummaryService
                 _problems.Add($"{waiting} sales, expenses and refunds are still waiting for their exchange rates, so they aren't counted yet.");
 
             PlaceCategories();
+            AddMileage();
             AddFixedSources();
             var (costShown, cost, costPending) = AddCostOfGoods();
             AddAssets();
@@ -175,7 +195,7 @@ public static class TaxSummaryService
             var net = IsT2125 ? T2125Totals(costShown, cost, costPending) : ScheduleCTotals(costShown, cost, costPending);
 
             return new TaxSummary(form, year, currency, false, Sections(costShown), _rows, _notes, _problems, inputs,
-                _showsVehicle, _showsHome || !IsT2125, net);
+                _showsVehicle, _showsHome || !IsT2125, net) { Mileage = mileage };
         }
 
         private void PlaceCategories()
@@ -206,6 +226,12 @@ public static class TaxSummaryService
                     unassigned.Add(row.Name);
                     continue;
                 }
+                // The standard mileage rate stands in for the car's running costs and lease.
+                if (UsesStandardRate && code is "C9" or "C20aL")
+                {
+                    _showsVehicle = true;
+                    continue;
+                }
 
                 At(code).Add(row.Name, row.Amount);
                 switch (line.Kind)
@@ -234,7 +260,7 @@ public static class TaxSummaryService
                 }
                 else if (line.Kind == TaxLineKind.Vehicle)
                 {
-                    work.Detail = $"{Percent(inputs.VehiclePercent)} business use";
+                    work.Detail = ShareDetail;
                     work.Amount = Round(work.Amount * VehicleShare);
                 }
             }
@@ -250,6 +276,7 @@ public static class TaxSummaryService
         /// <summary>Adds each line that sits inside a parent line into the parent, so the summary shows only the parent.</summary>
         private void FoldInsideLines()
         {
+            var parking = false;
             foreach (var line in TaxLines.For(form).Where(l => l.Parent != null))
             {
                 if (!_lines.Remove(line.Code, out var child))
@@ -257,8 +284,10 @@ public static class TaxSummaryService
 
                 if (line.Code == "9281I" || line.Code == "9281L")
                     _chartNote |= child.Amount != 0m || child.Sources.Count > 0;
+                if (line.Code == "9281P" || line.Code == "C9P")
+                    parking = child.Sources.Count > 0;
                 if (line.Code == "C20aL")
-                    child.Detail = $"Vehicle lease at {Percent(inputs.VehiclePercent)} business use";
+                    child.Detail = $"Vehicle lease at {Percent(VehiclePercent)} business use";
 
                 var parent = At(line.Parent!);
                 parent.Amount += child.Amount;
@@ -270,8 +299,56 @@ public static class TaxSummaryService
                     parent.Detail ??= child.Detail;
             }
 
+            if (parking && _lines.GetValueOrDefault(IsT2125 ? "9281" : "C9") is { Detail: not null } vehicle)
+                vehicle.Detail += IsT2125 ? ", plus business parking at its full amount" : ", plus parking and tolls at their full amount";
+
             if (_chartNote && IsT2125)
                 _notes.Add("Interest and leasing on a passenger vehicle have monthly limits (Charts B and C of the T2125). Check them before you file.");
+        }
+
+        private void AddMileage()
+        {
+            if (mileage.TripCount > 0)
+                _showsVehicle = true;
+            if (mileage.MissingReadings)
+                _notes.Add($"Add the odometer readings for {year} on the Mileage page to work out business use from your trips.");
+            if (mileage.TripsExceedReadings)
+            {
+                var units = mileage.Unit == DistanceUnit.Miles ? "miles" : "km";
+                _problems.Add($"Your mileage log for {year} has more business {units} than the odometer readings show. Check the readings on the Mileage page.");
+            }
+            if (UsesStandardRate)
+                AddStandardRate();
+        }
+
+        /// <summary>Makes line 9 each trip's miles at the IRS rate for its date, rounded to the cent, plus parking and tolls.</summary>
+        private void AddStandardRate()
+        {
+            var groups = MileageLog.TripsIn(data, year)
+                .OrderBy(t => t.Date)
+                .GroupBy(t => MileageRates.RateOn(t.Date))
+                .ToList();
+            var rated = groups.Where(g => g.Key != null).Select(g => (Rate: g.Key!.Value, Trips: g.ToList())).ToList();
+
+            var work = At("C9");
+            if (rated.Count > 0)
+            {
+                var total = rated.Sum(g => g.Trips.Sum(t => Round(t.Distance * g.Rate)));
+                var parking = work.Sources.Count > 0;
+                work.Amount += total;
+                work.Sources.Insert(0, new TaxSummarySource("Standard mileage rate", total));
+                work.Detail = string.Join(" and ", rated.Select(g =>
+                    $"{MileageLog.FormatDistance(g.Trips.Sum(t => t.Distance), mileage.Unit)} at {(g.Rate * 100m).ToString("0.#", CultureInfo.InvariantCulture)}¢"));
+                if (parking)
+                    work.Detail += ", plus parking and tolls";
+            }
+
+            _notes.Add("The standard mileage rate replaces your actual car costs, lease payments and the car's depreciation.");
+            _notes.Add("You can use the standard mileage rate for a vehicle only if you used it in the first year you drove that vehicle for business.");
+            if (mileage.TripCount == 0)
+                _problems.Add($"Log your business trips for {year} on the Mileage page to use the standard mileage rate.");
+            else if (groups.Any(g => g.Key == null))
+                _problems.Add($"The IRS mileage rate for {year} isn't in Argo Books yet. Turn off the standard mileage rate or update Argo Books.");
         }
 
         private void AddFixedSources()
@@ -368,8 +445,15 @@ public static class TaxSummaryService
                     continue;
                 }
 
-                counted = true;
                 var isVehicle = asset.Type == AssetType.Vehicle;
+                // The standard mileage rate includes an allowance for the car's depreciation.
+                if (isVehicle && UsesStandardRate)
+                {
+                    _showsVehicle = true;
+                    continue;
+                }
+
+                counted = true;
                 anyVehicle |= isVehicle;
                 if (DisplayCurrency.FromNative(booked, asset.Currency, currency, asset.PurchaseDate.Date) is not { } converted)
                 {
@@ -391,7 +475,7 @@ public static class TaxSummaryService
                 work.Sources.AddRange(sources);
                 if (anyVehicle)
                 {
-                    work.Detail = $"Vehicles at {Percent(inputs.VehiclePercent)} business use";
+                    work.Detail = $"Vehicles at {Percent(VehiclePercent)} business use";
                     _showsVehicle = true;
                 }
                 if (!IsT2125)

@@ -1,5 +1,6 @@
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.Mileage;
 using ArgoBooks.Core.Services.TaxReturn;
 
 namespace ArgoBooks.Core.Models.TaxReturn;
@@ -23,4 +24,15 @@ public sealed record TaxSummary(
     bool ShowsVehicle, bool ShowsHome, decimal NetIncome)
 {
     public bool CanDownload => !NeedsRates && Problems.Count == 0 && Sections.All(s => s.Lines.All(l => l.Amount.HasValue));
+
+    /// <summary>The year's trips and odometer readings.</summary>
+    public MileageSummary? Mileage { get; init; }
+
+    /// <summary>The business use worked out from the mileage log, or null when the log can't give one.</summary>
+    public decimal? LogPercent => Mileage?.LogPercent;
+
+    /// <summary>The business use the vehicle lines and vehicle assets take.</summary>
+    public decimal VehiclePercent => LogPercent ?? Inputs.VehiclePercent;
+
+    public bool UsesStandardRate => Form == TaxForm.ScheduleC && Inputs.UseStandardMileageRate;
 }

@@ -7,6 +7,7 @@ using ArgoBooks.Core.Models.Assets;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Inventory;
+using ArgoBooks.Core.Models.Mileage;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Reports;
 using ArgoBooks.Core.Models.TaxReturn;
@@ -24,6 +25,9 @@ public class TaxSummaryTests : IDisposable
 {
     private const int Year = 2025;
     private static readonly DateTime YearEnd = new(Year, 12, 31);
+
+    private const string StandardRateNote = "The standard mileage rate replaces your actual car costs, lease payments and the car's depreciation.";
+    private const string FirstYearNote = "You can use the standard mileage rate for a vehicle only if you used it in the first year you drove that vehicle for business.";
 
     private readonly ExchangeRateService? _prior = SetInstance(null);
 
@@ -127,6 +131,15 @@ public class TaxSummaryTests : IDisposable
 
     private static void Choose(CompanyData data, TaxForm form, string category, string line) =>
         data.TaxCategoryLines.Add(new TaxCategoryLine { CategoryId = "CAT-" + category, Form = form, Line = line });
+
+    private static void Drive(CompanyData data, DateTime date, decimal distance) =>
+        data.Trips.Add(new Trip { Id = $"TRIP-{data.Trips.Count + 1:D5}", Date = date, WhereTo = "Client", Purpose = "Site visit", Distance = distance });
+
+    private static void Readings(CompanyData data, int year, decimal? start, decimal? end) =>
+        data.MileageYears.Add(new MileageYear { Year = year, OdometerStart = start, OdometerEnd = end });
+
+    private static TaxSummaryYear StandardRateYear(int year, decimal vehiclePercent = 100m) =>
+        new() { Year = year, VehiclePercent = vehiclePercent, UseStandardMileageRate = true };
 
     private static TaxSummaryLine? Line(TaxSummary summary, string code) =>
         summary.Sections.SelectMany(s => s.Lines).SingleOrDefault(l => l.Line.Code == code);
@@ -366,6 +379,7 @@ public class TaxSummaryTests : IDisposable
         var summary = TaxSummaryService.Build(data, TaxForm.T2125, Year);
 
         Assert.Equal(2400m, Amount(summary, "9281"));
+        Assert.Equal("50% business use, plus business parking at its full amount", Line(summary, "9281")!.Detail);
         Assert.Equal(
             ["Parking", "Truck Lease", "Vehicle Fuel", "Vehicle Loan Interest"],
             Line(summary, "9281")!.Sources.Select(s => s.Name).Order().ToList());
@@ -387,6 +401,7 @@ public class TaxSummaryTests : IDisposable
         var summary = TaxSummaryService.Build(data, TaxForm.ScheduleC, Year);
 
         Assert.Equal(600m, Amount(summary, "C9"));
+        Assert.Equal("50% business use, plus parking and tolls at their full amount", Line(summary, "C9")!.Detail);
         Assert.Equal(1400m, Amount(summary, "C20a"));
         Assert.Equal("Vehicle lease at 50% business use", Line(summary, "C20a")!.Detail);
         Assert.Equal(150m, Amount(summary, "C16b"));
@@ -617,6 +632,203 @@ public class TaxSummaryTests : IDisposable
         data.Expenses.Add(new Expense { Id = "E1", Date = new DateTime(thisYear + 1, 1, 15), OriginalCurrency = "USD", Total = 10m });
 
         Assert.Equal([thisYear], TaxSummaryService.Years(data));
+    }
+
+    [Fact]
+    public void LogPercent_ReplacesTheTypedShare()
+    {
+        var data = American();
+        Sell(data, 20000m);
+        Spend(data, "Vehicle Fuel", 1000m);
+        data.Assets.Add(StraightLine("Van", 12000m, 5m, new DateTime(Year - 1, 1, 1), "USD", AssetType.Vehicle));
+        Drive(data, new DateTime(Year, 3, 1), 4000m);
+        Drive(data, new DateTime(Year, 9, 1), 4420m);
+        Readings(data, Year, 41800m, 53000m);
+        data.TaxSummaryYears.Add(new TaxSummaryYear { Year = Year, VehiclePercent = 40m });
+
+        var summary = TaxSummaryService.Build(data, TaxForm.ScheduleC, Year);
+
+        Assert.Equal(752m, Amount(summary, "C9"));
+        Assert.Equal("8,420 of 11,200 miles for business (75.2%)", Line(summary, "C9")!.Detail);
+        Assert.Equal(75.2m, summary.LogPercent);
+        Assert.Equal(75.2m, summary.VehiclePercent);
+        Assert.Equal(40m, summary.Inputs.VehiclePercent);
+        Assert.Equal(1804.80m, Amount(summary, "C13"));
+        Assert.Equal("Vehicles at 75.2% business use", Line(summary, "C13")!.Detail);
+        Assert.True(summary.CanDownload);
+    }
+
+    [Fact]
+    public void VehicleRow_ShowsWhenTheYearHasTrips()
+    {
+        var data = American();
+        Sell(data, 5000m);
+
+        Assert.False(TaxSummaryService.Build(data, TaxForm.ScheduleC, Year).ShowsVehicle);
+
+        Drive(data, new DateTime(Year, 4, 1), 120m);
+
+        Assert.True(TaxSummaryService.Build(data, TaxForm.ScheduleC, Year).ShowsVehicle);
+    }
+
+    [Fact]
+    public void MissingReadings_UseTheTypedShareWithANote()
+    {
+        var data = American();
+        Sell(data, 20000m);
+        Spend(data, "Vehicle Fuel", 1000m);
+        Drive(data, new DateTime(Year, 4, 1), 300m);
+        data.TaxSummaryYears.Add(new TaxSummaryYear { Year = Year, VehiclePercent = 60m });
+
+        var summary = TaxSummaryService.Build(data, TaxForm.ScheduleC, Year);
+
+        Assert.Equal(600m, Amount(summary, "C9"));
+        Assert.Equal("60% business use", Line(summary, "C9")!.Detail);
+        Assert.Null(summary.LogPercent);
+        Assert.Equal(60m, summary.VehiclePercent);
+        Assert.Contains("Add the odometer readings for 2025 on the Mileage page to work out business use from your trips.", summary.Notes);
+        Assert.True(summary.CanDownload);
+    }
+
+    [Fact]
+    public async Task TripsAboveTheReadings_BlockTheDownload()
+    {
+        var canadian = Canadian();
+        Sell(canadian, 5000m);
+        Drive(canadian, new DateTime(Year, 4, 1), 500m);
+        Readings(canadian, Year, 1000m, 1300m);
+        await UseCadRateAsync(canadian);
+
+        var t2125 = TaxSummaryService.Build(canadian, TaxForm.T2125, Year);
+
+        Assert.False(t2125.NeedsRates);
+        Assert.Null(t2125.LogPercent);
+        Assert.Equal(["Your mileage log for 2025 has more business km than the odometer readings show. Check the readings on the Mileage page."], t2125.Problems);
+        Assert.False(t2125.CanDownload);
+
+        var american = American();
+        Sell(american, 5000m);
+        Drive(american, new DateTime(Year, 4, 1), 500m);
+        Readings(american, Year, 1000m, 1300m);
+
+        var scheduleC = TaxSummaryService.Build(american, TaxForm.ScheduleC, Year);
+
+        Assert.Equal(["Your mileage log for 2025 has more business miles than the odometer readings show. Check the readings on the Mileage page."], scheduleC.Problems);
+        Assert.False(scheduleC.CanDownload);
+    }
+
+    [Fact]
+    public void Inputs_StartFromTheLatestEarlierYearsLog()
+    {
+        var keptByLog = American();
+        keptByLog.TaxSummaryYears.Add(StandardRateYear(2024, 50m));
+        Drive(keptByLog, new DateTime(2024, 5, 1), 800m);
+        Readings(keptByLog, 2024, 10000m, 11000m);
+
+        var fromLog = TaxSummaryService.InputsFor(keptByLog, 2025);
+
+        Assert.Equal(80m, fromLog.VehiclePercent);
+        Assert.True(fromLog.UseStandardMileageRate);
+        Assert.Equal(50m, TaxSummaryService.InputsFor(keptByLog, 2024).VehiclePercent);
+        Assert.Single(keptByLog.TaxSummaryYears);
+
+        var typedSince = American();
+        Drive(typedSince, new DateTime(2023, 5, 1), 800m);
+        Readings(typedSince, 2023, 10000m, 11000m);
+        typedSince.TaxSummaryYears.Add(new TaxSummaryYear { Year = 2024, VehiclePercent = 50m });
+
+        Assert.Equal(50m, TaxSummaryService.InputsFor(typedSince, 2025).VehiclePercent);
+    }
+
+    [Fact]
+    public void StandardRate_SplitsAtJulyFirst()
+    {
+        const int year = 2026;
+        var data = American();
+        data.TaxSummaryYears.Add(StandardRateYear(year));
+        Drive(data, new DateTime(year, 6, 30), 100m);
+        Drive(data, new DateTime(year, 7, 1), 200m);
+        for (var day = 4; day <= 6; day++)
+            Drive(data, new DateTime(year, 5, day), 1.1m);
+
+        var summary = TaxSummaryService.Build(data, TaxForm.ScheduleC, year);
+        var line = Line(summary, "C9")!;
+
+        Assert.True(summary.UsesStandardRate);
+        Assert.Equal(72.50m + 152.00m + 3 * 0.80m, line.Amount);
+        Assert.Equal("103.3 miles at 72.5¢ and 200 miles at 76¢", line.Detail);
+        Assert.Equal([new TaxSummarySource("Standard mileage rate", 226.90m)], line.Sources);
+    }
+
+    [Fact]
+    public void StandardRate_LeavesOutCarCostsLeaseAndDepreciation()
+    {
+        var data = American();
+        Sell(data, 20000m);
+        Spend(data, "Vehicle Fuel", 500m);
+        Spend(data, "Parking", 40m);
+        Spend(data, "Truck Lease", 1200m);
+        Spend(data, "Car Loan", 300m);
+        Spend(data, "Equipment Rental", 800m);
+        data.Assets.Add(StraightLine("Van", 12000m, 5m, new DateTime(Year - 1, 1, 1), "USD", AssetType.Vehicle));
+        data.TaxSummaryYears.Add(StandardRateYear(Year));
+        Drive(data, new DateTime(Year, 3, 1), 400m);
+        Drive(data, new DateTime(Year, 8, 1), 600m);
+        Readings(data, Year, 0m, 2000m);
+
+        var summary = TaxSummaryService.Build(data, TaxForm.ScheduleC, Year);
+
+        Assert.Equal(50m, summary.LogPercent);
+        Assert.Equal(740m, Amount(summary, "C9"));
+        Assert.Equal("1,000 miles at 70¢, plus parking and tolls", Line(summary, "C9")!.Detail);
+        Assert.Equal(["Standard mileage rate", "Parking"], Line(summary, "C9")!.Sources.Select(s => s.Name).ToList());
+        Assert.Equal(800m, Amount(summary, "C20a"));
+        Assert.Null(Line(summary, "C20a")!.Detail);
+        Assert.Null(Line(summary, "C13"));
+        Assert.Equal(150m, Amount(summary, "C16b"));
+        Assert.Equal("1,000 of 2,000 miles for business (50%)", Line(summary, "C16b")!.Detail);
+        Assert.Equal(740m + 800m + 150m, Amount(summary, "C28"));
+        Assert.Contains(StandardRateNote, summary.Notes);
+        Assert.Contains(FirstYearNote, summary.Notes);
+        Assert.Empty(summary.Problems);
+    }
+
+    [Fact]
+    public void StandardRate_WithoutTripsOrAKnownRate_IsAProblem()
+    {
+        var data = American();
+        Sell(data, 5000m);
+        data.TaxSummaryYears.Add(StandardRateYear(2025));
+        data.TaxSummaryYears.Add(StandardRateYear(2023));
+        Drive(data, new DateTime(2023, 4, 1), 50m);
+
+        var noTrips = TaxSummaryService.Build(data, TaxForm.ScheduleC, 2025);
+        var noRate = TaxSummaryService.Build(data, TaxForm.ScheduleC, 2023);
+
+        Assert.Equal(["Log your business trips for 2025 on the Mileage page to use the standard mileage rate."], noTrips.Problems);
+        Assert.False(noTrips.CanDownload);
+        Assert.Equal(["The IRS mileage rate for 2023 isn't in Argo Books yet. Turn off the standard mileage rate or update Argo Books."], noRate.Problems);
+        Assert.False(noRate.CanDownload);
+        Assert.Null(Line(noRate, "C9"));
+    }
+
+    [Fact]
+    public async Task StandardRate_IsIgnoredOnT2125()
+    {
+        var data = Canadian();
+        Sell(data, 20000m);
+        Spend(data, "Vehicle Fuel", 1000m);
+        Drive(data, new DateTime(Year, 4, 1), 300m);
+        data.TaxSummaryYears.Add(StandardRateYear(Year, 50m));
+        await UseCadRateAsync(data);
+
+        var summary = TaxSummaryService.Build(data, TaxForm.T2125, Year);
+
+        Assert.False(summary.UsesStandardRate);
+        Assert.Equal(500m, Amount(summary, "9281"));
+        Assert.DoesNotContain(summary.Sections.SelectMany(s => s.Lines).SelectMany(l => l.Sources), s => s.Name == "Standard mileage rate");
+        Assert.DoesNotContain(StandardRateNote, summary.Notes);
+        Assert.DoesNotContain(FirstYearNote, summary.Notes);
     }
 
     private sealed class FixedRateHandler(decimal rate) : HttpMessageHandler

@@ -19,4 +19,8 @@ public class TaxSummaryYear
 
     [JsonPropertyName("businessSquareFeet")]
     public decimal BusinessSquareFeet { get; set; }
+
+    /// <summary>Whether a Schedule C year claims business miles at the IRS rate in place of actual car costs.</summary>
+    [JsonPropertyName("useStandardMileageRate")]
+    public bool UseStandardMileageRate { get; set; }
 }
