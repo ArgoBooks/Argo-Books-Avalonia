@@ -15,20 +15,22 @@ public static class MileagePdfRenderer
 
     public static string FileName(int year) => $"Mileage-{year.ToString(CultureInfo.InvariantCulture)}.pdf";
 
-    public static byte[] Render(MileageSummary summary, MileageYear? readings, IReadOnlyList<Trip> trips, CompanyInfo company)
+    public static byte[] Render(MileageLogReport report, CompanyInfo company)
     {
-        ArgumentNullException.ThrowIfNull(summary);
-        ArgumentNullException.ThrowIfNull(trips);
+        ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(company);
 
         QuestPDF.Settings.License = LicenseType.Community;
 
         using var ms = new MemoryStream();
-        string year = summary.Year.ToString(CultureInfo.InvariantCulture);
+        string year = report.Year.ToString(CultureInfo.InvariantCulture);
+        var summary = report.Summary;
         var unit = summary.Unit;
-        var ordered = trips.OrderBy(t => t.Date).ThenBy(t => t.CreatedAt).ToList();
 
         string Distance(decimal? value) => value.HasValue ? MileageLog.FormatDistance(value.Value, unit) : NotEntered;
+        string Percent(decimal? value) => value.HasValue ? value.Value.ToString("0.##", CultureInfo.InvariantCulture) + "%" : NotEntered;
+        string Day(DateTime date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        string Money(decimal value) => value.ToString("#,##0.00", CultureInfo.InvariantCulture);
 
         Document.Create(container => container.Page(page =>
         {
@@ -55,46 +57,119 @@ public static class MileagePdfRenderer
                 col.Item().Column(c =>
                 {
                     LabelledRow(c, string.Empty, "Unit", unit == Enums.DistanceUnit.Miles ? "Miles" : "Kilometres", 0, 260);
-                    LabelledRow(c, string.Empty, "Odometer at the start of the year", Distance(readings?.OdometerStart), 0, 260);
-                    LabelledRow(c, string.Empty, "Odometer at the end of the year", Distance(readings?.OdometerEnd), 0, 260);
-                    LabelledRow(c, string.Empty, "Total distance",
-                        summary.HasReadings && summary.TotalDistance is null ? "The end reading is not above the start" : Distance(summary.TotalDistance), 0, 260);
-                    LabelledRow(c, string.Empty, "Business distance", MileageLog.FormatDistance(summary.BusinessDistance, unit), 0, 260);
-                    LabelledRow(c, string.Empty, "Business use",
-                        summary.LogPercent is { } percent ? percent.ToString("0.##", CultureInfo.InvariantCulture) + "%"
-                            : summary.TripsExceedReadings ? "Trips add up to more than the readings" : NotEntered, 0, 260);
                 });
+
+                foreach (var car in report.BusinessCars)
+                {
+                    var readings = report.Readings?.FirstOrDefault(y => y.CarId == car.Car.Id);
+                    col.Item().Column(c =>
+                    {
+                        c.Item().Text(car.Car.Name).SemiBold();
+                        LabelledRow(c, string.Empty, "Odometer at the start of the year", Distance(readings?.OdometerStart), 0, 260);
+                        LabelledRow(c, string.Empty, "Odometer at the end of the year", Distance(readings?.OdometerEnd), 0, 260);
+                        LabelledRow(c, string.Empty, "Total distance",
+                            car.ReadingsBackwards ? "The end reading is not above the start" : Distance(car.TotalDistance), 0, 260);
+                        LabelledRow(c, string.Empty, "Business distance", MileageLog.FormatDistance(car.BusinessDistance, unit), 0, 260);
+                        LabelledRow(c, string.Empty, "Business use",
+                            car.TripsExceedReadings ? "Trips add up to more than the readings" : Percent(car.BusinessPercent), 0, 260);
+                    });
+                }
+
+                if (summary.BusinessCarCount >= 2)
+                {
+                    col.Item().Column(c =>
+                    {
+                        c.Item().Text("Combined business use").SemiBold();
+                        LabelledRow(c, string.Empty, "Total distance", Distance(summary.TotalDistance), 0, 260);
+                        LabelledRow(c, string.Empty, "Business distance", MileageLog.FormatDistance(summary.BusinessDistance, unit), 0, 260);
+                        LabelledRow(c, string.Empty, "Business use",
+                            summary.TripsExceedReadings ? "Trips add up to more than the readings" : Percent(summary.LogPercent), 0, 260);
+                    });
+                }
 
                 col.Item().Table(table =>
                 {
                     table.ColumnsDefinition(cols =>
                     {
-                        cols.ConstantColumn(70);
+                        cols.ConstantColumn(65);
+                        if (report.ShowCar)
+                            cols.RelativeColumn(2);
+                        if (report.ShowDriver)
+                            cols.RelativeColumn(2);
                         cols.RelativeColumn(2);
                         cols.RelativeColumn(3);
-                        cols.ConstantColumn(80);
+                        cols.ConstantColumn(75);
                     });
 
                     table.Header(header =>
                     {
                         header.Cell().Element(HeaderCell).Text("Date");
+                        if (report.ShowCar)
+                            header.Cell().Element(HeaderCell).Text("Car");
+                        if (report.ShowDriver)
+                            header.Cell().Element(HeaderCell).Text("Driver");
                         header.Cell().Element(HeaderCell).Text("Where to");
                         header.Cell().Element(HeaderCell).Text("Purpose");
                         header.Cell().Element(HeaderCell).AlignRight().Text("Distance");
                     });
 
-                    foreach (var trip in ordered)
+                    foreach (var trip in report.BusinessTrips)
                     {
-                        table.Cell().Element(BodyCell).Text(trip.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+                        table.Cell().Element(BodyCell).Text(Day(trip.Date));
+                        if (report.ShowCar)
+                            table.Cell().Element(BodyCell).Text(trip.Car);
+                        if (report.ShowDriver)
+                            table.Cell().Element(BodyCell).Text(trip.Driver);
                         table.Cell().Element(BodyCell).Text(trip.WhereTo);
                         table.Cell().Element(BodyCell).Text(trip.Purpose);
                         table.Cell().Element(BodyCell).AlignRight().Text(MileageLog.FormatDistance(trip.Distance, unit));
                     }
 
-                    table.Cell().ColumnSpan(3).Element(BodyCell).Text("Total").SemiBold();
+                    table.Cell().ColumnSpan((uint)(3 + (report.ShowCar ? 1 : 0) + (report.ShowDriver ? 1 : 0)))
+                        .Element(BodyCell).Text("Total").SemiBold();
                     table.Cell().Element(BodyCell).AlignRight()
-                        .Text(MileageLog.FormatDistance(ordered.Sum(t => t.Distance), unit)).SemiBold();
+                        .Text(MileageLog.FormatDistance(report.BusinessTrips.Sum(t => t.Distance), unit)).SemiBold();
                 });
+
+                foreach (var person in report.People)
+                {
+                    col.Item().Column(c =>
+                    {
+                        c.Item().PaddingBottom(4).Text($"Paid back to {person.Name}").SemiBold();
+                        c.Item().Table(table =>
+                        {
+                            table.ColumnsDefinition(cols =>
+                            {
+                                cols.ConstantColumn(65);
+                                cols.RelativeColumn(2);
+                                cols.RelativeColumn(3);
+                                cols.ConstantColumn(65);
+                                cols.ConstantColumn(60);
+                                cols.ConstantColumn(80);
+                            });
+
+                            table.Header(header =>
+                            {
+                                header.Cell().Element(HeaderCell).Text("Date");
+                                header.Cell().Element(HeaderCell).Text("Where to");
+                                header.Cell().Element(HeaderCell).Text("Purpose");
+                                header.Cell().Element(HeaderCell).AlignRight().Text("Distance");
+                                header.Cell().Element(HeaderCell).AlignRight().Text("Amount");
+                                header.Cell().Element(HeaderCell).AlignRight().Text("Status");
+                            });
+
+                            foreach (var trip in person.Trips)
+                            {
+                                table.Cell().Element(BodyCell).Text(Day(trip.Date));
+                                table.Cell().Element(BodyCell).Text(trip.WhereTo);
+                                table.Cell().Element(BodyCell).Text(trip.Purpose);
+                                table.Cell().Element(BodyCell).AlignRight().Text(MileageLog.FormatDistance(trip.Distance, unit));
+                                table.Cell().Element(BodyCell).AlignRight().Text(trip.Amount is { } amount ? Money(amount) : "-");
+                                table.Cell().Element(BodyCell).AlignRight().Text(trip.PaidOn is { } paidOn ? $"Paid {Day(paidOn)}" : "Owed");
+                            }
+                        });
+                    });
+                }
             });
 
             page.Footer().AlignCenter().Text(t =>

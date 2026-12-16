@@ -28,6 +28,22 @@ public static class MileagePayback
                                      && r.Lines.Any(l => l.MileageTrips.Any(p => p.TripId == trip.Id)));
     }
 
+    /// <summary>When and for how much the trip was paid back, or null while it is owed.</summary>
+    public static (DateTime PaidOn, decimal Amount)? PaidDetail(CompanyData data, Trip trip)
+    {
+        if (!string.IsNullOrEmpty(trip.PaidByExpenseId) && data.Expenses.FirstOrDefault(e => e.Id == trip.PaidByExpenseId) is { } expense)
+            return (expense.Date, trip.PaidAmount ?? 0m);
+
+        foreach (var run in data.PayRuns.Where(r => r.Status == PayRunStatus.Approved && string.IsNullOrEmpty(r.VoidsPayRunId)))
+        {
+            var paid = run.Lines.SelectMany(l => l.MileageTrips).FirstOrDefault(p => p.TripId == trip.Id);
+            if (paid != null)
+                return (run.PayDate, paid.Amount);
+        }
+
+        return null;
+    }
+
     public static bool IsOwed(CompanyData data, Trip trip) =>
         MileageLog.CarOf(data, trip) is { Kind: CarKind.Personal } && !IsPaid(data, trip);
 
@@ -195,7 +211,7 @@ public static class MileagePayback
     }
 
     // The name is compared trimmed and ignoring case so one person typed two ways stays one person.
-    private static string PersonKey(Car car) =>
+    internal static string PersonKey(Car car) =>
         string.IsNullOrEmpty(car.OwnerEmployeeId)
             ? "name:" + car.OwnerName.Trim().ToLowerInvariant()
             : "id:" + car.OwnerEmployeeId;

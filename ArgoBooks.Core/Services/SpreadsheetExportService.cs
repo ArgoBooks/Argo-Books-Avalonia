@@ -842,20 +842,23 @@ public class SpreadsheetExportService
         return (headers, rows);
     }
 
-    /// <summary>Every trip in the range, with the distance in the company's own unit.</summary>
+    /// <summary>Every trip in the range, with the distance in the company's own unit and whether a personal car's trip is paid back.</summary>
     private static (string[] Headers, List<object[]> Rows) GetTripsData(CompanyData data, DateTime? startDate, DateTime? endDate)
     {
-        var headers = new[] { "ID", "Date", "Where to", "Purpose", "Distance", "Unit" };
+        var headers = new[] { "ID", "Date", "Car", "Driver", "Where to", "Purpose", "Distance", "Unit", "Paid" };
         var unit = MileageLog.UnitFor(data);
 
         var rows = data.Trips.Where(t => IsInDateRange(t.Date, startDate, endDate)).OrderBy(t => t.Date).Select(t => new object[]
         {
             t.Id,
             t.Date,
+            MileageLog.CarOf(data, t)?.Name ?? string.Empty,
+            MileageLog.DriverName(data, t),
             t.WhereTo,
             t.Purpose,
             t.Distance,
-            MileageLog.UnitText(unit, 2)
+            MileageLog.UnitText(unit, 2),
+            MileageLog.CarOf(data, t) is { Kind: Core.Models.Mileage.CarKind.Personal } ? (MileagePayback.IsPaid(data, t) ? "Paid" : "Owed") : string.Empty
         }).ToList();
 
         return (headers, rows);

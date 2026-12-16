@@ -147,7 +147,7 @@ public partial class MileagePageViewModel : SortablePageViewModelBase
         ReadingsHint = summary.HasReadings ? string.Empty : "Add the odometer readings below.".Translate();
 
         EmptyTitle = "No trips in {0}".TranslateFormat(summary.Year);
-        CanExport = summary.TripCount > 0;
+        CanExport = App.CompanyManager?.CompanyData is { } data && MileageLog.TripsIn(data, summary.Year).Count > 0;
     }
 
     #endregion
@@ -286,11 +286,9 @@ public partial class MileagePageViewModel : SortablePageViewModelBase
             if (file == null)
                 return;
 
-            var summary = MileageLog.For(data, year);
-            var readings = MileageLog.MainCar(data) is { } car ? MileageLog.ReadingsFor(data, car.Id, year)?.Clone() : null;
-            var trips = MileageLog.TripsIn(data, year).Select(t => t.Clone()).ToList();
+            var report = MileageLog.Report(data, year);
             var company = data.Settings.Company;
-            byte[] bytes = await Task.Run(() => MileagePdfRenderer.Render(summary, readings, trips, company));
+            byte[] bytes = await Task.Run(() => MileagePdfRenderer.Render(report, company));
             await File.WriteAllBytesAsync(file.Path.LocalPath, bytes);
 
             _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.MileageLogExported);

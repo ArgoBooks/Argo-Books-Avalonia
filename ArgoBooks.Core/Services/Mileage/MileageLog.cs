@@ -73,6 +73,52 @@ public static class MileageLog
             hasReadings, total, cars.Any(c => c.TripsExceedReadings), cars.Count);
     }
 
+    /// <summary>Copies what the PDF prints for a year, with owed trips priced as of the end of the year.</summary>
+    public static MileageLogReport Report(CompanyData data, int year)
+    {
+        var unit = UnitFor(data);
+        var businessCars = data.Cars
+            .Where(c => c.Kind == CarKind.Business)
+            .Select(c => ForCar(data, c, year))
+            .Where(c => c.TripCount > 0 || c.HasReadings)
+            .ToList();
+        var readings = businessCars
+            .Select(c => ReadingsFor(data, c.Car.Id, year))
+            .OfType<MileageYear>()
+            .Select(y => y.Clone())
+            .ToList();
+
+        var businessTrips = BusinessTripsIn(data, year)
+            .OrderBy(t => t.Date).ThenBy(t => t.CreatedAt)
+            .Select(t => new MileageReportTrip(t.Date, CarOf(data, t)?.Name ?? string.Empty, DriverName(data, t), t.WhereTo, t.Purpose, t.Distance))
+            .ToList();
+
+        var owed = MileagePayback.Owed(data, new DateTime(year, 12, 31));
+        var prices = owed.SelectMany(p => p.Trips).ToDictionary(p => p.Trip.Id, p => p.Amount);
+        var people = TripsIn(data, year)
+            .Select(t => (Trip: t, Car: CarOf(data, t)))
+            .Where(x => x.Car is { Kind: CarKind.Personal })
+            .GroupBy(x => MileagePayback.PersonKey(x.Car!))
+            .Select(g =>
+            {
+                var trips = g.OrderBy(x => x.Trip.Date).ThenBy(x => x.Trip.CreatedAt)
+                    .Select(x =>
+                    {
+                        var paid = MileagePayback.PaidDetail(data, x.Trip);
+                        decimal? amount = paid?.Amount ?? (prices.TryGetValue(x.Trip.Id, out var price) ? price : null);
+                        return new MileageReportPaidTrip(x.Trip.Date, x.Car!.Name, x.Trip.WhereTo, x.Trip.Purpose, x.Trip.Distance, amount, paid?.PaidOn);
+                    })
+                    .ToList();
+                return new MileageReportPerson(OwnerName(data, g.First().Car!).Trim(), trips);
+            })
+            .OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+
+        var showDriver = businessTrips.Any(t => t.Driver != "You");
+        return new MileageLogReport(year, For(data, year), businessCars, businessTrips, people,
+            businessCars.Count > 1, showDriver, readings);
+    }
+
     /// <summary>The trip's car, or null when its car ID is empty or names a car that is gone.</summary>
     public static Car? CarOf(CompanyData data, Trip trip) =>
         string.IsNullOrEmpty(trip.CarId) ? null : data.Cars.FirstOrDefault(c => c.Id == trip.CarId);
