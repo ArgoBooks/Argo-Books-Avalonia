@@ -1,0 +1,510 @@
+using System.Net;
+using System.Reflection;
+using System.Text;
+using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Assets;
+using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.Inventory;
+using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Reports;
+using ArgoBooks.Core.Models.TaxReturn;
+using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Platform;
+using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.TaxReturn;
+using Xunit;
+
+namespace ArgoBooks.Tests.Services;
+
+/// <summary>The tax return summary: a year's figures on the lines of the T2125 or Schedule C.</summary>
+[Collection("ExchangeRateSingleton")]
+public class TaxSummaryTests : IDisposable
+{
+    private const int Year = 2025;
+    private static readonly DateTime YearEnd = new(Year, 12, 31);
+
+    private readonly ExchangeRateService? _prior = SetInstance(null);
+
+    public void Dispose() => SetInstance(_prior);
+
+    #region Helpers
+
+    private static ExchangeRateService? SetInstance(ExchangeRateService? service)
+    {
+        var prop = typeof(ExchangeRateService).GetProperty(nameof(ExchangeRateService.Instance), BindingFlags.Public | BindingFlags.Static)!;
+        var prior = (ExchangeRateService?)prop.GetValue(null);
+        prop.SetValue(null, service);
+        return prior;
+    }
+
+    /// <summary>Caches one USD to CAD rate for every date the summary converts at, the previous year's end included.</summary>
+    private static async Task UseCadRateAsync(CompanyData data, decimal rate = 1m)
+    {
+        var service = new ExchangeRateService(new MockPlatformService(), new HttpClient(new FixedRateHandler(rate)));
+        SetInstance(service);
+        foreach (var date in DisplayCurrency.ReportDates(data, YearEnd).Append(YearEnd.AddYears(-1)).Select(d => d.Date).Distinct())
+            await service.GetExchangeRateAsync("USD", "CAD", date);
+    }
+
+    private static CompanyData Canadian() => Company("Canada", "CAD");
+
+    private static CompanyData American() => Company("United States", "USD");
+
+    private static CompanyData Company(string country, string currency)
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = country;
+        data.Settings.Localization.Currency = currency;
+        return data;
+    }
+
+    private static string CurrencyOf(CompanyData data) => data.Settings.Localization.Currency;
+
+    /// <summary>A sale in the company's currency, worth <paramref name="amount"/> divided by <paramref name="rate"/> in USD.</summary>
+    private static void Sell(CompanyData data, decimal amount, decimal costOfGoods = 0m, decimal rate = 1m) =>
+        data.Revenues.Add(new Revenue
+        {
+            Id = $"R{data.Revenues.Count + 1}", Date = new DateTime(Year, 6, 15), OriginalCurrency = CurrencyOf(data),
+            Subtotal = amount, Total = amount, TotalUSD = amount / rate,
+            LineItems = [new LineItem { Description = "Sale", Quantity = 1, UnitPrice = amount, CostOfGoodsUSD = costOfGoods / rate }]
+        });
+
+    /// <summary>Spending on a category of that name, which is created with a product the first time.</summary>
+    private static void Spend(CompanyData data, string category, decimal amount, decimal rate = 1m)
+    {
+        var id = "CAT-" + category;
+        if (data.GetCategory(id) == null)
+        {
+            data.Categories.Add(new Category { Id = id, Name = category, Type = CategoryType.Expense });
+            data.Products.Add(new Product { Id = "P-" + category, Name = category, CategoryId = id });
+        }
+        data.Expenses.Add(new Expense
+        {
+            Id = $"E{data.Expenses.Count + 1}", Date = new DateTime(Year, 5, 1), OriginalCurrency = CurrencyOf(data),
+            Amount = amount, Total = amount, TotalUSD = amount / rate,
+            LineItems = [new LineItem { ProductId = "P-" + category, Description = category, Quantity = 1, UnitPrice = amount }]
+        });
+    }
+
+    private static void Refund(CompanyData data, decimal amount, decimal rate = 1m) =>
+        data.Payments.Add(new Payment
+        {
+            Id = $"PAY-R{data.Payments.Count + 1}", Date = new DateTime(Year, 7, 1), OriginalCurrency = CurrencyOf(data),
+            Amount = -amount, AmountUSD = -amount / rate, IsRefund = true
+        });
+
+    private static void WriteOff(CompanyData data, decimal amount, decimal rate = 1m) =>
+        data.Payments.Add(new Payment
+        {
+            Id = $"PAY-W{data.Payments.Count + 1}", Date = new DateTime(Year, 8, 1), OriginalCurrency = CurrencyOf(data),
+            Amount = -amount, AmountUSD = -amount / rate, IsRefund = true, IsBadDebt = true
+        });
+
+    private static void PayRun(CompanyData data, decimal gross, decimal employerShare) =>
+        data.PayRuns.Add(new PayRun
+        {
+            Id = $"PR{data.PayRuns.Count + 1}", PayDate = new DateTime(Year, 6, 30), Status = PayRunStatus.Approved,
+            Lines = [new PayRunLine { GrossPay = gross, CppEmployer = employerShare }]
+        });
+
+    private static FixedAsset StraightLine(string name, decimal cost, decimal years, DateTime bought, string currency, AssetType type = AssetType.Equipment) => new()
+    {
+        Id = "AST-" + name, Name = name, Type = type, PurchaseDate = bought, Cost = cost, Currency = currency,
+        Method = DepreciationMethod.StraightLine, UsefulLifeYears = years
+    };
+
+    /// <summary>An asset on CRA's yearly method: half the rate in the year it was bought, the full rate after.</summary>
+    private static FixedAsset Cca(string name, decimal cost, decimal ratePercent, DateTime bought, string currency = "CAD") => new()
+    {
+        Id = "AST-" + name, Name = name, Type = AssetType.Equipment, PurchaseDate = bought, Cost = cost, Currency = currency,
+        Method = DepreciationMethod.DecliningBalance, RatePercent = ratePercent, FirstYearFactor = 0.5m, CcaClass = "8"
+    };
+
+    private static void Choose(CompanyData data, TaxForm form, string category, string line) =>
+        data.TaxCategoryLines.Add(new TaxCategoryLine { CategoryId = "CAT-" + category, Form = form, Line = line });
+
+    private static TaxSummaryLine? Line(TaxSummary summary, string code) =>
+        summary.Sections.SelectMany(s => s.Lines).SingleOrDefault(l => l.Line.Code == code);
+
+    private static decimal? Amount(TaxSummary summary, string code) => Line(summary, code)?.Amount;
+
+    private static IncomeStatementFigures Figures(CompanyData data, string currency) =>
+        new AccountingReportDataService(data, new ReportFilters { StartDate = new DateTime(Year, 1, 1), EndDate = YearEnd })
+            .IncomeStatementFiguresIn(currency);
+
+    private static decimal ParseAmount(string formatted)
+    {
+        var value = decimal.Parse(new string(formatted.Where(c => char.IsDigit(c) || c == '.').ToArray()),
+            System.Globalization.CultureInfo.InvariantCulture);
+        return formatted.StartsWith('(') ? -value : value;
+    }
+
+    /// <summary>A year with sales, a refund, stock sold, ordinary expenses, a pay run, a write-off, an asset in use and one sold at a gain.</summary>
+    private static void FillAYear(CompanyData data, FixedAsset inUse, FixedAsset sold, decimal rate = 1m)
+    {
+        Sell(data, 20000m, costOfGoods: 4000m, rate);
+        Refund(data, 500m, rate);
+        Spend(data, "Advertising", 1000m, rate);
+        Spend(data, "Insurance", 600m, rate);
+        Spend(data, "Office Supplies", 300m, rate);
+        PayRun(data, 2000m, 100m);
+        WriteOff(data, 200m, rate);
+        data.Assets.Add(inUse);
+        sold.DisposedDate = new DateTime(Year, 4, 1);
+        sold.DisposalKind = AssetDisposalKind.Sold;
+        sold.SalePrice = 4000m;
+        data.Assets.Add(sold);
+    }
+
+    #endregion
+
+    [Fact]
+    public async Task NetIncome_MatchesTheIncomeStatement()
+    {
+        var american = American();
+        FillAYear(american,
+            StraightLine("Printer", 6000m, 5m, new DateTime(Year - 1, 1, 1), "USD"),
+            StraightLine("Old press", 6000m, 5m, new DateTime(Year - 3, 1, 1), "USD"));
+
+        var scheduleC = TaxSummaryService.Build(american, TaxForm.ScheduleC, Year);
+        var usFigures = Figures(american, "USD");
+
+        Assert.True(scheduleC.CanDownload);
+        Assert.NotEqual(0m, usFigures.GainOnDisposal);
+        Assert.Equal(usFigures.NetIncome - usFigures.GainOnDisposal, Amount(scheduleC, "C29"));
+        Assert.Equal(Amount(scheduleC, "C29"), Amount(scheduleC, "C31"));
+        Assert.Equal(Amount(scheduleC, "C31"), scheduleC.NetIncome);
+
+        const decimal rate = 1.25m;
+        var canadian = Canadian();
+        FillAYear(canadian,
+            Cca("Shelving", 10000m, 20m, new DateTime(Year - 1, 3, 1)),
+            Cca("Old press", 5000m, 30m, new DateTime(Year - 2, 2, 1)), rate);
+        await UseCadRateAsync(canadian, rate);
+
+        var t2125 = TaxSummaryService.Build(canadian, TaxForm.T2125, Year);
+        var caFigures = Figures(canadian, "CAD");
+        var report = new AccountingReportDataService(canadian, new ReportFilters { StartDate = new DateTime(Year, 1, 1), EndDate = YearEnd })
+            .GetReportData(AccountingReportType.IncomeStatement);
+        var reportNet = ParseAmount(report.Rows.Single(r => r.Label == "NET INCOME").Values[0]);
+
+        Assert.False(t2125.NeedsRates);
+        Assert.True(t2125.CanDownload);
+        Assert.Equal(20000m - 500m, Amount(t2125, "8000"));
+        Assert.NotEqual(0m, caFigures.GainOnDisposal);
+        Assert.Equal(reportNet - caFigures.GainOnDisposal, Amount(t2125, "9369"));
+        Assert.Equal(Amount(t2125, "9369"), Amount(t2125, "9946"));
+        Assert.Equal(Amount(t2125, "9946"), t2125.NetIncome);
+    }
+
+    [Fact]
+    public async Task CostOfGoodsCategory_MovesWithoutChangingNetIncome()
+    {
+        var data = Canadian();
+        Sell(data, 10000m);
+        Spend(data, "Subcontractors", 2000m);
+        Spend(data, "Advertising", 500m);
+        await UseCadRateAsync(data);
+
+        Choose(data, TaxForm.T2125, "Subcontractors", "8860");
+        var asExpense = TaxSummaryService.Build(data, TaxForm.T2125, Year);
+        data.TaxCategoryLines.Clear();
+        var asCost = TaxSummaryService.Build(data, TaxForm.T2125, Year);
+
+        Assert.DoesNotContain(asExpense.Sections, s => s.Title == "Cost of goods sold");
+        Assert.Equal(2500m, Amount(asExpense, "9368"));
+        Assert.Contains(asCost.Categories, r => r is { Name: "Subcontractors", Line: "8360", Guessed: true });
+        Assert.Equal(2000m, Amount(asCost, "8360"));
+        Assert.Equal(2000m, Amount(asCost, "8518"));
+        Assert.Equal(8000m, Amount(asCost, "8519"));
+        Assert.Equal(500m, Amount(asCost, "9368"));
+        Assert.Equal(Amount(asExpense, "9369"), Amount(asCost, "9369"));
+        Assert.Equal(7500m, asCost.NetIncome);
+        Assert.Equal(asExpense.NetIncome, asCost.NetIncome);
+    }
+
+    [Fact]
+    public async Task NegativePurchases_HidesTheInventoryRows()
+    {
+        var data = Canadian();
+        Sell(data, 5000m, costOfGoods: 200m);
+        // 100 units at $10 at the start of the year and none at the end, more than the $200 of stock sold.
+        data.Inventory.Add(new InventoryItem { Id = "INV-1", ProductId = "P-W", InStock = 0m, UnitCost = 10m });
+        data.StockAdjustments.Add(new StockAdjustment
+        {
+            Id = "ADJ-1", InventoryItemId = "INV-1", AdjustmentType = AdjustmentType.Remove, Quantity = 100m, Timestamp = new DateTime(Year, 6, 1)
+        });
+        await UseCadRateAsync(data);
+
+        var summary = TaxSummaryService.Build(data, TaxForm.T2125, Year);
+
+        Assert.Null(Line(summary, "8300"));
+        Assert.Null(Line(summary, "8320"));
+        Assert.Null(Line(summary, "8500"));
+        Assert.Equal(200m, Amount(summary, "8518"));
+        Assert.Contains(summary.Notes, n => n.Contains("8518") && n.Contains("stock records"));
+        Assert.True(summary.CanDownload);
+    }
+
+    [Fact]
+    public async Task HomeOffice_CannotCreateALoss()
+    {
+        var data = Canadian();
+        Sell(data, 6000m);
+        Spend(data, "Advertising", 5000m);
+        Spend(data, "Home Costs", 5000m);
+        Choose(data, TaxForm.T2125, "Home Costs", "9945");
+        data.TaxSummaryYears.Add(new TaxSummaryYear { Year = Year, VehiclePercent = 100m, HomePercent = 50m });
+        await UseCadRateAsync(data);
+
+        var profit = TaxSummaryService.Build(data, TaxForm.T2125, Year);
+
+        Assert.True(profit.ShowsHome);
+        Assert.Equal(5000m, Amount(profit, "9368"));
+        Assert.Equal(1000m, Amount(profit, "9369"));
+        Assert.Equal(1000m, Amount(profit, "9945"));
+        Assert.Equal(0m, Amount(profit, "9946"));
+        Assert.Equal("50% of your home", Line(profit, "9945")!.Detail);
+        Assert.Contains(profit.Notes, n => n.Contains("$1,500.00") && n.Contains("carries forward"));
+
+        Spend(data, "Advertising", 2000m);
+        var loss = TaxSummaryService.Build(data, TaxForm.T2125, Year);
+
+        Assert.Equal(-1000m, Amount(loss, "9369"));
+        Assert.Equal(0m, Amount(loss, "9945"));
+        Assert.Equal(-1000m, loss.NetIncome);
+        Assert.Contains(loss.Notes, n => n.Contains("$2,500.00") && n.Contains("carries forward"));
+    }
+
+    [Fact]
+    public void SimplifiedHomeOffice_CapsAtThreeHundredSquareFeetAndProfit()
+    {
+        var inputs = new TaxSummaryYear { Year = Year, VehiclePercent = 100m, HomeSquareFeet = 2000m, BusinessSquareFeet = 400m };
+        var large = American();
+        Sell(large, 10000m);
+        large.TaxSummaryYears.Add(inputs);
+        var small = American();
+        Sell(small, 900m);
+        small.TaxSummaryYears.Add(inputs);
+
+        var capped = TaxSummaryService.Build(large, TaxForm.ScheduleC, Year);
+        var limited = TaxSummaryService.Build(small, TaxForm.ScheduleC, Year);
+
+        Assert.True(capped.ShowsHome);
+        Assert.Equal(10000m, Amount(capped, "C29"));
+        Assert.Equal(1500m, Amount(capped, "C30"));
+        Assert.Equal(8500m, Amount(capped, "C31"));
+        Assert.Contains(capped.Notes, n => n.Contains("simplified method"));
+        Assert.Equal(900m, Amount(limited, "C29"));
+        Assert.Equal(900m, Amount(limited, "C30"));
+        Assert.Equal(0m, limited.NetIncome);
+    }
+
+    [Fact]
+    public void Meals_AreHalved()
+    {
+        var data = American();
+        Sell(data, 5000m);
+        Spend(data, "Client Meals", 620m);
+
+        var summary = TaxSummaryService.Build(data, TaxForm.ScheduleC, Year);
+        var meals = Line(summary, "C24b")!;
+
+        Assert.Equal(310m, meals.Amount);
+        Assert.Equal("50% of $620.00", meals.Detail);
+        Assert.Equal([new TaxSummarySource("Client Meals", 620m)], meals.Sources);
+        Assert.Equal(310m, Amount(summary, "C28"));
+    }
+
+    [Fact]
+    public void VehicleShare_AppliesToCategoriesAndVehicleAssets()
+    {
+        var data = American();
+        Sell(data, 20000m);
+        Spend(data, "Vehicle Fuel", 1000m);
+        data.Assets.Add(StraightLine("Van", 12000m, 5m, new DateTime(Year - 1, 1, 1), "USD", AssetType.Vehicle));
+        data.Assets.Add(StraightLine("Printer", 1200m, 1m, new DateTime(Year, 1, 1), "USD"));
+        data.TaxSummaryYears.Add(new TaxSummaryYear { Year = Year, VehiclePercent = 85m });
+
+        var summary = TaxSummaryService.Build(data, TaxForm.ScheduleC, Year);
+
+        Assert.True(summary.ShowsVehicle);
+        Assert.Equal(850m, Amount(summary, "C9"));
+        Assert.Equal("85% business use", Line(summary, "C9")!.Detail);
+        Assert.Equal(2400m * 0.85m + 1200m, Amount(summary, "C13"));
+        Assert.Equal("Vehicles at 85% business use", Line(summary, "C13")!.Detail);
+        Assert.Equal(850m + 3240m, Amount(summary, "C28"));
+    }
+
+    [Fact]
+    public async Task WagesEmployerShareAndBadDebts_LandOnTheirLines()
+    {
+        var american = American();
+        Sell(american, 10000m);
+        PayRun(american, 1000m, 50m);
+        WriteOff(american, 200m);
+
+        var scheduleC = TaxSummaryService.Build(american, TaxForm.ScheduleC, Year);
+
+        Assert.Equal(1000m, Amount(scheduleC, "C26"));
+        Assert.Equal(50m, Amount(scheduleC, "C23"));
+        Assert.Equal(200m, Amount(scheduleC, "C27b"));
+        Assert.Equal("Written-off invoices", Line(scheduleC, "C27b")!.Sources.Single().Name);
+
+        var canadian = Canadian();
+        Sell(canadian, 10000m);
+        PayRun(canadian, 1000m, 50m);
+        WriteOff(canadian, 200m);
+        await UseCadRateAsync(canadian);
+
+        var t2125 = TaxSummaryService.Build(canadian, TaxForm.T2125, Year);
+
+        Assert.Equal(1050m, Amount(t2125, "9060"));
+        Assert.Equal([new TaxSummarySource("Pay runs", 1000m), new TaxSummarySource("Employer contributions", 50m)], Line(t2125, "9060")!.Sources);
+        Assert.Equal(200m, Amount(t2125, "8590"));
+        Assert.Equal("Written-off invoices", Line(t2125, "8590")!.Sources.Single().Name);
+    }
+
+    [Fact]
+    public async Task AssetWithoutCcaClass_IsLeftOutWithANote()
+    {
+        var data = Canadian();
+        Sell(data, 10000m);
+        data.Assets.Add(Cca("Shelving", 10000m, 20m, new DateTime(Year - 1, 3, 1)));
+        data.Assets.Add(StraightLine("Laptop", 2400m, 2m, new DateTime(Year, 1, 1), "CAD"));
+        await UseCadRateAsync(data);
+
+        var summary = TaxSummaryService.Build(data, TaxForm.T2125, Year);
+
+        Assert.Equal(1800m, Amount(summary, "9936"));
+        Assert.Equal([new TaxSummarySource("Shelving", 1800m)], Line(summary, "9936")!.Sources);
+        Assert.Contains(summary.Notes, n => n.Contains("Laptop") && n.Contains("CCA class"));
+        Assert.True(summary.CanDownload);
+    }
+
+    [Fact]
+    public void ScheduleC_TakesAllDepreciation()
+    {
+        var data = American();
+        Sell(data, 10000m);
+        data.Assets.Add(Cca("Shelving", 10000m, 20m, new DateTime(Year - 1, 3, 1), "USD"));
+        data.Assets.Add(StraightLine("Laptop", 2400m, 2m, new DateTime(Year, 1, 1), "USD"));
+
+        var summary = TaxSummaryService.Build(data, TaxForm.ScheduleC, Year);
+
+        Assert.Equal(1800m + 1200m, Amount(summary, "C13"));
+        Assert.Contains(summary.Notes, n => n.Contains("Form 4562"));
+    }
+
+    [Fact]
+    public void UnassignedCategory_IsAProblemAndBlocksDownload()
+    {
+        var data = American();
+        Sell(data, 5000m);
+        Spend(data, "Travel & Meals", 300m);
+        Spend(data, "Equipment and Vehicles", 800m);
+        Spend(data, "Advertising", 100m);
+
+        var two = TaxSummaryService.Build(data, TaxForm.ScheduleC, Year);
+
+        Assert.Equal(["Choose a line for 2 categories on the Categories tab before downloading: Equipment and Vehicles, Travel & Meals."], two.Problems);
+        Assert.False(two.CanDownload);
+        Assert.Contains(two.Categories, r => r is { Name: "Travel & Meals", Line: null, Guessed: false });
+
+        Choose(data, TaxForm.ScheduleC, "Travel & Meals", "C24a");
+        var one = TaxSummaryService.Build(data, TaxForm.ScheduleC, Year);
+
+        Assert.Equal(["Choose a line for 1 category on the Categories tab before downloading: Equipment and Vehicles."], one.Problems);
+        Assert.Contains(one.Categories, r => r is { Name: "Travel & Meals", Line: "C24a", Guessed: false });
+    }
+
+    [Fact]
+    public void LeftOutCategory_IsANoteNotAProblem()
+    {
+        var data = American();
+        Sell(data, 5000m);
+        Spend(data, "Fines", 250m);
+        Spend(data, "Advertising", 100m);
+        Choose(data, TaxForm.ScheduleC, "Fines", TaxLines.LeftOut);
+
+        var summary = TaxSummaryService.Build(data, TaxForm.ScheduleC, Year);
+
+        Assert.Empty(summary.Problems);
+        Assert.True(summary.CanDownload);
+        Assert.Equal(100m, Amount(summary, "C28"));
+        Assert.DoesNotContain(summary.Sections.SelectMany(s => s.Lines).SelectMany(l => l.Sources), s => s.Name == "Fines");
+        Assert.Contains(summary.Notes, n => n.Contains("Fines") && n.Contains("$250.00"));
+    }
+
+    [Fact]
+    public void Inputs_CopyTheLatestEarlierYear()
+    {
+        var data = new CompanyData();
+        var y2023 = new TaxSummaryYear { Year = 2023, VehiclePercent = 85m, HomePercent = 10m, HomeSquareFeet = 2000m, BusinessSquareFeet = 200m };
+        data.TaxSummaryYears.Add(y2023);
+        data.TaxSummaryYears.Add(new TaxSummaryYear { Year = 2021, VehiclePercent = 70m, HomePercent = 5m });
+
+        var copied = TaxSummaryService.InputsFor(data, 2025);
+
+        Assert.NotSame(y2023, copied);
+        Assert.Equal(2025, copied.Year);
+        Assert.Equal(85m, copied.VehiclePercent);
+        Assert.Equal(10m, copied.HomePercent);
+        Assert.Equal(2000m, copied.HomeSquareFeet);
+        Assert.Equal(200m, copied.BusinessSquareFeet);
+        Assert.Same(y2023, TaxSummaryService.InputsFor(data, 2023));
+        Assert.Equal(70m, TaxSummaryService.InputsFor(data, 2022).VehiclePercent);
+
+        var first = TaxSummaryService.InputsFor(data, 2020);
+        Assert.Equal((2020, 100m, 0m, 0m, 0m), (first.Year, first.VehiclePercent, first.HomePercent, first.HomeSquareFeet, first.BusinessSquareFeet));
+        Assert.Equal(2, data.TaxSummaryYears.Count);
+    }
+
+    [Fact]
+    public void YearsAndForm_FollowTheBooks()
+    {
+        var data = American();
+        data.Revenues.Add(new Revenue { Id = "R1", Date = new DateTime(2023, 2, 1), OriginalCurrency = "USD", Total = 10m });
+        data.Expenses.Add(new Expense { Id = "E1", Date = new DateTime(2025, 2, 1), OriginalCurrency = "USD", Total = 10m });
+        data.Expenses.Add(new Expense { Id = "E2", Date = new DateTime(2023, 9, 1), OriginalCurrency = "USD", Total = 10m });
+
+        Assert.Equal([2025, 2023], TaxSummaryService.Years(data));
+        Assert.Equal(TaxForm.ScheduleC, TaxSummaryService.FormFor(data));
+        Assert.Equal(TaxForm.T2125, TaxSummaryService.FormFor(Canadian()));
+        Assert.Null(TaxSummaryService.FormFor(Company("France", "EUR")));
+    }
+
+    private sealed class FixedRateHandler(decimal rate) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var payload = $$"""{ "success": true, "base": "USD", "rates": { "CAD": {{rate.ToString(System.Globalization.CultureInfo.InvariantCulture)}} } }""";
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(payload, Encoding.UTF8, "application/json") });
+        }
+    }
+
+    private sealed class MockPlatformService : IPlatformService
+    {
+        public PlatformType Platform => PlatformType.Linux;
+        public string GetAppDataPath() => Path.GetTempPath();
+        public string GetCachePath() => Path.GetTempPath();
+        public void EnsureDirectoryExists(string path) { }
+        public bool SupportsFileSystem => false;
+        public bool SupportsNativeDialogs => false;
+        public bool SupportsBiometrics => false;
+        public Task<bool> IsBiometricAvailableAsync() => Task.FromResult(false);
+        public Task<string> GetBiometricAvailabilityDetailsAsync() => Task.FromResult("Not supported");
+        public Task<bool> AuthenticateWithBiometricAsync(string reason) => Task.FromResult(false);
+        public void StorePasswordForBiometric(string fileId, string password) { }
+        public string? GetPasswordForBiometric(string fileId) => null;
+        public void ClearPasswordForBiometric(string fileId) { }
+        public bool SupportsAutoUpdate => false;
+        public int MaxRecentCompanies => 10;
+        public string NormalizePath(string path) => path;
+        public string CombinePaths(params string[] paths) => Path.Combine(paths);
+        public string GetMachineId() => "test-machine-id";
+        public StringComparer PathComparer => StringComparer.Ordinal;
+    }
+}

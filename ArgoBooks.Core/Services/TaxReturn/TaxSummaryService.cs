@@ -1,0 +1,474 @@
+using System.Globalization;
+using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Assets;
+using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.Reports;
+using ArgoBooks.Core.Models.TaxReturn;
+using ArgoBooks.Core.Services.Payroll;
+
+namespace ArgoBooks.Core.Services.TaxReturn;
+
+/// <summary>Puts a tax year's Income Statement figures on the lines of the T2125 or Schedule C.</summary>
+public static class TaxSummaryService
+{
+    private const decimal MealsShare = 0.5m;
+    private const decimal SimplifiedRate = 5m;
+    private const decimal SimplifiedMaxSquareFeet = 300m;
+
+    private static readonly string[] T2125Income = ["8000", "8299"];
+    private static readonly string[] T2125CostOfGoods = ["8300", "8320", "8340", "8360", "8450", "8500", "8518", "8519"];
+    private static readonly string[] ScheduleCIncome = ["C1", "C2", "C3", "C4", "C5", "C6", "C7"];
+    private static readonly string[] ScheduleCCostOfGoods = ["C35", "C36", "C37", "C38", "C39", "C41", "C42"];
+
+    /// <summary>Lines shown even at zero that aren't totals: the forms' home lines, and Schedule C's other income, which the books never fill.</summary>
+    private static readonly string[] AlwaysShown = ["9945", "C6", "C30"];
+
+    /// <summary>The form for the company's country, or null outside Canada and the United States.</summary>
+    public static TaxForm? FormFor(CompanyData data)
+    {
+        var country = data.Settings.Company.Country;
+        return CraFormat.IsCanada(country) ? TaxForm.T2125
+            : CraFormat.IsUnitedStates(country) ? TaxForm.ScheduleC
+            : null;
+    }
+
+    /// <summary>The years with sales or expenses, newest first.</summary>
+    public static List<int> Years(CompanyData data) =>
+        data.Revenues.Select(r => r.Date).Concat(data.Expenses.Select(e => e.Date))
+            .Where(d => d.Year >= 1900)
+            .Select(d => d.Year)
+            .Distinct()
+            .OrderDescending()
+            .ToList();
+
+    /// <summary>The business-use shares stored for the year, else a copy of the latest earlier year's, else a vehicle used only for business and no home.</summary>
+    public static TaxSummaryYear InputsFor(CompanyData data, int year)
+    {
+        if (data.TaxSummaryYears.FirstOrDefault(y => y.Year == year) is { } stored)
+            return stored;
+
+        var earlier = data.TaxSummaryYears.Where(y => y.Year < year).MaxBy(y => y.Year);
+        return earlier == null
+            ? new TaxSummaryYear { Year = year, VehiclePercent = 100m }
+            : new TaxSummaryYear
+            {
+                Year = year,
+                VehiclePercent = earlier.VehiclePercent,
+                HomePercent = earlier.HomePercent,
+                HomeSquareFeet = earlier.HomeSquareFeet,
+                BusinessSquareFeet = earlier.BusinessSquareFeet
+            };
+    }
+
+    /// <summary>The line the user chose for the category on this form, else the guess from its name.</summary>
+    public static string? LineFor(CompanyData data, TaxForm form, string categoryId, string categoryName) =>
+        StoredLine(data, form, categoryId) ?? TaxLineGuess.For(form, categoryName);
+
+    private static string? StoredLine(CompanyData data, TaxForm form, string categoryId) =>
+        data.TaxCategoryLines.FirstOrDefault(l => l.Form == form && l.CategoryId == categoryId && !string.IsNullOrEmpty(l.Line))?.Line;
+
+    public static TaxSummary Build(CompanyData data, TaxForm form, int year)
+    {
+        var currency = form == TaxForm.T2125 ? "CAD" : "USD";
+        var inputs = InputsFor(data, year);
+        var filters = new ReportFilters { StartDate = new DateTime(year, 1, 1), EndDate = new DateTime(year, 12, 31) };
+        var figures = new AccountingReportDataService(data, filters).IncomeStatementFiguresIn(currency);
+        return figures.NeedsRates
+            ? new TaxSummary(form, year, currency, true, [], [], [], [], inputs, false, false, 0m)
+            : new Builder(data, form, year, currency, inputs, figures).Build();
+    }
+
+    private static decimal Round(decimal amount) => Math.Round(amount, 2, MidpointRounding.AwayFromZero);
+
+    private static string Number(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    /// <summary>A line's amount while it is being worked out, with what went into it.</summary>
+    private sealed class LineWork
+    {
+        public decimal Amount;
+        public bool Pending;
+        public string? Detail;
+        public readonly List<TaxSummarySource> Sources = [];
+
+        public void Add(string name, decimal amount)
+        {
+            Amount += amount;
+            Sources.Add(new TaxSummarySource(name, amount));
+        }
+    }
+
+    private sealed class Builder(CompanyData data, TaxForm form, int year, string currency, TaxSummaryYear inputs, IncomeStatementFigures figures)
+    {
+        private readonly Dictionary<string, LineWork> _lines = [];
+        private readonly HashSet<string> _hidden = [];
+        private readonly List<string> _notes = [];
+        private readonly List<string> _problems = [];
+        private readonly List<TaxCategoryRow> _leftOut = [];
+        private List<TaxCategoryRow> _rows = [];
+        private decimal _costOfGoodsCategories;
+        private bool _anyCostOfGoodsCategory;
+        private bool _showsVehicle;
+        private bool _showsHome;
+
+        private bool IsT2125 => form == TaxForm.T2125;
+
+        private DateTime YearStart => new(year, 1, 1);
+
+        private DateTime YearEnd => new(year, 12, 31);
+
+        private decimal VehicleShare => inputs.VehiclePercent / 100m;
+
+        private string Money(decimal amount) => CurrencyInfo.FormatAmount(amount, currency);
+
+        private static string Percent(decimal percent) => Number(percent) + "%";
+
+        private LineWork At(string code) => _lines.TryGetValue(code, out var work) ? work : _lines[code] = new LineWork();
+
+        private LineWork Set(string code, decimal amount, bool pending)
+        {
+            var work = At(code);
+            work.Amount = amount;
+            work.Pending = pending;
+            return work;
+        }
+
+        public TaxSummary Build()
+        {
+            PlaceCategories();
+            AddFixedSources();
+            var (costShown, cost, costPending) = AddCostOfGoods();
+            AddAssets();
+            NoteLeftOutCategories();
+            var net = IsT2125 ? T2125Totals(costShown, cost, costPending) : ScheduleCTotals(costShown, cost, costPending);
+
+            return new TaxSummary(form, year, currency, false, Sections(costShown), _rows, _notes, _problems, inputs,
+                _showsVehicle, _showsHome || !IsT2125, net);
+        }
+
+        private void PlaceCategories()
+        {
+            _rows = figures.ExpenseByCategoryId
+                .Select(c => (Id: c.Key, Amount: Round(c.Value)))
+                .Where(c => c.Amount != 0)
+                .Select(c =>
+                {
+                    var name = c.Id == "" ? "Uncategorized" : data.GetCategory(c.Id)?.Name ?? c.Id;
+                    var stored = StoredLine(data, form, c.Id);
+                    var line = stored ?? TaxLineGuess.For(form, name);
+                    return new TaxCategoryRow(c.Id, name, c.Amount, line, stored == null && line != null);
+                })
+                .OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            var unassigned = new List<string>();
+            foreach (var row in _rows)
+            {
+                if (row.Line == TaxLines.LeftOut)
+                {
+                    _leftOut.Add(row);
+                    continue;
+                }
+                if (row.Line is not { } code || TaxLines.Find(form, code) is not { Pickable: true } line)
+                {
+                    unassigned.Add(row.Name);
+                    continue;
+                }
+
+                At(code).Add(row.Name, row.Amount);
+                switch (line.Kind)
+                {
+                    case TaxLineKind.Purchases or TaxLineKind.CostOfGoods:
+                        _costOfGoodsCategories += row.Amount;
+                        _anyCostOfGoodsCategory = true;
+                        break;
+                    case TaxLineKind.Vehicle:
+                        _showsVehicle = true;
+                        break;
+                    case TaxLineKind.Home:
+                        _showsHome = true;
+                        break;
+                }
+            }
+
+            foreach (var line in TaxLines.For(form))
+            {
+                if (!_lines.TryGetValue(line.Code, out var work))
+                    continue;
+                if (line.Kind == TaxLineKind.Meals)
+                {
+                    work.Detail = $"50% of {Money(work.Amount)}";
+                    work.Amount = Round(work.Amount * MealsShare);
+                }
+                else if (line.Kind == TaxLineKind.Vehicle)
+                {
+                    work.Detail = $"{Percent(inputs.VehiclePercent)} business use";
+                    work.Amount = Round(work.Amount * VehicleShare);
+                }
+            }
+
+            if (unassigned.Count == 1)
+                _problems.Add($"Choose a line for 1 category on the Categories tab before downloading: {unassigned[0]}.");
+            else if (unassigned.Count > 1)
+                _problems.Add($"Choose a line for {unassigned.Count} categories on the Categories tab before downloading: {string.Join(", ", unassigned)}.");
+        }
+
+        private void AddFixedSources()
+        {
+            AddFixed(IsT2125 ? "9060" : "C26", "Pay runs", figures.Wages, figures.PayrollPending);
+            AddFixed(IsT2125 ? "9060" : "C23", "Employer contributions", figures.EmployerContributions, figures.PayrollPending);
+            AddFixed(IsT2125 ? "8590" : "C27b", "Written-off invoices", figures.BadDebts, figures.BadDebtsPending);
+        }
+
+        private void AddFixed(string code, string name, decimal amount, bool pending)
+        {
+            var rounded = Round(amount);
+            if (rounded != 0)
+                At(code).Add(name, rounded);
+            if (pending)
+                At(code).Pending = true;
+        }
+
+        /// <summary>Fills the cost of goods lines, and says whether the section shows, what it adds up to and whether that is still waiting.</summary>
+        private (bool Shown, decimal Total, bool Pending) AddCostOfGoods()
+        {
+            var books = Round(figures.CostOfGoods);
+            if (books == 0 && !figures.CostPending && !_anyCostOfGoodsCategory)
+                return (false, 0m, false);
+
+            var (opening, purchases, closing, total) = IsT2125 ? ("8300", "8320", "8500", "8518") : ("C35", "C36", "C41", "C42");
+            var cost = books + _costOfGoodsCategories;
+            Set(total, cost, figures.CostPending);
+
+            var openValue = InventoryAt(YearEnd.AddYears(-1));
+            var closeValue = InventoryAt(YearEnd);
+            decimal? bought = openValue is { } o && closeValue is { } c && !figures.CostPending ? books - o + c : null;
+
+            if (bought < 0)
+            {
+                _hidden.Add(closing);
+                _notes.Add($"Inventory and purchases couldn't be split out of cost of goods sold, because product costs changed during the year. "
+                           + $"Check line {TaxLines.Find(form, total)!.Number} against your stock records.");
+                return (true, cost, figures.CostPending);
+            }
+
+            AddOrWait(opening, openValue);
+            AddOrWait(purchases, bought);
+            if (closeValue is { } closed)
+                Set(closing, closed, false);
+            else
+                At(closing).Pending = true;
+
+            if (openValue is { } start && closeValue is { } end && (start != 0 || end != 0))
+                _notes.Add("Opening and closing inventory use each product's current cost.");
+            return (true, cost, figures.CostPending);
+        }
+
+        private void AddOrWait(string code, decimal? amount)
+        {
+            if (amount is { } value)
+                At(code).Amount += value;
+            else
+                At(code).Pending = true;
+        }
+
+        /// <summary>The stock on hand at the end of the day in the form's currency, or null while a cost or rate it needs is missing.</summary>
+        private decimal? InventoryAt(DateTime date)
+        {
+            var items = InventoryValuationService.ItemsAsOf(data, date);
+            if (items.Any(i => i.Item.IsPendingConversion && i.Quantity != 0))
+                return null;
+
+            var usd = items.Sum(i => i.Value);
+            if (usd == 0 || UsdConversion.IsUsd(currency))
+                return Round(usd);
+
+            // The previous year's last day isn't among the dates the figures checked, so its rate may not be on file.
+            return ExchangeRateService.Instance is { } rates && rates.TryConvertFromUSD(usd, currency, date, out var converted)
+                ? converted
+                : null;
+        }
+
+        private void AddAssets()
+        {
+            decimal others = 0m, vehicles = 0m;
+            bool counted = false, pending = false, anyVehicle = false;
+            var sources = new List<TaxSummarySource>();
+            var withoutCca = new List<string>();
+
+            foreach (var asset in data.Assets)
+            {
+                var booked = AssetDepreciation.Between(asset, YearStart, YearEnd);
+                if (booked == 0)
+                    continue;
+                if (IsT2125 && !asset.FollowsCca)
+                {
+                    withoutCca.Add(asset.Name);
+                    continue;
+                }
+
+                counted = true;
+                var isVehicle = asset.Type == AssetType.Vehicle;
+                anyVehicle |= isVehicle;
+                if (DisplayCurrency.FromNative(booked, asset.Currency, currency, asset.PurchaseDate.Date) is not { } converted)
+                {
+                    pending = true;
+                    continue;
+                }
+
+                var amount = Round(converted);
+                sources.Add(new TaxSummarySource(asset.Name, amount));
+                if (isVehicle)
+                    vehicles += amount;
+                else
+                    others += amount;
+            }
+
+            if (counted)
+            {
+                var work = Set(IsT2125 ? "9936" : "C13", others + Round(vehicles * VehicleShare), pending);
+                work.Sources.AddRange(sources);
+                if (anyVehicle)
+                {
+                    work.Detail = $"Vehicles at {Percent(inputs.VehiclePercent)} business use";
+                    _showsVehicle = true;
+                }
+                if (!IsT2125)
+                    _notes.Add("Line 13 is the depreciation in your books. Form 4562 works out the amount the IRS allows.");
+            }
+
+            if (withoutCca.Count == 1)
+                _notes.Add($"Line 9936 leaves out {withoutCca[0]} because it doesn't follow a CCA class. Choose its CCA class on the Assets page.");
+            else if (withoutCca.Count > 1)
+                _notes.Add($"Line 9936 leaves out {string.Join(", ", withoutCca)} because they don't follow a CCA class. Choose their CCA classes on the Assets page.");
+
+            var report = IsT2125 ? "in the CCA schedule" : "on Form 4797";
+            foreach (var asset in data.Assets.Where(a => a.DisposedDate?.Year == year))
+            {
+                _notes.Add(asset.DisposalKind == AssetDisposalKind.Sold
+                    ? $"The gain or loss on selling {asset.Name} in {year} isn't included: report the sale {report}."
+                    : $"The loss on scrapping {asset.Name} in {year} isn't included: report it {report}.");
+            }
+        }
+
+        private void NoteLeftOutCategories()
+        {
+            if (_leftOut.Count == 1)
+                _notes.Add($"{_leftOut[0].Name} ({Money(_leftOut[0].Amount)}) is left out as not deductible.");
+            else if (_leftOut.Count > 1)
+                _notes.Add($"These categories are left out as not deductible: {string.Join(", ", _leftOut.Select(r => $"{r.Name} ({Money(r.Amount)})"))}.");
+        }
+
+        /// <summary>What the expense lines that come before business use of home add up to, and whether any is still waiting.</summary>
+        private (decimal Total, bool Pending) Expenses()
+        {
+            var lines = TaxLines.For(form)
+                .Where(l => l.Kind is TaxLineKind.Expense or TaxLineKind.Meals or TaxLineKind.Vehicle or TaxLineKind.Other or TaxLineKind.Fixed)
+                .Select(l => _lines.GetValueOrDefault(l.Code))
+                .OfType<LineWork>()
+                .ToList();
+            return (lines.Sum(w => w.Amount), lines.Any(w => w.Pending));
+        }
+
+        private decimal T2125Totals(bool costShown, decimal cost, bool costPending)
+        {
+            var sales = Round(figures.Sales);
+            var refunds = Round(figures.Refunds);
+            var netSales = sales - refunds;
+            Set("8000", netSales, false).Detail = $"Sales {Money(sales)} (3A), less returns and refunds {Money(refunds)} (3B), both without GST/HST";
+            Set("8299", netSales, false);
+
+            var gross = netSales;
+            if (costShown)
+            {
+                gross = netSales - cost;
+                Set("8519", gross, costPending);
+            }
+
+            var (expenses, expensesPending) = Expenses();
+            Set("9368", expenses, expensesPending);
+            var net = gross - expenses;
+            var netPending = (costShown && costPending) || expensesPending;
+            Set("9369", net, netPending);
+
+            var home = At("9945");
+            var homeCosts = Round(home.Amount * inputs.HomePercent / 100m);
+            if (home.Sources.Count > 0)
+                home.Detail = $"{Percent(inputs.HomePercent)} of your home";
+            home.Amount = homeCosts > 0 && net > 0 ? Math.Min(homeCosts, net) : 0m;
+            home.Pending = netPending && homeCosts > 0;
+            if (!home.Pending && homeCosts > home.Amount)
+                _notes.Add($"{Money(homeCosts - home.Amount)} of business-use-of-home expenses carries forward to next year, because the claim can't create or increase a loss.");
+
+            Set("9946", net - home.Amount, netPending || home.Pending);
+            return net - home.Amount;
+        }
+
+        private decimal ScheduleCTotals(bool costShown, decimal cost, bool costPending)
+        {
+            var sales = Round(figures.Sales);
+            var refunds = Round(figures.Refunds);
+            Set("C1", sales, false);
+            Set("C2", refunds, false);
+            Set("C3", sales - refunds, false);
+
+            var costOfGoods = costShown ? cost : 0m;
+            var pending = costShown && costPending;
+            var gross = sales - refunds - costOfGoods;
+            Set("C4", costOfGoods, pending);
+            Set("C5", gross, pending);
+            Set("C6", 0m, false);
+            Set("C7", gross, pending);
+
+            var (expenses, expensesPending) = Expenses();
+            Set("C28", expenses, expensesPending);
+            var tentative = gross - expenses;
+            var tentativePending = pending || expensesPending;
+            Set("C29", tentative, tentativePending);
+
+            var feet = Math.Clamp(inputs.BusinessSquareFeet, 0m, SimplifiedMaxSquareFeet);
+            var allowed = feet * SimplifiedRate;
+            var home = Set("C30", allowed > 0 && tentative > 0 ? Math.Min(allowed, tentative) : 0m, tentativePending && allowed > 0);
+            if (allowed > 0)
+            {
+                home.Detail = $"Simplified method: {Number(feet)} square feet at {Money(SimplifiedRate)}";
+                _notes.Add("Line 30 uses the simplified method, which stands in for your actual home costs: set any category for home rent, mortgage interest or utilities to Leave out.");
+            }
+
+            Set("C31", tentative - home.Amount, tentativePending || home.Pending);
+            return tentative - home.Amount;
+        }
+
+        private List<TaxSummarySection> Sections(bool costShown)
+        {
+            var catalogue = TaxLines.For(form);
+            var income = IsT2125 ? T2125Income : ScheduleCIncome;
+            var costOfGoods = IsT2125 ? T2125CostOfGoods : ScheduleCCostOfGoods;
+
+            var sections = new List<TaxSummarySection> { Section("Income", catalogue.Where(l => income.Contains(l.Code))) };
+            if (costShown)
+                sections.Add(Section("Cost of goods sold", catalogue.Where(l => costOfGoods.Contains(l.Code))));
+            // T2125's 3A and 3B are given in line 8000's detail rather than as lines of their own.
+            sections.Add(Section("Expenses", catalogue.Where(l => !income.Contains(l.Code) && !costOfGoods.Contains(l.Code) && l.Kind != TaxLineKind.Income)));
+            return sections;
+        }
+
+        private TaxSummarySection Section(string title, IEnumerable<TaxLine> lines) =>
+            new(title, lines.Where(Shows).Select(ToSummaryLine).ToList());
+
+        private bool Shows(TaxLine line)
+        {
+            if (_hidden.Contains(line.Code))
+                return false;
+            var work = _lines.GetValueOrDefault(line.Code);
+            return line.Kind == TaxLineKind.Total || AlwaysShown.Contains(line.Code) || work is { Pending: true } || work is { Amount: not 0m };
+        }
+
+        private TaxSummaryLine ToSummaryLine(TaxLine line)
+        {
+            var work = _lines.GetValueOrDefault(line.Code) ?? new LineWork();
+            return new TaxSummaryLine(line, work.Pending ? null : work.Amount, work.Detail, [.. work.Sources]);
+        }
+    }
+}
