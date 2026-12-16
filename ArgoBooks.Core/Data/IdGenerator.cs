@@ -198,6 +198,10 @@ public class IdGenerator(CompanyData companyData)
     public string NextLoanEntryId(ISet<string>? taken = null) =>
         Next(() => checked(++Counters.LoanEntry), n => $"LNE-{n:D5}", taken, companyData.LoanEntries.Select(l => l.Id));
 
+    /// <summary>Generates a new trip ID (TRIP-00001).</summary>
+    public string NextTripId(ISet<string>? taken = null) =>
+        Next(() => checked(++Counters.Trip), n => $"TRIP-{n:D5}", taken, companyData.Trips.Select(t => t.Id));
+
     /// <summary>Generates a new stock transfer ID (TRF-00001).</summary>
     public string NextStockTransferId() =>
         Next(() => checked(++Counters.StockTransfer), n => $"TRF-{n:D5}", null, companyData.StockTransfers.Select(t => t.Id));

@@ -510,5 +510,16 @@ public class IdGeneratorTests
         Assert.Equal("CUS-002", new IdGenerator(companyData).NextCustomerId());
     }
 
+    [Fact]
+    public void NextTripId_CountsUp()
+    {
+        var companyData = CreateCompanyData();
+        var generator = new IdGenerator(companyData);
+
+        Assert.Equal("TRIP-00001", generator.NextTripId());
+        Assert.Equal("TRIP-00002", generator.NextTripId());
+        Assert.Equal("TRIP-00005", generator.NextTripId(new HashSet<string> { "TRIP-00003", "TRIP-00004" }));
+    }
+
     #endregion
 }

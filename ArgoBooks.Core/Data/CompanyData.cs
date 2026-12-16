@@ -118,6 +118,14 @@ public class CompanyData
     [JsonPropertyName("taxSummaryYears")]
     public List<TaxSummaryYear> TaxSummaryYears { get; init; } = [];
 
+    /// <summary>The business trips in the mileage log.</summary>
+    [JsonPropertyName("trips")]
+    public List<Models.Mileage.Trip> Trips { get; init; } = [];
+
+    /// <summary>The vehicle and odometer readings for each year of the mileage log.</summary>
+    [JsonPropertyName("mileageYears")]
+    public List<Models.Mileage.MileageYear> MileageYears { get; init; } = [];
+
     #endregion
 
     #region Transactions
@@ -623,6 +631,9 @@ public class IdCounters
 
     [JsonPropertyName("loanEntry")]
     public int LoanEntry { get; set; }
+
+    [JsonPropertyName("trip")]
+    public int Trip { get; set; }
 
     [JsonPropertyName("purchaseOrder")]
     public int PurchaseOrder { get; set; }
