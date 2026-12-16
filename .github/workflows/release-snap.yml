@@ -1,0 +1,66 @@
+name: Build and publish snap
+
+# Manual trigger: Actions tab -> "Build and publish snap" -> Run workflow.
+# Repacks the released AppImage from argorobots.com into a snap and uploads it to the
+# Snap Store's stable channel. Run it after the release is uploaded to the website.
+#
+# Needs two one-time setups:
+#   - the snap name "argo-books" registered on snapcraft.io
+#   - the SNAPCRAFT_STORE_CREDENTIALS repository secret, from `snapcraft export-login`
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to package (blank uses Directory.Build.props)
+        required: false
+        type: string
+
+jobs:
+  snap:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Read version
+        id: version
+        run: |
+          VERSION="${{ inputs.version }}"
+          if [ -z "$VERSION" ]; then
+            VERSION=$(grep -oP '<Version>\K[^<]+' Directory.Build.props | head -1)
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Point snapcraft.yaml at this release
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          URL="https://argorobots.com/resources/downloads/${VERSION}/ArgoBooks-${VERSION}-linux-x64.AppImage"
+          # The checksum is computed from the file actually served, so a version bump here never goes stale.
+          curl -fsSL -o /tmp/argo.AppImage "$URL"
+          SHA=$(sha256sum /tmp/argo.AppImage | cut -d' ' -f1)
+          mkdir -p snap
+          cp -r packaging/snap/gui snap/gui
+          sed -e "s|^version: .*|version: '${VERSION}'|" \
+              -e "s|^    source: .*|    source: ${URL}|" \
+              -e "s|^    source-checksum: .*|    source-checksum: sha256/${SHA}|" \
+              packaging/snap/snapcraft.yaml > snap/snapcraft.yaml
+          sed -i 's/\r$//' snap/snapcraft.yaml snap/gui/argo-books.desktop
+          diff packaging/snap/snapcraft.yaml snap/snapcraft.yaml || true
+
+      - name: Build snap
+        id: build
+        uses: snapcore/action-build@v1
+
+      - name: Upload snap artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: argo-books-${{ steps.version.outputs.version }}-snap
+          path: ${{ steps.build.outputs.snap }}
+
+      - name: Publish to the Snap Store
+        uses: snapcore/action-publish@v1
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        with:
+          snap: ${{ steps.build.outputs.snap }}
+          release: stable
