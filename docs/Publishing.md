@@ -213,7 +213,9 @@ To test an update without real users seeing it, build with `build-release.ps1 -S
 
 ## Flathub and Snapcraft
 
-`packaging/flathub/` holds the Flathub submission: the manifest, AppStream metainfo, desktop entry, MIME type and icon, all under the id `com.argorobots.ArgoBooks` (argobooks.com belongs to a domain squatter, so the Flatpak id uses the real domain). The manifest repacks the released AppImage from argorobots.com. Submissions are pull requests to the `new-pr` branch of github.com/flathub/flathub; once accepted, Flathub creates a repo where each release bumps the AppImage URL and sha256.
+`packaging/flathub/` holds AppStream metainfo, a desktop entry, a MIME type and an icon under the id `com.argorobots.ArgoBooks` (argobooks.com belongs to a domain squatter, so the Flatpak id uses the real domain, argorobots.com).
+
+**Flathub submission must be done by hand.** Flathub's policy (see AGENTS.md in github.com/flathub/flathub) prohibits AI-generated manifests outright, even when disclosed, and prohibits AI agents opening or automating submission pull requests. So: write the Flatpak manifest yourself from the Flathub docs, build and test the Flatpak on a Linux machine, record the short video the PR template asks for, open the PR against the `new-pr` branch of github.com/flathub/flathub yourself, and disclose in the PR that the metainfo and desktop files in this folder were AI-assisted. The released AppImage URL and its sha256 are what the manifest wraps; compute the hash with `sha256sum` on the downloaded file.
 
 `packaging/snap/` holds `snapcraft.yaml` plus `gui/`. To build on Snapcraft's machines, register the `argo-books` name on snapcraft.io (Ubuntu One account), copy these files to `snap/` at the repo root, and connect the repo under Builds. Each release bumps the version and AppImage URL.
 
