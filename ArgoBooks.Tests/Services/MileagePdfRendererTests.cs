@@ -3,6 +3,7 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Mileage;
+using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Services.Mileage;
 using Xunit;
 
@@ -92,9 +93,43 @@ public class MileagePdfRendererTests
         data.Expenses.Add(new Expense { Id = "EXP-1", Date = new DateTime(2025, 3, 31) });
         Drive(data, sam, "2025-05-05", 20m);
 
-        var pdf = MileagePdfRenderer.Render(MileageLog.Report(data, 2025), new CompanyInfo { Name = "Acme" });
+        var report = MileageLog.Report(data, 2025);
 
-        AssertPdf(pdf);
+        var person = Assert.Single(report.People);
+        Assert.Equal("Sam Lee", person.Name);
+        Assert.Equal(2, person.Trips.Count);
+        var first = person.Trips[0];
+        Assert.Equal(new DateTime(2025, 3, 4), first.Date);
+        Assert.Equal("Sam's car", first.Car);
+        Assert.Equal(10m, first.Distance);
+        Assert.Equal(7.2m, first.Amount);
+        Assert.Equal(new DateTime(2025, 3, 31), first.PaidOn);
+        var second = person.Trips[1];
+        Assert.Equal(14.4m, second.Amount);
+        Assert.Null(second.PaidOn);
+        AssertPdf(MileagePdfRenderer.Render(report, new CompanyInfo { Name = "Acme" }));
+    }
+
+    [Fact]
+    public void Report_UsesThePayRunLinesNotTheStalePayRunId()
+    {
+        var data = Company();
+        var sam = AddCar(data, "Sam's car", CarKind.Personal, "Sam Lee");
+        var trip = Drive(data, sam, "2025-03-04", 10m);
+        trip.PaidByPayRunId = "PR-GONE";
+        trip.PaidAmount = 99m;
+        var line = new PayRunLine { EmployeeId = "EMP-1", MileageTrips = [new PaidTripAmount { TripId = trip.Id, Amount = 6.5m }] };
+        data.PayRuns.Add(new PayRun { Id = "PR-VOID", Status = PayRunStatus.Void, PayDate = new DateTime(2025, 4, 1), Lines = [line] });
+
+        var voided = Assert.Single(Assert.Single(MileageLog.Report(data, 2025).People).Trips);
+        Assert.Null(voided.PaidOn);
+        Assert.Equal(7.2m, voided.Amount);
+
+        data.PayRuns.Add(new PayRun { Id = "PR-OK", Status = PayRunStatus.Approved, PayDate = new DateTime(2025, 4, 15), Lines = [line] });
+
+        var paid = Assert.Single(Assert.Single(MileageLog.Report(data, 2025).People).Trips);
+        Assert.Equal(new DateTime(2025, 4, 15), paid.PaidOn);
+        Assert.Equal(6.5m, paid.Amount);
     }
 
     [Fact]
