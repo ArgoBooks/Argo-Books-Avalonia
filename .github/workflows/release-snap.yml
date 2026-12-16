@@ -51,6 +51,15 @@ jobs:
           sed -i 's/\r$//' snap/snapcraft.yaml snap/gui/argo-books.desktop
           diff packaging/snap/snapcraft.yaml snap/snapcraft.yaml || true
 
+      - name: Install the gnome extension's build snaps
+        # The build runs unprivileged in destructive mode, so the snaps the gnome
+        # extension needs have to be installed as root beforehand.
+        run: |
+          sudo snap install mesa-2404
+          sudo snap install gnome-46-2404
+          sudo snap install gnome-46-2404-sdk
+          sudo snap install gtk-common-themes
+
       - name: Build snap
         id: build
         uses: snapcore/action-build@v1
