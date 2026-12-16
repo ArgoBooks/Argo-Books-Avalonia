@@ -2101,8 +2101,8 @@ public class CompanyManager : IDisposable
 
     /// <summary>
     /// Renames an expense's Id, cascading to every reference inside the open company: the pay run
-    /// that booked it, its receipt, a return of it, a pending conversion queued for it, and a bank
-    /// line matched to it. Throws if newId is empty or another expense already uses it.
+    /// that booked it, its receipt, a return of it, a pending conversion queued for it, a bank
+    /// line matched to it and the trips it paid back. Throws if newId is empty or another expense already uses it.
     /// </summary>
     public void ChangeExpenseId(Expense expense, string newId)
     {
@@ -2136,6 +2136,10 @@ public class CompanyManager : IDisposable
         // A purchase return names its supplier credit, while a sale's return names a refund payment.
         foreach (var ret in CompanyData.Returns)
             if (ret.ReturnType == "Expense" && ret.RefundRecordId == oldId) ret.RefundRecordId = trimmed;
+
+        // A trip is paid back while the expense it names exists, so a missed rename would pay it twice.
+        foreach (var trip in CompanyData.Trips)
+            if (trip.PaidByExpenseId == oldId) trip.PaidByExpenseId = trimmed;
 
         CascadeTransactionId(oldId, trimmed, "Expense", BookRecordType.Expense);
 

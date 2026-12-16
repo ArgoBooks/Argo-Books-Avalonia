@@ -3,11 +3,13 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.BankMatching;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Inventory;
+using ArgoBooks.Core.Models.Mileage;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Rentals;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.Mileage;
 using Xunit;
 
 namespace ArgoBooks.Tests.Services;
@@ -240,6 +242,33 @@ public class TransactionIdRenameTests
         OpenCompany(data).ChangeExpenseId(expense, "BILL-77");
 
         Assert.Equal("BILL-77", data.LostDamaged[0].InventoryItemId);
+    }
+
+    /// <summary>A trip paid by Pay back names the expense, so a rename that misses it shows the trip as owed and pays it twice.</summary>
+    [Fact]
+    public void RenamingAPayBackExpense_KeepsItsTripsPaid()
+    {
+        var data = new CompanyData();
+        var expense = new Expense { Id = "EXP-2026-00109", Amount = 109.50m };
+        data.Expenses.Add(expense);
+        data.Cars.Add(new Car { Id = "CAR-00001", Name = "Corolla", Kind = CarKind.Personal, OwnerName = "Sam Lee" });
+        var trip = new Trip
+        {
+            Id = "TRP-00001", CarId = "CAR-00001", Date = new DateTime(2026, 1, 10), Distance = 150m,
+            PaidByExpenseId = "EXP-2026-00109", PaidAmount = 109.50m
+        };
+        data.Trips.Add(trip);
+        var manager = OpenCompany(data);
+
+        manager.ChangeExpenseId(expense, "MIL-SAM-JAN");
+
+        Assert.Equal("MIL-SAM-JAN", trip.PaidByExpenseId);
+        Assert.True(MileagePayback.IsPaid(data, trip));
+
+        manager.ChangeExpenseId(expense, "EXP-2026-00109");
+
+        Assert.Equal("EXP-2026-00109", trip.PaidByExpenseId);
+        Assert.True(MileagePayback.IsPaid(data, trip));
     }
 
     [Fact]
