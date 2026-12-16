@@ -214,6 +214,7 @@ public static class TaxSummaryService
                 .ToList();
 
             var unassigned = new List<string>();
+            var mileagePaidBack = new List<(string Code, TaxCategoryRow Row)>();
             foreach (var row in _rows)
             {
                 if (row.Line == TaxLines.LeftOut)
@@ -226,8 +227,16 @@ public static class TaxSummaryService
                     unassigned.Add(row.Name);
                     continue;
                 }
+                var isMileagePaidBack = !string.IsNullOrEmpty(data.Settings.MileageCategoryId) && row.CategoryId == data.Settings.MileageCategoryId;
+                // Paid-back mileage is joined at its full amount once the business share is applied.
+                if (isMileagePaidBack && line.Kind == TaxLineKind.Vehicle)
+                {
+                    mileagePaidBack.Add((code, row));
+                    _showsVehicle = true;
+                    continue;
+                }
                 // The standard mileage rate stands in for the car's running costs and lease.
-                if (UsesStandardRate && code is "C9" or "C20aL")
+                if (!isMileagePaidBack && UsesStandardRate && code is "C9" or "C20aL")
                 {
                     _showsVehicle = true;
                     continue;
@@ -264,6 +273,9 @@ public static class TaxSummaryService
                     work.Amount = Round(work.Amount * VehicleShare);
                 }
             }
+
+            foreach (var (code, row) in mileagePaidBack)
+                At(code).Add(row.Name, row.Amount);
 
             FoldInsideLines();
 
@@ -317,6 +329,8 @@ public static class TaxSummaryService
                 var units = mileage.Unit == DistanceUnit.Miles ? "miles" : "km";
                 _problems.Add($"Your mileage log for {year} has more business {units} than the odometer readings show. Check the readings on the Mileage page.");
             }
+            if (mileage.BusinessCarCount >= 2)
+                _notes.Add("Business use combines all your business cars.");
             if (UsesStandardRate)
                 AddStandardRate();
         }
@@ -324,7 +338,7 @@ public static class TaxSummaryService
         /// <summary>Makes line 9 each trip's miles at the IRS rate for its date, rounded to the cent, plus parking and tolls.</summary>
         private void AddStandardRate()
         {
-            var groups = MileageLog.TripsIn(data, year)
+            var groups = MileageLog.BusinessTripsIn(data, year)
                 .OrderBy(t => t.Date)
                 .GroupBy(t => MileageRates.RateOn(t.Date))
                 .ToList();

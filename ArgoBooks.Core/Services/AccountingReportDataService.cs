@@ -726,7 +726,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         Dictionary<string, decimal> RevenueByCategory, decimal Refunds, decimal CostOfGoods,
         Dictionary<string, decimal> ExpenseByCategory, decimal Wages, decimal EmployerContributions,
         decimal Depreciation, decimal GainOnDisposal, bool AssetsPending, bool PayrollPending, bool CostPending,
-        decimal BadDebts, bool BadDebtsPending)
+        decimal BadDebts, bool BadDebtsPending, decimal PayRunMileage)
     {
         public decimal TotalRevenue => RevenueByCategory.Values.Sum() - Refunds;
         public decimal TotalExpenses => ExpenseByCategory.Values.Sum() + Wages + EmployerContributions + Depreciation + BadDebts;
@@ -757,9 +757,12 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
 
         var service = new AccountingReportDataService(companyData, filters) { _displayCode = currency };
         var income = service.IncomeInRange();
+        var byCategoryId = service.GroupExpensesByCategory(service.IncomeExpenses(), service.GetCategoryIdForProduct, "");
+        if (income.PayRunMileage != 0m && !string.IsNullOrEmpty(companyData.Settings.MileageCategoryId))
+            byCategoryId[companyData.Settings.MileageCategoryId] = byCategoryId.GetValueOrDefault(companyData.Settings.MileageCategoryId) + income.PayRunMileage;
         return new IncomeStatementFigures(
             currency, false, income.RevenueByCategory.Values.Sum(), income.Refunds, income.CostOfGoods, income.CostPending,
-            service.GroupExpensesByCategory(service.IncomeExpenses(), service.GetCategoryIdForProduct, ""),
+            byCategoryId,
             income.Wages, income.EmployerContributions, income.PayrollPending, income.BadDebts, income.BadDebtsPending,
             income.Depreciation, income.GainOnDisposal, income.AssetsPending, income.NetIncome,
             CountWaitingForRates(currency) > 0);
@@ -793,16 +796,18 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             companyData.Payments, InvoicesById, RangeStart, RangeEnd, ToDisplay);
 
         // A pay run costs its gross pay and the employer's contributions on its pay date, in the company's currency.
-        decimal wages = 0m, employer = 0m;
+        decimal wages = 0m, employer = 0m, payRunMileage = 0m;
         var payrollPending = false;
         foreach (var run in PayrollBooks.RecordedRuns(companyData).Where(r => IsInDateRange(r.PayDate)))
         {
             var gross = DisplayCurrency.FromNative(run.TotalGross, GetCurrencyCode(), DisplayCode, run.PayDate.Date);
             var share = DisplayCurrency.FromNative(run.TotalEmployerShare, GetCurrencyCode(), DisplayCode, run.PayDate.Date);
-            if (gross is { } g && share is { } e)
+            var mileage = DisplayCurrency.FromNative(run.TotalMileage, GetCurrencyCode(), DisplayCode, run.PayDate.Date);
+            if (gross is { } g && share is { } e && mileage is { } m)
             {
                 wages += g;
                 employer += e;
+                payRunMileage += m;
             }
             else
             {
@@ -812,15 +817,19 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
 
         var (depreciation, gainOnDisposal, assetsPending) = AssetFiguresInRange();
 
+        var byCategory = GroupExpensesByCategory(expenses);
+        if (payRunMileage != 0m && companyData.GetCategory(companyData.Settings.MileageCategoryId ?? "")?.Name is { } mileageName)
+            byCategory[mileageName] = byCategory.GetValueOrDefault(mileageName) + payRunMileage;
+
         return new IncomeFigures(
             GroupTransactionsByCategory(revenues), refunds,
             revenues.Sum(r => ToDisplay(CostOfGoodsAggregator.CostOfGoodsSoldUSD(r), r.Date))
                 - CostOfGoodsAggregator.ReturnedCostDisplay(companyData!, RangeStart, RangeEnd, collectedOnly: false, ToDisplay),
-            GroupExpensesByCategory(expenses), wages, employer, depreciation, gainOnDisposal,
+            byCategory, wages, employer, depreciation, gainOnDisposal,
             assetsPending, payrollPending,
             // A sale waiting for its stock's cost counts none yet, so the figures that subtract cost of goods sold aren't known (Calculations.md §14).
             CostOfGoodsAggregator.IsCostOfGoodsPending(revenues), badDebts,
-            RefundAggregator.AnyBadDebtWaiting(companyData.Payments, RangeStart, RangeEnd));
+            RefundAggregator.AnyBadDebtWaiting(companyData.Payments, RangeStart, RangeEnd), payRunMileage);
     }
 
     private void AddEmptyIncomeStatement(AccountingTableData data, AccountingTerms t)

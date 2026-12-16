@@ -798,6 +798,133 @@ public class TaxSummaryTests : IDisposable
         Assert.Empty(summary.Problems);
     }
 
+    /// <summary>The "Mileage paid back" category, with an expense of that amount in it.</summary>
+    private static string PaidBack(CompanyData data, decimal amount)
+    {
+        var (productId, categoryId) = MileagePayback.EnsureMileageProduct(data);
+        data.Expenses.Add(new Expense
+        {
+            Id = $"E{data.Expenses.Count + 1}", Date = new DateTime(Year, 5, 1), OriginalCurrency = CurrencyOf(data),
+            Amount = amount, Total = amount, TotalUSD = amount,
+            LineItems = [new LineItem { ProductId = productId, Description = "Mileage", Quantity = 1, UnitPrice = amount }]
+        });
+        return categoryId;
+    }
+
+    private static PayRun MileageRun(CompanyData data, string id, decimal gross, decimal mileage, PayRunStatus status = PayRunStatus.Approved) =>
+        new()
+        {
+            Id = id, PayDate = new DateTime(Year, 6, 30), Status = status,
+            Lines = [new PayRunLine { GrossPay = gross, Mileage = mileage }]
+        };
+
+    [Fact]
+    public void MileagePaidBack_GuessesLine9060AndC27b()
+    {
+        Assert.Equal("9060", TaxLineGuess.For(TaxForm.T2125, "Mileage paid back"));
+        Assert.Equal("C27b", TaxLineGuess.For(TaxForm.ScheduleC, "Mileage paid back"));
+    }
+
+    [Fact]
+    public async Task MileagePaidBack_IsNotCutByBusinessUse_OnTheVehicleLine()
+    {
+        var data = Canadian();
+        Sell(data, 20000m);
+        Spend(data, "Vehicle Fuel", 1000m);
+        var categoryId = PaidBack(data, 300m);
+        data.TaxCategoryLines.Add(new TaxCategoryLine { CategoryId = categoryId, Form = TaxForm.T2125, Line = "9281" });
+        data.TaxSummaryYears.Add(new TaxSummaryYear { Year = Year, VehiclePercent = 50m });
+        await UseCadRateAsync(data);
+
+        var summary = TaxSummaryService.Build(data, TaxForm.T2125, Year);
+
+        Assert.Equal(800m, Amount(summary, "9281"));
+        Assert.Contains(Line(summary, "9281")!.Sources, s => s.Name == "Mileage paid back" && s.Amount == 300m);
+    }
+
+    [Fact]
+    public void MileagePaidBack_IsKept_WithTheStandardMileageRate()
+    {
+        var data = American();
+        Sell(data, 20000m);
+        Spend(data, "Vehicle Fuel", 500m);
+        var categoryId = PaidBack(data, 300m);
+        data.TaxCategoryLines.Add(new TaxCategoryLine { CategoryId = categoryId, Form = TaxForm.ScheduleC, Line = "C9" });
+        data.TaxSummaryYears.Add(StandardRateYear(Year));
+        Drive(data, new DateTime(Year, 3, 1), 1000m);
+
+        var summary = TaxSummaryService.Build(data, TaxForm.ScheduleC, Year);
+
+        Assert.Equal(700m + 300m, Amount(summary, "C9"));
+        Assert.Equal(["Standard mileage rate", "Mileage paid back"], Line(summary, "C9")!.Sources.Select(s => s.Name).ToList());
+    }
+
+    [Fact]
+    public async Task PayRunMileage_CountsUnderTheMileageCategory()
+    {
+        var data = Canadian();
+        var (_, categoryId) = MileagePayback.EnsureMileageProduct(data);
+        data.PayRuns.Add(MileageRun(data, "PR1", 2000m, 120m));
+        await UseCadRateAsync(data);
+
+        var figures = Figures(data, "CAD");
+
+        Assert.Equal(120m, figures.ExpenseByCategoryId[categoryId]);
+        Assert.Equal(2000m, figures.Wages);
+        Assert.Equal(-2120m, figures.NetIncome);
+        Assert.Equal(120m, PayrollBooks.MileageBetween(data, new DateTime(Year, 1, 1), YearEnd));
+    }
+
+    [Fact]
+    public async Task VoidedPayRunMileage_CancelsOut()
+    {
+        var data = Canadian();
+        var (_, categoryId) = MileagePayback.EnsureMileageProduct(data);
+        data.PayRuns.Add(MileageRun(data, "PR1", 2000m, 120m, PayRunStatus.Void));
+        var reversal = MileageRun(data, "PR2", -2000m, -120m);
+        reversal.VoidsPayRunId = "PR1";
+        data.PayRuns.Add(reversal);
+        await UseCadRateAsync(data);
+
+        var figures = Figures(data, "CAD");
+
+        Assert.Equal(0m, figures.ExpenseByCategoryId.GetValueOrDefault(categoryId));
+        Assert.Equal(0m, figures.Wages);
+        Assert.Equal(0m, PayrollBooks.MileageBetween(data, new DateTime(Year, 1, 1), YearEnd));
+    }
+
+    [Fact]
+    public void TwoBusinessCars_AddTheCombinedNote()
+    {
+        var data = American();
+        Sell(data, 5000m);
+        data.Cars.Add(new Car { Id = "CAR-1", Name = "Van", Kind = CarKind.Business });
+        data.Cars.Add(new Car { Id = "CAR-2", Name = "Truck", Kind = CarKind.Business });
+        data.Trips.Add(new Trip { Id = "T1", CarId = "CAR-1", Date = new DateTime(Year, 3, 1), WhereTo = "A", Purpose = "B", Distance = 10m });
+        data.Trips.Add(new Trip { Id = "T2", CarId = "CAR-2", Date = new DateTime(Year, 3, 2), WhereTo = "A", Purpose = "B", Distance = 10m });
+
+        var two = TaxSummaryService.Build(data, TaxForm.ScheduleC, Year);
+        data.Cars.RemoveAt(1);
+        var one = TaxSummaryService.Build(data, TaxForm.ScheduleC, Year);
+
+        Assert.Contains("Business use combines all your business cars.", two.Notes);
+        Assert.DoesNotContain("Business use combines all your business cars.", one.Notes);
+    }
+
+    [Fact]
+    public void StandardMileageRate_UsesBusinessCarsOnly()
+    {
+        var data = American();
+        data.TaxSummaryYears.Add(StandardRateYear(Year));
+        Drive(data, new DateTime(Year, 3, 1), 100m);
+        data.Cars.Add(new Car { Id = "CAR-P", Name = "Sam's", Kind = CarKind.Personal, OwnerName = "Sam" });
+        data.Trips.Add(new Trip { Id = "TP", CarId = "CAR-P", Date = new DateTime(Year, 3, 2), WhereTo = "A", Purpose = "B", Distance = 500m });
+
+        var summary = TaxSummaryService.Build(data, TaxForm.ScheduleC, Year);
+
+        Assert.Equal(70m, Amount(summary, "C9"));
+    }
+
     [Fact]
     public void StandardRate_WithoutTripsOrAKnownRate_IsAProblem()
     {
