@@ -707,7 +707,7 @@ public class SampleCompanyService
             });
     }
 
-    /// <summary>Adds 40 business trips spread over the year before the reference date and the part of its own year up to it.</summary>
+    /// <summary>Adds a business car and 40 trips in it spread over the year before the reference date and the part of its own year up to it.</summary>
     internal static void AddSampleTrips(CompanyData data, DateTime referenceDate)
     {
         if (data.Trips.Count > 0) return;
@@ -728,6 +728,8 @@ public class SampleCompanyService
         var ids = new IdGenerator(data);
         var start = new DateTime(referenceDate.Year - 1, 1, 1);
         var span = (referenceDate.Date - start).Days;
+        var car = new Car { Id = ids.NextCarId(), Name = "Ford F-150", Kind = CarKind.Business, CreatedAt = start };
+        data.Cars.Add(car);
         for (var i = 0; i < count; i++)
         {
             var date = start.AddDays(i * span / count);
@@ -735,6 +737,7 @@ public class SampleCompanyService
             data.Trips.Add(new Trip
             {
                 Id = ids.NextTripId(),
+                CarId = car.Id,
                 Date = date,
                 WhereTo = stop.WhereTo,
                 Purpose = stop.Purpose,
@@ -744,24 +747,28 @@ public class SampleCompanyService
         }
     }
 
-    /// <summary>Sets one odometer row per year with trips so business use comes to about 70%, each year starting where the last ended.</summary>
+    /// <summary>Sets one odometer row per business car and year with trips so business use comes to about 70%, each year starting where the last ended.</summary>
     internal static void FitSampleOdometers(CompanyData data)
     {
         data.MileageYears.Clear();
 
-        var reading = 41800m;
-        foreach (var year in data.Trips.Select(t => t.Date.Year).Distinct().Order())
+        foreach (var car in data.Cars.Where(c => c.Kind == CarKind.Business))
         {
-            var business = data.Trips.Where(t => t.Date.Year == year).Sum(t => t.Distance);
-            var end = reading + Math.Round(business / 0.7m, 0, MidpointRounding.AwayFromZero);
-            data.MileageYears.Add(new MileageYear
+            var trips = data.Trips.Where(t => t.CarId == car.Id).ToList();
+            var reading = 41800m;
+            foreach (var year in trips.Select(t => t.Date.Year).Distinct().Order())
             {
-                Year = year,
-                Vehicle = "2021 Ford Transit Connect",
-                OdometerStart = reading,
-                OdometerEnd = end
-            });
-            reading = end;
+                var business = trips.Where(t => t.Date.Year == year).Sum(t => t.Distance);
+                var end = reading + Math.Round(business / 0.7m, 0, MidpointRounding.AwayFromZero);
+                data.MileageYears.Add(new MileageYear
+                {
+                    Year = year,
+                    CarId = car.Id,
+                    OdometerStart = reading,
+                    OdometerEnd = end
+                });
+                reading = end;
+            }
         }
     }
 

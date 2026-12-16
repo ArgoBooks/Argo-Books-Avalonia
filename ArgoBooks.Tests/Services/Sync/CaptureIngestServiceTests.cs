@@ -1,4 +1,6 @@
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.Mileage;
+using ArgoBooks.Core.Services.Mileage;
 using ArgoBooks.Core.Services.Sync;
 using Xunit;
 
@@ -252,7 +254,40 @@ public class CaptureIngestServiceTests
         Assert.Throws<ArgumentException>(() => CaptureIngestService.Ingest(data, NewTripDto(distance, whereTo)));
 
         Assert.Empty(data.Trips);
+        Assert.Empty(data.Cars);
         Assert.Empty(data.Expenses);
         Assert.Empty(data.IngestedScanUids);
+    }
+
+    [Fact]
+    public void IngestTrip_UsesTheMainCar()
+    {
+        var data = NewCompany();
+        var truck = new Car { Id = "CAR-00001", Name = "Truck", Kind = CarKind.Business };
+        var van = new Car { Id = "CAR-00002", Name = "Van", Kind = CarKind.Business };
+        data.Cars.AddRange([truck, van]);
+        data.Trips.Add(new Trip { Id = "TRIP-00001", CarId = truck.Id, Date = new DateTime(2026, 1, 5), Distance = 10m });
+        data.Trips.Add(new Trip { Id = "TRIP-00002", CarId = van.Id, Date = new DateTime(2026, 5, 5), Distance = 10m });
+
+        var id = CaptureIngestService.Ingest(data, NewTripDto());
+
+        var trip = Assert.Single(data.Trips, t => t.Id == id);
+        Assert.Equal(van.Id, trip.CarId);
+        Assert.Null(trip.DriverEmployeeId);
+        Assert.Equal("You", MileageLog.DriverName(data, trip));
+        Assert.Equal(2, data.Cars.Count);
+    }
+
+    [Fact]
+    public void IngestTrip_MakesMyCar_WhenNoneExist()
+    {
+        var data = NewCompany();
+
+        CaptureIngestService.Ingest(data, NewTripDto());
+
+        var car = Assert.Single(data.Cars);
+        Assert.Equal("My car", car.Name);
+        Assert.Equal(CarKind.Business, car.Kind);
+        Assert.Equal(car.Id, Assert.Single(data.Trips).CarId);
     }
 }

@@ -54,9 +54,6 @@ public static class MileagePdfRenderer
 
                 col.Item().Column(c =>
                 {
-                    string vehicle = string.IsNullOrWhiteSpace(readings?.Vehicle) ? NotEntered : readings!.Vehicle;
-
-                    LabelledRow(c, string.Empty, "Vehicle", vehicle, 0, 260);
                     LabelledRow(c, string.Empty, "Unit", unit == Enums.DistanceUnit.Miles ? "Miles" : "Kilometres", 0, 260);
                     LabelledRow(c, string.Empty, "Odometer at the start of the year", Distance(readings?.OdometerStart), 0, 260);
                     LabelledRow(c, string.Empty, "Odometer at the end of the year", Distance(readings?.OdometerEnd), 0, 260);

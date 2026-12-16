@@ -5,31 +5,15 @@
              xmlns:vm="using:ArgoBooks.ViewModels"
              xmlns:controls="using:ArgoBooks.Controls"
              xmlns:table="using:ArgoBooks.Controls.ArgoTable"
-             xmlns:converters="using:ArgoBooks.Converters"
-             xmlns:behaviors="using:ArgoBooks.Behaviors"
              xmlns:loc="using:ArgoBooks.Localization"
              xmlns:icons="using:ArgoBooks"
              mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="800"
              x:Class="ArgoBooks.Views.MileagePage"
              x:DataType="vm:MileagePageViewModel">
 
-    <UserControl.Styles>
-        <Style Selector="TextBlock.field-label">
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="FontWeight" Value="Medium" />
-            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-        </Style>
-        <Style Selector="TextBlock.unit">
-            <Setter Property="FontSize" Value="14" />
-            <Setter Property="Margin" Value="8,0,0,0" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-        </Style>
-    </UserControl.Styles>
-
     <Panel>
     <Grid RowDefinitions="*">
-        <Grid Grid.Row="0" RowDefinitions="Auto,Auto,*" Margin="24">
+        <Grid Grid.Row="0" RowDefinitions="Auto,*" Margin="24">
             <controls:StatCardsRow Grid.Row="0" Margin="0,0,0,24">
                 <controls:StatCard Label="{Binding BusinessLabel}"
                                    Value="{Binding BusinessDistanceText}"
@@ -47,67 +31,7 @@
                                    IconColor="Success" />
             </controls:StatCardsRow>
 
-            <!-- Read back only when a box loses focus, so a half-typed reading never becomes an undo step. -->
-            <Border Grid.Row="1"
-                    Background="{DynamicResource SurfaceBrush}"
-                    BorderBrush="{DynamicResource BorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="12"
-                    Padding="24,16"
-                    Margin="0,0,0,24">
-                <StackPanel Spacing="10">
-                    <Grid ColumnDefinitions="2*,16,*,16,*">
-                        <StackPanel Grid.Column="0" Spacing="6">
-                            <TextBlock Classes="field-label" Text="{loc:Loc Vehicle}" />
-                            <TextBox Text="{Binding Vehicle, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                                     Classes="form-input"
-                                     MaxLength="100" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="2" Spacing="6">
-                            <TextBlock Classes="field-label" Text="{loc:Loc 'Start of year'}" />
-                            <Grid ColumnDefinitions="*,Auto">
-                                <TextBox Grid.Column="0"
-                                         Text="{Binding OdometerStart, Mode=TwoWay, UpdateSourceTrigger=LostFocus, Converter={x:Static converters:OptionalDecimalConverter.Instance}, ConverterParameter=0.#}"
-                                         Classes="form-input"
-                                         MaxLength="10"
-                                         behaviors:NumericInputBehavior.IsDecimalOnly="True" />
-                                <TextBlock Grid.Column="1" Classes="unit" Text="{Binding UnitText}" />
-                            </Grid>
-                        </StackPanel>
-                        <StackPanel Grid.Column="4" Spacing="6">
-                            <TextBlock Classes="field-label" Text="{loc:Loc 'End of year'}" />
-                            <Grid ColumnDefinitions="*,Auto">
-                                <TextBox Grid.Column="0"
-                                         Text="{Binding OdometerEnd, Mode=TwoWay, UpdateSourceTrigger=LostFocus, Converter={x:Static converters:OptionalDecimalConverter.Instance}, ConverterParameter=0.#}"
-                                         Classes="form-input"
-                                         MaxLength="10"
-                                         behaviors:NumericInputBehavior.IsDecimalOnly="True" />
-                                <TextBlock Grid.Column="1" Classes="unit" Text="{Binding UnitText}" />
-                            </Grid>
-                        </StackPanel>
-                    </Grid>
-
-                    <TextBlock Text="{loc:Loc 'If you got or sold the vehicle during the year, use the reading on that day.'}"
-                               FontSize="12"
-                               TextWrapping="Wrap"
-                               Foreground="{DynamicResource TextTertiaryBrush}" />
-
-                    <StackPanel Orientation="Horizontal" Spacing="8"
-                                IsVisible="{Binding ReadingsProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                        <PathIcon Data="{x:Static icons:Icons.Warning}"
-                                  Width="16" Height="16"
-                                  VerticalAlignment="Center"
-                                  Foreground="{DynamicResource WarningBrush}" />
-                        <TextBlock Text="{Binding ReadingsProblem}"
-                                   FontSize="13"
-                                   TextWrapping="Wrap"
-                                   VerticalAlignment="Center"
-                                   Foreground="{DynamicResource TextPrimaryBrush}" />
-                    </StackPanel>
-                </StackPanel>
-            </Border>
-
-            <table:ArgoTable Grid.Row="2"
+            <table:ArgoTable Grid.Row="1"
                              Title="{loc:Loc 'Trips'}"
                              ItemsSource="{Binding Trips}"
                              SearchQuery="{Binding SearchQuery, Mode=TwoWay}"

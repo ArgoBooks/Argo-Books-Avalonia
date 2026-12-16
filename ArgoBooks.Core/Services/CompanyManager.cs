@@ -8,6 +8,7 @@ using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.Mileage;
 using ArgoBooks.Core.Utilities;
 
 namespace ArgoBooks.Core.Services;
@@ -947,6 +948,9 @@ public class CompanyManager : IDisposable
             RecordImportedRefundsIfNeeded(CompanyData);
             LinkRecurringSourcesIfNeeded(CompanyData);
             ReactivateArchivedCustomers(CompanyData);
+
+            // Not marked as a change, so opening a file never asks to save it; the next open gives the same trips the same car.
+            MileageLog.AssignCarless(CompanyData);
 
             CurrentFilePath = filePath;
             _currentPassword = password;

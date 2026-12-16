@@ -11,14 +11,13 @@ using ArgoBooks.Services;
 using ArgoBooks.Shared.Telemetry;
 using ArgoBooks.Utilities;
 using Avalonia.Platform.Storage;
-using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace ArgoBooks.ViewModels;
 
 /// <summary>
-/// ViewModel for the Mileage page, which lists a year's business trips with the vehicle's odometer readings for that year.
+/// ViewModel for the Mileage page, which lists a year's trips with the business use worked out from the odometer readings.
 /// </summary>
 public partial class MileagePageViewModel : SortablePageViewModelBase
 {
@@ -130,14 +129,6 @@ public partial class MileagePageViewModel : SortablePageViewModelBase
     [ObservableProperty]
     private string _readingsHint = string.Empty;
 
-    /// <summary>Shown under the odometer box when the readings are unusable or the trips don't fit inside them.</summary>
-    [ObservableProperty]
-    private string _readingsProblem = string.Empty;
-
-    /// <summary>The unit's name as it reads after a number other than one, for the odometer boxes.</summary>
-    [ObservableProperty]
-    private string _unitText = string.Empty;
-
     [ObservableProperty]
     private string _emptyTitle = string.Empty;
 
@@ -149,121 +140,15 @@ public partial class MileagePageViewModel : SortablePageViewModelBase
         bool km = summary.Unit == DistanceUnit.Kilometres;
         BusinessLabel = km ? "Business km".Translate() : "Business miles".Translate();
         TotalLabel = km ? "Total km".Translate() : "Total miles".Translate();
-        UnitText = MileageLog.UnitText(summary.Unit, 0m);
 
         BusinessDistanceText = MileageLog.FormatDistance(summary.BusinessDistance, summary.Unit);
         TotalDistanceText = summary.TotalDistance is { } total ? MileageLog.FormatDistance(total, summary.Unit) : "—";
         BusinessUseText = summary.BusinessPercent is { } percent ? MileageLog.FormatNumber(percent) + "%" : "—";
         ReadingsHint = summary.HasReadings ? string.Empty : "Add the odometer readings below.".Translate();
-        ReadingsProblem = summary.TripsExceedReadings
-            ? "Your trips add up to more than the odometer readings show for {0}.".TranslateFormat(summary.Year)
-            : summary.HasReadings && summary.TotalDistance is null
-                ? "The reading at the end of the year needs to be higher than the one at the start.".Translate()
-                : string.Empty;
 
         EmptyTitle = "No trips in {0}".TranslateFormat(summary.Year);
         CanExport = summary.TripCount > 0;
     }
-
-    #endregion
-
-    #region Odometer
-
-    [ObservableProperty]
-    private string _vehicle = string.Empty;
-
-    [ObservableProperty]
-    private decimal? _odometerStart;
-
-    [ObservableProperty]
-    private decimal? _odometerEnd;
-
-    /// <summary>Set while the page puts the stored values in the boxes, so they are not read back as typed.</summary>
-    private bool _showingReadings;
-
-    /// <summary>The year the boxes hold, which a change is stored against.</summary>
-    private int? _readingsYear;
-
-    partial void OnVehicleChanged(string value) => ReadingTyped();
-
-    partial void OnOdometerStartChanged(decimal? value) => ReadingTyped();
-
-    partial void OnOdometerEndChanged(decimal? value) => ReadingTyped();
-
-    /// <summary>Waits until the box has finished handing over its text, so putting the kept value back reaches the box.</summary>
-    private void ReadingTyped()
-    {
-        if (!_showingReadings)
-            Dispatcher.UIThread.Post(CommitReadings);
-    }
-
-    private void ShowReadings(int year, MileageYear? stored)
-    {
-        _showingReadings = true;
-        _readingsYear = year;
-        Vehicle = stored?.Vehicle ?? string.Empty;
-        OdometerStart = stored?.OdometerStart;
-        OdometerEnd = stored?.OdometerEnd;
-        _showingReadings = false;
-    }
-
-    /// <summary>Stores the vehicle and readings for the year, each change as one undo step.</summary>
-    private void CommitReadings()
-    {
-        if (App.CompanyManager?.CompanyData is not { } data || _readingsYear is not { } year)
-            return;
-
-        var stored = MileageLog.YearOf(data, year);
-        var vehicle = Vehicle.Trim();
-        var start = Reading(OdometerStart, stored?.OdometerStart);
-        var end = Reading(OdometerEnd, stored?.OdometerEnd);
-
-        if (vehicle == (stored?.Vehicle ?? string.Empty) && start == stored?.OdometerStart && end == stored?.OdometerEnd)
-        {
-            ShowReadings(year, stored);
-            return;
-        }
-
-        // The year's row is only made once something in it changes, so undoing that first change takes the row away again.
-        var row = stored ?? new MileageYear { Year = year };
-        var before = stored?.Clone();
-        if (stored == null)
-            data.MileageYears.Add(row);
-
-        row.Vehicle = vehicle;
-        row.OdometerStart = start;
-        row.OdometerEnd = end;
-        var after = row.Clone();
-
-        void Apply(MileageYear? state)
-        {
-            if (state == null)
-            {
-                data.MileageYears.Remove(row);
-            }
-            else
-            {
-                if (!data.MileageYears.Contains(row))
-                    data.MileageYears.Add(row);
-                row.Vehicle = state.Vehicle;
-                row.OdometerStart = state.OdometerStart;
-                row.OdometerEnd = state.OdometerEnd;
-            }
-            data.MarkAsModified();
-        }
-
-        data.MarkAsModified();
-        App.UndoRedoManager.RecordAction(new DelegateAction($"Edit mileage year '{year}'", () => Apply(before), () => Apply(after)));
-        LoadTrips();
-    }
-
-    /// <summary>An emptied box clears the reading, and a negative one keeps the stored reading.</summary>
-    private static decimal? Reading(decimal? typed, decimal? stored) => typed switch
-    {
-        null => null,
-        < 0 => stored,
-        { } value => MileageLog.RoundDistance(value)
-    };
 
     #endregion
 
@@ -327,7 +212,7 @@ public partial class MileagePageViewModel : SortablePageViewModelBase
 
     #region Data Loading
 
-    /// <summary>Reads the chosen year's trips and readings again.</summary>
+    /// <summary>Reads the chosen year's trips and business use again.</summary>
     public void LoadTrips()
     {
         _allTrips.Clear();
@@ -344,7 +229,6 @@ public partial class MileagePageViewModel : SortablePageViewModelBase
 
         _allTrips.AddRange(MileageLog.TripsIn(data, year).Select(t => new TripDisplayItem(t, summary.Unit)));
         UpdateStatistics(summary);
-        ShowReadings(year, MileageLog.YearOf(data, year));
         FilterTrips();
     }
 
@@ -403,7 +287,7 @@ public partial class MileagePageViewModel : SortablePageViewModelBase
                 return;
 
             var summary = MileageLog.For(data, year);
-            var readings = MileageLog.YearOf(data, year)?.Clone();
+            var readings = MileageLog.MainCar(data) is { } car ? MileageLog.ReadingsFor(data, car.Id, year)?.Clone() : null;
             var trips = MileageLog.TripsIn(data, year).Select(t => t.Clone()).ToList();
             var company = data.Settings.Company;
             byte[] bytes = await Task.Run(() => MileagePdfRenderer.Render(summary, readings, trips, company));

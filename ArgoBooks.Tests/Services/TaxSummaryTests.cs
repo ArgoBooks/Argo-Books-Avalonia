@@ -14,6 +14,7 @@ using ArgoBooks.Core.Models.TaxReturn;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.Mileage;
 using ArgoBooks.Core.Services.TaxReturn;
 using Xunit;
 
@@ -133,10 +134,14 @@ public class TaxSummaryTests : IDisposable
         data.TaxCategoryLines.Add(new TaxCategoryLine { CategoryId = "CAT-" + category, Form = form, Line = line });
 
     private static void Drive(CompanyData data, DateTime date, decimal distance) =>
-        data.Trips.Add(new Trip { Id = $"TRIP-{data.Trips.Count + 1:D5}", Date = date, WhereTo = "Client", Purpose = "Site visit", Distance = distance });
+        data.Trips.Add(new Trip
+        {
+            Id = $"TRIP-{data.Trips.Count + 1:D5}", CarId = MileageLog.EnsureMainCar(data).Id,
+            Date = date, WhereTo = "Client", Purpose = "Site visit", Distance = distance
+        });
 
     private static void Readings(CompanyData data, int year, decimal? start, decimal? end) =>
-        data.MileageYears.Add(new MileageYear { Year = year, OdometerStart = start, OdometerEnd = end });
+        data.MileageYears.Add(new MileageYear { Year = year, CarId = MileageLog.EnsureMainCar(data).Id, OdometerStart = start, OdometerEnd = end });
 
     private static TaxSummaryYear StandardRateYear(int year, decimal vehiclePercent = 100m) =>
         new() { Year = year, VehiclePercent = vehiclePercent, UseStandardMileageRate = true };

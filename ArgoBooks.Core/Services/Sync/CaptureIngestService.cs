@@ -77,7 +77,7 @@ public static class CaptureIngestService
         return id;
     }
 
-    /// <summary>Adds a phone trip to the mileage log, or returns null when the phone's id was already added.</summary>
+    /// <summary>Adds a phone trip to the main car with the user as the driver, or returns null when the phone's id was already added.</summary>
     private static string? IngestTrip(CompanyData data, CapturedTrip trip, string scanUid)
     {
         var distance = MileageLog.RoundDistance(trip.Distance);
@@ -91,10 +91,12 @@ public static class CaptureIngestService
             && (data.IngestedScanUids.Contains(scanUid) || data.Trips.Any(t => t.PhoneUid == scanUid)))
             return null;
 
+        var carId = MileageLog.EnsureMainCar(data).Id;
         var id = new IdGenerator(data).NextTripId();
         data.Trips.Add(new Trip
         {
             Id = id,
+            CarId = carId,
             Date = trip.Date.Date,
             WhereTo = trip.WhereTo.Trim(),
             Purpose = trip.Purpose.Trim(),

@@ -24,7 +24,7 @@ public class MileagePdfRendererTests
     [Fact]
     public void AMileageLog_Renders()
     {
-        var readings = new MileageYear { Year = 2025, Vehicle = "Ford Transit", OdometerStart = 10000m, OdometerEnd = 14000m };
+        var readings = new MileageYear { Year = 2025, CarId = "CAR-00001", OdometerStart = 10000m, OdometerEnd = 14000m };
         var summary = new MileageSummary(2025, DistanceUnit.Kilometres, 2, 60.5m, true, 4000m);
 
         AssertPdf(MileagePdfRenderer.Render(summary, readings, Trips, new CompanyInfo { Name = "Acme" }));

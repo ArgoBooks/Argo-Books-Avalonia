@@ -3,7 +3,7 @@ using ArgoBooks.Core.Enums;
 namespace ArgoBooks.Core.Models.Mileage;
 
 /// <summary>
-/// One year's trips and odometer readings; <paramref name="TotalDistance"/> is null unless both readings are set and the end is above the start.
+/// One year's trips and odometer readings across the business cars driven that year; <paramref name="TotalDistance"/> is null unless every one of them has both readings with the end above the start.
 /// </summary>
 public sealed record MileageSummary(
     int Year,
@@ -11,16 +11,18 @@ public sealed record MileageSummary(
     int TripCount,
     decimal BusinessDistance,
     bool HasReadings,
-    decimal? TotalDistance)
+    decimal? TotalDistance,
+    bool AnyCarExceeds = false,
+    int BusinessCarCount = 0)
 {
-    /// <summary>The business share of all driving, which is only meaningful when the trips fit inside the readings.</summary>
+    /// <summary>The business share of all driving, which is only meaningful when every car's trips fit inside its readings.</summary>
     public decimal? BusinessPercent =>
-        TotalDistance > 0 && BusinessDistance <= TotalDistance
+        !TripsExceedReadings && TotalDistance > 0 && BusinessDistance <= TotalDistance
             ? Math.Round(BusinessDistance / TotalDistance.Value * 100m, 1, MidpointRounding.AwayFromZero)
             : null;
 
-    /// <summary>Whether the trips add up to more than the readings allow.</summary>
-    public bool TripsExceedReadings => HasReadings && BusinessDistance > (TotalDistance ?? 0);
+    /// <summary>Whether the trips add up to more than the readings allow, for the cars together or for any one of them.</summary>
+    public bool TripsExceedReadings => AnyCarExceeds || (HasReadings && BusinessDistance > (TotalDistance ?? 0));
 
     /// <summary>The percent to show from the log, which is nothing for a year with no trips.</summary>
     public decimal? LogPercent => TripCount > 0 ? BusinessPercent : null;

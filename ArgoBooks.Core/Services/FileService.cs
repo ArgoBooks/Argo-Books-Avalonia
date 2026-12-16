@@ -484,6 +484,7 @@ public class FileService(
         var contractorSlipAmountsTask = ReadJsonAsync<List<Models.Entities.ContractorSlipAmount>>(tempDirectory, "contractorSlipAmounts.json", cancellationToken);
         var taxCategoryLinesTask  = ReadJsonAsync<List<Models.Entities.TaxCategoryLine>>(tempDirectory, "taxCategoryLines.json", cancellationToken);
         var taxSummaryYearsTask   = ReadJsonAsync<List<Models.Entities.TaxSummaryYear>>(tempDirectory, "taxSummaryYears.json", cancellationToken);
+        var carsTask              = ReadJsonAsync<List<Models.Mileage.Car>>(tempDirectory, "cars.json", cancellationToken);
         var tripsTask             = ReadJsonAsync<List<Models.Mileage.Trip>>(tempDirectory, "trips.json", cancellationToken);
         var mileageYearsTask      = ReadJsonAsync<List<Models.Mileage.MileageYear>>(tempDirectory, "mileageYears.json", cancellationToken);
 
@@ -504,7 +505,7 @@ public class FileService(
             invoiceTemplatesTask, eventLogTask, pendingConversionsTask,
             forecastRecordsTask, bankImportSessionsTask,
             employeesTask, payRunsTask, assetsTask, salesTaxFilingsTask, ownerMoneyTask, loansTask, loanEntriesTask, contractorSlipAmountsTask,
-            taxCategoryLinesTask, taxSummaryYearsTask, tripsTask, mileageYearsTask,
+            taxCategoryLinesTask, taxSummaryYearsTask, carsTask, tripsTask, mileageYearsTask,
             pairedDevicesTask, ingestedScanUidsTask
         ];
 
@@ -564,6 +565,7 @@ public class FileService(
             ContractorSlipAmounts = contractorSlipAmountsTask.Result ?? [],
             TaxCategoryLines = taxCategoryLinesTask.Result ?? [],
             TaxSummaryYears = taxSummaryYearsTask.Result ?? [],
+            Cars = carsTask.Result ?? [],
             Trips = tripsTask.Result ?? [],
             MileageYears = mileageYearsTask.Result ?? [],
             PairedDevices = pairedDevicesTask.Result ?? [],
@@ -642,6 +644,7 @@ public class FileService(
         Add("contractorSlipAmounts.json", data.ContractorSlipAmounts);
         Add("taxCategoryLines.json", data.TaxCategoryLines);
         Add("taxSummaryYears.json", data.TaxSummaryYears);
+        Add("cars.json", data.Cars);
         Add("trips.json", data.Trips);
         Add("mileageYears.json", data.MileageYears);
         Add("pairedDevices.json", data.PairedDevices);
