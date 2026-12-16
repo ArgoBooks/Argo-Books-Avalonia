@@ -231,6 +231,7 @@ public partial class App : Application
     public static OwnerMoneyModalsViewModel? OwnerMoneyModalsViewModel => _appShellViewModel?.OwnerMoneyModalsViewModel;
     public static LoanModalsViewModel? LoanModalsViewModel => _appShellViewModel?.LoanModalsViewModel;
     public static MileageModalsViewModel? MileageModalsViewModel => _appShellViewModel?.MileageModalsViewModel;
+    public static CarModalsViewModel? CarModalsViewModel => _appShellViewModel?.CarModalsViewModel;
     public static MileagePageViewModel? MileagePageViewModel => _mileagePageViewModel;
     public static SalesTaxModalsViewModel? SalesTaxModalsViewModel => _appShellViewModel?.SalesTaxModalsViewModel;
     public static PayrollModalsViewModel? PayrollModalsViewModel => _appShellViewModel?.PayrollModalsViewModel;
@@ -5770,7 +5771,7 @@ public partial class App : Application
         });
         navigationService.RegisterPage("Mileage", param =>
         {
-            _mileagePageViewModel ??= new MileagePageViewModel(_appShellViewModel?.MileageModalsViewModel);
+            _mileagePageViewModel ??= new MileagePageViewModel(_appShellViewModel?.MileageModalsViewModel, _appShellViewModel?.CarModalsViewModel);
             _mileagePageViewModel.Open(param as int?);
             return new MileagePage { DataContext = _mileagePageViewModel };
         });

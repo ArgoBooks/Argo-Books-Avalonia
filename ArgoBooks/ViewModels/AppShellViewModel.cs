@@ -39,6 +39,7 @@ public partial class AppShellViewModel : ViewModelBase
     private OwnerMoneyModalsViewModel? _ownerMoneyModalsViewModel;
     private LoanModalsViewModel? _loanModalsViewModel;
     private MileageModalsViewModel? _mileageModalsViewModel;
+    private CarModalsViewModel? _carModalsViewModel;
     private SalesTaxModalsViewModel? _salesTaxModalsViewModel;
     private PayrollModalsViewModel? _payrollModalsViewModel;
     private PayRunModalsViewModel? _payRunModalsViewModel;
@@ -454,6 +455,20 @@ public partial class AppShellViewModel : ViewModelBase
                 OnPropertyChanged();
             }
             return _mileageModalsViewModel;
+        }
+    }
+
+    public CarModalsViewModel CarModalsViewModel
+    {
+        get
+        {
+            if (_carModalsViewModel == null)
+            {
+                _carModalsViewModel = new CarModalsViewModel();
+                _carModalsViewModel.CarsChanged += RaiseUnsavedChanges;
+                OnPropertyChanged();
+            }
+            return _carModalsViewModel;
         }
     }
 
