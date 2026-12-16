@@ -48,10 +48,28 @@ public class TaxLinesTests : IDisposable
     [InlineData("Contract Services", "8860", "C11")]
     [InlineData("Loan Interest", "8710", "C16c")]
     [InlineData("Uncategorized", null, null)]
+    [InlineData("Entertainment", "8523", null)]
+    [InlineData("Income Tax", null, null)]
+    [InlineData("Estimated Taxes", null, null)]
+    [InlineData("Sales Tax Remittance", null, null)]
+    [InlineData("GST/HST Instalments", null, null)]
+    [InlineData("Property Taxes", "9180", "C23")]
+    [InlineData("Taxes & Licenses", "8760", "C23")]
+    [InlineData("Vehicle Fuel", "9281", "C9")]
     public void EveryStarterCategory_GetsTheExpectedGuess(string name, string? t2125, string? scheduleC)
     {
         Assert.Equal(t2125, TaxLineGuess.For(TaxForm.T2125, name));
         Assert.Equal(scheduleC, TaxLineGuess.For(TaxForm.ScheduleC, name));
+    }
+
+    [Theory]
+    [InlineData("Taxi", "8760", "C23")]
+    [InlineData("Autodesk", "9281", "C9")]
+    [InlineData("Shutterstock", "8320", "C36")]
+    public void KeywordInsideAWord_IsNotAMatch(string name, string t2125, string scheduleC)
+    {
+        Assert.NotEqual(t2125, TaxLineGuess.For(TaxForm.T2125, name));
+        Assert.NotEqual(scheduleC, TaxLineGuess.For(TaxForm.ScheduleC, name));
     }
 
     [Fact]
@@ -69,6 +87,9 @@ public class TaxLinesTests : IDisposable
              "C21", "C22", "C23", "C24a", "C24b", "C25", "C26", "C27b", "C28", "C29", "C30", "C31",
              "C35", "C36", "C37", "C38", "C39", "C41", "C42"],
             TaxLines.For(TaxForm.ScheduleC).Select(l => l.Code));
+
+        Assert.False(TaxLines.Find(TaxForm.T2125, "8300")!.Pickable);
+        Assert.False(TaxLines.Find(TaxForm.ScheduleC, "C35")!.Pickable);
 
         foreach (var form in new[] { TaxForm.T2125, TaxForm.ScheduleC })
         {

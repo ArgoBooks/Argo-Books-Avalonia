@@ -13,14 +13,18 @@ public static class TaxLineGuess
     private static readonly Rule[] Rules =
     [
         new([["uncategorized"]], [], null, null),
+        // Income tax and the sales tax a business collects and remits are deductible on neither form.
+        new([["income tax", "estimated tax", "sales tax", "gst", "hst", "instalment", "installment"]], [], null, null),
         new([["travel", "trip"], ["meal", "food", "entertain"]], [], null, null),
         new([["equipment"]], ["rental", "lease", "repair"], null, null),
-        R("8523", "C24b", "meal", "entertain"),
+        // Schedule C allows no deduction for entertainment, while the T2125 takes it with meals.
+        new([["entertain"]], [], "8523", null),
+        R("8523", "C24b", "meal"),
         R("8710", "C16c", "interest"),
         R("8360", "C11", "subcontract"),
         R("8860", "C11", "contractor", "contract service", "contract labo"),
         new([["rental", "lease"], ["equipment", "vehicle", "machine"]], [], "8910", "C20a"),
-        R("9281", "C9", "vehicle", "fuel", "mileage", "toll", "parking", "auto"),
+        R("9281", "C9", "vehicle", "fuel", "mileage", "toll", "parking", "auto", "automobile", "automotive"),
         R("8521", "C8", "advertis", "marketing", "promotion"),
         R("8690", "C15", "insurance"),
         R("8710", "C27b", "bank", "card fee", "merchant", "payment processing"),
@@ -30,7 +34,7 @@ public static class TaxLineGuess
         R("8910", "C20b", "rent", "lease"),
         R("8960", "C21", "repair", "maintenance"),
         R("9200", "C24a", "travel"),
-        R("9220", "C25", "phone", "internet", "utilit", "electric", "hydro", "water", "heat"),
+        R("9220", "C25", "phone", "telephone", "internet", "utilit", "electric", "hydro", "water", "heat"),
         R("9275", "C27b", "shipping", "delivery", "freight", "postage", "courier"),
         R("8810", "C27b", "software", "subscription", "hosting", "cloud"),
         R("8810", "C18", "office"),
@@ -42,19 +46,40 @@ public static class TaxLineGuess
         R("9270", "C27b", "training", "education", "course")
     ];
 
+    // These start unrelated longer words, such as "taxi" and "autodesk", so they match only as a whole word or its plural.
+    private static readonly HashSet<string> WholeWordsOnly = ["tax", "auto"];
+
     /// <summary>The line code for the category, or null when the name gives no safe guess.</summary>
     public static string? For(TaxForm form, string categoryName)
     {
         var name = categoryName.ToLowerInvariant();
+        bool Has(string keyword) => HasWord(name, keyword);
 
         foreach (var rule in Rules)
         {
-            var matches = rule.Needs.All(group => group.Any(name.Contains))
-                          && !rule.Without.Any(name.Contains);
+            var matches = rule.Needs.All(group => group.Any(Has)) && !rule.Without.Any(Has);
             if (matches)
                 return form == TaxForm.T2125 ? rule.T2125 : rule.ScheduleC;
         }
 
         return null;
+    }
+
+    /// <summary>Whether the keyword starts a word in the name, so "vehicle" finds "Vehicles" but "stock" doesn't find "Shutterstock".</summary>
+    private static bool HasWord(string name, string keyword)
+    {
+        for (var at = name.IndexOf(keyword, StringComparison.Ordinal); at >= 0; at = name.IndexOf(keyword, at + 1, StringComparison.Ordinal))
+        {
+            if (at > 0 && char.IsLetterOrDigit(name[at - 1]))
+                continue;
+            if (!WholeWordsOnly.Contains(keyword))
+                return true;
+
+            var end = at + keyword.Length;
+            var rest = name[end..].TakeWhile(char.IsLetterOrDigit).Count();
+            if (rest == 0 || name.AsSpan(end, rest) is "s" or "es")
+                return true;
+        }
+        return false;
     }
 }
