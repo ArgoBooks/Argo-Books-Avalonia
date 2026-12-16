@@ -206,13 +206,23 @@
                                                                VerticalAlignment="Center"
                                                                Foreground="{DynamicResource TextSecondaryBrush}" />
                                                     <TextBox Grid.Column="1"
+                                                             IsVisible="{Binding !UsesMileageLog}"
                                                              Text="{Binding VehiclePercent, Mode=TwoWay, UpdateSourceTrigger=LostFocus, Converter={x:Static converters:OptionalDecimalConverter.Instance}, ConverterParameter=0.##}"
                                                              Classes="form-input" MaxLength="6"
                                                              behaviors:NumericInputBehavior.IsDecimalOnly="True" />
                                                     <TextBlock Grid.Column="2" Text="%" FontSize="14" Margin="8,0,0,0"
+                                                               IsVisible="{Binding !UsesMileageLog}"
                                                                VerticalAlignment="Center"
                                                                Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    <TextBlock Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding MileageLogText}" FontSize="14"
+                                                               IsVisible="{Binding UsesMileageLog}"
+                                                               VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
                                                 </Grid>
+                                                <Button Classes="link-button" HorizontalAlignment="Left" FontSize="14"
+                                                        Content="{loc:Loc 'Open Mileage'}"
+                                                        IsVisible="{Binding ShowsOpenMileage}"
+                                                        Command="{Binding OpenMileageCommand}" />
                                                 <Grid ColumnDefinitions="220,110,Auto" IsVisible="{Binding ShowsHomePercent}">
                                                     <TextBlock Grid.Column="0" Text="{loc:Loc 'Home used for business'}" FontSize="14"
                                                                VerticalAlignment="Center"
@@ -249,6 +259,9 @@
                                                                VerticalAlignment="Center"
                                                                Foreground="{DynamicResource TextSecondaryBrush}" />
                                                 </Grid>
+                                                <CheckBox Content="{loc:Loc 'Use the standard mileage rate'}"
+                                                          IsVisible="{Binding ShowsStandardRate}"
+                                                          IsChecked="{Binding UseStandardMileageRate, Mode=TwoWay}" />
                                             </StackPanel>
                                         </Border>
 

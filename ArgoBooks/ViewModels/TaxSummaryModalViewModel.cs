@@ -78,7 +78,17 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
 
     public bool ShowsSquareFeet => ShowsFigures && !IsT2125;
 
-    public bool ShowsBusinessUse => ShowsVehicle || ShowsHomePercent || ShowsSquareFeet;
+    public bool ShowsStandardRate => ShowsFigures && !IsT2125;
+
+    public bool ShowsBusinessUse => ShowsVehicle || ShowsHomePercent || ShowsSquareFeet || ShowsStandardRate;
+
+    /// <summary>Whether the vehicle share comes from the mileage log rather than a typed box.</summary>
+    public bool UsesMileageLog => ShowsVehicle && _summary?.LogPercent is not null;
+
+    public string MileageLogText => "{0}% from your mileage log".TranslateFormat(
+        (_summary?.LogPercent ?? 0m).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
+
+    public bool ShowsOpenMileage => ShowsFigures && _summary?.Mileage is { TripCount: > 0 };
 
     /// <summary>Set when the rates the year needs could not be fetched, so the window stops saying it is getting them.</summary>
     [ObservableProperty]
@@ -123,6 +133,9 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
     [ObservableProperty]
     private decimal? _businessSquareFeet;
 
+    [ObservableProperty]
+    private bool _useStandardMileageRate;
+
     /// <summary>Set while the window puts the stored values in the boxes, so they are not read back as typed.</summary>
     private bool _showingInputs;
 
@@ -133,6 +146,22 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
     partial void OnHomeSquareFeetChanged(decimal? value) => InputTyped();
 
     partial void OnBusinessSquareFeetChanged(decimal? value) => InputTyped();
+
+    partial void OnUseStandardMileageRateChanged(bool value)
+    {
+        // A check box has no focus change to wait for, so a click saves at once.
+        if (!_showingInputs)
+            Dispatcher.UIThread.Post(CommitInputs);
+    }
+
+    /// <summary>Closes the window, which records the edit, then shows the year's trips.</summary>
+    [RelayCommand]
+    private void OpenMileage()
+    {
+        int year = YearShown;
+        Close();
+        App.NavigationService?.NavigateTo(PageNames.Mileage, year);
+    }
 
     /// <summary>Waits until the box has finished handing over its text, so putting the kept value back reaches the box.</summary>
     private void InputTyped()
@@ -148,6 +177,7 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
         HomePercent = inputs.HomePercent;
         HomeSquareFeet = inputs.HomeSquareFeet;
         BusinessSquareFeet = inputs.BusinessSquareFeet;
+        UseStandardMileageRate = inputs.UseStandardMileageRate;
         _showingInputs = false;
     }
 
@@ -165,7 +195,8 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
         decimal businessFeet = Within(BusinessSquareFeet, inputs.BusinessSquareFeet, decimal.MaxValue);
 
         if (vehicle == inputs.VehiclePercent && home == inputs.HomePercent
-            && homeFeet == inputs.HomeSquareFeet && businessFeet == inputs.BusinessSquareFeet)
+            && homeFeet == inputs.HomeSquareFeet && businessFeet == inputs.BusinessSquareFeet
+            && UseStandardMileageRate == inputs.UseStandardMileageRate)
         {
             ShowInputs(inputs);
             return;
@@ -179,6 +210,7 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
         inputs.HomePercent = home;
         inputs.HomeSquareFeet = homeFeet;
         inputs.BusinessSquareFeet = businessFeet;
+        inputs.UseStandardMileageRate = UseStandardMileageRate;
         App.CompanyManager?.MarkChangedWithoutUndo();
 
         Rebuild();
@@ -315,7 +347,7 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
     /// <summary>The category lines and business use values as stored, for comparing what a visit to this window changed.</summary>
     private sealed record StoredChoices(
         List<(string CategoryId, TaxForm Form, string Line)> Lines,
-        List<(int Year, decimal Vehicle, decimal Home, decimal HomeFeet, decimal BusinessFeet)> Years)
+        List<(int Year, decimal Vehicle, decimal Home, decimal HomeFeet, decimal BusinessFeet, bool StandardRate)> Years)
     {
         public bool SameAs(StoredChoices other) => Lines.SequenceEqual(other.Lines) && Years.SequenceEqual(other.Years);
     }
@@ -324,7 +356,7 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
 
     private static StoredChoices StoredState(CompanyData data) => new(
         data.TaxCategoryLines.Select(l => (l.CategoryId, l.Form, l.Line)).ToList(),
-        data.TaxSummaryYears.Select(y => (y.Year, y.VehiclePercent, y.HomePercent, y.HomeSquareFeet, y.BusinessSquareFeet)).ToList());
+        data.TaxSummaryYears.Select(y => (y.Year, y.VehiclePercent, y.HomePercent, y.HomeSquareFeet, y.BusinessSquareFeet, y.UseStandardMileageRate)).ToList());
 
     /// <summary>One undo entry for the whole visit, since every line and box saves as soon as it changes.</summary>
     private void RecordEdit()
@@ -356,6 +388,7 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
                 HomePercent = y.Home,
                 HomeSquareFeet = y.HomeFeet,
                 BusinessSquareFeet = y.BusinessFeet,
+                UseStandardMileageRate = y.StandardRate,
             }));
 
             App.CompanyManager?.MarkAsChanged();
@@ -419,7 +452,11 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowsVehicle));
         OnPropertyChanged(nameof(ShowsHomePercent));
         OnPropertyChanged(nameof(ShowsSquareFeet));
+        OnPropertyChanged(nameof(ShowsStandardRate));
         OnPropertyChanged(nameof(ShowsBusinessUse));
+        OnPropertyChanged(nameof(UsesMileageLog));
+        OnPropertyChanged(nameof(MileageLogText));
+        OnPropertyChanged(nameof(ShowsOpenMileage));
     }
 
     private void ShowSections(TaxSummary summary)
