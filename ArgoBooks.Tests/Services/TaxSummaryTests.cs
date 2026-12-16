@@ -352,6 +352,65 @@ public class TaxSummaryTests : IDisposable
     }
 
     [Fact]
+    public async Task ParkingInsideTheVehicleLine_TakesNoShare()
+    {
+        var data = Canadian();
+        Sell(data, 20000m);
+        Spend(data, "Vehicle Fuel", 1000m);
+        Spend(data, "Parking", 200m);
+        Spend(data, "Vehicle Loan Interest", 400m);
+        Spend(data, "Truck Lease", 3000m);
+        data.TaxSummaryYears.Add(new TaxSummaryYear { Year = Year, VehiclePercent = 50m });
+        await UseCadRateAsync(data);
+
+        var summary = TaxSummaryService.Build(data, TaxForm.T2125, Year);
+
+        Assert.Equal(2400m, Amount(summary, "9281"));
+        Assert.Equal(
+            ["Parking", "Truck Lease", "Vehicle Fuel", "Vehicle Loan Interest"],
+            Line(summary, "9281")!.Sources.Select(s => s.Name).Order().ToList());
+        Assert.DoesNotContain(summary.Sections.SelectMany(s => s.Lines), l => l.Line.Parent != null);
+    }
+
+    [Fact]
+    public void ScheduleCInsideLines_ParkingFullLeaseShared()
+    {
+        var data = American();
+        Sell(data, 20000m);
+        Spend(data, "Vehicle Fuel", 1000m);
+        Spend(data, "Tolls & Parking", 100m);
+        Spend(data, "Equipment Rental", 800m);
+        Spend(data, "Truck Lease", 1200m);
+        Spend(data, "Car Loan", 300m);
+        data.TaxSummaryYears.Add(new TaxSummaryYear { Year = Year, VehiclePercent = 50m });
+
+        var summary = TaxSummaryService.Build(data, TaxForm.ScheduleC, Year);
+
+        Assert.Equal(600m, Amount(summary, "C9"));
+        Assert.Equal(1400m, Amount(summary, "C20a"));
+        Assert.Equal("Vehicle lease at 50% business use", Line(summary, "C20a")!.Detail);
+        Assert.Equal(150m, Amount(summary, "C16b"));
+        Assert.Equal("50% business use", Line(summary, "C16b")!.Detail);
+    }
+
+    [Fact]
+    public async Task T2125VehicleInterestOrLeasing_AddsTheChartsNote()
+    {
+        const string note = "Interest and leasing on a passenger vehicle have monthly limits (Charts B and C of the T2125). Check them before you file.";
+        var data = Canadian();
+        Sell(data, 20000m);
+        Spend(data, "Vehicle Fuel", 1000m);
+        await UseCadRateAsync(data);
+
+        Assert.DoesNotContain(TaxSummaryService.Build(data, TaxForm.T2125, Year).Notes, n => n == note);
+
+        Spend(data, "Truck Lease", 3000m);
+        await UseCadRateAsync(data);
+
+        Assert.Contains(TaxSummaryService.Build(data, TaxForm.T2125, Year).Notes, n => n == note);
+    }
+
+    [Fact]
     public async Task WagesEmployerShareAndBadDebts_LandOnTheirLines()
     {
         var american = American();

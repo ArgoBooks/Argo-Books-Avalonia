@@ -10,7 +10,7 @@ public static class TaxLineGuess
 
     private static Rule R(string t2125, string c, params string[] any) => new([any], [], t2125, c);
 
-    private static readonly Rule[] Rules =
+    private static readonly Rule[] FirstRules =
     [
         new([["uncategorized"]], [], null, null),
         // Income tax and the sales tax a business collects and remits are deductible on neither form.
@@ -19,7 +19,11 @@ public static class TaxLineGuess
         new([["equipment"]], ["rental", "lease", "repair"], null, null),
         // Schedule C allows no deduction for entertainment, while the T2125 takes it with meals.
         new([["entertain"]], [], "8523", null),
-        R("8523", "C24b", "meal"),
+        R("8523", "C24b", "meal")
+    ];
+
+    private static readonly Rule[] Rules =
+    [
         R("8710", "C16c", "interest"),
         R("8360", "C11", "subcontract"),
         R("8860", "C11", "contractor", "contract service", "contract labo"),
@@ -49,11 +53,56 @@ public static class TaxLineGuess
     // These start unrelated longer words, such as "taxi" and "autodesk", so they match only as a whole word or its plural.
     private static readonly HashSet<string> WholeWordsOnly = ["tax", "auto"];
 
+    private static readonly HashSet<string> VehicleWords = ["vehicle", "vehicles", "car", "cars", "truck", "trucks", "auto", "autos", "automobile"];
+
+    /// <summary>The parking, vehicle loan and vehicle lease lines, which must be tried before the general interest, rent and vehicle rules.</summary>
+    private static string? VehicleLine(TaxForm form, string name, Func<string, bool> has)
+    {
+        var t2125 = form == TaxForm.T2125;
+        if (has("parking") || (!t2125 && has("toll")))
+            return t2125 ? "9281P" : "C9P";
+
+        var words = SplitLetters(name);
+        if (!words.Any(VehicleWords.Contains))
+            return null;
+        if (has("interest") || has("loan"))
+            return t2125 ? "9281I" : "C16b";
+        if (has("lease") || has("leasing") || has("rental"))
+            return t2125 ? "9281L" : "C20aL";
+        return null;
+    }
+
+    private static IEnumerable<string> SplitLetters(string text)
+    {
+        var start = -1;
+        for (var i = 0; i <= text.Length; i++)
+        {
+            var letter = i < text.Length && char.IsLetter(text[i]);
+            if (letter && start < 0)
+                start = i;
+            else if (!letter && start >= 0)
+            {
+                yield return text[start..i];
+                start = -1;
+            }
+        }
+    }
+
     /// <summary>The line code for the category, or null when the name gives no safe guess.</summary>
     public static string? For(TaxForm form, string categoryName)
     {
         var name = categoryName.ToLowerInvariant();
         bool Has(string keyword) => HasWord(name, keyword);
+
+        foreach (var rule in FirstRules)
+        {
+            var matches = rule.Needs.All(group => group.Any(Has)) && !rule.Without.Any(Has);
+            if (matches)
+                return form == TaxForm.T2125 ? rule.T2125 : rule.ScheduleC;
+        }
+
+        if (VehicleLine(form, name, Has) is { } vehicle)
+            return vehicle;
 
         foreach (var rule in Rules)
         {

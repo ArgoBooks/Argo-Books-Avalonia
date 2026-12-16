@@ -133,6 +133,7 @@ public static class TaxSummaryService
         private bool _anyCostOfGoodsCategory;
         private bool _showsVehicle;
         private bool _showsHome;
+        private bool _chartNote;
 
         private bool IsT2125 => form == TaxForm.T2125;
 
@@ -238,10 +239,39 @@ public static class TaxSummaryService
                 }
             }
 
+            FoldInsideLines();
+
             if (unassigned.Count == 1)
                 _problems.Add($"Choose a line for 1 category on the Categories tab before downloading: {unassigned[0]}.");
             else if (unassigned.Count > 1)
                 _problems.Add($"Choose a line for {unassigned.Count} categories on the Categories tab before downloading: {string.Join(", ", unassigned)}.");
+        }
+
+        /// <summary>Adds each line that sits inside a parent line into the parent, so the summary shows only the parent.</summary>
+        private void FoldInsideLines()
+        {
+            foreach (var line in TaxLines.For(form).Where(l => l.Parent != null))
+            {
+                if (!_lines.Remove(line.Code, out var child))
+                    continue;
+
+                if (line.Code == "9281I" || line.Code == "9281L")
+                    _chartNote |= child.Amount != 0m || child.Sources.Count > 0;
+                if (line.Code == "C20aL")
+                    child.Detail = $"Vehicle lease at {Percent(inputs.VehiclePercent)} business use";
+
+                var parent = At(line.Parent!);
+                parent.Amount += child.Amount;
+                parent.Pending |= child.Pending;
+                parent.Sources.AddRange(child.Sources);
+                if (line.Code == "C20aL")
+                    parent.Detail = child.Detail;
+                else
+                    parent.Detail ??= child.Detail;
+            }
+
+            if (_chartNote && IsT2125)
+                _notes.Add("Interest and leasing on a passenger vehicle have monthly limits (Charts B and C of the T2125). Check them before you file.");
         }
 
         private void AddFixedSources()
@@ -394,7 +424,7 @@ public static class TaxSummaryService
         private (decimal Total, bool Pending) Expenses()
         {
             var lines = TaxLines.For(form)
-                .Where(l => l.Kind is TaxLineKind.Expense or TaxLineKind.Meals or TaxLineKind.Vehicle or TaxLineKind.Other or TaxLineKind.Fixed)
+                .Where(l => l.Parent == null && l.Kind is TaxLineKind.Expense or TaxLineKind.Meals or TaxLineKind.Vehicle or TaxLineKind.Other or TaxLineKind.Fixed)
                 .Select(l => _lines.GetValueOrDefault(l.Code))
                 .OfType<LineWork>()
                 .ToList();
@@ -481,7 +511,7 @@ public static class TaxSummaryService
             if (costShown)
                 sections.Add(Section("Cost of goods sold", catalogue.Where(l => costOfGoods.Contains(l.Code))));
             // T2125's 3A and 3B are given in line 8000's detail rather than as lines of their own.
-            sections.Add(Section("Expenses", catalogue.Where(l => !income.Contains(l.Code) && !costOfGoods.Contains(l.Code) && l.Kind != TaxLineKind.Income)));
+            sections.Add(Section("Expenses", catalogue.Where(l => l.Parent == null && !income.Contains(l.Code) && !costOfGoods.Contains(l.Code) && l.Kind != TaxLineKind.Income)));
             return sections;
         }
 
@@ -490,7 +520,7 @@ public static class TaxSummaryService
 
         private bool Shows(TaxLine line)
         {
-            if (_hidden.Contains(line.Code))
+            if (line.Parent != null || _hidden.Contains(line.Code))
                 return false;
             var work = _lines.GetValueOrDefault(line.Code);
             return line.Kind == TaxLineKind.Total || AlwaysShown.Contains(line.Code) || work is { Pending: true } || work is { Amount: not 0m };
