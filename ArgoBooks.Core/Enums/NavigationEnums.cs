@@ -65,7 +65,8 @@ public enum NavigationTarget
     OwnerMoneyIn,
     OwnerMoneyOut,
     NewLoan,
-    RecordLoanPayment
+    RecordLoanPayment,
+    AddTrip
 }
 
 /// <summary>
@@ -99,6 +100,7 @@ public static class NavigationTargetExtensions
             "OwnerMoneyOut" => NavigationTarget.OwnerMoneyOut,
             "NewLoan" => NavigationTarget.NewLoan,
             "RecordLoanPayment" => NavigationTarget.RecordLoanPayment,
+            "AddTrip" => NavigationTarget.AddTrip,
             _ => null
         };
     }

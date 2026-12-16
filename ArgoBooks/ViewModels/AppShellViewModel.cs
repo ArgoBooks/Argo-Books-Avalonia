@@ -38,6 +38,7 @@ public partial class AppShellViewModel : ViewModelBase
     private AssetModalsViewModel? _assetModalsViewModel;
     private OwnerMoneyModalsViewModel? _ownerMoneyModalsViewModel;
     private LoanModalsViewModel? _loanModalsViewModel;
+    private MileageModalsViewModel? _mileageModalsViewModel;
     private SalesTaxModalsViewModel? _salesTaxModalsViewModel;
     private PayrollModalsViewModel? _payrollModalsViewModel;
     private PayRunModalsViewModel? _payRunModalsViewModel;
@@ -439,6 +440,20 @@ public partial class AppShellViewModel : ViewModelBase
                 OnPropertyChanged();
             }
             return _loanModalsViewModel;
+        }
+    }
+
+    public MileageModalsViewModel MileageModalsViewModel
+    {
+        get
+        {
+            if (_mileageModalsViewModel == null)
+            {
+                _mileageModalsViewModel = new MileageModalsViewModel();
+                _mileageModalsViewModel.TripsChanged += RaiseUnsavedChanges;
+                OnPropertyChanged();
+            }
+            return _mileageModalsViewModel;
         }
     }
 
@@ -956,6 +971,9 @@ public partial class AppShellViewModel : ViewModelBase
                             break;
                         case NavigationTarget.RecordLoanPayment:
                             LoanModalsViewModel.OpenRecordPaymentOrNewLoan();
+                            break;
+                        case NavigationTarget.AddTrip:
+                            MileageModalsViewModel.OpenAddModal();
                             break;
                     }
                     break;

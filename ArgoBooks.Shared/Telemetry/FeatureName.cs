@@ -104,6 +104,10 @@ public enum FeatureName
     // A loan added: the context says whether it was already owed before the books started or newly borrowed.
     LoanCreated,
 
+    // A trip logged, with desktop or phone in the context, and a year of the mileage log saved as a PDF.
+    TripAdded,
+    MileageLogExported,
+
     // A sales tax return filed, with the frequency and whether it paid or was refunded in the context.
     SalesTaxFiled,
 
