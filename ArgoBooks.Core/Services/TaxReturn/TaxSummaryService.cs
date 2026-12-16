@@ -144,6 +144,7 @@ public static class TaxSummaryService
         private bool _showsVehicle;
         private bool _showsHome;
         private bool _chartNote;
+        private readonly HashSet<string> _paidBackNames = [];
 
         private bool IsT2125 => form == TaxForm.T2125;
 
@@ -228,6 +229,8 @@ public static class TaxSummaryService
                     continue;
                 }
                 var isMileagePaidBack = !string.IsNullOrEmpty(data.Settings.MileageCategoryId) && row.CategoryId == data.Settings.MileageCategoryId;
+                if (isMileagePaidBack)
+                    _paidBackNames.Add(row.Name);
                 // Paid-back mileage is joined at its full amount once the business share is applied.
                 if (isMileagePaidBack && line.Kind == TaxLineKind.Vehicle)
                 {
@@ -297,7 +300,7 @@ public static class TaxSummaryService
                 if (line.Code == "9281I" || line.Code == "9281L")
                     _chartNote |= child.Amount != 0m || child.Sources.Count > 0;
                 if (line.Code == "9281P" || line.Code == "C9P")
-                    parking = child.Sources.Count > 0;
+                    parking = child.Sources.Any(s => !_paidBackNames.Contains(s.Name));
                 if (line.Code == "C20aL")
                     child.Detail = $"Vehicle lease at {Percent(VehiclePercent)} business use";
 
@@ -348,7 +351,7 @@ public static class TaxSummaryService
             if (rated.Count > 0)
             {
                 var total = rated.Sum(g => g.Trips.Sum(t => Round(t.Distance * g.Rate)));
-                var parking = work.Sources.Count > 0;
+                var parking = work.Sources.Any(s => !_paidBackNames.Contains(s.Name));
                 work.Amount += total;
                 work.Sources.Insert(0, new TaxSummarySource("Standard mileage rate", total));
                 work.Detail = string.Join(" and ", rated.Select(g =>

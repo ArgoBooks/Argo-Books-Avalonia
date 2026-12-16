@@ -860,6 +860,42 @@ public class TaxSummaryTests : IDisposable
     }
 
     [Fact]
+    public void MileagePaidBack_WithoutParking_AddsNoParkingNote()
+    {
+        var data = American();
+        Sell(data, 20000m);
+        var categoryId = PaidBack(data, 300m);
+        data.TaxCategoryLines.Add(new TaxCategoryLine { CategoryId = categoryId, Form = TaxForm.ScheduleC, Line = "C9" });
+        data.TaxSummaryYears.Add(StandardRateYear(Year));
+        Drive(data, new DateTime(Year, 3, 1), 1000m);
+
+        var standard = TaxSummaryService.Build(data, TaxForm.ScheduleC, Year);
+        data.TaxSummaryYears.Clear();
+        data.TaxSummaryYears.Add(new TaxSummaryYear { Year = Year, VehiclePercent = 50m });
+        var shared = TaxSummaryService.Build(data, TaxForm.ScheduleC, Year);
+
+        Assert.DoesNotContain("parking", Line(standard, "C9")!.Detail!, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("parking", Line(shared, "C9")!.Detail ?? "", StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task MileagePaidBack_OnTheParkingLine_AddsNoParkingNote()
+    {
+        var data = Canadian();
+        Sell(data, 20000m);
+        Spend(data, "Vehicle Fuel", 1000m);
+        var categoryId = PaidBack(data, 300m);
+        data.TaxCategoryLines.Add(new TaxCategoryLine { CategoryId = categoryId, Form = TaxForm.T2125, Line = "9281P" });
+        data.TaxSummaryYears.Add(new TaxSummaryYear { Year = Year, VehiclePercent = 50m });
+        await UseCadRateAsync(data);
+
+        var summary = TaxSummaryService.Build(data, TaxForm.T2125, Year);
+
+        Assert.Equal(800m, Amount(summary, "9281"));
+        Assert.DoesNotContain("parking", Line(summary, "9281")!.Detail!, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task PayRunMileage_CountsUnderTheMileageCategory()
     {
         var data = Canadian();
