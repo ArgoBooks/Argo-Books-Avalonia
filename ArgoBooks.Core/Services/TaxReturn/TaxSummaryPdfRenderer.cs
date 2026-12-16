@@ -134,7 +134,15 @@ public static class TaxSummaryPdfRenderer
 
             if (summary.ShowsVehicle)
             {
-                LabelledRow(c, string.Empty, "Vehicle used for business", Percent(summary.Inputs.VehiclePercent), 0, 110);
+                string vehicle = summary.LogPercent is { } logPercent
+                    ? $"{logPercent.ToString("0.##", CultureInfo.InvariantCulture)}% from your mileage log"
+                    : Percent(summary.VehiclePercent);
+                LabelledRow(c, string.Empty, "Vehicle used for business", vehicle, 0, 160);
+
+                if (summary.UsesStandardRate)
+                {
+                    LabelledRow(c, string.Empty, "Standard mileage rate", "Used", 0, 160);
+                }
             }
 
             if (!summary.ShowsHome)
@@ -144,12 +152,12 @@ public static class TaxSummaryPdfRenderer
 
             if (summary.Form == TaxForm.T2125)
             {
-                LabelledRow(c, string.Empty, "Home used for business", Percent(summary.Inputs.HomePercent), 0, 110);
+                LabelledRow(c, string.Empty, "Home used for business", Percent(summary.Inputs.HomePercent), 0, 160);
             }
             else
             {
-                LabelledRow(c, string.Empty, "Your home", Feet(summary.Inputs.HomeSquareFeet), 0, 110);
-                LabelledRow(c, string.Empty, "Used for business", Feet(summary.Inputs.BusinessSquareFeet), 0, 110);
+                LabelledRow(c, string.Empty, "Your home", Feet(summary.Inputs.HomeSquareFeet), 0, 160);
+                LabelledRow(c, string.Empty, "Used for business", Feet(summary.Inputs.BusinessSquareFeet), 0, 160);
             }
         });
     }

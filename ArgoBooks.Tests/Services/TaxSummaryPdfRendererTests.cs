@@ -2,6 +2,7 @@ using System.Text;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.Mileage;
 using ArgoBooks.Core.Models.TaxReturn;
 using ArgoBooks.Core.Services.TaxReturn;
 using Xunit;
@@ -34,6 +35,21 @@ public class TaxSummaryPdfRendererTests
         byte[] pdf = TaxSummaryPdfRenderer.Render(Summary(form), new CompanyInfo { Name = "Acme" });
 
         Assert.NotEmpty(pdf);
+        Assert.Equal("%PDF", Encoding.ASCII.GetString(pdf, 0, 4));
+    }
+
+    [Fact]
+    public void ASummaryWithTheMileageLogAndStandardRate_Renders()
+    {
+        var baseSummary = Summary(TaxForm.ScheduleC);
+        var summary = baseSummary with
+        {
+            Mileage = new MileageSummary(2025, DistanceUnit.Miles, 3, 4000m, true, 10000m),
+            Inputs = new TaxSummaryYear { Year = 2025, VehiclePercent = 85, UseStandardMileageRate = true },
+        };
+
+        byte[] pdf = TaxSummaryPdfRenderer.Render(summary, new CompanyInfo { Name = "Acme" });
+
         Assert.Equal("%PDF", Encoding.ASCII.GetString(pdf, 0, 4));
     }
 

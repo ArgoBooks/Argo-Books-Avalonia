@@ -54,6 +54,9 @@ public enum SpreadsheetSheetType
     /// </summary>
     SalesTaxFilings,
 
+    /// <summary>Business trips. Export only: trips are recorded on the Mileage page.</summary>
+    Trips,
+
     BankStatement,
     Unknown
 }
@@ -95,6 +98,7 @@ public static class SpreadsheetSheetTypeExtensions
             "owner money" => SpreadsheetSheetType.OwnerMoney,
             "loans" => SpreadsheetSheetType.Loans,
             "loan entries" or "loan payments" => SpreadsheetSheetType.LoanEntries,
+            "trips" => SpreadsheetSheetType.Trips,
             "sales tax filings" => SpreadsheetSheetType.SalesTaxFilings,
             "returns" => SpreadsheetSheetType.Returns,
             "lost damaged" or "lost / damaged" or "lost/damaged" => SpreadsheetSheetType.LostDamaged,

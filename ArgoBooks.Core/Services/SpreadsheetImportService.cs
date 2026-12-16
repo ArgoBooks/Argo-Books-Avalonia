@@ -983,6 +983,9 @@ public class SpreadsheetImportService
             case SpreadsheetSheetType.LoanEntries:
                 // Export only: a loan entry posts its interest as an expense, so entries are recorded on the Loans page.
                 break;
+            case SpreadsheetSheetType.Trips:
+                // Export only: trips are recorded on the Mileage page.
+                break;
             case SpreadsheetSheetType.Returns:
                 ImportReturns(data, headers, rows, options);
                 break;

@@ -20,6 +20,7 @@ public static class ExportLayoutMatcher
         SpreadsheetSheetType.PurchaseOrders, SpreadsheetSheetType.PurchaseOrderLineItems, SpreadsheetSheetType.Employees,
         SpreadsheetSheetType.PayRuns, SpreadsheetSheetType.Assets, SpreadsheetSheetType.OwnerMoney, SpreadsheetSheetType.SalesTaxFilings,
         SpreadsheetSheetType.Loans, SpreadsheetSheetType.LoanEntries,
+        SpreadsheetSheetType.Trips,
     ];
 
     // Columns the export writes for people to read that the import schema doesn't list.
@@ -44,6 +45,7 @@ public static class ExportLayoutMatcher
         [SpreadsheetSheetType.SalesTaxFilings] = "Sales tax filings are not imported. They are recorded on the Sales Tax page.",
         [SpreadsheetSheetType.Loans] = "Loans are not imported. They are recorded on the Loans page.",
         [SpreadsheetSheetType.LoanEntries] = "Loan entries are not imported. They are recorded on the Loans page, where they post their interest expense.",
+        [SpreadsheetSheetType.Trips] = "Trips are not imported. They are recorded on the Mileage page.",
     };
 
     /// <summary>

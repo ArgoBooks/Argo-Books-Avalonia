@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Services.Mileage;
 using ClosedXML.Excel;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
@@ -305,6 +306,7 @@ public class SpreadsheetExportService
             "Sales Tax Filings" => GetSalesTaxFilingsData(data, startDate, endDate),
             "Loans" => GetLoansData(data, endDate),
             "Loan Entries" => GetLoanEntriesData(data, startDate, endDate),
+            "Trips" => GetTripsData(data, startDate, endDate),
             _ => ([], [])
         };
     }
@@ -835,6 +837,25 @@ public class SpreadsheetExportService
             l.Currency,
             LoanBalances.OwedOn(data, l.Id, owedOn),
             l.Notes
+        }).ToList();
+
+        return (headers, rows);
+    }
+
+    /// <summary>Every trip in the range, with the distance in the company's own unit.</summary>
+    private static (string[] Headers, List<object[]> Rows) GetTripsData(CompanyData data, DateTime? startDate, DateTime? endDate)
+    {
+        var headers = new[] { "ID", "Date", "Where to", "Purpose", "Distance", "Unit" };
+        var unit = MileageLog.UnitFor(data);
+
+        var rows = data.Trips.Where(t => IsInDateRange(t.Date, startDate, endDate)).OrderBy(t => t.Date).Select(t => new object[]
+        {
+            t.Id,
+            t.Date,
+            t.WhereTo,
+            t.Purpose,
+            t.Distance,
+            MileageLog.UnitText(unit, 2)
         }).ToList();
 
         return (headers, rows);
