@@ -21,6 +21,9 @@ public partial class MileageModalsViewModel : ViewModelBase
     /// <summary>Raised whenever a trip is added, changed or removed, including by undo.</summary>
     public event EventHandler? TripsChanged;
 
+    /// <summary>Raised when the form adds or changes a trip, with the trip's year.</summary>
+    public event EventHandler<int>? TripSaved;
+
     private static CompanyData? Data => App.CompanyManager?.CompanyData;
 
     private void RaiseTripsChanged() => TripsChanged?.Invoke(this, EventArgs.Empty);
@@ -193,6 +196,7 @@ public partial class MileageModalsViewModel : ViewModelBase
                 trip.UpdatedAt = DateTime.UtcNow;
                 var after = trip.Clone();
                 Record($"Edit mileage trip '{trip.Id}'", () => trip.CopyFrom(before), () => trip.CopyFrom(after));
+                TripSaved?.Invoke(this, date.Year);
             }
         }
         else
@@ -211,6 +215,7 @@ public partial class MileageModalsViewModel : ViewModelBase
             Record($"Add mileage trip '{added.Id}'",
                 () => data.Trips.RemoveRecord(added),
                 () => data.Trips.RestoreRecord(added));
+            TripSaved?.Invoke(this, date.Year);
         }
 
         IsFormOpen = false;

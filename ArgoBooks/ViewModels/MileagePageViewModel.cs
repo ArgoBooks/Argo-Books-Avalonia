@@ -126,7 +126,7 @@ public partial class MileagePageViewModel : SortablePageViewModelBase
     [ObservableProperty]
     private string _businessUseText = string.Empty;
 
-    /// <summary>Shown under the total and business use cards while they have no figure.</summary>
+    /// <summary>Shown under the total and business use cards while there is no total.</summary>
     [ObservableProperty]
     private string _readingsHint = string.Empty;
 
@@ -152,11 +152,9 @@ public partial class MileagePageViewModel : SortablePageViewModelBase
         UnitText = MileageLog.UnitText(summary.Unit, 0m);
 
         BusinessDistanceText = MileageLog.FormatDistance(summary.BusinessDistance, summary.Unit);
-        TotalDistanceText = summary is { BusinessPercent: not null, TotalDistance: { } total }
-            ? MileageLog.FormatDistance(total, summary.Unit)
-            : "—";
+        TotalDistanceText = summary.TotalDistance is { } total ? MileageLog.FormatDistance(total, summary.Unit) : "—";
         BusinessUseText = summary.BusinessPercent is { } percent ? MileageLog.FormatNumber(percent) + "%" : "—";
-        ReadingsHint = summary.BusinessPercent is null ? "Add the odometer readings below.".Translate() : string.Empty;
+        ReadingsHint = summary.TotalDistance is null ? "Add the odometer readings below.".Translate() : string.Empty;
         ReadingsProblem = summary.TripsExceedReadings
             ? "Your trips add up to more than the odometer readings show for {0}.".TranslateFormat(summary.Year)
             : string.Empty;
@@ -296,7 +294,10 @@ public partial class MileagePageViewModel : SortablePageViewModelBase
         EnableDeferredUndoRefresh(p => p == PageNames.Mileage, LoadTrips);
 
         if (_modals != null)
+        {
             _modals.TripsChanged += OnTripsChanged;
+            _modals.TripSaved += OnTripSaved;
+        }
     }
 
     /// <summary>Unsubscribes from the modals so this page stops reacting once another company is opened.</summary>
@@ -304,10 +305,20 @@ public partial class MileagePageViewModel : SortablePageViewModelBase
     {
         base.Cleanup();
         if (_modals != null)
+        {
             _modals.TripsChanged -= OnTripsChanged;
+            _modals.TripSaved -= OnTripSaved;
+        }
     }
 
     private void OnTripsChanged(object? sender, EventArgs e) => LoadTrips();
+
+    // A trip saved into another year would otherwise seem to vanish from the table.
+    private void OnTripSaved(object? sender, int year)
+    {
+        if (year != SelectedYear)
+            SelectedYear = year;
+    }
 
     // The card labels and the empty title are translated as they are set, so a new language needs them set again.
     protected override void OnLanguageChanged(object? sender, LanguageChangedEventArgs e) => LoadTrips();
