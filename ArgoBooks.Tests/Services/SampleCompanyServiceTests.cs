@@ -656,6 +656,68 @@ public class SampleCompanyServiceTests
         return data;
     }
 
+    private static CompanyData WithSampleMileage()
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Name = "TechFlow Solutions";
+        data.Settings.Company.Country = "Canada";
+        data.Settings.Localization.Currency = "CAD";
+        data.Employees.AddRange(ImportedEmployees());
+        SampleCompanyService.AddSampleEmployeeCar(data, Covered);
+        SampleCompanyService.AddSamplePayroll(data, Covered);
+        SampleCompanyService.AddSampleTrips(data, Covered);
+        SampleCompanyService.FitSampleOdometers(data);
+        return data;
+    }
+
+    [Fact]
+    public void Sample_HasTwoBusinessCarsAndAnEmployeesCar()
+    {
+        var data = WithSampleMileage();
+
+        Assert.Equal(["Ford F-150", "Toyota RAV4"], data.Cars.Where(c => c.Kind == ArgoBooks.Core.Models.Mileage.CarKind.Business).Select(c => c.Name));
+        Assert.All(data.Cars.Where(c => c.Kind == ArgoBooks.Core.Models.Mileage.CarKind.Business),
+            car => Assert.Contains(data.Trips, t => t.CarId == car.Id));
+        var civic = Assert.Single(data.Cars, c => c.Name == "Honda Civic");
+        Assert.Equal(ArgoBooks.Core.Models.Mileage.CarKind.Personal, civic.Kind);
+        var owner = Assert.Single(data.Employees, e => e.Id == civic.OwnerEmployeeId);
+        Assert.False(owner.IsArchived);
+        Assert.Equal(owner.Name, civic.OwnerName);
+    }
+
+    [Fact]
+    public void Sample_HasMileagePaidOnAPayRun_PaidBack_AndOwed()
+    {
+        var data = WithSampleMileage();
+        var civic = data.Cars.Single(c => c.Name == "Honda Civic");
+        var trips = data.Trips.Where(t => t.CarId == civic.Id).ToList();
+
+        Assert.InRange(trips.Count, 9, 11);
+        var onPayRun = trips.Where(t => data.PayRuns.Any(r => r.Lines.Any(l => l.MileageTrips.Any(p => p.TripId == t.Id)))).ToList();
+        var paidBack = trips.Where(t => !string.IsNullOrEmpty(t.PaidByExpenseId)).ToList();
+        var owed = trips.Where(t => Mileage.MileagePayback.IsOwed(data, t)).ToList();
+
+        Assert.NotEmpty(onPayRun);
+        Assert.NotEmpty(paidBack);
+        Assert.InRange(owed.Count, 2, 3);
+        Assert.Equal(trips.Count, onPayRun.Count + paidBack.Count + owed.Count);
+        Assert.All(onPayRun.Concat(paidBack), t => Assert.True(Mileage.MileagePayback.IsPaid(data, t)));
+        Assert.Contains(data.Expenses, e => e.Id == paidBack[0].PaidByExpenseId);
+        Assert.True(owed.Min(t => t.Date) > paidBack.Max(t => t.Date));
+        Assert.All(trips, t => Assert.True(t.Date <= Covered));
+    }
+
+    [Fact]
+    public void Sample_CombinedBusinessUseIsNear70Percent()
+    {
+        var data = WithSampleMileage();
+
+        var years = data.Trips.Where(t => data.Cars.Single(c => c.Id == t.CarId).Kind == ArgoBooks.Core.Models.Mileage.CarKind.Business)
+            .Select(t => t.Date.Year).Distinct().ToList();
+        Assert.NotEmpty(years);
+        Assert.All(years, y => Assert.InRange(Mileage.MileageLog.For(data, y).BusinessPercent!.Value, 60m, 80m));
+    }
+
     [Fact]
     public void TimeShift_RefitsTheOdometerReadings()
     {
@@ -666,9 +728,13 @@ public class SampleCompanyServiceTests
         SampleCompanyService.TimeShiftSampleData(data);
 
         var years = data.Trips.Select(t => t.Date.Year).Distinct().Order().ToList();
-        Assert.Equal(years, data.MileageYears.Select(y => y.Year));
-        for (var i = 1; i < data.MileageYears.Count; i++)
-            Assert.Equal(data.MileageYears[i - 1].OdometerEnd, data.MileageYears[i].OdometerStart);
+        foreach (var car in data.Cars.Where(c => c.Kind == ArgoBooks.Core.Models.Mileage.CarKind.Business))
+        {
+            var rows = data.MileageYears.Where(y => y.CarId == car.Id).ToList();
+            Assert.Equal(data.Trips.Where(t => t.CarId == car.Id).Select(t => t.Date.Year).Distinct().Order(), rows.Select(y => y.Year));
+            for (var i = 1; i < rows.Count; i++)
+                Assert.Equal(rows[i - 1].OdometerEnd, rows[i].OdometerStart);
+        }
         Assert.All(years, y => Assert.False(Mileage.MileageLog.For(data, y).TripsExceedReadings));
         Assert.All(years, y => Assert.InRange(Mileage.MileageLog.For(data, y).BusinessPercent!.Value, 69.5m, 70.5m));
 

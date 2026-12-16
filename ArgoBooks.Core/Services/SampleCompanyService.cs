@@ -4,6 +4,7 @@ using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Mileage;
+using ArgoBooks.Core.Services.Mileage;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Rentals;
 using ArgoBooks.Core.Models.Transactions;
@@ -147,6 +148,9 @@ public class SampleCompanyService
         if (maxDate == DateTime.MinValue)
             maxDate = DateTime.Today;
         AddSampleActiveRentals(data, maxDate);
+
+        // Before payroll, so the pay runs pay these trips.
+        AddSampleEmployeeCar(data, maxDate);
 
         // After the rentals, and off the same reference date, so the pay dates land inside
         // the window the rest of the sample already occupies.
@@ -707,10 +711,10 @@ public class SampleCompanyService
             });
     }
 
-    /// <summary>Adds a business car and 40 trips in it spread over the year before the reference date and the part of its own year up to it.</summary>
+    /// <summary>Adds two business cars and 40 trips split between them, spread over the year before the reference date and the part of its own year up to it.</summary>
     internal static void AddSampleTrips(CompanyData data, DateTime referenceDate)
     {
-        if (data.Trips.Count > 0) return;
+        if (data.Cars.Any(c => c.Kind == CarKind.Business)) return;
 
         (string WhereTo, string Purpose, decimal Distance)[] stops =
         [
@@ -728,8 +732,10 @@ public class SampleCompanyService
         var ids = new IdGenerator(data);
         var start = new DateTime(referenceDate.Year - 1, 1, 1);
         var span = (referenceDate.Date - start).Days;
-        var car = new Car { Id = ids.NextCarId(), Name = "Ford F-150", Kind = CarKind.Business, CreatedAt = start };
-        data.Cars.Add(car);
+        var ford = new Car { Id = ids.NextCarId(), Name = "Ford F-150", Kind = CarKind.Business, CreatedAt = start };
+        var rav4 = new Car { Id = ids.NextCarId(), Name = "Toyota RAV4", Kind = CarKind.Business, CreatedAt = start };
+        data.Cars.Add(ford);
+        data.Cars.Add(rav4);
         for (var i = 0; i < count; i++)
         {
             var date = start.AddDays(i * span / count);
@@ -737,7 +743,7 @@ public class SampleCompanyService
             data.Trips.Add(new Trip
             {
                 Id = ids.NextTripId(),
-                CarId = car.Id,
+                CarId = i % 3 == 2 ? rav4.Id : ford.Id,
                 Date = date,
                 WhereTo = stop.WhereTo,
                 Purpose = stop.Purpose,
@@ -745,7 +751,65 @@ public class SampleCompanyService
                 CreatedAt = date
             });
         }
+
+        if (data.Cars.FirstOrDefault(c => c.Name == EmployeeCarName) is { } civic)
+            AddSampleMileagePayback(data, civic, referenceDate);
     }
+
+    private const string EmployeeCarName = "Honda Civic";
+
+    /// <summary>Adds an employee's own car with four older trips, which the sample pay runs pay back.</summary>
+    internal static void AddSampleEmployeeCar(CompanyData data, DateTime referenceDate)
+    {
+        var owner = data.Employees.FirstOrDefault(e => !e.IsArchived);
+        if (owner == null || data.Cars.Any(c => c.Name == EmployeeCarName)) return;
+
+        var ids = new IdGenerator(data);
+        var car = new Car
+        {
+            Id = ids.NextCarId(),
+            Name = EmployeeCarName,
+            Kind = CarKind.Personal,
+            OwnerEmployeeId = owner.Id,
+            OwnerName = owner.Name,
+            CreatedAt = referenceDate.AddDays(-100)
+        };
+        data.Cars.Add(car);
+
+        // All on or before the first sample pay run's period end, so that run pays them.
+        AddCarTrip(data, car, referenceDate.AddDays(-95), "Mississauga", "Client meeting", 52.4m);
+        AddCarTrip(data, car, referenceDate.AddDays(-75), "Oakville", "Pick up supplies", 74.2m);
+        AddCarTrip(data, car, referenceDate.AddDays(-55), "Markham", "Client meeting", 61.8m);
+        AddCarTrip(data, car, referenceDate.AddDays(-35), "Downtown Toronto", "Bank and post office", 21.7m);
+    }
+
+    /// <summary>Adds trips logged after the last pay run, pays the older ones back with one expense and leaves the latest owed.</summary>
+    private static void AddSampleMileagePayback(CompanyData data, Car car, DateTime referenceDate)
+    {
+        AddCarTrip(data, car, referenceDate.AddDays(-24), "Brampton", "Deliver an order", 66.5m);
+        AddCarTrip(data, car, referenceDate.AddDays(-20), "Vaughan", "Visit a supplier", 58.0m);
+        AddCarTrip(data, car, referenceDate.AddDays(-16), "Pickering", "Site visit", 88.3m);
+        AddCarTrip(data, car, referenceDate.AddDays(-5), "Hamilton", "Deliver an order", 138.6m);
+        AddCarTrip(data, car, referenceDate.AddDays(-3), "Oakville", "Pick up supplies", 74.2m);
+        AddCarTrip(data, car, referenceDate.AddDays(-1), "Markham", "Client meeting", 61.8m);
+
+        if (car.OwnerEmployeeId != null
+            && MileagePayback.OwedTo(data, car.OwnerEmployeeId, referenceDate.AddDays(-8)) is { } owed
+            && owed.Trips.Count > 0)
+            MileagePayback.RecordPayment(data, owed, referenceDate.AddDays(-7));
+    }
+
+    private static void AddCarTrip(CompanyData data, Car car, DateTime date, string whereTo, string purpose, decimal distance) =>
+        data.Trips.Add(new Trip
+        {
+            Id = new IdGenerator(data).NextTripId(),
+            CarId = car.Id,
+            Date = date,
+            WhereTo = whereTo,
+            Purpose = purpose,
+            Distance = distance,
+            CreatedAt = date
+        });
 
     /// <summary>Sets one odometer row per business car and year with trips so business use comes to about 70%, each year starting where the last ended.</summary>
     internal static void FitSampleOdometers(CompanyData data)
