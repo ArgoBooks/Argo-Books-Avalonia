@@ -376,19 +376,19 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
 
         foreach (var txn in transactions)
         {
-            var allocation = LineAllocation.Allocate(txn, LineAllocationBasis.PreTax);
+            var allocation = LineAllocation.Allocate(txn, LineAllocationBasis.PreTax, ToDisplay);
             if (!allocation.IsSplit)
             {
                 // No lines, or lines that add up to 0 (a 100% discount): post the transaction's own
                 // pre-tax amount so it isn't dropped.
-                result["Uncategorized"] = result.GetValueOrDefault("Uncategorized") + ToDisplay(allocation.UnallocatedUSD, txn.Date);
+                result["Uncategorized"] = result.GetValueOrDefault("Uncategorized") + allocation.UnallocatedUSD;
                 continue;
             }
 
-            foreach (var (lineItem, lineUSD) in allocation.Shares)
+            foreach (var (lineItem, lineDisplay) in allocation.Shares)
             {
                 var categoryName = GetCategoryNameForProduct(lineItem.ProductId);
-                result[categoryName] = result.GetValueOrDefault(categoryName) + ToDisplay(lineUSD, txn.Date);
+                result[categoryName] = result.GetValueOrDefault(categoryName) + lineDisplay;
             }
         }
 
@@ -421,11 +421,11 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             var remainingUSD = !expense.LineItems.Any(li => li.IsStockPurchase) ? costUSD * (1m - capitalized)
                 : costUSD < 0 ? Math.Min(0m, afterStock) : Math.Max(0m, afterStock);
             var otherLines = expense.LineItems.Where(li => !li.IsStockPurchase).ToList();
-            var allocation = LineAllocation.Allocate(otherLines, remainingUSD);
+            var allocation = LineAllocation.Allocate(otherLines, ToDisplay(remainingUSD, expense.Date));
             if (allocation.IsSplit)
             {
-                foreach (var (line, lineUSD) in allocation.Shares)
-                    Add(categoryOf(line.ProductId), ToDisplay(lineUSD, expense.Date));
+                foreach (var (line, lineDisplay) in allocation.Shares)
+                    Add(categoryOf(line.ProductId), lineDisplay);
             }
             else if (remainingUSD != 0)
             {
@@ -1249,7 +1249,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         // Sales Tax Payable = tax collected on all revenue, less tax handed back on refunds (docs/Calculations.md §8), minus the tax on expenses the company claims back.
         var taxCollected = companyData.Revenues
             .Where(r => IsOnOrBeforeEndDate(r.Date))
-            .Sum(r => ToDisplay(r.EffectiveTotalUSD - r.EffectiveSubtotalUSD, r.Date));
+            .Sum(r => ToDisplay(r.EffectiveTaxAmountUSD, r.Date));
         var taxRefunded = RefundAggregator.GetRefundedTaxInDateRangeDisplay(
             companyData.Payments, InvoicesById, DateTime.MinValue, RangeEnd, ToDisplay);
         var taxPaidOnExpenses = companyData.Expenses
@@ -1582,12 +1582,12 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         // Revenue transactions (credits), all amounts in USD
         foreach (var rev in companyData.Revenues.Where(r => IsInDateRange(r.Date)))
         {
-            var allocation = LineAllocation.Allocate(rev, LineAllocationBasis.PreTax);
+            var allocation = LineAllocation.Allocate(rev, LineAllocationBasis.PreTax, ToDisplay);
             // No lines, or lines that add up to 0 (a 100% discount) post the transaction's own
             // amount, so the entry is not dropped from the ledger.
             if (allocation.IsSplit)
             {
-                foreach (var (li, lineUSD) in allocation.Shares)
+                foreach (var (li, lineDisplay) in allocation.Shares)
                 {
                     AddLedgerEntry(entries, GetCategoryNameForProduct(li.ProductId), new LedgerEntry
                     {
@@ -1595,7 +1595,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                         Description = li.Description.Length > 0 ? li.Description : rev.Description,
                         Reference = rev.Id,
                         Debit = 0,
-                        Credit = ToDisplay(lineUSD, rev.Date)
+                        Credit = lineDisplay
                     });
                 }
             }
@@ -1607,7 +1607,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                     Description = rev.Description,
                     Reference = rev.Id,
                     Debit = 0,
-                    Credit = ToDisplay(allocation.UnallocatedUSD, rev.Date)
+                    Credit = allocation.UnallocatedUSD
                 });
             }
         }
@@ -1616,17 +1616,17 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         foreach (var exp in companyData.Expenses.Where(e => IsInDateRange(e.Date)))
         {
             var payroll = PayrollExpenseIds.Contains(exp.Id);
-            var allocation = LineAllocation.Allocate(exp.LineItems, PurchaseTax.CostUSD(exp, Rule));
+            var allocation = LineAllocation.Allocate(exp.LineItems, ToDisplay(PurchaseTax.CostUSD(exp, Rule), exp.Date));
             if (allocation.IsSplit)
             {
-                foreach (var (li, lineUSD) in allocation.Shares)
+                foreach (var (li, lineDisplay) in allocation.Shares)
                 {
                     AddLedgerEntry(entries, payroll ? "Payroll" : GetCategoryNameForProduct(li.ProductId), new LedgerEntry
                     {
                         Date = exp.Date,
                         Description = li.Description.Length > 0 ? li.Description : exp.Description,
                         Reference = exp.Id,
-                        Debit = ToDisplay(lineUSD, exp.Date),
+                        Debit = lineDisplay,
                         Credit = 0
                     });
                 }
@@ -1638,7 +1638,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                     Date = exp.Date,
                     Description = exp.Description,
                     Reference = exp.Id,
-                    Debit = ToDisplay(allocation.UnallocatedUSD, exp.Date),
+                    Debit = allocation.UnallocatedUSD,
                     Credit = 0
                 });
             }

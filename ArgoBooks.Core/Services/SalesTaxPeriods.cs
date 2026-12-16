@@ -191,7 +191,7 @@ public static class SalesTaxPeriods
 
         var collected = data.Revenues
             .Where(r => InPeriod(r.Date))
-            .Sum(r => toDisplay(r.EffectiveTotalUSD - r.EffectiveSubtotalUSD, r.Date));
+            .Sum(r => toDisplay(r.EffectiveTaxAmountUSD, r.Date));
         var refunded = RefundAggregator.GetRefundedTaxInDateRangeDisplay(
             data.Payments, ProfitCalculator.BuildInvoiceLookup(data.Invoices), period.Start, period.End.AddDays(1).AddTicks(-1), toDisplay);
         var rule = PurchaseTax.RuleFor(data);

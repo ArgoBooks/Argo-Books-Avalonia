@@ -405,7 +405,7 @@ revenueUSD(li) = lineItemsTotal != 0
 
 Lines with no product are grouped under "Unknown". A transaction with no lines at all is left out, and one whose lines add up to 0 (every line discounted to nothing) counts its units but no revenue.
 
-**One way to share out a transaction.** `LineAllocation` is the only code that splits a transaction's amount across its lines, for every screen that shows money per product, per category or per tax rate: Sales by Product, Insights' Top Performing Product, the revenue and expense by-category charts, the Income Statement and General Ledger, the tax by-category and by-product charts, the Tax Summary report and refunds by product. An amount is shared by each line's subtotal. Tax is shared by each line's own tax (`LineItem.TaxAmount`, its subtotal times its own rate) when any line carries one, so an untaxed line takes none of it, and otherwise by subtotal like any other amount, since the tax was worked out on the whole invoice (§4) (`LineAllocation.AllocateTax`). The shares are kept at full precision (Rule 3) and the last line with a weight takes whatever is left, so the lines always add up to the transaction's amount exactly and a free line always gets exactly 0. Only the number shown is rounded. What each screen shares out, and where a transaction goes when its lines can't take it (no lines, or lines that add up to 0), differs by screen:
+**One way to share out a transaction.** `LineAllocation` is the only code that splits a transaction's amount across its lines, for every screen that shows money per product, per category or per tax rate: Sales by Product, Insights' Top Performing Product, the revenue and expense by-category charts, the Income Statement and General Ledger, the tax by-category and by-product charts, the Tax Summary report and refunds by product. An amount is shared by each line's subtotal. Tax is shared by each line's own tax (`LineItem.TaxAmount`, its subtotal times its own rate) when any line carries one, so an untaxed line takes none of it, and otherwise by subtotal like any other amount, since the tax was worked out on the whole invoice (§4) (`LineAllocation.AllocateTax`). The shares are kept at full precision (Rule 3) and the last line with a weight takes whatever is left, so the lines always add up to the transaction's amount exactly and a free line always gets exactly 0. Only the number shown is rounded. A screen that shows the company's currency converts the transaction's amount once, at its own date (Rule 4), and then shares that out, so its lines add up to the same converted figure every other report shows for the transaction. What each screen shares out, and where a transaction goes when its lines can't take it (no lines, or lines that add up to 0), differs by screen:
 
 | Screen | Amount shared out | When the lines can't take it |
 |---|---|---|
@@ -633,7 +633,7 @@ The Sales Tax page lists the periods a business files sales tax for, monthly, qu
 ### What a period owes
 
 ```
-owed = Σ tax collected on sales dated in the period (EffectiveTotalUSD − EffectiveSubtotalUSD)
+owed = Σ tax collected on sales dated in the period (EffectiveTaxAmountUSD)
      − tax handed back on refunds dated in the period (§8)
      − tax on purchases dated in the period that can be claimed back (PurchaseTax.ClaimableUSD)
 ```

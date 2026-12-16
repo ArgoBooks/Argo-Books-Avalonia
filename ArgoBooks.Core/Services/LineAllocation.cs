@@ -41,6 +41,14 @@ public static class LineAllocation
         _ => AllocateTax(transaction.LineItems, transaction.EffectiveTaxAmountUSD)
     };
 
+    /// <summary>Converts the transaction's amount once at its own date and then shares it out, so the lines add up to exactly what the whole converts to.</summary>
+    public static LineAllocationResult Allocate(Transaction transaction, LineAllocationBasis basis, Func<decimal, DateTime, decimal> convert) => basis switch
+    {
+        LineAllocationBasis.Gross => Allocate(transaction.LineItems, convert(transaction.EffectiveTotalUSD, transaction.Date)),
+        LineAllocationBasis.PreTax => Allocate(transaction.LineItems, convert(transaction.EffectiveSubtotalUSD, transaction.Date)),
+        _ => AllocateTax(transaction.LineItems, convert(transaction.EffectiveTaxAmountUSD, transaction.Date))
+    };
+
     /// <summary>Shares <paramref name="amountUSD"/> by each line's subtotal.</summary>
     public static LineAllocationResult Allocate(IReadOnlyList<LineItem> lines, decimal amountUSD) =>
         Allocate(lines, amountUSD, li => li.Subtotal);
