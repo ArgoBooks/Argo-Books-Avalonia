@@ -9,7 +9,7 @@ public class ImportSchemaDefinitionTests
     // These sheets are exported to be read and never imported, because their figures are frozen or are posted on their own pages.
     private static bool IsImportable(SpreadsheetSheetType type) =>
         type is not (SpreadsheetSheetType.PayRuns or SpreadsheetSheetType.SalesTaxFilings or SpreadsheetSheetType.Loans
-            or SpreadsheetSheetType.LoanEntries or SpreadsheetSheetType.Unknown);
+            or SpreadsheetSheetType.LoanEntries or SpreadsheetSheetType.Trips or SpreadsheetSheetType.Unknown);
 
     [Fact]
     public void GetSchema_ContainsEveryImportableEntityType()
