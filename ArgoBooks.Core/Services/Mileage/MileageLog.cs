@@ -56,13 +56,13 @@ public static class MileageLog
         return new CarSummary(car, trips.Count, trips.Sum(t => t.Distance), hasReadings, total);
     }
 
-    /// <summary>The business cars driven in the year taken together, since business use is claimed for them as one.</summary>
+    /// <summary>The business cars with trips or both readings in the year taken together, since their costs are claimed as one pool.</summary>
     public static MileageSummary For(CompanyData data, int year)
     {
         var cars = data.Cars
             .Where(c => c.Kind == CarKind.Business)
             .Select(c => ForCar(data, c, year))
-            .Where(c => c.TripCount > 0)
+            .Where(c => c.TripCount > 0 || c.HasReadings)
             .ToList();
         var hasReadings = cars.Count > 0 && cars.All(c => c.HasReadings);
         decimal? total = cars.Count > 0 && cars.All(c => c.TotalDistance != null)
@@ -77,7 +77,7 @@ public static class MileageLog
     public static Car? CarOf(CompanyData data, Trip trip) =>
         string.IsNullOrEmpty(trip.CarId) ? null : data.Cars.FirstOrDefault(c => c.Id == trip.CarId);
 
-    /// <summary>The business car of the latest trip, else the first business car, else the first car.</summary>
+    /// <summary>The business car of the latest trip, else the first business car; never a personal car, so the owner's own driving is never owed to someone.</summary>
     public static Car? MainCar(CompanyData data)
     {
         var business = data.Cars.Where(c => c.Kind == CarKind.Business).ToList();
@@ -87,10 +87,10 @@ public static class MileageLog
 
         if (latest != null)
             return business.First(c => c.Id == latest.CarId);
-        return business.FirstOrDefault() ?? data.Cars.FirstOrDefault();
+        return business.FirstOrDefault();
     }
 
-    /// <summary>The main car, making a business car named "My car" when the company has no cars.</summary>
+    /// <summary>The main car, making a business car named "My car" when the company has no business car.</summary>
     public static Car EnsureMainCar(CompanyData data)
     {
         if (MainCar(data) is { } main)

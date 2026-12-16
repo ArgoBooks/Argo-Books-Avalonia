@@ -290,4 +290,20 @@ public class CaptureIngestServiceTests
         Assert.Equal(CarKind.Business, car.Kind);
         Assert.Equal(car.Id, Assert.Single(data.Trips).CarId);
     }
+
+    [Fact]
+    public void IngestTrip_MakesMyCar_WhenOnlyPersonalCarsExist()
+    {
+        var data = NewCompany();
+        var civic = new Car { Id = "CAR-00001", Name = "Civic", Kind = CarKind.Personal, OwnerName = "Sam Lee" };
+        data.Cars.Add(civic);
+
+        var id = CaptureIngestService.Ingest(data, NewTripDto());
+
+        var trip = Assert.Single(data.Trips, t => t.Id == id);
+        var car = MileageLog.CarOf(data, trip);
+        Assert.NotSame(civic, car);
+        Assert.Equal(("My car", CarKind.Business), (car!.Name, car.Kind));
+        Assert.Equal("You", MileageLog.DriverName(data, trip));
+    }
 }

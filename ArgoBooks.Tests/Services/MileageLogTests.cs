@@ -130,6 +130,30 @@ public class MileageLogTests
     }
 
     [Fact]
+    public void For_ABusinessCarWithReadingsButNoTrips_LowersBusinessUse()
+    {
+        var data = Company();
+        var truck = AddCar(data, "Truck");
+        var van = AddCar(data, "Van");
+        AddCar(data, "Spare");
+        var weekend = AddCar(data, "Weekend car");
+        Drive(data, truck, new DateTime(2025, 3, 1), 600m);
+        Drive(data, van, new DateTime(2025, 4, 1), 300m);
+        Readings(data, truck, 2025, 0m, 1000m);
+        Readings(data, van, 2025, 5000m, 6000m);
+        Readings(data, weekend, 2025, 0m, 10000m);
+
+        var summary = MileageLog.For(data, 2025);
+
+        Assert.Equal(900m, summary.BusinessDistance);
+        Assert.Equal(12000m, summary.TotalDistance);
+        Assert.Equal(7.5m, summary.BusinessPercent);
+        Assert.True(summary.HasReadings);
+        Assert.Equal(3, summary.BusinessCarCount);
+        Assert.Equal(2, summary.TripCount);
+    }
+
+    [Fact]
     public void For_LeavesOutPersonalCars()
     {
         var data = Company();
@@ -202,16 +226,30 @@ public class MileageLogTests
     }
 
     [Fact]
-    public void MainCar_WithoutTrips_IsTheFirstBusinessCar_ElseTheFirstCar()
+    public void MainCar_WithoutTrips_IsTheFirstBusinessCar_NeverAPersonalOne()
     {
         var data = Company();
         Assert.Null(MileageLog.MainCar(data));
 
         var civic = AddCar(data, "Civic", CarKind.Personal);
-        Assert.Same(civic, MileageLog.MainCar(data));
+        Drive(data, civic, new DateTime(2025, 3, 1), 10m);
+        Assert.Null(MileageLog.MainCar(data));
 
         var van = AddCar(data, "Van");
         Assert.Same(van, MileageLog.MainCar(data));
+    }
+
+    [Fact]
+    public void EnsureMainCar_MakesMyCar_WhenThereAreOnlyPersonalCars()
+    {
+        var data = Company();
+        var civic = AddCar(data, "Civic", CarKind.Personal);
+
+        var car = MileageLog.EnsureMainCar(data);
+
+        Assert.NotSame(civic, car);
+        Assert.Equal(("My car", CarKind.Business), (car.Name, car.Kind));
+        Assert.Equal(2, data.Cars.Count);
     }
 
     [Fact]
@@ -265,6 +303,20 @@ public class MileageLogTests
         Assert.Equal(car.Id, trip.CarId);
         Assert.Equal(car.Id, data.MileageYears[0].CarId);
         Assert.Equal(10m, MileageLog.For(data, 2025).BusinessDistance);
+    }
+
+    [Fact]
+    public void AssignCarless_NeverPutsTripsInAPersonalCar()
+    {
+        var data = Company();
+        var civic = AddCar(data, "Civic", CarKind.Personal);
+        var trip = Drive(data, null, new DateTime(2025, 3, 1), 10m);
+
+        Assert.True(MileageLog.AssignCarless(data));
+
+        var car = MileageLog.CarOf(data, trip);
+        Assert.NotSame(civic, car);
+        Assert.Equal(CarKind.Business, car!.Kind);
     }
 
     [Fact]
