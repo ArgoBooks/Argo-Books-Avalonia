@@ -157,7 +157,7 @@ public partial class MileageModalsViewModel : ViewModelBase
         FormPurpose = string.Empty;
         FormDistanceText = string.Empty;
         PrepareCarAndDriver(null);
-        FormCar = data == null ? null : CarOptions.FirstOrDefault(o => o.Id == (MileageLog.MainCar(data) ?? data.Cars.FirstOrDefault())?.Id);
+        FormCar = data == null ? null : CarOptions.FirstOrDefault(o => o.Id == DefaultCar(data)?.Id);
         FormDriver = DriverOptions[0];
         FormDriverName = string.Empty;
         IsPaid = false;
@@ -167,6 +167,12 @@ public partial class MileageModalsViewModel : ViewModelBase
         _original = Capture();
         IsFormOpen = true;
     }
+
+    /// <summary>The car of the last trip saved, so typing in one person's trips one after another keeps their car, else the main car.</summary>
+    private static Car? DefaultCar(CompanyData data) =>
+        (data.Trips.MaxBy(t => t.CreatedAt) is { } last ? MileageLog.CarOf(data, last) : null)
+        ?? MileageLog.MainCar(data)
+        ?? data.Cars.FirstOrDefault();
 
     /// <summary>Lists the cars and the people who can have driven, keeping a driver who has since left so the trip still names them.</summary>
     private void PrepareCarAndDriver(Trip? trip)

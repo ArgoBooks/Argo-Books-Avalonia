@@ -99,17 +99,39 @@ public class MileageModalsViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public void NewTrip_DefaultsToTheMainCar()
+    public void NewTrip_WithNoTrips_DefaultsToTheMainCar()
     {
-        AddCar("CAR-00001", "Ford F-150");
+        AddCar("CAR-00001", "Corolla", CarKind.Personal, ownerName: "Sam Lee");
         var van = AddCar("CAR-00002", "Van");
-        Company.Trips.Add(new Trip { Id = "TRP-00001", Date = new DateTime(2026, 2, 1), WhereTo = "A", Purpose = "B", Distance = 5m, CarId = van.Id });
         var modals = new MileageModalsViewModel();
 
         modals.OpenAddModal();
 
         Assert.Equal(van.Id, modals.FormCar?.Id);
         Assert.True(modals.ShowCarPicker);
+    }
+
+    /// <summary>Typing in a staff member's trips one after another keeps their car picked.</summary>
+    [Fact]
+    public void NewTrip_DefaultsToTheCarOfTheLastTripSaved()
+    {
+        var ford = AddCar("CAR-00001", "Ford F-150");
+        var corolla = AddCar("CAR-00002", "Corolla", CarKind.Personal, "EMP-00001", "Sam Lee");
+        Company.Employees.Add(new Employee { Id = "EMP-00001", Name = "Sam Lee" });
+        Company.Trips.Add(new Trip
+        {
+            Id = "TRP-00001", Date = new DateTime(2026, 6, 1), WhereTo = "A", Purpose = "B", Distance = 5m, CarId = ford.Id,
+            CreatedAt = new DateTime(2026, 1, 1)
+        });
+        var modals = new MileageModalsViewModel();
+        modals.OpenAddModal();
+        Fill(modals);
+        modals.FormCar = modals.CarOptions.First(o => o.Id == corolla.Id);
+        modals.SaveFormCommand.Execute(null);
+
+        modals.OpenAddModal();
+
+        Assert.Equal(corolla.Id, modals.FormCar?.Id);
     }
 
     [Fact]
