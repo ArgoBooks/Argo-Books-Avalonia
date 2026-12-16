@@ -807,9 +807,6 @@ public partial class UpgradeModalViewModel : ViewModelBase
         [JsonPropertyName("currency")]
         public string? Currency { get; init; }
 
-        [JsonPropertyName("premium_price_display")]
-        public string PremiumPriceDisplay { get; init; } = "$10 CAD";
-
         [JsonPropertyName("premium_yearly_price_display")]
         public string? PremiumYearlyPriceDisplay { get; init; }
 
