@@ -1,5 +1,6 @@
 using System.Globalization;
 using ArgoBooks.Core.Models;
+using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Mileage;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
@@ -30,7 +31,6 @@ public static class MileagePdfRenderer
         string Distance(decimal? value) => value.HasValue ? MileageLog.FormatDistance(value.Value, unit) : NotEntered;
         string Percent(decimal? value) => value.HasValue ? value.Value.ToString("0.##", CultureInfo.InvariantCulture) + "%" : NotEntered;
         string Day(DateTime date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        string Money(decimal value) => value.ToString("#,##0.00", CultureInfo.InvariantCulture);
 
         Document.Create(container => container.Page(page =>
         {
@@ -164,7 +164,7 @@ public static class MileagePdfRenderer
                                 table.Cell().Element(BodyCell).Text(trip.WhereTo);
                                 table.Cell().Element(BodyCell).Text(trip.Purpose);
                                 table.Cell().Element(BodyCell).AlignRight().Text(MileageLog.FormatDistance(trip.Distance, unit));
-                                table.Cell().Element(BodyCell).AlignRight().Text(trip.Amount is { } amount ? Money(amount) : "-");
+                                table.Cell().Element(BodyCell).AlignRight().Text(trip.Amount is { } amount ? Money(report, amount) : "-");
                                 table.Cell().Element(BodyCell).AlignRight().Text(trip.PaidOn is { } paidOn ? $"Paid {Day(paidOn)}" : "Owed");
                             }
                         });
@@ -180,6 +180,9 @@ public static class MileagePdfRenderer
 
         return ms.ToArray();
     }
+
+    /// <summary>An amount with the company currency's symbol, since the PDF goes to an accountant who may not know the currency.</summary>
+    internal static string Money(MileageLogReport report, decimal value) => CurrencyInfo.FormatAmount(value, report.Currency);
 
     private static IContainer HeaderCell(IContainer c) =>
         c.BorderBottom(1).BorderColor(Colors.Grey.Lighten1).PaddingVertical(4).DefaultTextStyle(t => t.FontSize(9).SemiBold());

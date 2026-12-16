@@ -116,7 +116,7 @@ public static class MileageLog
 
         var showDriver = businessTrips.Any(t => t.Driver != "You");
         return new MileageLogReport(year, For(data, year), businessCars, businessTrips, people,
-            businessCars.Count > 1, showDriver, readings);
+            businessCars.Count > 1, showDriver, data.Settings.Localization.Currency, readings);
     }
 
     /// <summary>The trip's car, or null when its car ID is empty or names a car that is gone.</summary>

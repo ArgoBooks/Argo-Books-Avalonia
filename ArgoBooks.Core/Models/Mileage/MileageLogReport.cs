@@ -18,4 +18,5 @@ public sealed record MileageLogReport(
     IReadOnlyList<MileageReportPerson> People,
     bool ShowCar,
     bool ShowDriver,
+    string Currency,
     IReadOnlyList<MileageYear>? Readings = null);

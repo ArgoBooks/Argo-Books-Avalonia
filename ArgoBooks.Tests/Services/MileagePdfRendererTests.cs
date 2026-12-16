@@ -157,6 +157,24 @@ public class MileagePdfRendererTests
         Assert.Equal(drive.Distance, Assert.Single(report.BusinessTrips).Distance);
     }
 
+    /// <summary>The PDF goes to an accountant, so each amount carries the company's currency like every other money PDF.</summary>
+    [Fact]
+    public void PaidBackAmounts_ShowTheCompanyCurrency()
+    {
+        var data = Company();
+        data.Settings.Company.Country = "GB";
+        data.Settings.Localization.Currency = "GBP";
+        data.Settings.MileageRate = 0.45m;
+        Drive(data, AddCar(data, "Pat's car", CarKind.Personal, "Pat"), "2025-03-04", 16m);
+
+        var report = MileageLog.Report(data, 2025);
+        var trip = Assert.Single(Assert.Single(report.People).Trips);
+
+        Assert.Equal("GBP", report.Currency);
+        Assert.Equal("£7.20", MileagePdfRenderer.Money(report, trip.Amount!.Value));
+        AssertPdf(MileagePdfRenderer.Render(report, new CompanyInfo { Name = "Acme" }));
+    }
+
     [Fact]
     public void FileName_IsMileageAndTheYear()
     {
