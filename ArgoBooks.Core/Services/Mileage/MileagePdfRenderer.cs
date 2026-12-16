@@ -60,10 +60,12 @@ public static class MileagePdfRenderer
                     LabelledRow(c, string.Empty, "Unit", unit == Enums.DistanceUnit.Miles ? "Miles" : "Kilometres", 0, 260);
                     LabelledRow(c, string.Empty, "Odometer at the start of the year", Distance(readings?.OdometerStart), 0, 260);
                     LabelledRow(c, string.Empty, "Odometer at the end of the year", Distance(readings?.OdometerEnd), 0, 260);
-                    LabelledRow(c, string.Empty, "Total distance", Distance(summary.TotalDistance), 0, 260);
+                    LabelledRow(c, string.Empty, "Total distance",
+                        summary.HasReadings && summary.TotalDistance is null ? "The end reading is not above the start" : Distance(summary.TotalDistance), 0, 260);
                     LabelledRow(c, string.Empty, "Business distance", MileageLog.FormatDistance(summary.BusinessDistance, unit), 0, 260);
                     LabelledRow(c, string.Empty, "Business use",
-                        summary.LogPercent is { } percent ? percent.ToString("0.##", CultureInfo.InvariantCulture) + "%" : NotEntered, 0, 260);
+                        summary.LogPercent is { } percent ? percent.ToString("0.##", CultureInfo.InvariantCulture) + "%"
+                            : summary.TripsExceedReadings ? "Trips add up to more than the readings" : NotEntered, 0, 260);
                 });
 
                 col.Item().Table(table =>

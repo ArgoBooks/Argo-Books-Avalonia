@@ -130,7 +130,7 @@ public partial class MileagePageViewModel : SortablePageViewModelBase
     [ObservableProperty]
     private string _readingsHint = string.Empty;
 
-    /// <summary>Shown under the odometer box when the trips don't fit inside the readings.</summary>
+    /// <summary>Shown under the odometer box when the readings are unusable or the trips don't fit inside them.</summary>
     [ObservableProperty]
     private string _readingsProblem = string.Empty;
 
@@ -154,10 +154,12 @@ public partial class MileagePageViewModel : SortablePageViewModelBase
         BusinessDistanceText = MileageLog.FormatDistance(summary.BusinessDistance, summary.Unit);
         TotalDistanceText = summary.TotalDistance is { } total ? MileageLog.FormatDistance(total, summary.Unit) : "—";
         BusinessUseText = summary.BusinessPercent is { } percent ? MileageLog.FormatNumber(percent) + "%" : "—";
-        ReadingsHint = summary.TotalDistance is null ? "Add the odometer readings below.".Translate() : string.Empty;
+        ReadingsHint = summary.HasReadings ? string.Empty : "Add the odometer readings below.".Translate();
         ReadingsProblem = summary.TripsExceedReadings
             ? "Your trips add up to more than the odometer readings show for {0}.".TranslateFormat(summary.Year)
-            : string.Empty;
+            : summary.HasReadings && summary.TotalDistance is null
+                ? "The reading at the end of the year needs to be higher than the one at the start.".Translate()
+                : string.Empty;
 
         EmptyTitle = "No trips in {0}".TranslateFormat(summary.Year);
         CanExport = summary.TripCount > 0;

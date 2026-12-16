@@ -6,8 +6,7 @@ using Xunit;
 namespace ArgoBooks.Tests.Mobile;
 
 /// <summary>
-/// The phone's Add trip form: the desktop turns away a trip missing any of its four fields, so each
-/// one is asked for on the phone while it can still be fixed.
+/// The phone's Add trip form asks for all four fields because the desktop turns away a trip missing any.
 /// </summary>
 public class TripFormTests
 {
@@ -43,6 +42,23 @@ public class TripFormTests
         Assert.Equal("Client office", trip.Trip.WhereTo);
         Assert.Equal("Site visit", trip.Trip.Purpose);
         Assert.Equal(12.4m, trip.Trip.Distance);
+    }
+
+    [Theory]
+    [InlineData("0.04")]
+    [InlineData("0.05")]
+    [InlineData("12.35")]
+    [InlineData("12.349")]
+    public void TripForm_RoundsLikeTheDesktop(string text)
+    {
+        var distance = decimal.Parse(text, CultureInfo.InvariantCulture);
+        var rounded = ArgoBooks.Core.Services.Mileage.MileageLog.RoundDistance(distance);
+
+        var error = TripForm.Validate("Mar 4, 2026", "Client office", "Site visit", text, CultureInfo.InvariantCulture, out var trip);
+
+        Assert.Equal(rounded > 0, error is null);
+        if (error is null)
+            Assert.Equal(rounded, trip!.Trip!.Distance);
     }
 
     [Theory]

@@ -66,8 +66,7 @@ public static class SurveyPrompts
     public static readonly TimeSpan ReviewAgainAfter = TimeSpan.FromDays(30);
 
     /// <summary>
-    /// Whether to ask for a review of someone who has had the app a while and is plainly using it,
-    /// asking once more a month after the first "Not now" and never after that.
+    /// Whether to ask a regular user for a review, once more a month after the first "Not now" and never after that.
     /// </summary>
     public static bool ShouldAskForReview(
         ReviewPromptSettings prompt, DateTime? firstLaunchUtc, int records, bool isSampleCompany, DateTime nowUtc) =>

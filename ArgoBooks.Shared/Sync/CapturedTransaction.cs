@@ -87,9 +87,8 @@ public sealed class CapturedTransaction
     [JsonPropertyName("scanUid")]
     public string ScanUid { get; set; } = string.Empty;
 
-    /// <summary>Set when the phone sent a trip rather than a receipt; the receipt fields are then unused.</summary>
+    /// <summary>Set when the phone sent a trip rather than a receipt; it is left out when empty so a receipt's payload is unchanged.</summary>
     [JsonPropertyName("trip")]
-    // Left out when empty, so a receipt's payload is the same one every desktop already reads.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public CapturedTrip? Trip { get; set; }
 }

@@ -3,8 +3,7 @@ using ArgoBooks.Core.Enums;
 namespace ArgoBooks.Core.Models.Mileage;
 
 /// <summary>
-/// The trips and odometer readings of one year, and the share of the driving that was for business.
-/// <paramref name="TotalDistance"/> is null unless both readings are set and the end is above the start.
+/// One year's trips and odometer readings; <paramref name="TotalDistance"/> is null unless both readings are set and the end is above the start.
 /// </summary>
 public sealed record MileageSummary(
     int Year,
