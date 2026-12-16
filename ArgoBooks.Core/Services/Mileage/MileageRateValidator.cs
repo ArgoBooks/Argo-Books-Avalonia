@@ -15,6 +15,11 @@ public static class MileageRateValidator
         if (file.Revision < 1)
             problems.Add("The revision must be 1 or more.");
 
+        if (file.Canada.Count == 0)
+            problems.Add("There are no Canadian rates.");
+        if (file.UnitedStates.Count == 0)
+            problems.Add("There are no US rates.");
+
         foreach (var rate in file.Canada)
         {
             if (rate.FirstTier <= 0 || rate.AfterTier <= 0)

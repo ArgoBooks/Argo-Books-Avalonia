@@ -1,3 +1,5 @@
+using ArgoBooks.Core.Models.Mileage;
+
 namespace ArgoBooks.Core.Services.Mileage;
 
 /// <summary>
@@ -40,7 +42,8 @@ public class MileageRateUpdateService
         }
 
         var downloaded = MileageRateService.ParseValid(json);
-        if (downloaded == null || downloaded.Revision <= (_rates.Current?.Revision ?? 0))
+        var inUse = _rates.Current;
+        if (downloaded == null || downloaded.Revision <= (inUse?.Revision ?? 0) || (inUse != null && !Covers(downloaded, inUse)))
             return false;
 
         try
@@ -62,4 +65,9 @@ public class MileageRateUpdateService
             return false;
         }
     }
+
+    // A file that drops a period would leave the trips in it with no rate.
+    private static bool Covers(MileageRateFile downloaded, MileageRateFile inUse) =>
+        inUse.Canada.All(c => downloaded.Canada.Any(d => d.From == c.From && d.To == c.To))
+        && inUse.UnitedStates.All(c => downloaded.UnitedStates.Any(d => d.From == c.From && d.To == c.To));
 }

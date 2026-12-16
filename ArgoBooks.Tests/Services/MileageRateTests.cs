@@ -30,7 +30,10 @@ public class MileageRateTests : IDisposable
             { "from": "{{secondFrom}}", "to": "2026-12-31", "firstTier": {{canadaRate}}, "afterTier": 0.67, "tierLimit": 5000, "territoryExtra": 0.04 }
           ],
           "unitedStates": [
-            { "from": "2026-01-01", "to": "2026-12-31", "rate": {{usRate}} }
+            { "from": "2024-01-01", "to": "2024-12-31", "rate": 0.67 },
+            { "from": "2025-01-01", "to": "2025-12-31", "rate": 0.70 },
+            { "from": "2026-01-01", "to": "2026-06-30", "rate": 0.725 },
+            { "from": "2026-07-01", "to": "2026-12-31", "rate": {{usRate}} }
           ],
           "sources": []
         }
@@ -97,6 +100,16 @@ public class MileageRateTests : IDisposable
     }
 
     [Fact]
+    public void Validator_RejectsAFileWithNoRates()
+    {
+        var problems = MileageRateValidator.Validate(new Core.Models.Mileage.MileageRateFile { Revision = 99 });
+
+        Assert.Contains("There are no Canadian rates.", problems);
+        Assert.Contains("There are no US rates.", problems);
+        Assert.Null(MileageRateService.ParseValid("""{ "revision": 99, "canada": [], "unitedStates": [] }"""));
+    }
+
+    [Fact]
     public void Validator_RejectsARevisionBelowOne()
     {
         Assert.Null(MileageRateService.ParseValid(FileJson(0)));
@@ -140,6 +153,23 @@ public class MileageRateTests : IDisposable
         var updated = await Updater(rates, HttpStatusCode.OK, FileJson(999, usRate: 0m)).TryUpdateAsync();
 
         Assert.False(updated);
+        Assert.False(File.Exists(Path.Combine(_cache, "Mileage", MileageRateService.FileName)));
+    }
+
+    [Theory]
+    [InlineData("canada")]
+    [InlineData("us")]
+    public async Task Download_ThatDropsAPeriod_IsIgnored(string list)
+    {
+        var rates = Rates();
+        var json = FileJson(rates.Current!.Revision + 1);
+        json = list == "canada"
+            ? json.Replace("""{ "from": "2025-01-01", "to": "2025-12-31", "firstTier": 0.72, "afterTier": 0.66, "tierLimit": 5000, "territoryExtra": 0.04 },""", "")
+            : json.Replace("""{ "from": "2024-01-01", "to": "2024-12-31", "rate": 0.67 },""", "");
+        Assert.NotNull(MileageRateService.ParseValid(json));
+
+        Assert.False(await Updater(rates, HttpStatusCode.OK, json).TryUpdateAsync());
+        Assert.Equal(0.76m, rates.Current!.UsRateOn(new DateTime(2026, 8, 1)));
         Assert.False(File.Exists(Path.Combine(_cache, "Mileage", MileageRateService.FileName)));
     }
 
