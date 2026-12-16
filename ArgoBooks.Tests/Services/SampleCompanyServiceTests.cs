@@ -3,6 +3,7 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Assets;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Services.Contractors;
+using Mileage = ArgoBooks.Core.Services.Mileage;
 using ArgoBooks.Core.Services.Payroll;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
@@ -653,6 +654,28 @@ public class SampleCompanyServiceTests
         data.Revenues.Add(new Revenue { Id = "REV-001", Date = new DateTime(2026, 1, 10), Total = 500m });
         data.Expenses.Add(new Expense { Id = "PUR-001", Date = new DateTime(2026, 11, 20), Total = 100m });
         return data;
+    }
+
+    [Fact]
+    public void TimeShift_RefitsTheOdometerReadings()
+    {
+        var data = WithOneYearOfSales();
+        SampleCompanyService.AddSampleTrips(data, new DateTime(2025, 6, 30));
+        SampleCompanyService.FitSampleOdometers(data);
+
+        SampleCompanyService.TimeShiftSampleData(data);
+
+        var years = data.Trips.Select(t => t.Date.Year).Distinct().Order().ToList();
+        Assert.Equal(years, data.MileageYears.Select(y => y.Year));
+        for (var i = 1; i < data.MileageYears.Count; i++)
+            Assert.Equal(data.MileageYears[i - 1].OdometerEnd, data.MileageYears[i].OdometerStart);
+        Assert.All(years, y => Assert.False(Mileage.MileageLog.For(data, y).TripsExceedReadings));
+        var lastFull = Mileage.MileageLog.For(data, DateTime.Today.Year - 1).BusinessPercent;
+        Assert.InRange(lastFull!.Value, 69.5m, 70.5m);
+
+        var before = data.MileageYears.Select(y => (y.Year, y.OdometerStart, y.OdometerEnd)).ToList();
+        SampleCompanyService.FitSampleOdometers(data);
+        Assert.Equal(before, data.MileageYears.Select(y => (y.Year, y.OdometerStart, y.OdometerEnd)));
     }
 
     [Fact]

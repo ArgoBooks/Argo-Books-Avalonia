@@ -3,6 +3,7 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.Mileage;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Rentals;
 using ArgoBooks.Core.Models.Transactions;
@@ -159,6 +160,8 @@ public class SampleCompanyService
         AddSampleOwnerMoney(data, maxDate);
         AddSampleLoans(data, maxDate);
         AddSampleContractors(data, maxDate);
+        AddSampleTrips(data, maxDate);
+        FitSampleOdometers(data);
         SampleReceipts.Attach(data);
     }
 
@@ -704,6 +707,64 @@ public class SampleCompanyService
             });
     }
 
+    /// <summary>Adds 40 business trips spread over the year before the reference date and the part of its own year up to it.</summary>
+    internal static void AddSampleTrips(CompanyData data, DateTime referenceDate)
+    {
+        if (data.Trips.Count > 0) return;
+
+        (string WhereTo, string Purpose, decimal Distance)[] stops =
+        [
+            ("Mississauga", "Client meeting", 52.4m),
+            ("Hamilton", "Deliver an order", 138.6m),
+            ("Oakville", "Pick up supplies", 74.2m),
+            ("Markham", "Client meeting", 61.8m),
+            ("Vaughan", "Visit a supplier", 58.0m),
+            ("Brampton", "Deliver an order", 66.5m),
+            ("Pickering", "Site visit", 88.3m),
+            ("Downtown Toronto", "Bank and post office", 21.7m),
+        ];
+
+        const int count = 40;
+        var ids = new IdGenerator(data);
+        var start = new DateTime(referenceDate.Year - 1, 1, 1);
+        var span = (referenceDate.Date - start).Days;
+        for (var i = 0; i < count; i++)
+        {
+            var date = start.AddDays(i * span / count);
+            var stop = stops[i % stops.Length];
+            data.Trips.Add(new Trip
+            {
+                Id = ids.NextTripId(),
+                Date = date,
+                WhereTo = stop.WhereTo,
+                Purpose = stop.Purpose,
+                Distance = stop.Distance,
+                CreatedAt = date
+            });
+        }
+    }
+
+    /// <summary>Sets one odometer row per year with trips so business use comes to about 70%, each year starting where the last ended.</summary>
+    internal static void FitSampleOdometers(CompanyData data)
+    {
+        data.MileageYears.Clear();
+
+        var reading = 41800m;
+        foreach (var year in data.Trips.Select(t => t.Date.Year).Distinct().Order())
+        {
+            var business = data.Trips.Where(t => t.Date.Year == year).Sum(t => t.Distance);
+            var end = reading + Math.Round(business / 0.7m, 0, MidpointRounding.AwayFromZero);
+            data.MileageYears.Add(new MileageYear
+            {
+                Year = year,
+                Vehicle = "2021 Ford Transit Connect",
+                OdometerStart = reading,
+                OdometerEnd = end
+            });
+            reading = end;
+        }
+    }
+
     /// <summary>Adds a five-year equipment loan from the sample's first day and a line of credit drawn four months in, each with monthly payments up to the reference date.</summary>
     internal static void AddSampleLoans(CompanyData data, DateTime referenceDate)
     {
@@ -1137,6 +1198,9 @@ public class SampleCompanyService
             return false;
 
         ApplyDateOffset(data, offset);
+
+        // The shift can move trips into other years, and the readings are kept to the trips' years.
+        FitSampleOdometers(data);
         return true;
     }
 
@@ -1201,6 +1265,7 @@ public class SampleCompanyService
         dates.AddRange(data.PurchaseOrders.Select(po => po.OrderDate));
         dates.AddRange(data.OwnerMoney.Select(o => o.Date));
         dates.AddRange(data.LoanEntries.Select(e => e.Date));
+        dates.AddRange(data.Trips.Select(t => t.Date));
 
         return dates.Count > 0 ? dates.Max() : DateTime.MinValue;
     }
@@ -1394,6 +1459,13 @@ public class SampleCompanyService
             entry.Date = Shift(entry.Date);
             entry.CreatedAt = Shift(entry.CreatedAt);
             entry.UpdatedAt = ShiftNullable(entry.UpdatedAt);
+        }
+
+        foreach (var trip in data.Trips)
+        {
+            trip.Date = Shift(trip.Date);
+            trip.CreatedAt = Shift(trip.CreatedAt);
+            trip.UpdatedAt = ShiftNullable(trip.UpdatedAt);
         }
 
         // A queued conversion waits for its record's rate, so it moves with the record.
