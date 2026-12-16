@@ -92,7 +92,7 @@ public class SalesTaxPageTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public void ChoosingTheShownFrequency_SavesIt()
+    public void ChoosingTheShownFrequency_SavesIt_AndUndoTakesItBack()
     {
         Sale();
         var page = new SalesTaxPageViewModel();
@@ -100,8 +100,32 @@ public class SalesTaxPageTests : ModalViewModelTestBase
         Assert.False(page.IsFrequencyChosen);
 
         page.SelectedFrequency = "Quarterly";
-
         Assert.Equal(SalesTaxFrequency.Quarterly, Company.Settings.Company.SalesTaxFrequency);
+
+        Undo();
+        Assert.Null(Company.Settings.Company.SalesTaxFrequency);
+
+        Redo();
+        Assert.Equal(SalesTaxFrequency.Quarterly, Company.Settings.Company.SalesTaxFrequency);
+        page.Cleanup();
+    }
+
+    [Fact]
+    public void ChangingTheTaxYearStart_CanBeUndoneAndRedone()
+    {
+        Sale();
+        var page = new SalesTaxPageViewModel();
+        page.SelectedFrequency = "Yearly";
+
+        page.SelectedYearStart = "April";
+        Assert.Equal(4, Company.Settings.Company.SalesTaxYearStartMonth);
+
+        Undo();
+        Assert.Null(Company.Settings.Company.SalesTaxYearStartMonth);
+        Assert.Equal(SalesTaxFrequency.Yearly, Company.Settings.Company.SalesTaxFrequency);
+
+        Redo();
+        Assert.Equal(4, Company.Settings.Company.SalesTaxYearStartMonth);
         page.Cleanup();
     }
 
@@ -123,7 +147,7 @@ public class SalesTaxPageTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public void UndoingAFiling_KeepsAFrequencyChosenSince()
+    public void AFrequencyChosenAfterFiling_IsUndoneBeforeTheFiling()
     {
         Sale();
         var page = new SalesTaxPageViewModel();
@@ -134,7 +158,11 @@ public class SalesTaxPageTests : ModalViewModelTestBase
         page.SelectedFrequency = "Monthly";
         Undo();
 
-        Assert.Equal(SalesTaxFrequency.Monthly, Company.Settings.Company.SalesTaxFrequency);
+        Assert.Equal(SalesTaxFrequency.Quarterly, Company.Settings.Company.SalesTaxFrequency);
+        Assert.Single(Company.SalesTaxFilings);
+
+        Undo();
+        Assert.Empty(Company.SalesTaxFilings);
         page.Cleanup();
     }
 

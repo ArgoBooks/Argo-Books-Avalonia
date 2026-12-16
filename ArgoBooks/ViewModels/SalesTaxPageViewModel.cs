@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using ArgoBooks.Controls;
 using ArgoBooks.Controls.ColumnWidths;
+using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
@@ -66,16 +67,24 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
         var data = App.CompanyManager?.CompanyData;
         if (data != null && Enum.TryParse<SalesTaxFrequency>(value, out var frequency) && data.Settings.Company.SalesTaxFrequency != frequency)
         {
-            data.Settings.Company.SalesTaxFrequency = frequency;
-            SaveSetting();
+            var before = data.Settings.Company.SalesTaxFrequency;
+            RecordSettingChange(data, $"Edit settings 'Sales tax filing: {frequency}'",
+                () => data.Settings.Company.SalesTaxFrequency = before,
+                () => data.Settings.Company.SalesTaxFrequency = frequency);
         }
         CurrentPage = 1;
         LoadPeriods();
     }
 
-    // How the business files is a preference rather than a change to its books, so it is saved straight away
-    // with the company's settings, the way the owner email is, and doesn't leave the company unsaved.
-    private static async void SaveSetting() => await App.SaveSettingChangeAsync("the sales tax setting");
+    // The periods, the filed-period lock and the dashboard's reminder all follow these settings, so changing one is a change to the books like any other.
+    private static void RecordSettingChange(CompanyData data, string description, Action undo, Action redo)
+    {
+        redo();
+        data.MarkAsModified();
+        App.UndoRedoManager.RecordAction(new DelegateAction(description,
+            () => { undo(); data.MarkAsModified(); },
+            () => { redo(); data.MarkAsModified(); }));
+    }
 
     private SalesTaxFrequency Frequency => Enum.TryParse<SalesTaxFrequency>(SelectedFrequency, out var f) ? f : SalesTaxFrequency.Quarterly;
 
@@ -95,8 +104,10 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
         var month = YearStartOptions.IndexOf(value) + 1;
         if (data != null && month > 0 && SalesTaxPeriods.YearStartMonth(data) != month)
         {
-            data.Settings.Company.SalesTaxYearStartMonth = month;
-            SaveSetting();
+            var before = data.Settings.Company.SalesTaxYearStartMonth;
+            RecordSettingChange(data, $"Edit settings 'Tax year starts in {value}'",
+                () => data.Settings.Company.SalesTaxYearStartMonth = before,
+                () => data.Settings.Company.SalesTaxYearStartMonth = month);
         }
         CurrentPage = 1;
         LoadPeriods();
