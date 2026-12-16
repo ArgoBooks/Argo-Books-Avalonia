@@ -482,6 +482,8 @@ public class FileService(
         var loansTask             = ReadJsonAsync<List<Models.Transactions.Loan>>(tempDirectory, "loans.json", cancellationToken);
         var loanEntriesTask       = ReadJsonAsync<List<Models.Transactions.LoanEntry>>(tempDirectory, "loanEntries.json", cancellationToken);
         var contractorSlipAmountsTask = ReadJsonAsync<List<Models.Entities.ContractorSlipAmount>>(tempDirectory, "contractorSlipAmounts.json", cancellationToken);
+        var taxCategoryLinesTask  = ReadJsonAsync<List<Models.Entities.TaxCategoryLine>>(tempDirectory, "taxCategoryLines.json", cancellationToken);
+        var taxSummaryYearsTask   = ReadJsonAsync<List<Models.Entities.TaxSummaryYear>>(tempDirectory, "taxSummaryYears.json", cancellationToken);
 
         // Mobile sync. Absent from every file written before they were persisted, which
         // ReadJsonAsync handles by returning null.
@@ -500,6 +502,7 @@ public class FileService(
             invoiceTemplatesTask, eventLogTask, pendingConversionsTask,
             forecastRecordsTask, bankImportSessionsTask,
             employeesTask, payRunsTask, assetsTask, salesTaxFilingsTask, ownerMoneyTask, loansTask, loanEntriesTask, contractorSlipAmountsTask,
+            taxCategoryLinesTask, taxSummaryYearsTask,
             pairedDevicesTask, ingestedScanUidsTask
         ];
 
@@ -557,6 +560,8 @@ public class FileService(
             Loans = loansTask.Result ?? [],
             LoanEntries = loanEntriesTask.Result ?? [],
             ContractorSlipAmounts = contractorSlipAmountsTask.Result ?? [],
+            TaxCategoryLines = taxCategoryLinesTask.Result ?? [],
+            TaxSummaryYears = taxSummaryYearsTask.Result ?? [],
             PairedDevices = pairedDevicesTask.Result ?? [],
             IngestedScanUids = ingestedScanUidsTask.Result ?? []
         };
@@ -631,6 +636,8 @@ public class FileService(
         Add("loans.json", data.Loans);
         Add("loanEntries.json", data.LoanEntries);
         Add("contractorSlipAmounts.json", data.ContractorSlipAmounts);
+        Add("taxCategoryLines.json", data.TaxCategoryLines);
+        Add("taxSummaryYears.json", data.TaxSummaryYears);
         Add("pairedDevices.json", data.PairedDevices);
         Add("ingestedScanUids.json", data.IngestedScanUids);
 

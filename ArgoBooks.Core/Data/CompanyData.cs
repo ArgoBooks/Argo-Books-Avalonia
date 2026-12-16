@@ -110,6 +110,14 @@ public class CompanyData
     [JsonPropertyName("contractorSlipAmounts")]
     public List<ContractorSlipAmount> ContractorSlipAmounts { get; init; } = [];
 
+    /// <summary>The form line chosen for an expense category on the tax return summary.</summary>
+    [JsonPropertyName("taxCategoryLines")]
+    public List<TaxCategoryLine> TaxCategoryLines { get; init; } = [];
+
+    /// <summary>The vehicle and home business-use shares entered for each tax year.</summary>
+    [JsonPropertyName("taxSummaryYears")]
+    public List<TaxSummaryYear> TaxSummaryYears { get; init; } = [];
+
     #endregion
 
     #region Transactions
