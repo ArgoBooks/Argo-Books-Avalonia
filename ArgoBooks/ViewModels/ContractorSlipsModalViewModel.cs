@@ -40,6 +40,7 @@ public partial class ContractorSlipsModalViewModel : ViewModelBase
     /// <summary>Nullable because the year list pushes null back while it is being refilled.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PaidHeader))]
+    [NotifyPropertyChangedFor(nameof(EmptyTitle))]
     private int? _selectedYear = DateTime.Today.Year;
 
     public ObservableCollection<int> AvailableYears { get; } = [];
@@ -65,6 +66,8 @@ public partial class ContractorSlipsModalViewModel : ViewModelBase
     public bool CanFile => HasTickedRows && !HasProblems;
 
     public string PaidHeader => SelectedYear is { } year ? "Paid in {0}".TranslateFormat(year) : "Paid".Translate();
+
+    public string EmptyTitle => SelectedYear is { } year ? "No contractors to file for {0}".TranslateFormat(year) : "No contractors to file".Translate();
 
     [ObservableProperty]
     private string _statusMessage = string.Empty;
