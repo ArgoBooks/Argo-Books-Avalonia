@@ -213,6 +213,45 @@ const PAGES = {
       premium_price: { text: "CAD/month" },
     },
   },
+  frappe_repo: {
+    url: "https://github.com/frappe/books",
+    clicks: [],
+    targets: {
+      banner: { text: "archived by the owner" },
+      desc: { text: "Free Accounting Software" },
+      release: { text: "Releases" },
+      stars: { text: "stars" },
+    },
+  },
+  frappe_forum: {
+    url: "https://discuss.frappe.io/t/announcing-a-new-frappe-books/165047",
+    clicks: [],
+    targets: {
+      title: { text: "Announcing a new Frappe Books" },
+      owner: { text: "lack of an owner" },
+      eol: { text: "end of life" },
+      develop: { text: "branch only for now" },
+    },
+  },
+  frappe_new_repo: {
+    url: "https://github.com/frappe/frappe-books",
+    clicks: [],
+    targets: {
+      desc: { text: "Frappe Books for Frappe Framework" },
+      license: { text: "AGPL-3.0 license" },
+      releases: { text: "Releases" },
+      latest: { text: "Latest" },
+    },
+  },
+  frappe_cloud_pricing: {
+    url: "https://frappe.io/cloud/pricing",
+    clicks: [],
+    targets: {
+      sites: { text: "Create a single site with multiple apps" },
+      sites_price: { text: "onwards /mo" },
+      faq_closed: { text: "closed to new customers" },
+    },
+  },
 };
 
 async function boxOf(page, target) {
