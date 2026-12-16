@@ -161,14 +161,43 @@ public class PayRunModalsMileageTests : ModalViewModelTestBase
         Assert.Equal(PayRunStatus.Approved, run.Status);
         Assert.Equal(109.50m, line.Mileage);
         Assert.Equal(line.NetPay + 109.50m, Company.Expenses.Single(e => e.Id == line.ExpenseId).Total);
-        Assert.Equal((run.Id, 73.00m), (july.PaidByPayRunId, july.PaidAmount));
-        Assert.Equal((run.Id, 36.50m), (august.PaidByPayRunId, august.PaidAmount));
+        Assert.Equal(run.Id, july.PaidByPayRunId);
+        Assert.Equal((run.PayDate, 73.00m), MileagePayback.PaidDetail(Company, july));
+        Assert.Equal((run.PayDate, 36.50m), MileagePayback.PaidDetail(Company, august));
         Assert.False(MileagePayback.IsPaid(Company, later));
 
         Undo();
 
         Assert.False(MileagePayback.IsPaid(Company, july));
         Assert.False(MileagePayback.IsPaid(Company, august));
+    }
+
+    [Fact]
+    public void UndoingTheApprovalAndTheDelete_LeavesTheTripsPaidByTheRestoredPayBack()
+    {
+        var (july, august, _) = SamsTrips();
+        var payBack = new MileagePayBackViewModel();
+        payBack.Open();
+        payBack.PaymentDate = new DateTimeOffset(new DateTime(2026, 8, 14));
+        payBack.RecordPaymentCommand.Execute(null);
+        var payment = Assert.Single(Company.Expenses);
+        new ExpenseModalsViewModel().DeleteExpense(payment.Id);
+        Assert.True(MileagePayback.IsOwed(Company, july));
+
+        var vm = OnStepTwo();
+        vm.NextCommand.Execute(null);
+        vm.NextCommand.Execute(null);
+        Assert.Equal(109.50m, SamsLine().Mileage);
+
+        Undo();
+        Undo();
+
+        Assert.Contains(payment, Company.Expenses);
+        Assert.Empty(Company.PayRuns);
+        Assert.All([july, august], t => Assert.Equal(payment.Id, t.PaidByExpenseId));
+        Assert.Equal((payment.Date, 73.00m), MileagePayback.PaidDetail(Company, july));
+        Assert.Equal((payment.Date, 36.50m), MileagePayback.PaidDetail(Company, august));
+        Assert.Null(MileagePayback.OwedTo(Company, "EMP-001", new DateTime(2026, 8, 14)));
     }
 
     [Fact]

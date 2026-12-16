@@ -182,8 +182,9 @@ public class PayrollMileageTests : IDisposable
         Assert.True(MileagePayback.IsPaid(data, july));
         Assert.True(MileagePayback.IsPaid(data, august));
         Assert.False(MileagePayback.IsPaid(data, later));
-        Assert.Equal((run.Id, 73.00m), (july.PaidByPayRunId, july.PaidAmount));
-        Assert.Equal((run.Id, 36.50m), (august.PaidByPayRunId, august.PaidAmount));
+        Assert.Equal(run.Id, july.PaidByPayRunId);
+        Assert.Equal((PayDate, 73.00m), MileagePayback.PaidDetail(data, july));
+        Assert.Equal((PayDate, 36.50m), MileagePayback.PaidDetail(data, august));
         Assert.Contains(data.Products, p => p.Id == data.Settings.MileageProductId && p.Name == MileagePayback.ProductName);
     }
 

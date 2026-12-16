@@ -123,17 +123,14 @@ public static class MileagePayback
         line.MileageTrips = [];
     }
 
-    /// <summary>Marks the trips on the run's lines as paid by the run, at the amounts on the lines.</summary>
+    /// <summary>Notes the run on the trips its lines pay, for information only: the lines hold what was paid.</summary>
     public static void MarkPaidByPayRun(CompanyData data, PayRun run)
     {
+        // The expense link and its amount stay, so undoing the approval and then restoring a deleted Pay back expense leaves its trips paid.
         foreach (var paid in run.Lines.SelectMany(l => l.MileageTrips))
         {
-            if (data.Trips.FirstOrDefault(t => t.Id == paid.TripId) is not { } trip)
-                continue;
-
-            trip.PaidByExpenseId = null;
-            trip.PaidByPayRunId = run.Id;
-            trip.PaidAmount = paid.Amount;
+            if (data.Trips.FirstOrDefault(t => t.Id == paid.TripId) is { } trip)
+                trip.PaidByPayRunId = run.Id;
         }
     }
 
