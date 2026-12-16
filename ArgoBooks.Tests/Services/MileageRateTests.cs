@@ -109,6 +109,14 @@ public class MileageRateTests : IDisposable
         Assert.Null(MileageRateService.ParseValid("""{ "revision": 99, "canada": [], "unitedStates": [] }"""));
     }
 
+    [Theory]
+    [InlineData("""{ "revision": 99, "canada": null, "unitedStates": [] }""")]
+    [InlineData("""{ "revision": 99, "canada": [], "unitedStates": null }""")]
+    public void Validator_TreatsANullListAsEmpty(string json)
+    {
+        Assert.Null(MileageRateService.ParseValid(json));
+    }
+
     [Fact]
     public void Validator_RejectsARevisionBelowOne()
     {
@@ -171,6 +179,18 @@ public class MileageRateTests : IDisposable
         Assert.False(await Updater(rates, HttpStatusCode.OK, json).TryUpdateAsync());
         Assert.Equal(0.76m, rates.Current!.UsRateOn(new DateTime(2026, 8, 1)));
         Assert.False(File.Exists(Path.Combine(_cache, "Mileage", MileageRateService.FileName)));
+    }
+
+    [Fact]
+    public async Task Download_ThatSplitsAPeriod_IsAccepted()
+    {
+        var rates = Rates();
+        var json = FileJson(rates.Current!.Revision + 1).Replace(
+            """{ "from": "2025-01-01", "to": "2025-12-31", "rate": 0.70 },""",
+            """{ "from": "2025-01-01", "to": "2025-06-30", "rate": 0.70 }, { "from": "2025-07-01", "to": "2025-12-31", "rate": 0.71 },""");
+
+        Assert.True(await Updater(rates, HttpStatusCode.OK, json).TryUpdateAsync());
+        Assert.Equal(0.71m, rates.Current!.UsRateOn(new DateTime(2025, 8, 1)));
     }
 
     [Theory]

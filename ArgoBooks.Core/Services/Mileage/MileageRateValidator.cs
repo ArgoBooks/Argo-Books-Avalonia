@@ -11,16 +11,19 @@ public static class MileageRateValidator
     public static List<string> Validate(MileageRateFile file)
     {
         var problems = new List<string>();
+        // A download can say "canada": null, which deserializes to a null list.
+        var canada = file.Canada ?? [];
+        var unitedStates = file.UnitedStates ?? [];
 
         if (file.Revision < 1)
             problems.Add("The revision must be 1 or more.");
 
-        if (file.Canada.Count == 0)
+        if (canada.Count == 0)
             problems.Add("There are no Canadian rates.");
-        if (file.UnitedStates.Count == 0)
+        if (unitedStates.Count == 0)
             problems.Add("There are no US rates.");
 
-        foreach (var rate in file.Canada)
+        foreach (var rate in canada)
         {
             if (rate.FirstTier <= 0 || rate.AfterTier <= 0)
                 problems.Add($"The Canadian rate starting {rate.From:yyyy-MM-dd} has a rate that is not above 0.");
@@ -32,7 +35,7 @@ public static class MileageRateValidator
                 problems.Add($"The Canadian rate starting {rate.From:yyyy-MM-dd} ends before it starts.");
         }
 
-        foreach (var rate in file.UnitedStates)
+        foreach (var rate in unitedStates)
         {
             if (rate.Rate <= 0)
                 problems.Add($"The US rate starting {rate.From:yyyy-MM-dd} is not above 0.");
@@ -40,9 +43,9 @@ public static class MileageRateValidator
                 problems.Add($"The US rate starting {rate.From:yyyy-MM-dd} ends before it starts.");
         }
 
-        if (Overlaps(file.Canada.Select(r => (r.From, r.To)).ToList()))
+        if (Overlaps(canada.Select(r => (r.From, r.To)).ToList()))
             problems.Add("Canadian rates have dates that overlap.");
-        if (Overlaps(file.UnitedStates.Select(r => (r.From, r.To)).ToList()))
+        if (Overlaps(unitedStates.Select(r => (r.From, r.To)).ToList()))
             problems.Add("US rates have dates that overlap.");
 
         return problems;
