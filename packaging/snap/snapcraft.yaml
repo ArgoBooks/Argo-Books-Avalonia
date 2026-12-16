@@ -30,7 +30,7 @@ description: |
   The free plan is not a trial and does not expire. Premium adds higher monthly
   allowances for the AI features, payroll and the analytics tools.
 website: https://argorobots.com/
-license: Proprietary
+license: proprietary
 grade: stable
 confinement: strict
 
