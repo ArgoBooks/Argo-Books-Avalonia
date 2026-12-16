@@ -73,11 +73,33 @@ public static class TaxSummaryService
     {
         var currency = form == TaxForm.T2125 ? "CAD" : "USD";
         var inputs = InputsFor(data, year);
-        var filters = new ReportFilters { StartDate = new DateTime(year, 1, 1), EndDate = new DateTime(year, 12, 31) };
-        var figures = new AccountingReportDataService(data, filters).IncomeStatementFiguresIn(currency);
-        return figures.NeedsRates
-            ? new TaxSummary(form, year, currency, true, [], [], [], [], inputs, false, false, 0m)
-            : new Builder(data, form, year, currency, inputs, figures).Build();
+        var service = new AccountingReportDataService(data, new ReportFilters { StartDate = new DateTime(year, 1, 1), EndDate = new DateTime(year, 12, 31) });
+        var figures = service.IncomeStatementFiguresIn(currency);
+        if (figures.NeedsRates)
+            return new TaxSummary(form, year, currency, true, [], [], [], [], inputs, false, false, 0m);
+
+        var waiting = figures.ConversionsPending ? service.CountWaitingForRates(currency) : 0;
+        return new Builder(data, form, year, currency, inputs, figures, waiting).Build();
+    }
+
+    /// <summary>Every date whose exchange rate the year's summary converts at, up to today, for the window to fetch.</summary>
+    public static IReadOnlyList<DateTime> RateDates(CompanyData data, int year)
+    {
+        var start = new DateTime(year, 1, 1);
+        var end = new DateTime(year, 12, 31);
+        var dates = DisplayCurrency.RangeDates(data, start, end).ToList();
+        dates.Add(start.AddDays(-1));
+        foreach (var asset in data.Assets.Where(a => AssetDepreciation.Between(a, start, end) != 0 || a.DisposedDate?.Year == year))
+        {
+            dates.Add(asset.PurchaseDate);
+            if (asset.DisposedDate is { } gone)
+                dates.Add(gone);
+        }
+        dates.AddRange(PayrollBooks.RecordedRuns(data).Where(r => r.PayDate.Year == year).Select(r => r.PayDate));
+        dates.AddRange(data.Payments.Where(p => p.IsBadDebt && p.Date.Year == year).Select(p => p.Date));
+
+        var today = DateTime.Today;
+        return dates.Select(d => d.Date).Where(d => d <= today).Distinct().Order().ToList();
     }
 
     private static decimal Round(decimal amount) => Math.Round(amount, 2, MidpointRounding.AwayFromZero);
@@ -99,7 +121,7 @@ public static class TaxSummaryService
         }
     }
 
-    private sealed class Builder(CompanyData data, TaxForm form, int year, string currency, TaxSummaryYear inputs, IncomeStatementFigures figures)
+    private sealed class Builder(CompanyData data, TaxForm form, int year, string currency, TaxSummaryYear inputs, IncomeStatementFigures figures, int waiting)
     {
         private readonly Dictionary<string, LineWork> _lines = [];
         private readonly HashSet<string> _hidden = [];
@@ -117,6 +139,9 @@ public static class TaxSummaryService
         private DateTime YearStart => new(year, 1, 1);
 
         private DateTime YearEnd => new(year, 12, 31);
+
+        /// <summary>The day closing inventory is valued at: the year's end, or today while the year is still running.</summary>
+        private DateTime ClosingDate => YearEnd < DateTime.Today ? YearEnd : DateTime.Today;
 
         private decimal VehicleShare => inputs.VehiclePercent / 100m;
 
@@ -136,6 +161,11 @@ public static class TaxSummaryService
 
         public TaxSummary Build()
         {
+            if (waiting == 1)
+                _problems.Add("1 sale or expense is still waiting for its exchange rate, so it isn't counted yet.");
+            else if (waiting > 1)
+                _problems.Add($"{waiting} sales and expenses are still waiting for their exchange rates, so they aren't counted yet.");
+
             PlaceCategories();
             AddFixedSources();
             var (costShown, cost, costPending) = AddCostOfGoods();
@@ -242,14 +272,14 @@ public static class TaxSummaryService
             Set(total, cost, figures.CostPending);
 
             var openValue = InventoryAt(YearEnd.AddYears(-1));
-            var closeValue = InventoryAt(YearEnd);
+            var closeValue = InventoryAt(ClosingDate);
             decimal? bought = openValue is { } o && closeValue is { } c && !figures.CostPending ? books - o + c : null;
 
             if (bought < 0)
             {
                 _hidden.Add(closing);
-                _notes.Add($"Inventory and purchases couldn't be split out of cost of goods sold, because product costs changed during the year. "
-                           + $"Check line {TaxLines.Find(form, total)!.Number} against your stock records.");
+                _notes.Add("Opening inventory, purchases and closing inventory couldn't be worked out separately for this year, so only the total cost of goods sold is shown. "
+                           + "Check them against your stock records before you file.");
                 return (true, cost, figures.CostPending);
             }
 
@@ -376,7 +406,8 @@ public static class TaxSummaryService
             var sales = Round(figures.Sales);
             var refunds = Round(figures.Refunds);
             var netSales = sales - refunds;
-            Set("8000", netSales, false).Detail = $"Sales {Money(sales)} (3A), less returns and refunds {Money(refunds)} (3B), both without GST/HST";
+            Set("8000", netSales, false).Detail =
+                $"Sales {Money(sales)} (3A), less returns and refunds {Money(refunds)} (3B). Neither amount includes GST/HST, so the GST/HST part of line 3B is {Money(0m)}.";
             Set("8299", netSales, false);
 
             var gross = netSales;

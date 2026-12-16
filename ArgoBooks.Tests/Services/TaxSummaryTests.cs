@@ -39,12 +39,15 @@ public class TaxSummaryTests : IDisposable
         return prior;
     }
 
-    /// <summary>Caches one USD to CAD rate for every date the summary converts at, the previous year's end included.</summary>
-    private static async Task UseCadRateAsync(CompanyData data, decimal rate = 1m)
+    /// <summary>Caches one USD to CAD rate for every date the company has a record on, the year's end and the previous year's end.</summary>
+    private static Task UseCadRateAsync(CompanyData data, decimal rate = 1m) =>
+        SeedCadRatesAsync(DisplayCurrency.ReportDates(data, YearEnd).Append(YearEnd.AddYears(-1)), rate);
+
+    private static async Task SeedCadRatesAsync(IEnumerable<DateTime> dates, decimal rate = 1m)
     {
         var service = new ExchangeRateService(new MockPlatformService(), new HttpClient(new FixedRateHandler(rate)));
         SetInstance(service);
-        foreach (var date in DisplayCurrency.ReportDates(data, YearEnd).Append(YearEnd.AddYears(-1)).Select(d => d.Date).Distinct())
+        foreach (var date in dates.Select(d => d.Date).Distinct())
             await service.GetExchangeRateAsync("USD", "CAD", date);
     }
 
@@ -193,6 +196,8 @@ public class TaxSummaryTests : IDisposable
         Assert.False(t2125.NeedsRates);
         Assert.True(t2125.CanDownload);
         Assert.Equal(20000m - 500m, Amount(t2125, "8000"));
+        Assert.Equal("Sales $20,000.00 (3A), less returns and refunds $500.00 (3B). Neither amount includes GST/HST, so the GST/HST part of line 3B is $0.00.",
+            Line(t2125, "8000")!.Detail);
         Assert.NotEqual(0m, caFigures.GainOnDisposal);
         Assert.Equal(reportNet - caFigures.GainOnDisposal, Amount(t2125, "9369"));
         Assert.Equal(Amount(t2125, "9369"), Amount(t2125, "9946"));
@@ -244,7 +249,7 @@ public class TaxSummaryTests : IDisposable
         Assert.Null(Line(summary, "8320"));
         Assert.Null(Line(summary, "8500"));
         Assert.Equal(200m, Amount(summary, "8518"));
-        Assert.Contains(summary.Notes, n => n.Contains("8518") && n.Contains("stock records"));
+        Assert.Contains(summary.Notes, n => n.Contains("couldn't be worked out separately") && n.Contains("stock records"));
         Assert.True(summary.CanDownload);
     }
 
@@ -288,9 +293,14 @@ public class TaxSummaryTests : IDisposable
         var small = American();
         Sell(small, 900m);
         small.TaxSummaryYears.Add(inputs);
+        var losing = American();
+        Sell(losing, 1000m);
+        Spend(losing, "Advertising", 3000m);
+        losing.TaxSummaryYears.Add(inputs);
 
         var capped = TaxSummaryService.Build(large, TaxForm.ScheduleC, Year);
         var limited = TaxSummaryService.Build(small, TaxForm.ScheduleC, Year);
+        var loss = TaxSummaryService.Build(losing, TaxForm.ScheduleC, Year);
 
         Assert.True(capped.ShowsHome);
         Assert.Equal(10000m, Amount(capped, "C29"));
@@ -300,6 +310,9 @@ public class TaxSummaryTests : IDisposable
         Assert.Equal(900m, Amount(limited, "C29"));
         Assert.Equal(900m, Amount(limited, "C30"));
         Assert.Equal(0m, limited.NetIncome);
+        Assert.Equal(-2000m, Amount(loss, "C29"));
+        Assert.Equal(0m, Amount(loss, "C30"));
+        Assert.Equal(-2000m, Amount(loss, "C31"));
     }
 
     [Fact]
@@ -436,6 +449,65 @@ public class TaxSummaryTests : IDisposable
         Assert.Equal(100m, Amount(summary, "C28"));
         Assert.DoesNotContain(summary.Sections.SelectMany(s => s.Lines).SelectMany(l => l.Sources), s => s.Name == "Fines");
         Assert.Contains(summary.Notes, n => n.Contains("Fines") && n.Contains("$250.00"));
+    }
+
+    [Fact]
+    public void WaitingConversion_IsAProblemAndBlocksDownload()
+    {
+        var data = American();
+        Sell(data, 5000m);
+        Spend(data, "Advertising", 100m);
+        data.Expenses.Add(new Expense { Id = "E-W", Date = new DateTime(Year, 5, 2), OriginalCurrency = "EUR", Amount = 50m, Total = 50m, IsPendingConversion = true });
+
+        var one = TaxSummaryService.Build(data, TaxForm.ScheduleC, Year);
+
+        Assert.Equal(["1 sale or expense is still waiting for its exchange rate, so it isn't counted yet."], one.Problems);
+        Assert.False(one.CanDownload);
+
+        data.Revenues.Add(new Revenue { Id = "R-W", Date = new DateTime(Year, 5, 3), OriginalCurrency = "EUR", Subtotal = 80m, Total = 80m, IsPendingConversion = true });
+        var two = TaxSummaryService.Build(data, TaxForm.ScheduleC, Year);
+
+        Assert.Equal(["2 sales and expenses are still waiting for their exchange rates, so they aren't counted yet."], two.Problems);
+        Assert.False(two.CanDownload);
+    }
+
+    [Fact]
+    public async Task CurrentYear_NeedsOnlyRatesUpToToday()
+    {
+        // On every day but 31 December itself, the current year's last day is still ahead and has no rate to cache.
+        var year = DateTime.Today.Year;
+        var data = Canadian();
+        data.Revenues.Add(new Revenue
+        {
+            Id = "R1", Date = new DateTime(year, 1, 1), OriginalCurrency = "CAD", Subtotal = 1000m, Total = 1000m, TotalUSD = 1000m,
+            LineItems = [new LineItem { Description = "Sale", Quantity = 1, UnitPrice = 1000m }]
+        });
+        await SeedCadRatesAsync(TaxSummaryService.RateDates(data, year));
+
+        var summary = TaxSummaryService.Build(data, TaxForm.T2125, year);
+
+        Assert.False(summary.NeedsRates);
+        Assert.True(summary.CanDownload);
+        Assert.Equal(1000m, Amount(summary, "8299"));
+    }
+
+    [Fact]
+    public void RateDates_IncludeThePreviousYearEndAndNothingLater()
+    {
+        var year = DateTime.Today.Year;
+        var data = Canadian();
+        data.Revenues.Add(new Revenue { Id = "R1", Date = new DateTime(year, 1, 1), OriginalCurrency = "CAD", Total = 10m });
+        data.Expenses.Add(new Expense { Id = "E1", Date = DateTime.Today.AddDays(1), OriginalCurrency = "CAD", Total = 10m });
+        data.Assets.Add(StraightLine("Van", 12000m, 5m, new DateTime(year - 2, 6, 1), "CAD"));
+
+        var dates = TaxSummaryService.RateDates(data, year);
+
+        Assert.Contains(new DateTime(year - 1, 12, 31), dates);
+        Assert.Contains(new DateTime(year, 1, 1), dates);
+        Assert.Contains(new DateTime(year - 2, 6, 1), dates);
+        Assert.Contains(DateTime.Today, dates);
+        Assert.All(dates, d => Assert.True(d <= DateTime.Today));
+        Assert.Contains(new DateTime(year - 1, 12, 31), TaxSummaryService.RateDates(data, year - 1));
     }
 
     [Fact]

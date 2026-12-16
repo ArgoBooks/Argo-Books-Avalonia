@@ -750,10 +750,10 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
     {
         var empty = new Dictionary<string, decimal>();
         if (companyData == null)
-            return new IncomeStatementFigures(currency, false, 0, 0, 0, false, empty, 0, 0, false, 0, false, 0, 0, false, 0);
+            return new IncomeStatementFigures(currency, false, 0, 0, 0, false, empty, 0, 0, false, 0, false, 0, 0, false, 0, false);
 
-        if (DisplayCurrency.Resolve(currency, DisplayCurrency.ReportDates(companyData, filters.EndDate)) != currency)
-            return new IncomeStatementFigures(currency, true, 0, 0, 0, false, empty, 0, 0, false, 0, false, 0, 0, false, 0);
+        if (DisplayCurrency.Resolve(currency, DisplayCurrency.RangeDates(companyData, RangeStart, RangeEnd)) != currency)
+            return new IncomeStatementFigures(currency, true, 0, 0, 0, false, empty, 0, 0, false, 0, false, 0, 0, false, 0, false);
 
         var service = new AccountingReportDataService(companyData, filters) { _displayCode = currency };
         var income = service.IncomeInRange();
@@ -761,7 +761,20 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             currency, false, income.RevenueByCategory.Values.Sum(), income.Refunds, income.CostOfGoods, income.CostPending,
             service.GroupExpensesByCategory(service.IncomeExpenses(), service.GetCategoryIdForProduct, ""),
             income.Wages, income.EmployerContributions, income.PayrollPending, income.BadDebts, income.BadDebtsPending,
-            income.Depreciation, income.GainOnDisposal, income.AssetsPending, income.NetIncome);
+            income.Depreciation, income.GainOnDisposal, income.AssetsPending, income.NetIncome,
+            CountWaitingForRates(currency) > 0);
+    }
+
+    /// <summary>How many sales and expenses in the range can't be valued in <paramref name="currency"/> yet: their own conversion is waiting, or they are dated after today and need a rate from USD.</summary>
+    public int CountWaitingForRates(string currency)
+    {
+        if (companyData == null)
+            return 0;
+
+        var today = DateTime.Today;
+        var converts = !UsdConversion.IsUsd(currency);
+        bool Waiting(Transaction t) => t.IsPendingConversion || (converts && t.Date.Date > today);
+        return companyData.Revenues.Count(r => IsInDateRange(r.Date) && Waiting(r)) + IncomeExpenses().Count(Waiting);
     }
 
     private IncomeFigures IncomeInRange()
