@@ -1,4 +1,6 @@
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Mileage;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Services.Mileage;
@@ -293,5 +295,35 @@ public class MileagePaybackTests
         Assert.Equal((productId, categoryId), again);
         Assert.Single(data.Products);
         Assert.Single(data.Categories);
+    }
+
+    /// <summary>The tax summary treats the whole mileage category as paid-back mileage, so it must not follow the product into the car costs.</summary>
+    [Fact]
+    public void EnsureMileageProduct_KeepsTheCategory_WhenTheProductMoves()
+    {
+        var data = Company();
+        var (_, categoryId) = MileagePayback.EnsureMileageProduct(data);
+        var vehicle = new Category { Id = "CAT-VEHICLE", Type = CategoryType.Expense, Name = "Motor vehicle expenses" };
+        data.Categories.Add(vehicle);
+        data.Products.Single().CategoryId = vehicle.Id;
+
+        var again = MileagePayback.EnsureMileageProduct(data);
+
+        Assert.Equal(categoryId, data.Settings.MileageCategoryId);
+        Assert.Equal(categoryId, again.CategoryId);
+    }
+
+    [Fact]
+    public void EnsureMileageProduct_MakesTheCategoryAgain_WhenItIsGone()
+    {
+        var data = Company();
+        var (productId, categoryId) = MileagePayback.EnsureMileageProduct(data);
+        data.Categories.RemoveAll(c => c.Id == categoryId);
+
+        var again = MileagePayback.EnsureMileageProduct(data);
+
+        Assert.Equal(productId, again.ProductId);
+        Assert.Equal(MileagePayback.ProductName, data.GetCategory(again.CategoryId)?.Name);
+        Assert.Equal(again.CategoryId, data.Settings.MileageCategoryId);
     }
 }

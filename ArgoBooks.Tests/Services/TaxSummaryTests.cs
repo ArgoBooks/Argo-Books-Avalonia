@@ -911,6 +911,24 @@ public class TaxSummaryTests : IDisposable
         Assert.Equal(120m, PayrollBooks.MileageBetween(data, new DateTime(Year, 1, 1), YearEnd));
     }
 
+    /// <summary>The figures by category ID and the net income by category name come from two paths, which must count pay-run mileage alike.</summary>
+    [Fact]
+    public async Task PayRunMileage_WithItsCategoryGone_CountsTheSameByIdAndByName()
+    {
+        var data = Canadian();
+        var (_, categoryId) = MileagePayback.EnsureMileageProduct(data);
+        data.Categories.RemoveAll(c => c.Id == categoryId);
+        data.PayRuns.Add(MileageRun(data, "PR1", 2000m, 120m));
+        await UseCadRateAsync(data);
+
+        var figures = Figures(data, "CAD");
+
+        var byId = figures.Sales - figures.Refunds - figures.CostOfGoods + figures.GainOnDisposal
+                   - (figures.ExpenseByCategoryId.Values.Sum() + figures.Wages + figures.EmployerContributions + figures.Depreciation + figures.BadDebts);
+        Assert.Equal(byId, figures.NetIncome);
+        Assert.Equal(-2120m, figures.NetIncome);
+    }
+
     [Fact]
     public async Task VoidedPayRunMileage_CancelsOut()
     {

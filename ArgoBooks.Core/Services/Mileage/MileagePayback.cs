@@ -157,16 +157,8 @@ public static class MileagePayback
     public static (string ProductId, string CategoryId) EnsureMileageProduct(CompanyData data)
     {
         var settings = data.Settings;
-        var product = data.Products.FirstOrDefault(p => p.Id == settings.MileageProductId)
-                      ?? data.Products.FirstOrDefault(p =>
-                          p.Type == CategoryType.Expense && string.Equals(p.Name, ProductName, StringComparison.OrdinalIgnoreCase));
-        if (product != null)
-        {
-            settings.MileageProductId = product.Id;
-            settings.MileageCategoryId = product.CategoryId;
-            return (product.Id, product.CategoryId ?? string.Empty);
-        }
 
+        // The category stays put when the product moves, since the tax summary treats everything in it as paid-back mileage.
         var category = data.Categories.FirstOrDefault(c => c.Id == settings.MileageCategoryId)
                        ?? data.Categories.FirstOrDefault(c =>
                            c.Type == CategoryType.Expense && string.Equals(c.Name, ProductName, StringComparison.OrdinalIgnoreCase));
@@ -180,20 +172,26 @@ public static class MileagePayback
             };
             data.Categories.Add(category);
         }
-
-        product = new Product
-        {
-            Id = new IdGenerator(data).NextProductId(),
-            Name = ProductName,
-            ItemType = "Service",
-            Type = CategoryType.Expense,
-            CategoryId = category.Id,
-            TaxRate = 0m,
-            TrackInventory = false
-        };
-        data.Products.Add(product);
-        settings.MileageProductId = product.Id;
         settings.MileageCategoryId = category.Id;
+
+        var product = data.Products.FirstOrDefault(p => p.Id == settings.MileageProductId)
+                      ?? data.Products.FirstOrDefault(p =>
+                          p.Type == CategoryType.Expense && string.Equals(p.Name, ProductName, StringComparison.OrdinalIgnoreCase));
+        if (product == null)
+        {
+            product = new Product
+            {
+                Id = new IdGenerator(data).NextProductId(),
+                Name = ProductName,
+                ItemType = "Service",
+                Type = CategoryType.Expense,
+                CategoryId = category.Id,
+                TaxRate = 0m,
+                TrackInventory = false
+            };
+            data.Products.Add(product);
+        }
+        settings.MileageProductId = product.Id;
         return (product.Id, category.Id);
     }
 

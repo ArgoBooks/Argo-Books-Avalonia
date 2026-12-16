@@ -738,6 +738,9 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         .Where(e => IsInDateRange(e.Date) && !PayrollExpenseIds.Contains(e.Id))
         .ToList();
 
+    /// <summary>Where pay-run mileage is filed, or null to file it under Uncategorized like any expense whose category is gone.</summary>
+    private Category? MileageCategory() => companyData!.GetCategory(companyData.Settings.MileageCategoryId ?? "");
+
     /// <summary>The category id of a product's category, or empty when it has none.</summary>
     private string GetCategoryIdForProduct(string? productId)
     {
@@ -758,8 +761,11 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         var service = new AccountingReportDataService(companyData, filters) { _displayCode = currency };
         var income = service.IncomeInRange();
         var byCategoryId = service.GroupExpensesByCategory(service.IncomeExpenses(), service.GetCategoryIdForProduct, "");
-        if (income.PayRunMileage != 0m && !string.IsNullOrEmpty(companyData.Settings.MileageCategoryId))
-            byCategoryId[companyData.Settings.MileageCategoryId] = byCategoryId.GetValueOrDefault(companyData.Settings.MileageCategoryId) + income.PayRunMileage;
+        if (income.PayRunMileage != 0m)
+        {
+            var mileageId = service.MileageCategory()?.Id ?? "";
+            byCategoryId[mileageId] = byCategoryId.GetValueOrDefault(mileageId) + income.PayRunMileage;
+        }
         return new IncomeStatementFigures(
             currency, false, income.RevenueByCategory.Values.Sum(), income.Refunds, income.CostOfGoods, income.CostPending,
             byCategoryId,
@@ -818,8 +824,11 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         var (depreciation, gainOnDisposal, assetsPending) = AssetFiguresInRange();
 
         var byCategory = GroupExpensesByCategory(expenses);
-        if (payRunMileage != 0m && companyData.GetCategory(companyData.Settings.MileageCategoryId ?? "")?.Name is { } mileageName)
+        if (payRunMileage != 0m)
+        {
+            var mileageName = MileageCategory()?.Name ?? "Uncategorized";
             byCategory[mileageName] = byCategory.GetValueOrDefault(mileageName) + payRunMileage;
+        }
 
         return new IncomeFigures(
             GroupTransactionsByCategory(revenues), refunds,
