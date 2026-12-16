@@ -272,6 +272,13 @@ public partial class DashboardPageViewModel : ChartPageViewModelBase, ICleanupVi
             return;
         }
 
+        // A "Not now" saved without a date starts its month's wait today.
+        if (settings.ReviewPrompt is { Dismissed: true, DismissedUtc: null })
+        {
+            settings.ReviewPrompt.DismissedUtc = DateTime.UtcNow;
+            _ = App.SettingsService?.SaveGlobalSettingsAsync();
+        }
+
         ShowReviewBanner = SurveyPrompts.ShouldAskForReview(
             settings.ReviewPrompt,
             settings.Tutorial.FirstLaunchDate,
@@ -280,12 +287,16 @@ public partial class DashboardPageViewModel : ChartPageViewModelBase, ICleanupVi
             DateTime.UtcNow);
     }
 
-    partial void OnShowReviewBannerChanged(bool value) => TrackBannerShown(value, ReviewBanner);
+    partial void OnShowReviewBannerChanged(bool value) => TrackBannerShown(value, ReviewBannerName);
+
+    // The second ask is counted apart from the first, to show whether asking again brings in reviews.
+    private static string ReviewBannerName =>
+        App.SettingsService?.GlobalSettings.ReviewPrompt.Dismissed == true ? ReviewAgainBanner : ReviewBanner;
 
     [RelayCommand]
     private void OpenReviewPage()
     {
-        TrackBanner(FeatureName.BannerOpened, ReviewBanner);
+        TrackBanner(FeatureName.BannerOpened, ReviewBannerName);
         UrlHelper.SafeOpenUrl($"{ApiConfig.BaseUrl}/review/?source=app-review");
         CloseReviewBanner(s => s.Opened = true);
     }
@@ -293,8 +304,8 @@ public partial class DashboardPageViewModel : ChartPageViewModelBase, ICleanupVi
     [RelayCommand]
     private void DismissReviewBanner()
     {
-        TrackBanner(FeatureName.BannerDismissed, ReviewBanner);
-        CloseReviewBanner(s => s.Dismissed = true);
+        TrackBanner(FeatureName.BannerDismissed, ReviewBannerName);
+        CloseReviewBanner(s => SurveyPrompts.DeclineReview(s, DateTime.UtcNow));
     }
 
     private void CloseReviewBanner(Action<ReviewPromptSettings> record)
@@ -355,6 +366,7 @@ public partial class DashboardPageViewModel : ChartPageViewModelBase, ICleanupVi
     private const string SourceSurveyBanner = "source_survey";
     private const string UpdateEmailBanner = "update_email";
     private const string ReviewBanner = "review";
+    private const string ReviewAgainBanner = "review_again";
     private const string SalesTaxBanner = "sales_tax";
 
     // A banner counts as shown when it appears, not on every refresh that keeps it up.

@@ -53,17 +53,36 @@ public class SurveyPromptsTests
     }
 
     [Fact]
-    public void AReview_IsAskedForOnce_OfSomeoneWhoHasUsedTheAppForAWhile()
+    public void AReview_IsAskedFor_OfSomeoneWhoHasUsedTheAppForAWhile()
     {
-        bool Asked(ReviewPromptSettings prompt, int daysIn = 20, int records = 25, bool sample = false) =>
+        bool Asked(ReviewPromptSettings prompt, int daysIn = 60, int records = 25, bool sample = false) =>
             SurveyPrompts.ShouldAskForReview(prompt, Now.AddDays(-daysIn), records, sample, Now);
 
-        Assert.True(Asked(new ReviewPromptSettings()));
-        Assert.False(Asked(new ReviewPromptSettings(), daysIn: 13));
-        Assert.False(Asked(new ReviewPromptSettings(), records: 9));
+        Assert.True(Asked(new ReviewPromptSettings(), daysIn: 7, records: 5));
+        Assert.False(Asked(new ReviewPromptSettings(), daysIn: 6));
+        Assert.False(Asked(new ReviewPromptSettings(), records: 4));
         Assert.False(Asked(new ReviewPromptSettings(), sample: true));
-        Assert.False(Asked(new ReviewPromptSettings { Dismissed = true }));
         Assert.False(Asked(new ReviewPromptSettings { Opened = true }));
         Assert.False(SurveyPrompts.ShouldAskForReview(new ReviewPromptSettings(), null, 25, false, Now));
+    }
+
+    [Fact]
+    public void AReview_IsAskedOnceMore_AMonthAfterTheFirstNotNow_AndNeverAfterTheSecond()
+    {
+        bool Asked(ReviewPromptSettings prompt) =>
+            SurveyPrompts.ShouldAskForReview(prompt, Now.AddDays(-90), 25, false, Now);
+
+        var prompt = new ReviewPromptSettings();
+        SurveyPrompts.DeclineReview(prompt, Now.AddDays(-29));
+        Assert.False(Asked(prompt));
+
+        prompt.DismissedUtc = Now.AddDays(-30);
+        Assert.True(Asked(prompt));
+
+        SurveyPrompts.DeclineReview(prompt, Now);
+        Assert.True(prompt.DismissedAgain);
+        Assert.False(Asked(prompt));
+
+        Assert.False(Asked(new ReviewPromptSettings { Dismissed = true }));
     }
 }
