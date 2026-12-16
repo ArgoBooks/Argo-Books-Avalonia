@@ -663,7 +663,8 @@ public partial class PayRunDisplayItem : ObservableObject
         Period = $"{run.PeriodStart:yyyy-MM-dd} to {run.PeriodEnd:yyyy-MM-dd}",
         Employees = run.Lines.Count.ToString(),
         Gross = CurrencyService.Format(run.TotalGross),
-        Net = CurrencyService.Format(run.TotalNetPay),
+        // What was paid, as on the review step and the pay stub, so it matches the bank transfer.
+        Net = CurrencyService.Format(run.TotalNetPay + run.TotalMileage),
         Status = run.Status switch
         {
             PayRunStatus.Draft => "Draft",
