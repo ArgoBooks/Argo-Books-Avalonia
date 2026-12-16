@@ -401,8 +401,10 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
     /// such an expense, shipping and fees included, is spread over its other lines, or goes under
     /// Uncategorized when they can't take it, as for any transaction (§13).
     /// </summary>
-    private Dictionary<string, decimal> GroupExpensesByCategory(IEnumerable<Expense> expenses)
+    private Dictionary<string, decimal> GroupExpensesByCategory(IEnumerable<Expense> expenses,
+        Func<string?, string>? categoryOf = null, string uncategorized = "Uncategorized")
     {
+        categoryOf ??= GetCategoryNameForProduct;
         var result = new Dictionary<string, decimal>();
 
         void Add(string category, decimal amount) => result[category] = result.GetValueOrDefault(category) + amount;
@@ -423,11 +425,11 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             if (allocation.IsSplit)
             {
                 foreach (var (line, lineUSD) in allocation.Shares)
-                    Add(GetCategoryNameForProduct(line.ProductId), ToDisplay(lineUSD, expense.Date));
+                    Add(categoryOf(line.ProductId), ToDisplay(lineUSD, expense.Date));
             }
             else if (remainingUSD != 0)
             {
-                Add("Uncategorized", ToDisplay(remainingUSD, expense.Date));
+                Add(uncategorized, ToDisplay(remainingUSD, expense.Date));
             }
         }
 
@@ -731,14 +733,41 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         public decimal NetIncome => TotalRevenue - CostOfGoods - TotalExpenses + GainOnDisposal;
     }
 
+    /// <summary>The expenses the Income Statement groups by category: payroll counts from its pay runs instead, so the expenses that paid it are left out.</summary>
+    private List<Expense> IncomeExpenses() => companyData!.Expenses
+        .Where(e => IsInDateRange(e.Date) && !PayrollExpenseIds.Contains(e.Id))
+        .ToList();
+
+    /// <summary>The category id of a product's category, or empty when it has none.</summary>
+    private string GetCategoryIdForProduct(string? productId)
+    {
+        var categoryId = string.IsNullOrEmpty(productId) ? null : companyData?.GetProduct(productId)?.CategoryId;
+        return !string.IsNullOrEmpty(categoryId) && companyData?.GetCategory(categoryId) != null ? categoryId : "";
+    }
+
+    /// <summary>The Income Statement's figures for the report's range in <paramref name="currency"/>, or flagged as needing rates when a date's rate is missing.</summary>
+    public IncomeStatementFigures IncomeStatementFiguresIn(string currency)
+    {
+        var empty = new Dictionary<string, decimal>();
+        if (companyData == null)
+            return new IncomeStatementFigures(currency, false, 0, 0, 0, false, empty, 0, 0, false, 0, false, 0, 0, false, 0);
+
+        if (DisplayCurrency.Resolve(currency, DisplayCurrency.ReportDates(companyData, filters.EndDate)) != currency)
+            return new IncomeStatementFigures(currency, true, 0, 0, 0, false, empty, 0, 0, false, 0, false, 0, 0, false, 0);
+
+        var service = new AccountingReportDataService(companyData, filters) { _displayCode = currency };
+        var income = service.IncomeInRange();
+        return new IncomeStatementFigures(
+            currency, false, income.RevenueByCategory.Values.Sum(), income.Refunds, income.CostOfGoods, income.CostPending,
+            service.GroupExpensesByCategory(service.IncomeExpenses(), service.GetCategoryIdForProduct, ""),
+            income.Wages, income.EmployerContributions, income.PayrollPending, income.BadDebts, income.BadDebtsPending,
+            income.Depreciation, income.GainOnDisposal, income.AssetsPending, income.NetIncome);
+    }
+
     private IncomeFigures IncomeInRange()
     {
         var revenues = companyData!.Revenues.Where(r => IsInDateRange(r.Date)).ToList();
-
-        // Payroll counts from its pay runs below, so the expenses that paid it are left out here.
-        var expenses = companyData.Expenses
-            .Where(e => IsInDateRange(e.Date) && !PayrollExpenseIds.Contains(e.Id))
-            .ToList();
+        var expenses = IncomeExpenses();
 
         // Refunds come off revenue on their own date, before tax (docs/Calculations.md §8).
         var refunds = RefundAggregator.GetRefundedPreTaxInDateRangeDisplay(
