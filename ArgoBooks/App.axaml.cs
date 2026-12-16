@@ -5771,7 +5771,8 @@ public partial class App : Application
         });
         navigationService.RegisterPage("Mileage", param =>
         {
-            _mileagePageViewModel ??= new MileagePageViewModel(_appShellViewModel?.MileageModalsViewModel, _appShellViewModel?.CarModalsViewModel);
+            _mileagePageViewModel ??= new MileagePageViewModel(_appShellViewModel?.MileageModalsViewModel, _appShellViewModel?.CarModalsViewModel,
+                _appShellViewModel?.MileagePayBackViewModel);
             _mileagePageViewModel.Open(param as int?);
             return new MileagePage { DataContext = _mileagePageViewModel };
         });

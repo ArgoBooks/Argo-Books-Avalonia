@@ -108,6 +108,9 @@ public enum FeatureName
     TripAdded,
     MileageLogExported,
 
+    // Mileage paid back to someone who drove their own car, with expense or payroll in the context.
+    MileagePaidBack,
+
     // A sales tax return filed, with the frequency and whether it paid or was refunded in the context.
     SalesTaxFiled,
 

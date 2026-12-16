@@ -24,6 +24,7 @@ public partial class MileagePageViewModel : SortablePageViewModelBase
 {
     private readonly MileageModalsViewModel? _modals;
     private readonly CarModalsViewModel? _carModals;
+    private readonly MileagePayBackViewModel? _payBack;
 
     /// <summary>
     /// Column widths manager for the table (shared across page navigations).
@@ -180,7 +181,7 @@ public partial class MileagePageViewModel : SortablePageViewModelBase
     [ObservableProperty]
     private string _owedPeopleText = string.Empty;
 
-    /// <summary>Whether someone is owed for trips that have a rate, since only those can be paid.</summary>
+    /// <summary>Whether someone is owed, counting trips with no rate yet, since the Pay back window is where a company outside Canada and the US types its rate.</summary>
     [ObservableProperty]
     private bool _canPayBack;
 
@@ -211,10 +212,11 @@ public partial class MileagePageViewModel : SortablePageViewModelBase
         ReadingsHint = summary.HasReadings ? string.Empty : "Add the odometer readings in Cars.".Translate();
 
         ShowOwedCard = data.Cars.Any(c => c.Kind == CarKind.Personal);
-        var owed = ShowOwedCard ? MileagePayback.Owed(data, DateTime.Today).Where(p => p.Trips.Count > 0).ToList() : [];
+        var everyone = ShowOwedCard ? MileagePayback.Owed(data, DateTime.Today) : [];
+        var owed = everyone.Where(p => p.Trips.Count > 0).ToList();
         OwedText = CurrencyService.Format(owed.Sum(p => p.Amount));
         OwedPeopleText = owed.Count == 1 ? "{0} person".TranslateFormat(owed.Count) : "{0} people".TranslateFormat(owed.Count);
-        CanPayBack = owed.Count > 0;
+        CanPayBack = everyone.Count > 0;
 
         HasCars = data.Cars.Count > 0;
         EmptyTitle = HasCars ? "No trips in {0}".TranslateFormat(summary.Year) : "Add your car to start your mileage log".Translate();
@@ -246,10 +248,12 @@ public partial class MileagePageViewModel : SortablePageViewModelBase
 
     #endregion
 
-    public MileagePageViewModel(MileageModalsViewModel? modals = null, CarModalsViewModel? carModals = null)
+    public MileagePageViewModel(MileageModalsViewModel? modals = null, CarModalsViewModel? carModals = null,
+        MileagePayBackViewModel? payBack = null)
     {
         _modals = modals;
         _carModals = carModals;
+        _payBack = payBack;
         SelectedYear = DateTime.Today.Year;
 
         EnableDeferredUndoRefresh(p => p == PageNames.Mileage, LoadTrips);
@@ -261,6 +265,8 @@ public partial class MileagePageViewModel : SortablePageViewModelBase
         }
         if (_carModals != null)
             _carModals.CarsChanged += OnTripsChanged;
+        if (_payBack != null)
+            _payBack.PaymentsChanged += OnTripsChanged;
     }
 
     /// <summary>Unsubscribes from the modals so this page stops reacting once another company is opened.</summary>
@@ -274,6 +280,8 @@ public partial class MileagePageViewModel : SortablePageViewModelBase
         }
         if (_carModals != null)
             _carModals.CarsChanged -= OnTripsChanged;
+        if (_payBack != null)
+            _payBack.PaymentsChanged -= OnTripsChanged;
     }
 
     private void OnTripsChanged(object? sender, EventArgs e) => LoadTrips();
@@ -341,9 +349,7 @@ public partial class MileagePageViewModel : SortablePageViewModelBase
     private void OpenCars() => _carModals?.OpenCars(SelectedYear ?? DateTime.Today.Year);
 
     [RelayCommand]
-    private void PayBack()
-    {
-    }
+    private void PayBack() => _payBack?.Open();
 
     [RelayCommand]
     private void EditTrip(TripDisplayItem? item)

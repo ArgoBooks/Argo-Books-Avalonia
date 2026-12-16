@@ -333,6 +333,7 @@
         <modals:LoanModals DataContext="{Binding LoanModalsViewModel}" />
         <modals:MileageModals DataContext="{Binding MileageModalsViewModel}" />
         <modals:CarModals DataContext="{Binding CarModalsViewModel}" />
+        <modals:MileagePayBackModal DataContext="{Binding MileagePayBackViewModel}" />
         <modals:SalesTaxModals DataContext="{Binding SalesTaxModalsViewModel}" />
         <modals:PayrollModals DataContext="{Binding PayrollModalsViewModel}" />
         <modals:PayRunModals DataContext="{Binding PayRunModalsViewModel}" />
