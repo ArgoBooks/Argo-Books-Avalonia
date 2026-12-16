@@ -670,8 +670,7 @@ public class SampleCompanyServiceTests
         for (var i = 1; i < data.MileageYears.Count; i++)
             Assert.Equal(data.MileageYears[i - 1].OdometerEnd, data.MileageYears[i].OdometerStart);
         Assert.All(years, y => Assert.False(Mileage.MileageLog.For(data, y).TripsExceedReadings));
-        var lastFull = Mileage.MileageLog.For(data, DateTime.Today.Year - 1).BusinessPercent;
-        Assert.InRange(lastFull!.Value, 69.5m, 70.5m);
+        Assert.All(years, y => Assert.InRange(Mileage.MileageLog.For(data, y).BusinessPercent!.Value, 69.5m, 70.5m));
 
         var before = data.MileageYears.Select(y => (y.Year, y.OdometerStart, y.OdometerEnd)).ToList();
         SampleCompanyService.FitSampleOdometers(data);
