@@ -1,6 +1,6 @@
 using ArgoBooks.Core.Enums;
 
-namespace ArgoBooks.Core.Services.TaxSummary;
+namespace ArgoBooks.Core.Services.TaxReturn;
 
 /// <summary>Guesses the form line an expense category belongs on from its name.</summary>
 public static class TaxLineGuess

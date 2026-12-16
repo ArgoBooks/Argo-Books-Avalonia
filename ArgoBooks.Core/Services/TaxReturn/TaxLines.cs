@@ -1,6 +1,6 @@
 using ArgoBooks.Core.Enums;
 
-namespace ArgoBooks.Core.Services.TaxSummary;
+namespace ArgoBooks.Core.Services.TaxReturn;
 
 /// <summary>What a form line holds, which decides how its amount is worked out.</summary>
 public enum TaxLineKind { Income, Total, CostOfGoods, Purchases, Expense, Meals, Vehicle, Home, Other, Fixed }

@@ -2,7 +2,7 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Services;
-using ArgoBooks.Core.Services.TaxSummary;
+using ArgoBooks.Core.Services.TaxReturn;
 using Xunit;
 
 namespace ArgoBooks.Tests.Services;
@@ -93,6 +93,11 @@ public class TaxLinesTests : IDisposable
         await service.CreateCompanyAsync(_file, "Tax Co");
 
         var temp = await Open(service);
+
+        // A company file written before these lists existed has neither JSON file.
+        File.Delete(Path.Combine(temp, "taxCategoryLines.json"));
+        File.Delete(Path.Combine(temp, "taxSummaryYears.json"));
+
         var data = await service.LoadCompanyDataAsync(temp);
         Assert.Empty(data.TaxCategoryLines);
         Assert.Empty(data.TaxSummaryYears);
