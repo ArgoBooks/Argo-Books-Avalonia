@@ -10,6 +10,7 @@ public static class TaxLineGuess
 
     private static Rule R(string t2125, string c, params string[] any) => new([any], [], t2125, c);
 
+    // The vehicle lines are tried after these rules and before the next table so that they win over its interest, rent and vehicle rules.
     private static readonly Rule[] FirstRules =
     [
         new([["uncategorized"]], [], null, null),
@@ -94,24 +95,32 @@ public static class TaxLineGuess
         var name = categoryName.ToLowerInvariant();
         bool Has(string keyword) => HasWord(name, keyword);
 
-        foreach (var rule in FirstRules)
-        {
-            var matches = rule.Needs.All(group => group.Any(Has)) && !rule.Without.Any(Has);
-            if (matches)
-                return form == TaxForm.T2125 ? rule.T2125 : rule.ScheduleC;
-        }
+        if (TryMatch(FirstRules, form, Has, out var first))
+            return first;
 
         if (VehicleLine(form, name, Has) is { } vehicle)
             return vehicle;
 
-        foreach (var rule in Rules)
-        {
-            var matches = rule.Needs.All(group => group.Any(Has)) && !rule.Without.Any(Has);
-            if (matches)
-                return form == TaxForm.T2125 ? rule.T2125 : rule.ScheduleC;
-        }
+        if (TryMatch(Rules, form, Has, out var guess))
+            return guess;
 
         return null;
+    }
+
+    /// <summary>Finds the first rule that matches, whose line may be null for a name that is deliberately given no guess.</summary>
+    private static bool TryMatch(Rule[] rules, TaxForm form, Func<string, bool> has, out string? line)
+    {
+        foreach (var rule in rules)
+        {
+            if (rule.Needs.All(group => group.Any(has)) && !rule.Without.Any(has))
+            {
+                line = form == TaxForm.T2125 ? rule.T2125 : rule.ScheduleC;
+                return true;
+            }
+        }
+
+        line = null;
+        return false;
     }
 
     /// <summary>Whether the keyword starts a word in the name, so "vehicle" finds "Vehicles" but "stock" doesn't find "Shutterstock".</summary>
