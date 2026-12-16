@@ -53,8 +53,8 @@ parts:
     source-type: file
     source-checksum: sha256/386ebd7c4d61ed200f084fb54f13b2546e6a570c14a365cf8f178e2e9ecc1a1a
     override-build: |
-      chmod +x ArgoBooks-*.AppImage
-      ./ArgoBooks-*.AppImage --appimage-extract > /dev/null
+      chmod +x ArgoBooks*.AppImage
+      ./ArgoBooks*.AppImage --appimage-extract > /dev/null
       mkdir -p "$CRAFT_PART_INSTALL/opt/argobooks" "$CRAFT_PART_INSTALL/bin"
       cp -r squashfs-root/usr/bin/. "$CRAFT_PART_INSTALL/opt/argobooks/"
       chmod +x "$CRAFT_PART_INSTALL/opt/argobooks/Argo Books"
