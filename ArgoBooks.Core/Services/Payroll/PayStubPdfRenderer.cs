@@ -148,10 +148,15 @@ public static class PayStubPdfRenderer
                 });
             });
 
+            if (line.Mileage != 0)
+            {
+                col.Item().Column(c => Amount(c, "Mileage (tax-free)", Money(line.Mileage, currencySymbol)));
+            }
+
             col.Item().Background(Colors.Grey.Lighten4).Padding(12).Row(r =>
             {
                 r.RelativeItem().Text("NET PAY").FontSize(12).SemiBold();
-                r.ConstantItem(140).AlignRight().Text(Money(line.NetPay, currencySymbol))
+                r.ConstantItem(140).AlignRight().Text(Money(line.TotalPaid, currencySymbol))
                     .FontSize(14).SemiBold();
             });
 

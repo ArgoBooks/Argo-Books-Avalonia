@@ -22,10 +22,12 @@ public static class MileagePayback
         if (!string.IsNullOrEmpty(trip.PaidByExpenseId) && data.Expenses.Any(e => e.Id == trip.PaidByExpenseId))
             return true;
 
+        // The run has to list the trip too, because the next run made takes the id of a run whose approval was undone.
         return !string.IsNullOrEmpty(trip.PaidByPayRunId)
                && data.PayRuns.Any(r => r.Id == trip.PaidByPayRunId
                                         && r.Status == PayRunStatus.Approved
-                                        && string.IsNullOrEmpty(r.VoidsPayRunId));
+                                        && string.IsNullOrEmpty(r.VoidsPayRunId)
+                                        && r.Lines.Any(l => l.MileageTrips.Any(p => p.TripId == trip.Id)));
     }
 
     public static bool IsOwed(CompanyData data, Trip trip) =>
@@ -85,6 +87,40 @@ public static class MileagePayback
         var payment = new MileagePayment(expense, person.Trips) { Before = before };
         MarkPaid(payment);
         return payment;
+    }
+
+    /// <summary>Puts what the line's employee is owed for trips up to the end of the pay period on the line.</summary>
+    public static void FillLine(CompanyData data, PayRun run, PayRunLine line)
+    {
+        var owed = OwedTo(data, line.EmployeeId, run.PeriodEnd);
+        line.Mileage = owed?.Amount ?? 0m;
+        line.MileageTrips = owed?.Trips.Select(p => new PaidTripAmount { TripId = p.Trip.Id, Amount = p.Amount }).ToList() ?? [];
+    }
+
+    public static void FillPayRun(CompanyData data, PayRun run)
+    {
+        foreach (var line in run.Lines)
+            FillLine(data, run, line);
+    }
+
+    public static void ClearMileage(PayRunLine line)
+    {
+        line.Mileage = 0m;
+        line.MileageTrips = [];
+    }
+
+    /// <summary>Marks the trips on the run's lines as paid by the run, at the amounts on the lines.</summary>
+    public static void MarkPaidByPayRun(CompanyData data, PayRun run)
+    {
+        foreach (var paid in run.Lines.SelectMany(l => l.MileageTrips))
+        {
+            if (data.Trips.FirstOrDefault(t => t.Id == paid.TripId) is not { } trip)
+                continue;
+
+            trip.PaidByExpenseId = null;
+            trip.PaidByPayRunId = run.Id;
+            trip.PaidAmount = paid.Amount;
+        }
     }
 
     public static void Undo(CompanyData data, MileagePayment payment)

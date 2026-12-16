@@ -994,7 +994,7 @@ public class SpreadsheetExportService
             "Run ID", "Pay Date", "Period Start", "Period End", "Status", "Rate Edition", "Voids Run ID",
             "Employee ID", "Employee Name", "Province", "Pay Periods Per Year", "Hours Worked",
             "Base Pay", "Bonus", "Vacation Pay", "Gross Pay",
-            "CPP", "CPP2", "EI", "QPIP", "Federal Tax", "Provincial Tax", "Net Pay",
+            "CPP", "CPP2", "EI", "QPIP", "Federal Tax", "Provincial Tax", "Net Pay", "Mileage (tax-free)",
             "Employer CPP", "Employer CPP2", "Employer EI", "Employer QPIP",
             "Total Remittance", "Total Cost", "Expense ID"
         };
@@ -1030,6 +1030,7 @@ public class SpreadsheetExportService
                 line.FederalTax,
                 line.ProvincialTax,
                 line.NetPay,
+                line.Mileage,
                 line.CppEmployer,
                 line.Cpp2Employer,
                 line.EiEmployer,
