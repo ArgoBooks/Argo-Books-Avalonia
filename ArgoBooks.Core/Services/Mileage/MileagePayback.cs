@@ -22,12 +22,10 @@ public static class MileagePayback
         if (!string.IsNullOrEmpty(trip.PaidByExpenseId) && data.Expenses.Any(e => e.Id == trip.PaidByExpenseId))
             return true;
 
-        // The run has to list the trip too, because the next run made takes the id of a run whose approval was undone.
-        return !string.IsNullOrEmpty(trip.PaidByPayRunId)
-               && data.PayRuns.Any(r => r.Id == trip.PaidByPayRunId
-                                        && r.Status == PayRunStatus.Approved
-                                        && string.IsNullOrEmpty(r.VoidsPayRunId)
-                                        && r.Lines.Any(l => l.MileageTrips.Any(p => p.TripId == trip.Id)));
+        // The run's own lines are the record, so undoing an approval or a void in any order needs no change to the trip.
+        return data.PayRuns.Any(r => r.Status == PayRunStatus.Approved
+                                     && string.IsNullOrEmpty(r.VoidsPayRunId)
+                                     && r.Lines.Any(l => l.MileageTrips.Any(p => p.TripId == trip.Id)));
     }
 
     public static bool IsOwed(CompanyData data, Trip trip) =>

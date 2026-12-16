@@ -270,6 +270,37 @@ public class PayrollMileageTests : IDisposable
         Assert.Equal([later.Id], LineFor(next, sam.Id).MileageTrips.Select(p => p.TripId));
     }
 
+    // The same steps the pay runs page and the pay run window take for a void, an approval and their undos.
+    [Fact]
+    public void UndoVoid_AfterAnotherRunPaidAndWasUndone_TripsArePaidOnce()
+    {
+        var (data, sam, july, august, later) = Company_WithSamsTrips();
+        var payroll = new PayrollService();
+        var (first, firstWages) = Approved(data, payroll);
+        var expenseIds = first.Lines.Select(l => (Line: l, l.ExpenseId)).ToList();
+        var reversal = payroll.Void(data, first)!;
+
+        var second = Draft(data, payroll);
+        data.PayRuns.Add(second);
+        var secondWages = payroll.ApproveAndRecord(data, second);
+        Assert.Equal([july.Id, august.Id], LineFor(second, sam.Id).MileageTrips.Select(p => p.TripId));
+
+        data.PayRuns.RemoveRecord(second);
+        PayrollService.RemoveWageExpenses(data, secondWages);
+
+        data.PayRuns.RemoveRecord(reversal);
+        PayrollService.RestoreWageExpenses(data, firstWages);
+        first.Status = PayRunStatus.Approved;
+        foreach (var (line, expenseId) in expenseIds)
+            line.ExpenseId = expenseId;
+
+        Assert.True(MileagePayback.IsPaid(data, july));
+        Assert.True(MileagePayback.IsPaid(data, august));
+        Assert.Equal(first.Lines.Sum(l => l.TotalPaid), data.Expenses.Sum(e => e.Total));
+        Assert.Equal([later.Id], MileagePayback.OwedTo(data, sam.Id, new DateTime(2026, 12, 31))!.Trips.Select(p => p.Trip.Id));
+        Assert.Equal(0m, LineFor(Draft(data, payroll), sam.Id).Mileage);
+    }
+
     [Fact]
     public void T4_AndRemittance_LeaveMileageOut()
     {
