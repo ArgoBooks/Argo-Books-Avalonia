@@ -202,4 +202,22 @@ public class SnapshotStoreTests
 
         Assert.Equal(SnapshotStatus.WaitingForFirstSync, state.Status);
     }
+
+    // A trip is held on the phone until the company's own desktop can read it, which its last snapshot tells.
+    [Fact]
+    public async Task OffersTrips_ReadsTheCompanysCachedSnapshot()
+    {
+        var pairedStore = await SeedPairedStoreAsync("company-6", "device-token-6", SyncCrypto.GenerateSyncKey());
+        var cache = new InMemorySnapshotCache();
+        var client = new MobileSyncClient(new HttpClient(new CannedHandler("{}", HttpStatusCode.NotFound)), "http://localhost:5000");
+        var store = new SnapshotStore(client, pairedStore, cache);
+
+        await cache.SaveAsync("company-6", Encoding.UTF8.GetString(SnapshotBuilder.Serialize(SnapshotBuilder.Build(new CompanyData()))));
+        Assert.True(await store.OffersTripsAsync("company-6"));
+        Assert.False(await store.OffersTripsAsync("company-7"));
+        Assert.False(await store.OffersTripsAsync(null));
+
+        await cache.SaveAsync("company-6", """{"expenses":[],"generatedAt":"2026-01-01T00:00:00Z"}""");
+        Assert.False(await store.OffersTripsAsync("company-6"));
+    }
 }

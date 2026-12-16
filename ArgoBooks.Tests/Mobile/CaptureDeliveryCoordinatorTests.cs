@@ -153,14 +153,27 @@ public class CaptureDeliveryCoordinatorTests
     }
 
     private static (CaptureDeliveryCoordinator Delivery, PendingScanOutbox Outbox, RecordingHandler Handler) Build(
-        PairedCompanyStore store, IPendingScanStorage? storage = null)
+        PairedCompanyStore store, IPendingScanStorage? storage = null, Func<string?, Task<bool>>? offersTrips = null)
     {
         var handler = new RecordingHandler();
         var client = new MobileSyncClient(new HttpClient(handler), "http://localhost:5000");
         var outbox = new PendingScanOutbox(storage ?? new InMemoryPendingScanStorage());
-        var delivery = new CaptureDeliveryCoordinator(new CapturePushCoordinator(client, store), outbox);
+        var delivery = new CaptureDeliveryCoordinator(new CapturePushCoordinator(client, store), outbox, offersTrips);
         return (delivery, outbox, handler);
     }
+
+    private static CapturedTransaction SavedTrip() => new()
+    {
+        Date = new DateTime(2026, 6, 3),
+        ScanUid = "trip0000111122223333444455556666",
+        Trip = new CapturedTrip
+        {
+            Date = new DateTime(2026, 6, 3),
+            WhereTo = "Client office",
+            Purpose = "Site visit",
+            Distance = 12.4m
+        }
+    };
 
     [Fact]
     public async Task DeliverAsync_PushFails_KeepsTheReviewedTransactionForALaterRetry()
@@ -301,5 +314,72 @@ public class CaptureDeliveryCoordinatorTests
         Assert.True(delivered);
         Assert.Equal(TokenB, Assert.Single(handler.Pushes).DeviceToken);
         Assert.Equal(new OutboxCounts(0, 0, 0), await outbox.GetCountsAsync([CompanyA, CompanyB]));
+    }
+
+    // A desktop from before trips would throw a trip away, so the phone holds it until the snapshot offers trips.
+    [Fact]
+    public async Task HeldTrip_WaitsUntilTheSnapshotOffersTrips()
+    {
+        var store = await NewStoreAsync(CompanyA);
+        await store.SetActiveAsync(CompanyA);
+        var desktopTakesTrips = false;
+        var (delivery, outbox, handler) = Build(store, offersTrips: _ => Task.FromResult(desktopTakesTrips));
+
+        var result = await delivery.DeliverTripAsync(SavedTrip(), CompanyA, CancellationToken.None);
+
+        Assert.Equal(TripDelivery.WaitingForUpdate, result);
+        Assert.Empty(handler.Pushes);
+        Assert.Equal(0, await delivery.RetryAwaitingPushAsync([CompanyA], CancellationToken.None));
+        Assert.Empty(handler.Pushes);
+        Assert.Equal(1, await delivery.CountTripsWaitingForUpdateAsync([CompanyA]));
+
+        desktopTakesTrips = true;
+
+        Assert.Equal(1, await delivery.RetryAwaitingPushAsync([CompanyA], CancellationToken.None));
+        var sent = JsonSerializer.Deserialize<CapturedTransaction>(SyncCrypto.Decrypt(Assert.Single(handler.Pushes).Ciphertext, KeyA));
+        Assert.Equal("Client office", sent!.Trip!.WhereTo);
+        Assert.Equal(new OutboxCounts(0, 0, 0), await outbox.GetCountsAsync([CompanyA]));
+        Assert.Equal(0, await delivery.CountTripsWaitingForUpdateAsync([CompanyA]));
+    }
+
+    [Fact]
+    public async Task OfflineTrip_IsSavedForLater()
+    {
+        var store = await NewStoreAsync(CompanyA);
+        await store.SetActiveAsync(CompanyA);
+        var (delivery, outbox, handler) = Build(store, offersTrips: _ => Task.FromResult(true));
+        handler.FailEveryRequest = true;
+
+        var result = await delivery.DeliverTripAsync(SavedTrip(), CompanyA, CancellationToken.None);
+
+        Assert.Equal(TripDelivery.SavedOffline, result);
+        var pending = Assert.Single(await outbox.GetAwaitingPushAsync([CompanyA]));
+        Assert.Equal(CompanyA, pending.CompanyUid);
+        Assert.Equal("Client office", pending.Transaction.Trip?.WhereTo);
+        Assert.Equal(0, await delivery.CountTripsWaitingForUpdateAsync([CompanyA]));
+    }
+
+    [Fact]
+    public async Task ReceiptsStillSend_WhileTripsAreHeld()
+    {
+        var store = await NewStoreAsync(CompanyA);
+        await store.SetActiveAsync(CompanyA);
+        var (delivery, outbox, handler) = Build(store, offersTrips: _ => Task.FromResult(false));
+
+        await delivery.DeliverTripAsync(SavedTrip(), CompanyA, CancellationToken.None);
+        handler.FailEveryRequest = true;
+        await delivery.DeliverAsync(ReviewedTransaction(), queueId: null, CompanyA, CancellationToken.None);
+        handler.FailEveryRequest = false;
+        var attemptsBeforeRetry = handler.Pushes.Count;
+
+        Assert.Equal(1, await delivery.RetryAwaitingPushAsync([CompanyA], CancellationToken.None));
+
+        Assert.Equal(attemptsBeforeRetry + 1, handler.Pushes.Count);
+        var sent = JsonSerializer.Deserialize<CapturedTransaction>(SyncCrypto.Decrypt(handler.Pushes[^1].Ciphertext, KeyA));
+        Assert.Null(sent!.Trip);
+        Assert.Equal("Office Depot", sent.SupplierOrCustomer);
+        var held = Assert.Single(await outbox.GetAwaitingPushAsync([CompanyA]));
+        Assert.NotNull(held.Transaction.Trip);
+        Assert.Equal(1, await delivery.CountTripsWaitingForUpdateAsync([CompanyA]));
     }
 }

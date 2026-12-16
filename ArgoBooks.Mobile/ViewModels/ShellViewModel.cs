@@ -178,13 +178,13 @@ public partial class ShellViewModel : ViewModelBase
         _pendingScanOutbox = pendingScanOutbox ?? throw new ArgumentNullException(nameof(pendingScanOutbox));
         if (syncClient == null) throw new ArgumentNullException(nameof(syncClient));
         _captureDelivery = new CaptureDeliveryCoordinator(
-            new CapturePushCoordinator(syncClient, _pairedCompanyStore), _pendingScanOutbox);
+            new CapturePushCoordinator(syncClient, _pairedCompanyStore), _pendingScanOutbox, _snapshotStore.OffersTripsAsync);
 
         _dashboard = new DashboardViewModel(OpenItemDetail);
         _dataHub = new DataHubViewModel(OpenSection);
         _analytics = new AnalyticsViewModel(OpenItemDetail);
         _settings = new SettingsViewModel(this);
-        _capture = new CaptureViewModel(secureStore, imageBytes => StartScanFlowAsync(imageBytes, offline: null), _pendingScanOutbox, _pairedCompanyStore, StartOfflineReviewAsync);
+        _capture = new CaptureViewModel(secureStore, imageBytes => StartScanFlowAsync(imageBytes, offline: null), _pendingScanOutbox, _pairedCompanyStore, StartOfflineReviewAsync, OpenTripForm);
 
         _currentPage = _dashboard;
     }
@@ -262,6 +262,11 @@ public partial class ShellViewModel : ViewModelBase
         ActiveCompanyLabel = record?.CompanyLabel ?? string.Empty;
         _settings.Update(ActiveCompanyLabel, LastSyncedText);
         _capture.SetActiveCompanyLabel(ActiveCompanyLabel);
+
+        // A desktop from before trips sends no mileage, and would throw away a trip it can't read.
+        var mileage = state.Snapshot?.Mileage;
+        _capture.CanAddTrip = mileage != null;
+        _capture.TripUnit = mileage?.Unit ?? MileageDto.Kilometres;
 
         // Send anything already confirmed but not yet delivered, and surface any receipts captured
         // while offline as a "ready to review" prompt on the Capture tab. Those are reviewed one at
@@ -374,6 +379,34 @@ public partial class ShellViewModel : ViewModelBase
         }
 
         await _capture.RefreshOutboxAsync();
+        await RefreshTripsWaitingForUpdateAsync();
+    }
+
+    private async Task RefreshTripsWaitingForUpdateAsync() =>
+        _capture.TripsWaitingForUpdate = await _captureDelivery.CountTripsWaitingForUpdateAsync(await GetPairedCompanyUidsAsync());
+
+    /// <summary>Capture's "Add trip": pushes the trip form, which returns to Capture on save or cancel.</summary>
+    private void OpenTripForm()
+    {
+        _backStack.Push((CurrentPage, HeaderTitle, ActiveTab));
+        CurrentPage = new TripFormViewModel(_capture.TripUnit, OnTripSavedAsync, onCancel: ReturnToCaptureRoot);
+        HeaderTitle = "Add trip";
+        CanGoBack = true;
+    }
+
+    /// <summary>Delivers a saved trip to the active company and says on Capture what happened; a trip isn't a scan, so it isn't counted or listed as one.</summary>
+    private async Task OnTripSavedAsync(CapturedTransaction trip)
+    {
+        var result = await _captureDelivery.DeliverTripAsync(trip, await GetActiveCompanyUidAsync(), CancellationToken.None);
+
+        ReturnToCaptureRoot();
+        await RefreshTripsWaitingForUpdateAsync();
+        _capture.ShowConfirmation(result switch
+        {
+            TripDelivery.Sent => "Trip added.",
+            TripDelivery.SavedOffline => "Saved. It will be sent when you're online.",
+            _ => "Waiting for Argo Books on your computer to update.",
+        });
     }
 
     /// <summary>

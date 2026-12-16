@@ -3,6 +3,7 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Services.Mileage;
 
 namespace ArgoBooks.Core.Services.Sync;
 
@@ -77,6 +78,10 @@ public static class SnapshotBuilder
                 .ToList(),
             Products = BuildProductRows(data),
             MonthlyCashFlow = BuildMonthlyCashFlow(data, Convert),
+            Mileage = new MileageDto
+            {
+                Unit = MileageLog.UnitFor(data) == DistanceUnit.Miles ? MileageDto.Miles : MileageDto.Kilometres
+            },
             GeneratedAt = DateTime.UtcNow
         };
     }

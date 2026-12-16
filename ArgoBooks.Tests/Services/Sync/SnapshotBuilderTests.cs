@@ -1,3 +1,4 @@
+using System.Text.Json;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Transactions;
@@ -105,5 +106,33 @@ public class SnapshotBuilderTests
         var bytes = SnapshotBuilder.Serialize(snap);
 
         Assert.NotEmpty(bytes);
+    }
+
+    // The phone offers "Add trip" only when the snapshot carries mileage, and shows the distance in this unit.
+    [Theory]
+    [InlineData("United States", "miles")]
+    [InlineData("Canada", "km")]
+    public void Snapshot_OffersTripsWithTheUnit(string country, string unit)
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = country;
+
+        var back = JsonSerializer.Deserialize<MobileSnapshot>(SnapshotBuilder.Serialize(SnapshotBuilder.Build(data)));
+
+        Assert.NotNull(back);
+        Assert.NotNull(back.Mileage);
+        Assert.Equal(unit, back.Mileage.Unit);
+    }
+
+    [Fact]
+    public void OldSnapshotJson_OffersNoTrips()
+    {
+        const string json = """{"dashboard":{"moneyIn":10,"moneyOut":4,"profit":6,"profitMargin":0.6},"expenses":[],"generatedAt":"2026-01-01T00:00:00Z"}""";
+
+        var snapshot = JsonSerializer.Deserialize<MobileSnapshot>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+
+        Assert.NotNull(snapshot);
+        Assert.Equal(10m, snapshot.Dashboard.MoneyIn);
+        Assert.Null(snapshot.Mileage);
     }
 }

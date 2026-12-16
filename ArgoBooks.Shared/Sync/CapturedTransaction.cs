@@ -33,6 +33,22 @@ public sealed class CapturedLineItem
     public string? ProductName { get; set; }
 }
 
+/// <summary>A business trip added on the phone, with the distance in the desktop's unit.</summary>
+public sealed class CapturedTrip
+{
+    [JsonPropertyName("date")]
+    public DateTime Date { get; set; }
+
+    [JsonPropertyName("whereTo")]
+    public string WhereTo { get; set; } = string.Empty;
+
+    [JsonPropertyName("purpose")]
+    public string Purpose { get; set; } = string.Empty;
+
+    [JsonPropertyName("distance")]
+    public decimal Distance { get; set; }
+}
+
 /// <summary>
 /// The decrypted DTO a paired phone uploads for a scanned receipt. <see cref="CaptureIngestService"/>
 /// turns this into an <c>Expense</c>/<c>Revenue</c> + <c>Receipt</c> pair in <c>CompanyData</c>,
@@ -70,4 +86,10 @@ public sealed class CapturedTransaction
     /// </summary>
     [JsonPropertyName("scanUid")]
     public string ScanUid { get; set; } = string.Empty;
+
+    /// <summary>Set when the phone sent a trip rather than a receipt; the receipt fields are then unused.</summary>
+    [JsonPropertyName("trip")]
+    // Left out when empty, so a receipt's payload is the same one every desktop already reads.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CapturedTrip? Trip { get; set; }
 }

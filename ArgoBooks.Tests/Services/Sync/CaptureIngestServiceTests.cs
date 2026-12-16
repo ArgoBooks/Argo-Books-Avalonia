@@ -191,4 +191,68 @@ public class CaptureIngestServiceTests
         Assert.Equal(2, data.Expenses.Count);
         Assert.Equal(2, data.IngestedScanUids.Count);
     }
+
+    private static CapturedTransaction NewTripDto(decimal distance = 12.35m, string whereTo = "Client office") => new()
+    {
+        Date = new DateTime(2026, 6, 3),
+        ScanUid = "abc",
+        Trip = new CapturedTrip
+        {
+            Date = new DateTime(2026, 6, 3, 14, 30, 0),
+            WhereTo = whereTo,
+            Purpose = "Site visit",
+            Distance = distance
+        }
+    };
+
+    [Fact]
+    public void PhoneTrip_IsAddedAsATrip()
+    {
+        var data = NewCompany();
+
+        var id = CaptureIngestService.Ingest(data, NewTripDto());
+
+        Assert.Equal("TRIP-00001", id);
+        var trip = Assert.Single(data.Trips);
+        Assert.Equal("TRIP-00001", trip.Id);
+        Assert.Equal(12.4m, trip.Distance);
+        Assert.Equal("abc", trip.PhoneUid);
+        Assert.Equal(new DateTime(2026, 6, 3), trip.Date);
+        Assert.Equal("Client office", trip.WhereTo);
+        Assert.Equal("Site visit", trip.Purpose);
+        Assert.Empty(data.Expenses);
+        Assert.Empty(data.Revenues);
+        Assert.Empty(data.Receipts);
+        Assert.Contains("abc", data.IngestedScanUids);
+    }
+
+    [Fact]
+    public void PhoneTrip_SentTwice_IsAddedOnce()
+    {
+        var data = NewCompany();
+        CaptureIngestService.Ingest(data, NewTripDto());
+
+        Assert.Null(CaptureIngestService.Ingest(data, NewTripDto()));
+        Assert.Single(data.Trips);
+
+        // The list of ingested ids drops its oldest once it is full, and the trip still knows the phone's id.
+        data.IngestedScanUids.Remove("abc");
+
+        Assert.Null(CaptureIngestService.Ingest(data, NewTripDto()));
+        Assert.Single(data.Trips);
+    }
+
+    [Theory]
+    [InlineData(0, "Client office")]
+    [InlineData(12.4, " ")]
+    public void PhoneTrip_WithNoDistance_IsRejected(decimal distance, string whereTo)
+    {
+        var data = NewCompany();
+
+        Assert.Throws<ArgumentException>(() => CaptureIngestService.Ingest(data, NewTripDto(distance, whereTo)));
+
+        Assert.Empty(data.Trips);
+        Assert.Empty(data.Expenses);
+        Assert.Empty(data.IngestedScanUids);
+    }
 }

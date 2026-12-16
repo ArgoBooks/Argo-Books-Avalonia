@@ -803,6 +803,7 @@ public partial class App : Application
             var malformedIds = new List<int>();
             var ingestedIds = new List<int>();
             var duplicateIds = new List<int>();
+            var tripCount = 0;
             foreach (var item in decoded)
             {
                 try
@@ -811,11 +812,20 @@ public partial class App : Application
                         System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(item.Error);
                     var newId = CaptureIngestService.Ingest(companyData, item.Tx!);
                     if (newId == null)
+                    {
                         // Already ingested in a prior cycle: nothing new to add, but see below for
                         // when it is safe to ack.
                         duplicateIds.Add(item.Id);
+                    }
                     else
+                    {
                         ingestedIds.Add(item.Id);
+                        if (item.Tx!.Trip != null)
+                        {
+                            tripCount++;
+                            _ = TelemetryManager?.TrackFeatureAsync(FeatureName.TripAdded, "phone");
+                        }
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -866,6 +876,7 @@ public partial class App : Application
             mobileSync.LastSyncTime = DateTime.UtcNow;
 
             var ingestedCount = ingestedIds.Count;
+            var receiptCount = ingestedCount - tripCount;
             if (ingestedCount > 0 && !CompanyChanged())
             {
                 Avalonia.Threading.Dispatcher.UIThread.Post(() =>
@@ -876,13 +887,29 @@ public partial class App : Application
                     _receiptsPageViewModel?.RefreshReceiptsCommand.Execute(null);
                     _expensesPageViewModel?.RefreshExpensesCommand.Execute(null);
                     _revenuePageViewModel?.RefreshRevenueCommand.Execute(null);
+                    _mileagePageViewModel?.LoadTrips();
 
                     if (mobileSync.NotifyOnCapture)
                     {
-                        AddNotification(
-                            "Receipts from your phone".Translate(),
-                            "{0} receipts added from your phone".TranslateFormat(ingestedCount),
-                            NotificationType.Success);
+                        if (receiptCount > 0)
+                        {
+                            AddNotification(
+                                "Receipts from your phone".Translate(),
+                                receiptCount == 1
+                                    ? "1 receipt added from your phone".Translate()
+                                    : "{0} receipts added from your phone".TranslateFormat(receiptCount),
+                                NotificationType.Success);
+                        }
+
+                        if (tripCount > 0)
+                        {
+                            AddNotification(
+                                "Trips from your phone".Translate(),
+                                tripCount == 1
+                                    ? "1 trip added from your phone".Translate()
+                                    : "{0} trips added from your phone".TranslateFormat(tripCount),
+                                NotificationType.Success);
+                        }
                     }
                 });
             }

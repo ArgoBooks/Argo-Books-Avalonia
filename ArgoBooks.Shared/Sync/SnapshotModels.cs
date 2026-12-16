@@ -51,6 +51,21 @@ public sealed class MobileSnapshot
     /// <summary>Money in and out for each month with any, counted the way the dashboard cards count them.</summary>
     [JsonPropertyName("monthlyCashFlow")]
     public List<MonthlyCashFlowDto> MonthlyCashFlow { get; init; } = [];
+
+    /// <summary>What the phone needs to add a trip. Null from a desktop that can't take trips yet.</summary>
+    [JsonPropertyName("mileage")]
+    public MileageDto? Mileage { get; init; }
+}
+
+/// <summary>How the desktop measures trips.</summary>
+public sealed class MileageDto
+{
+    public const string Kilometres = "km";
+    public const string Miles = "miles";
+
+    /// <summary><see cref="Kilometres"/> or <see cref="Miles"/>.</summary>
+    [JsonPropertyName("unit")]
+    public string Unit { get; init; } = Kilometres;
 }
 
 /// <summary>One month on the phone's cash-flow chart.</summary>
