@@ -35,12 +35,18 @@
 
                     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <StackPanel Margin="24" Spacing="16">
+                            <TextBlock Classes="field-label"
+                                       Text="{Binding PaidText}"
+                                       TextWrapping="Wrap"
+                                       IsVisible="{Binding IsPaid}" />
+
                             <Grid ColumnDefinitions="*,16,*">
                                 <StackPanel Grid.Column="0" Spacing="6">
                                     <TextBlock Classes="field-label">
                                         <Run Text="{loc:Loc Date}" /><Run Text=" *" Foreground="{DynamicResource ErrorBrush}" />
                                     </TextBlock>
                                     <DatePicker SelectedDate="{Binding FormDate}"
+                                                IsEnabled="{Binding CanEditPaidFields}"
                                                 Classes="form-datepicker"
                                                 MinWidth="0"
                                                 HorizontalAlignment="Stretch" />
@@ -53,6 +59,7 @@
                                         <TextBox Grid.Column="0"
                                                  Text="{Binding FormDistanceText, Mode=TwoWay}"
                                                  Classes="form-input"
+                                                 IsEnabled="{Binding CanEditPaidFields}"
                                                  PlaceholderText="0"
                                                  behaviors:NumericInputBehavior.IsDecimalOnly="True"
                                                  MaxLength="9" />
@@ -68,6 +75,47 @@
                                                IsVisible="{Binding FormDistanceError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
                             </Grid>
+
+                            <StackPanel Spacing="6" IsVisible="{Binding ShowCarPicker}">
+                                <TextBlock Classes="field-label" Text="{loc:Loc Car}" />
+                                <ComboBox ItemsSource="{Binding CarOptions}"
+                                          SelectedItem="{Binding FormCar}"
+                                          IsEnabled="{Binding CanEditPaidFields}"
+                                          Classes="form-combobox"
+                                          HorizontalAlignment="Stretch">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:NamedOption">
+                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
+
+                            <StackPanel Spacing="6" IsVisible="{Binding ShowDriverPicker}">
+                                <TextBlock Classes="field-label" Text="{loc:Loc 'Driven by'}" />
+                                <ComboBox ItemsSource="{Binding DriverOptions}"
+                                          SelectedItem="{Binding FormDriver}"
+                                          Classes="form-combobox"
+                                          HorizontalAlignment="Stretch">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:NamedOption">
+                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <TextBox Text="{Binding FormDriverName, Mode=TwoWay}"
+                                         Classes="form-input"
+                                         MaxLength="100"
+                                         PlaceholderText="{loc:Loc 'Their name'}"
+                                         IsVisible="{Binding IsDriverSomeoneElse}" />
+                                <TextBlock Classes="field-error"
+                                           Text="{Binding FormDriverError}"
+                                           IsVisible="{Binding FormDriverError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+
+                            <TextBlock Classes="field-label"
+                                       Text="{Binding DrivenByText}"
+                                       IsVisible="{Binding DrivenByText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
                             <StackPanel Spacing="6">
                                 <TextBlock Classes="field-label">

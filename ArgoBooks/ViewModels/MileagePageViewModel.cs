@@ -334,7 +334,7 @@ public partial class MileagePageViewModel : SortablePageViewModelBase
         if (HasCars)
             _modals?.OpenAddModal();
         else
-            _carModals?.OpenAddCar(SelectedYear ?? DateTime.Today.Year);
+            _carModals?.OpenAddCar(SelectedYear ?? DateTime.Today.Year, () => _modals?.OpenAddModal());
     }
 
     [RelayCommand]
