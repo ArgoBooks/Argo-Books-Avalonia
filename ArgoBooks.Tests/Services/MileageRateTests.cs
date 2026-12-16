@@ -1,4 +1,5 @@
 using System.Net;
+using ArgoBooks.Core.Models.Mileage;
 using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services.Mileage;
 using Xunit;
@@ -121,6 +122,34 @@ public class MileageRateTests : IDisposable
     public void Validator_RejectsARevisionBelowOne()
     {
         Assert.Null(MileageRateService.ParseValid(FileJson(0)));
+    }
+
+    private static MileageRateFile RatesOf(decimal firstTier = 0.73m, decimal afterTier = 0.67m, decimal tierLimit = 5000m,
+        decimal territoryExtra = 0.04m, decimal usRate = 0.725m) => new()
+    {
+        Revision = 2,
+        Canada =
+        [
+            new CanadaMileageRate
+            {
+                From = new DateTime(2026, 1, 1), To = new DateTime(2026, 12, 31), FirstTier = firstTier, AfterTier = afterTier,
+                TierLimit = tierLimit, TerritoryExtra = territoryExtra
+            }
+        ],
+        UnitedStates = [new UsMileageRate { From = new DateTime(2026, 1, 1), To = new DateTime(2026, 12, 31), Rate = usRate }],
+    };
+
+    /// <summary>A mistyped figure on the website reaches every user, and pay runs show its mileage ticked.</summary>
+    [Fact]
+    public void Validator_RejectsFiguresTooHighToBeReal()
+    {
+        Assert.Empty(MileageRateValidator.Validate(RatesOf(firstTier: 5m, afterTier: 5m, tierLimit: 100000m, territoryExtra: 5m, usRate: 5m)));
+
+        Assert.Equal(["The Canadian rate starting 2026-01-01 has a rate above 5."], MileageRateValidator.Validate(RatesOf(firstTier: 73m)));
+        Assert.Equal(["The Canadian rate starting 2026-01-01 has a rate above 5."], MileageRateValidator.Validate(RatesOf(afterTier: 5.01m)));
+        Assert.Equal(["The Canadian rate starting 2026-01-01 has a territory amount above 5."], MileageRateValidator.Validate(RatesOf(territoryExtra: 5.01m)));
+        Assert.Equal(["The Canadian rate starting 2026-01-01 has a tier limit above 100,000."], MileageRateValidator.Validate(RatesOf(tierLimit: 100001m)));
+        Assert.Equal(["The US rate starting 2026-01-01 is above 5."], MileageRateValidator.Validate(RatesOf(usRate: 5.01m)));
     }
 
     #endregion
