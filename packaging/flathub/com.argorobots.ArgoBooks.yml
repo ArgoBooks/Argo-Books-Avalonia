@@ -1,0 +1,46 @@
+app-id: com.argorobots.ArgoBooks
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+command: argobooks
+
+finish-args:
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=dri
+  - --share=network
+
+modules:
+  - name: argobooks
+    buildsystem: simple
+    only-arches:
+      - x86_64
+    build-commands:
+      - chmod +x ArgoBooks.AppImage
+      - ./ArgoBooks.AppImage --appimage-extract > /dev/null
+      - mkdir -p /app/opt/argobooks
+      - cp -r squashfs-root/usr/bin/. /app/opt/argobooks/
+      - chmod +x "/app/opt/argobooks/Argo Books"
+      - install -Dm755 argobooks /app/bin/argobooks
+      - install -Dm644 com.argorobots.ArgoBooks.desktop /app/share/applications/com.argorobots.ArgoBooks.desktop
+      - install -Dm644 com.argorobots.ArgoBooks.png /app/share/icons/hicolor/256x256/apps/com.argorobots.ArgoBooks.png
+      - install -Dm644 com.argorobots.ArgoBooks.metainfo.xml /app/share/metainfo/com.argorobots.ArgoBooks.metainfo.xml
+      - install -Dm644 com.argorobots.ArgoBooks.mime.xml /app/share/mime/packages/com.argorobots.ArgoBooks.xml
+    sources:
+      - type: file
+        url: https://argorobots.com/resources/downloads/2.0.26/ArgoBooks-2.0.26-linux-x64.AppImage
+        sha256: 386ebd7c4d61ed200f084fb54f13b2546e6a570c14a365cf8f178e2e9ecc1a1a
+        dest-filename: ArgoBooks.AppImage
+      - type: script
+        dest-filename: argobooks
+        commands:
+          - exec "/app/opt/argobooks/Argo Books" "$@"
+      - type: file
+        path: com.argorobots.ArgoBooks.desktop
+      - type: file
+        path: com.argorobots.ArgoBooks.metainfo.xml
+      - type: file
+        path: com.argorobots.ArgoBooks.mime.xml
+      - type: file
+        path: com.argorobots.ArgoBooks.png

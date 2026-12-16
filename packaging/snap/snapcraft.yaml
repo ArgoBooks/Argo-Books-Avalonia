@@ -1,0 +1,62 @@
+# Snap package for Argo Books, built by repacking the released AppImage.
+# To build on Snapcraft's own machines: copy this file to snap/snapcraft.yaml at the
+# repo root (with snap/gui/ beside it), register the name on snapcraft.io, and connect
+# the GitHub repo under "Builds". Each release needs the version and source URL below
+# bumped to the new AppImage.
+name: argo-books
+base: core24
+version: '2.0.26'
+summary: Bookkeeping for small businesses
+description: |
+  Argo Books keeps a small business's books in one desktop app: income, expenses,
+  invoices, receipts, inventory, payroll and reports. Your company file lives on your
+  own computer, encrypted with AES-256. There is no account to create, and everything
+  apart from the AI features works offline.
+
+  Bring your existing records with you. Drop in a spreadsheet or a bank statement
+  (CSV, Excel or PDF) and Argo Books reads it, whatever the column layout, and turns
+  it into organized books.
+
+  - Scan receipts: photograph one and the supplier, date, total and line items are
+    filled in for you, with the photo kept as proof
+  - Import bank statements and check them against your books
+  - Create and send invoices, and collect card payments online
+  - Track inventory, purchase orders, returns and rentals
+  - Run Canadian payroll, with T4s at year end
+  - Build reports: profit and loss, balance sheet, trial balance, aging and more
+  - Forecast upcoming cash flow from your own history
+  - Export everything to spreadsheets whenever you want your data elsewhere
+
+  The free plan is not a trial and does not expire. Premium adds higher monthly
+  allowances for the AI features, payroll and the analytics tools.
+website: https://argorobots.com/
+license: Proprietary
+grade: stable
+confinement: strict
+
+platforms:
+  amd64:
+
+apps:
+  argo-books:
+    command: bin/argo-books
+    extensions: [gnome]
+    plugs:
+      - home
+      - network
+      - removable-media
+
+parts:
+  argo-books:
+    plugin: nil
+    source: https://argorobots.com/resources/downloads/2.0.26/ArgoBooks-2.0.26-linux-x64.AppImage
+    source-type: file
+    source-checksum: sha256/386ebd7c4d61ed200f084fb54f13b2546e6a570c14a365cf8f178e2e9ecc1a1a
+    override-build: |
+      chmod +x ArgoBooks-*.AppImage
+      ./ArgoBooks-*.AppImage --appimage-extract > /dev/null
+      mkdir -p "$CRAFT_PART_INSTALL/opt/argobooks" "$CRAFT_PART_INSTALL/bin"
+      cp -r squashfs-root/usr/bin/. "$CRAFT_PART_INSTALL/opt/argobooks/"
+      chmod +x "$CRAFT_PART_INSTALL/opt/argobooks/Argo Books"
+      printf '#!/bin/sh\nexec "$SNAP/opt/argobooks/Argo Books" "$@"\n' > "$CRAFT_PART_INSTALL/bin/argo-books"
+      chmod +x "$CRAFT_PART_INSTALL/bin/argo-books"

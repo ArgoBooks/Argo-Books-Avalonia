@@ -210,3 +210,11 @@ netsparkle-generate-appcast --verify "publish\velopack\linux\ArgoBooksApp-2.0.22
 Note it prints `Signature valid` or `Signature invalid` and exits 0 either way, so read the text rather than the exit code.
 
 To test an update without real users seeing it, build with `build-release.ps1 -Sandbox`, sign with `sign-release.ps1 -Sandbox -KeyPath <sandbox key folder>`, and upload to `resources/updates-sandbox/` on dev.argorobots.com. Only Debug builds check there.
+
+## Flathub and Snapcraft
+
+`packaging/flathub/` holds the Flathub submission: the manifest, AppStream metainfo, desktop entry, MIME type and icon, all under the id `com.argorobots.ArgoBooks` (argobooks.com belongs to a domain squatter, so the Flatpak id uses the real domain). The manifest repacks the released AppImage from argorobots.com. Submissions are pull requests to the `new-pr` branch of github.com/flathub/flathub; once accepted, Flathub creates a repo where each release bumps the AppImage URL and sha256.
+
+`packaging/snap/` holds `snapcraft.yaml` plus `gui/`. To build on Snapcraft's machines, register the `argo-books` name on snapcraft.io (Ubuntu One account), copy these files to `snap/` at the repo root, and connect the repo under Builds. Each release bumps the version and AppImage URL.
+
+Screenshot URLs in the metainfo point at `argorobots.com/resources/images/store/`, which is kept in the website repository.
