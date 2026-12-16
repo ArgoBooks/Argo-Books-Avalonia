@@ -1,5 +1,6 @@
 using ArgoBooks.Core.Models.Mileage;
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Mileage;
 using ArgoBooks.ViewModels;
 using Xunit;
@@ -103,6 +104,29 @@ public class PayRunModalsMileageTests : ModalViewModelTestBase
 
         Assert.True(vm.ReviewRows.Single(r => r.EmployeeName == "Sam Lee").HasMileage);
         Assert.True(vm.HasMileage);
+    }
+
+    [Fact]
+    public void UntickingAndTickingAgain_LeavesPayAndDeductionsAlone()
+    {
+        SamsTrips();
+        var payDate = new DateTime(2026, 8, 14);
+        var before = new PayrollService().CreateDraft(Company, payDate, new DateTime(2026, 8, 1), payDate)!.Lines.Single(l => l.EmployeeId == "EMP-001");
+        var vm = OnStepTwo();
+
+        Row(vm, "EMP-001").IncludeMileage = false;
+        Row(vm, "EMP-001").IncludeMileage = true;
+        vm.NextCommand.Execute(null);
+        vm.NextCommand.Execute(null);
+
+        var line = SamsLine();
+        Assert.Equal(
+            (before.GrossPay, before.CppEmployee, before.Cpp2Employee, before.EiEmployee, before.QpipEmployee,
+                before.FederalTax, before.ProvincialTax, before.NetPay),
+            (line.GrossPay, line.CppEmployee, line.Cpp2Employee, line.EiEmployee, line.QpipEmployee,
+                line.FederalTax, line.ProvincialTax, line.NetPay));
+        Assert.Equal(109.50m, line.Mileage);
+        Assert.Equal(line.NetPay + 109.50m, line.TotalPaid);
     }
 
     [Fact]

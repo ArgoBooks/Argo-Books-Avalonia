@@ -53,7 +53,7 @@ public class MileagePayBackViewModelTests : ModalViewModelTestBase
         Assert.Equal("Mileage for Sam Lee: 2 trips, 150 km", expense.Description);
         Assert.Equal(DateTime.Today, expense.Date);
         Assert.All([july, august], t => Assert.Equal(expense.Id, t.PaidByExpenseId));
-        Assert.Equal("Pay back mileage to 'Sam Lee'", App.UndoRedoManager.UndoDescription);
+        Assert.Equal("Add mileage payment to 'Sam Lee'", App.UndoRedoManager.UndoDescription);
         Assert.False(vm.IsOpen);
 
         Undo();
@@ -115,6 +115,29 @@ public class MileagePayBackViewModelTests : ModalViewModelTestBase
 
         Assert.Empty(Company.Expenses);
         Assert.Null(App.UndoRedoManager.UndoDescription);
+    }
+
+    [Fact]
+    public void RecordPayment_PaysNobodyElse_WhenTheChosenPersonWasPaidMeanwhile()
+    {
+        var samsCar = SamsCar();
+        var patsCar = new Car { Id = "CAR-00002", Name = "Pat's Civic", Kind = CarKind.Personal, OwnerName = "Pat Doe" };
+        Company.Cars.Add(patsCar);
+        Drive(samsCar, new DateTime(2026, 7, 20), 100m);
+        var patsTrip = Drive(patsCar, new DateTime(2026, 7, 21), 40m);
+        var vm = new MileagePayBackViewModel();
+        vm.Open();
+        Assert.Equal(2, vm.People.Count);
+        vm.ChoosePersonCommand.Execute(vm.People.Single(p => p.Name == "Sam Lee"));
+
+        MileagePayback.RecordPayment(Company, MileagePayback.OwedTo(Company, "EMP-001", DateTime.Today)!, DateTime.Today);
+        vm.RecordPaymentCommand.Execute(null);
+
+        Assert.Single(Company.Expenses);
+        Assert.False(MileagePayback.IsPaid(Company, patsTrip));
+        Assert.Null(App.UndoRedoManager.UndoDescription);
+        Assert.Equal("Pat Doe", Assert.Single(vm.People).Name);
+        Assert.True(vm.IsOpen);
     }
 
     [Fact]

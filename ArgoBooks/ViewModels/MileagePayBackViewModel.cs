@@ -151,14 +151,20 @@ public partial class MileagePayBackViewModel : ViewModelBase
     [RelayCommand]
     private void RecordPayment()
     {
-        // Worked out again for the payment date, since a trip may have been paid or added since the list was drawn.
-        Refresh();
-        if (Data is not { } data || PaymentDate is not { } picked || SelectedPerson is not { } chosen || !CanRecord)
+        if (SelectedPerson is not { } chosen)
             return;
 
-        var person = chosen.Owed;
+        // Worked out again for the payment date, since a trip may have been paid or added since the list was drawn.
+        Refresh();
+
+        // Only the person the user picked is paid, even when the refresh has picked someone else.
+        if (Data is not { } data || PaymentDate is not { } picked || PaymentDateError != null
+            || People.FirstOrDefault(p => p.Key == chosen.Key) is not { Amount: > 0 } found)
+            return;
+
+        var person = found.Owed;
         var payment = MileagePayback.RecordPayment(data, person, picked.DateTime.Date);
-        App.UndoRedoManager.RecordAction(new DelegateAction($"Pay back mileage to '{person.Name}'",
+        App.UndoRedoManager.RecordAction(new DelegateAction($"Add mileage payment to '{person.Name}'",
             () =>
             {
                 MileagePayback.Undo(data, payment);
