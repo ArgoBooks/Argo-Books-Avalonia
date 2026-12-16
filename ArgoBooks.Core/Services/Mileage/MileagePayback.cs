@@ -1,0 +1,223 @@
+using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.Mileage;
+using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.Payroll;
+
+namespace ArgoBooks.Core.Services.Mileage;
+
+/// <summary>Works out what the company owes people who drove their own car, and records paying it back.</summary>
+public static class MileagePayback
+{
+    /// <summary>The name of the expense category and product that hold paid-back mileage. Company data stays in English.</summary>
+    public const string ProductName = "Mileage paid back";
+
+    private static readonly string[] Territories = ["YT", "NT", "NU"];
+
+    public static bool IsPaid(CompanyData data, Trip trip)
+    {
+        if (!string.IsNullOrEmpty(trip.PaidByExpenseId) && data.Expenses.Any(e => e.Id == trip.PaidByExpenseId))
+            return true;
+
+        return !string.IsNullOrEmpty(trip.PaidByPayRunId)
+               && data.PayRuns.Any(r => r.Id == trip.PaidByPayRunId
+                                        && r.Status == PayRunStatus.Approved
+                                        && string.IsNullOrEmpty(r.VoidsPayRunId));
+    }
+
+    public static bool IsOwed(CompanyData data, Trip trip) =>
+        MileageLog.CarOf(data, trip) is { Kind: CarKind.Personal } && !IsPaid(data, trip);
+
+    /// <summary>Each person owed for trips dated on or before <paramref name="upTo"/>, by name.</summary>
+    public static IReadOnlyList<PersonOwed> Owed(CompanyData data, DateTime upTo)
+    {
+        var people = data.Trips
+            .Select(t => (Trip: t, Car: MileageLog.CarOf(data, t)))
+            .Where(x => x.Car is { Kind: CarKind.Personal })
+            .GroupBy(x => PersonKey(x.Car!))
+            .Select(g => (Cars: g.Select(x => x.Car!).DistinctBy(c => c.Id).ToList(), Trips: g.Select(x => x.Trip).ToList()));
+
+        var result = new List<PersonOwed>();
+        foreach (var (cars, trips) in people)
+        {
+            var owed = trips.Where(t => !IsPaid(data, t) && t.Date.Date <= upTo.Date).ToList();
+            if (owed.Count == 0)
+                continue;
+
+            var first = cars[0];
+            var employeeId = string.IsNullOrEmpty(first.OwnerEmployeeId) ? null : first.OwnerEmployeeId;
+            var paid = trips.Where(t => IsPaid(data, t)).ToList();
+            var (priced, unpriced) = Price(data, employeeId, owed, paid);
+            result.Add(new PersonOwed(employeeId, MileageLog.OwnerName(data, first).Trim(), priced, unpriced));
+        }
+
+        return result.OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+
+    public static PersonOwed? OwedTo(CompanyData data, string employeeId, DateTime upTo) =>
+        Owed(data, upTo).FirstOrDefault(p => p.EmployeeId == employeeId);
+
+    /// <summary>Adds one expense for everything the person is owed and marks those trips paid.</summary>
+    public static MileagePayment RecordPayment(CompanyData data, PersonOwed person, DateTime date)
+    {
+        var (productId, _) = EnsureMileageProduct(data);
+        var unit = MileageLog.UnitFor(data);
+        var count = person.Trips.Count;
+        var currency = data.Settings.Localization.Currency;
+
+        var expense = TransactionFactory.CreateExpense(data, new TransactionDraft(
+            Date: date,
+            Description: $"Mileage for {person.Name}: {(count == 1 ? "1 trip" : $"{count} trips")}, {MileageLog.FormatDistance(person.Distance, unit)}",
+            Total: person.Amount,
+            CounterpartyId: null,
+            Notes: null,
+            OriginalCurrency: currency,
+            ProductId: productId));
+        UsdConversion.Apply(data, expense, UsdConversion.CachedRate(currency, date));
+        data.Expenses.Add(expense);
+
+        var before = person.Trips
+            .Select(p => new TripPaidState(p.Trip, p.Trip.PaidByExpenseId, p.Trip.PaidByPayRunId, p.Trip.PaidAmount))
+            .ToList();
+        var payment = new MileagePayment(expense, person.Trips) { Before = before };
+        MarkPaid(payment);
+        return payment;
+    }
+
+    public static void Undo(CompanyData data, MileagePayment payment)
+    {
+        data.Expenses.RemoveRecord(payment.Expense);
+        UsdConversion.Set(data, UsdConversion.KeyOf(payment.Expense), null);
+        foreach (var state in payment.Before)
+        {
+            state.Trip.PaidByExpenseId = state.ExpenseId;
+            state.Trip.PaidByPayRunId = state.PayRunId;
+            state.Trip.PaidAmount = state.Amount;
+        }
+    }
+
+    public static void Redo(CompanyData data, MileagePayment payment)
+    {
+        data.Expenses.RestoreRecord(payment.Expense);
+        UsdConversion.Requeue(data, payment.Expense);
+        MarkPaid(payment);
+    }
+
+    /// <summary>The expense category and product for paid-back mileage, made when missing and found by id after a rename.</summary>
+    public static (string ProductId, string CategoryId) EnsureMileageProduct(CompanyData data)
+    {
+        var settings = data.Settings;
+        var product = data.Products.FirstOrDefault(p => p.Id == settings.MileageProductId)
+                      ?? data.Products.FirstOrDefault(p =>
+                          p.Type == CategoryType.Expense && string.Equals(p.Name, ProductName, StringComparison.OrdinalIgnoreCase));
+        if (product != null)
+        {
+            settings.MileageProductId = product.Id;
+            settings.MileageCategoryId = product.CategoryId;
+            return (product.Id, product.CategoryId ?? string.Empty);
+        }
+
+        var category = data.Categories.FirstOrDefault(c => c.Id == settings.MileageCategoryId)
+                       ?? data.Categories.FirstOrDefault(c =>
+                           c.Type == CategoryType.Expense && string.Equals(c.Name, ProductName, StringComparison.OrdinalIgnoreCase));
+        if (category == null)
+        {
+            category = new Category
+            {
+                Id = new IdGenerator(data).NextCategoryId(CategoryType.Expense),
+                Type = CategoryType.Expense,
+                Name = ProductName
+            };
+            data.Categories.Add(category);
+        }
+
+        product = new Product
+        {
+            Id = new IdGenerator(data).NextProductId(),
+            Name = ProductName,
+            ItemType = "Service",
+            Type = CategoryType.Expense,
+            CategoryId = category.Id,
+            TaxRate = 0m,
+            TrackInventory = false
+        };
+        data.Products.Add(product);
+        settings.MileageProductId = product.Id;
+        settings.MileageCategoryId = category.Id;
+        return (product.Id, category.Id);
+    }
+
+    private static void MarkPaid(MileagePayment payment)
+    {
+        foreach (var priced in payment.Trips)
+        {
+            priced.Trip.PaidByExpenseId = payment.Expense.Id;
+            priced.Trip.PaidByPayRunId = null;
+            priced.Trip.PaidAmount = priced.Amount;
+        }
+    }
+
+    // The name is compared trimmed and ignoring case so one person typed two ways stays one person.
+    private static string PersonKey(Car car) =>
+        string.IsNullOrEmpty(car.OwnerEmployeeId)
+            ? "name:" + car.OwnerName.Trim().ToLowerInvariant()
+            : "id:" + car.OwnerEmployeeId;
+
+    private static (List<PricedTrip> Priced, List<Trip> Unpriced) Price(
+        CompanyData data, string? employeeId, List<Trip> owed, List<Trip> paid)
+    {
+        var country = data.Settings.Company.Country;
+        var priced = new List<PricedTrip>();
+        var unpriced = new List<Trip>();
+        var paidByYear = paid.GroupBy(t => t.Date.Year).ToDictionary(g => g.Key, g => g.Sum(t => t.Distance));
+        var territory = Territories.Contains(ProvinceOf(data, employeeId));
+
+        foreach (var trip in owed.OrderBy(t => t.Date).ThenBy(t => t.CreatedAt))
+        {
+            var year = trip.Date.Year;
+            paidByYear.TryGetValue(year, out var paidSoFar);
+            var d = trip.Distance;
+            decimal? amount;
+
+            if (CraFormat.IsCanada(country))
+            {
+                var rate = MileageRates.CanadaRateOn(trip.Date);
+                if (rate == null)
+                    amount = null;
+                else
+                {
+                    var extra = territory ? rate.TerritoryExtra : 0m;
+                    var first = Math.Clamp(rate.TierLimit - paidSoFar, 0m, d);
+                    amount = first * (rate.FirstTier + extra) + (d - first) * (rate.AfterTier + extra);
+                }
+            }
+            else if (CraFormat.IsUnitedStates(country))
+                amount = MileageRates.RateOn(trip.Date) is { } us ? d * us : null;
+            else
+                amount = data.Settings.MileageRate is { } typed ? d * typed : null;
+
+            if (amount == null)
+            {
+                unpriced.Add(trip);
+                continue;
+            }
+
+            priced.Add(new PricedTrip(trip, Math.Round(amount.Value, 2, MidpointRounding.AwayFromZero)));
+            paidByYear[year] = paidSoFar + d;
+        }
+
+        return (priced, unpriced);
+    }
+
+    // The employee's own province, else the company's, because a person not on payroll has none.
+    private static string? ProvinceOf(CompanyData data, string? employeeId)
+    {
+        var employee = string.IsNullOrEmpty(employeeId) ? null : data.Employees.FirstOrDefault(e => e.Id == employeeId);
+        return employee != null
+            ? PayrollXml.Upper(employee.Province, 2)
+            : PayrollXml.ProvinceCode(data.Settings.Company.ProvinceState, data.Settings.Company.Country);
+    }
+}

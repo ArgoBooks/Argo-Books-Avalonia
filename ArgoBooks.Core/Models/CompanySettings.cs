@@ -141,6 +141,17 @@ public class CompanySettings
     /// <summary>Logos replaced since documents went out under them. See <see cref="RetiredLogo"/>.</summary>
     [JsonPropertyName("retiredLogos")]
     public List<RetiredLogo> RetiredLogos { get; set; } = [];
+
+    /// <summary>The product that paid-back mileage is booked to, kept by id so a rename does not lose it.</summary>
+    [JsonPropertyName("mileageProductId")]
+    public string? MileageProductId { get; set; }
+
+    [JsonPropertyName("mileageCategoryId")]
+    public string? MileageCategoryId { get; set; }
+
+    /// <summary>Paid back per distance unit in countries other than Canada and the United States, which have their own published rates.</summary>
+    [JsonPropertyName("mileageRate")]
+    public decimal? MileageRate { get; set; }
 }
 
 /// <summary>
