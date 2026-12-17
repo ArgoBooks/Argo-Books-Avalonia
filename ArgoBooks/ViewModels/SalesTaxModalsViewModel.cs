@@ -227,6 +227,8 @@ public partial class SalesTaxModalsViewModel : ViewModelBase
         Apply();
         var name = SalesTaxPeriods.NameOf(new SalesTaxPeriods.Period(filing.PeriodStart, filing.PeriodEnd, filing.DueDate), filing.Frequency);
         App.UndoRedoManager.RecordAction(new DelegateAction(describe(name), Revert, Apply));
+        if (unlocked)
+            _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.SalesTaxPeriodUnlocked, filing.Frequency.ToString().ToLowerInvariant());
         App.CompanyManager?.MarkAsChanged();
     }
 

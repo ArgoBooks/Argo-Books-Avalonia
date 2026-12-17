@@ -646,6 +646,8 @@ public partial class CustomerModalsViewModel : ViewModelBase
         var (colorsBefore, colorsAfter) = ApplyTagColors(companyData.Settings);
         companyData.Customers.Add(newCustomer);
         _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.CustomerCreated);
+        if (newCustomer.Tags.Count > 0)
+            _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.CustomerTagged, "new");
         companyData.MarkAsModified();
 
         // Persist the avatar image (if one was picked) into the company temp directory
@@ -931,6 +933,8 @@ public partial class CustomerModalsViewModel : ViewModelBase
         customerToEdit.Tags = [.. newTags];
         var (colorsBefore, colorsAfter) = ApplyTagColors(companyData.Settings);
         customerToEdit.UpdatedAt = DateTime.UtcNow;
+        if (oldTags.Count == 0 && newTags.Count > 0)
+            _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.CustomerTagged, "edit");
 
         companyData.MarkAsModified();
 

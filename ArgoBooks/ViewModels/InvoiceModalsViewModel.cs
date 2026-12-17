@@ -1455,6 +1455,8 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 if (companyData.GetInvoice(invoiceId) is { } target) Resync(target);
             }));
 
+        _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.InvoiceWrittenOff);
+
         var saved = _writeOffSaved;
         CloseWriteOffModal();
         saved?.Invoke();

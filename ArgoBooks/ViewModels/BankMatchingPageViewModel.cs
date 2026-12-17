@@ -833,7 +833,10 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
             return;
         }
 
-        _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.BankMatchConfirmed);
+        _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.BankMatchConfirmed,
+            candidate.RecordType == BookRecordType.Payment && PaymentGroups.Parts(data, candidate.RecordId).Count > 1
+                ? "paymentgroup"
+                : candidate.RecordType.ToString().ToLowerInvariant());
         _candidatesByLineId.Remove(line.Id);
         var othersBefore = CaptureLinesOffering(candidate.RecordType, candidate.RecordId);
         DropRecordFromCandidates(candidate.RecordType, candidate.RecordId);

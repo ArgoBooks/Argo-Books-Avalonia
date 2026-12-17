@@ -180,5 +180,14 @@ public enum FeatureName
 
     // Bank rows the user left out of an import, such as "bank-pdf:8/120", and a statement line ignored on the bank matching page.
     ImportRowsUnticked,
-    ImportedLineIgnored
+    ImportedLineIgnored,
+
+    // An unpaid invoice written off as a bad debt.
+    InvoiceWrittenOff,
+
+    // A filed sales tax period opened for corrections, with its filing frequency in the context.
+    SalesTaxPeriodUnlocked,
+
+    // A customer given their first tag, with "new" or "edit" in the context.
+    CustomerTagged
 }

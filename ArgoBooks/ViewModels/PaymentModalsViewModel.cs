@@ -577,7 +577,7 @@ public partial class PaymentModalsViewModel : ViewModelBase
 
         UsdConversion.Apply(companyData, newPayment, rate);
         companyData.Payments.Add(newPayment);
-        _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.PaymentRecorded);
+        _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.PaymentRecorded, "single");
         // Recalc the affected invoice's totals + status. Without this the invoice's AmountPaid / Balance / Status drift out of sync with the Payment list. See docs/Calculations.md §5.
         RecalcInvoiceTotals(companyData, newPayment.InvoiceId);
         companyData.MarkAsModified();
@@ -638,7 +638,7 @@ public partial class PaymentModalsViewModel : ViewModelBase
             UsdConversion.Apply(companyData, part, rate);
             companyData.Payments.Add(part);
         }
-        _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.PaymentRecorded);
+        _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.PaymentRecorded, parts.Count > 2 ? "grouped:3+" : "grouped:2");
         var invoiceIds = parts.Select(p => p.InvoiceId).ToList();
         RecalcInvoices(companyData, invoiceIds);
         companyData.MarkAsModified();
