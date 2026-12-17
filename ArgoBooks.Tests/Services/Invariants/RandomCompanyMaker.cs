@@ -117,6 +117,7 @@ internal static class RandomCompanyMaker
             await MakeExpenses();
             await MakeImportedRecords();
             await MakeInvoices();
+            await MakeGroupedPayments();
             await MakeReturns();
             await MakeMileage();
             await WarmRates();
@@ -417,6 +418,46 @@ internal static class RandomCompanyMaker
             else
                 Count("draft invoices");
             return invoice;
+        }
+
+        private async Task MakeGroupedPayments()
+        {
+            var owing = _data.Invoices
+                .Where(i => i.Status is not (InvoiceStatus.Draft or InvoiceStatus.Pending or InvoiceStatus.Paid or InvoiceStatus.WrittenOff or InvoiceStatus.Cancelled) && i.Balance > 0)
+                .GroupBy(i => (i.CustomerId, Currency: i.OriginalCurrency.ToUpperInvariant()))
+                .Where(g => g.Count() >= 2)
+                .ToList();
+
+            foreach (var group in owing)
+            {
+                if (!Chance(0.3))
+                    continue;
+
+                var oldest = group.OrderBy(i => i.IssueDate).First();
+                var vm = new PaymentModalsViewModel { ModalInvoiceId = oldest.Id };
+                if (vm.AllocationRows.Count < 2)
+                    continue;
+
+                var rows = vm.AllocationRows.ToList();
+                var amount = Chance(0.5)
+                    ? rows.Sum(r => r.Owes)
+                    : Round2(rows[0].Owes + rows[1].Owes * (decimal)(0.1 + _random.NextDouble() * 0.8));
+                if (amount <= rows[0].Owes || amount > rows.Sum(r => r.Owes))
+                    continue;
+
+                var date = rows.Max(r => r.IssueDate).AddDays(_random.Next(0, 30));
+                vm.ModalAmount = Text(amount);
+                vm.ModalPaymentMethod = Pick(PaymentMethodExtensions.GetCommonOptions().ToList());
+                vm.ModalDate = At(date > End ? End : date);
+
+                var before = _data.Payments.Count;
+                await vm.SaveNewPayment();
+                var added = _data.Payments.Skip(before).ToList();
+                if (added.Count < 2 || added.Any(p => p.GroupId == null))
+                    throw Refused("a grouped payment", vm.ModalAllocationError ?? vm.ModalAmountError);
+                Count("payments", added.Count);
+                Count("grouped payments");
+            }
         }
 
         private async Task Pay(Invoice invoice, decimal amount, DateTime date)

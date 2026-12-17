@@ -70,5 +70,14 @@ public class CompanyInvariantTests
         NoFailures(seed, "every line's tax rate is a fraction", LineRateChecks.Run(company));
     }
 
+    [Theory]
+    [MemberData(nameof(Seeds))]
+    public async Task EveryPaymentGroupHangsTogether(int seed)
+    {
+        var company = await RandomCompanyMaker.Get(seed);
+
+        PaymentGroupChecks.EveryGroupHangsTogether(company.Data);
+    }
+
     public static IEnumerable<object[]> Seeds() => InvariantSeeds.All();
 }

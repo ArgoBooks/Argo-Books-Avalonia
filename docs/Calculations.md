@@ -150,6 +150,8 @@ When a company opens, these totals are recalculated once for every invoice that 
 
 A payment can't be recorded on a Draft invoice, because a draft has no revenue until it is sent. A sheet can still give a Draft invoice an amount paid. The import then treats that amount as a payment: the invoice is no longer a draft (§6), and it gets its revenue like any other invoice imported with an amount paid.
 
+Payments recorded together, one payment that settles several invoices of a customer, are one `Payment` per invoice sharing a `GroupId`, which is the id of the first part. Each part counts toward its own invoice's totals above, so grouping changes no total. Bank matching treats the group as one record and matches it by its total (`PaymentGroups`).
+
 A refund never changes the payment it gives money back on. The original payment keeps the full `Amount` received, including any processing fee the customer paid. Refunds are subtracted from totals only, never from the amount shown for a single payment.
 
 ---
