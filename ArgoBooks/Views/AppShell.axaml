@@ -339,6 +339,7 @@
         <modals:UsEmployeeModal DataContext="{Binding UsEmployeeModalViewModel}" />
         <modals:UsPayrollSetupModal DataContext="{Binding UsPayrollSetupModalViewModel}" />
         <modals:UsRemittanceModal DataContext="{Binding UsRemittanceModalViewModel}" />
+        <modals:UsYearEndModal DataContext="{Binding UsYearEndModalViewModel}" />
         <modals:PayRunModals DataContext="{Binding PayRunModalsViewModel}" />
         <modals:YearEndModal DataContext="{Binding YearEndModalViewModel}" />
         <modals:ContractorSlipsModal DataContext="{Binding ContractorSlipsModalViewModel}" />

@@ -1,0 +1,198 @@
+using System.Text;
+using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.Us;
+using ArgoBooks.Core.Services.Payroll.Us;
+using Xunit;
+
+namespace ArgoBooks.Tests.Services;
+
+public class UsFormFiguresTests
+{
+    private const int Year = 2027;
+
+    private static Employee Worker(string id, string name, params UsDeduction[] deductions) => new()
+    {
+        Id = id,
+        Name = name,
+        Province = "OH",
+        PayType = PayType.Salary,
+        PayRate = 52_000m,
+        PayFrequency = PayFrequency.Biweekly,
+        Address = new() { Street = "1 High Street", City = "Columbus", State = "OH", ZipCode = "43215" },
+        Us = new UsEmployee { Ssn = "123456789", Deductions = [.. deductions] },
+    };
+
+    private static UsDeduction FlatDeduction(UsDeductionKind kind, decimal amount) => new() { Kind = kind, Amount = amount };
+
+    private static CompanyData Company(params Employee[] employees)
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Name = "Buckeye Bakery";
+        data.Settings.Company.Country = "United States";
+        data.Settings.Company.Ein = "123456789";
+        data.Settings.Company.Address = "200 Front Street";
+        data.Settings.Company.City = "Columbus";
+        data.Settings.Company.ProvinceState = "OH";
+        data.Settings.Company.PostalCode = "43215";
+        data.Settings.Company.UsPayroll = new UsPayrollSetup
+        {
+            States = [new UsStateAccount { State = "OH", WithholdingAccountNumber = "51-123456" }],
+        };
+        data.Employees.AddRange(employees);
+        return data;
+    }
+
+    private static PayRun Approve(CompanyData data, DateTime payDate)
+    {
+        var service = new UsPayrollService();
+        var run = service.CreateDraft(data, payDate, payDate.AddDays(-13), payDate)!;
+        data.PayRuns.Add(run);
+        service.ApproveAndRecord(data, run);
+        return run;
+    }
+
+    private static decimal Line(IReadOnlyList<UsFormLine> lines, string line) => lines.Single(l => l.Line == line).Amount;
+
+    [Fact]
+    public void W2Box1ExcludesPreTaxDeductions()
+    {
+        var data = Company(Worker("EMP-001", "Casey Jones", FlatDeduction(UsDeductionKind.Traditional401k, 100m)));
+        Approve(data, new DateTime(Year, 1, 15));
+
+        var w2 = Assert.Single(UsFormFigures.W2s(data, Year));
+
+        Assert.Equal(1900m, w2.Box1);
+        Assert.Equal(2000m, w2.Box3);
+        Assert.Equal(2000m, w2.Box5);
+        Assert.Equal(("D", 100m), Assert.Single(w2.Box12));
+        Assert.Equal(1900m, Assert.Single(w2.States).Wages);
+        Assert.Equal("51-123456", w2.States[0].EmployerStateId);
+    }
+
+    [Fact]
+    public void Form941Line2SumsQuarterWages()
+    {
+        var data = Company(Worker("EMP-001", "Casey Jones", FlatDeduction(UsDeductionKind.Traditional401k, 100m)));
+        Approve(data, new DateTime(Year, 1, 15));
+        Approve(data, new DateTime(Year, 3, 26));
+        Approve(data, new DateTime(Year, 4, 9));
+
+        var q1 = UsFormFigures.Form941(data, Year, 1);
+        var q2 = UsFormFigures.Form941(data, Year, 2);
+
+        Assert.Equal(3800m, Line(q1, "2"));
+        Assert.Equal(1900m, Line(q2, "2"));
+        Assert.Equal(1m, Line(q1, "1"));
+        Assert.Equal(4000m, Line(q1, "5a wages"));
+        Assert.Equal(496m, Line(q1, "5a"));
+    }
+
+    [Fact]
+    public void EarlierThisYearCountsInItsQuarter()
+    {
+        var worker = Worker("EMP-001", "Casey Jones");
+        worker.EarlierThisYear = new EarlierThisYear
+        {
+            Year = Year,
+            PaidThrough = new DateTime(Year, 5, 31),
+            GrossPay = 10_000m,
+            UsTaxes =
+            [
+                new UsTaxAmount { Code = "federal", TaxableWages = 10_000m, Withheld = 1_000m },
+                new UsTaxAmount { Code = "social-security", TaxableWages = 10_000m, Withheld = 620m },
+                new UsTaxAmount { Code = "medicare", TaxableWages = 10_000m, Withheld = 145m },
+            ],
+        };
+        var data = Company(worker);
+        Approve(data, new DateTime(Year, 8, 6));
+
+        Assert.Equal(0m, Line(UsFormFigures.Form941(data, Year, 1), "2"));
+        Assert.Equal(10_000m, Line(UsFormFigures.Form941(data, Year, 2), "2"));
+        Assert.Equal(1_000m, Line(UsFormFigures.Form941(data, Year, 2), "3"));
+        Assert.Equal(2_000m, Line(UsFormFigures.Form941(data, Year, 3), "2"));
+        Assert.Equal(12_000m, Assert.Single(UsFormFigures.W2s(data, Year)).Box1);
+    }
+
+    [Fact]
+    public void ChangedSinceFiledAfterVoid()
+    {
+        var data = Company(Worker("EMP-001", "Casey Jones"));
+        Approve(data, new DateTime(Year, 1, 15));
+        var second = Approve(data, new DateTime(Year, 1, 29));
+        Assert.Null(data.UsFiledForms);
+
+        var filed = UsFormFigures.MarkFiled(data, UsFormKind.Form941, Year, 1, null, UsFormFigures.Form941(data, Year, 1));
+        Assert.Empty(UsFormFigures.ChangedSinceFiled(data, filed, UsFormFigures.Form941(data, Year, 1)));
+
+        new UsPayrollService().Void(data, second);
+        var changes = UsFormFigures.ChangedSinceFiled(data, filed, UsFormFigures.Form941(data, Year, 1));
+
+        Assert.Same(filed, Assert.Single(data.UsFiledForms!));
+        var line2 = Assert.Single(changes, c => c.Filed.Line == "2");
+        Assert.Equal(4000m, line2.Filed.Amount);
+        Assert.Equal(2000m, line2.Now);
+        Assert.DoesNotContain(changes, c => c.Filed.Line == "1");
+    }
+
+    [Fact]
+    public void Form940CapsEachEmployeeAtTheFutaWageBase()
+    {
+        var worker = Worker("EMP-001", "Casey Jones");
+        worker.EarlierThisYear = new EarlierThisYear
+        {
+            Year = Year,
+            PaidThrough = new DateTime(Year, 2, 28),
+            GrossPay = 6_000m,
+            UsTaxes = [new UsTaxAmount { Code = "futa", TaxableWages = 6_000m, Withheld = 36m }],
+        };
+        var data = Company(worker);
+        Approve(data, new DateTime(Year, 3, 12));
+
+        var lines = UsFormFigures.Form940(data, Year);
+
+        Assert.Equal(8_000m, Line(lines, "3"));
+        Assert.Equal(0m, Line(lines, "4"));
+        Assert.Equal(1_000m, Line(lines, "5"));
+        Assert.Equal(7_000m, Line(lines, "7"));
+        Assert.Equal(42m, Line(lines, "8"));
+        Assert.Equal(42m, Line(lines, "12"));
+    }
+
+    [Fact]
+    public void Form941Line13CountsEachDepositOnce()
+    {
+        var data = Company(Worker("EMP-001", "Casey Jones"));
+        Approve(data, new DateTime(Year, 1, 15));
+        Approve(data, new DateTime(Year, 1, 29));
+        var irs = UsRemittances.Owed(data, new DateTime(Year, 2, 1)).Single(o => o.AgencyId == "irs");
+        var expense = UsRemittances.Record(data, irs, new DateTime(Year, 2, 12));
+
+        Assert.Equal(expense.Total, Line(UsFormFigures.Form941(data, Year, 1), "13"));
+    }
+
+    [Fact]
+    public void W2PdfRenders()
+    {
+        var casey = Worker("EMP-001", "Casey Jones", FlatDeduction(UsDeductionKind.Traditional401k, 100m),
+            FlatDeduction(UsDeductionKind.Hsa, 50m));
+        casey.Us!.RetirementPlan = true;
+        casey.Us.EmployerHsaPerPeriod = 25m;
+        var dana = Worker("EMP-002", "Dana Smith");
+        dana.Us!.HomeLocalAreaIds = ["OH-18000"];
+        var data = Company(casey, dana);
+        var run = Approve(data, new DateTime(Year, 1, 15));
+        run.Lines[0].Us!.OvertimePay = 300m;
+
+        byte[] bytes = W2PdfRenderer.Render(data, UsFormFigures.W2s(data, Year));
+
+        Assert.StartsWith("%PDF", Encoding.ASCII.GetString(bytes, 0, 4));
+
+        string? path = Environment.GetEnvironmentVariable("US_W2_SAMPLE_PATH");
+
+        if (!string.IsNullOrEmpty(path))
+        {
+            File.WriteAllBytes(path, bytes);
+        }
+    }
+}

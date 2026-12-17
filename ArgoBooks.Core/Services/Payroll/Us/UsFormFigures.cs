@@ -1,0 +1,618 @@
+using System.Globalization;
+using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.Us;
+
+namespace ArgoBooks.Core.Services.Payroll.Us;
+
+/// <summary>One state's figures in W-2 boxes 15 to 17.</summary>
+public sealed record UsW2State(string State, string EmployerStateId, decimal Wages, decimal Tax);
+
+/// <summary>One locality's figures in W-2 boxes 18 to 20.</summary>
+public sealed record UsW2Local(string Name, decimal Wages, decimal Tax);
+
+/// <summary>One employee's W-2 for a year.</summary>
+public sealed record UsW2(
+    Employee Employee,
+    decimal Box1,
+    decimal Box2,
+    decimal Box3,
+    decimal Box4,
+    decimal Box5,
+    decimal Box6,
+    IReadOnlyList<(string Code, decimal Amount)> Box12,
+    bool StatutoryEmployee,
+    bool RetirementPlan,
+    IReadOnlyList<UsW2State> States,
+    IReadOnlyList<UsW2Local> Locals)
+{
+    public int Year { get; init; }
+}
+
+/// <summary>One line of a US payroll form: its line number or key, what it is, and the figure.</summary>
+public sealed record UsFormLine(string Line, string Label, decimal Amount);
+
+/// <summary>The W-2, 941, 940, state and local figures from approved pay runs and "Earlier this year", and what changed since filing.</summary>
+public static class UsFormFigures
+{
+    private const decimal SocialSecurityRate = 0.124m;
+    private const decimal MedicareRate = 0.029m;
+    private const decimal AdditionalMedicareRate = 0.009m;
+    private const decimal AdditionalMedicareThreshold = 200_000m;
+    private const decimal FutaRate = 0.006m;
+    private const decimal FutaWageBase = 7_000m;
+
+    private const string Federal = "federal";
+    private const string SocialSecurity = "social-security";
+    private const string Medicare = "medicare";
+    private const string Futa = "futa";
+    private const string StatePrefix = "state:";
+    private const string UnemploymentPrefix = "sui:";
+    private const string LocalPrefix = "local:";
+    private const string IrsAgencyId = "irs";
+    private const char W2BoxSeparator = '|';
+
+    private static readonly IUsLocalAreaSource Areas = new SampleUsLocalAreas();
+
+    /// <summary>Pay counted on a form: one pay run line, or an employee's "Earlier this year" amounts.</summary>
+    private sealed record Piece(
+        string EmployeeId,
+        string EmployeeName,
+        DateTime Date,
+        decimal Gross,
+        IReadOnlyList<UsTaxLine> Taxes,
+        IReadOnlyList<UsDeductionLine> Deductions,
+        decimal EmployerHsa,
+        decimal OvertimePay,
+        PayRun? Run)
+    {
+        public int Quarter => QuarterOf(Date);
+
+        public decimal Wages(string code) => Taxes.Where(t => t.Code == code).Sum(t => t.TaxableWages);
+
+        public decimal Withheld(string code) => Taxes.Where(t => t.Code == code).Sum(t => t.Employee);
+
+        public decimal EmployerTax(string code) => Taxes.Where(t => t.Code == code).Sum(t => t.Employer);
+
+        /// <summary>Wages for federal income tax; an employee exempt on their W-4 has no federal line, so their pre-tax deductions come off gross instead.</summary>
+        public decimal IncomeWages => Taxes.Any(t => t.Code == Federal)
+            ? Wages(Federal)
+            : Gross - Deductions.Sum(d => d.Amount);
+    }
+
+    #region W-2
+
+    /// <summary>A W-2 for every employee paid in <paramref name="year"/>, by name.</summary>
+    public static IReadOnlyList<UsW2> W2s(CompanyData data, int year)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        var setup = data.Settings.Company.UsPayroll;
+        var w2s = new List<UsW2>();
+
+        foreach (var group in Pieces(data, year).GroupBy(p => p.EmployeeId))
+        {
+            var pieces = group.ToList();
+            if (pieces.Sum(p => p.Gross) == 0m)
+                continue;
+
+            var employee = data.Employees.FirstOrDefault(e => e.Id == group.Key)
+                           ?? new Employee { Id = group.Key, Name = pieces[0].EmployeeName };
+            var taxes = pieces.SelectMany(p => p.Taxes).ToList();
+            var deductions = pieces.SelectMany(p => p.Deductions).ToList();
+
+            decimal Wages(string code) => taxes.Where(t => t.Code == code).Sum(t => t.TaxableWages);
+            decimal Withheld(string code) => taxes.Where(t => t.Code == code).Sum(t => t.Employee);
+            decimal Deducted(UsDeductionKind kind) => deductions.Where(d => d.Kind == kind).Sum(d => d.Amount);
+
+            List<(string Code, decimal Amount)> box12 =
+            [
+                ("D", Deducted(UsDeductionKind.Traditional401k)),
+                ("S", Deducted(UsDeductionKind.SimpleIra)),
+                // Overtime is paid at time and a half, so the qualified premium is the half: a third of overtime pay.
+                ("TT", Round(pieces.Sum(p => p.OvertimePay) / 3m)),
+                ("W", Deducted(UsDeductionKind.Hsa) + pieces.Sum(p => p.EmployerHsa)),
+            ];
+
+            var states = taxes
+                .Where(t => t.Code.StartsWith(StatePrefix, StringComparison.Ordinal))
+                .GroupBy(t => t.Code[StatePrefix.Length..])
+                .OrderBy(g => g.Key, StringComparer.Ordinal)
+                .Select(g => new UsW2State(g.Key, StateAccount(setup, g.Key), g.Sum(t => t.TaxableWages), g.Sum(t => t.Employee)))
+                .ToList();
+
+            var locals = taxes
+                .Where(t => t.Code.StartsWith(LocalPrefix, StringComparison.Ordinal))
+                .GroupBy(t => t.Code)
+                .Select(g => new UsW2Local(AreaName(g.Key, g), g.Sum(t => t.TaxableWages), g.Sum(t => t.Employee)))
+                .OrderBy(l => l.Name, StringComparer.Ordinal)
+                .ToList();
+
+            w2s.Add(new UsW2(
+                employee,
+                pieces.Sum(p => p.IncomeWages),
+                Withheld(Federal),
+                Wages(SocialSecurity),
+                Withheld(SocialSecurity),
+                Wages(Medicare),
+                Withheld(Medicare),
+                box12.Where(c => c.Amount != 0m).ToList(),
+                employee.Us?.StatutoryEmployee == true,
+                employee.Us?.RetirementPlan == true,
+                states,
+                locals)
+            {
+                Year = year,
+            });
+        }
+
+        return w2s.OrderBy(w => w.Employee.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+
+    /// <summary>Every W-2 box as a line, keyed by employee and box, so a filed set can be compared later and a W-2c can show what was reported.</summary>
+    public static IReadOnlyList<UsFormLine> W2Lines(IReadOnlyList<UsW2> w2s)
+    {
+        ArgumentNullException.ThrowIfNull(w2s);
+
+        var lines = new List<UsFormLine>();
+        foreach (var w2 in w2s)
+        {
+            void Add(string box, decimal amount) =>
+                lines.Add(new UsFormLine($"{w2.Employee.Id}{W2BoxSeparator}{box}", w2.Employee.Name, amount));
+
+            Add("1", w2.Box1);
+            Add("2", w2.Box2);
+            Add("3", w2.Box3);
+            Add("4", w2.Box4);
+            Add("5", w2.Box5);
+            Add("6", w2.Box6);
+            foreach (var (code, amount) in w2.Box12)
+                Add($"12 {code}", amount);
+            foreach (var state in w2.States)
+            {
+                Add($"16 {state.State}", state.Wages);
+                Add($"17 {state.State}", state.Tax);
+            }
+            foreach (var local in w2.Locals)
+            {
+                Add($"18 {local.Name}", local.Wages);
+                Add($"19 {local.Name}", local.Tax);
+            }
+        }
+
+        return lines;
+    }
+
+    /// <summary>The box a <see cref="W2Lines"/> line is for, such as "1" or "12 D".</summary>
+    public static string BoxOf(UsFormLine line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+
+        var at = line.Line.IndexOf(W2BoxSeparator);
+        return at < 0 ? line.Line : line.Line[(at + 1)..];
+    }
+
+    #endregion
+
+    #region Federal returns
+
+    /// <summary>The Form 941 worksheet for one quarter. A line with two columns has its wages under "5a wages" and its tax under "5a".</summary>
+    public static IReadOnlyList<UsFormLine> Form941(CompanyData data, int year, int quarter)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        var all = Pieces(data, year);
+        var pieces = all.Where(p => p.Quarter == quarter).ToList();
+
+        var socialSecurityWages = pieces.Sum(p => p.Wages(SocialSecurity));
+        var medicareWages = pieces.Sum(p => p.Wages(Medicare));
+        var additionalWages = AdditionalMedicareWages(all, quarter);
+
+        var line3 = pieces.Sum(p => p.Withheld(Federal));
+        var line5a = Round(socialSecurityWages * SocialSecurityRate);
+        var line5c = Round(medicareWages * MedicareRate);
+        var line5d = Round(additionalWages * AdditionalMedicareRate);
+        var line6 = line3 + line5a + line5c + line5d;
+
+        return
+        [
+            Form941Line("1", pieces.Where(p => p.Gross != 0m).Select(p => p.EmployeeId).Distinct().Count()),
+            Form941Line("2", pieces.Sum(p => p.IncomeWages)),
+            Form941Line("3", line3),
+            Form941Line("5a wages", socialSecurityWages),
+            Form941Line("5a", line5a),
+            Form941Line("5c wages", medicareWages),
+            Form941Line("5c", line5c),
+            Form941Line("5d wages", additionalWages),
+            Form941Line("5d", line5d),
+            Form941Line("6", line6),
+            Form941Line("10", line6),
+            Form941Line("12", line6),
+            Form941Line("13", Deposits(data, pieces, IrsAgencyId)),
+        ];
+    }
+
+    /// <summary>Whether a line is a head count rather than an amount of money.</summary>
+    public static bool IsCount(UsFormLine line) => line.Line == "1";
+
+    /// <summary>The Form 940 worksheet for the year.</summary>
+    public static IReadOnlyList<UsFormLine> Form940(CompanyData data, int year)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        var pieces = Pieces(data, year);
+        var line3 = pieces.Sum(p => p.Gross);
+        var line4 = pieces.Sum(p => p.Gross - p.Wages(Futa));
+        var line5 = pieces.GroupBy(p => p.EmployeeId)
+            .Sum(g => Math.Max(0m, g.Sum(p => p.Wages(Futa)) - FutaWageBase));
+        var line6 = line4 + line5;
+        var line7 = line3 - line6;
+        var line8 = Round(line7 * FutaRate);
+
+        return
+        [
+            Form940Line("3", line3),
+            Form940Line("4", line4),
+            Form940Line("5", line5),
+            Form940Line("6", line6),
+            Form940Line("7", line7),
+            Form940Line("8", line8),
+            Form940Line("12", line8),
+        ];
+    }
+
+    #endregion
+
+    #region State and local returns
+
+    /// <summary>The states with withholding or unemployment figures in <paramref name="year"/>, by code.</summary>
+    public static IReadOnlyList<string> States(CompanyData data, int year)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        return Pieces(data, year)
+            .SelectMany(p => p.Taxes)
+            .Select(t => t.Code.StartsWith(StatePrefix, StringComparison.Ordinal) ? t.Code[StatePrefix.Length..]
+                : t.Code.StartsWith(UnemploymentPrefix, StringComparison.Ordinal) ? t.Code[UnemploymentPrefix.Length..]
+                : null)
+            .OfType<string>()
+            .Where(s => s.Length > 0)
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToList();
+    }
+
+    /// <summary>One state's withholding return and unemployment wage report for a quarter, or only the one <paramref name="form"/> names.</summary>
+    public static IReadOnlyList<UsFormLine> StateQuarter(CompanyData data, string state, int year, int quarter,
+        UsFormKind? form = null)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        var pieces = Pieces(data, year).Where(p => p.Quarter == quarter).ToList();
+        var lines = new List<UsFormLine>();
+
+        if (form is null or UsFormKind.StateWithholding)
+        {
+            lines.Add(StateLine("withholding wages", pieces.Sum(p => p.Wages(StatePrefix + state))));
+            lines.Add(StateLine("withholding tax", pieces.Sum(p => p.Withheld(StatePrefix + state))));
+        }
+
+        if (form is null or UsFormKind.StateUnemployment)
+        {
+            lines.Add(StateLine("unemployment wages", pieces.Sum(p => p.Wages(UnemploymentPrefix + state))));
+            lines.Add(StateLine("unemployment tax", pieces.Sum(p => p.EmployerTax(UnemploymentPrefix + state))));
+        }
+
+        return lines;
+    }
+
+    /// <summary>One state's withholding reconciliation for the year: what was withheld, and what was paid to the state.</summary>
+    public static IReadOnlyList<UsFormLine> StateYear(CompanyData data, string state, int year)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        var pieces = Pieces(data, year);
+        return
+        [
+            StateLine("withholding wages", pieces.Sum(p => p.Wages(StatePrefix + state))),
+            StateLine("withholding tax", pieces.Sum(p => p.Withheld(StatePrefix + state))),
+            StateLine("withholding paid", Deposits(data, pieces, StatePrefix + state)),
+        ];
+    }
+
+    /// <summary>The local tax collectors with figures in <paramref name="year"/>, by name.</summary>
+    public static IReadOnlyList<(string Id, string Name)> Collectors(CompanyData data, int year)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        return Pieces(data, year)
+            .SelectMany(p => p.Taxes)
+            .Where(t => t.AgencyId.StartsWith(LocalPrefix, StringComparison.Ordinal) && t.AgencyId.Length > LocalPrefix.Length)
+            .GroupBy(t => t.AgencyId[LocalPrefix.Length..])
+            .Select(g => (Id: g.Key, Name: g.Select(t => t.AgencyName).FirstOrDefault(n => n.Length > 0) ?? g.Key))
+            .OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+    }
+
+    /// <summary>A wages line and a tax line, labelled with the area's name, for each area the collector has this year.</summary>
+    public static IReadOnlyList<UsFormLine> LocalQuarter(CompanyData data, string collectorId, int year, int quarter)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        var agency = LocalPrefix + collectorId;
+        var all = Pieces(data, year);
+        var pieces = all.Where(p => p.Quarter == quarter).ToList();
+        var lines = new List<UsFormLine>();
+
+        var areas = all.SelectMany(p => p.Taxes)
+            .Where(t => t.AgencyId == agency)
+            .GroupBy(t => t.Code)
+            .Select(g => (Code: g.Key, Name: AreaName(g.Key, g)))
+            .OrderBy(a => a.Name, StringComparer.Ordinal);
+
+        foreach (var (code, name) in areas)
+        {
+            var id = code[LocalPrefix.Length..];
+            lines.Add(new UsFormLine($"{id} wages", name, pieces.Sum(p => p.Wages(code))));
+            lines.Add(new UsFormLine($"{id} tax", name, pieces.Sum(p => p.Withheld(code))));
+        }
+
+        return lines;
+    }
+
+    #endregion
+
+    #region Filing
+
+    /// <summary>The form as it was last marked filed, or null.</summary>
+    public static UsFiledForm? FindFiled(CompanyData data, UsFormKind form, int year, int? quarter, string? jurisdiction)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        return data.UsFiledForms?.LastOrDefault(f => Matches(f, form, year, quarter, jurisdiction));
+    }
+
+    /// <summary>Keeps <paramref name="lines"/> as the figures filed, in place of any earlier filing of the same form.</summary>
+    public static UsFiledForm MarkFiled(CompanyData data, UsFormKind form, int year, int? quarter, string? jurisdiction,
+        IReadOnlyList<UsFormLine> lines)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(lines);
+
+        var forms = data.UsFiledForms ??= [];
+        forms.RemoveAll(f => Matches(f, form, year, quarter, jurisdiction));
+
+        var figures = new Dictionary<string, decimal>();
+        foreach (var line in lines)
+            figures[line.Line] = line.Amount;
+
+        var parts = new[]
+        {
+            form.ToString(),
+            year.ToString(CultureInfo.InvariantCulture),
+            quarter is { } q ? $"Q{q}" : null,
+            jurisdiction,
+        };
+
+        var filed = new UsFiledForm
+        {
+            Id = string.Join("-", parts.Where(p => !string.IsNullOrEmpty(p))),
+            Form = form,
+            Year = year,
+            Quarter = quarter,
+            Jurisdiction = jurisdiction,
+            FiledAt = DateTime.UtcNow,
+            Figures = figures,
+        };
+        forms.Add(filed);
+        return filed;
+    }
+
+    /// <summary>The lines whose figure now differs from what was filed, each with the filed amount and the current one.</summary>
+    public static IReadOnlyList<(UsFormLine Filed, decimal Now)> ChangedSinceFiled(CompanyData data, UsFiledForm filed,
+        IReadOnlyList<UsFormLine> now)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(filed);
+        ArgumentNullException.ThrowIfNull(now);
+
+        var changes = new List<(UsFormLine Filed, decimal Now)>();
+        var current = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var line in now)
+        {
+            current.Add(line.Line);
+            var was = filed.Figures.GetValueOrDefault(line.Line);
+            if (was != line.Amount)
+                changes.Add((line with { Amount = was }, line.Amount));
+        }
+
+        // A line can drop off entirely, such as an employee whose only run was voided, and then it stands at zero.
+        foreach (var (key, was) in filed.Figures)
+        {
+            if (!current.Contains(key) && was != 0m)
+                changes.Add((new UsFormLine(key, GoneLabel(data, filed.Form, key), was), 0m));
+        }
+
+        return changes;
+    }
+
+    #endregion
+
+    private static List<Piece> Pieces(CompanyData data, int year)
+    {
+        var pieces = new List<Piece>();
+
+        foreach (var run in data.PayRuns.Where(r => Counts(r) && r.PayDate.Year == year))
+        {
+            foreach (var line in run.Lines.Where(l => l.Us != null))
+            {
+                var us = line.Us!;
+                pieces.Add(new Piece(line.EmployeeId, line.EmployeeName, run.PayDate, line.GrossPay, us.Taxes,
+                    us.Deductions, us.EmployerHsa, us.OvertimePay, run));
+            }
+        }
+
+        foreach (var employee in data.Employees)
+        {
+            if (employee.EarlierThisYear is not { } earlier || earlier.Year != year)
+                continue;
+
+            // A row left at zero was not filled in, so it says nothing about that tax.
+            var taxes = earlier.UsTaxes
+                .Where(t => t.TaxableWages != 0m || t.Withheld != 0m)
+                .Select(EarlierTax)
+                .ToList();
+            var deductions = earlier.UsDeductions
+                .Where(d => d.Amount != 0m)
+                .Select(d => new UsDeductionLine { Kind = d.Kind, Amount = d.Amount })
+                .ToList();
+
+            pieces.Add(new Piece(employee.Id, employee.Name, earlier.PaidThrough, earlier.GrossPay, taxes, deductions,
+                0m, 0m, null));
+        }
+
+        return pieces;
+    }
+
+    /// <summary>Approved runs count, but not a reversal; a voided original is no longer approved, so a void takes its pay off the forms.</summary>
+    private static bool Counts(PayRun run) =>
+        run.Status == PayRunStatus.Approved && string.IsNullOrEmpty(run.VoidsPayRunId);
+
+    private static UsTaxLine EarlierTax(UsTaxAmount amount)
+    {
+        var code = amount.Code;
+        var area = code.StartsWith(LocalPrefix, StringComparison.Ordinal) ? Areas.Find(code[LocalPrefix.Length..]) : null;
+        var employerPays = code == Futa || code.StartsWith(UnemploymentPrefix, StringComparison.Ordinal);
+
+        return new UsTaxLine
+        {
+            Code = code,
+            Name = area?.Name ?? string.Empty,
+            AgencyId = area != null ? LocalPrefix + area.CollectorId
+                : code.StartsWith(StatePrefix, StringComparison.Ordinal) || code.StartsWith(UnemploymentPrefix, StringComparison.Ordinal) ? code
+                : IrsAgencyId,
+            AgencyName = area?.CollectorName ?? string.Empty,
+            TaxableWages = amount.TaxableWages,
+            Employee = employerPays ? 0m : amount.Withheld,
+            Employer = employerPays ? amount.Withheld : 0m,
+        };
+    }
+
+    private static int QuarterOf(DateTime date) => (date.Month - 1) / 3 + 1;
+
+    /// <summary>Wages past $200,000 for the year, counted in the quarter they cross it, since Additional Medicare Tax starts there.</summary>
+    private static decimal AdditionalMedicareWages(List<Piece> year, int quarter)
+    {
+        decimal Over(decimal wages) => Math.Max(0m, wages - AdditionalMedicareThreshold);
+
+        var total = 0m;
+        foreach (var employee in year.GroupBy(p => p.EmployeeId))
+        {
+            var before = employee.Where(p => p.Quarter < quarter).Sum(p => p.Wages(Medicare));
+            var through = before + employee.Where(p => p.Quarter == quarter).Sum(p => p.Wages(Medicare));
+            total += Over(through) - Over(before);
+        }
+
+        return total;
+    }
+
+    /// <summary>What was paid to an agency for these pieces' runs; one payment can cover several runs, so each counts once.</summary>
+    private static decimal Deposits(CompanyData data, IEnumerable<Piece> pieces, string agencyId)
+    {
+        var expenseIds = pieces
+            .Select(p => p.Run)
+            .OfType<PayRun>()
+            .Distinct()
+            .Select(r => r.UsRemittanceExpenseIds?.GetValueOrDefault(agencyId))
+            .OfType<string>()
+            .Where(id => id.Length > 0)
+            .Distinct(StringComparer.Ordinal);
+
+        return expenseIds.Sum(id => data.Expenses.FirstOrDefault(e => e.Id == id)?.Total ?? 0m);
+    }
+
+    private static string StateAccount(UsPayrollSetup? setup, string state) =>
+        setup?.States.FirstOrDefault(s => string.Equals(s.State, state, StringComparison.OrdinalIgnoreCase))
+            ?.WithholdingAccountNumber ?? string.Empty;
+
+    private static string AreaName(string code, IEnumerable<UsTaxLine> lines) =>
+        lines.Select(t => t.Name).FirstOrDefault(n => n.Length > 0)
+        ?? Areas.Find(code[LocalPrefix.Length..])?.Name
+        ?? code[LocalPrefix.Length..];
+
+    private static string GoneLabel(CompanyData data, UsFormKind form, string key)
+    {
+        if (form == UsFormKind.W2)
+        {
+            var at = key.IndexOf(W2BoxSeparator);
+            var employeeId = at < 0 ? key : key[..at];
+            return data.Employees.FirstOrDefault(e => e.Id == employeeId)?.Name ?? employeeId;
+        }
+
+        if (form == UsFormKind.Local)
+        {
+            var areaId = key.Split(' ')[0];
+            return Areas.Find(areaId)?.Name ?? areaId;
+        }
+
+        return form switch
+        {
+            UsFormKind.Form941 or UsFormKind.Form944 => Form941Label(key),
+            UsFormKind.Form940 => Form940Label(key),
+            _ => StateLabel(key),
+        };
+    }
+
+    private static bool Matches(UsFiledForm filed, UsFormKind form, int year, int? quarter, string? jurisdiction) =>
+        filed.Form == form && filed.Year == year && filed.Quarter == quarter
+        && string.Equals(filed.Jurisdiction ?? string.Empty, jurisdiction ?? string.Empty, StringComparison.Ordinal);
+
+    private static UsFormLine Form941Line(string line, decimal amount) => new(line, Form941Label(line), amount);
+
+    private static UsFormLine Form940Line(string line, decimal amount) => new(line, Form940Label(line), amount);
+
+    private static UsFormLine StateLine(string line, decimal amount) => new(line, StateLabel(line), amount);
+
+    private static string Form941Label(string line) => line switch
+    {
+        "1" => "Number of employees who received pay",
+        "2" => "Wages, tips, and other compensation",
+        "3" => "Federal income tax withheld",
+        "5a wages" => "Taxable social security wages",
+        "5a" => "Social security tax",
+        "5c wages" => "Taxable Medicare wages and tips",
+        "5c" => "Medicare tax",
+        "5d wages" => "Wages subject to Additional Medicare Tax withholding",
+        "5d" => "Additional Medicare Tax",
+        "6" => "Total taxes before adjustments",
+        "10" => "Total taxes after adjustments",
+        "12" => "Total taxes after adjustments and nonrefundable credits",
+        "13" => "Total deposits for this quarter",
+        _ => line,
+    };
+
+    private static string Form940Label(string line) => line switch
+    {
+        "3" => "Total payments to all employees",
+        "4" => "Payments exempt from FUTA tax",
+        "5" => "Total of payments made to each employee in excess of $7,000",
+        "6" => "Subtotal of exempt and excess payments",
+        "7" => "Total taxable FUTA wages",
+        "8" => "FUTA tax before adjustments",
+        "12" => "Total FUTA tax after adjustments",
+        _ => line,
+    };
+
+    private static string StateLabel(string line) => line switch
+    {
+        "withholding wages" => "Wages subject to state income tax",
+        "withholding tax" => "State income tax withheld",
+        "withholding paid" => "State income tax paid to the state",
+        "unemployment wages" => "Wages subject to unemployment tax",
+        "unemployment tax" => "Unemployment tax",
+        _ => line,
+    };
+
+    private static decimal Round(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
+}

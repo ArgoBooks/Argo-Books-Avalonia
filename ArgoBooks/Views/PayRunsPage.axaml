@@ -80,7 +80,7 @@
                                 Command="{Binding OpenPayrollSetupCommand}" />
                         <Button Classes="secondary-button"
                                 Content="{loc:Loc 'Year end'}"
-                                ToolTip.Tip="{loc:Loc 'T4 slips and the file CRA needs'}"
+                                ToolTip.Tip="{Binding YearEndTip}"
                                 Command="{Binding OpenYearEndCommand}" />
                     </StackPanel>
                 </table:ArgoTable.ExtraButtonsContent>

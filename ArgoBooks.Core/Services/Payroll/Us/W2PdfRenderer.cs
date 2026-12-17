@@ -1,0 +1,546 @@
+using System.Globalization;
+using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Payroll;
+using QuestPDF.Fluent;
+using QuestPDF.Helpers;
+using QuestPDF.Infrastructure;
+
+namespace ArgoBooks.Core.Services.Payroll.Us;
+
+/// <summary>Renders each employee's W-2 Copies B, C, 2, 1 and D to the box layout of IRS Publication 1141, then a W-3 summary.</summary>
+public static class W2PdfRenderer
+{
+    private const float Line = 0.75f;
+    private const string SampleLine = "Sample figures. US taxes aren't worked out yet.";
+
+    private sealed record Copy(string Name, string Purpose, string? Notice);
+
+    private sealed record Employer(string Name, IReadOnlyList<string> Address, string Ein, string Contact, string Phone, string Email,
+        bool FilesForm944);
+
+    // Copy A is left out because paper filing needs the red-ink form; it goes to the SSA electronically instead.
+    private static readonly Copy[] Copies =
+    [
+        new("Copy B", "To Be Filed With Employee's FEDERAL Tax Return.",
+            "This information is being furnished to the Internal Revenue Service."),
+        new("Copy C", "For EMPLOYEE'S RECORDS (See Notice to Employee on the back of Copy B.)",
+            "This information is being furnished to the Internal Revenue Service. If you are required to file a tax return, "
+            + "a negligence penalty or other sanction may be imposed on you if this income is taxable and you fail to report it."),
+        new("Copy 2", "To Be Filed With Employee's State, City, or Local Income Tax Return.", null),
+        new("Copy 1", "For State, City, or Local Tax Department", null),
+        new("Copy D", "For Employer.", null),
+    ];
+
+    /// <summary>Every employee's copies, each employee starting a new page, and the W-3 on the last page.</summary>
+    public static byte[] Render(CompanyData data, IReadOnlyList<UsW2> w2s)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(w2s);
+
+        QuestPdfSetup.Apply();
+
+        var employer = EmployerOf(data);
+        var year = (w2s.Count > 0 ? w2s[0].Year : DateTime.Today.Year).ToString(CultureInfo.InvariantCulture);
+        using var ms = new MemoryStream();
+
+        Document.Create(container =>
+        {
+            container.Page(page =>
+            {
+                Setup(page);
+                page.Content().Column(col =>
+                {
+                    for (var i = 0; i < w2s.Count; i++)
+                    {
+                        var w2 = w2s[i];
+                        if (i > 0)
+                        {
+                            col.Item().PageBreak();
+                        }
+
+                        foreach (var copy in Copies)
+                        {
+                            col.Item().ShowEntire().PaddingBottom(16).Element(c => DrawCopy(c, employer, w2, copy, year));
+                        }
+                    }
+                });
+            });
+
+            container.Page(page =>
+            {
+                Setup(page);
+                page.Content().Element(c => DrawW3(c, employer, w2s, year));
+            });
+        }).GeneratePdf(ms);
+
+        return ms.ToArray();
+    }
+
+    private static void Setup(PageDescriptor page)
+    {
+        page.Size(PageSizes.Letter);
+        page.Margin(30);
+        page.DefaultTextStyle(t => t.FontSize(8).FontFamily("Helvetica"));
+        page.Footer().AlignCenter().Text(SampleLine).FontSize(7).FontColor(Colors.Grey.Darken1);
+    }
+
+    private static void DrawCopy(IContainer container, Employer employer, UsW2 w2, Copy copy, string year)
+    {
+        var employee = w2.Employee;
+        var (first, last, suffix) = SplitName(employee.Name);
+
+        container.Column(col =>
+        {
+            col.Item().Border(Line).Column(form =>
+            {
+                form.Item().Row(top =>
+                {
+                    top.RelativeItem(3).BorderRight(Line).Column(c =>
+                        Cell(c, "a  Employee's social security number", v => v.Item().Text(Ssn(employee)).FontSize(10).SemiBold()));
+                    top.RelativeItem(2).BorderRight(Line).Padding(4).AlignMiddle().Text("OMB No. 1545-0008").FontSize(7);
+                    top.RelativeItem(5).Padding(4).AlignMiddle().Text(copy.Notice ?? string.Empty).FontSize(6.5f);
+                });
+
+                form.Item().BorderTop(Line).Row(main =>
+                {
+                    main.RelativeItem().BorderRight(Line).Column(left =>
+                    {
+                        Cell(left, "b  Employer identification number (EIN)", v => v.Item().Text(employer.Ein).FontSize(9));
+                        left.Item().BorderTop(Line).Column(c => Cell(c, "c  Employer's name, address, and ZIP code", v =>
+                        {
+                            v.Item().Text(employer.Name).FontSize(9).SemiBold();
+                            foreach (var line in employer.Address)
+                            {
+                                v.Item().Text(line).FontSize(9);
+                            }
+                        }));
+                        left.Item().BorderTop(Line).Column(c => Cell(c, "d  Control number", _ => { }));
+                        left.Item().BorderTop(Line).Row(name =>
+                        {
+                            name.RelativeItem(4).BorderRight(Line).Column(c =>
+                                Cell(c, "e  Employee's first name and initial", v => v.Item().Text(first).FontSize(9)));
+                            name.RelativeItem(4).BorderRight(Line).Column(c =>
+                                Cell(c, "Last name", v => v.Item().Text(last).FontSize(9)));
+                            name.RelativeItem(1).Column(c => Cell(c, "Suff.", v => v.Item().Text(suffix).FontSize(9)));
+                        });
+                        left.Item().BorderTop(Line).Column(c => Cell(c, "f  Employee's address and ZIP code", v =>
+                        {
+                            foreach (var line in UsAddressLines(employee.Address))
+                            {
+                                v.Item().Text(line).FontSize(9);
+                            }
+                        }));
+                    });
+
+                    main.RelativeItem().Column(right =>
+                    {
+                        Pair(right, "1  Wages, tips, other compensation", w2.Box1, "2  Federal income tax withheld", w2.Box2, first: true);
+                        Pair(right, "3  Social security wages", w2.Box3, "4  Social security tax withheld", w2.Box4);
+                        Pair(right, "5  Medicare wages and tips", w2.Box5, "6  Medicare tax withheld", w2.Box6);
+                        Pair(right, "7  Social security tips", 0m, "8  Allocated tips", 0m);
+                        Pair(right, "9", 0m, "10  Dependent care benefits", 0m, shadeLeft: true);
+
+                        right.Item().BorderTop(Line).Row(row =>
+                        {
+                            row.RelativeItem().BorderRight(Line).Column(c => Cell(c, "11  Nonqualified plans", _ => { }));
+                            row.RelativeItem().Column(c => Box12(c, "12a  See instructions for box 12", Box12Entry(w2, 0)));
+                        });
+                        right.Item().BorderTop(Line).Row(row =>
+                        {
+                            row.RelativeItem().BorderRight(Line).Column(c => Box13(c, w2));
+                            row.RelativeItem().Column(c => Box12(c, "12b", Box12Entry(w2, 1)));
+                        });
+                        right.Item().BorderTop(Line).Row(row =>
+                        {
+                            row.RelativeItem().BorderRight(Line).Column(c => Cell(c, "14  Other", _ => { }));
+                            row.RelativeItem().Column(c =>
+                            {
+                                Box12(c, "12c", Box12Entry(w2, 2));
+                                c.Item().BorderTop(Line).Column(d => Box12(d, "12d", Box12Entry(w2, 3)));
+                            });
+                        });
+                    });
+                });
+
+                form.Item().BorderTop(Line).Element(c => StateAndLocal(c, w2));
+            });
+
+            col.Item().PaddingTop(3).Row(footer =>
+            {
+                footer.AutoItem().AlignBottom().Text("Form").FontSize(7);
+                footer.AutoItem().PaddingLeft(3).AlignBottom().Text("W-2").FontSize(16).Bold();
+                footer.AutoItem().PaddingLeft(8).AlignBottom().Text("Wage and Tax Statement").FontSize(10).SemiBold();
+                footer.RelativeItem().AlignCenter().AlignBottom().Text(year).FontSize(16).Bold();
+                footer.AutoItem().AlignBottom().Text("Department of the Treasury, Internal Revenue Service").FontSize(7);
+            });
+
+            col.Item().PaddingTop(2).Text(t =>
+            {
+                t.Span(copy.Name).FontSize(9).Bold();
+                t.Span($"  {copy.Purpose}").FontSize(8);
+            });
+        });
+    }
+
+    private static void StateAndLocal(IContainer container, UsW2 w2)
+    {
+        var rows = Math.Max(2, Math.Max(w2.States.Count, w2.Locals.Count));
+
+        container.Table(table =>
+        {
+            table.ColumnsDefinition(c =>
+            {
+                c.RelativeColumn(0.6f);
+                c.RelativeColumn(1.6f);
+                c.RelativeColumn(1.2f);
+                c.RelativeColumn(1.1f);
+                c.RelativeColumn(1.2f);
+                c.RelativeColumn(1.1f);
+                c.RelativeColumn(1.3f);
+            });
+
+            string[] captions =
+            [
+                "15  State", "Employer's state ID number", "16  State wages, tips, etc.", "17  State income tax",
+                "18  Local wages, tips, etc.", "19  Local income tax", "20  Locality name",
+            ];
+            for (var i = 0; i < captions.Length; i++)
+            {
+                IContainer cell = table.Cell();
+                if (i < captions.Length - 1)
+                {
+                    cell = cell.BorderRight(Line);
+                }
+
+                cell.PaddingHorizontal(4).PaddingVertical(2).Text(captions[i]).FontSize(6.5f).FontColor(Colors.Grey.Darken2);
+            }
+
+            for (var r = 0; r < rows; r++)
+            {
+                var state = r < w2.States.Count ? w2.States[r] : null;
+                var local = r < w2.Locals.Count ? w2.Locals[r] : null;
+                string[] values =
+                [
+                    state?.State ?? string.Empty,
+                    state?.EmployerStateId ?? string.Empty,
+                    state == null ? string.Empty : Amount(state.Wages),
+                    state == null ? string.Empty : Amount(state.Tax),
+                    local == null ? string.Empty : Amount(local.Wages),
+                    local == null ? string.Empty : Amount(local.Tax),
+                    local?.Name ?? string.Empty,
+                ];
+
+                for (var i = 0; i < values.Length; i++)
+                {
+                    var cell = table.Cell().BorderTop(Line);
+                    if (i < values.Length - 1)
+                    {
+                        cell = cell.BorderRight(Line);
+                    }
+
+                    var text = cell.MinHeight(14).PaddingHorizontal(4).PaddingVertical(2);
+                    var money = i is 2 or 3 or 4 or 5;
+                    (money ? text.AlignRight() : text).Text(values[i]).FontSize(8.5f);
+                }
+            }
+        });
+    }
+
+    private static void DrawW3(IContainer container, Employer employer, IReadOnlyList<UsW2> w2s, string year)
+    {
+        decimal Sum(Func<UsW2, decimal> box) => w2s.Sum(box);
+
+        // Box 12a on the W-3 totals the elective deferrals, which here are the 401(k) and SIMPLE IRA codes.
+        var deferred = w2s.SelectMany(w => w.Box12).Where(c => c.Code is "D" or "S").Sum(c => c.Amount);
+        var states = w2s.SelectMany(w => w.States).ToList();
+        var stateCodes = states.Select(s => s.State).Distinct(StringComparer.Ordinal).ToList();
+        var locals = w2s.SelectMany(w => w.Locals).ToList();
+
+        // More than one state is shown as an X, with no state ID, as the W-3 instructions ask.
+        var stateText = stateCodes.Count switch { 0 => string.Empty, 1 => stateCodes[0], _ => "X" };
+        var stateId = stateCodes.Count == 1 ? states[0].EmployerStateId : string.Empty;
+
+        container.Column(col =>
+        {
+            col.Spacing(8);
+
+            col.Item().Border(Line).Column(form =>
+            {
+                form.Item().Row(top =>
+                {
+                    top.RelativeItem(3).BorderRight(Line).Column(c => Cell(c, "a  Control number", _ => { }));
+                    top.RelativeItem(1).BorderRight(Line).AlignCenter().AlignMiddle().Text("33333").FontSize(12).Bold();
+                    top.RelativeItem(4).Padding(4).AlignMiddle().Text("For Official Use Only: OMB No. 1545-0008").FontSize(7);
+                });
+
+                form.Item().BorderTop(Line).Row(kind =>
+                {
+                    kind.RelativeItem(6).BorderRight(Line).Column(c =>
+                    {
+                        Caption(c, "b  Kind of Payer (Check one)");
+                        c.Item().PaddingHorizontal(4).PaddingBottom(3).Row(r =>
+                        {
+                            Tick(r.RelativeItem(), "941", !employer.FilesForm944);
+                            Tick(r.RelativeItem(), "Military", false);
+                            Tick(r.RelativeItem(), "943", false);
+                            Tick(r.RelativeItem(), "944", employer.FilesForm944);
+                            Tick(r.RelativeItem(), "CT-1", false);
+                            Tick(r.RelativeItem(), "Hshld. emp.", false);
+                            Tick(r.RelativeItem(), "Medicare govt. emp.", false);
+                        });
+                    });
+                    kind.RelativeItem(5).BorderRight(Line).Column(c =>
+                    {
+                        Caption(c, "Kind of Employer (Check one)");
+                        c.Item().PaddingHorizontal(4).PaddingBottom(3).Row(r =>
+                        {
+                            Tick(r.RelativeItem(), "None apply", true);
+                            Tick(r.RelativeItem(), "501c non-govt.", false);
+                            Tick(r.RelativeItem(), "State/local non-501c", false);
+                            Tick(r.RelativeItem(), "State/local 501c", false);
+                            Tick(r.RelativeItem(), "Federal govt.", false);
+                        });
+                    });
+                    kind.RelativeItem(1).Column(c =>
+                    {
+                        Caption(c, "Third-party sick pay");
+                        c.Item().PaddingBottom(3).Element(e => Tick(e, "(Check if applicable)", false));
+                    });
+                });
+
+                form.Item().BorderTop(Line).Row(main =>
+                {
+                    main.RelativeItem().BorderRight(Line).Column(left =>
+                    {
+                        left.Item().Row(r =>
+                        {
+                            r.RelativeItem().BorderRight(Line).Column(c => Cell(c, "c  Total number of Forms W-2",
+                                v => v.Item().Text(w2s.Count.ToString(CultureInfo.InvariantCulture)).FontSize(9)));
+                            r.RelativeItem().Column(c => Cell(c, "d  Establishment number", _ => { }));
+                        });
+                        left.Item().BorderTop(Line).Column(c =>
+                            Cell(c, "e  Employer identification number (EIN)", v => v.Item().Text(employer.Ein).FontSize(9)));
+                        left.Item().BorderTop(Line).Column(c =>
+                            Cell(c, "f  Employer's name", v => v.Item().Text(employer.Name).FontSize(9).SemiBold()));
+                        left.Item().BorderTop(Line).Column(c => Cell(c, "g  Employer's address and ZIP code", v =>
+                        {
+                            foreach (var line in employer.Address)
+                            {
+                                v.Item().Text(line).FontSize(9);
+                            }
+                        }));
+                        left.Item().BorderTop(Line).Column(c => Cell(c, "h  Other EIN used this year", _ => { }));
+                        left.Item().BorderTop(Line).Row(r =>
+                        {
+                            r.RelativeItem(1).BorderRight(Line).Column(c => Cell(c, "15  State", v => v.Item().Text(stateText).FontSize(9)));
+                            r.RelativeItem(3).Column(c => Cell(c, "Employer's state ID number", v => v.Item().Text(stateId).FontSize(9)));
+                        });
+                    });
+
+                    main.RelativeItem().Column(right =>
+                    {
+                        Pair(right, "1  Wages, tips, other compensation", Sum(w => w.Box1), "2  Federal income tax withheld",
+                            Sum(w => w.Box2), first: true);
+                        Pair(right, "3  Social security wages", Sum(w => w.Box3), "4  Social security tax withheld", Sum(w => w.Box4));
+                        Pair(right, "5  Medicare wages and tips", Sum(w => w.Box5), "6  Medicare tax withheld", Sum(w => w.Box6));
+                        Pair(right, "7  Social security tips", 0m, "8  Allocated tips", 0m);
+                        Pair(right, "9", 0m, "10  Dependent care benefits", 0m, shadeLeft: true);
+                        Pair(right, "11  Nonqualified plans", 0m, "12a  Deferred compensation", deferred);
+                        Pair(right, "13  For third-party sick pay use only", 0m, "12b", 0m);
+                        right.Item().BorderTop(Line).Column(c => Cell(c, "14  Income tax withheld by payer of third-party sick pay", _ => { }));
+                    });
+                });
+
+                form.Item().BorderTop(Line).Row(r =>
+                {
+                    r.RelativeItem().BorderRight(Line).Column(c => Cell(c, "16  State wages, tips, etc.", v => Money(v, states.Sum(s => s.Wages))));
+                    r.RelativeItem().BorderRight(Line).Column(c => Cell(c, "17  State income tax", v => Money(v, states.Sum(s => s.Tax))));
+                    r.RelativeItem().BorderRight(Line).Column(c => Cell(c, "18  Local wages, tips, etc.", v => Money(v, locals.Sum(l => l.Wages))));
+                    r.RelativeItem().Column(c => Cell(c, "19  Local income tax", v => Money(v, locals.Sum(l => l.Tax))));
+                });
+
+                form.Item().BorderTop(Line).Row(r =>
+                {
+                    r.RelativeItem(2).BorderRight(Line).Column(c => Cell(c, "Employer's contact person", v => v.Item().Text(employer.Contact).FontSize(9)));
+                    r.RelativeItem(2).BorderRight(Line).Column(c => Cell(c, "Employer's telephone number", v => v.Item().Text(employer.Phone).FontSize(9)));
+                    r.RelativeItem(1).Column(c => Cell(c, "For Official Use Only", _ => { }));
+                });
+
+                form.Item().BorderTop(Line).Row(r =>
+                {
+                    r.RelativeItem(2).BorderRight(Line).Column(c => Cell(c, "Employer's fax number", _ => { }));
+                    r.RelativeItem(2).BorderRight(Line).Column(c => Cell(c, "Employer's email address", v => v.Item().Text(employer.Email).FontSize(9)));
+                    r.RelativeItem(1);
+                });
+            });
+
+            col.Item().Text("Under penalties of perjury, I declare that I have examined this return and accompanying documents and, "
+                            + "to the best of my knowledge and belief, they are true, correct, and complete.").FontSize(7);
+
+            col.Item().PaddingTop(10).Row(sign =>
+            {
+                sign.RelativeItem(4).BorderBottom(Line).Text("Signature").FontSize(7);
+                sign.ConstantItem(12);
+                sign.RelativeItem(3).BorderBottom(Line).Text("Title").FontSize(7);
+                sign.ConstantItem(12);
+                sign.RelativeItem(2).BorderBottom(Line).Text("Date").FontSize(7);
+            });
+
+            col.Item().PaddingTop(4).Row(footer =>
+            {
+                footer.AutoItem().AlignBottom().Text("Form").FontSize(7);
+                footer.AutoItem().PaddingLeft(3).AlignBottom().Text("W-3").FontSize(16).Bold();
+                footer.AutoItem().PaddingLeft(8).AlignBottom().Text("Transmittal of Wage and Tax Statements").FontSize(10).SemiBold();
+                footer.RelativeItem().AlignCenter().AlignBottom().Text(year).FontSize(16).Bold();
+                footer.AutoItem().AlignBottom().Text("Department of the Treasury, Internal Revenue Service").FontSize(7);
+            });
+
+            col.Item().PaddingTop(6).Text("This W-3 is a summary for your records. The W-3 and Copy A of each W-2 are filed with "
+                                          + "the Social Security Administration through Business Services Online.")
+                .FontSize(8).FontColor(Colors.Grey.Darken2);
+        });
+    }
+
+    /// <summary>A form box: a small caption on top and the value below it.</summary>
+    private static void Cell(ColumnDescriptor col, string caption, Action<ColumnDescriptor> value) =>
+        col.Item().PaddingHorizontal(4).PaddingVertical(2.5f).Column(c =>
+        {
+            c.Item().Text(caption).FontSize(6.5f).FontColor(Colors.Grey.Darken2);
+            c.Item().MinHeight(11).Column(value);
+        });
+
+    private static void Caption(ColumnDescriptor col, string caption) =>
+        col.Item().PaddingHorizontal(4).PaddingTop(2.5f).Text(caption).FontSize(6.5f).FontColor(Colors.Grey.Darken2);
+
+    /// <summary>Two money boxes side by side, such as boxes 1 and 2.</summary>
+    private static void Pair(ColumnDescriptor col, string leftCaption, decimal leftAmount, string rightCaption,
+        decimal rightAmount, bool first = false, bool shadeLeft = false)
+    {
+        var item = first ? col.Item() : col.Item().BorderTop(Line);
+        item.Row(row =>
+        {
+            var left = row.RelativeItem().BorderRight(Line);
+            if (shadeLeft)
+            {
+                left = left.Background(Colors.Grey.Lighten3);
+            }
+
+            left.Column(c => Cell(c, leftCaption, v => Money(v, leftAmount)));
+            row.RelativeItem().Column(c => Cell(c, rightCaption, v => Money(v, rightAmount)));
+        });
+    }
+
+    private static void Money(ColumnDescriptor col, decimal amount) =>
+        col.Item().AlignRight().Text(Amount(amount)).FontSize(9);
+
+    /// <summary>A box 12 slot: its letter code beside the amount.</summary>
+    private static void Box12(ColumnDescriptor col, string caption, (string Code, decimal Amount)? entry) =>
+        col.Item().PaddingHorizontal(4).PaddingVertical(2.5f).Column(c =>
+        {
+            c.Item().Text(caption).FontSize(6.5f).FontColor(Colors.Grey.Darken2);
+            c.Item().MinHeight(11).Row(r =>
+            {
+                r.ConstantItem(24).BorderRight(Line).Text(entry?.Code ?? string.Empty).FontSize(9).SemiBold();
+                r.RelativeItem().AlignRight().Text(entry is { } e ? Amount(e.Amount) : string.Empty).FontSize(9);
+            });
+        });
+
+    private static (string Code, decimal Amount)? Box12Entry(UsW2 w2, int index) =>
+        index < w2.Box12.Count ? w2.Box12[index] : null;
+
+    private static void Box13(ColumnDescriptor col, UsW2 w2) =>
+        col.Item().PaddingHorizontal(4).PaddingVertical(2.5f).Row(row =>
+        {
+            row.AutoItem().PaddingRight(4).Text("13").FontSize(6.5f).FontColor(Colors.Grey.Darken2);
+            Tick(row.RelativeItem(), "Statutory employee", w2.StatutoryEmployee);
+            Tick(row.RelativeItem(), "Retirement plan", w2.RetirementPlan);
+            Tick(row.RelativeItem(), "Third-party sick pay", false);
+        });
+
+    /// <summary>A labelled check box, ticked with an X.</summary>
+    private static void Tick(IContainer container, string label, bool ticked) =>
+        container.Column(c =>
+        {
+            // A fixed label height keeps the boxes in line when one label wraps and the next does not.
+            c.Item().MinHeight(14).AlignBottom().Text(label).FontSize(5.5f).FontColor(Colors.Grey.Darken2).AlignCenter();
+            c.Item().PaddingTop(2).AlignCenter().Width(8).Height(8).Border(Line)
+                .AlignCenter().AlignMiddle().Text(ticked ? "X" : string.Empty).FontSize(6).Bold();
+        });
+
+    private static string Amount(decimal amount) => amount == 0m ? string.Empty : PayrollPdf.Money(amount);
+
+    private static Employer EmployerOf(CompanyData data)
+    {
+        var company = data.Settings.Company;
+        var address = new List<string>();
+        if (!string.IsNullOrWhiteSpace(company.Address))
+        {
+            address.Add(company.Address);
+        }
+
+        var city = CityLine(company.City, company.ProvinceState, company.PostalCode);
+        if (city.Length > 0)
+        {
+            address.Add(city);
+        }
+
+        var ein = new string((company.Ein ?? string.Empty).Where(char.IsAsciiDigit).ToArray());
+
+        return new Employer(
+            company.Name,
+            address,
+            ein.Length == 9 ? $"{ein[..2]}-{ein[2..]}" : company.Ein ?? string.Empty,
+            company.PayrollContactName ?? string.Empty,
+            company.PayrollContactPhone ?? company.Phone ?? string.Empty,
+            company.PayrollContactEmail ?? company.Email ?? string.Empty,
+            company.UsPayroll?.FilesForm944 == true);
+    }
+
+    /// <summary>The full number, because every W-2 copy shows it.</summary>
+    private static string Ssn(Employee employee)
+    {
+        var raw = employee.Us?.Ssn ?? string.Empty;
+        var digits = new string(raw.Where(char.IsAsciiDigit).ToArray());
+        return digits.Length == 9 ? $"{digits[..3]}-{digits[3..5]}-{digits[5..]}" : raw;
+    }
+
+    private static (string First, string Last, string Suffix) SplitName(string name)
+    {
+        var parts = (name ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
+        var suffix = string.Empty;
+        if (parts.Count > 2 && parts[^1].TrimEnd('.') is "Jr" or "Sr" or "II" or "III" or "IV")
+        {
+            suffix = parts[^1];
+            parts.RemoveAt(parts.Count - 1);
+        }
+
+        return parts.Count switch
+        {
+            0 => (string.Empty, string.Empty, suffix),
+            1 => (parts[0], string.Empty, suffix),
+            _ => (string.Join(' ', parts.Take(parts.Count - 1)), parts[^1], suffix),
+        };
+    }
+
+    private static IEnumerable<string> UsAddressLines(Address address)
+    {
+        if (!string.IsNullOrWhiteSpace(address.Street))
+        {
+            yield return address.Street;
+        }
+
+        var city = CityLine(address.City, address.State, address.ZipCode);
+        if (city.Length > 0)
+        {
+            yield return city;
+        }
+    }
+
+    // A US address has no comma before the ZIP code.
+    private static string CityLine(string? city, string? state, string? zip)
+    {
+        var region = string.Join(" ", new[] { state, zip }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        return string.Join(", ", new[] { city, region }.Where(s => !string.IsNullOrWhiteSpace(s)));
+    }
+}

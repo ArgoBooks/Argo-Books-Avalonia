@@ -1,0 +1,269 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="760"
+             x:Class="ArgoBooks.Modals.UsYearEndModal"
+             x:DataType="vm:UsYearEndModalViewModel">
+
+    <Design.DataContext>
+        <vm:UsYearEndModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Resources>
+        <DataTemplate x:Key="FormBlockTemplate" x:DataType="vm:UsFormBlock">
+            <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                    CornerRadius="8" Padding="16" Margin="0,0,0,12">
+                <StackPanel Spacing="10">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0" Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
+                                   VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding FiledText}" FontSize="13" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource SuccessBrush}"
+                                       IsVisible="{Binding ShowsFiledText}" />
+                            <Button Classes="secondary-button" Content="{loc:Loc 'Mark as filed'}"
+                                    Command="{Binding MarkFiledCommand}"
+                                    IsVisible="{Binding CanMarkFiled}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <ItemsControl ItemsSource="{Binding Rows}" IsVisible="{Binding ShowsLines}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="vm:UsFormRow">
+                                <Border Padding="0,6" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                                    <Grid ColumnDefinitions="44,*,Auto">
+                                        <TextBlock Grid.Column="0" Text="{Binding Number}" FontSize="13"
+                                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Label}" FontSize="13" TextWrapping="Wrap" Margin="0,0,12,0"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <TextBlock Grid.Column="2" Text="{Binding Amount}" FontSize="13" HorizontalAlignment="Right"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- The filed and current figures side by side are what an amended return asks for. -->
+                    <Border BorderBrush="{DynamicResource WarningBrush}" BorderThickness="3,0,0,0" Padding="12,10"
+                            IsVisible="{Binding HasChanges}">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="{loc:Loc 'Changed since filed'}" FontSize="13" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource WarningBrush}" />
+                            <TextBlock Text="{Binding FiledText}" FontSize="12"
+                                       Foreground="{DynamicResource TextTertiaryBrush}" />
+                            <Grid ColumnDefinitions="44,*,110,110">
+                                <TextBlock Grid.Column="2" Text="{loc:Loc 'Filed'}" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Right"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBlock Grid.Column="3" Text="{loc:Loc 'Now'}" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Right"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding Changes}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="vm:UsChangedRow">
+                                        <Grid ColumnDefinitions="44,*,110,110" Margin="0,3">
+                                            <TextBlock Grid.Column="0" Text="{Binding Number}" FontSize="13"
+                                                       Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Label}" FontSize="13" TextWrapping="Wrap" Margin="0,0,12,0"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBlock Grid.Column="2" Text="{Binding Filed}" FontSize="13" HorizontalAlignment="Right"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <TextBlock Grid.Column="3" Text="{Binding Now}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Right"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}"
+                               ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="900" MaxHeight="760">
+                    <Grid RowDefinitions="Auto,Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0"
+                                              Title="{loc:Loc 'Year end'}"
+                                              CloseCommand="{Binding CloseCommand}">
+                            <TextBlock Text="{loc:Loc 'W-2s for your employees, and the quarterly and annual payroll returns'}"
+                                       FontSize="14" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </controls:ModalHeader>
+
+                        <Grid Grid.Row="1" ColumnDefinitions="Auto,*" Margin="24,0,24,0">
+                            <StackPanel Grid.Column="0" Spacing="6" MinWidth="160">
+                                <TextBlock Text="{loc:Loc 'Tax year'}" FontSize="14"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <ComboBox ItemsSource="{Binding AvailableYears}"
+                                          SelectedItem="{Binding SelectedYear, Mode=TwoWay}"
+                                          Classes="form-combobox" HorizontalAlignment="Stretch" />
+                            </StackPanel>
+                            <TabControl Grid.Column="1" Classes="page-tabs"
+                                        HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                        Margin="0" Padding="0"
+                                        SelectedIndex="{Binding SelectedTabIndex}">
+                                <TabItem Header="{loc:Loc 'W-2s'}" />
+                                <TabItem Header="{loc:Loc 'Quarterly'}" />
+                                <TabItem Header="{loc:Loc 'Annual'}" />
+                            </TabControl>
+                        </Grid>
+
+                        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24" Spacing="16">
+                                <TextBlock Text="{Binding SampleFiguresNote}" FontSize="12" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+
+                                <!-- W-2s -->
+                                <StackPanel Spacing="16" IsVisible="{Binding IsW2Tab}">
+                                    <StackPanel Spacing="8" IsVisible="{Binding HasW2s}">
+                                        <Grid ColumnDefinitions="1.6*,*,*,*,*,*,*,*">
+                                            <TextBlock Grid.Column="0" Text="{loc:Loc Employee}" FontSize="13" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <TextBlock Grid.Column="1" Text="{loc:Loc 'Wages'}" FontSize="13" FontWeight="SemiBold"
+                                                       TextWrapping="Wrap" TextAlignment="Right"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <TextBlock Grid.Column="2" Text="{loc:Loc 'Federal tax'}" FontSize="13" FontWeight="SemiBold"
+                                                       TextWrapping="Wrap" TextAlignment="Right"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <TextBlock Grid.Column="3" Text="{loc:Loc 'Social Security wages'}" FontSize="13" FontWeight="SemiBold"
+                                                       TextWrapping="Wrap" TextAlignment="Right"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <TextBlock Grid.Column="4" Text="{loc:Loc 'Social Security tax'}" FontSize="13" FontWeight="SemiBold"
+                                                       TextWrapping="Wrap" TextAlignment="Right"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <TextBlock Grid.Column="5" Text="{loc:Loc 'Medicare wages'}" FontSize="13" FontWeight="SemiBold"
+                                                       TextWrapping="Wrap" TextAlignment="Right"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <TextBlock Grid.Column="6" Text="{loc:Loc 'Medicare tax'}" FontSize="13" FontWeight="SemiBold"
+                                                       TextWrapping="Wrap" TextAlignment="Right"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <TextBlock Grid.Column="7" Text="{loc:Loc 'State wages'}" FontSize="13" FontWeight="SemiBold"
+                                                       TextWrapping="Wrap" TextAlignment="Right"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        </Grid>
+
+                                        <ItemsControl ItemsSource="{Binding W2Rows}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="vm:UsW2Row">
+                                                    <Border Padding="0,8" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                                                        <Grid ColumnDefinitions="1.6*,*,*,*,*,*,*,*">
+                                                            <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="13" TextWrapping="Wrap"
+                                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                            <TextBlock Grid.Column="1" Text="{Binding Wages}" FontSize="13" HorizontalAlignment="Right"
+                                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                            <TextBlock Grid.Column="2" Text="{Binding FederalTax}" FontSize="13" HorizontalAlignment="Right"
+                                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                            <TextBlock Grid.Column="3" Text="{Binding SocialSecurityWages}" FontSize="13" HorizontalAlignment="Right"
+                                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                            <TextBlock Grid.Column="4" Text="{Binding SocialSecurityTax}" FontSize="13" HorizontalAlignment="Right"
+                                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                            <TextBlock Grid.Column="5" Text="{Binding MedicareWages}" FontSize="13" HorizontalAlignment="Right"
+                                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                            <TextBlock Grid.Column="6" Text="{Binding MedicareTax}" FontSize="13" HorizontalAlignment="Right"
+                                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                            <TextBlock Grid.Column="7" Text="{Binding StateWages}" FontSize="13" HorizontalAlignment="Right"
+                                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+
+                                    <TextBlock Text="{loc:Loc 'No approved pay runs in this year, so there is nothing to file.'}"
+                                               FontSize="14" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextTertiaryBrush}"
+                                               IsVisible="{Binding !HasW2s}" />
+
+                                    <StackPanel Spacing="6" IsVisible="{Binding HasW2s}">
+                                        <StackPanel Orientation="Horizontal" Spacing="12">
+                                            <Button Classes="primary-button" Content="{loc:Loc 'Download W-2s'}"
+                                                    Command="{Binding DownloadW2sCommand}" />
+                                            <Button Classes="secondary-button" Content="{loc:Loc 'Create SSA file'}"
+                                                    IsEnabled="False" ToolTip.ShowOnDisabled="True"
+                                                    ToolTip.Tip="{loc:Loc 'The SSA file arrives with the tax engine.'}" />
+                                        </StackPanel>
+                                        <TextBlock Text="{loc:Loc 'The SSA file arrives with the tax engine.'}" FontSize="12" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    </StackPanel>
+
+                                    <ContentControl Content="{Binding W2Filing}" ContentTemplate="{StaticResource FormBlockTemplate}"
+                                                    IsVisible="{Binding HasW2s}" />
+                                </StackPanel>
+
+                                <!-- Quarterly -->
+                                <StackPanel Spacing="16" IsVisible="{Binding IsQuarterlyTab}">
+                                    <StackPanel Spacing="6" HorizontalAlignment="Left" MinWidth="220">
+                                        <TextBlock Text="{loc:Loc 'Quarter'}" FontSize="14"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <ComboBox ItemsSource="{Binding Quarters}"
+                                                  SelectedIndex="{Binding SelectedQuarterIndex, Mode=TwoWay}"
+                                                  Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+
+                                    <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16"
+                                            IsVisible="{Binding FilesForm944}">
+                                        <TextBlock Text="{loc:Loc 'You file Form 944 once a year instead of Form 941 each quarter, so there is no 941 for this quarter.'}"
+                                                   FontSize="14" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </Border>
+
+                                    <ContentControl Content="{Binding Form941}" ContentTemplate="{StaticResource FormBlockTemplate}"
+                                                    IsVisible="{Binding !FilesForm944}" />
+
+                                    <ItemsControl ItemsSource="{Binding StateSections}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="vm:UsStateSection">
+                                                <StackPanel Spacing="8">
+                                                    <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    <ItemsControl ItemsSource="{Binding Blocks}"
+                                                                  ItemTemplate="{StaticResource FormBlockTemplate}" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <StackPanel Spacing="8" IsVisible="{Binding HasLocalBlocks}">
+                                        <TextBlock Text="{loc:Loc 'Local taxes'}" FontSize="15" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <ItemsControl ItemsSource="{Binding LocalBlocks}"
+                                                      ItemTemplate="{StaticResource FormBlockTemplate}" />
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <!-- Annual -->
+                                <StackPanel Spacing="16" IsVisible="{Binding IsAnnualTab}">
+                                    <ContentControl Content="{Binding Form940}" ContentTemplate="{StaticResource FormBlockTemplate}" />
+                                    <ItemsControl ItemsSource="{Binding StateYearBlocks}"
+                                                  ItemTemplate="{StaticResource FormBlockTemplate}" />
+                                </StackPanel>
+
+                                <TextBlock Text="{Binding StatusMessage}" FontSize="14" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource SuccessBrush}"
+                                           IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="3">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Close}"
+                                        Command="{Binding CloseCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

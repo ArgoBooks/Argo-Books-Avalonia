@@ -213,6 +213,9 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     private string _unlockTitle = "Unlock Canadian Payroll".Translate();
 
     [ObservableProperty]
+    private string _yearEndTip = "T4 slips and the file CRA needs".Translate();
+
+    [ObservableProperty]
     private string _emptyMessage = CanadianEmptyMessage;
 
     private const string CanadianEmptyMessage =
@@ -228,6 +231,9 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
             ? "Record what you paid each agency, so it is no longer shown as owed"
             : "Record what you paid CRA, so it is no longer shown as owed").Translate();
         UnlockTitle = (IsUnitedStates ? "Unlock Payroll" : "Unlock Canadian Payroll").Translate();
+        YearEndTip = IsUnitedStates
+            ? "W-2s and the quarterly and annual payroll returns".Translate()
+            : "T4 slips and the file CRA needs".Translate();
         EmptyMessage = (IsUnitedStates ? UsEmptyMessage : CanadianEmptyMessage).Translate();
     }
 
@@ -244,7 +250,16 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     /// subscribed must still be able to produce the T4s for that year.
     /// </summary>
     [RelayCommand]
-    private void OpenYearEnd() => App.YearEndModalViewModel?.Open();
+    private void OpenYearEnd()
+    {
+        if (PayrollCountry.IsUnitedStates(App.CompanyManager?.CompanyData))
+        {
+            App.UsYearEndModalViewModel?.Open();
+            return;
+        }
+
+        App.YearEndModalViewModel?.Open();
+    }
 
     /// <summary>
     /// Records paying the remittance owed for every pay run paid by today, as one expense per agency, so the
