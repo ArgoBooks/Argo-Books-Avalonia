@@ -1,5 +1,6 @@
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Mileage;
+using ArgoBooks.Core.Models.Payroll.Us;
 
 namespace ArgoBooks.Core.Models.Payroll;
 
@@ -64,6 +65,11 @@ public class PayRun : IRecord
     /// <summary>The expense that paid this run's remittance to Revenu Quebec, once it has been recorded.</summary>
     [JsonPropertyName("quebecRemittanceExpenseId")]
     public string? QuebecRemittanceExpenseId { get; set; }
+
+    /// <summary>The expense that paid each US agency's share of this run, keyed by agency id.</summary>
+    [JsonPropertyName("usRemittanceExpenseIds")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, string>? UsRemittanceExpenseIds { get; set; }
 
     /// <summary>What leaves the bank: the sum of every employee's net pay.</summary>
     public decimal TotalNetPay => Lines.Sum(l => l.NetPay);
@@ -206,6 +212,11 @@ public class PayRunLine
 
     [JsonPropertyName("netPay")]
     public decimal NetPay { get; set; }
+
+    /// <summary>The US figures for this line. Null for a Canadian line.</summary>
+    [JsonPropertyName("us")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public UsPayLine? Us { get; set; }
 
     #endregion
 

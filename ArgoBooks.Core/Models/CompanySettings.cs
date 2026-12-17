@@ -2,6 +2,7 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Integrations;
 using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Core.Models.Invoices;
+using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Models.Portal;
 
 namespace ArgoBooks.Core.Models;
@@ -215,6 +216,11 @@ public class CompanyInfo
     /// </summary>
     [JsonPropertyName("postalCode")]
     public string? PostalCode { get; set; }
+
+    /// <summary>The employer's US payroll accounts. Null until they are set up.</summary>
+    [JsonPropertyName("usPayroll")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public UsPayrollSetup? UsPayroll { get; set; }
 
     /// <summary>
     /// How often the business files sales tax. Null until it is chosen on the Sales Tax page, and only then

@@ -1,0 +1,67 @@
+namespace ArgoBooks.Core.Models.Payroll.Us;
+
+/// <summary>The US figures stored on a pay run line. Null for a Canadian line.</summary>
+public class UsPayLine
+{
+    [JsonPropertyName("overtimeHours")]
+    public decimal OvertimeHours { get; set; }
+
+    [JsonPropertyName("overtimePay")]
+    public decimal OvertimePay { get; set; }
+
+    [JsonPropertyName("sickHours")]
+    public decimal SickHours { get; set; }
+
+    [JsonPropertyName("sickPay")]
+    public decimal SickPay { get; set; }
+
+    [JsonPropertyName("sickHoursEarned")]
+    public decimal SickHoursEarned { get; set; }
+
+    [JsonPropertyName("sickBalanceAfter")]
+    public decimal SickBalanceAfter { get; set; }
+
+    [JsonPropertyName("employerHsa")]
+    public decimal EmployerHsa { get; set; }
+
+    [JsonPropertyName("taxes")]
+    public List<UsTaxLine> Taxes { get; set; } = [];
+
+    [JsonPropertyName("deductions")]
+    public List<UsDeductionLine> Deductions { get; set; } = [];
+}
+
+/// <summary>One tax on a pay run line, with the agency it is paid to.</summary>
+public class UsTaxLine
+{
+    [JsonPropertyName("code")]
+    public string Code { get; set; } = string.Empty;
+
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
+
+    [JsonPropertyName("agencyId")]
+    public string AgencyId { get; set; } = string.Empty;
+
+    [JsonPropertyName("agencyName")]
+    public string AgencyName { get; set; } = string.Empty;
+
+    [JsonPropertyName("employee")]
+    public decimal Employee { get; set; }
+
+    [JsonPropertyName("employer")]
+    public decimal Employer { get; set; }
+
+    [JsonPropertyName("taxableWages")]
+    public decimal TaxableWages { get; set; }
+}
+
+/// <summary>One deduction taken on a pay run line.</summary>
+public class UsDeductionLine
+{
+    [JsonPropertyName("kind")]
+    public UsDeductionKind Kind { get; set; }
+
+    [JsonPropertyName("amount")]
+    public decimal Amount { get; set; }
+}

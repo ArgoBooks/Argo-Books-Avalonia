@@ -1,0 +1,64 @@
+namespace ArgoBooks.Core.Models.Payroll.Us;
+
+public enum UsIrsDepositSchedule
+{
+    Monthly,
+    Semiweekly,
+}
+
+public enum UsDepositFrequency
+{
+    Semiweekly,
+    Monthly,
+    Quarterly,
+    Annually,
+}
+
+/// <summary>The employer's US payroll accounts, kept on the company information.</summary>
+public class UsPayrollSetup
+{
+    [JsonPropertyName("irsDepositSchedule")]
+    public UsIrsDepositSchedule IrsDepositSchedule { get; set; } = UsIrsDepositSchedule.Monthly;
+
+    [JsonPropertyName("filesForm944")]
+    public bool FilesForm944 { get; set; }
+
+    [JsonPropertyName("states")]
+    public List<UsStateAccount> States { get; set; } = [];
+
+    [JsonPropertyName("localAccounts")]
+    public List<UsLocalAccount> LocalAccounts { get; set; } = [];
+}
+
+/// <summary>The employer's withholding and unemployment accounts in one state.</summary>
+public class UsStateAccount
+{
+    [JsonPropertyName("state")]
+    public string State { get; set; } = string.Empty;
+
+    [JsonPropertyName("withholdingAccountNumber")]
+    public string WithholdingAccountNumber { get; set; } = string.Empty;
+
+    [JsonPropertyName("unemploymentAccountNumber")]
+    public string UnemploymentAccountNumber { get; set; } = string.Empty;
+
+    [JsonPropertyName("unemploymentRate")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? UnemploymentRate { get; set; }
+
+    [JsonPropertyName("depositFrequency")]
+    public UsDepositFrequency DepositFrequency { get; set; } = UsDepositFrequency.Monthly;
+}
+
+/// <summary>The employer's account with a local tax collector.</summary>
+public class UsLocalAccount
+{
+    [JsonPropertyName("collectorId")]
+    public string CollectorId { get; set; } = string.Empty;
+
+    [JsonPropertyName("collectorName")]
+    public string CollectorName { get; set; } = string.Empty;
+
+    [JsonPropertyName("accountNumber")]
+    public string AccountNumber { get; set; } = string.Empty;
+}
