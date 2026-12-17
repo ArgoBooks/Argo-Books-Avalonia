@@ -458,17 +458,33 @@ public static class UsFormFigures
             if (employee.EarlierThisYear is not { } earlier || earlier.Year != year)
                 continue;
 
-            // A row left at zero was not filled in, so it says nothing about that tax.
-            var taxes = earlier.UsTaxes
-                .Where(t => t.TaxableWages != 0m || t.Withheld != 0m)
-                .Select(EarlierTax)
-                .ToList();
+            var amounts = new List<UsTaxAmount>();
+            var unemploymentWages = Math.Max(0m, earlier.GrossPay - earlier.UsDeductions
+                .Where(d => d.Kind is UsDeductionKind.Section125Health or UsDeductionKind.Hsa)
+                .Sum(d => d.Amount));
+
+            foreach (var amount in earlier.UsTaxes.Where(t => t.Code != Futa))
+            {
+                // A row left at zero was not filled in, so it says nothing about that tax.
+                if (amount.TaxableWages != 0m || amount.Withheld != 0m)
+                    amounts.Add(amount);
+                else if (amount.Code.StartsWith(UnemploymentPrefix, StringComparison.Ordinal) && unemploymentWages != 0m)
+                    amounts.Add(new UsTaxAmount { Code = amount.Code, TaxableWages = unemploymentWages });
+            }
+
+            // FUTA wages come from what exempts pay, as on a pay run, since a typed figure may be blank or already capped at $7,000.
+            var futaWages = employee.Us?.ExemptFromFuta == true ? 0m : unemploymentWages;
+            var futaPaid = earlier.UsTaxes.Where(t => t.Code == Futa).Sum(t => t.Withheld);
+            if (futaWages != 0m || futaPaid != 0m)
+                amounts.Add(new UsTaxAmount { Code = Futa, TaxableWages = futaWages, Withheld = futaPaid });
+
             var deductions = earlier.UsDeductions
                 .Where(d => d.Amount != 0m)
                 .Select(d => new UsDeductionLine { Kind = d.Kind, Amount = d.Amount })
                 .ToList();
 
-            pieces.Add(new Piece(employee.Id, employee.Name, earlier.PaidThrough, earlier.GrossPay, taxes, deductions,
+            pieces.Add(new Piece(employee.Id, employee.Name, earlier.PaidThrough, earlier.GrossPay,
+                amounts.Select(EarlierTax).ToList(), deductions,
                 0m, 0m, null));
         }
 

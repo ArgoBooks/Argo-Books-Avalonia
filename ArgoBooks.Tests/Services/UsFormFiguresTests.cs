@@ -204,6 +204,38 @@ public class UsFormFiguresTests
     }
 
     [Fact]
+    public void Form940WorksOutEarlierFutaWagesWhenTheRowIsBlank()
+    {
+        var casey = Worker("EMP-001", "Casey Jones");
+        casey.EarlierThisYear = new EarlierThisYear
+        {
+            Year = Year,
+            PaidThrough = new DateTime(Year, 5, 31),
+            GrossPay = 20_000m,
+            UsTaxes = [new UsTaxAmount { Code = "futa" }, new UsTaxAmount { Code = "sui:OH" }],
+        };
+        var dana = Worker("EMP-002", "Dana Smith");
+        dana.Us!.ExemptFromFuta = true;
+        dana.EarlierThisYear = new EarlierThisYear
+        {
+            Year = Year,
+            PaidThrough = new DateTime(Year, 5, 31),
+            GrossPay = 5_000m,
+            UsTaxes = [new UsTaxAmount { Code = "futa" }],
+        };
+        var data = Company(casey, dana);
+
+        var lines = UsFormFigures.Form940(data, Year);
+
+        Assert.Equal(25_000m, Line(lines, "3"));
+        Assert.Equal(5_000m, Line(lines, "4"));
+        Assert.Equal(13_000m, Line(lines, "5"));
+        Assert.Equal(7_000m, Line(lines, "7"));
+        Assert.Equal(20_000m, Line(UsFormFigures.StateQuarter(data, "OH", Year, 2, UsFormKind.StateUnemployment),
+            "unemployment wages"));
+    }
+
+    [Fact]
     public void W2PdfRenders()
     {
         var casey = Worker("EMP-001", "Casey Jones", FlatDeduction(UsDeductionKind.Traditional401k, 100m),
