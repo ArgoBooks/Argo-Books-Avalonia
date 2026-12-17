@@ -26,6 +26,8 @@ public class FileService(
     string? recoveryPublicKeyPem = null)
     : IFileService
 {
+    private const string UsFiledFormsFile = "usFiledForms.json";
+
     internal static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,
@@ -493,6 +495,9 @@ public class FileService(
         var pairedDevicesTask     = ReadJsonAsync<List<Models.Tracking.PairedDevice>>(tempDirectory, "pairedDevices.json", cancellationToken);
         var ingestedScanUidsTask  = ReadJsonAsync<List<string>>(tempDirectory, "ingestedScanUids.json", cancellationToken);
 
+        // Written only once a US form is filed, so a missing file leaves the list null.
+        var usFiledFormsTask      = ReadJsonAsync<List<Models.Payroll.Us.UsFiledForm>>(tempDirectory, UsFiledFormsFile, cancellationToken);
+
         // The version is checked before the rest is awaited, because a file from a newer build may hold enum values this one cannot deserialise.
         Task[] otherReads =
         [
@@ -506,7 +511,7 @@ public class FileService(
             forecastRecordsTask, bankImportSessionsTask,
             employeesTask, payRunsTask, assetsTask, salesTaxFilingsTask, ownerMoneyTask, loansTask, loanEntriesTask, contractorSlipAmountsTask,
             taxCategoryLinesTask, taxSummaryYearsTask, carsTask, tripsTask, mileageYearsTask,
-            pairedDevicesTask, ingestedScanUidsTask
+            pairedDevicesTask, ingestedScanUidsTask, usFiledFormsTask
         ];
 
         var settings = await settingsTask;
@@ -569,7 +574,8 @@ public class FileService(
             Trips = tripsTask.Result ?? [],
             MileageYears = mileageYearsTask.Result ?? [],
             PairedDevices = pairedDevicesTask.Result ?? [],
-            IngestedScanUids = ingestedScanUidsTask.Result ?? []
+            IngestedScanUids = ingestedScanUidsTask.Result ?? [],
+            UsFiledForms = usFiledFormsTask.Result
         };
     }
 
@@ -649,6 +655,8 @@ public class FileService(
         Add("mileageYears.json", data.MileageYears);
         Add("pairedDevices.json", data.PairedDevices);
         Add("ingestedScanUids.json", data.IngestedScanUids);
+        if (data.UsFiledForms != null)
+            Add(UsFiledFormsFile, data.UsFiledForms);
 
         // Write directly to the provided company directory - caller is responsible for providing the correct path
         await Task.Run(() =>
@@ -658,6 +666,10 @@ public class FileService(
                 cancellationToken.ThrowIfCancellationRequested();
                 File.WriteAllBytes(Path.Combine(companyDirectory, fileName), bytes);
             }
+
+            // The directory is reused between saves, so a list undone back to null must not leave the last save's file behind.
+            if (data.UsFiledForms == null)
+                File.Delete(Path.Combine(companyDirectory, UsFiledFormsFile));
         }, cancellationToken);
 
         // Deliberately does not mark the data saved, because this only stages JSON into the temp directory and nothing is durable until the caller commits.

@@ -1,6 +1,8 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.Payroll.Us;
 using Xunit;
 
 namespace ArgoBooks.Tests.Services;
@@ -137,6 +139,55 @@ public class PayrollPersistenceTests : IDisposable
 
         Assert.Empty(loaded.Employees);
         Assert.Empty(loaded.PayRuns);
+    }
+
+    [Fact]
+    public async Task FiledUsForms_SurviveASaveAndReopen()
+    {
+        FileService service = Service();
+        await service.CreateCompanyAsync(_file, "Buckeye Bakery");
+
+        string temp = await Open(service);
+        CompanyData data = await service.LoadCompanyDataAsync(temp);
+        UsFormFigures.MarkFiled(data, UsFormKind.Form941, 2027, 1, null, [new UsFormLine("2", "Wages", 4_000m)]);
+
+        await service.SaveCompanyDataAsync(temp, data);
+        await service.SaveCompanyAsync(_file, temp);
+
+        FileService reopened = Service();
+        CompanyData loaded = await reopened.LoadCompanyDataAsync(await Open(reopened));
+
+        UsFiledForm filed = Assert.Single(loaded.UsFiledForms!);
+        Assert.Equal(UsFormKind.Form941, filed.Form);
+        Assert.Equal(1, filed.Quarter);
+        Assert.Equal(4_000m, filed.Figures["2"]);
+    }
+
+    [Fact]
+    public async Task DataWithoutFiledForms_WritesNoFile()
+    {
+        FileService service = Service();
+        await service.CreateCompanyAsync(_file, "Old Co");
+
+        string temp = await Open(service);
+        string path = Path.Combine(temp, "usFiledForms.json");
+        CompanyData data = await service.LoadCompanyDataAsync(temp);
+
+        Assert.Null(data.UsFiledForms);
+        Assert.False(File.Exists(path));
+
+        UsFormFigures.MarkFiled(data, UsFormKind.Form940, 2027, null, null, [new UsFormLine("3", "Payments", 8_000m)]);
+        await service.SaveCompanyDataAsync(temp, data);
+        Assert.True(File.Exists(path));
+
+        // An undone filing puts the list back to null, and the next save into the same directory has to drop the file.
+        data.UsFiledForms = null;
+        await service.SaveCompanyDataAsync(temp, data);
+        await service.SaveCompanyAsync(_file, temp);
+
+        Assert.False(File.Exists(path));
+        FileService reopened = Service();
+        Assert.Null((await reopened.LoadCompanyDataAsync(await Open(reopened))).UsFiledForms);
     }
 
     public void Dispose()

@@ -59,7 +59,13 @@ public class CompanyDataPersistenceTests : IDisposable
 
         foreach (PropertyInfo property in collections)
         {
-            var list = (IList)property.GetValue(data)!;
+            // A list that stays null until first used, such as the filed US forms, is given one here.
+            if (property.GetValue(data) is not IList list)
+            {
+                list = (IList)Activator.CreateInstance(property.PropertyType)!;
+                property.SetValue(data, list);
+            }
+
             list.Add(Element(property.PropertyType.GetGenericArguments()[0]));
         }
 
@@ -71,7 +77,7 @@ public class CompanyDataPersistenceTests : IDisposable
         CompanyData loaded = await reopened.LoadCompanyDataAsync(await Open(reopened));
 
         List<string> lost = collections
-            .Where(p => ((IList)p.GetValue(loaded)!).Count == 0)
+            .Where(p => p.GetValue(loaded) is not IList { Count: > 0 })
             .Select(p => p.Name)
             .ToList();
 
