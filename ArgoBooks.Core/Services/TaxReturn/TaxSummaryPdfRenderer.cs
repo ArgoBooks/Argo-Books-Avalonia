@@ -23,7 +23,7 @@ public static class TaxSummaryPdfRenderer
         ArgumentNullException.ThrowIfNull(summary);
         ArgumentNullException.ThrowIfNull(company);
 
-        QuestPDF.Settings.License = LicenseType.Community;
+        QuestPdfSetup.Apply();
 
         using var ms = new MemoryStream();
         string year = summary.Year.ToString(CultureInfo.InvariantCulture);

@@ -107,7 +107,7 @@ public class SpreadsheetExportService
 
         _country = companyData.Settings.Company.Country;
 
-        QuestPDF.Settings.License = LicenseType.Community;
+        QuestPdfSetup.Apply();
 
         await Task.Run(() =>
         {
