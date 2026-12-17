@@ -1,0 +1,310 @@
+using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.Us;
+using QuestPDF.Fluent;
+using QuestPDF.Helpers;
+using QuestPDF.Infrastructure;
+
+namespace ArgoBooks.Core.Services.Payroll.Us;
+
+/// <summary>
+/// Renders one US employee's pay statement to a PDF, laid out like the Canadian
+/// <see cref="PayStubPdfRenderer"/> so the two read as one family.
+/// </summary>
+public static class UsPayStubPdfRenderer
+{
+    private const string SampleLine = "Sample figures. US taxes aren't worked out yet.";
+
+    private sealed record Row(string Label, string Hours = "", string Rate = "", string Current = "",
+                              string Ytd = "", bool Bold = false);
+
+    private sealed record Section(string Title, List<Row> Rows);
+
+    private sealed class Stub
+    {
+        public List<string> Header { get; } = [];
+        public List<string> Employee { get; } = [];
+        public List<Section> Sections { get; } = [];
+        public string Net { get; set; } = string.Empty;
+        public string NetYtd { get; set; } = string.Empty;
+        public string Footer { get; set; } = string.Empty;
+    }
+
+    /// <summary>One employee's stub, which is what gets handed to them.</summary>
+    public static byte[] Render(CompanyData data, PayRun run, PayRunLine line, string currencySymbol = "$")
+    {
+        QuestPdfSetup.Apply();
+
+        Stub stub = Build(data, run, line, currencySymbol);
+        using var ms = new MemoryStream();
+
+        Document.Create(container => container.Page(page => Compose(page, stub, run))).GeneratePdf(ms);
+
+        return ms.ToArray();
+    }
+
+    /// <summary>The stub's text, one string per row, for tests to read.</summary>
+    public static IReadOnlyList<string> Lines(CompanyData data, PayRun run, PayRunLine line, string currencySymbol = "$")
+    {
+        Stub stub = Build(data, run, line, currencySymbol);
+        var result = new List<string>();
+
+        result.AddRange(stub.Header);
+        result.AddRange(stub.Employee);
+
+        foreach (Section section in stub.Sections)
+        {
+            result.Add(section.Title);
+            result.AddRange(section.Rows.Select(r => string.Join(" | ",
+                new[] { r.Label, r.Hours, r.Rate, r.Current, r.Ytd }.Where(s => s.Length > 0))));
+        }
+
+        result.Add($"NET PAY | {stub.Net} | {stub.NetYtd}");
+        result.Add(stub.Footer);
+
+        return result;
+    }
+
+    private static Stub Build(CompanyData data, PayRun run, PayRunLine line, string symbol)
+    {
+        var company = data.Settings.Company;
+        Employee? employee = data.Employees.FirstOrDefault(e => e.Id == line.EmployeeId);
+        UsPayLine us = line.Us ?? new UsPayLine();
+        List<PayRunLine> ytdLines = YearToDateLines(data, run, line);
+        var stub = new Stub();
+
+        stub.Header.Add(company.Name);
+        AddIfAny(stub.Header, company.Address);
+        AddIfAny(stub.Header, string.Join(", ", new[] { company.City, company.ProvinceState, company.PostalCode }
+            .Where(s => !string.IsNullOrWhiteSpace(s))));
+
+        stub.Employee.Add(line.EmployeeName);
+
+        if (employee != null)
+        {
+            var home = employee.Address;
+            AddIfAny(stub.Employee, home.Street);
+            AddIfAny(stub.Employee, string.Join(", ", new[] { home.City, home.State, home.ZipCode }
+                .Where(s => !string.IsNullOrWhiteSpace(s))));
+        }
+
+        string ssn = new string((employee?.Us?.Ssn ?? string.Empty).Where(char.IsDigit).ToArray());
+
+        if (ssn.Length >= 4)
+        {
+            stub.Employee.Add($"SSN ending {ssn[^4..]}");
+        }
+
+        stub.Employee.Add($"Pay date: {run.PayDate:yyyy-MM-dd}");
+        stub.Employee.Add($"Period: {run.PeriodStart:yyyy-MM-dd} to {run.PeriodEnd:yyyy-MM-dd}");
+
+        // Earnings
+        bool hourly = employee?.PayType == PayType.Hourly;
+        decimal rate = employee?.PayRate ?? 0m;
+        var earnings = new List<Row>
+        {
+            new("Regular pay", hourly ? Hours(line.HoursWorked) : "", hourly ? Money(rate, symbol) : "",
+                Money(line.BasePay, symbol), Money(ytdLines.Sum(l => l.BasePay), symbol)),
+        };
+
+        if (us.OvertimePay != 0 || us.OvertimeHours != 0)
+        {
+            earnings.Add(new("Overtime pay", Hours(us.OvertimeHours), hourly ? Money(rate * 1.5m, symbol) : "",
+                Money(us.OvertimePay, symbol), Money(ytdLines.Sum(l => l.Us?.OvertimePay ?? 0m), symbol)));
+        }
+
+        if (us.SickPay != 0 || us.SickHours != 0)
+        {
+            earnings.Add(new("Sick pay", Hours(us.SickHours), hourly ? Money(rate, symbol) : "",
+                Money(us.SickPay, symbol), Money(ytdLines.Sum(l => l.Us?.SickPay ?? 0m), symbol)));
+        }
+
+        if (line.Bonus != 0)
+        {
+            earnings.Add(new("Bonus", Current: Money(line.Bonus, symbol), Ytd: Money(ytdLines.Sum(l => l.Bonus), symbol)));
+        }
+
+        earnings.Add(new("Gross pay", Current: Money(line.GrossPay, symbol),
+            Ytd: Money(ytdLines.Sum(l => l.GrossPay), symbol), Bold: true));
+        stub.Sections.Add(new Section("EARNINGS", earnings));
+
+        // Deductions
+        if (us.Deductions.Count > 0)
+        {
+            var rows = us.Deductions.Select(d => new Row(DeductionName(d.Kind),
+                Current: Money(d.Amount, symbol),
+                Ytd: Money(ytdLines.Sum(l => (l.Us?.Deductions ?? []).Where(x => x.Kind == d.Kind).Sum(x => x.Amount)), symbol))).ToList();
+            stub.Sections.Add(new Section("DEDUCTIONS", rows));
+        }
+
+        // Taxes
+        var taxRows = us.Taxes.Select(t => new Row(t.Name,
+            Current: Money(t.Employee, symbol),
+            Ytd: Money(ytdLines.Sum(l => (l.Us?.Taxes ?? []).Where(x => x.Code == t.Code).Sum(x => x.Employee)), symbol))).ToList();
+        taxRows.Add(new Row("Total taxes", Current: Money(us.Taxes.Sum(t => t.Employee), symbol),
+            Ytd: Money(ytdLines.Sum(l => (l.Us?.Taxes ?? []).Sum(x => x.Employee)), symbol), Bold: true));
+        stub.Sections.Add(new Section("TAXES", taxRows));
+
+        // Sick leave
+        if (employee?.Us?.SickLeave != null)
+        {
+            stub.Sections.Add(new Section("SICK LEAVE",
+            [
+                new("Earned this period", Hours: Hours(us.SickHoursEarned)),
+                new("Taken this period", Hours: Hours(us.SickHours)),
+                new("Available", Hours: Hours(us.SickBalanceAfter), Bold: true),
+            ]));
+        }
+
+        stub.Net = Money(line.NetPay, symbol);
+        stub.NetYtd = Money(ytdLines.Sum(l => l.NetPay), symbol);
+        stub.Footer = $"US sample edition. {SampleLine}";
+
+        return stub;
+    }
+
+    // Approved, non-reversal runs of the pay date's year up to this run, plus this line itself.
+    private static List<PayRunLine> YearToDateLines(CompanyData data, PayRun run, PayRunLine line)
+    {
+        var lines = data.PayRuns
+            .Where(r => r.Id != run.Id
+                && r.Status == PayRunStatus.Approved
+                && string.IsNullOrEmpty(r.VoidsPayRunId)
+                && r.PayDate.Year == run.PayDate.Year
+                && r.PayDate <= run.PayDate)
+            .SelectMany(r => r.Lines.Where(l => l.EmployeeId == line.EmployeeId))
+            .ToList();
+
+        lines.Add(line);
+
+        return lines;
+    }
+
+    private static void Compose(PageDescriptor page, Stub stub, PayRun run)
+    {
+        page.Size(PageSizes.A4);
+        page.Margin(40);
+        page.DefaultTextStyle(t => t.FontSize(10).FontFamily("Helvetica"));
+
+        page.Header().Column(col =>
+        {
+            col.Item().Row(row =>
+            {
+                row.RelativeItem().Column(left =>
+                {
+                    left.Item().Text(stub.Header[0]).FontSize(18).SemiBold();
+
+                    foreach (string text in stub.Header.Skip(1))
+                    {
+                        left.Item().Text(text);
+                    }
+                });
+
+                row.ConstantItem(180).AlignRight().Column(right =>
+                {
+                    right.Item().AlignRight().Text("PAY STATEMENT")
+                        .FontSize(20).SemiBold().FontColor(Colors.Blue.Darken2);
+                    right.Item().AlignRight().Text(run.Id)
+                        .FontSize(12).FontColor(Colors.Grey.Darken2);
+                });
+            });
+            col.Item().PaddingVertical(10).LineHorizontal(1).LineColor(Colors.Grey.Lighten1);
+        });
+
+        page.Content().PaddingVertical(10).Column(col =>
+        {
+            col.Spacing(16);
+
+            col.Item().Column(e =>
+            {
+                e.Item().Text("EMPLOYEE").FontSize(9).SemiBold().FontColor(Colors.Grey.Darken2);
+                e.Item().PaddingTop(4).Text(stub.Employee[0]).SemiBold();
+
+                foreach (string text in stub.Employee.Skip(1))
+                {
+                    e.Item().Text(text);
+                }
+            });
+
+            foreach (Section section in stub.Sections)
+            {
+                col.Item().Column(c =>
+                {
+                    c.Item().Text(section.Title).FontSize(9).SemiBold().FontColor(Colors.Grey.Darken2);
+                    c.Item().PaddingTop(2).Row(r =>
+                    {
+                        r.RelativeItem();
+                        r.ConstantItem(50).AlignRight().Text("Hours").FontSize(8).FontColor(Colors.Grey.Darken1);
+                        r.ConstantItem(65).AlignRight().Text("Rate").FontSize(8).FontColor(Colors.Grey.Darken1);
+                        r.ConstantItem(85).AlignRight().Text("This period").FontSize(8).FontColor(Colors.Grey.Darken1);
+                        r.ConstantItem(90).AlignRight().Text("Year to date").FontSize(8).FontColor(Colors.Grey.Darken1);
+                    });
+                    c.Item().PaddingTop(4).Column(rows =>
+                    {
+                        foreach (Row row in section.Rows)
+                        {
+                            if (row.Bold)
+                            {
+                                rows.Item().PaddingTop(4).LineHorizontal(1).LineColor(Colors.Grey.Lighten2);
+                            }
+
+                            rows.Item().PaddingTop(2).Row(r =>
+                            {
+                                Cell(r.RelativeItem().Text(row.Label), row.Bold, label: true);
+                                Cell(r.ConstantItem(50).AlignRight().Text(row.Hours), row.Bold);
+                                Cell(r.ConstantItem(65).AlignRight().Text(row.Rate), row.Bold);
+                                Cell(r.ConstantItem(85).AlignRight().Text(row.Current), row.Bold);
+                                Cell(r.ConstantItem(90).AlignRight().Text(row.Ytd), row.Bold);
+                            });
+                        }
+                    });
+                });
+            }
+
+            col.Item().Background(Colors.Grey.Lighten4).Padding(12).Row(r =>
+            {
+                r.RelativeItem().Text("NET PAY").FontSize(12).SemiBold();
+                r.ConstantItem(140).AlignRight().Column(n =>
+                {
+                    n.Item().AlignRight().Text(stub.Net).FontSize(14).SemiBold();
+                    n.Item().AlignRight().Text($"Year to date {stub.NetYtd}").FontSize(8).FontColor(Colors.Grey.Darken1);
+                });
+            });
+        });
+
+        page.Footer().AlignCenter().Text(stub.Footer).FontSize(8).FontColor(Colors.Grey.Darken1);
+    }
+
+    private static void Cell(TextBlockDescriptor text, bool bold, bool label = false)
+    {
+        if (bold)
+        {
+            text.SemiBold();
+        }
+        else if (label)
+        {
+            text.FontColor(Colors.Grey.Darken3);
+        }
+    }
+
+    private static void AddIfAny(List<string> list, string? value)
+    {
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            list.Add(value);
+        }
+    }
+
+    private static string DeductionName(UsDeductionKind kind) => kind switch
+    {
+        UsDeductionKind.Traditional401k => "Traditional 401(k)",
+        UsDeductionKind.SimpleIra => "SIMPLE IRA",
+        UsDeductionKind.Section125Health => "Section 125 health",
+        UsDeductionKind.Hsa => "HSA",
+        _ => kind.ToString(),
+    };
+
+    private static string Hours(decimal hours) => hours == 0 ? "" : $"{hours:0.##}";
+
+    private static string Money(decimal value, string symbol) => MoneyFormat.Format(value, symbol, 2);
+}

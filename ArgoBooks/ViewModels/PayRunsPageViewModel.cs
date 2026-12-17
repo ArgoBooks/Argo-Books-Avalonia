@@ -346,6 +346,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         try
         {
             string symbol = CurrencyService.CurrentSymbol;
+            bool isUs = run.RateEditionId.StartsWith("US-", StringComparison.Ordinal);
 
             // One entry per employee, each holding a closure rather than bytes. Nothing is rendered until a name is chosen, and the viewer's cache keeps a second look at the same person instant.
             var documents = run.Lines.Select(line => new ViewerDocument
@@ -357,6 +358,11 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
                 // what gets added to it rather than counted twice. Same rule as the download.
                 LoadAsync = () => Task.Run(() =>
                 {
+                    if (isUs)
+                    {
+                        return UsPayStubPdfRenderer.Render(data, run, line, symbol);
+                    }
+
                     PayrollYearToDate ytd = _payroll.YearToDateFor(data, line.EmployeeId, run);
                     return PayStubPdfRenderer.Render(run, line, ytd, data, symbol);
                 }),
@@ -419,11 +425,22 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
 
             foreach (PayRunLine line in run.Lines)
             {
-                // Year to date up to but not including this run, so the stub's own figures
-                // are what gets added to it rather than counted twice.
-                PayrollYearToDate ytd = _payroll.YearToDateFor(data, line.EmployeeId, run);
+                byte[] bytes;
 
-                byte[] bytes = await Task.Run(() => PayStubPdfRenderer.Render(run, line, ytd, data, symbol));
+                if (run.RateEditionId.StartsWith("US-", StringComparison.Ordinal))
+                {
+                    bytes = await Task.Run(() => UsPayStubPdfRenderer.Render(data, run, line, symbol));
+                }
+                else
+                {
+                    // Year to date up to but not including this run, so the stub's own figures
+                    // are what gets added to it rather than counted twice.
+                    PayrollYearToDate ytd = _payroll.YearToDateFor(data, line.EmployeeId, run);
+
+                    bytes = await Task.Run(() => PayStubPdfRenderer.Render(run, line, ytd, data, symbol));
+                }
+
+
                 string name = $"{run.PayDate:yyyy-MM-dd}-{SafeFileName.Create(line.EmployeeName, "export", replaceSpaces: true)}.pdf";
 
                 await File.WriteAllBytesAsync(UnusedPath.ForFile(Path.Combine(directory, name)), bytes);
