@@ -1352,7 +1352,7 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
     [RelayCommand]
     private void RecordPayment(InvoiceDisplayItem? item)
     {
-        if (item == null || IsSampleCompany) return;
+        if (item == null) return;
 
         PaymentModalsViewModel? payments = App.PaymentModalsViewModel;
         if (payments == null) return;
