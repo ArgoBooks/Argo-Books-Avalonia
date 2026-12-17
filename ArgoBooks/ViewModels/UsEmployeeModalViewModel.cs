@@ -44,18 +44,6 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     private const string NewHireDirectory =
         "https://www.acf.hhs.gov/css/contact-information/state-new-hire-reporting-websites";
 
-    /// <summary>Where each state takes new hire reports; any state not listed uses the national directory.</summary>
-    public static readonly IReadOnlyDictionary<string, string> UsNewHireLinks =
-        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["CA"] = "https://edd.ca.gov/en/payroll_taxes/new_employee_registry_and_independent_contractor_reporting/",
-            ["NY"] = "https://www.nynewhire.com/",
-            ["PA"] = "https://www.panewhires.com/",
-            ["OH"] = "https://ohionewhire.com/",
-            ["TX"] = "https://portal.cs.oag.state.tx.us/wps/portal/employer",
-            ["FL"] = "https://floridanewhire.com/",
-        };
-
     private readonly IUsLocalAreaSource _areas;
     private Employee? _editing;
     private bool _loading;
@@ -321,8 +309,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     public string NewHireNote =>
         "Report new hires to {0} within 20 days.".TranslateFormat(UsStates.Name(WorkState.Trim().ToUpperInvariant()));
 
-    public string NewHireLink =>
-        UsNewHireLinks.TryGetValue(WorkState.Trim(), out string? link) ? link : NewHireDirectory;
+    public string NewHireLink => NewHireDirectory;
 
     private void RefreshStateNotes()
     {

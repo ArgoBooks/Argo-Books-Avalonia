@@ -109,10 +109,13 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
 
         Assert.True(vm.ShowNewHireNote);
         Assert.Equal("Report new hires to Pennsylvania within 20 days.", vm.NewHireNote);
-        Assert.Equal(UsEmployeeModalViewModel.UsNewHireLinks["PA"], vm.NewHireLink);
+        const string directory = "https://www.acf.hhs.gov/css/contact-information/state-new-hire-reporting-websites";
+        Assert.Equal(directory, vm.NewHireLink);
 
-        vm.WorkState = "WY";
-        Assert.Equal("https://www.acf.hhs.gov/css/contact-information/state-new-hire-reporting-websites", vm.NewHireLink);
+        vm.WorkState = "CA";
+        Assert.Equal(directory, vm.NewHireLink);
+        vm.WorkState = "TX";
+        Assert.Equal(directory, vm.NewHireLink);
     }
 
     [Fact]
