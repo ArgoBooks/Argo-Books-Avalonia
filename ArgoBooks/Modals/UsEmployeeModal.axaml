@@ -416,6 +416,63 @@
                                     <TextBlock TextWrapping="Wrap" Text="{Binding SickLeaveError}" FontSize="12" Foreground="{DynamicResource ErrorBrush}" IsVisible="{Binding SickLeaveError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
 
+                                <!-- Earlier this year -->
+                                <StackPanel Spacing="18" IsVisible="{Binding IsEarlierTab}">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="{loc:Loc 'Earlier this year'}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <TextBlock Text="{loc:Loc 'Pay from before you started using Argo Books this year, so limits and year-end totals are right.'}"
+                                                   FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    </StackPanel>
+                                    <Grid ColumnDefinitions="*,16,*">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Text="{loc:Loc 'Paid up to'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <DatePicker SelectedDate="{Binding EarlierPaidUpTo, Mode=TwoWay}"
+                                                        Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6">
+                                            <TextBlock Text="{loc:Loc 'Gross pay'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <TextBox Text="{Binding EarlierGrossPay, Mode=TwoWay}" Classes="form-input"
+                                                     PlaceholderText="0.00" MaxLength="16" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <StackPanel Spacing="8">
+                                        <Grid ColumnDefinitions="*,12,130,12,130">
+                                            <TextBlock Grid.Column="2" Text="{loc:Loc 'Taxable wages'}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <TextBlock Grid.Column="4" Text="{loc:Loc 'Withheld'}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        </Grid>
+                                        <ItemsControl ItemsSource="{Binding EarlierTaxRows}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="vm:EarlierTaxRow">
+                                                    <Grid ColumnDefinitions="*,12,130,12,130" Margin="0,0,0,10">
+                                                        <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                        <TextBox Grid.Column="2" Text="{Binding TaxableWages, Mode=TwoWay}" Classes="form-input"
+                                                                 PlaceholderText="0.00" MaxLength="16" />
+                                                        <TextBox Grid.Column="4" Text="{Binding Withheld, Mode=TwoWay}" Classes="form-input"
+                                                                 PlaceholderText="0.00" MaxLength="16" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                    <StackPanel Spacing="8" IsVisible="{Binding EarlierDeductionRows.Count, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter=0}">
+                                        <TextBlock Text="{loc:Loc 'Taken from each paycheck'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <ItemsControl ItemsSource="{Binding EarlierDeductionRows}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="vm:EarlierDeductionRow">
+                                                    <Grid ColumnDefinitions="*,12,130" Margin="0,0,0,10">
+                                                        <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                        <TextBox Grid.Column="2" Text="{Binding Amount, Mode=TwoWay}" Classes="form-input"
+                                                                 PlaceholderText="0.00" MaxLength="16" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                    <TextBlock TextWrapping="Wrap" Text="{Binding EarlierError}" FontSize="12" Foreground="{DynamicResource ErrorBrush}" IsVisible="{Binding EarlierError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </StackPanel>
+
                             </StackPanel>
                         </ScrollViewer>
 

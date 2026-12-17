@@ -43,6 +43,24 @@ public class EarlierThisYear
 
     [JsonPropertyName("usDeductions")]
     public List<UsDeductionAmount> UsDeductions { get; set; } = [];
+
+    /// <summary>A copy that shares nothing, so an undo snapshot cannot change when the form does.</summary>
+    public EarlierThisYear Clone() => new()
+    {
+        Year = Year,
+        PaidThrough = PaidThrough,
+        GrossPay = GrossPay,
+        PensionableEarnings = PensionableEarnings,
+        InsurableEarnings = InsurableEarnings,
+        Cpp = Cpp,
+        Cpp2 = Cpp2,
+        Ei = Ei,
+        Qpip = Qpip,
+        FederalTax = FederalTax,
+        ProvincialTax = ProvincialTax,
+        UsTaxes = UsTaxes.Select(t => new UsTaxAmount { Code = t.Code, TaxableWages = t.TaxableWages, Withheld = t.Withheld }).ToList(),
+        UsDeductions = UsDeductions.Select(d => new UsDeductionAmount { Kind = d.Kind, Amount = d.Amount }).ToList(),
+    };
 }
 
 /// <summary>One US tax's year-to-date figures.</summary>

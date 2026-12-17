@@ -123,7 +123,16 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(IsTaxFormsTab))]
     [NotifyPropertyChangedFor(nameof(IsDeductionsTab))]
     [NotifyPropertyChangedFor(nameof(IsSickLeaveTab))]
+    [NotifyPropertyChangedFor(nameof(IsEarlierTab))]
     private int _selectedTabIndex;
+
+    partial void OnSelectedTabIndexChanged(int value)
+    {
+        if (value == 4)
+        {
+            RefreshEarlierRows();
+        }
+    }
 
     public bool IsDetailsTab => SelectedTabIndex == 0;
 
@@ -132,6 +141,8 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     public bool IsDeductionsTab => SelectedTabIndex == 2;
 
     public bool IsSickLeaveTab => SelectedTabIndex == 3;
+
+    public bool IsEarlierTab => SelectedTabIndex == 4;
 
     #region Details fields
 
@@ -321,6 +332,8 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
             WorkSingleAreaText = single;
             WorkAreasNote = note;
         }
+
+        RefreshEarlierRows();
     }
 
     // The address lookup needs the tax engine, so for now it picks the first area listed.
@@ -342,6 +355,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
             choice.IsSelected = choice == choices[0];
         }
 
+        RefreshEarlierRows();
         string message = "Address lookup arrives with the tax engine.".Translate();
         if (work)
         {
@@ -458,15 +472,17 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         HomeCountry = string.IsNullOrWhiteSpace(e?.Address.Country) ? "United States" : e.Address.Country;
         HomeStateCertificateFiled = us.HomeStateCertificateFiled;
         LoadTaxTabs(us);
+        LoadEarlier(e?.EarlierThisYear);
 
         NameError = PayRateError = WorkStateError = SsnError = EndDateError = string.Empty;
-        TaxFormsError = DeductionsError = SickLeaveError = string.Empty;
+        TaxFormsError = DeductionsError = SickLeaveError = EarlierError = string.Empty;
         _loading = false;
 
         RefreshAreas(false, us.WorkLocalAreaIds);
         RefreshAreas(true, us.HomeLocalAreaIds);
         RefreshStateNotes();
         RefreshStateForm(us.StateForm);
+        RefreshEarlierRows();
     }
 
     private string FormSnapshot() => string.Join('\u001f',
@@ -480,7 +496,10 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         ExemptFromSocialSecurityAndMedicare, ExemptFromFuta, NonresidentAlien, StatutoryEmployee,
         Age50OrOlder, CoveredByRetirementPlan, EmployerHsa,
         string.Join(',', DeductionRows.Select(r => $"{r.Kind}:{r.Amount}:{r.IsPercentOfGross}")),
-        SickLeaveOn, SickByPeriod, SickPerHoursWorked, SickHoursEachPeriod, SickCap, SickOpeningBalance);
+        SickLeaveOn, SickByPeriod, SickPerHoursWorked, SickHoursEachPeriod, SickCap, SickOpeningBalance,
+        EarlierPaidUpTo, EarlierGrossPay,
+        string.Join(',', EarlierTaxRows.Select(r => $"{r.Code}:{r.TaxableWages}:{r.Withheld}")),
+        string.Join(',', EarlierDeductionRows.Select(r => $"{r.Kind}:{r.Amount}")));
 
     public bool HasChanges => FormSnapshot() != _snapshot;
 
@@ -696,14 +715,20 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     {
         DeductionRows.Add(NewRow(UsDeductionKind.Traditional401k, string.Empty, true));
         CoveredByRetirementPlan = true;
+        RefreshEarlierRows();
     }
 
     private UsDeductionRow NewRow(UsDeductionKind kind, string amount, bool percent) =>
         new(kind, amount, percent, DeductionKinds, AmountModes,
-            row => DeductionRows.Remove(row), OnDeductionKindChanged);
+            row =>
+            {
+                DeductionRows.Remove(row);
+                RefreshEarlierRows();
+            }, OnDeductionKindChanged);
 
     private void OnDeductionKindChanged(UsDeductionRow row)
     {
+        RefreshEarlierRows();
         if (!_loading && row.Kind is UsDeductionKind.Traditional401k or UsDeductionKind.SimpleIra)
         {
             CoveredByRetirementPlan = true;
@@ -946,6 +971,153 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
 
     #endregion
 
+    #region Earlier this year
+
+    public bool ShowEarlierThisYear => PayrollPreview.Enabled;
+
+    public ObservableCollection<EarlierTaxRow> EarlierTaxRows { get; } = [];
+
+    public ObservableCollection<EarlierDeductionRow> EarlierDeductionRows { get; } = [];
+
+    // The saved figures, used to fill rows that have not been typed into yet.
+    private EarlierThisYear? _earlierSaved;
+
+    [ObservableProperty]
+    private DateTimeOffset? _earlierPaidUpTo;
+
+    [ObservableProperty]
+    private string _earlierGrossPay = string.Empty;
+
+    [ObservableProperty]
+    private string _earlierError = string.Empty;
+
+    private void LoadEarlier(EarlierThisYear? e)
+    {
+        _earlierSaved = e;
+        EarlierPaidUpTo = e == null ? null : new DateTimeOffset(e.PaidThrough);
+        EarlierGrossPay = Fmt(e?.GrossPay ?? 0m);
+        EarlierTaxRows.Clear();
+        EarlierDeductionRows.Clear();
+    }
+
+    /// <summary>The taxes and deductions this employee has right now, keeping anything already typed.</summary>
+    private void RefreshEarlierRows()
+    {
+        if (_loading)
+        {
+            return;
+        }
+
+        var typedTaxes = EarlierTaxRows.ToDictionary(r => r.Code);
+        var typedDeductions = EarlierDeductionRows.ToDictionary(r => r.Kind, r => r.Amount);
+        string state = WorkState.Trim().ToUpperInvariant();
+
+        var wanted = new List<(string Code, string Label)>
+        {
+            ("federal", "Federal income tax".Translate()),
+            ("social-security", "Social Security".Translate()),
+            ("medicare", "Medicare".Translate()),
+            ("futa", "FUTA".Translate()),
+        };
+
+        if (state.Length > 0)
+        {
+            string name = UsStates.Name(state);
+            if (UsStateForms.For(state).HasIncomeTax)
+            {
+                wanted.Add(($"state:{state}", "{0} income tax".TranslateFormat(name)));
+            }
+
+            wanted.Add(($"sui:{state}", "{0} unemployment tax".TranslateFormat(name)));
+        }
+
+        foreach (string id in SelectedIds(WorkAreaChoices).Concat(SelectedIds(HomeAreaChoices)).Distinct())
+        {
+            wanted.Add(($"local:{id}", _areas.Find(id)?.Name ?? id));
+        }
+
+        EarlierTaxRows.Clear();
+        foreach ((string code, string label) in wanted)
+        {
+            UsTaxAmount? saved = _earlierSaved?.UsTaxes.FirstOrDefault(t => t.Code == code);
+            if (typedTaxes.TryGetValue(code, out EarlierTaxRow? typed))
+            {
+                EarlierTaxRows.Add(new EarlierTaxRow(code, label, typed.TaxableWages, typed.Withheld));
+            }
+            else
+            {
+                EarlierTaxRows.Add(new EarlierTaxRow(code, label, Fmt(saved?.TaxableWages ?? 0m), Fmt(saved?.Withheld ?? 0m)));
+            }
+        }
+
+        EarlierDeductionRows.Clear();
+        foreach (UsDeductionKind kind in DeductionRows.Select(r => r.Kind).Distinct())
+        {
+            string amount = typedDeductions.TryGetValue(kind, out string? typed)
+                ? typed
+                : Fmt(_earlierSaved?.UsDeductions.FirstOrDefault(d => d.Kind == kind)?.Amount ?? 0m);
+            string label = DeductionKinds.First(k => k.Kind == kind).Label;
+            EarlierDeductionRows.Add(new EarlierDeductionRow(kind, label, amount));
+        }
+    }
+
+    private bool EarlierIsEmpty() =>
+        EarlierPaidUpTo == null
+        && string.IsNullOrWhiteSpace(EarlierGrossPay)
+        && EarlierTaxRows.All(r => string.IsNullOrWhiteSpace(r.TaxableWages) && string.IsNullOrWhiteSpace(r.Withheld))
+        && EarlierDeductionRows.All(r => string.IsNullOrWhiteSpace(r.Amount));
+
+    private void ValidateEarlier()
+    {
+        EarlierError = string.Empty;
+        if (!ShowEarlierThisYear)
+        {
+            return;
+        }
+
+        RefreshEarlierRows();
+        if (EarlierIsEmpty())
+        {
+            return;
+        }
+
+        bool bad = !TryAmount(EarlierGrossPay, out _)
+            || EarlierTaxRows.Any(r => !TryAmount(r.TaxableWages, out _) || !TryAmount(r.Withheld, out _))
+            || EarlierDeductionRows.Any(r => !TryAmount(r.Amount, out _));
+
+        if (bad)
+        {
+            EarlierError = AmountError.Translate();
+        }
+        else if (EarlierPaidUpTo == null)
+        {
+            EarlierError = "Enter the date they were paid up to.".Translate();
+        }
+    }
+
+    private EarlierThisYear? BuildEarlier()
+    {
+        if (EarlierIsEmpty() || EarlierPaidUpTo is not { } paidUpTo)
+        {
+            return null;
+        }
+
+        return new EarlierThisYear
+        {
+            Year = paidUpTo.Year,
+            PaidThrough = paidUpTo.DateTime.Date,
+            GrossPay = Amount(EarlierGrossPay),
+            UsTaxes = EarlierTaxRows
+                .Select(r => new UsTaxAmount { Code = r.Code, TaxableWages = Amount(r.TaxableWages), Withheld = Amount(r.Withheld) })
+                .ToList(),
+            UsDeductions = EarlierDeductionRows
+                .Select(r => new UsDeductionAmount { Kind = r.Kind, Amount = Amount(r.Amount) })
+                .ToList(),
+        };
+    }
+
+    #endregion
+
     #region Save
 
     private static List<string> SelectedIds(IEnumerable<UsLocalAreaChoice> choices) =>
@@ -973,6 +1145,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
             : string.Empty;
 
         ValidateTaxTabs();
+        ValidateEarlier();
 
         if (NameError.Length > 0 || PayRateError.Length > 0 || WorkStateError.Length > 0
             || EndDateError.Length > 0 || SsnError.Length > 0)
@@ -980,9 +1153,13 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
             return;
         }
 
-        if (TaxFormsError.Length > 0 || DeductionsError.Length > 0 || SickLeaveError.Length > 0)
+        if (TaxFormsError.Length > 0 || DeductionsError.Length > 0 || SickLeaveError.Length > 0
+            || EarlierError.Length > 0)
         {
-            SelectedTabIndex = TaxFormsError.Length > 0 ? 1 : DeductionsError.Length > 0 ? 2 : 3;
+            SelectedTabIndex = TaxFormsError.Length > 0 ? 1
+                : DeductionsError.Length > 0 ? 2
+                : SickLeaveError.Length > 0 ? 3
+                : 4;
             return;
         }
 
@@ -1093,6 +1270,11 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         us.HomeLocalAreaIds = SelectedIds(HomeAreaChoices);
         us.HomeStateCertificateFiled = ShowHomeCertificate && HomeStateCertificateFiled;
         ApplyTaxTabsTo(us);
+        if (ShowEarlierThisYear)
+        {
+            employee.EarlierThisYear = BuildEarlier();
+        }
+
         employee.UpdatedAt = DateTime.UtcNow;
     }
 
@@ -1109,6 +1291,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         Notes = e.Notes,
         Address = Clone(e.Address),
         Us = e.Us == null ? null : JsonSerializer.Deserialize<UsEmployee>(JsonSerializer.Serialize(e.Us)),
+        EarlierThisYear = e.EarlierThisYear?.Clone(),
         UpdatedAt = e.UpdatedAt,
     };
 
@@ -1125,6 +1308,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         target.Notes = from.Notes;
         target.Address = Clone(from.Address);
         target.Us = from.Us == null ? null : JsonSerializer.Deserialize<UsEmployee>(JsonSerializer.Serialize(from.Us));
+        target.EarlierThisYear = from.EarlierThisYear?.Clone();
         target.UpdatedAt = from.UpdatedAt;
     }
 
