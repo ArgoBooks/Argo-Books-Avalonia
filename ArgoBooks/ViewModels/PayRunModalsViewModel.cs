@@ -3,9 +3,11 @@ using System.Globalization;
 using Avalonia.Threading;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Mileage;
 using ArgoBooks.Core.Services.Payroll;
+using ArgoBooks.Core.Services.Payroll.Us;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using ArgoBooks.Shared.Telemetry;
@@ -35,6 +37,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
     private readonly PayrollRateService _rates = new();
 
     private readonly PayrollService _payroll;
+    private readonly UsPayrollService _usPayroll = new();
     private PayRun? _draft;
 
     /// <summary>True while a rate download is in flight, so a rapid date change cannot start several.</summary>
@@ -44,6 +47,10 @@ public partial class PayRunModalsViewModel : ViewModelBase
     private static readonly HashSet<string> CheckedEditions = new(StringComparer.OrdinalIgnoreCase);
 
     public PayRunModalsViewModel() => _payroll = new PayrollService(_rates);
+
+    /// <summary>True for a US company, whose run has its own columns, review rows and totals and no rate editions.</summary>
+    [ObservableProperty]
+    private bool _isUnitedStates;
 
     [ObservableProperty]
     private bool _isRunModalOpen;
@@ -195,6 +202,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
     public void OpenRunModal()
     {
         MileageRates.CheckForUpdateOnce();
+        IsUnitedStates = PayrollCountry.IsUnitedStates(App.CompanyManager?.CompanyData);
         _draft = null;
         Step = 1;
         PayDate = DateTimeOffset.Now;
@@ -271,6 +279,14 @@ public partial class PayRunModalsViewModel : ViewModelBase
 
     private void RefreshRateEdition()
     {
+        // US sample figures have no rate editions to look up or refresh.
+        if (IsUnitedStates)
+        {
+            RateEditionNote = string.Empty;
+            BlockingError = string.Empty;
+            return;
+        }
+
         DateTime date = PayDate?.DateTime ?? DateTime.Today;
         PayrollRateTable? table = _rates.GetForDate(date);
 
@@ -457,7 +473,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
         DateTime payDate = PayDate?.DateTime.Date ?? DateTime.Today;
 
         // Asked before the draft is built, not after. The calculator throws for a province it has no table for.
-        List<string> unsupported = data.Employees
+        List<string> unsupported = IsUnitedStates ? [] : data.Employees
             .Where(e => chosen.Contains(e.Id) && !_payroll.Supports(payDate, e.Province))
             .Select(e => $"{e.Name} ({e.Province})")
             .ToList();
@@ -472,12 +488,11 @@ public partial class PayRunModalsViewModel : ViewModelBase
 
         try
         {
-            _draft = _payroll.CreateDraft(
-                data,
-                payDate,
-                PeriodStart?.DateTime.Date ?? payDate,
-                PeriodEnd?.DateTime.Date ?? payDate,
-                chosen);
+            DateTime start = PeriodStart?.DateTime.Date ?? payDate;
+            DateTime end = PeriodEnd?.DateTime.Date ?? payDate;
+            _draft = IsUnitedStates
+                ? _usPayroll.CreateDraft(data, payDate, start, end, chosen)
+                : _payroll.CreateDraft(data, payDate, start, end, chosen);
 
             _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.PayRunDrafted);
         }
@@ -543,7 +558,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
         // What has already been typed, keyed by employee.
         var typed = AmountRows.ToDictionary(
             r => r.EmployeeId,
-            r => (r.Hours, r.Bonus, r.VacationPay, r.VacationPaidOut, r.IncludeMileage),
+            r => (r.Hours, r.Bonus, r.VacationPay, r.VacationPaidOut, r.IncludeMileage, r.OvertimeHours, r.SickHours),
             StringComparer.Ordinal);
 
         ClearAmountRows();
@@ -563,6 +578,9 @@ public partial class PayRunModalsViewModel : ViewModelBase
                 EmployeeId = line.EmployeeId,
                 EmployeeName = line.EmployeeName,
                 IsHourly = hourly,
+                IsUnitedStates = IsUnitedStates,
+                ShowOvertime = IsUnitedStates && hourly,
+                ShowSick = IsUnitedStates && hourly && employee?.Us?.SickLeave != null,
                 RateNote = employee == null
                     ? string.Empty
                     : hourly
@@ -588,6 +606,8 @@ public partial class PayRunModalsViewModel : ViewModelBase
                 row.VacationPay = previous.VacationPay;
                 row.VacationPaidOut = previous.VacationPaidOut;
                 row.IncludeMileage = previous.IncludeMileage;
+                row.OvertimeHours = previous.OvertimeHours;
+                row.SickHours = previous.SickHours;
             }
 
             row.Changed += OnAmountChanged;
@@ -624,8 +644,15 @@ public partial class PayRunModalsViewModel : ViewModelBase
 
             line.HoursWorked = Parse(row.Hours);
             line.Bonus = Parse(row.Bonus);
-            line.VacationPay = Parse(row.VacationPay);
-            line.VacationPaidOut = row.VacationPaidOut;
+            line.VacationPay = IsUnitedStates ? 0m : Parse(row.VacationPay);
+            line.VacationPaidOut = !IsUnitedStates && row.VacationPaidOut;
+
+            if (IsUnitedStates)
+            {
+                line.Us ??= new UsPayLine();
+                line.Us.OvertimeHours = Parse(row.OvertimeHours);
+                line.Us.SickHours = Parse(row.SickHours);
+            }
 
             // A salaried person's base pay stays editable, since a mid-period start or an
             // unpaid day is entered by adjusting it.
@@ -645,7 +672,14 @@ public partial class PayRunModalsViewModel : ViewModelBase
             }
         }
 
-        _payroll.Recalculate(data, _draft);
+        if (IsUnitedStates)
+        {
+            _usPayroll.Recalculate(data, _draft);
+        }
+        else
+        {
+            _payroll.Recalculate(data, _draft);
+        }
 
         foreach (PayRunAmountRow row in AmountRows)
         {
@@ -675,9 +709,15 @@ public partial class PayRunModalsViewModel : ViewModelBase
             return;
         }
 
-        PayrollRateTable? rates = _rates.GetForDate(_draft.PayDate);
+        PayrollRateTable? rates = IsUnitedStates ? null : _rates.GetForDate(_draft.PayDate);
 
         AddOverlapWarning(data);
+
+        if (IsUnitedStates)
+        {
+            BuildUsReview();
+            return;
+        }
 
         foreach (PayRunLine line in _draft.Lines)
         {
@@ -738,6 +778,64 @@ public partial class PayRunModalsViewModel : ViewModelBase
             : $"{CurrencyService.Format(_draft.CraRemittance)} due to CRA by {due:d MMMM yyyy}, "
               + $"{CurrencyService.Format(quebecShare)} to Revenu Quebec.";
     }
+
+    private void BuildUsReview()
+    {
+        if (_draft == null)
+        {
+            return;
+        }
+
+        Warnings.Insert(0, "Sample figures. US taxes aren't worked out yet.".Translate());
+
+        foreach (PayRunLine line in _draft.Lines)
+        {
+            var row = new PayRunReviewRow
+            {
+                EmployeeName = line.EmployeeName,
+                Gross = CurrencyService.Format(line.GrossPay),
+                IsUnitedStates = true,
+                Mileage = CurrencyService.Format(line.Mileage),
+                HasMileage = line.Mileage != 0m,
+                NetPay = CurrencyService.Format(line.TotalPaid),
+            };
+
+            foreach (UsDeductionLine d in line.Us?.Deductions ?? [])
+            {
+                row.UsLines.Add(new PayRunReviewLine(DeductionName(d.Kind), CurrencyService.Format(d.Amount)));
+            }
+
+            foreach (UsTaxLine t in (line.Us?.Taxes ?? []).Where(t => t.Employee != 0m))
+            {
+                row.UsLines.Add(new PayRunReviewLine(t.Name, CurrencyService.Format(t.Employee)));
+            }
+
+            ReviewRows.Add(row);
+        }
+
+        HasWarnings = Warnings.Count > 0;
+
+        decimal deducted = UsPayrollService.DeductedFromPay(_draft);
+        decimal share = UsPayrollService.EmployerShare(_draft);
+
+        TotalNetPay = CurrencyService.Format(_draft.TotalNetPay + _draft.TotalMileage);
+        TotalMileage = CurrencyService.Format(_draft.TotalMileage);
+        HasMileage = _draft.TotalMileage != 0m;
+        TotalRemittance = CurrencyService.Format(deducted + share);
+        TotalWithheld = CurrencyService.Format(deducted);
+        TotalEmployerShare = CurrencyService.Format(share);
+        TotalCost = CurrencyService.Format(_draft.TotalGross + share);
+        NetPayDueNote = "Due to your employees on {0}.".TranslateFormat($"{_draft.PayDate:d MMMM yyyy}");
+        RemittanceDueNote = string.Empty;
+    }
+
+    private static string DeductionName(UsDeductionKind kind) => kind switch
+    {
+        UsDeductionKind.Traditional401k => "401(k)".Translate(),
+        UsDeductionKind.SimpleIra => "SIMPLE IRA".Translate(),
+        UsDeductionKind.Section125Health => "Health insurance (Section 125)".Translate(),
+        _ => "HSA".Translate(),
+    };
 
     /// <summary>
     /// Says so when somebody in this run has already been paid for a period that overlaps this
@@ -899,7 +997,9 @@ public partial class PayRunModalsViewModel : ViewModelBase
 
         data.PayRuns.Add(run);
 
-        List<Core.Models.Transactions.Expense> expenses = _payroll.ApproveAndRecord(data, run);
+        List<Core.Models.Transactions.Expense> expenses = IsUnitedStates
+            ? _usPayroll.ApproveAndRecord(data, run)
+            : _payroll.ApproveAndRecord(data, run);
 
         _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.PayRunApproved);
         if (run.TotalMileage > 0)
@@ -971,6 +1071,23 @@ public partial class PayRunAmountRow : ObservableObject
     private bool _isHourly;
 
     [ObservableProperty]
+    private bool _isUnitedStates;
+
+    /// <summary>US overtime is typed for hourly employees only.</summary>
+    [ObservableProperty]
+    private bool _showOvertime;
+
+    /// <summary>US sick hours are typed for hourly employees who track sick leave.</summary>
+    [ObservableProperty]
+    private bool _showSick;
+
+    [ObservableProperty]
+    private string _overtimeHours = string.Empty;
+
+    [ObservableProperty]
+    private string _sickHours = string.Empty;
+
+    [ObservableProperty]
     private string _rateNote = string.Empty;
 
     /// <summary>
@@ -1009,6 +1126,8 @@ public partial class PayRunAmountRow : ObservableObject
     private bool _includeMileage = true;
 
     partial void OnHoursChanged(string value) => Changed?.Invoke(this, EventArgs.Empty);
+    partial void OnOvertimeHoursChanged(string value) => Changed?.Invoke(this, EventArgs.Empty);
+    partial void OnSickHoursChanged(string value) => Changed?.Invoke(this, EventArgs.Empty);
     partial void OnBasePayChanged(string value) => Changed?.Invoke(this, EventArgs.Empty);
     partial void OnBonusChanged(string value) => Changed?.Invoke(this, EventArgs.Empty);
     partial void OnVacationPayChanged(string value) => Changed?.Invoke(this, EventArgs.Empty);
@@ -1063,6 +1182,15 @@ public partial class PayRunReviewRow : ObservableObject
     [ObservableProperty]
     private bool _isExpanded;
 
+    [ObservableProperty]
+    private bool _isUnitedStates;
+
+    /// <summary>The US deductions and employee taxes, listed in the order the stub shows them.</summary>
+    public ObservableCollection<PayRunReviewLine> UsLines { get; } = [];
+
     [RelayCommand]
     private void ToggleExpanded() => IsExpanded = !IsExpanded;
 }
+
+/// <summary>One named amount in a US review row.</summary>
+public record PayRunReviewLine(string Name, string Amount);
