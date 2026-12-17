@@ -1,4 +1,5 @@
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.ViewModels;
 using Xunit;
 
@@ -149,5 +150,113 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
         Undo();
         Assert.Equal("Dana Smith", saved.Name);
         Assert.Equal(25m, saved.Us!.EmployerHsaPerPeriod);
+    }
+
+    [Fact]
+    public void W4RoundTrips()
+    {
+        var vm = Opened();
+        Work(vm, "PA", "19103");
+        vm.W4FilingStatusIndex = 1;
+        vm.W4MultipleJobs = true;
+        vm.W4Dependents = "4000";
+        vm.W4OtherIncome = "1200.5";
+        vm.W4Deductions = "800";
+        vm.W4ExtraWithholding = "25";
+        vm.W4Exempt = true;
+        vm.SaveCommand.Execute(null);
+
+        UsW4 w4 = Company.Employees.Single().Us!.W4;
+        Assert.Equal(UsW4Version.Form2020OrLater, w4.Version);
+        Assert.Equal(UsFilingStatus.MarriedJointly, w4.FilingStatus);
+        Assert.True(w4.MultipleJobs);
+        Assert.Equal(4000m, w4.DependentsAmount);
+        Assert.Equal(1200.5m, w4.OtherIncome);
+        Assert.Equal(800m, w4.Deductions);
+        Assert.Equal(25m, w4.ExtraWithholding);
+        Assert.True(w4.Exempt);
+
+        vm.OpenEdit(Company.Employees.Single());
+        Assert.Equal(1, vm.W4FilingStatusIndex);
+        Assert.True(vm.W4MultipleJobs);
+        Assert.Equal("4000", vm.W4Dependents);
+        Assert.Equal("1200.5", vm.W4OtherIncome);
+        Assert.Equal("800", vm.W4Deductions);
+        Assert.Equal("25", vm.W4ExtraWithholding);
+        Assert.True(vm.W4Exempt);
+    }
+
+    [Fact]
+    public void NoIncomeTaxStateHidesStateFields()
+    {
+        var vm = Opened();
+        Work(vm, "TX", "75201");
+        Assert.False(vm.ShowStateFormFields);
+        Assert.Equal("Texas has no state income tax.", vm.StateNote);
+
+        Work(vm, "CA", "90001");
+        Assert.True(vm.ShowStateFormFields);
+        Assert.Equal(3, vm.StateFilingStatusOptions.Count);
+
+        Work(vm, "UT", "84101");
+        Assert.False(vm.ShowStateFormFields);
+        Assert.Equal("Utah uses the federal W-4.", vm.StateNote);
+    }
+
+    [Fact]
+    public void RetirementPlanTicksWithFourOhOneK()
+    {
+        var vm = Opened();
+        Assert.False(vm.CoveredByRetirementPlan);
+
+        vm.AddDeductionCommand.Execute(null);
+        vm.DeductionRows[0].Kind = UsDeductionKind.Traditional401k;
+
+        Assert.True(vm.CoveredByRetirementPlan);
+    }
+
+    [Fact]
+    public void DeductionsSaveAndAPercentOverOneHundredIsRejected()
+    {
+        var vm = Opened();
+        Work(vm, "PA", "19103");
+        vm.AddDeductionCommand.Execute(null);
+        vm.DeductionRows[0].Amount = "150";
+        vm.SaveCommand.Execute(null);
+        Assert.Empty(Company.Employees);
+        Assert.Equal(2, vm.SelectedTabIndex);
+
+        vm.DeductionRows[0].Amount = "5";
+        vm.SaveCommand.Execute(null);
+        UsDeduction saved = Assert.Single(Company.Employees.Single().Us!.Deductions);
+        Assert.Equal(5m, saved.Amount);
+        Assert.True(saved.IsPercentOfGross);
+        Assert.True(Company.Employees.Single().Us!.RetirementPlan);
+    }
+
+    [Fact]
+    public void SickLeaveOffSavesNull()
+    {
+        var vm = Opened();
+        Work(vm, "PA", "19103");
+        vm.SaveCommand.Execute(null);
+
+        Assert.Null(Company.Employees.Single().Us!.SickLeave);
+    }
+
+    [Fact]
+    public void SickLeaveOnSavesTheDefaults()
+    {
+        var vm = Opened();
+        Work(vm, "PA", "19103");
+        vm.SickLeaveOn = true;
+        vm.SaveCommand.Execute(null);
+
+        UsSickLeave sick = Company.Employees.Single().Us!.SickLeave!;
+        Assert.Equal(UsSickAccrual.PerHoursWorked, sick.Mode);
+        Assert.Equal(1m, sick.HoursEarned);
+        Assert.Equal(30m, sick.PerHoursWorked);
+        Assert.Null(sick.Cap);
+        Assert.Equal(0m, sick.OpeningBalance);
     }
 }

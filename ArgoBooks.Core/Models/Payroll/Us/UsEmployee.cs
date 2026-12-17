@@ -41,6 +41,10 @@ public class UsEmployee
     [JsonPropertyName("age50OrOlder")]
     public bool Age50OrOlder { get; set; }
 
+    [JsonPropertyName("retirementPlan")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool RetirementPlan { get; set; }
+
     [JsonPropertyName("deductions")]
     public List<UsDeduction> Deductions { get; set; } = [];
 

@@ -35,6 +35,54 @@ public partial class UsLocalAreaChoice : ObservableObject
     private bool _isSelected;
 }
 
+/// <summary>A kind of deduction offered in the picker, with its shown name.</summary>
+public record UsDeductionKindChoice(UsDeductionKind Kind, string Label);
+
+/// <summary>One deduction line on the Deductions tab.</summary>
+public partial class UsDeductionRow : ObservableObject
+{
+    private readonly Action<UsDeductionRow> _kindChanged;
+
+    public UsDeductionRow(
+        UsDeductionKind kind, string amount, bool isPercentOfGross,
+        IReadOnlyList<UsDeductionKindChoice> kindChoices, IReadOnlyList<string> modeChoices,
+        Action<UsDeductionRow> remove, Action<UsDeductionRow> kindChanged)
+    {
+        _kind = kind;
+        _amount = amount;
+        _isPercentOfGross = isPercentOfGross;
+        _kindChanged = kindChanged;
+        KindChoices = kindChoices;
+        ModeChoices = modeChoices;
+        RemoveCommand = new RelayCommand(() => remove(this));
+    }
+
+    public IReadOnlyList<UsDeductionKindChoice> KindChoices { get; }
+
+    public IReadOnlyList<string> ModeChoices { get; }
+
+    public IRelayCommand RemoveCommand { get; }
+
+    [ObservableProperty]
+    private UsDeductionKind _kind;
+
+    [ObservableProperty]
+    private string _amount;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AmountModeIndex))]
+    private bool _isPercentOfGross;
+
+    /// <summary>0 is "% of gross" and 1 is "$ each pay", for the picker.</summary>
+    public int AmountModeIndex
+    {
+        get => IsPercentOfGross ? 0 : 1;
+        set => IsPercentOfGross = value == 0;
+    }
+
+    partial void OnKindChanged(UsDeductionKind value) => _kindChanged(this);
+}
+
 /// <summary>
 /// The US employee form: a window of tabs. This part holds the Details tab, and the other tabs
 /// are filled in beside it.
@@ -72,9 +120,18 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsDetailsTab))]
+    [NotifyPropertyChangedFor(nameof(IsTaxFormsTab))]
+    [NotifyPropertyChangedFor(nameof(IsDeductionsTab))]
+    [NotifyPropertyChangedFor(nameof(IsSickLeaveTab))]
     private int _selectedTabIndex;
 
     public bool IsDetailsTab => SelectedTabIndex == 0;
+
+    public bool IsTaxFormsTab => SelectedTabIndex == 1;
+
+    public bool IsDeductionsTab => SelectedTabIndex == 2;
+
+    public bool IsSickLeaveTab => SelectedTabIndex == 3;
 
     #region Details fields
 
@@ -191,6 +248,10 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     {
         RefreshAreas(false);
         RefreshStateNotes();
+        if (!_loading)
+        {
+            RefreshStateForm(null);
+        }
     }
 
     partial void OnHomeZipChanged(string value) => RefreshAreas(true);
@@ -344,6 +405,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
             _loading = false;
             RefreshAreas(false);
             RefreshStateNotes();
+            RefreshStateForm(null);
         }
 
         _snapshot = FormSnapshot();
@@ -395,20 +457,30 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         HomeZip = e?.Address.ZipCode ?? string.Empty;
         HomeCountry = string.IsNullOrWhiteSpace(e?.Address.Country) ? "United States" : e.Address.Country;
         HomeStateCertificateFiled = us.HomeStateCertificateFiled;
+        LoadTaxTabs(us);
 
         NameError = PayRateError = WorkStateError = SsnError = EndDateError = string.Empty;
+        TaxFormsError = DeductionsError = SickLeaveError = string.Empty;
         _loading = false;
 
         RefreshAreas(false, us.WorkLocalAreaIds);
         RefreshAreas(true, us.HomeLocalAreaIds);
         RefreshStateNotes();
+        RefreshStateForm(us.StateForm);
     }
 
     private string FormSnapshot() => string.Join('\u001f',
         Name, EmployeeNumber, IsSalaried, PayRate, PayFrequency,
         WorkStreet, WorkCity, WorkState, WorkZip, HomeStreet, HomeCity, HomeState, HomeZip, HomeCountry,
         HomeStateCertificateFiled, Ssn, StartDate, EndDate, Notes,
-        string.Join(',', SelectedIds(WorkAreaChoices)), string.Join(',', SelectedIds(HomeAreaChoices)));
+        string.Join(',', SelectedIds(WorkAreaChoices)), string.Join(',', SelectedIds(HomeAreaChoices)),
+        W4VersionIndex, W4FilingStatusIndex, W4MultipleJobs, W4Dependents, W4OtherIncome, W4Deductions,
+        W4ExtraWithholding, W4Exempt, W4MaritalIndex, W4Allowances,
+        StateFilingStatusIndex, StateAllowances, StateAdditionalWithholding, StateExempt,
+        ExemptFromSocialSecurityAndMedicare, ExemptFromFuta, NonresidentAlien, StatutoryEmployee,
+        Age50OrOlder, CoveredByRetirementPlan, EmployerHsa,
+        string.Join(',', DeductionRows.Select(r => $"{r.Kind}:{r.Amount}:{r.IsPercentOfGross}")),
+        SickLeaveOn, SickByPeriod, SickPerHoursWorked, SickHoursEachPeriod, SickCap, SickOpeningBalance);
 
     public bool HasChanges => FormSnapshot() != _snapshot;
 
@@ -432,6 +504,432 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
 
     [RelayCommand]
     private void Close() => IsOpen = false;
+
+    #endregion
+
+    #region Tax forms, deductions and sick leave
+
+    private const string AmountError = "Enter an amount of 0 or more.";
+    private const string WholeNumberError = "Enter a whole number of 0 or more.";
+
+    public IReadOnlyList<string> W4Versions { get; } = ["2020 or later".Translate(), "Before 2020".Translate()];
+
+    public IReadOnlyList<string> W4FilingStatuses { get; } =
+    [
+        "Single or married filing separately".Translate(),
+        "Married filing jointly".Translate(),
+        "Head of household".Translate(),
+    ];
+
+    public IReadOnlyList<string> W4MaritalStatuses { get; } = ["Single".Translate(), "Married".Translate()];
+
+    public IReadOnlyList<UsDeductionKindChoice> DeductionKinds { get; } =
+    [
+        new(UsDeductionKind.Traditional401k, "401(k)".Translate()),
+        new(UsDeductionKind.SimpleIra, "SIMPLE IRA".Translate()),
+        new(UsDeductionKind.Section125Health, "Health insurance (Section 125)".Translate()),
+        new(UsDeductionKind.Hsa, "HSA".Translate()),
+    ];
+
+    public IReadOnlyList<string> AmountModes { get; } = ["% of gross".Translate(), "$ each pay".Translate()];
+
+    public ObservableCollection<UsDeductionRow> DeductionRows { get; } = [];
+
+    public ObservableCollection<string> StateFilingStatusOptions { get; } = [];
+
+    [ObservableProperty]
+    private string _taxFormsError = string.Empty;
+
+    [ObservableProperty]
+    private string _deductionsError = string.Empty;
+
+    [ObservableProperty]
+    private string _sickLeaveError = string.Empty;
+
+    #region Federal W-4
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsW4Before2020))]
+    [NotifyPropertyChangedFor(nameof(IsW42020OrLater))]
+    private int _w4VersionIndex;
+
+    public bool IsW4Before2020 => W4VersionIndex == 1;
+
+    public bool IsW42020OrLater => W4VersionIndex != 1;
+
+    [ObservableProperty]
+    private int _w4FilingStatusIndex;
+
+    [ObservableProperty]
+    private bool _w4MultipleJobs;
+
+    [ObservableProperty]
+    private string _w4Dependents = string.Empty;
+
+    [ObservableProperty]
+    private string _w4OtherIncome = string.Empty;
+
+    [ObservableProperty]
+    private string _w4Deductions = string.Empty;
+
+    [ObservableProperty]
+    private string _w4ExtraWithholding = string.Empty;
+
+    [ObservableProperty]
+    private bool _w4Exempt;
+
+    [ObservableProperty]
+    private int _w4MaritalIndex;
+
+    [ObservableProperty]
+    private string _w4Allowances = string.Empty;
+
+    #endregion
+
+    #region State form
+
+    private UsStateFormInfo _stateInfo = UsStateForms.For(string.Empty);
+
+    [ObservableProperty]
+    private int _stateFilingStatusIndex;
+
+    [ObservableProperty]
+    private string _stateAllowances = string.Empty;
+
+    [ObservableProperty]
+    private string _stateAdditionalWithholding = string.Empty;
+
+    [ObservableProperty]
+    private bool _stateExempt;
+
+    public bool ShowStateForm => WorkState.Trim().Length > 0;
+
+    public bool ShowStateFormFields => ShowStateForm && _stateInfo.HasIncomeTax && !_stateInfo.UsesFederalW4;
+
+    public bool ShowStateFilingStatus => ShowStateFormFields && _stateInfo.FilingStatuses.Count > 0;
+
+    public bool ShowStateAllowances => ShowStateFormFields && _stateInfo.AsksAllowances;
+
+    public bool ShowStateNoTaxNote => ShowStateForm && !_stateInfo.HasIncomeTax;
+
+    public bool ShowStateFederalNote => ShowStateForm && _stateInfo.HasIncomeTax && _stateInfo.UsesFederalW4;
+
+    public string StateFormTitle
+    {
+        get
+        {
+            string name = _stateInfo.FormName;
+            if (name.Length == 0 || name == "state withholding form")
+            {
+                return "State withholding form".Translate();
+            }
+
+            return "State form: {0}".TranslateFormat(name.Translate());
+        }
+    }
+
+    public string StateNote
+    {
+        get
+        {
+            string state = UsStates.Name(_stateInfo.State);
+            if (!_stateInfo.HasIncomeTax)
+            {
+                return "{0} has no state income tax.".TranslateFormat(state);
+            }
+
+            return _stateInfo.UsesFederalW4 ? "{0} uses the federal W-4.".TranslateFormat(state) : string.Empty;
+        }
+    }
+
+    /// <summary>Rebuilds the state form's choices for the work state, keeping the filed status when one is given.</summary>
+    private void RefreshStateForm(UsStateForm? filed)
+    {
+        _stateInfo = UsStateForms.For(WorkState);
+        StateFilingStatusOptions.Clear();
+        foreach (string status in _stateInfo.FilingStatuses)
+        {
+            StateFilingStatusOptions.Add(status.Translate());
+        }
+
+        int index = filed == null ? -1 : _stateInfo.FilingStatuses.ToList().IndexOf(filed.FilingStatus);
+        StateFilingStatusIndex = _stateInfo.FilingStatuses.Count == 0 ? -1 : Math.Max(index, 0);
+
+        if (filed == null)
+        {
+            StateAllowances = string.Empty;
+            StateAdditionalWithholding = string.Empty;
+            StateExempt = false;
+        }
+
+        OnPropertyChanged(nameof(ShowStateForm));
+        OnPropertyChanged(nameof(ShowStateFormFields));
+        OnPropertyChanged(nameof(ShowStateFilingStatus));
+        OnPropertyChanged(nameof(ShowStateAllowances));
+        OnPropertyChanged(nameof(ShowStateNoTaxNote));
+        OnPropertyChanged(nameof(ShowStateFederalNote));
+        OnPropertyChanged(nameof(StateFormTitle));
+        OnPropertyChanged(nameof(StateNote));
+    }
+
+    #endregion
+
+    #region Tax flags and deductions
+
+    [ObservableProperty]
+    private bool _exemptFromSocialSecurityAndMedicare;
+
+    [ObservableProperty]
+    private bool _exemptFromFuta;
+
+    [ObservableProperty]
+    private bool _nonresidentAlien;
+
+    [ObservableProperty]
+    private bool _statutoryEmployee;
+
+    [ObservableProperty]
+    private bool _age50OrOlder;
+
+    [ObservableProperty]
+    private bool _coveredByRetirementPlan;
+
+    [ObservableProperty]
+    private string _employerHsa = string.Empty;
+
+    [RelayCommand]
+    private void AddDeduction()
+    {
+        DeductionRows.Add(NewRow(UsDeductionKind.Traditional401k, string.Empty, true));
+        CoveredByRetirementPlan = true;
+    }
+
+    private UsDeductionRow NewRow(UsDeductionKind kind, string amount, bool percent) =>
+        new(kind, amount, percent, DeductionKinds, AmountModes,
+            row => DeductionRows.Remove(row), OnDeductionKindChanged);
+
+    private void OnDeductionKindChanged(UsDeductionRow row)
+    {
+        if (!_loading && row.Kind is UsDeductionKind.Traditional401k or UsDeductionKind.SimpleIra)
+        {
+            CoveredByRetirementPlan = true;
+        }
+    }
+
+    #endregion
+
+    #region Sick leave
+
+    [ObservableProperty]
+    private bool _sickLeaveOn;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SickByPeriod))]
+    [NotifyPropertyChangedFor(nameof(SickPerHours))]
+    [NotifyPropertyChangedFor(nameof(SickPerPeriod))]
+    private int _sickModeIndex;
+
+    public bool SickByPeriod => SickModeIndex == 1;
+
+    /// <summary>The "per hours worked" choice, for its radio button.</summary>
+    public bool SickPerHours
+    {
+        get => SickModeIndex != 1;
+        set
+        {
+            if (value)
+            {
+                SickModeIndex = 0;
+            }
+        }
+    }
+
+    /// <summary>The "each pay period" choice, for its radio button.</summary>
+    public bool SickPerPeriod
+    {
+        get => SickModeIndex == 1;
+        set
+        {
+            if (value)
+            {
+                SickModeIndex = 1;
+            }
+        }
+    }
+
+    [ObservableProperty]
+    private string _sickPerHoursWorked = "30";
+
+    [ObservableProperty]
+    private string _sickHoursEachPeriod = string.Empty;
+
+    [ObservableProperty]
+    private string _sickCap = string.Empty;
+
+    [ObservableProperty]
+    private string _sickOpeningBalance = "0";
+
+    #endregion
+
+    private static string Fmt(decimal value) => value == 0m ? string.Empty : value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    private static bool TryAmount(string text, out decimal value)
+    {
+        value = 0m;
+        return string.IsNullOrWhiteSpace(text)
+            || (Behaviors.CurrencyInputBehavior.TryParse(text, out value) && value >= 0m);
+    }
+
+    private static bool TryWhole(string text, out int value)
+    {
+        value = 0;
+        return string.IsNullOrWhiteSpace(text) || (int.TryParse(text.Trim(), out value) && value >= 0);
+    }
+
+    private static decimal Amount(string text) => TryAmount(text, out decimal v) ? v : 0m;
+
+    private void LoadTaxTabs(UsEmployee us)
+    {
+        UsW4 w4 = us.W4;
+        W4VersionIndex = w4.Version == UsW4Version.Before2020 ? 1 : 0;
+        W4FilingStatusIndex = (int)w4.FilingStatus;
+        W4MaritalIndex = w4.FilingStatus == UsFilingStatus.MarriedJointly ? 1 : 0;
+        W4MultipleJobs = w4.MultipleJobs;
+        W4Dependents = Fmt(w4.DependentsAmount);
+        W4OtherIncome = Fmt(w4.OtherIncome);
+        W4Deductions = Fmt(w4.Deductions);
+        W4ExtraWithholding = Fmt(w4.ExtraWithholding);
+        W4Exempt = w4.Exempt;
+        W4Allowances = w4.Allowances == 0 ? string.Empty : w4.Allowances.ToString(CultureInfo.InvariantCulture);
+
+        UsStateForm state = us.StateForm;
+        StateAllowances = state.Allowances == 0 ? string.Empty : state.Allowances.ToString(CultureInfo.InvariantCulture);
+        StateAdditionalWithholding = Fmt(state.AdditionalWithholding);
+        StateExempt = state.Exempt;
+
+        ExemptFromSocialSecurityAndMedicare = us.ExemptFromSocialSecurityAndMedicare;
+        ExemptFromFuta = us.ExemptFromFuta;
+        NonresidentAlien = us.NonresidentAlien;
+        StatutoryEmployee = us.StatutoryEmployee;
+        Age50OrOlder = us.Age50OrOlder;
+        CoveredByRetirementPlan = us.RetirementPlan;
+        EmployerHsa = Fmt(us.EmployerHsaPerPeriod);
+
+        DeductionRows.Clear();
+        foreach (UsDeduction d in us.Deductions)
+        {
+            DeductionRows.Add(NewRow(d.Kind, Fmt(d.Amount), d.IsPercentOfGross));
+        }
+
+        UsSickLeave? sick = us.SickLeave;
+        SickLeaveOn = sick != null;
+        SickModeIndex = sick?.Mode == UsSickAccrual.PerPayPeriod ? 1 : 0;
+        SickPerHoursWorked = sick is { PerHoursWorked: > 0 } ? Fmt(sick.PerHoursWorked) : "30";
+        SickHoursEachPeriod = sick?.Mode == UsSickAccrual.PerPayPeriod ? Fmt(sick.HoursEarned) : string.Empty;
+        SickCap = sick?.Cap is { } cap ? cap.ToString("0.##", CultureInfo.InvariantCulture) : string.Empty;
+        SickOpeningBalance = sick == null ? "0" : sick.OpeningBalance.ToString("0.##", CultureInfo.InvariantCulture);
+    }
+
+    private void ValidateTaxTabs()
+    {
+        bool badAmount = !TryAmount(W4Dependents, out _) || !TryAmount(W4OtherIncome, out _)
+            || !TryAmount(W4Deductions, out _) || !TryAmount(W4ExtraWithholding, out _);
+        bool badWhole = !TryWhole(W4Allowances, out _);
+
+        if (ShowStateFormFields)
+        {
+            badAmount |= !TryAmount(StateAdditionalWithholding, out _);
+            badWhole |= ShowStateAllowances && !TryWhole(StateAllowances, out _);
+        }
+
+        TaxFormsError = badAmount ? AmountError.Translate() : badWhole ? WholeNumberError.Translate() : string.Empty;
+
+        string deductions = string.Empty;
+        if (!TryAmount(EmployerHsa, out _))
+        {
+            deductions = AmountError;
+        }
+
+        foreach (UsDeductionRow row in DeductionRows)
+        {
+            if (!TryAmount(row.Amount, out decimal amount))
+            {
+                deductions = AmountError;
+            }
+            else if (row.IsPercentOfGross && amount > 100m)
+            {
+                deductions = "A percent cannot be more than 100.";
+            }
+        }
+
+        DeductionsError = deductions.Length == 0 ? string.Empty : deductions.Translate();
+
+        SickLeaveError = SickLeaveOn
+            && (!TryAmount(SickPerHoursWorked, out _) || !TryAmount(SickHoursEachPeriod, out _)
+                || !TryAmount(SickCap, out _) || !TryAmount(SickOpeningBalance, out _))
+                ? AmountError.Translate()
+                : string.Empty;
+    }
+
+    private void ApplyTaxTabsTo(UsEmployee us)
+    {
+        bool before2020 = IsW4Before2020;
+        UsW4 w4 = us.W4;
+        w4.Version = before2020 ? UsW4Version.Before2020 : UsW4Version.Form2020OrLater;
+        w4.FilingStatus = before2020
+            ? W4MaritalIndex == 1 ? UsFilingStatus.MarriedJointly : UsFilingStatus.SingleOrMarriedSeparately
+            : (UsFilingStatus)Math.Clamp(W4FilingStatusIndex, 0, 2);
+        w4.MultipleJobs = W4MultipleJobs;
+        w4.DependentsAmount = Amount(W4Dependents);
+        w4.OtherIncome = Amount(W4OtherIncome);
+        w4.Deductions = Amount(W4Deductions);
+        w4.ExtraWithholding = Amount(W4ExtraWithholding);
+        w4.Exempt = W4Exempt;
+        TryWhole(W4Allowances, out int allowances);
+        w4.Allowances = allowances;
+
+        // A state with nothing to ask keeps whatever was filed before.
+        if (ShowStateFormFields)
+        {
+            UsStateForm state = us.StateForm;
+            if (_stateInfo.FilingStatuses.Count > 0 && StateFilingStatusIndex >= 0
+                && StateFilingStatusIndex < _stateInfo.FilingStatuses.Count)
+            {
+                state.FilingStatus = _stateInfo.FilingStatuses[StateFilingStatusIndex];
+            }
+
+            if (_stateInfo.AsksAllowances)
+            {
+                TryWhole(StateAllowances, out int stateAllowances);
+                state.Allowances = stateAllowances;
+            }
+
+            state.AdditionalWithholding = Amount(StateAdditionalWithholding);
+            state.Exempt = StateExempt;
+        }
+
+        us.ExemptFromSocialSecurityAndMedicare = ExemptFromSocialSecurityAndMedicare;
+        us.ExemptFromFuta = ExemptFromFuta;
+        us.NonresidentAlien = NonresidentAlien;
+        us.StatutoryEmployee = StatutoryEmployee;
+        us.Age50OrOlder = Age50OrOlder;
+        us.RetirementPlan = CoveredByRetirementPlan;
+        us.EmployerHsaPerPeriod = Amount(EmployerHsa);
+        us.Deductions = DeductionRows
+            .Select(r => new UsDeduction { Kind = r.Kind, Amount = Amount(r.Amount), IsPercentOfGross = r.IsPercentOfGross })
+            .ToList();
+
+        us.SickLeave = SickLeaveOn
+            ? new UsSickLeave
+            {
+                Mode = SickByPeriod ? UsSickAccrual.PerPayPeriod : UsSickAccrual.PerHoursWorked,
+                HoursEarned = SickByPeriod ? Amount(SickHoursEachPeriod) : 1m,
+                PerHoursWorked = Amount(SickPerHoursWorked),
+                Cap = string.IsNullOrWhiteSpace(SickCap) ? null : Amount(SickCap),
+                OpeningBalance = Amount(SickOpeningBalance),
+            }
+            : null;
+    }
 
     #endregion
 
@@ -461,9 +959,17 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
             ? "A Social Security number is 9 digits."
             : string.Empty;
 
+        ValidateTaxTabs();
+
         if (NameError.Length > 0 || PayRateError.Length > 0 || WorkStateError.Length > 0
             || EndDateError.Length > 0 || SsnError.Length > 0)
         {
+            return;
+        }
+
+        if (TaxFormsError.Length > 0 || DeductionsError.Length > 0 || SickLeaveError.Length > 0)
+        {
+            SelectedTabIndex = TaxFormsError.Length > 0 ? 1 : DeductionsError.Length > 0 ? 2 : 3;
             return;
         }
 
@@ -573,6 +1079,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         us.WorkLocalAreaIds = SelectedIds(WorkAreaChoices);
         us.HomeLocalAreaIds = SelectedIds(HomeAreaChoices);
         us.HomeStateCertificateFiled = ShowHomeCertificate && HomeStateCertificateFiled;
+        ApplyTaxTabsTo(us);
         employee.UpdatedAt = DateTime.UtcNow;
     }
 
