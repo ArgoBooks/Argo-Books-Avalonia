@@ -32,7 +32,7 @@ public sealed record UsW2(
 /// <summary>One line of a US payroll form: its line number or key, what it is, and the figure.</summary>
 public sealed record UsFormLine(string Line, string Label, decimal Amount);
 
-/// <summary>The W-2, 941, 940, state and local figures from approved pay runs and "Earlier this year", and what changed since filing.</summary>
+/// <summary>The W-2, 941, 944, 940, state and local figures from approved pay runs and "Earlier this year", and what changed since filing.</summary>
 public static class UsFormFigures
 {
     private const decimal SocialSecurityRate = 0.124m;
@@ -232,8 +232,45 @@ public static class UsFormFigures
         ];
     }
 
-    /// <summary>Whether a line is a head count rather than an amount of money.</summary>
+    /// <summary>Whether a Form 941 line is a head count rather than an amount of money.</summary>
     public static bool IsCount(UsFormLine line) => line.Line == "1";
+
+    /// <summary>The Form 944 worksheet for the year, for an employer who files once a year instead of quarterly. A line with two columns has its wages under "4a wages" and its tax under "4a".</summary>
+    public static IReadOnlyList<UsFormLine> Form944(CompanyData data, int year)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        var pieces = Pieces(data, year);
+
+        var socialSecurityWages = pieces.Sum(p => p.Wages(SocialSecurity));
+        var medicareWages = pieces.Sum(p => p.Wages(Medicare));
+        var additionalWages = pieces.GroupBy(p => p.EmployeeId)
+            .Sum(g => Math.Max(0m, g.Sum(p => p.Wages(Medicare)) - AdditionalMedicareThreshold));
+
+        var line2 = pieces.Sum(p => p.Withheld(Federal));
+        var line4a = Round(socialSecurityWages * SocialSecurityRate);
+        var line4c = Round(medicareWages * MedicareRate);
+        var line4d = Round(additionalWages * AdditionalMedicareRate);
+        var line4e = line4a + line4c + line4d;
+        var line5 = line2 + line4e;
+
+        return
+        [
+            Form944Line("1", pieces.Sum(p => p.IncomeWages)),
+            Form944Line("2", line2),
+            Form944Line("4a wages", socialSecurityWages),
+            Form944Line("4a", line4a),
+            Form944Line("4c wages", medicareWages),
+            Form944Line("4c", line4c),
+            Form944Line("4d wages", additionalWages),
+            Form944Line("4d", line4d),
+            Form944Line("4e", line4e),
+            Form944Line("5", line5),
+            Form944Line("7", line5),
+            Form944Line("9", line5),
+            Form944Line("10", Deposits(data, IrsAgencyId, year)),
+        ];
+    }
 
     /// <summary>The Form 940 worksheet for the year.</summary>
     public static IReadOnlyList<UsFormLine> Form940(CompanyData data, int year)
@@ -619,7 +656,8 @@ public static class UsFormFigures
 
         return form switch
         {
-            UsFormKind.Form941 or UsFormKind.Form944 => Form941Label(key),
+            UsFormKind.Form941 => Form941Label(key),
+            UsFormKind.Form944 => Form944Label(key),
             UsFormKind.Form940 => Form940Label(key),
             _ => StateLabel(key),
         };
@@ -630,6 +668,8 @@ public static class UsFormFigures
         && string.Equals(filed.Jurisdiction ?? string.Empty, jurisdiction ?? string.Empty, StringComparison.Ordinal);
 
     private static UsFormLine Form941Line(string line, decimal amount) => new(line, Form941Label(line), amount);
+
+    private static UsFormLine Form944Line(string line, decimal amount) => new(line, Form944Label(line), amount);
 
     private static UsFormLine Form940Line(string line, decimal amount) => new(line, Form940Label(line), amount);
 
@@ -650,6 +690,24 @@ public static class UsFormFigures
         "10" => "Total taxes after adjustments",
         "12" => "Total taxes after adjustments and nonrefundable credits",
         "13" => "Total deposits for this quarter",
+        _ => line,
+    };
+
+    private static string Form944Label(string line) => line switch
+    {
+        "1" => "Wages, tips, and other compensation",
+        "2" => "Federal income tax withheld",
+        "4a wages" => "Taxable social security wages",
+        "4a" => "Social security tax",
+        "4c wages" => "Taxable Medicare wages and tips",
+        "4c" => "Medicare tax",
+        "4d wages" => "Wages subject to Additional Medicare Tax withholding",
+        "4d" => "Additional Medicare Tax",
+        "4e" => "Total social security and Medicare taxes",
+        "5" => "Total taxes before adjustments",
+        "7" => "Total taxes after adjustments",
+        "9" => "Total taxes after adjustments and nonrefundable credits",
+        "10" => "Total deposits for this year",
         _ => line,
     };
 

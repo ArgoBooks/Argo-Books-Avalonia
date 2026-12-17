@@ -246,6 +246,33 @@ public class UsFormFiguresTests
     }
 
     [Fact]
+    public void Form944LinesSumTheYear()
+    {
+        var data = Company(Worker("EMP-001", "Casey Jones", FlatDeduction(UsDeductionKind.Traditional401k, 100m)));
+        data.Settings.Company.UsPayroll!.FilesForm944 = true;
+        Approve(data, new DateTime(Year, 2, 12));
+        Approve(data, new DateTime(Year, 11, 5));
+        var irs = UsRemittances.Owed(data, new DateTime(Year, 11, 6)).Single(o => o.AgencyId == "irs");
+        var expense = UsRemittances.Record(data, irs, new DateTime(Year, 12, 1));
+
+        var lines = UsFormFigures.Form944(data, Year);
+        var federal = Line(UsFormFigures.Form941(data, Year, 1), "3") + Line(UsFormFigures.Form941(data, Year, 4), "3");
+
+        Assert.Equal(3_800m, Line(lines, "1"));
+        Assert.Equal(federal, Line(lines, "2"));
+        Assert.Equal(4_000m, Line(lines, "4a wages"));
+        Assert.Equal(496m, Line(lines, "4a"));
+        Assert.Equal(4_000m, Line(lines, "4c wages"));
+        Assert.Equal(116m, Line(lines, "4c"));
+        Assert.Equal(0m, Line(lines, "4d"));
+        Assert.Equal(612m, Line(lines, "4e"));
+        Assert.Equal(federal + 612m, Line(lines, "5"));
+        Assert.Equal(Line(lines, "5"), Line(lines, "9"));
+        Assert.Equal(expense.Total, Line(lines, "10"));
+        Assert.Equal(Line(lines, "9"), Line(lines, "10"));
+    }
+
+    [Fact]
     public void W2PdfRenders()
     {
         var casey = Worker("EMP-001", "Casey Jones", FlatDeduction(UsDeductionKind.Traditional401k, 100m),

@@ -213,7 +213,7 @@
 
                                     <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16"
                                             IsVisible="{Binding FilesForm944}">
-                                        <TextBlock Text="{loc:Loc 'You file Form 944 once a year instead of Form 941 each quarter, so there is no 941 for this quarter.'}"
+                                        <TextBlock Text="{loc:Loc 'You file Form 944 once a year instead of Form 941 each quarter. Its worksheet is on the Annual tab.'}"
                                                    FontSize="14" TextWrapping="Wrap"
                                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                                     </Border>
@@ -244,6 +244,8 @@
 
                                 <!-- Annual -->
                                 <StackPanel Spacing="16" IsVisible="{Binding IsAnnualTab}">
+                                    <ContentControl Content="{Binding Form944}" ContentTemplate="{StaticResource FormBlockTemplate}"
+                                                    IsVisible="{Binding FilesForm944}" />
                                     <ContentControl Content="{Binding Form940}" ContentTemplate="{StaticResource FormBlockTemplate}" />
                                     <ItemsControl ItemsSource="{Binding StateYearBlocks}"
                                                   ItemTemplate="{StaticResource FormBlockTemplate}" />

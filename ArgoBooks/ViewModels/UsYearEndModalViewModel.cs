@@ -92,7 +92,7 @@ public sealed class UsFormBlock
 
     private string NumberOf(UsFormLine line) => Kind switch
     {
-        UsFormKind.Form941 => line.Line.Split(' ')[0],
+        UsFormKind.Form941 or UsFormKind.Form944 => line.Line.Split(' ')[0],
         UsFormKind.Form940 => line.Line,
         _ => string.Empty,
     };
@@ -123,7 +123,7 @@ public sealed class UsFormBlock
 /// <summary>One state on the Quarterly tab, with its withholding return and unemployment wage report.</summary>
 public sealed record UsStateSection(string Title, IReadOnlyList<UsFormBlock> Blocks);
 
-/// <summary>The US year end window: W-2s, the quarterly 941, state and local figures, and the annual 940, rebuilt on every open.</summary>
+/// <summary>The US year end window: W-2s, the quarterly 941, state and local figures, and the annual 944 and 940, rebuilt on every open.</summary>
 public partial class UsYearEndModalViewModel : ViewModelBase
 {
     private IReadOnlyList<UsW2> _w2s = [];
@@ -178,6 +178,9 @@ public partial class UsYearEndModalViewModel : ViewModelBase
 
     [ObservableProperty]
     private bool _hasLocalBlocks;
+
+    [ObservableProperty]
+    private UsFormBlock? _form944;
 
     [ObservableProperty]
     private UsFormBlock? _form940;
@@ -271,6 +274,7 @@ public partial class UsYearEndModalViewModel : ViewModelBase
             HasLocalBlocks = false;
             W2Filing = null;
             Form941 = null;
+            Form944 = null;
             Form940 = null;
             return;
         }
@@ -298,6 +302,9 @@ public partial class UsYearEndModalViewModel : ViewModelBase
         Form941 = FilesForm944
             ? null
             : Block(data, "Form 941 worksheet".Translate(), UsFormKind.Form941, year, quarter, null, UsFormFigures.Form941(data, year, quarter));
+        Form944 = FilesForm944
+            ? Block(data, "Form 944 worksheet".Translate(), UsFormKind.Form944, year, null, null, UsFormFigures.Form944(data, year))
+            : null;
 
         var filed = data.UsFiledForms?.Where(f => f.Year == year && f.Jurisdiction is { Length: > 0 }).ToList() ?? [];
 
