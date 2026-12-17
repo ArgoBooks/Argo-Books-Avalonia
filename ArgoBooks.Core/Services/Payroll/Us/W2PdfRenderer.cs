@@ -14,7 +14,7 @@ public static class W2PdfRenderer
     private const float Line = 0.75f;
     private const string SampleLine = "Sample figures. US taxes aren't worked out yet.";
 
-    private sealed record Copy(string Name, string Purpose, string? Notice);
+    private sealed record Copy(string Name, string Purpose, string? Notice, bool NoticeToEmployeeFollows = false);
 
     private sealed record Employer(string Name, IReadOnlyList<string> Address, string Ein, string Contact, string Phone, string Email,
         bool FilesForm944);
@@ -23,7 +23,7 @@ public static class W2PdfRenderer
     private static readonly Copy[] Copies =
     [
         new("Copy B", "To Be Filed With Employee's FEDERAL Tax Return.",
-            "This information is being furnished to the Internal Revenue Service."),
+            "This information is being furnished to the Internal Revenue Service.", NoticeToEmployeeFollows: true),
         new("Copy C", "For EMPLOYEE'S RECORDS (See Notice to Employee on the back of Copy B.)",
             "This information is being furnished to the Internal Revenue Service. If you are required to file a tax return, "
             + "a negligence penalty or other sanction may be imposed on you if this income is taxable and you fail to report it."),
@@ -62,6 +62,10 @@ public static class W2PdfRenderer
                         foreach (var copy in Copies)
                         {
                             col.Item().ShowEntire().PaddingBottom(16).Element(c => DrawCopy(c, employer, w2, copy, year));
+                            if (copy.NoticeToEmployeeFollows)
+                            {
+                                col.Item().ShowEntire().PaddingBottom(16).Element(NoticeToEmployee);
+                            }
                         }
                     }
                 });
@@ -83,6 +87,32 @@ public static class W2PdfRenderer
         page.Margin(30);
         page.DefaultTextStyle(t => t.FontSize(8).FontFamily("Helvetica"));
         page.Footer().AlignCenter().Text(SampleLine).FontSize(7).FontColor(Colors.Grey.Darken1);
+    }
+
+    /// <summary>The short notice Copy C points to, with the full text left to the IRS page.</summary>
+    private static void NoticeToEmployee(IContainer container)
+    {
+        container.Column(col =>
+        {
+            col.Spacing(4);
+            col.Item().Text("Notice to Employee").FontSize(11).SemiBold();
+            col.Item().Text("Do you have to file? The Form 1040 instructions say whether you need to file a return. Even if you don't, "
+                + "you may get back federal income tax withheld in box 2, or qualify for the earned income credit.");
+            col.Item().Text("Earned income credit (EIC). If your income is under the year's limit you may be able to claim the EIC, "
+                + "and any part of it that is more than the tax you owe is paid to you.");
+            col.Item().Text("Wrong name, number or amount? Ask your employer for a corrected Form W-2c. Your name and social security "
+                + "number should match your social security card.");
+
+            col.Item().PaddingTop(4).Text("Instructions for Employee").FontSize(11).SemiBold();
+            col.Item().Text("Box 1. Wages, tips and other pay taxed for federal income tax, after pre-tax deductions such as retirement "
+                + "plan contributions.");
+            col.Item().Text("Box 12. D is your elective deferrals to a 401(k) plan, S is your salary reductions to a SIMPLE plan, "
+                + "W is contributions to your health savings account, both your employer's and your own pre-tax ones, and TT is "
+                + "qualified overtime compensation.");
+            col.Item().Text("Box 13. If \"Retirement plan\" is checked, special limits may apply to how much of an IRA contribution "
+                + "you can deduct.");
+            col.Item().Text("The full notice and box instructions are on the official Form W-2 at www.irs.gov/FormW2.");
+        });
     }
 
     private static void DrawCopy(IContainer container, Employer employer, UsW2 w2, Copy copy, string year)
