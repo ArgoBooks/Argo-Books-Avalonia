@@ -123,14 +123,22 @@ public class UsPayrollService(IUsPayrollCalculator? calculator = null, IUsLocalA
         if (sick == null)
             return 0m;
 
-        // Earlier recorded runs count, and a voided run cancels against its reversal.
-        var before = sick.OpeningBalance + data.PayRuns
-            .Where(r => r.Status != PayRunStatus.Draft && r.Id != run.Id && r.PayDate <= run.PayDate)
-            .SelectMany(r => r.Lines.Where(l => l.EmployeeId == employee.Id && l.Us != null))
-            .Sum(l => l.Us!.SickHoursEarned - l.Us.SickHours);
+        // The cap applies after every run, so a balance that hit it earlier starts the next run at the cap.
+        var balance = sick.OpeningBalance;
+        var earlier = data.PayRuns
+            .Where(r => r.Status == PayRunStatus.Approved && r.VoidsPayRunId is not { Length: > 0 }
+                        && r.Id != run.Id && r.PayDate <= run.PayDate)
+            .OrderBy(r => r.PayDate);
+        foreach (var l in earlier.SelectMany(r => r.Lines.Where(l => l.EmployeeId == employee.Id && l.Us != null)))
+            balance = Capped(balance + l.Us!.SickHoursEarned - l.Us.SickHours, sick);
 
-        var after = Math.Max(0m, before + us.SickHoursEarned - us.SickHours);
-        return sick.Cap.HasValue ? Math.Min(after, sick.Cap.Value) : after;
+        return Capped(balance + us.SickHoursEarned - us.SickHours, sick);
+    }
+
+    private static decimal Capped(decimal balance, UsSickLeave sick)
+    {
+        var floored = Math.Max(0m, balance);
+        return sick.Cap.HasValue ? Math.Min(floored, sick.Cap.Value) : floored;
     }
 
     private static UsPayLine Negate(UsPayLine us) => new()
@@ -140,7 +148,7 @@ public class UsPayrollService(IUsPayrollCalculator? calculator = null, IUsLocalA
         SickHours = -us.SickHours,
         SickPay = -us.SickPay,
         SickHoursEarned = -us.SickHoursEarned,
-        SickBalanceAfter = -us.SickBalanceAfter,
+        SickBalanceAfter = 0m,
         EmployerHsa = -us.EmployerHsa,
         Taxes = us.Taxes.Select(t => new UsTaxLine
         {

@@ -99,6 +99,31 @@ public class UsPayrollServiceTests
     }
 
     [Fact]
+    public void SickCapAppliesAtEveryRun()
+    {
+        var data = DataWithEmployee(new Employee
+        {
+            Id = "EMP-001", Name = "Hal", Province = "TX", PayType = PayType.Hourly, PayRate = 20m,
+            PayFrequency = PayFrequency.Biweekly,
+            Us = new UsEmployee
+            {
+                SickLeave = new UsSickLeave { Mode = UsSickAccrual.PerPayPeriod, HoursEarned = 2m, Cap = 3m, OpeningBalance = 2m },
+            },
+        });
+        var service = new UsPayrollService();
+        var first = service.CreateDraft(data, PayDate, PayDate.AddDays(-13), PayDate)!;
+        data.PayRuns.Add(first);
+        Assert.Equal(3m, first.Lines[0].Us!.SickBalanceAfter);
+        service.ApproveAndRecord(data, first);
+
+        var second = service.CreateDraft(data, PayDate.AddDays(14), PayDate.AddDays(1), PayDate.AddDays(14))!;
+        second.Lines[0].Us!.SickHours = 3m;
+        service.Recalculate(data, second);
+
+        Assert.Equal(2m, second.Lines[0].Us!.SickBalanceAfter);
+    }
+
+    [Fact]
     public void VoidReversesUsLines()
     {
         var data = DataWithEmployee();
@@ -117,6 +142,7 @@ public class UsPayrollServiceTests
         Assert.Equal(original.Deductions.Select(d => -d.Amount), reversed.Deductions.Select(d => d.Amount));
         Assert.Equal(-original.SickHoursEarned, reversed.SickHoursEarned);
         Assert.Equal(-original.SickHours, reversed.SickHours);
+        Assert.Equal(0m, reversed.SickBalanceAfter);
         Assert.Equal(-run.Lines[0].NetPay, reversal.Lines[0].NetPay);
         Assert.Empty(data.Expenses);
     }
