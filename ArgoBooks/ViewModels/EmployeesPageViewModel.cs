@@ -166,17 +166,23 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
     [ObservableProperty]
     private string _emptyMessage = CanadianEmptyMessage;
 
-    private const string CanadianEmptyMessage =
-        "Add the people you pay, then run payroll to work out their deductions. Payroll is Canada only: it uses CRA rates for every province and territory.";
+    private static string CanadianEmptyMessage =>
+        "Add the people you pay, then run payroll to work out their deductions. Payroll is Canada only: it uses CRA rates for every province and territory.".Translate();
 
-    private const string UsEmptyMessage =
-        "Add the people you pay, then run payroll to work out their deductions. Payroll works in every US state, with federal, state and local taxes.";
+    private static string UsEmptyMessage =>
+        "Add the people you pay, then run payroll to work out their deductions. Payroll works in every US state, with federal, state and local taxes.".Translate();
 
     private void RefreshCountryText()
     {
         bool us = PayrollCountry.IsUnitedStates();
-        ProvinceLabel = (us ? "State" : "Province").Translate();
-        EmptyMessage = (us ? UsEmptyMessage : CanadianEmptyMessage).Translate();
+        ProvinceLabel = us ? "State".Translate() : "Province".Translate();
+        EmptyMessage = us ? UsEmptyMessage : CanadianEmptyMessage;
+    }
+
+    protected override void OnLanguageChanged(object? sender, LanguageChangedEventArgs e)
+    {
+        RefreshCountryText();
+        base.OnLanguageChanged(sender, e);
     }
 
     #endregion

@@ -1,6 +1,7 @@
 using System.Reflection;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Services.Payroll.Us;
+using ArgoBooks.Services;
 using ArgoBooks.ViewModels;
 using Xunit;
 
@@ -82,6 +83,64 @@ public class UsPayrollRoutingTests : ModalViewModelTestBase
             var runs = new PayRunsPageViewModel();
             Assert.True(runs.IsUnitedStates);
             Assert.Equal("Unlock Payroll", runs.UnlockTitle);
+            return 0;
+        });
+    }
+
+    private static readonly LanguageChangedEventArgs ToFrench = new("English", "French", "en", "fr");
+
+    private sealed class EmployeesPage : EmployeesPageViewModel
+    {
+        public void ChangeLanguage() => OnLanguageChanged(null, ToFrench);
+    }
+
+    private sealed class PayRunsPage : PayRunsPageViewModel
+    {
+        public void ChangeLanguage() => OnLanguageChanged(null, ToFrench);
+    }
+
+    [Fact]
+    public void LanguageChangeRebuildsTheEmployeesPageText()
+    {
+        Company.Settings.Company.Country = "Canada";
+        PayrollPreview.Enabled = true;
+
+        WithShell(_ =>
+        {
+            var page = new EmployeesPage();
+            Company.Settings.Company.Country = "United States";
+            var changed = new List<string?>();
+            page.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+            page.ChangeLanguage();
+
+            Assert.Contains(nameof(EmployeesPageViewModel.ProvinceLabel), changed);
+            Assert.Contains(nameof(EmployeesPageViewModel.EmptyMessage), changed);
+            page.Cleanup();
+            return 0;
+        });
+    }
+
+    [Fact]
+    public void LanguageChangeRebuildsThePayRunsPageText()
+    {
+        Company.Settings.Company.Country = "Canada";
+        PayrollPreview.Enabled = true;
+
+        WithShell(_ =>
+        {
+            var page = new PayRunsPage();
+            Company.Settings.Company.Country = "United States";
+            var changed = new List<string?>();
+            page.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+            page.ChangeLanguage();
+
+            Assert.Contains(nameof(PayRunsPageViewModel.EmptyMessage), changed);
+            Assert.Contains(nameof(PayRunsPageViewModel.RecordRemittanceTip), changed);
+            Assert.Contains(nameof(PayRunsPageViewModel.YearEndTip), changed);
+            Assert.Contains(nameof(PayRunsPageViewModel.UnlockTitle), changed);
+            page.Cleanup();
             return 0;
         });
     }

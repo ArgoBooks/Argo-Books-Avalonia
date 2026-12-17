@@ -218,23 +218,29 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     [ObservableProperty]
     private string _emptyMessage = CanadianEmptyMessage;
 
-    private const string CanadianEmptyMessage =
-        "Run payroll to work out deductions, produce pay stubs and record the wages. Payroll is Canada only: it uses CRA rates for every province and territory.";
+    private static string CanadianEmptyMessage =>
+        "Run payroll to work out deductions, produce pay stubs and record the wages. Payroll is Canada only: it uses CRA rates for every province and territory.".Translate();
 
-    private const string UsEmptyMessage =
-        "Run payroll to work out deductions, produce pay stubs and record the wages. Payroll works in every US state, with federal, state and local taxes.";
+    private static string UsEmptyMessage =>
+        "Run payroll to work out deductions, produce pay stubs and record the wages. Payroll works in every US state, with federal, state and local taxes.".Translate();
 
     private void RefreshCountryText()
     {
         IsUnitedStates = PayrollCountry.IsUnitedStates();
-        RecordRemittanceTip = (IsUnitedStates
-            ? "Record what you paid each agency, so it is no longer shown as owed"
-            : "Record what you paid CRA, so it is no longer shown as owed").Translate();
-        UnlockTitle = (IsUnitedStates ? "Unlock Payroll" : "Unlock Canadian Payroll").Translate();
+        RecordRemittanceTip = IsUnitedStates
+            ? "Record what you paid each agency, so it is no longer shown as owed".Translate()
+            : "Record what you paid CRA, so it is no longer shown as owed".Translate();
+        UnlockTitle = IsUnitedStates ? "Unlock Payroll".Translate() : "Unlock Canadian Payroll".Translate();
         YearEndTip = IsUnitedStates
             ? "W-2s and the quarterly and annual payroll returns".Translate()
             : "T4 slips and the file CRA needs".Translate();
-        EmptyMessage = (IsUnitedStates ? UsEmptyMessage : CanadianEmptyMessage).Translate();
+        EmptyMessage = IsUnitedStates ? UsEmptyMessage : CanadianEmptyMessage;
+    }
+
+    protected override void OnLanguageChanged(object? sender, LanguageChangedEventArgs e)
+    {
+        RefreshCountryText();
+        base.OnLanguageChanged(sender, e);
     }
 
     #endregion
