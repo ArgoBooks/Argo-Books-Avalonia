@@ -103,12 +103,38 @@ public partial class PaymentModalsViewModel : ViewModelBase
     /// </summary>
     private Payment? _editingPayment;
 
-    private sealed record EditState(string? InvoiceId, DateTimeOffset? Date, string Amount, string PaymentMethod, string ReferenceNumber, string Notes);
+    private sealed record EditState(string? InvoiceId, DateTimeOffset? Date, string Amount, string PaymentMethod, string ReferenceNumber, string Notes, string Allocation);
 
     // The form as the edit modal opened, for change detection.
     private EditState? _original;
 
-    private EditState Capture() => new(ModalInvoiceId, ModalDate, ModalAmount, ModalPaymentMethod, ModalReferenceNumber, ModalNotes);
+    private EditState Capture() => new(ModalInvoiceId, ModalDate, ModalAmount, ModalPaymentMethod, ModalReferenceNumber, ModalNotes,
+        string.Join(";", AllocationRows.Select(r => $"{r.InvoiceId}:{r.IsTicked}:{r.Applied}")));
+
+    /// <summary>The fields an edit changes on one part of a payment, for undo and redo to put back.</summary>
+    private sealed record PartState(
+        string InvoiceId, string CustomerId, DateTime Date, decimal Amount, PaymentMethod PaymentMethod, string? ReferenceNumber,
+        string Notes, string OriginalCurrency, decimal AmountUSD, bool IsPendingConversion, string? GroupId)
+    {
+        public static PartState Of(Payment p) => new(
+            p.InvoiceId, p.CustomerId, p.Date, p.Amount, p.PaymentMethod, p.ReferenceNumber,
+            p.Notes, p.OriginalCurrency, p.AmountUSD, p.IsPendingConversion, p.GroupId);
+
+        public void WriteTo(Payment p)
+        {
+            p.InvoiceId = InvoiceId;
+            p.CustomerId = CustomerId;
+            p.Date = Date;
+            p.Amount = Amount;
+            p.PaymentMethod = PaymentMethod;
+            p.ReferenceNumber = ReferenceNumber;
+            p.Notes = Notes;
+            p.OriginalCurrency = OriginalCurrency;
+            p.AmountUSD = AmountUSD;
+            p.IsPendingConversion = IsPendingConversion;
+            p.GroupId = GroupId;
+        }
+    }
 
     /// <summary>
     /// Returns true if any data has been entered in the Add modal.
@@ -171,6 +197,199 @@ public partial class PaymentModalsViewModel : ViewModelBase
                 }
             }
         }
+    }
+
+    #endregion
+
+    #region Invoices This Payment Pays
+
+    /// <summary>The invoice the payment started from, then the customer's other unpaid ones in its currency, oldest first.</summary>
+    public ObservableCollection<PaymentAllocationRow> AllocationRows { get; } = [];
+
+    /// <summary>The list shows only when there is more than one invoice the payment could pay.</summary>
+    public bool ShowAllocation => AllocationRows.Count > 1 && CanGroup;
+
+    /// <summary>How much of the amount received the ticked invoices take.</summary>
+    [ObservableProperty]
+    private string _appliedSummary = string.Empty;
+
+    [ObservableProperty]
+    private string? _modalAllocationError;
+
+    private string _allocationCurrency = "USD";
+
+    // Set while the rows are filled together, so the summary is worked out once at the end.
+    private bool _fillingRows;
+
+    // Refunds, credit notes, write-offs, online payments and money paid out each settle one invoice, so they are never split.
+    private static bool IsGroupable(Payment payment) =>
+        !payment.IsRefund && !payment.IsCreditNote && !payment.IsBadDebt && payment.Source != PaymentSource.Online && payment.Amount > 0;
+
+    private bool CanGroup => _editingPayment == null || IsGroupable(_editingPayment);
+
+    /// <summary>Every part of the payment being edited, or none while adding.</summary>
+    private List<Payment> EditingParts(CompanyData companyData)
+    {
+        if (_editingPayment == null)
+            return [];
+        if (!IsGroupable(_editingPayment))
+            return [_editingPayment];
+
+        var parts = PaymentGroups.Parts(companyData, PaymentGroups.RecordIdOf(_editingPayment));
+        return parts.Count > 0 ? parts : [_editingPayment];
+    }
+
+    private static bool SameCurrency(Invoice a, Invoice b) =>
+        string.Equals(
+            string.IsNullOrEmpty(a.OriginalCurrency) ? "USD" : a.OriginalCurrency,
+            string.IsNullOrEmpty(b.OriginalCurrency) ? "USD" : b.OriginalCurrency,
+            StringComparison.OrdinalIgnoreCase);
+
+    partial void OnModalInvoiceIdChanged(string? value) => RebuildAllocationRows();
+
+    private void RebuildAllocationRows()
+    {
+        foreach (var row in AllocationRows)
+            row.PropertyChanged -= OnAllocationRowChanged;
+        AllocationRows.Clear();
+
+        var companyData = App.CompanyManager?.CompanyData;
+        var start = string.IsNullOrEmpty(ModalInvoiceId) ? null : companyData?.GetInvoice(ModalInvoiceId);
+        if (companyData != null && start != null)
+        {
+            _allocationCurrency = ResolvePaymentCurrency(companyData);
+            var parts = EditingParts(companyData);
+            var leaveOut = parts.Select(p => p.Id).ToHashSet();
+            var partInvoiceIds = parts.Select(p => p.InvoiceId).ToHashSet();
+            var paymentsByInvoice = companyData.Payments.ToLookup(p => p.InvoiceId);
+            var places = CurrencyInfo.GetByCode(start.OriginalCurrency).DecimalPlaces;
+            // A total can carry a fraction of a cent, and money is paid in whole cents, as IsPaidInFull compares it.
+            decimal OwesOf(Invoice invoice) =>
+                Math.Round(InvoiceTotalsService.Owes(invoice, paymentsByInvoice[invoice.Id], leaveOut), places, MidpointRounding.AwayFromZero);
+
+            AllocationRows.Add(RowFor(start, OwesOf(start), isStart: true));
+            if (CanGroup && !string.IsNullOrEmpty(start.CustomerId))
+            {
+                var others = companyData.Invoices
+                    .Where(i => i.Id != start.Id && i.CustomerId == start.CustomerId && SameCurrency(i, start))
+                    .Select(i => (Invoice: i, Owes: OwesOf(i)))
+                    .Where(x => partInvoiceIds.Contains(x.Invoice.Id)
+                                || (x.Invoice.Status is not (InvoiceStatus.Draft or InvoiceStatus.WrittenOff) && x.Owes > 0))
+                    .OrderBy(x => x.Invoice.IssueDate)
+                    .ThenBy(x => x.Invoice.Id, StringComparer.Ordinal);
+                foreach (var (invoice, owes) in others)
+                    AllocationRows.Add(RowFor(invoice, owes, isStart: false));
+            }
+        }
+
+        foreach (var row in AllocationRows)
+            row.PropertyChanged += OnAllocationRowChanged;
+        OnPropertyChanged(nameof(ShowAllocation));
+        FillAllocationRows();
+    }
+
+    private PaymentAllocationRow RowFor(Invoice invoice, decimal owes, bool isStart) => new()
+    {
+        InvoiceId = invoice.Id,
+        InvoiceNumber = string.IsNullOrEmpty(invoice.InvoiceNumber) ? invoice.Id : invoice.InvoiceNumber,
+        IssueDate = invoice.IssueDate,
+        Owes = owes,
+        OwesFormatted = CurrencyInfo.FormatAmount(owes, _allocationCurrency),
+        IsStartingInvoice = isStart
+    };
+
+    /// <summary>Spreads the amount received over the rows in order, each up to what it owes.</summary>
+    private void FillAllocationRows()
+    {
+        var applied = PaymentAllocation.Fill(ParseAmount(ModalAmount), AllocationRows.Select(r => r.Owes).ToList());
+        SetRows(i => applied[i]);
+    }
+
+    private void SetRows(Func<int, decimal> amountAt)
+    {
+        _fillingRows = true;
+        try
+        {
+            for (var i = 0; i < AllocationRows.Count; i++)
+            {
+                var row = AllocationRows[i];
+                var amount = amountAt(i);
+                row.IsTicked = amount > 0 || row.IsStartingInvoice;
+                row.Applied = AmountText(amount);
+            }
+        }
+        finally
+        {
+            _fillingRows = false;
+        }
+        UpdateAppliedSummary();
+    }
+
+    private void OnAllocationRowChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (!_fillingRows && e.PropertyName is nameof(PaymentAllocationRow.IsTicked) or nameof(PaymentAllocationRow.Applied))
+            UpdateAppliedSummary();
+    }
+
+    private void UpdateAppliedSummary()
+    {
+        AppliedSummary = AllocationRows.Count == 0
+            ? string.Empty
+            : "Applied {0} of {1}".TranslateFormat(
+                CurrencyInfo.FormatAmount(AppliedTotal(), _allocationCurrency),
+                CurrencyInfo.FormatAmount(ParseAmount(ModalAmount), _allocationCurrency));
+    }
+
+    private decimal AppliedTotal() => AllocationRows.Where(r => r.IsTicked).Sum(AppliedOf);
+
+    private static decimal AppliedOf(PaymentAllocationRow row) => Math.Max(0, ParseAmount(row.Applied));
+
+    private static decimal ParseAmount(string? text) => decimal.TryParse(text, out var amount) ? amount : 0m;
+
+    // Two places like the amount box, unless a currency with more needs them for the rows to add up exactly.
+    private static string AmountText(decimal amount) =>
+        amount == Math.Round(amount, 2, MidpointRounding.AwayFromZero) ? amount.ToString("F2") : amount.ToString();
+
+    // Money paid out keeps the single-invoice form, so only money received is split.
+    private bool Allocates(decimal received) => CanGroup && received > 0 && AllocationRows.Count > 0;
+
+    /// <summary>The invoices the payment pays and how much each gets, in list order.</summary>
+    private List<(string InvoiceId, decimal Amount)> PlannedParts(decimal received) =>
+        Allocates(received)
+            ? AllocationRows.Where(r => r.IsTicked && AppliedOf(r) > 0).Select(r => (r.InvoiceId, AppliedOf(r))).ToList()
+            : [(ModalInvoiceId ?? string.Empty, received)];
+
+    /// <summary>Refuses money left over, since there is no customer credit to hold it, and more than an invoice owes.</summary>
+    private bool ValidateAllocation(decimal received)
+    {
+        ModalAllocationError = null;
+        if (!Allocates(received))
+            return true;
+
+        var owed = AllocationRows.Sum(r => r.Owes);
+        var overpaid = AllocationRows.FirstOrDefault(r => r.IsTicked && AppliedOf(r) > r.Owes);
+        var unapplied = received - AppliedTotal();
+        if (received > owed)
+            ModalAllocationError = "That's more than these invoices owe ({0}).".TranslateFormat(CurrencyInfo.FormatAmount(owed, _allocationCurrency));
+        else if (overpaid != null)
+            ModalAllocationError = "{0} owes only {1}.".TranslateFormat(overpaid.InvoiceNumber, overpaid.OwesFormatted);
+        else if (unapplied > 0)
+            ModalAllocationError = "{0} of this payment isn't applied to an invoice.".TranslateFormat(CurrencyInfo.FormatAmount(unapplied, _allocationCurrency));
+        else if (unapplied < 0)
+            ModalAllocationError = "{0} more than this payment is applied to the invoices.".TranslateFormat(CurrencyInfo.FormatAmount(-unapplied, _allocationCurrency));
+
+        // With one invoice the list is hidden, so the reason shows under the amount instead.
+        if (ModalAllocationError != null && !ShowAllocation)
+            ModalAmountError = ModalAllocationError;
+        return ModalAllocationError == null;
+    }
+
+    private static string IdsOf(IEnumerable<Payment> parts) => string.Join(", ", parts.Select(p => p.Id));
+
+    private static void RecalcInvoices(CompanyData companyData, IEnumerable<string> invoiceIds)
+    {
+        foreach (var invoiceId in invoiceIds.Distinct())
+            RecalcInvoiceTotals(companyData, invoiceId);
     }
 
     #endregion
@@ -302,11 +521,22 @@ public partial class PaymentModalsViewModel : ViewModelBase
         if (companyData == null)
             return;
 
+        var received = decimal.Parse(ModalAmount);
+        if (!ValidateAllocation(received))
+            return;
+
+        var planned = PlannedParts(received);
+        if (planned.Count > 1)
+        {
+            await SaveNewGroup(companyData, planned);
+            return;
+        }
+
         var newId = new IdGenerator(companyData).NextPaymentId();
 
         var paymentMethod = PaymentMethodExtensions.ParseDisplayName(ModalPaymentMethod);
 
-        var parsedAmount = decimal.Parse(ModalAmount);
+        var parsedAmount = planned[0].Amount;
         // Tag the payment with the linked invoice's/revenue's currency, not the company display
         // currency, so it counts toward that invoice's totals (docs/Calculations.md §5).
         var currentCurrency = ResolvePaymentCurrency(companyData);
@@ -318,7 +548,7 @@ public partial class PaymentModalsViewModel : ViewModelBase
         var newPayment = new Payment
         {
             Id = newId,
-            InvoiceId = ModalInvoiceId ?? string.Empty,
+            InvoiceId = planned[0].InvoiceId,
             CustomerId = ModalCustomerId ?? string.Empty,
             Date = paymentDate,
             Amount = parsedAmount,
@@ -361,6 +591,71 @@ public partial class PaymentModalsViewModel : ViewModelBase
         CloseAddModal();
     }
 
+    /// <summary>Records one payment per invoice, tied together by the first one's id.</summary>
+    private async Task SaveNewGroup(CompanyData companyData, List<(string InvoiceId, decimal Amount)> planned)
+    {
+        var currency = ResolvePaymentCurrency(companyData);
+        var date = ModalDate?.DateTime ?? DateTime.Today;
+        var rate = await UsdConversion.FetchRateAsync(currency, date);
+        var paymentMethod = PaymentMethodExtensions.ParseDisplayName(ModalPaymentMethod);
+        var referenceNumber = string.IsNullOrWhiteSpace(ModalReferenceNumber) ? null : ModalReferenceNumber.Trim();
+        var notes = ModalNotes.Trim();
+        var ids = new IdGenerator(companyData);
+
+        var parts = planned.Select(plan => new Payment
+        {
+            Id = ids.NextPaymentId(),
+            InvoiceId = plan.InvoiceId,
+            CustomerId = ModalCustomerId ?? string.Empty,
+            Date = date,
+            Amount = plan.Amount,
+            PaymentMethod = paymentMethod,
+            ReferenceNumber = referenceNumber,
+            Notes = notes,
+            CreatedAt = DateTime.UtcNow,
+            OriginalCurrency = currency
+        }).ToList();
+
+        foreach (var part in parts)
+        {
+            part.GroupId = parts[0].Id;
+            UsdConversion.Apply(companyData, part, rate);
+            companyData.Payments.Add(part);
+        }
+        _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.PaymentRecorded);
+        var invoiceIds = parts.Select(p => p.InvoiceId).ToList();
+        RecalcInvoices(companyData, invoiceIds);
+        companyData.MarkAsModified();
+
+        App.UndoRedoManager.RecordAction(new DelegateAction(
+            $"Record payment '{IdsOf(parts)}'",
+            () =>
+            {
+                foreach (var part in parts)
+                {
+                    companyData.Payments.RemoveRecord(part);
+                    ForgetConversion(companyData, part);
+                }
+                RecalcInvoices(companyData, invoiceIds);
+                companyData.MarkAsModified();
+                PaymentSaved?.Invoke(this, EventArgs.Empty);
+            },
+            () =>
+            {
+                foreach (var part in parts)
+                {
+                    companyData.Payments.RestoreRecord(part);
+                    QueueConversion(companyData, part);
+                }
+                RecalcInvoices(companyData, invoiceIds);
+                companyData.MarkAsModified();
+                PaymentSaved?.Invoke(this, EventArgs.Empty);
+            }));
+
+        PaymentSaved?.Invoke(this, EventArgs.Empty);
+        CloseAddModal();
+    }
+
     #endregion
 
     #region Edit Payment
@@ -376,12 +671,13 @@ public partial class PaymentModalsViewModel : ViewModelBase
             return;
 
         _editingPayment = payment;
+        var parts = EditingParts(companyData!);
         LoadInvoiceOptions();
 
         ModalInvoiceId = payment.InvoiceId;
         SelectedInvoice = InvoiceOptions.FirstOrDefault(i => i.Id == payment.InvoiceId);
         ModalCustomerId = payment.CustomerId;
-        ModalAmount = payment.Amount.ToString("F2");
+        ModalAmount = parts.Sum(p => p.Amount).ToString("F2");
         ModalDate = new DateTimeOffset(payment.Date);
         IsPortalPayment = payment.Source == PaymentSource.Online;
         var paymentMethod = payment.PaymentMethod.GetDisplayName();
@@ -389,6 +685,12 @@ public partial class PaymentModalsViewModel : ViewModelBase
         ModalPaymentMethod = paymentMethod;
         ModalReferenceNumber = payment.ReferenceNumber ?? string.Empty;
         ModalNotes = payment.Notes;
+
+        // Rebuilt here as well, since reopening on the same invoice leaves ModalInvoiceId unchanged.
+        RebuildAllocationRows();
+        // The rows show how the payment was split, which can differ from how its amount fills them now.
+        if (CanGroup)
+            SetRows(i => parts.Where(p => p.InvoiceId == AllocationRows[i].InvoiceId).Sum(p => p.Amount));
 
         _original = Capture();
 
@@ -471,36 +773,52 @@ public partial class PaymentModalsViewModel : ViewModelBase
         if (!ValidateModal())
             return;
 
-        var oldInvoiceId = _editingPayment.InvoiceId;
-        var oldCustomerId = _editingPayment.CustomerId;
-        var oldDate = _editingPayment.Date;
-        var oldAmount = _editingPayment.Amount;
-        var oldPaymentMethod = _editingPayment.PaymentMethod;
-        var oldReferenceNumber = _editingPayment.ReferenceNumber;
-        var oldNotesVal = _editingPayment.Notes;
+        var newAmount = decimal.Parse(ModalAmount);
+        if (!ValidateAllocation(newAmount))
+            return;
 
-        var newInvoiceId = ModalInvoiceId ?? string.Empty;
+        var editedPayment = _editingPayment;
+        var existing = EditingParts(companyData);
+        var planned = PlannedParts(newAmount);
+
         var newCustomerId = ModalCustomerId ?? string.Empty;
         var newDate = ModalDate?.DateTime ?? DateTime.Today;
-        var newAmount = decimal.Parse(ModalAmount);
-
-        // Convert to USD for consistent reporting. Tag the payment with the linked invoice's/revenue's
-        // currency, not the company display currency, so it counts toward that invoice's totals (§5).
-        var editCurrentCurrency = ResolvePaymentCurrency(companyData);
-        var newRate = await UsdConversion.FetchRateAsync(editCurrentCurrency, newDate);
-
         var newPaymentMethod = PaymentMethodExtensions.ParseDisplayName(ModalPaymentMethod);
         var newReferenceNumber = string.IsNullOrWhiteSpace(ModalReferenceNumber) ? null : ModalReferenceNumber.Trim();
         var newNotesVal = ModalNotes.Trim();
 
-        // Check if anything actually changed
-        var hasChanges = oldInvoiceId != newInvoiceId ||
-                         oldCustomerId != newCustomerId ||
-                         oldDate != newDate ||
-                         oldAmount != newAmount ||
-                         oldPaymentMethod != newPaymentMethod ||
-                         oldReferenceNumber != newReferenceNumber ||
-                         oldNotesVal != newNotesVal;
+        // A part stays the same record when its invoice is still paid, and a lone payment moved to another invoice stays itself.
+        List<(Payment Part, string InvoiceId, decimal Amount)> kept = [];
+        List<(string InvoiceId, decimal Amount)> addedPlans = [];
+        if (existing.Count == 1 && planned.Count == 1)
+        {
+            kept.Add((existing[0], planned[0].InvoiceId, planned[0].Amount));
+        }
+        else
+        {
+            var unmatched = existing.ToList();
+            foreach (var plan in planned)
+            {
+                var match = unmatched.FirstOrDefault(p => p.InvoiceId == plan.InvoiceId);
+                if (match == null)
+                {
+                    addedPlans.Add(plan);
+                    continue;
+                }
+                unmatched.Remove(match);
+                kept.Add((match, plan.InvoiceId, plan.Amount));
+            }
+        }
+        var removed = existing.Where(p => kept.All(k => k.Part != p)).ToList();
+
+        var hasChanges = removed.Count > 0 || addedPlans.Count > 0 || kept.Any(k =>
+            k.Part.InvoiceId != k.InvoiceId ||
+            k.Part.CustomerId != newCustomerId ||
+            k.Part.Date != newDate ||
+            k.Part.Amount != k.Amount ||
+            k.Part.PaymentMethod != newPaymentMethod ||
+            k.Part.ReferenceNumber != newReferenceNumber ||
+            k.Part.Notes != newNotesVal);
 
         // If nothing changed, just close the modal without recording an action
         if (!hasChanges)
@@ -509,77 +827,98 @@ public partial class PaymentModalsViewModel : ViewModelBase
             return;
         }
 
-        var paymentToEdit2 = _editingPayment;
+        var oldAmount = existing.Sum(p => p.Amount);
         var changes2 = new Dictionary<string, FieldChange>();
-        if (oldDate != newDate) changes2["Date"] = new FieldChange { OldValue = oldDate.ToString("d"), NewValue = newDate.ToString("d") };
+        if (editedPayment.Date != newDate) changes2["Date"] = new FieldChange { OldValue = editedPayment.Date.ToString("d"), NewValue = newDate.ToString("d") };
         if (oldAmount != newAmount) changes2["Amount"] = new FieldChange { OldValue = oldAmount.ToString("F2"), NewValue = newAmount.ToString("F2") };
-        if (oldPaymentMethod != newPaymentMethod) changes2["Payment Method"] = new FieldChange { OldValue = oldPaymentMethod.ToString(), NewValue = newPaymentMethod.ToString() };
-        if (oldReferenceNumber != newReferenceNumber) changes2["Reference"] = new FieldChange { OldValue = oldReferenceNumber ?? "", NewValue = newReferenceNumber ?? "" };
-        if (oldNotesVal != newNotesVal) changes2["Notes"] = new FieldChange { OldValue = oldNotesVal, NewValue = newNotesVal };
+        if (editedPayment.PaymentMethod != newPaymentMethod) changes2["Payment Method"] = new FieldChange { OldValue = editedPayment.PaymentMethod.ToString(), NewValue = newPaymentMethod.ToString() };
+        if (editedPayment.ReferenceNumber != newReferenceNumber) changes2["Reference"] = new FieldChange { OldValue = editedPayment.ReferenceNumber ?? "", NewValue = newReferenceNumber ?? "" };
+        if (editedPayment.Notes != newNotesVal) changes2["Notes"] = new FieldChange { OldValue = editedPayment.Notes, NewValue = newNotesVal };
         if (changes2.Count > 0) App.EventLogService?.SetPendingChanges(changes2);
-        var oldOriginalCurrency = paymentToEdit2.OriginalCurrency;
-        var oldAmountUSD = paymentToEdit2.AmountUSD;
-        var oldIsPending = paymentToEdit2.IsPendingConversion;
-        var queueKey = UsdConversion.KeyOf(paymentToEdit2);
-        var originalQueued = UsdConversion.Snapshot(companyData, [queueKey]);
 
-        paymentToEdit2.InvoiceId = newInvoiceId;
-        paymentToEdit2.CustomerId = newCustomerId;
-        paymentToEdit2.Date = newDate;
-        paymentToEdit2.Amount = newAmount;
-        paymentToEdit2.PaymentMethod = newPaymentMethod;
-        paymentToEdit2.ReferenceNumber = newReferenceNumber;
-        paymentToEdit2.Notes = newNotesVal;
-        paymentToEdit2.OriginalCurrency = editCurrentCurrency;
-        UsdConversion.Apply(companyData, paymentToEdit2, newRate);
-        var newAmountUSD = paymentToEdit2.AmountUSD;
-        var newIsPending = paymentToEdit2.IsPendingConversion;
-        var editedQueued = UsdConversion.Snapshot(companyData, [queueKey]);
+        // Convert to USD for consistent reporting. Tag the payment with the linked invoice's/revenue's
+        // currency, not the company display currency, so it counts toward that invoice's totals (§5).
+        var editCurrentCurrency = ResolvePaymentCurrency(companyData);
+        var newRate = await UsdConversion.FetchRateAsync(editCurrentCurrency, newDate);
 
-        // Recalc both invoices when the payment moves between them; recalc
-        // just the one when only the amount/details changed. See §5.
-        RecalcInvoiceTotals(companyData, oldInvoiceId);
-        if (newInvoiceId != oldInvoiceId)
-            RecalcInvoiceTotals(companyData, newInvoiceId);
+        var ids = new IdGenerator(companyData);
+        // The group's bank match is read from its first part, so a part joining it takes that match.
+        var matchedFrom = existing[0];
+        var added = addedPlans.Select(plan => new Payment
+        {
+            Id = ids.NextPaymentId(),
+            InvoiceId = plan.InvoiceId,
+            Amount = plan.Amount,
+            CreatedAt = DateTime.UtcNow,
+            BankMatched = matchedFrom.BankMatched,
+            BankMatchedDate = matchedFrom.BankMatchedDate,
+            BankMatchedLineId = matchedFrom.BankMatchedLineId
+        }).ToList();
+        var groupId = kept.Count + added.Count > 1 ? editedPayment.GroupId ?? editedPayment.Id : null;
+
+        var before = existing.ToDictionary(p => p, PartState.Of);
+        var queueKeys = existing.Concat(added).Select(UsdConversion.KeyOf).ToList();
+        var originalQueued = UsdConversion.Snapshot(companyData, queueKeys);
+        var touchedInvoiceIds = existing.Select(p => p.InvoiceId).Concat(planned.Select(p => p.InvoiceId)).Distinct().ToList();
+
+        void Write(Payment part, string invoiceId, decimal amount)
+        {
+            part.InvoiceId = invoiceId;
+            part.CustomerId = newCustomerId;
+            part.Date = newDate;
+            part.Amount = amount;
+            part.PaymentMethod = newPaymentMethod;
+            part.ReferenceNumber = newReferenceNumber;
+            part.Notes = newNotesVal;
+            part.OriginalCurrency = editCurrentCurrency;
+            if (groupId != null)
+                part.GroupId = groupId;
+            UsdConversion.Apply(companyData, part, newRate);
+        }
+
+        foreach (var (part, invoiceId, amount) in kept)
+            Write(part, invoiceId, amount);
+        foreach (var part in added)
+        {
+            Write(part, part.InvoiceId, part.Amount);
+            companyData.Payments.Add(part);
+        }
+        foreach (var part in removed)
+        {
+            companyData.Payments.RemoveRecord(part);
+            ForgetConversion(companyData, part);
+        }
+        var after = kept.Select(k => k.Part).Concat(added).ToDictionary(p => p, PartState.Of);
+        var editedQueued = UsdConversion.Snapshot(companyData, queueKeys);
+
+        RecalcInvoices(companyData, touchedInvoiceIds);
         companyData.MarkAsModified();
 
         App.UndoRedoManager.RecordAction(new DelegateAction(
-            $"Edit payment '{paymentToEdit2.Id}'",
+            $"Edit payment '{IdsOf(existing.Concat(added))}'",
             () =>
             {
-                paymentToEdit2.InvoiceId = oldInvoiceId;
-                paymentToEdit2.CustomerId = oldCustomerId;
-                paymentToEdit2.Date = oldDate;
-                paymentToEdit2.Amount = oldAmount;
-                paymentToEdit2.PaymentMethod = oldPaymentMethod;
-                paymentToEdit2.ReferenceNumber = oldReferenceNumber;
-                paymentToEdit2.Notes = oldNotesVal;
-                paymentToEdit2.OriginalCurrency = oldOriginalCurrency;
-                paymentToEdit2.AmountUSD = oldAmountUSD;
-                paymentToEdit2.IsPendingConversion = oldIsPending;
-                UsdConversion.Restore(companyData, [queueKey], originalQueued);
-                RecalcInvoiceTotals(companyData, newInvoiceId);
-                if (newInvoiceId != oldInvoiceId)
-                    RecalcInvoiceTotals(companyData, oldInvoiceId);
+                foreach (var part in added)
+                    companyData.Payments.RemoveRecord(part);
+                foreach (var part in removed)
+                    companyData.Payments.RestoreRecord(part);
+                foreach (var (part, state) in before)
+                    state.WriteTo(part);
+                UsdConversion.Restore(companyData, queueKeys, originalQueued);
+                RecalcInvoices(companyData, touchedInvoiceIds);
                 companyData.MarkAsModified();
                 PaymentSaved?.Invoke(this, EventArgs.Empty);
             },
             () =>
             {
-                paymentToEdit2.InvoiceId = newInvoiceId;
-                paymentToEdit2.CustomerId = newCustomerId;
-                paymentToEdit2.Date = newDate;
-                paymentToEdit2.Amount = newAmount;
-                paymentToEdit2.PaymentMethod = newPaymentMethod;
-                paymentToEdit2.ReferenceNumber = newReferenceNumber;
-                paymentToEdit2.Notes = newNotesVal;
-                paymentToEdit2.OriginalCurrency = editCurrentCurrency;
-                paymentToEdit2.AmountUSD = newAmountUSD;
-                paymentToEdit2.IsPendingConversion = newIsPending;
-                UsdConversion.Restore(companyData, [queueKey], editedQueued);
-                RecalcInvoiceTotals(companyData, oldInvoiceId);
-                if (newInvoiceId != oldInvoiceId)
-                    RecalcInvoiceTotals(companyData, newInvoiceId);
+                foreach (var part in removed)
+                    companyData.Payments.RemoveRecord(part);
+                foreach (var part in added)
+                    companyData.Payments.RestoreRecord(part);
+                foreach (var (part, state) in after)
+                    state.WriteTo(part);
+                UsdConversion.Restore(companyData, queueKeys, editedQueued);
+                RecalcInvoices(companyData, touchedInvoiceIds);
                 companyData.MarkAsModified();
                 PaymentSaved?.Invoke(this, EventArgs.Empty);
             }));
@@ -599,8 +938,16 @@ public partial class PaymentModalsViewModel : ViewModelBase
             if (item == null)
                 return;
 
-            var isWriteOff = App.CompanyManager?.CompanyData?.Payments.FirstOrDefault(p => p.Id == item.Id)?.IsBadDebt == true;
-            var confirmed = isWriteOff
+            var shownData = App.CompanyManager?.CompanyData;
+            var shownPayment = shownData?.Payments.FirstOrDefault(p => p.Id == item.Id);
+            var isWriteOff = shownPayment?.IsBadDebt == true;
+            var shownParts = shownData != null && shownPayment != null
+                ? PaymentGroups.Parts(shownData, PaymentGroups.RecordIdOf(shownPayment))
+                : [];
+            var confirmed = shownParts.Count > 1
+                ? await ConfirmDeleteAsync("Delete Payment".Translate(),
+                    "This payment covers {0} invoices: {1}. Deleting it removes it from all of them.".TranslateFormat(shownParts.Count, InvoiceNumbers(shownData!, shownParts)))
+                : isWriteOff
                 ? await ConfirmDeleteAsync("Remove Write-off".Translate(),
                     "Remove this write-off? The invoice will count as owed again.".Translate())
                 : await ConfirmDeleteAsync("Delete Payment".Translate(),
@@ -616,6 +963,13 @@ public partial class PaymentModalsViewModel : ViewModelBase
             if (payment == null)
             {
                 PaymentDeleted?.Invoke(this, EventArgs.Empty);
+                return;
+            }
+
+            var parts = PaymentGroups.Parts(companyData, PaymentGroups.RecordIdOf(payment));
+            if (parts.Count > 1)
+            {
+                DeleteParts(companyData, parts);
                 return;
             }
 
@@ -644,6 +998,47 @@ public partial class PaymentModalsViewModel : ViewModelBase
         {
             App.ErrorLogger?.LogError(ex, ErrorCategory.UI, "Payment.OpenDeleteConfirm");
         }
+    }
+
+    private static string InvoiceNumbers(CompanyData companyData, IEnumerable<Payment> parts) =>
+        string.Join(", ", parts.Select(p => companyData.GetInvoice(p.InvoiceId)?.InvoiceNumber is { Length: > 0 } number ? number : p.InvoiceId));
+
+    /// <summary>Removes every part of a payment in one undo step, with their queued conversions.</summary>
+    private void DeleteParts(CompanyData companyData, List<Payment> parts)
+    {
+        var queueKeys = parts.Select(UsdConversion.KeyOf).ToList();
+        var invoiceIds = parts.Select(p => p.InvoiceId).ToList();
+        List<PendingConversion> queued = [];
+
+        void Remove()
+        {
+            foreach (var part in parts)
+                companyData.Payments.RemoveRecord(part);
+            queued = UsdConversion.Snapshot(companyData, queueKeys);
+            UsdConversion.Restore(companyData, queueKeys, []);
+            RecalcInvoices(companyData, invoiceIds);
+            companyData.MarkAsModified();
+        }
+
+        Remove();
+        App.UndoRedoManager.RecordAction(new DelegateAction(
+            $"Delete payment '{IdsOf(parts)}'",
+            () =>
+            {
+                foreach (var part in parts)
+                    companyData.Payments.RestoreRecord(part);
+                UsdConversion.Restore(companyData, queueKeys, queued);
+                RecalcInvoices(companyData, invoiceIds);
+                companyData.MarkAsModified();
+                PaymentDeleted?.Invoke(this, EventArgs.Empty);
+            },
+            () =>
+            {
+                Remove();
+                PaymentDeleted?.Invoke(this, EventArgs.Empty);
+            }));
+
+        PaymentDeleted?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>
@@ -713,6 +1108,8 @@ public partial class PaymentModalsViewModel : ViewModelBase
         {
             ModalAmountError = null;
         }
+        ModalAllocationError = null;
+        FillAllocationRows();
     }
 
     #endregion
@@ -738,6 +1135,7 @@ public partial class PaymentModalsViewModel : ViewModelBase
     {
         ModalInvoiceError = null;
         ModalAmountError = null;
+        ModalAllocationError = null;
     }
 
     private bool ValidateModal()

@@ -1504,6 +1504,18 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         };
     }
 
+    // A part names the whole payment, so its amount isn't taken for everything the customer paid.
+    private static string PartOfLargerPayment(Payment payment)
+    {
+        if (payment.GroupId == null || App.CompanyManager?.CompanyData is not { } data)
+            return string.Empty;
+
+        var parts = PaymentGroups.Parts(data, payment.GroupId);
+        return parts.Count < 2
+            ? string.Empty
+            : ", part of a {0} payment for {1} invoices".TranslateFormat(CurrencyService.Format(parts.Sum(p => p.Amount)), parts.Count);
+    }
+
     public void OpenHistoryModal(InvoiceDisplayItem? item)
     {
         if (item == null) return;
@@ -1547,7 +1559,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                     ? "Written off: {0}".TranslateFormat(CurrencyService.Format(Math.Abs(payment.Amount)))
                     : payment.IsCreditNote
                     ? $"Credit note of {CurrencyService.Format(Math.Abs(payment.Amount))} for returned items"
-                    : $"Payment of {CurrencyService.Format(payment.Amount)} received via {payment.PaymentMethod}",
+                    : $"Payment of {CurrencyService.Format(payment.Amount)} received via {payment.PaymentMethod}" + PartOfLargerPayment(payment),
                 DateTime = payment.Date,
                 PaymentId = payment.Id,
                 CanEditPayment = canEdit,
