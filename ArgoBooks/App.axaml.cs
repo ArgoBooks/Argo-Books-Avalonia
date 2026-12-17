@@ -235,6 +235,7 @@ public partial class App : Application
     public static MileagePageViewModel? MileagePageViewModel => _mileagePageViewModel;
     public static SalesTaxModalsViewModel? SalesTaxModalsViewModel => _appShellViewModel?.SalesTaxModalsViewModel;
     public static PayrollModalsViewModel? PayrollModalsViewModel => _appShellViewModel?.PayrollModalsViewModel;
+    public static UsEmployeeModalViewModel? UsEmployeeModalViewModel => _appShellViewModel?.UsEmployeeModalViewModel;
 
     public static PayRunModalsViewModel? PayRunModalsViewModel => _appShellViewModel?.PayRunModalsViewModel;
 

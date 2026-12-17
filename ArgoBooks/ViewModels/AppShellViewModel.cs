@@ -43,6 +43,7 @@ public partial class AppShellViewModel : ViewModelBase
     private MileagePayBackViewModel? _mileagePayBackViewModel;
     private SalesTaxModalsViewModel? _salesTaxModalsViewModel;
     private PayrollModalsViewModel? _payrollModalsViewModel;
+    private UsEmployeeModalViewModel? _usEmployeeModalViewModel;
     private PayRunModalsViewModel? _payRunModalsViewModel;
     private YearEndModalViewModel? _yearEndModalViewModel;
     private ContractorSlipsModalViewModel? _contractorSlipsModalViewModel;
@@ -510,6 +511,19 @@ public partial class AppShellViewModel : ViewModelBase
                 OnPropertyChanged();
             }
             return _payrollModalsViewModel;
+        }
+    }
+
+    public UsEmployeeModalViewModel UsEmployeeModalViewModel
+    {
+        get
+        {
+            if (_usEmployeeModalViewModel == null)
+            {
+                _usEmployeeModalViewModel = new UsEmployeeModalViewModel();
+                OnPropertyChanged();
+            }
+            return _usEmployeeModalViewModel;
         }
     }
 

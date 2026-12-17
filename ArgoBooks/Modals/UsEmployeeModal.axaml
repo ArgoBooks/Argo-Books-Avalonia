@@ -1,0 +1,264 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:loc="using:ArgoBooks.Localization"
+             xmlns:behaviors="using:ArgoBooks.Behaviors"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="700"
+             x:Class="ArgoBooks.Modals.UsEmployeeModal"
+             x:DataType="vm:UsEmployeeModalViewModel">
+
+    <Design.DataContext>
+        <vm:UsEmployeeModalViewModel />
+    </Design.DataContext>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}"
+                               ClosingCommand="{Binding RequestCloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="680" MaxHeight="760">
+                    <Grid RowDefinitions="Auto,Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0"
+                                              Title="{Binding ModalTitle}"
+                                              CloseCommand="{Binding RequestCloseCommand}" />
+
+                        <TabControl Grid.Row="1" Classes="page-tabs" Margin="24,0,24,0" Padding="0"
+                                    SelectedIndex="{Binding SelectedTabIndex}">
+                            <TabItem Header="{loc:Loc 'Details'}" />
+                            <TabItem Header="{loc:Loc 'Tax forms'}" />
+                            <TabItem Header="{loc:Loc 'Deductions'}" />
+                            <TabItem Header="{loc:Loc 'Sick leave'}" />
+                            <TabItem Header="{loc:Loc 'Earlier this year'}" />
+                        </TabControl>
+
+                        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24" Spacing="18">
+
+                                <!-- Details -->
+                                <StackPanel Spacing="18" IsVisible="{Binding IsDetailsTab}">
+
+                                    <Grid ColumnDefinitions="*,16,*">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}"><Run Text="{loc:Loc 'Name'}" /><Run Text=" *" Foreground="{DynamicResource ErrorBrush}" /></TextBlock>
+                                            <TextBox Text="{Binding Name, Mode=TwoWay}" Classes="form-input"
+                                                     PlaceholderText="{loc:Loc 'Jordan Fielding'}" />
+                                            <TextBlock TextWrapping="Wrap" Text="{Binding NameError}" FontSize="12"
+                                                   Foreground="{DynamicResource ErrorBrush}"
+                                                   IsVisible="{Binding NameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6">
+                                            <TextBlock Text="{loc:Loc 'Employee number'}" FontSize="13" FontWeight="Medium"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <TextBox Text="{Binding EmployeeNumber, Mode=TwoWay}" Classes="form-input"
+                                                     PlaceholderText="{loc:Loc 'Optional, e.g. E-014'}" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <Grid ColumnDefinitions="*,16,*">
+                                        <StackPanel Grid.Column="0" Spacing="8">
+                                            <TextBlock FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}"><Run Text="{loc:Loc 'Pay'}" /><Run Text=" *" Foreground="{DynamicResource ErrorBrush}" /></TextBlock>
+                                            <StackPanel Orientation="Horizontal" Spacing="16">
+                                                <RadioButton GroupName="UsPayType" Content="{loc:Loc 'Salary'}"
+                                                             IsChecked="{Binding IsSalaried, Mode=TwoWay}" />
+                                                <RadioButton GroupName="UsPayType" Content="{loc:Loc 'Hourly'}"
+                                                             IsChecked="{Binding !IsSalaried}" />
+                                            </StackPanel>
+                                            <TextBox Text="{Binding PayRate, Mode=TwoWay}"
+                                                     Classes="form-input"
+                                                     PlaceholderText="0.00"
+                                                     behaviors:CurrencyInputBehavior.FormatAsCurrency="True"
+                                                     MaxLength="16" />
+                                            <TextBlock Text="{Binding PayRateHint}" FontSize="12"
+                                                       Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            <TextBlock TextWrapping="Wrap" Text="{Binding PayRateError}" FontSize="12"
+                                                   Foreground="{DynamicResource ErrorBrush}"
+                                                   IsVisible="{Binding PayRateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6">
+                                            <TextBlock Text="{loc:Loc 'Pay frequency'}" FontSize="13" FontWeight="Medium"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <ComboBox ItemsSource="{Binding Frequencies}"
+                                                      SelectedItem="{Binding PayFrequency, Mode=TwoWay}"
+                                                      Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <!-- Where they work -->
+                                    <StackPanel Spacing="12">
+                                        <TextBlock Text="{loc:Loc 'Where they work'}" FontSize="14" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <StackPanel Spacing="6">
+                                            <TextBlock Text="{loc:Loc 'Street address'}" FontSize="13" FontWeight="Medium"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <TextBox Text="{Binding WorkStreet, Mode=TwoWay}" Classes="form-input"
+                                                     PlaceholderText="{loc:Loc 'Enter street address'}" MaxLength="200" />
+                                        </StackPanel>
+                                        <Grid ColumnDefinitions="*,16,*,16,*">
+                                            <StackPanel Grid.Column="0" Spacing="6">
+                                                <TextBlock Text="{loc:Loc 'City'}" FontSize="13" FontWeight="Medium"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <TextBox Text="{Binding WorkCity, Mode=TwoWay}" Classes="form-input"
+                                                         PlaceholderText="{loc:Loc 'Enter city'}" MaxLength="100" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Spacing="6">
+                                                <TextBlock Text="{loc:Loc 'State'}" FontSize="13" FontWeight="Medium"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <controls:RegionInput Country="United States" Value="{Binding WorkState, Mode=TwoWay}" />
+                                                <TextBlock TextWrapping="Wrap" Text="{Binding WorkStateError}" FontSize="12"
+                                                   Foreground="{DynamicResource ErrorBrush}"
+                                                   IsVisible="{Binding WorkStateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="4" Spacing="6">
+                                                <TextBlock Text="{loc:Loc 'ZIP code'}" FontSize="13" FontWeight="Medium"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <TextBox Text="{Binding WorkZip, Mode=TwoWay}" Classes="form-input"
+                                                         PlaceholderText="{loc:Loc 'Enter ZIP code'}" MaxLength="10" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                <!-- Work local tax -->
+                                <StackPanel Spacing="8" IsVisible="{Binding ShowWorkAreas}">
+                                    <TextBlock Text="{loc:Loc 'Local tax where they work'}" FontSize="13" FontWeight="Medium"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <TextBlock Text="{Binding WorkSingleAreaText}" FontSize="14"
+                                               Foreground="{DynamicResource TextPrimaryBrush}"
+                                               IsVisible="{Binding WorkSingleAreaText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    <Grid ColumnDefinitions="*,16,Auto" IsVisible="{Binding ShowWorkAreaList}">
+                                        <ItemsControl Grid.Column="0" ItemsSource="{Binding WorkAreaChoices}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="vm:UsLocalAreaChoice">
+                                                    <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" Content="{Binding Label}" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <StackPanel Grid.Column="2" Spacing="4" MaxWidth="200" VerticalAlignment="Top">
+                                            <Button Classes="secondary-button" Content="{loc:Loc 'Find from address'}"
+                                                    Command="{Binding FindWorkAreaFromAddressCommand}" />
+                                            <TextBlock Text="{loc:Loc 'Sends this address to the US Census Bureau to find the exact tax area.'}"
+                                                       FontSize="12" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Text="{Binding WorkAreasNote}" FontSize="12" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextTertiaryBrush}"
+                                               IsVisible="{Binding WorkAreasNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </StackPanel>
+
+                                    </StackPanel>
+
+                                    <!-- Where they live -->
+                                    <StackPanel Spacing="12">
+                                        <controls:AddressFields Heading="{loc:Loc 'Where they live'}"
+                                                                Street="{Binding HomeStreet, Mode=TwoWay}"
+                                                                City="{Binding HomeCity, Mode=TwoWay}"
+                                                                Region="{Binding HomeState, Mode=TwoWay}"
+                                                                PostalCode="{Binding HomeZip, Mode=TwoWay}"
+                                                                Country="{Binding HomeCountry, Mode=TwoWay}" />
+
+                                <!-- Home local tax -->
+                                <StackPanel Spacing="8" IsVisible="{Binding ShowHomeAreas}">
+                                    <TextBlock Text="{loc:Loc 'Local tax where they live'}" FontSize="13" FontWeight="Medium"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <TextBlock Text="{Binding HomeSingleAreaText}" FontSize="14"
+                                               Foreground="{DynamicResource TextPrimaryBrush}"
+                                               IsVisible="{Binding HomeSingleAreaText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    <Grid ColumnDefinitions="*,16,Auto" IsVisible="{Binding ShowHomeAreaList}">
+                                        <ItemsControl Grid.Column="0" ItemsSource="{Binding HomeAreaChoices}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="vm:UsLocalAreaChoice">
+                                                    <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" Content="{Binding Label}" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <StackPanel Grid.Column="2" Spacing="4" MaxWidth="200" VerticalAlignment="Top">
+                                            <Button Classes="secondary-button" Content="{loc:Loc 'Find from address'}"
+                                                    Command="{Binding FindHomeAreaFromAddressCommand}" />
+                                            <TextBlock Text="{loc:Loc 'Sends this address to the US Census Bureau to find the exact tax area.'}"
+                                                       FontSize="12" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Text="{Binding HomeAreasNote}" FontSize="12" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextTertiaryBrush}"
+                                               IsVisible="{Binding HomeAreasNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </StackPanel>
+
+                                        <StackPanel Spacing="4" IsVisible="{Binding ShowHomeCertificate}">
+                                            <CheckBox IsChecked="{Binding HomeStateCertificateFiled, Mode=TwoWay}"
+                                                      Content="{Binding HomeCertificateText}" />
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="{loc:Loc 'Social Security number'}" FontSize="13" FontWeight="Medium"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <!-- Masked, as an employee list is often shown on a shared screen. -->
+                                        <TextBox Text="{Binding Ssn, Mode=TwoWay}" Classes="form-input"
+                                                 PasswordChar="*" MaxLength="11"
+                                                 PlaceholderText="000 00 0000" />
+                                        <TextBlock TextWrapping="Wrap" Text="{Binding SsnError}" FontSize="12"
+                                                   Foreground="{DynamicResource ErrorBrush}"
+                                                   IsVisible="{Binding SsnError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </StackPanel>
+
+                                    <Grid ColumnDefinitions="*,16,*">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Text="{loc:Loc 'Start date'}" FontSize="13" FontWeight="Medium"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <DatePicker SelectedDate="{Binding StartDate, Mode=TwoWay}"
+                                                        Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6">
+                                            <TextBlock Text="{loc:Loc 'End date'}" FontSize="13" FontWeight="Medium"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <DatePicker SelectedDate="{Binding EndDate, Mode=TwoWay}"
+                                                        Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
+                                            <TextBlock Text="{loc:Loc 'Their last day, if they have left.'}"
+                                                       FontSize="12" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            <TextBlock TextWrapping="Wrap" Text="{Binding EndDateError}" FontSize="12"
+                                                   Foreground="{DynamicResource ErrorBrush}"
+                                                   IsVisible="{Binding EndDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="{loc:Loc 'Notes'}" FontSize="13" FontWeight="Medium"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBox Text="{Binding Notes, Mode=TwoWay}" Classes="form-input"
+                                                 AcceptsReturn="True" TextWrapping="Wrap" MinHeight="70" MaxLength="500" />
+                                    </StackPanel>
+
+                                    <!-- New hire reporting -->
+                                    <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16"
+                                            IsVisible="{Binding ShowNewHireNote}">
+                                        <StackPanel Spacing="6">
+                                            <TextBlock Text="{Binding NewHireNote}" FontSize="13" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <Button Classes="secondary-button" HorizontalAlignment="Left"
+                                                    Content="{loc:Loc 'Open the state new hire page'}"
+                                                    Command="{Binding OpenNewHireLinkCommand}" />
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="3">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Cancel}"
+                                        Command="{Binding CloseCommand}" />
+                                <Button Classes="primary-button" Content="{loc:Loc Save}"
+                                        Command="{Binding SaveCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>
