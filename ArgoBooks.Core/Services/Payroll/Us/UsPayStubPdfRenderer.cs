@@ -75,8 +75,7 @@ public static class UsPayStubPdfRenderer
 
         stub.Header.Add(company.Name);
         AddIfAny(stub.Header, company.Address);
-        AddIfAny(stub.Header, string.Join(", ", new[] { company.City, company.ProvinceState, company.PostalCode }
-            .Where(s => !string.IsNullOrWhiteSpace(s))));
+        AddIfAny(stub.Header, CityLine(company.City, company.ProvinceState, company.PostalCode));
 
         stub.Employee.Add(line.EmployeeName);
 
@@ -84,8 +83,7 @@ public static class UsPayStubPdfRenderer
         {
             var home = employee.Address;
             AddIfAny(stub.Employee, home.Street);
-            AddIfAny(stub.Employee, string.Join(", ", new[] { home.City, home.State, home.ZipCode }
-                .Where(s => !string.IsNullOrWhiteSpace(s))));
+            AddIfAny(stub.Employee, CityLine(home.City, home.State, home.ZipCode));
         }
 
         string ssn = new string((employee?.Us?.Ssn ?? string.Empty).Where(char.IsDigit).ToArray());
@@ -109,7 +107,7 @@ public static class UsPayStubPdfRenderer
 
         if (us.OvertimePay != 0 || us.OvertimeHours != 0)
         {
-            earnings.Add(new("Overtime pay", Hours(us.OvertimeHours), hourly ? Money(rate * 1.5m, symbol) : "",
+            earnings.Add(new("Overtime pay", Hours(us.OvertimeHours), us.OvertimeHours > 0 ? Money(Math.Round(us.OvertimePay / us.OvertimeHours, 2), symbol) : "",
                 Money(us.OvertimePay, symbol), Money(ytdLines.Sum(l => l.Us?.OvertimePay ?? 0m), symbol)));
         }
 
@@ -234,10 +232,10 @@ public static class UsPayStubPdfRenderer
                     c.Item().PaddingTop(2).Row(r =>
                     {
                         r.RelativeItem();
-                        r.ConstantItem(50).AlignRight().Text("Hours").FontSize(8).FontColor(Colors.Grey.Darken1);
-                        r.ConstantItem(65).AlignRight().Text("Rate").FontSize(8).FontColor(Colors.Grey.Darken1);
-                        r.ConstantItem(85).AlignRight().Text("This period").FontSize(8).FontColor(Colors.Grey.Darken1);
-                        r.ConstantItem(90).AlignRight().Text("Year to date").FontSize(8).FontColor(Colors.Grey.Darken1);
+                        r.ConstantItem(50).AlignRight().Text(section.Rows.Any(x => x.Hours.Length > 0) ? "Hours" : "").FontSize(8).FontColor(Colors.Grey.Darken1);
+                        r.ConstantItem(65).AlignRight().Text(section.Rows.Any(x => x.Rate.Length > 0) ? "Rate" : "").FontSize(8).FontColor(Colors.Grey.Darken1);
+                        r.ConstantItem(85).AlignRight().Text(section.Rows.Any(x => x.Current.Length > 0) ? "This period" : "").FontSize(8).FontColor(Colors.Grey.Darken1);
+                        r.ConstantItem(90).AlignRight().Text(section.Rows.Any(x => x.Ytd.Length > 0) ? "Year to date" : "").FontSize(8).FontColor(Colors.Grey.Darken1);
                     });
                     c.Item().PaddingTop(4).Column(rows =>
                     {
@@ -285,6 +283,14 @@ public static class UsPayStubPdfRenderer
         {
             text.FontColor(Colors.Grey.Darken3);
         }
+    }
+
+    // A US address has no comma before the ZIP code.
+    private static string CityLine(string? city, string? state, string? zip)
+    {
+        string region = string.Join(" ", new[] { state, zip }.Where(s => !string.IsNullOrWhiteSpace(s)));
+
+        return string.Join(", ", new[] { city, region }.Where(s => !string.IsNullOrWhiteSpace(s)));
     }
 
     private static void AddIfAny(List<string> list, string? value)

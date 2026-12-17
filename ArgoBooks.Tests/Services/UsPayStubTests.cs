@@ -97,7 +97,8 @@ public class UsPayStubTests
         var (data, run, line) = Sample();
         string tracked = string.Join("\n", UsPayStubPdfRenderer.Lines(data, run, line));
         Assert.Contains("SICK LEAVE", tracked);
-        Assert.Contains("Available | 12", tracked);
+        Assert.Contains("Available | 12" + "\n", tracked + "\n");
+        Assert.DoesNotContain("Available | 12.", tracked);
 
         var (data2, run2, line2) = Sample(sick: false);
         Assert.DoesNotContain("SICK LEAVE", string.Join("\n", UsPayStubPdfRenderer.Lines(data2, run2, line2)));
@@ -123,6 +124,25 @@ public class UsPayStubTests
         string text = string.Join("\n", UsPayStubPdfRenderer.Lines(data, run, line));
 
         Assert.Contains("Gross pay | $1,700.00 | $2,700.00", text);
+    }
+
+    [Fact]
+    public void AddressesHaveNoCommaBeforeZip()
+    {
+        var (data, run, line) = Sample();
+        string text = string.Join("\n", UsPayStubPdfRenderer.Lines(data, run, line));
+
+        Assert.Contains("Austin, TX 73301", text);
+        Assert.DoesNotContain("TX, 73301", text);
+    }
+
+    [Fact]
+    public void OvertimeRateComesFromThePay()
+    {
+        var (data, run, line) = Sample();
+        string text = string.Join("\n", UsPayStubPdfRenderer.Lines(data, run, line));
+
+        Assert.Contains("Overtime pay | 2 | $30.00 | $60.00", text);
     }
 
     [Fact]
