@@ -57,7 +57,7 @@
                              ToggleColumnMenuCommand="{Binding ToggleColumnMenuCommand}"
                              EmptyIcon="{x:Static icons:Icons.Gauge}"
                              EmptyTitle="{Binding EmptyTitle}"
-                             EmptyMessage="{loc:Loc 'Add a trip each time you drive for the business. Your phone can add them too.'}">
+                             EmptyMessage="{loc:Loc 'Add a trip each time you drive for the business.'}">
 
                 <table:ArgoTable.ExtraButtonsContent>
                     <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
