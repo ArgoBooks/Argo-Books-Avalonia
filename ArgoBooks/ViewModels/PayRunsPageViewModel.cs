@@ -5,6 +5,7 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Payroll;
+using ArgoBooks.Core.Services.Payroll.Us;
 using ArgoBooks.Core.Utilities;
 using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
@@ -458,7 +459,9 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         List<(PayRunLine Line, string? ExpenseId)> expenseIds =
             run.Lines.Select(l => (l, l.ExpenseId)).ToList();
 
-        PayRun? reversal = _payroll.Void(data, run);
+        PayRun? reversal = PayrollCountry.IsUnitedStates(data)
+            ? new UsPayrollService().Void(data, run)
+            : _payroll.Void(data, run);
         if (reversal == null)
         {
             return;

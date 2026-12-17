@@ -237,7 +237,8 @@ public class PayRunLine
 
     public decimal TotalRemittance =>
         CppEmployee + CppEmployer + Cpp2Employee + Cpp2Employer
-        + EiEmployee + EiEmployer + QpipEmployee + QpipEmployer + FederalTax + ProvincialTax;
+        + EiEmployee + EiEmployer + QpipEmployee + QpipEmployer + FederalTax + ProvincialTax
+        + (Us?.DeductedFromPay ?? 0m) + (Us?.EmployerShare ?? 0m);
 
     /// <summary>
     /// The part of <see cref="TotalRemittance"/> paid to Revenu Quebec rather than CRA: Quebec
@@ -258,5 +259,5 @@ public class PayRunLine
     [JsonIgnore]
     public decimal EmployerShare => CppEmployer + Cpp2Employer + EiEmployer + QpipEmployer;
 
-    public decimal TotalCost => GrossPay + EmployerShare;
+    public decimal TotalCost => GrossPay + EmployerShare + (Us?.EmployerShare ?? 0m);
 }

@@ -111,11 +111,11 @@ public class UsPayrollService(IUsPayrollCalculator? calculator = null, IUsLocalA
 
     /// <summary>What the employees have deducted from their pay, taxes and deductions together.</summary>
     public static decimal DeductedFromPay(PayRun run) =>
-        run.Lines.Where(l => l.Us != null).Sum(l => l.Us!.Taxes.Sum(t => t.Employee) + l.Us.Deductions.Sum(d => d.Amount));
+        run.Lines.Sum(l => l.Us?.DeductedFromPay ?? 0m);
 
     /// <summary>The employer's own taxes, paid on top of wages.</summary>
     public static decimal EmployerShare(PayRun run) =>
-        run.Lines.Where(l => l.Us != null).Sum(l => l.Us!.Taxes.Sum(t => t.Employer));
+        run.Lines.Sum(l => l.Us?.EmployerShare ?? 0m);
 
     private static decimal SickBalanceAfter(CompanyData data, Employee employee, PayRun run, UsPayLine us)
     {

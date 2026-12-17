@@ -821,10 +821,10 @@ public partial class PayRunModalsViewModel : ViewModelBase
         TotalNetPay = CurrencyService.Format(_draft.TotalNetPay + _draft.TotalMileage);
         TotalMileage = CurrencyService.Format(_draft.TotalMileage);
         HasMileage = _draft.TotalMileage != 0m;
-        TotalRemittance = CurrencyService.Format(deducted + share);
+        TotalRemittance = CurrencyService.Format(_draft.TotalRemittance);
         TotalWithheld = CurrencyService.Format(deducted);
         TotalEmployerShare = CurrencyService.Format(share);
-        TotalCost = CurrencyService.Format(_draft.TotalGross + share);
+        TotalCost = CurrencyService.Format(_draft.TotalCost);
         NetPayDueNote = "Due to your employees on {0}.".TranslateFormat($"{_draft.PayDate:d MMMM yyyy}");
         RemittanceDueNote = string.Empty;
     }

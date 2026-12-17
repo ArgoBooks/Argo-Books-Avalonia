@@ -29,6 +29,14 @@ public class UsPayLine
 
     [JsonPropertyName("deductions")]
     public List<UsDeductionLine> Deductions { get; set; } = [];
+
+    /// <summary>What comes out of the employee's pay: their taxes and their deductions.</summary>
+    [JsonIgnore]
+    public decimal DeductedFromPay => Taxes.Sum(t => t.Employee) + Deductions.Sum(d => d.Amount);
+
+    /// <summary>The employer's own taxes, paid on top of wages.</summary>
+    [JsonIgnore]
+    public decimal EmployerShare => Taxes.Sum(t => t.Employer);
 }
 
 /// <summary>One tax on a pay run line, with the agency it is paid to.</summary>
