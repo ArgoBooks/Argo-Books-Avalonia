@@ -83,9 +83,19 @@ public class UsFormFiguresTests
 
         Assert.Equal(3800m, Line(q1, "2"));
         Assert.Equal(1900m, Line(q2, "2"));
-        Assert.Equal(1m, Line(q1, "1"));
         Assert.Equal(4000m, Line(q1, "5a wages"));
         Assert.Equal(496m, Line(q1, "5a"));
+    }
+
+    [Fact]
+    public void Form941Line1CountsThePayPeriodThatHoldsThe12th()
+    {
+        var data = Company(Worker("EMP-001", "Casey Jones"), Worker("EMP-002", "Dana Smith"));
+        Approve(data, new DateTime(Year, 3, 19));
+        Approve(data, new DateTime(Year, 4, 9));
+
+        Assert.Equal(2m, Line(UsFormFigures.Form941(data, Year, 1), "1"));
+        Assert.Equal(0m, Line(UsFormFigures.Form941(data, Year, 2), "1"));
     }
 
     [Fact]

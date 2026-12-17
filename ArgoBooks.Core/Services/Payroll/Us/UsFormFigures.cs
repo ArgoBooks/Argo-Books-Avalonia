@@ -216,7 +216,7 @@ public static class UsFormFigures
 
         return
         [
-            Form941Line("1", pieces.Where(p => p.Gross != 0m).Select(p => p.EmployeeId).Distinct().Count()),
+            Form941Line("1", EmployeesPaidFor(data, new DateTime(year, quarter * 3, 12))),
             Form941Line("2", pieces.Sum(p => p.IncomeWages)),
             Form941Line("3", line3),
             Form941Line("5a wages", socialSecurityWages),
@@ -516,6 +516,16 @@ public static class UsFormFigures
     }
 
     private static int QuarterOf(DateTime date) => (date.Month - 1) / 3 + 1;
+
+    /// <summary>How many employees were paid for the pay period that includes <paramref name="day"/>, which is what 941 line 1 asks.</summary>
+    private static int EmployeesPaidFor(CompanyData data, DateTime day) =>
+        data.PayRuns
+            .Where(r => Counts(r) && r.PeriodStart.Date <= day && day <= r.PeriodEnd.Date)
+            .SelectMany(r => r.Lines)
+            .Where(l => l.Us != null && l.GrossPay != 0m)
+            .Select(l => l.EmployeeId)
+            .Distinct(StringComparer.Ordinal)
+            .Count();
 
     /// <summary>Wages past $200,000 for the year, counted in the quarter they cross it, since Additional Medicare Tax starts there.</summary>
     private static decimal AdditionalMedicareWages(List<Piece> year, int quarter)
