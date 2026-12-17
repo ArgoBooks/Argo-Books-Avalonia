@@ -145,9 +145,11 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
     /// </summary>
     private string FormatCurrencyWithSign(decimal amount)
     {
-        if (amount < 0)
-            return $"({FormatCurrency(Math.Abs(amount))})";
-        return FormatCurrency(amount);
+        // Rounded before the sign test, so a remainder under a cent shows as $0.00 and not ($0.00).
+        var shown = Math.Round(amount, CurrencyInfo.GetByCode(DisplayCode).DecimalPlaces, MidpointRounding.AwayFromZero);
+        if (shown < 0)
+            return $"({FormatCurrency(-shown)})";
+        return FormatCurrency(shown == 0 ? 0m : shown);
     }
 
     /// <summary>
@@ -469,8 +471,9 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         {
             if (wholeAmounts)
             {
-                var whole = MoneyFormat.Format(Math.Abs(amount), CurrencyInfo.GetByCode(DisplayCode).Symbol, 0);
-                return amount < 0 ? $"({whole})" : whole;
+                var rounded = Math.Round(amount, 0, MidpointRounding.AwayFromZero);
+                var whole = MoneyFormat.Format(Math.Abs(rounded), CurrencyInfo.GetByCode(DisplayCode).Symbol, 0);
+                return rounded < 0 ? $"({whole})" : whole;
             }
             return signed ? FormatCurrencyWithSign(amount) : FormatCurrency(amount);
         }
