@@ -45,6 +45,7 @@ public partial class AppShellViewModel : ViewModelBase
     private PayrollModalsViewModel? _payrollModalsViewModel;
     private UsEmployeeModalViewModel? _usEmployeeModalViewModel;
     private UsPayrollSetupModalViewModel? _usPayrollSetupModalViewModel;
+    private UsRemittanceModalViewModel? _usRemittanceModalViewModel;
     private PayRunModalsViewModel? _payRunModalsViewModel;
     private YearEndModalViewModel? _yearEndModalViewModel;
     private ContractorSlipsModalViewModel? _contractorSlipsModalViewModel;
@@ -525,6 +526,19 @@ public partial class AppShellViewModel : ViewModelBase
                 OnPropertyChanged();
             }
             return _usPayrollSetupModalViewModel;
+        }
+    }
+
+    public UsRemittanceModalViewModel UsRemittanceModalViewModel
+    {
+        get
+        {
+            if (_usRemittanceModalViewModel == null)
+            {
+                _usRemittanceModalViewModel = new UsRemittanceModalViewModel();
+                OnPropertyChanged();
+            }
+            return _usRemittanceModalViewModel;
         }
     }
 

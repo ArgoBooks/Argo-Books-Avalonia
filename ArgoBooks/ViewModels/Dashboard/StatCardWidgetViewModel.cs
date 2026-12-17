@@ -3,6 +3,7 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Dashboard;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.Payroll.Us;
 using ArgoBooks.Services;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -285,6 +286,12 @@ public partial class StatCardWidgetViewModel : WidgetViewModelBase
     /// </summary>
     internal static (string Value, string SecondaryText) PayrollRemittanceCard(CompanyData data, DateTime today)
     {
+        if (PayrollCountry.IsUnitedStates(data))
+        {
+            var owed = UsRemittances.Owed(data, today);
+            return (CurrencyService.Format(owed.Count > 0 ? owed[0].Amount : 0m), UsRemittanceModalViewModel.NextDueText(owed));
+        }
+
         (decimal cra, decimal quebec, DateTime due) = PayrollService.NextRemittanceByAgency(
             data.PayRuns, today, data.Settings.Company.RemitterType, data.Expenses);
 

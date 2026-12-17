@@ -41,6 +41,11 @@ public static class PayrollBooks
                 ids.Add(run.CraRemittanceExpenseId);
             if (!string.IsNullOrEmpty(run.QuebecRemittanceExpenseId))
                 ids.Add(run.QuebecRemittanceExpenseId);
+            if (run.UsRemittanceExpenseIds != null)
+            {
+                foreach (var id in run.UsRemittanceExpenseIds.Values)
+                    ids.Add(id);
+            }
         }
         return ids;
     }

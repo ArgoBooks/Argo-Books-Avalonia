@@ -138,6 +138,11 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
             modals.PayRunChanged += OnPayRunChanged;
         }
 
+        if (App.UsRemittanceModalViewModel is { } remittances)
+        {
+            remittances.Recorded += OnPayRunChanged;
+        }
+
         App.PlanStatusChanged += OnPlanStatusChanged;
     }
 
@@ -148,6 +153,11 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         if (App.PayRunModalsViewModel is { } modals)
         {
             modals.PayRunChanged -= OnPayRunChanged;
+        }
+
+        if (App.UsRemittanceModalViewModel is { } remittances)
+        {
+            remittances.Recorded -= OnPayRunChanged;
         }
 
         App.PlanStatusChanged -= OnPlanStatusChanged;
@@ -197,6 +207,9 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     private bool _isUnitedStates;
 
     [ObservableProperty]
+    private string _recordRemittanceTip = "Record what you paid CRA, so it is no longer shown as owed".Translate();
+
+    [ObservableProperty]
     private string _unlockTitle = "Unlock Canadian Payroll".Translate();
 
     [ObservableProperty]
@@ -211,6 +224,9 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     private void RefreshCountryText()
     {
         IsUnitedStates = PayrollCountry.IsUnitedStates();
+        RecordRemittanceTip = (IsUnitedStates
+            ? "Record what you paid each agency, so it is no longer shown as owed"
+            : "Record what you paid CRA, so it is no longer shown as owed").Translate();
         UnlockTitle = (IsUnitedStates ? "Unlock Payroll" : "Unlock Canadian Payroll").Translate();
         EmptyMessage = (IsUnitedStates ? UsEmptyMessage : CanadianEmptyMessage).Translate();
     }
@@ -240,6 +256,12 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         var data = App.CompanyManager?.CompanyData;
         if (data == null)
             return;
+
+        if (PayrollCountry.IsUnitedStates(data))
+        {
+            App.UsRemittanceModalViewModel?.Open();
+            return;
+        }
 
         var today = DateTime.Today;
         var cra = PayrollBooks.Owed(data, PayrollBooks.Agency.Cra, today);
@@ -597,6 +619,17 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
                                             && r.VoidsPayRunId is not { Length: > 0 });
         YearToDateGross = CurrencyService.Format(thisYear.Sum(r => r.TotalGross));
         YearToDateRemittance = CurrencyService.Format(thisYear.Sum(r => r.TotalRemittance));
+
+        if (App.CompanyManager?.CompanyData is { } usData && PayrollCountry.IsUnitedStates(usData))
+        {
+            var owed = UsRemittances.Owed(usData, DateTime.Today);
+            HasRemittanceOwing = owed.Count > 0;
+            RemittanceDueLabel = "Due next".Translate();
+            RemittanceDue = CurrencyService.Format(owed.Count > 0 ? owed[0].Amount : 0m);
+            RemittanceDueQuebec = UsRemittanceModalViewModel.NextDueText(owed);
+            RemittanceScheduleHint = "Set the IRS and state deposit schedules under Payroll setup.".Translate();
+            return;
+        }
 
         // Read off every run rather than off thisYear, because the deadline in the first half of
         // January covers the previous December.
