@@ -123,24 +123,13 @@ public class SnapshotStore
         return Current;
     }
 
+    /// <summary>Whether the company's last synced snapshot came from a desktop that can read a trip.</summary>
+    public async Task<bool> OffersTripsAsync(string? companyUid) =>
+        !string.IsNullOrEmpty(companyUid) && (await LoadCachedSnapshotAsync(companyUid))?.Mileage != null;
+
     private async Task<SnapshotState> BuildFromCacheOrWaitingAsync(PairedCompanyRecord record, string? error)
     {
-        var cachedJson = await _cache.LoadAsync(record.CompanyUid);
-        if (string.IsNullOrEmpty(cachedJson))
-        {
-            return new SnapshotState { Status = SnapshotStatus.WaitingForFirstSync, Error = error };
-        }
-
-        MobileSnapshot? snapshot;
-        try
-        {
-            snapshot = JsonSerializer.Deserialize<MobileSnapshot>(cachedJson, JsonOptions);
-        }
-        catch (JsonException)
-        {
-            return new SnapshotState { Status = SnapshotStatus.WaitingForFirstSync, Error = error };
-        }
-
+        var snapshot = await LoadCachedSnapshotAsync(record.CompanyUid);
         if (snapshot == null)
         {
             return new SnapshotState { Status = SnapshotStatus.WaitingForFirstSync, Error = error };
@@ -154,6 +143,24 @@ public class SnapshotStore
             IsStale = true,
             Error = error,
         };
+    }
+
+    private async Task<MobileSnapshot?> LoadCachedSnapshotAsync(string companyUid)
+    {
+        var cachedJson = await _cache.LoadAsync(companyUid);
+        if (string.IsNullOrEmpty(cachedJson))
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<MobileSnapshot>(cachedJson, JsonOptions);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     private static DateTime? ParseUpdatedAt(string? updatedAt)

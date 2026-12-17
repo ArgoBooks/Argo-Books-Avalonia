@@ -480,7 +480,7 @@ public RevenuePageViewModel()
         // Refund totals and online-payment invoice ids, computed once.
         var paymentsForRefunds = companyData?.Payments ?? new List<Payment>();
         var refundedByInvoiceId = paymentsForRefunds
-            .Where(p => p.IsRefund && !string.IsNullOrEmpty(p.InvoiceId))
+            .Where(p => p.IsRefund && !p.IsBadDebt && !string.IsNullOrEmpty(p.InvoiceId))
             .GroupBy(p => p.InvoiceId)
             .ToDictionary(g => g.Key, g => g.Sum(p => Math.Abs(p.Amount) * p.RevenueShare));
         var onlinePaymentInvoiceIds = paymentsForRefunds
@@ -570,6 +570,9 @@ public RevenuePageViewModel()
                 ProductMoreText = productMoreText,
                 CategoryName = category?.Name ?? "-",
                 Date = revenue.Date,
+                LockedTooltip = FiledPeriodText.Tooltip(companyData, revenue.Date),
+                DeleteLockedTooltip = FiledPeriodText.DeleteTooltip(companyData, revenue.Id, revenue.Date),
+                UndoReturnLockedTooltip = FiledPeriodText.UndoReturnTooltip(companyData, revenue.Id),
                 Total = netTotal,
                 TotalUSD = revenue.Total != 0 ? revenue.EffectiveTotalUSD * (netTotal / revenue.Total) : revenue.EffectiveTotalUSD,
                 AmountUSD = revenue.Amount > 0 && revenue.Total > 0 ? revenue.EffectiveTotalUSD * (revenue.Amount / revenue.Total) : 0,
@@ -1192,6 +1195,26 @@ public partial class RevenueDisplayItem : ObservableObject, ISelectableRow
 
     /// <summary>A sale with a return keeps its lines as they were, since the return points at them.</summary>
     public bool CanEdit => !IsFromPortal && !HasReturn;
+
+    /// <summary>Why a filed return keeps this row from changing, or null when its date is not in one.</summary>
+    public string? LockedTooltip { get; init; }
+
+    public bool IsLocked => LockedTooltip != null;
+
+    // Edit and Delete give the filed-return reason while the row is locked.
+    public string EditTip => LockedTooltip ?? "Edit".Translate();
+    /// <summary>Why a filed return keeps this row from being deleted, which includes the refund of one of its returns.</summary>
+    public string? DeleteLockedTooltip { get; init; }
+
+    public bool IsDeleteLocked => DeleteLockedTooltip != null;
+
+    public string DeleteTip => DeleteLockedTooltip ?? "Delete".Translate();
+    /// <summary>Why a filed refund keeps the latest return from being undone, or null when its refund is in an open period.</summary>
+    public string? UndoReturnLockedTooltip { get; init; }
+
+    public bool IsUndoReturnLocked => UndoReturnLockedTooltip != null;
+
+    public string UndoReturnTip => UndoReturnLockedTooltip ?? "Undo Return".Translate();
 
     /// <summary>An unpaid sale with a return and no invoice, which can't be edited, is marked paid from its row.</summary>
     public bool CanMarkPaid => HasReturn && !Paid && !HasInvoiceId;

@@ -68,8 +68,12 @@ targetNamespace="http://www.cra-arc.gc.ca/enov/ol/interfaces/efile/partnership/o
 			<xsd:element ref="ols78:Schedule78TaxPayableTotalAmount"  minOccurs="0" maxOccurs="1"/>
 
 			<!-- Part 7 -->
-			<xsd:element ref="ols78:Schedule78AllocationOfPartXII7Details" minOccurs="0" maxOccurs="1"/>
+			<xsd:element ref="ols78:Schedule78AllocationOfPartXII7Details" minOccurs="0" maxOccurs="2000"/>
             <xsd:element ref="ols78:Schedule78ElectingToPayPartXII7"  minOccurs="0" maxOccurs="1"/>
+			<xsd:element ref="ols78:Schedule78AmountsAllocatedFromPartnershipsDetails"  minOccurs="0" maxOccurs="2000"/>
+			<xsd:element ref="ols78:Schedule78CcusITCAllocatedTotal"  minOccurs="0" maxOccurs="1"/>
+			<xsd:element ref="ols78:Schedule78LabourRequirementsTotal"  minOccurs="0" maxOccurs="1"/>
+			<xsd:element ref="ols78:Schedule78Partxii7TaxAllocatedTotal"  minOccurs="0" maxOccurs="1"/>
 
 		</xsd:sequence>
 	</xsd:complexType>
@@ -246,11 +250,15 @@ targetNamespace="http://www.cra-arc.gc.ca/enov/ol/interfaces/efile/partnership/o
 		<xsd:sequence>
 			<xsd:element ref="ols78:ProjectedEligibleUsePercentage" minOccurs="0" />
 			<xsd:element ref="ols78:ActualEligibleUsePercentage" minOccurs="0" />
+			<xsd:element ref="ols78:CapturedCarbonEligibleUseQuantity" minOccurs="0" />
+			<xsd:element ref="ols78:CapturedCarbonEligibleAndIneligibleUseQuantity" minOccurs="0" />
 		</xsd:sequence>
 	</xsd:complexType>
 	<xsd:element name="ProjectedEligibleUsePercentage" type="sdt:PercentType"/>
 	<xsd:element name="ActualEligibleUsePercentage" type="sdt:PercentType"/>
 	
+	<xsd:element name="CapturedCarbonEligibleUseQuantity" type="sdt:QuantityType"/>
+	<xsd:element name="CapturedCarbonEligibleAndIneligibleUseQuantity" type="sdt:QuantityType"/>
 	<xsd:element name="Schedule78RODCummulativePreviousFiscalYearAmount" type="sdt:AmountType"/>
 	<xsd:element name="Schedule78RODCummulativeCurrentFiscalYearAmount" type="sdt:AmountType"/>
 	<xsd:element name="Schedule78RODCurrentTaxCreditAmount" type="sdt:AmountType"/>
@@ -319,5 +327,29 @@ targetNamespace="http://www.cra-arc.gc.ca/enov/ol/interfaces/efile/partnership/o
 	<xsd:element name="AllocationOfPartXII7AllocatedAmount" type="sdt:AmountType"/>
         
     <xsd:element name="Schedule78ElectingToPayPartXII7" type="ccms:OneTwoCodeType"/>  
+	<xsd:element name="Schedule78AmountsAllocatedFromPartnershipsDetails" type="ols78:Schedule78AmountsAllocatedFromPartnershipsDetailsType"/>	
+	<xsd:complexType name="Schedule78AmountsAllocatedFromPartnershipsDetailsType">
+		<xsd:sequence>
+			<xsd:element ref="ols78:AmountsAllocatedFromPartnershipsName" minOccurs="0" />
+			<xsd:element ref="ols78:AmountsAllocatedFromPartnershipsAccountNumber" minOccurs="0" />
+			<xsd:element ref="ols78:AmountsAllocatedFromPartnershipsCcusAllocated" minOccurs="0" />
+			<xsd:element ref="ols78:AmountsAllocatedFromPartnershipsLabourRequirements" minOccurs="0" />
+			<xsd:element ref="ols78:AmountsAllocatedFromPartnershipsPartxii7TaxAllocated" minOccurs="0" />
+		</xsd:sequence>
+	</xsd:complexType>
+	<xsd:element name="AmountsAllocatedFromPartnershipsName"  type= "ccms:Character175TextType"/>
+	<xsd:element name="AmountsAllocatedFromPartnershipsAccountNumber">
+		<xsd:simpleType>
+			<xsd:restriction base="sdt:NumberType">
+				<xsd:maxLength value="15"/>
+			</xsd:restriction>
+		</xsd:simpleType>
+	</xsd:element>
+	<xsd:element name="AmountsAllocatedFromPartnershipsCcusAllocated" type="sdt:AmountType"/>
+	<xsd:element name="AmountsAllocatedFromPartnershipsLabourRequirements" type="sdt:AmountType"/>
+	<xsd:element name="AmountsAllocatedFromPartnershipsPartxii7TaxAllocated" type="sdt:AmountType"/>
+	<xsd:element name="Schedule78CcusITCAllocatedTotal" type="sdt:AmountType"/>
+	<xsd:element name="Schedule78LabourRequirementsTotal" type="sdt:AmountType"/>
+	<xsd:element name="Schedule78Partxii7TaxAllocatedTotal" type="sdt:AmountType"/>
 
 </xsd:schema>

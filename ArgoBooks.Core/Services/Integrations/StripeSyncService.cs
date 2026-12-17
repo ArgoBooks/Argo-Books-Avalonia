@@ -44,6 +44,22 @@ public record StripeSyncPreview(
         })
         .ToList();
 
+    /// <summary>The preview without the charges and refunds dated in a filed sales tax period, and how many items were left out.</summary>
+    public StripeSyncPreview WithoutFiledPeriods(CompanyData data, out int leftOut)
+    {
+        bool Filed(DateTime date) => FiledPeriodLock.IsLocked(data, date);
+        static DateTime RefundDate(StripeRefund r) => DateTimeOffset.FromUnixTimeSeconds(r.CreatedUnix).LocalDateTime;
+
+        var charges = Charges.Where(c => !Filed(DateOf(c))).ToList();
+        var keptIds = charges.Select(c => c.ChargeId).ToHashSet(StringComparer.Ordinal);
+        var laterRefunds = LaterRefunds.Where(r => !Filed(RefundDate(r))).ToList();
+        var chargeRefunds = ChargeRefunds?.Where(r => keptIds.Contains(r.ChargeId) && !Filed(RefundDate(r))).ToList();
+
+        leftOut = Charges.Count - charges.Count + LaterRefunds.Count - laterRefunds.Count
+            + (ChargeRefunds?.Count(r => keptIds.Contains(r.ChargeId)) ?? 0) - (chargeRefunds?.Count ?? 0);
+        return leftOut == 0 ? this : this with { Charges = charges, LaterRefunds = laterRefunds, ChargeRefunds = chargeRefunds };
+    }
+
     private static DateTime DateOf(StripeChargeDetail charge) =>
         DateTimeOffset.FromUnixTimeSeconds(charge.CreatedUnix).LocalDateTime;
 }

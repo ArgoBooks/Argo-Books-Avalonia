@@ -182,7 +182,15 @@ public partial class Invoice : ObservableObject, IRecord
     private decimal _amountCredited;
 
     /// <summary>
-    /// Remaining balance the customer still owes. Computed as Math.Max(0, Total - AmountPaid - AmountCredited).
+    /// What was written off as bad debt (absolute value, always &gt;= 0).
+    /// Sum of |Amount| over Payment rows where IsBadDebt is true for this invoice.
+    /// </summary>
+    [ObservableProperty]
+    [property: JsonPropertyName("amountWrittenOff")]
+    private decimal _amountWrittenOff;
+
+    /// <summary>
+    /// Remaining balance the customer still owes. Computed as Math.Max(0, Total - AmountPaid - AmountCredited - AmountWrittenOff).
     /// Refunds do NOT raise the balance, once a customer paid, they don't owe again just
     /// because we returned money to them.
     /// </summary>
@@ -255,7 +263,7 @@ public partial class Invoice : ObservableObject, IRecord
     /// </summary>
     [JsonIgnore]
     public bool IsOverdue => Status is not (InvoiceStatus.Draft or InvoiceStatus.Paid
-                                 or InvoiceStatus.Cancelled or InvoiceStatus.Refunded) &&
+                                 or InvoiceStatus.Cancelled or InvoiceStatus.Refunded or InvoiceStatus.WrittenOff) &&
                              !IsPaidInFull &&
                              Balance > 0 &&
                              DateTime.Today > DueDate.Date;

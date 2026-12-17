@@ -1422,7 +1422,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
             if (render != _sendRender) return;
             _sendPdfBytes = bytes;
 
-            var rendered = await PdfThumbnailService.Instance.RenderPdfFirstPageAsync(bytes);
+            var rendered = await PdfThumbnailService.Instance.RenderPdfFirstPageAsync(bytes, PdfThumbnailService.FullPageScale);
             if (rendered == null) return;
 
             await Dispatcher.UIThread.InvokeAsync(() =>

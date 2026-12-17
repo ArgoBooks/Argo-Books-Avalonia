@@ -258,6 +258,67 @@ public class PayrollPdfRendererTests
 
     #endregion
 
+    #region T4A
+
+    private static T4AReturn T4A(T4ReportType type = T4ReportType.Original) => new()
+    {
+        TaxYear = 2025,
+        PayrollAccountNumber = "123456789RP0001",
+        PayerName = "Test Company",
+        PayerAddress = new ArgoBooks.Core.Models.Common.Address { Street = "1 Main Street", City = "Calgary", State = "AB", ZipCode = "T2P1A1" },
+        ContactName = "Pat Owner",
+        ContactPhone = "4035551234",
+        ReportType = type,
+        Slips =
+        [
+            new T4ASlip
+            {
+                Kind = ArgoBooks.Core.Enums.ContractorKind.Person, Surname = "Smith", GivenName = "Jo", Initial = "Q",
+                Sin = "046454286", Fees = 1500m,
+                Address = new ArgoBooks.Core.Models.Common.Address { Street = "2 Side Road", City = "Calgary", State = "AB", ZipCode = "T2P1A2" },
+            },
+            new T4ASlip
+            {
+                Kind = ArgoBooks.Core.Enums.ContractorKind.Business, BusinessName = "Paint Co", BusinessNumber = "123456789RT0001", Fees = 2500m,
+            },
+        ],
+    };
+
+    [Fact]
+    public void AT4ASlipAndSummary_Render()
+    {
+        T4AReturn t4a = T4A();
+
+        foreach (T4ASlip slip in t4a.Slips)
+        {
+            Assert.NotEmpty(T4APdfRenderer.RenderSlip(t4a, slip));
+        }
+
+        Assert.NotEmpty(T4APdfRenderer.RenderSummary(t4a));
+    }
+
+    [Fact]
+    public void AT4ASlipWithNoNumbersOrAddress_Renders()
+    {
+        T4AReturn t4a = T4A();
+        var slip = new T4ASlip { Kind = ArgoBooks.Core.Enums.ContractorKind.Corporation, BusinessName = "Bare Ltd", Fees = 0m };
+
+        Assert.NotEmpty(T4APdfRenderer.RenderSlip(t4a, slip));
+    }
+
+    [Theory]
+    [InlineData(T4ReportType.Amendment)]
+    [InlineData(T4ReportType.Cancel)]
+    public void AnAmendedT4A_Renders(T4ReportType type)
+    {
+        T4AReturn t4a = T4A(type);
+
+        Assert.NotEmpty(T4APdfRenderer.RenderSlip(t4a, t4a.Slips[0]));
+        Assert.NotEmpty(T4APdfRenderer.RenderSummary(t4a));
+    }
+
+    #endregion
+
     #region RL-1
 
     private static Rl1Return QuebecReturn()

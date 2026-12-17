@@ -561,6 +561,9 @@ public ExpensesPageViewModel()
                 CategoryName = category?.Name ?? "-",
                 SupplierName = supplier?.Name ?? "-",
                 Date = purchase.Date,
+                LockedTooltip = FiledPeriodText.Tooltip(companyData, purchase.Date),
+                DeleteLockedTooltip = FiledPeriodText.DeleteTooltip(companyData, purchase.Id, purchase.Date),
+                UndoReturnLockedTooltip = FiledPeriodText.UndoReturnTooltip(companyData, purchase.Id),
                 Total = purchase.Total,
                 TotalUSD = purchase.EffectiveTotalUSD,
                 AmountUSD = purchase.Amount > 0 && purchase.Total > 0 ? purchase.EffectiveTotalUSD * (purchase.Amount / purchase.Total) : 0,
@@ -720,7 +723,7 @@ public ExpensesPageViewModel()
             string.Empty, MadeElsewhereText);
     }
 
-    private static string MadeElsewhereText(int count) => "{0} from payroll".TranslateFormat(count);
+    private static string MadeElsewhereText(int count) => "{0} from payroll or loans".TranslateFormat(count);
 
     #endregion
 
@@ -744,10 +747,18 @@ public ExpensesPageViewModel()
         App.ExpenseModalsViewModel?.OpenDuplicateModal(item);
     }
 
+    // Loan interest is changed on the Loans page, so the row's own actions show that notice instead.
+    private static bool IsLoanInterestRow(ExpenseDisplayItem? item)
+    {
+        if (item == null || !ExpenseModalsViewModel.IsLoanInterest(item.Id)) return false;
+        _ = ExpenseModalsViewModel.ShowLoanInterestNoticeAsync();
+        return true;
+    }
+
     [RelayCommand]
     private void MakeAsset(ExpenseDisplayItem? item)
     {
-        if (item == null) return;
+        if (item == null || IsLoanInterestRow(item)) return;
         App.AssetModalsViewModel?.OpenForExpense(item.Id);
     }
 
@@ -763,12 +774,14 @@ public ExpensesPageViewModel()
     [RelayCommand]
     private void MarkAsLostDamaged(ExpenseDisplayItem? item)
     {
+        if (IsLoanInterestRow(item)) return;
         App.ExpenseModalsViewModel?.OpenMarkAsLostDamagedModal(item);
     }
 
     [RelayCommand]
     private void MarkAsReturned(ExpenseDisplayItem? item)
     {
+        if (IsLoanInterestRow(item)) return;
         App.ExpenseModalsViewModel?.OpenMarkAsReturnedModal(item);
     }
 
@@ -975,6 +988,26 @@ public partial class ExpenseDisplayItem : ObservableObject, ISelectableRow
 
     /// <summary>A purchase with a return keeps its lines as they were, since the return points at them.</summary>
     public bool CanEdit => !HasReturn;
+
+    /// <summary>Why a filed return keeps this row from changing, or null when its date is not in one.</summary>
+    public string? LockedTooltip { get; init; }
+
+    public bool IsLocked => LockedTooltip != null;
+
+    // Edit and Delete give the filed-return reason while the row is locked.
+    public string EditTip => LockedTooltip ?? "Edit".Translate();
+    /// <summary>Why a filed return keeps this row from being deleted, which includes the refund of one of its returns.</summary>
+    public string? DeleteLockedTooltip { get; init; }
+
+    public bool IsDeleteLocked => DeleteLockedTooltip != null;
+
+    public string DeleteTip => DeleteLockedTooltip ?? "Delete".Translate();
+    /// <summary>Why a filed refund keeps the latest return from being undone, or null when its refund is in an open period.</summary>
+    public string? UndoReturnLockedTooltip { get; init; }
+
+    public bool IsUndoReturnLocked => UndoReturnLockedTooltip != null;
+
+    public string UndoReturnTip => UndoReturnLockedTooltip ?? "Undo Return".Translate();
 
     [ObservableProperty]
     private bool _isHighlighted;

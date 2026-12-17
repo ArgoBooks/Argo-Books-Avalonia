@@ -2,7 +2,7 @@
 
 <!--
 Description: 	Canada Revenue Agency Common Structures - Used to present data types that are common to multiple CRA internal or external user groups
-Version#:	1.26 (version #.yy)
+Version#:	1.27 (version #.yy)
 -->
 
 <xsd:schema targetNamespace="http://www.cra-arc.gc.ca/xmlns/ccms/1-0-0"
@@ -70,7 +70,7 @@ Version#:	1.26 (version #.yy)
 	<xsd:simpleType name="SINType">
 		<xsd:annotation>
 			<xsd:documentation xml:lang="en">STANDARD CRA-SPECIFIC GLOBAL CONSTRUCTS SIN. Must pass MOD-10 check.</xsd:documentation>
-			<xsd:documentation xml:lang="fr">CONSTRUCTS GLOBAUX SPÉCIFIQUES À LA CRA STANDARD SIN. Doit passer le contrôle MOD-10.</xsd:documentation>
+			<xsd:documentation xml:lang="fr">CONSTRUCTS GLOBAUX SPÃ‰CIFIQUES Ã€ LA CRA STANDARD SIN. Doit passer le contrÃ´le  MOD-10.</xsd:documentation>
 		</xsd:annotation>
 		<xsd:restriction base="sdt:NumberType">
 			<xsd:length value="9"/>
@@ -85,7 +85,7 @@ Version#:	1.26 (version #.yy)
 	<xsd:element name="ProvinceTerritoryCode">
 		<xsd:annotation>
 			<xsd:documentation xml:lang="en">Must be one of the following abbreviations: NL - Newfoundland, PE - Prince Edward Island, NS - Nova Scotia, NB - New Brunswick, QC - Quebec, ON - Ontario, MB - Manitoba, SK - Saskatchewan, AB - Alberta, BC - British Columbia, YT - Yukon, NU - Nunavut, NT - Northwest Territories</xsd:documentation>
-			<xsd:documentation xml:lang="fr">Doit être l'une des abréviations suivantes: NL - Terre-Neuve-et-Labrador, PE - Île-du-Prince-Édouard, NS - Nouvelle-Écosse, NB - Nouveau-Brunswick, QC - Québec, ON - Ontario, MB - Manitoba, SK - Saskatchewan, AB - Alberta, BC - Colombie-Britannique, YT - Yukon, NU - Nunavut, NT - Territoires du Nord-Ouest</xsd:documentation>
+			<xsd:documentation xml:lang="fr">Doit Ãªtre l'une des abrÃ©viations suivantes: NL - Terre-Neuve-et-Labrador, PE - Ã®le-du-Prince-Ã‰douard, NS - Nouvelle-Ã‰cosse, NB - Nouveau-Brunswick, QC - QuÃ©bec, ON - Ontario, MB - Manitoba, SK - Saskatchewan, AB - Alberta, BC - Colombie-Britannique, YT - Yukon, NU - Nunavut, NT - Territoires du Nord-Ouest</xsd:documentation>
 		</xsd:annotation>
 		<xsd:simpleType>
 			<xsd:restriction base="ccms:CanadianProvinceTerritoryCodeType">
@@ -113,7 +113,7 @@ Version#:	1.26 (version #.yy)
 	<xsd:element name="TelephoneAreaCode">
 		<xsd:annotation>
 			<xsd:documentation xml:lang="en">Telephone Area Code</xsd:documentation>
-			<xsd:documentation xml:lang="fr">Indicatif téléphonique</xsd:documentation>
+			<xsd:documentation xml:lang="fr">Indicatif tÃ©lÃ©phonique</xsd:documentation>
 		</xsd:annotation>
 		<xsd:simpleType>
 			<xsd:restriction base="sdt:CodeType">
@@ -125,7 +125,7 @@ Version#:	1.26 (version #.yy)
 	<xsd:element name="TelephoneLocalNumber">
 		<xsd:annotation>
 			<xsd:documentation xml:lang="en">Telephone Number</xsd:documentation>
-			<xsd:documentation xml:lang="fr">Numéro de téléphone</xsd:documentation>
+			<xsd:documentation xml:lang="fr">NumÃ©ro de tÃ©lÃ©phone</xsd:documentation>
 		</xsd:annotation>
 		<xsd:simpleType>
 			<xsd:restriction base="sdt:NumberType">
@@ -468,7 +468,7 @@ Version#:	1.26 (version #.yy)
 	<xsd:simpleType name="CanadianProvinceTerritoryCodeType">
 		<xsd:annotation>
 			<xsd:documentation xml:lang="en">Must be one of the following abbreviations: NL - Newfoundland, PE - Prince Edward Island, NS - Nova Scotia, NB - New Brunswick, QC - Quebec, ON - Ontario, MB - Manitoba, SK - Saskatchewan, AB - Alberta, BC - British Columbia, YT - Yukon, NU - Nunavut, NT - Northwest Territories</xsd:documentation>
-			<xsd:documentation xml:lang="fr">Doit être l'une des abréviations suivantes: NL - Terre-Neuve-et-Labrador, PE - Île-du-Prince-Édouard, NS - Nouvelle-Écosse, NB - Nouveau-Brunswick, QC - Québec, ON - Ontario, MB - Manitoba, SK - Saskatchewan, AB - Alberta, BC - Colombie-Britannique, YT - Yukon, NU - Nunavut, NT - Territoires du Nord-Ouest</xsd:documentation>
+			<xsd:documentation xml:lang="fr">Doit Ãªtre l'une des abrÃ©viations suivantes: NL - Terre-Neuve-et-Labrador, PE - Ã®le-du-Prince-Ã‰douard, NS - Nouvelle-Ã‰cosse, NB - Nouveau-Brunswick, QC - QuÃ©bec, ON - Ontario, MB - Manitoba, SK - Saskatchewan, AB - Alberta, BC - Colombie-Britannique, YT - Yukon, NU - Nunavut, NT - Territoires du Nord-Ouest</xsd:documentation>
 			<xsd:documentation>
 		The values of US and ZZ are included in case they are needed to satisfy certain business requirements
 			</xsd:documentation>

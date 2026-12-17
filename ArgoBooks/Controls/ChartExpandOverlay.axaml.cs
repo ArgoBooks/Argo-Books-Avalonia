@@ -88,7 +88,14 @@ public partial class ChartExpandOverlay : UserControl
         foreach (var (emptyState, handler) in _emptyStateSubscriptions)
             emptyState.PropertyChanged -= handler;
         _emptyStateSubscriptions.Clear();
+        _decoratedPageContent?.RemoveHandler(LazyContent.RealizedEvent, OnLazyContentRealized);
         _decoratedPageContent = null;
+    }
+
+    private void OnLazyContentRealized(object? sender, RoutedEventArgs e)
+    {
+        // A tab's charts are built when it is first opened, so they need their buttons then.
+        Dispatcher.UIThread.Post(DecorateCurrentPage, DispatcherPriority.Loaded);
     }
 
     /// <summary>
@@ -154,6 +161,7 @@ public partial class ChartExpandOverlay : UserControl
         {
             ReleasePageSubscriptions();
             _decoratedPageContent = pageContent;
+            pageContent?.AddHandler(LazyContent.RealizedEvent, OnLazyContentRealized);
         }
 
         if (pageContent == null) return;

@@ -4,6 +4,7 @@ using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Services.InvoiceTemplates;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ArgoBooks.Helpers;
 
 namespace ArgoBooks.ViewModels;
 
@@ -49,6 +50,10 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
 
     [ObservableProperty]
     private bool _hasCustomerError;
+
+    /// <summary>Shown when the chosen customer has a red tag, so it is noticed before the document goes out.</summary>
+    [ObservableProperty]
+    private string? _customerTagWarning;
 
     [ObservableProperty]
     private InvoiceTemplate? _selectedTemplate;
@@ -151,6 +156,7 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
     {
         if (value != null && !string.IsNullOrEmpty(value.Id))
             HasCustomerError = false;
+        CustomerTagWarning = RedTagWarning.For(App.CompanyManager?.CompanyData, value?.Id);
         RegeneratePaper();
     }
 

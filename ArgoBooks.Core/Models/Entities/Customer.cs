@@ -33,6 +33,14 @@ public class Customer : BaseEntity, IAvatarOwner
     public string Notes { get; set; } = string.Empty;
 
     /// <summary>
+    /// Free-form labels such as "Red Flag" or "2026". Their colours are kept once per company in
+    /// <see cref="Models.CompanySettings.CustomerTagColors"/>.
+    /// </summary>
+    [JsonPropertyName("tags")]
+    [JsonConverter(typeof(Services.TagListJsonConverter))]
+    public List<string> Tags { get; set; } = [];
+
+    /// <summary>
     /// Customer status.
     /// </summary>
     [JsonPropertyName("status")]

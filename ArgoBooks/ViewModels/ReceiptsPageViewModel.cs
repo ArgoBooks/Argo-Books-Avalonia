@@ -599,7 +599,7 @@ public partial class ReceiptsPageViewModel : SortablePageViewModelBase
 
             // The same cache paths the viewer uses, so each reuses what the other rendered.
             var path = isPdf
-                ? ReceiptPageRenderer.PagePath(receipt, 0)
+                ? ReceiptPageRenderer.ThumbnailPath(receipt)
                 : ReceiptPageRenderer.ImagePath(receipt);
 
             // A HEIC preview cached by an earlier version cannot be drawn, so it counts as missing
@@ -630,7 +630,7 @@ public partial class ReceiptsPageViewModel : SortablePageViewModelBase
                 if (rendered == null) return (string.Empty, 1);
                 // Cache page 1 where the viewer looks for it and record the page count, so the
                 // viewer can reuse this page and only render the rest.
-                var pdfPreviewPath = ReceiptPageRenderer.PagePath(receipt, 0);
+                var pdfPreviewPath = ReceiptPageRenderer.ThumbnailPath(receipt);
                 await File.WriteAllBytesAsync(pdfPreviewPath, rendered.Value.Image);
                 ReceiptPageRenderer.WritePageCount(receipt, rendered.Value.PageCount);
                 return (pdfPreviewPath, rendered.Value.PageCount);

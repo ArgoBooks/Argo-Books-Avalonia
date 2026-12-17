@@ -1001,15 +1001,18 @@ public class InsightsService(
                      .Where(RevenueAggregator.IsCollected)
                      .Where(s => !s.IsPendingConversion))
         {
-            // Gross, shared out the same way as ProductSalesService (Calculations.md §13).
-            foreach (var (li, revenueUSD) in LineAllocation.Allocate(s, LineAllocationBasis.Gross).Shares)
+            // Gross, shared out the same way as ProductSalesService (Calculations.md §13); both splits list the lines in the same order.
+            var sharesUSD = LineAllocation.Allocate(s, LineAllocationBasis.Gross).Shares;
+            var sharesDisplay = LineAllocation.Allocate(s, LineAllocationBasis.Gross, ToDisplay).Shares;
+            for (var i = 0; i < sharesUSD.Count; i++)
             {
+                var (li, revenueUSD) = sharesUSD[i];
                 var costProduct = companyData.GetProduct(li.ProductId ?? "");
                 var unitCostUSD = 0m;
                 if (costProduct != null && !InventoryStockService.TryCostPriceUSD(companyData, costProduct, s.Date, out unitCostUSD))
                     continue;
                 var costUSD = li.Quantity * unitCostUSD;
-                var revenueDisplay = ToDisplay(revenueUSD, s.Date);
+                var revenueDisplay = sharesDisplay[i].AmountUSD;
 
                 var pid = li.ProductId ?? "";
                 if (!productSalesData.ContainsKey(pid))

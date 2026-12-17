@@ -57,27 +57,21 @@
                     BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="{Binding #Root.ShowHeaderBorder, Converter={x:Static local:BoolConverters.ToHeaderBorderThickness}}"
                     IsVisible="{Binding #Root.ShowHeader}">
-                <Grid ColumnDefinitions="Auto,*,Auto">
+                <table:HeaderBarPanel>
                     <!-- Title -->
-                    <TextBlock Grid.Column="0"
-                               Text="{Binding #Root.Title}"
+                    <TextBlock Text="{Binding #Root.Title}"
                                FontSize="18"
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource TextPrimaryBrush}"
                                VerticalAlignment="Center"
                                IsVisible="{Binding #Root.Title, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
-                    <!-- Page-supplied status, sitting just left of the search box. The middle
-                         column was already here and empty. -->
-                    <ContentPresenter Grid.Column="1"
-                                      Content="{Binding #Root.HeaderInfoContent}"
-                                      HorizontalAlignment="Right"
-                                      VerticalAlignment="Center"
+                    <!-- Page-supplied status, just left of the search box, or on its own row below when there is no room. -->
+                    <ContentPresenter Content="{Binding #Root.HeaderInfoContent}"
                                       Margin="16,0" />
 
                     <!-- Search + Filter + Add Button (Right aligned) -->
-                    <StackPanel Grid.Column="2"
-                                Orientation="Horizontal"
+                    <StackPanel Orientation="Horizontal"
                                 Spacing="{Binding #Root.HeaderSpacing}">
                         <!-- Search Box -->
                         <Border Background="{DynamicResource SurfaceAltBrush}"
@@ -176,7 +170,7 @@
                             </StackPanel>
                         </Button>
                     </StackPanel>
-                </Grid>
+                </table:HeaderBarPanel>
             </Border>
 
             <!-- Optional Info Banner -->

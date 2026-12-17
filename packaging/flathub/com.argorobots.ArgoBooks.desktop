@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Argo Books
+Comment=Bookkeeping for small businesses
+Exec=argobooks %f
+Icon=com.argorobots.ArgoBooks
+Categories=Office;Finance;
+Keywords=accounting;bookkeeping;invoice;invoicing;receipts;expenses;payroll;inventory;
+MimeType=application/x-argo;
+Terminal=false
+StartupWMClass=Argo Books

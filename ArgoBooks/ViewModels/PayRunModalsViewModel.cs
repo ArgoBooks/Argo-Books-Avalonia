@@ -4,7 +4,9 @@ using Avalonia.Threading;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.Mileage;
 using ArgoBooks.Core.Services.Payroll;
+using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using ArgoBooks.Shared.Telemetry;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -68,6 +70,10 @@ public partial class PayRunModalsViewModel : ViewModelBase
     private DateTimeOffset? _payDate = DateTimeOffset.Now;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanGoNext))]
+    private string? _payDateError;
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PeriodError))]
     private DateTimeOffset? _periodStart;
 
@@ -112,13 +118,16 @@ public partial class PayRunModalsViewModel : ViewModelBase
     /// read like something had failed to load.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasNobodyToPay))]
+    [NotifyPropertyChangedFor(nameof(HasNobodyToPay), nameof(CanGoNext))]
     private string _noEmployeesMessage = string.Empty;
 
     public bool HasNobodyToPay => NoEmployeesMessage.Length > 0;
 
+    public bool CanGoNext => !HasNobodyToPay && PayDateError == null;
+
     partial void OnPayDateChanged(DateTimeOffset? value)
     {
+        RefreshPayDateError();
         RefreshRateEdition();
         PrefillPeriod();
     }
@@ -143,8 +152,15 @@ public partial class PayRunModalsViewModel : ViewModelBase
     [ObservableProperty]
     private bool _hasWarnings;
 
+    /// <summary>What the employees receive: their net pay plus any mileage paid back with it.</summary>
     [ObservableProperty]
     private string _totalNetPay = "$0.00";
+
+    [ObservableProperty]
+    private string _totalMileage = "$0.00";
+
+    [ObservableProperty]
+    private bool _hasMileage;
 
     [ObservableProperty]
     private string _totalRemittance = "$0.00";
@@ -165,6 +181,10 @@ public partial class PayRunModalsViewModel : ViewModelBase
     [ObservableProperty]
     private string _remittanceDueNote = string.Empty;
 
+    /// <summary>When the employees are owed their net pay, worded like the remittance note beside it.</summary>
+    [ObservableProperty]
+    private string _netPayDueNote = string.Empty;
+
     #endregion
 
     /// <summary>Raised after approve or void, so the pay runs page reloads.</summary>
@@ -174,9 +194,11 @@ public partial class PayRunModalsViewModel : ViewModelBase
 
     public void OpenRunModal()
     {
+        MileageRates.CheckForUpdateOnce();
         _draft = null;
         Step = 1;
         PayDate = DateTimeOffset.Now;
+        RefreshPayDateError();
         BlockingError = string.Empty;
 
         // Nothing from the last run may survive into this one.
@@ -373,9 +395,16 @@ public partial class PayRunModalsViewModel : ViewModelBase
         Step--;
     }
 
+    // Approving books the wages as expenses dated on the pay date, so a filed date stops the run at the first step.
+    private void RefreshPayDateError() =>
+        PayDateError = FiledPeriodText.FormError(App.CompanyManager?.CompanyData, PayDate);
+
     [RelayCommand]
     private void Next()
     {
+        RefreshPayDateError();
+        if (PayDateError != null) return;
+
         switch (Step)
         {
             case 1:
@@ -489,11 +518,14 @@ public partial class PayRunModalsViewModel : ViewModelBase
         HasWarnings = false;
         TotalGross = CurrencyService.Format(0m);
         TotalNetPay = CurrencyService.Format(0m);
+        TotalMileage = CurrencyService.Format(0m);
+        HasMileage = false;
         TotalRemittance = CurrencyService.Format(0m);
         TotalWithheld = CurrencyService.Format(0m);
         TotalEmployerShare = CurrencyService.Format(0m);
         TotalCost = CurrencyService.Format(0m);
         RemittanceDueNote = string.Empty;
+        NetPayDueNote = string.Empty;
     }
 
     private void ClearAmountRows()
@@ -511,7 +543,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
         // What has already been typed, keyed by employee.
         var typed = AmountRows.ToDictionary(
             r => r.EmployeeId,
-            r => (r.Hours, r.Bonus, r.VacationPay, r.VacationPaidOut),
+            r => (r.Hours, r.Bonus, r.VacationPay, r.VacationPaidOut, r.IncludeMileage),
             StringComparer.Ordinal);
 
         ClearAmountRows();
@@ -544,6 +576,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
 
                 // Vacation pay on someone's last cheque is almost always the payout of what they did not take.
                 VacationPaidOut = employee?.EndDate is { } leaving && leaving.Date <= _draft.PeriodEnd.Date,
+                MileageText = line.Mileage > 0 ? CurrencyService.Format(line.Mileage) : string.Empty,
             };
 
             // Restored before the handler is attached, so putting the figures back does not
@@ -554,6 +587,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
                 row.Bonus = previous.Bonus;
                 row.VacationPay = previous.VacationPay;
                 row.VacationPaidOut = previous.VacationPaidOut;
+                row.IncludeMileage = previous.IncludeMileage;
             }
 
             row.Changed += OnAmountChanged;
@@ -599,6 +633,16 @@ public partial class PayRunModalsViewModel : ViewModelBase
             {
                 line.BasePay = Parse(row.BasePay);
             }
+
+            // Ticking again asks for the owed trips afresh, since a Pay back may have paid some of them meanwhile.
+            if (!PaysMileage(row))
+            {
+                MileagePayback.ClearMileage(line);
+            }
+            else if (line.MileageTrips.Count == 0)
+            {
+                MileagePayback.FillLine(data, _draft, line);
+            }
         }
 
         _payroll.Recalculate(data, _draft);
@@ -612,6 +656,9 @@ public partial class PayRunModalsViewModel : ViewModelBase
 
     private void UpdateGrossTotal() =>
         TotalGross = CurrencyService.Format(_draft?.TotalGross ?? 0m);
+
+    // Only a row that showed mileage and is still ticked pays it, so the run never pays trips nobody saw.
+    private static bool PaysMileage(PayRunAmountRow? row) => row is { IncludeMileage: true, MileageText.Length: > 0 };
 
     #endregion
 
@@ -653,7 +700,11 @@ public partial class PayRunModalsViewModel : ViewModelBase
                 FederalTax = CurrencyService.Format(line.FederalTax),
                 ProvincialTax = CurrencyService.Format(line.ProvincialTax),
                 ProvincialTaxLabel = $"{line.Province} tax",
-                NetPay = CurrencyService.Format(line.NetPay),
+                Mileage = CurrencyService.Format(line.Mileage),
+                HasMileage = line.Mileage != 0m,
+
+                // What the employee receives, as on the pay stub, so the mileage in the breakdown adds up to it.
+                NetPay = CurrencyService.Format(line.TotalPaid),
             });
 
             AddWarningsFor(data, line, rates);
@@ -661,11 +712,14 @@ public partial class PayRunModalsViewModel : ViewModelBase
 
         HasWarnings = Warnings.Count > 0;
 
-        TotalNetPay = CurrencyService.Format(_draft.TotalNetPay);
+        TotalNetPay = CurrencyService.Format(_draft.TotalNetPay + _draft.TotalMileage);
+        TotalMileage = CurrencyService.Format(_draft.TotalMileage);
+        HasMileage = _draft.TotalMileage != 0m;
         TotalRemittance = CurrencyService.Format(_draft.TotalRemittance);
         TotalWithheld = CurrencyService.Format(_draft.TotalWithheld);
         TotalEmployerShare = CurrencyService.Format(_draft.TotalEmployerShare);
         TotalCost = CurrencyService.Format(_draft.TotalCost);
+        NetPayDueNote = "Due to your employees on {0}.".TranslateFormat($"{_draft.PayDate:d MMMM yyyy}");
 
         // CRA runs four schedules, so this follows the employer's assigned type rather than
         // assuming the 15th. An accelerated remitter's real deadline can be three weeks earlier.
@@ -829,11 +883,29 @@ public partial class PayRunModalsViewModel : ViewModelBase
         }
 
         PayRun run = _draft;
+
+        // Worked out again, since a Pay back recorded while the window was open may have paid some of these trips already.
+        foreach (PayRunLine line in run.Lines)
+        {
+            if (PaysMileage(AmountRows.FirstOrDefault(r => r.EmployeeId == line.EmployeeId)))
+            {
+                MileagePayback.FillLine(data, run, line);
+            }
+            else
+            {
+                MileagePayback.ClearMileage(line);
+            }
+        }
+
         data.PayRuns.Add(run);
 
         List<Core.Models.Transactions.Expense> expenses = _payroll.ApproveAndRecord(data, run);
 
         _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.PayRunApproved);
+        if (run.TotalMileage > 0)
+        {
+            _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.MileagePaidBack, "payroll");
+        }
 
         App.CompanyManager?.MarkAsChanged();
 
@@ -929,11 +1001,19 @@ public partial class PayRunAmountRow : ObservableObject
     [ObservableProperty]
     private string _grossDisplay = string.Empty;
 
+    /// <summary>The tax-free mileage the employee is owed up to the end of the period, or empty when they are owed none.</summary>
+    [ObservableProperty]
+    private string _mileageText = string.Empty;
+
+    [ObservableProperty]
+    private bool _includeMileage = true;
+
     partial void OnHoursChanged(string value) => Changed?.Invoke(this, EventArgs.Empty);
     partial void OnBasePayChanged(string value) => Changed?.Invoke(this, EventArgs.Empty);
     partial void OnBonusChanged(string value) => Changed?.Invoke(this, EventArgs.Empty);
     partial void OnVacationPayChanged(string value) => Changed?.Invoke(this, EventArgs.Empty);
     partial void OnVacationPaidOutChanged(bool value) => Changed?.Invoke(this, EventArgs.Empty);
+    partial void OnIncludeMileageChanged(bool value) => Changed?.Invoke(this, EventArgs.Empty);
 }
 
 /// <summary>One employee's breakdown on step 3.</summary>
@@ -970,6 +1050,12 @@ public partial class PayRunReviewRow : ObservableObject
 
     [ObservableProperty]
     private string _provincialTaxLabel = string.Empty;
+
+    [ObservableProperty]
+    private string _mileage = string.Empty;
+
+    [ObservableProperty]
+    private bool _hasMileage;
 
     [ObservableProperty]
     private string _netPay = string.Empty;

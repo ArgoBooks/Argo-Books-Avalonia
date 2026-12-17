@@ -98,6 +98,19 @@ public enum FeatureName
     AssetCreated,
     AssetDisposed,
 
+    // Owner money entered: the context says whether it went in or out.
+    OwnerMoneyCreated,
+
+    // A loan added: the context says whether it was already owed before the books started or newly borrowed.
+    LoanCreated,
+
+    // A trip logged, with desktop or phone in the context, and a year of the mileage log saved as a PDF.
+    TripAdded,
+    MileageLogExported,
+
+    // Mileage paid back to someone who drove their own car, with expense or payroll in the context.
+    MileagePaidBack,
+
     // A sales tax return filed, with the frequency and whether it paid or was refunded in the context.
     SalesTaxFiled,
 
@@ -118,6 +131,9 @@ public enum FeatureName
     T4XmlGenerated,
     RoeWorksheetGenerated,
     RoeXmlGenerated,
+    ContractorSlipsGenerated,
+    ContractorSlipsFiled,
+    TaxSummaryDownloaded,
 
     // The dashboard editor
     DashboardCustomized,
@@ -164,5 +180,14 @@ public enum FeatureName
 
     // Bank rows the user left out of an import, such as "bank-pdf:8/120", and a statement line ignored on the bank matching page.
     ImportRowsUnticked,
-    ImportedLineIgnored
+    ImportedLineIgnored,
+
+    // An unpaid invoice written off as a bad debt.
+    InvoiceWrittenOff,
+
+    // A filed sales tax period opened for corrections, with its filing frequency in the context.
+    SalesTaxPeriodUnlocked,
+
+    // A customer given their first tag, with "new" or "edit" in the context.
+    CustomerTagged
 }

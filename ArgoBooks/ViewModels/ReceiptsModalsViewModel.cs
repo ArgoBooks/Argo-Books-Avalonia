@@ -326,13 +326,15 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
     /// </summary>
     public ObservableCollection<string> ScanPreviewPages { get; } = new();
 
-    /// <summary>
-    /// Secondary line shown under the scanning spinner. Warns when the receipt is a multi-page
-    /// PDF (which takes longer to scan), otherwise the generic "this may take a moment" message.
-    /// </summary>
-    public string ScanSubMessage => ScanPreviewPages.Count > 1
-        ? "Multi-page receipts may take a few seconds longer.".Translate()
-        : "This may take a few seconds...".Translate();
+    /// <summary>Line under the scanning spinner: the test receipt's note, a multi-page warning, or the usual wait message.</summary>
+    public string ScanSubMessage => _scanningSample
+        ? "It's free and doesn't use any of your scans.".Translate()
+        : ScanPreviewPages.Count > 1
+            ? "Multi-page receipts may take a few seconds longer.".Translate()
+            : "This may take a few seconds...".Translate();
+
+    /// <summary>True while the built-in test receipt is being scanned.</summary>
+    private bool _scanningSample;
 
     // Guards against a stale async preview render finishing after navigation/reset.
     private int _previewToken;
@@ -402,6 +404,9 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
 
     [ObservableProperty]
     private DateTimeOffset? _extractedDate;
+
+    [ObservableProperty]
+    private string? _extractedDateError;
 
     [ObservableProperty]
     private string _extractedSubtotal = string.Empty;
@@ -532,6 +537,11 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
         }
         ValidateCurrentBulkItem();
     }
+
+    partial void OnExtractedDateChanged(DateTimeOffset? value) => RefreshExtractedDateError();
+
+    private void RefreshExtractedDateError() =>
+        ExtractedDateError = FiledPeriodText.FormError(App.CompanyManager?.CompanyData, ExtractedDate);
 
     partial void OnExtractedTotalChanged(string value) { ValidateTotals(); ValidateCurrentBulkItem(); }
     partial void OnExtractedSubtotalChanged(string value) => ValidateTotals();
@@ -1528,6 +1538,19 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
         var createdRevenues = new List<Revenue>();
         var createdReceipts = new List<Receipt>();
 
+        // Receipts in a filed return stay in the list so their dates can be changed.
+        var lockedItems = approvedItems
+            .Where(i => FiledPeriodLock.IsLocked(companyData, i.ScanResult!.TransactionDate ?? DateTime.Now)).ToList();
+        approvedItems = approvedItems.Except(lockedItems).ToList();
+        var lockedMessage = lockedItems.Count == 1
+            ? "1 receipt is dated in a filed return and was left in the list.".Translate()
+            : "{0} receipts are dated in a filed return and were left in the list.".TranslateFormat(lockedItems.Count);
+        if (approvedItems.Count == 0)
+        {
+            await App.ShowInfoDialogAsync("Filed period".Translate(), lockedMessage);
+            return;
+        }
+
         // Pre-encode all receipt images in parallel (CPU-bound FixOrientation + Base64)
         var encodedImages = await Task.Run(() =>
         {
@@ -1702,8 +1725,18 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
         App.CompanyManager?.MarkAsChanged();
         foreach (var item in approvedItems)
             _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.ReceiptScanSaved, $"bulk:{item.CorrectedFields}");
-        TrackBulkScansDiscarded(BulkSucceededItems.Except(approvedItems).Count());
         ReceiptScanned?.Invoke(this, EventArgs.Empty);
+        if (lockedItems.Count > 0)
+        {
+            foreach (var created in approvedItems) BulkItems.Remove(created);
+            _bulkSucceededItemsCache = null;
+            CurrentBulkItem = null;
+            NavigateToBulkItem(0);
+            await App.ShowInfoDialogAsync("Filed period".Translate(), lockedMessage);
+            return;
+        }
+
+        TrackBulkScansDiscarded(BulkSucceededItems.Except(approvedItems).Count());
         CloseBulkReview();
     }
 
@@ -1965,7 +1998,10 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
     /// </summary>
     private async Task SimulateSampleScanAsync()
     {
-        ScanningMessage = "Scanning receipt...".Translate();
+        // A first-time user can't tell this from a real scan, and might think it used one of their paid scans.
+        _scanningSample = true;
+        OnPropertyChanged(nameof(ScanSubMessage));
+        ScanningMessage = "Scanning a test receipt...".Translate();
         ScanProgress = 0;
         ShowScanProgress = true;
 
@@ -1991,6 +2027,8 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
 
         HasScanResult = true;
         IsScanning = false;
+        _scanningSample = false;
+        OnPropertyChanged(nameof(ScanSubMessage));
     }
 
     /// <summary>
@@ -2439,6 +2477,10 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
     [RelayCommand]
     private async Task CreateTransactionAsync()
     {
+        // The date label is under the field, so a locked date stops the save without a second message.
+        RefreshExtractedDateError();
+        if (ExtractedDateError != null) return;
+
         // Validate
         HasValidationMessage = false;
         HasTotalError = false;

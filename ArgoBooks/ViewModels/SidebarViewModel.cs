@@ -161,10 +161,13 @@ public partial class SidebarViewModel : ViewModelBase
         // Expenses Section. The category and product pages are one page each, entered
         // on the matching tab, so these route to a page name that presets it.
         ExpenseItems.Add(CreateItem("Expenses", "Expenses", Icons.Expenses));
+        ExpenseItems.Add(CreateItem("Owner Money", "OwnerMoney", Icons.Cash));
+        ExpenseItems.Add(CreateItem("Loans", "Loans", Icons.DollarCircle));
         ExpenseItems.Add(CreateItem("Expense categories", "ExpenseCategories", Icons.Categories));
         ExpenseItems.Add(CreateItem("Expense products", "ExpenseProducts", Icons.Products));
         ExpenseItems.Add(CreateItem("Suppliers", "Suppliers", Icons.Suppliers));
         ExpenseItems.Add(CreateItem("Assets", "Assets", Icons.Assets));
+        ExpenseItems.Add(CreateItem("Mileage", PageNames.Mileage, Icons.Gauge));
 
         // Revenue Section
         RevenueItems.Add(CreateItem("Revenue", "Revenue", Icons.Revenue));

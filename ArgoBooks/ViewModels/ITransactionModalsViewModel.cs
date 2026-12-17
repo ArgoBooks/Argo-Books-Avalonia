@@ -22,6 +22,7 @@ public interface ITransactionModalsViewModel
     string ModalId { get; set; }
     string ModalIdPlaceholder { get; }
     string? ModalIdError { get; }
+    string? ModalDateError { get; }
     string SaveButtonText { get; }
     IAsyncRelayCommand RequestCloseAddEditModalCommand { get; }
     IRelayCommand CloseAddEditModalCommand { get; }
@@ -42,6 +43,7 @@ public interface ITransactionModalsViewModel
     CounterpartyOption? SelectedCounterparty { get; set; }
     string? CounterpartyText { get; set; }
     bool HasCounterpartyError { get; }
+    string? CustomerTagWarning { get; }
     IRelayCommand OpenCreateCounterpartyCommand { get; }
 
     ICollection LineItems { get; }

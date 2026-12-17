@@ -20,6 +20,10 @@ public class SampleCompanyBuildTests
         Assert.NotEmpty(data.Revenues);
         Assert.NotEmpty(data.Expenses);
         Assert.NotEmpty(data.Quotes);
+        Assert.NotEmpty(data.OwnerMoney);
+        Assert.NotEmpty(data.Loans);
+        Assert.NotEmpty(data.Trips);
+        Assert.NotEmpty(data.MileageYears);
 
         // Stamped with this version, or the app throws the copy away and makes it again on every open.
         Assert.Equal(AppInfo.VersionNumber, footer?.Version);
@@ -150,6 +154,22 @@ public class SampleCompanyBuildTests
         }
     }
 
+    // A line holds its tax rate as a fraction, so 13% is 0.13; a 13 there shows as 1300% on the Tax Summary.
+    [Fact]
+    public async Task EveryLineInTheSampleHoldsItsTaxRateAsAFraction()
+    {
+        var (data, _, _) = await OpenShippedSampleAsync();
+
+        var lines = data.Revenues.SelectMany(r => r.LineItems)
+            .Concat(data.Expenses.SelectMany(e => e.LineItems))
+            .Concat(data.Invoices.SelectMany(i => i.LineItems))
+            .Concat(data.RecurringTransactions.SelectMany(r => r.ExpenseTemplate?.LineItems ?? []))
+            .ToList();
+
+        Assert.NotEmpty(lines);
+        Assert.All(lines, line => Assert.InRange(line.TaxRate, 0m, 0.5m));
+    }
+
     [Fact]
     public async Task TheSampleFilesEveryReturnPastItsDueDateAndNoOther()
     {
@@ -173,6 +193,9 @@ public class SampleCompanyBuildTests
                 Assert.True(row.Period.DueDate >= DateTime.Today || owed.Net == 0);
             }
         }
+
+        Assert.All(data.SalesTaxFilings, f => Assert.True(f.Unlocked));
+        Assert.DoesNotContain(data.Revenues, r => FiledPeriodLock.IsLocked(data, r.Date));
     }
 
     [Fact]

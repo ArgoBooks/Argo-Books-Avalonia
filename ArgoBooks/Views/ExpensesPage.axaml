@@ -528,7 +528,9 @@
                                                                   Width="16" Height="16" />
                                                     </Button>
                                                     <Button Classes="icon-button"
-                                                            ToolTip.Tip="{loc:Loc 'Edit'}"
+                                                            ToolTip.Tip="{Binding EditTip}"
+                                                            ToolTip.ShowOnDisabled="True"
+                                                            IsEnabled="{Binding !IsLocked}"
                                                             Command="{Binding $parent[ItemsControl].((vm:ExpensesPageViewModel)DataContext).OpenEditModalCommand}"
                                                             CommandParameter="{Binding}"
                                                             IsVisible="{Binding CanEdit}">
@@ -578,7 +580,9 @@
                                                     </Button>
                                                     <!-- Undo Return (shown when some or all of it was returned) -->
                                                     <Button Classes="icon-button"
-                                                            ToolTip.Tip="{loc:Loc 'Undo Return'}"
+                                                            ToolTip.Tip="{Binding UndoReturnTip}"
+                                                            ToolTip.ShowOnDisabled="True"
+                                                            IsEnabled="{Binding !IsUndoReturnLocked}"
                                                             Command="{Binding $parent[ItemsControl].((vm:ExpensesPageViewModel)DataContext).UndoReturnCommand}"
                                                             CommandParameter="{Binding}"
                                                             IsVisible="{Binding HasReturn}">
@@ -586,7 +590,9 @@
                                                                   Width="16" Height="16" />
                                                     </Button>
                                                     <Button Classes="icon-button danger"
-                                                            ToolTip.Tip="{loc:Loc 'Delete'}"
+                                                            ToolTip.Tip="{Binding DeleteTip}"
+                                                            ToolTip.ShowOnDisabled="True"
+                                                            IsEnabled="{Binding !IsDeleteLocked}"
                                                             Command="{Binding $parent[ItemsControl].((vm:ExpensesPageViewModel)DataContext).OpenDeleteConfirmCommand}"
                                                             CommandParameter="{Binding}">
                                                         <PathIcon Data="{x:Static icons:Icons.Delete}"

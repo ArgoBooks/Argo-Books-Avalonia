@@ -2,7 +2,7 @@
 
 <!--
 Description	T4 Return Complex and Element Types
-Version#:	1.26 (version #.yy)
+Version#:	1.27 (version #.yy)
 -->
 
 <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" >
@@ -73,7 +73,8 @@ Version#:	1.26 (version #.yy)
 					<xsd:field xpath="indn_xmpt_unn_amt"/>
 					<xsd:field xpath="sob_after_jun2024_amt"/>
 					<xsd:field xpath="sod_d_after_jun2024_amt"/>
-					<xsd:field xpath="sod_d1_after_jun2024_amt"/>					
+					<xsd:field xpath="sod_d1_after_jun2024_amt"/>		
+					<xsd:field xpath="elg_prsnl_spprt_wrkr_inc_amt"/>			
 				</xsd:unique>
 			</xsd:element>
 			<!--xsd:element name="OTH_INFO" type="OtherInformationType" minOccurs="0"/-->
@@ -95,7 +96,7 @@ Version#:	1.26 (version #.yy)
 			<xsd:element name="chrty_dons_amt" type="decimal9Type" minOccurs="0"/>
 			<xsd:element name="padj_amt" type="decimal7Type" minOccurs="0"/>
 			<xsd:element name="prov_pip_amt" type="decimal6Type" minOccurs="0"/>
-			<xsd:element name="prov_insu_ern_amt" type="decimal7Type" minOccurs="0"/>
+			<xsd:element name="prov_insu_ern_amt" type="decimal8Type" minOccurs="0"/>
 		</xsd:all>
 	</xsd:complexType>
 	<xsd:complexType name="OtherInformationType">
@@ -154,7 +155,8 @@ Version#:	1.26 (version #.yy)
 			<xsd:element name="indn_xmpt_unn_amt" type="decimal9Type"/>
 			<xsd:element name="sob_after_jun2024_amt" type="decimal9Type"/>
 			<xsd:element name="sod_d_after_jun2024_amt" type="decimal9Type"/>
-			<xsd:element name="sod_d1_after_jun2024_amt" type="decimal9Type"/>			
+			<xsd:element name="sod_d1_after_jun2024_amt" type="decimal9Type"/>		
+			<xsd:element name="elg_prsnl_spprt_wrkr_inc_amt" type="decimal9Type"/>	
 		</xsd:choice>
 	</xsd:group>
 	<xsd:complexType name="T4SummaryType">

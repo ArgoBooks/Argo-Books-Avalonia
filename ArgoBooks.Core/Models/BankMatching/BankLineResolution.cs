@@ -2,10 +2,12 @@ using ArgoBooks.Core.Enums;
 
 namespace ArgoBooks.Core.Models.BankMatching;
 
-/// <summary>Per-line instruction for turning a statement line into a transaction.</summary>
+/// <summary>Per-line instruction for turning a statement line into a transaction or an owner money entry.</summary>
 public class BankLineResolution
 {
     public required BankStatementLine Line { get; set; }
+
+    /// <summary>Expense, Revenue or OwnerMoney. Owner money is in or out by the sign of the line's amount and takes no product or counterparty.</summary>
     public BookRecordType Type { get; set; }
 
     /// <summary>Existing product to attach (carries the category), or null when a new one should be created.</summary>

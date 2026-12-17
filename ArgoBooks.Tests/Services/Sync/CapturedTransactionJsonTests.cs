@@ -86,6 +86,46 @@ public class CapturedTransactionJsonTests
         Assert.Equal(originalLine.ProductName, line.ProductName);
     }
 
+    // The desktop tells a trip from a receipt only by the "trip" object, so it must be on the wire under that name.
+    [Fact]
+    public void TripPayload_RoundTripsWithItsMark()
+    {
+        var trip = new CapturedTrip
+        {
+            Date = new DateTime(2026, 3, 4),
+            WhereTo = "Client office, Main St",
+            Purpose = "Quarterly review",
+            Distance = 18.5m
+        };
+        var original = new CapturedTransaction { Date = trip.Date, ScanUid = "33333333333333333333333333333333", Trip = trip };
+        var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+
+        var json = JsonSerializer.Serialize(original);
+
+        Assert.Contains("\"trip\":{", json);
+        using (var doc = JsonDocument.Parse(json))
+        {
+            var wire = doc.RootElement.GetProperty("trip");
+            Assert.Equal("Client office, Main St", wire.GetProperty("whereTo").GetString());
+            Assert.Equal("Quarterly review", wire.GetProperty("purpose").GetString());
+            Assert.Equal(18.5m, wire.GetProperty("distance").GetDecimal());
+            Assert.Equal(new DateTime(2026, 3, 4), wire.GetProperty("date").GetDateTime());
+        }
+
+        var back = JsonSerializer.Deserialize<CapturedTransaction>(json, options);
+        Assert.NotNull(back);
+        Assert.NotNull(back.Trip);
+        Assert.Equal(original.ScanUid, back.ScanUid);
+        Assert.Equal(trip.Date, back.Trip.Date);
+        Assert.Equal(trip.WhereTo, back.Trip.WhereTo);
+        Assert.Equal(trip.Purpose, back.Trip.Purpose);
+        Assert.Equal(trip.Distance, back.Trip.Distance);
+
+        var receiptJson = JsonSerializer.Serialize(NewTransaction());
+        Assert.DoesNotContain("\"trip\"", receiptJson);
+        Assert.Null(JsonSerializer.Deserialize<CapturedTransaction>(receiptJson, options)!.Trip);
+    }
+
     [Fact]
     public void RoundTrips_WithUppercasePropertyNames_CaseInsensitive()
     {

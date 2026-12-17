@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- edited with XMLSpy v2005 sp1 U (http://www.xmlspy.com) by Steria Benelux sa/nv (Steria Benelux sa/nv) -->
-<!-- edited with XMLSPY v2004 rel. 3 U (http://www.xmlspy.com) by Marita Thuer (Bundesamt fuer Finanzen) -->
+
 <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns="urn:oecd:ties:stf:v2.1" targetNamespace="urn:oecd:ties:stf:v2.1" elementFormDefault="qualified" attributeFormDefault="unqualified" version="2.0">
 	<xsd:include schemaLocation="isotypes_v2.1.xsd"/>
 	<xsd:include schemaLocation="oecdtypes_v1.xsd"/>

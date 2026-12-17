@@ -13,8 +13,10 @@ namespace ArgoBooks.Core.Services;
 /// Aggregates from Revenue, Expense, Invoice, Payment, PurchaseOrder, and InventoryItem data
 /// without using a Chart of Accounts or double-entry bookkeeping.
 /// </summary>
-public class AccountingReportDataService(CompanyData? companyData, ReportFilters filters)
+public class AccountingReportDataService(CompanyData? companyData, ReportFilters filters, ITranslationProvider? translationProvider = null)
 {
+    private readonly ITranslationProvider _translationProvider = translationProvider ?? DefaultTranslationProvider.Instance;
+
     /// <summary>
     /// Gets the company's configured currency code, defaulting to USD.
     /// </summary>
@@ -143,9 +145,11 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
     /// </summary>
     private string FormatCurrencyWithSign(decimal amount)
     {
-        if (amount < 0)
-            return $"({FormatCurrency(Math.Abs(amount))})";
-        return FormatCurrency(amount);
+        // Rounded before the sign test, so a remainder under a cent shows as $0.00 and not ($0.00).
+        var shown = Math.Round(amount, CurrencyInfo.GetByCode(DisplayCode).DecimalPlaces, MidpointRounding.AwayFromZero);
+        if (shown < 0)
+            return $"({FormatCurrency(-shown)})";
+        return FormatCurrency(shown == 0 ? 0m : shown);
     }
 
     /// <summary>
@@ -341,7 +345,9 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
     /// <summary>A synced sale's rate is its tax divided by its price, so it may go under any of the shortest rates that give that tax to the cent.</summary>
     internal static IReadOnlyList<decimal> SummaryRates(decimal rate, decimal taxableBase, bool synced)
     {
-        if (!synced || taxableBase < 0.01m)
+        // A rate finer than a thousandth of a percent was not typed but worked out from cents, as a spreadsheet import does, so it is treated like a synced one.
+        var workedOut = synced || Math.Round(rate, 5) != rate;
+        if (!workedOut || taxableBase < 0.01m)
             return [Math.Round(rate, 5)];
 
         // Half a cent either way allows for the seller's system rounding a half cent up or down.
@@ -374,19 +380,19 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
 
         foreach (var txn in transactions)
         {
-            var allocation = LineAllocation.Allocate(txn, LineAllocationBasis.PreTax);
+            var allocation = LineAllocation.Allocate(txn, LineAllocationBasis.PreTax, ToDisplay);
             if (!allocation.IsSplit)
             {
                 // No lines, or lines that add up to 0 (a 100% discount): post the transaction's own
                 // pre-tax amount so it isn't dropped.
-                result["Uncategorized"] = result.GetValueOrDefault("Uncategorized") + ToDisplay(allocation.UnallocatedUSD, txn.Date);
+                result["Uncategorized"] = result.GetValueOrDefault("Uncategorized") + allocation.UnallocatedUSD;
                 continue;
             }
 
-            foreach (var (lineItem, lineUSD) in allocation.Shares)
+            foreach (var (lineItem, lineDisplay) in allocation.Shares)
             {
                 var categoryName = GetCategoryNameForProduct(lineItem.ProductId);
-                result[categoryName] = result.GetValueOrDefault(categoryName) + ToDisplay(lineUSD, txn.Date);
+                result[categoryName] = result.GetValueOrDefault(categoryName) + lineDisplay;
             }
         }
 
@@ -399,8 +405,10 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
     /// such an expense, shipping and fees included, is spread over its other lines, or goes under
     /// Uncategorized when they can't take it, as for any transaction (§13).
     /// </summary>
-    private Dictionary<string, decimal> GroupExpensesByCategory(IEnumerable<Expense> expenses)
+    private Dictionary<string, decimal> GroupExpensesByCategory(IEnumerable<Expense> expenses,
+        Func<string?, string>? categoryOf = null, string uncategorized = "Uncategorized")
     {
+        categoryOf ??= GetCategoryNameForProduct;
         var result = new Dictionary<string, decimal>();
 
         void Add(string category, decimal amount) => result[category] = result.GetValueOrDefault(category) + amount;
@@ -417,15 +425,15 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             var remainingUSD = !expense.LineItems.Any(li => li.IsStockPurchase) ? costUSD * (1m - capitalized)
                 : costUSD < 0 ? Math.Min(0m, afterStock) : Math.Max(0m, afterStock);
             var otherLines = expense.LineItems.Where(li => !li.IsStockPurchase).ToList();
-            var allocation = LineAllocation.Allocate(otherLines, remainingUSD);
+            var allocation = LineAllocation.Allocate(otherLines, ToDisplay(remainingUSD, expense.Date));
             if (allocation.IsSplit)
             {
-                foreach (var (line, lineUSD) in allocation.Shares)
-                    Add(GetCategoryNameForProduct(line.ProductId), ToDisplay(lineUSD, expense.Date));
+                foreach (var (line, lineDisplay) in allocation.Shares)
+                    Add(categoryOf(line.ProductId), lineDisplay);
             }
             else if (remainingUSD != 0)
             {
-                Add("Uncategorized", ToDisplay(remainingUSD, expense.Date));
+                Add(uncategorized, ToDisplay(remainingUSD, expense.Date));
             }
         }
 
@@ -463,8 +471,9 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         {
             if (wholeAmounts)
             {
-                var whole = MoneyFormat.Format(Math.Abs(amount), CurrencyInfo.GetByCode(DisplayCode).Symbol, 0);
-                return amount < 0 ? $"({whole})" : whole;
+                var rounded = Math.Round(amount, 0, MidpointRounding.AwayFromZero);
+                var whole = MoneyFormat.Format(Math.Abs(rounded), CurrencyInfo.GetByCode(DisplayCode).Symbol, 0);
+                return rounded < 0 ? $"({whole})" : whole;
             }
             return signed ? FormatCurrencyWithSign(amount) : FormatCurrency(amount);
         }
@@ -484,8 +493,9 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         bool Any(Func<IncomeFigures, bool> test) => columns.Any(c => test(c.Figures));
 
         static bool AssetBased(IncomeFigures income) => income.AssetsPending || income.PayrollPending;
+        static bool Expenses(IncomeFigures income) => AssetBased(income) || income.BadDebtsPending;
         static bool AfterCost(IncomeFigures income) => income.CostPending;
-        static bool Net(IncomeFigures income) => AssetBased(income) || income.CostPending;
+        static bool Net(IncomeFigures income) => Expenses(income) || income.CostPending;
 
         List<string> headers = [.. columns.Select(c => c.Header)];
         if (showChange)
@@ -604,10 +614,21 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             });
         }
 
+        if (Any(i => i.BadDebts != 0 || i.BadDebtsPending))
+        {
+            data.Rows.Add(new AccountingRow
+            {
+                Label = "Bad Debts",
+                Values = Cells(i => i.BadDebts, i => i.BadDebtsPending),
+                IndentLevel = 1,
+                RowType = AccountingRowType.DataRow
+            });
+        }
+
         data.Rows.Add(new AccountingRow
         {
             Label = t.TotalOperatingExpenses,
-            Values = Cells(i => i.TotalExpenses, AssetBased),
+            Values = Cells(i => i.TotalExpenses, Expenses),
             RowType = AccountingRowType.SubtotalRow
         });
 
@@ -709,37 +730,95 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
     private sealed record IncomeFigures(
         Dictionary<string, decimal> RevenueByCategory, decimal Refunds, decimal CostOfGoods,
         Dictionary<string, decimal> ExpenseByCategory, decimal Wages, decimal EmployerContributions,
-        decimal Depreciation, decimal GainOnDisposal, bool AssetsPending, bool PayrollPending, bool CostPending)
+        decimal Depreciation, decimal GainOnDisposal, bool AssetsPending, bool PayrollPending, bool CostPending,
+        decimal BadDebts, bool BadDebtsPending, decimal PayRunMileage)
     {
         public decimal TotalRevenue => RevenueByCategory.Values.Sum() - Refunds;
-        public decimal TotalExpenses => ExpenseByCategory.Values.Sum() + Wages + EmployerContributions + Depreciation;
+        public decimal TotalExpenses => ExpenseByCategory.Values.Sum() + Wages + EmployerContributions + Depreciation + BadDebts;
         public decimal NetIncome => TotalRevenue - CostOfGoods - TotalExpenses + GainOnDisposal;
+    }
+
+    /// <summary>The expenses the Income Statement groups by category: payroll counts from its pay runs instead, so the expenses that paid it are left out.</summary>
+    private List<Expense> IncomeExpenses() => companyData!.Expenses
+        .Where(e => IsInDateRange(e.Date) && !PayrollExpenseIds.Contains(e.Id))
+        .ToList();
+
+    /// <summary>Where pay-run mileage is filed, or null to file it under Uncategorized like any expense whose category is gone.</summary>
+    private Category? MileageCategory() => companyData!.GetCategory(companyData.Settings.MileageCategoryId ?? "");
+
+    /// <summary>The category id of a product's category, or empty when it has none.</summary>
+    private string GetCategoryIdForProduct(string? productId)
+    {
+        var categoryId = string.IsNullOrEmpty(productId) ? null : companyData?.GetProduct(productId)?.CategoryId;
+        return !string.IsNullOrEmpty(categoryId) && companyData?.GetCategory(categoryId) != null ? categoryId : "";
+    }
+
+    /// <summary>The Income Statement's figures for the report's range in <paramref name="currency"/>, or flagged as needing rates when a date's rate is missing.</summary>
+    public IncomeStatementFigures IncomeStatementFiguresIn(string currency)
+    {
+        var empty = new Dictionary<string, decimal>();
+        if (companyData == null)
+            return new IncomeStatementFigures(currency, false, 0, 0, 0, false, empty, 0, 0, false, 0, false, 0, 0, false, 0, false);
+
+        if (DisplayCurrency.Resolve(currency, DisplayCurrency.RangeDates(companyData, RangeStart, RangeEnd)) != currency)
+            return new IncomeStatementFigures(currency, true, 0, 0, 0, false, empty, 0, 0, false, 0, false, 0, 0, false, 0, false);
+
+        var service = new AccountingReportDataService(companyData, filters) { _displayCode = currency };
+        var income = service.IncomeInRange();
+        var byCategoryId = service.GroupExpensesByCategory(service.IncomeExpenses(), service.GetCategoryIdForProduct, "");
+        if (income.PayRunMileage != 0m)
+        {
+            var mileageId = service.MileageCategory()?.Id ?? "";
+            byCategoryId[mileageId] = byCategoryId.GetValueOrDefault(mileageId) + income.PayRunMileage;
+        }
+        return new IncomeStatementFigures(
+            currency, false, income.RevenueByCategory.Values.Sum(), income.Refunds, income.CostOfGoods, income.CostPending,
+            byCategoryId,
+            income.Wages, income.EmployerContributions, income.PayrollPending, income.BadDebts, income.BadDebtsPending,
+            income.Depreciation, income.GainOnDisposal, income.AssetsPending, income.NetIncome,
+            CountWaitingForRates(currency) > 0);
+    }
+
+    /// <summary>How many sales, expenses and refunds in the range can't be valued in <paramref name="currency"/> yet: their own conversion is waiting, or they are dated after today and need a rate from USD.</summary>
+    public int CountWaitingForRates(string currency)
+    {
+        if (companyData == null)
+            return 0;
+
+        var today = DateTime.Today;
+        var converts = !UsdConversion.IsUsd(currency);
+        bool Waiting(bool pending, DateTime date) => pending || (converts && date.Date > today);
+        return companyData.Revenues.Count(r => IsInDateRange(r.Date) && Waiting(r.IsPendingConversion, r.Date))
+               + IncomeExpenses().Count(e => Waiting(e.IsPendingConversion, e.Date))
+               + companyData.Payments.Count(p => p.IsRefund && !p.IsBadDebt && IsInDateRange(p.Date) && Waiting(p.IsPendingConversion, p.Date));
     }
 
     private IncomeFigures IncomeInRange()
     {
         var revenues = companyData!.Revenues.Where(r => IsInDateRange(r.Date)).ToList();
-
-        // Payroll counts from its pay runs below, so the expenses that paid it are left out here.
-        var expenses = companyData.Expenses
-            .Where(e => IsInDateRange(e.Date) && !PayrollExpenseIds.Contains(e.Id))
-            .ToList();
+        var expenses = IncomeExpenses();
 
         // Refunds come off revenue on their own date, before tax (docs/Calculations.md §8).
         var refunds = RefundAggregator.GetRefundedPreTaxInDateRangeDisplay(
             companyData.Payments, InvoicesById, RangeStart, RangeEnd, ToDisplay);
 
+        // A written-off invoice is an expense of its pre-tax part rather than less revenue.
+        var badDebts = RefundAggregator.GetBadDebtsPreTaxInDateRangeDisplay(
+            companyData.Payments, InvoicesById, RangeStart, RangeEnd, ToDisplay);
+
         // A pay run costs its gross pay and the employer's contributions on its pay date, in the company's currency.
-        decimal wages = 0m, employer = 0m;
+        decimal wages = 0m, employer = 0m, payRunMileage = 0m;
         var payrollPending = false;
         foreach (var run in PayrollBooks.RecordedRuns(companyData).Where(r => IsInDateRange(r.PayDate)))
         {
             var gross = DisplayCurrency.FromNative(run.TotalGross, GetCurrencyCode(), DisplayCode, run.PayDate.Date);
             var share = DisplayCurrency.FromNative(run.TotalEmployerShare, GetCurrencyCode(), DisplayCode, run.PayDate.Date);
-            if (gross is { } g && share is { } e)
+            var mileage = DisplayCurrency.FromNative(run.TotalMileage, GetCurrencyCode(), DisplayCode, run.PayDate.Date);
+            if (gross is { } g && share is { } e && mileage is { } m)
             {
                 wages += g;
                 employer += e;
+                payRunMileage += m;
             }
             else
             {
@@ -749,14 +828,22 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
 
         var (depreciation, gainOnDisposal, assetsPending) = AssetFiguresInRange();
 
+        var byCategory = GroupExpensesByCategory(expenses);
+        if (payRunMileage != 0m)
+        {
+            var mileageName = MileageCategory()?.Name ?? "Uncategorized";
+            byCategory[mileageName] = byCategory.GetValueOrDefault(mileageName) + payRunMileage;
+        }
+
         return new IncomeFigures(
             GroupTransactionsByCategory(revenues), refunds,
             revenues.Sum(r => ToDisplay(CostOfGoodsAggregator.CostOfGoodsSoldUSD(r), r.Date))
                 - CostOfGoodsAggregator.ReturnedCostDisplay(companyData!, RangeStart, RangeEnd, collectedOnly: false, ToDisplay),
-            GroupExpensesByCategory(expenses), wages, employer, depreciation, gainOnDisposal,
+            byCategory, wages, employer, depreciation, gainOnDisposal,
             assetsPending, payrollPending,
             // A sale waiting for its stock's cost counts none yet, so the figures that subtract cost of goods sold aren't known (Calculations.md §14).
-            CostOfGoodsAggregator.IsCostOfGoodsPending(revenues));
+            CostOfGoodsAggregator.IsCostOfGoodsPending(revenues), badDebts,
+            RefundAggregator.AnyBadDebtWaiting(companyData.Payments, RangeStart, RangeEnd), payRunMileage);
     }
 
     private void AddEmptyIncomeStatement(AccountingTableData data, AccountingTerms t)
@@ -798,8 +885,8 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         var b = BalancesAtEnd();
 
         data.Footnote = (b.OpeningDate is not { } openingDate
-                ? "Cash is estimated from recorded transactions, starting from zero. Enter your opening bank balance in Edit Company to start from it instead. "
-                : $"Cash is the opening bank balance on {DateFormats.Format(openingDate, companyData.Settings.Localization.DateFormat)} plus the money recorded in and out since. ")
+                ? "Cash is estimated from recorded transactions, starting from zero, and includes money the owner put in or took out, recorded on the Owner Money page, and money borrowed and repaid, recorded on the Loans page. Enter your opening bank balance in Edit Company to start from it instead. "
+                : $"Cash is the opening bank balance on {DateFormats.Format(openingDate, companyData.Settings.Localization.DateFormat)} plus the money recorded in and out since, including money the owner put in or took out, recorded on the Owner Money page, and money borrowed and repaid, recorded on the Loans page. ")
             + "Inventory valued at each item's current unit cost (cost "
             + "history is not tracked) applied to stock levels "
             + "reconstructed as of the report date. Retained earnings are the profit to date; owner's equity "
@@ -808,7 +895,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         // Without the opening balance's rate the cash, and every total built on it, is unknown rather than zero.
         string CashBased(decimal amount) => b.CashPending ? PendingText : FormatCurrencyWithSign(amount);
         string AssetBased(decimal amount) => b.AssetsPending ? PendingText : FormatCurrencyWithSign(amount);
-        string TotalBased(decimal amount) => b.CashPending || b.AssetsPending || b.PayrollPending || b.SalesTaxPaidPending ? PendingText : FormatCurrencyWithSign(amount);
+        string TotalBased(decimal amount) => b.CashPending || b.AssetsPending || b.PayrollPending || b.SalesTaxPaidPending || b.LoansPending ? PendingText : FormatCurrencyWithSign(amount);
         string EarningsBased(decimal amount) => b.EarningsPending ? PendingText : FormatCurrencyWithSign(amount);
 
         // ASSETS
@@ -961,10 +1048,21 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             });
         }
 
+        if (b.Loans != 0 || b.LoansPending)
+        {
+            data.Rows.Add(new AccountingRow
+            {
+                Label = "Loans",
+                Values = [b.LoansPending ? PendingText : FormatCurrencyWithSign(b.Loans)],
+                IndentLevel = 1,
+                RowType = AccountingRowType.DataRow
+            });
+        }
+
         data.Rows.Add(new AccountingRow
         {
             Label = "TOTAL LIABILITIES",
-            Values = [b.PayrollPending || b.SalesTaxPaidPending ? PendingText : FormatCurrencyWithSign(b.TotalLiabilities)],
+            Values = [b.PayrollPending || b.SalesTaxPaidPending || b.LoansPending ? PendingText : FormatCurrencyWithSign(b.TotalLiabilities)],
             RowType = AccountingRowType.TotalRow
         });
 
@@ -984,6 +1082,25 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             {
                 Label = "Opening Balance",
                 Values = [CashBased(b.OpeningCash)],
+                IndentLevel = 1,
+                RowType = AccountingRowType.DataRow
+            });
+        }
+
+        if (b.OwnerContributions != 0 || b.OwnerDraws != 0 || b.OwnerMoneyPending)
+        {
+            data.Rows.Add(new AccountingRow
+            {
+                Label = "Owner Contributions",
+                Values = [b.OwnerMoneyPending ? PendingText : FormatCurrencyWithSign(b.OwnerContributions)],
+                IndentLevel = 1,
+                RowType = AccountingRowType.DataRow
+            });
+
+            data.Rows.Add(new AccountingRow
+            {
+                Label = "Owner Draws",
+                Values = [b.OwnerMoneyPending ? PendingText : FormatCurrencyWithSign(-b.OwnerDraws)],
                 IndentLevel = 1,
                 RowType = AccountingRowType.DataRow
             });
@@ -1030,20 +1147,22 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
     /// <summary>What the Balance Sheet lists on the report's end date, in <see cref="DisplayCode"/>.</summary>
     private sealed record BalanceFigures(
         DateTime? OpeningDate, decimal OpeningCash, decimal Cash, bool CashPending,
+        decimal OwnerContributions, decimal OwnerDraws, bool OwnerMoneyPending,
         decimal AccountsReceivable, decimal InventoryValue,
         bool HasFixedAssets, decimal FixedAssetCost, decimal AccumulatedDepreciation, bool AssetsPending,
         decimal AccountsPayable, decimal SalesTaxPayable, bool SalesTaxPaidPending,
         decimal SecurityDeposits, decimal PayrollOwing, bool PayrollPending,
+        decimal Loans, bool LoansPending,
         decimal RetainedEarnings, bool EarningsPending)
     {
         public decimal TotalCurrentAssets => Cash + AccountsReceivable + InventoryValue;
         public decimal NetFixedAssets => FixedAssetCost - AccumulatedDepreciation;
         public decimal TotalAssets => TotalCurrentAssets + NetFixedAssets;
-        public decimal TotalLiabilities => AccountsPayable + SalesTaxPayable + SecurityDeposits + PayrollOwing;
+        public decimal TotalLiabilities => AccountsPayable + SalesTaxPayable + SecurityDeposits + PayrollOwing + Loans;
         public decimal TotalEquity => TotalAssets - TotalLiabilities;
 
-        /// <summary>What is left after everything else: assets owned before these books, and money the owner put in or took out.</summary>
-        public decimal OwnersEquity => TotalEquity - OpeningCash - RetainedEarnings;
+        /// <summary>What is left after everything else, such as assets owned before these books.</summary>
+        public decimal OwnersEquity => TotalEquity - OpeningCash - RetainedEarnings - OwnerContributions + OwnerDraws;
     }
 
     private BalanceFigures BalancesAtEnd()
@@ -1082,7 +1201,16 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         var (salesTaxPaidSinceOpening, salesTaxPending) = SalesTaxPeriods.PaidBetween(companyData, cashFrom, RangeEnd, DisplayCode);
         cashPending |= salesTaxPending;
 
-        var cash = openingCash + cashFromRevenue + cashFromPayments - cashPaidForExpenses + cashFromAssetSales - salesTaxPaidSinceOpening;
+        // Money the owner put in or took out moves cash without being income or an expense (docs/Calculations.md §18).
+        var (ownerContributions, ownerDraws, ownerMoneyPending) = OwnerMoneyTotals.Between(companyData, cashFrom, RangeEnd, DisplayCode);
+        cashPending |= ownerMoneyPending;
+
+        // Borrowing adds cash and the principal repaid takes it off; the interest is already in the expenses (docs/Calculations.md §19).
+        var (borrowed, principalRepaid, loanCashPending) = LoanBalances.CashBetween(companyData, cashFrom, RangeEnd, DisplayCode);
+        cashPending |= loanCashPending;
+
+        var cash = openingCash + cashFromRevenue + cashFromPayments - cashPaidForExpenses + cashFromAssetSales - salesTaxPaidSinceOpening
+                   + ownerContributions - ownerDraws + borrowed - principalRepaid;
 
         // Accounts Receivable = what was still owed at the end date, each balance converted at the
         // invoice's issue date, plus the sales with no invoice not yet marked paid.
@@ -1126,7 +1254,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         // Sales Tax Payable = tax collected on all revenue, less tax handed back on refunds (docs/Calculations.md §8), minus the tax on expenses the company claims back.
         var taxCollected = companyData.Revenues
             .Where(r => IsOnOrBeforeEndDate(r.Date))
-            .Sum(r => ToDisplay(r.EffectiveTotalUSD - r.EffectiveSubtotalUSD, r.Date));
+            .Sum(r => ToDisplay(r.EffectiveTaxAmountUSD, r.Date));
         var taxRefunded = RefundAggregator.GetRefundedTaxInDateRangeDisplay(
             companyData.Payments, InvoicesById, DateTime.MinValue, RangeEnd, ToDisplay);
         var taxPaidOnExpenses = companyData.Expenses
@@ -1163,17 +1291,21 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                 payrollPending = true;
         }
 
+        var (loans, loansPending) = LoanBalances.OwedAt(companyData, RangeEnd, DisplayCode);
+
         // Retained earnings are the profit to date, as the Income Statement counts it from the first record to the end date.
         var earnings = new AccountingReportDataService(companyData, new ReportFilters { EndDate = filters.EndDate }).IncomeInRange();
         var retainedEarnings = earnings.NetIncome;
-        var earningsPending = earnings.AssetsPending || earnings.PayrollPending || earnings.CostPending;
+        var earningsPending = earnings.AssetsPending || earnings.PayrollPending || earnings.CostPending || earnings.BadDebtsPending;
 
         return new BalanceFigures(
             opening?.Date, openingCash, cash, cashPending,
+            ownerContributions, ownerDraws, ownerMoneyPending,
             accountsReceivable, inventoryValue,
             heldAssets.Count > 0, fixedAssetCost, accumulatedDepreciation, assetsPending,
             accountsPayable, salesTaxPayable, salesTaxPaidPending,
             securityDeposits, payrollOwing, payrollPending,
+            loans, loansPending,
             retainedEarnings, earningsPending);
     }
 
@@ -1247,8 +1379,17 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         var totalOperating = cashFromSales + cashFromInvoicePayments - cashPaidForExpenses - salesTaxPaidInRange;
         var totalInvesting = cashFromAssetSales - cashPaidForAssets;
 
-        var netChange = totalOperating + totalInvesting;
+        var (ownerIn, ownerOut, ownerPending) = OwnerMoneyTotals.Between(companyData, RangeStart, RangeEnd, DisplayCode);
+        var (loanBorrowed, loanRepaid, loanPending) = LoanBalances.CashBetween(companyData, RangeStart, RangeEnd, DisplayCode);
+        var totalFinancing = ownerIn - ownerOut + loanBorrowed - loanRepaid;
+
+        var netChange = totalOperating + totalInvesting + totalFinancing;
         string SalesBased(decimal amount) => salesPending ? PendingText : FormatCurrencyWithSign(amount);
+        string OwnerBased(decimal amount) => ownerPending ? PendingText : FormatCurrencyWithSign(amount);
+        string LoanBased(decimal amount) => loanPending ? PendingText : FormatCurrencyWithSign(amount);
+        string FinancingBased(decimal amount) => ownerPending || loanPending ? PendingText : FormatCurrencyWithSign(amount);
+        var showOwnerRows = ownerIn != 0 || ownerOut != 0 || ownerPending;
+        var showLoanRows = loanBorrowed != 0 || loanRepaid != 0 || loanPending;
 
         // Operating section
         data.Rows.Add(new AccountingRow
@@ -1337,13 +1478,70 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             data.Rows.Add(new AccountingRow { RowType = AccountingRowType.BlankRow, Values = [""] });
         }
 
+        if (showOwnerRows || showLoanRows)
+        {
+            data.Rows.Add(new AccountingRow
+            {
+                Label = "FINANCING ACTIVITIES",
+                RowType = AccountingRowType.SectionHeader,
+                Values = [""]
+            });
+
+            if (showOwnerRows)
+            {
+                data.Rows.Add(new AccountingRow
+                {
+                    Label = "Owner Contributions",
+                    Values = [OwnerBased(ownerIn)],
+                    IndentLevel = 1,
+                    RowType = AccountingRowType.DataRow
+                });
+
+                data.Rows.Add(new AccountingRow
+                {
+                    Label = "Owner Draws",
+                    Values = [OwnerBased(-ownerOut)],
+                    IndentLevel = 1,
+                    RowType = AccountingRowType.DataRow
+                });
+            }
+
+            if (showLoanRows)
+            {
+                data.Rows.Add(new AccountingRow
+                {
+                    Label = "Loans Received",
+                    Values = [LoanBased(loanBorrowed)],
+                    IndentLevel = 1,
+                    RowType = AccountingRowType.DataRow
+                });
+
+                data.Rows.Add(new AccountingRow
+                {
+                    Label = "Loan Principal Repaid",
+                    Values = [LoanBased(-loanRepaid)],
+                    IndentLevel = 1,
+                    RowType = AccountingRowType.DataRow
+                });
+            }
+
+            data.Rows.Add(new AccountingRow
+            {
+                Label = "Net Cash from Financing Activities",
+                Values = [FinancingBased(totalFinancing)],
+                RowType = AccountingRowType.SubtotalRow
+            });
+
+            data.Rows.Add(new AccountingRow { RowType = AccountingRowType.BlankRow, Values = [""] });
+        }
+
         // Net change
         data.Rows.Add(new AccountingRow { RowType = AccountingRowType.SeparatorLine, Values = [""] });
 
         data.Rows.Add(new AccountingRow
         {
             Label = "NET CHANGE IN CASH",
-            Values = [salesTaxPending ? PendingText : SalesBased(netChange)],
+            Values = [salesTaxPending || ownerPending || loanPending ? PendingText : SalesBased(netChange)],
             RowType = AccountingRowType.GrandTotalRow
         });
 
@@ -1389,12 +1587,12 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         // Revenue transactions (credits), all amounts in USD
         foreach (var rev in companyData.Revenues.Where(r => IsInDateRange(r.Date)))
         {
-            var allocation = LineAllocation.Allocate(rev, LineAllocationBasis.PreTax);
+            var allocation = LineAllocation.Allocate(rev, LineAllocationBasis.PreTax, ToDisplay);
             // No lines, or lines that add up to 0 (a 100% discount) post the transaction's own
             // amount, so the entry is not dropped from the ledger.
             if (allocation.IsSplit)
             {
-                foreach (var (li, lineUSD) in allocation.Shares)
+                foreach (var (li, lineDisplay) in allocation.Shares)
                 {
                     AddLedgerEntry(entries, GetCategoryNameForProduct(li.ProductId), new LedgerEntry
                     {
@@ -1402,7 +1600,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                         Description = li.Description.Length > 0 ? li.Description : rev.Description,
                         Reference = rev.Id,
                         Debit = 0,
-                        Credit = ToDisplay(lineUSD, rev.Date)
+                        Credit = lineDisplay
                     });
                 }
             }
@@ -1414,7 +1612,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                     Description = rev.Description,
                     Reference = rev.Id,
                     Debit = 0,
-                    Credit = ToDisplay(allocation.UnallocatedUSD, rev.Date)
+                    Credit = allocation.UnallocatedUSD
                 });
             }
         }
@@ -1423,17 +1621,17 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         foreach (var exp in companyData.Expenses.Where(e => IsInDateRange(e.Date)))
         {
             var payroll = PayrollExpenseIds.Contains(exp.Id);
-            var allocation = LineAllocation.Allocate(exp.LineItems, PurchaseTax.CostUSD(exp, Rule));
+            var allocation = LineAllocation.Allocate(exp.LineItems, ToDisplay(PurchaseTax.CostUSD(exp, Rule), exp.Date));
             if (allocation.IsSplit)
             {
-                foreach (var (li, lineUSD) in allocation.Shares)
+                foreach (var (li, lineDisplay) in allocation.Shares)
                 {
                     AddLedgerEntry(entries, payroll ? "Payroll" : GetCategoryNameForProduct(li.ProductId), new LedgerEntry
                     {
                         Date = exp.Date,
                         Description = li.Description.Length > 0 ? li.Description : exp.Description,
                         Reference = exp.Id,
-                        Debit = ToDisplay(lineUSD, exp.Date),
+                        Debit = lineDisplay,
                         Credit = 0
                     });
                 }
@@ -1445,7 +1643,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                     Date = exp.Date,
                     Description = exp.Description,
                     Reference = exp.Id,
-                    Debit = ToDisplay(allocation.UnallocatedUSD, exp.Date),
+                    Debit = allocation.UnallocatedUSD,
                     Credit = 0
                 });
             }
@@ -1470,7 +1668,18 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             }
 
             // A refund also comes off revenue on its own date, before tax (docs/Calculations.md §8).
-            if (pmt.IsRefund)
+            if (pmt.IsBadDebt)
+            {
+                AddLedgerEntry(entries, "Bad Debts", new LedgerEntry
+                {
+                    Date = pmt.Date,
+                    Description = $"Written off for {customerName}",
+                    Reference = pmt.Id,
+                    Debit = ToDisplay(RefundAggregator.PreTaxPortionUSD(pmt, InvoicesById), pmt.Date),
+                    Credit = 0
+                });
+            }
+            else if (pmt.IsRefund)
             {
                 AddLedgerEntry(entries, t.RevenueCategory, new LedgerEntry
                 {
@@ -1483,8 +1692,53 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             }
         }
 
+        // Owner money is neither income nor an expense, so its two groups are kept apart from any category with the same name (docs/Calculations.md §18).
+        var ownerEntries = new Dictionary<string, List<LedgerEntry>>();
+        foreach (var own in companyData.OwnerMoney.Where(e => IsInDateRange(e.Date)))
+        {
+            var shown = DisplayCurrency.FromNative(own.Amount, own.Currency, DisplayCode, own.Date.Date);
+            // Without a rate the entry's own amount only decides which column shows Pending.
+            var amount = shown ?? own.Amount;
+            var moneyIn = own.Direction == OwnerMoneyDirection.In;
+            AddLedgerEntry(ownerEntries, moneyIn ? "Owner Contributions" : "Owner Draws", new LedgerEntry
+            {
+                Date = own.Date,
+                Description = own.Description,
+                Reference = own.Id,
+                Debit = moneyIn ? 0 : amount,
+                Credit = moneyIn ? amount : 0,
+                Pending = shown == null
+            });
+        }
+
+        // Loans are neither income nor an expense either, so they get a group of their own apart from any category called Loans (docs/Calculations.md §19).
+        var loanEntries = new Dictionary<string, List<LedgerEntry>>();
+        var loansById = companyData.Loans.ToDictionary(l => l.Id);
+        foreach (var entry in companyData.LoanEntries.Where(e => e.Kind != LoanEntryKind.Opening && IsInDateRange(e.Date)))
+        {
+            if (!loansById.TryGetValue(entry.LoanId, out var loan)) continue;
+            var borrowed = entry.Kind == LoanEntryKind.Borrowed;
+            // An interest-only payment repays no principal, so it has nothing to list.
+            if (!borrowed && entry.Principal == 0m) continue;
+            var native = borrowed ? entry.Amount : entry.Principal;
+            var shown = DisplayCurrency.FromNative(native, loan.Currency, DisplayCode, entry.Date.Date);
+            // Without a rate the entry's own amount only decides which column shows Pending.
+            var amount = shown ?? native;
+            AddLedgerEntry(loanEntries, "Loans", new LedgerEntry
+            {
+                Date = entry.Date,
+                Description = !string.IsNullOrEmpty(entry.Description)
+                    ? entry.Description
+                    : borrowed ? $"{_translationProvider.Translate("Borrowed")} - {loan.Name}" : $"{_translationProvider.Translate("Payment")} - {loan.Name}",
+                Reference = entry.Id,
+                Debit = borrowed ? 0 : amount,
+                Credit = borrowed ? amount : 0,
+                Pending = shown == null
+            });
+        }
+
         // Render grouped entries
-        foreach (var group in entries.OrderBy(g => g.Key))
+        foreach (var group in entries.OrderBy(g => g.Key).Concat(ownerEntries.OrderBy(g => g.Key)).Concat(loanEntries))
         {
             data.Rows.Add(new AccountingRow
             {
@@ -1495,12 +1749,14 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
 
             var sortedEntries = group.Value.OrderBy(e => e.Date).ToList();
             var runningBalance = 0m;
+            var balancePending = false;
 
             foreach (var entry in sortedEntries)
             {
                 // A negative debit, such as a supplier credit, is a credit, so each entry shows on the side its net amount falls.
                 var net = entry.Debit - entry.Credit;
                 runningBalance += net;
+                balancePending |= entry.Pending;
 
                 data.Rows.Add(new AccountingRow
                 {
@@ -1509,9 +1765,9 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                     [
                         entry.Description,
                         entry.Reference,
-                        net > 0 ? FormatCurrency(net) : "",
-                        net < 0 ? FormatCurrency(-net) : "",
-                        FormatCurrencyWithSign(runningBalance)
+                        net > 0 ? (entry.Pending ? PendingText : FormatCurrency(net)) : "",
+                        net < 0 ? (entry.Pending ? PendingText : FormatCurrency(-net)) : "",
+                        balancePending ? PendingText : FormatCurrencyWithSign(runningBalance)
                     ],
                     RowType = AccountingRowType.DataRow
                 });
@@ -1543,6 +1799,9 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         public string Reference { get; init; } = "";
         public decimal Debit { get; init; }
         public decimal Credit { get; init; }
+
+        /// <summary>Whether the amount is waiting for an exchange rate.</summary>
+        public bool Pending { get; init; }
     }
 
     #endregion
@@ -1864,8 +2123,8 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         {
             var b = BalancesAtEnd();
             var income = IncomeInRange();
-            var incomePending = income.AssetsPending || income.PayrollPending || income.CostPending;
-            var equityPending = b.CashPending || b.AssetsPending || b.PayrollPending || b.SalesTaxPaidPending || b.EarningsPending || incomePending;
+            var incomePending = income.AssetsPending || income.PayrollPending || income.CostPending || income.BadDebtsPending;
+            var equityPending = b.CashPending || b.AssetsPending || b.PayrollPending || b.SalesTaxPaidPending || b.LoansPending || b.EarningsPending || incomePending;
 
             Section("ASSETS",
                 ("Cash (Estimated)", b.Cash, b.CashPending),
@@ -1878,10 +2137,13 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                 (t.AccountsPayable, -b.AccountsPayable, false),
                 (t.TaxPayableLabel, -b.SalesTaxPayable, b.SalesTaxPaidPending),
                 ("Security Deposits", -b.SecurityDeposits, false),
-                ("Payroll Remittances Owing", -b.PayrollOwing, b.PayrollPending));
+                ("Payroll Remittances Owing", -b.PayrollOwing, b.PayrollPending),
+                ("Loans", -b.Loans, b.LoansPending));
 
             Section("EQUITY",
                 ("Opening Balance", -b.OpeningCash, b.CashPending),
+                ("Owner Contributions", -b.OwnerContributions, b.OwnerMoneyPending),
+                ("Owner Draws", b.OwnerDraws, b.OwnerMoneyPending),
                 ("Owner's Equity", -b.OwnersEquity, equityPending),
                 ("Retained Earnings at Start of Period", income.NetIncome - b.RetainedEarnings, b.EarningsPending || incomePending));
 
@@ -1898,6 +2160,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                 ("Wages and Salaries", income.Wages, income.PayrollPending),
                 ("Employer Payroll Contributions", income.EmployerContributions, income.PayrollPending),
                 ("Depreciation", income.Depreciation, income.AssetsPending),
+                ("Bad Debts", income.BadDebts, income.BadDebtsPending),
                 (income.GainOnDisposal > 0 ? "Gain on Sale of Assets" : "Loss on Sale of Assets", -income.GainOnDisposal, income.AssetsPending)
             ]);
 
@@ -2218,7 +2481,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
     }
 
     /// <summary>A payment on a statement invoice. DateKnown is false for a paid amount imported without its payments.</summary>
-    private sealed record StatementPayment(DateTime Date, decimal Amount, bool DateKnown, bool IsCreditNote = false);
+    private sealed record StatementPayment(DateTime Date, decimal Amount, bool DateKnown, bool IsCreditNote = false, bool IsBadDebt = false);
 
     /// <summary>A statement for one customer: what they owe today, or what was invoiced and paid between the dates.</summary>
     private AccountingTableData GetCustomerStatementData()
@@ -2288,7 +2551,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
 
                 // A payment taken before the invoice was issued is shown on the issue date, so it never lands outside the invoice's own period.
                 var date = payment.Date.Date < invoice.IssueDate.Date ? invoice.IssueDate : payment.Date;
-                payments.Add(new StatementPayment(date, amount, true, payment.IsCreditNote));
+                payments.Add(new StatementPayment(date, amount, true, payment.IsCreditNote, payment.IsBadDebt));
             }
 
             result.Add(new StatementInvoice(invoice, total, payments));
@@ -2386,12 +2649,18 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             if (item.Invoice.IssueDate.Date >= start && item.Invoice.IssueDate.Date <= end)
             {
                 var paidInFullToday = item.PaidOnOrBefore(today) >= item.Total;
-                entries.Add((item.Invoice.IssueDate, 0, paidInFullToday ? $"Invoice {number} (now paid)" : $"Invoice {number}", item.Total, 0m));
+                var writtenOff = item.Payments.Any(p => p.IsBadDebt && p.Date.Date <= today);
+                entries.Add((item.Invoice.IssueDate, 0,
+                    !paidInFullToday ? $"Invoice {number}"
+                    : writtenOff ? $"Invoice {number} (written off)"
+                    : $"Invoice {number} (now paid)",
+                    item.Total, 0m));
             }
 
             foreach (var payment in item.Payments.Where(p => p.Date.Date >= start && p.Date.Date <= end))
                 entries.Add((payment.Date, 1,
-                    payment.IsCreditNote ? $"Credit note for {number}"
+                    payment.IsBadDebt ? $"Written off for {number}"
+                    : payment.IsCreditNote ? $"Credit note for {number}"
                     : payment.DateKnown ? $"Payment for {number}" : $"Payment for {number} (date not recorded)",
                     0m, payment.Amount));
         }
@@ -2474,7 +2743,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                 sales[key] = sales.GetValueOrDefault(key) + ToDisplay(revenue.EffectiveSubtotalUSD, revenue.Date);
             }
 
-            foreach (var refund in companyData.Payments.Where(p => p.IsRefund && p.Date >= RangeStart && p.Date <= RangeEnd))
+            foreach (var refund in companyData.Payments.Where(p => p.IsRefund && !p.IsBadDebt && p.Date >= RangeStart && p.Date <= RangeEnd))
             {
                 var key = RefundCustomerId(refund);
                 refunds[key] = refunds.GetValueOrDefault(key) + ToDisplay(RefundAggregator.PreTaxPortionUSD(refund, InvoicesById), refund.Date);
@@ -2551,7 +2820,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                 ToDisplay(revenue.EffectiveSubtotalUSD, revenue.Date), ToDisplay(revenue.EffectiveTotalUSD, revenue.Date)));
         }
 
-        foreach (var refund in companyData.Payments.Where(p => p.IsRefund && p.Date >= RangeStart && p.Date <= RangeEnd
+        foreach (var refund in companyData.Payments.Where(p => p.IsRefund && !p.IsBadDebt && p.Date >= RangeStart && p.Date <= RangeEnd
                                                                && RefundCustomerId(p) == customer.Id))
         {
             var kind = refund.IsCreditNote ? "Credit note" : "Refund";

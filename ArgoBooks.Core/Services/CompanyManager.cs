@@ -8,6 +8,7 @@ using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.Mileage;
 using ArgoBooks.Core.Utilities;
 
 namespace ArgoBooks.Core.Services;
@@ -946,6 +947,10 @@ public class CompanyManager : IDisposable
 
             RecordImportedRefundsIfNeeded(CompanyData);
             LinkRecurringSourcesIfNeeded(CompanyData);
+            ReactivateArchivedCustomers(CompanyData);
+
+            // Not marked as a change, so opening a file never asks to save it; the next open gives the same trips the same car.
+            MileageLog.AssignCarless(CompanyData);
 
             CurrentFilePath = filePath;
             _currentPassword = password;
@@ -1313,6 +1318,18 @@ public class CompanyManager : IDisposable
         }
 
         data.Settings.RecurringSourcesLinkedVersion = RecurringSourcesLinkVersion;
+    }
+
+    /// <summary>Makes a customer stored as Archived Active, because a customer is only Active or Inactive and nothing in the app can change an Archived one.</summary>
+    public static void ReactivateArchivedCustomers(CompanyData data)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        foreach (var customer in data.Customers.Where(c => c.Status == EntityStatus.Archived))
+        {
+            customer.Status = EntityStatus.Active;
+            data.ChangesMade = true;
+        }
     }
 
     /// <summary>
@@ -1953,6 +1970,8 @@ public class CompanyManager : IDisposable
         foreach (var rule in CompanyData.Settings.BankCategoryRules)
             if (rule.CounterpartyId == oldId && rule.TransactionType != BookRecordType.Revenue)
                 rule.CounterpartyId = trimmed;
+        foreach (var amount in CompanyData.ContractorSlipAmounts)
+            if (amount.SupplierId == oldId) amount.SupplierId = trimmed;
 
         TryMoveEntityAvatarOnRename(supplier, trimmed, SupplierAvatarSubdirectory);
 
@@ -2082,8 +2101,8 @@ public class CompanyManager : IDisposable
 
     /// <summary>
     /// Renames an expense's Id, cascading to every reference inside the open company: the pay run
-    /// that booked it, its receipt, a return of it, a pending conversion queued for it, and a bank
-    /// line matched to it. Throws if newId is empty or another expense already uses it.
+    /// that booked it, its receipt, a return of it, a pending conversion queued for it, a bank
+    /// line matched to it and the trips it paid back. Throws if newId is empty or another expense already uses it.
     /// </summary>
     public void ChangeExpenseId(Expense expense, string newId)
     {
@@ -2117,6 +2136,10 @@ public class CompanyManager : IDisposable
         // A purchase return names its supplier credit, while a sale's return names a refund payment.
         foreach (var ret in CompanyData.Returns)
             if (ret.ReturnType == "Expense" && ret.RefundRecordId == oldId) ret.RefundRecordId = trimmed;
+
+        // A trip is paid back while the expense it names exists, so a missed rename would pay it twice.
+        foreach (var trip in CompanyData.Trips)
+            if (trip.PaidByExpenseId == oldId) trip.PaidByExpenseId = trimmed;
 
         CascadeTransactionId(oldId, trimmed, "Expense", BookRecordType.Expense);
 
@@ -2490,6 +2513,8 @@ public class CompanyManager : IDisposable
             {
                 KeepImportProgressAsSaved(settings.Integrations, onDisk.Integrations);
                 KeepCompanyDetailsAsSaved(settings, onDisk);
+                // Tag colours are chosen in a customer edit, which can be undone, so they wait for the full save with that customer.
+                settings.CustomerTagColors = onDisk.CustomerTagColors;
             }
 
             if (onDisk == null)

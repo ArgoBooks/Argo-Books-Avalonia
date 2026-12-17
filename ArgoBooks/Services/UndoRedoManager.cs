@@ -139,6 +139,9 @@ public class UndoRedoManager : ObservableObject, IUndoRedoManager
     /// </summary>
     public event EventHandler<ActionRecordedEventArgs>? ActionRedone;
 
+    /// <summary>Raised after a step is recorded, coalesced, undone or redone, once a handler may call <see cref="Undo"/> or <see cref="Redo"/>.</summary>
+    public event EventHandler<ChangeCompletedEventArgs>? ChangeCompleted;
+
     /// <summary>
     /// Initializes a new instance of the UndoRedoManager.
     /// </summary>
@@ -250,6 +253,7 @@ public class UndoRedoManager : ObservableObject, IUndoRedoManager
             _lastRecordTime = now;
             _redoStack.Clear();
             OnStateChanged();
+            ChangeCompleted?.Invoke(this, new ChangeCompletedEventArgs(topCoalescing, ChangeKind.Coalesced));
             return;
         }
 
@@ -264,6 +268,7 @@ public class UndoRedoManager : ObservableObject, IUndoRedoManager
         ActionRecorded?.Invoke(this, new ActionRecordedEventArgs(action));
 
         OnStateChanged();
+        ChangeCompleted?.Invoke(this, new ChangeCompletedEventArgs(action, ChangeKind.Recorded));
     }
 
     /// <summary>
@@ -275,6 +280,7 @@ public class UndoRedoManager : ObservableObject, IUndoRedoManager
         if (!CanUndo || _isExecutingUndoRedo)
             return false;
 
+        IUndoableAction? done = null;
         _isExecutingUndoRedo = true;
         try
         {
@@ -294,12 +300,14 @@ public class UndoRedoManager : ObservableObject, IUndoRedoManager
             _redoStack.Push(action);
             OnStateChanged();
             ActionUndone?.Invoke(this, new ActionRecordedEventArgs(action));
-            return true;
+            done = action;
         }
         finally
         {
             _isExecutingUndoRedo = false;
         }
+        ChangeCompleted?.Invoke(this, new ChangeCompletedEventArgs(done!, ChangeKind.Undone));
+        return true;
     }
 
     /// <summary>
@@ -311,6 +319,7 @@ public class UndoRedoManager : ObservableObject, IUndoRedoManager
         if (!CanRedo || _isExecutingUndoRedo)
             return false;
 
+        IUndoableAction? done = null;
         _isExecutingUndoRedo = true;
         try
         {
@@ -330,12 +339,14 @@ public class UndoRedoManager : ObservableObject, IUndoRedoManager
             _undoStack.Push(action);
             OnStateChanged();
             ActionRedone?.Invoke(this, new ActionRecordedEventArgs(action));
-            return true;
+            done = action;
         }
         finally
         {
             _isExecutingUndoRedo = false;
         }
+        ChangeCompleted?.Invoke(this, new ChangeCompletedEventArgs(done!, ChangeKind.Redone));
+        return true;
     }
 
     /// <summary>
@@ -362,6 +373,21 @@ public class UndoRedoManager : ObservableObject, IUndoRedoManager
         if (_savedState != null && !_undoStack.Contains(_savedState))
             _savedState = NoSavedState.Instance;
         OnStateChanged();
+    }
+
+    /// <summary>Removes a just-reversed step from the top of either stack, with the saved-state rules of a refused undo or redo.</summary>
+    public void Forget(IUndoableAction action)
+    {
+        if (_undoStack.Count > 0 && ReferenceEquals(_undoStack.Peek(), action))
+        {
+            _undoStack.Pop();
+            DropRefusedUndo(action);
+        }
+        else if (_redoStack.Count > 0 && ReferenceEquals(_redoStack.Peek(), action))
+        {
+            _redoStack.Pop();
+            DropRefusedRedo();
+        }
     }
 
     /// <summary>
@@ -541,6 +567,16 @@ public class GuardedDelegateAction(string description, Func<bool> undo, Func<boo
     public void Undo() => undo();
 
     public void Redo() => redo();
+}
+
+/// <summary>How a step reached the undo history.</summary>
+public enum ChangeKind { Recorded, Coalesced, Undone, Redone }
+
+/// <summary>A step that was recorded, coalesced, undone or redone.</summary>
+public class ChangeCompletedEventArgs(IUndoableAction action, ChangeKind kind) : EventArgs
+{
+    public IUndoableAction Action { get; } = action;
+    public ChangeKind Kind { get; } = kind;
 }
 
 /// <summary>

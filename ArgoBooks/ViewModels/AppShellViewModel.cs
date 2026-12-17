@@ -36,10 +36,17 @@ public partial class AppShellViewModel : ViewModelBase
     private StockLevelsModalsViewModel? _stockLevelsModalsViewModel;
     private LocationsModalsViewModel? _locationsModalsViewModel;
     private AssetModalsViewModel? _assetModalsViewModel;
+    private OwnerMoneyModalsViewModel? _ownerMoneyModalsViewModel;
+    private LoanModalsViewModel? _loanModalsViewModel;
+    private MileageModalsViewModel? _mileageModalsViewModel;
+    private CarModalsViewModel? _carModalsViewModel;
+    private MileagePayBackViewModel? _mileagePayBackViewModel;
     private SalesTaxModalsViewModel? _salesTaxModalsViewModel;
     private PayrollModalsViewModel? _payrollModalsViewModel;
     private PayRunModalsViewModel? _payRunModalsViewModel;
     private YearEndModalViewModel? _yearEndModalViewModel;
+    private ContractorSlipsModalViewModel? _contractorSlipsModalViewModel;
+    private TaxSummaryModalViewModel? _taxSummaryModalViewModel;
     private SendToAccountantModalViewModel? _sendToAccountantModalViewModel;
     private StockAdjustmentsModalsViewModel? _stockAdjustmentsModalsViewModel;
     private BankMatchingModalsViewModel? _bankMatchingModalsViewModel;
@@ -410,6 +417,76 @@ public partial class AppShellViewModel : ViewModelBase
         }
     }
 
+    public OwnerMoneyModalsViewModel OwnerMoneyModalsViewModel
+    {
+        get
+        {
+            if (_ownerMoneyModalsViewModel == null)
+            {
+                _ownerMoneyModalsViewModel = new OwnerMoneyModalsViewModel();
+                _ownerMoneyModalsViewModel.EntriesChanged += RaiseUnsavedChanges;
+                OnPropertyChanged();
+            }
+            return _ownerMoneyModalsViewModel;
+        }
+    }
+
+    public LoanModalsViewModel LoanModalsViewModel
+    {
+        get
+        {
+            if (_loanModalsViewModel == null)
+            {
+                _loanModalsViewModel = new LoanModalsViewModel();
+                _loanModalsViewModel.LoansChanged += RaiseUnsavedChanges;
+                OnPropertyChanged();
+            }
+            return _loanModalsViewModel;
+        }
+    }
+
+    public MileageModalsViewModel MileageModalsViewModel
+    {
+        get
+        {
+            if (_mileageModalsViewModel == null)
+            {
+                _mileageModalsViewModel = new MileageModalsViewModel();
+                _mileageModalsViewModel.TripsChanged += RaiseUnsavedChanges;
+                OnPropertyChanged();
+            }
+            return _mileageModalsViewModel;
+        }
+    }
+
+    public CarModalsViewModel CarModalsViewModel
+    {
+        get
+        {
+            if (_carModalsViewModel == null)
+            {
+                _carModalsViewModel = new CarModalsViewModel();
+                _carModalsViewModel.CarsChanged += RaiseUnsavedChanges;
+                OnPropertyChanged();
+            }
+            return _carModalsViewModel;
+        }
+    }
+
+    public MileagePayBackViewModel MileagePayBackViewModel
+    {
+        get
+        {
+            if (_mileagePayBackViewModel == null)
+            {
+                _mileagePayBackViewModel = new MileagePayBackViewModel();
+                _mileagePayBackViewModel.PaymentsChanged += RaiseUnsavedChanges;
+                OnPropertyChanged();
+            }
+            return _mileagePayBackViewModel;
+        }
+    }
+
     public SalesTaxModalsViewModel SalesTaxModalsViewModel
     {
         get
@@ -462,6 +539,32 @@ public partial class AppShellViewModel : ViewModelBase
                 OnPropertyChanged();
             }
             return _yearEndModalViewModel;
+        }
+    }
+
+    public ContractorSlipsModalViewModel ContractorSlipsModalViewModel
+    {
+        get
+        {
+            if (_contractorSlipsModalViewModel == null)
+            {
+                _contractorSlipsModalViewModel = new ContractorSlipsModalViewModel();
+                OnPropertyChanged();
+            }
+            return _contractorSlipsModalViewModel;
+        }
+    }
+
+    public TaxSummaryModalViewModel TaxSummaryModalViewModel
+    {
+        get
+        {
+            if (_taxSummaryModalViewModel == null)
+            {
+                _taxSummaryModalViewModel = new TaxSummaryModalViewModel();
+                OnPropertyChanged();
+            }
+            return _taxSummaryModalViewModel;
         }
     }
 
@@ -886,6 +989,21 @@ public partial class AppShellViewModel : ViewModelBase
                             break;
                         case NavigationTarget.Adjustments:
                             StockAdjustmentsModalsViewModel.OpenAddModal();
+                            break;
+                        case NavigationTarget.OwnerMoneyIn:
+                            OwnerMoneyModalsViewModel.OpenAddModal(OwnerMoneyDirection.In);
+                            break;
+                        case NavigationTarget.OwnerMoneyOut:
+                            OwnerMoneyModalsViewModel.OpenAddModal(OwnerMoneyDirection.Out);
+                            break;
+                        case NavigationTarget.NewLoan:
+                            LoanModalsViewModel.OpenNewLoan();
+                            break;
+                        case NavigationTarget.RecordLoanPayment:
+                            LoanModalsViewModel.OpenRecordPaymentOrNewLoan();
+                            break;
+                        case NavigationTarget.AddTrip:
+                            MileageModalsViewModel.OpenAddModal();
                             break;
                     }
                     break;

@@ -25,6 +25,26 @@ public class PayRunModalsViewModelTests : ModalViewModelTestBase
     };
 
     [Fact]
+    public void FiledPayDate_DisablesNext()
+    {
+        Company.Employees.Add(Person());
+        Company.SalesTaxFilings.Add(new ArgoBooks.Core.Models.Transactions.SalesTaxFiling
+        {
+            Id = "STX-001", Frequency = ArgoBooks.Core.Enums.SalesTaxFrequency.Quarterly, PeriodStart = new DateTime(2026, 1, 1),
+            PeriodEnd = new DateTime(2026, 3, 31), DueDate = new DateTime(2026, 4, 30), Currency = "USD", Unlocked = false
+        });
+        var vm = new PayRunModalsViewModel();
+        vm.OpenRunModal();
+        Assert.True(vm.CanGoNext);
+
+        vm.PayDate = new DateTimeOffset(new DateTime(2026, 2, 10));
+        Assert.False(vm.CanGoNext);
+
+        vm.PayDate = new DateTimeOffset(new DateTime(2026, 4, 10));
+        Assert.True(vm.CanGoNext);
+    }
+
+    [Fact]
     public void ReopeningTheModal_LeavesNothingFromTheLastRun()
     {
         Company.Employees.Add(Person());

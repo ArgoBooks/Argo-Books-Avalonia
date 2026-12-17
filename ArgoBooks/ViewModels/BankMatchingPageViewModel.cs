@@ -4,6 +4,7 @@ using ArgoBooks.Core;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.BankMatching;
+using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
@@ -257,6 +258,7 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
     public void Reload()
     {
         var data = App.CompanyManager?.CompanyData;
+        OnPropertyChanged(nameof(HasLoans));
         if (data == null || data.BankImportSessions.Count == 0)
         {
             _result = null;
@@ -310,7 +312,7 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
         IEnumerable<BookRecordRef> query = _allMissing;
 
         if (MissingFilterType != "All")
-            query = query.Where(r => r.Type.ToString() == MissingFilterType);
+            query = query.Where(r => BankMatchCandidate.TypeName(r.Type) == MissingFilterType);
 
         if (MissingFilterStartDate.HasValue)
             query = query.Where(r => r.Date == DateTime.MinValue || r.Date.Date >= MissingFilterStartDate.Value.Date);
@@ -420,11 +422,15 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
             BookRecordType.Expense => data.Expenses.FirstOrDefault(e => e.Id == id)?.Description,
             BookRecordType.Revenue => data.Revenues.FirstOrDefault(r => r.Id == id)?.Description,
             BookRecordType.Invoice => data.Invoices.FirstOrDefault(i => i.Id == id)?.InvoiceNumber,
-            BookRecordType.Payment => data.Payments.FirstOrDefault(p => p.Id == id) is { } pmt
-                ? (string.IsNullOrWhiteSpace(pmt.Notes) ? pmt.ReferenceNumber : pmt.Notes)
-                : null,
+            BookRecordType.Payment => PaymentGroups.Parts(data, id) is { Count: > 0 } parts ? DescribePayment(data, parts) : null,
             BookRecordType.SalesTaxFiling => data.SalesTaxFilings.FirstOrDefault(f => f.Id == id) is { } filing
                 ? SalesTaxPeriods.Describe(filing)
+                : null,
+            BookRecordType.OwnerMoney => data.OwnerMoney.FirstOrDefault(o => o.Id == id)?.Description,
+            BookRecordType.Loan => data.LoanEntries.FirstOrDefault(l => l.Id == id) is { } loanEntry
+                ? (string.IsNullOrWhiteSpace(loanEntry.Description)
+                    ? data.Loans.FirstOrDefault(l => l.Id == loanEntry.LoanId)?.Name ?? string.Empty
+                    : loanEntry.Description)
                 : null,
             _ => null
         };
@@ -439,6 +445,16 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
             RecordAmount = line.Amount,
             Confidence = line.MatchConfidence
         };
+    }
+
+    // Core's group description is English, so the several-invoices form is built here to be translated.
+    private static string? DescribePayment(CompanyData data, List<Payment> parts)
+    {
+        if (parts.Count == 1)
+            return string.IsNullOrWhiteSpace(parts[0].Notes) ? parts[0].ReferenceNumber : parts[0].Notes;
+
+        var numbers = parts.Select(p => data.Invoices.FirstOrDefault(i => i.Id == p.InvoiceId)?.InvoiceNumber is { Length: > 0 } n ? n : p.InvoiceId);
+        return "Payment for {0}".TranslateFormat(string.Join(", ", numbers));
     }
 
     private void ResetCounts()
@@ -477,8 +493,12 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
             BookRecordType.Expense => data.Expenses.FirstOrDefault(e => e.Id == id) is { } e ? -e.Total : null,
             BookRecordType.Revenue => data.Revenues.FirstOrDefault(r => r.Id == id) is { } r ? r.Total : null,
             BookRecordType.Invoice => data.Invoices.FirstOrDefault(i => i.Id == id) is { } inv ? inv.Total : null,
-            BookRecordType.Payment => data.Payments.FirstOrDefault(p => p.Id == id) is { } p ? p.Amount : null,
+            BookRecordType.Payment => PaymentGroups.Parts(data, id) is { Count: > 0 } parts ? parts.Sum(p => p.Amount) : null,
             BookRecordType.SalesTaxFiling => data.SalesTaxFilings.FirstOrDefault(f => f.Id == id) is { } f ? -f.Amount : null,
+            BookRecordType.OwnerMoney => data.OwnerMoney.FirstOrDefault(o => o.Id == id) is { } o ? o.SignedAmount : null,
+            BookRecordType.Loan => data.LoanEntries.FirstOrDefault(l => l.Id == id) is { } le
+                ? le.Kind == LoanEntryKind.Borrowed ? le.Amount : -le.Amount
+                : null,
             _ => null
         };
     }
@@ -647,6 +667,104 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
         RefreshAfterMatchChange(line);
     }
 
+    /// <summary>Records an unmatched line as owner money and matches the line to it, as one undo step.</summary>
+    [RelayCommand]
+    private void RecordAsOwnerMoney(BankLineRow? row)
+    {
+        var data = App.CompanyManager?.CompanyData;
+        if (row == null || data == null || !row.IsActionable || row.Line.Amount == 0) return;
+        var line = row.Line;
+
+        var entry = new OwnerMoneyEntry
+        {
+            Id = new IdGenerator(data).NextOwnerMoneyId(),
+            Date = line.Date.Date,
+            Direction = line.Amount > 0 ? OwnerMoneyDirection.In : OwnerMoneyDirection.Out,
+            Amount = Math.Abs(line.Amount),
+            Currency = data.Settings.Localization.Currency,
+            Description = line.Description.Trim(),
+            ImportSource = "Bank matching",
+            CreatedAt = DateTime.UtcNow
+        };
+        var before = CaptureMatchState(line);
+        data.OwnerMoney.Add(entry);
+        _matcher.ConfirmMatch(line, new BankMatchCandidate
+        {
+            LineId = line.Id,
+            RecordType = BookRecordType.OwnerMoney,
+            RecordId = entry.Id,
+            Confidence = 1.0
+        }, data);
+        _candidatesByLineId.Remove(line.Id);
+        var after = CaptureMatchState(line);
+
+        App.UndoRedoManager.RecordAction(new DelegateAction(
+            $"Add owner money '{entry.Id}'",
+            () =>
+            {
+                RestoreMatchState(line, before, data);
+                data.OwnerMoney.RemoveRecord(entry);
+                RefreshAfterMatchChange(line);
+            },
+            () =>
+            {
+                data.OwnerMoney.RestoreRecord(entry);
+                RestoreMatchState(line, after, data);
+                RefreshAfterMatchChange(line);
+            }));
+
+        _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.OwnerMoneyCreated, entry.Direction.ToString().ToLowerInvariant());
+        RefreshAfterMatchChange(line);
+    }
+
+    /// <summary>The loan forms, which a test can replace since the app's own exist only inside the running shell.</summary>
+    internal LoanModalsViewModel? LoanModals { get; set; }
+
+    /// <summary>Whether there is a loan to record a line against, which is what shows the "Record as loan" action.</summary>
+    public bool HasLoans => App.CompanyManager?.CompanyData?.Loans.Count > 0;
+
+    /// <summary>Opens the loan form filled in from an unmatched line, and matches the line when the entry is saved, as one undo step.</summary>
+    [RelayCommand]
+    private void RecordAsLoan(BankLineRow? row)
+    {
+        var data = App.CompanyManager?.CompanyData;
+        var modals = LoanModals ?? App.LoanModalsViewModel;
+        if (row == null || data == null || modals == null || !row.IsActionable || row.Line.Amount == 0 || !HasLoans) return;
+        var line = row.Line;
+
+        modals.OpenEntryForBankLine(
+            line.Amount > 0 ? LoanEntryKind.Borrowed : LoanEntryKind.Payment,
+            line.Date.Date,
+            Math.Abs(line.Amount),
+            line.Description.Trim(),
+            entry =>
+            {
+                var before = CaptureMatchState(line);
+                _matcher.ConfirmMatch(line, new BankMatchCandidate
+                {
+                    LineId = line.Id,
+                    RecordType = BookRecordType.Loan,
+                    RecordId = entry.Id,
+                    Confidence = 1.0
+                }, data);
+                _candidatesByLineId.Remove(line.Id);
+                var after = CaptureMatchState(line);
+                RefreshAfterMatchChange(line);
+
+                return (
+                    () =>
+                    {
+                        RestoreMatchState(line, before, data);
+                        RefreshAfterMatchChange(line);
+                    },
+                    () =>
+                    {
+                        RestoreMatchState(line, after, data);
+                        RefreshAfterMatchChange(line);
+                    });
+            });
+    }
+
     /// <summary>Opens the AppShell-hosted picker: suggestions plus a full manual list to pick from.</summary>
     [RelayCommand]
     private void OpenCandidatePicker(BankLineRow? row)
@@ -715,7 +833,10 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
             return;
         }
 
-        _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.BankMatchConfirmed);
+        _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.BankMatchConfirmed,
+            candidate.RecordType == BookRecordType.Payment && PaymentGroups.Parts(data, candidate.RecordId).Count > 1
+                ? "paymentgroup"
+                : candidate.RecordType.ToString().ToLowerInvariant());
         _candidatesByLineId.Remove(line.Id);
         var othersBefore = CaptureLinesOffering(candidate.RecordType, candidate.RecordId);
         DropRecordFromCandidates(candidate.RecordType, candidate.RecordId);

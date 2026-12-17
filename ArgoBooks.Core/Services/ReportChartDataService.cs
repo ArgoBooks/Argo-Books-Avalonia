@@ -142,23 +142,24 @@ public class ReportChartDataService(CompanyData? companyData, ReportFilters filt
     private void AddGrossByCategory(Dictionary<string, decimal> categoryTotals, Transaction txn,
         Func<decimal, DateTime, decimal>? toDisplay)
     {
-        decimal Display(decimal amountUSD) => toDisplay != null ? toDisplay(amountUSD, txn.Date) : amountUSD;
         void Add(string category, decimal amount) => categoryTotals[category] = categoryTotals.GetValueOrDefault(category) + amount;
 
-        var allocation = LineAllocation.Allocate(txn, LineAllocationBasis.Gross);
+        var allocation = toDisplay != null
+            ? LineAllocation.Allocate(txn, LineAllocationBasis.Gross, toDisplay)
+            : LineAllocation.Allocate(txn, LineAllocationBasis.Gross);
         if (!allocation.IsSplit)
         {
-            Add(Uncategorized, Display(allocation.UnallocatedUSD));
+            Add(Uncategorized, allocation.UnallocatedUSD);
             return;
         }
 
-        foreach (var (li, amountUSD) in allocation.Shares)
+        foreach (var (li, amount) in allocation.Shares)
         {
             var product = li.ProductId != null ? companyData!.GetProduct(li.ProductId) : null;
             var categoryName = product?.CategoryId != null
                 ? companyData!.GetCategory(product.CategoryId)?.Name ?? Uncategorized
                 : Uncategorized;
-            Add(categoryName, Display(amountUSD));
+            Add(categoryName, amount);
         }
     }
 
@@ -1576,10 +1577,6 @@ public class ReportChartDataService(CompanyData? companyData, ReportFilters filt
         if (taxed.Count == 0)
             return [];
 
-        // Each transaction's tax converts at its OWN date before grouping (Calculations.md Rule 4).
-        // Default (null) keeps USD.
-        decimal Display(decimal amountUSD, DateTime date) => toDisplay != null ? toDisplay(amountUSD, date) : amountUSD;
-
         const string other = "";
         var byGroup = new Dictionary<string, decimal>();
         void Add(string? group, decimal amount)
@@ -1590,16 +1587,19 @@ public class ReportChartDataService(CompanyData? companyData, ReportFilters filt
 
         foreach (var txn in taxed)
         {
-            var allocation = LineAllocation.Allocate(txn, LineAllocationBasis.Tax);
+            // Each transaction's tax converts at its own date before grouping (Calculations.md Rule 4); without a converter it stays USD.
+            var allocation = toDisplay != null
+                ? LineAllocation.Allocate(txn, LineAllocationBasis.Tax, toDisplay)
+                : LineAllocation.Allocate(txn, LineAllocationBasis.Tax);
             if (!allocation.IsSplit)
             {
-                Add(null, Display(allocation.UnallocatedUSD, txn.Date));
+                Add(null, allocation.UnallocatedUSD);
                 continue;
             }
-            foreach (var (line, taxUSD) in allocation.Shares)
+            foreach (var (line, tax) in allocation.Shares)
             {
-                if (taxUSD != 0)
-                    Add(groupOf(line), Display(taxUSD, txn.Date));
+                if (tax != 0)
+                    Add(groupOf(line), tax);
             }
         }
 

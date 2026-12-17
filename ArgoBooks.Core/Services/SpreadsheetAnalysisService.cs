@@ -686,7 +686,7 @@ Respond with valid JSON only, no markdown code blocks.";
   ""sheets"": [
     {
       ""sourceSheetName"": ""<exact sheet name>"",
-      ""detectedType"": ""<one of: Customers, Suppliers, Products, Categories, Locations, Invoices, Expenses, Inventory, Payments, Revenue, RentalInventory, RentalRecords, RecurringInvoices, StockAdjustments, PurchaseOrders, PurchaseOrderLineItems, Returns, LostDamaged, Unknown>"",
+      ""detectedType"": ""<one of: Customers, Suppliers, Products, Categories, Locations, Invoices, Expenses, Inventory, Payments, Revenue, RentalInventory, RentalRecords, RecurringInvoices, StockAdjustments, PurchaseOrders, PurchaseOrderLineItems, Returns, LostDamaged, OwnerMoney, Unknown>"",
       ""confidence"": 0.95,
       ""tier"": ""Tier1_Mapping"",
       ""tierReason"": """",
@@ -1205,7 +1205,7 @@ IMPORTANT:
         return @"You are a data import assistant for a bookkeeping app called Argo Books. The normal importer could not recognize this sheet. Decide ONE of the following:
 
 1. EXTRACT - the sheet is a list of individual records (one record per row) that matches an Argo Books data type. Respond:
-   {""action"":""extract"",""entityType"":""<one of: Customers, Suppliers, Products, Categories, Locations, Invoices, Expenses, Inventory, Payments, Revenue, RentalInventory, RentalRecords, RecurringInvoices, StockAdjustments, PurchaseOrders, PurchaseOrderLineItems, Returns, LostDamaged, BankStatement>""}
+   {""action"":""extract"",""entityType"":""<one of: Customers, Suppliers, Products, Categories, Locations, Invoices, Expenses, Inventory, Payments, Revenue, RentalInventory, RentalRecords, RecurringInvoices, StockAdjustments, PurchaseOrders, PurchaseOrderLineItems, Returns, LostDamaged, OwnerMoney, BankStatement>""}
 
 2. MIXED - the sheet is a single report that lists individual transactions under BOTH an Income section and an Expenses section (for example a Profit and Loss Detail). Respond:
    {""action"":""mixed""}

@@ -51,12 +51,13 @@ The file the year end screen exports is built to a specification that is year-st
 
 - [T619, Electronic Transmittal](https://www.canada.ca/en/revenue-agency/services/e-services/filing-information-returns-electronically-t4-t5-other-types-returns-overview/t619-2026.html)
 - [T4, Statement of Remuneration Paid](https://www.canada.ca/en/revenue-agency/services/e-services/filing-information-returns-electronically-t4-t5-other-types-returns-overview/t619-2026/t4-2026.html)
+- [T4A, Statement of Pension, Retirement, Annuity, and Other Income](https://www.canada.ca/en/revenue-agency/services/e-services/filing-information-returns-electronically-t4-t5-other-types-returns-overview/t619-2027/t4a-2027.html)
 
-The year is in the URL, so `t4-2026.html` becomes `t4-2027.html`. Both open with a **What's new** section listing what changed, which makes this a five minute read rather than a re-check of every field.
+The year is in the URL, so `t4-2026.html` becomes `t4-2027.html`. All three open with a **What's new** section listing what changed, which makes this a five minute read rather than a re-check of every field.
 
 Worth doing, because the changes are not cosmetic. Both documents were at 2026V4, four revisions inside one year, and that year the T619 language code became Required while the T4 gained a validation that the account number on the slip and on the summary must match. Either would turn a working export into a rejected one, and the rejection lands at the filing deadline against a file whose every figure is correct.
 
-`T4XmlWriter` names the version it was written against at the top. Update that when you check, so the next person can tell whether anyone has looked since.
+`T4XmlWriter` and `T4AXmlWriter` name the version they were written against at the top. Update those when you check, so the next person can tell whether anyone has looked since.
 
 ### The XML schemas
 
@@ -99,6 +100,12 @@ Until that happens the RL-1 PDFs stay worksheets, and `Rl1Service.FilingNotice` 
 ### The remitter type
 
 CRA assigns it from the average monthly withholding amount two years back, and it decides the deadline shown on the Pay runs page, the pay run review and the dashboard's Next Remittance Due card, which all read it through `PayrollService`. It is a company setting, not a calculation, because a new employer has no history to read it from. The four schedules are in `RemitterType` and their due dates in `PayrollService.PeriodsStartingIn`; both come straight from CRA's table of remitter types and have not moved in years, but the table is worth a glance when the thresholds change.
+
+### The IRS standard mileage rate
+
+A US company that turns on the standard mileage rate in the tax summary claims its business miles at the IRS rate for each trip's date. The rates are a data file like the payroll tables, so a new rate is a file upload rather than a release. See `docs/MileageRateUpdates.md` for where it lives, when to look and the sources.
+
+A trip on a day no period covers has no rate, and the summary blocks the download with "The IRS mileage rate for {year} isn't in Argo Books yet." rather than claiming a wrong amount.
 
 ### What does not need touching
 

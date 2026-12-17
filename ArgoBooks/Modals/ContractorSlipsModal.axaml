@@ -1,0 +1,320 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="700"
+             x:Class="ArgoBooks.Modals.ContractorSlipsModal"
+             x:DataType="vm:ContractorSlipsModalViewModel">
+
+    <Design.DataContext>
+        <vm:ContractorSlipsModalViewModel />
+    </Design.DataContext>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card"
+                        Width="820" MaxHeight="760">
+                    <Grid RowDefinitions="Auto,*,Auto">
+
+                        <!-- Header -->
+                        <controls:ModalHeader Grid.Row="0" Title="{loc:Loc 'Contractor slips'}" CloseCommand="{Binding CloseCommand}">
+                            <Panel>
+                                <TextBlock Text="{loc:Loc 'T4A slips for contractors you paid more than $500, and the file CRA needs.'}"
+                                           FontSize="14" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           IsVisible="{Binding !IsUnitedStates}" />
+                                <TextBlock Text="{loc:Loc '1099-NEC copies for contractors you paid $2,000 or more, and the figures to enter in IRIS.'}"
+                                           FontSize="14" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           IsVisible="{Binding IsUnitedStates}" />
+                            </Panel>
+                        </controls:ModalHeader>
+
+                        <!-- Content -->
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24" Spacing="16">
+
+                                <!-- The year leads, because every amount and every problem below is for the year chosen here. -->
+                                <StackPanel Spacing="6" HorizontalAlignment="Left" MinWidth="180">
+                                    <TextBlock Text="{loc:Loc 'Tax year'}" FontSize="14"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <ComboBox ItemsSource="{Binding AvailableYears}"
+                                              SelectedItem="{Binding SelectedYear, Mode=TwoWay}"
+                                              Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                </StackPanel>
+
+                                <!-- The first column is fixed so the header lines up with rows that start with a tick box. -->
+                                <StackPanel Spacing="8" IsVisible="{Binding HasRows}">
+                                    <Grid ColumnDefinitions="32,2*,1.3*,1.1*,1.5*">
+                                        <TextBlock Grid.Column="1" Text="{loc:Loc 'Contractor'}" FontSize="14" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBlock Grid.Column="2" Text="{loc:Loc 'Tax number'}" FontSize="14" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBlock Grid.Column="3" Text="{Binding PaidHeader}" FontSize="14" FontWeight="SemiBold"
+                                                   HorizontalAlignment="Right" Margin="0,0,16,0"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBlock Grid.Column="4" Text="{loc:Loc 'Slip amount'}" FontSize="14" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </Grid>
+
+                                    <ItemsControl ItemsSource="{Binding Rows}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="vm:ContractorSlipRowViewModel">
+                                                <Border Padding="0,8" BorderBrush="{DynamicResource BorderBrush}"
+                                                        BorderThickness="0,0,0,1">
+                                                    <Grid ColumnDefinitions="32,2*,1.3*,1.1*,1.5*" RowDefinitions="Auto,Auto">
+                                                        <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                                                  VerticalAlignment="Center" MinWidth="0" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="14"
+                                                                   VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,8,0"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                        <TextBlock Grid.Column="2" Text="{Binding TaxNumber}" FontSize="14"
+                                                                   VerticalAlignment="Center" Margin="0,0,8,0"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                                   IsVisible="{Binding HasTaxNumber}" />
+                                                        <TextBlock Grid.Column="2" Text="{Binding TaxNumber}" FontSize="14"
+                                                                   VerticalAlignment="Center" Margin="0,0,8,0"
+                                                                   Foreground="{DynamicResource WarningBrush}"
+                                                                   IsVisible="{Binding !HasTaxNumber}" />
+                                                        <TextBlock Grid.Column="3" Text="{Binding Paid}" FontSize="14"
+                                                                   VerticalAlignment="Center" HorizontalAlignment="Right"
+                                                                   Margin="0,0,16,0"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                        <!-- Read back only when the box loses focus, so a half-typed amount is never saved or used to tick the row. -->
+                                                        <TextBox Grid.Column="4"
+                                                                 Text="{Binding AmountText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                                                 Classes="form-input" MaxLength="16" />
+
+                                                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Pending}" FontSize="12"
+                                                                   TextWrapping="Wrap" Margin="0,4,8,0"
+                                                                   Foreground="{DynamicResource WarningBrush}"
+                                                                   IsVisible="{Binding Pending, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                                        <StackPanel Grid.Row="1" Grid.Column="4" Spacing="2" Margin="0,4,0,0">
+                                                            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsEdited}">
+                                                                <TextBlock Text="{loc:Loc 'changed'}" FontSize="12" VerticalAlignment="Center"
+                                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                <Button Classes="link-button" FontSize="12" VerticalAlignment="Center"
+                                                                        Content="{Binding UseWorkedText}"
+                                                                        Command="{Binding UseWorkedAmountCommand}" />
+                                                            </StackPanel>
+                                                            <TextBlock Text="{Binding UnderThreshold}" FontSize="12"
+                                                                       Foreground="{DynamicResource TextTertiaryBrush}"
+                                                                       IsVisible="{Binding UnderThreshold, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
+                                <Border Classes="empty-state" Padding="16,32" IsVisible="{Binding !HasRows}">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="{Binding EmptyTitle}" FontSize="16" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <TextBlock Text="{loc:Loc 'Tick Contractor on a supplier''s form, and what you paid them shows here.'}"
+                                                   FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- With nothing to file, the problems and filing details would read as the reason nothing can be filed. -->
+                                <StackPanel Spacing="16" IsVisible="{Binding HasRows}">
+                                    <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16"
+                                            IsVisible="{Binding HasProblems}">
+                                        <StackPanel Spacing="8">
+                                            <TextBlock Text="{loc:Loc 'Fix these before filing'}" FontSize="14" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource WarningBrush}" />
+                                            <ItemsControl ItemsSource="{Binding Problems}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding}" FontSize="14" TextWrapping="Wrap"
+                                                                   Margin="0,2"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16"
+                                            IsVisible="{Binding HasWarnings}">
+                                        <StackPanel Spacing="8">
+                                            <TextBlock Text="{loc:Loc 'Worth checking, but you can still file'}"
+                                                       FontSize="14" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <ItemsControl ItemsSource="{Binding Warnings}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding}" FontSize="14" TextWrapping="Wrap"
+                                                                   Margin="0,2"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Canada: the payroll account and contact CRA needs, shared with Year end. -->
+                                    <StackPanel Spacing="16" IsVisible="{Binding !IsUnitedStates}">
+                                        <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16">
+                                            <StackPanel Spacing="12">
+                                                <TextBlock Text="{loc:Loc 'Filing details'}" FontSize="14" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <Grid ColumnDefinitions="*,16,*">
+                                                    <StackPanel Grid.Column="0" Spacing="6">
+                                                        <TextBlock FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}"><Run Text="{loc:Loc 'Payroll account number'}" /><Run Text=" *" Foreground="{DynamicResource ErrorBrush}" /></TextBlock>
+                                                        <TextBox Text="{Binding AccountNumber, Mode=TwoWay}" Classes="form-input"
+                                                                 PlaceholderText="000000000RP0000" MaxLength="17" />
+                                                        <TextBlock Text="{Binding AccountNumberError}" FontSize="14"
+                                                                   TextWrapping="Wrap"
+                                                                   Foreground="{DynamicResource ErrorBrush}"
+                                                                   IsVisible="{Binding AccountNumberError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                                        <TextBlock Text="{loc:Loc 'From your CRA statement of account. RP, not RC.'}"
+                                                                   FontSize="12" TextWrapping="Wrap"
+                                                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="2" Spacing="6">
+                                                        <TextBlock FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}"><Run Text="{loc:Loc 'Who CRA should contact'}" /><Run Text=" *" Foreground="{DynamicResource ErrorBrush}" /></TextBlock>
+                                                        <TextBox Text="{Binding ContactName, Mode=TwoWay}" Classes="form-input"
+                                                                 PlaceholderText="{loc:Loc 'Name'}" MaxLength="22" />
+                                                        <TextBlock Text="{Binding ContactNameError}" FontSize="14"
+                                                                   TextWrapping="Wrap"
+                                                                   Foreground="{DynamicResource ErrorBrush}"
+                                                                   IsVisible="{Binding ContactNameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                                        <TextBox Text="{Binding ContactPhone, Mode=TwoWay}" Classes="form-input"
+                                                                 PlaceholderText="403 555 1234" MaxLength="14" />
+                                                        <TextBlock Text="{Binding ContactPhoneError}" FontSize="14"
+                                                                   TextWrapping="Wrap"
+                                                                   Foreground="{DynamicResource ErrorBrush}"
+                                                                   IsVisible="{Binding ContactPhoneError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                                        <TextBox Text="{Binding ContactEmail, Mode=TwoWay}" Classes="form-input"
+                                                                 PlaceholderText="{loc:Loc 'name@example.com'}" MaxLength="60" />
+                                                        <TextBlock Text="{Binding ContactEmailError}" FontSize="14"
+                                                                   TextWrapping="Wrap"
+                                                                   Foreground="{DynamicResource ErrorBrush}"
+                                                                   IsVisible="{Binding ContactEmailError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                                        <TextBlock Text="{loc:Loc 'CRA emails you here about how the filing was processed.'}"
+                                                                   FontSize="12" TextWrapping="Wrap"
+                                                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <!-- CRA rejects a return that mixes amended and original slips, so the choice changes which slips go in the file. -->
+                                        <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16"
+                                                IsVisible="{Binding HasRows}">
+                                            <StackPanel Spacing="10">
+                                                <TextBlock Text="{loc:Loc 'What kind of filing is this?'}" FontSize="14"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <StackPanel Orientation="Horizontal" Spacing="20">
+                                                    <RadioButton GroupName="ContractorFilingType" Content="{loc:Loc 'Original'}"
+                                                                 IsChecked="{Binding IsOriginalFiling, Mode=TwoWay}" />
+                                                    <RadioButton GroupName="ContractorFilingType" Content="{loc:Loc 'Amendment'}"
+                                                                 IsChecked="{Binding IsAmendmentFiling, Mode=TwoWay}" />
+                                                    <RadioButton GroupName="ContractorFilingType" Content="{loc:Loc 'Cancellation'}"
+                                                                 IsChecked="{Binding IsCancelFiling, Mode=TwoWay}" />
+                                                </StackPanel>
+
+                                                <StackPanel Spacing="6" IsVisible="{Binding IsAmending}">
+                                                    <TextBlock Text="{loc:Loc 'Tick the contractors whose slips changed. Send this on its own: CRA rejects a return that mixes amended and original slips.'}"
+                                                               FontSize="12" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                    <TextBox Text="{Binding AmendmentNote, Mode=TwoWay}" Classes="form-input"
+                                                             MaxLength="1309" AcceptsReturn="True" MinHeight="56"
+                                                             TextWrapping="Wrap"
+                                                             PlaceholderText="{loc:Loc 'Why is it being amended? CRA reads this.'}" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+
+                                    <!-- US: the payer details printed on every 1099-NEC copy. -->
+                                    <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16"
+                                            IsVisible="{Binding IsUnitedStates}">
+                                        <StackPanel Spacing="12">
+                                            <TextBlock Text="{loc:Loc 'Filing details'}" FontSize="14" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <Grid ColumnDefinitions="*,16,*">
+                                                <StackPanel Grid.Column="0" Spacing="6">
+                                                    <TextBlock FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}"><Run Text="{loc:Loc 'EIN'}" /><Run Text=" *" Foreground="{DynamicResource ErrorBrush}" /></TextBlock>
+                                                    <TextBox Text="{Binding Ein, Mode=TwoWay}" Classes="form-input"
+                                                             PlaceholderText="12-3456789" MaxLength="11" />
+                                                    <TextBlock Text="{Binding EinError}" FontSize="14"
+                                                               TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource ErrorBrush}"
+                                                               IsVisible="{Binding EinError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                                    <TextBlock Text="{loc:Loc 'Your employer identification number from the IRS.'}"
+                                                               FontSize="12" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2" Spacing="6">
+                                                    <TextBlock FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}"><Run Text="{loc:Loc 'Phone number'}" /><Run Text=" *" Foreground="{DynamicResource ErrorBrush}" /></TextBlock>
+                                                    <TextBox Text="{Binding ContactPhone, Mode=TwoWay}" Classes="form-input"
+                                                             PlaceholderText="555 555 1234" MaxLength="20" />
+                                                    <TextBlock Text="{Binding ContactPhoneError}" FontSize="14"
+                                                               TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource ErrorBrush}"
+                                                               IsVisible="{Binding ContactPhoneError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                                    <TextBlock Text="{loc:Loc 'Printed on every copy, for contractors to call with questions.'}"
+                                                               FontSize="12" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+
+                                <TextBlock Text="{Binding StatusMessage}" FontSize="14" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource SuccessBrush}"
+                                           IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <!-- Footer -->
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <!-- The deadline gives way to the validation line, so the footer keeps to one message. -->
+                                <Panel Grid.Column="0" Margin="0,0,16,0" VerticalAlignment="Center"
+                                       IsVisible="{Binding !HasValidationMessage}">
+                                    <TextBlock FontSize="12" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextTertiaryBrush}"
+                                               IsVisible="{Binding !IsUnitedStates}"
+                                               Text="{loc:Loc 'T4A slips are due to CRA and to your contractors by the last day of February.'}" />
+                                    <TextBlock FontSize="12" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextTertiaryBrush}"
+                                               IsVisible="{Binding IsUnitedStates}"
+                                               Text="{loc:Loc '1099-NEC copies are due to your contractors and the IRS by January 31.'}" />
+                                </Panel>
+                                <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="14" TextWrapping="Wrap"
+                                           Margin="0,0,16,0"
+                                           Foreground="{DynamicResource ErrorBrush}"
+                                           IsVisible="{Binding HasValidationMessage}"
+                                           Text="{loc:Loc 'Please enter all required fields'}" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12">
+                                    <!-- The only button for a US company, so it takes the primary look there. -->
+                                    <Button Classes.secondary-button="{Binding !IsUnitedStates}"
+                                            Classes.primary-button="{Binding IsUnitedStates}"
+                                            Content="{loc:Loc 'Download slips'}"
+                                            IsEnabled="{Binding CanFile}"
+                                            Command="{Binding DownloadSlipsCommand}" />
+                                    <Button Classes="primary-button" Content="{loc:Loc 'Export for filing'}"
+                                            IsEnabled="{Binding CanFile}"
+                                            IsVisible="{Binding !IsUnitedStates}"
+                                            Command="{Binding ExportXmlCommand}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+
+</UserControl>

@@ -1,11 +1,9 @@
-using System.Net;
-using System.Reflection;
-using System.Text;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Reports;
 using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Tests.Services.Invariants;
 using Xunit;
 
 namespace ArgoBooks.Tests.Services;
@@ -26,7 +24,7 @@ public class SampleCompanyReconciliationTests
         var path = SampleInventoryResolutionTests.SampleXlsxPath();
         Assert.True(File.Exists(path), $"Sample workbook not found from {Directory.GetCurrentDirectory()}");
 
-        var rates = new ExchangeRateService(new BrowserPlatformService(), new HttpClient(new FixedRateHandler()));
+        var rates = new ExchangeRateService(new BrowserPlatformService(), new HttpClient(new ReportHelpers.FixedRateHandler()));
         var prior = SetInstance(rates);
         try
         {
@@ -57,14 +55,7 @@ public class SampleCompanyReconciliationTests
         return data;
     }
 
-    private static ExchangeRateService? SetInstance(ExchangeRateService? service)
-    {
-        var prop = typeof(ExchangeRateService)
-            .GetProperty(nameof(ExchangeRateService.Instance), BindingFlags.Public | BindingFlags.Static)!;
-        var prior = (ExchangeRateService?)prop.GetValue(null);
-        prop.SetValue(null, service);
-        return prior;
-    }
+    private static ExchangeRateService? SetInstance(ExchangeRateService? service) => ReportHelpers.SetInstance(service);
 
     private static async Task<AccountingTableData> Report(AccountingReportType type, ReportFilters? filters = null, IncomeComparison comparison = IncomeComparison.None)
     {
@@ -80,31 +71,12 @@ public class SampleCompanyReconciliationTests
         }
     }
 
-    private sealed class FixedRateHandler : HttpMessageHandler
-    {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            const string payload = """{ "success": true, "base": "USD", "rates": { "CAD": 1.35, "EUR": 0.92, "GBP": 0.79, "AUD": 1.52, "MXN": 17.5, "JPY": 150 } }""";
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                Content = new StringContent(payload, Encoding.UTF8, "application/json")
-            });
-        }
-    }
-
-    // Formatted amounts show a negative in parentheses.
-    private static decimal ParseAmount(string formatted)
-    {
-        var value = decimal.Parse(new string(formatted.Where(c => char.IsDigit(c) || c == '.').ToArray()),
-            System.Globalization.CultureInfo.InvariantCulture);
-        return formatted.StartsWith('(') ? -value : value;
-    }
+    private static decimal ParseAmount(string formatted) => ReportHelpers.ParseAmount(formatted);
 
     private static decimal Amount(AccountingTableData table, string label, int column = 0) =>
-        ParseAmount(table.Rows.Single(r => r.Label == label).Values[column]);
+        ReportHelpers.Amount(table, label, column);
 
-    private static decimal GrandTotal(AccountingTableData table) =>
-        ParseAmount(table.Rows.Single(r => r.RowType == AccountingRowType.GrandTotalRow).Values[0]);
+    private static decimal GrandTotal(AccountingTableData table) => ReportHelpers.GrandTotal(table);
 
     [Fact]
     public async Task Sample_HasSalesExpensesAndTax_SoTheChecksBelowMeanSomething()

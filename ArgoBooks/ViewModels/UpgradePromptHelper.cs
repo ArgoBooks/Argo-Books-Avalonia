@@ -27,7 +27,7 @@ public static class UpgradePromptHelper
         {
             Title = "Invoice Limit Reached".Translate(),
             Message = string.Format(
-                "You've sent all {0} invoices included in your free plan this month.\n\nUpgrade to Premium for unlimited invoices, online payment collection, and priority support, all for just $10 CAD/month.".Translate(),
+                "You've sent all {0} invoices included in your free plan this month.\n\nUpgrade to Premium for unlimited invoices and priority support.".Translate(),
                 limit),
             PrimaryButtonText = "Upgrade Now".Translate(),
             CancelButtonText = "Maybe Later".Translate(),
@@ -69,7 +69,7 @@ public static class UpgradePromptHelper
         {
             Title = "AI Import Limit Reached".Translate(),
             Message = string.Format(
-                "You've used all {0} of your {1} AI imports this month. Your limit resets on {2}.\n\nUpgrade to Premium for a higher import allowance and unlock AI receipt scanning, predictive analytics, and more.".Translate(),
+                "You've used all {0} of your {1} AI imports this month. Your limit resets on {2}.\n\nUpgrade to Premium for a higher import allowance, 500 receipt scans a month and predictive analytics.".Translate(),
                 importCount, monthlyLimit, resetDate),
             PrimaryButtonText = "Upgrade Now".Translate(),
             CancelButtonText = "Maybe Later".Translate(),

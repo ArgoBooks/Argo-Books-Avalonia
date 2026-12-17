@@ -61,7 +61,12 @@ public enum NavigationTarget
     StockLevels,
     PurchaseOrders,
     Locations,
-    Adjustments
+    Adjustments,
+    OwnerMoneyIn,
+    OwnerMoneyOut,
+    NewLoan,
+    RecordLoanPayment,
+    AddTrip
 }
 
 /// <summary>
@@ -91,6 +96,11 @@ public static class NavigationTargetExtensions
             "PurchaseOrders" => NavigationTarget.PurchaseOrders,
             "Locations" => NavigationTarget.Locations,
             "Adjustments" => NavigationTarget.Adjustments,
+            "OwnerMoneyIn" => NavigationTarget.OwnerMoneyIn,
+            "OwnerMoneyOut" => NavigationTarget.OwnerMoneyOut,
+            "NewLoan" => NavigationTarget.NewLoan,
+            "RecordLoanPayment" => NavigationTarget.RecordLoanPayment,
+            "AddTrip" => NavigationTarget.AddTrip,
             _ => null
         };
     }

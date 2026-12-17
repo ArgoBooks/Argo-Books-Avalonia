@@ -201,65 +201,8 @@ public class T4Service
             problems.Add($"{drafts} pay run(s) in {t4.TaxYear} are still drafts. Approve or delete them before filing.");
         }
 
-        if (!IsPayrollAccountNumber(t4.PayrollAccountNumber))
-        {
-            problems.Add(new("The payroll account number is missing or not in the form 000000000RP0000. "
-                         + "It is on your CRA statement of account and is required on every slip.",
-                T4ProblemField.PayrollAccountNumber));
-        }
-
-        if (string.IsNullOrWhiteSpace(t4.EmployerName))
-        {
-            problems.Add("The company name is required on the T4 Summary.");
-        }
-
-        if (string.IsNullOrWhiteSpace(t4.ContactName))
-        {
-            problems.Add(new("A contact name is required on the T4 Summary, so CRA knows who to call.",
-                T4ProblemField.ContactName));
-        }
-
-        if (new string(t4.ContactPhone.Where(char.IsAsciiDigit).ToArray()).Length < 10)
-        {
-            problems.Add(new("A ten digit contact phone number is required on the T4 Summary.",
-                T4ProblemField.ContactPhone));
-        }
-
-        // Required by the T619 transmittal record wrapping the submission. Without it CRA rejects
-        // the upload, so it is refused here rather than discovered at the deadline.
-        if (!IsEmailAddress(t4.ContactEmail))
-        {
-            problems.Add(new("A contact email address is required. CRA uses it to tell you how the "
-                         + "filing was processed, and the submission is rejected without one.",
-                T4ProblemField.ContactEmail));
-        }
-
-        // The employer's own address, which BuildSummary writes as prov_cd, pstl_cd and cntry_cd just as it does an employee's.
-        bool employerCanadian = string.IsNullOrWhiteSpace(t4.EmployerAddress.Country)
-                                || CraFormat.IsCanada(t4.EmployerAddress.Country);
-
-        if (!string.IsNullOrWhiteSpace(t4.EmployerAddress.State)
-            && employerCanadian
-            && !CraFormat.IsProvinceCode(t4.EmployerAddress.State))
-        {
-            problems.Add($"The company province \"{t4.EmployerAddress.State}\" is not a Canadian "
-                         + "province or territory code. Use two letters, such as ON or QC.");
-        }
-
-        if (!string.IsNullOrWhiteSpace(t4.EmployerAddress.ZipCode)
-            && !CraFormat.IsPostalCode(t4.EmployerAddress.ZipCode, t4.EmployerAddress.Country))
-        {
-            problems.Add($"The company postal code \"{t4.EmployerAddress.ZipCode}\" is not in a form "
-                         + "CRA accepts. A Canadian postal code is six characters, such as K1A0B1.");
-        }
-
-        string badEmployer = CraFormat.DisallowedCharacters(
-            t4.EmployerAddress.Street + " " + t4.EmployerAddress.City, address: true);
-
-        if (badEmployer.Length > 0)
-        {
-            problems.Add($"The company address contains {Describe(badEmployer)}, which CRA does not accept.");
-        }
+        AddPayerProblems(problems, "T4 Summary", t4.PayrollAccountNumber, t4.EmployerName, t4.EmployerAddress,
+            t4.ContactName, t4.ContactPhone, t4.ContactEmail);
 
         foreach (T4Slip slip in t4.Slips)
         {
@@ -313,6 +256,72 @@ public class T4Service
 
         // Someone who changed province has a slip for each, and one missing address is one problem.
         return problems.Distinct().ToList();
+    }
+
+    /// <summary>The payer checks shared by the T4 and T4A summaries, with <paramref name="summaryName"/> naming the form in the messages.</summary>
+    internal static void AddPayerProblems(List<T4Problem> problems, string summaryName, string accountNumber,
+        string payerName, Models.Common.Address payerAddress, string contactName, string contactPhone,
+        string contactEmail)
+    {
+        if (!IsPayrollAccountNumber(accountNumber))
+        {
+            problems.Add(new("The payroll account number is missing or not in the form 000000000RP0000. "
+                         + "It is on your CRA statement of account and is required on every slip.",
+                T4ProblemField.PayrollAccountNumber));
+        }
+
+        if (string.IsNullOrWhiteSpace(payerName))
+        {
+            problems.Add($"The company name is required on the {summaryName}.");
+        }
+
+        if (string.IsNullOrWhiteSpace(contactName))
+        {
+            problems.Add(new($"A contact name is required on the {summaryName}, so CRA knows who to call.",
+                T4ProblemField.ContactName));
+        }
+
+        if (new string(contactPhone.Where(char.IsAsciiDigit).ToArray()).Length < 10)
+        {
+            problems.Add(new($"A ten digit contact phone number is required on the {summaryName}.",
+                T4ProblemField.ContactPhone));
+        }
+
+        // Required by the T619 transmittal record wrapping the submission. Without it CRA rejects
+        // the upload, so it is refused here rather than discovered at the deadline.
+        if (!IsEmailAddress(contactEmail))
+        {
+            problems.Add(new("A contact email address is required. CRA uses it to tell you how the "
+                         + "filing was processed, and the submission is rejected without one.",
+                T4ProblemField.ContactEmail));
+        }
+
+        // The employer's own address, which BuildSummary writes as prov_cd, pstl_cd and cntry_cd just as it does an employee's.
+        bool employerCanadian = string.IsNullOrWhiteSpace(payerAddress.Country)
+                                || CraFormat.IsCanada(payerAddress.Country);
+
+        if (!string.IsNullOrWhiteSpace(payerAddress.State)
+            && employerCanadian
+            && !CraFormat.IsProvinceCode(payerAddress.State))
+        {
+            problems.Add($"The company province \"{payerAddress.State}\" is not a Canadian "
+                         + "province or territory code. Use two letters, such as ON or QC.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(payerAddress.ZipCode)
+            && !CraFormat.IsPostalCode(payerAddress.ZipCode, payerAddress.Country))
+        {
+            problems.Add($"The company postal code \"{payerAddress.ZipCode}\" is not in a form "
+                         + "CRA accepts. A Canadian postal code is six characters, such as K1A0B1.");
+        }
+
+        string badEmployer = CraFormat.DisallowedCharacters(
+            payerAddress.Street + " " + payerAddress.City, address: true);
+
+        if (badEmployer.Length > 0)
+        {
+            problems.Add($"The company address contains {Describe(badEmployer)}, which CRA does not accept.");
+        }
     }
 
     /// <summary>

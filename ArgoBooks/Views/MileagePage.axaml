@@ -1,0 +1,246 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:table="using:ArgoBooks.Controls.ArgoTable"
+             xmlns:loc="using:ArgoBooks.Localization"
+             xmlns:icons="using:ArgoBooks"
+             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="800"
+             x:Class="ArgoBooks.Views.MileagePage"
+             x:DataType="vm:MileagePageViewModel">
+
+    <Panel>
+    <Grid RowDefinitions="*">
+        <Grid Grid.Row="0" RowDefinitions="Auto,*" Margin="24">
+            <controls:StatCardsRow Grid.Row="0" Margin="0,0,0,24">
+                <controls:StatCard Label="{Binding BusinessLabel}"
+                                   Value="{Binding BusinessDistanceText}"
+                                   Icon="{x:Static icons:Icons.MapPin}"
+                                   IconColor="Primary" />
+                <controls:StatCard Label="{Binding TotalLabel}"
+                                   Value="{Binding TotalDistanceText}"
+                                   SecondaryText="{Binding ReadingsHint}"
+                                   Icon="{x:Static icons:Icons.Gauge}"
+                                   IconColor="Warning" />
+                <controls:StatCard Label="{loc:Loc 'Business use'}"
+                                   Value="{Binding BusinessUseText}"
+                                   SecondaryText="{Binding ReadingsHint}"
+                                   Icon="{x:Static icons:Icons.Percent}"
+                                   IconColor="Success" />
+                <controls:StatCard Label="{loc:Loc 'Owed for mileage'}"
+                                   Value="{Binding OwedText}"
+                                   SecondaryText="{Binding OwedPeopleText}"
+                                   Icon="{x:Static icons:Icons.Payments}"
+                                   IconColor="Info"
+                                   IsVisible="{Binding ShowOwedCard}" />
+            </controls:StatCardsRow>
+
+            <table:ArgoTable Grid.Row="1"
+                             Title="{loc:Loc 'Trips'}"
+                             ItemsSource="{Binding Trips}"
+                             SearchQuery="{Binding SearchQuery, Mode=TwoWay}"
+                             SearchPlaceholder="{loc:Loc 'Search trips...'}"
+                             ShowFilterButton="False"
+                             AddCommand="{Binding AddTripCommand}"
+                             AddButtonText="{Binding AddButtonText}"
+                             AddButtonTooltip="{Binding AddButtonTooltip}"
+                             ColumnWidthsManager="{Binding ColumnWidths}"
+                             CurrentPage="{Binding CurrentPage, Mode=TwoWay}"
+                             TotalPages="{Binding TotalPages}"
+                             PageSize="{Binding PageSize, Mode=TwoWay}"
+                             PaginationText="{Binding PaginationText}"
+                             GoToPageCommand="{Binding GoToPageCommand}"
+                             GoToPreviousPageCommand="{Binding GoToPreviousPageCommand}"
+                             GoToNextPageCommand="{Binding GoToNextPageCommand}"
+                             ToggleColumnMenuCommand="{Binding ToggleColumnMenuCommand}"
+                             EmptyIcon="{x:Static icons:Icons.Gauge}"
+                             EmptyTitle="{Binding EmptyTitle}"
+                             EmptyMessage="{loc:Loc 'Add a trip each time you drive for the business.'}">
+
+                <table:ArgoTable.ExtraButtonsContent>
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <ComboBox ItemsSource="{Binding AvailableYears}"
+                                  SelectedItem="{Binding SelectedYear, Mode=TwoWay}"
+                                  Classes="form-combobox"
+                                  MinWidth="100" />
+                        <Button Classes="secondary-button"
+                                Classes.compact="{Binding $parent[table:ArgoTable].IsCompactMode}"
+                                Classes.medium="{Binding $parent[table:ArgoTable].IsMediumMode}"
+                                Command="{Binding OpenCarsCommand}"
+                                ToolTip.Tip="{loc:Loc 'Your cars and their odometer readings'}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <PathIcon Data="{x:Static icons:Icons.Gauge}" Width="16" Height="16" />
+                                <TextBlock Text="{loc:Loc Cars}" IsVisible="{Binding $parent[table:ArgoTable].ShowButtonText}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="secondary-button"
+                                Classes.compact="{Binding $parent[table:ArgoTable].IsCompactMode}"
+                                Classes.medium="{Binding $parent[table:ArgoTable].IsMediumMode}"
+                                Command="{Binding PayBackCommand}"
+                                IsEnabled="{Binding CanPayBack}"
+                                ToolTip.Tip="{loc:Loc 'Pay back people who drove their own car for work'}"
+                                ToolTip.ShowOnDisabled="True">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <PathIcon Data="{x:Static icons:Icons.Payments}" Width="16" Height="16" />
+                                <TextBlock Text="{loc:Loc 'Pay back'}" IsVisible="{Binding $parent[table:ArgoTable].ShowButtonText}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="secondary-button"
+                                Classes.compact="{Binding $parent[table:ArgoTable].IsCompactMode}"
+                                Classes.medium="{Binding $parent[table:ArgoTable].IsMediumMode}"
+                                Command="{Binding ExportPdfCommand}"
+                                IsEnabled="{Binding CanExport}"
+                                ToolTip.Tip="{loc:Loc 'Save this year of the mileage log as a PDF'}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <PathIcon Data="{x:Static icons:Icons.Download}" Width="16" Height="16" />
+                                <TextBlock Text="{loc:Loc 'Export PDF'}" IsVisible="{Binding $parent[table:ArgoTable].ShowButtonText}" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </table:ArgoTable.ExtraButtonsContent>
+
+                <table:ArgoTable.HeaderContent>
+                    <StackPanel Orientation="Horizontal">
+                        <table:ArgoTableHeader Header="{loc:Loc Date}" ColumnName="Date"
+                                               ColumnWidth="{Binding ColumnWidths.DateColumnWidth}"
+                                               IsColumnVisible="{Binding ShowDateColumn}"
+                                               IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+
+                        <table:ArgoTableHeader Header="{loc:Loc Car}" ColumnName="Car"
+                                               ColumnWidth="{Binding ColumnWidths.CarColumnWidth}"
+                                               IsColumnVisible="{Binding CarColumnVisible}"
+                                               IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+
+                        <table:ArgoTableHeader Header="{loc:Loc Driver}" ColumnName="Driver"
+                                               ColumnWidth="{Binding ColumnWidths.DriverColumnWidth}"
+                                               IsColumnVisible="{Binding DriverColumnVisible}"
+                                               IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+
+                        <table:ArgoTableHeader Header="{loc:Loc 'Where to'}" ColumnName="WhereTo"
+                                               ColumnWidth="{Binding ColumnWidths.WhereToColumnWidth}"
+                                               IsColumnVisible="{Binding ShowWhereToColumn}"
+                                               IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+
+                        <table:ArgoTableHeader Header="{loc:Loc Purpose}" ColumnName="Purpose"
+                                               ColumnWidth="{Binding ColumnWidths.PurposeColumnWidth}"
+                                               IsColumnVisible="{Binding ShowPurposeColumn}"
+                                               IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+
+                        <table:ArgoTableHeader Header="{loc:Loc Distance}" ColumnName="Distance"
+                                               ColumnWidth="{Binding ColumnWidths.DistanceColumnWidth}"
+                                               IsColumnVisible="{Binding ShowDistanceColumn}"
+                                               IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+
+                        <table:ArgoTableHeader Header="{loc:Loc Actions}" ColumnName="Actions"
+                                               ColumnWidth="{Binding ColumnWidths.ActionsColumnWidth}"
+                                               IsSortable="False" IsResizable="False" ShowSeparator="False" />
+                    </StackPanel>
+                </table:ArgoTable.HeaderContent>
+
+                <table:ArgoTable.RowsContent>
+                    <ItemsControl Classes="table-rows" ItemsSource="{Binding Trips}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:TripDisplayItem">
+                                <Border Padding="24,0,0,0"
+                                        BorderBrush="{DynamicResource BorderBrush}"
+                                        BorderThickness="0,0,0,1"
+                                        MinHeight="52">
+                                    <StackPanel Orientation="Horizontal">
+                                        <table:ArgoTableCell Text="{Binding DateText}"
+                                                             ColumnWidth="{Binding $parent[ItemsControl].((vm:MileagePageViewModel)DataContext).ColumnWidths.DateColumnWidth}"
+                                                             IsColumnVisible="{Binding $parent[ItemsControl].((vm:MileagePageViewModel)DataContext).ShowDateColumn}" />
+
+                                        <table:ArgoTableCell Text="{Binding CarText}"
+                                                             ColumnWidth="{Binding $parent[ItemsControl].((vm:MileagePageViewModel)DataContext).ColumnWidths.CarColumnWidth}"
+                                                             IsColumnVisible="{Binding $parent[ItemsControl].((vm:MileagePageViewModel)DataContext).CarColumnVisible}" />
+
+                                        <table:ArgoTableCell Text="{Binding DriverText}"
+                                                             ColumnWidth="{Binding $parent[ItemsControl].((vm:MileagePageViewModel)DataContext).ColumnWidths.DriverColumnWidth}"
+                                                             IsColumnVisible="{Binding $parent[ItemsControl].((vm:MileagePageViewModel)DataContext).DriverColumnVisible}" />
+
+                                        <table:ArgoTableCell Text="{Binding WhereTo}"
+                                                             ColumnWidth="{Binding $parent[ItemsControl].((vm:MileagePageViewModel)DataContext).ColumnWidths.WhereToColumnWidth}"
+                                                             IsColumnVisible="{Binding $parent[ItemsControl].((vm:MileagePageViewModel)DataContext).ShowWhereToColumn}" />
+
+                                        <table:ArgoTableCell Text="{Binding Purpose}"
+                                                             ColumnWidth="{Binding $parent[ItemsControl].((vm:MileagePageViewModel)DataContext).ColumnWidths.PurposeColumnWidth}"
+                                                             IsColumnVisible="{Binding $parent[ItemsControl].((vm:MileagePageViewModel)DataContext).ShowPurposeColumn}" />
+
+                                        <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:MileagePageViewModel)DataContext).ColumnWidths.DistanceColumnWidth}"
+                                                             IsColumnVisible="{Binding $parent[ItemsControl].((vm:MileagePageViewModel)DataContext).ShowDistanceColumn}">
+                                            <table:ArgoTableCell.CellContent>
+                                                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding DistanceText}"
+                                                               FontSize="14"
+                                                               VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    <Border Padding="8,4"
+                                                            CornerRadius="4"
+                                                            Background="{DynamicResource SuccessLightBrush}"
+                                                            IsVisible="{Binding IsPaid}">
+                                                        <TextBlock Text="{loc:Loc Paid}"
+                                                                   FontSize="12"
+                                                                   FontWeight="Medium"
+                                                                   Foreground="{DynamicResource SuccessTextBrush}" />
+                                                    </Border>
+                                                    <Border Padding="8,4"
+                                                            CornerRadius="4"
+                                                            Background="{DynamicResource WarningLightBrush}"
+                                                            IsVisible="{Binding IsOwed}">
+                                                        <TextBlock Text="{loc:Loc Owed}"
+                                                                   FontSize="12"
+                                                                   FontWeight="Medium"
+                                                                   Foreground="{DynamicResource WarningTextBrush}" />
+                                                    </Border>
+                                                </StackPanel>
+                                            </table:ArgoTableCell.CellContent>
+                                        </table:ArgoTableCell>
+
+                                        <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:MileagePageViewModel)DataContext).ColumnWidths.ActionsColumnWidth}"
+                                                             ShowSeparator="False">
+                                            <table:ArgoTableCell.CellContent>
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Spacing="4">
+                                                    <Button Classes="icon-button" ToolTip.Tip="{loc:Loc Edit}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:MileagePageViewModel)DataContext).EditTripCommand}"
+                                                            CommandParameter="{Binding}">
+                                                        <PathIcon Data="{x:Static icons:Icons.Edit}" Width="16" Height="16" />
+                                                    </Button>
+                                                    <Button Classes="icon-button danger" ToolTip.Tip="{loc:Loc Delete}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:MileagePageViewModel)DataContext).DeleteTripCommand}"
+                                                            CommandParameter="{Binding}">
+                                                        <PathIcon Data="{x:Static icons:Icons.Delete}" Width="16" Height="16" />
+                                                    </Button>
+                                                </StackPanel>
+                                            </table:ArgoTableCell.CellContent>
+                                        </table:ArgoTableCell>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </table:ArgoTable.RowsContent>
+            </table:ArgoTable>
+        </Grid>
+    </Grid>
+
+    <controls:ColumnVisibilityMenu IsOpen="{Binding IsColumnMenuOpen}"
+                                   MenuX="{Binding ColumnWidths.ColumnMenuX}"
+                                   MenuY="{Binding ColumnWidths.ColumnMenuY}"
+                                   CloseCommand="{Binding CloseColumnMenuCommand}"
+                                   ResetCommand="{Binding ResetColumnVisibilityCommand}">
+        <controls:ColumnVisibilityMenu.ColumnsContent>
+            <StackPanel Spacing="4">
+                <CheckBox IsChecked="{Binding ShowDateColumn}" Content="{loc:Loc Date}" Classes="column-toggle" />
+                <CheckBox IsChecked="{Binding ShowCarColumn}" Content="{loc:Loc Car}" Classes="column-toggle" IsVisible="{Binding HasSeveralCars}" />
+                <CheckBox IsChecked="{Binding ShowDriverColumn}" Content="{loc:Loc Driver}" Classes="column-toggle" IsVisible="{Binding HasOtherDrivers}" />
+                <CheckBox IsChecked="{Binding ShowWhereToColumn}" Content="{loc:Loc 'Where to'}" Classes="column-toggle" />
+                <CheckBox IsChecked="{Binding ShowPurposeColumn}" Content="{loc:Loc Purpose}" Classes="column-toggle" />
+                <CheckBox IsChecked="{Binding ShowDistanceColumn}" Content="{loc:Loc Distance}" Classes="column-toggle" />
+            </StackPanel>
+        </controls:ColumnVisibilityMenu.ColumnsContent>
+    </controls:ColumnVisibilityMenu>
+    </Panel>
+
+</UserControl>

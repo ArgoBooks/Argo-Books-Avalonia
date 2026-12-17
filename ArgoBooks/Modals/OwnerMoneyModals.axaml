@@ -1,0 +1,250 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:behaviors="using:ArgoBooks.Behaviors"
+             xmlns:enums="using:ArgoBooks.Core.Enums"
+             xmlns:sys="using:System"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="700"
+             x:Class="ArgoBooks.Modals.OwnerMoneyModals"
+             x:DataType="vm:OwnerMoneyModalsViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.hint">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="Button.direction-tab">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="16,10" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="CornerRadius" Value="8,0,0,8" />
+        </Style>
+        <Style Selector="Button.direction-tab /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+        </Style>
+        <Style Selector="Button.direction-tab:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+        </Style>
+        <Style Selector="Button.direction-tab.selected">
+            <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="Button.direction-tab.selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+        </Style>
+        <Style Selector="Button.direction-tab.right">
+            <Setter Property="CornerRadius" Value="0,8,8,0" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsFormOpen, Mode=OneWay}"
+                               ClosingCommand="{Binding RequestCloseFormCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card"
+                        Width="520"
+                        MaxHeight="700">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <controls:ModalHeader Grid.Row="0" Title="{Binding FormTitle}" CloseCommand="{Binding RequestCloseFormCommand}" />
+
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Margin="24" Spacing="16">
+                            <StackPanel Spacing="6">
+                                <Grid ColumnDefinitions="*,*">
+                                    <Button Grid.Column="0"
+                                            Classes="direction-tab"
+                                            Classes.selected="{Binding IsMoneyIn}"
+                                            Content="{loc:Loc 'Money In'}"
+                                            Command="{Binding SetDirectionCommand}"
+                                            CommandParameter="{x:Static enums:OwnerMoneyDirection.In}" />
+                                    <Button Grid.Column="1"
+                                            Classes="direction-tab right"
+                                            Classes.selected="{Binding !IsMoneyIn}"
+                                            Content="{loc:Loc 'Money Out'}"
+                                            Command="{Binding SetDirectionCommand}"
+                                            CommandParameter="{x:Static enums:OwnerMoneyDirection.Out}" />
+                                </Grid>
+                                <TextBlock Classes="hint"
+                                           IsVisible="{Binding IsMoneyIn}"
+                                           Text="{loc:Loc 'Money you put into the business from your own pocket.'}" />
+                                <TextBlock Classes="hint"
+                                           IsVisible="{Binding !IsMoneyIn}"
+                                           Text="{loc:Loc 'Money you took out of the business for yourself.'}" />
+                            </StackPanel>
+
+                            <Grid ColumnDefinitions="*,16,*">
+                                <StackPanel Grid.Column="0" Spacing="6">
+                                    <TextBlock Classes="field-label">
+                                        <Run Text="{loc:Loc Date}" /><Run Text=" *" Foreground="{DynamicResource ErrorBrush}" />
+                                    </TextBlock>
+                                    <DatePicker SelectedDate="{Binding FormDate}"
+                                                Classes="form-datepicker"
+                                                MinWidth="0"
+                                                HorizontalAlignment="Stretch" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Spacing="6">
+                                    <TextBlock Classes="field-label">
+                                        <Run Text="{loc:Loc Amount}" /><Run Text=" *" Foreground="{DynamicResource ErrorBrush}" />
+                                    </TextBlock>
+                                    <TextBox Text="{Binding FormAmountText, Mode=TwoWay}"
+                                             Classes="form-input"
+                                             PlaceholderText="0.00"
+                                             behaviors:NumericInputBehavior.IsDecimalOnly="True"
+                                             MaxLength="13" />
+                                    <TextBlock Text="{Binding FormAmountError}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource ErrorBrush}"
+                                               IsVisible="{Binding FormAmountError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <StackPanel Spacing="6">
+                                <TextBlock Classes="field-label" Text="{loc:Loc Description}" />
+                                <TextBox Text="{Binding FormDescription, Mode=TwoWay}"
+                                         Classes="form-input"
+                                         PlaceholderText="{Binding DescriptionPlaceholder}"
+                                         MaxLength="200" />
+                            </StackPanel>
+
+                            <StackPanel Spacing="6">
+                                <TextBlock Classes="field-label" Text="{loc:Loc Notes}" />
+                                <TextBox Text="{Binding FormNotes, Mode=TwoWay}"
+                                         Classes="form-input"
+                                         AcceptsReturn="True"
+                                         TextWrapping="Wrap"
+                                         MinHeight="70"
+                                         MaxHeight="120"
+                                         PlaceholderText="{loc:Loc 'Enter notes'}"
+                                         MaxLength="500" />
+                            </StackPanel>
+
+                            <TextBlock Classes="hint"
+                                       Text="{loc:Loc 'This never counts as income or an expense, so it does not change your profit or tax.'}" />
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <Border Classes="modal-footer" Grid.Row="2">
+                        <StackPanel Classes="modal-actions">
+                            <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding RequestCloseFormCommand}" />
+                            <Button Classes="primary-button" Content="{loc:Loc Save}" Command="{Binding SaveFormCommand}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+
+        <controls:ModalOverlay IsOpen="{Binding IsFilterOpen, Mode=OneWay}"
+                               ClosingCommand="{Binding RequestCloseFilterCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card"
+                        Width="480"
+                        MaxHeight="560">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <controls:ModalHeader Grid.Row="0"
+                                          Title="{loc:Loc 'Filter Owner Money'}"
+                                          CloseCommand="{Binding RequestCloseFilterCommand}" />
+
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="24" Spacing="16">
+                            <StackPanel Spacing="6">
+                                <TextBlock Classes="field-label" Text="{loc:Loc Type}" />
+                                <ComboBox ItemsSource="{Binding TypeOptions}"
+                                          SelectedItem="{Binding FilterType}"
+                                          Classes="form-combobox"
+                                          HorizontalAlignment="Stretch">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="sys:String">
+                                            <TextBlock Text="{Binding Converter={StaticResource TranslateConverter}}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
+
+                            <StackPanel Spacing="6">
+                                <TextBlock Classes="field-label" Text="{loc:Loc 'Date Range'}" />
+                                <Grid ColumnDefinitions="*,8,*">
+                                    <StackPanel Grid.Column="0" Spacing="4">
+                                        <TextBlock Text="{loc:Loc From}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <DatePicker SelectedDate="{Binding FilterDateFrom}"
+                                                    Classes="form-datepicker"
+                                                    MinWidth="0"
+                                                    HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="4">
+                                        <TextBlock Text="{loc:Loc To}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <DatePicker SelectedDate="{Binding FilterDateTo}"
+                                                    Classes="form-datepicker"
+                                                    MinWidth="0"
+                                                    HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+
+                            <StackPanel Spacing="6">
+                                <TextBlock Classes="field-label" Text="{loc:Loc 'Amount Range'}" />
+                                <Grid ColumnDefinitions="*,8,*">
+                                    <StackPanel Grid.Column="0" Spacing="4">
+                                        <TextBlock Text="{loc:Loc Min}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBox Text="{Binding FilterAmountMin, Mode=TwoWay}"
+                                                 Classes="form-input"
+                                                 PlaceholderText="0.00"
+                                                 HorizontalAlignment="Stretch"
+                                                 behaviors:NumericInputBehavior.IsDecimalOnly="True"
+                                                 MaxLength="13" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="4">
+                                        <TextBlock Text="{loc:Loc Max}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBox Text="{Binding FilterAmountMax, Mode=TwoWay}"
+                                                 Classes="form-input"
+                                                 PlaceholderText="0.00"
+                                                 HorizontalAlignment="Stretch"
+                                                 behaviors:NumericInputBehavior.IsDecimalOnly="True"
+                                                 MaxLength="13" />
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <Border Classes="modal-footer" Grid.Row="2">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                            <Button Grid.Column="0"
+                                    Classes="secondary-button"
+                                    Content="{loc:Loc 'Clear filters'}"
+                                    Command="{Binding ClearFiltersCommand}" />
+                            <Button Grid.Column="2"
+                                    Classes="secondary-button"
+                                    Content="{loc:Loc Cancel}"
+                                    Command="{Binding RequestCloseFilterCommand}"
+                                    Margin="0,0,12,0" />
+                            <Button Grid.Column="3"
+                                    Classes="primary-button"
+                                    Content="{loc:Loc 'Apply Filters'}"
+                                    Command="{Binding ApplyFiltersCommand}" />
+                        </Grid>
+                    </Border>
+                </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

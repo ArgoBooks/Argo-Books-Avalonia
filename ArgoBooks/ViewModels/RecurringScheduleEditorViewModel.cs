@@ -75,6 +75,34 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
 
     partial void OnErrorMessageChanged(string value) => OnPropertyChanged(nameof(HasError));
 
+    partial void OnStartDateChanged(DateTimeOffset? value) => RefreshFiledLabel();
+
+    partial void OnEndDateChanged(DateTimeOffset? value) => RefreshFiledLabel();
+
+    partial void OnFrequencyIndexChanged(int value) => RefreshFiledLabel();
+
+    private string? _filedLabel;
+
+    // The label that saving would give is shown as soon as the schedule's dates make it true, and cleared once they don't.
+    private void RefreshFiledLabel()
+    {
+        if (!IsOpen) return;
+
+        string? label = null;
+        if (App.CompanyManager?.CompanyData is { } data && StartDate is { } start)
+        {
+            var existing = _editingId == null ? null : data.RecurringTransactions.FirstOrDefault(s => s.Id == _editingId);
+            if (FirstLockedCatchUp(data, existing, start.DateTime.Date, EndDate?.DateTime.Date) is { } lockedDate)
+                label = FiledPeriodText.FormError(data, new DateTimeOffset(lockedDate));
+        }
+
+        if (label != null)
+            ErrorMessage = label;
+        else if (_filedLabel != null && ErrorMessage == _filedLabel)
+            ErrorMessage = string.Empty;
+        _filedLabel = label;
+    }
+
     private EventHandler? _counterpartySavedHandler;
     private EventHandler? _productSavedHandler;
     private CategoryType _side = CategoryType.Expense;
@@ -99,6 +127,8 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
         HasProductError = false;
         _originalSnapshot = Snapshot();
         IsOpen = true;
+        _filedLabel = null;
+        RefreshFiledLabel();
     }
 
     public void ShowEdit(RecurringTransaction schedule)
@@ -125,6 +155,8 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
         HasProductError = false;
         _originalSnapshot = Snapshot();
         IsOpen = true;
+        _filedLabel = null;
+        RefreshFiledLabel();
     }
 
     private void LoadCounterparties(CategoryType side)
@@ -294,6 +326,12 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
             ? null
             : data.RecurringTransactions.FirstOrDefault(s => s.Id == _editingId);
 
+        if (FirstLockedCatchUp(data, existing, start, end) is { } lockedDate)
+        {
+            ErrorMessage = FiledPeriodText.FormError(data, new DateTimeOffset(lockedDate)) ?? string.Empty;
+            return;
+        }
+
         if (existing == null)
         {
             var created = new RecurringTransaction
@@ -404,6 +442,46 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
             if (amountChanged)
                 await OfferRetroactiveCorrection(existing, oldAmount);
         }
+    }
+
+    private static bool AlreadyGenerated(CompanyData data, RecurringTransaction? schedule, DateTime occurrence)
+    {
+        if (schedule == null) return false;
+        bool Matches(Transaction t) => t.RecurringScheduleId == schedule.Id && t.OccurrenceDate?.Date == occurrence;
+        return schedule.Type == CategoryType.Revenue ? data.Revenues.Any(Matches) : data.Expenses.Any(Matches);
+    }
+
+    // Saving generates every occurrence up to today, so a start in a filed period would book sales or purchases there.
+    private DateTime? FirstLockedCatchUp(CompanyData data, RecurringTransaction? existing, DateTime start, DateTime? end)
+    {
+        var frequency = (Frequency)FrequencyIndex;
+        var next = start;
+        if (existing != null)
+        {
+            // Saving reopens a completed schedule whose end date now reaches its next date, and only an active one generates.
+            var reopens = existing.Status == RecurringTransactionStatus.Completed
+                && (end == null || existing.NextDate.Date <= end.Value);
+            if (existing.Status != RecurringTransactionStatus.Active && !reopens) return null;
+            next = existing.NextDate;
+            if (existing.StartDate.Date != start || existing.Frequency != frequency)
+            {
+                var hasRun = existing.LastGeneratedAt != null || existing.NextDate.Date > existing.StartDate.Date;
+                next = hasRun
+                    ? RecurrenceSchedule.NextAfterChange(existing.StartDate, existing.Frequency, existing.NextDate, start, frequency)
+                    : start;
+            }
+        }
+
+        for (var count = 0; count < RecurringTransactionService.MaxOccurrencesPerSchedulePerRun; count++)
+        {
+            if (next.Date > DateTime.Today || (end != null && next.Date > end.Value)) return null;
+            var skipped = existing?.SkippedDates.Any(d => d.Date == next.Date) ?? false;
+            if (!skipped && !AlreadyGenerated(data, existing, next.Date) && FiledPeriodLock.IsLocked(data, next))
+                return next.Date;
+            next = RecurrenceSchedule.AdvanceDate(next, frequency, start.Day);
+        }
+
+        return null;
     }
 
     /// <summary>

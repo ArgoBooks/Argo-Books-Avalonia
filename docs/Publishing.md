@@ -210,3 +210,13 @@ netsparkle-generate-appcast --verify "publish\velopack\linux\ArgoBooksApp-2.0.22
 Note it prints `Signature valid` or `Signature invalid` and exits 0 either way, so read the text rather than the exit code.
 
 To test an update without real users seeing it, build with `build-release.ps1 -Sandbox`, sign with `sign-release.ps1 -Sandbox -KeyPath <sandbox key folder>`, and upload to `resources/updates-sandbox/` on dev.argorobots.com. Only Debug builds check there.
+
+## Flathub and Snapcraft
+
+`packaging/flathub/` holds AppStream metainfo, a desktop entry, a MIME type and an icon under the id `com.argorobots.ArgoBooks` (argobooks.com belongs to a domain squatter, so the Flatpak id uses the real domain, argorobots.com).
+
+**Flathub submission must be done by hand.** Flathub's policy (see AGENTS.md in github.com/flathub/flathub) prohibits AI-generated manifests outright, even when disclosed, and prohibits AI agents opening or automating submission pull requests. So: write the Flatpak manifest yourself from the Flathub docs, build and test the Flatpak on a Linux machine, record the short video the PR template asks for, open the PR against the `new-pr` branch of github.com/flathub/flathub yourself, and disclose in the PR that the metainfo and desktop files in this folder were AI-assisted. The released AppImage URL and its sha256 are what the manifest wraps; compute the hash with `sha256sum` on the downloaded file.
+
+`packaging/snap/` holds `snapcraft.yaml` plus `gui/`. The **Build and publish snap** workflow packages the released AppImage and uploads it to the Snap Store's stable channel. The website blocks datacenter IPs, so the workflow downloads the AppImage from this repo's GitHub release, not from argorobots.com: after uploading a release to the website, attach the AppImage to a GitHub release named after the version (`gh release create 2.0.27 --target 2.0.27 --title "2.0.27" --notes "Linux AppImage for the snap build." ArgoBooks-2.0.27-linux-x64.AppImage`), then trigger the workflow from the Actions tab or with `git tag snap-2.0.27 && git push origin snap-2.0.27`. It patches the version, URL and checksum itself, so the hardcoded ones in `snapcraft.yaml` are only a fallback for local builds. One-time setup: register the `argo-books` name on snapcraft.io (Ubuntu One account), then run `snapcraft export-login --export creds.txt` on any Linux machine (WSL works) and save the file's contents as the `SNAPCRAFT_STORE_CREDENTIALS` repository secret.
+
+Screenshot URLs in the metainfo point at `argorobots.com/resources/images/store/`, which is kept in the website repository.

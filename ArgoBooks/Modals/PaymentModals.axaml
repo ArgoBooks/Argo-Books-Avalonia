@@ -21,7 +21,7 @@
                                ClosingCommand="{Binding RequestCloseFormCommand}">
             <controls:ModalOverlay.ModalContent>
                 <Border Classes="modal-card"
-                        Width="500"
+                        Width="560"
                         MaxHeight="600">
                 <Grid RowDefinitions="Auto,*,Auto">
                     <!-- Header -->
@@ -78,6 +78,48 @@
                                            FontSize="12"
                                            Foreground="{DynamicResource ErrorBrush}"
                                            IsVisible="{Binding ModalAmountError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+
+                            <!-- Invoices this payment pays, shown only when the customer has more than one to pay -->
+                            <StackPanel Spacing="6" IsVisible="{Binding ShowAllocation}">
+                                <TextBlock Text="{loc:Loc 'Invoices this payment pays'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <Grid ColumnDefinitions="32,140,100,100,*" Margin="0,4,0,0">
+                                    <TextBlock Grid.Column="1" Text="{loc:Loc Invoice}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <TextBlock Grid.Column="2" Text="{loc:Loc Issued}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <TextBlock Grid.Column="3" Text="{loc:Loc Owes}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <TextBlock Grid.Column="4" Text="{loc:Loc Apply}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                </Grid>
+                                <ItemsControl ItemsSource="{Binding AllocationRows}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:PaymentAllocationRow">
+                                            <Grid ColumnDefinitions="32,140,100,100,*" Margin="0,2">
+                                                <CheckBox Grid.Column="0"
+                                                          IsChecked="{Binding IsTicked, Mode=TwoWay}"
+                                                          IsEnabled="{Binding !IsStartingInvoice}" />
+                                                <TextBlock Grid.Column="1" Text="{Binding InvoiceNumber}" FontSize="13"
+                                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Grid.Column="2" Text="{Binding IssueDateFormatted}" FontSize="13"
+                                                           VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Grid.Column="3" Text="{Binding OwesFormatted}" FontSize="13"
+                                                           VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBox Grid.Column="4"
+                                                         Text="{Binding Applied, Mode=TwoWay}"
+                                                         Classes="form-input"
+                                                         PlaceholderText="0.00"
+                                                         behaviors:NumericInputBehavior.IsDecimalOnly="True"
+                                                         MaxLength="13" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="{Binding AppliedSummary}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBlock TextWrapping="Wrap" Text="{Binding ModalAllocationError}"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ErrorBrush}"
+                                           IsVisible="{Binding ModalAllocationError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                             </StackPanel>
 
                             <!-- Date, hidden for portal payments -->

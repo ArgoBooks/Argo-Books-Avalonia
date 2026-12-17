@@ -38,14 +38,14 @@ public class PayrollRateUpdateServiceTests : IDisposable
     private string CachedFile(string edition) => Path.Combine(_cache, "Payroll", edition + ".json");
 
     /// <summary>
-    /// A well formed edition covering 2027, which no shipped file covers, so finding it proves
+    /// A well formed edition covering 2099, which no shipped file covers, so finding it proves
     /// the download rather than the embedded copy.
     /// </summary>
-    private static string ValidEdition(string id = "2027-01") => $$"""
+    private static string ValidEdition(string id = "2099-01") => $$"""
         {
           "editionId": "{{id}}",
-          "effectiveFrom": "2027-01-01T00:00:00",
-          "effectiveTo": "2027-06-30T00:00:00",
+          "effectiveFrom": "2099-01-01T00:00:00",
+          "effectiveTo": "2099-06-30T00:00:00",
           "federal": {
             "brackets": [ { "upTo": 60000, "rate": 0.15, "constantK": 0 },
                           { "upTo": null, "rate": 0.20, "constantK": 3000 } ],
@@ -70,38 +70,38 @@ public class PayrollRateUpdateServiceTests : IDisposable
     {
         // Downloading is not enough, because PayrollRateService caches its parsed editions until Invalidate is called.
         PayrollRateService rates = Rates();
-        Assert.Null(rates.GetForDate(new DateTime(2027, 3, 1)));
+        Assert.Null(rates.GetForDate(new DateTime(2099, 3, 1)));
 
-        bool updated = await Updater(rates, HttpStatusCode.OK, ValidEdition()).TryUpdateAsync("2027-01");
+        bool updated = await Updater(rates, HttpStatusCode.OK, ValidEdition()).TryUpdateAsync("2099-01");
 
         Assert.True(updated);
-        Assert.Equal("2027-01", rates.GetForDate(new DateTime(2027, 3, 1))?.EditionId);
+        Assert.Equal("2099-01", rates.GetForDate(new DateTime(2099, 3, 1))?.EditionId);
     }
 
     [Fact]
     public async Task ACorrectionOfAnEditionInUse_ReplacesIt()
     {
         PayrollRateService rates = Rates();
-        await Updater(rates, HttpStatusCode.OK, ValidEdition()).TryUpdateAsync("2027-01");
+        await Updater(rates, HttpStatusCode.OK, ValidEdition()).TryUpdateAsync("2099-01");
         string corrected = ValidEdition().Replace("\"editionId\"", "\"revision\": 1, \"editionId\"").Replace("\"rate\": 0.10", "\"rate\": 0.11");
 
-        bool updated = await Updater(rates, HttpStatusCode.OK, corrected).TryUpdateAsync("2027-01");
+        bool updated = await Updater(rates, HttpStatusCode.OK, corrected).TryUpdateAsync("2099-01");
 
         Assert.True(updated);
-        Assert.Equal(0.11m, rates.GetForDate(new DateTime(2027, 3, 1))!.Provinces["AB"].Brackets[0].Rate);
+        Assert.Equal(0.11m, rates.GetForDate(new DateTime(2099, 3, 1))!.Provinces["AB"].Brackets[0].Rate);
     }
 
     [Fact]
     public async Task TheSameRevisionOfAnEditionInUse_IsLeftAlone()
     {
         PayrollRateService rates = Rates();
-        await Updater(rates, HttpStatusCode.OK, ValidEdition()).TryUpdateAsync("2027-01");
+        await Updater(rates, HttpStatusCode.OK, ValidEdition()).TryUpdateAsync("2099-01");
         string sameRevision = ValidEdition().Replace("\"rate\": 0.10", "\"rate\": 0.11");
 
-        bool updated = await Updater(rates, HttpStatusCode.OK, sameRevision).TryUpdateAsync("2027-01");
+        bool updated = await Updater(rates, HttpStatusCode.OK, sameRevision).TryUpdateAsync("2099-01");
 
         Assert.False(updated);
-        Assert.Equal(0.10m, rates.GetForDate(new DateTime(2027, 3, 1))!.Provinces["AB"].Brackets[0].Rate);
+        Assert.Equal(0.10m, rates.GetForDate(new DateTime(2099, 3, 1))!.Provinces["AB"].Brackets[0].Rate);
     }
 
     [Fact]
@@ -111,11 +111,11 @@ public class PayrollRateUpdateServiceTests : IDisposable
         string broken = ValidEdition().Replace("\"maxContributionEmployee\": 4290.00", "\"maxContributionEmployee\": 9999.00");
         PayrollRateService rates = Rates();
 
-        bool updated = await Updater(rates, HttpStatusCode.OK, broken).TryUpdateAsync("2027-01");
+        bool updated = await Updater(rates, HttpStatusCode.OK, broken).TryUpdateAsync("2099-01");
 
         Assert.False(updated);
-        Assert.False(File.Exists(CachedFile("2027-01")));
-        Assert.Null(rates.GetForDate(new DateTime(2027, 3, 1)));
+        Assert.False(File.Exists(CachedFile("2099-01")));
+        Assert.Null(rates.GetForDate(new DateTime(2099, 3, 1)));
     }
 
     [Fact]
@@ -126,10 +126,10 @@ public class PayrollRateUpdateServiceTests : IDisposable
         PayrollRateService rates = Rates();
 
         bool updated = await Updater(rates, HttpStatusCode.OK, "<html>Sign in to continue</html>")
-            .TryUpdateAsync("2027-01");
+            .TryUpdateAsync("2099-01");
 
         Assert.False(updated);
-        Assert.False(File.Exists(CachedFile("2027-01")));
+        Assert.False(File.Exists(CachedFile("2099-01")));
     }
 
     [Fact]
@@ -139,11 +139,11 @@ public class PayrollRateUpdateServiceTests : IDisposable
         // overwrite the file for a period it does not cover.
         PayrollRateService rates = Rates();
 
-        bool updated = await Updater(rates, HttpStatusCode.OK, ValidEdition("2027-07"))
-            .TryUpdateAsync("2027-01");
+        bool updated = await Updater(rates, HttpStatusCode.OK, ValidEdition("2099-07"))
+            .TryUpdateAsync("2099-01");
 
         Assert.False(updated);
-        Assert.False(File.Exists(CachedFile("2027-01")));
+        Assert.False(File.Exists(CachedFile("2099-01")));
     }
 
     [Fact]
@@ -153,10 +153,10 @@ public class PayrollRateUpdateServiceTests : IDisposable
         // uploaded is the normal case rather than an error worth logging as one.
         PayrollRateService rates = Rates();
 
-        bool updated = await Updater(rates, HttpStatusCode.NotFound, "Not found").TryUpdateAsync("2027-01");
+        bool updated = await Updater(rates, HttpStatusCode.NotFound, "Not found").TryUpdateAsync("2099-01");
 
         Assert.False(updated);
-        Assert.False(File.Exists(CachedFile("2027-01")));
+        Assert.False(File.Exists(CachedFile("2099-01")));
     }
 
     [Fact]
@@ -165,13 +165,13 @@ public class PayrollRateUpdateServiceTests : IDisposable
         // The one that matters most. Having got a good edition, a later broken response must
         // not take it away: the app would stop being able to run payroll for that period.
         PayrollRateService rates = Rates();
-        await Updater(rates, HttpStatusCode.OK, ValidEdition()).TryUpdateAsync("2027-01");
-        Assert.NotNull(rates.GetForDate(new DateTime(2027, 3, 1)));
+        await Updater(rates, HttpStatusCode.OK, ValidEdition()).TryUpdateAsync("2099-01");
+        Assert.NotNull(rates.GetForDate(new DateTime(2099, 3, 1)));
 
-        bool updated = await Updater(rates, HttpStatusCode.OK, "{ garbage").TryUpdateAsync("2027-01");
+        bool updated = await Updater(rates, HttpStatusCode.OK, "{ garbage").TryUpdateAsync("2099-01");
 
         Assert.False(updated);
-        Assert.Equal("2027-01", rates.GetForDate(new DateTime(2027, 3, 1))?.EditionId);
+        Assert.Equal("2099-01", rates.GetForDate(new DateTime(2099, 3, 1))?.EditionId);
     }
 
     [Fact]
@@ -182,17 +182,17 @@ public class PayrollRateUpdateServiceTests : IDisposable
         PayrollRateService rates = Rates();
         var updater = new PayrollRateUpdateService(rates, new ThrowingHandler());
 
-        Assert.False(await updater.TryUpdateAsync("2027-01"));
+        Assert.False(await updater.TryUpdateAsync("2099-01"));
     }
 
     [Fact]
     public async Task TheEditionIdIsUsedInTheUrl_SoTheServerCanHostBothHalvesOfAYear()
     {
         var handler = new StubHandler(HttpStatusCode.OK, ValidEdition());
-        await new PayrollRateUpdateService(Rates(), handler).TryUpdateAsync("2027-01");
+        await new PayrollRateUpdateService(Rates(), handler).TryUpdateAsync("2099-01");
 
         Assert.NotNull(handler.LastUrl);
-        Assert.Contains("2027-01", handler.LastUrl);
+        Assert.Contains("2099-01", handler.LastUrl);
     }
 
     [Theory]
@@ -213,9 +213,9 @@ public class PayrollRateUpdateServiceTests : IDisposable
         var handler = new StubHandler(HttpStatusCode.OK, ValidEdition());
         var updater = new PayrollRateUpdateService(Rates(), handler);
 
-        await updater.TryUpdateForDateAsync(new DateTime(2027, 2, 10));
+        await updater.TryUpdateForDateAsync(new DateTime(2099, 2, 10));
 
-        Assert.Contains("2027-01", handler.LastUrl!);
+        Assert.Contains("2099-01", handler.LastUrl!);
     }
 
     private sealed class StubHandler(HttpStatusCode status, string body) : HttpMessageHandler

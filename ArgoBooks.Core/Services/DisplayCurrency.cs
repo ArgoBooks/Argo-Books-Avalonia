@@ -84,7 +84,16 @@ public static class DisplayCurrency
             if (a.DisposedDate is { } disposed) yield return disposed;
         }
         foreach (var f in data.SalesTaxFilings) yield return f.PaidDate;
+        foreach (var o in data.OwnerMoney) yield return o.Date;
+        foreach (var l in data.LoanEntries) yield return l.Date;
         yield return endDate ?? DateTime.Today;
+    }
+
+    /// <summary>The <see cref="ReportDates"/> from <paramref name="start"/> to the earlier of <paramref name="end"/> and today, ending with that day, since no rate exists for a later one.</summary>
+    public static IEnumerable<DateTime> RangeDates(CompanyData data, DateTime start, DateTime end)
+    {
+        var last = end.Date < DateTime.Today ? end.Date : DateTime.Today;
+        return ReportDates(data, last).Where(d => d.Date >= start.Date && d.Date <= last);
     }
 
     /// <summary>

@@ -41,6 +41,61 @@ public class RentalRecordsModalsViewModelTests : ModalViewModelTestBase
         new() { Id = "RNT-1", IsActive = active, ItemName = "Widget", CustomerName = "Bob" };
 
     [Fact]
+    public void RentalReturn_DateInFiledPeriod_ShowsLabelAndBlocksConfirm()
+    {
+        var record = SeedActiveRental();
+        Company.SalesTaxFilings.Add(new SalesTaxFiling
+        {
+            Id = "STX-001", Frequency = SalesTaxFrequency.Quarterly, PeriodStart = new DateTime(2026, 1, 1),
+            PeriodEnd = new DateTime(2026, 3, 31), DueDate = new DateTime(2026, 4, 30), Currency = "USD", Unlocked = false
+        });
+        record.StartDate = new DateTime(2026, 1, 5);
+        var vm = new RentalRecordsModalsViewModel();
+        vm.OpenReturnModal(Row());
+        Assert.Null(vm.ReturnDateError);
+
+        vm.ReturnDate = new DateTimeOffset(new DateTime(2026, 2, 10));
+        Assert.Contains("Q1 2026", vm.ReturnDateError);
+
+        vm.ConfirmReturn();
+        Assert.Equal(RentalStatus.Active, record.Status);
+
+        vm.ReturnDate = new DateTimeOffset(new DateTime(2026, 4, 10));
+        Assert.Null(vm.ReturnDateError);
+        vm.ConfirmReturn();
+        Assert.Equal(RentalStatus.Returned, record.Status);
+    }
+
+    [Fact]
+    public void RentalRow_WithFiledRevenue_DeleteAndUnpaidAreLocked()
+    {
+        var record = SeedActiveRental();
+        Company.SalesTaxFilings.Add(new SalesTaxFiling
+        {
+            Id = "STX-001", Frequency = SalesTaxFrequency.Quarterly, PeriodStart = new DateTime(2026, 1, 1),
+            PeriodEnd = new DateTime(2026, 3, 31), DueDate = new DateTime(2026, 4, 30), Currency = "USD", Unlocked = false
+        });
+        Company.Revenues.Add(new Revenue { Id = "SAL-1", Date = new DateTime(2026, 2, 10), OriginalCurrency = "USD", Total = 50m });
+        record.Status = RentalStatus.Returned;
+        record.Paid = true;
+        record.RevenueId = "SAL-1";
+
+        var page = new RentalRecordsPageViewModel();
+        var row = page.Records.Single();
+        Assert.True(row.IsLocked);
+        Assert.Contains("Q1 2026", row.LockedTooltip);
+        Assert.Equal(row.LockedTooltip, row.DeleteTip);
+        Assert.Equal(row.LockedTooltip, row.UnpaidTip);
+
+        page.Cleanup();
+
+        Company.Revenues.Single().Date = new DateTime(2026, 4, 10);
+        page = new RentalRecordsPageViewModel();
+        Assert.False(page.Records.Single().IsLocked);
+        page.Cleanup();
+    }
+
+    [Fact]
     public void ReturnModal_ChangingReturnDate_RecomputesTheChargedCost()
     {
         var record = SeedActiveRental(); // started 5 days ago, 1 unit at 10/day

@@ -3,6 +3,8 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.Mileage;
+using ArgoBooks.Core.Services.Mileage;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Rentals;
 using ArgoBooks.Core.Models.Transactions;
@@ -147,6 +149,9 @@ public class SampleCompanyService
             maxDate = DateTime.Today;
         AddSampleActiveRentals(data, maxDate);
 
+        // Before payroll, so the pay runs pay these trips.
+        AddSampleEmployeeCar(data, maxDate);
+
         // After the rentals, and off the same reference date, so the pay dates land inside
         // the window the rest of the sample already occupies.
         AddSamplePayroll(data, maxDate);
@@ -156,6 +161,11 @@ public class SampleCompanyService
         AddSampleQuotes(data, maxDate);
 
         AddSampleRecurringExpenses(data, maxDate);
+        AddSampleOwnerMoney(data, maxDate);
+        AddSampleLoans(data, maxDate);
+        AddSampleContractors(data, maxDate);
+        AddSampleTrips(data, maxDate);
+        FitSampleOdometers(data);
         SampleReceipts.Attach(data);
     }
 
@@ -597,9 +607,296 @@ public class SampleCompanyService
                     Total = price + tax,
                     PaymentMethod = PaymentMethod.BankTransfer,
                     OriginalCurrency = data.Settings.Localization.Currency,
-                    LineItems = [new LineItem { ProductId = product.Id, Description = name, Quantity = 1, UnitPrice = price, TaxRate = 13m }]
+                    LineItems = [new LineItem { ProductId = product.Id, Description = name, Quantity = 1, UnitPrice = price, TaxRate = 0.13m }]
                 }
             });
+        }
+    }
+
+    /// <summary>Adds a freelance designer paid per job and an IT firm paid monthly, so the contractor slips have something to show.</summary>
+    internal static void AddSampleContractors(CompanyData data, DateTime referenceDate)
+    {
+        if (data.Suppliers.Any(s => s.Name == "Jordan Lee Design")) return;
+
+        var ids = new IdGenerator(data);
+        var category = data.Categories.FirstOrDefault(c => c.Type == CategoryType.Expense && c.Name == "Contract Services");
+        if (category == null)
+        {
+            category = new Category { Id = ids.NextCategoryId(CategoryType.Expense), Type = CategoryType.Expense, Name = "Contract Services", Icon = "🧾" };
+            data.Categories.Add(category);
+        }
+
+        var designer = new Supplier
+        {
+            Id = ids.NextSupplierId(),
+            Name = "Jordan Lee Design",
+            Address = new Address { Street = "88 Queen St E", City = "Toronto", State = "ON", ZipCode = "M5C 1S6", Country = "Canada" },
+            IsContractor = true,
+            ContractorKind = ContractorKind.Person,
+            TaxGivenName = "Jordan",
+            TaxSurname = "Lee",
+            TaxNumber = "046454286",
+            Notes = "Freelance graphic designer"
+        };
+        data.Suppliers.Add(designer);
+        foreach (var daysAgo in new[] { 210, 120, 30 })
+            AddPayment(designer, "Design work", referenceDate.Date.AddDays(-daysAgo), 650m, 0m, PaymentMethod.BankTransfer);
+
+        var itFirm = new Supplier
+        {
+            Id = ids.NextSupplierId(),
+            Name = "Northline IT Services",
+            Address = new Address { Street = "3030 Hurontario St", City = "Mississauga", State = "ON", ZipCode = "L5B 4N5", Country = "Canada" },
+            IsContractor = true,
+            ContractorKind = ContractorKind.Business,
+            TaxLegalName = "Northline IT Services Inc.",
+            TaxNumber = "987654321RT0001",
+            Notes = "Managed IT support"
+        };
+        data.Suppliers.Add(itFirm);
+        for (var months = 12; months >= 1; months--)
+            AddPayment(itFirm, "Monthly IT support", referenceDate.Date.AddMonths(-months), 300m, 39m, PaymentMethod.Check);
+
+        void AddPayment(Supplier supplier, string description, DateTime date, decimal amount, decimal tax, PaymentMethod method)
+        {
+            var currency = data.Settings.Localization.Currency;
+            var expense = new Expense
+            {
+                Id = ids.NextExpenseId(date),
+                Date = date,
+                SupplierId = supplier.Id,
+                Description = description,
+                Quantity = 1,
+                UnitPrice = amount,
+                Amount = amount,
+                TaxRate = tax > 0m ? 13m : 0m,
+                TaxAmount = tax,
+                Total = amount + tax,
+                PaymentMethod = method,
+                OriginalCurrency = currency,
+                CreatedAt = date,
+                UpdatedAt = date,
+                LineItems = [new LineItem { Description = description, Quantity = 1, UnitPrice = amount, TaxRate = tax > 0m ? 0.13m : 0m }]
+            };
+            data.Expenses.Add(expense);
+            UsdConversion.Apply(data, expense, UsdConversion.CachedRate(currency, date));
+        }
+    }
+
+    /// <summary>Adds the owner's opening investment on the sample's first day and a draw at the end of every quarter it has finished.</summary>
+    internal static void AddSampleOwnerMoney(CompanyData data, DateTime referenceDate)
+    {
+        var dates = data.Revenues.Select(r => r.Date).Concat(data.Expenses.Select(e => e.Date)).ToList();
+        if (dates.Count == 0 || data.OwnerMoney.Count > 0) return;
+
+        var ids = new IdGenerator(data);
+        var first = dates.Min().Date;
+        Add(first, OwnerMoneyDirection.In, 25000m, "Owner's opening investment");
+        for (var end = QuarterEnd(first); end <= referenceDate.Date; end = QuarterEnd(end.AddDays(1)))
+            Add(end, OwnerMoneyDirection.Out, 3000m, "Owner's draw");
+
+        static DateTime QuarterEnd(DateTime date) =>
+            new DateTime(date.Year, (date.Month - 1) / 3 * 3 + 1, 1).AddMonths(3).AddDays(-1);
+
+        void Add(DateTime date, OwnerMoneyDirection direction, decimal amount, string description) =>
+            data.OwnerMoney.Add(new OwnerMoneyEntry
+            {
+                Id = ids.NextOwnerMoneyId(),
+                Date = date,
+                Direction = direction,
+                Amount = amount,
+                Currency = data.Settings.Localization.Currency,
+                Description = description,
+                CreatedAt = date
+            });
+    }
+
+    /// <summary>Adds two business cars and 40 trips split between them, spread over the year before the reference date and the part of its own year up to it.</summary>
+    internal static void AddSampleTrips(CompanyData data, DateTime referenceDate)
+    {
+        if (data.Cars.Any(c => c.Kind == CarKind.Business)) return;
+
+        (string WhereTo, string Purpose, decimal Distance)[] stops =
+        [
+            ("Mississauga", "Client meeting", 52.4m),
+            ("Hamilton", "Deliver an order", 138.6m),
+            ("Oakville", "Pick up supplies", 74.2m),
+            ("Markham", "Client meeting", 61.8m),
+            ("Vaughan", "Visit a supplier", 58.0m),
+            ("Brampton", "Deliver an order", 66.5m),
+            ("Pickering", "Site visit", 88.3m),
+            ("Downtown Toronto", "Bank and post office", 21.7m),
+        ];
+
+        const int count = 40;
+        var ids = new IdGenerator(data);
+        var start = new DateTime(referenceDate.Year - 1, 1, 1);
+        var span = (referenceDate.Date - start).Days;
+        var ford = new Car { Id = ids.NextCarId(), Name = "Ford F-150", Kind = CarKind.Business, CreatedAt = start };
+        var rav4 = new Car { Id = ids.NextCarId(), Name = "Toyota RAV4", Kind = CarKind.Business, CreatedAt = start };
+        data.Cars.Add(ford);
+        data.Cars.Add(rav4);
+        for (var i = 0; i < count; i++)
+        {
+            var date = start.AddDays(i * span / count);
+            var stop = stops[i % stops.Length];
+            data.Trips.Add(new Trip
+            {
+                Id = ids.NextTripId(),
+                CarId = i % 3 == 2 ? rav4.Id : ford.Id,
+                Date = date,
+                WhereTo = stop.WhereTo,
+                Purpose = stop.Purpose,
+                Distance = stop.Distance,
+                CreatedAt = date
+            });
+        }
+
+        if (data.Cars.FirstOrDefault(c => c.Name == EmployeeCarName) is { } civic)
+            AddSampleMileagePayback(data, civic, referenceDate);
+    }
+
+    private const string EmployeeCarName = "Honda Civic";
+
+    /// <summary>Adds an employee's own car with four older trips, which the sample pay runs pay back.</summary>
+    internal static void AddSampleEmployeeCar(CompanyData data, DateTime referenceDate)
+    {
+        var owner = data.Employees.FirstOrDefault(e => !e.IsArchived);
+        if (owner == null || data.Cars.Any(c => c.Name == EmployeeCarName)) return;
+
+        var ids = new IdGenerator(data);
+        var car = new Car
+        {
+            Id = ids.NextCarId(),
+            Name = EmployeeCarName,
+            Kind = CarKind.Personal,
+            OwnerEmployeeId = owner.Id,
+            OwnerName = owner.Name,
+            CreatedAt = referenceDate.AddDays(-100)
+        };
+        data.Cars.Add(car);
+
+        // All on or before the first sample pay run's period end, so that run pays them.
+        AddCarTrip(data, car, referenceDate.AddDays(-95), "Mississauga", "Client meeting", 52.4m);
+        AddCarTrip(data, car, referenceDate.AddDays(-75), "Oakville", "Pick up supplies", 74.2m);
+        AddCarTrip(data, car, referenceDate.AddDays(-55), "Markham", "Client meeting", 61.8m);
+        AddCarTrip(data, car, referenceDate.AddDays(-35), "Downtown Toronto", "Bank and post office", 21.7m);
+    }
+
+    /// <summary>Adds trips logged after the last pay run, pays the older ones back with one expense and leaves the latest owed.</summary>
+    private static void AddSampleMileagePayback(CompanyData data, Car car, DateTime referenceDate)
+    {
+        AddCarTrip(data, car, referenceDate.AddDays(-24), "Brampton", "Deliver an order", 66.5m);
+        AddCarTrip(data, car, referenceDate.AddDays(-20), "Vaughan", "Visit a supplier", 58.0m);
+        AddCarTrip(data, car, referenceDate.AddDays(-16), "Pickering", "Site visit", 88.3m);
+        AddCarTrip(data, car, referenceDate.AddDays(-5), "Hamilton", "Deliver an order", 138.6m);
+        AddCarTrip(data, car, referenceDate.AddDays(-3), "Oakville", "Pick up supplies", 74.2m);
+        AddCarTrip(data, car, referenceDate.AddDays(-1), "Markham", "Client meeting", 61.8m);
+
+        if (car.OwnerEmployeeId != null
+            && MileagePayback.OwedTo(data, car.OwnerEmployeeId, referenceDate.AddDays(-8)) is { } owed
+            && owed.Trips.Count > 0)
+            MileagePayback.RecordPayment(data, owed, referenceDate.AddDays(-7));
+    }
+
+    private static void AddCarTrip(CompanyData data, Car car, DateTime date, string whereTo, string purpose, decimal distance) =>
+        data.Trips.Add(new Trip
+        {
+            Id = new IdGenerator(data).NextTripId(),
+            CarId = car.Id,
+            Date = date,
+            WhereTo = whereTo,
+            Purpose = purpose,
+            Distance = distance,
+            CreatedAt = date
+        });
+
+    /// <summary>Sets one odometer row per business car and year with trips so business use comes to about 70%, each year starting where the last ended.</summary>
+    internal static void FitSampleOdometers(CompanyData data)
+    {
+        data.MileageYears.Clear();
+
+        foreach (var car in data.Cars.Where(c => c.Kind == CarKind.Business))
+        {
+            var trips = data.Trips.Where(t => t.CarId == car.Id).ToList();
+            var reading = 41800m;
+            foreach (var year in trips.Select(t => t.Date.Year).Distinct().Order())
+            {
+                var business = trips.Where(t => t.Date.Year == year).Sum(t => t.Distance);
+                var end = reading + Math.Round(business / 0.7m, 0, MidpointRounding.AwayFromZero);
+                data.MileageYears.Add(new MileageYear
+                {
+                    Year = year,
+                    CarId = car.Id,
+                    OdometerStart = reading,
+                    OdometerEnd = end
+                });
+                reading = end;
+            }
+        }
+    }
+
+    /// <summary>Adds a five-year equipment loan from the sample's first day and a line of credit drawn four months in, each with monthly payments up to the reference date.</summary>
+    internal static void AddSampleLoans(CompanyData data, DateTime referenceDate)
+    {
+        var dates = data.Revenues.Select(r => r.Date).Concat(data.Expenses.Select(e => e.Date)).ToList();
+        if (dates.Count == 0 || data.Loans.Count > 0) return;
+
+        var first = dates.Min().Date;
+        const decimal termRate = 7.5m;
+        const decimal termAmount = 30000m;
+        var monthly = termRate / 100m / 12m;
+        var termPayment = Math.Round(termAmount * monthly / (1m - (decimal)Math.Pow(1d + (double)monthly, -60)), 2, MidpointRounding.AwayFromZero);
+        AddLoan("Equipment loan", termRate, first, termAmount, (_, _) => termPayment);
+
+        // The line of credit pays back $500 of what it owes each month, plus that month's interest.
+        AddLoan("Business line of credit", 9.95m, first.AddMonths(4), 6000m, (owed, interest) => Math.Min(owed, 500m) + interest);
+
+        void AddLoan(string name, decimal rate, DateTime borrowedOn, decimal amount, Func<decimal, decimal, decimal> payment)
+        {
+            if (borrowedOn > referenceDate.Date) return;
+
+            var loan = new Loan
+            {
+                Name = name,
+                Lender = "Northgate Community Bank",
+                AnnualRatePercent = rate,
+                Currency = data.Settings.Localization.Currency,
+                CreatedAt = borrowedOn
+            };
+            LoanBook.CreateLoan(data, loan, new LoanEntry
+            {
+                Date = borrowedOn,
+                Kind = LoanEntryKind.Borrowed,
+                Amount = amount,
+                Description = "Borrowed",
+                CreatedAt = borrowedOn
+            });
+
+            var owed = amount;
+            for (var date = borrowedOn.AddMonths(1); date <= referenceDate.Date && owed > 0m; date = date.AddMonths(1))
+            {
+                var interest = Math.Round(owed * rate / 100m / 12m, 2, MidpointRounding.AwayFromZero);
+                var paid = Math.Min(payment(owed, interest), owed + interest);
+                var entry = new LoanEntry
+                {
+                    LoanId = loan.Id,
+                    Date = date,
+                    Kind = LoanEntryKind.Payment,
+                    Amount = paid,
+                    Interest = interest,
+                    Description = "Monthly payment",
+                    CreatedAt = date
+                };
+                LoanBook.AddEntry(data, entry);
+                owed -= entry.Principal;
+
+                if (data.Expenses.FirstOrDefault(e => e.Id == entry.InterestExpenseId) is { } expense)
+                {
+                    expense.CreatedAt = date;
+                    expense.UpdatedAt = date;
+                }
+            }
         }
     }
 
@@ -675,7 +972,9 @@ public class SampleCompanyService
                 Refunded = amounts.Refunded,
                 ClaimedBack = amounts.ClaimedBack,
                 PaymentMethod = "Bank transfer",
-                CreatedAt = paid
+                CreatedAt = paid,
+                // Someone exploring the sample should be able to edit any of its records.
+                Unlocked = true
             });
         }
 
@@ -970,6 +1269,9 @@ public class SampleCompanyService
             return false;
 
         ApplyDateOffset(data, offset);
+
+        // The shift can move trips into other years, and the readings are kept to the trips' years.
+        FitSampleOdometers(data);
         return true;
     }
 
@@ -1032,6 +1334,9 @@ public class SampleCompanyService
         dates.AddRange(data.Payments.Select(p => p.Date));
         dates.AddRange(data.Rentals.Select(r => r.StartDate));
         dates.AddRange(data.PurchaseOrders.Select(po => po.OrderDate));
+        dates.AddRange(data.OwnerMoney.Select(o => o.Date));
+        dates.AddRange(data.LoanEntries.Select(e => e.Date));
+        dates.AddRange(data.Trips.Select(t => t.Date));
 
         return dates.Count > 0 ? dates.Max() : DateTime.MinValue;
     }
@@ -1204,6 +1509,34 @@ public class SampleCompanyService
             run.PeriodEnd = Shift(run.PeriodEnd);
             run.CreatedAt = Shift(run.CreatedAt);
             run.ApprovedAt = ShiftNullable(run.ApprovedAt);
+        }
+
+        foreach (var entry in data.OwnerMoney)
+        {
+            entry.Date = Shift(entry.Date);
+            entry.CreatedAt = Shift(entry.CreatedAt);
+            entry.UpdatedAt = ShiftNullable(entry.UpdatedAt);
+        }
+
+        foreach (var loan in data.Loans)
+        {
+            loan.CreatedAt = Shift(loan.CreatedAt);
+            loan.UpdatedAt = ShiftNullable(loan.UpdatedAt);
+        }
+
+        // Each payment's interest expense was shifted with the other expenses, so the entry moves by the same offset.
+        foreach (var entry in data.LoanEntries)
+        {
+            entry.Date = Shift(entry.Date);
+            entry.CreatedAt = Shift(entry.CreatedAt);
+            entry.UpdatedAt = ShiftNullable(entry.UpdatedAt);
+        }
+
+        foreach (var trip in data.Trips)
+        {
+            trip.Date = Shift(trip.Date);
+            trip.CreatedAt = Shift(trip.CreatedAt);
+            trip.UpdatedAt = ShiftNullable(trip.UpdatedAt);
         }
 
         // A queued conversion waits for its record's rate, so it moves with the record.

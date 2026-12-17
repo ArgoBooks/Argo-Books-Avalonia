@@ -1,0 +1,85 @@
+name: Build and publish snap
+
+# Repacks the released AppImage from this repo's GitHub release into a snap and uploads it to the
+# Snap Store's stable channel. Run it after the release is uploaded to the website,
+# from the Actions tab ("Run workflow", once this file is on the default branch) or by
+# pushing a snap-* tag, e.g. `git tag snap-2.0.26 && git push origin snap-2.0.26`.
+#
+# Needs two one-time setups:
+#   - the snap name "argo-books" registered on snapcraft.io
+#   - the SNAPCRAFT_STORE_CREDENTIALS repository secret, from `snapcraft export-login`
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to package (blank uses Directory.Build.props)
+        required: false
+        type: string
+  push:
+    tags:
+      - 'snap-*'
+
+jobs:
+  snap:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Read version
+        id: version
+        run: |
+          VERSION="${{ inputs.version }}"
+          if [ -z "$VERSION" ]; then
+            VERSION=$(grep -oP '<Version>\K[^<]+' Directory.Build.props | head -1)
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Point snapcraft.yaml at this release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          # The website blocks datacenter IPs, so the AppImage comes from this repo's
+          # GitHub release, where each version's AppImage is uploaded alongside the site.
+          gh release download "$VERSION" --pattern "ArgoBooks-${VERSION}-linux-x64.AppImage" --output ArgoBooks.AppImage
+          SHA=$(sha256sum ArgoBooks.AppImage | cut -d' ' -f1)
+          mkdir -p snap
+          cp -r packaging/snap/gui snap/gui
+          sed -e "s|^version: .*|version: '${VERSION}'|" \
+              -e "s|^    source: .*|    source: ArgoBooks.AppImage|" \
+              -e "s|^    source-checksum: .*|    source-checksum: sha256/${SHA}|" \
+              packaging/snap/snapcraft.yaml > snap/snapcraft.yaml
+          sed -i 's/\r$//' snap/snapcraft.yaml snap/gui/argo-books.desktop
+          diff packaging/snap/snapcraft.yaml snap/snapcraft.yaml || true
+
+      - name: Install the gnome extension's build snaps
+        # The build runs unprivileged in destructive mode, so the snaps the gnome
+        # extension needs have to be installed as root beforehand.
+        run: |
+          sudo snap install mesa-2404
+          sudo snap install gnome-46-2404
+          sudo snap install gnome-46-2404-sdk
+          sudo snap install gtk-common-themes
+
+      - name: Build snap
+        id: build
+        uses: snapcore/action-build@v1
+        with:
+          # Build on the runner itself. The default LXD container ships stale apt
+          # lists that 404 mid-install, and this repack needs no isolation anyway.
+          snapcraft-args: --destructive-mode
+
+      - name: Upload snap artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: argo-books-${{ steps.version.outputs.version }}-snap
+          path: ${{ steps.build.outputs.snap }}
+
+      - name: Publish to the Snap Store
+        uses: snapcore/action-publish@v1
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        with:
+          snap: ${{ steps.build.outputs.snap }}
+          release: stable

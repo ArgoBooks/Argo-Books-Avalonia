@@ -1,6 +1,8 @@
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.Mileage;
 
 namespace ArgoBooks.Core.Services;
 
@@ -59,6 +61,7 @@ public class PayrollService(PayrollRateService? rateService = null)
         }
 
         Recalculate(data, run);
+        MileagePayback.FillPayRun(data, run);
         return run;
     }
 
@@ -458,7 +461,7 @@ public class PayrollService(PayrollRateService? rateService = null)
     /// <summary>
     /// Locks a run and records the wages in the books.
     ///
-    /// One expense per employee at NET pay, not gross. The employer makes two separate
+    /// One expense per employee at NET pay plus any mileage paid back, not gross. The employer makes two separate
     /// withdrawals, the net pay now and the CRA remittance later, and both need somewhere to
     /// land. Recording gross here and the remittance again later would count the deductions
     /// twice. Separate rather than combined because a small employer e-transfers each person
@@ -481,19 +484,31 @@ public class PayrollService(PayrollRateService? rateService = null)
             ? "USD"
             : data.Settings.Localization.Currency;
 
+        // The profit and loss report puts each run's mileage under this category, since it leaves wages expenses out.
+        if (run.TotalMileage > 0)
+        {
+            MileagePayback.EnsureMileageProduct(data);
+        }
+
         foreach (PayRunLine line in run.Lines)
         {
-            if (line.NetPay == 0)
+            if (line.TotalPaid == 0)
             {
                 continue;
             }
 
+            string notes = $"Net pay for {run.PeriodStart:yyyy-MM-dd} to {run.PeriodEnd:yyyy-MM-dd} ({run.Id})";
+            notes += line.Mileage != 0
+                ? $", including {MoneyFormat.Format(line.Mileage, CurrencyInfo.GetSymbol(companyCurrency), 2)} mileage."
+                : ".";
+
+            // Mileage rides in the wages expense because the employee gets it in the same bank transfer.
             Expense expense = TransactionFactory.CreateExpense(data, new TransactionDraft(
                 Date: run.PayDate,
                 Description: $"Wages - {line.EmployeeName}",
-                Total: line.NetPay,
+                Total: line.TotalPaid,
                 CounterpartyId: null,
-                Notes: $"Net pay for {run.PeriodStart:yyyy-MM-dd} to {run.PeriodEnd:yyyy-MM-dd} ({run.Id}).",
+                Notes: notes,
                 OriginalCurrency: companyCurrency));
 
             // Pay is worked out in the company's currency.
@@ -504,6 +519,7 @@ public class PayrollService(PayrollRateService? rateService = null)
             created.Add(expense);
         }
 
+        MileagePayback.MarkPaidByPayRun(data, run);
         return created;
     }
 
@@ -557,6 +573,7 @@ public class PayrollService(PayrollRateService? rateService = null)
                 FederalTax = -line.FederalTax,
                 ProvincialTax = -line.ProvincialTax,
                 NetPay = -line.NetPay,
+                Mileage = -line.Mileage,
             });
         }
 

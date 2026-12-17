@@ -10,6 +10,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using System.Collections.Concurrent;
 using System.Reflection;
 using ArgoBooks.Utilities;
@@ -118,6 +119,9 @@ public partial class SearchableDropdown : UserControl, INotifyPropertyChanged
 
     public static readonly StyledProperty<bool> EnterSelectsBestMatchProperty =
         AvaloniaProperty.Register<SearchableDropdown, bool>(nameof(EnterSelectsBestMatch));
+
+    public static readonly StyledProperty<bool> EnterAddsNewProperty =
+        AvaloniaProperty.Register<SearchableDropdown, bool>(nameof(EnterAddsNew));
 
     #endregion
 
@@ -325,6 +329,16 @@ public partial class SearchableDropdown : UserControl, INotifyPropertyChanged
     }
 
     /// <summary>
+    /// Gets or sets whether Enter with nothing highlighted picks the top item when it clearly matches the typed text,
+    /// and otherwise hands the typed text to <see cref="AddNewCommand"/>, for boxes that collect names such as tags.
+    /// </summary>
+    public bool EnterAddsNew
+    {
+        get => GetValue(EnterAddsNewProperty);
+        set => SetValue(EnterAddsNewProperty, value);
+    }
+
+    /// <summary>
     /// Gets the filtered items based on search text.
     /// </summary>
     public ObservableCollection<object> FilteredItems { get; } = [];
@@ -447,6 +461,8 @@ public partial class SearchableDropdown : UserControl, INotifyPropertyChanged
             // otherwise fall back to the typed search text, which some consumers use as the new name.
             var parameter = AddNewCommandParameter ?? SearchText;
             IsDropdownOpen = false;
+            // A modal opened by the command gives focus back to whatever had it, and focus on this box opens the list again.
+            this.FindAncestorOfType<ModalOverlay>()?.FocusModal();
             AddNewCommand?.Execute(parameter);
             // The consumer command may set SearchText (showing the pending new name),
             // which re-opens the dropdown via OnSearchTextChanged. Close it again.
@@ -619,6 +635,16 @@ public partial class SearchableDropdown : UserControl, INotifyPropertyChanged
                 break;
 
             case Key.Enter:
+                if (EnterAddsNew && _highlightedIndex < 0 && !IsAddNewHighlighted && !string.IsNullOrWhiteSpace(SearchText))
+                {
+                    if (FindEnterMatch() is { } match)
+                        SelectItem(match);
+                    else
+                        AddNewInternalCommand.Execute(null);
+                    e.Handled = true;
+                    break;
+                }
+
                 if (IsDropdownOpen)
                 {
                     if (IsAddNewHighlighted)

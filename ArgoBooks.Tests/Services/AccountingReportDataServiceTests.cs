@@ -493,6 +493,11 @@ public class AccountingReportDataServiceTests
         Assert.Equal([0.132m], AccountingReportDataService.SummaryRates(0.132m, 2.50m, synced: false));
     }
 
+    // A spreadsheet row with $0.65 of tax on $4.99 gives its line a rate of 13.026...%, which no one types.
+    [Fact]
+    public void SummaryRates_PutARateWorkedOutFromCentsUnderTheShortestRateThatFits() =>
+        Assert.Equal(0.13m, AccountingReportDataService.SummaryRates(0.65m / 4.99m, 4.99m, synced: false)[0]);
+
     [Fact]
     public void SummaryRates_KeepTheDecimalsASyncedRateNeeds() =>
         Assert.Equal([0.09975m], AccountingReportDataService.SummaryRates(99.75m / 1000m, 1000m, synced: true));

@@ -99,6 +99,19 @@ public class StatusToBrushConverterTests
         Assert.Equal(Color.Parse(expectedHex), result.Color);
     }
 
+    [Fact]
+    public void InvoiceStatus_WrittenOff_UsesTheCancelledColours()
+    {
+        foreach (var converter in new[] { StatusConverters.InvoiceStatusBackground, StatusConverters.InvoiceStatusForeground })
+        {
+            var writtenOff = converter.Convert("Written Off", typeof(IBrush), null, null!) as ISolidColorBrush;
+            var cancelled = converter.Convert("Cancelled", typeof(IBrush), null, null!) as ISolidColorBrush;
+
+            Assert.NotNull(writtenOff);
+            Assert.Equal(cancelled!.Color, writtenOff.Color);
+        }
+    }
+
     #endregion
 
     #region Pre-configured Rental Status Tests

@@ -478,6 +478,15 @@ public class FileService(
 
         // Absent from every file written before sales tax filing shipped.
         var salesTaxFilingsTask   = ReadJsonAsync<List<Models.Transactions.SalesTaxFiling>>(tempDirectory, "salesTaxFilings.json", cancellationToken);
+        var ownerMoneyTask        = ReadJsonAsync<List<Models.Transactions.OwnerMoneyEntry>>(tempDirectory, "ownerMoney.json", cancellationToken);
+        var loansTask             = ReadJsonAsync<List<Models.Transactions.Loan>>(tempDirectory, "loans.json", cancellationToken);
+        var loanEntriesTask       = ReadJsonAsync<List<Models.Transactions.LoanEntry>>(tempDirectory, "loanEntries.json", cancellationToken);
+        var contractorSlipAmountsTask = ReadJsonAsync<List<Models.Entities.ContractorSlipAmount>>(tempDirectory, "contractorSlipAmounts.json", cancellationToken);
+        var taxCategoryLinesTask  = ReadJsonAsync<List<Models.Entities.TaxCategoryLine>>(tempDirectory, "taxCategoryLines.json", cancellationToken);
+        var taxSummaryYearsTask   = ReadJsonAsync<List<Models.Entities.TaxSummaryYear>>(tempDirectory, "taxSummaryYears.json", cancellationToken);
+        var carsTask              = ReadJsonAsync<List<Models.Mileage.Car>>(tempDirectory, "cars.json", cancellationToken);
+        var tripsTask             = ReadJsonAsync<List<Models.Mileage.Trip>>(tempDirectory, "trips.json", cancellationToken);
+        var mileageYearsTask      = ReadJsonAsync<List<Models.Mileage.MileageYear>>(tempDirectory, "mileageYears.json", cancellationToken);
 
         // Mobile sync. Absent from every file written before they were persisted, which
         // ReadJsonAsync handles by returning null.
@@ -495,7 +504,8 @@ public class FileService(
             rentalInventoryTask, rentalsTask, returnsTask, lostDamagedTask, receiptsTask,
             invoiceTemplatesTask, eventLogTask, pendingConversionsTask,
             forecastRecordsTask, bankImportSessionsTask,
-            employeesTask, payRunsTask, assetsTask, salesTaxFilingsTask,
+            employeesTask, payRunsTask, assetsTask, salesTaxFilingsTask, ownerMoneyTask, loansTask, loanEntriesTask, contractorSlipAmountsTask,
+            taxCategoryLinesTask, taxSummaryYearsTask, carsTask, tripsTask, mileageYearsTask,
             pairedDevicesTask, ingestedScanUidsTask
         ];
 
@@ -549,6 +559,15 @@ public class FileService(
             PayRuns = payRunsTask.Result ?? [],
             Assets = assetsTask.Result ?? [],
             SalesTaxFilings = salesTaxFilingsTask.Result ?? [],
+            OwnerMoney = ownerMoneyTask.Result ?? [],
+            Loans = loansTask.Result ?? [],
+            LoanEntries = loanEntriesTask.Result ?? [],
+            ContractorSlipAmounts = contractorSlipAmountsTask.Result ?? [],
+            TaxCategoryLines = taxCategoryLinesTask.Result ?? [],
+            TaxSummaryYears = taxSummaryYearsTask.Result ?? [],
+            Cars = carsTask.Result ?? [],
+            Trips = tripsTask.Result ?? [],
+            MileageYears = mileageYearsTask.Result ?? [],
             PairedDevices = pairedDevicesTask.Result ?? [],
             IngestedScanUids = ingestedScanUidsTask.Result ?? []
         };
@@ -619,6 +638,15 @@ public class FileService(
         Add("payRuns.json", data.PayRuns);
         Add("assets.json", data.Assets);
         Add("salesTaxFilings.json", data.SalesTaxFilings);
+        Add("ownerMoney.json", data.OwnerMoney);
+        Add("loans.json", data.Loans);
+        Add("loanEntries.json", data.LoanEntries);
+        Add("contractorSlipAmounts.json", data.ContractorSlipAmounts);
+        Add("taxCategoryLines.json", data.TaxCategoryLines);
+        Add("taxSummaryYears.json", data.TaxSummaryYears);
+        Add("cars.json", data.Cars);
+        Add("trips.json", data.Trips);
+        Add("mileageYears.json", data.MileageYears);
         Add("pairedDevices.json", data.PairedDevices);
         Add("ingestedScanUids.json", data.IngestedScanUids);
 

@@ -329,10 +329,17 @@
         <modals:CategoryModals DataContext="{Binding CategoryModalsViewModel}" />
         <modals:LocationsModals DataContext="{Binding LocationsModalsViewModel}" />
         <modals:AssetModals DataContext="{Binding AssetModalsViewModel}" />
+        <modals:OwnerMoneyModals DataContext="{Binding OwnerMoneyModalsViewModel}" />
+        <modals:LoanModals DataContext="{Binding LoanModalsViewModel}" />
+        <modals:MileageModals DataContext="{Binding MileageModalsViewModel}" />
+        <modals:CarModals DataContext="{Binding CarModalsViewModel}" />
+        <modals:MileagePayBackModal DataContext="{Binding MileagePayBackViewModel}" />
         <modals:SalesTaxModals DataContext="{Binding SalesTaxModalsViewModel}" />
         <modals:PayrollModals DataContext="{Binding PayrollModalsViewModel}" />
         <modals:PayRunModals DataContext="{Binding PayRunModalsViewModel}" />
         <modals:YearEndModal DataContext="{Binding YearEndModalViewModel}" />
+        <modals:ContractorSlipsModal DataContext="{Binding ContractorSlipsModalViewModel}" />
+        <modals:TaxSummaryModal DataContext="{Binding TaxSummaryModalViewModel}" />
 
         <!-- The invoice modal opens this one, so it is declared after it and draws on top. -->
         <modals:EditCompanyModal DataContext="{Binding EditCompanyModalViewModel}" />

@@ -46,6 +46,7 @@ public partial class CaptureViewModel : ViewModelBase
     private readonly PendingScanOutbox _pendingScanOutbox;
     private readonly PairedCompanyStore _pairedCompanyStore;
     private readonly Func<Task> _onReviewOfflineScans;
+    private readonly Action _onAddTrip;
 
     /// <summary>Set by ShellViewModel (via <see cref="SetActiveCompanyLabel"/>) whenever the
     /// active company changes, so the "Scanning into X" bar always reflects it.</summary>
@@ -102,6 +103,25 @@ public partial class CaptureViewModel : ViewModelBase
     /// stuck waiting on a company.</summary>
     public bool IsOutboxPromptVisible => HasPendingOfflineScans || HasStrandedScans;
 
+    /// <summary>True when the active company's desktop takes trips, whatever the scan limit.</summary>
+    [ObservableProperty]
+    private bool _canAddTrip;
+
+    /// <summary>The unit the active company's desktop measures trips in, "km" or "miles".</summary>
+    public string TripUnit { get; set; } = MileageDto.Kilometres;
+
+    /// <summary>How many saved trips are held until the desktop can take trips.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasTripsWaitingForUpdate))]
+    [NotifyPropertyChangedFor(nameof(TripsWaitingForUpdateText))]
+    private int _tripsWaitingForUpdate;
+
+    public bool HasTripsWaitingForUpdate => TripsWaitingForUpdate > 0;
+
+    public string TripsWaitingForUpdateText => TripsWaitingForUpdate == 1
+        ? "1 trip is waiting for Argo Books on your computer to update."
+        : $"{TripsWaitingForUpdate} trips are waiting for Argo Books on your computer to update.";
+
     partial void OnPendingOfflineCountChanged(int value)
     {
         OnPropertyChanged(nameof(HasPendingOfflineScans));
@@ -114,13 +134,14 @@ public partial class CaptureViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsOutboxPromptVisible));
     }
 
-    public CaptureViewModel(ISecureStore secureStore, Func<byte[], Task> onImageCaptured, PendingScanOutbox pendingScanOutbox, PairedCompanyStore pairedCompanyStore, Func<Task> onReviewOfflineScans)
+    public CaptureViewModel(ISecureStore secureStore, Func<byte[], Task> onImageCaptured, PendingScanOutbox pendingScanOutbox, PairedCompanyStore pairedCompanyStore, Func<Task> onReviewOfflineScans, Action onAddTrip)
     {
         _secureStore = secureStore ?? throw new ArgumentNullException(nameof(secureStore));
         _onImageCaptured = onImageCaptured ?? throw new ArgumentNullException(nameof(onImageCaptured));
         _pendingScanOutbox = pendingScanOutbox ?? throw new ArgumentNullException(nameof(pendingScanOutbox));
         _pairedCompanyStore = pairedCompanyStore ?? throw new ArgumentNullException(nameof(pairedCompanyStore));
         _onReviewOfflineScans = onReviewOfflineScans ?? throw new ArgumentNullException(nameof(onReviewOfflineScans));
+        _onAddTrip = onAddTrip ?? throw new ArgumentNullException(nameof(onAddTrip));
         _ = RefreshScanUsageAsync();
         _ = RefreshOutboxAsync();
     }
@@ -212,6 +233,18 @@ public partial class CaptureViewModel : ViewModelBase
         ConfirmationMessage = delivered
             ? "Added and sent to your desktop"
             : "Added - it will send to your desktop as soon as it can";
+        IsConfirmationVisible = true;
+        _ = HideConfirmationAfterDelayAsync();
+    }
+
+    /// <summary>"Add trip": ShellViewModel opens the trip form.</summary>
+    [RelayCommand]
+    private void AddTrip() => _onAddTrip();
+
+    /// <summary>Shows <paramref name="message"/> in the confirmation banner for a few seconds.</summary>
+    public void ShowConfirmation(string message)
+    {
+        ConfirmationMessage = message;
         IsConfirmationVisible = true;
         _ = HideConfirmationAfterDelayAsync();
     }

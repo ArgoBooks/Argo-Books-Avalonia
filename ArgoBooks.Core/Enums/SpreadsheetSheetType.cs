@@ -39,11 +39,23 @@ public enum SpreadsheetSheetType
     /// <summary>Fixed assets. Depreciation to date and book value are exported but worked out again on import.</summary>
     Assets,
 
+    /// <summary>Money the owner put into the business or took out of it.</summary>
+    OwnerMoney,
+
+    /// <summary>Loans the business owes. Export only: a loan's entries are recorded on the Loans page, where they post their interest expense.</summary>
+    Loans,
+
+    /// <summary>Borrowings, payments and opening balances on the loans. Export only, like the loans themselves.</summary>
+    LoanEntries,
+
     /// <summary>
     /// Sales tax returns filed. Export only, like pay runs: a return records what was reported to the
     /// government, so it is filed and taken back on the Sales Tax page rather than typed over in a sheet.
     /// </summary>
     SalesTaxFilings,
+
+    /// <summary>Business trips. Export only: trips are recorded on the Mileage page.</summary>
+    Trips,
 
     BankStatement,
     Unknown
@@ -83,6 +95,10 @@ public static class SpreadsheetSheetTypeExtensions
             "employees" or "staff" => SpreadsheetSheetType.Employees,
             "pay runs" or "payroll" => SpreadsheetSheetType.PayRuns,
             "assets" or "fixed assets" => SpreadsheetSheetType.Assets,
+            "owner money" => SpreadsheetSheetType.OwnerMoney,
+            "loans" => SpreadsheetSheetType.Loans,
+            "loan entries" or "loan payments" => SpreadsheetSheetType.LoanEntries,
+            "trips" => SpreadsheetSheetType.Trips,
             "sales tax filings" => SpreadsheetSheetType.SalesTaxFilings,
             "returns" => SpreadsheetSheetType.Returns,
             "lost damaged" or "lost / damaged" or "lost/damaged" => SpreadsheetSheetType.LostDamaged,

@@ -233,13 +233,19 @@ public class UpdateEmailSettings
     public bool Submitted { get; set; }
 }
 
-/// <summary>The dashboard's one-time request for a review.</summary>
+/// <summary>The dashboard's request for a review, made at most twice.</summary>
 public class ReviewPromptSettings
 {
-    /// <summary>Set when the request was declined, so the dashboard stops asking.</summary>
+    /// <summary>Set when the first request was declined, so the dashboard waits before asking once more.</summary>
     public bool Dismissed { get; set; }
 
-    /// <summary>Set once the review page has been opened, for the same reason.</summary>
+    /// <summary>When the first request was declined, which starts the wait before the last one.</summary>
+    public DateTime? DismissedUtc { get; set; }
+
+    /// <summary>Set when the second request was declined too, so the dashboard stops asking.</summary>
+    public bool DismissedAgain { get; set; }
+
+    /// <summary>Set once the review page has been opened, so the dashboard stops asking.</summary>
     public bool Opened { get; set; }
 }
 

@@ -677,7 +677,7 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
         DueThisWeekCount = _allInvoices
             .Count(i => i.DueDate >= now.Date && i.DueDate <= endOfWeek &&
                        i.Status != InvoiceStatus.Paid && i.Status != InvoiceStatus.Cancelled &&
-                       i.Status != InvoiceStatus.Draft);
+                       i.Status != InvoiceStatus.Draft && i.Status != InvoiceStatus.WrittenOff);
     }
 
     [RelayCommand]
@@ -830,7 +830,9 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
                 IsRecurring = !string.IsNullOrEmpty(invoice.RecurringInvoiceId),
                 IsHighlighted = invoice.Id == highlightId,
                 CanRefund = companyData != null
-                    && ComputeCanRefund(invoice, paymentsByInvoice[invoice.Id], refundsByPayment)
+                    && ComputeCanRefund(invoice, paymentsByInvoice[invoice.Id], refundsByPayment),
+                CanWriteOff = BadDebts.CanWriteOff(invoice),
+                LockedTooltip = FiledPeriodText.InvoiceTooltip(companyData, invoice)
             };
         }).ToList();
 
@@ -894,7 +896,7 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
 
         // Any past refund on this invoice keeps the button visible so the
         // modal can show details, even if nothing's left to refund.
-        if (invoicePayments.Any(r => r.IsRefund)) return true;
+        if (invoicePayments.Any(r => r.IsRefund && !r.IsBadDebt)) return true;
 
         foreach (var p in portalPayments)
         {
@@ -1155,6 +1157,12 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
     }
 
     [RelayCommand]
+    private void WriteOffInvoice(InvoiceDisplayItem? item)
+    {
+        App.InvoiceModalsViewModel?.OpenWriteOffModal(item, onSaved: LoadInvoices);
+    }
+
+    [RelayCommand]
     private async Task OpenRefundModal(InvoiceDisplayItem? item)
     {
         if (item == null) return;
@@ -1344,7 +1352,7 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
     [RelayCommand]
     private void RecordPayment(InvoiceDisplayItem? item)
     {
-        if (item == null || IsSampleCompany) return;
+        if (item == null) return;
 
         PaymentModalsViewModel? payments = App.PaymentModalsViewModel;
         if (payments == null) return;
@@ -1500,6 +1508,13 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
 /// </summary>
 public partial class InvoiceDisplayItem : ObservableObject
 {
+    /// <summary>Why the invoice can't be deleted, or null when its sale isn't in a filed sales tax period.</summary>
+    public string? LockedTooltip { get; init; }
+
+    public bool IsLocked => LockedTooltip != null;
+
+    public string DeleteTip => LockedTooltip ?? "Delete".Translate();
+
     [ObservableProperty]
     private string _id = string.Empty;
 
@@ -1597,6 +1612,9 @@ public partial class InvoiceDisplayItem : ObservableObject
     /// </summary>
     public bool CanSend => Status != InvoiceStatus.Draft && Status != InvoiceStatus.Cancelled;
 
+    /// <summary>Whether a payment can be recorded. A written-off invoice has its write-off deleted first, or the payment would count twice.</summary>
+    public bool CanRecordPayment => CanSend && Status != InvoiceStatus.WrittenOff;
+
     /// <summary>
     /// True when this invoice has at least one refundable portal payment with
     /// money still available to return. Set by the parent VM when constructing
@@ -1604,6 +1622,10 @@ public partial class InvoiceDisplayItem : ObservableObject
     /// </summary>
     [ObservableProperty]
     private bool _canRefund;
+
+    /// <summary>True when the invoice has a balance that can be written off as bad debt.</summary>
+    [ObservableProperty]
+    private bool _canWriteOff;
 
     [ObservableProperty]
     private bool _isHighlighted;

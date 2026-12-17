@@ -73,6 +73,7 @@ targetNamespace="http://www.cra-arc.gc.ca/enov/ol/interfaces/efile/partnership/o
 			<xsd:element ref="ols8:CCAIncomeEarnedAmount"  minOccurs="0" />
 			<xsd:element ref="ols8:CCAImmediateExpensingAmount"  minOccurs="0" />
 			<xsd:element ref="ols8:CCAPropertyZEVAcquisitionAmount"  minOccurs="0" />
+			<xsd:element ref="ols8:CCAPropertyRIIPAcquisitionAmount"  minOccurs="0" />
 			<xsd:element ref="ols8:CCANonPropertyZEVAcquisitionAmount"  minOccurs="0" />
 			<xsd:element ref="ols8:CCARatePercent"  minOccurs="0" />
 			<xsd:element ref="ols8:CCARecaptureAmount"  minOccurs="0" />
@@ -120,6 +121,7 @@ targetNamespace="http://www.cra-arc.gc.ca/enov/ol/interfaces/efile/partnership/o
 	<xsd:element name="CCAIncomeEarnedAmount" type="sdt:AmountType"/>
 	<xsd:element name="CCAImmediateExpensingAmount" type="sdt:AmountType"/>
 	<xsd:element name="CCAPropertyZEVAcquisitionAmount" type="sdt:AmountType"/>
+	<xsd:element name="CCAPropertyRIIPAcquisitionAmount" type="sdt:AmountType"/>
 	<xsd:element name="CCANonPropertyZEVAcquisitionAmount" type="sdt:AmountType"/>
 	<xsd:element name="CCARatePercent" type="sdt:PercentType"/>
 	<xsd:element name="CCARecaptureAmount" type="sdt:AmountType"/>

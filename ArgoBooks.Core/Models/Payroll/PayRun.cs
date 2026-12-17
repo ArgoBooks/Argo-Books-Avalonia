@@ -1,4 +1,5 @@
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Mileage;
 
 namespace ArgoBooks.Core.Models.Payroll;
 
@@ -92,6 +93,9 @@ public class PayRun : IRecord
     public decimal TotalCost => Lines.Sum(l => l.TotalCost);
 
     public decimal TotalGross => Lines.Sum(l => l.GrossPay);
+
+    [JsonIgnore]
+    public decimal TotalMileage => Lines.Sum(l => l.Mileage);
 }
 
 public enum PayRunStatus
@@ -204,6 +208,17 @@ public class PayRunLine
     public decimal NetPay { get; set; }
 
     #endregion
+
+    /// <summary>Tax-free mileage paid back with the wages, kept out of gross pay so no deduction, remittance or slip sees it.</summary>
+    [JsonPropertyName("mileage")]
+    public decimal Mileage { get; set; }
+
+    [JsonPropertyName("mileageTrips")]
+    public List<PaidTripAmount> MileageTrips { get; set; } = [];
+
+    /// <summary>What the employee receives: net pay plus the mileage paid back.</summary>
+    [JsonIgnore]
+    public decimal TotalPaid => NetPay + Mileage;
 
     /// <summary>Set when approval records the wage expense, so a void can reverse it.</summary>
     [JsonPropertyName("expenseId")]

@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Reflection;
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.Mileage;
 using ArgoBooks.Core.Services;
 using Xunit;
 
@@ -80,6 +81,76 @@ public class CompanyDataPersistenceTests : IDisposable
             + string.Join(", ", lost)
             + ". Each needs a write in FileService.SaveCompanyDataAsync and a matching read in "
             + "LoadCompanyDataAsync.");
+    }
+
+    [Fact]
+    public async Task CarsTripsAndMileageYears_SurviveSaveAndLoad()
+    {
+        FileService service = Service();
+        await service.CreateCompanyAsync(_file, "Mileage Co");
+        string temp = await Open(service);
+        CompanyData data = await service.LoadCompanyDataAsync(temp);
+
+        var created = new DateTime(2025, 4, 2, 10, 0, 0, DateTimeKind.Utc);
+        var updated = new DateTime(2025, 4, 3, 11, 0, 0, DateTimeKind.Utc);
+        data.Cars.Add(new Car
+        {
+            Id = "CAR-00001", Name = "Honda Civic", Kind = CarKind.Personal, OwnerEmployeeId = "EMP-001",
+            OwnerName = "Sam Lee", CreatedAt = created, UpdatedAt = updated
+        });
+        data.IdCounters.Car = 1;
+        data.Trips.Add(new Trip
+        {
+            Id = "TRIP-00001", Date = new DateTime(2025, 4, 1), WhereTo = "Client office", Purpose = "Meeting",
+            Distance = 12.5m, PhoneUid = "phone-1", CreatedAt = created, UpdatedAt = updated,
+            CarId = "CAR-00001", DriverEmployeeId = "EMP-001", DriverName = "Sam Lee",
+            PaidByExpenseId = "PUR-2025-00001", PaidByPayRunId = "PR-0001", PaidAmount = 9.13m
+        });
+        data.MileageYears.Add(new MileageYear
+        {
+            Year = 2025, CarId = "CAR-00001", OdometerStart = 41800m, OdometerEnd = 53000.5m
+        });
+        await service.SaveCompanyDataAsync(temp, data);
+        await service.SaveCompanyAsync(_file, temp);
+
+        FileService reopened = Service();
+        CompanyData loaded = await reopened.LoadCompanyDataAsync(await Open(reopened));
+
+        Car car = Assert.Single(loaded.Cars);
+        Assert.Equal(("CAR-00001", "Honda Civic", CarKind.Personal, "EMP-001", "Sam Lee"),
+            (car.Id, car.Name, car.Kind, car.OwnerEmployeeId, car.OwnerName));
+        Assert.Equal((created, updated), (car.CreatedAt, car.UpdatedAt));
+        Assert.Equal(1, loaded.IdCounters.Car);
+
+        Trip trip = Assert.Single(loaded.Trips);
+        Assert.Equal(("TRIP-00001", new DateTime(2025, 4, 1), "Client office", "Meeting", 12.5m, "phone-1"),
+            (trip.Id, trip.Date, trip.WhereTo, trip.Purpose, trip.Distance, trip.PhoneUid));
+        Assert.Equal(created, trip.CreatedAt);
+        Assert.Equal(updated, trip.UpdatedAt);
+        Assert.Equal(("CAR-00001", "EMP-001", "Sam Lee", "PUR-2025-00001", "PR-0001", 9.13m),
+            (trip.CarId, trip.DriverEmployeeId, trip.DriverName, trip.PaidByExpenseId, trip.PaidByPayRunId, trip.PaidAmount));
+        MileageYear year = Assert.Single(loaded.MileageYears);
+        Assert.Equal((2025, "CAR-00001", 41800m, 53000.5m),
+            (year.Year, year.CarId, year.OdometerStart, year.OdometerEnd));
+    }
+
+    [Fact]
+    public async Task AFileWithoutTrips_OpensWithEmptyLists()
+    {
+        FileService service = Service();
+        await service.CreateCompanyAsync(_file, "Old Co");
+        string temp = await Open(service);
+
+        // A company file written before the mileage log has none of its JSON files.
+        File.Delete(Path.Combine(temp, "cars.json"));
+        File.Delete(Path.Combine(temp, "trips.json"));
+        File.Delete(Path.Combine(temp, "mileageYears.json"));
+
+        CompanyData data = await service.LoadCompanyDataAsync(temp);
+
+        Assert.Empty(data.Cars);
+        Assert.Empty(data.Trips);
+        Assert.Empty(data.MileageYears);
     }
 
     private async Task<string> Open(FileService service)

@@ -2,9 +2,17 @@
 
 <!--
 Description	Layout topologie - Common Record Layout
-Version#:	1.26 (version #.yy)
+Version#:	1.27 (version #.yy)
 -->
+<!--
+========================================================
+  CHANGE LOG
+========================================================
+Version 1.27 - 2026-05-26
+  - Added a new tag <CIN> in NR4 slip with CIN_grp type
+  - CIN_grp has three choices - sin_ttn_itn, bn, trust
 
+-->
 <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema"
 	xmlns:sdt="http://www.cra-arc.gc.ca/xmlns/sdt/2-2-0">
 	<xsd:include schemaLocation="simple.xsd"/>

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Services.Mileage;
 using ClosedXML.Excel;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
@@ -301,7 +302,11 @@ public class SpreadsheetExportService
             "Employees" => GetEmployeesData(data),
             "Pay Runs" => GetPayRunsData(data, startDate, endDate),
             "Assets" => GetAssetsData(data),
+            "Owner Money" => GetOwnerMoneyData(data, startDate, endDate),
             "Sales Tax Filings" => GetSalesTaxFilingsData(data, startDate, endDate),
+            "Loans" => GetLoansData(data, endDate),
+            "Loan Entries" => GetLoanEntriesData(data, startDate, endDate),
+            "Trips" => GetTripsData(data, startDate, endDate),
             _ => ([], [])
         };
     }
@@ -336,7 +341,7 @@ public class SpreadsheetExportService
     private (string[] Headers, List<object[]> Rows) GetCustomersData(CompanyData data)
     {
         var (stateLabel, _, postalLabel, _) = ImportSchemaDefinition.GetAddressLabels(_country);
-        var headers = new[] { "ID", "Name", "Company", "Email", "Phone", "Street", "City", stateLabel, postalLabel, "Country", "Notes", "Status", "Total Purchases" };
+        var headers = new[] { "ID", "Name", "Company", "Email", "Phone", "Street", "City", stateLabel, postalLabel, "Country", "Notes", "Tags", "Status", "Total Purchases" };
         var purchases = TopCustomers.ByCustomer(data.Revenues, RefundAggregator.ForPaidSales(data), DateTime.MinValue, DateTime.MaxValue);
         var rows = data.Customers.Select(c => new object[]
         {
@@ -351,6 +356,7 @@ public class SpreadsheetExportService
             c.Address.ZipCode,
             c.Address.Country,
             c.Notes,
+            CustomerTags.Join(c.Tags),
             c.Status.ToString(),
             Math.Round(purchases.GetValueOrDefault(c.Id)?.Total((amountUSD, _) => amountUSD) ?? 0, 2)
         }).ToList();
@@ -519,7 +525,8 @@ public class SpreadsheetExportService
     private (string[] Headers, List<object[]> Rows) GetSuppliersData(CompanyData data)
     {
         var (stateLabel, _, postalLabel, _) = ImportSchemaDefinition.GetAddressLabels(_country);
-        var headers = new[] { "ID", "Name", "Email", "Phone", "Website", "Street", "City", stateLabel, postalLabel, "Country", "Notes" };
+        var headers = new[] { "ID", "Name", "Email", "Phone", "Website", "Street", "City", stateLabel, postalLabel, "Country", "Notes",
+            "Contractor", "Contractor Type", "Tax First Name", "Tax Last Name", "Tax Legal Name", "Tax Number" };
         var rows = data.Suppliers.Select(s => new object[]
         {
             s.Id,
@@ -532,7 +539,13 @@ public class SpreadsheetExportService
             s.Address.State,
             s.Address.ZipCode,
             s.Address.Country,
-            s.Notes
+            s.Notes,
+            s.IsContractor ? "Yes" : "No",
+            s.ContractorKind.ToString(),
+            s.TaxGivenName,
+            s.TaxSurname,
+            s.TaxLegalName,
+            s.TaxNumber
         }).ToList();
         return (headers, rows);
     }
@@ -790,6 +803,93 @@ public class SpreadsheetExportService
         return (headers, rows);
     }
 
+    /// <summary>Every entry of money the owner put in or took out, with the amount positive and the Type column giving the direction.</summary>
+    private static (string[] Headers, List<object[]> Rows) GetOwnerMoneyData(CompanyData data, DateTime? startDate, DateTime? endDate)
+    {
+        var headers = new[] { "ID", "Date", "Type", "Description", "Amount", "Currency", "Notes" };
+
+        var rows = data.OwnerMoney.Where(o => IsInDateRange(o.Date, startDate, endDate)).Select(o => new object[]
+        {
+            o.Id,
+            o.Date,
+            o.Direction.ToString(),
+            o.Description,
+            o.Amount,
+            o.Currency,
+            o.Notes
+        }).ToList();
+
+        return (headers, rows);
+    }
+
+    /// <summary>Every loan with what is owed on it at the end date (today when none), in the loan's own currency.</summary>
+    private static (string[] Headers, List<object[]> Rows) GetLoansData(CompanyData data, DateTime? endDate)
+    {
+        var headers = new[] { "ID", "Name", "Lender", "Rate", "Currency", "Owed", "Notes" };
+        var owedOn = endDate ?? DateTime.Today;
+
+        var rows = data.Loans.Select(l => new object[]
+        {
+            l.Id,
+            l.Name,
+            l.Lender,
+            l.AnnualRatePercent ?? (object)string.Empty,
+            l.Currency,
+            LoanBalances.OwedOn(data, l.Id, owedOn),
+            l.Notes
+        }).ToList();
+
+        return (headers, rows);
+    }
+
+    /// <summary>Every trip in the range, with the distance in the company's own unit and whether a personal car's trip is paid back.</summary>
+    private static (string[] Headers, List<object[]> Rows) GetTripsData(CompanyData data, DateTime? startDate, DateTime? endDate)
+    {
+        var headers = new[] { "ID", "Date", "Car", "Driver", "Where to", "Purpose", "Distance", "Unit", "Paid" };
+        var unit = MileageLog.UnitFor(data);
+
+        var rows = data.Trips.Where(t => IsInDateRange(t.Date, startDate, endDate)).OrderBy(t => t.Date).Select(t => new object[]
+        {
+            t.Id,
+            t.Date,
+            MileageLog.CarOf(data, t)?.Name ?? string.Empty,
+            MileageLog.DriverName(data, t),
+            t.WhereTo,
+            t.Purpose,
+            t.Distance,
+            MileageLog.UnitText(unit, 2),
+            MileageLog.CarOf(data, t) is { Kind: Core.Models.Mileage.CarKind.Personal } ? (MileagePayback.IsPaid(data, t) ? "Paid" : "Owed") : string.Empty
+        }).ToList();
+
+        return (headers, rows);
+    }
+
+    /// <summary>Every loan entry in the range, with the amount positive and the Type column giving the effect.</summary>
+    private static (string[] Headers, List<object[]> Rows) GetLoanEntriesData(CompanyData data, DateTime? startDate, DateTime? endDate)
+    {
+        var headers = new[] { "ID", "Loan ID", "Date", "Type", "Amount", "Interest", "Principal", "Description", "Notes" };
+
+        var rows = data.LoanEntries.Where(e => IsInDateRange(e.Date, startDate, endDate)).Select(e => new object[]
+        {
+            e.Id,
+            e.LoanId,
+            e.Date,
+            e.Kind switch
+            {
+                LoanEntryKind.Opening => "Opening balance",
+                LoanEntryKind.Borrowed => "Borrowed",
+                _ => "Payment"
+            },
+            e.Amount,
+            e.Interest,
+            e.Principal,
+            e.Description,
+            e.Notes
+        }).ToList();
+
+        return (headers, rows);
+    }
+
     /// <summary>Every sales tax return filed in the range, by the day it was paid, with what it reported and paid.</summary>
     private static (string[] Headers, List<object[]> Rows) GetSalesTaxFilingsData(CompanyData data, DateTime? startDate, DateTime? endDate)
     {
@@ -897,7 +997,7 @@ public class SpreadsheetExportService
             "Run ID", "Pay Date", "Period Start", "Period End", "Status", "Rate Edition", "Voids Run ID",
             "Employee ID", "Employee Name", "Province", "Pay Periods Per Year", "Hours Worked",
             "Base Pay", "Bonus", "Vacation Pay", "Gross Pay",
-            "CPP", "CPP2", "EI", "QPIP", "Federal Tax", "Provincial Tax", "Net Pay",
+            "CPP", "CPP2", "EI", "QPIP", "Federal Tax", "Provincial Tax", "Net Pay", "Mileage (tax-free)",
             "Employer CPP", "Employer CPP2", "Employer EI", "Employer QPIP",
             "Total Remittance", "Total Cost", "Expense ID"
         };
@@ -933,6 +1033,7 @@ public class SpreadsheetExportService
                 line.FederalTax,
                 line.ProvincialTax,
                 line.NetPay,
+                line.Mileage,
                 line.CppEmployer,
                 line.Cpp2Employer,
                 line.EiEmployer,

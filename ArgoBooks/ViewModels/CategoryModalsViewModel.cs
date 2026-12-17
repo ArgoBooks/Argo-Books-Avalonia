@@ -379,6 +379,14 @@ public partial class CategoryModalsViewModel : ViewModelBase
                     (companyData.Settings.BankCategoryRules.Any(r => r.CategoryId == item.Id), "Bank Rule".Translate())))
                 return;
 
+            // Pay runs file their mileage under this category, and the tax summary keeps it out of the business-use share.
+            var mileageCategoryId = companyData.Settings.MileageCategoryId;
+            if (!string.IsNullOrEmpty(mileageCategoryId) && item.Id == mileageCategoryId)
+            {
+                await App.ShowWarningDialogAsync("Cannot Delete".Translate(), "This category holds the mileage you pay back on paycheques.".Translate());
+                return;
+            }
+
             var category = companyData.GetCategory(item.Id);
             if (category == null) return;
 
@@ -421,6 +429,14 @@ public partial class CategoryModalsViewModel : ViewModelBase
                     await App.ShowWarningDialogAsync(
                         "Cannot Delete".Translate(),
                         "A subcategory of this category is used by one or more bank rules, so it cannot be deleted. Choose Move to Top Level instead.".Translate());
+                    return;
+                }
+
+                if (deleteSubcategories && mileageCategoryId != null && childIds.Contains(mileageCategoryId))
+                {
+                    await App.ShowWarningDialogAsync(
+                        "Cannot Delete".Translate(),
+                        "A subcategory of this category holds the mileage you pay back on paycheques, so it cannot be deleted. Choose Move to Top Level instead.".Translate());
                     return;
                 }
             }

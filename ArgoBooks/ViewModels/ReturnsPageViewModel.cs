@@ -296,7 +296,8 @@ public partial class ReturnsPageViewModel : SortablePageViewModelBase
             RefundAmount = refund ?? 0m,
             RefundAmountFormatted = refund.HasValue ? CurrencyService.Format(refund.Value) : CurrencyService.PendingMarker,
             Notes = returnRecord.Notes,
-            ItemCount = returnRecord.Items.Sum(i => i.Quantity)
+            ItemCount = returnRecord.Items.Sum(i => i.Quantity),
+            LockedTooltip = FiledPeriodText.ReturnTooltip(companyData, returnRecord)
         };
     }
 
@@ -407,6 +408,13 @@ public partial class ReturnsPageViewModel : SortablePageViewModelBase
 /// </summary>
 public partial class ReturnDisplayItem : ObservableObject
 {
+    /// <summary>Why the return can't be undone, or null when none of its dates is in a filed sales tax period.</summary>
+    public string? LockedTooltip { get; init; }
+
+    public bool IsLocked => LockedTooltip != null;
+
+    public string UndoTip => LockedTooltip ?? "Undo Return".Translate();
+
     [ObservableProperty]
     private string _id = string.Empty;
 

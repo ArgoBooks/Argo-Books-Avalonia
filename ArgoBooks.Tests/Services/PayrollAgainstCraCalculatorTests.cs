@@ -18,7 +18,7 @@ namespace ArgoBooks.Tests.Services;
 ///   https://www.canada.ca/en/revenue-agency/services/e-services/digital-services-businesses/payroll-deductions-online-calculator.html
 ///
 ///   Revenu Quebec, WebRAS, for the Quebec case
-///   https://www.revenuquebec.ca/en/online-services/forms-and-publications/all-current/webras/
+///   https://www.revenuquebec.ca/en/online-services/tools/webras/
 ///
 /// HOW TO FILL THESE IN
 ///
@@ -93,6 +93,17 @@ public class PayrollAgainstCraCalculatorTests
             Bonus: 5000m, YtdPensionable: 40000m, YtdInsurable: 40000m, YtdCpp: 2171.75m, YtdEi: 652m),
 
         new("Quebec, biweekly, 2000", "QC", 2000m, 26, new DateTime(2026, 8, 14), new Expected(117.52m, 26.00m, 135.30m, 167.53m)),
+
+        new("Ontario, biweekly, 2000, 2027", "ON", 2000m, 26, new DateTime(2027, 2, 12), new Expected(107.26m, 32.80m, 161.21m, 91.25m)),
+
+        new("Ontario, semi-monthly, 2500, 2027", "ON", 2500m, 24, new DateTime(2027, 2, 15), new Expected(135.36m, 41.00m, 217.87m, 121.98m)),
+
+        new("Ontario, past the CPP ceiling into CPP2, 2027", "ON", 3000m, 26, new DateTime(2027, 6, 11), new Expected(120.00m, 0.00m, 316.13m, 170.83m),
+            YtdPensionable: 78000m, YtdInsurable: 70800m, YtdCpp: 4209.00m, YtdCpp2: 52m, YtdEi: 1161.12m),
+
+        new("Ontario, biweekly 2000 plus a 5000 bonus, 2027", "ON", 7000m, 26, new DateTime(2027, 6, 11),
+            new Expected(394.76m, 114.80m, 809.48m, 383.17m),
+            Bonus: 5000m, YtdPensionable: 40000m, YtdInsurable: 40000m, YtdCpp: 2098.75m, YtdEi: 656.00m),
     ];
 
     public static TheoryData<string> CaseNames()

@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="ISO-8859-1"?>
-
+<!--
+========================================================
+  CHANGE LOG
+========================================================
+Version 1.27 - 2026-09-03
+  - updates T661 Schema
+-->
 <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema"
 	xmlns:sdt="http://www.cra-arc.gc.ca/xmlns/sdt/2-2-0"
 	xmlns:olsbr="http://www.cra-arc.gc.ca/enov/ol/interfaces/efile/partnership/olsbr/1-0-1"

@@ -450,6 +450,11 @@
                                                 <DatePicker SelectedDate="{Binding ExtractedDate}"
                                                             Classes="form-datepicker"
                                                             HorizontalAlignment="Stretch" />
+                                                <TextBlock Text="{Binding ExtractedDateError}"
+                                                           FontSize="12"
+                                                           Foreground="{DynamicResource ErrorTextBrush}"
+                                                           TextWrapping="Wrap"
+                                                           IsVisible="{Binding ExtractedDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                             </StackPanel>
                                             <StackPanel Grid.Column="2" Spacing="6">
                                                 <TextBlock Text="{loc:Loc 'Currency'}"
@@ -981,6 +986,7 @@
                                     Command="{Binding RequestCloseScanReviewModalCommand}" />
                             <Button Grid.Column="4"
                                     Classes="primary-button"
+                                    IsEnabled="{Binding ExtractedDateError, Converter={x:Static ObjectConverters.IsNull}}"
                                     Command="{Binding CreateTransactionCommand}">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <PathIcon Data="{x:Static icons:Icons.Check}"
@@ -1687,6 +1693,11 @@
                                                 <DatePicker SelectedDate="{Binding ExtractedDate}"
                                                             Classes="form-datepicker"
                                                             HorizontalAlignment="Stretch" />
+                                                <TextBlock Text="{Binding ExtractedDateError}"
+                                                           FontSize="12"
+                                                           Foreground="{DynamicResource ErrorTextBrush}"
+                                                           TextWrapping="Wrap"
+                                                           IsVisible="{Binding ExtractedDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                             </StackPanel>
                                             <StackPanel Grid.Column="2" Spacing="6">
                                                 <TextBlock Text="{loc:Loc 'Currency'}"

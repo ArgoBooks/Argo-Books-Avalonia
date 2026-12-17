@@ -13,6 +13,8 @@ using ArgoBooks.Core.Models.Rentals;
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.Contractors;
+using ArgoBooks.Core.Services.Payroll;
 using ClosedXML.Excel;
 using static ArgoBooks.Core.Services.SpreadsheetRowReader;
 
@@ -41,6 +43,12 @@ public class ImportOptions
 
     /// <summary>Marks the expenses and revenue this import creates, so later corrections to them can be counted. Null for none.</summary>
     public string? ImportSource { get; set; }
+
+    /// <summary>When true, rows dated in a filed sales tax period, or that would change a record dated in one, are left out.</summary>
+    public bool SkipFiledPeriods { get; set; }
+
+    /// <summary>How many rows were left out for being in a filed sales tax period, across every sheet of the import.</summary>
+    public int LockedSkippedCount { get; set; }
 
     /// <summary>
     /// Tracks the number of records actually skipped during import.
@@ -141,7 +149,8 @@ public enum ImportEntityResult
     Failed,
     Inserted,
     Updated,
-    SkippedExisting
+    SkippedExisting,
+    SkippedFiled
 }
 
 /// <summary>
@@ -785,6 +794,18 @@ public class SpreadsheetImportService
                     sheetResult.Inserted++;
                 else if (singleResult == ImportEntityResult.Updated)
                     sheetResult.Updated++;
+                else if (singleResult == ImportEntityResult.SkippedFiled)
+                {
+                    const string filedReason = "Dated in a filed sales tax return";
+                    sheetResult.Skipped++;
+                    sheetResult.SkipReasons.Add(filedReason);
+                    sheetResult.UnimportedRows.Add(new UnimportedRow
+                    {
+                        Sheet = sheetName,
+                        Reason = filedReason,
+                        RawValue = ExtractEntityId(entityJson) ?? entityJson.GetRawText()
+                    });
+                }
                 else if (singleResult == ImportEntityResult.SkippedExisting)
                 {
                     var skipReason = $"Existing {chunkEntityType} record skipped";
@@ -952,8 +973,18 @@ public class SpreadsheetImportService
             case SpreadsheetSheetType.Assets:
                 ImportAssets(data, headers, rows, options);
                 break;
+            case SpreadsheetSheetType.OwnerMoney:
+                ImportOwnerMoney(data, headers, rows, options);
+                break;
             case SpreadsheetSheetType.SalesTaxFilings:
                 // Export only: a return records what was reported to the government, so it is filed on the Sales Tax page.
+                break;
+            case SpreadsheetSheetType.Loans:
+            case SpreadsheetSheetType.LoanEntries:
+                // Export only: a loan entry posts its interest as an expense, so entries are recorded on the Loans page.
+                break;
+            case SpreadsheetSheetType.Trips:
+                // Export only: trips are recorded on the Mileage page.
                 break;
             case SpreadsheetSheetType.Returns:
                 ImportReturns(data, headers, rows, options);
@@ -991,6 +1022,7 @@ public class SpreadsheetImportService
         SpreadsheetSheetType.PurchaseOrderLineItems => data.PurchaseOrders.SelectMany(po => po.LineItems).Count(),
         SpreadsheetSheetType.Employees => data.Employees.Count,
         SpreadsheetSheetType.Assets => data.Assets.Count,
+        SpreadsheetSheetType.OwnerMoney => data.OwnerMoney.Count,
         SpreadsheetSheetType.Returns => data.Returns.Count,
         SpreadsheetSheetType.LostDamaged => data.LostDamaged.Count,
         _ => 0
@@ -1001,6 +1033,7 @@ public class SpreadsheetImportService
         string sheetName, ImportOptions? options = null)
     {
         var countBefore = GetEntityCount(data, sheetType);
+        var lockedBefore = options?.LockedSkippedCount ?? 0;
         if (options != null)
         {
             options.SkippedCount = 0;
@@ -1049,6 +1082,13 @@ public class SpreadsheetImportService
                 result.SkipReasons.Add($"{result.Skipped} {sheetType} records skipped (already exist)");
         }
 
+        var lockedSkipped = (options?.LockedSkippedCount ?? 0) - lockedBefore;
+        if (lockedSkipped > 0)
+        {
+            result.Skipped += lockedSkipped;
+            result.SkipReasons.Add($"{lockedSkipped} rows dated in a filed sales tax return");
+        }
+
         // Detect rows that were silently dropped (e.g., title rows, blank rows, summary rows). Only meaningful where one row maps to one entity.
         bool rowMapsToEntity = sheetType is not (
             SpreadsheetSheetType.RentalRecords or SpreadsheetSheetType.PurchaseOrderLineItems
@@ -1072,6 +1112,115 @@ public class SpreadsheetImportService
         }
 
         return result;
+    }
+
+    /// <summary>Whether a row's new date, or the date of the record it would change, is in a filed period.</summary>
+    private static bool TouchesFiledPeriod(CompanyData data, bool existingLocked, DateTime? newDate) =>
+        existingLocked || newDate is { } date && date != DateTime.MinValue && FiledPeriodLock.IsLocked(data, date);
+
+    /// <summary>True, and counted, when the import is leaving filed-period rows out and this one is in a filed period.</summary>
+    private static bool SkipsForFiledPeriod(ImportOptions? options, CompanyData data, bool existingLocked, DateTime? newDate)
+    {
+        if (options?.SkipFiledPeriods != true || !TouchesFiledPeriod(data, existingLocked, newDate))
+            return false;
+        options.LockedSkippedCount++;
+        return true;
+    }
+
+    /// <summary>The rows of a sheet the import would leave out as being in a filed period; the company is not changed.</summary>
+    public int CountFiledPeriodRows(CompanyData data, SpreadsheetSheetType type, List<string> headers, List<List<object?>> rows)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        if (data.SalesTaxFilings.All(f => f.Unlocked) || type is not (SpreadsheetSheetType.Expenses or SpreadsheetSheetType.Revenue
+                or SpreadsheetSheetType.Payments or SpreadsheetSheetType.Invoices))
+            return 0;
+
+        BeginSheet(rows);
+        var count = 0;
+        foreach (var row in rows)
+        {
+            var id = GetString(row, headers, "ID");
+            if (type == SpreadsheetSheetType.Invoices && string.IsNullOrWhiteSpace(id))
+                id = GetString(row, headers, "Invoice #");
+            var hasId = !string.IsNullOrWhiteSpace(id);
+
+            var touches = type switch
+            {
+                SpreadsheetSheetType.Expenses => data.Expenses.FirstOrDefault(e => hasId && e.Id == id) is var expense
+                    && TouchesFiledPeriod(data, expense != null && FiledPeriodLock.IsLocked(data, expense.Date), GetDateTime(row, headers, "Date")),
+                SpreadsheetSheetType.Revenue => data.Revenues.FirstOrDefault(r => hasId && r.Id == id) is var revenue
+                    && TouchesFiledPeriod(data, revenue != null && FiledPeriodLock.IsLocked(data, revenue.Date), GetDateTime(row, headers, "Date")),
+                SpreadsheetSheetType.Payments => data.Payments.FirstOrDefault(p => hasId && p.Id == id) is var payment
+                    && TouchesFiledPeriod(data, payment is { IsRefund: true } && FiledPeriodLock.IsLocked(data, payment.Date),
+                        payment is { IsRefund: true } ? GetDateTime(row, headers, "Date") : null),
+                _ => data.Invoices.FirstOrDefault(i => hasId && i.Id == id) is var invoice
+                    && TouchesFiledPeriod(data, invoice != null && FiledPeriodLock.IsInvoiceLocked(data, invoice), GetDateTime(row, headers, "Issue Date"))
+            };
+            if (touches) count++;
+        }
+        return count;
+    }
+
+    /// <summary>The rows of the included mapped sheets that the import would leave out as being in a filed period.</summary>
+    public int CountFiledPeriodRows(CompanyData data, string filePath, SpreadsheetAnalysisResult analysis)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        return MappedTier1Sheets(filePath, analysis).Sum(sheet => CountFiledPeriodRows(data, sheet.Type, sheet.Headers, sheet.Rows));
+    }
+
+    /// <summary>The AI-read rows that the import would leave out as being in a filed period.</summary>
+    public int CountFiledPeriodRows(CompanyData data, IEnumerable<LlmProcessedData> processedData)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        return processedData.Sum(chunk => chunk.Entities.Count(entity =>
+            entity.ValueKind == JsonValueKind.Object && AiRowTouchesFiledPeriod(data, chunk.EntityType, entity, GivenFields(entity))));
+    }
+
+    private static bool AiRowTouchesFiledPeriod(CompanyData data, SpreadsheetSheetType type, JsonElement json, HashSet<string> given)
+    {
+        if (data.SalesTaxFilings.All(f => f.Unlocked))
+            return false;
+
+        try
+        {
+            var raw = json.GetRawText();
+            switch (type)
+            {
+                case SpreadsheetSheetType.Expenses:
+                {
+                    if (JsonSerializer.Deserialize<Expense>(raw, ImportJsonOptions) is not { } expense) return false;
+                    var existing = string.IsNullOrEmpty(expense.Id) ? null : data.Expenses.FirstOrDefault(e => e.Id == expense.Id);
+                    return TouchesFiledPeriod(data, existing != null && FiledPeriodLock.IsLocked(data, existing.Date), given.Contains("date") ? expense.Date : null);
+                }
+                case SpreadsheetSheetType.Revenue:
+                {
+                    if (JsonSerializer.Deserialize<Revenue>(raw, ImportJsonOptions) is not { } revenue) return false;
+                    var existing = string.IsNullOrEmpty(revenue.Id) ? null : data.Revenues.FirstOrDefault(r => r.Id == revenue.Id);
+                    return TouchesFiledPeriod(data, existing != null && FiledPeriodLock.IsLocked(data, existing.Date), given.Contains("date") ? revenue.Date : null);
+                }
+                case SpreadsheetSheetType.Payments:
+                {
+                    if (JsonSerializer.Deserialize<Payment>(raw, ImportJsonOptions) is not { } payment) return false;
+                    var existing = string.IsNullOrEmpty(payment.Id) ? null : data.Payments.FirstOrDefault(p => p.Id == payment.Id);
+                    var isRefund = payment.IsRefund || existing is { IsRefund: true };
+                    return TouchesFiledPeriod(data, existing is { IsRefund: true } && FiledPeriodLock.IsLocked(data, existing.Date),
+                        isRefund && given.Contains("date") ? payment.Date : null);
+                }
+                case SpreadsheetSheetType.Invoices:
+                {
+                    if (JsonSerializer.Deserialize<Invoice>(raw, ImportJsonOptions) is not { } invoice) return false;
+                    var id = string.IsNullOrEmpty(invoice.Id) ? invoice.InvoiceNumber : invoice.Id;
+                    var existing = string.IsNullOrEmpty(id) ? null : data.Invoices.FirstOrDefault(i => i.Id == id);
+                    return TouchesFiledPeriod(data, existing != null && FiledPeriodLock.IsInvoiceLocked(data, existing), given.Contains("issueDate") ? invoice.IssueDate : null);
+                }
+                default:
+                    return false;
+            }
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
     }
 
     /// <summary>
@@ -1761,6 +1910,7 @@ public class SpreadsheetImportService
         SpreadsheetSheetType.Returns => data.Returns,
         SpreadsheetSheetType.LostDamaged => data.LostDamaged,
         SpreadsheetSheetType.Assets => data.Assets,
+        SpreadsheetSheetType.OwnerMoney => data.OwnerMoney,
         _ => []
     };
 
@@ -1772,6 +1922,12 @@ public class SpreadsheetImportService
         var opts = ImportJsonOptions;
         var skipExisting = options?.SkipExistingRecords == true;
         var given = GivenFields(entityJson);
+
+        if (options?.SkipFiledPeriods == true && AiRowTouchesFiledPeriod(data, entityType, entityJson, given))
+        {
+            options.LockedSkippedCount++;
+            return ImportEntityResult.SkippedFiled;
+        }
 
         // An update changes only what the row gives, as the column import does; a new record takes
         // the row as it is. Derived fields the importer works out from given ones count as given.
@@ -1796,6 +1952,9 @@ public class SpreadsheetImportService
                     if (skipExisting && existing != null) return ImportEntityResult.SkippedExisting;
                     customer = Merge(customer, existing);
                     customer.Name = NameOrUnknown(customer.Name);
+                    customer.Tags = CustomerTags.Normalize(data, customer.Tags);
+                    if (given.Contains("status"))
+                        customer.Status = CustomerStatus(customer.Status.ToString());
                     data.Customers.AddOrUpdate(existing, customer);
                     return existing != null ? ImportEntityResult.Updated : ImportEntityResult.Inserted;
                 }
@@ -2164,6 +2323,48 @@ public class SpreadsheetImportService
                     return existingAsset != null ? ImportEntityResult.Updated : ImportEntityResult.Inserted;
                 }
                 return ImportEntityResult.Failed;
+            case SpreadsheetSheetType.OwnerMoney:
+                // The AI may write any of the Type words the sheet import reads, so they are put as In or Out before reading.
+                if (entityJson.TryGetProperty("direction", out var directionEl) && directionEl.ValueKind == JsonValueKind.String
+                    && !string.IsNullOrWhiteSpace(directionEl.GetString()))
+                {
+                    // The lenient enum reader would turn an unknown word into In, so the row is failed here instead.
+                    if (OwnerMoneyDirectionFromWord(directionEl.GetString()) is not { } mappedDirection
+                        || System.Text.Json.Nodes.JsonNode.Parse(jsonStr) is not System.Text.Json.Nodes.JsonObject directionRow)
+                        return ImportEntityResult.Failed;
+                    directionRow["direction"] = mappedDirection.ToString();
+                    jsonStr = directionRow.ToJsonString();
+                }
+                var ownerMoney = JsonSerializer.Deserialize<OwnerMoneyEntry>(jsonStr, opts);
+                if (ownerMoney != null && !string.IsNullOrEmpty(ownerMoney.Id))
+                {
+                    var existingOwnerMoney = data.OwnerMoney.FirstOrDefault(o => o.Id == ownerMoney.Id);
+                    if (skipExisting && existingOwnerMoney != null) return ImportEntityResult.SkippedExisting;
+                    // The amount is stored positive, with the direction giving the sign.
+                    var signSetDirection = false;
+                    if (ownerMoney.Amount < 0)
+                    {
+                        ownerMoney.Amount = -ownerMoney.Amount;
+                        if (!given.Contains("direction"))
+                        {
+                            ownerMoney.Direction = OwnerMoneyDirection.Out;
+                            signSetDirection = true;
+                        }
+                    }
+                    // A new entry needs an amount above zero, and an update may leave the amount out but not set it to zero.
+                    if (ownerMoney.Amount == 0 && (existingOwnerMoney == null || given.Contains("amount"))) return ImportEntityResult.Failed;
+                    if (!string.IsNullOrWhiteSpace(ownerMoney.Currency))
+                        ownerMoney.Currency = ownerMoney.Currency.Trim().ToUpperInvariant();
+                    if (existingOwnerMoney == null)
+                    {
+                        ownerMoney.ImportSource = options?.ImportSource;
+                        if (!given.Contains("currency")) ownerMoney.Currency = CompanyCurrency(data);
+                        if (!given.Contains("date")) ownerMoney.Date = DateTime.Today;
+                    }
+                    data.OwnerMoney.AddOrUpdate(existingOwnerMoney, Merge(ownerMoney, existingOwnerMoney, signSetDirection ? new[] { "direction" } : Array.Empty<string>()));
+                    return existingOwnerMoney != null ? ImportEntityResult.Updated : ImportEntityResult.Inserted;
+                }
+                return ImportEntityResult.Failed;
 
             default:
                 return ImportEntityResult.Failed;
@@ -2441,6 +2642,7 @@ public class SpreadsheetImportService
             SpreadsheetSheetType.StockAdjustments => data.StockAdjustments.Select(s => s.Id).ToHashSet(),
             SpreadsheetSheetType.PurchaseOrders => data.PurchaseOrders.Select(p => p.Id).ToHashSet(),
             SpreadsheetSheetType.Assets => data.Assets.Select(a => a.Id).ToHashSet(),
+            SpreadsheetSheetType.OwnerMoney => data.OwnerMoney.Select(o => o.Id).ToHashSet(),
             _ => []
         };
     }
@@ -2555,8 +2757,10 @@ public class SpreadsheetImportService
         ImportValidationResult result)
     {
         var existingProducts = data.Products.Select(p => p.Id).ToHashSet();
+        var existingProductNames = data.Products.Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var existingLocations = data.Locations.Select(l => l.Id).ToHashSet();
         var importedProducts = importedIds.GetValueOrDefault("Products") ?? [];
+        var importedProductNames = importedIds.GetValueOrDefault("ProductNames") ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var importedLocations = importedIds.GetValueOrDefault("Locations") ?? [];
 
         for (int i = 0; i < rows.Count; i++)
@@ -2567,12 +2771,15 @@ public class SpreadsheetImportService
             var productId = GetNullableString(row, headers, "Product ID");
             var locationId = GetNullableString(row, headers, "Location ID");
 
+            // A stock sheet usually names its products rather than giving their IDs, so a product it names that does not exist yet is created.
             if (!string.IsNullOrEmpty(productId) &&
                 !existingProducts.Contains(productId) &&
-                !importedProducts.Contains(productId))
+                !importedProducts.Contains(productId) &&
+                !existingProductNames.Contains(productId) &&
+                !importedProductNames.Contains(productId))
             {
-                result.AddIssue(sheetName, rowNumber, "Product ID", productId, "Products",
-                    $"Product '{productId}' not found", isAutoFixable: false, rowId: id);
+                result.AddIssue(sheetName, rowNumber, "Product ID", productId, "Products (stock)",
+                    $"Product '{productId}' not found", isAutoFixable: true, rowId: id);
             }
 
             if (!string.IsNullOrEmpty(locationId) &&
@@ -3121,18 +3328,25 @@ public class SpreadsheetImportService
                 break;
 
             case "Products (by name)":
-                if (data.Products.All(p => p.Name != id))
+            case "Products (stock)":
+            {
+                var named = data.Products.FirstOrDefault(p => p.Name == id);
+                if (named == null)
                 {
-                    var newId = new IdGenerator(data).NextPlaceholderProductId();
-                    data.Products.Add(new Product
+                    named = new Product
                     {
-                        Id = newId,
+                        Id = new IdGenerator(data).NextPlaceholderProductId(),
                         Name = id,
                         Type = CategoryType.Revenue,
                         ItemType = "Product"
-                    });
+                    };
+                    data.Products.Add(named);
                 }
+                // A product created from a stock sheet tracks stock, so its sales and purchases move the stock it was given.
+                if (refType == "Products (stock)")
+                    named.TrackInventory = true;
                 break;
+            }
 
             case "Locations":
                 if (data.Locations.All(l => l.Id != id))
@@ -3308,7 +3522,9 @@ public class SpreadsheetImportService
         ["void"] = InvoiceStatus.Cancelled,
         ["voided"] = InvoiceStatus.Cancelled,
         ["paidinfull"] = InvoiceStatus.Paid,
-        ["partiallypaid"] = InvoiceStatus.Partial
+        ["partiallypaid"] = InvoiceStatus.Partial,
+        ["writtenoff"] = InvoiceStatus.WrittenOff,
+        ["baddebt"] = InvoiceStatus.WrittenOff
     };
 
     /// <summary>
@@ -3397,9 +3613,10 @@ public class SpreadsheetImportService
         invoice.Status = status == InvoiceStatus.Overdue ? InvoiceStatus.Sent : status;
         if (status is InvoiceStatus.Cancelled or InvoiceStatus.Refunded or InvoiceStatus.PartiallyRefunded)
             return;
-        if (!amountsSet && status != InvoiceStatus.Overdue)
+        // A sheet can't make a write-off payment, so a written off status is worked out from the amounts too.
+        if (!amountsSet && status is not (InvoiceStatus.Overdue or InvoiceStatus.WrittenOff))
             return;
-        if (invoice.Status is InvoiceStatus.Paid or InvoiceStatus.Partial)
+        if (invoice.Status is InvoiceStatus.Paid or InvoiceStatus.Partial or InvoiceStatus.WrittenOff)
             invoice.Status = invoice.StatusBeforePayment ?? InvoiceStatus.Sent;
         InvoiceTotalsService.RecalculateStatus(invoice);
     }
@@ -3661,6 +3878,10 @@ Respond with ONLY a JSON array, one entry per product in the same order:
         return taken;
     }
 
+    /// <summary>A customer is Inactive only when the sheet says so; every other value, including an old "Archived", is Active.</summary>
+    private static EntityStatus CustomerStatus(string? value) =>
+        string.Equals(value?.Trim(), "Inactive", StringComparison.OrdinalIgnoreCase) ? EntityStatus.Inactive : EntityStatus.Active;
+
     private void ImportCustomers(CompanyData data, List<string> headers, List<List<object?>> rows, ImportOptions? options = null)
     {
         var takenIds = TakenIds(data.Customers.Select(c => c.Id), headers, rows, "ID");
@@ -3702,8 +3923,10 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             }
             if (Set("Notes"))
                 customer.Notes = GetString(row, headers, "Notes");
+            if (Set("Tags"))
+                customer.Tags = CustomerTags.Normalize(data, CustomerTags.Parse(GetString(row, headers, "Tags")));
             if (Set("Status"))
-                customer.Status = ParseEnum(GetString(row, headers, "Status"), EntityStatus.Active);
+                customer.Status = CustomerStatus(GetString(row, headers, "Status"));
             if (Set("Total Purchases"))
                 customer.TotalPurchases = GetDecimal(row, headers, "Total Purchases");
 
@@ -3756,6 +3979,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
 
             var existing = data.Invoices.FirstOrDefault(i => i.Id == invoiceId);
             if (options?.SkipExistingRecords == true && existing != null) { options.SkippedCount++; continue; }
+            if (SkipsForFiledPeriod(options, data, existing != null && FiledPeriodLock.IsInvoiceLocked(data, existing), issueDate)) continue;
 
             var invoice = existing ?? new Invoice();
 
@@ -3852,6 +4076,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
 
             var existing = data.Expenses.FirstOrDefault(p => p.Id == id);
             if (options?.SkipExistingRecords == true && existing != null) { options.SkippedCount++; continue; }
+            if (SkipsForFiledPeriod(options, data, existing != null && FiledPeriodLock.IsLocked(data, existing.Date), date)) continue;
 
             var purchase = existing ?? new Expense { ImportSource = options?.ImportSource };
             (DateTime Date, string Currency)? costedAt = existing == null ? null : CostedAt(existing);
@@ -4063,7 +4288,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
         foreach (var row in rows)
         {
             var id = GetString(row, headers, "ID");
-            var productId = GetString(row, headers, "Product ID");
+            var productId = ResolveInventoryProductId(data, GetString(row, headers, "Product ID"));
             var locationId = GetString(row, headers, "Location ID");
 
             // Skip fully-empty rows (no id and no product/location reference).
@@ -4103,6 +4328,14 @@ Respond with ONLY a JSON array, one entry per product in the same order:
         }
     }
 
+    // A stock sheet usually names its products, so a value that is not a product ID is matched to the product of that name.
+    private static string ResolveInventoryProductId(CompanyData data, string value)
+    {
+        if (string.IsNullOrEmpty(value) || data.Products.Any(p => p.Id == value))
+            return value;
+        return FindProductByName(data, value, CategoryType.Revenue)?.Id ?? value;
+    }
+
     private void ImportPayments(CompanyData data, List<string> headers, List<List<object?>> rows, ImportOptions? options = null)
     {
         var takenIds = TakenIds(data.Payments.Select(p => p.Id), headers, rows, "ID");
@@ -4132,6 +4365,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
 
             var existing = data.Payments.FirstOrDefault(p => p.Id == id);
             if (options?.SkipExistingRecords == true && existing != null) { options.SkippedCount++; continue; }
+            if (SkipsForFiledPeriod(options, data, existing is { IsRefund: true } && FiledPeriodLock.IsLocked(data, existing.Date), existing is { IsRefund: true } ? date : null)) continue;
 
             var payment = existing ?? new Payment();
 
@@ -4207,6 +4441,21 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             }
             if (Set("Notes"))
                 supplier.Notes = GetString(row, headers, "Notes");
+            if (Set("Contractor"))
+                supplier.IsContractor = GetString(row, headers, "Contractor").Trim().ToLowerInvariant() is "yes" or "true" or "y" or "1";
+            if (Set("Contractor Type"))
+                supplier.ContractorKind = Enum.TryParse<ContractorKind>(GetString(row, headers, "Contractor Type").Trim(), true, out var kind)
+                    ? kind
+                    : ContractorKind.Person;
+            if (Set("Tax First Name"))
+                supplier.TaxGivenName = GetString(row, headers, "Tax First Name");
+            if (Set("Tax Last Name"))
+                supplier.TaxSurname = GetString(row, headers, "Tax Last Name");
+            if (Set("Tax Legal Name"))
+                supplier.TaxLegalName = GetString(row, headers, "Tax Legal Name");
+            // The kind column is read first above, so a number in the same row is cleaned by the right rules.
+            if (Set("Tax Number"))
+                supplier.TaxNumber = ContractorDetails.Normalize(GetString(row, headers, "Tax Number"), supplier.ContractorKind, CraFormat.IsUnitedStates(data.Settings.Company.Country));
 
             if (existing == null)
                 data.Suppliers.Add(supplier);
@@ -4457,6 +4706,88 @@ Respond with ONLY a JSON array, one entry per product in the same order:
         }
     }
 
+    /// <summary>The direction a Type word means, ignoring case and anything but letters, or null for a word that is not one.</summary>
+    private static OwnerMoneyDirection? OwnerMoneyDirectionFromWord(string? word)
+    {
+        var letters = new string((word ?? "").Where(char.IsAsciiLetter).ToArray()).ToLowerInvariant();
+        if (letters == "in") return OwnerMoneyDirection.In;
+        if (letters == "out" || letters.Contains("draw")) return OwnerMoneyDirection.Out;
+        if (letters.Contains("contribut") || letters.Contains("deposit")) return OwnerMoneyDirection.In;
+        return null;
+    }
+
+    /// <summary>Money the owner put in or took out. The amount is stored positive, and the Type word or else the sign of the amount gives the direction.</summary>
+    private void ImportOwnerMoney(CompanyData data, List<string> headers, List<List<object?>> rows, ImportOptions? options = null)
+    {
+        var takenIds = TakenIds(data.OwnerMoney.Select(o => o.Id), headers, rows, "ID");
+
+        foreach (var row in rows)
+        {
+            var id = GetString(row, headers, "ID");
+            var amount = GetDecimal(row, headers, "Amount");
+
+            // Owner money must be above zero, so an unreadable or empty amount is not a row, unless an update sheet has no Amount column.
+            var hasAmount = headers.Contains("Amount");
+            if (amount == 0 && (hasAmount || string.IsNullOrWhiteSpace(id) || !data.OwnerMoney.Any(o => o.Id == id)))
+                continue;
+
+            var typeWord = GetString(row, headers, "Type");
+            var direction = OwnerMoneyDirectionFromWord(typeWord);
+
+            // A Type word that means neither way is left out rather than guessed from the sign.
+            if (!string.IsNullOrWhiteSpace(typeWord) && direction == null)
+                continue;
+
+            if (IsUndatedNewRow(headers, "Date", GetNullableDateTime(row, headers, "Date") ?? DateTime.MinValue,
+                    !string.IsNullOrWhiteSpace(id) && data.OwnerMoney.Any(o => o.Id == id)))
+                continue;
+
+            if (string.IsNullOrWhiteSpace(id))
+                id = new IdGenerator(data).NextOwnerMoneyId(takenIds);
+
+            var existing = data.OwnerMoney.FirstOrDefault(o => o.Id == id);
+            if (options?.SkipExistingRecords == true && existing != null) { options.SkippedCount++; continue; }
+
+            var entry = existing ?? new OwnerMoneyEntry
+            {
+                Currency = CompanyCurrency(data),
+                Date = DateTime.Today,
+                ImportSource = options?.ImportSource
+            };
+
+            bool Has(string column) => headers.Contains(column);
+
+            entry.Id = id;
+            if (hasAmount)
+                entry.Amount = Math.Abs(amount);
+            if (direction.HasValue)
+                entry.Direction = direction.Value;
+            else if (amount < 0)
+                entry.Direction = OwnerMoneyDirection.Out;
+            else if (existing == null)
+                entry.Direction = OwnerMoneyDirection.In;
+            if (Has("Date"))
+                entry.Date = GetNullableDateTime(row, headers, "Date") ?? entry.Date;
+            if (Has("Description"))
+                entry.Description = GetString(row, headers, "Description");
+            if (Has("Currency") && !string.IsNullOrWhiteSpace(GetString(row, headers, "Currency")))
+                entry.Currency = GetString(row, headers, "Currency").Trim().ToUpperInvariant();
+            if (Has("Notes"))
+                entry.Notes = GetString(row, headers, "Notes");
+
+            entry.UpdatedAt = DateTime.UtcNow;
+            if (existing == null)
+            {
+                entry.CreatedAt = DateTime.UtcNow;
+                data.OwnerMoney.Add(entry);
+            }
+            else if (options != null)
+            {
+                options.UpdatedCount++;
+            }
+        }
+    }
+
     /// <summary>
     /// Reads a yes/no cell. Excel gives a real bool, a CSV gives whatever was typed, and the
     /// app's own export writes True/False, so all three have to be understood.
@@ -4507,6 +4838,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
 
             var existing = data.Revenues.FirstOrDefault(s => s.Id == id);
             if (options?.SkipExistingRecords == true && existing != null) { options.SkippedCount++; continue; }
+            if (SkipsForFiledPeriod(options, data, existing != null && FiledPeriodLock.IsLocked(data, existing.Date), date)) continue;
 
             var revenue = existing ?? new Revenue { ImportSource = options?.ImportSource };
             var invoiceBefore = existing?.InvoiceId;
@@ -5646,6 +5978,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             case SpreadsheetSheetType.RentalRecords: c.Rental = Math.Max(c.Rental, IdGenerator.HighestNumber(ids, "RNT-")); break;
             case SpreadsheetSheetType.Returns: c.Return = Math.Max(c.Return, IdGenerator.HighestNumber(ids, "RET-")); break;
             case SpreadsheetSheetType.LostDamaged: c.LostDamaged = Math.Max(c.LostDamaged, IdGenerator.HighestNumber(ids, "LOST-")); break;
+            case SpreadsheetSheetType.OwnerMoney: c.OwnerMoney = Math.Max(c.OwnerMoney, IdGenerator.HighestNumber(ids, "OWN-")); break;
         }
     }
 

@@ -29,6 +29,13 @@ public class Payment : IRecord
     public string RevenueId { get; set; } = string.Empty;
 
     /// <summary>
+    /// Shared by the payments that one customer payment was split into across several invoices.
+    /// Null for a payment recorded alone.
+    /// </summary>
+    [JsonPropertyName("groupId")]
+    public string? GroupId { get; set; }
+
+    /// <summary>
     /// Customer ID.
     /// </summary>
     [JsonPropertyName("customerId")]
@@ -157,6 +164,13 @@ public class Payment : IRecord
     /// </summary>
     [JsonPropertyName("isCreditNote")]
     public bool IsCreditNote { get; set; }
+
+    /// <summary>
+    /// True when this credit note writes off what the customer still owes as bad debt. Always also
+    /// IsRefund and IsCreditNote, so it moves no money and is never matched to a bank line.
+    /// </summary>
+    [JsonPropertyName("isBadDebt")]
+    public bool IsBadDebt { get; set; }
 
     /// <summary>
     /// Local Payment.Id of the original payment this refund offsets, when known.

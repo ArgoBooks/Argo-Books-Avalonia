@@ -1,3 +1,4 @@
+using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.ViewModels;
 using Xunit;
@@ -66,5 +67,24 @@ public class CustomerModalsViewModelTests : ModalViewModelTestBase
         await vm.SaveEditedCustomerAsync();
 
         Assert.Equal("Jane", Assert.Single(Company.Customers).Name);
+    }
+
+    [Fact]
+    public void CustomerStatusFilter_OffersNoBanned()
+    {
+        Assert.Equal(["All", "Active", "Inactive"], new CustomerModalsViewModel().CustomerStatusOptions);
+    }
+
+    [Fact]
+    public async Task SaveEdited_KeepsAnInactiveCustomerInactive()
+    {
+        Company.Customers.Add(new Customer { Id = "CUS-001", Name = "Jane Doe", Status = EntityStatus.Inactive });
+        var vm = new CustomerModalsViewModel();
+
+        vm.OpenEditModal(new CustomerDisplayItem { Id = "CUS-001", Name = "Jane Doe" });
+        vm.ModalNotes = "Moved away";
+        await vm.SaveEditedCustomerAsync();
+
+        Assert.Equal(EntityStatus.Inactive, Assert.Single(Company.Customers).Status);
     }
 }

@@ -1,4 +1,6 @@
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.Mileage;
+using ArgoBooks.Core.Services.Mileage;
 using ArgoBooks.Core.Services.Sync;
 using Xunit;
 
@@ -190,5 +192,118 @@ public class CaptureIngestServiceTests
 
         Assert.Equal(2, data.Expenses.Count);
         Assert.Equal(2, data.IngestedScanUids.Count);
+    }
+
+    private static CapturedTransaction NewTripDto(decimal distance = 12.35m, string whereTo = "Client office") => new()
+    {
+        Date = new DateTime(2026, 6, 3),
+        ScanUid = "abc",
+        Trip = new CapturedTrip
+        {
+            Date = new DateTime(2026, 6, 3, 14, 30, 0),
+            WhereTo = whereTo,
+            Purpose = "Site visit",
+            Distance = distance
+        }
+    };
+
+    [Fact]
+    public void PhoneTrip_IsAddedAsATrip()
+    {
+        var data = NewCompany();
+
+        var id = CaptureIngestService.Ingest(data, NewTripDto());
+
+        Assert.Equal("TRIP-00001", id);
+        var trip = Assert.Single(data.Trips);
+        Assert.Equal("TRIP-00001", trip.Id);
+        Assert.Equal(12.4m, trip.Distance);
+        Assert.Equal("abc", trip.PhoneUid);
+        Assert.Equal(new DateTime(2026, 6, 3), trip.Date);
+        Assert.Equal("Client office", trip.WhereTo);
+        Assert.Equal("Site visit", trip.Purpose);
+        Assert.Empty(data.Expenses);
+        Assert.Empty(data.Revenues);
+        Assert.Empty(data.Receipts);
+        Assert.Contains("abc", data.IngestedScanUids);
+    }
+
+    [Fact]
+    public void PhoneTrip_SentTwice_IsAddedOnce()
+    {
+        var data = NewCompany();
+        CaptureIngestService.Ingest(data, NewTripDto());
+
+        Assert.Null(CaptureIngestService.Ingest(data, NewTripDto()));
+        Assert.Single(data.Trips);
+
+        // The list of ingested ids drops its oldest once it is full, and the trip still knows the phone's id.
+        data.IngestedScanUids.Remove("abc");
+
+        Assert.Null(CaptureIngestService.Ingest(data, NewTripDto()));
+        Assert.Single(data.Trips);
+    }
+
+    [Theory]
+    [InlineData(0, "Client office")]
+    [InlineData(12.4, " ")]
+    public void PhoneTrip_WithNoDistance_IsRejected(decimal distance, string whereTo)
+    {
+        var data = NewCompany();
+
+        Assert.Throws<ArgumentException>(() => CaptureIngestService.Ingest(data, NewTripDto(distance, whereTo)));
+
+        Assert.Empty(data.Trips);
+        Assert.Empty(data.Cars);
+        Assert.Empty(data.Expenses);
+        Assert.Empty(data.IngestedScanUids);
+    }
+
+    [Fact]
+    public void IngestTrip_UsesTheMainCar()
+    {
+        var data = NewCompany();
+        var truck = new Car { Id = "CAR-00001", Name = "Truck", Kind = CarKind.Business };
+        var van = new Car { Id = "CAR-00002", Name = "Van", Kind = CarKind.Business };
+        data.Cars.AddRange([truck, van]);
+        data.Trips.Add(new Trip { Id = "TRIP-00001", CarId = truck.Id, Date = new DateTime(2026, 1, 5), Distance = 10m });
+        data.Trips.Add(new Trip { Id = "TRIP-00002", CarId = van.Id, Date = new DateTime(2026, 5, 5), Distance = 10m });
+
+        var id = CaptureIngestService.Ingest(data, NewTripDto());
+
+        var trip = Assert.Single(data.Trips, t => t.Id == id);
+        Assert.Equal(van.Id, trip.CarId);
+        Assert.Null(trip.DriverEmployeeId);
+        Assert.Equal("You", MileageLog.DriverName(data, trip));
+        Assert.Equal(2, data.Cars.Count);
+    }
+
+    [Fact]
+    public void IngestTrip_MakesMyCar_WhenNoneExist()
+    {
+        var data = NewCompany();
+
+        CaptureIngestService.Ingest(data, NewTripDto());
+
+        var car = Assert.Single(data.Cars);
+        Assert.Equal("My car", car.Name);
+        Assert.Equal(CarKind.Business, car.Kind);
+        Assert.Equal(car.Id, Assert.Single(data.Trips).CarId);
+    }
+
+    [Fact]
+    public void IngestTrip_MakesMyCar_WhenOnlyPersonalCarsExist()
+    {
+        var data = NewCompany();
+        var civic = new Car { Id = "CAR-00001", Name = "Civic", Kind = CarKind.Personal, OwnerName = "Sam Lee" };
+        data.Cars.Add(civic);
+
+        var id = CaptureIngestService.Ingest(data, NewTripDto());
+
+        var trip = Assert.Single(data.Trips, t => t.Id == id);
+        var car = MileageLog.CarOf(data, trip);
+        Assert.NotSame(civic, car);
+        Assert.Equal(("My car", CarKind.Business), (car!.Name, car.Kind));
+        Assert.Equal("You", MileageLog.DriverName(data, trip));
     }
 }

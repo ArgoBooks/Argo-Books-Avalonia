@@ -29,7 +29,7 @@ public class NavigationRouteTests
         return dir ?? throw new DirectoryNotFoundException("ArgoBooks.sln not found above the test output directory");
     }
 
-    private static HashSet<string> Registered()
+    internal static HashSet<string> Registered()
     {
         string app = File.ReadAllText(Path.Combine(RepoRoot(), "ArgoBooks", "App.axaml.cs"));
 

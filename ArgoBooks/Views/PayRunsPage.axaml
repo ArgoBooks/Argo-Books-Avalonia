@@ -193,8 +193,9 @@
                                                     </Button>
                                                     <!-- Void writes a reversing run rather than deleting: a stub may
                                                          already be in someone's hands. -->
-                                                    <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Void'}"
-                                                            IsEnabled="{Binding IsApproved}"
+                                                    <Button Classes="icon-button" ToolTip.Tip="{Binding VoidTip}"
+                                                            ToolTip.ShowOnDisabled="True"
+                                                            IsEnabled="{Binding CanVoid}"
                                                             Command="{Binding $parent[ItemsControl].((vm:PayRunsPageViewModel)DataContext).VoidRunCommand}"
                                                             CommandParameter="{Binding}">
                                                         <PathIcon Data="{x:Static icons:Icons.Close}" Width="16" Height="16" />

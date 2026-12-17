@@ -131,9 +131,27 @@ public class CompanySettings
     [JsonPropertyName("bankCategoryRules")]
     public List<BankMatching.BankCategoryRule> BankCategoryRules { get; set; } = [];
 
+    /// <summary>
+    /// The colour of each customer tag, by tag name, matched ignoring case. A tag missing here is
+    /// gray. Entries stay when no customer uses the tag, so a tag added back keeps its colour.
+    /// </summary>
+    [JsonPropertyName("customerTagColors")]
+    public Dictionary<string, CustomerTagColor> CustomerTagColors { get; set; } = [];
+
     /// <summary>Logos replaced since documents went out under them. See <see cref="RetiredLogo"/>.</summary>
     [JsonPropertyName("retiredLogos")]
     public List<RetiredLogo> RetiredLogos { get; set; } = [];
+
+    /// <summary>The product that paid-back mileage is booked to, kept by id so a rename does not lose it.</summary>
+    [JsonPropertyName("mileageProductId")]
+    public string? MileageProductId { get; set; }
+
+    [JsonPropertyName("mileageCategoryId")]
+    public string? MileageCategoryId { get; set; }
+
+    /// <summary>Paid back per distance unit in countries other than Canada and the United States, which have their own published rates.</summary>
+    [JsonPropertyName("mileageRate")]
+    public decimal? MileageRate { get; set; }
 }
 
 /// <summary>
@@ -250,6 +268,10 @@ public class CompanyInfo
     /// </summary>
     [JsonPropertyName("quebecIdentificationNumber")]
     public string? QuebecIdentificationNumber { get; set; }
+
+    /// <summary>The US employer identification number, digits only.</summary>
+    [JsonPropertyName("ein")]
+    public string? Ein { get; set; }
 
     /// <summary>
     /// How often CRA expects the deductions, which it assigns and tells the employer rather than

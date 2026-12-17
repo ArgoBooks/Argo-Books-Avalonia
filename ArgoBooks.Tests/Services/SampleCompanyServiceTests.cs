@@ -2,6 +2,8 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Assets;
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Services.Contractors;
+using Mileage = ArgoBooks.Core.Services.Mileage;
 using ArgoBooks.Core.Services.Payroll;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
@@ -639,6 +641,193 @@ public class SampleCompanyServiceTests
 
         Assert.Equal(1130m, data.Invoices[0].Balance);
         Assert.Equal(RevenuePaymentStatus.Unpaid, data.Revenues[0].PaymentStatus);
+    }
+
+    #endregion
+
+    #region Sample owner money and loans
+
+    private static CompanyData WithOneYearOfSales()
+    {
+        var data = new CompanyData();
+        data.Settings.Localization.Currency = "CAD";
+        data.Revenues.Add(new Revenue { Id = "REV-001", Date = new DateTime(2026, 1, 10), Total = 500m });
+        data.Expenses.Add(new Expense { Id = "PUR-001", Date = new DateTime(2026, 11, 20), Total = 100m });
+        return data;
+    }
+
+    private static CompanyData WithSampleMileage()
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Name = "TechFlow Solutions";
+        data.Settings.Company.Country = "Canada";
+        data.Settings.Localization.Currency = "CAD";
+        data.Employees.AddRange(ImportedEmployees());
+        SampleCompanyService.AddSampleEmployeeCar(data, Covered);
+        SampleCompanyService.AddSamplePayroll(data, Covered);
+        SampleCompanyService.AddSampleTrips(data, Covered);
+        SampleCompanyService.FitSampleOdometers(data);
+        return data;
+    }
+
+    [Fact]
+    public void Sample_HasTwoBusinessCarsAndAnEmployeesCar()
+    {
+        var data = WithSampleMileage();
+
+        Assert.Equal(["Ford F-150", "Toyota RAV4"], data.Cars.Where(c => c.Kind == ArgoBooks.Core.Models.Mileage.CarKind.Business).Select(c => c.Name));
+        Assert.All(data.Cars.Where(c => c.Kind == ArgoBooks.Core.Models.Mileage.CarKind.Business),
+            car => Assert.Contains(data.Trips, t => t.CarId == car.Id));
+        var civic = Assert.Single(data.Cars, c => c.Name == "Honda Civic");
+        Assert.Equal(ArgoBooks.Core.Models.Mileage.CarKind.Personal, civic.Kind);
+        var owner = Assert.Single(data.Employees, e => e.Id == civic.OwnerEmployeeId);
+        Assert.False(owner.IsArchived);
+        Assert.Equal(owner.Name, civic.OwnerName);
+    }
+
+    [Fact]
+    public void Sample_HasMileagePaidOnAPayRun_PaidBack_AndOwed()
+    {
+        var data = WithSampleMileage();
+        var civic = data.Cars.Single(c => c.Name == "Honda Civic");
+        var trips = data.Trips.Where(t => t.CarId == civic.Id).ToList();
+
+        Assert.InRange(trips.Count, 9, 11);
+        var onPayRun = trips.Where(t => data.PayRuns.Any(r => r.Lines.Any(l => l.MileageTrips.Any(p => p.TripId == t.Id)))).ToList();
+        var paidBack = trips.Where(t => !string.IsNullOrEmpty(t.PaidByExpenseId)).ToList();
+        var owed = trips.Where(t => Mileage.MileagePayback.IsOwed(data, t)).ToList();
+
+        Assert.NotEmpty(onPayRun);
+        Assert.NotEmpty(paidBack);
+        Assert.InRange(owed.Count, 2, 3);
+        Assert.Equal(trips.Count, onPayRun.Count + paidBack.Count + owed.Count);
+        Assert.All(onPayRun.Concat(paidBack), t => Assert.True(Mileage.MileagePayback.IsPaid(data, t)));
+        Assert.Contains(data.Expenses, e => e.Id == paidBack[0].PaidByExpenseId);
+        Assert.True(owed.Min(t => t.Date) > paidBack.Max(t => t.Date));
+        Assert.All(trips, t => Assert.True(t.Date <= Covered));
+    }
+
+    [Fact]
+    public void Sample_CombinedBusinessUseIsNear70Percent()
+    {
+        var data = WithSampleMileage();
+
+        var years = data.Trips.Where(t => data.Cars.Single(c => c.Id == t.CarId).Kind == ArgoBooks.Core.Models.Mileage.CarKind.Business)
+            .Select(t => t.Date.Year).Distinct().ToList();
+        Assert.NotEmpty(years);
+        Assert.All(years, y => Assert.InRange(Mileage.MileageLog.For(data, y).BusinessPercent!.Value, 60m, 80m));
+    }
+
+    [Fact]
+    public void TimeShift_RefitsTheOdometerReadings()
+    {
+        var data = WithOneYearOfSales();
+        SampleCompanyService.AddSampleTrips(data, new DateTime(2025, 6, 30));
+        SampleCompanyService.FitSampleOdometers(data);
+
+        SampleCompanyService.TimeShiftSampleData(data);
+
+        var years = data.Trips.Select(t => t.Date.Year).Distinct().Order().ToList();
+        foreach (var car in data.Cars.Where(c => c.Kind == ArgoBooks.Core.Models.Mileage.CarKind.Business))
+        {
+            var rows = data.MileageYears.Where(y => y.CarId == car.Id).ToList();
+            Assert.Equal(data.Trips.Where(t => t.CarId == car.Id).Select(t => t.Date.Year).Distinct().Order(), rows.Select(y => y.Year));
+            for (var i = 1; i < rows.Count; i++)
+                Assert.Equal(rows[i - 1].OdometerEnd, rows[i].OdometerStart);
+        }
+        Assert.All(years, y => Assert.False(Mileage.MileageLog.For(data, y).TripsExceedReadings));
+        Assert.All(years, y => Assert.InRange(Mileage.MileageLog.For(data, y).BusinessPercent!.Value, 69.5m, 70.5m));
+
+        var before = data.MileageYears.Select(y => (y.Year, y.OdometerStart, y.OdometerEnd)).ToList();
+        SampleCompanyService.FitSampleOdometers(data);
+        Assert.Equal(before, data.MileageYears.Select(y => (y.Year, y.OdometerStart, y.OdometerEnd)));
+    }
+
+    [Fact]
+    public void SampleOwnerMoney_AddsAnOpeningInvestmentAndADrawEachFinishedQuarter()
+    {
+        var data = WithOneYearOfSales();
+
+        SampleCompanyService.AddSampleOwnerMoney(data, new DateTime(2026, 11, 20));
+
+        var opening = data.OwnerMoney.First();
+        Assert.Equal(OwnerMoneyDirection.In, opening.Direction);
+        Assert.Equal(new DateTime(2026, 1, 10), opening.Date);
+        Assert.Equal(
+            [new DateTime(2026, 3, 31), new DateTime(2026, 6, 30), new DateTime(2026, 9, 30)],
+            data.OwnerMoney.Where(o => o.Direction == OwnerMoneyDirection.Out).Select(o => o.Date));
+        Assert.All(data.OwnerMoney, o => Assert.Equal("CAD", o.Currency));
+        Assert.Equal(data.OwnerMoney.Count, data.OwnerMoney.Select(o => o.Id).Distinct().Count());
+    }
+
+    [Fact]
+    public void SampleLoans_AddATermLoanAndALineOfCredit_WithTheirInterestAsExpenses()
+    {
+        var data = WithOneYearOfSales();
+
+        SampleCompanyService.AddSampleLoans(data, new DateTime(2026, 11, 20));
+
+        Assert.Equal(2, data.Loans.Count);
+        Assert.All(data.Loans, loan =>
+        {
+            var entries = data.LoanEntries.Where(e => e.LoanId == loan.Id).OrderBy(e => e.Date).ToList();
+            Assert.Equal(LoanEntryKind.Borrowed, entries[0].Kind);
+            Assert.Contains(entries, e => e.Kind == LoanEntryKind.Payment);
+            Assert.All(entries, e => Assert.True(e.Date <= new DateTime(2026, 11, 20)));
+            Assert.True(entries.Sum(e => e.OwedChange) >= 0m);
+            Assert.All(entries.Where(e => e.Kind == LoanEntryKind.Payment), e =>
+            {
+                Assert.True(e.Interest > 0m && e.Interest < e.Amount);
+                Assert.Equal(e.Interest, data.Expenses.Single(x => x.Id == e.InterestExpenseId).Total);
+            });
+        });
+    }
+
+    [Fact]
+    public void AddSampleContractors_GivesTheWindowSlipsToShow()
+    {
+        var data = WithOneYearOfSales();
+        var company = data.Settings.Company;
+        company.Name = "Sample Company";
+        company.Address = "1 Main St";
+        company.City = "Toronto";
+        company.ProvinceState = "ON";
+        company.PostalCode = "M5V 1A1";
+        company.Country = "Canada";
+        company.PayrollAccountNumber = "123456789RP0001";
+        company.PayrollContactName = "Alex Morgan";
+        company.PayrollContactPhone = "5551000000";
+        company.PayrollContactEmail = "payroll@samplecompany.com";
+        var reference = new DateTime(2026, 11, 20);
+
+        SampleCompanyService.AddSampleContractors(data, reference);
+        var expenseCount = data.Expenses.Count;
+        SampleCompanyService.AddSampleContractors(data, reference);
+
+        Assert.Equal(expenseCount, data.Expenses.Count);
+        Assert.Equal(2, data.Suppliers.Count(s => s.IsContractor));
+        var totals = ContractorTotals.ForYear(data, reference.Year);
+        Assert.Equal(["Jordan Lee Design", "Northline IT Services"], totals.Select(t => t.Supplier.Name));
+        Assert.Equal(1950m, totals[0].Amount);
+        Assert.Empty(T4AService.Validate(T4AService.Build(data, reference.Year)));
+    }
+
+    [Fact]
+    public void TimeShiftSampleData_MovesOwnerMoneyAndLoanEntries()
+    {
+        var data = WithOneYearOfSales();
+        SampleCompanyService.AddSampleOwnerMoney(data, new DateTime(2026, 11, 20));
+        SampleCompanyService.AddSampleLoans(data, new DateTime(2026, 11, 20));
+        var ownerDate = data.OwnerMoney[0].Date;
+        var loanDate = data.LoanEntries[0].Date;
+        var offset = DateTime.Today.AddDays(-1) - new DateTime(2026, 11, 20);
+
+        Assert.True(SampleCompanyService.TimeShiftSampleData(data));
+
+        Assert.Equal(ownerDate + offset, data.OwnerMoney[0].Date);
+        Assert.Equal(loanDate + offset, data.LoanEntries[0].Date);
+        Assert.All(data.LoanEntries.Where(e => e.InterestExpenseId != null), e =>
+            Assert.Equal(e.Date, data.Expenses.Single(x => x.Id == e.InterestExpenseId).Date));
     }
 
     #endregion

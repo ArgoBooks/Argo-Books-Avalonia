@@ -204,7 +204,18 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
 
     public string? AssetClassHint => AssetCcaChoice((ModalDate ?? DateTimeOffset.Now).Date) is { } choice ? CanadianAssetRates.Describe(choice) : null;
 
-    partial void OnModalDateChanged(DateTimeOffset? value) => OnPropertyChanged(nameof(AssetClassHint));
+    partial void OnModalDateChanged(DateTimeOffset? value)
+    {
+        OnPropertyChanged(nameof(AssetClassHint));
+        RefreshModalDateError();
+    }
+
+    /// <summary>The red label under the date when it falls in a filed sales tax period, or null.</summary>
+    [ObservableProperty]
+    private string? _modalDateError;
+
+    /// <summary>Recomputes the label from the current date, so it also shows when a modal opens on a date that did not change.</summary>
+    protected void RefreshModalDateError() => ModalDateError = FiledPeriodText.FormError(App.CompanyManager?.CompanyData, ModalDate);
 
     /// <summary>Lists the asset types, each with its CRA class when the open company is in Canada.</summary>
     protected void PrepareAssetTypes()
@@ -282,9 +293,14 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     [ObservableProperty]
     private string? _counterpartyText;
 
+    /// <summary>Shown on the sale form when the chosen customer has a red tag.</summary>
+    [ObservableProperty]
+    private string? _customerTagWarning;
+
     // Called when SelectedCounterparty changes - allows derived classes to notify alias properties
     partial void OnSelectedCounterpartyChanged(CounterpartyOption? value)
     {
+        CustomerTagWarning = IsRevenue ? RedTagWarning.For(App.CompanyManager?.CompanyData, value?.Id) : null;
         OnCounterpartyChanged(value);
     }
 
@@ -785,6 +801,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         IsEditMode = false;
         ModalTitle = $"Add {TransactionTypeName}";
         SaveButtonText = $"Add {TransactionTypeName}";
+        RefreshModalDateError();
         IsAddEditModalOpen = true;
     }
 
@@ -814,6 +831,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         SaveButtonText = $"Add {TransactionTypeName}";
         var billTermDays = ModalBillDueDate is { } due && ModalDate is { } date ? Math.Max(0, (due.Date - date.Date).Days) : 0;
         ModalDate = DateTimeOffset.Now;
+        RefreshModalDateError();
         // A copy of a bill is a new bill, still to pay and due as long after its date as the original was.
         if (IsEditingBill)
         {
@@ -857,6 +875,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         ModalBillDueDate = null;
         ModalBillPaidDate = null;
         ModalDate = new DateTimeOffset(transaction.Date);
+        RefreshModalDateError();
         var productId = transaction.LineItems.FirstOrDefault()?.ProductId;
         var product = productId != null ? App.CompanyManager?.CompanyData?.GetProduct(productId) : null;
         SelectedCategory = CategoryOptions.FirstOrDefault(c => c.Id == product?.CategoryId);
@@ -1119,6 +1138,9 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     [RelayCommand]
     protected async Task SaveTransactionAsync()
     {
+        RefreshModalDateError();
+        if (ModalDateError != null) return;
+
         ClearValidationErrors();
         HasSaveError = false;
         SaveErrorMessage = string.Empty;
@@ -2103,12 +2125,15 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     private static bool MovesStock(CompanyData data, LineItem line) =>
         line.IsStockPurchase || (line.ProductId != null && data.GetProduct(line.ProductId)?.TrackInventory == true);
 
-    private (List<Transaction> Targets, int MadeElsewhere) BulkTargets(CompanyData data, IReadOnlyCollection<string> ids)
+    private (List<Transaction> Targets, int MadeElsewhere, int Locked) BulkTargets(CompanyData data, IReadOnlyCollection<string> ids, bool deleting = false)
     {
         var madeElsewhere = MadeElsewhere(data);
         var selected = BulkRecords(data).Where(r => ids.Contains(r.Id)).ToList();
-        var targets = selected.Where(r => !madeElsewhere(r)).ToList();
-        return (targets, selected.Count - targets.Count);
+        var editable = selected.Where(r => !madeElsewhere(r)).ToList();
+        // Deleting also removes the sale's returns with their refunds, so a filed refund locks it too.
+        var targets = editable.Where(r => !FiledPeriodLock.IsLocked(data, r.Date)
+            && !(deleting && FiledPeriodLock.TransactionReturnsLockingFiling(data, r.Id) != null)).ToList();
+        return (targets, selected.Count - editable.Count, editable.Count - targets.Count);
     }
 
     // A return and its refund point at the record's lines and its customer or supplier, so those stay as they were while it has one.
@@ -2125,7 +2150,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         var product = data?.GetProduct(productId);
         if (data == null || product == null || product.TrackInventory) return BulkEditResult.Nothing;
 
-        var (targets, madeElsewhere) = BulkTargets(data, ids);
+        var (targets, madeElsewhere, locked) = BulkTargets(data, ids);
         var withReturn = RemoveReturned(data, targets);
         var notOneLine = 0;
         var movesStock = 0;
@@ -2149,7 +2174,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         }
 
         if (edits.Count == 0)
-            return new BulkEditResult(0, unchanged, madeElsewhere, notOneLine, movesStock, null, withReturn);
+            return new BulkEditResult(0, unchanged, madeElsewhere, notOneLine, movesStock, null, withReturn, locked);
 
         void Apply(bool toNew)
         {
@@ -2173,7 +2198,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         App.CompanyManager?.MarkAsChanged();
         RaiseTransactionSaved();
         TrackBulkEdit("product", edits.Count);
-        return new BulkEditResult(edits.Count, unchanged, madeElsewhere, notOneLine, movesStock, action, withReturn);
+        return new BulkEditResult(edits.Count, unchanged, madeElsewhere, notOneLine, movesStock, action, withReturn, locked);
     }
 
     /// <summary>Gives each record the supplier or customer, or none when <paramref name="counterpartyId"/> is null, and its receipts follow.</summary>
@@ -2182,12 +2207,12 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         var data = App.CompanyManager?.CompanyData;
         if (data == null) return BulkEditResult.Nothing;
 
-        var (targets, madeElsewhere) = BulkTargets(data, ids);
+        var (targets, madeElsewhere, locked) = BulkTargets(data, ids);
         var withReturn = RemoveReturned(data, targets);
         var changed = targets.Where(r => CounterpartyIdOf(r) != counterpartyId).ToList();
         var unchanged = targets.Count - changed.Count;
         if (changed.Count == 0)
-            return new BulkEditResult(0, unchanged, madeElsewhere, 0, 0, null, withReturn);
+            return new BulkEditResult(0, unchanged, madeElsewhere, 0, 0, null, withReturn, locked);
 
         var before = changed.Select(CounterpartyIdOf).ToList();
 
@@ -2213,7 +2238,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         App.CompanyManager?.MarkAsChanged();
         RaiseTransactionSaved();
         TrackBulkEdit(IsExpenseForm ? "supplier" : "customer", changed.Count);
-        return new BulkEditResult(changed.Count, unchanged, madeElsewhere, 0, 0, action, withReturn);
+        return new BulkEditResult(changed.Count, unchanged, madeElsewhere, 0, 0, action, withReturn, locked);
     }
 
     /// <summary>Deletes each record the way deleting it alone would, as one undo step.</summary>
@@ -2222,9 +2247,9 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         var data = App.CompanyManager?.CompanyData;
         if (data == null) return BulkEditResult.Nothing;
 
-        var (targets, madeElsewhere) = BulkTargets(data, ids);
+        var (targets, madeElsewhere, locked) = BulkTargets(data, ids, deleting: true);
         if (targets.Count == 0)
-            return new BulkEditResult(0, 0, madeElsewhere, 0, 0, null);
+            return new BulkEditResult(0, 0, madeElsewhere, 0, 0, null, 0, locked);
 
         var receipts = targets.Select(r => data.Receipts.Where(x => x.TransactionId == r.Id).ToList()).ToList();
         var lost = targets.Select(r => data.LostDamagedFor(r.Id, IsExpenseForm)).ToList();
@@ -2282,7 +2307,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         App.CompanyManager?.MarkAsChanged();
         RaiseTransactionDeleted();
         TrackBulkEdit("delete", targets.Count);
-        return new BulkEditResult(targets.Count, 0, madeElsewhere, 0, 0, action);
+        return new BulkEditResult(targets.Count, 0, madeElsewhere, 0, 0, action, 0, locked);
     }
 
     private void TrackBulkEdit(string change, int count) =>

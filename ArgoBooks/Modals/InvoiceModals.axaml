@@ -131,6 +131,17 @@
                                     <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                         <StackPanel Margin="16" Spacing="16">
 
+                                            <!-- A red tag on the customer, such as one the business has decided not to serve -->
+                                            <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="8,6"
+                                                    IsVisible="{Binding CustomerTagWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                                <Grid ColumnDefinitions="Auto,6,*">
+                                                    <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Warning}" Width="12" Height="12" VerticalAlignment="Top" Margin="0,2,0,0"
+                                                              Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding CustomerTagWarning}" FontSize="12" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                                </Grid>
+                                            </Border>
+
                                             <Border IsVisible="{Binding !IsPortalReady}"
                                                     Background="{DynamicResource SurfaceAltBrush}"
                                                     BorderBrush="{DynamicResource BorderBrush}"
@@ -228,6 +239,9 @@
                                                     </StackPanel>
                                                 </Border>
                                             </StackPanel>
+
+                                            <TextBlock Text="{Binding ModalIssueDateError}" FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap"
+                                                       IsVisible="{Binding ModalIssueDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
                                             <!-- Validation / send errors -->
                                             <Border Background="{DynamicResource ErrorLightBrush}" BorderBrush="{DynamicResource ErrorBrush}"
@@ -540,17 +554,22 @@
                                                             Orientation="Horizontal"
                                                             Spacing="4"
                                                             VerticalAlignment="Top"
-                                                            IsVisible="{Binding CanEditPayment}">
+                                                            IsVisible="{Binding CanDeletePayment}">
                                                     <Button Classes="icon-button"
-                                                            ToolTip.Tip="{loc:Loc 'Edit Payment'}"
+                                                            IsVisible="{Binding CanEditPayment}"
+                                                            ToolTip.Tip="{Binding EditTip}"
+                                                            ToolTip.ShowOnDisabled="True"
+                                                            IsEnabled="{Binding !IsLocked}"
                                                             AutomationProperties.Name="{loc:Loc 'Edit Payment'}"
                                                             Command="{Binding $parent[ItemsControl].((vm:InvoiceModalsViewModel)DataContext).EditHistoryPaymentCommand}"
                                                             CommandParameter="{Binding}">
                                                         <PathIcon Data="{x:Static icons:Icons.Edit}" Width="14" Height="14" />
                                                     </Button>
                                                     <Button Classes="icon-button danger"
-                                                            ToolTip.Tip="{loc:Loc 'Delete Payment'}"
-                                                            AutomationProperties.Name="{loc:Loc 'Delete Payment'}"
+                                                            ToolTip.Tip="{Binding DeleteTip}"
+                                                            ToolTip.ShowOnDisabled="True"
+                                                            IsEnabled="{Binding !IsLocked}"
+                                                            AutomationProperties.Name="{Binding DeleteLabel}"
                                                             Command="{Binding $parent[ItemsControl].((vm:InvoiceModalsViewModel)DataContext).DeleteHistoryPaymentCommand}"
                                                             CommandParameter="{Binding}">
                                                         <PathIcon Data="{x:Static icons:Icons.Delete}" Width="14" Height="14" />
@@ -578,6 +597,49 @@
                     </ScrollViewer>
                 </Grid>
             </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+
+        <!-- ======================= WRITE OFF MODAL ======================= -->
+        <controls:ModalOverlay IsOpen="{Binding IsWriteOffModalOpen}"
+                               ClosingCommand="{Binding CloseWriteOffModalCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="440">
+                    <Grid RowDefinitions="Auto,Auto,Auto">
+                        <controls:ModalHeader Grid.Row="0"
+                                              Title="{Binding WriteOffTitle}"
+                                              CloseCommand="{Binding CloseWriteOffModalCommand}" />
+
+                        <StackPanel Grid.Row="1" Margin="24" Spacing="16">
+                            <TextBlock Text="{Binding WriteOffMessage}"
+                                       FontSize="14"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="{loc:Loc Date}"
+                                           FontSize="13" FontWeight="Medium"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <DatePicker SelectedDate="{Binding WriteOffDate}"
+                                            MinYear="{Binding WriteOffMinDate}"
+                                            Classes="form-datepicker"
+                                            HorizontalAlignment="Stretch" />
+                                <TextBlock Text="{Binding WriteOffDateError}"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ErrorTextBrush}"
+                                           TextWrapping="Wrap"
+                                           IsVisible="{Binding WriteOffDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CloseWriteOffModalCommand}" />
+                                <Button Classes="primary-button" Content="{loc:Loc 'Write off'}" Command="{Binding ConfirmWriteOffCommand}"
+                                        IsEnabled="{Binding WriteOffDateError, Converter={x:Static ObjectConverters.IsNull}}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
             </controls:ModalOverlay.ModalContent>
         </controls:ModalOverlay>
     </Panel>

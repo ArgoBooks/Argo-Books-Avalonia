@@ -2,8 +2,10 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.Mileage;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.Mileage;
 
 namespace ArgoBooks.Core.Services.Sync;
 
@@ -33,9 +35,13 @@ public static class CaptureIngestService
     /// <c>Expense</c>/<c>Revenue</c> and its linked <c>Receipt</c>. Returns the created transaction id,
     /// or <c>null</c> when <see cref="CapturedTransaction.ScanUid"/> was already ingested previously
     /// (restart-safe de-dupe via <c>CompanyData.IngestedScanUids</c>) - in that case nothing is added.
+    /// A payload carrying a <see cref="CapturedTransaction.Trip"/> adds a trip to the mileage log instead.
     /// </summary>
     public static string? Ingest(CompanyData data, CapturedTransaction tx)
     {
+        if (tx.Trip != null)
+            return IngestTrip(data, tx.Trip, tx.ScanUid);
+
         if (tx.Total <= 0)
             throw new ArgumentException("Captured transaction total must be positive.", nameof(tx));
 
@@ -67,14 +73,50 @@ public static class CaptureIngestService
             ? IngestRevenue(data, tx, lineItems, amount, taxRate, unitPrice, description, companyCurrency)
             : IngestExpense(data, tx, lineItems, amount, taxRate, unitPrice, description, companyCurrency);
 
-        if (!string.IsNullOrEmpty(tx.ScanUid))
-        {
-            data.IngestedScanUids.Add(tx.ScanUid);
-            if (data.IngestedScanUids.Count > MaxTrackedScanUids)
-                data.IngestedScanUids.RemoveRange(0, data.IngestedScanUids.Count - MaxTrackedScanUids);
-        }
-
+        RecordScanUid(data, tx.ScanUid);
         return id;
+    }
+
+    /// <summary>Adds a phone trip to the main car with the user as the driver, or returns null when the phone's id was already added.</summary>
+    private static string? IngestTrip(CompanyData data, CapturedTrip trip, string scanUid)
+    {
+        var distance = MileageLog.RoundDistance(trip.Distance);
+        if (distance <= 0)
+            throw new ArgumentException("A trip's distance must be above zero.", nameof(trip));
+        if (string.IsNullOrWhiteSpace(trip.WhereTo) || string.IsNullOrWhiteSpace(trip.Purpose))
+            throw new ArgumentException("A trip needs where it went and what it was for.", nameof(trip));
+
+        // IngestedScanUids drops its oldest ids, and the trip itself keeps the phone's id for good.
+        if (!string.IsNullOrEmpty(scanUid)
+            && (data.IngestedScanUids.Contains(scanUid) || data.Trips.Any(t => t.PhoneUid == scanUid)))
+            return null;
+
+        var carId = MileageLog.EnsureMainCar(data).Id;
+        var id = new IdGenerator(data).NextTripId();
+        data.Trips.Add(new Trip
+        {
+            Id = id,
+            CarId = carId,
+            Date = trip.Date.Date,
+            WhereTo = trip.WhereTo.Trim(),
+            Purpose = trip.Purpose.Trim(),
+            Distance = distance,
+            PhoneUid = string.IsNullOrEmpty(scanUid) ? null : scanUid,
+            CreatedAt = DateTime.UtcNow
+        });
+
+        RecordScanUid(data, scanUid);
+        return id;
+    }
+
+    private static void RecordScanUid(CompanyData data, string scanUid)
+    {
+        if (string.IsNullOrEmpty(scanUid))
+            return;
+
+        data.IngestedScanUids.Add(scanUid);
+        if (data.IngestedScanUids.Count > MaxTrackedScanUids)
+            data.IngestedScanUids.RemoveRange(0, data.IngestedScanUids.Count - MaxTrackedScanUids);
     }
 
     private static string IngestExpense(

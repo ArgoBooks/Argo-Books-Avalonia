@@ -57,21 +57,37 @@ public static class SurveyPrompts
         && use is CompanyUse.NeverHadOne or CompanyUse.OpenAndEmpty;
 
     /// <summary>How long someone has had the app before a review is asked for.</summary>
-    public static readonly TimeSpan ReviewAfter = TimeSpan.FromDays(14);
+    public static readonly TimeSpan ReviewAfter = TimeSpan.FromDays(7);
 
     /// <summary>How many expenses, sales and invoices show the app is really in use.</summary>
-    public const int ReviewAfterRecords = 10;
+    public const int ReviewAfterRecords = 5;
+
+    /// <summary>How long after the first "Not now" the review is asked for the second and last time.</summary>
+    public static readonly TimeSpan ReviewAgainAfter = TimeSpan.FromDays(30);
 
     /// <summary>
-    /// Whether to ask for a review: once, of someone who has had the app a while and is plainly
-    /// using it. Asked any earlier it reaches people with nothing yet to say.
+    /// Whether to ask a regular user for a review, once more a month after the first "Not now" and never after that.
     /// </summary>
     public static bool ShouldAskForReview(
         ReviewPromptSettings prompt, DateTime? firstLaunchUtc, int records, bool isSampleCompany, DateTime nowUtc) =>
-        !prompt.Dismissed
-        && !prompt.Opened
+        !prompt.Opened
+        && !prompt.DismissedAgain
         && !isSampleCompany
         && records >= ReviewAfterRecords
         && firstLaunchUtc is { } first
-        && nowUtc - first >= ReviewAfter;
+        && nowUtc - first >= ReviewAfter
+        && (!prompt.Dismissed || prompt.DismissedUtc is { } declined && nowUtc - declined >= ReviewAgainAfter);
+
+    /// <summary>Records a "Not now": the first starts the month's wait, the second ends the asking.</summary>
+    public static void DeclineReview(ReviewPromptSettings prompt, DateTime nowUtc)
+    {
+        if (prompt.Dismissed)
+        {
+            prompt.DismissedAgain = true;
+            return;
+        }
+
+        prompt.Dismissed = true;
+        prompt.DismissedUtc = nowUtc;
+    }
 }

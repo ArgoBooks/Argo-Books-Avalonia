@@ -1,0 +1,157 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:behaviors="using:ArgoBooks.Behaviors"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="700"
+             x:Class="ArgoBooks.Modals.MileageModals"
+             x:DataType="vm:MileageModalsViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.field-error">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsFormOpen, Mode=OneWay}"
+                               ClosingCommand="{Binding RequestCloseFormCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card"
+                        Width="520"
+                        MaxHeight="700">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <controls:ModalHeader Grid.Row="0" Title="{Binding FormTitle}" CloseCommand="{Binding RequestCloseFormCommand}" />
+
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Margin="24" Spacing="16">
+                            <TextBlock Classes="field-label"
+                                       Text="{Binding PaidText}"
+                                       TextWrapping="Wrap"
+                                       IsVisible="{Binding IsPaid}" />
+
+                            <Grid ColumnDefinitions="*,16,*">
+                                <StackPanel Grid.Column="0" Spacing="6">
+                                    <TextBlock Classes="field-label">
+                                        <Run Text="{loc:Loc Date}" /><Run Text=" *" Foreground="{DynamicResource ErrorBrush}" />
+                                    </TextBlock>
+                                    <DatePicker SelectedDate="{Binding FormDate}"
+                                                IsEnabled="{Binding CanEditPaidFields}"
+                                                Classes="form-datepicker"
+                                                MinWidth="0"
+                                                HorizontalAlignment="Stretch" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Spacing="6">
+                                    <TextBlock Classes="field-label">
+                                        <Run Text="{loc:Loc Distance}" /><Run Text=" *" Foreground="{DynamicResource ErrorBrush}" />
+                                    </TextBlock>
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBox Grid.Column="0"
+                                                 Text="{Binding FormDistanceText, Mode=TwoWay}"
+                                                 Classes="form-input"
+                                                 IsEnabled="{Binding CanEditPaidFields}"
+                                                 PlaceholderText="0"
+                                                 behaviors:NumericInputBehavior.IsDecimalOnly="True"
+                                                 MaxLength="9" />
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding FormUnitText}"
+                                                   FontSize="14"
+                                                   Margin="8,0,0,0"
+                                                   VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </Grid>
+                                    <TextBlock Classes="field-error"
+                                               Text="{Binding FormDistanceError}"
+                                               IsVisible="{Binding FormDistanceError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <StackPanel Spacing="6" IsVisible="{Binding ShowCarPicker}">
+                                <TextBlock Classes="field-label" Text="{loc:Loc Car}" />
+                                <ComboBox ItemsSource="{Binding CarOptions}"
+                                          SelectedItem="{Binding FormCar}"
+                                          IsEnabled="{Binding CanEditPaidFields}"
+                                          Classes="form-combobox"
+                                          HorizontalAlignment="Stretch">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:NamedOption">
+                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
+
+                            <StackPanel Spacing="6" IsVisible="{Binding ShowDriverPicker}">
+                                <TextBlock Classes="field-label" Text="{loc:Loc 'Driven by'}" />
+                                <ComboBox ItemsSource="{Binding DriverOptions}"
+                                          SelectedItem="{Binding FormDriver}"
+                                          Classes="form-combobox"
+                                          HorizontalAlignment="Stretch">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:NamedOption">
+                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <TextBox Text="{Binding FormDriverName, Mode=TwoWay}"
+                                         Classes="form-input"
+                                         MaxLength="100"
+                                         PlaceholderText="{loc:Loc 'Their name'}"
+                                         IsVisible="{Binding IsDriverSomeoneElse}" />
+                                <TextBlock Classes="field-error"
+                                           Text="{Binding FormDriverError}"
+                                           IsVisible="{Binding FormDriverError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+
+                            <TextBlock Classes="field-label"
+                                       Text="{Binding DrivenByText}"
+                                       IsVisible="{Binding DrivenByText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                            <StackPanel Spacing="6">
+                                <TextBlock Classes="field-label">
+                                    <Run Text="{loc:Loc 'Where to'}" /><Run Text=" *" Foreground="{DynamicResource ErrorBrush}" />
+                                </TextBlock>
+                                <TextBox Text="{Binding FormWhereTo, Mode=TwoWay}"
+                                         Classes="form-input"
+                                         MaxLength="200" />
+                                <TextBlock Classes="field-error"
+                                           Text="{Binding FormWhereToError}"
+                                           IsVisible="{Binding FormWhereToError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+
+                            <StackPanel Spacing="6">
+                                <TextBlock Classes="field-label">
+                                    <Run Text="{loc:Loc Purpose}" /><Run Text=" *" Foreground="{DynamicResource ErrorBrush}" />
+                                </TextBlock>
+                                <TextBox Text="{Binding FormPurpose, Mode=TwoWay}"
+                                         Classes="form-input"
+                                         MaxLength="200" />
+                                <TextBlock Classes="field-error"
+                                           Text="{Binding FormPurposeError}"
+                                           IsVisible="{Binding FormPurposeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <Border Classes="modal-footer" Grid.Row="2">
+                        <StackPanel Classes="modal-actions">
+                            <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding RequestCloseFormCommand}" />
+                            <Button Classes="primary-button" Content="{loc:Loc Save}" Command="{Binding SaveFormCommand}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

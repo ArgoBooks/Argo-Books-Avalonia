@@ -2,7 +2,7 @@
 
 <!--
 Description	CRA-wide Standard Data Types to be imported into all CRA schemas. (Includes ISO 15000-5 CCTS Core Data Types + CRA synonyms and additions)
-Version#:	1.26 (version #.yy)
+Version#:	1.27 (version #.yy)
 -->
 
 <xsd:schema 

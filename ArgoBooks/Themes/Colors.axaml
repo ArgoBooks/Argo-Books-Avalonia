@@ -41,6 +41,9 @@
     <Color x:Key="InfoDarkColor">#0C4A6E</Color>
     <Color x:Key="InfoTextColor">#0C4A6E</Color>
 
+    <!-- The Blue customer tag's colour, kept apart from the accent so the tag stays blue whatever accent is chosen. -->
+    <Color x:Key="TagBlueColor">#3B82F6</Color>
+
     <!-- Semantic Colors - Purple (for categories/special) -->
     <Color x:Key="PurpleLightColor">#F3E8FF</Color>
     <Color x:Key="PurpleDarkColor">#9333EA</Color>
@@ -87,6 +90,8 @@
     <SolidColorBrush x:Key="InfoLightBrush" Color="{StaticResource InfoLightColor}" />
     <SolidColorBrush x:Key="InfoDarkBrush" Color="{StaticResource InfoDarkColor}" />
     <SolidColorBrush x:Key="InfoTextBrush" Color="{StaticResource InfoTextColor}" />
+
+    <SolidColorBrush x:Key="TagBlueBrush" Color="{StaticResource TagBlueColor}" />
 
     <!-- Purple Brushes -->
     <SolidColorBrush x:Key="PurpleLightBrush" Color="{StaticResource PurpleLightColor}" />

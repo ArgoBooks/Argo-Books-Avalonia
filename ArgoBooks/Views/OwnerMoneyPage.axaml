@@ -1,0 +1,236 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:table="using:ArgoBooks.Controls.ArgoTable"
+             xmlns:loc="using:ArgoBooks.Localization"
+             xmlns:icons="using:ArgoBooks"
+             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="800"
+             x:Class="ArgoBooks.Views.OwnerMoneyPage"
+             x:DataType="vm:OwnerMoneyPageViewModel">
+
+    <Panel>
+    <Grid RowDefinitions="*">
+        <Grid Grid.Row="0" RowDefinitions="Auto,*" Margin="24">
+            <controls:StatCardsRow Grid.Row="0" Margin="0,0,0,24">
+                <controls:StatCard Label="{loc:Loc 'Money In'}"
+                                   Value="{Binding MoneyInThisYear}"
+                                   SecondaryText="{loc:Loc 'This year'}"
+                                   Icon="{x:Static icons:Icons.Add}"
+                                   IconColor="Success" />
+                <controls:StatCard Label="{loc:Loc 'Money Out'}"
+                                   Value="{Binding MoneyOutThisYear}"
+                                   SecondaryText="{loc:Loc 'This year'}"
+                                   Icon="{x:Static icons:Icons.Minus}"
+                                   IconColor="Warning" />
+                <controls:StatCard Label="{loc:Loc Net}"
+                                   Value="{Binding NetThisYear}"
+                                   SecondaryText="{loc:Loc 'This year'}"
+                                   Icon="{x:Static icons:Icons.Cash}"
+                                   IconColor="Primary" />
+            </controls:StatCardsRow>
+
+            <table:ArgoTable Grid.Row="1"
+                             Title="{loc:Loc 'Owner Money'}"
+                             ItemsSource="{Binding Entries}"
+                             SearchQuery="{Binding SearchQuery, Mode=TwoWay}"
+                             SearchPlaceholder="{loc:Loc 'Search owner money...'}"
+                             ShowFilterButton="True"
+                             FilterCommand="{Binding OpenFilterCommand}"
+                             FilterCount="{Binding ActiveFilterCount}"
+                             ClearFiltersCommand="{Binding ClearTableFiltersCommand}"
+                             AddCommand="{Binding AddMoneyInCommand}"
+                             AddButtonText="{loc:Loc 'Money In'}"
+                             AddButtonTooltip="{loc:Loc 'Record money you put into the business'}"
+                             ColumnWidthsManager="{Binding ColumnWidths}"
+                             CurrentPage="{Binding CurrentPage, Mode=TwoWay}"
+                             TotalPages="{Binding TotalPages}"
+                             PageSize="{Binding PageSize, Mode=TwoWay}"
+                             PaginationText="{Binding PaginationText}"
+                             GoToPageCommand="{Binding GoToPageCommand}"
+                             GoToPreviousPageCommand="{Binding GoToPreviousPageCommand}"
+                             GoToNextPageCommand="{Binding GoToNextPageCommand}"
+                             ToggleColumnMenuCommand="{Binding ToggleColumnMenuCommand}"
+                             EmptyIcon="{x:Static icons:Icons.Cash}"
+                             EmptyTitle="{loc:Loc 'No owner money yet'}"
+                             EmptyMessage="{loc:Loc 'Record money you put into the business from your own pocket, or take out for yourself. It keeps your bank balance right and never counts as income or an expense.'}">
+
+                <table:ArgoTable.ExtraButtonsContent>
+                    <Button Classes="secondary-button"
+                            Classes.compact="{Binding $parent[table:ArgoTable].IsCompactMode}"
+                            Classes.medium="{Binding $parent[table:ArgoTable].IsMediumMode}"
+                            Command="{Binding AddMoneyOutCommand}"
+                            ToolTip.Tip="{loc:Loc 'Record money you took out of the business'}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <PathIcon Data="{x:Static icons:Icons.Minus}" Width="16" Height="16" />
+                            <TextBlock Text="{loc:Loc 'Money Out'}" IsVisible="{Binding $parent[table:ArgoTable].ShowButtonText}" />
+                        </StackPanel>
+                    </Button>
+                </table:ArgoTable.ExtraButtonsContent>
+
+                <table:ArgoTable.HeaderContent>
+                    <StackPanel Orientation="Horizontal">
+                        <table:ArgoTableHeader Header="{loc:Loc ID}" ColumnName="Id"
+                                               ColumnWidth="{Binding ColumnWidths.IdColumnWidth}"
+                                               IsColumnVisible="{Binding ShowIdColumn}"
+                                               IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+
+                        <table:ArgoTableHeader Header="{loc:Loc Date}" ColumnName="Date"
+                                               ColumnWidth="{Binding ColumnWidths.DateColumnWidth}"
+                                               IsColumnVisible="{Binding ShowDateColumn}"
+                                               IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+
+                        <table:ArgoTableHeader Header="{loc:Loc Type}" ColumnName="Type"
+                                               ColumnWidth="{Binding ColumnWidths.TypeColumnWidth}"
+                                               IsColumnVisible="{Binding ShowTypeColumn}"
+                                               IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+
+                        <table:ArgoTableHeader Header="{loc:Loc Description}" ColumnName="Description"
+                                               ColumnWidth="{Binding ColumnWidths.DescriptionColumnWidth}"
+                                               IsColumnVisible="{Binding ShowDescriptionColumn}"
+                                               IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+
+                        <table:ArgoTableHeader Header="{loc:Loc Amount}" ColumnName="Amount"
+                                               ColumnWidth="{Binding ColumnWidths.AmountColumnWidth}"
+                                               IsColumnVisible="{Binding ShowAmountColumn}"
+                                               IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+
+                        <table:ArgoTableHeader Header="{loc:Loc Bank}" ColumnName="Bank"
+                                               ColumnWidth="{Binding ColumnWidths.BankColumnWidth}"
+                                               IsColumnVisible="{Binding ShowBankColumn}"
+                                               IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+
+                        <table:ArgoTableHeader Header="{loc:Loc Actions}" ColumnName="Actions"
+                                               ColumnWidth="{Binding ColumnWidths.ActionsColumnWidth}"
+                                               IsSortable="False" IsResizable="False" ShowSeparator="False" />
+                    </StackPanel>
+                </table:ArgoTable.HeaderContent>
+
+                <table:ArgoTable.RowsContent>
+                    <ItemsControl Classes="table-rows" ItemsSource="{Binding Entries}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:OwnerMoneyDisplayItem">
+                                <Border Padding="24,0,0,0"
+                                        BorderBrush="{DynamicResource BorderBrush}"
+                                        BorderThickness="0,0,0,1"
+                                        Classes.highlighted-row="{Binding IsHighlighted}"
+                                        MinHeight="52">
+                                    <StackPanel Orientation="Horizontal">
+                                        <table:ArgoTableCell Text="{Binding Id}"
+                                                             ColumnWidth="{Binding $parent[ItemsControl].((vm:OwnerMoneyPageViewModel)DataContext).ColumnWidths.IdColumnWidth}"
+                                                             IsColumnVisible="{Binding $parent[ItemsControl].((vm:OwnerMoneyPageViewModel)DataContext).ShowIdColumn}" />
+
+                                        <table:ArgoTableCell Text="{Binding DateText}"
+                                                             ColumnWidth="{Binding $parent[ItemsControl].((vm:OwnerMoneyPageViewModel)DataContext).ColumnWidths.DateColumnWidth}"
+                                                             IsColumnVisible="{Binding $parent[ItemsControl].((vm:OwnerMoneyPageViewModel)DataContext).ShowDateColumn}" />
+
+                                        <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:OwnerMoneyPageViewModel)DataContext).ColumnWidths.TypeColumnWidth}"
+                                                             IsColumnVisible="{Binding $parent[ItemsControl].((vm:OwnerMoneyPageViewModel)DataContext).ShowTypeColumn}">
+                                            <table:ArgoTableCell.CellContent>
+                                                <Panel HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                    <Border Padding="8,4"
+                                                            CornerRadius="4"
+                                                            Background="{DynamicResource SuccessLightBrush}"
+                                                            IsVisible="{Binding IsIn}">
+                                                        <TextBlock Text="{Binding TypeText}"
+                                                                   FontSize="12"
+                                                                   FontWeight="Medium"
+                                                                   Foreground="{DynamicResource SuccessTextBrush}" />
+                                                    </Border>
+                                                    <Border Padding="8,4"
+                                                            CornerRadius="4"
+                                                            Background="{DynamicResource WarningLightBrush}"
+                                                            IsVisible="{Binding !IsIn}">
+                                                        <TextBlock Text="{Binding TypeText}"
+                                                                   FontSize="12"
+                                                                   FontWeight="Medium"
+                                                                   Foreground="{DynamicResource WarningTextBrush}" />
+                                                    </Border>
+                                                </Panel>
+                                            </table:ArgoTableCell.CellContent>
+                                        </table:ArgoTableCell>
+
+                                        <table:ArgoTableCell Text="{Binding Description}"
+                                                             ColumnWidth="{Binding $parent[ItemsControl].((vm:OwnerMoneyPageViewModel)DataContext).ColumnWidths.DescriptionColumnWidth}"
+                                                             IsColumnVisible="{Binding $parent[ItemsControl].((vm:OwnerMoneyPageViewModel)DataContext).ShowDescriptionColumn}" />
+
+                                        <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:OwnerMoneyPageViewModel)DataContext).ColumnWidths.AmountColumnWidth}"
+                                                             IsColumnVisible="{Binding $parent[ItemsControl].((vm:OwnerMoneyPageViewModel)DataContext).ShowAmountColumn}">
+                                            <table:ArgoTableCell.CellContent>
+                                                <Panel>
+                                                    <TextBlock Text="{Binding AmountText}"
+                                                               FontSize="14"
+                                                               FontWeight="Medium"
+                                                               Foreground="{DynamicResource SuccessBrush}"
+                                                               VerticalAlignment="Center"
+                                                               IsVisible="{Binding IsIn}" />
+                                                    <TextBlock Text="{Binding AmountText}"
+                                                               FontSize="14"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}"
+                                                               VerticalAlignment="Center"
+                                                               IsVisible="{Binding !IsIn}" />
+                                                </Panel>
+                                            </table:ArgoTableCell.CellContent>
+                                        </table:ArgoTableCell>
+
+                                        <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:OwnerMoneyPageViewModel)DataContext).ColumnWidths.BankColumnWidth}"
+                                                             IsColumnVisible="{Binding $parent[ItemsControl].((vm:OwnerMoneyPageViewModel)DataContext).ShowBankColumn}">
+                                            <table:ArgoTableCell.CellContent>
+                                                <PathIcon Data="{x:Static icons:Icons.Check}"
+                                                          Width="16" Height="16"
+                                                          Foreground="{DynamicResource SuccessBrush}"
+                                                          HorizontalAlignment="Left"
+                                                          VerticalAlignment="Center"
+                                                          IsVisible="{Binding IsBankMatched}"
+                                                          ToolTip.Tip="{loc:Loc 'Matched to a line on your bank statement'}" />
+                                            </table:ArgoTableCell.CellContent>
+                                        </table:ArgoTableCell>
+
+                                        <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:OwnerMoneyPageViewModel)DataContext).ColumnWidths.ActionsColumnWidth}"
+                                                             ShowSeparator="False">
+                                            <table:ArgoTableCell.CellContent>
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Spacing="4">
+                                                    <Button Classes="icon-button" ToolTip.Tip="{loc:Loc Edit}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:OwnerMoneyPageViewModel)DataContext).EditEntryCommand}"
+                                                            CommandParameter="{Binding}">
+                                                        <PathIcon Data="{x:Static icons:Icons.Edit}" Width="16" Height="16" />
+                                                    </Button>
+                                                    <Button Classes="icon-button danger" ToolTip.Tip="{loc:Loc Delete}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:OwnerMoneyPageViewModel)DataContext).DeleteEntryCommand}"
+                                                            CommandParameter="{Binding}">
+                                                        <PathIcon Data="{x:Static icons:Icons.Delete}" Width="16" Height="16" />
+                                                    </Button>
+                                                </StackPanel>
+                                            </table:ArgoTableCell.CellContent>
+                                        </table:ArgoTableCell>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </table:ArgoTable.RowsContent>
+            </table:ArgoTable>
+        </Grid>
+    </Grid>
+
+    <controls:ColumnVisibilityMenu IsOpen="{Binding IsColumnMenuOpen}"
+                                   MenuX="{Binding ColumnWidths.ColumnMenuX}"
+                                   MenuY="{Binding ColumnWidths.ColumnMenuY}"
+                                   CloseCommand="{Binding CloseColumnMenuCommand}"
+                                   ResetCommand="{Binding ResetColumnVisibilityCommand}">
+        <controls:ColumnVisibilityMenu.ColumnsContent>
+            <StackPanel Spacing="4">
+                <CheckBox IsChecked="{Binding ShowIdColumn}" Content="{loc:Loc ID}" Classes="column-toggle" />
+                <CheckBox IsChecked="{Binding ShowDateColumn}" Content="{loc:Loc Date}" Classes="column-toggle" />
+                <CheckBox IsChecked="{Binding ShowTypeColumn}" Content="{loc:Loc Type}" Classes="column-toggle" />
+                <CheckBox IsChecked="{Binding ShowDescriptionColumn}" Content="{loc:Loc Description}" Classes="column-toggle" />
+                <CheckBox IsChecked="{Binding ShowAmountColumn}" Content="{loc:Loc Amount}" Classes="column-toggle" />
+                <CheckBox IsChecked="{Binding ShowBankColumn}" Content="{loc:Loc Bank}" Classes="column-toggle" />
+            </StackPanel>
+        </controls:ColumnVisibilityMenu.ColumnsContent>
+    </controls:ColumnVisibilityMenu>
+    </Panel>
+
+</UserControl>

@@ -1,0 +1,641 @@
+{
+  "editionId": "2027-01",
+  "effectiveFrom": "2027-01-01T00:00:00",
+  "effectiveTo": "2027-06-30T00:00:00",
+  "_source": "CRA T4127 Payroll Deductions Formulas, 124th edition effective January 1 2027 (T4127(E) Rev. 27 (26/11)), Chapter 8 Tables 8.1 to 8.8 and the BPAF, BPAMB, BC factor S and Ontario V1, V2 and S formulas, read from canada.ca. Quebec from Revenu Quebec's Principal Changes for 2027. The derived maximums reproduce from their own rates: CPP 4209.00 = (76700-3500)*0.0575, CPP2 428.00 = (87400-76700)*0.04, EI 1161.12 = 70800*0.0164.",
+  "_verification": "Tables 8.1 to 8.9 were read twice, once from a headless Chrome copy of the page and once from the live page in Chrome, and agreed in every figure. The same reader applied to the guide's 2026 Table 8.22 reproduces the 2026 files for all eleven jurisdictions that did not change mid-year, and BC and PE there are the annual 2026 figures, which BC 2027 repeats exactly because BC paused indexation. Every bracket meets its neighbour within a dollar, and Ontario's five health premium bands were matched against the V2 formula. Quebec's QPP, QPP2 and QPIP agree between T4127 Tables 8.3 to 8.8 and Revenu Quebec; its four bracket constants are computed from the thresholds by continuity, as in 2026.",
+  "_provinces_note": "All thirteen jurisdictions are present. This is a January edition, so BC, NL and PE carry their annual 2027 figures: the July 2026 prorations (BC 6.14% and 805, NL 15,000, PE 21%) have expired. Quebec is held in its own block because Revenu Quebec's formula is a different shape.",
+  "federal": {
+    "brackets": [
+      {
+        "upTo": 60044,
+        "rate": 0.14,
+        "constantK": 0
+      },
+      {
+        "upTo": 120088,
+        "rate": 0.205,
+        "constantK": 3903
+      },
+      {
+        "upTo": 186157,
+        "rate": 0.26,
+        "constantK": 10508
+      },
+      {
+        "upTo": 265203,
+        "rate": 0.29,
+        "constantK": 16092
+      },
+      {
+        "upTo": null,
+        "rate": 0.33,
+        "constantK": 26701
+      }
+    ],
+    "basicPersonalAmount": {
+      "maximum": 16879,
+      "minimum": 15214,
+      "phaseoutStart": 186157,
+      "phaseoutEnd": 265203
+    },
+    "canadaEmploymentAmount": 1540,
+    "lowestRateForCredits": 0.14,
+    "flatBonusCeiling": 5000,
+    "flatBonusRate": 0.15
+  },
+  "cpp": {
+    "rateEmployee": 0.0575,
+    "rateEmployer": 0.0575,
+    "baseRateEmployee": 0.0475,
+    "basicExemptionAnnual": 3500,
+    "ympeCeiling": 76700,
+    "maxContributionEmployee": 4209.0
+  },
+  "cpp2": {
+    "rateEmployee": 0.04,
+    "rateEmployer": 0.04,
+    "yampeCeiling": 87400,
+    "maxContributionEmployee": 428.0
+  },
+  "ei": {
+    "rateEmployee": 0.0164,
+    "employerMultiplier": 1.4,
+    "maxInsurableEarnings": 70800,
+    "maxPremiumEmployee": 1161.12,
+    "quebecRateEmployee": 0.0129,
+    "quebecEmployerMultiplier": 1.4
+  },
+  "quebec": {
+    "qpp": {
+      "rateEmployee": 0.063,
+      "rateEmployer": 0.063,
+      "baseRateEmployee": 0.053,
+      "basicExemptionAnnual": 3500,
+      "ympeCeiling": 76700,
+      "maxContributionEmployee": 4611.6
+    },
+    "qpp2": {
+      "rateEmployee": 0.04,
+      "rateEmployer": 0.04,
+      "yampeCeiling": 87400,
+      "maxContributionEmployee": 428.0
+    },
+    "qpip": {
+      "rateEmployee": 0.0043,
+      "rateEmployer": 0.00602,
+      "maxInsurableEarnings": 106000,
+      "maxPremiumEmployee": 455.8,
+      "maxPremiumEmployer": 638.12
+    },
+    "brackets": [
+      {
+        "upTo": 56055,
+        "rate": 0.14,
+        "constantK": 0
+      },
+      {
+        "upTo": 112105,
+        "rate": 0.19,
+        "constantK": 2803
+      },
+      {
+        "upTo": 136410,
+        "rate": 0.24,
+        "constantK": 8408
+      },
+      {
+        "upTo": null,
+        "rate": 0.2575,
+        "constantK": 10795
+      }
+    ],
+    "basicPersonalAmount": 19549,
+    "creditRate": 0.14,
+    "workerDeductionRate": 0.06,
+    "workerDeductionMaxAnnual": 1495,
+    "federalAbatement": 0.165,
+    "eiMaxPremiumEmployee": 913.32,
+    "flatBonusCeiling": 19549,
+    "flatBonusRate": 0.07,
+    "federalFlatBonusRate": 0.1
+  },
+  "provinces": {
+    "AB": {
+      "brackets": [
+        {
+          "upTo": 62424,
+          "rate": 0.08,
+          "constantK": 0
+        },
+        {
+          "upTo": 157344,
+          "rate": 0.1,
+          "constantK": 1248
+        },
+        {
+          "upTo": 188813,
+          "rate": 0.12,
+          "constantK": 4395
+        },
+        {
+          "upTo": 251750,
+          "rate": 0.13,
+          "constantK": 6283
+        },
+        {
+          "upTo": 377625,
+          "rate": 0.14,
+          "constantK": 8801
+        },
+        {
+          "upTo": null,
+          "rate": 0.15,
+          "constantK": 12577
+        }
+      ],
+      "basicPersonalAmount": {
+        "maximum": 23225,
+        "minimum": 23225,
+        "phaseoutStart": 0,
+        "phaseoutEnd": 0
+      },
+      "surtax": null,
+      "taxReduction": null,
+      "healthPremium": null
+    },
+    "BC": {
+      "brackets": [
+        {
+          "upTo": 50363,
+          "rate": 0.056,
+          "constantK": 0
+        },
+        {
+          "upTo": 100728,
+          "rate": 0.077,
+          "constantK": 1058
+        },
+        {
+          "upTo": 115648,
+          "rate": 0.105,
+          "constantK": 3878
+        },
+        {
+          "upTo": 140430,
+          "rate": 0.1229,
+          "constantK": 5948
+        },
+        {
+          "upTo": 190405,
+          "rate": 0.147,
+          "constantK": 9332
+        },
+        {
+          "upTo": 265545,
+          "rate": 0.168,
+          "constantK": 13331
+        },
+        {
+          "upTo": null,
+          "rate": 0.205,
+          "constantK": 23156
+        }
+      ],
+      "basicPersonalAmount": {
+        "maximum": 13216,
+        "minimum": 13216,
+        "phaseoutStart": 0,
+        "phaseoutEnd": 0
+      },
+      "surtax": null,
+      "taxReduction": {
+        "basic": 690,
+        "perDependant": 0,
+        "phaseOutStart": 25570,
+        "phaseOutRate": 0.0356,
+        "phaseOutEnd": 44952
+      },
+      "healthPremium": null
+    },
+    "MB": {
+      "brackets": [
+        {
+          "upTo": 47000,
+          "rate": 0.108,
+          "constantK": 0
+        },
+        {
+          "upTo": 100000,
+          "rate": 0.1275,
+          "constantK": 917
+        },
+        {
+          "upTo": null,
+          "rate": 0.174,
+          "constantK": 5567
+        }
+      ],
+      "basicPersonalAmount": {
+        "maximum": 15780,
+        "minimum": 0,
+        "phaseoutStart": 200000,
+        "phaseoutEnd": 400000
+      },
+      "surtax": null,
+      "taxReduction": null,
+      "healthPremium": null
+    },
+    "NB": {
+      "brackets": [
+        {
+          "upTo": 53693,
+          "rate": 0.094,
+          "constantK": 0
+        },
+        {
+          "upTo": 107388,
+          "rate": 0.14,
+          "constantK": 2470
+        },
+        {
+          "upTo": 198902,
+          "rate": 0.16,
+          "constantK": 4618
+        },
+        {
+          "upTo": null,
+          "rate": 0.195,
+          "constantK": 11579
+        }
+      ],
+      "basicPersonalAmount": {
+        "maximum": 14019,
+        "minimum": 14019,
+        "phaseoutStart": 0,
+        "phaseoutEnd": 0
+      },
+      "surtax": null,
+      "taxReduction": null,
+      "healthPremium": null
+    },
+    "NL": {
+      "brackets": [
+        {
+          "upTo": 46152,
+          "rate": 0.087,
+          "constantK": 0
+        },
+        {
+          "upTo": 92303,
+          "rate": 0.145,
+          "constantK": 2677
+        },
+        {
+          "upTo": 164792,
+          "rate": 0.158,
+          "constantK": 3877
+        },
+        {
+          "upTo": 230710,
+          "rate": 0.178,
+          "constantK": 7173
+        },
+        {
+          "upTo": 294734,
+          "rate": 0.198,
+          "constantK": 11787
+        },
+        {
+          "upTo": 589469,
+          "rate": 0.208,
+          "constantK": 14734
+        },
+        {
+          "upTo": 1178938,
+          "rate": 0.213,
+          "constantK": 17681
+        },
+        {
+          "upTo": null,
+          "rate": 0.218,
+          "constantK": 23576
+        }
+      ],
+      "basicPersonalAmount": {
+        "maximum": 15495,
+        "minimum": 15495,
+        "phaseoutStart": 0,
+        "phaseoutEnd": 0
+      },
+      "surtax": null,
+      "taxReduction": null,
+      "healthPremium": null
+    },
+    "NS": {
+      "brackets": [
+        {
+          "upTo": 32080,
+          "rate": 0.0879,
+          "constantK": 0
+        },
+        {
+          "upTo": 64160,
+          "rate": 0.1495,
+          "constantK": 1976
+        },
+        {
+          "upTo": 100827,
+          "rate": 0.1667,
+          "constantK": 3080
+        },
+        {
+          "upTo": 162624,
+          "rate": 0.175,
+          "constantK": 3917
+        },
+        {
+          "upTo": null,
+          "rate": 0.21,
+          "constantK": 9608
+        }
+      ],
+      "basicPersonalAmount": {
+        "maximum": 12350,
+        "minimum": 12350,
+        "phaseoutStart": 0,
+        "phaseoutEnd": 0
+      },
+      "surtax": null,
+      "taxReduction": null,
+      "healthPremium": null
+    },
+    "NT": {
+      "brackets": [
+        {
+          "upTo": 54381,
+          "rate": 0.059,
+          "constantK": 0
+        },
+        {
+          "upTo": 108765,
+          "rate": 0.086,
+          "constantK": 1468
+        },
+        {
+          "upTo": 176827,
+          "rate": 0.122,
+          "constantK": 5384
+        },
+        {
+          "upTo": null,
+          "rate": 0.1405,
+          "constantK": 8655
+        }
+      ],
+      "basicPersonalAmount": {
+        "maximum": 18672,
+        "minimum": 18672,
+        "phaseoutStart": 0,
+        "phaseoutEnd": 0
+      },
+      "surtax": null,
+      "taxReduction": null,
+      "healthPremium": null
+    },
+    "NU": {
+      "brackets": [
+        {
+          "upTo": 57252,
+          "rate": 0.04,
+          "constantK": 0
+        },
+        {
+          "upTo": 114503,
+          "rate": 0.07,
+          "constantK": 1718
+        },
+        {
+          "upTo": 186156,
+          "rate": 0.09,
+          "constantK": 4008
+        },
+        {
+          "upTo": null,
+          "rate": 0.115,
+          "constantK": 8662
+        }
+      ],
+      "basicPersonalAmount": {
+        "maximum": 20170,
+        "minimum": 20170,
+        "phaseoutStart": 0,
+        "phaseoutEnd": 0
+      },
+      "surtax": null,
+      "taxReduction": null,
+      "healthPremium": null
+    },
+    "ON": {
+      "brackets": [
+        {
+          "upTo": 55023,
+          "rate": 0.0505,
+          "constantK": 0
+        },
+        {
+          "upTo": 110049,
+          "rate": 0.0915,
+          "constantK": 2256
+        },
+        {
+          "upTo": 150000,
+          "rate": 0.1116,
+          "constantK": 4468
+        },
+        {
+          "upTo": 220000,
+          "rate": 0.1216,
+          "constantK": 5968
+        },
+        {
+          "upTo": null,
+          "rate": 0.1316,
+          "constantK": 8168
+        }
+      ],
+      "basicPersonalAmount": {
+        "maximum": 13261,
+        "minimum": 13261,
+        "phaseoutStart": 0,
+        "phaseoutEnd": 0
+      },
+      "surtax": {
+        "thresholds": [
+          0,
+          5940,
+          7603
+        ],
+        "rates": [
+          0.0,
+          0.2,
+          0.36
+        ]
+      },
+      "taxReduction": {
+        "basic": 306,
+        "perDependant": 566,
+        "phaseOutStart": 0,
+        "phaseOutRate": 0,
+        "phaseOutEnd": 0
+      },
+      "healthPremium": [
+        {
+          "incomeOver": 20000,
+          "incomeUpTo": 36000,
+          "premium": 0,
+          "rateOnExcess": 0.06,
+          "maxPremium": 300
+        },
+        {
+          "incomeOver": 36000,
+          "incomeUpTo": 48000,
+          "premium": 300,
+          "rateOnExcess": 0.06,
+          "maxPremium": 450
+        },
+        {
+          "incomeOver": 48000,
+          "incomeUpTo": 72000,
+          "premium": 450,
+          "rateOnExcess": 0.25,
+          "maxPremium": 600
+        },
+        {
+          "incomeOver": 72000,
+          "incomeUpTo": 200000,
+          "premium": 600,
+          "rateOnExcess": 0.25,
+          "maxPremium": 750
+        },
+        {
+          "incomeOver": 200000,
+          "incomeUpTo": null,
+          "premium": 750,
+          "rateOnExcess": 0.25,
+          "maxPremium": 900
+        }
+      ]
+    },
+    "PE": {
+      "brackets": [
+        {
+          "upTo": 33928,
+          "rate": 0.095,
+          "constantK": 0
+        },
+        {
+          "upTo": 65820,
+          "rate": 0.1347,
+          "constantK": 1347
+        },
+        {
+          "upTo": 106890,
+          "rate": 0.166,
+          "constantK": 3407
+        },
+        {
+          "upTo": 142520,
+          "rate": 0.1762,
+          "constantK": 4497
+        },
+        {
+          "upTo": 200000,
+          "rate": 0.19,
+          "constantK": 6464
+        },
+        {
+          "upTo": null,
+          "rate": 0.2,
+          "constantK": 8464
+        }
+      ],
+      "basicPersonalAmount": {
+        "maximum": 15000,
+        "minimum": 15000,
+        "phaseoutStart": 0,
+        "phaseoutEnd": 0
+      },
+      "surtax": null,
+      "taxReduction": null,
+      "healthPremium": null
+    },
+    "SK": {
+      "brackets": [
+        {
+          "upTo": 55950,
+          "rate": 0.105,
+          "constantK": 0
+        },
+        {
+          "upTo": 159856,
+          "rate": 0.125,
+          "constantK": 1119
+        },
+        {
+          "upTo": null,
+          "rate": 0.145,
+          "constantK": 4316
+        }
+      ],
+      "basicPersonalAmount": {
+        "maximum": 21411,
+        "minimum": 21411,
+        "phaseoutStart": 0,
+        "phaseoutEnd": 0
+      },
+      "surtax": null,
+      "taxReduction": null,
+      "healthPremium": null
+    },
+    "YT": {
+      "brackets": [
+        {
+          "upTo": 60044,
+          "rate": 0.064,
+          "constantK": 0
+        },
+        {
+          "upTo": 120088,
+          "rate": 0.09,
+          "constantK": 1561
+        },
+        {
+          "upTo": 186157,
+          "rate": 0.109,
+          "constantK": 3843
+        },
+        {
+          "upTo": 500000,
+          "rate": 0.128,
+          "constantK": 7380
+        },
+        {
+          "upTo": null,
+          "rate": 0.15,
+          "constantK": 18380
+        }
+      ],
+      "basicPersonalAmount": {
+        "maximum": 16879,
+        "minimum": 15214,
+        "phaseoutStart": 186157,
+        "phaseoutEnd": 265203
+      },
+      "canadaEmploymentAmount": 1540,
+      "surtax": null,
+      "taxReduction": null,
+      "healthPremium": null
+    }
+  }
+}

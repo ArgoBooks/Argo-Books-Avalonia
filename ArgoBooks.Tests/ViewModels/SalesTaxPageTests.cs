@@ -92,7 +92,7 @@ public class SalesTaxPageTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public void ChoosingTheShownFrequency_SavesIt()
+    public void ChoosingTheShownFrequency_SavesIt_AndUndoTakesItBack()
     {
         Sale();
         var page = new SalesTaxPageViewModel();
@@ -100,8 +100,32 @@ public class SalesTaxPageTests : ModalViewModelTestBase
         Assert.False(page.IsFrequencyChosen);
 
         page.SelectedFrequency = "Quarterly";
-
         Assert.Equal(SalesTaxFrequency.Quarterly, Company.Settings.Company.SalesTaxFrequency);
+
+        Undo();
+        Assert.Null(Company.Settings.Company.SalesTaxFrequency);
+
+        Redo();
+        Assert.Equal(SalesTaxFrequency.Quarterly, Company.Settings.Company.SalesTaxFrequency);
+        page.Cleanup();
+    }
+
+    [Fact]
+    public void ChangingTheTaxYearStart_CanBeUndoneAndRedone()
+    {
+        Sale();
+        var page = new SalesTaxPageViewModel();
+        page.SelectedFrequency = "Yearly";
+
+        page.SelectedYearStart = "April";
+        Assert.Equal(4, Company.Settings.Company.SalesTaxYearStartMonth);
+
+        Undo();
+        Assert.Null(Company.Settings.Company.SalesTaxYearStartMonth);
+        Assert.Equal(SalesTaxFrequency.Yearly, Company.Settings.Company.SalesTaxFrequency);
+
+        Redo();
+        Assert.Equal(4, Company.Settings.Company.SalesTaxYearStartMonth);
         page.Cleanup();
     }
 
@@ -123,7 +147,7 @@ public class SalesTaxPageTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public void UndoingAFiling_KeepsAFrequencyChosenSince()
+    public void AFrequencyChosenAfterFiling_IsUndoneBeforeTheFiling()
     {
         Sale();
         var page = new SalesTaxPageViewModel();
@@ -134,7 +158,11 @@ public class SalesTaxPageTests : ModalViewModelTestBase
         page.SelectedFrequency = "Monthly";
         Undo();
 
-        Assert.Equal(SalesTaxFrequency.Monthly, Company.Settings.Company.SalesTaxFrequency);
+        Assert.Equal(SalesTaxFrequency.Quarterly, Company.Settings.Company.SalesTaxFrequency);
+        Assert.Single(Company.SalesTaxFilings);
+
+        Undo();
+        Assert.Empty(Company.SalesTaxFilings);
         page.Cleanup();
     }
 
@@ -178,6 +206,66 @@ public class SalesTaxPageTests : ModalViewModelTestBase
         Undo();
         Assert.Equal(filing.Id, line.MatchedRecordId);
         Assert.Equal(BankLineMatchStatus.Matched, line.MatchStatus);
+        page.Cleanup();
+    }
+
+    [Fact]
+    public void UnlockAndLock_FlipTheFlag_AndUndo()
+    {
+        Sale();
+        var page = new SalesTaxPageViewModel();
+        var modals = new SalesTaxModalsViewModel();
+        modals.OpenFileModal(Waiting(page));
+        modals.ConfirmFileCommand.Execute(null);
+        var filing = Company.SalesTaxFilings.Single();
+        Assert.False(filing.Unlocked);
+
+        modals.Unlock(filing);
+        Assert.True(filing.Unlocked);
+        modals.Lock(filing);
+        Assert.False(filing.Unlocked);
+
+        Undo();
+        Assert.True(filing.Unlocked);
+        Undo();
+        Assert.False(filing.Unlocked);
+        Redo();
+        Assert.True(filing.Unlocked);
+        page.Cleanup();
+    }
+
+    [Fact]
+    public void FileUnlockLockAndUndo_AreNeverPutBack()
+    {
+        Sale();
+        var messages = new List<string>();
+        using var guard = new ArgoBooks.Services.FiledPeriodGuard(App.UndoRedoManager, () => Company, messages.Add);
+        guard.Rebaseline();
+        var page = new SalesTaxPageViewModel();
+        var modals = new SalesTaxModalsViewModel();
+
+        modals.OpenFileModal(Waiting(page));
+        modals.ConfirmFileCommand.Execute(null);
+        var filing = Assert.Single(Company.SalesTaxFilings);
+        modals.Unlock(filing);
+        modals.Lock(filing);
+        Assert.False(filing.Unlocked);
+
+        Undo();
+        Assert.True(filing.Unlocked);
+        Undo();
+        Assert.False(filing.Unlocked);
+        Undo();
+        Assert.Empty(Company.SalesTaxFilings);
+
+        Redo();
+        Assert.Single(Company.SalesTaxFilings);
+        Redo();
+        Assert.True(filing.Unlocked);
+        Redo();
+        Assert.False(filing.Unlocked);
+
+        Assert.Empty(messages);
         page.Cleanup();
     }
 }

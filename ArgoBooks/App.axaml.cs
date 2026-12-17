@@ -228,12 +228,19 @@ public partial class App : Application
     public static LocationsModalsViewModel? LocationsModalsViewModel => _appShellViewModel?.LocationsModalsViewModel;
 
     public static AssetModalsViewModel? AssetModalsViewModel => _appShellViewModel?.AssetModalsViewModel;
+    public static OwnerMoneyModalsViewModel? OwnerMoneyModalsViewModel => _appShellViewModel?.OwnerMoneyModalsViewModel;
+    public static LoanModalsViewModel? LoanModalsViewModel => _appShellViewModel?.LoanModalsViewModel;
+    public static MileageModalsViewModel? MileageModalsViewModel => _appShellViewModel?.MileageModalsViewModel;
+    public static CarModalsViewModel? CarModalsViewModel => _appShellViewModel?.CarModalsViewModel;
+    public static MileagePageViewModel? MileagePageViewModel => _mileagePageViewModel;
     public static SalesTaxModalsViewModel? SalesTaxModalsViewModel => _appShellViewModel?.SalesTaxModalsViewModel;
     public static PayrollModalsViewModel? PayrollModalsViewModel => _appShellViewModel?.PayrollModalsViewModel;
 
     public static PayRunModalsViewModel? PayRunModalsViewModel => _appShellViewModel?.PayRunModalsViewModel;
 
     public static YearEndModalViewModel? YearEndModalViewModel => _appShellViewModel?.YearEndModalViewModel;
+    public static ContractorSlipsModalViewModel? ContractorSlipsModalViewModel => _appShellViewModel?.ContractorSlipsModalViewModel;
+    public static TaxSummaryModalViewModel? TaxSummaryModalViewModel => _appShellViewModel?.TaxSummaryModalViewModel;
     public static SendToAccountantModalViewModel? SendToAccountantModalViewModel => _appShellViewModel?.SendToAccountantModalViewModel;
 
     /// <summary>
@@ -797,6 +804,7 @@ public partial class App : Application
             var malformedIds = new List<int>();
             var ingestedIds = new List<int>();
             var duplicateIds = new List<int>();
+            var tripCount = 0;
             foreach (var item in decoded)
             {
                 try
@@ -805,11 +813,20 @@ public partial class App : Application
                         System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(item.Error);
                     var newId = CaptureIngestService.Ingest(companyData, item.Tx!);
                     if (newId == null)
+                    {
                         // Already ingested in a prior cycle: nothing new to add, but see below for
                         // when it is safe to ack.
                         duplicateIds.Add(item.Id);
+                    }
                     else
+                    {
                         ingestedIds.Add(item.Id);
+                        if (item.Tx!.Trip != null)
+                        {
+                            tripCount++;
+                            _ = TelemetryManager?.TrackFeatureAsync(FeatureName.TripAdded, "phone");
+                        }
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -860,6 +877,7 @@ public partial class App : Application
             mobileSync.LastSyncTime = DateTime.UtcNow;
 
             var ingestedCount = ingestedIds.Count;
+            var receiptCount = ingestedCount - tripCount;
             if (ingestedCount > 0 && !CompanyChanged())
             {
                 Avalonia.Threading.Dispatcher.UIThread.Post(() =>
@@ -870,13 +888,29 @@ public partial class App : Application
                     _receiptsPageViewModel?.RefreshReceiptsCommand.Execute(null);
                     _expensesPageViewModel?.RefreshExpensesCommand.Execute(null);
                     _revenuePageViewModel?.RefreshRevenueCommand.Execute(null);
+                    _mileagePageViewModel?.LoadTrips();
 
                     if (mobileSync.NotifyOnCapture)
                     {
-                        AddNotification(
-                            "Receipts from your phone".Translate(),
-                            "{0} receipts added from your phone".TranslateFormat(ingestedCount),
-                            NotificationType.Success);
+                        if (receiptCount > 0)
+                        {
+                            AddNotification(
+                                "Receipts from your phone".Translate(),
+                                receiptCount == 1
+                                    ? "1 receipt added from your phone".Translate()
+                                    : "{0} receipts added from your phone".TranslateFormat(receiptCount),
+                                NotificationType.Success);
+                        }
+
+                        if (tripCount > 0)
+                        {
+                            AddNotification(
+                                "Trips from your phone".Translate(),
+                                tripCount == 1
+                                    ? "1 trip added from your phone".Translate()
+                                    : "{0} trips added from your phone".TranslateFormat(tripCount),
+                                NotificationType.Success);
+                        }
                     }
                 });
             }
@@ -1214,6 +1248,10 @@ public partial class App : Application
     public static Controls.ColumnWidths.LocationsTableColumnWidths LocationsColumnWidths { get; } = new();
 
     public static Controls.ColumnWidths.AssetsTableColumnWidths AssetsColumnWidths { get; } = new();
+    public static Controls.ColumnWidths.OwnerMoneyTableColumnWidths OwnerMoneyColumnWidths { get; } = new();
+    public static Controls.ColumnWidths.LoansTableColumnWidths LoansColumnWidths { get; } = new();
+    public static Controls.ColumnWidths.LoanEntriesTableColumnWidths LoanEntriesColumnWidths { get; } = new();
+    public static Controls.ColumnWidths.MileageTableColumnWidths MileageColumnWidths { get; } = new();
     public static Controls.ColumnWidths.SalesTaxTableColumnWidths SalesTaxColumnWidths { get; } = new();
     public static Controls.ColumnWidths.EmployeesTableColumnWidths EmployeesColumnWidths { get; } = new();
 
@@ -1280,6 +1318,9 @@ public partial class App : Application
     private static CustomersPageViewModel? _customersPageViewModel;
     private static SuppliersPageViewModel? _suppliersPageViewModel;
     private static AssetsPageViewModel? _assetsPageViewModel;
+    private static OwnerMoneyPageViewModel? _ownerMoneyPageViewModel;
+    private static LoansPageViewModel? _loansPageViewModel;
+    private static MileagePageViewModel? _mileagePageViewModel;
     private static SalesTaxPageViewModel? _salesTaxPageViewModel;
     private static RentalInventoryPageViewModel? _rentalInventoryPageViewModel;
     private static RentalRecordsPageViewModel? _rentalRecordsPageViewModel;
@@ -1301,7 +1342,8 @@ public partial class App : Application
             _stockAdjustmentsPageViewModel, _purchaseOrdersPageViewModel, _categoriesPageViewModel,
             _customersPageViewModel, _suppliersPageViewModel, _assetsPageViewModel, _salesTaxPageViewModel, _rentalInventoryPageViewModel,
             _rentalRecordsPageViewModel, _returnsPageViewModel, _lostDamagedPageViewModel, _receiptsPageViewModel,
-            _employeesPageViewModel, _payRunsPageViewModel
+            _employeesPageViewModel, _payRunsPageViewModel, _ownerMoneyPageViewModel, _loansPageViewModel,
+            _mileagePageViewModel
         })
             (vm as ICleanupViewModel)?.Cleanup();
 
@@ -1333,6 +1375,9 @@ public partial class App : Application
         _receiptsPageViewModel = null;
         _employeesPageViewModel = null;
         _payRunsPageViewModel = null;
+        _ownerMoneyPageViewModel = null;
+        _loansPageViewModel = null;
+        _mileagePageViewModel = null;
 
         // The "N recurring invoices were generated" banner count is process-wide static state.
         RecurringInvoiceService.ClearPendingGenerated();
@@ -1517,6 +1562,8 @@ public partial class App : Application
     public override void Initialize()
     {
         Utilities.NumberCulture.Apply();
+        // The library's own speed is long enough that a page feels slow while its charts are still drawing in.
+        LiveChartsCore.LiveCharts.Configure(settings => settings.WithAnimationsSpeed(TimeSpan.FromMilliseconds(300)));
         AvaloniaXamlLoader.Load(this);
     }
 
@@ -1777,6 +1824,12 @@ public partial class App : Application
             }
             UndoRedoManager.ActionUndone += (_, _) => RefreshDerivedDataAfterUndoRedo();
             UndoRedoManager.ActionRedone += (_, _) => RefreshDerivedDataAfterUndoRedo();
+
+            // Puts back any step that changed a record locked by a filed sales tax return.
+            var filedPeriodGuard = new FiledPeriodGuard(UndoRedoManager, () => CompanyManager?.CompanyData,
+                message => _ = ShowInfoDialogAsync("Filed period".Translate(), message),
+                ex => ErrorLogger?.LogError(ex, ErrorCategory.Unknown, "Filed period guard"));
+            CompanyManager!.CompanyOpened += (_, _) => filedPeriodGuard.Rebaseline();
 
             WireFileMenuEvents(desktop);
 
@@ -3335,6 +3388,16 @@ public partial class App : Application
         }
     }
 
+    /// <summary>Asks whether an import may leave out its rows dated in a filed sales tax return; false means the import is called off.</summary>
+    private static Task<bool> ConfirmFiledRowsAsync(int rows) =>
+        ConfirmDialogAsync(
+            "Filed sales tax return".Translate(),
+            rows == 1
+                ? "1 row is dated in a filed sales tax return.".Translate()
+                : "{0} rows are dated in a filed sales tax return.".TranslateFormat(rows),
+            "Skip them".Translate(),
+            "Cancel import".Translate());
+
     /// <param name="sample">How the sample spreadsheet reads, which stands in for the AI's analysis.</param>
     private static async Task RunAiImportAsync(string filePath, CompanyData companyData, bool isCsv, List<string> convertedFiles, SpreadsheetAnalysisResult? sample = null)
     {
@@ -3536,6 +3599,9 @@ public partial class App : Application
                 ImportSource = needsAi ? ImportTracking.Spreadsheet : null
             };
 
+            // Set once the user has answered the filed-rows question, so a second sheet type is not asked again.
+            var skipChosen = false;
+
             // Detect currency written into the amount cells (symbols/codes).
             try
             {
@@ -3601,7 +3667,15 @@ public partial class App : Application
 
                         if (valResult == ImportValidationDialogResult.Cancel)
                         {
-                            _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ImportAbandoned, "validation-prompt");
+                            // Only the fixed issue kinds and their counts are sent, never values from the user's file.
+                            var blocking = validationResult.Issues
+                                .Where(i => !i.IsAutoFixable)
+                                .GroupBy(i => i.ReferenceType)
+                                .OrderByDescending(g => g.Count())
+                                .Take(3)
+                                .Select(g => $"{g.Key}={g.Count()}")
+                                .Append($"errors={validationResult.Errors.Count}");
+                            _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ImportAbandoned, "validation-prompt:" + string.Join(",", blocking));
                             return;
                         }
 
@@ -3616,6 +3690,21 @@ public partial class App : Application
                         }
                     }
                 }
+
+                // Rows dated in a filed sales tax return are left out or the import is called off, before anything is written.
+                var filedRows = await Task.Run(() => importService.CountFiledPeriodRows(companyData, filePath, updatedAnalysis));
+                if (filedRows > 0)
+                {
+                    if (!await ConfirmFiledRowsAsync(filedRows))
+                    {
+                        _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ImportAbandoned, $"filed:{filedRows}");
+                        return;
+                    }
+                    skipChosen = true;
+                }
+
+                // A row the count missed is left out here rather than put back by the guard along with the whole import.
+                importOptions.SkipFiledPeriods = true;
 
                 // Import Tier 1 data
                 await BackUpBeforeRiskyChangeAsync();
@@ -3724,6 +3813,24 @@ public partial class App : Application
                 // Stop the estimate timer and wait for it to exit cleanly
                 estimateTimerCts.Cancel();
                 try { await timerTask; } catch (OperationCanceledException) { }
+
+                // Sheets the AI read are counted only now, so those rows are asked about unless the user already chose to skip them.
+                var aiFiledRows = skipChosen
+                    ? 0
+                    : allProcessedChunks.Sum(chunks => importService.CountFiledPeriodRows(companyData, chunks));
+                if (aiFiledRows > 0)
+                {
+                    _mainWindowViewModel?.HideLoading();
+                    if (!await ConfirmFiledRowsAsync(aiFiledRows))
+                    {
+                        RollBackUnfinishedImport(companyData, rollbackSnapshot);
+                        _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ImportAbandoned, $"filed:{aiFiledRows}");
+                        return;
+                    }
+                    skipChosen = true;
+                }
+
+                importOptions.SkipFiledPeriods = true;
 
                 // Phase B: Import sequentially (CompanyData mutation is not thread-safe).
                 // With mapped sheets too, the copy was taken before those went in.
@@ -4536,6 +4643,7 @@ public partial class App : Application
             data.BankImportSessions,
             data.Employees,
             data.Assets,
+            data.OwnerMoney,
             data.PendingConversions
         };
         return System.Text.Json.JsonSerializer.Serialize(snapshot);
@@ -4668,7 +4776,8 @@ public partial class App : Application
                || AnyNew("Receipts", data.Receipts.Select(r => r.Id))
                || AnyNew("BankImportSessions", data.BankImportSessions.Select(r => r.Id))
                || AnyNew("Employees", data.Employees.Select(r => r.Id))
-               || AnyNew("Assets", data.Assets.Select(r => r.Id));
+               || AnyNew("Assets", data.Assets.Select(r => r.Id))
+               || AnyNew("OwnerMoney", data.OwnerMoney.Select(r => r.Id));
     }
 
     /// <summary>
@@ -4724,6 +4833,7 @@ public partial class App : Application
         RestoreList(data.BankImportSessions, "BankImportSessions");
         RestoreList(data.Employees, "Employees");
         RestoreList(data.Assets, "Assets");
+        RestoreList(data.OwnerMoney, "OwnerMoney");
         // An entry the restore leaves as it was stays the same object too: a stock undo reads the
         // rate the queue converted its entry at off the entry it holds (StockChange.OldPendingCost).
         var liveEntries = data.PendingConversions
@@ -5636,6 +5746,35 @@ public partial class App : Application
                 _expensesPageViewModel.ApplyHighlight();
             }
             return new ExpensesPage { DataContext = _expensesPageViewModel };
+        });
+        navigationService.RegisterPage("OwnerMoney", param =>
+        {
+            _ownerMoneyPageViewModel ??= new OwnerMoneyPageViewModel(_appShellViewModel?.OwnerMoneyModalsViewModel);
+            _ownerMoneyPageViewModel.HighlightTransactionId = null;
+            if (param is TransactionNavigationParameter navParam)
+            {
+                _ownerMoneyPageViewModel.HighlightTransactionId = navParam.TransactionId;
+                _ownerMoneyPageViewModel.ApplyHighlight();
+            }
+            return new OwnerMoneyPage { DataContext = _ownerMoneyPageViewModel };
+        });
+        navigationService.RegisterPage("Loans", param =>
+        {
+            _loansPageViewModel ??= new LoansPageViewModel(_appShellViewModel?.LoanModalsViewModel);
+            _loansPageViewModel.HighlightTransactionId = null;
+            if (param is TransactionNavigationParameter navParam)
+            {
+                _loansPageViewModel.HighlightTransactionId = navParam.TransactionId;
+                _loansPageViewModel.ApplyHighlight();
+            }
+            return new LoansPage { DataContext = _loansPageViewModel };
+        });
+        navigationService.RegisterPage("Mileage", param =>
+        {
+            _mileagePageViewModel ??= new MileagePageViewModel(_appShellViewModel?.MileageModalsViewModel, _appShellViewModel?.CarModalsViewModel,
+                _appShellViewModel?.MileagePayBackViewModel);
+            _mileagePageViewModel.Open(param as int?);
+            return new MileagePage { DataContext = _mileagePageViewModel };
         });
         navigationService.RegisterPage("Quotes", param =>
         {

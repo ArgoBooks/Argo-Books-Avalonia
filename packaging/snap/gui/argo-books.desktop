@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Argo Books
+Comment=Bookkeeping for small businesses
+Exec=argo-books %f
+Icon=${SNAP}/meta/gui/icon.png
+Categories=Office;Finance;
+Keywords=accounting;bookkeeping;invoice;invoicing;receipts;expenses;payroll;inventory;
+Terminal=false
+StartupWMClass=Argo Books

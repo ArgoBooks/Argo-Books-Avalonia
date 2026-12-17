@@ -256,6 +256,58 @@ public class PaymentModalsViewModelTests : ModalViewModelTestBase
         Assert.Equal(draft.Id, vm.SelectedInvoice?.Id);
     }
 
+    // A payment on a written-off invoice would count twice, so the write-off is deleted first.
+    [Fact]
+    public void OpenAddModal_DoesNotOfferWrittenOffInvoices()
+    {
+        var invoice = AddInvoice("USD", 100m);
+        invoice.Status = InvoiceStatus.WrittenOff;
+        invoice.AmountWrittenOff = 100m;
+        invoice.Balance = 0m;
+
+        var vm = new PaymentModalsViewModel();
+        vm.OpenAddModal();
+
+        Assert.DoesNotContain(vm.InvoiceOptions, o => o.Id == invoice.Id);
+        Assert.False(new InvoiceDisplayItem { Status = InvoiceStatus.WrittenOff }.CanRecordPayment);
+        Assert.True(new InvoiceDisplayItem { Status = InvoiceStatus.Sent }.CanRecordPayment);
+    }
+
+    [Fact]
+    public void OpenEditModal_PaymentOnAWrittenOffInvoice_KeepsThatInvoice()
+    {
+        var invoice = AddInvoice("USD", 100m);
+        Company.Payments.Add(new Payment
+        {
+            Id = "PAY-001", InvoiceId = invoice.Id, CustomerId = "CUST-1", Amount = 60m, AmountUSD = 60m,
+            OriginalCurrency = "USD", Date = new DateTime(2026, 1, 10)
+        });
+        invoice.Status = InvoiceStatus.WrittenOff;
+
+        var vm = new PaymentModalsViewModel();
+        vm.OpenEditModal(new PaymentDisplayItem { Id = "PAY-001" });
+
+        Assert.Equal(invoice.Id, vm.SelectedInvoice?.Id);
+    }
+
+    // What an earlier write-off took off is not owed, so the amount filled in leaves it out.
+    [Fact]
+    public void OpenAddModalForInvoice_FillsInTheBalanceLessWhatWasWrittenOff()
+    {
+        var invoice = AddInvoice("USD", 100m);
+        Company.Payments.Add(new Payment
+        {
+            Id = "PAY-001", InvoiceId = invoice.Id, CustomerId = "CUST-1", Amount = -40m, AmountUSD = -40m,
+            OriginalCurrency = "USD", Date = new DateTime(2026, 1, 10), IsRefund = true, IsCreditNote = true, IsBadDebt = true
+        });
+        InvoiceTotalsService.Recalculate(invoice, Company.Payments);
+
+        var vm = new PaymentModalsViewModel();
+        vm.OpenAddModalForInvoice(invoice.Id);
+
+        Assert.Equal(60m.ToString("F2"), vm.ModalAmount);
+    }
+
     // Undoing a payment's delete queued its conversion again at the payment's own date, but a
     // portal payment waits for its invoice's rate, so it would have converted at the wrong day's.
     [Fact]

@@ -92,6 +92,44 @@ public class CompanyData
     [JsonPropertyName("salesTaxFilings")]
     public List<SalesTaxFiling> SalesTaxFilings { get; init; } = [];
 
+    /// <summary>
+    /// Money the owner put into the business or took out of it.
+    /// </summary>
+    [JsonPropertyName("ownerMoney")]
+    public List<OwnerMoneyEntry> OwnerMoney { get; init; } = [];
+
+    /// <summary>Money the business owes a lender, one record per loan.</summary>
+    [JsonPropertyName("loans")]
+    public List<Loan> Loans { get; init; } = [];
+
+    /// <summary>Opening balances, borrowings and payments on the loans.</summary>
+    [JsonPropertyName("loanEntries")]
+    public List<LoanEntry> LoanEntries { get; init; } = [];
+
+    /// <summary>The amount on each contractor's tax slip for a year.</summary>
+    [JsonPropertyName("contractorSlipAmounts")]
+    public List<ContractorSlipAmount> ContractorSlipAmounts { get; init; } = [];
+
+    /// <summary>The form line chosen for an expense category on the tax return summary.</summary>
+    [JsonPropertyName("taxCategoryLines")]
+    public List<TaxCategoryLine> TaxCategoryLines { get; init; } = [];
+
+    /// <summary>The vehicle and home business-use shares entered for each tax year.</summary>
+    [JsonPropertyName("taxSummaryYears")]
+    public List<TaxSummaryYear> TaxSummaryYears { get; init; } = [];
+
+    /// <summary>The cars in the mileage log, the business's own and those of people paid back for driving them.</summary>
+    [JsonPropertyName("cars")]
+    public List<Models.Mileage.Car> Cars { get; init; } = [];
+
+    /// <summary>The trips in the mileage log.</summary>
+    [JsonPropertyName("trips")]
+    public List<Models.Mileage.Trip> Trips { get; init; } = [];
+
+    /// <summary>Each car's odometer readings for each year of the mileage log.</summary>
+    [JsonPropertyName("mileageYears")]
+    public List<Models.Mileage.MileageYear> MileageYears { get; init; } = [];
+
     #endregion
 
     #region Transactions
@@ -588,6 +626,21 @@ public class IdCounters
 
     [JsonPropertyName("stockTransfer")]
     public int StockTransfer { get; set; }
+
+    [JsonPropertyName("ownerMoney")]
+    public int OwnerMoney { get; set; }
+
+    [JsonPropertyName("loan")]
+    public int Loan { get; set; }
+
+    [JsonPropertyName("loanEntry")]
+    public int LoanEntry { get; set; }
+
+    [JsonPropertyName("trip")]
+    public int Trip { get; set; }
+
+    [JsonPropertyName("car")]
+    public int Car { get; set; }
 
     [JsonPropertyName("purchaseOrder")]
     public int PurchaseOrder { get; set; }

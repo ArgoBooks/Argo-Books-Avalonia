@@ -22,6 +22,10 @@ public static class PayrollBooks
     public static IEnumerable<PayRun> RecordedRuns(CompanyData data) =>
         data.PayRuns.Where(r => r.Status != PayRunStatus.Draft);
 
+    /// <summary>The mileage paid back on the paycheques of runs paid in the range, a voided run's and its reversal's included so they cancel out.</summary>
+    public static decimal MileageBetween(CompanyData data, DateTime start, DateTime end) =>
+        RecordedRuns(data).Where(r => r.PayDate.Date >= start.Date && r.PayDate.Date <= end.Date).Sum(r => r.TotalMileage);
+
     /// <summary>The ids of every expense a pay run recorded: each employee's net pay and each remittance paid.</summary>
     public static HashSet<string> ExpenseIds(CompanyData data)
     {

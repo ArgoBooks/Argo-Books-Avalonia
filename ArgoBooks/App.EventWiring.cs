@@ -346,27 +346,36 @@ public partial class App
             if (e.IsEncrypted)
                 ReceiptTempCleanup.MarkProtected();
 
-            // The loading overlay is left to whoever showed it. A save before closing keeps it up
-            // until the company has closed, and a background save must not drop another flow's.
-            if (_suppressSavedFeedback)
-                _suppressSavedFeedback = false;
-            else
-                _appShellViewModel.HeaderViewModel.ShowSavedFeedback();
-
-            _mainWindowViewModel.HasUnsavedChanges = false;
-
-            // Mark undo/redo state as saved so IsAtSavedState returns true
-            UndoRedoManager.MarkSaved(_saveUndoPoint);
-
-            BackUpAfterSaveIfDue();
-
-            // The UI stays usable while a save writes, and an edit made meanwhile that has no undo
-            // entry is not in the file either.
-            if (CompanyManager.HasUnsavedChanges)
+            Action showSaved = () =>
             {
-                _mainWindowViewModel.HasUnsavedChanges = true;
-                _appShellViewModel.HeaderViewModel.HasUnsavedChanges = true;
-            }
+                // The loading overlay is left to whoever showed it. A save before closing keeps it up
+                // until the company has closed, and a background save must not drop another flow's.
+                if (_suppressSavedFeedback)
+                    _suppressSavedFeedback = false;
+                else
+                    _appShellViewModel.HeaderViewModel.ShowSavedFeedback();
+
+                _mainWindowViewModel.HasUnsavedChanges = false;
+
+                // Mark undo/redo state as saved so IsAtSavedState returns true
+                UndoRedoManager.MarkSaved(_saveUndoPoint);
+
+                BackUpAfterSaveIfDue();
+
+                // The UI stays usable while a save writes, and an edit made meanwhile that has no undo
+                // entry is not in the file either.
+                if (CompanyManager.HasUnsavedChanges)
+                {
+                    _mainWindowViewModel.HasUnsavedChanges = true;
+                    _appShellViewModel.HeaderViewModel.HasUnsavedChanges = true;
+                }
+            };
+
+            // The save before an update finishes on a background thread while the UI thread waits for it, so the screen is updated by posting to the UI thread.
+            if (Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
+                showSaved();
+            else
+                Avalonia.Threading.Dispatcher.UIThread.Post(showSaved);
         };
 
         CompanyManager.CompanyDataChanged += (_, _) =>

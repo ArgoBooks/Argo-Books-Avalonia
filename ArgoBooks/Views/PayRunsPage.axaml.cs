@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using ArgoBooks.ViewModels;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.Media;
 
 namespace ArgoBooks.Views;
@@ -30,18 +31,41 @@ public partial class PayRunsPage : UserControl
 
     private void OnDataContextChanged(object? sender, EventArgs e)
     {
-        // Unsubscribed first, because this view model outlives the view and each visit would otherwise leave another handler attached.
-        if (_previousViewModel != null)
-        {
-            _previousViewModel.PropertyChanged -= OnViewModelPropertyChanged;
-            _previousViewModel = null;
-        }
+        Detach();
+        Attach();
+    }
 
+    protected override void OnLoaded(RoutedEventArgs e)
+    {
+        base.OnLoaded(e);
+        if (_previousViewModel == null)
+            Attach();
+    }
+
+    protected override void OnUnloaded(RoutedEventArgs e)
+    {
+        base.OnUnloaded(e);
+
+        // The view model outlives the page, so a page still listening to it is never freed.
+        Detach();
+    }
+
+    private void Attach()
+    {
         if (DataContext is PayRunsPageViewModel vm)
         {
             vm.PropertyChanged += OnViewModelPropertyChanged;
             _previousViewModel = vm;
             UpdateBlur(vm.ShowTeaser);
+        }
+    }
+
+    private void Detach()
+    {
+        if (_previousViewModel != null)
+        {
+            _previousViewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            _previousViewModel = null;
         }
     }
 

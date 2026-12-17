@@ -39,6 +39,19 @@ public record ArgoApiSyncPreview(
     public IEnumerable<IncomingAmount> RateAmounts =>
         Sales.Concat(ExpenseAmounts).Concat(Refunds.Select(r => Incoming(r.Amount, r.Currency, r.OccurredOn)));
 
+    /// <summary>The preview without the sales, expenses and refunds dated in a filed sales tax period, and how many were left out.</summary>
+    public ArgoApiSyncPreview WithoutFiledPeriods(CompanyData data, out int leftOut)
+    {
+        bool Open(string occurredOn) => !FiledPeriodLock.IsLocked(data, ArgoApiImporter.ParseDate(occurredOn));
+
+        var expenses = Expenses.Where(e => Open(e.OccurredOn)).ToList();
+        var revenue = Revenue.Where(r => Open(r.OccurredOn)).ToList();
+        var refunds = Refunds.Where(r => Open(r.OccurredOn)).ToList();
+
+        leftOut = Expenses.Count - expenses.Count + Revenue.Count - revenue.Count + Refunds.Count - refunds.Count;
+        return leftOut == 0 ? this : this with { Expenses = expenses, Revenue = revenue, Refunds = refunds };
+    }
+
     private static IncomingAmount Incoming(long minorUnits, string? currency, string occurredOn)
     {
         var code = ImportLookup.NormalizeCurrency(currency);

@@ -192,6 +192,13 @@ public partial class ModalOverlay : UserControl
         }
     }
 
+    /// <summary>Gives focus to the modal itself rather than to any field in it.</summary>
+    public void FocusModal()
+    {
+        if (IsOpen)
+            _overlayPanel?.Focus();
+    }
+
     /// <summary>Focuses the modal's first control, or its last when Shift is held, as Tab into the modal would.</summary>
     public bool StepIn(KeyModifiers modifiers)
     {

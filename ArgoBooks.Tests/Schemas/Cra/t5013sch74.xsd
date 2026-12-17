@@ -70,6 +70,11 @@ targetNamespace="http://www.cra-arc.gc.ca/enov/ol/interfaces/efile/partnership/o
 			<!-- Part 9 -->
 			<xsd:element ref="ols74:Schedule74ElectingToPayITCRecoveryTax"  minOccurs="0" maxOccurs="1"/>
 			<xsd:element ref="ols74:Schedule74AllocationITCRecoveryTaxDetails" minOccurs="0" maxOccurs="2000"/>
+			<xsd:element ref="ols74:Schedule74ITCPartnershipAmountDetails" minOccurs="0" maxOccurs="2000"/>
+			<xsd:element ref="ols74:Schedule74ITCPartnershipAllocatedAmount"  minOccurs="0" maxOccurs="1"/>
+			<xsd:element ref="ols74:Schedule74ITCPartnershipLabourAllocatedAmount"  minOccurs="0" maxOccurs="1"/>
+			<xsd:element ref="ols74:Schedule74ITCPartnershipRecaptureAmount"  minOccurs="0" maxOccurs="1"/>
+			<xsd:element ref="ols74:Schedule74ITCPartnershipRecoveryAmount"  minOccurs="0" maxOccurs="1"/>
 
 		</xsd:sequence>
 	</xsd:complexType>
@@ -102,6 +107,7 @@ targetNamespace="http://www.cra-arc.gc.ca/enov/ol/interfaces/efile/partnership/o
 	<xsd:complexType name="Schedule74CalculationDetailsType">
 		<xsd:sequence>
 			<xsd:element ref="ols74:CalculationClassNumberText" minOccurs="0" />
+			<xsd:element ref="ols74:CalculationPropertyDescriptionText" minOccurs="0" />
 			<xsd:element ref="ols74:CalculationPropertyDescriptionCode" minOccurs="0" />
 			<xsd:element ref="ols74:CalculationProvince" minOccurs="0" />
 			<xsd:element ref="ols74:CalculationAvailableForUseDate" minOccurs="0" />
@@ -121,6 +127,7 @@ targetNamespace="http://www.cra-arc.gc.ca/enov/ol/interfaces/efile/partnership/o
 		</xsd:sequence>
 	</xsd:complexType>
 	<xsd:element name="CalculationClassNumberText" type= "sdt:NumberType"/>
+	<xsd:element name="CalculationPropertyDescriptionText" type= "ccms:Character175TextType"/>
 	<xsd:element name="CalculationPropertyDescriptionCode">
 		<xsd:simpleType>
 			<xsd:restriction base="sdt:CodeType">
@@ -245,9 +252,11 @@ targetNamespace="http://www.cra-arc.gc.ca/enov/ol/interfaces/efile/partnership/o
 			<xsd:element ref="ols74:ITCRecaptureClassNumberText" minOccurs="0" />
 			<xsd:element ref="ols74:ITCRecapturePropertyDescriptionCode" minOccurs="0" />
 			<xsd:element ref="ols74:ITCRecaptureProvince" minOccurs="0" />
+			<xsd:element ref="ols74:ITCRecaptureAvailableForUseDate" minOccurs="0" />
 			<xsd:element ref="ols74:ITCRecaptureITCAmount" minOccurs="0" />
 			<xsd:element ref="ols74:ITCRecaptureRecoveryAmount" minOccurs="0" />
 			<xsd:element ref="ols74:ITCRecaptureProceedsAmount" minOccurs="0" />
+			<xsd:element ref="ols74:ITCRecaptureDispositionCode" minOccurs="0" />
 			<xsd:element ref="ols74:ITCRecaptureCapitalCostAmount" minOccurs="0" />
 			<xsd:element ref="ols74:ITCRecaptureEligibleForITCAmount" minOccurs="0" />
 			<xsd:element ref="ols74:ITCRecaptureITCRecapturedAmount" minOccurs="0" />
@@ -262,9 +271,17 @@ targetNamespace="http://www.cra-arc.gc.ca/enov/ol/interfaces/efile/partnership/o
 		</xsd:simpleType>
 	</xsd:element>
 	<xsd:element name="ITCRecaptureProvince"  type= "ccms:CanadianProvinceTerritoryCodeType"/>
+	<xsd:element name="ITCRecaptureAvailableForUseDate"  type= "sdt:DateType"/>
 	<xsd:element name="ITCRecaptureITCAmount"  type= "sdt:AmountType"/>
 	<xsd:element name="ITCRecaptureRecoveryAmount"  type= "sdt:AmountType"/>
 	<xsd:element name="ITCRecaptureProceedsAmount"  type= "sdt:AmountType"/>
+	<xsd:element name="ITCRecaptureDispositionCode">
+		<xsd:simpleType>
+			<xsd:restriction base="sdt:CodeType">
+				<xsd:length value="2"/>
+			</xsd:restriction>
+		</xsd:simpleType>
+	</xsd:element>
 	<xsd:element name="ITCRecaptureCapitalCostAmount" type="sdt:AmountType"/>
 	<xsd:element name="ITCRecaptureEligibleForITCAmount" type="sdt:AmountType"/>
 	<xsd:element name="ITCRecaptureITCRecapturedAmount" type="sdt:AmountType"/>
@@ -358,4 +375,31 @@ targetNamespace="http://www.cra-arc.gc.ca/enov/ol/interfaces/efile/partnership/o
 	<xsd:element name="AllocationITCRecoveryTaxAllocatedAmount" type="sdt:AmountType"/>
 
 
+	<xsd:element name="Schedule74ITCPartnershipAmountDetails" type="ols74:Schedule74ITCPartnershipAmountDetailsType"/>
+	<xsd:complexType name="Schedule74ITCPartnershipAmountDetailsType">
+		<xsd:sequence>
+			<xsd:element ref="ols74:Schedule74ITCPartnershipNameText" minOccurs="0" />
+			<xsd:element ref="ols74:Schedule74ITCPartnershipNumber" minOccurs="0" />
+			<xsd:element ref="ols74:Schedule74ITCAllocatedFromPartnershipAmount" minOccurs="0" />
+			<xsd:element ref="ols74:Schedule74ITCLabourRequirementsAmount" minOccurs="0" />
+			<xsd:element ref="ols74:Schedule74ITCRecapturePartnershipAmount" minOccurs="0" />
+			<xsd:element ref="ols74:Schedule74ITCRecoveryPartnershipAmount" minOccurs="0" />
+		</xsd:sequence>
+	</xsd:complexType>
+	<xsd:element name="Schedule74ITCPartnershipNameText" type= "ccms:Character175TextType"/>
+		<xsd:element name="Schedule74ITCPartnershipNumber">
+		<xsd:simpleType>
+			<xsd:restriction base="sdt:NumberType">
+				<xsd:maxLength value="15"/>
+			</xsd:restriction>
+		</xsd:simpleType>
+	</xsd:element>
+	<xsd:element name="Schedule74ITCAllocatedFromPartnershipAmount" type="sdt:AmountType"/>
+	<xsd:element name="Schedule74ITCLabourRequirementsAmount" type="sdt:AmountType"/>
+	<xsd:element name="Schedule74ITCRecapturePartnershipAmount" type="sdt:AmountType"/>
+	<xsd:element name="Schedule74ITCRecoveryPartnershipAmount" type="sdt:AmountType"/>
+	<xsd:element name="Schedule74ITCPartnershipAllocatedAmount" type="sdt:AmountType"/>
+	<xsd:element name="Schedule74ITCPartnershipLabourAllocatedAmount" type="sdt:AmountType"/>
+	<xsd:element name="Schedule74ITCPartnershipRecaptureAmount" type="sdt:AmountType"/>
+	<xsd:element name="Schedule74ITCPartnershipRecoveryAmount" type="sdt:AmountType"/>
 </xsd:schema>

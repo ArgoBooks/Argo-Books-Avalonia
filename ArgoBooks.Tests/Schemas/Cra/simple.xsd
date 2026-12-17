@@ -2,9 +2,8 @@
 
 <!--
 Description	Definition of SimpleTypes
-Version#:	1.26 (version #.yy)
+Version#:	1.27 (version #.yy)
 -->
-
 
 <xsd:schema xmlns:sdt="http://www.cra-arc.gc.ca/xmlns/sdt/2-2-0"
 	xmlns:ccms="http://www.cra-arc.gc.ca/xmlns/ccms/1-0-0"
@@ -551,6 +550,12 @@ Version#:	1.26 (version #.yy)
 		<xsd:restriction base="xsd:string">
 			<xsd:maxLength value="8"/>
 			<xsd:pattern value="\d{0,5}\.\d{2}|\d{0,5},\d{2}"/>
+		</xsd:restriction>
+	</xsd:simpleType>
+	<xsd:simpleType name="decimal8Type">
+		<xsd:restriction base="xsd:string">
+			<xsd:maxLength value="9"/>
+			<xsd:pattern value="\d{0,6}\.\d{2}|\d{0,6},\d{2}"/>
 		</xsd:restriction>
 	</xsd:simpleType>
 	<xsd:simpleType name="decimal9Type">
@@ -1407,7 +1412,7 @@ Version#:	1.26 (version #.yy)
 	<xsd:simpleType name="Length30Alphanumeric7CharType">
 		<xsd:restriction base="Alphanumeric7SpecialCharType">
 			<xsd:maxLength value="30"/>
-			<xsd:pattern value="[A-Za-z0-9 \-]{1,30}"/>
+			<xsd:pattern value="[A-Za-z0-9 .\-&amp;&apos;&quot;#/]{1,30}"/>
 		</xsd:restriction>
 	</xsd:simpleType>
 

@@ -33,7 +33,10 @@ public enum InvoiceStatus
     Refunded,
 
     /// <summary>Invoice was paid and has been refunded in part.</summary>
-    PartiallyRefunded
+    PartiallyRefunded,
+
+    /// <summary>What the customer still owed was written off as bad debt.</summary>
+    WrittenOff
 }
 
 /// <summary>
@@ -57,6 +60,7 @@ public static class InvoiceStatusExtensions
         InvoiceStatus.Cancelled => "Cancelled",
         InvoiceStatus.Refunded => "Refunded",
         InvoiceStatus.PartiallyRefunded => "Partially Refunded",
+        InvoiceStatus.WrittenOff => "Written Off",
         _ => status.ToString()
     };
 
@@ -76,7 +80,8 @@ public static class InvoiceStatusExtensions
             nameof(InvoiceStatus.Overdue),
             nameof(InvoiceStatus.Cancelled),
             nameof(InvoiceStatus.PartiallyRefunded),
-            nameof(InvoiceStatus.Refunded)
+            nameof(InvoiceStatus.Refunded),
+            nameof(InvoiceStatus.WrittenOff)
         ];
     }
 }

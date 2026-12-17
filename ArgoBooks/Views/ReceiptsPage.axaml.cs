@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using ArgoBooks.Utilities;
 using ArgoBooks.ViewModels;
@@ -29,16 +30,40 @@ public partial class ReceiptsPage : UserControl
 
     private void OnDataContextChanged(object? sender, EventArgs e)
     {
-        if (_previousViewModel != null)
-        {
-            _previousViewModel.ScanFileRequested -= OnScanFileRequested;
-            _previousViewModel = null;
-        }
+        Detach();
+        Attach();
+    }
 
+    protected override void OnLoaded(RoutedEventArgs e)
+    {
+        base.OnLoaded(e);
+        if (_previousViewModel == null)
+            Attach();
+    }
+
+    protected override void OnUnloaded(RoutedEventArgs e)
+    {
+        base.OnUnloaded(e);
+
+        // The view model outlives the page, so a page left listening is never freed and answers every later scan request too.
+        Detach();
+    }
+
+    private void Attach()
+    {
         if (DataContext is ReceiptsPageViewModel viewModel)
         {
             viewModel.ScanFileRequested += OnScanFileRequested;
             _previousViewModel = viewModel;
+        }
+    }
+
+    private void Detach()
+    {
+        if (_previousViewModel != null)
+        {
+            _previousViewModel.ScanFileRequested -= OnScanFileRequested;
+            _previousViewModel = null;
         }
     }
 

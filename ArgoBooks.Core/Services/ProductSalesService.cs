@@ -26,13 +26,13 @@ public static class ProductSalesService
 
         foreach (var s in FilterRevenues(data, start, end, cashBasis))
         {
-            foreach (var (li, revenueUSD) in LineAllocation.Allocate(s, LineAllocationBasis.Gross).Shares)
+            // Converted at the sale's own date before it is shared out (Rule 4); without a converter (the formal report path and tests) it stays USD.
+            var allocation = toDisplay != null
+                ? LineAllocation.Allocate(s, LineAllocationBasis.Gross, toDisplay)
+                : LineAllocation.Allocate(s, LineAllocationBasis.Gross);
+            foreach (var (li, revenue) in allocation.Shares)
             {
                 var pid = li.ProductId ?? "";
-                // Converted at the sale's own date before adding up (Rule 4); without a converter
-                // (the formal report path and tests) it stays USD.
-                var revenue = toDisplay != null ? toDisplay(revenueUSD, s.Date) : revenueUSD;
-
                 var cur = acc.GetValueOrDefault(pid);
                 acc[pid] = (cur.Revenue + revenue, cur.Quantity + li.Quantity);
             }

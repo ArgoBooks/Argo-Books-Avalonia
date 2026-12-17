@@ -3,6 +3,7 @@ using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using ArgoBooks.Controls;
 using ArgoBooks.Controls.Dashboard;
 using ArgoBooks.Core.Enums;
@@ -24,6 +25,7 @@ public partial class DashboardPage : UserControl
     private DashboardPageViewModel? _previousViewModel;
     private readonly List<(DashboardRowViewModel Row, NotifyCollectionChangedEventHandler Handler)> _rowSubscriptions = [];
     private readonly List<(WidgetViewModelBase Vm, PropertyChangedEventHandler Handler)> _widgetVisibilitySubscriptions = [];
+    private readonly List<(WidgetHostViewModel Vm, PropertyChangedEventHandler Handler)> _widgetHostSubscriptions = [];
     private WidgetHostViewModel? _settingsTarget;
     private DashboardRowViewModel? _settingsTargetRow;
     private Button? _settingsOpener;
@@ -72,34 +74,68 @@ public partial class DashboardPage : UserControl
 
     private void OnDataContextChanged(object? sender, EventArgs e)
     {
-        if (_previousViewModel != null)
-        {
-            _previousViewModel.SaveChartImageRequested -= _charts.OnSaveChartImageRequested;
-            _previousViewModel.ExcelExportRequested -= _charts.OnExcelExportRequested;
-            _previousViewModel.LayoutViewModel.Rows.CollectionChanged -= OnRowsCollectionChanged;
-            _previousViewModel.LayoutViewModel.PropertyChanged -= OnLayoutPropertyChanged;
-            _previousViewModel = null;
-        }
+        DetachFromViewModel();
 
         if (DataContext is DashboardPageViewModel viewModel)
-        {
-            _previousViewModel = viewModel;
-            viewModel.SaveChartImageRequested += _charts.OnSaveChartImageRequested;
-            viewModel.ExcelExportRequested += _charts.OnExcelExportRequested;
-            viewModel.LayoutViewModel.Rows.CollectionChanged += OnRowsCollectionChanged;
-            viewModel.LayoutViewModel.PropertyChanged += OnLayoutPropertyChanged;
-            RebuildRows(viewModel.LayoutViewModel);
-            UpdateEmptyMessageVisibility(viewModel.LayoutViewModel);
-        }
+            AttachTo(viewModel);
+    }
+
+    protected override void OnLoaded(RoutedEventArgs e)
+    {
+        base.OnLoaded(e);
+
+        // A page put back on screen listens again, and its rows may have changed while it was away.
+        if (_previousViewModel == null && DataContext is DashboardPageViewModel viewModel)
+            AttachTo(viewModel);
+    }
+
+    protected override void OnUnloaded(RoutedEventArgs e)
+    {
+        base.OnUnloaded(e);
+
+        // The view model outlives the page, so a page still listening to it is never freed and is rebuilt on every later visit.
+        DetachFromViewModel();
+    }
+
+    private void AttachTo(DashboardPageViewModel viewModel)
+    {
+        _previousViewModel = viewModel;
+        viewModel.SaveChartImageRequested += _charts.OnSaveChartImageRequested;
+        viewModel.ExcelExportRequested += _charts.OnExcelExportRequested;
+        viewModel.LayoutViewModel.Rows.CollectionChanged += OnRowsCollectionChanged;
+        viewModel.LayoutViewModel.PropertyChanged += OnLayoutPropertyChanged;
+        RebuildRows(viewModel.LayoutViewModel);
+        UpdateEmptyMessageVisibility(viewModel.LayoutViewModel);
+    }
+
+    private void DetachFromViewModel()
+    {
+        if (_previousViewModel == null)
+            return;
+
+        _previousViewModel.SaveChartImageRequested -= _charts.OnSaveChartImageRequested;
+        _previousViewModel.ExcelExportRequested -= _charts.OnExcelExportRequested;
+        _previousViewModel.LayoutViewModel.Rows.CollectionChanged -= OnRowsCollectionChanged;
+        _previousViewModel.LayoutViewModel.PropertyChanged -= OnLayoutPropertyChanged;
+        _previousViewModel = null;
+
+        UnsubscribeFromRows();
+        _dragDropManager?.Detach();
+        _dragDropManager = null;
     }
 
     private void OnLayoutPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (sender is not DashboardLayoutViewModel layoutVm)
+            return;
+
+        if (e.PropertyName == nameof(DashboardLayoutViewModel.IsLoadingLayout) && !layoutVm.IsLoadingLayout)
+            RebuildRows(layoutVm);
+
         if (e.PropertyName is nameof(DashboardLayoutViewModel.HasWidgets)
             or nameof(DashboardLayoutViewModel.IsEditMode))
         {
-            if (sender is DashboardLayoutViewModel layoutVm)
-                UpdateEmptyMessageVisibility(layoutVm);
+            UpdateEmptyMessageVisibility(layoutVm);
         }
     }
 
@@ -115,6 +151,9 @@ public partial class DashboardPage : UserControl
     private void OnRowsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
         if (DataContext is not DashboardPageViewModel viewModel) return;
+
+        // The rows are built once when the load finishes, through OnLayoutPropertyChanged.
+        if (viewModel.LayoutViewModel.IsLoadingLayout) return;
 
         if (e.Action == NotifyCollectionChangedAction.Move
             && e.OldStartingIndex >= 0 && e.NewStartingIndex >= 0
@@ -141,30 +180,33 @@ public partial class DashboardPage : UserControl
         RebuildRows(viewModel.LayoutViewModel);
     }
 
-    private void RebuildRows(DashboardLayoutViewModel layoutVm)
+    private void UnsubscribeFromRows()
     {
-        // Unsubscribe from old widget collection handlers (prevents subscription leak)
         foreach (var (row, handler) in _rowSubscriptions)
             row.Widgets.CollectionChanged -= handler;
         _rowSubscriptions.Clear();
 
-        // Unsubscribe from old widget visibility handlers
         foreach (var (vm, handler) in _widgetVisibilitySubscriptions)
             vm.PropertyChanged -= handler;
         _widgetVisibilitySubscriptions.Clear();
 
-        // Unsubscribe from old widget VMs
-        foreach (var child in RowsContainer.Children)
+        foreach (var (vm, handler) in _widgetHostSubscriptions)
+            vm.PropertyChanged -= handler;
+        _widgetHostSubscriptions.Clear();
+    }
+
+    private void UnsubscribeFromWidgetHost(WidgetHostViewModel hostVm)
+    {
+        foreach (var (vm, handler) in _widgetHostSubscriptions.Where(s => s.Vm == hostVm).ToList())
         {
-            if (child is DashboardRowHost rowHost)
-            {
-                foreach (var widgetChild in rowHost.Panel.Children)
-                {
-                    if (widgetChild is WidgetHost host && host.DataContext is WidgetHostViewModel oldVm)
-                        oldVm.PropertyChanged -= OnWidgetHostPropertyChanged;
-                }
-            }
+            vm.PropertyChanged -= handler;
+            _widgetHostSubscriptions.Remove((vm, handler));
         }
+    }
+
+    private void RebuildRows(DashboardLayoutViewModel layoutVm)
+    {
+        UnsubscribeFromRows();
 
         RowsContainer.Children.Clear();
         _dragDropManager?.Detach();
@@ -225,7 +267,7 @@ public partial class DashboardPage : UserControl
                     var panel = capturedRowHost.Panel;
                     var removeChild = panel.Children[args.OldStartingIndex];
                     if (removeChild is WidgetHost host && host.DataContext is WidgetHostViewModel oldVm)
-                        oldVm.PropertyChanged -= OnWidgetHostPropertyChanged;
+                        UnsubscribeFromWidgetHost(oldVm);
                     panel.Children.RemoveAt(args.OldStartingIndex);
                     // A full row only records where its widgets sit on the controls, so the row keeps those spots once it has a gap.
                     foreach (var remaining in panel.Children)
@@ -273,7 +315,7 @@ public partial class DashboardPage : UserControl
         DashboardRowPanel.SetWidgetFraction(widgetHost, hostVm.Size.ToFraction());
         if (hostVm.StartOffset > 0.001)
             DashboardRowPanel.SetStartOffset(widgetHost, hostVm.StartOffset);
-        hostVm.PropertyChanged += (sender, args) =>
+        PropertyChangedEventHandler hostHandler = (sender, args) =>
         {
             OnWidgetHostPropertyChanged(sender, args);
             if (args.PropertyName == nameof(WidgetHostViewModel.IsConfigOpen) && hostVm.IsConfigOpen)
@@ -283,6 +325,8 @@ public partial class DashboardPage : UserControl
                 ShowSettingsPopup(hostVm, widgetHost, settingsBtn, layoutVm);
             }
         };
+        hostVm.PropertyChanged += hostHandler;
+        _widgetHostSubscriptions.Add((hostVm, hostHandler));
 
         var removeButton = widgetHost.FindControl<Button>("RemoveButton");
         if (removeButton != null)

@@ -30,9 +30,6 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
     private int _activeCustomers;
 
     [ObservableProperty]
-    private int _bannedCustomers;
-
-    [ObservableProperty]
     private int _newThisMonth;
 
     #endregion
@@ -110,6 +107,9 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
     [ObservableProperty]
     private DateTime? _filterLastRentalTo;
 
+    [ObservableProperty]
+    private string _filterTag = "All";
+
     #endregion
 
     #region Customers Collection
@@ -149,6 +149,7 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
         {
             App.CustomerModalsViewModel.CustomerSaved += OnCustomerSaved;
             App.CustomerModalsViewModel.CustomerDeleted += OnCustomerDeleted;
+            App.CustomerModalsViewModel.ManageTags.TagsChanged += OnTagsChanged;
             App.CustomerModalsViewModel.FiltersApplied += OnFiltersApplied;
             App.CustomerModalsViewModel.FiltersCleared += OnFiltersCleared;
         }
@@ -165,6 +166,7 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
         {
             App.CustomerModalsViewModel.CustomerSaved -= OnCustomerSaved;
             App.CustomerModalsViewModel.CustomerDeleted -= OnCustomerDeleted;
+            App.CustomerModalsViewModel.ManageTags.TagsChanged -= OnTagsChanged;
             App.CustomerModalsViewModel.FiltersApplied -= OnFiltersApplied;
             App.CustomerModalsViewModel.FiltersCleared -= OnFiltersCleared;
         }
@@ -175,6 +177,21 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
     /// </summary>
     private void OnCustomerSaved(object? sender, EventArgs e)
     {
+        LoadCustomers();
+    }
+
+    /// <summary>
+    /// Reloads the list after a tag is renamed, recoloured or deleted, keeping an applied tag filter on the renamed tag.
+    /// </summary>
+    internal void OnTagsChanged(object? sender, TagsChangedEventArgs e)
+    {
+        if (e.RenamedFrom != null && FilterTag != "All" && string.Equals(FilterTag, e.RenamedFrom, StringComparison.OrdinalIgnoreCase))
+            FilterTag = e.RenamedTo!;
+        else if (e.Deleted != null && FilterTag != "All" && string.Equals(FilterTag, e.Deleted, StringComparison.OrdinalIgnoreCase))
+        {
+            FilterTag = "All";
+            ActiveFilterCount = Math.Max(0, ActiveFilterCount - 1);
+        }
         LoadCustomers();
     }
 
@@ -200,6 +217,7 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
             FilterOutstandingMax = modals.FilterOutstandingMax;
             FilterLastRentalFrom = modals.FilterLastRentalFrom;
             FilterLastRentalTo = modals.FilterLastRentalTo;
+            FilterTag = modals.FilterTag;
             ActiveFilterCount = modals.ActiveFilterCount;
         }
         CurrentPage = 1;
@@ -221,6 +239,7 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
         FilterOutstandingMax = null;
         FilterLastRentalFrom = null;
         FilterLastRentalTo = null;
+        FilterTag = "All";
         SearchQuery = null;
         CurrentPage = 1;
         FilterCustomers();
@@ -254,7 +273,6 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
     {
         TotalCustomers = _allCustomers.Count;
         ActiveCustomers = _allCustomers.Count(c => c.Status == EntityStatus.Active);
-        BannedCustomers = _allCustomers.Count(c => c.Status == EntityStatus.Archived);
         var monthStart = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
         // Customers are stamped in UTC when created, but the month starts at local midnight.
         NewThisMonth = _allCustomers.Count(c => (c.CreatedAt.Kind == DateTimeKind.Utc ? c.CreatedAt.ToLocalTime() : c.CreatedAt) >= monthStart);
@@ -263,7 +281,7 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
     /// <summary>
     /// Filters customers based on search query and filters.
     /// </summary>
-    private void FilterCustomers()
+    internal void FilterCustomers()
     {
         IEnumerable<Customer> filtered = _allCustomers;
 
@@ -271,19 +289,13 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
         if (!string.IsNullOrWhiteSpace(SearchQuery))
         {
             filtered = filtered
-                .RankBySearch(SearchQuery, c => [c.Name, c.Email, c.Phone, c.Id])
+                .RankBySearch(SearchQuery, c => [c.Name, c.Email, c.Phone, c.Id, .. c.Tags])
                 .ToList();
         }
 
         if (FilterCustomerStatus != "All")
         {
-            var status = FilterCustomerStatus switch
-            {
-                "Active" => EntityStatus.Active,
-                "Inactive" => EntityStatus.Inactive,
-                "Banned" => EntityStatus.Archived,
-                _ => EntityStatus.Active
-            };
+            var status = FilterCustomerStatus == "Inactive" ? EntityStatus.Inactive : EntityStatus.Active;
             filtered = filtered.Where(c => c.Status == status);
         }
 
@@ -295,6 +307,12 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
             filtered = filtered.Where(c => lastRentals.TryGetValue(c.Id, out var last)
                                            && (from == null || last >= from)
                                            && (to == null || last <= to));
+        }
+
+        if (FilterTag != "All")
+        {
+            var tag = FilterTag;
+            filtered = filtered.Where(c => c.Tags.Contains(tag, StringComparer.OrdinalIgnoreCase));
         }
 
         if (FilterCountry != "All")
@@ -319,6 +337,7 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
             });
         }
 
+        var settings = App.CompanyManager?.CompanyData?.Settings ?? new Core.Models.CompanySettings();
         var displayItems = filtered.Select(customer =>
         {
             var addressParts = new List<string>();
@@ -339,6 +358,7 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
                 Address = addressString,
                 Country = string.IsNullOrWhiteSpace(customer.Address.Country) ? "-" : customer.Address.Country,
                 Status = customer.Status,
+                Tags = customer.Tags.Select(t => TagChip.For(settings, t)).ToList(),
                 IsHighlighted = customer.Id == HighlightTransactionId
             };
         }).ToList();
@@ -396,7 +416,7 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
     internal static Dictionary<string, PaymentStanding> PaymentStandings(
         IEnumerable<Invoice> invoices, DateTime today, Func<decimal, DateTime, decimal> convert) =>
         invoices
-            .Where(i => i.Status is not (InvoiceStatus.Draft or InvoiceStatus.Paid or InvoiceStatus.Cancelled))
+            .Where(i => i.Status is not (InvoiceStatus.Draft or InvoiceStatus.Paid or InvoiceStatus.Cancelled or InvoiceStatus.WrittenOff))
             .GroupBy(i => i.CustomerId)
             .ToDictionary(g => g.Key, g => new PaymentStanding(
                 g.Sum(i => convert(i.EffectiveBalanceUSD, i.IssueDate)),
@@ -462,6 +482,12 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
 
     #region Filter Modal
 
+    [RelayCommand]
+    private void OpenManageTags()
+    {
+        App.CustomerModalsViewModel?.ManageTags.Open();
+    }
+
     /// <summary>
     /// Opens the filter modal.
     /// </summary>
@@ -518,6 +544,13 @@ public partial class CustomerDisplayItem : ObservableObject
 
     [ObservableProperty]
     private bool _hasAvatar;
+
+    public IReadOnlyList<TagChip> Tags { get; init; } = [];
+
+    public bool HasTags => Tags.Count > 0;
+
+    /// <summary>Every tag in full, for when the row's chips are cut off; null so an untagged row shows no tooltip.</summary>
+    public string? TagsTooltip => HasTags ? CustomerTags.Join(Tags.Select(t => t.Name)) : null;
 
     /// <summary>
     /// Gets the initials from the customer name for avatar display.

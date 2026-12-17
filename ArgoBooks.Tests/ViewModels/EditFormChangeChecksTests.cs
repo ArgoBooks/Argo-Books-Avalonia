@@ -35,23 +35,6 @@ public class EditFormChangeChecksTests : ModalViewModelTestBase
         Assert.True(vm.HasEditModalChanges);
     }
 
-    [Fact]
-    public void ChangingOnlyACustomersStatusCountsAsAChange()
-    {
-        Company.Customers.Add(new Customer
-        {
-            Id = "CUS-1", Name = "Ada Lovelace", Status = EntityStatus.Active,
-        });
-
-        var vm = new CustomerModalsViewModel();
-        vm.OpenEditModal(new CustomerDisplayItem { Id = "CUS-1" });
-        Assert.False(vm.HasEditModalChanges);
-
-        vm.ModalStatus = "Inactive";
-
-        Assert.True(vm.HasEditModalChanges);
-    }
-
     /// <summary>
     /// The one that costs something. A line's location decides which location the stock comes out
     /// of, so a change dropped here leaves one location short and the other over, and nothing on

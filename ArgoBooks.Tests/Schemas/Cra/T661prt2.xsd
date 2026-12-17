@@ -18,8 +18,11 @@ xmlns:olT661Parts2="http://www.cra-arc.gc.ca/enov/ol/interfaces/efile/partnershi
 			<xsd:element ref="olT661Parts2:Field202" minOccurs="0" maxOccurs="1"/>
 			<xsd:element ref="olT661Parts2:Field204" minOccurs="0" maxOccurs="1"/>
 			<xsd:element ref="olT661Parts2:Field206" minOccurs="0" maxOccurs="1"/>
+			<xsd:element ref="olT661Parts2:Field207" minOccurs="0" maxOccurs="1"/>
 			<xsd:element ref="olT661Parts2:Field208" minOccurs="0" maxOccurs="1"/>
 			<xsd:element ref="olT661Parts2:Field210" minOccurs="0" maxOccurs="1"/>
+			<xsd:element ref="olT661Parts2:Field212" minOccurs="0" maxOccurs="1"/>
+			<xsd:element ref="olT661Parts2:Field214" minOccurs="0" maxOccurs="1"/>
 			<xsd:element ref="olT661Parts2:Field218" minOccurs="0" maxOccurs="1"/>
 			<xsd:element ref="olT661Parts2:Part2TableData1" minOccurs="0" maxOccurs="200"/>
 			<xsd:element ref="olT661Parts2:Field253" minOccurs="0" maxOccurs="1"/>
@@ -30,6 +33,7 @@ xmlns:olT661Parts2="http://www.cra-arc.gc.ca/enov/ol/interfaces/efile/partnershi
 			<xsd:element ref="olT661Parts2:Field258" minOccurs="0" maxOccurs="1"/>
 			<xsd:element ref="olT661Parts2:Field259" minOccurs="0" maxOccurs="1"/>
 			<xsd:element ref="olT661Parts2:Part2TableData2" minOccurs="0" maxOccurs="200"/>
+			<xsd:element ref="olT661Parts2:Part2TableData2V2" minOccurs="0" maxOccurs="200"/>
 			<xsd:element ref="olT661Parts2:Field265" minOccurs="0" maxOccurs="1"/>
 			<xsd:element ref="olT661Parts2:Field266" minOccurs="0" maxOccurs="1"/>
 			<xsd:element ref="olT661Parts2:Field267" minOccurs="0" maxOccurs="1"/>
@@ -72,8 +76,12 @@ xmlns:olT661Parts2="http://www.cra-arc.gc.ca/enov/ol/interfaces/efile/partnershi
 			</xsd:restriction>
 		</xsd:simpleType>
 	</xsd:element>
+	<xsd:element name="Field207" type="ccms:Name175CharacterType"/>
 	<xsd:element name="Field208" type="ccms:OneCodeType"/>
-	<xsd:element name="Field210" type="ccms:OneCodeType"/>
+	<xsd:element name="Field210" type="ccms:OneCodeType"/>	
+	<xsd:element name="Field212" type="ccms:OneCodeType"/>
+	
+	<xsd:element name="Field214" type="ccms:Name175CharacterType"/>
 	<xsd:element name="Field218" type="ccms:OneTwoCodeType"/>
 	<xsd:element name="Field253" type="ccms:OneCodeType"/>
 	<xsd:element name="Field254" type="ccms:Name175CharacterType"/>
@@ -130,6 +138,22 @@ xmlns:olT661Parts2="http://www.cra-arc.gc.ca/enov/ol/interfaces/efile/partnershi
 	</xsd:complexType>
 	<xsd:element name="Names" type="ccms:Name175CharacterType" />
 	<xsd:element name="Qualifications" type="ccms:Character175TextType" />
+	
+	<xsd:element name="Part2TableData2V2" type="olT661Parts2:Part2TableData2V2"/>	
+	<xsd:complexType name="Part2TableData2V2">
+		<xsd:annotation>
+			<xsd:documentation>
+				Table 2 for Part 2, capital expenditures
+				Enter each property name and the percentage of operating time field 262 and 263
+			</xsd:documentation>
+		</xsd:annotation>
+		<xsd:sequence>
+			<xsd:element ref="olT661Parts2:PropertyName" minOccurs="0" maxOccurs="1"/>
+			<xsd:element ref="olT661Parts2:Percentage" minOccurs="0" maxOccurs="1"/>
+		</xsd:sequence>
+	</xsd:complexType>
+	<xsd:element name="PropertyName" type="ccms:Name175CharacterType" />
+	<xsd:element name="Percentage" type="sdt:PercentType" />
 	
 	<xsd:element name="Part2TableData3" type="olT661Parts2:Part2TableData3"/>	
 	<xsd:complexType name="Part2TableData3">

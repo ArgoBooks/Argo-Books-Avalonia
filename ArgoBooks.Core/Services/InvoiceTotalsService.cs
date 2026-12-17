@@ -1,4 +1,5 @@
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Transactions;
 
 namespace ArgoBooks.Core.Services;
@@ -24,38 +25,19 @@ public static class InvoiceTotalsService
     public static void RecalculateFromPayments(
         Invoice invoice, IEnumerable<Payment> allPayments)
     {
-        // Normalize currency comparison: treat null/empty as "USD" and compare case-insensitively. This matches the historical inline logic in PaymentPortalService.
-        var invoiceCurrency = string.IsNullOrEmpty(invoice.OriginalCurrency)
-            ? "USD" : invoice.OriginalCurrency;
-
-        bool MatchesInvoiceCurrency(Payment p) =>
-            string.Equals(
-                string.IsNullOrEmpty(p.OriginalCurrency) ? "USD" : p.OriginalCurrency,
-                invoiceCurrency,
-                StringComparison.OrdinalIgnoreCase);
-
         var invoicePayments = allPayments.Where(p => p.InvoiceId == invoice.Id).ToList();
-
-        // AmountPaid: gross positive payments in the invoice's currency.
-        invoice.AmountPaid = invoicePayments
-            .Where(p => !p.IsRefund && p.Amount > 0 && MatchesInvoiceCurrency(p))
-            .Sum(p => p.Amount);
-
-        // AmountRefunded: absolute sum of refund rows in the invoice's currency. A credit note returned no money.
-        invoice.AmountRefunded = invoicePayments
-            .Where(p => p.IsRefund && !p.IsCreditNote && MatchesInvoiceCurrency(p))
-            .Sum(p => Math.Abs(p.Amount));
-
-        invoice.AmountCredited = invoicePayments
-            .Where(p => p.IsCreditNote && MatchesInvoiceCurrency(p))
-            .Sum(p => Math.Abs(p.Amount));
+        var sums = SumInInvoiceCurrency(invoice, invoicePayments);
+        invoice.AmountPaid = sums.Paid;
+        invoice.AmountRefunded = sums.Refunded;
+        invoice.AmountCredited = sums.Credited;
+        invoice.AmountWrittenOff = sums.WrittenOff;
 
         // Balance: remaining owed. Refunds don't raise the balance, once the customer paid, returning their money doesn't make them owe again.
-        invoice.Balance = Math.Max(0, invoice.Total - invoice.AmountPaid - invoice.AmountCredited);
+        invoice.Balance = BalanceFrom(invoice, sums);
 
         // Keep USD fields in sync when we have a conversion ratio.
         var settledByPayments = invoicePayments.Where(p => (!p.IsRefund && p.Amount > 0) || p.IsCreditNote).ToList();
-        if (invoice.TotalUSD > 0 && invoice.Total > 0 && settledByPayments.All(MatchesInvoiceCurrency))
+        if (invoice.TotalUSD > 0 && invoice.Total > 0 && settledByPayments.All(p => MatchesInvoiceCurrency(invoice, p)))
         {
             // What is still owed is valued at the invoice's own rate, as the receivables report values it, so a rate that moved by the payment date leaves nothing behind.
             invoice.BalanceUSD = invoice.TotalUSD * invoice.Balance / invoice.Total;
@@ -66,10 +48,46 @@ public static class InvoiceTotalsService
                 .Where(p => !p.IsRefund && p.Amount > 0)
                 .Sum(p => p.EffectiveAmountUSD);
             var creditedUSD = invoicePayments
-                .Where(p => p.IsCreditNote)
+                .Where(p => p.IsCreditNote && !p.IsBadDebt)
                 .Sum(p => Math.Abs(p.EffectiveAmountUSD));
-            invoice.BalanceUSD = Math.Max(0, invoice.TotalUSD - totalPaidUSD - creditedUSD);
+            var writtenOffUSD = invoicePayments
+                .Where(p => p.IsBadDebt)
+                .Sum(p => Math.Abs(p.EffectiveAmountUSD));
+            invoice.BalanceUSD = Math.Max(0, invoice.TotalUSD - totalPaidUSD - creditedUSD - writtenOffUSD);
         }
+    }
+
+    /// <summary>
+    /// What the invoice still owes by the same rule as <see cref="Invoice.Balance"/>, counting only
+    /// payments whose Id is not in <paramref name="leaveOut"/>. Changes nothing on the invoice.
+    /// </summary>
+    public static decimal Owes(Invoice invoice, IEnumerable<Payment> payments, IReadOnlySet<string>? leaveOut = null)
+    {
+        var counted = payments.Where(p => p.InvoiceId == invoice.Id && (leaveOut is null || !leaveOut.Contains(p.Id)));
+        return BalanceFrom(invoice, SumInInvoiceCurrency(invoice, counted));
+    }
+
+    private static decimal BalanceFrom(Invoice invoice, (decimal Paid, decimal Refunded, decimal Credited, decimal WrittenOff) sums) =>
+        Math.Max(0, invoice.Total - sums.Paid - sums.Credited - sums.WrittenOff);
+
+    // A missing currency counts as USD and the codes compare without regard to case, as the payment portal compares them.
+    private static bool MatchesInvoiceCurrency(Invoice invoice, Payment p) =>
+        string.Equals(
+            string.IsNullOrEmpty(p.OriginalCurrency) ? "USD" : p.OriginalCurrency,
+            string.IsNullOrEmpty(invoice.OriginalCurrency) ? "USD" : invoice.OriginalCurrency,
+            StringComparison.OrdinalIgnoreCase);
+
+    private static (decimal Paid, decimal Refunded, decimal Credited, decimal WrittenOff) SumInInvoiceCurrency(
+        Invoice invoice, IEnumerable<Payment> invoicePayments)
+    {
+        var inCurrency = invoicePayments.Where(p => MatchesInvoiceCurrency(invoice, p)).ToList();
+
+        // Paid is gross positive payments; Refunded excludes credit notes because a credit note returned no money.
+        return (
+            inCurrency.Where(p => !p.IsRefund && p.Amount > 0).Sum(p => p.Amount),
+            inCurrency.Where(p => p.IsRefund && !p.IsCreditNote).Sum(p => Math.Abs(p.Amount)),
+            inCurrency.Where(p => p.IsCreditNote && !p.IsBadDebt).Sum(p => Math.Abs(p.Amount)),
+            inCurrency.Where(p => p.IsBadDebt).Sum(p => Math.Abs(p.Amount)));
     }
 
     /// <summary>
@@ -86,8 +104,8 @@ public static class InvoiceTotalsService
     }
 
     /// <summary>
-    /// Recompute the invoice's stored Status from AmountPaid / AmountRefunded,
-    /// as Paid / Partial / PartiallyRefunded / Refunded. Lifecycle states
+    /// Recompute the invoice's stored Status from AmountPaid / AmountRefunded / AmountWrittenOff,
+    /// as Paid / Partial / PartiallyRefunded / Refunded / WrittenOff. Lifecycle states
     /// (Draft / Pending / Sent / Viewed / Cancelled / Overdue) are owned by the
     /// surfaces that drive them: one is left only once a payment or refund has
     /// happened, and is remembered in <see cref="Invoice.StatusBeforePayment"/>
@@ -95,7 +113,7 @@ public static class InvoiceTotalsService
     /// </summary>
     public static void RecalculateStatus(Invoice invoice)
     {
-        var hasPayments = invoice.AmountPaid > 0 || invoice.AmountRefunded > 0 || invoice.AmountCredited > 0;
+        var hasPayments = invoice.AmountPaid > 0 || invoice.AmountRefunded > 0 || invoice.AmountCredited > 0 || invoice.AmountWrittenOff > 0;
         if (invoice.Status == InvoiceStatus.Draft
             || invoice.Status == InvoiceStatus.Pending
             || invoice.Status == InvoiceStatus.Sent
@@ -116,6 +134,18 @@ public static class InvoiceTotalsService
             invoice.StatusBeforePayment = null;
             return;
         }
+
+        var places = CurrencyInfo.GetByCode(invoice.OriginalCurrency).DecimalPlaces;
+        // An invoice the customer paid in full after a write-off reads Paid, so a write-off only wins while payments and credits fall short of the total.
+        if (invoice.AmountWrittenOff > 0 && Math.Round(invoice.Balance, places, MidpointRounding.AwayFromZero) == 0 && !invoice.IsPaidInFull)
+        {
+            invoice.Status = InvoiceStatus.WrittenOff;
+            return;
+        }
+
+        // A write-off that no longer covers the balance leaves the invoice owed, so it reads Sent, Partial or Overdue again.
+        if (invoice.Status == InvoiceStatus.WrittenOff)
+            invoice.Status = invoice.StatusBeforePayment ?? InvoiceStatus.Sent;
 
         if (invoice.AmountRefunded > 0 && invoice.AmountPaid > 0)
         {
@@ -177,6 +207,8 @@ public static class InvoiceTotalsService
     {
         if (invoice.IsOverdue)
             return InvoiceStatus.Overdue;
+        if (invoice.Status == InvoiceStatus.WrittenOff)
+            return InvoiceStatus.WrittenOff;
         if (invoice.AmountRefunded > 0 && invoice.Total > 0)
             return RefundedStatus(invoice);
         return invoice.Status == InvoiceStatus.Overdue ? InvoiceStatus.Sent : invoice.Status;

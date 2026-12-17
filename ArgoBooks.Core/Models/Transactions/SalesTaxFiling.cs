@@ -65,6 +65,10 @@ public class SalesTaxFiling : IRecord
     [JsonPropertyName("bankMatchedLineId")]
     public string? BankMatchedLineId { get; set; }
 
+    /// <summary>Whether the owner has opened the period for changes after filing it.</summary>
+    [JsonPropertyName("unlocked")]
+    public bool Unlocked { get; set; }
+
     /// <summary>What was paid with the return, or received back when below zero.</summary>
     [JsonIgnore]
     public decimal Amount => Collected - Refunded - ClaimedBack;

@@ -187,8 +187,10 @@ public class BankMatchingService
         var flagged = data.Expenses.Select(e => (BookRecordType.Expense, e.Id, e.BankMatched, e.BankMatchedLineId, e.BankMatchedDate))
             .Concat(data.Revenues.Select(r => (BookRecordType.Revenue, r.Id, r.BankMatched, r.BankMatchedLineId, r.BankMatchedDate)))
             .Concat(data.Invoices.Select(i => (BookRecordType.Invoice, i.Id, i.BankMatched, i.BankMatchedLineId, i.BankMatchedDate)))
-            .Concat(data.Payments.Select(p => (BookRecordType.Payment, p.Id, p.BankMatched, p.BankMatchedLineId, p.BankMatchedDate)))
+            .Concat(data.Payments.GroupBy(PaymentGroups.RecordIdOf).Select(g => g.First()).Select(p => (BookRecordType.Payment, PaymentGroups.RecordIdOf(p), p.BankMatched, p.BankMatchedLineId, p.BankMatchedDate)))
             .Concat(data.SalesTaxFilings.Select(f => (BookRecordType.SalesTaxFiling, f.Id, f.BankMatched, f.BankMatchedLineId, f.BankMatchedDate)))
+            .Concat(data.OwnerMoney.Select(o => (BookRecordType.OwnerMoney, o.Id, o.BankMatched, o.BankMatchedLineId, o.BankMatchedDate)))
+            .Concat(data.LoanEntries.Select(l => (BookRecordType.Loan, l.Id, l.BankMatched, l.BankMatchedLineId, l.BankMatchedDate)))
             .Where(r => r.BankMatched && r.BankMatchedLineId != null)
             .ToList();
 
@@ -369,14 +371,16 @@ public class BankMatchingService
 
     private static int RecordTypeRank(BookRecordType type, decimal lineAmount)
     {
-        // For money-in lines, rank Payment ahead of Invoice (payments are the actual cash event).
+        // For money-in lines, rank Payment ahead of Invoice (payments are the actual cash event), and a sale ahead of owner money and loans.
         if (lineAmount > 0)
             return type switch
             {
                 BookRecordType.Payment => 0,
                 BookRecordType.Revenue => 1,
-                BookRecordType.Invoice => 2,
-                _ => 3
+                BookRecordType.OwnerMoney => 2,
+                BookRecordType.Loan => 3,
+                BookRecordType.Invoice => 4,
+                _ => 5
             };
         return 0;
     }
@@ -481,12 +485,23 @@ public class BankMatchingService
                 ApplyInvoice(data.Invoices.FirstOrDefault(i => i.Id == id));
                 break;
             case BookRecordType.Payment:
-                ApplyPayment(data.Payments.FirstOrDefault(p => p.Id == id));
+                foreach (var part in PaymentGroups.Parts(data, id))
+                    ApplyPayment(part);
                 break;
             case BookRecordType.SalesTaxFiling when data.SalesTaxFilings.FirstOrDefault(f => f.Id == id) is { } filing:
                 filing.BankMatched = matched;
                 filing.BankMatchedDate = date;
                 filing.BankMatchedLineId = lineId;
+                break;
+            case BookRecordType.OwnerMoney when data.OwnerMoney.FirstOrDefault(o => o.Id == id) is { } owner:
+                owner.BankMatched = matched;
+                owner.BankMatchedDate = date;
+                owner.BankMatchedLineId = lineId;
+                break;
+            case BookRecordType.Loan when data.LoanEntries.FirstOrDefault(l => l.Id == id) is { } loanEntry:
+                loanEntry.BankMatched = matched;
+                loanEntry.BankMatchedDate = date;
+                loanEntry.BankMatchedLineId = lineId;
                 break;
         }
 
@@ -542,10 +557,14 @@ public class BankMatchingService
                 return (r.BankMatched, r.BankMatchedLineId);
             case BookRecordType.Invoice when data.Invoices.FirstOrDefault(i => i.Id == id) is { } i:
                 return (i.BankMatched, i.BankMatchedLineId);
-            case BookRecordType.Payment when data.Payments.FirstOrDefault(p => p.Id == id) is { } p:
+            case BookRecordType.Payment when PaymentGroups.Parts(data, id).FirstOrDefault() is { } p:
                 return (p.BankMatched, p.BankMatchedLineId);
             case BookRecordType.SalesTaxFiling when data.SalesTaxFilings.FirstOrDefault(f => f.Id == id) is { } f:
                 return (f.BankMatched, f.BankMatchedLineId);
+            case BookRecordType.OwnerMoney when data.OwnerMoney.FirstOrDefault(o => o.Id == id) is { } o:
+                return (o.BankMatched, o.BankMatchedLineId);
+            case BookRecordType.Loan when data.LoanEntries.FirstOrDefault(l => l.Id == id) is { } l:
+                return (l.BankMatched, l.BankMatchedLineId);
             default:
                 return null;
         }
@@ -566,11 +585,18 @@ public class BankMatchingService
     private static List<(BookRecordRef Record, bool IsMatched)> BuildRecordRefs(CompanyData data, HashSet<BookRecordType> scope)
     {
         var refs = new List<(BookRecordRef Record, bool IsMatched)>();
+        // Income is matched through its sale, so a grouped payment is offered whenever sales are in scope.
+        var offerGroups = scope.Contains(BookRecordType.Payment) || scope.Contains(BookRecordType.Revenue);
+        var groupedInvoiceIds = offerGroups
+            ? data.Payments.Where(p => p.GroupId != null).Select(p => p.InvoiceId).ToHashSet(StringComparer.Ordinal)
+            : [];
 
         if (scope.Contains(BookRecordType.Expense))
         {
             var matched = MatchedById(data.Expenses, e => e.Id, e => e.BankMatched);
-            refs.AddRange(data.Expenses.Select(e => (new BookRecordRef
+            // No bank line pays a loan payment's interest alone, so interest expenses are left out of matching.
+            var interestIds = LoanBook.InterestExpenseIds(data);
+            refs.AddRange(data.Expenses.Where(e => !interestIds.Contains(e.Id ?? string.Empty)).Select(e => (new BookRecordRef
             {
                 // A bill's money leaves when it is paid, or around its due date while it is owed.
                 Type = BookRecordType.Expense, Id = e.Id, Description = e.Description, Date = e.CashDate ?? e.DueDate ?? e.Date, Amount = -e.Total
@@ -580,24 +606,32 @@ public class BankMatchingService
         if (scope.Contains(BookRecordType.Revenue))
         {
             var matched = MatchedById(data.Revenues, r => r.Id, r => r.BankMatched);
-            refs.AddRange(data.Revenues.Select(r => (new BookRecordRef
+            // A grouped payment stands in for the sales of its invoices, so one deposit is not offered both.
+            refs.AddRange(data.Revenues.Where(r => r.InvoiceId == null || !groupedInvoiceIds.Contains(r.InvoiceId)).Select(r => (new BookRecordRef
             {
                 Type = BookRecordType.Revenue, Id = r.Id, Description = r.Description, Date = r.Date, Amount = r.Total
             }, matched[r.Id ?? string.Empty])));
         }
 
-        if (scope.Contains(BookRecordType.Payment))
+        if (offerGroups)
         {
-            var matched = MatchedById(data.Payments, p => p.Id, p => p.BankMatched);
             // A credit note moves no money, so no bank line can be it.
-            refs.AddRange(data.Payments.Where(p => !p.IsCreditNote).Select(p => (new BookRecordRef
+            // A payment on an invoice whose sale is withheld is offered too, so a later deposit for the rest of it has a record to match.
+            var groups = data.Payments.Where(p => !p.IsCreditNote && (scope.Contains(BookRecordType.Payment) || p.GroupId != null
+                                                                      || (!p.IsRefund && groupedInvoiceIds.Contains(p.InvoiceId))))
+                .GroupBy(PaymentGroups.RecordIdOf);
+            refs.AddRange(groups.Select(g =>
             {
-                Type = BookRecordType.Payment,
-                Id = p.Id,
-                Description = string.IsNullOrWhiteSpace(p.Notes) ? p.ReferenceNumber ?? string.Empty : p.Notes,
-                Date = p.Date,
-                Amount = p.Amount // refunds are stored negative => money out
-            }, matched[p.Id ?? string.Empty])));
+                var parts = g.ToList();
+                return (new BookRecordRef
+                {
+                    Type = BookRecordType.Payment,
+                    Id = g.Key,
+                    Description = parts.Count == 1 ? (string.IsNullOrWhiteSpace(parts[0].Notes) ? parts[0].ReferenceNumber ?? string.Empty : parts[0].Notes) : PaymentGroups.Describe(data, parts),
+                    Date = parts[0].Date,
+                    Amount = parts.Sum(p => p.Amount) // refunds are stored negative => money out
+                }, parts[0].BankMatched);
+            }));
         }
 
         if (scope.Contains(BookRecordType.SalesTaxFiling))
@@ -608,6 +642,30 @@ public class BankMatchingService
                 Type = BookRecordType.SalesTaxFiling, Id = f.Id, Description = SalesTaxPeriods.Describe(f),
                 Date = f.PaidDate, Amount = -f.Amount
             }, matched[f.Id ?? string.Empty])));
+        }
+
+        if (scope.Contains(BookRecordType.OwnerMoney))
+        {
+            var matched = MatchedById(data.OwnerMoney, o => o.Id, o => o.BankMatched);
+            refs.AddRange(data.OwnerMoney.Select(o => (new BookRecordRef
+            {
+                Type = BookRecordType.OwnerMoney, Id = o.Id, Description = o.Description, Date = o.Date, Amount = o.SignedAmount
+            }, matched[o.Id ?? string.Empty])));
+        }
+
+        if (scope.Contains(BookRecordType.Loan))
+        {
+            var matched = MatchedById(data.LoanEntries, l => l.Id, l => l.BankMatched);
+            var loanNames = data.Loans.GroupBy(l => l.Id).ToDictionary(g => g.Key, g => g.First().Name);
+            // An opening balance is what was owed before the books began, so no bank line is it.
+            refs.AddRange(data.LoanEntries.Where(l => l.Kind != LoanEntryKind.Opening).Select(l => (new BookRecordRef
+            {
+                Type = BookRecordType.Loan,
+                Id = l.Id,
+                Description = string.IsNullOrWhiteSpace(l.Description) ? loanNames.GetValueOrDefault(l.LoanId) ?? string.Empty : l.Description,
+                Date = l.Date,
+                Amount = l.Kind == LoanEntryKind.Borrowed ? l.Amount : -l.Amount
+            }, matched[l.Id ?? string.Empty])));
         }
 
         if (scope.Contains(BookRecordType.Invoice))

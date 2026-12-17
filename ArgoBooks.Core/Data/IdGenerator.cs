@@ -186,6 +186,26 @@ public class IdGenerator(CompanyData companyData)
     public string NextStockAdjustmentId(ISet<string>? taken = null) =>
         Next(() => checked(++Counters.StockAdjustment), n => $"ADJ-{n:D5}", taken, companyData.StockAdjustments.Select(a => a.Id));
 
+    /// <summary>Generates a new owner money ID (OWN-00001).</summary>
+    public string NextOwnerMoneyId(ISet<string>? taken = null) =>
+        Next(() => checked(++Counters.OwnerMoney), n => $"OWN-{n:D5}", taken, companyData.OwnerMoney.Select(o => o.Id));
+
+    /// <summary>Generates a new loan ID (LOAN-00001).</summary>
+    public string NextLoanId(ISet<string>? taken = null) =>
+        Next(() => checked(++Counters.Loan), n => $"LOAN-{n:D5}", taken, companyData.Loans.Select(l => l.Id));
+
+    /// <summary>Generates a new loan entry ID (LNE-00001).</summary>
+    public string NextLoanEntryId(ISet<string>? taken = null) =>
+        Next(() => checked(++Counters.LoanEntry), n => $"LNE-{n:D5}", taken, companyData.LoanEntries.Select(l => l.Id));
+
+    /// <summary>Generates a new trip ID (TRIP-00001).</summary>
+    public string NextTripId(ISet<string>? taken = null) =>
+        Next(() => checked(++Counters.Trip), n => $"TRIP-{n:D5}", taken, companyData.Trips.Select(t => t.Id));
+
+    /// <summary>Generates a new car ID (CAR-00001).</summary>
+    public string NextCarId(ISet<string>? taken = null) =>
+        Next(() => checked(++Counters.Car), n => $"CAR-{n:D5}", taken, companyData.Cars.Select(c => c.Id));
+
     /// <summary>Generates a new stock transfer ID (TRF-00001).</summary>
     public string NextStockTransferId() =>
         Next(() => checked(++Counters.StockTransfer), n => $"TRF-{n:D5}", null, companyData.StockTransfers.Select(t => t.Id));

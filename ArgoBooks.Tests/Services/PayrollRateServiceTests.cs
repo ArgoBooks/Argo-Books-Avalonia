@@ -82,9 +82,9 @@ public class PayrollRateServiceTests : IDisposable
     {
         PayrollRateTable table = Service().GetForDate(new DateTime(2026, 8, 15))!;
 
-        Assert.NotNull(Service().GetForDate(table.EffectiveFrom));
-        Assert.NotNull(Service().GetForDate(table.EffectiveTo));
-        Assert.Null(Service().GetForDate(table.EffectiveTo.AddDays(1)));
+        Assert.Equal(table.EditionId, Service().GetForDate(table.EffectiveFrom)?.EditionId);
+        Assert.Equal(table.EditionId, Service().GetForDate(table.EffectiveTo)?.EditionId);
+        Assert.NotEqual(table.EditionId, Service().GetForDate(table.EffectiveTo.AddDays(1))?.EditionId);
     }
 
     [Fact]
@@ -161,12 +161,12 @@ public class PayrollRateServiceTests : IDisposable
     {
         // The whole point of the cache directory: CRA publishes twice a year on a fixed
         // deadline, and a rate change has to be a file upload rather than a build.
-        WriteCached("2027-01.json", Edition("2027-01", "2027-01-01", "2027-06-30"));
+        WriteCached("2099-01.json", Edition("2099-01", "2099-01-01", "2099-06-30"));
 
-        PayrollRateTable? table = Service().GetForDate(new DateTime(2027, 3, 1));
+        PayrollRateTable? table = Service().GetForDate(new DateTime(2099, 3, 1));
 
         Assert.NotNull(table);
-        Assert.Equal("2027-01", table.EditionId);
+        Assert.Equal("2099-01", table.EditionId);
     }
 
     [Fact]
@@ -186,10 +186,10 @@ public class PayrollRateServiceTests : IDisposable
     [InlineData("b.json", "a.json")]
     public void TwoCopiesOfOneEdition_TheHigherRevisionIsUsed(string newer, string older)
     {
-        WriteCached(newer, Edition("2027-01", "2027-01-01", "2027-06-30").Replace("\"editionId\"", "\"revision\": 2, \"editionId\""));
-        WriteCached(older, Edition("2027-01", "2027-01-01", "2027-06-30").Replace("\"editionId\"", "\"revision\": 1, \"editionId\""));
+        WriteCached(newer, Edition("2099-01", "2099-01-01", "2099-06-30").Replace("\"editionId\"", "\"revision\": 2, \"editionId\""));
+        WriteCached(older, Edition("2099-01", "2099-01-01", "2099-06-30").Replace("\"editionId\"", "\"revision\": 1, \"editionId\""));
 
-        Assert.Equal(2, Service().GetForDate(new DateTime(2027, 3, 1))!.Revision);
+        Assert.Equal(2, Service().GetForDate(new DateTime(2099, 3, 1))!.Revision);
     }
 
     [Fact]
@@ -224,17 +224,17 @@ public class PayrollRateServiceTests : IDisposable
     public void ADeliveredEditionArrivingWhileTheAppIsOpen_IsPickedUpAfterInvalidate()
     {
         var service = Service();
-        Assert.Null(service.GetForDate(new DateTime(2027, 3, 1)));
+        Assert.Null(service.GetForDate(new DateTime(2099, 3, 1)));
 
-        WriteCached("2027-01.json", Edition("2027-01", "2027-01-01", "2027-06-30"));
+        WriteCached("2099-01.json", Edition("2099-01", "2099-01-01", "2099-06-30"));
 
         // Still nothing: the list is held in memory so that a pay run does not read the disk
         // once per employee.
-        Assert.Null(service.GetForDate(new DateTime(2027, 3, 1)));
+        Assert.Null(service.GetForDate(new DateTime(2099, 3, 1)));
 
         service.Invalidate();
 
-        Assert.NotNull(service.GetForDate(new DateTime(2027, 3, 1)));
+        Assert.NotNull(service.GetForDate(new DateTime(2099, 3, 1)));
     }
 
     #endregion

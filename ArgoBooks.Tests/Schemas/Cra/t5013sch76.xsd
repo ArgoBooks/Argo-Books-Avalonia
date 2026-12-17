@@ -36,7 +36,11 @@ targetNamespace="http://www.cra-arc.gc.ca/enov/ol/interfaces/efile/partnership/o
 			<xsd:element ref="ols76:Schedule76RecaptureTotalAmount"  minOccurs="0" maxOccurs="1"/>
 
 			<!-- Part 4 -->
+			<xsd:element ref="ols76:Schedule76RecaptureElecting"  minOccurs="0" maxOccurs="1"/>
 			<xsd:element ref="ols76:Schedule76AllocationRecaptureDetails"  minOccurs="0" maxOccurs="2000"/>
+			<xsd:element ref="ols76:Schedule76AmountsAllocatedFromPartnershipsDetails"  minOccurs="0" maxOccurs="2000"/>
+			<xsd:element ref="ols76:Schedule76CtmItcAllocatedAmount"  minOccurs="0" maxOccurs="1"/>
+			<xsd:element ref="ols76:Schedule76CtmItcRecaptureAllocatedAmount"  minOccurs="0" maxOccurs="1"/>
 
 		</xsd:sequence>
 	</xsd:complexType>
@@ -57,6 +61,7 @@ targetNamespace="http://www.cra-arc.gc.ca/enov/ol/interfaces/efile/partnership/o
 			<xsd:element ref="ols76:CalculationEligibleAmount" minOccurs="0" />
 			<xsd:element ref="ols76:CalculationSpecifiedPercentage" minOccurs="0" />
 			<xsd:element ref="ols76:CalculationITCAmount" minOccurs="0" />
+			<xsd:element ref="ols76:CalculationElectionOfMethodAssetCode" minOccurs="0" />
 		</xsd:sequence>
 	</xsd:complexType>
 	<xsd:element name="CalculationCCAClassNumberText" type= "sdt:NumberType"/>
@@ -76,6 +81,13 @@ targetNamespace="http://www.cra-arc.gc.ca/enov/ol/interfaces/efile/partnership/o
 	<xsd:element name="CalculationEligibleAmount" type="sdt:AmountType"/>
 	<xsd:element name="CalculationSpecifiedPercentage" type="sdt:PercentType"/>
 	<xsd:element name="CalculationITCAmount" type="sdt:AmountType"/>
+    <xsd:element name="CalculationElectionOfMethodAssetCode">
+        <xsd:simpleType>
+            <xsd:restriction base="sdt:CodeType">
+                <xsd:length value="2"/>
+            </xsd:restriction>
+        </xsd:simpleType>
+    </xsd:element>
 	<xsd:element name="Schedule76CalculationAllocatedAmount" type="sdt:AmountType"/>
 	<xsd:element name="Schedule76CalculationTotalAmount" type="sdt:AmountType"/>
 	
@@ -108,17 +120,26 @@ targetNamespace="http://www.cra-arc.gc.ca/enov/ol/interfaces/efile/partnership/o
 		<xsd:sequence>
 			<xsd:element ref="ols76:RecaptureCCAClassNumberText" minOccurs="0" />
 			<xsd:element ref="ols76:RecapturePropertyDescriptionText"  minOccurs="0" />
+			<xsd:element ref="ols76:RecaptureUseAssetCode"  minOccurs="0" />
 			<xsd:element ref="ols76:RecaptureProvince" minOccurs="0" />
             <xsd:element ref="ols76:RecaptureAvailableForUseDate" minOccurs="0" />
 			<xsd:element ref="ols76:RecaptureITCAmount" minOccurs="0" />
 			<xsd:element ref="ols76:RecaptureSpecifiedPercentage" minOccurs="0" />
 			<xsd:element ref="ols76:RecaptureProceedsOfDispositionAmount" minOccurs="0" />
+			<xsd:element ref="ols76:RecaptureIdentificationOfAmountCode" minOccurs="0" />
 			<xsd:element ref="ols76:RecaptureCalculationAmount" minOccurs="0" />
 			<xsd:element ref="ols76:RecaptureITCRecapturedAmount" minOccurs="0" />
 		</xsd:sequence>
 	</xsd:complexType>
 	<xsd:element name="RecaptureCCAClassNumberText" type= "sdt:NumberType"/>
     <xsd:element name="RecapturePropertyDescriptionText" type= "ccms:Character175TextType"/>
+    <xsd:element name="RecaptureUseAssetCode">
+        <xsd:simpleType>
+            <xsd:restriction base="sdt:CodeType">
+                <xsd:length value="2"/>
+            </xsd:restriction>
+        </xsd:simpleType>
+    </xsd:element>
 	<xsd:element name="RecaptureProvince"  type= "ccms:CanadianProvinceTerritoryCodeType"/>
 	
     <xsd:element name="RecaptureAvailableForUseDate" type="sdt:DateType"/>
@@ -126,6 +147,13 @@ targetNamespace="http://www.cra-arc.gc.ca/enov/ol/interfaces/efile/partnership/o
 	
 	<xsd:element name="RecaptureSpecifiedPercentage" type="sdt:PercentType"/>
 	<xsd:element name="RecaptureProceedsOfDispositionAmount" type="sdt:AmountType"/>
+	<xsd:element name="RecaptureIdentificationOfAmountCode">
+		<xsd:simpleType>
+			<xsd:restriction base="sdt:CodeType">
+				<xsd:length value="2"/>
+			</xsd:restriction>
+		</xsd:simpleType>
+	</xsd:element>
 	<xsd:element name="RecaptureCalculationAmount" type="sdt:AmountType"/>
 	<xsd:element name="RecaptureITCRecapturedAmount" type="sdt:AmountType"/>
 	<xsd:element name="Schedule76RecaptureAllocatedAmount" type="sdt:AmountType"/>
@@ -142,6 +170,7 @@ targetNamespace="http://www.cra-arc.gc.ca/enov/ol/interfaces/efile/partnership/o
 			<xsd:element ref="ols76:AllocationRecaptureAllocatedAmount" minOccurs="0" />
 		</xsd:sequence>
 	</xsd:complexType>
+	<xsd:element name="Schedule76RecaptureElecting" type="ccms:OneTwoCodeType"/>
 	<xsd:element name="AllocationRecaptureMemberNameText"  type= "ccms:Character175TextType"/>
 	<xsd:element name="AllocationRecaptureAccountNumber">
 		<xsd:simpleType>
@@ -153,4 +182,25 @@ targetNamespace="http://www.cra-arc.gc.ca/enov/ol/interfaces/efile/partnership/o
 	<xsd:element name="AllocationRecaptureProportionPercentage" type="sdt:PercentType"/>
 	<xsd:element name="AllocationRecaptureAllocatedAmount" type="sdt:AmountType"/>
 	
+	<xsd:element name="Schedule76AmountsAllocatedFromPartnershipsDetails" type="ols76:Schedule76AmountsAllocatedFromPartnershipsDetailsType"/>
+	<xsd:complexType name="Schedule76AmountsAllocatedFromPartnershipsDetailsType">
+		<xsd:sequence>
+			<xsd:element ref="ols76:AmountsAllocatedFromPartnershipsName" minOccurs="0" />
+			<xsd:element ref="ols76:AmountsAllocatedFromPartnershipsAccountNumber" minOccurs="0" />
+			<xsd:element ref="ols76:AmountsAllocatedFromPartnershipsCtmItcAllocated" minOccurs="0" />
+			<xsd:element ref="ols76:AmountsAllocatedFromPartnershipsCtmItcRecaptureAllocated" minOccurs="0" />
+		</xsd:sequence>
+	</xsd:complexType>
+	<xsd:element name="AmountsAllocatedFromPartnershipsName"  type= "ccms:Character175TextType"/>
+	<xsd:element name="AmountsAllocatedFromPartnershipsAccountNumber">
+		<xsd:simpleType>
+			<xsd:restriction base="sdt:NumberType">
+				<xsd:maxLength value="15"/>
+			</xsd:restriction>
+		</xsd:simpleType>
+	</xsd:element>
+	<xsd:element name="AmountsAllocatedFromPartnershipsCtmItcAllocated" type="sdt:AmountType"/>
+	<xsd:element name="AmountsAllocatedFromPartnershipsCtmItcRecaptureAllocated" type="sdt:AmountType"/>
+	<xsd:element name="Schedule76CtmItcAllocatedAmount" type="sdt:AmountType"/>
+	<xsd:element name="Schedule76CtmItcRecaptureAllocatedAmount" type="sdt:AmountType"/>
 </xsd:schema>

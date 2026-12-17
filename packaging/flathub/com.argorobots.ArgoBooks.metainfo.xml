@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.argorobots.ArgoBooks</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary</project_license>
+  <name>Argo Books</name>
+  <summary>Bookkeeping for small businesses</summary>
+
+  <developer id="com.argorobots">
+    <name>Argo Books</name>
+  </developer>
+
+  <description>
+    <p>
+      Argo Books keeps a small business's books in one desktop app: income, expenses,
+      invoices, receipts, inventory, payroll and reports. Your company file lives on your
+      own computer, encrypted with AES-256. There is no account to create, and everything
+      apart from the AI features works offline.
+    </p>
+    <p>
+      Bring your existing records with you. Drop in a spreadsheet or a bank statement
+      (CSV, Excel or PDF) and Argo Books reads it, whatever the column layout, and turns
+      it into organized books.
+    </p>
+    <ul>
+      <li>Scan receipts: photograph one and the supplier, date, total and line items are filled in for you, with the photo kept as proof</li>
+      <li>Import bank statements and check them against your books</li>
+      <li>Create and send invoices, and collect card payments online</li>
+      <li>Track inventory, purchase orders, returns and rentals</li>
+      <li>Run Canadian payroll, with T4s at year end</li>
+      <li>Build reports: profit and loss, balance sheet, trial balance, aging and more</li>
+      <li>Forecast upcoming cash flow from your own history</li>
+      <li>Export everything to spreadsheets whenever you want your data elsewhere</li>
+    </ul>
+    <p>
+      The free plan is not a trial and does not expire. Premium adds higher monthly
+      allowances for the AI features, payroll and the analytics tools.
+    </p>
+  </description>
+
+  <launchable type="desktop-id">com.argorobots.ArgoBooks.desktop</launchable>
+
+  <url type="homepage">https://argorobots.com/</url>
+  <url type="help">https://argorobots.com/documentation/</url>
+  <url type="contact">https://argorobots.com/contact-us/</url>
+
+  <branding>
+    <color type="primary" scheme_preference="light">#3f63e8</color>
+    <color type="primary" scheme_preference="dark">#233a93</color>
+  </branding>
+
+  <content_rating type="oars-1.1"/>
+
+  <categories>
+    <category>Office</category>
+    <category>Finance</category>
+  </categories>
+
+  <keywords>
+    <keyword>accounting</keyword>
+    <keyword>bookkeeping</keyword>
+    <keyword>invoicing</keyword>
+    <keyword>invoice</keyword>
+    <keyword>receipts</keyword>
+    <keyword>expenses</keyword>
+    <keyword>payroll</keyword>
+    <keyword>inventory</keyword>
+    <keyword>small business</keyword>
+  </keywords>
+
+  <screenshots>
+    <screenshot type="default">
+      <image>https://argorobots.com/resources/images/store/dashboard.png</image>
+      <caption>The dashboard: your business at a glance</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://argorobots.com/resources/images/store/receipt-scanning.png</image>
+      <caption>Photograph a receipt and the expense fills itself in</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://argorobots.com/resources/images/store/invoicing.png</image>
+      <caption>Create and send invoices, and take card payments online</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://argorobots.com/resources/images/store/spreadsheet-import.png</image>
+      <caption>Import spreadsheets and bank statements in any layout</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://argorobots.com/resources/images/store/reports.png</image>
+      <caption>Profit and loss, balance sheet and more, built from your records</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://argorobots.com/resources/images/store/analytics.png</image>
+      <caption>Analytics across revenue, expenses and customers</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://argorobots.com/resources/images/store/insights.png</image>
+      <caption>Insights point out what changed and why it matters</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://argorobots.com/resources/images/store/inventory.png</image>
+      <caption>Track stock levels, purchase orders and returns</caption>
+    </screenshot>
+  </screenshots>
+
+  <releases>
+    <release version="2.0.26" date="2026-12-08">
+      <url>https://argorobots.com/whats-new/</url>
+    </release>
+  </releases>
+</component>

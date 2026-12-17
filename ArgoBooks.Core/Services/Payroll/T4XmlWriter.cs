@@ -7,8 +7,8 @@ using static ArgoBooks.Core.Services.Payroll.PayrollXml;
 namespace ArgoBooks.Core.Services.Payroll;
 
 /// <summary>
-/// Writes a T4 return as the XML CRA accepts for electronic filing, following the **2026V4**
-/// specification: T619 for the transmittal and T4 for the return.
+/// Writes a T4 return as the XML CRA accepts for electronic filing, following the **T619 2027V1 and T4 2027V2**
+/// specifications: T619 for the transmittal and T4 for the return.
 ///
 /// That version is year-stamped and revised within the year, and both halves changed in ways
 /// that would reject a previously working file: the T619 language code became required, and the
@@ -46,7 +46,7 @@ public static class T4XmlWriter
 
         var root = new XElement("Submission",
             new XAttribute(XNamespace.Xmlns + "xsi", "http://www.w3.org/2001/XMLSchema-instance"),
-            BuildTransmittal(t4),
+            T619Writer.Build(ToDetails(t4)),
             new XElement("Return",
                 new XElement("T4",
                     slips,
@@ -55,67 +55,9 @@ public static class T4XmlWriter
         return new XDocument(new XDeclaration("1.0", "UTF-8", null), root);
     }
 
-    /// <summary>
-    /// The T619. Says who is sending the submission and where CRA should write back.
-    ///
-    /// For this app's employer the transmitter and the employer are the same person, so the
-    /// account number is the payroll account number from the return. CRA requires it to match
-    /// the credentials used to sign in, which for a small employer filing their own return it
-    /// does by definition.
-    ///
-    /// The field ORDER is the specification's own sequence rather than anything chosen here. It
-    /// is an ordered schema, so a correct set of fields in a different order still rejects.
-    /// </summary>
-    private static XElement BuildTransmittal(T4Return t4)
-    {
-        string account = Upper(t4.PayrollAccountNumber, 15) ?? string.Empty;
-        string phone = Digits(t4.ContactPhone, 10) ?? string.Empty;
-
-        var contact = new XElement("CNTC",
-            new XElement("cntc_nm", Name(t4.ContactName, 35) ?? string.Empty),
-            new XElement("cntc_area_cd", phone.Length >= 10 ? phone[..3] : string.Empty),
-            new XElement("cntc_phn_nbr", phone.Length >= 10 ? $"{phone[3..6]}-{phone[6..10]}" : string.Empty),
-            new XElement("cntc_email_area", Text(t4.ContactEmail, 60) ?? string.Empty));
-
-        var transmittal = new XElement("T619",
-            new XElement("TransmitterAccountNumber", new XElement("bn15", account)),
-            new XElement("sbmt_ref_id", SubmissionReference(t4)),
-
-            // One return per submission, so one summary. This counts summaries and not slips:
-            // sending the slip count would tell CRA to expect that many returns inside.
-            new XElement("summ_cnt", "1"),
-            new XElement("lang_cd", LanguageCode(t4.LanguageCode)),
-            new XElement("TransmitterName", Required("l1_nm", Name(t4.EmployerName, 35))),
-            new XElement("TransmitterCountryCode", TransmitterCountry(t4)),
-            contact);
-
-        return transmittal;
-    }
-
-    /// <summary>
-    /// A short reference the transmitter makes up to tell one submission from another. CRA caps
-    /// it at eight characters and rejects spaces, hyphens and punctuation, so it is built from
-    /// the tax year and the account number rather than from anything free-form.
-    /// </summary>
-    private static string SubmissionReference(T4Return t4)
-    {
-        string digits = new(t4.PayrollAccountNumber.Where(char.IsAsciiDigit).ToArray());
-        string tail = digits.Length >= 4 ? digits[^4..] : digits.PadLeft(4, '0');
-
-        return $"{t4.TaxYear.ToString(CultureInfo.InvariantCulture)}{tail}";
-    }
-
-    /// <summary>E or F, and nothing else. Anything unrecognised is English.</summary>
-    private static string LanguageCode(string? value) =>
-        string.Equals(value?.Trim(), "F", StringComparison.OrdinalIgnoreCase) ? "F" : "E";
-
-    /// <summary>
-    /// Three letter ISO country code for where the transmitter is. Taken from the employer
-    /// address, since they are the same party, and defaulting to Canada because an employer
-    /// filing a T4 has a Canadian payroll account by definition.
-    /// </summary>
-    private static string TransmitterCountry(T4Return t4) =>
-        CraFormat.Alpha3Country(t4.EmployerAddress.Country) ?? "CAN";
+    private static T619Details ToDetails(T4Return t4) => new(
+        t4.TaxYear, t4.PayrollAccountNumber, t4.EmployerName, t4.EmployerAddress.Country,
+        t4.ContactName, t4.ContactPhone, t4.ContactEmail, t4.LanguageCode);
 
     public static string BuildString(T4Return t4)
     {
@@ -245,82 +187,4 @@ public static class T4XmlWriter
 
         return summary;
     }
-    private static XElement Required(string element, string? value) =>
-        new(element, value ?? string.Empty);
-
-    /// <summary>The slip's code. O, A or C.</summary>
-    private static string ReportCode(T4ReportType type) => type switch
-    {
-        T4ReportType.Amendment => "A",
-        T4ReportType.Cancel => "C",
-        _ => "O",
-    };
-
-    /// <summary>
-    /// The summary's code, which is NOT the same set. CRA lists only O and A for the summary
-    /// while the slip also takes C, so a cancellation return carries C on its slips and A on
-    /// the summary: the return as a whole is a correction to what was already filed.
-    /// </summary>
-    private static string SummaryReportCode(T4ReportType type) =>
-        type == T4ReportType.Original ? "O" : "A";
-
-    /// <summary>
-    /// Dollars and cents, no separators. Negatives are not permitted by the specification, so
-    /// anything below zero is written as nil rather than silently sign-flipped: a negative
-    /// total means a voided run was mishandled upstream and should be found, not papered over.
-    /// </summary>
-    private static string? Money(decimal value) =>
-        value <= 0 ? null : value.ToString("0.00", CultureInfo.InvariantCulture);
-
-    /// <summary>
-    /// A name in the characters CRA lists, truncated to the field width.
-    ///
-    /// The cleaning is a last resort rather than the intended fix: the employee form refuses a
-    /// character CRA will not take, and year end validation lists any employee entered before it
-    /// did. This is here so that a file is never written containing one, since a single comma in
-    /// a name rejects the entire submission and the employer finds out at the deadline.
-    /// </summary>
-    private static string? Name(string? value, int max) => Text(CraFormat.CleanName(value), max);
-
-    /// <summary>As <see cref="Name"/>, for the fields that may also carry / and #.</summary>
-    private static string? Street(string? value, int max) => Text(CraFormat.CleanAddress(value), max);
-
-    /// <summary>
-    /// One alpha, as the specification requires. Taken from the second given name, which may
-    /// begin with something that is not a letter once a name has been split on spaces.
-    /// </summary>
-    private static string? Initial(string? value)
-    {
-        string cleaned = CraFormat.CleanName(value);
-        char? letter = cleaned.FirstOrDefault(char.IsLetter);
-
-        return letter is > '\0' ? letter.Value.ToString() : null;
-    }
-
-    /// <summary>
-    /// The address province.
-    ///
-    /// CRA: "when the employee's country code is neither CAN nor USA, enter ZZ in this field".
-    /// A country the app cannot identify is left alone rather than forced to ZZ, since the most
-    /// common reason for one is that no country was recorded at all and the address is Canadian.
-    /// </summary>
-    private static string? ProvinceCode(string? province, string? country)
-    {
-        if (CraFormat.Alpha3Country(country) is { } code && code is not ("CAN" or "USA"))
-        {
-            return "ZZ";
-        }
-
-        return Upper(province, 2);
-    }
-
-    /// <summary>
-    /// The postal code with its separators removed, because a Canadian one is six characters and
-    /// the specification allows a dash only for a USA or foreign code. Nearly everyone types the
-    /// space.
-    /// </summary>
-    private static string? PostalCode(string? value, string? country) =>
-        Upper(CraFormat.NormalizePostalCode(value, country), 10);
-
-    private static string? Upper(string? value, int max) => Text(value, max)?.ToUpperInvariant();
 }
