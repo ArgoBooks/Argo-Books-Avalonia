@@ -247,7 +247,10 @@ public partial class UpgradeModalViewModel : ViewModelBase
             : _rawCurrency + "/" + monthWord;
 
         FreePlanPitch = "Just starting out, or you only need the basics? This is the place.".Translate();
-        PremiumPlanPitch = "Want unlimited invoicing, bigger monthly limits, and forecasts you can act on? Go Premium.".Translate();
+        // Payroll only runs for Canadian companies, so only they are pitched it.
+        PremiumPlanPitch = Core.Services.Payroll.CraFormat.IsCanada(App.CompanyManager?.CompanyData?.Settings.Company.Country)
+            ? "Want unlimited invoicing, bigger monthly limits, and payroll with T4s? Go Premium.".Translate()
+            : "Want unlimited invoicing, bigger monthly limits, and forecasts you can act on? Go Premium.".Translate();
         FreeChip = "Free".Translate().ToUpperInvariant();
         PremiumChip = "Premium".Translate().ToUpperInvariant();
 
