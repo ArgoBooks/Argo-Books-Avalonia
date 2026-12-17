@@ -422,9 +422,7 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
             BookRecordType.Expense => data.Expenses.FirstOrDefault(e => e.Id == id)?.Description,
             BookRecordType.Revenue => data.Revenues.FirstOrDefault(r => r.Id == id)?.Description,
             BookRecordType.Invoice => data.Invoices.FirstOrDefault(i => i.Id == id)?.InvoiceNumber,
-            BookRecordType.Payment => data.Payments.FirstOrDefault(p => p.Id == id) is { } pmt
-                ? (string.IsNullOrWhiteSpace(pmt.Notes) ? pmt.ReferenceNumber : pmt.Notes)
-                : null,
+            BookRecordType.Payment => PaymentGroups.Parts(data, id) is { Count: > 0 } parts ? DescribePayment(data, parts) : null,
             BookRecordType.SalesTaxFiling => data.SalesTaxFilings.FirstOrDefault(f => f.Id == id) is { } filing
                 ? SalesTaxPeriods.Describe(filing)
                 : null,
@@ -447,6 +445,16 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
             RecordAmount = line.Amount,
             Confidence = line.MatchConfidence
         };
+    }
+
+    // Core's group description is English, so the several-invoices form is built here to be translated.
+    private static string? DescribePayment(CompanyData data, List<Payment> parts)
+    {
+        if (parts.Count == 1)
+            return string.IsNullOrWhiteSpace(parts[0].Notes) ? parts[0].ReferenceNumber : parts[0].Notes;
+
+        var numbers = parts.Select(p => data.Invoices.FirstOrDefault(i => i.Id == p.InvoiceId)?.InvoiceNumber is { Length: > 0 } n ? n : p.InvoiceId);
+        return "Payment for {0}".TranslateFormat(string.Join(", ", numbers));
     }
 
     private void ResetCounts()
@@ -485,7 +493,7 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
             BookRecordType.Expense => data.Expenses.FirstOrDefault(e => e.Id == id) is { } e ? -e.Total : null,
             BookRecordType.Revenue => data.Revenues.FirstOrDefault(r => r.Id == id) is { } r ? r.Total : null,
             BookRecordType.Invoice => data.Invoices.FirstOrDefault(i => i.Id == id) is { } inv ? inv.Total : null,
-            BookRecordType.Payment => data.Payments.FirstOrDefault(p => p.Id == id) is { } p ? p.Amount : null,
+            BookRecordType.Payment => PaymentGroups.Parts(data, id) is { Count: > 0 } parts ? parts.Sum(p => p.Amount) : null,
             BookRecordType.SalesTaxFiling => data.SalesTaxFilings.FirstOrDefault(f => f.Id == id) is { } f ? -f.Amount : null,
             BookRecordType.OwnerMoney => data.OwnerMoney.FirstOrDefault(o => o.Id == id) is { } o ? o.SignedAmount : null,
             BookRecordType.Loan => data.LoanEntries.FirstOrDefault(l => l.Id == id) is { } le
