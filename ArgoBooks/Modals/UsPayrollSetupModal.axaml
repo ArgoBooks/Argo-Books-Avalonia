@@ -1,0 +1,142 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="700"
+             x:Class="ArgoBooks.Modals.UsPayrollSetupModal"
+             x:DataType="vm:UsPayrollSetupModalViewModel">
+
+    <Design.DataContext>
+        <vm:UsPayrollSetupModalViewModel />
+    </Design.DataContext>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}"
+                               ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="680" MaxHeight="760">
+                    <Grid RowDefinitions="Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0"
+                                              Title="{loc:Loc 'Payroll setup'}"
+                                              CloseCommand="{Binding CloseCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24" Spacing="18">
+
+                                <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14,12" IsVisible="{Binding HasMissing}">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="{loc:Loc 'Fill these in before your first pay run:'}" FontSize="13" FontWeight="Medium"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <ItemsControl ItemsSource="{Binding MissingForPayRun}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="x:String">
+                                                    <TextBlock Text="{Binding}" FontSize="13"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="{loc:Loc 'Employer identification number (EIN)'}" FontSize="13" FontWeight="Medium"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <TextBox Text="{Binding Ein, Mode=TwoWay}" Classes="form-input"
+                                             PlaceholderText="12-3456789" MaxLength="10" />
+                                </StackPanel>
+
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="{loc:Loc 'IRS deposits'}" FontSize="13" FontWeight="Medium"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <ComboBox ItemsSource="{Binding IrsSchedules}" SelectedIndex="{Binding IrsScheduleIndex, Mode=TwoWay}"
+                                              Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                    <TextBlock Text="{loc:Loc 'The IRS tells you which in its notice each year. New employers are monthly.'}"
+                                               FontSize="12" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <CheckBox IsChecked="{Binding FilesForm944, Mode=TwoWay}"
+                                              Content="{loc:Loc 'Files Form 944 once a year instead of Form 941 each quarter.'}" />
+                                </StackPanel>
+
+                                <StackPanel Spacing="10" IsVisible="{Binding HasStateRows}">
+                                    <TextBlock Text="{loc:Loc 'State accounts'}" FontSize="15" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <ItemsControl ItemsSource="{Binding StateRows}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="vm:UsStateAccountRow">
+                                                <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,10">
+                                                    <StackPanel Spacing="10">
+                                                        <TextBlock Text="{Binding StateName}" FontWeight="Medium"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                        <Grid ColumnDefinitions="*,12,*" IsVisible="{Binding HasIncomeTax}">
+                                                            <StackPanel Grid.Column="0" Spacing="6">
+                                                                <TextBlock Text="{loc:Loc 'Withholding account number'}" FontSize="12"
+                                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                <TextBox Text="{Binding WithholdingAccountNumber, Mode=TwoWay}" Classes="form-input" MaxLength="40" />
+                                                            </StackPanel>
+                                                        </Grid>
+                                                        <Grid ColumnDefinitions="*,12,*">
+                                                            <StackPanel Grid.Column="0" Spacing="6">
+                                                                <TextBlock Text="{loc:Loc 'Unemployment account number'}" FontSize="12"
+                                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                <TextBox Text="{Binding UnemploymentAccountNumber, Mode=TwoWay}" Classes="form-input" MaxLength="40" />
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="2" Spacing="6">
+                                                                <TextBlock Text="{loc:Loc 'Unemployment rate %'}" FontSize="12"
+                                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                <TextBox Text="{Binding UnemploymentRate, Mode=TwoWay}" Classes="form-input"
+                                                                         PlaceholderText="{loc:Loc 'New employers usually start at 2.7%'}" MaxLength="8" />
+                                                            </StackPanel>
+                                                        </Grid>
+                                                        <StackPanel Spacing="6" IsVisible="{Binding HasIncomeTax}">
+                                                            <TextBlock Text="{loc:Loc 'Deposit frequency'}" FontSize="12"
+                                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                            <ComboBox ItemsSource="{Binding Frequencies}" SelectedIndex="{Binding FrequencyIndex, Mode=TwoWay}"
+                                                                      Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
+                                <StackPanel Spacing="10" IsVisible="{Binding HasLocalRows}">
+                                    <TextBlock Text="{loc:Loc 'Local tax accounts'}" FontSize="15" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <ItemsControl ItemsSource="{Binding LocalRows}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="vm:UsLocalAccountRow">
+                                                <Grid ColumnDefinitions="*,12,200" Margin="0,0,0,10">
+                                                    <TextBlock Grid.Column="0" Text="{Binding CollectorName}" VerticalAlignment="Center"
+                                                               TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    <TextBox Grid.Column="2" Text="{Binding AccountNumber, Mode=TwoWay}" Classes="form-input"
+                                                             PlaceholderText="{loc:Loc 'Account number'}" MaxLength="40" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
+                                <TextBlock TextWrapping="Wrap" Text="{Binding Error}" FontSize="12" Foreground="{DynamicResource ErrorBrush}"
+                                           IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Cancel}"
+                                        Command="{Binding CloseCommand}" />
+                                <Button Classes="primary-button" Content="{loc:Loc Save}"
+                                        Command="{Binding SaveCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

@@ -401,7 +401,7 @@
                                 </StackPanel>
 
                                 <StackPanel Spacing="6">
-                                    <TextBlock Text="{loc:Loc Province}" FontSize="13" FontWeight="Medium"
+                                    <TextBlock Text="{Binding ProvinceFilterLabel}" FontSize="13" FontWeight="Medium"
                                                Foreground="{DynamicResource TextSecondaryBrush}" />
                                     <ComboBox ItemsSource="{Binding ProvinceFilterOptions}"
                                               SelectedItem="{Binding FilterProvince}"

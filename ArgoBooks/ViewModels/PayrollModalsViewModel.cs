@@ -707,6 +707,9 @@ public partial class PayrollModalsViewModel : ViewModelBase
 
     public ObservableCollection<string> ProvinceFilterOptions { get; } = ["All"];
 
+    [ObservableProperty]
+    private string _provinceFilterLabel = "Province".Translate();
+
     public ObservableCollection<string> PayTypeOptions { get; } = ["All", "Salary", "Hourly"];
 
     public ObservableCollection<string> FrequencyOptions { get; } =
@@ -723,6 +726,7 @@ public partial class PayrollModalsViewModel : ViewModelBase
     {
         // Only provinces someone actually works in are offered, so the list stays short
         // rather than listing every province the rate table happens to cover.
+        ProvinceFilterLabel = (PayrollCountry.IsUnitedStates() ? "State" : "Province").Translate();
         ProvinceFilterOptions.Clear();
         ProvinceFilterOptions.Add("All");
 

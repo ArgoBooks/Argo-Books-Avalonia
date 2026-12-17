@@ -4,6 +4,7 @@ using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Services.Payroll;
 using ArgoBooks.Services;
 using ArgoBooks.Helpers;
+using ArgoBooks.Localization;
 using ArgoBooks.Utilities;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -157,10 +158,42 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
 
     #endregion
 
+    #region Country text
+
+    [ObservableProperty]
+    private string _provinceLabel = "Province".Translate();
+
+    [ObservableProperty]
+    private string _emptyMessage = CanadianEmptyMessage;
+
+    private const string CanadianEmptyMessage =
+        "Add the people you pay, then run payroll to work out their deductions. Payroll is Canada only: it uses CRA rates for every province and territory.";
+
+    private const string UsEmptyMessage =
+        "Add the people you pay, then run payroll to work out their deductions. Payroll works in every US state, with federal, state and local taxes.";
+
+    private void RefreshCountryText()
+    {
+        bool us = PayrollCountry.IsUnitedStates();
+        ProvinceLabel = (us ? "State" : "Province").Translate();
+        EmptyMessage = (us ? UsEmptyMessage : CanadianEmptyMessage).Translate();
+    }
+
+    #endregion
+
     #region Commands
 
     [RelayCommand]
-    private void AddEmployee() => App.PayrollModalsViewModel?.OpenAddEmployeeModal();
+    private void AddEmployee()
+    {
+        if (PayrollCountry.IsUnitedStates())
+        {
+            App.UsEmployeeModalViewModel?.OpenAdd();
+            return;
+        }
+
+        App.PayrollModalsViewModel?.OpenAddEmployeeModal();
+    }
 
     [RelayCommand]
     private void EditEmployee(EmployeeDisplayItem? item)
@@ -171,10 +204,18 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
         }
 
         Employee? employee = _all.FirstOrDefault(e => e.Id == item.Id);
-        if (employee != null)
+        if (employee == null)
         {
-            App.PayrollModalsViewModel?.OpenEditEmployeeModal(employee);
+            return;
         }
+
+        if (PayrollCountry.IsUnitedStates())
+        {
+            App.UsEmployeeModalViewModel?.OpenEdit(employee);
+            return;
+        }
+
+        App.PayrollModalsViewModel?.OpenEditEmployeeModal(employee);
     }
 
     /// <summary>
@@ -253,6 +294,7 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
     public void Load()
     {
         _all.Clear();
+        RefreshCountryText();
 
         List<Employee>? employees = App.CompanyManager?.CompanyData?.Employees;
         if (employees != null)

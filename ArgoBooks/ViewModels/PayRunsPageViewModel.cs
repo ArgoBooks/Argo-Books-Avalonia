@@ -190,7 +190,36 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
 
     #endregion
 
+    #region Country text
+
+    [ObservableProperty]
+    private bool _isUnitedStates;
+
+    [ObservableProperty]
+    private string _unlockTitle = "Unlock Canadian Payroll".Translate();
+
+    [ObservableProperty]
+    private string _emptyMessage = CanadianEmptyMessage;
+
+    private const string CanadianEmptyMessage =
+        "Run payroll to work out deductions, produce pay stubs and record the wages. Payroll is Canada only: it uses CRA rates for every province and territory.";
+
+    private const string UsEmptyMessage =
+        "Run payroll to work out deductions, produce pay stubs and record the wages. Payroll works in every US state, with federal, state and local taxes.";
+
+    private void RefreshCountryText()
+    {
+        IsUnitedStates = PayrollCountry.IsUnitedStates();
+        UnlockTitle = (IsUnitedStates ? "Unlock Payroll" : "Unlock Canadian Payroll").Translate();
+        EmptyMessage = (IsUnitedStates ? UsEmptyMessage : CanadianEmptyMessage).Translate();
+    }
+
+    #endregion
+
     #region Commands
+
+    [RelayCommand]
+    private void OpenPayrollSetup() => App.UsPayrollSetupModalViewModel?.Open();
 
     /// <summary>
     /// Year end is a modal rather than a nav item because it is used once a year, and it is
@@ -476,6 +505,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     public void Load()
     {
         _all.Clear();
+        RefreshCountryText();
 
         List<PayRun>? runs = App.CompanyManager?.CompanyData?.PayRuns;
         if (runs != null)
