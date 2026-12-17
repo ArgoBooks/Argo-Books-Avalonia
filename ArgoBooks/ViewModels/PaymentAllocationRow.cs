@@ -21,6 +21,9 @@ public partial class PaymentAllocationRow : ObservableObject
     /// <summary>The invoice the payment was started from, which the payment always pays.</summary>
     public bool IsStartingInvoice { get; init; }
 
+    /// <summary>How zero reads in the currency's places.</summary>
+    public string ZeroText { get; init; } = "0.00";
+
     private bool _isTicked;
 
     public bool IsTicked
@@ -35,7 +38,7 @@ public partial class PaymentAllocationRow : ObservableObject
             }
 
             if (SetProperty(ref _isTicked, value) && !value)
-                Applied = "0.00";
+                Applied = ZeroText;
         }
     }
 

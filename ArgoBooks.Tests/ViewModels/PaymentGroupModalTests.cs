@@ -402,19 +402,110 @@ public class PaymentGroupModalTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public async Task DeletingAnInvoiceInAGroup_KeepsTheOtherParts()
+    public async Task DeletingAnInvoiceInAGroup_IsRefused_AndEveryPartStays()
     {
         var parts = await PayAllThree();
         var groupId = parts[0].Id;
 
-        new InvoiceModalsViewModel().DeleteInvoice(Invoice("INV-021"));
+        var dialog = new ConfirmationDialogViewModel();
+        var confirmation = typeof(App).GetProperty(nameof(App.ConfirmationDialog))!;
+        var priorDialog = confirmation.GetValue(null);
+        var priorContext = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(null);
+        confirmation.SetValue(null, dialog);
+        try
+        {
+            new InvoiceModalsViewModel().OpenDeleteConfirm(new InvoiceDisplayItem { Id = "INV-021", InvoiceNumber = "INV-021" });
+            for (var answered = 0; answered < 3 && dialog.IsOpen; answered++)
+                dialog.PrimaryActionCommand.Execute(null);
+        }
+        finally
+        {
+            confirmation.SetValue(null, priorDialog);
+            SynchronizationContext.SetSynchronizationContext(priorContext);
+        }
 
-        Assert.All(Parts.Where(p => p.InvoiceId != "INV-021"), p => Assert.Equal(groupId, p.GroupId));
-        Assert.Equal(2, Parts.Count(p => p.InvoiceId != "INV-021"));
-
-        Undo();
+        Assert.NotNull(Company.GetInvoice("INV-021"));
         Assert.Equal(3, Parts.Count);
         Assert.All(Parts, p => Assert.Equal(groupId, p.GroupId));
+    }
+
+    [Fact]
+    public async Task PayingAYenInvoiceFromItsRow_FillsTheOwedAmountWithoutSpilling()
+    {
+        UseNoExchangeRates();
+        AddInvoice("JA", "CUST-2", "JPY", new DateTime(2026, 10, 1), 1357.4m);
+        AddInvoice("JB", "CUST-2", "JPY", new DateTime(2026, 9, 1), 5000m);
+
+        var vm = OpenFor("JA");
+        Assert.Equal("1357", vm.ModalAmount);
+        await vm.SaveNewPayment();
+
+        var part = Assert.Single(Parts);
+        Assert.Equal("JA", part.InvoiceId);
+        Assert.Equal(1357m, part.Amount);
+        Assert.Equal(InvoiceStatus.Sent, Invoice("JB").Status);
+    }
+
+    [Fact]
+    public async Task PayingAYenInvoiceFromItsRow_WithNoOtherInvoice_IsAccepted()
+    {
+        UseNoExchangeRates();
+        AddInvoice("JA", "CUST-2", "JPY", new DateTime(2026, 10, 1), 1357.4m);
+
+        var vm = OpenFor("JA");
+        await vm.SaveNewPayment();
+
+        Assert.Null(vm.ModalAllocationError);
+        Assert.Equal(1357m, Assert.Single(Parts).Amount);
+    }
+
+    [Fact]
+    public async Task EditingNotes_OfAPaymentWithManyDecimals_IsAccepted()
+    {
+        AddInvoice("UA", "CUST-2", "USD", new DateTime(2026, 10, 1), 100m);
+        Company.Payments.Add(new Payment
+        {
+            Id = "PAY-009", InvoiceId = "UA", CustomerId = "CUST-2", Amount = 33.3333333333333m, AmountUSD = 33.3333333333333m,
+            OriginalCurrency = "USD", Date = new DateTime(2026, 11, 1)
+        });
+        Recalc(Invoice("UA"));
+
+        var vm = EditOpen("PAY-009");
+        vm.ModalNotes = "Cheque 12";
+        await vm.SaveEditedPayment();
+
+        Assert.Null(vm.ModalAllocationError);
+        Assert.Equal("Cheque 12", Company.Payments.Single(p => p.Id == "PAY-009").Notes);
+    }
+
+    [Fact]
+    public async Task TypingAnAmountIntoAnUntickedRow_TicksItAndCountsIt()
+    {
+        var vm = OpenFor("INV-024");
+        vm.ModalAmount = "4000";
+        vm.AllocationRows.Single(r => r.InvoiceId == "INV-019").Applied = "334.36";
+        var row = vm.AllocationRows.Single(r => r.InvoiceId == "INV-021");
+        row.Applied = "1000.00";
+
+        Assert.True(row.IsTicked);
+        Assert.Contains(CurrencyInfo.FormatAmount(4000m, "USD"), vm.AppliedSummary);
+        await vm.SaveNewPayment();
+        Assert.Null(vm.ModalAllocationError);
+    }
+
+    [Fact]
+    public async Task ChangingARow_ClearsTheAllocationError()
+    {
+        var vm = OpenFor("INV-024");
+        vm.ModalAmount = "4000";
+        vm.AllocationRows.Single(r => r.InvoiceId == "INV-019").Applied = "1500.00";
+        await vm.SaveNewPayment();
+        Assert.NotNull(vm.ModalAllocationError);
+
+        vm.AllocationRows.Single(r => r.InvoiceId == "INV-019").Applied = "1000.00";
+
+        Assert.Null(vm.ModalAllocationError);
     }
 
     [Fact]

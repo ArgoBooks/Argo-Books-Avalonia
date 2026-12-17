@@ -70,7 +70,7 @@ public static class InvoiceTotalsService
     private static decimal BalanceFrom(Invoice invoice, (decimal Paid, decimal Refunded, decimal Credited, decimal WrittenOff) sums) =>
         Math.Max(0, invoice.Total - sums.Paid - sums.Credited - sums.WrittenOff);
 
-    // Treats null/empty currency as "USD" and compares case-insensitively, matching the historical inline logic in PaymentPortalService.
+    // A missing currency counts as USD and the codes compare without regard to case, as the payment portal compares them.
     private static bool MatchesInvoiceCurrency(Invoice invoice, Payment p) =>
         string.Equals(
             string.IsNullOrEmpty(p.OriginalCurrency) ? "USD" : p.OriginalCurrency,

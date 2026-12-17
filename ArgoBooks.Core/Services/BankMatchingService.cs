@@ -616,7 +616,9 @@ public class BankMatchingService
         if (offerGroups)
         {
             // A credit note moves no money, so no bank line can be it.
-            var groups = data.Payments.Where(p => !p.IsCreditNote && (scope.Contains(BookRecordType.Payment) || p.GroupId != null))
+            // A payment on an invoice whose sale is withheld is offered too, so a later deposit for the rest of it has a record to match.
+            var groups = data.Payments.Where(p => !p.IsCreditNote && (scope.Contains(BookRecordType.Payment) || p.GroupId != null
+                                                                      || (!p.IsRefund && groupedInvoiceIds.Contains(p.InvoiceId))))
                 .GroupBy(PaymentGroups.RecordIdOf);
             refs.AddRange(groups.Select(g =>
             {

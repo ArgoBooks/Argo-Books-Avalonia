@@ -186,4 +186,35 @@ public class BankMatchingPaymentGroupTests
         Assert.True(offered.Any(c => c.RecordType == BookRecordType.Revenue && c.RecordId == "REV-C") ||
                     (line.MatchedRecordType == BookRecordType.Revenue && line.MatchedRecordId == "REV-C"));
     }
+
+    [Fact]
+    public void DefaultScope_OffersALaterPaymentOnAnInvoiceAGroupPartlyPaid()
+    {
+        var data = DefaultScopeCompany();
+        data.Payments.Add(new Payment { Id = "PAY-003", InvoiceId = "INV-B", CustomerId = "CUS-1", Date = PaidOn.AddDays(10), Amount = 964.38m });
+        var line = Deposit(964.38m);
+        var service = new BankMatchingService();
+
+        var offered = service.FindCandidates(line, data, new BankMatchingOptions());
+
+        var candidate = Assert.Single(offered, c => c.RecordId == "PAY-003");
+        Assert.Equal(BookRecordType.Payment, candidate.RecordType);
+        Assert.Single(service.GetManualMatchOptions(line, data, new BankMatchingOptions()), o => o.RecordId == "PAY-003");
+
+        Assert.True(service.ConfirmMatch(line, candidate, data));
+        Assert.True(data.Payments.Single(p => p.Id == "PAY-003").BankMatched);
+        Assert.False(data.Payments.First(p => p.Id == "PAY-001").BankMatched);
+    }
+
+    [Fact]
+    public void BothScopes_OfferALaterPaymentOnce()
+    {
+        var data = DefaultScopeCompany();
+        data.Payments.Add(new Payment { Id = "PAY-003", InvoiceId = "INV-B", CustomerId = "CUS-1", Date = PaidOn.AddDays(10), Amount = 964.38m });
+        var options = new BankMatchingOptions { Scope = [BookRecordType.Revenue, BookRecordType.Payment] };
+
+        var manual = new BankMatchingService().GetManualMatchOptions(Deposit(964.38m), data, options);
+
+        Assert.Single(manual, o => o.RecordId == "PAY-003");
+    }
 }

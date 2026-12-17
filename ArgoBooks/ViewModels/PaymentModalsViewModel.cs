@@ -186,13 +186,10 @@ public partial class PaymentModalsViewModel : ViewModelBase
                 // Auto-fill amount with remaining due if empty
                 if (string.IsNullOrEmpty(ModalAmount) || ModalAmount == "0")
                 {
-                    var totalPaid = companyData?.Payments
-                        .Where(p => p.InvoiceId == invoice.Id && p.Amount > 0)
-                        .Sum(p => p.Amount) ?? 0;
-                    var remaining = invoice.Total - totalPaid - invoice.AmountCredited - invoice.AmountWrittenOff;
+                    var remaining = AllocationRows.FirstOrDefault()?.Owes ?? 0;
                     if (remaining > 0)
                     {
-                        ModalAmount = remaining.ToString("F2");
+                        ModalAmount = AmountText(remaining);
                     }
                 }
             }
@@ -218,7 +215,9 @@ public partial class PaymentModalsViewModel : ViewModelBase
 
     private string _allocationCurrency = "USD";
 
-    // Older files allowed paying more than an invoice owed, so an edit may keep what its parts already pay each invoice.
+    private int _allocationPlaces = 2;
+
+    // An edit may keep what its parts already pay an invoice, since files can hold more than the invoice owes.
     private Dictionary<string, decimal> _paidBefore = new();
 
     private decimal LimitOf(PaymentAllocationRow row) => Math.Max(row.Owes, _paidBefore.GetValueOrDefault(row.InvoiceId));
@@ -270,6 +269,7 @@ public partial class PaymentModalsViewModel : ViewModelBase
             var partInvoiceIds = parts.Select(p => p.InvoiceId).ToHashSet();
             var paymentsByInvoice = companyData.Payments.ToLookup(p => p.InvoiceId);
             var places = CurrencyInfo.GetByCode(start.OriginalCurrency).DecimalPlaces;
+            _allocationPlaces = places;
             // A total can carry a fraction of a cent, and money is paid in whole cents, as IsPaidInFull compares it.
             decimal OwesOf(Invoice invoice) =>
                 Math.Round(InvoiceTotalsService.Owes(invoice, paymentsByInvoice[invoice.Id], leaveOut), places, MidpointRounding.AwayFromZero);
@@ -302,6 +302,7 @@ public partial class PaymentModalsViewModel : ViewModelBase
         IssueDate = invoice.IssueDate,
         Owes = owes,
         OwesFormatted = CurrencyInfo.FormatAmount(owes, _allocationCurrency),
+        ZeroText = AmountText(0),
         IsStartingInvoice = isStart
     };
 
@@ -334,8 +335,14 @@ public partial class PaymentModalsViewModel : ViewModelBase
 
     private void OnAllocationRowChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (!_fillingRows && e.PropertyName is nameof(PaymentAllocationRow.IsTicked) or nameof(PaymentAllocationRow.Applied))
-            UpdateAppliedSummary();
+        if (_fillingRows || e.PropertyName is not (nameof(PaymentAllocationRow.IsTicked) or nameof(PaymentAllocationRow.Applied)))
+            return;
+
+        ModalAllocationError = null;
+        // Typing an amount into an unticked row applies the payment to that invoice.
+        if (e.PropertyName == nameof(PaymentAllocationRow.Applied) && sender is PaymentAllocationRow { IsTicked: false } row && AppliedOf(row) > 0)
+            row.IsTicked = true;
+        UpdateAppliedSummary();
     }
 
     private void UpdateAppliedSummary()
@@ -353,9 +360,11 @@ public partial class PaymentModalsViewModel : ViewModelBase
 
     private static decimal ParseAmount(string? text) => decimal.TryParse(text, out var amount) ? amount : 0m;
 
-    // Two places like the amount box, unless a currency with more needs them for the rows to add up exactly.
-    private static string AmountText(decimal amount) =>
-        amount == Math.Round(amount, 2, MidpointRounding.AwayFromZero) ? amount.ToString("F2") : amount.ToString();
+    // The currency's places like the amount box, unless more are needed for the rows to add up exactly.
+    private string AmountText(decimal amount) =>
+        amount == Math.Round(amount, _allocationPlaces, MidpointRounding.AwayFromZero) ? amount.ToString("F" + _allocationPlaces) : amount.ToString();
+
+    private decimal ToPlaces(decimal amount) => Math.Round(amount, _allocationPlaces, MidpointRounding.AwayFromZero);
 
     // Money paid out keeps the single-invoice form, so only money received is split.
     private bool Allocates(decimal received) => CanGroup && received > 0 && AllocationRows.Count > 0;
@@ -375,7 +384,7 @@ public partial class PaymentModalsViewModel : ViewModelBase
 
         var owed = AllocationRows.Sum(LimitOf);
         var overpaid = AllocationRows.FirstOrDefault(r => r.IsTicked && AppliedOf(r) > LimitOf(r));
-        var unapplied = received - AppliedTotal();
+        var unapplied = ToPlaces(received) - ToPlaces(AppliedTotal());
         if (received > owed)
             ModalAllocationError = "That's more than these invoices owe ({0}).".TranslateFormat(CurrencyInfo.FormatAmount(owed, _allocationCurrency));
         else if (overpaid != null)
@@ -684,7 +693,7 @@ public partial class PaymentModalsViewModel : ViewModelBase
         ModalInvoiceId = payment.InvoiceId;
         SelectedInvoice = InvoiceOptions.FirstOrDefault(i => i.Id == payment.InvoiceId);
         ModalCustomerId = payment.CustomerId;
-        ModalAmount = parts.Sum(p => p.Amount).ToString("F2");
+        ModalAmount = parts.Sum(p => p.Amount).ToString("F" + CurrencyInfo.GetByCode(ResolvePaymentCurrency(companyData!)).DecimalPlaces);
         ModalDate = new DateTimeOffset(payment.Date);
         IsPortalPayment = payment.Source == PaymentSource.Online;
         var paymentMethod = payment.PaymentMethod.GetDisplayName();
