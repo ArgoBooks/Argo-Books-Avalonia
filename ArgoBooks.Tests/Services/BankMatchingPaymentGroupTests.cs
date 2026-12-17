@@ -136,4 +136,54 @@ public class BankMatchingPaymentGroupTests
 
         Assert.Equal("PAY-003", result.CandidatesByLineId.GetValueOrDefault(line.Id)?.First().RecordId ?? line.MatchedRecordId);
     }
+
+    private static CompanyData DefaultScopeCompany()
+    {
+        var data = GroupedCompany();
+        data.Revenues.Add(new Revenue { Id = "REV-A", InvoiceId = "INV-A", Total = 1746.13m, Date = PaidOn, Description = "INV-019" });
+        data.Revenues.Add(new Revenue { Id = "REV-B", InvoiceId = "INV-B", Total = 3218.25m, Date = PaidOn, Description = "INV-021" });
+        return data;
+    }
+
+    [Fact]
+    public void DefaultScope_OffersTheGroupForTheDeposit()
+    {
+        var data = DefaultScopeCompany();
+        var line = Deposit(4964.38m);
+
+        var result = new BankMatchingService().MatchDeterministic([line], data, new BankMatchingOptions());
+
+        var best = result.CandidatesByLineId[line.Id].First();
+        Assert.Equal(BookRecordType.Payment, best.RecordType);
+        Assert.Equal("PAY-001", best.RecordId);
+        Assert.Equal(4964.38m, best.RecordAmount);
+    }
+
+    [Fact]
+    public void DefaultScope_DoesNotOfferTheSalesOfAGroupsInvoices()
+    {
+        var data = DefaultScopeCompany();
+        var line = Deposit(1746.13m);
+
+        var result = new BankMatchingService().MatchDeterministic([line], data, new BankMatchingOptions());
+
+        Assert.DoesNotContain(result.CandidatesByLineId.GetValueOrDefault(line.Id) ?? [], c => c.RecordType == BookRecordType.Revenue);
+        Assert.NotEqual("REV-A", line.MatchedRecordId);
+    }
+
+    [Fact]
+    public void DefaultScope_StillOffersTheSaleOfAnInvoiceWithNoGroupedPayment()
+    {
+        var data = DefaultScopeCompany();
+        data.Invoices.Add(new Invoice { Id = "INV-C", InvoiceNumber = "INV-024", Total = 2665.64m, CustomerId = "CUS-1" });
+        data.Revenues.Add(new Revenue { Id = "REV-C", InvoiceId = "INV-C", Total = 2665.64m, Date = PaidOn, Description = "INV-024" });
+        data.Payments.Add(new Payment { Id = "PAY-004", InvoiceId = "INV-C", CustomerId = "CUS-1", Date = PaidOn, Amount = 2665.64m });
+        var line = Deposit(2665.64m);
+
+        var result = new BankMatchingService().MatchDeterministic([line], data, new BankMatchingOptions());
+
+        var offered = result.CandidatesByLineId.GetValueOrDefault(line.Id) ?? [];
+        Assert.True(offered.Any(c => c.RecordType == BookRecordType.Revenue && c.RecordId == "REV-C") ||
+                    (line.MatchedRecordType == BookRecordType.Revenue && line.MatchedRecordId == "REV-C"));
+    }
 }

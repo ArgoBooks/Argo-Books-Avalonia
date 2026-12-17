@@ -585,6 +585,11 @@ public class BankMatchingService
     private static List<(BookRecordRef Record, bool IsMatched)> BuildRecordRefs(CompanyData data, HashSet<BookRecordType> scope)
     {
         var refs = new List<(BookRecordRef Record, bool IsMatched)>();
+        // Income is matched through its sale, so a grouped payment is offered whenever sales are in scope.
+        var offerGroups = scope.Contains(BookRecordType.Payment) || scope.Contains(BookRecordType.Revenue);
+        var groupedInvoiceIds = offerGroups
+            ? data.Payments.Where(p => p.GroupId != null).Select(p => p.InvoiceId).ToHashSet(StringComparer.Ordinal)
+            : [];
 
         if (scope.Contains(BookRecordType.Expense))
         {
@@ -601,16 +606,18 @@ public class BankMatchingService
         if (scope.Contains(BookRecordType.Revenue))
         {
             var matched = MatchedById(data.Revenues, r => r.Id, r => r.BankMatched);
-            refs.AddRange(data.Revenues.Select(r => (new BookRecordRef
+            // A grouped payment stands in for the sales of its invoices, so one deposit is not offered both.
+            refs.AddRange(data.Revenues.Where(r => r.InvoiceId == null || !groupedInvoiceIds.Contains(r.InvoiceId)).Select(r => (new BookRecordRef
             {
                 Type = BookRecordType.Revenue, Id = r.Id, Description = r.Description, Date = r.Date, Amount = r.Total
             }, matched[r.Id ?? string.Empty])));
         }
 
-        if (scope.Contains(BookRecordType.Payment))
+        if (offerGroups)
         {
             // A credit note moves no money, so no bank line can be it.
-            var groups = data.Payments.Where(p => !p.IsCreditNote).GroupBy(PaymentGroups.RecordIdOf);
+            var groups = data.Payments.Where(p => !p.IsCreditNote && (scope.Contains(BookRecordType.Payment) || p.GroupId != null))
+                .GroupBy(PaymentGroups.RecordIdOf);
             refs.AddRange(groups.Select(g =>
             {
                 var parts = g.ToList();
