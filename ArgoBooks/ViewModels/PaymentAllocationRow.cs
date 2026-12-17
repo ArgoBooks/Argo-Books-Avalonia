@@ -11,6 +11,8 @@ public partial class PaymentAllocationRow : ObservableObject
 
     public DateTime IssueDate { get; init; }
 
+    public string IssueDateFormatted => IssueDate.ToString(Core.Data.DateFormats.Short);
+
     /// <summary>What the invoice owes without the payment being edited.</summary>
     public decimal Owes { get; init; }
 
