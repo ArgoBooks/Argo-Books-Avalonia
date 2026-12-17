@@ -1,5 +1,6 @@
 using System.Reflection;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
@@ -324,6 +325,80 @@ public class PaymentGroupModalTests : ModalViewModelTestBase
         Assert.True(added.BankMatched);
         Assert.Equal("L1", added.BankMatchedLineId);
         Assert.Equal("PAY-001", added.GroupId);
+    }
+
+    // The deposit names the group's id, so moving the whole payment onto one other invoice keeps that id.
+    [Fact]
+    public async Task EditingAGroupOntoOneOtherInvoice_KeepsItsGroupAndMatch()
+    {
+        Company.Payments.Add(new Payment
+        {
+            Id = "PAY-001", GroupId = "PAY-001", InvoiceId = "INV-019", CustomerId = "CUST-1", Amount = 1000m, AmountUSD = 1000m,
+            OriginalCurrency = "USD", Date = PaidOn, BankMatched = true, BankMatchedDate = PaidOn, BankMatchedLineId = "L1"
+        });
+        Company.Payments.Add(new Payment
+        {
+            Id = "PAY-002", GroupId = "PAY-001", InvoiceId = "INV-021", CustomerId = "CUST-1", Amount = 1000m, AmountUSD = 1000m,
+            OriginalCurrency = "USD", Date = PaidOn, BankMatched = true, BankMatchedDate = PaidOn, BankMatchedLineId = "L1"
+        });
+        Recalc(Invoice("INV-019"));
+        Recalc(Invoice("INV-021"));
+
+        var vm = EditOpen("PAY-001");
+        vm.SelectedInvoice = vm.InvoiceOptions.Single(o => o.Id == "INV-024");
+        await vm.SaveEditedPayment();
+
+        var moved = Assert.Single(Parts);
+        Assert.Equal("INV-024", moved.InvoiceId);
+        Assert.Equal(2000m, moved.Amount);
+        Assert.Equal("PAY-001", moved.GroupId);
+        Assert.Equal("PAY-001", PaymentGroups.RecordIdOf(moved));
+        Assert.Equal("L1", moved.BankMatchedLineId);
+    }
+
+    // Older files allowed paying more than an invoice owed, so an edit that leaves the amount alone still saves.
+    [Fact]
+    public async Task EditingOnlyTheNotesOfAnOverpaidPayment_Saves()
+    {
+        AddInvoice("INV-042", "CUST-2", "USD", new DateTime(2026, 10, 7), 100m);
+        Company.Payments.Add(new Payment
+        {
+            Id = "PAY-077", InvoiceId = "INV-042", CustomerId = "CUST-2", Amount = 120m, AmountUSD = 120m,
+            OriginalCurrency = "USD", Date = PaidOn
+        });
+        Recalc(Invoice("INV-042"));
+
+        var vm = EditOpen("PAY-077");
+        vm.ModalNotes = "Paid at the counter";
+        await vm.SaveEditedPayment();
+
+        var payment = Company.Payments.Single(p => p.Id == "PAY-077");
+        Assert.Equal("Paid at the counter", payment.Notes);
+        Assert.Equal(120m, payment.Amount);
+        Assert.Null(vm.ModalAllocationError);
+    }
+
+    [Fact]
+    public void ACancelledInvoice_IsNotListed()
+    {
+        AddInvoice("INV-025", "CUST-1", "USD", new DateTime(2026, 9, 20), 800m).Status = InvoiceStatus.Cancelled;
+
+        var vm = OpenFor("INV-024");
+
+        Assert.Equal(new[] { "INV-024", "INV-019", "INV-021" }, RowIds(vm));
+    }
+
+    [Fact]
+    public async Task ApplyingMoreThanTheAmountReceived_IsRefused()
+    {
+        var vm = OpenFor("INV-024");
+        vm.ModalAmount = "4000";
+        vm.AllocationRows.Single(r => r.InvoiceId == "INV-019").Applied = "1500.00";
+
+        await vm.SaveNewPayment();
+
+        Assert.Empty(Parts);
+        Assert.Equal($"That's {CurrencyInfo.FormatAmount(165.64m, "USD")} more than the amount received.", vm.ModalAllocationError);
     }
 
     [Fact]
