@@ -259,4 +259,38 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
         Assert.Null(sick.Cap);
         Assert.Equal(0m, sick.OpeningBalance);
     }
+
+    [Fact]
+    public void SickLeaveNeedsARate()
+    {
+        var vm = Opened();
+        Work(vm, "PA", "19103");
+        vm.SickLeaveOn = true;
+        vm.SickPerHoursWorked = "0";
+        vm.SaveCommand.Execute(null);
+        Assert.Empty(Company.Employees);
+        Assert.Equal(3, vm.SelectedTabIndex);
+        Assert.NotEmpty(vm.SickLeaveError);
+
+        vm.SickPerHoursWorked = "40";
+        vm.SickModeIndex = 1;
+        vm.SickHoursEachPeriod = string.Empty;
+        vm.SaveCommand.Execute(null);
+        Assert.Empty(Company.Employees);
+
+        vm.SickHoursEachPeriod = "2";
+        vm.SaveCommand.Execute(null);
+        Assert.Equal(2m, Company.Employees.Single().Us!.SickLeave!.HoursEarned);
+    }
+
+    [Fact]
+    public void HiddenW4PanelIsNotValidated()
+    {
+        var vm = Opened();
+        Work(vm, "TX", "75201");
+        vm.W4Allowances = "abc";
+        vm.SaveCommand.Execute(null);
+
+        Assert.Single(Company.Employees);
+    }
 }

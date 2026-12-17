@@ -610,10 +610,6 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
 
     public bool ShowStateAllowances => ShowStateFormFields && _stateInfo.AsksAllowances;
 
-    public bool ShowStateNoTaxNote => ShowStateForm && !_stateInfo.HasIncomeTax;
-
-    public bool ShowStateFederalNote => ShowStateForm && _stateInfo.HasIncomeTax && _stateInfo.UsesFederalW4;
-
     public string StateFormTitle
     {
         get
@@ -666,8 +662,6 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowStateFormFields));
         OnPropertyChanged(nameof(ShowStateFilingStatus));
         OnPropertyChanged(nameof(ShowStateAllowances));
-        OnPropertyChanged(nameof(ShowStateNoTaxNote));
-        OnPropertyChanged(nameof(ShowStateFederalNote));
         OnPropertyChanged(nameof(StateFormTitle));
         OnPropertyChanged(nameof(StateNote));
     }
@@ -832,9 +826,18 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
 
     private void ValidateTaxTabs()
     {
-        bool badAmount = !TryAmount(W4Dependents, out _) || !TryAmount(W4OtherIncome, out _)
-            || !TryAmount(W4Deductions, out _) || !TryAmount(W4ExtraWithholding, out _);
-        bool badWhole = !TryWhole(W4Allowances, out _);
+        bool badAmount = !TryAmount(W4ExtraWithholding, out _);
+        bool badWhole = false;
+
+        if (IsW4Before2020)
+        {
+            badWhole = !TryWhole(W4Allowances, out _);
+        }
+        else
+        {
+            badAmount |= !TryAmount(W4Dependents, out _) || !TryAmount(W4OtherIncome, out _)
+                || !TryAmount(W4Deductions, out _);
+        }
 
         if (ShowStateFormFields)
         {
@@ -864,11 +867,21 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
 
         DeductionsError = deductions.Length == 0 ? string.Empty : deductions.Translate();
 
-        SickLeaveError = SickLeaveOn
-            && (!TryAmount(SickPerHoursWorked, out _) || !TryAmount(SickHoursEachPeriod, out _)
-                || !TryAmount(SickCap, out _) || !TryAmount(SickOpeningBalance, out _))
-                ? AmountError.Translate()
-                : string.Empty;
+        SickLeaveError = string.Empty;
+        if (SickLeaveOn)
+        {
+            string rate = SickByPeriod ? SickHoursEachPeriod : SickPerHoursWorked;
+            if (!TryAmount(SickCap, out _) || !TryAmount(SickOpeningBalance, out _))
+            {
+                SickLeaveError = AmountError.Translate();
+            }
+            else if (!TryAmount(rate, out decimal value) || value <= 0m)
+            {
+                SickLeaveError = (SickByPeriod
+                    ? "Enter how many hours they earn each pay period."
+                    : "Enter how many hours worked earn 1 hour.").Translate();
+            }
+        }
     }
 
     private void ApplyTaxTabsTo(UsEmployee us)
