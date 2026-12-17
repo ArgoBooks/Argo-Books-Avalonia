@@ -25,42 +25,19 @@ public static class InvoiceTotalsService
     public static void RecalculateFromPayments(
         Invoice invoice, IEnumerable<Payment> allPayments)
     {
-        // Normalize currency comparison: treat null/empty as "USD" and compare case-insensitively. This matches the historical inline logic in PaymentPortalService.
-        var invoiceCurrency = string.IsNullOrEmpty(invoice.OriginalCurrency)
-            ? "USD" : invoice.OriginalCurrency;
-
-        bool MatchesInvoiceCurrency(Payment p) =>
-            string.Equals(
-                string.IsNullOrEmpty(p.OriginalCurrency) ? "USD" : p.OriginalCurrency,
-                invoiceCurrency,
-                StringComparison.OrdinalIgnoreCase);
-
         var invoicePayments = allPayments.Where(p => p.InvoiceId == invoice.Id).ToList();
-
-        // AmountPaid: gross positive payments in the invoice's currency.
-        invoice.AmountPaid = invoicePayments
-            .Where(p => !p.IsRefund && p.Amount > 0 && MatchesInvoiceCurrency(p))
-            .Sum(p => p.Amount);
-
-        // AmountRefunded: absolute sum of refund rows in the invoice's currency. A credit note returned no money.
-        invoice.AmountRefunded = invoicePayments
-            .Where(p => p.IsRefund && !p.IsCreditNote && MatchesInvoiceCurrency(p))
-            .Sum(p => Math.Abs(p.Amount));
-
-        invoice.AmountCredited = invoicePayments
-            .Where(p => p.IsCreditNote && !p.IsBadDebt && MatchesInvoiceCurrency(p))
-            .Sum(p => Math.Abs(p.Amount));
-
-        invoice.AmountWrittenOff = invoicePayments
-            .Where(p => p.IsBadDebt && MatchesInvoiceCurrency(p))
-            .Sum(p => Math.Abs(p.Amount));
+        var sums = SumInInvoiceCurrency(invoice, invoicePayments);
+        invoice.AmountPaid = sums.Paid;
+        invoice.AmountRefunded = sums.Refunded;
+        invoice.AmountCredited = sums.Credited;
+        invoice.AmountWrittenOff = sums.WrittenOff;
 
         // Balance: remaining owed. Refunds don't raise the balance, once the customer paid, returning their money doesn't make them owe again.
-        invoice.Balance = Math.Max(0, invoice.Total - invoice.AmountPaid - invoice.AmountCredited - invoice.AmountWrittenOff);
+        invoice.Balance = BalanceFrom(invoice, sums);
 
         // Keep USD fields in sync when we have a conversion ratio.
         var settledByPayments = invoicePayments.Where(p => (!p.IsRefund && p.Amount > 0) || p.IsCreditNote).ToList();
-        if (invoice.TotalUSD > 0 && invoice.Total > 0 && settledByPayments.All(MatchesInvoiceCurrency))
+        if (invoice.TotalUSD > 0 && invoice.Total > 0 && settledByPayments.All(p => MatchesInvoiceCurrency(invoice, p)))
         {
             // What is still owed is valued at the invoice's own rate, as the receivables report values it, so a rate that moved by the payment date leaves nothing behind.
             invoice.BalanceUSD = invoice.TotalUSD * invoice.Balance / invoice.Total;
@@ -78,6 +55,39 @@ public static class InvoiceTotalsService
                 .Sum(p => Math.Abs(p.EffectiveAmountUSD));
             invoice.BalanceUSD = Math.Max(0, invoice.TotalUSD - totalPaidUSD - creditedUSD - writtenOffUSD);
         }
+    }
+
+    /// <summary>
+    /// What the invoice still owes by the same rule as <see cref="Invoice.Balance"/>, counting only
+    /// payments whose Id is not in <paramref name="leaveOut"/>. Changes nothing on the invoice.
+    /// </summary>
+    public static decimal Owes(Invoice invoice, IEnumerable<Payment> payments, IReadOnlySet<string>? leaveOut = null)
+    {
+        var counted = payments.Where(p => p.InvoiceId == invoice.Id && (leaveOut is null || !leaveOut.Contains(p.Id)));
+        return BalanceFrom(invoice, SumInInvoiceCurrency(invoice, counted));
+    }
+
+    private static decimal BalanceFrom(Invoice invoice, (decimal Paid, decimal Refunded, decimal Credited, decimal WrittenOff) sums) =>
+        Math.Max(0, invoice.Total - sums.Paid - sums.Credited - sums.WrittenOff);
+
+    // Treats null/empty currency as "USD" and compares case-insensitively, matching the historical inline logic in PaymentPortalService.
+    private static bool MatchesInvoiceCurrency(Invoice invoice, Payment p) =>
+        string.Equals(
+            string.IsNullOrEmpty(p.OriginalCurrency) ? "USD" : p.OriginalCurrency,
+            string.IsNullOrEmpty(invoice.OriginalCurrency) ? "USD" : invoice.OriginalCurrency,
+            StringComparison.OrdinalIgnoreCase);
+
+    private static (decimal Paid, decimal Refunded, decimal Credited, decimal WrittenOff) SumInInvoiceCurrency(
+        Invoice invoice, IEnumerable<Payment> invoicePayments)
+    {
+        var inCurrency = invoicePayments.Where(p => MatchesInvoiceCurrency(invoice, p)).ToList();
+
+        // Paid is gross positive payments; Refunded excludes credit notes because a credit note returned no money.
+        return (
+            inCurrency.Where(p => !p.IsRefund && p.Amount > 0).Sum(p => p.Amount),
+            inCurrency.Where(p => p.IsRefund && !p.IsCreditNote).Sum(p => Math.Abs(p.Amount)),
+            inCurrency.Where(p => p.IsCreditNote && !p.IsBadDebt).Sum(p => Math.Abs(p.Amount)),
+            inCurrency.Where(p => p.IsBadDebt).Sum(p => Math.Abs(p.Amount)));
     }
 
     /// <summary>

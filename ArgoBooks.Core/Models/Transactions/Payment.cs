@@ -29,6 +29,13 @@ public class Payment : IRecord
     public string RevenueId { get; set; } = string.Empty;
 
     /// <summary>
+    /// Shared by the payments that one customer payment was split into across several invoices.
+    /// Null for a payment recorded alone.
+    /// </summary>
+    [JsonPropertyName("groupId")]
+    public string? GroupId { get; set; }
+
+    /// <summary>
     /// Customer ID.
     /// </summary>
     [JsonPropertyName("customerId")]
