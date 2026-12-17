@@ -172,6 +172,38 @@ public class UsFormFiguresTests
     }
 
     [Fact]
+    public void Form941Line13SplitsADepositAcrossQuarters()
+    {
+        var data = Company(Worker("EMP-001", "Casey Jones"));
+        Approve(data, new DateTime(Year, 3, 26));
+        Approve(data, new DateTime(Year, 4, 9));
+        var irs = UsRemittances.Owed(data, new DateTime(Year, 4, 10)).Single(o => o.AgencyId == "irs");
+        var expense = UsRemittances.Record(data, irs, new DateTime(Year, 4, 15));
+
+        var q1 = UsFormFigures.Form941(data, Year, 1);
+        var q2 = UsFormFigures.Form941(data, Year, 2);
+
+        Assert.Equal(Line(q1, "12"), Line(q1, "13"));
+        Assert.Equal(Line(q2, "12"), Line(q2, "13"));
+        Assert.Equal(expense.Total, Line(q1, "13") + Line(q2, "13"));
+    }
+
+    [Fact]
+    public void Form941Line13KeepsTheDepositOfAVoidedRun()
+    {
+        var data = Company(Worker("EMP-001", "Casey Jones"));
+        var run = Approve(data, new DateTime(Year, 1, 15));
+        var irs = UsRemittances.Owed(data, new DateTime(Year, 1, 16)).Single(o => o.AgencyId == "irs");
+        var expense = UsRemittances.Record(data, irs, new DateTime(Year, 2, 12));
+
+        new UsPayrollService().Void(data, run);
+        var q1 = UsFormFigures.Form941(data, Year, 1);
+
+        Assert.Equal(0m, Line(q1, "12"));
+        Assert.Equal(expense.Total, Line(q1, "13"));
+    }
+
+    [Fact]
     public void W2PdfRenders()
     {
         var casey = Worker("EMP-001", "Casey Jones", FlatDeduction(UsDeductionKind.Traditional401k, 100m),

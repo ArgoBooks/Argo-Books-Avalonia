@@ -228,7 +228,7 @@ public static class UsFormFigures
             Form941Line("6", line6),
             Form941Line("10", line6),
             Form941Line("12", line6),
-            Form941Line("13", Deposits(data, pieces, IrsAgencyId)),
+            Form941Line("13", Deposits(data, IrsAgencyId, year, quarter)),
         ];
     }
 
@@ -316,7 +316,7 @@ public static class UsFormFigures
         [
             StateLine("withholding wages", pieces.Sum(p => p.Wages(StatePrefix + state))),
             StateLine("withholding tax", pieces.Sum(p => p.Withheld(StatePrefix + state))),
-            StateLine("withholding paid", Deposits(data, pieces, StatePrefix + state)),
+            StateLine("withholding paid", Deposits(data, StatePrefix + state, year)),
         ];
     }
 
@@ -517,20 +517,55 @@ public static class UsFormFigures
         return total;
     }
 
-    /// <summary>What was paid to an agency for these pieces' runs; one payment can cover several runs, so each counts once.</summary>
-    private static decimal Deposits(CompanyData data, IEnumerable<Piece> pieces, string agencyId)
+    /// <summary>What was paid to an agency for runs paid in the year, or in one quarter of it.</summary>
+    private static decimal Deposits(CompanyData data, string agencyId, int year, int? quarter = null)
     {
-        var expenseIds = pieces
-            .Select(p => p.Run)
-            .OfType<PayRun>()
-            .Distinct()
-            .Select(r => r.UsRemittanceExpenseIds?.GetValueOrDefault(agencyId))
-            .OfType<string>()
-            .Where(id => id.Length > 0)
-            .Distinct(StringComparer.Ordinal);
+        // A voided run's payment was still made, so voided originals count here; only reversals are left out.
+        var paidRuns = data.PayRuns
+            .Where(r => r.Status is PayRunStatus.Approved or PayRunStatus.Void && string.IsNullOrEmpty(r.VoidsPayRunId))
+            .Select(r => (Run: r, ExpenseId: r.UsRemittanceExpenseIds?.GetValueOrDefault(agencyId)))
+            .Where(p => !string.IsNullOrEmpty(p.ExpenseId))
+            .GroupBy(p => p.ExpenseId!, StringComparer.Ordinal);
 
-        return expenseIds.Sum(id => data.Expenses.FirstOrDefault(e => e.Id == id)?.Total ?? 0m);
+        var total = 0m;
+        foreach (var payment in paidRuns)
+        {
+            if (data.Expenses.FirstOrDefault(e => e.Id == payment.Key) is not { } expense)
+                continue;
+
+            var runs = payment
+                .Select(p => (p.Run, Tax: AgencyTax(p.Run, agencyId)))
+                .OrderBy(r => r.Run.PayDate)
+                .ThenBy(r => r.Run.Id, StringComparer.Ordinal)
+                .ToList();
+            var whole = runs.Sum(r => r.Tax);
+
+            // Shares are rounded from the running total, so together they come to the payment to the cent.
+            decimal PaidThrough(int count, decimal tax) =>
+                Round(expense.Total * (whole == 0m ? count / (decimal)runs.Count : tax / whole));
+
+            var before = 0m;
+            for (var i = 0; i < runs.Count; i++)
+            {
+                var share = PaidThrough(i + 1, before + runs[i].Tax) - PaidThrough(i, before);
+                before += runs[i].Tax;
+
+                var date = runs[i].Run.PayDate;
+                if (date.Year == year && (quarter is null || QuarterOf(date) == quarter))
+                    total += share;
+            }
+        }
+
+        return total;
     }
+
+    /// <summary>A run's tax for one agency, employee and employer shares together; FUTA is paid apart from the IRS deposit.</summary>
+    private static decimal AgencyTax(PayRun run, string agencyId) =>
+        run.Lines
+            .Where(l => l.Us != null)
+            .SelectMany(l => l.Us!.Taxes)
+            .Where(t => t.AgencyId == agencyId && !(agencyId == IrsAgencyId && t.Code == Futa))
+            .Sum(t => t.Employee + t.Employer);
 
     private static string StateAccount(UsPayrollSetup? setup, string state) =>
         setup?.States.FirstOrDefault(s => string.Equals(s.State, state, StringComparison.OrdinalIgnoreCase))
