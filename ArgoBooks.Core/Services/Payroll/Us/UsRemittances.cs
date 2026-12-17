@@ -16,7 +16,7 @@ public static class UsRemittances
     private const string IrsAgencyId = "irs";
 
     /// <summary>The key a tax line is paid under: FUTA is its own payment, apart from the IRS deposit.</summary>
-    private static string KeyOf(UsTaxLine tax) =>
+    internal static string KeyOf(UsTaxLine tax) =>
         tax.Code == FutaCode && tax.AgencyId == IrsAgencyId ? FutaAgencyId : tax.AgencyId;
 
     private static string NameOf(string key, UsTaxLine tax) =>

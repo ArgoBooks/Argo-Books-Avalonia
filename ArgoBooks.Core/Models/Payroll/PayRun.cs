@@ -87,7 +87,7 @@ public class PayRun : IRecord
     [JsonIgnore]
     public decimal QuebecRemittance => Lines.Sum(l => l.QuebecRemittance);
 
-    /// <summary>The employer's own CPP, EI (and QPIP) contributions, paid on top of wages.</summary>
+    /// <summary>The employer's own CPP, EI (and QPIP) contributions, or US employer taxes, paid on top of wages.</summary>
     [JsonIgnore]
     public decimal TotalEmployerShare => Lines.Sum(l => l.EmployerShare);
 
@@ -238,7 +238,11 @@ public class PayRunLine
     public decimal TotalRemittance =>
         CppEmployee + CppEmployer + Cpp2Employee + Cpp2Employer
         + EiEmployee + EiEmployer + QpipEmployee + QpipEmployer + FederalTax + ProvincialTax
-        + (Us?.DeductedFromPay ?? 0m) + (Us?.EmployerShare ?? 0m);
+        + UsRemittance;
+
+    /// <summary>The part of <see cref="TotalRemittance"/> paid to US agencies: the line's US taxes, split by agency when they are paid.</summary>
+    [JsonIgnore]
+    public decimal UsRemittance => Us?.TotalTaxes ?? 0m;
 
     /// <summary>
     /// The part of <see cref="TotalRemittance"/> paid to Revenu Quebec rather than CRA: Quebec
@@ -254,10 +258,11 @@ public class PayRunLine
 
     /// <summary>Everything else: federal tax and EI, and provincial tax and CPP outside Quebec.</summary>
     [JsonIgnore]
-    public decimal CraRemittance => TotalRemittance - QuebecRemittance;
+    public decimal CraRemittance => TotalRemittance - QuebecRemittance - UsRemittance;
 
+    /// <summary>The employer's own contributions: CPP, EI and QPIP, or the US employer taxes.</summary>
     [JsonIgnore]
-    public decimal EmployerShare => CppEmployer + Cpp2Employer + EiEmployer + QpipEmployer;
+    public decimal EmployerShare => CppEmployer + Cpp2Employer + EiEmployer + QpipEmployer + (Us?.EmployerShare ?? 0m);
 
-    public decimal TotalCost => GrossPay + EmployerShare + (Us?.EmployerShare ?? 0m);
+    public decimal TotalCost => GrossPay + EmployerShare;
 }

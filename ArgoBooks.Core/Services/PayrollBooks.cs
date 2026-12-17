@@ -1,6 +1,8 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.Payroll.Us;
 
 namespace ArgoBooks.Core.Services;
 
@@ -78,7 +80,7 @@ public static class PayrollBooks
     {
         foreach (var run in RecordedRuns(data).Where(r => r.PayDate.Date <= date.Date))
         {
-            var owing = 0m;
+            var owing = UsOwing(data, run, date);
             foreach (var agency in new[] { Agency.Cra, Agency.Quebec })
             {
                 if (!IsRemitted(data, run, agency, date))
@@ -88,6 +90,30 @@ public static class PayrollBooks
                 yield return (owing, run.PayDate);
         }
     }
+
+    /// <summary>
+    /// What the run's US lines still owed at the end of <paramref name="date"/>: each agency's taxes until
+    /// <see cref="PayRun.UsRemittanceExpenseIds"/> records paying that agency, and the deductions taken from pay.
+    /// </summary>
+    private static decimal UsOwing(CompanyData data, PayRun run, DateTime date)
+    {
+        var usLines = run.Lines.Select(l => l.Us).OfType<UsPayLine>().ToList();
+
+        // Deductions are owed to the retirement plan, health plan or HSA rather than to an agency, so no remittance clears them.
+        var owing = usLines.Sum(us => us.Deductions.Sum(d => d.Amount));
+
+        foreach (var agency in usLines.SelectMany(us => us.Taxes).GroupBy(UsRemittances.KeyOf))
+        {
+            if (!IsUsRemitted(data, run, agency.Key, date))
+                owing += agency.Sum(t => t.Employee + t.Employer);
+        }
+        return owing;
+    }
+
+    private static bool IsUsRemitted(CompanyData data, PayRun run, string agencyId, DateTime date) =>
+        run.UsRemittanceExpenseIds?.GetValueOrDefault(agencyId) is { Length: > 0 } id
+        && data.Expenses.FirstOrDefault(e => e.Id == id) is { } expense
+        && expense.Date.Date <= date.Date;
 
     /// <summary>The runs paid by <paramref name="date"/> whose remittance to <paramref name="agency"/> has no expense yet.</summary>
     public static List<PayRun> Unremitted(CompanyData data, Agency agency, DateTime date) =>

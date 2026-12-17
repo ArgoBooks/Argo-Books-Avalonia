@@ -1,6 +1,7 @@
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Services.Payroll.Us;
+using ArgoBooks.Services;
 using ArgoBooks.ViewModels;
 using Xunit;
 
@@ -74,6 +75,24 @@ public class UsPayRunModalsTests : ModalViewModelTestBase
         hourly.Hours = "80";
         hourly.OvertimeHours = "5";
         Assert.Equal(ArgoBooks.Services.CurrencyService.Format(1750m), hourly.GrossDisplay);
+    }
+
+    [Fact]
+    public void TotalToRemitIsWhatTheAgenciesAreOwed()
+    {
+        UsCompany();
+        var vm = OnStepTwo();
+        vm.NextCommand.Execute(null);
+        var (toRemit, withheld, share) = (vm.TotalRemittance, vm.TotalWithheld, vm.TotalEmployerShare);
+
+        vm.NextCommand.Execute(null);
+
+        var run = Assert.Single(Company.PayRuns);
+        var owed = UsRemittances.Owed(Company, run.PayDate).Sum(o => o.Amount);
+        var employerTaxes = run.Lines.SelectMany(l => l.Us!.Taxes).Sum(t => t.Employer);
+        Assert.Equal(CurrencyService.Format(owed), toRemit);
+        Assert.Equal(CurrencyService.Format(owed - employerTaxes), withheld);
+        Assert.Equal(CurrencyService.Format(employerTaxes), share);
     }
 
     [Fact]

@@ -815,15 +815,14 @@ public partial class PayRunModalsViewModel : ViewModelBase
 
         HasWarnings = Warnings.Count > 0;
 
-        decimal deducted = UsPayrollService.DeductedFromPay(_draft);
-        decimal share = UsPayrollService.EmployerShare(_draft);
-
         TotalNetPay = CurrencyService.Format(_draft.TotalNetPay + _draft.TotalMileage);
         TotalMileage = CurrencyService.Format(_draft.TotalMileage);
         HasMileage = _draft.TotalMileage != 0m;
+
+        // Taxes only, so the figure matches what the agencies are paid; the deductions show on each employee's row.
         TotalRemittance = CurrencyService.Format(_draft.TotalRemittance);
-        TotalWithheld = CurrencyService.Format(deducted);
-        TotalEmployerShare = CurrencyService.Format(share);
+        TotalWithheld = CurrencyService.Format(_draft.TotalWithheld);
+        TotalEmployerShare = CurrencyService.Format(_draft.TotalEmployerShare);
         TotalCost = CurrencyService.Format(_draft.TotalCost);
         NetPayDueNote = "Due to your employees on {0}.".TranslateFormat($"{_draft.PayDate:d MMMM yyyy}");
         RemittanceDueNote = string.Empty;
