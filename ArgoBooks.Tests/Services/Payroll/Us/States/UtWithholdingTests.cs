@@ -4,6 +4,7 @@ using ArgoBooks.Core.Models.Payroll.Us.Rates;
 using ArgoBooks.Core.Services.Payroll.Us;
 using ArgoBooks.Core.Services.Payroll.Us.Engine;
 using ArgoBooks.Core.Services.Payroll.Us.States;
+using ArgoBooks.Tests.Services.Payroll.Us.Engine;
 using Xunit;
 using static ArgoBooks.Tests.Services.Payroll.Us.Engine.UsEngineTestData;
 
@@ -148,7 +149,7 @@ public class UtWithholdingTests
         Assert.Equal(20, ut.NewHire.Days);
         Assert.Empty(ut.Programs);
         Assert.Empty(ut.Reciprocity);
-        Assert.False(ut.ResidentCredit);
+        Assert.True(ut.ResidentCredit);
         Assert.Equal(3, ut.Deposits.Count);
         Assert.NotEmpty(ut.Sources);
     }
@@ -201,6 +202,50 @@ public class UtWithholdingTests
         Assert.Contains(result.Taxes, t => t.Code == "social-security");
         Assert.Contains(result.Taxes, t => t.Code == "medicare");
         Assert.Contains(result.Taxes, t => t.Code == "futa");
+    }
+
+    [Fact]
+    public void Engine_UtahResidentWorkingInAStateThatWithholds_OwesOnlyTheExcessOverIt()
+    {
+        // Delaware (made up at 2%) withholds 2,600 x 2% = 52.00; Utah's 116 less 52.00 leaves 64.00, once the company is set up in Utah.
+        UsPayrollRateTable rates = RatesWith(State("DE"));
+        var engine = new UsPayrollEngine(new FakeStates(new FakeStateWithholding("DE", 0.02m), new UtWithholding()));
+        var setup = new UsPayrollSetup { States = [new UsStateAccount { State = "UT" }] };
+
+        UsPayResult result = engine.Calculate(Input(Employee("DE", "UT"), rates, 2600m, setup: setup));
+
+        Assert.Equal(52.00m, Assert.Single(result.Taxes, t => t.Code == "state:DE").Employee);
+        Assert.Equal(64.00m, Assert.Single(result.Taxes, t => t.Code == "state:UT").Employee);
+    }
+
+    [Fact]
+    public void Engine_UtahResidentWorkingInAStateWithoutIncomeTax_OwesTheFullUtahTax()
+    {
+        UsPayrollRateTable rates = RatesWith(State("NV", hasIncomeTax: false));
+        var engine = new UsPayrollEngine(new FakeStates(new UtWithholding()));
+        var setup = new UsPayrollSetup { States = [new UsStateAccount { State = "UT" }] };
+
+        UsPayResult result = engine.Calculate(Input(Employee("NV", "UT"), rates, 2600m, setup: setup));
+
+        Assert.Equal(116m, Assert.Single(result.Taxes, t => t.Code == "state:UT").Employee);
+    }
+
+    [Fact]
+    public void Engine_UtahResidentWithoutAUtahAccount_OwesNoUtahTax()
+    {
+        UsPayrollRateTable rates = RatesWith(State("DE"));
+        var engine = new UsPayrollEngine(new FakeStates(new FakeStateWithholding("DE", 0.02m), new UtWithholding()));
+
+        UsPayResult result = engine.Calculate(Input(Employee("DE", "UT"), rates, 2600m));
+
+        Assert.DoesNotContain(result.Taxes, t => t.Code == "state:UT");
+    }
+
+    private static UsPayrollRateTable RatesWith(UsStateRates work)
+    {
+        UsPayrollRateTable table = Edition(work);
+        table.States["UT"] = [UsTestEditions.Load("2026-07").StateFor("UT", Date)!];
+        return table;
     }
 
     [Fact]

@@ -51,7 +51,7 @@
   },
   "programs": [],
   "reciprocity": [],
-  "residentCredit": false,
+  "residentCredit": true,
   "deductionTaxability": {},
   "withholding": {
     "rate": 0.0445,
