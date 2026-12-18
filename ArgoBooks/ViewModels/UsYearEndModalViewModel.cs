@@ -424,10 +424,15 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
             .Order(StringComparer.Ordinal)
             .ToList();
 
+        // The year's latest edition says which states tax income, and a state it lacks has no withholding return to show.
+        var yearEnd = new DateTime(year, 12, 31);
+        var edition = _rates.GetAll().Where(t => t.EffectiveFrom.Year == year).OrderByDescending(t => t.EffectiveFrom).FirstOrDefault();
+
         foreach (var state in states)
         {
+            var hasIncomeTax = edition?.StateFor(state, yearEnd)?.HasIncomeTax == true;
             var blocks = new List<UsFormBlock>();
-            if (UsStateForms.For(state).HasIncomeTax)
+            if (hasIncomeTax)
             {
                 blocks.Add(Block(data, "Withholding return".Translate(), UsFormKind.StateWithholding, year, quarter, state,
                     UsFormFigures.StateQuarter(data, state, year, quarter, UsFormKind.StateWithholding, _rates)));
@@ -437,7 +442,7 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
                 UsFormFigures.StateQuarter(data, state, year, quarter, UsFormKind.StateUnemployment, _rates)));
             StateSections.Add(new UsStateSection(UsStates.Name(state), blocks));
 
-            if (UsStateForms.For(state).HasIncomeTax)
+            if (hasIncomeTax)
             {
                 StateYearBlocks.Add(Block(data, "{0} withholding reconciliation".TranslateFormat(UsStates.Name(state)),
                     UsFormKind.StateWithholding, year, null, state, UsFormFigures.StateYear(data, state, year, _rates)));
