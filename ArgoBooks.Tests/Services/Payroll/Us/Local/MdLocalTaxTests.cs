@@ -17,13 +17,16 @@ public class MdLocalTaxTests
 {
     private static readonly UsPayrollRateTable Rates = UsTestEditions.Load("2026-07");
 
+    private static readonly UsPayrollRateTable Rates2027 = UsTestEditions.Load("2027-01");
+
     private static readonly MdLocalTax Tax = new();
 
-    private static UsLocalAreaRates Area(string id) => Rates.Area(id)!;
+    private static UsLocalAreaRates Area(string id, UsPayrollRateTable? rates = null) => (rates ?? Rates).Area(id)!;
 
     private static UsLocalTaxInput LocalInput(decimal wages, string? county = null, string home = "MD", int periods = 26, decimal bonus = 0m,
-        int? exemptions = 1, string? filing = null, decimal stateTax = 100m)
+        int? exemptions = 1, string? filing = null, decimal stateTax = 100m, UsPayrollRateTable? rates = null)
     {
+        rates ??= Rates;
         var form = new UsStateForm();
         if (exemptions != null)
         {
@@ -36,9 +39,9 @@ public class MdLocalTaxTests
         }
 
         return new UsLocalTaxInput(
-            Rates,
+            rates,
             Employee("MD", home, new UsEmployee { StateForm = form }),
-            county == null ? [] : [Area(county)],
+            county == null ? [] : [Area(county, rates)],
             [],
             wages,
             bonus,
@@ -285,5 +288,60 @@ public class MdLocalTaxTests
     {
         Assert.DoesNotContain(Rates.Zips.Values, ids => ids.Contains("MD-NONRES") || ids.Contains("MD-UNKNOWN"));
         Assert.DoesNotContain(Rates.Census.Values, ids => ids.Contains("MD-NONRES") || ids.Contains("MD-UNKNOWN"));
+    }
+
+    // The 2027 county rates come from the Department of Legislative Services county tax rate table (CY 2027 column): every county matches 2026
+    // except Cecil (2.74% to 2.72%) and Montgomery, whose schedule is set by County Council Resolution 20-1121 (2.70% to 50,000, 3.00% to 150,000,
+    // 3.30% above) on Maryland taxable income, with no single and joint split.
+    [Fact]
+    public void CecilCounty2027RateIsTwoPointSevenTwo()
+    {
+        // Biweekly 3,000, no exemptions: 3,000 - 130.76 = 2,869.24; x 2.72% = 78.043328.
+        Assert.Equal(78.04m, Single(LocalInput(3000m, "MD-08", exemptions: 0, rates: Rates2027)).Employee);
+        Assert.Equal(0.0274m, Area("MD-08").ResidentRate);
+    }
+
+    [Fact]
+    public void Montgomery2027FirstBracketIsTwoSeventy()
+    {
+        // Biweekly 1,500, no exemptions: 1,369.24 x 26 = 35,600.24 a year, all in the first bracket; x 2.70% = 961.20648; / 26 = 36.9695.
+        Assert.Equal(36.97m, Single(LocalInput(1500m, "MD-16", exemptions: 0, filing: "single", rates: Rates2027)).Employee);
+    }
+
+    [Fact]
+    public void Montgomery2027SecondBracketIsThreePercent()
+    {
+        // Biweekly 3,000: 2,869.24 x 26 = 74,600.24 a year. 50,000 x 2.70% = 1,350.00; 24,600.24 x 3.00% = 738.0072; total 2,088.0072; / 26 = 80.3080.
+        Assert.Equal(80.31m, Single(LocalInput(3000m, "MD-16", exemptions: 0, filing: "single", rates: Rates2027)).Employee);
+    }
+
+    [Fact]
+    public void Montgomery2027ThirdBracketIsThreeThirty()
+    {
+        // Biweekly 6,000: 5,869.24 x 26 = 152,600.24 a year. 1,350.00 + 100,000 x 3.00% = 3,000.00 + 2,600.24 x 3.30% = 85.80792;
+        // total 4,435.80792; / 26 = 170.6080.
+        Assert.Equal(170.61m, Single(LocalInput(6000m, "MD-16", exemptions: 0, filing: "single", rates: Rates2027)).Employee);
+    }
+
+    [Fact]
+    public void Montgomery2027JointFilersUseTheSameBrackets()
+    {
+        // The resolution gives one schedule, so the second-bracket case above is 80.31 for a married employee too.
+        Assert.Equal(80.31m, Single(LocalInput(3000m, "MD-16", exemptions: 0, filing: "married", rates: Rates2027)).Employee);
+    }
+
+    [Fact]
+    public void Montgomery2027BonusIsTaxedAtTheTopBracketRate()
+    {
+        // Wages 0, bonus 5,000 x 3.30% = 165.00.
+        Assert.Equal(165.00m, Single(LocalInput(0m, "MD-16", bonus: 5000m, rates: Rates2027)).Employee);
+        Assert.Equal(0.0330m, Area("MD-16", Rates2027).ResidentRate);
+    }
+
+    [Fact]
+    public void Montgomery2026IsStillFlatThreeTwenty()
+    {
+        // Biweekly 3,000, no exemptions: 2,869.24 x 3.20% = 91.81568.
+        Assert.Equal(91.82m, Single(LocalInput(3000m, "MD-16", exemptions: 0)).Employee);
     }
 }

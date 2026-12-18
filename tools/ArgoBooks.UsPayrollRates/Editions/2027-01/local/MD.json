@@ -19,6 +19,16 @@
       "title": "Tax Alert: changes to standard and itemized deductions and to state and local income tax rates from the 2025 legislative session",
       "edition": "Revised December 22, 2025",
       "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/legal-publications/alerts/tax-alert-changes-to-standard-and-itemized-deductions-and-to-state-and-local-income-tax-rates-from-the-2025-legislative-session.pdf"
+    },
+    {
+      "title": "Department of Legislative Services, Local Income Tax Rates table (CY 2027 column: Cecil 2.72%, Montgomery 2.70/3.00/3.30%)",
+      "edition": "2026",
+      "url": "https://dls.maryland.gov/pubs/prod/NoPblTabPDF/CountyTaxRates.pdf"
+    },
+    {
+      "title": "Montgomery County Council Resolution No. 20-1121, County Income Tax Rate Increase and Brackets",
+      "edition": "Adopted May 13, 2026",
+      "url": "https://apps.montgomerycountymd.gov/ccllims/DownloadFilePage?FileName=12808_1_26787_Resolution_20-1121_Adopted_20260513.pdf"
     }
   ],
   "collectors": [
@@ -319,7 +329,7 @@
       "name": "Cecil County",
       "kind": "county",
       "family": "md-county",
-      "residentRate": 0.0274,
+      "residentRate": 0.0272,
       "nonresidentRate": 0.0225,
       "collectorId": "MD-COMPTROLLER",
       "effectiveFrom": "2026-01-01T00:00:00",
@@ -609,7 +619,7 @@
       "name": "Montgomery County",
       "kind": "county",
       "family": "md-county",
-      "residentRate": 0.0320,
+      "residentRate": 0.0330,
       "nonresidentRate": 0.0225,
       "collectorId": "MD-COMPTROLLER",
       "effectiveFrom": "2026-01-01T00:00:00",
@@ -632,7 +642,33 @@
           "12": 266.67,
           "4": 800.00,
           "1": 3200
-        }
+        },
+        "singleBrackets": [
+          {
+            "upTo": 50000,
+            "rate": 0.0270
+          },
+          {
+            "upTo": 150000,
+            "rate": 0.0300
+          },
+          {
+            "rate": 0.0330
+          }
+        ],
+        "jointBrackets": [
+          {
+            "upTo": 50000,
+            "rate": 0.0270
+          },
+          {
+            "upTo": 150000,
+            "rate": 0.0300
+          },
+          {
+            "rate": 0.0330
+          }
+        ]
       }
     },
     {
