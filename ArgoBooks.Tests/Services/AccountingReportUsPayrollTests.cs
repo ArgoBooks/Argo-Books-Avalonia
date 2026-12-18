@@ -82,8 +82,64 @@ public class AccountingReportUsPayrollTests
         Assert.Equal(["$97.00", "$0.00", "$97.00"], Row(d, "California EDD"));
         Assert.Equal(["$0.00", "$20.00", "$20.00"], Row(d, "California EDD (unemployment)"));
         Assert.Equal(["$20.00", "$0.00", "$20.00"], Row(d, "NYC Finance"));
-        // 429.50 + 97 + 20 withheld = 546.50; employer 229.50 + 12 + 20 = 261.50; total 808.
-        Assert.Equal(["$546.50", "$261.50", "$808.00"], Row(d, "Total to remit"));
+        // Each employee's $100 401(k) deferral is owed to the plan.
+        Assert.Equal(["$200.00", "$0.00", "$200.00"], Row(d, "401(k) plan"));
+        // 429.50 + 97 + 20 + 200 withheld = 746.50; employer 229.50 + 12 + 20 = 261.50; total 1,008.
+        Assert.Equal(["$746.50", "$261.50", "$1,008.00"], Row(d, "Total to remit"));
+    }
+
+    [Fact]
+    public void Remittance_total_matches_the_balance_sheets_payroll_remittances_owing()
+    {
+        var data = UsData();
+        var line = data.PayRuns[0].Lines[0];
+        line.Us!.Deductions.Add(new UsDeductionLine { Kind = UsDeductionKind.Hsa, Amount = 30m });
+        line.Us.EmployerHsa = 25m;
+
+        var d = new AccountingReportDataService(data, Filters()).GetReportData(AccountingReportType.PayrollRemittance);
+
+        // The HSA provider gets the $30 from pay and the employer's $25.
+        Assert.Equal(["$30.00", "$25.00", "$55.00"], Row(d, "HSA provider"));
+        var owing = PayrollBooks.OwingAsOf(data, new DateTime(2026, 12, 31)).Sum(o => o.Amount);
+        Assert.Equal(1_063m, owing);
+        Assert.Equal(["$776.50", "$286.50", "$1,063.00"], Row(d, "Total to remit"));
+    }
+
+    [Fact]
+    public void Remittance_a_voided_run_and_its_reversal_cancel_out_plans_included()
+    {
+        var data = UsData();
+        var original = data.PayRuns[0];
+        original.Status = PayRunStatus.Void;
+        var reversal = new PayRun
+        {
+            Id = "PR-2",
+            PayDate = original.PayDate,
+            Status = PayRunStatus.Approved,
+            VoidsPayRunId = original.Id,
+        };
+        foreach (var l in original.Lines)
+        {
+            reversal.Lines.Add(new PayRunLine
+            {
+                EmployeeId = l.EmployeeId,
+                EmployeeName = l.EmployeeName,
+                GrossPay = -l.GrossPay,
+                NetPay = -l.NetPay,
+                Us = new UsPayLine
+                {
+                    Taxes = [.. l.Us!.Taxes.Select(t => Tax(t.Code, t.AgencyId, t.AgencyName, -t.Employee, -t.Employer))],
+                    Deductions = [.. l.Us.Deductions.Select(x => new UsDeductionLine { Kind = x.Kind, Amount = -x.Amount })],
+                },
+            });
+        }
+        data.PayRuns.Add(reversal);
+
+        var d = new AccountingReportDataService(data, Filters()).GetReportData(AccountingReportType.PayrollRemittance);
+
+        Assert.Contains(d.Rows, r => r.Label == "No payroll in this period");
+        Assert.DoesNotContain(d.Rows, r => r.Label == "401(k) plan");
+        Assert.Equal(["$0.00", "$0.00", "$0.00"], Row(d, "Total to remit"));
     }
 
     [Fact]

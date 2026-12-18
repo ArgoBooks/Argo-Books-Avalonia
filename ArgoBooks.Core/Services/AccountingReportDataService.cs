@@ -3098,7 +3098,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         return data;
     }
 
-    /// <summary>What each US agency is owed, one row per agency, from the same pay runs as the summary.</summary>
+    /// <summary>What each US agency and each deduction's plan is owed, one row each, from the same pay runs as the summary.</summary>
     private AccountingTableData GetUsPayrollRemittanceData()
     {
         var data = new AccountingTableData
@@ -3125,6 +3125,23 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             .Where(a => a.Withheld != 0m || a.Employer != 0m)
             .OrderBy(a => a.Name, StringComparer.Ordinal)
             .ToList();
+
+        // The plans are owed what was deducted from pay, and the HSA provider the employer's contribution too, as Payroll Remittances Owing counts them.
+        var plans = runs
+            .SelectMany(r => r.Lines)
+            .Select(l => l.Us)
+            .OfType<Models.Payroll.Us.UsPayLine>()
+            .SelectMany(us => us.Deductions
+                .Select(d => (d.Kind, Withheld: d.Amount, Employer: 0m))
+                .Append((Kind: Models.Payroll.Us.UsDeductionKind.Hsa, Withheld: 0m, Employer: us.EmployerHsa)))
+            .GroupBy(p => p.Kind)
+            .OrderBy(g => g.Key)
+            .Select(g => (
+                Name: Payroll.Us.UsRemittances.PlanName(g.Key),
+                Withheld: g.Sum(p => p.Withheld),
+                Employer: g.Sum(p => p.Employer)))
+            .Where(p => p.Withheld != 0m || p.Employer != 0m);
+        agencies.AddRange(plans);
 
         foreach (var a in agencies)
         {
