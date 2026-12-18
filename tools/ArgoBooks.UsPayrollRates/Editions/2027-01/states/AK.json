@@ -1,1 +1,27 @@
-{ "state": "AK", "name": "Alaska", "hasIncomeTax": false, "implemented": false }
+{
+  "state": "AK",
+  "name": "Alaska",
+  "hasIncomeTax": false,
+  "implemented": true,
+  "carriedForward": false,
+  "unemploymentAgency": { "id": "sui:AK", "name": "Alaska Department of Labor and Workforce Development, Employment Security Tax" },
+  "newHire": { "url": "https://acsess.childsupport.alaska.gov/businessportal/", "days": 20 },
+  "deposits": [],
+  "unemployment": {
+    "wageBase": 56900,
+    "newEmployerRate": 0.01,
+    "employeeRate": 0.005,
+    "employeeWageBase": 56900,
+    "due": { "rule": "lastDayOfMonthAfterQuarter" }
+  },
+  "programs": [],
+  "reciprocity": [],
+  "residentCredit": false,
+  "deductionTaxability": {},
+  "sources": [
+    { "title": "Alaska 2027 Unemployment Insurance Tax Rates for New (Industry) Employers", "edition": "2027", "url": "https://labor.alaska.gov/estax/2027-industry-rates.html" },
+    { "title": "Alaska Employment Security Tax FAQ (wage base and employee rate by year)", "edition": "2026 and 2027 rows", "url": "https://www.labor.alaska.gov/estax/faq/w1.htm" },
+    { "title": "Alaska Employer Newsletter (quarterly reports and payments due the end of the month after the quarter)", "edition": "January 2026", "url": "https://labor.alaska.gov/estax/newsletters/newsltr0126.pdf" },
+    { "title": "Alaska Employer's Guide to Reporting New Hires (20 days from the date of hire)", "edition": "09/2025", "url": "https://childsupport.alaska.gov/docs/childsupportserviceslibraries/brochures/04-6610-employer-guide-to-reporting-09-2025.pdf" }
+  ]
+}
