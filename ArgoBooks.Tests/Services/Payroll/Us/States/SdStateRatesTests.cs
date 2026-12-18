@@ -30,6 +30,18 @@ public class SdStateRatesTests
     }
 
     [Fact]
+    public void NewEmployerRate_IsFirstYearNonConstructionTaxPlusInvestmentFee()
+    {
+        // DLR FAQ New Employer Tax Rates, year 1 non-construction: 1.20% RA tax + 0.55% investment fee, administrative fee column "Not Applicable".
+        // The 0.08% administrative fee applies only to employers eligible for experience rating, so a new employer pays 0.0120 + 0.0055 = 0.0175.
+        const decimal raTax = 0.0120m;
+        const decimal investmentFee = 0.0055m;
+        Assert.Equal(0.0175m, raTax + investmentFee);
+        foreach (string edition in new[] { "2026-07", "2027-01" })
+            Assert.Equal(raTax + investmentFee, UsTestEditions.Load(edition).StateFor("SD", new DateTime(edition == "2026-07" ? 2026 : 2027, 8, 1))!.Unemployment.NewEmployerRate);
+    }
+
+    [Fact]
     public void Edition2027_IsCarriedForward()
     {
         UsStateRates state = UsTestEditions.Load("2027-01").StateFor("SD", new DateTime(2027, 1, 15))!;

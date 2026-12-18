@@ -20,7 +20,7 @@
   "residentCredit": false,
   "sources": [
     { "title": "SD DLR Reemployment Assistance for Businesses (2026 wage base, quarterly report due dates)", "edition": "2026", "url": "https://dlr.sd.gov/ra/businesses/default.aspx" },
-    { "title": "SD DLR Reemployment Assistance Tax FAQ (new employer rates, investment fee, administrative fee)", "edition": "2026", "url": "https://dlr.sd.gov/ra/businesses/faq.aspx" },
+    { "title": "SD DLR Reemployment Assistance Tax FAQ, New Employer Tax Rates table (year 1 non-construction 1.20% tax + 0.55% investment fee, administrative fee Not Applicable = 1.75%)", "edition": "2026", "url": "https://dlr.sd.gov/ra/businesses/faq.aspx" },
     { "title": "SD DLR New Hire Reporting, reporting requirements (20 days)", "edition": "2026", "url": "https://dlr.sd.gov/ra/new_hire_reporting/reporting_requirements.aspx" }
   ]
 }
