@@ -53,13 +53,14 @@ public sealed class PaLocalTax : IUsLocalTax
         decimal resident = home?.ResidentRate ?? 0m;
         decimal nonresident = work?.NonresidentRate ?? 0m;
         decimal rate = Math.Max(resident, nonresident);
-        UsLocalAreaRates? area = work ?? home;
-        if (rate <= 0m || area == null)
+        UsLocalAreaRates? collectedBy = work ?? home;
+        if (rate <= 0m || collectedBy == null)
         {
             return null;
         }
 
-        return Line(input, area, Round(wages * rate), wages);
+        // The quarterly return lists the tax under each employee's resident PSD, so the collector can pass it on.
+        return Line(input, home ?? collectedBy, Round(wages * rate), wages, collectedBy);
     }
 
     private static UsTaxLine? Services(UsLocalTaxInput input, UsLocalAreaRates area, decimal wages)
@@ -82,15 +83,17 @@ public sealed class PaLocalTax : IUsLocalTax
         return amount > 0m ? Line(input, area, amount, wages) : null;
     }
 
-    private static UsTaxLine Line(UsLocalTaxInput input, UsLocalAreaRates area, decimal amount, decimal wages)
+    private static UsTaxLine Line(UsLocalTaxInput input, UsLocalAreaRates area, decimal amount, decimal wages,
+        UsLocalAreaRates? collectedBy = null)
     {
+        string collectorId = (collectedBy ?? area).CollectorId;
         string collector = input.Rates.Collectors
-            .FirstOrDefault(c => string.Equals(c.Id, area.CollectorId, StringComparison.OrdinalIgnoreCase))?.Name ?? area.CollectorId;
+            .FirstOrDefault(c => string.Equals(c.Id, collectorId, StringComparison.OrdinalIgnoreCase))?.Name ?? collectorId;
         return new UsTaxLine
         {
             Code = UsTaxCodes.Local(area.Id),
             Name = area.Name,
-            AgencyId = UsTaxCodes.LocalAgency(area.CollectorId),
+            AgencyId = UsTaxCodes.LocalAgency(collectorId),
             AgencyName = collector,
             Employee = amount,
             TaxableWages = wages,

@@ -79,7 +79,22 @@ public class PaLocalTaxTests
         UsTaxLine line = Assert.Single(Run([Pittsburgh], [Abbottstown], 2000m));
 
         Assert.Equal(60.00m, line.Employee);
-        Assert.Equal("local:PA-010201", line.Code);
+        Assert.Equal("local:PA-COL-PA-010201", line.AgencyId);
+        Assert.Equal("Collector PA-010201", line.AgencyName);
+    }
+
+    [Fact]
+    public void TheEarnedIncomeTaxIsCodedToTheResidentPsd()
+    {
+        // The employer's quarterly return lists each employee's resident PSD code (column 15), whichever rate wins.
+        UsTaxLine residentRate = Assert.Single(Run([Pittsburgh], [Abbottstown], 2000m));
+        UsTaxLine nonresidentRate = Assert.Single(Run([Abbottstown], [Eit("PA-510101", "Philadelphia", 0.03735m, 0.03425m)], 2000m));
+
+        Assert.Equal("local:PA-700102", residentRate.Code);
+        Assert.Equal("Pittsburgh", residentRate.Name);
+        Assert.Equal("local:PA-010201", nonresidentRate.Code);
+        Assert.Equal("Abbottstown", nonresidentRate.Name);
+        Assert.Equal("local:PA-COL-PA-510101", nonresidentRate.AgencyId);
     }
 
     [Fact]
@@ -175,7 +190,7 @@ public class PaLocalTaxTests
     {
         var lines = Run([Pittsburgh], [Abbottstown, Lst("PA-010201-LST", 52m, 12000m)], 2000m);
 
-        Assert.Equal(60.00m, lines.Single(l => l.Code == "local:PA-010201").Employee);
+        Assert.Equal(60.00m, lines.Single(l => l.Code == "local:PA-700102").Employee);
         Assert.Equal(2.00m, lines.Single(l => l.Code == "local:PA-010201-LST").Employee);
     }
 
@@ -201,7 +216,7 @@ public class PaLocalTaxTests
 
         UsPayResult result = engine.Calculate(UsEngineTestData.Input(employee, rates, 2000m));
 
-        Assert.Equal(60.00m, result.Taxes.Single(t => t.Code == "local:PA-010201").Employee);
+        Assert.Equal(60.00m, result.Taxes.Single(t => t.Code == "local:PA-700102").Employee);
         Assert.Equal(2.00m, result.Taxes.Single(t => t.Code == "local:PA-010201-LST").Employee);
     }
 
