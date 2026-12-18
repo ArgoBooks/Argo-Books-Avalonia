@@ -1,1 +1,111 @@
-{ "state": "DC", "name": "District of Columbia", "hasIncomeTax": true, "implemented": false }
+{
+  "state": "DC",
+  "name": "District of Columbia",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "usesFederalW4": false,
+  "carriedForward": true,
+  "withholdingAgency": { "id": "state:DC", "name": "DC Office of Tax and Revenue" },
+  "unemploymentAgency": { "id": "sui:DC", "name": "DC Department of Employment Services" },
+  "newHire": { "url": "https://dc-newhire.com/", "days": 20 },
+  "deposits": [
+    { "frequency": "Monthly", "due": { "rule": "dayOfNextMonth", "day": 20 } },
+    { "frequency": "Annually", "due": { "rule": "annual", "month": 1, "day": 20 } }
+  ],
+  "unemployment": {
+    "wageBase": 9000,
+    "newEmployerRate": 0.027,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": { "rule": "lastDayOfMonthAfterQuarter" }
+  },
+  "programs": [
+    {
+      "code": "PFL",
+      "name": "DC Paid Family Leave",
+      "agency": { "id": "program:DC:PFL", "name": "DC Office of Paid Family Leave" },
+      "employeeRate": 0,
+      "employerRate": 0.0075
+    }
+  ],
+  "reciprocity": ["MD", "VA"],
+  "residentCredit": false,
+  "withholding": {
+    "periods": [
+      { "periodsPerYear": 1, "allowance": 4150, "brackets": [
+          { "over": 0, "taxBase": 0, "rate": 0.04 },
+          { "over": 10000, "taxBase": 400, "rate": 0.06 },
+          { "over": 40000, "taxBase": 2200, "rate": 0.065 },
+          { "over": 60000, "taxBase": 3500, "rate": 0.085 },
+          { "over": 350000, "taxBase": 28150, "rate": 0.0875 },
+          { "over": 1000000, "taxBase": 85025, "rate": 0.0895 }
+      ] },
+      { "periodsPerYear": 2, "allowance": 2075, "brackets": [
+          { "over": 0, "taxBase": 0, "rate": 0.04 },
+          { "over": 5000, "taxBase": 200, "rate": 0.06 },
+          { "over": 20000, "taxBase": 1100, "rate": 0.065 },
+          { "over": 30000, "taxBase": 1750, "rate": 0.085 },
+          { "over": 175000, "taxBase": 14075, "rate": 0.0875 },
+          { "over": 500000, "taxBase": 42512.5, "rate": 0.0895 }
+      ] },
+      { "periodsPerYear": 4, "allowance": 1037.5, "brackets": [
+          { "over": 0, "taxBase": 0, "rate": 0.04 },
+          { "over": 2500, "taxBase": 100, "rate": 0.06 },
+          { "over": 10000, "taxBase": 550, "rate": 0.065 },
+          { "over": 15000, "taxBase": 875, "rate": 0.085 },
+          { "over": 87500, "taxBase": 7037.5, "rate": 0.0875 },
+          { "over": 250000, "taxBase": 21256.25, "rate": 0.0895 }
+      ] },
+      { "periodsPerYear": 12, "allowance": 345.83, "brackets": [
+          { "over": 0, "taxBase": 0, "rate": 0.04 },
+          { "over": 833.33, "taxBase": 33.33, "rate": 0.06 },
+          { "over": 3333.33, "taxBase": 183.33, "rate": 0.065 },
+          { "over": 5000, "taxBase": 291.67, "rate": 0.085 },
+          { "over": 29166.67, "taxBase": 2345.83, "rate": 0.0875 },
+          { "over": 83333.33, "taxBase": 7085.42, "rate": 0.0895 }
+      ] },
+      { "periodsPerYear": 24, "allowance": 172.92, "brackets": [
+          { "over": 0, "taxBase": 0, "rate": 0.04 },
+          { "over": 416.67, "taxBase": 16.67, "rate": 0.06 },
+          { "over": 1666.67, "taxBase": 91.67, "rate": 0.065 },
+          { "over": 2500, "taxBase": 145.83, "rate": 0.085 },
+          { "over": 14583.33, "taxBase": 1172.92, "rate": 0.0875 },
+          { "over": 41666.67, "taxBase": 3542.71, "rate": 0.0895 }
+      ] },
+      { "periodsPerYear": 26, "allowance": 159.62, "brackets": [
+          { "over": 0, "taxBase": 0, "rate": 0.04 },
+          { "over": 384.62, "taxBase": 15.38, "rate": 0.06 },
+          { "over": 1538.46, "taxBase": 84.62, "rate": 0.065 },
+          { "over": 2307.69, "taxBase": 134.62, "rate": 0.085 },
+          { "over": 13461.54, "taxBase": 1082.69, "rate": 0.0875 },
+          { "over": 38461.54, "taxBase": 3270.19, "rate": 0.0895 }
+      ] },
+      { "periodsPerYear": 52, "allowance": 79.81, "brackets": [
+          { "over": 0, "taxBase": 0, "rate": 0.04 },
+          { "over": 192.31, "taxBase": 7.69, "rate": 0.06 },
+          { "over": 769.23, "taxBase": 42.31, "rate": 0.065 },
+          { "over": 1153.85, "taxBase": 67.31, "rate": 0.085 },
+          { "over": 6730.77, "taxBase": 541.35, "rate": 0.0875 },
+          { "over": 19230.77, "taxBase": 1635.1, "rate": 0.0895 }
+      ] },
+      { "periodsPerYear": 365, "allowance": 11.37, "brackets": [
+          { "over": 0, "taxBase": 0, "rate": 0.04 },
+          { "over": 27.4, "taxBase": 1.1, "rate": 0.06 },
+          { "over": 109.59, "taxBase": 6.03, "rate": 0.065 },
+          { "over": 164.38, "taxBase": 9.59, "rate": 0.085 },
+          { "over": 958.9, "taxBase": 77.12, "rate": 0.0875 },
+          { "over": 2739.73, "taxBase": 232.95, "rate": 0.0895 }
+      ] }
+    ]
+  },
+  "sources": [
+    { "title": "FR-230 Income Tax Withholding Instructions and Tables (percentage of wages paid method, Tables on pages 9-11)", "edition": "2018 (Rev. 11/17)", "url": "https://otr.cfo.dc.gov/sites/default/files/dc/sites/otr/publication/attachments/2018%20FR-230_12.13.17.pdf" },
+    { "title": "D-4 DC Withholding Allowance Certificate", "edition": "2018 (Rev. 10/2017)", "url": "https://otr.cfo.dc.gov/sites/default/files/dc/sites/otr/publication/attachments/2018%20D-4.pdf" },
+    { "title": "OTR withholding tax forms page (D-4 under review; deposit and filing due dates)", "edition": "2026", "url": "https://otr.cfo.dc.gov/page/withholding-tax-forms" },
+    { "title": "DOL Significant Provisions of State Unemployment Insurance Laws (DC wage base and new employer rate)", "edition": "July 2026", "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf" },
+    { "title": "DC Office of Paid Family Leave employer information (0.75% employer tax, quarterly due dates)", "edition": "2026", "url": "https://dcpaidfamilyleave.dc.gov/employer-information/" },
+    { "title": "DC Directory of New Hires reporting fundamentals (20 days)", "edition": "2026", "url": "https://dc-newhire.com/reporting_fundamentals" },
+    { "title": "Virginia Employer Withholding Instructions Rev 10/26 (DC residents exempt under reciprocity)", "edition": "2026", "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/employer-withholding-instructions.pdf" },
+    { "title": "Maryland MW507 (DC residents certify nonresidence)", "edition": "2026", "url": "https://www.marylandcomptroller.gov/" }
+  ]
+}
