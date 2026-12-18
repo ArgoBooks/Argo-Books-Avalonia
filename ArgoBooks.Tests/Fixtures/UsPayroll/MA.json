@@ -1,0 +1,134 @@
+{
+  "capturedOn": "2026-12-18",
+  "calculator": "PaycheckCity free salary and hourly paycheck calculators (2026)",
+  "url": "https://www.paycheckcity.com/calculator/salary/massachusetts",
+  "cases": [
+    {
+      "name": "single weekly hourly",
+      "payDate": "2026-12-31",
+      "frequency": "Weekly",
+      "gross": 1500,
+      "hourly": {
+        "hours": 40,
+        "rate": 37.5
+      },
+      "w4": {
+        "filingStatus": "Single",
+        "step2TwoJobs": false,
+        "step3Dependents": 0,
+        "step4aOtherIncome": 0,
+        "step4bDeductions": 0,
+        "step4cExtraWithholding": 0
+      },
+      "stateForm": {
+        "allowances": 0
+      },
+      "deductions": [],
+      "expected": {
+        "federal": 154.8,
+        "socialSecurity": 93,
+        "medicare": 21.75,
+        "state": 69.26,
+        "programs": {
+          "PFML": 6.9
+        },
+        "local": {}
+      }
+    },
+    {
+      "name": "married biweekly",
+      "payDate": "2026-12-31",
+      "frequency": "BiWeekly",
+      "gross": 3000,
+      "w4": {
+        "filingStatus": "MarriedFilingJointly",
+        "step2TwoJobs": false,
+        "step3Dependents": 0,
+        "step4aOtherIncome": 0,
+        "step4bDeductions": 0,
+        "step4cExtraWithholding": 0
+      },
+      "stateForm": {
+        "allowances": 0
+      },
+      "deductions": [],
+      "expected": {
+        "federal": 187.08,
+        "socialSecurity": 186,
+        "medicare": 43.5,
+        "state": 138.53,
+        "programs": {
+          "PFML": 13.8
+        },
+        "local": {}
+      }
+    },
+    {
+      "name": "single semimonthly 401k",
+      "payDate": "2026-12-31",
+      "frequency": "SemiMonthly",
+      "gross": 4000,
+      "w4": {
+        "filingStatus": "Single",
+        "step2TwoJobs": false,
+        "step3Dependents": 0,
+        "step4aOtherIncome": 0,
+        "step4bDeductions": 0,
+        "step4cExtraWithholding": 0
+      },
+      "stateForm": {
+        "allowances": 0
+      },
+      "deductions": [
+        {
+          "name": "401(k)",
+          "kind": "percentOfGross",
+          "value": 5,
+          "preTaxFederal": true,
+          "preTaxState": true,
+          "preTaxLocal": true,
+          "preTaxFica": false
+        }
+      ],
+      "expected": {
+        "federal": 456.4,
+        "socialSecurity": 248,
+        "medicare": 58,
+        "state": 174.7,
+        "programs": {
+          "PFML": 17.48
+        },
+        "local": {}
+      }
+    },
+    {
+      "name": "single biweekly large check",
+      "payDate": "2026-12-31",
+      "frequency": "BiWeekly",
+      "gross": 5000,
+      "w4": {
+        "filingStatus": "Single",
+        "step2TwoJobs": false,
+        "step3Dependents": 0,
+        "step4aOtherIncome": 0,
+        "step4bDeductions": 0,
+        "step4cExtraWithholding": 0
+      },
+      "stateForm": {
+        "allowances": 0
+      },
+      "deductions": [],
+      "expected": {
+        "federal": 752.88,
+        "socialSecurity": 310,
+        "medicare": 72.5,
+        "state": 230.88,
+        "programs": {
+          "PFML": 23
+        },
+        "local": {}
+      },
+      "notes": "Calculator has no bonus option, so a plain larger check is recorded instead. The calculator labels the line Family Leave Insurance."
+    }
+  ]
+}
