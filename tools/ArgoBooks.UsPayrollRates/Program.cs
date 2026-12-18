@@ -164,7 +164,7 @@ public static class Program
             return 0;
         }
 
-        // A file that can't be read counts as revision -1, so a good build replaces it.
+        // A file that can't be read gives null and one with no revision counts as -1, so a good build replaces either.
         private static (int Revision, byte[] Json)? Published(string path)
         {
             try

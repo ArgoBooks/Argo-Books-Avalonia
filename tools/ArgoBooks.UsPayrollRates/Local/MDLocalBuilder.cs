@@ -68,10 +68,13 @@ public class MDLocalBuilder : ILocalBuilder
 
     public bool IsImplemented => true;
 
+    /// <summary>The year of the county rates an edition gets; a later edition keeps the 2027 rates until this builder is given that year's.</summary>
+    public static int RatesYear(string editionFolder) =>
+        int.Parse(Path.GetFileName(editionFolder.TrimEnd('/', '\\'))[..4], CultureInfo.InvariantCulture) >= 2027 ? 2027 : 2026;
+
     public void Build(string sourcesFolder, string editionFolder, CensusFiles census)
     {
-        // A later edition keeps the 2027 rates until this builder is given that year's.
-        bool from2027 = int.Parse(Path.GetFileName(editionFolder.TrimEnd('/', '\\'))[..4], CultureInfo.InvariantCulture) >= 2027;
+        bool from2027 = RatesYear(editionFolder) == 2027;
         var areas = new List<UsLocalAreaRates>();
         var zips = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
         var keys = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);

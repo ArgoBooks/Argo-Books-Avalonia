@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using ArgoBooks.UsPayrollRates;
+using ArgoBooks.UsPayrollRates.Local;
 using Xunit;
 
 namespace ArgoBooks.Tests.Tools;
@@ -126,6 +127,14 @@ public class UsPayrollRatesToolTests : IDisposable
         Assert.DoesNotContain("MD-UNKNOWN", line);
         Assert.DoesNotContain("OR-STT", line);
     }
+
+    [Theory]
+    [InlineData("2026-07", 2026)]
+    [InlineData("2027-01", 2027)]
+    [InlineData("2028-01", 2027)]
+    [InlineData("2031-07", 2027)]
+    public void MarylandKeepsItsLatestCountyRatesForALaterEdition(string fileId, int ratesYear) =>
+        Assert.Equal(ratesYear, MDLocalBuilder.RatesYear(Edition(fileId)));
 
     private static JsonObject[] Entries(JsonNode root) =>
         root is JsonArray array ? array.Select(e => e!.AsObject()).ToArray() : [root.AsObject()];

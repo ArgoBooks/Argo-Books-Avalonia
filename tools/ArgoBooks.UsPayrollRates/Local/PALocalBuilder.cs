@@ -155,7 +155,6 @@ public class PALocalBuilder : ILocalBuilder
         return edition.EndsWith("01", StringComparison.Ordinal) ? new DateTime(year, 6, 30) : new DateTime(year, 12, 31);
     }
 
-    // A rate dated after the edition ends is a levy that starts later, so the edition charges nothing for it.
     // The address lookup answers with the current Census code and the ZIP file holds the 2020 one, so both are mapped where they differ.
     private static bool MapMunicipality(CensusFiles census, Dictionary<string, List<Subdivision>> cousubs, string[] row, List<string> ids,
         SortedDictionary<string, List<string>> zips, SortedDictionary<string, List<string>> censusMap)
@@ -173,6 +172,7 @@ public class PALocalBuilder : ILocalBuilder
         return geoids.Count > 0;
     }
 
+    // A rate dated after the edition ends is a levy that starts later, so the edition charges nothing for it.
     private static decimal Component(string[] row, int rateColumn, int dateColumn, DateTime editionEnd)
     {
         string date = row[dateColumn].Trim();
