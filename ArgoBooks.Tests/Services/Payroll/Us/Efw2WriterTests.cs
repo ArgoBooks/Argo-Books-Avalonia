@@ -673,6 +673,84 @@ public class UsYearEndSsaFileTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void AFileTheSsaDidNotProcessCanBeMadeAgain()
+    {
+        Efw2TestCompany.Fill(Company);
+        var window = new UsYearEndModalViewModel(Efw2TestCompany.Rates);
+        window.Open();
+        TypeSubmitter(window);
+        Assert.False(window.CanTakeBackSsaFile);
+
+        var first = TempFile();
+        var second = TempFile();
+        try
+        {
+            window.WriteSsaFile(first);
+            Assert.True(window.CanTakeBackSsaFile);
+
+            // EFW2 section 1.3: a file the SSA returns is sent again whole, never as a W-2c.
+            window.TakeBackSsaFile();
+
+            Assert.Null(Company.UsFiledForms);
+            Assert.False(window.CanTakeBackSsaFile);
+            Assert.True(window.CanCreateSsaFile);
+
+            Undo();
+            Assert.Single(Company.UsFiledForms!);
+            Assert.True(window.CanTakeBackSsaFile);
+
+            Redo();
+            Assert.Null(Company.UsFiledForms);
+
+            window.WriteSsaFile(second);
+
+            static string[] Employees(string path) => Efw2TestCompany.Records(File.ReadAllBytes(path), Efw2Writer.RecordLength)
+                .Where(r => r.StartsWith("RW", StringComparison.Ordinal) || r.StartsWith("RO", StringComparison.Ordinal)).ToArray();
+            Assert.Equal(Employees(first), Employees(second));
+            Assert.Equal(2, Employees(second).Count(r => r.StartsWith("RW", StringComparison.Ordinal)));
+        }
+        finally
+        {
+            File.Delete(first);
+            File.Delete(second);
+        }
+    }
+
+    [Fact]
+    public void TakingBackALateFileLeavesTheEarlierW2sFiled()
+    {
+        Efw2TestCompany.Fill(Company);
+        var window = new UsYearEndModalViewModel(Efw2TestCompany.Rates);
+        window.Open();
+        TypeSubmitter(window);
+
+        var first = TempFile();
+        var second = TempFile();
+        try
+        {
+            window.WriteSsaFile(first);
+            var filedAt = Assert.Single(Company.UsFiledForms!).FiledAt;
+            AddLateHire(Company);
+            window.Open();
+            window.WriteSsaFile(second);
+
+            window.TakeBackSsaFile();
+
+            var filed = Assert.Single(Company.UsFiledForms!);
+            Assert.Equal(filedAt, filed.FiledAt);
+            Assert.Contains("EMP-001|1", filed.Figures.Keys);
+            Assert.DoesNotContain(filed.Figures.Keys, k => k.StartsWith("EMP-003|", StringComparison.Ordinal));
+            Assert.True(window.CanCreateSsaFile);
+            Assert.False(window.CanTakeBackSsaFile);
+        }
+        finally
+        {
+            File.Delete(first);
+            File.Delete(second);
+        }
+    }
+
+    [Fact]
     public void TheCorrectionFileListsAndThenClearsTheChangedW2s()
     {
         Efw2TestCompany.Fill(Company);

@@ -302,11 +302,11 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
     [ObservableProperty]
     private string _ssaFileProblem = string.Empty;
 
-    /// <summary>Which W-2s the SSA file holds when the others were sent before, or empty.</summary>
+    /// <summary>Which W-2s the SSA file holds when the others were sent before, and who it leaves out for want of an SSN, or empty.</summary>
     [ObservableProperty]
     private string _ssaFileNote = string.Empty;
 
-    /// <summary>The employees whose W-2 cannot be made without a valid SSN, or empty.</summary>
+    /// <summary>The employees whose W-2 shows "Applied For" for want of a valid SSN, or empty.</summary>
     [ObservableProperty]
     private string _w2Problem = string.Empty;
 
@@ -315,6 +315,10 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
 
     [ObservableProperty]
     private bool _canCreateSsaFile;
+
+    /// <summary>Whether the W-2s were last filed by an SSA file that can be taken back because the SSA did not process it.</summary>
+    [ObservableProperty]
+    private bool _canTakeBackSsaFile;
 
     /// <summary>Why the SSA correction file cannot be made yet, or empty when it can.</summary>
     [ObservableProperty]
@@ -583,17 +587,18 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
     }
 
     /// <summary>Keeps <paramref name="lines"/> as the form's filed figures, as one step the user can undo.</summary>
-    private void MarkFiled(CompanyData data, UsFormKind kind, int year, int? quarter, string? jurisdiction, IReadOnlyList<UsFormLine> lines)
+    private void MarkFiled(CompanyData data, UsFormKind kind, int year, int? quarter, string? jurisdiction, IReadOnlyList<UsFormLine> lines) =>
+        RecordFiling(data, "Mark as filed".Translate(), () => UsFormFigures.MarkFiled(data, kind, year, quarter, jurisdiction, lines));
+
+    /// <summary>Makes a change to the filed forms as one step the user can undo.</summary>
+    private void RecordFiling(CompanyData data, string name, Action change)
     {
         var before = data.UsFiledForms?.ToList();
-        UsFormFigures.MarkFiled(data, kind, year, quarter, jurisdiction, lines);
+        change();
         var after = data.UsFiledForms?.ToList();
         App.CompanyManager?.MarkAsChanged();
 
-        App.UndoRedoManager.RecordAction(new DelegateAction(
-            "Mark as filed".Translate(),
-            () => Restore(data, before),
-            () => Restore(data, after)));
+        App.UndoRedoManager.RecordAction(new DelegateAction(name, () => Restore(data, before), () => Restore(data, after)));
 
         Rebuild();
     }
@@ -708,10 +713,23 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
         File.WriteAllBytes(path, bytes);
         _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.Efw2FileGenerated, "efw2");
 
-        MarkFiled(data, UsFormKind.W2, year, null, null, UsFormFigures.W2LinesAfterSending(data, year, sent));
+        RecordFiling(data, "Mark as filed".Translate(), () => UsFormFigures.MarkSentToSsa(data, year, sent));
         StatusMessage = late
             ? "Saved the SSA file with the W-2s for {0}, which were not sent before. Upload it through Business Services Online.".TranslateFormat(Names(sent.Select(w => w.Employee)))
             : "Saved the SSA file. Upload it through Business Services Online.".Translate();
+    }
+
+    /// <summary>Takes back the last SSA file after the SSA did not process it, so the same W-2s can be sent again whole.</summary>
+    [RelayCommand]
+    internal void TakeBackSsaFile()
+    {
+        if (App.CompanyManager?.CompanyData is not { } data || SelectedYear is not { } year || !CanTakeBackSsaFile)
+        {
+            return;
+        }
+
+        RecordFiling(data, "The SSA did not process this file".Translate(), () => UsFormFigures.TakeBackSsaFile(data, year));
+        StatusMessage = "The W-2s in that file count as not sent. Fix what the SSA asked about, then create the SSA file again.".Translate();
     }
 
     internal void WriteSsaCorrectionFile(string path)
@@ -817,6 +835,7 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
                 : SsnProblem(_ssaCorrections.Select(c => c.Correct.Employee));
 
         CanCreateSsaFile = _sendableW2s.Count > 0 && SsaFileProblem.Length == 0;
+        CanTakeBackSsaFile = data != null && SelectedYear is { } shown && UsFormFigures.CanTakeBackSsaFile(data, shown);
         CanCreateSsaCorrectionFile = _ssaCorrections.Count > 0 && SsaCorrectionProblem.Length == 0;
     }
 

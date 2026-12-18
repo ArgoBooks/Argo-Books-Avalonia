@@ -36,4 +36,14 @@ public class UsFiledForm
 
     [JsonPropertyName("figures")]
     public Dictionary<string, decimal> Figures { get; set; } = [];
+
+    /// <summary>The employees a W-2 filing's SSA file held, so a file the SSA did not process can be taken back; null when the W-2s were last filed another way.</summary>
+    [JsonPropertyName("ssaFileEmployeeIds")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? SsaFileEmployeeIds { get; set; }
+
+    /// <summary>When the W-2s were filed before that SSA file, or null when it was the first.</summary>
+    [JsonPropertyName("filedBeforeSsaFile")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? FiledBeforeSsaFile { get; set; }
 }

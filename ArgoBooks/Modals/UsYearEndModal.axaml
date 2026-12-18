@@ -194,6 +194,9 @@
                                             <Button Classes="secondary-button" Content="{loc:Loc 'Create SSA file'}"
                                                     Command="{Binding CreateSsaFileCommand}"
                                                     IsEnabled="{Binding CanCreateSsaFile}" />
+                                            <Button Classes="secondary-button" Content="{loc:Loc 'The SSA did not process this file'}"
+                                                    Command="{Binding TakeBackSsaFileCommand}"
+                                                    IsVisible="{Binding CanTakeBackSsaFile}" />
                                         </StackPanel>
                                         <TextBlock Text="{Binding W2Problem}" FontSize="12" TextWrapping="Wrap"
                                                    Foreground="{DynamicResource TextTertiaryBrush}"

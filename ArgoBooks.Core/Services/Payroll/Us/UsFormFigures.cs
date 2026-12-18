@@ -292,6 +292,58 @@ public static class UsFormFigures
         return FiledLinesWith(data, year, sent);
     }
 
+    /// <summary>Keeps the W-2s as filed once <paramref name="sent"/> go to the SSA, with which employees the file held so it can be taken back.</summary>
+    public static UsFiledForm MarkSentToSsa(CompanyData data, int year, IReadOnlyList<UsW2> sent)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(sent);
+
+        var before = FindFiled(data, UsFormKind.W2, year, null, null);
+        var filed = MarkFiled(data, UsFormKind.W2, year, null, null, W2LinesAfterSending(data, year, sent));
+        filed.SsaFileEmployeeIds = sent.Select(w => w.Employee.Id).ToList();
+        filed.FiledBeforeSsaFile = before?.FiledAt;
+        return filed;
+    }
+
+    /// <summary>Whether the year's W-2s were last filed by an SSA file, with no correction or other filing since, so it can still be taken back.</summary>
+    public static bool CanTakeBackSsaFile(CompanyData data, int year)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        return FindFiled(data, UsFormKind.W2, year, null, null)?.SsaFileEmployeeIds != null;
+    }
+
+    /// <summary>Takes back the last SSA file, as EFW2 section 1.3 has a file the SSA returns sent again whole: its employees' W-2s count as unsent, and the filing is as it was before.</summary>
+    public static void TakeBackSsaFile(CompanyData data, int year)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        if (FindFiled(data, UsFormKind.W2, year, null, null) is not { SsaFileEmployeeIds: { } held } filed)
+            return;
+
+        var heldIds = held.ToHashSet(StringComparer.Ordinal);
+        var remaining = filed.Figures
+            .Where(f => !heldIds.Contains(EmployeeOf(f.Key)))
+            .ToDictionary(f => f.Key, f => f.Value, StringComparer.Ordinal);
+
+        data.UsFiledForms!.Remove(filed);
+        if (remaining.Count > 0)
+        {
+            data.UsFiledForms.Add(new UsFiledForm
+            {
+                Id = filed.Id,
+                Form = filed.Form,
+                Year = filed.Year,
+                FiledAt = filed.FiledBeforeSsaFile ?? filed.FiledAt,
+                Figures = remaining,
+            });
+        }
+
+        // A company that never filed a US form keeps no list, as before the first filing.
+        if (data.UsFiledForms.Count == 0)
+            data.UsFiledForms = null;
+    }
+
     private static List<UsFormLine> FiledLinesWith(CompanyData data, int year, IReadOnlyList<UsW2> now)
     {
         var replaced = now.Select(w => w.Employee.Id).ToHashSet(StringComparer.Ordinal);
