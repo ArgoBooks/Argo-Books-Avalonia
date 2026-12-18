@@ -733,6 +733,21 @@ public class UsPayrollEngineTests
         Assert.False(engine.ClaimsReciprocity(new UsEmployee(), "OH"));
     }
 
+    [Theory]
+    [InlineData(10, 100)]
+    [InlineData(30, 0)]
+    public void TheSimpleIraLimitFollowsTheCompanysEmployeeCount(int employees, double expected)
+    {
+        // 18,100 for 25 or fewer employees leaves 100 after 18,000; the usual 17,000 is already used up.
+        Employee employee = Employee("TX", us: new UsEmployee { Deductions = [new UsDeduction { Kind = UsDeductionKind.SimpleIra, Amount = 500m }] });
+        var ytd = new UsYearToDate { Deductions = new Dictionary<UsDeductionKind, decimal> { [UsDeductionKind.SimpleIra] = 18000m } };
+
+        UsPayResult result = new UsPayrollEngine(new FakeStates()).Calculate(
+            Input(employee, Edition(State("TX", hasIncomeTax: false)), 2000m, yearToDate: ytd, employeeCount: employees));
+
+        Assert.Equal((decimal)expected, Assert.Single(result.Deductions).Amount);
+    }
+
     [Fact]
     public void AResidentCreditFromAStateWithoutIncomeTaxWithholdsTheWholeHomeTax()
     {

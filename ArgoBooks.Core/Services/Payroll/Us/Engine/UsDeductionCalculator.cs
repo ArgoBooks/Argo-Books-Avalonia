@@ -26,8 +26,9 @@ public readonly record struct UsWages(decimal Regular, decimal Supplemental)
 public static class UsDeductionCalculator
 {
     /// <summary>Each of the employee's deductions in order, each stopped at its yearly limit and at the gross pay still left.</summary>
+    /// <param name="companyEmployeeCount">The company's employees, which choose a small employer's limit; null keeps the usual limit.</param>
     public static List<UsDeductionLine> Calculate(UsEmployee us, decimal gross, UsPayrollRateTable rates, UsYearToDate yearToDate,
-        decimal employerHsa, decimal priorYearSocialSecurityWages)
+        decimal employerHsa, decimal priorYearSocialSecurityWages, int? companyEmployeeCount = null)
     {
         var lines = new List<UsDeductionLine>();
         var thisPay = new Dictionary<UsDeductionKind, decimal>();
@@ -38,7 +39,7 @@ public static class UsDeductionCalculator
             decimal wanted = Round(deduction.IsPercentOfGross ? gross * deduction.Amount / 100m : deduction.Amount);
             decimal amount = Math.Clamp(wanted, 0m, left);
 
-            if (YearlyLimit(rates, deduction, us, priorYearSocialSecurityWages) is { } limit)
+            if (YearlyLimit(rates, deduction, us, priorYearSocialSecurityWages, companyEmployeeCount) is { } limit)
             {
                 decimal used = yearToDate.DeductedFor(deduction.Kind) + thisPay.GetValueOrDefault(deduction.Kind);
 
@@ -60,7 +61,9 @@ public static class UsDeductionCalculator
     }
 
     /// <summary>The year's limit for a deduction with any catch-up the employee qualifies for, or null when the kind has none.</summary>
-    public static decimal? YearlyLimit(UsPayrollRateTable rates, UsDeduction deduction, UsEmployee us, decimal priorYearSocialSecurityWages)
+    /// <param name="companyEmployeeCount">The company's employees, which choose a small employer's limit; null keeps the usual limit.</param>
+    public static decimal? YearlyLimit(UsPayrollRateTable rates, UsDeduction deduction, UsEmployee us, decimal priorYearSocialSecurityWages,
+        int? companyEmployeeCount = null)
     {
         if (!rates.Deductions.Limits.TryGetValue(deduction.Kind, out UsDeductionLimit? limit))
         {
@@ -73,7 +76,10 @@ public static class UsDeductionCalculator
             return coverage + (us.Age55OrOlder ? limit.CatchUp : 0m);
         }
 
-        return limit.Annual + (PreTaxCatchUpAllowed(rates, deduction.Kind, us, priorYearSocialSecurityWages) ? limit.CatchUp : 0m);
+        bool small = companyEmployeeCount is { } count && limit.SmallEmployerMaxEmployees is { } most && count <= most;
+        decimal annual = small ? limit.SmallEmployerAnnual ?? limit.Annual : limit.Annual;
+        decimal catchUp = small ? limit.SmallEmployerCatchUp ?? limit.CatchUp : limit.CatchUp;
+        return annual + (PreTaxCatchUpAllowed(rates, deduction.Kind, us, priorYearSocialSecurityWages) ? catchUp : 0m);
     }
 
     /// <summary>The wages one tax is charged on: the deductions it allows come off regular pay first, and off the bonus only past that.</summary>

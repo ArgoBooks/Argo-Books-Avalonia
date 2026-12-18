@@ -25,6 +25,19 @@ public class UsDeductionLimit
 
     [JsonPropertyName("family")]
     public decimal Family { get; set; }
+
+    /// <summary>The higher limit for an employer with at most <see cref="SmallEmployerMaxEmployees"/> employees, such as the SIMPLE IRA's under section 408(p)(2)(E)(iv).</summary>
+    [JsonPropertyName("smallEmployerAnnual")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? SmallEmployerAnnual { get; set; }
+
+    [JsonPropertyName("smallEmployerCatchUp")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? SmallEmployerCatchUp { get; set; }
+
+    [JsonPropertyName("smallEmployerMaxEmployees")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? SmallEmployerMaxEmployees { get; set; }
 }
 
 /// <summary>For each tax, true when the deduction lowers the wages that tax is worked out on.</summary>

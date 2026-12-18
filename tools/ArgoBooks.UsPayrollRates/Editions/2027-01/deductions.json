@@ -1,7 +1,7 @@
 {
   "limits": {
     "Traditional401k": { "annual": 25500, "catchUp": 8500 },
-    "SimpleIra": { "annual": 17500, "catchUp": 4000 },
+    "SimpleIra": { "annual": 17500, "catchUp": 4000, "smallEmployerAnnual": 19100, "smallEmployerCatchUp": 3850, "smallEmployerMaxEmployees": 25 },
     "Hsa": { "selfOnly": 4500, "family": 9000, "catchUp": 1000 }
   },
   "taxability": {

@@ -54,7 +54,7 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
         decimal employerHsa = Round(us.EmployerHsaPerPeriod);
 
         List<UsDeductionLine> deductions = UsDeductionCalculator.Calculate(
-            us, gross, rates, yearToDate, employerHsa, input.PriorYearSocialSecurityWages);
+            us, gross, rates, yearToDate, employerHsa, input.PriorYearSocialSecurityWages, input.CompanyEmployeeCount);
 
         // A work state's own nonresident exemption box is the same paper as the home state's certificate.
         bool certificate = ClaimsReciprocity(us, work);

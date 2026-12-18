@@ -22,8 +22,8 @@ public class UsDeductionCalculatorTests
     };
 
     private static List<UsDeductionLine> Calculate(UsEmployee us, decimal gross, UsYearToDate? ytd = null, decimal employerHsa = 0m,
-        decimal priorYearWages = 0m) =>
-        UsDeductionCalculator.Calculate(us, gross, Rates, ytd ?? new UsYearToDate(), employerHsa, priorYearWages);
+        decimal priorYearWages = 0m, int? employees = null) =>
+        UsDeductionCalculator.Calculate(us, gross, Rates, ytd ?? new UsYearToDate(), employerHsa, priorYearWages, employees);
 
     [Fact]
     public void A401kReachingItsLimitMidPayDeductsOnlyTheRemainder()
@@ -74,6 +74,41 @@ public class UsDeductionCalculatorTests
         var line = Assert.Single(Calculate(us, 2000m, Deducted(UsDeductionKind.SimpleIra, 20900m), priorYearWages: 150000.01m));
 
         Assert.Equal(100m, line.Amount);
+    }
+
+    [Theory]
+    [InlineData(false, 18000, 100)]
+    [InlineData(true, 21900, 50)]
+    public void AnEmployerWith25OrFewerEmployeesGetsTheHigherSimpleIraLimit(bool age50, double before, double expected)
+    {
+        // Notice 2025-67: 18,100 for certain eligible employers, and a catch-up of 3,850 at 50: 18,100 + 3,850 = 21,950.
+        var us = new UsEmployee { Age50OrOlder = age50, Deductions = [Deduction(UsDeductionKind.SimpleIra, 500m)] };
+
+        var line = Assert.Single(Calculate(us, 2000m, Deducted(UsDeductionKind.SimpleIra, (decimal)before), employees: 25));
+
+        Assert.Equal((decimal)expected, line.Amount);
+    }
+
+    [Fact]
+    public void AnEmployerWithMoreThan25EmployeesKeepsTheUsualSimpleIraLimit()
+    {
+        // 17,000 + 4,000 = 21,000; 20,900 already in leaves 100.
+        var us = new UsEmployee { Age50OrOlder = true, Deductions = [Deduction(UsDeductionKind.SimpleIra, 500m)] };
+
+        Assert.Equal(100m, Assert.Single(Calculate(us, 2000m, Deducted(UsDeductionKind.SimpleIra, 20900m), employees: 26)).Amount);
+    }
+
+    [Theory]
+    [InlineData("2026-07", 18100, 3850)]
+    [InlineData("2027-01", 19100, 3850)]
+    public void TheEditionsHoldTheSmallEmployerSimpleIraFigures(string edition, double annual, double catchUp)
+    {
+        // Notice 2025-67 and Notice 2026-66: section 408(p)(2)(E)(i)(I) or (II) and section 414(v)(2)(B)(iii).
+        UsDeductionLimit simple = UsTestEditions.Load(edition).Deductions.Limits[UsDeductionKind.SimpleIra];
+
+        Assert.Equal((decimal)annual, simple.SmallEmployerAnnual);
+        Assert.Equal((decimal)catchUp, simple.SmallEmployerCatchUp);
+        Assert.Equal(25, simple.SmallEmployerMaxEmployees);
     }
 
     [Theory]
