@@ -37,6 +37,13 @@ public class MtWithholdingTests
         return Mt.Withhold(new UsStateWithholdingInput(rates, wages, supplemental, periods, PayDate, form, new UsW4(), 0m, 0m, 0m, 0m, true, "MT"));
     }
 
+    private static decimal Tax2027(decimal wages, int periods, UsStateForm form, decimal supplemental = 0m)
+    {
+        var payDate = new DateTime(2027, 2, 15);
+        UsStateRates rates = UsTestEditions.Load("2027-01").StateFor("MT", payDate)!;
+        return Mt.Withhold(new UsStateWithholdingInput(rates, wages, supplemental, periods, payDate, form, new UsW4(), 0m, 0m, 0m, 0m, true, "MT"));
+    }
+
     [Fact]
     public void IsImplementedForMontana()
     {
@@ -156,5 +163,75 @@ public class MtWithholdingTests
         Assert.Equal(500m, sui.TaxableWages);
         Assert.Equal(10.90m, sui.Employer);
         Assert.DoesNotContain(result.Taxes, t => t.Code.StartsWith("program:MT", StringComparison.Ordinal));
+    }
+
+    // 2027 Employer and Information Agent Guide (V5 November 2026), page 17 to 19 worked examples, nearest dollar. Its single semi-monthly example 1 shows 33 for 32.101, so it is left out.
+    [Theory]
+    [InlineData("bothSpousesWorking", 3642, 26, 145)] // 118 + 0.054 x (3,642 - 3,138) = 145.216
+    [InlineData("single", 475, 52, 7)] // 0.047 x (475 - 319) = 7.332
+    [InlineData("marriedJointly", 1416, 24, 2)] // 0.047 x (1,416 - 1,383) = 1.551
+    [InlineData("marriedJointly", 7335, 26, 292)] // 235 + 0.054 x (7,335 - 6,277) = 292.132
+    [InlineData("marriedJointly", 725, 52, 4)] // 0.047 x (725 - 638) = 4.089
+    [InlineData("headOfHousehold", 1375, 24, 16)] // 0.047 x (1,375 - 1,039) = 15.792
+    [InlineData("headOfHousehold", 4950, 26, 190)] // 177 + 0.054 x (4,950 - 4,709) = 190.014
+    [InlineData("headOfHousehold", 575, 52, 5)] // 0.047 x (575 - 479) = 4.512
+    public void Guide2027Examples(string status, decimal wages, int periods, decimal expected)
+    {
+        Assert.Equal(expected, Tax2027(wages, periods, Form(status)));
+    }
+
+    [Theory]
+    [InlineData("single", 1300, 12, 0)] // monthly single: under the 1,383 zero bracket
+    [InlineData("single", 7000, 12, 266)] // monthly single top bracket: 255 + 0.054 x (7,000 - 6,800) = 265.8
+    [InlineData("marriedJointly", 10000, 12, 340)] // monthly married middle bracket: 0.047 x (10,000 - 2,767) = 339.951
+    [InlineData("headOfHousehold", 2500, 52, 97)] // weekly head of household top bracket: 89 + 0.054 x (2,500 - 2,354) = 96.884
+    [InlineData("single", 3500, 24, 133)] // semi-monthly single top bracket: 128 + 0.054 x (3,500 - 3,400) = 133.4
+    [InlineData("marriedJointly", 1200, 26, 0)] // bi-weekly married under the 1,277 zero bracket
+    [InlineData("single", 300, 260, 11)] // daily single: 0.047 x (300 - 64) = 11.092
+    [InlineData("single", 20000, 1, 160)] // annual single: 0.047 x (20,000 - 16,600) = 159.8
+    [InlineData("headOfHousehold", 130000, 1, 4992)] // annual head of household top bracket: 4,583 + 0.054 x (130,000 - 122,425) = 4,992.05
+    [InlineData("marriedJointly", 200000, 1, 8097)] // annual married top bracket: 6,110 + 0.054 x (200,000 - 163,200) = 8,097.2
+    public void HandWorkedFromThe2027Formula(string status, decimal wages, int periods, decimal expected)
+    {
+        Assert.Equal(expected, Tax2027(wages, periods, Form(status)));
+    }
+
+    [Fact]
+    public void The2027EditionCarriesMontanas2027UnemploymentAndStopsBeingCarriedForward()
+    {
+        UsStateRates rates = UsTestEditions.Load("2027-01").StateFor("MT", new DateTime(2027, 2, 15))!;
+
+        Assert.Equal(49600m, rates.Unemployment.WageBase);
+        Assert.Equal(0.0198m, rates.Unemployment.NewEmployerRate); // 1.80% unclassified + 0.18% Administrative Fund Tax
+        Assert.Empty(rates.Programs);
+        Assert.Equal(["ND"], rates.Reciprocity);
+    }
+
+    [Fact]
+    public void The2027UnemploymentBaseAppliesToTheEngine()
+    {
+        // Bi-weekly single 3,000: tax 111 (0.047 x (3,000 - 638) = 111.014). Unemployment: 49,600 - 49,100 = 500 taxable x 1.98% = 9.90.
+        var engine = new UsPayrollEngine(new FakeStates(new MtWithholding()));
+        Employee employee = UsEngineTestData.Employee("MT");
+        employee.Us!.StateForm.Fields[UsStateForm.FilingStatusKey] = "single";
+        employee.EarlierThisYear = new EarlierThisYear
+        {
+            Year = 2027,
+            PaidThrough = new DateTime(2027, 1, 31),
+            UsTaxes = [new UsTaxAmount { Code = "sui:MT", TaxableWages = 49100m, Withheld = 0m }],
+        };
+        var data = new ArgoBooks.Core.Data.CompanyData();
+        data.Employees.Add(employee);
+        var payDate = new DateTime(2027, 2, 15);
+        UsYearToDate ytd = UsYearToDate.For(data, employee, payDate, null);
+
+        UsPayInput input = UsEngineTestData.Input(employee, UsTestEditions.Load("2027-01"), 3000m, yearToDate: ytd) with { PayDate = payDate };
+        UsPayResult result = engine.Calculate(input);
+
+        UsTaxLine state = Assert.Single(result.Taxes, t => t.Code == "state:MT");
+        Assert.Equal(111m, state.Employee);
+        UsTaxLine sui = Assert.Single(result.Taxes, t => t.Code == "sui:MT");
+        Assert.Equal(500m, sui.TaxableWages);
+        Assert.Equal(9.90m, sui.Employer);
     }
 }

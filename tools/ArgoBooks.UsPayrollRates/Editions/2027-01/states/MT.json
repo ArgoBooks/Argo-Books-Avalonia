@@ -4,7 +4,6 @@
   "hasIncomeTax": true,
   "implemented": true,
   "usesFederalW4": false,
-  "carriedForward": true,
   "withholdingAgency": {
     "id": "state:MT",
     "name": "Montana Department of Revenue"
@@ -41,8 +40,8 @@
     }
   ],
   "unemployment": {
-    "wageBase": 47300,
-    "newEmployerRate": 0.0218,
+    "wageBase": 49600,
+    "newEmployerRate": 0.0198,
     "employeeRate": 0,
     "employeeWageBase": 0,
     "due": {
@@ -66,14 +65,14 @@
             "rate": 0
           },
           {
-            "over": 1342,
+            "over": 1383,
             "taxBase": 0,
             "rate": 0.047
           },
           {
-            "over": 5300,
-            "taxBase": 187,
-            "rate": 0.0565
+            "over": 6800,
+            "taxBase": 255,
+            "rate": 0.054
           }
         ],
         "24": [
@@ -83,14 +82,14 @@
             "rate": 0
           },
           {
-            "over": 671,
+            "over": 692,
             "taxBase": 0,
             "rate": 0.047
           },
           {
-            "over": 2650,
-            "taxBase": 94,
-            "rate": 0.0565
+            "over": 3400,
+            "taxBase": 128,
+            "rate": 0.054
           }
         ],
         "26": [
@@ -100,14 +99,14 @@
             "rate": 0
           },
           {
-            "over": 619,
+            "over": 638,
             "taxBase": 0,
             "rate": 0.047
           },
           {
-            "over": 2446,
-            "taxBase": 86,
-            "rate": 0.0565
+            "over": 3138,
+            "taxBase": 118,
+            "rate": 0.054
           }
         ],
         "52": [
@@ -117,14 +116,14 @@
             "rate": 0
           },
           {
-            "over": 310,
+            "over": 319,
             "taxBase": 0,
             "rate": 0.047
           },
           {
-            "over": 1223,
-            "taxBase": 43,
-            "rate": 0.0565
+            "over": 1569,
+            "taxBase": 59,
+            "rate": 0.054
           }
         ],
         "260": [
@@ -134,14 +133,14 @@
             "rate": 0
           },
           {
-            "over": 62,
+            "over": 64,
             "taxBase": 0,
             "rate": 0.047
           },
           {
-            "over": 245,
-            "taxBase": 9,
-            "rate": 0.0565
+            "over": 314,
+            "taxBase": 12,
+            "rate": 0.054
           }
         ],
         "1": [
@@ -151,14 +150,14 @@
             "rate": 0
           },
           {
-            "over": 16100,
+            "over": 16600,
             "taxBase": 0,
             "rate": 0.047
           },
           {
-            "over": 63600,
-            "taxBase": 2233,
-            "rate": 0.0565
+            "over": 81600,
+            "taxBase": 3055,
+            "rate": 0.054
           }
         ]
       },
@@ -170,14 +169,14 @@
             "rate": 0
           },
           {
-            "over": 2683,
+            "over": 2767,
             "taxBase": 0,
             "rate": 0.047
           },
           {
-            "over": 10600,
-            "taxBase": 372,
-            "rate": 0.0565
+            "over": 13600,
+            "taxBase": 509,
+            "rate": 0.054
           }
         ],
         "24": [
@@ -187,14 +186,14 @@
             "rate": 0
           },
           {
-            "over": 1342,
+            "over": 1383,
             "taxBase": 0,
             "rate": 0.047
           },
           {
-            "over": 5300,
-            "taxBase": 187,
-            "rate": 0.0565
+            "over": 6800,
+            "taxBase": 255,
+            "rate": 0.054
           }
         ],
         "26": [
@@ -204,14 +203,14 @@
             "rate": 0
           },
           {
-            "over": 1238,
+            "over": 1277,
             "taxBase": 0,
             "rate": 0.047
           },
           {
-            "over": 4892,
-            "taxBase": 172,
-            "rate": 0.0565
+            "over": 6277,
+            "taxBase": 235,
+            "rate": 0.054
           }
         ],
         "52": [
@@ -221,14 +220,14 @@
             "rate": 0
           },
           {
-            "over": 619,
+            "over": 638,
             "taxBase": 0,
             "rate": 0.047
           },
           {
-            "over": 2446,
-            "taxBase": 86,
-            "rate": 0.0565
+            "over": 3138,
+            "taxBase": 118,
+            "rate": 0.054
           }
         ],
         "260": [
@@ -238,14 +237,14 @@
             "rate": 0
           },
           {
-            "over": 124,
+            "over": 128,
             "taxBase": 0,
             "rate": 0.047
           },
           {
-            "over": 489,
-            "taxBase": 18,
-            "rate": 0.0565
+            "over": 628,
+            "taxBase": 24,
+            "rate": 0.054
           }
         ],
         "1": [
@@ -255,14 +254,14 @@
             "rate": 0
           },
           {
-            "over": 32200,
+            "over": 33200,
             "taxBase": 0,
             "rate": 0.047
           },
           {
-            "over": 127200,
-            "taxBase": 4465,
-            "rate": 0.0565
+            "over": 163200,
+            "taxBase": 6110,
+            "rate": 0.054
           }
         ]
       },
@@ -274,14 +273,14 @@
             "rate": 0
           },
           {
-            "over": 2013,
+            "over": 2077,
             "taxBase": 0,
             "rate": 0.047
           },
           {
-            "over": 7950,
-            "taxBase": 280,
-            "rate": 0.0565
+            "over": 10202,
+            "taxBase": 382,
+            "rate": 0.054
           }
         ],
         "24": [
@@ -291,14 +290,14 @@
             "rate": 0
           },
           {
-            "over": 1006,
+            "over": 1039,
             "taxBase": 0,
             "rate": 0.047
           },
           {
-            "over": 3975,
-            "taxBase": 140,
-            "rate": 0.0565
+            "over": 5101,
+            "taxBase": 191,
+            "rate": 0.054
           }
         ],
         "26": [
@@ -308,14 +307,14 @@
             "rate": 0
           },
           {
-            "over": 929,
+            "over": 959,
             "taxBase": 0,
             "rate": 0.047
           },
           {
-            "over": 3669,
-            "taxBase": 129,
-            "rate": 0.0565
+            "over": 4709,
+            "taxBase": 177,
+            "rate": 0.054
           }
         ],
         "52": [
@@ -325,14 +324,14 @@
             "rate": 0
           },
           {
-            "over": 464,
+            "over": 479,
             "taxBase": 0,
             "rate": 0.047
           },
           {
-            "over": 1835,
-            "taxBase": 65,
-            "rate": 0.0565
+            "over": 2354,
+            "taxBase": 89,
+            "rate": 0.054
           }
         ],
         "260": [
@@ -342,14 +341,14 @@
             "rate": 0
           },
           {
-            "over": 93,
+            "over": 96,
             "taxBase": 0,
             "rate": 0.047
           },
           {
-            "over": 367,
-            "taxBase": 13,
-            "rate": 0.0565
+            "over": 471,
+            "taxBase": 18,
+            "rate": 0.054
           }
         ],
         "1": [
@@ -359,14 +358,14 @@
             "rate": 0
           },
           {
-            "over": 24150,
+            "over": 24925,
             "taxBase": 0,
             "rate": 0.047
           },
           {
-            "over": 95400,
-            "taxBase": 3349,
-            "rate": 0.0565
+            "over": 122425,
+            "taxBase": 4583,
+            "rate": 0.054
           }
         ]
       }
@@ -374,19 +373,19 @@
   },
   "sources": [
     {
-      "title": "Montana Employer and Information Agent Guide with Withholding Tax Tables",
-      "edition": "V4 November 2025",
-      "url": "https://revenuefiles.mt.gov/files/Forms/Montana_Employer_and_Information_Agent_Guide_with_Tax_Tables.pdf"
+      "title": "Montana Employer and Information Agent Guide with Withholding Tax Tables, for use beginning January 1, 2027",
+      "edition": "V5 November 2026",
+      "url": "https://revenuefiles.mt.gov/files/Forms/Montana_Employer_and_Information_Agent_Guide_2027.pdf"
     },
     {
-      "title": "Montana Form MW-4 Employee's Withholding and Exemption Certificate",
+      "title": "Montana Form MW-4 2027 Employee's Withholding and Exemption Certificate",
       "edition": "V1 11/2026",
       "url": "https://revenuefiles.mt.gov/files/Forms/Montana_Employee_Withholding_Allowance_and_Exemption_Certificate_Form_MW-4.pdf"
     },
     {
-      "title": "Montana Unemployment Insurance Contribution Taxable Wage Base and Rates for 2026 (wage base 47,300; new employer rate 2.00% unclassified plus 0.18% Administrative Fund Tax)",
-      "edition": "2026",
-      "url": "https://uid.dli.mt.gov/_docs/contributions-bureau/rate-insert.pdf"
+      "title": "Montana Unemployment Insurance Contribution Taxable Wage Base and Rates for 2027 (wage base 49,600; new employer rate 1.80% unclassified plus 0.18% Administrative Fund Tax)",
+      "edition": "2027",
+      "url": "https://uid.dli.mt.gov/_docs/contributions-bureau/Rate-Explanation.pdf"
     },
     {
       "title": "Montana Employer Handbook, Unemployment Insurance (quarterly reports due April 30, July 31, October 31, January 31)",
