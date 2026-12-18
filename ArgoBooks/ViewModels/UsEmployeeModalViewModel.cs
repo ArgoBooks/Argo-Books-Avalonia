@@ -6,10 +6,14 @@ using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
+using ArgoBooks.Core.Models.Payroll.Us.Rates;
 using ArgoBooks.Core.Platform;
+using ArgoBooks.Core.Services.Payroll;
 using ArgoBooks.Core.Services.Payroll.Us;
+using ArgoBooks.Core.Services.Payroll.Us.Engine;
 using ArgoBooks.Core.Services.Payroll.Us.Local;
 using ArgoBooks.Core.Services.Payroll.Us.Rates;
+using ArgoBooks.Core.Services.Payroll.Us.States;
 using ArgoBooks.Data;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
@@ -18,29 +22,214 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace ArgoBooks.ViewModels;
 
-/// <summary>A local tax area offered as a tick box, with the rate that applies to this side of the employee.</summary>
+/// <summary>A local tax area offered as a tick box, with its rate.</summary>
 public partial class UsLocalAreaChoice : ObservableObject
 {
-    private readonly Action? _picked;
+    private readonly Action<UsLocalAreaChoice>? _picked;
 
     /// <param name="picked">Called when the owner ticks or unticks the box, not when the list is built.</param>
-    public UsLocalAreaChoice(UsLocalArea area, bool isHome, bool isSelected, Action? picked = null)
+    /// <param name="isChanged">True for a saved area the tables retired or never had, which stays until the owner unticks it or picks another.</param>
+    public UsLocalAreaChoice(UsLocalArea area, bool isSelected, Action<UsLocalAreaChoice>? picked = null, bool isChanged = false)
     {
         Area = area;
+        IsChanged = isChanged;
         IsSelected = isSelected;
         _picked = picked;
-        decimal rate = isHome ? area.ResidentRate : area.NonresidentRate;
-        Label = $"{area.Name} {(rate * 100).ToString("0.####", CultureInfo.InvariantCulture)}%";
+        Text = isChanged || string.IsNullOrWhiteSpace(area.RateText) ? area.Name : $"{area.Name} ({area.RateText})";
+        ChangedNote = isChanged ? "This tax area changed. Pick it again.".Translate() : string.Empty;
     }
 
     public UsLocalArea Area { get; }
 
-    public string Label { get; }
+    public bool IsChanged { get; }
+
+    /// <summary>The area's name and its rate, such as "Philadelphia (3.75% resident, 3.44% non-resident)".</summary>
+    public string Text { get; }
+
+    public string ChangedNote { get; }
 
     [ObservableProperty]
     private bool _isSelected;
 
-    partial void OnIsSelectedChanged(bool value) => _picked?.Invoke();
+    partial void OnIsSelectedChanged(bool value) => _picked?.Invoke(this);
+}
+
+/// <summary>One box of a state or local withholding certificate, drawn from a field its tax class declares.</summary>
+public partial class UsFormFieldRow : ObservableObject
+{
+    private readonly UsStateFormField _field;
+
+    public UsFormFieldRow(UsStateFormField field, UsStateForm? filed)
+    {
+        _field = field;
+        Label = field.Label.Translate();
+        Help = string.IsNullOrWhiteSpace(field.Help) ? string.Empty : field.Help.Translate();
+        Options = field.Options?.Select(o => o.Label.Translate()).ToList() ?? [];
+
+        switch (field.Kind)
+        {
+            case UsStateFormFieldKind.Choice:
+                string chosen = filed?.Choice(field.Key, string.Empty) ?? string.Empty;
+                int index = field.Options?.ToList().FindIndex(o => string.Equals(o.Key, chosen, StringComparison.OrdinalIgnoreCase)) ?? -1;
+
+                // The certificate's first option is the default when nothing was filed.
+                SelectedIndex = Options.Count == 0 ? -1 : Math.Max(index, 0);
+                break;
+            case UsStateFormFieldKind.Toggle:
+                IsOn = filed?.Toggle(field.Key) == true;
+                break;
+            default:
+                decimal number = filed?.Number(field.Key) ?? 0m;
+                Text = number == 0m ? string.Empty : UsEmployeeModalViewModel.Invariant(number);
+                break;
+        }
+    }
+
+    public string Key => _field.Key;
+
+    public UsStateFormFieldKind Kind => _field.Kind;
+
+    public string Label { get; }
+
+    public string Help { get; }
+
+    public bool HasHelp => Help.Length > 0;
+
+    public IReadOnlyList<string> Options { get; }
+
+    public bool IsChoice => Kind == UsStateFormFieldKind.Choice;
+
+    public bool IsToggle => Kind == UsStateFormFieldKind.Toggle;
+
+    public bool IsNumber => !IsChoice && !IsToggle;
+
+    public string Placeholder => Kind == UsStateFormFieldKind.Money ? "0.00" : "0";
+
+    [ObservableProperty]
+    private int _selectedIndex = -1;
+
+    [ObservableProperty]
+    private string _text = string.Empty;
+
+    [ObservableProperty]
+    private bool _isOn;
+
+    /// <summary>What is wrong with the typed value, in English, or empty when it is fine.</summary>
+    public string Problem()
+    {
+        switch (Kind)
+        {
+            case UsStateFormFieldKind.Count:
+                return UsEmployeeModalViewModel.TryWhole(Text, out _) ? string.Empty : UsEmployeeModalViewModel.WholeNumberError;
+            case UsStateFormFieldKind.Money:
+                return UsEmployeeModalViewModel.TryAmount(Text, out _) ? string.Empty : UsEmployeeModalViewModel.AmountError;
+            case UsStateFormFieldKind.Percent:
+                if (!UsEmployeeModalViewModel.TryAmount(Text, out decimal percent))
+                {
+                    return UsEmployeeModalViewModel.AmountError;
+                }
+
+                return percent > 100m ? UsEmployeeModalViewModel.PercentError : string.Empty;
+            default:
+                return string.Empty;
+        }
+    }
+
+    /// <summary>Saves the box under its key the way <see cref="UsStateForm"/> reads it back, numbers always in invariant form.</summary>
+    public void WriteTo(UsStateForm form)
+    {
+        switch (Kind)
+        {
+            case UsStateFormFieldKind.Choice:
+                if (_field.Options is { Count: > 0 } options && SelectedIndex >= 0 && SelectedIndex < options.Count)
+                {
+                    form.Fields[Key] = options[SelectedIndex].Key;
+                }
+
+                break;
+            case UsStateFormFieldKind.Toggle:
+                form.Fields[Key] = IsOn ? "true" : "false";
+                break;
+            case UsStateFormFieldKind.Count:
+                UsEmployeeModalViewModel.TryWhole(Text, out int whole);
+                form.Fields[Key] = whole.ToString(CultureInfo.InvariantCulture);
+                break;
+            default:
+                UsEmployeeModalViewModel.TryAmount(Text, out decimal amount);
+                form.Fields[Key] = UsEmployeeModalViewModel.Invariant(amount);
+                break;
+        }
+    }
+
+    public string Snapshot() => $"{Key}={SelectedIndex}:{Text}:{IsOn}";
+}
+
+/// <summary>One certificate on the Tax forms tab: a state's withholding form, or the form for a state's local taxes.</summary>
+public partial class UsStateFormSection : ObservableObject
+{
+    /// <param name="hasCommonFields">True for a state income tax form, which always asks for additional withholding and the exempt box.</param>
+    public UsStateFormSection(string state, string title, string note, IReadOnlyList<UsStateFormField> fields, UsStateForm? filed,
+        bool hasCommonFields)
+    {
+        State = state;
+        Title = title;
+        Note = note;
+        HasCommonFields = hasCommonFields;
+        Fields = fields.Select(f => new UsFormFieldRow(f, filed)).ToList();
+        if (hasCommonFields && filed != null)
+        {
+            AdditionalWithholding = UsEmployeeModalViewModel.Fmt(filed.AdditionalWithholding);
+            Exempt = filed.Exempt;
+        }
+    }
+
+    public string State { get; }
+
+    public string Title { get; }
+
+    public bool HasCommonFields { get; }
+
+    public IReadOnlyList<UsFormFieldRow> Fields { get; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNote))]
+    private string _note = string.Empty;
+
+    public bool HasNote => !string.IsNullOrEmpty(Note);
+
+    [ObservableProperty]
+    private string _additionalWithholding = string.Empty;
+
+    [ObservableProperty]
+    private bool _exempt;
+
+    /// <summary>The first thing wrong with the typed values, in English, or empty.</summary>
+    public string Problem()
+    {
+        if (HasCommonFields && !UsEmployeeModalViewModel.TryAmount(AdditionalWithholding, out _))
+        {
+            return UsEmployeeModalViewModel.AmountError;
+        }
+
+        return Fields.Select(f => f.Problem()).FirstOrDefault(p => p.Length > 0) ?? string.Empty;
+    }
+
+    /// <summary>Writes the boxes into the form, keeping any other keys it already holds.</summary>
+    public void WriteTo(UsStateForm form)
+    {
+        foreach (UsFormFieldRow field in Fields)
+        {
+            field.WriteTo(form);
+        }
+
+        if (HasCommonFields)
+        {
+            form.AdditionalWithholding = UsEmployeeModalViewModel.TryAmount(AdditionalWithholding, out decimal extra) ? extra : 0m;
+            form.Exempt = Exempt;
+        }
+    }
+
+    public string Snapshot() => $"{State}:{AdditionalWithholding}:{Exempt}:{string.Join(';', Fields.Select(f => f.Snapshot()))}";
 }
 
 /// <summary>A kind of deduction offered in the picker, with its shown name.</summary>
@@ -52,16 +241,18 @@ public partial class UsDeductionRow : ObservableObject
     private readonly Action<UsDeductionRow> _kindChanged;
 
     public UsDeductionRow(
-        UsDeductionKind kind, string amount, bool isPercentOfGross,
-        IReadOnlyList<UsDeductionKindChoice> kindChoices, IReadOnlyList<string> modeChoices,
+        UsDeductionKind kind, string amount, bool isPercentOfGross, UsHsaCoverage coverage,
+        IReadOnlyList<UsDeductionKindChoice> kindChoices, IReadOnlyList<string> modeChoices, IReadOnlyList<string> coverageChoices,
         Action<UsDeductionRow> remove, Action<UsDeductionRow> kindChanged)
     {
         _kind = kind;
         _amount = amount;
         _isPercentOfGross = isPercentOfGross;
+        _hsaCoverage = coverage;
         _kindChanged = kindChanged;
         KindChoices = kindChoices;
         ModeChoices = modeChoices;
+        CoverageChoices = coverageChoices;
         RemoveCommand = new RelayCommand(() => remove(this));
     }
 
@@ -69,10 +260,27 @@ public partial class UsDeductionRow : ObservableObject
 
     public IReadOnlyList<string> ModeChoices { get; }
 
+    /// <summary>"Self-only" and "Family", in that order, for an HSA's coverage picker.</summary>
+    public IReadOnlyList<string> CoverageChoices { get; }
+
     public IRelayCommand RemoveCommand { get; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsHsa))]
     private UsDeductionKind _kind;
+
+    public bool IsHsa => Kind == UsDeductionKind.Hsa;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CoverageIndex))]
+    private UsHsaCoverage _hsaCoverage;
+
+    /// <summary>0 is self-only and 1 is family, for the picker.</summary>
+    public int CoverageIndex
+    {
+        get => HsaCoverage == UsHsaCoverage.Family ? 1 : 0;
+        set => HsaCoverage = value == 1 ? UsHsaCoverage.Family : UsHsaCoverage.SelfOnly;
+    }
 
     [ObservableProperty]
     private string _amount;
@@ -101,19 +309,78 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         "https://www.acf.hhs.gov/css/contact-information/state-new-hire-reporting-websites";
 
     private readonly IUsLocalAreaSource _areas;
+    private readonly UsPayrollRateService _rates;
+    private readonly DateTime? _asOf;
+    private readonly IUsStateWithholdingSource _states;
+    private readonly IUsLocalTaxSource _locals;
+    private UsCensusGeocoder? _geocoder;
 
-    // Saved area ids the list can't show, kept until the owner picks again so an edit never drops their local tax.
-    private readonly List<string> _workHeldIds = [];
-    private readonly List<string> _homeHeldIds = [];
+    // Saved area ids kept out of sight while no tables are loaded, so an edit then never drops their local tax.
+    private readonly List<string> _workHiddenIds = [];
+    private readonly List<string> _homeHiddenIds = [];
+
+    // Built once per state while the window is open, so a certificate hidden and shown again keeps what was typed.
+    private readonly Dictionary<string, UsStateFormSection> _localSections = [];
+    private UsStateFormSection? _homeSection;
+
+    private string _loadedWorkState = string.Empty;
+    private string _loadedHomeState = string.Empty;
+    private int _openCount;
 
     private Employee? _editing;
     private bool _loading;
     private string _snapshot = string.Empty;
 
-    public UsEmployeeModalViewModel(IUsLocalAreaSource? areas = null)
+    /// <param name="asOf">The date whose tables the form reads, today unless given.</param>
+    public UsEmployeeModalViewModel(
+        IUsLocalAreaSource? areas = null,
+        UsPayrollRateService? rates = null,
+        DateTime? asOf = null,
+        IUsStateWithholdingSource? states = null,
+        IUsLocalTaxSource? locals = null,
+        UsCensusGeocoder? geocoder = null)
     {
-        _areas = areas ?? new EditionLocalAreas(UsPayrollRateService.Shared);
+        _rates = rates ?? UsPayrollRateService.Shared;
+        _asOf = asOf;
+        _areas = areas ?? new EditionLocalAreas(_rates, asOf);
+        _states = states ?? new UsStateWithholdingRegistry();
+        _locals = locals ?? new UsLocalTaxRegistry();
+        _geocoder = geocoder;
     }
+
+    private UsCensusGeocoder Geocoder => _geocoder ??= new UsCensusGeocoder();
+
+    // The same edition the local areas come from: the date's, or the nearest while a new half-year's is on its way.
+    private UsPayrollRateTable? Edition
+    {
+        get
+        {
+            DateTime date = _asOf ?? DateTime.Today;
+            IReadOnlyList<UsPayrollRateTable> all = _rates.GetAll();
+            return _rates.GetForDate(date)
+                ?? all.Where(t => t.EffectiveFrom <= date).MaxBy(t => t.EffectiveFrom)
+                ?? all.MinBy(t => t.EffectiveFrom);
+        }
+    }
+
+    /// <summary>The state's figures in the edition the form reads, or null when it has none.</summary>
+    private UsStateRates? StateRates(string state)
+    {
+        UsPayrollRateTable? edition = Edition;
+        if (edition == null || state.Length == 0)
+        {
+            return null;
+        }
+
+        DateTime date = _asOf ?? DateTime.Today;
+        DateTime within = date < edition.EffectiveFrom ? edition.EffectiveFrom : date > edition.EffectiveTo ? edition.EffectiveTo : date;
+        return edition.StateFor(state, within);
+    }
+
+    // Without tables the app still knows which states tax wages, because each of them has a withholding class.
+    private bool HasIncomeTax(string state) => StateRates(state)?.HasIncomeTax ?? _states.For(state) != null;
+
+    private static string Code(string state) => UsTaxCodes.Normalize(state);
 
     /// <summary>Raised after a save, so the page can reload.</summary>
     public event EventHandler? EmployeeSaved;
@@ -274,7 +541,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         RefreshStateNotes();
         if (!_loading)
         {
-            RefreshStateForm(null);
+            RefreshWorkStateForm(null);
         }
     }
 
@@ -284,113 +551,205 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     {
         RefreshAreas(true);
         RefreshStateNotes();
+        RefreshHomeStateForm();
     }
 
     partial void OnHomeCountryChanged(string value)
     {
         RefreshAreas(true);
         RefreshStateNotes();
+        RefreshHomeStateForm();
     }
 
-    /// <summary>Rebuilds one side's list from its ZIP and state, keeping ticks that still apply.</summary>
-    private void RefreshAreas(bool home, IEnumerable<string>? selectedIds = null)
+    partial void OnHomeStateCertificateFiledChanged(bool value) => RefreshHomeStateForm();
+
+    private bool HomeIsInUs => CraFormat.IsUnitedStates(HomeCountry);
+
+    /// <summary>Rebuilds one side's list from its ZIP and state, keeping ticks that still apply and every changed area still ticked.</summary>
+    /// <param name="savedIds">The employee's saved area ids when the form opens; null when the address changes.</param>
+    private void RefreshAreas(bool home, IEnumerable<string>? savedIds = null)
     {
         if (_loading)
         {
             return;
         }
 
-        var choices = home ? HomeAreaChoices : WorkAreaChoices;
-        List<string> held = home ? _homeHeldIds : _workHeldIds;
-        string state = (home ? HomeState : WorkState).Trim();
+        ObservableCollection<UsLocalAreaChoice> choices = home ? HomeAreaChoices : WorkAreaChoices;
+        List<string> hidden = home ? _homeHiddenIds : _workHiddenIds;
+        string state = Code(home ? HomeState : WorkState);
         string zip = home ? HomeZip : WorkZip;
-        bool usAddress = !home || Core.Services.Payroll.CraFormat.IsUnitedStates(HomeCountry);
+        bool usAddress = !home || HomeIsInUs;
 
-        // Every saved id starts held and leaves the held list once the list can show it.
-        if (selectedIds != null)
-        {
-            held.Clear();
-            held.AddRange(selectedIds);
-        }
-
-        var keep = held.ToHashSet();
-        if (selectedIds == null)
-        {
-            keep.UnionWith(choices.Where(c => c.IsSelected).Select(c => c.Area.Id));
-        }
-
-        var found = usAddress
-            ? _areas.ForZip(zip)
-                .Where(a => state.Length == 0 || string.Equals(a.State, state, StringComparison.OrdinalIgnoreCase))
-                .ToList()
+        List<UsLocalArea> found = usAddress
+            ? _areas.ForZip(zip).Where(a => state.Length == 0 || Code(a.State) == state).ToList()
             : [];
 
-        held.RemoveAll(id => found.Any(a => a.Id == id));
-
-        // A lone area is ticked for them only when nothing saved is waiting on a replacement pick.
-        bool pickedForThem = found.Count == 1 && held.Count == 0;
-        choices.Clear();
-        foreach (var area in found)
+        List<string> ticked;
+        var changed = new List<UsLocalAreaChoice>();
+        var extra = new List<UsLocalArea>();
+        if (savedIds == null)
         {
-            choices.Add(new UsLocalAreaChoice(area, home, pickedForThem || keep.Contains(area.Id), held.Clear));
+            ticked = choices.Where(c => c.IsSelected && !c.IsChanged).Select(c => c.Area.Id).ToList();
+            changed.AddRange(choices.Where(c => c.IsChanged && c.IsSelected));
+        }
+        else
+        {
+            hidden.Clear();
+            ticked = savedIds.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            List<string> unlisted = ticked.Where(id => !found.Any(a => SameId(a.Id, id))).ToList();
+            bool tablesLoaded = unlisted.Count > 0 && Edition != null;
+            foreach (string id in unlisted)
+            {
+                UsLocalArea? area = _areas.Find(id);
+                if (area is { Retired: false })
+                {
+                    extra.Add(area);
+                }
+                else if (tablesLoaded)
+                {
+                    changed.Add(new UsLocalAreaChoice(area ?? UnknownArea(id, state), true, c => OnAreaPicked(home, c), isChanged: true));
+                }
+                else
+                {
+                    hidden.Add(id);
+                }
+            }
         }
 
-        bool hasLocalTax = usAddress && state.Length > 0 && _areas.StateHasLocalTax(state);
-        bool show = found.Count > 0 || hasLocalTax;
-        bool list = found.Count > 1 || (found.Count == 1 && held.Count > 0);
-        string single = found.Count == 1 && !list ? choices[0].Label : string.Empty;
+        // A lone area is ticked for them only when nothing saved is waiting on a replacement pick.
+        bool pickedForThem = found.Count == 1 && extra.Count == 0 && changed.Count == 0 && hidden.Count == 0;
+
+        choices.Clear();
+        foreach (UsLocalAreaChoice choice in changed)
+        {
+            choices.Add(choice);
+        }
+
+        foreach (UsLocalArea area in found)
+        {
+            bool selected = pickedForThem || ticked.Any(id => SameId(id, area.Id));
+            choices.Add(new UsLocalAreaChoice(area, selected, c => OnAreaPicked(home, c)));
+        }
+
+        foreach (UsLocalArea area in extra)
+        {
+            choices.Add(new UsLocalAreaChoice(area, true, c => OnAreaPicked(home, c)));
+        }
+
         string note = found.Count > 1
             ? SeveralAreasNote.Translate()
-            : found.Count == 0 && hasLocalTax
+            : choices.Count == 0 && SideHasLocalTax(home)
                 ? "No local tax found for this ZIP code.".Translate()
                 : string.Empty;
+        ShowAreas(home, note);
+        RefreshEarlierRows();
+        RefreshLocalForms();
+    }
+
+    private bool SideHasLocalTax(bool home)
+    {
+        string state = Code(home ? HomeState : WorkState);
+        return (!home || HomeIsInUs) && state.Length > 0 && _areas.StateHasLocalTax(state);
+    }
+
+    private void ShowAreas(bool home, string note)
+    {
+        ObservableCollection<UsLocalAreaChoice> choices = home ? HomeAreaChoices : WorkAreaChoices;
+        bool single = choices.Count == 1 && choices[0].IsSelected && !choices[0].IsChanged;
+        bool show = choices.Count > 0 || SideHasLocalTax(home);
+        bool list = choices.Count > 0 && !single;
+        string singleText = single ? choices[0].Text : string.Empty;
 
         if (home)
         {
             ShowHomeAreas = show;
             ShowHomeAreaList = list;
-            HomeSingleAreaText = single;
+            HomeSingleAreaText = singleText;
             HomeAreasNote = note;
         }
         else
         {
             ShowWorkAreas = show;
             ShowWorkAreaList = list;
-            WorkSingleAreaText = single;
+            WorkSingleAreaText = singleText;
             WorkAreasNote = note;
+        }
+    }
+
+    private void OnAreaPicked(bool home, UsLocalAreaChoice picked)
+    {
+        // Ticking another area is picking again, so the changed areas it replaces are unticked and stay in view.
+        if (picked.IsSelected && !picked.IsChanged)
+        {
+            (home ? _homeHiddenIds : _workHiddenIds).Clear();
+            foreach (UsLocalAreaChoice old in (home ? HomeAreaChoices : WorkAreaChoices).Where(c => c.IsChanged && c.IsSelected).ToList())
+            {
+                old.IsSelected = false;
+            }
         }
 
         RefreshEarlierRows();
+        RefreshLocalForms();
     }
 
-    // The address lookup needs the tax engine, so for now it picks the first area listed.
-    [RelayCommand]
-    private void FindWorkAreaFromAddress() => FindFirst(WorkAreaChoices, true);
+    private static UsLocalArea UnknownArea(string id, string state) =>
+        new(id, state, id, string.Empty, 0m, 0m, string.Empty, string.Empty, string.Empty, true);
+
+    private static bool SameId(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
     [RelayCommand]
-    private void FindHomeAreaFromAddress() => FindFirst(HomeAreaChoices, false);
+    private Task FindWorkAreaFromAddressAsync() => FindAreasFromAddressAsync(false);
 
-    private void FindFirst(ObservableCollection<UsLocalAreaChoice> choices, bool work)
+    [RelayCommand]
+    private Task FindHomeAreaFromAddressAsync() => FindAreasFromAddressAsync(true);
+
+    /// <summary>Sends the side's street address to the Census Bureau and ticks the areas it lies in.</summary>
+    private async Task FindAreasFromAddressAsync(bool home)
     {
-        if (choices.Count == 0)
+        int opened = _openCount;
+        Address address = home
+            ? new Address { Street = HomeStreet, City = HomeCity, State = HomeState, ZipCode = HomeZip, Country = HomeCountry }
+            : new Address { Street = WorkStreet, City = WorkCity, State = WorkState, ZipCode = WorkZip, Country = "United States" };
+
+        IReadOnlyList<string> keys = await Geocoder.LookupAsync(address, CancellationToken.None);
+
+        // The window may have been closed or opened on someone else while the Census Bureau answered.
+        if (opened != _openCount)
         {
             return;
         }
 
-        foreach (var choice in choices)
+        IReadOnlyList<UsLocalArea> areas = keys.Count == 0 ? [] : _areas.ForCensus(keys);
+        string note;
+        if (keys.Count == 0)
         {
-            choice.IsSelected = choice == choices[0];
+            note = "The Census Bureau couldn't match this address. Pick the area from the list.".Translate();
         }
-
-        RefreshEarlierRows();
-        string message = "Address lookup arrives with the tax engine.".Translate();
-        if (work)
+        else if (areas.Count == 0)
         {
-            WorkAreasNote = message;
+            note = "No local tax area covers this address. Check the list.".Translate();
         }
         else
         {
-            HomeAreasNote = message;
+            PickAreas(home, areas);
+            note = string.Empty;
+        }
+
+        ShowAreas(home, note);
+    }
+
+    private void PickAreas(bool home, IReadOnlyList<UsLocalArea> areas)
+    {
+        ObservableCollection<UsLocalAreaChoice> choices = home ? HomeAreaChoices : WorkAreaChoices;
+        foreach (UsLocalArea area in areas.Where(a => !choices.Any(c => !c.IsChanged && SameId(c.Area.Id, a.Id))))
+        {
+            choices.Add(new UsLocalAreaChoice(area, false, c => OnAreaPicked(home, c)));
+        }
+
+        (home ? _homeHiddenIds : _workHiddenIds).Clear();
+        foreach (UsLocalAreaChoice choice in choices.ToList())
+        {
+            choice.IsSelected = !choice.IsChanged && areas.Any(a => SameId(a.Id, choice.Area.Id));
         }
     }
 
@@ -401,17 +760,20 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     public bool ShowHomeCertificate =>
         WorkState.Trim().Length > 0 && HomeState.Trim().Length > 0
         && !string.Equals(WorkState.Trim(), HomeState.Trim(), StringComparison.OrdinalIgnoreCase)
-        && Core.Services.Payroll.CraFormat.IsUnitedStates(HomeCountry);
+        && HomeIsInUs;
 
+    // A resident of a reciprocal state files the work state's certificate with the employer to be exempt from its withholding.
     public string HomeCertificateText =>
-        "They gave you {0}'s exemption certificate".TranslateFormat(UsStates.Name(HomeState.Trim().ToUpperInvariant()));
+        "They gave you {0}'s exemption certificate".TranslateFormat(UsStates.Name(Code(WorkState)));
 
     public bool ShowNewHireNote => _editing == null && WorkState.Trim().Length > 0;
 
-    public string NewHireNote =>
-        "Report new hires to {0} within 20 days.".TranslateFormat(UsStates.Name(WorkState.Trim().ToUpperInvariant()));
+    private UsNewHire NewHire => StateRates(Code(WorkState))?.NewHire ?? new UsNewHire();
 
-    public string NewHireLink => NewHireDirectory;
+    public string NewHireNote =>
+        "Report new hires to {0} within {1} days.".TranslateFormat(UsStates.Name(Code(WorkState)), NewHire.Days);
+
+    public string NewHireLink => string.IsNullOrWhiteSpace(NewHire.Url) ? NewHireDirectory : NewHire.Url.Trim();
 
     private void RefreshStateNotes()
     {
@@ -446,7 +808,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
             _loading = false;
             RefreshAreas(false);
             RefreshStateNotes();
-            RefreshStateForm(null);
+            RefreshWorkStateForm(null);
         }
 
         _snapshot = FormSnapshot();
@@ -476,6 +838,10 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     private void Load(Employee? e)
     {
         _loading = true;
+        _openCount++;
+        _homeSection = null;
+        _localSections.Clear();
+        LocalForms.Clear();
         SelectedTabIndex = 0;
         Name = e?.Name ?? string.Empty;
         EmployeeNumber = e?.EmployeeNumber ?? string.Empty;
@@ -498,6 +864,8 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         HomeZip = e?.Address.ZipCode ?? string.Empty;
         HomeCountry = string.IsNullOrWhiteSpace(e?.Address.Country) ? "United States" : e.Address.Country;
         HomeStateCertificateFiled = us.HomeStateCertificateFiled;
+        _loadedWorkState = Code(WorkState);
+        _loadedHomeState = Code(HomeState);
         LoadTaxTabs(us);
         LoadEarlier(e?.EarlierThisYear);
 
@@ -508,7 +876,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         RefreshAreas(false, us.WorkLocalAreaIds);
         RefreshAreas(true, us.HomeLocalAreaIds);
         RefreshStateNotes();
-        RefreshStateForm(us.StateForm);
+        RefreshWorkStateForm(us.StateForm);
         RefreshEarlierRows();
     }
 
@@ -519,10 +887,10 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         string.Join(',', SavedAreaIds(false)), string.Join(',', SavedAreaIds(true)),
         W4VersionIndex, W4FilingStatusIndex, W4MultipleJobs, W4Dependents, W4OtherIncome, W4Deductions,
         W4ExtraWithholding, W4Exempt, W4MaritalIndex, W4Allowances,
-        StateFilingStatusIndex, StateAllowances, StateAdditionalWithholding, StateExempt,
+        WorkStateForm?.Snapshot(), HomeStateForm?.Snapshot(), string.Join('|', LocalForms.Select(f => f.Snapshot())),
         ExemptFromSocialSecurityAndMedicare, ExemptFromFuta, NonresidentAlien, StatutoryEmployee,
-        Age50OrOlder, CoveredByRetirementPlan, EmployerHsa,
-        string.Join(',', DeductionRows.Select(r => $"{r.Kind}:{r.Amount}:{r.IsPercentOfGross}")),
+        Age50OrOlder, Age55OrOlder, CoveredByRetirementPlan, EmployerHsa,
+        string.Join(',', DeductionRows.Select(r => $"{r.Kind}:{r.Amount}:{r.IsPercentOfGross}:{r.HsaCoverage}")),
         SickLeaveOn, SickByPeriod, SickPerHoursWorked, SickHoursEachPeriod, SickCap, SickOpeningBalance,
         EarlierPaidUpTo, EarlierGrossPay,
         string.Join(',', EarlierTaxRows.Select(r => $"{r.Code}:{r.TaxableWages}:{r.Withheld}")),
@@ -555,8 +923,9 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
 
     #region Tax forms, deductions and sick leave
 
-    private const string AmountError = "Enter an amount of 0 or more.";
-    private const string WholeNumberError = "Enter a whole number of 0 or more.";
+    internal const string AmountError = "Enter an amount of 0 or more.";
+    internal const string WholeNumberError = "Enter a whole number of 0 or more.";
+    internal const string PercentError = "A percent cannot be more than 100.";
 
     public IReadOnlyList<string> W4Versions { get; } = ["2020 or later".Translate(), "Before 2020".Translate()];
 
@@ -579,9 +948,9 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
 
     public IReadOnlyList<string> AmountModes { get; } = ["% of gross".Translate(), "$ each pay".Translate()];
 
-    public ObservableCollection<UsDeductionRow> DeductionRows { get; } = [];
+    public IReadOnlyList<string> HsaCoverages { get; } = ["Self-only".Translate(), "Family".Translate()];
 
-    public ObservableCollection<string> StateFilingStatusOptions { get; } = [];
+    public ObservableCollection<UsDeductionRow> DeductionRows { get; } = [];
 
     [ObservableProperty]
     private string _taxFormsError = string.Empty;
@@ -632,84 +1001,145 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
 
     #endregion
 
-    #region State form
+    #region State and local certificates
 
-    private UsStateFormInfo _stateInfo = UsStateForms.For(string.Empty);
-
+    /// <summary>The work state's withholding form, drawn whenever a work state is chosen.</summary>
     [ObservableProperty]
-    private int _stateFilingStatusIndex;
+    private UsStateFormSection? _workStateForm;
 
+    /// <summary>The home state's withholding form, drawn only when the home state withholds instead of or beside the work state.</summary>
     [ObservableProperty]
-    private string _stateAllowances = string.Empty;
+    private UsStateFormSection? _homeStateForm;
 
-    [ObservableProperty]
-    private string _stateAdditionalWithholding = string.Empty;
+    /// <summary>One form for each state of the chosen local areas whose local taxes ask the employee something.</summary>
+    public ObservableCollection<UsStateFormSection> LocalForms { get; } = [];
 
-    [ObservableProperty]
-    private bool _stateExempt;
-
-    public bool ShowStateForm => WorkState.Trim().Length > 0;
-
-    public bool ShowStateFormFields => ShowStateForm && _stateInfo.HasIncomeTax && !_stateInfo.UsesFederalW4;
-
-    public bool ShowStateFilingStatus => ShowStateFormFields && _stateInfo.FilingStatuses.Count > 0;
-
-    public bool ShowStateAllowances => ShowStateFormFields && _stateInfo.AsksAllowances;
-
-    public string StateFormTitle
+    /// <summary>Rebuilds the work state's form, from what was filed when one is given and blank otherwise.</summary>
+    private void RefreshWorkStateForm(UsStateForm? filed)
     {
-        get
-        {
-            string name = _stateInfo.FormName;
-            if (name.Length == 0 || name == "state withholding form")
-            {
-                return "State withholding form".Translate();
-            }
-
-            return "State form: {0}".TranslateFormat(name.Translate());
-        }
+        string state = Code(WorkState);
+        WorkStateForm = state.Length == 0 ? null : StateSection(state, filed, string.Empty);
+        RefreshHomeStateForm();
     }
 
-    public string StateNote
+    private void RefreshHomeStateForm()
     {
-        get
+        if (_loading)
         {
-            string state = UsStates.Name(_stateInfo.State);
-            if (!_stateInfo.HasIncomeTax)
-            {
-                return "{0} has no state income tax.".TranslateFormat(state);
-            }
-
-            return _stateInfo.UsesFederalW4 ? "{0} uses the federal W-4.".TranslateFormat(state) : string.Empty;
+            return;
         }
+
+        string home = Code(HomeState);
+        string reason = HomeWithholdingReason(home);
+        if (reason.Length == 0)
+        {
+            HomeStateForm = null;
+            return;
+        }
+
+        if (_homeSection?.State == home)
+        {
+            _homeSection.Note = StateNote(home, reason);
+        }
+        else
+        {
+            UsStateForm? filed = home == _loadedHomeState ? _editing?.Us?.HomeStateForm : null;
+            _homeSection = StateSection(home, filed, reason);
+        }
+
+        HomeStateForm = _homeSection;
     }
 
-    /// <summary>Rebuilds the state form's choices for the work state, keeping the filed status when one is given.</summary>
-    private void RefreshStateForm(UsStateForm? filed)
+    /// <summary>Why the home state withholds under the pay run's reciprocity or resident-credit rule, as the note over its form; empty when neither applies.</summary>
+    private string HomeWithholdingReason(string home)
     {
-        _stateInfo = UsStateForms.For(WorkState);
-        StateFilingStatusOptions.Clear();
-        foreach (string status in _stateInfo.FilingStatuses)
+        string work = Code(WorkState);
+        if (home.Length == 0 || work.Length == 0 || home == work || !HomeIsInUs)
         {
-            StateFilingStatusOptions.Add(status.Translate());
+            return string.Empty;
         }
 
-        int index = filed == null ? -1 : _stateInfo.FilingStatuses.ToList().IndexOf(filed.Choice(UsStateForm.FilingStatusKey, string.Empty));
-        StateFilingStatusIndex = _stateInfo.FilingStatuses.Count == 0 ? -1 : Math.Max(index, 0);
-
-        if (filed == null)
+        UsStateRates? rates = StateRates(home);
+        if (rates is not { HasIncomeTax: true })
         {
-            StateAllowances = string.Empty;
-            StateAdditionalWithholding = string.Empty;
-            StateExempt = false;
+            return string.Empty;
         }
 
-        OnPropertyChanged(nameof(ShowStateForm));
-        OnPropertyChanged(nameof(ShowStateFormFields));
-        OnPropertyChanged(nameof(ShowStateFilingStatus));
-        OnPropertyChanged(nameof(ShowStateAllowances));
-        OnPropertyChanged(nameof(StateFormTitle));
-        OnPropertyChanged(nameof(StateNote));
+        string homeName = UsStates.Name(home);
+        string workName = UsStates.Name(work);
+        if (HomeStateCertificateFiled && rates.Reciprocity.Any(s => Code(s) == work))
+        {
+            return "{0} withholds for them instead of {1}.".TranslateFormat(homeName, workName);
+        }
+
+        bool registered = App.CompanyManager?.CompanyData?.Settings.Company.UsPayroll?.States.Any(s => Code(s.State) == home) == true;
+        return rates.ResidentCredit && registered
+            ? "{0} withholds the part of its tax above {1}'s.".TranslateFormat(homeName, workName)
+            : string.Empty;
+    }
+
+    private UsStateFormSection StateSection(string state, UsStateForm? filed, string reason)
+    {
+        bool hasIncomeTax = HasIncomeTax(state);
+        IReadOnlyList<UsStateFormField> fields = hasIncomeTax ? _states.For(state)?.FormFields ?? [] : [];
+        string title = "{0} withholding form".TranslateFormat(UsStates.Name(state));
+        return new UsStateFormSection(state, title, StateNote(state, reason), fields, filed, hasIncomeTax);
+    }
+
+    private string StateNote(string state, string reason)
+    {
+        string name = UsStates.Name(state);
+        string own = !HasIncomeTax(state)
+            ? "{0} has no state income tax.".TranslateFormat(name)
+            : StateRates(state)?.UsesFederalW4 == true
+                ? "{0} uses the federal W-4.".TranslateFormat(name)
+                : string.Empty;
+
+        return string.Join(' ', new[] { reason, own }.Where(s => s.Length > 0));
+    }
+
+    private void RefreshLocalForms()
+    {
+        if (_loading)
+        {
+            return;
+        }
+
+        List<string> states = WorkAreaChoices.Concat(HomeAreaChoices)
+            .Where(c => c.IsSelected)
+            .Select(c => Code(c.Area.State))
+            .Where(s => s.Length > 0)
+            .Distinct()
+            .ToList();
+
+        var wanted = new List<UsStateFormSection>();
+        foreach (string state in states)
+        {
+            IReadOnlyList<UsStateFormField> fields = _locals.For(state)?.FormFields ?? [];
+            if (fields.Count == 0)
+            {
+                continue;
+            }
+
+            if (!_localSections.TryGetValue(state, out UsStateFormSection? section))
+            {
+                UsStateForm? filed = _editing?.Us?.LocalForms.FirstOrDefault(f => Code(f.Key) == state).Value;
+                section = new UsStateFormSection(state, "{0} local tax form".TranslateFormat(UsStates.Name(state)), string.Empty,
+                    fields, filed, false);
+                _localSections[state] = section;
+            }
+
+            wanted.Add(section);
+        }
+
+        if (!wanted.SequenceEqual(LocalForms))
+        {
+            LocalForms.Clear();
+            foreach (UsStateFormSection section in wanted)
+            {
+                LocalForms.Add(section);
+            }
+        }
     }
 
     #endregion
@@ -731,6 +1161,26 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     [ObservableProperty]
     private bool _age50OrOlder;
 
+    /// <summary>Allows the HSA catch-up, which starts at 55.</summary>
+    [ObservableProperty]
+    private bool _age55OrOlder;
+
+    partial void OnAge50OrOlderChanged(bool value)
+    {
+        if (!value && !_loading)
+        {
+            Age55OrOlder = false;
+        }
+    }
+
+    partial void OnAge55OrOlderChanged(bool value)
+    {
+        if (value && !_loading)
+        {
+            Age50OrOlder = true;
+        }
+    }
+
     [ObservableProperty]
     private bool _coveredByRetirementPlan;
 
@@ -740,13 +1190,13 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     [RelayCommand]
     private void AddDeduction()
     {
-        DeductionRows.Add(NewRow(UsDeductionKind.Traditional401k, string.Empty, true));
+        DeductionRows.Add(NewRow(UsDeductionKind.Traditional401k, string.Empty, true, UsHsaCoverage.SelfOnly));
         CoveredByRetirementPlan = true;
         RefreshEarlierRows();
     }
 
-    private UsDeductionRow NewRow(UsDeductionKind kind, string amount, bool percent) =>
-        new(kind, amount, percent, DeductionKinds, AmountModes,
+    private UsDeductionRow NewRow(UsDeductionKind kind, string amount, bool percent, UsHsaCoverage coverage) =>
+        new(kind, amount, percent, coverage, DeductionKinds, AmountModes, HsaCoverages,
             row =>
             {
                 DeductionRows.Remove(row);
@@ -817,16 +1267,19 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
 
     #endregion
 
-    private static string Fmt(decimal value) => value == 0m ? string.Empty : value.ToString("0.##", CultureInfo.InvariantCulture);
+    internal static string Fmt(decimal value) => value == 0m ? string.Empty : value.ToString("0.##", CultureInfo.InvariantCulture);
 
-    private static bool TryAmount(string text, out decimal value)
+    /// <summary>The number as <see cref="UsStateForm.Number"/> reads it back: invariant, with no group separators or trailing zeros.</summary>
+    internal static string Invariant(decimal value) => value.ToString("0.##########", CultureInfo.InvariantCulture);
+
+    internal static bool TryAmount(string text, out decimal value)
     {
         value = 0m;
         return string.IsNullOrWhiteSpace(text)
             || (Behaviors.CurrencyInputBehavior.TryParse(text, out value) && value >= 0m);
     }
 
-    private static bool TryWhole(string text, out int value)
+    internal static bool TryWhole(string text, out int value)
     {
         value = 0;
         return string.IsNullOrWhiteSpace(text) || (int.TryParse(text.Trim(), out value) && value >= 0);
@@ -848,24 +1301,19 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         W4Exempt = w4.Exempt;
         W4Allowances = w4.Allowances == 0 ? string.Empty : w4.Allowances.ToString(CultureInfo.InvariantCulture);
 
-        UsStateForm state = us.StateForm;
-        decimal stateAllowances = state.Number(UsStateForm.AllowancesKey);
-        StateAllowances = stateAllowances == 0m ? string.Empty : stateAllowances.ToString("0", CultureInfo.InvariantCulture);
-        StateAdditionalWithholding = Fmt(state.AdditionalWithholding);
-        StateExempt = state.Exempt;
-
         ExemptFromSocialSecurityAndMedicare = us.ExemptFromSocialSecurityAndMedicare;
         ExemptFromFuta = us.ExemptFromFuta;
         NonresidentAlien = us.NonresidentAlien;
         StatutoryEmployee = us.StatutoryEmployee;
         Age50OrOlder = us.Age50OrOlder;
+        Age55OrOlder = us.Age55OrOlder;
         CoveredByRetirementPlan = us.RetirementPlan;
         EmployerHsa = Fmt(us.EmployerHsaPerPeriod);
 
         DeductionRows.Clear();
         foreach (UsDeduction d in us.Deductions)
         {
-            DeductionRows.Add(NewRow(d.Kind, Fmt(d.Amount), d.IsPercentOfGross));
+            DeductionRows.Add(NewRow(d.Kind, Fmt(d.Amount), d.IsPercentOfGross, d.HsaCoverage));
         }
 
         UsSickLeave? sick = us.SickLeave;
@@ -892,13 +1340,16 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
                 || !TryAmount(W4Deductions, out _);
         }
 
-        if (ShowStateFormFields)
+        string taxForms = badAmount ? AmountError : badWhole ? WholeNumberError : string.Empty;
+        if (taxForms.Length == 0)
         {
-            badAmount |= !TryAmount(StateAdditionalWithholding, out _);
-            badWhole |= ShowStateAllowances && !TryWhole(StateAllowances, out _);
+            taxForms = new[] { WorkStateForm, HomeStateForm }.Concat(LocalForms)
+                .OfType<UsStateFormSection>()
+                .Select(f => f.Problem())
+                .FirstOrDefault(p => p.Length > 0) ?? string.Empty;
         }
 
-        TaxFormsError = badAmount ? AmountError.Translate() : badWhole ? WholeNumberError.Translate() : string.Empty;
+        TaxFormsError = taxForms.Length == 0 ? string.Empty : taxForms.Translate();
 
         string deductions = string.Empty;
         if (!TryAmount(EmployerHsa, out _))
@@ -914,7 +1365,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
             }
             else if (row.IsPercentOfGross && amount > 100m)
             {
-                deductions = "A percent cannot be more than 100.";
+                deductions = PercentError;
             }
         }
 
@@ -954,35 +1405,24 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         TryWhole(W4Allowances, out int allowances);
         w4.Allowances = allowances;
 
-        // A state with nothing to ask keeps whatever was filed before.
-        if (ShowStateFormFields)
-        {
-            UsStateForm state = us.StateForm;
-            if (_stateInfo.FilingStatuses.Count > 0 && StateFilingStatusIndex >= 0
-                && StateFilingStatusIndex < _stateInfo.FilingStatuses.Count)
-            {
-                state.Fields[UsStateForm.FilingStatusKey] = _stateInfo.FilingStatuses[StateFilingStatusIndex];
-            }
-
-            if (_stateInfo.AsksAllowances)
-            {
-                TryWhole(StateAllowances, out int stateAllowances);
-                state.Fields[UsStateForm.AllowancesKey] = stateAllowances.ToString(CultureInfo.InvariantCulture);
-            }
-
-            state.AdditionalWithholding = Amount(StateAdditionalWithholding);
-            state.Exempt = StateExempt;
-        }
+        ApplyCertificatesTo(us);
 
         us.ExemptFromSocialSecurityAndMedicare = ExemptFromSocialSecurityAndMedicare;
         us.ExemptFromFuta = ExemptFromFuta;
         us.NonresidentAlien = NonresidentAlien;
         us.StatutoryEmployee = StatutoryEmployee;
         us.Age50OrOlder = Age50OrOlder;
+        us.Age55OrOlder = Age55OrOlder;
         us.RetirementPlan = CoveredByRetirementPlan;
         us.EmployerHsaPerPeriod = Amount(EmployerHsa);
         us.Deductions = DeductionRows
-            .Select(r => new UsDeduction { Kind = r.Kind, Amount = Amount(r.Amount), IsPercentOfGross = r.IsPercentOfGross })
+            .Select(r => new UsDeduction
+            {
+                Kind = r.Kind,
+                Amount = Amount(r.Amount),
+                IsPercentOfGross = r.IsPercentOfGross,
+                HsaCoverage = r.IsHsa ? r.HsaCoverage : UsHsaCoverage.SelfOnly,
+            })
             .ToList();
 
         us.SickLeave = SickLeaveOn
@@ -995,6 +1435,46 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
                 OpeningBalance = Amount(SickOpeningBalance),
             }
             : null;
+    }
+
+    private void ApplyCertificatesTo(UsEmployee us)
+    {
+        // A form filed for another state starts over, so no other state's answers stay behind under the same keys.
+        if (WorkStateForm is { } work)
+        {
+            if (work.State != _loadedWorkState)
+            {
+                us.StateForm = new UsStateForm();
+            }
+
+            work.WriteTo(us.StateForm);
+        }
+
+        if (HomeStateForm is { } home)
+        {
+            if (home.State != _loadedHomeState || us.HomeStateForm == null)
+            {
+                us.HomeStateForm = new UsStateForm();
+            }
+
+            home.WriteTo(us.HomeStateForm);
+        }
+        else if (Code(HomeState) != _loadedHomeState)
+        {
+            us.HomeStateForm = null;
+        }
+
+        foreach (UsStateFormSection local in LocalForms)
+        {
+            string key = us.LocalForms.Keys.FirstOrDefault(k => Code(k) == local.State) ?? local.State;
+            if (!us.LocalForms.TryGetValue(key, out UsStateForm? form))
+            {
+                form = new UsStateForm();
+                us.LocalForms[key] = form;
+            }
+
+            local.WriteTo(form);
+        }
     }
 
     #endregion
@@ -1051,7 +1531,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         if (state.Length > 0)
         {
             string name = UsStates.Name(state);
-            if (UsStateForms.For(state).HasIncomeTax)
+            if (HasIncomeTax(state))
             {
                 wanted.Add(($"state:{state}", "{0} income tax".TranslateFormat(name)));
             }
@@ -1150,7 +1630,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
 
     private List<string> SavedAreaIds(bool home) =>
         (home ? HomeAreaChoices : WorkAreaChoices).Where(c => c.IsSelected).Select(c => c.Area.Id)
-            .Concat(home ? _homeHeldIds : _workHeldIds)
+            .Concat(home ? _homeHiddenIds : _workHiddenIds)
             .Distinct()
             .ToList();
 

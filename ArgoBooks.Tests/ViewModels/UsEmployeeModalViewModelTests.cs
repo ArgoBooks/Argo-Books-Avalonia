@@ -1,8 +1,13 @@
+using System.Globalization;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Models.Payroll.Us.Rates;
+using ArgoBooks.Core.Services.Payroll.Us;
 using ArgoBooks.Core.Services.Payroll.Us.Local;
+using ArgoBooks.Core.Services.Payroll.Us.Rates;
+using ArgoBooks.Core.Services.Payroll.Us.States;
 using ArgoBooks.Tests.Services.Payroll.Us;
+using ArgoBooks.Tests.Services.Payroll.Us.Engine;
 using ArgoBooks.ViewModels;
 using Xunit;
 
@@ -10,9 +15,60 @@ namespace ArgoBooks.Tests.ViewModels;
 
 public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
 {
-    private static UsEmployeeModalViewModel Opened()
+    private const string Directory = "https://www.acf.hhs.gov/css/contact-information/state-new-hire-reporting-websites";
+
+    // A made-up certificate for the test edition's California, one field of each kind.
+    private static readonly UsStateFormField[] CaliforniaForm =
+    [
+        new("filingStatus", "Filing status", UsStateFormFieldKind.Choice,
+            [new UsStateFormOption("single", "Single"), new UsStateFormOption("married", "Married"), new UsStateFormOption("headOfHousehold", "Head of household")]),
+        new("allowances", "Allowances", UsStateFormFieldKind.Count, Help: "Line 1"),
+        new("deductions", "Deductions", UsStateFormFieldKind.Money),
+        new("rate", "Rate", UsStateFormFieldKind.Percent),
+        new("blind", "Blind", UsStateFormFieldKind.Toggle),
+    ];
+
+    private static readonly UsStateFormField[] HomeForm =
+    [
+        new("filingStatus", "Filing status", UsStateFormFieldKind.Choice,
+            [new UsStateFormOption("single", "Single"), new UsStateFormOption("married", "Married")]),
+    ];
+
+    private static readonly UsStateFormField[] PhiladelphiaForm =
+    [
+        new("exempt", "Exempt from the wage tax", UsStateFormFieldKind.Toggle),
+    ];
+
+    private CensusHandler _census = new(null);
+
+    /// <summary>The test edition (California, Ohio, Pennsylvania and Texas) with any further states given.</summary>
+    private static UsPayrollRateTable Edition(params UsStateRates[] states)
     {
-        var vm = new UsEmployeeModalViewModel(UsTestPayroll.Areas());
+        UsPayrollRateTable edition = UsTestPayroll.Edition("2026-07");
+        foreach (UsStateRates state in states)
+        {
+            edition.States[state.State] = [state];
+        }
+
+        return edition;
+    }
+
+    private UsEmployeeModalViewModel New(UsPayrollRateTable? edition = null, UsPayrollRateService? rates = null)
+    {
+        rates ??= UsTestPayroll.Rates(edition ?? Edition());
+        return new UsEmployeeModalViewModel(
+            new EditionLocalAreas(rates, UsTestPayroll.AreasDate),
+            rates,
+            UsTestPayroll.AreasDate,
+            new FakeStates(new FormState("CA", CaliforniaForm), new FormState("NJ", HomeForm), new FormState("NY", HomeForm)),
+            new FakeLocals(new FormLocal("PA", PhiladelphiaForm)),
+            new UsCensusGeocoder(_census));
+    }
+
+    private UsEmployeeModalViewModel Opened(UsPayrollRateTable? edition = null, CensusHandler? census = null)
+    {
+        _census = census ?? _census;
+        var vm = New(edition);
         vm.OpenAdd();
         vm.Name = "Dana Smith";
         vm.PayRate = "52000";
@@ -25,6 +81,14 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
         vm.WorkZip = zip;
     }
 
+    private static UsFormFieldRow Field(UsStateFormSection? section, string key) =>
+        Assert.Single(Assert.IsType<UsStateFormSection>(section).Fields, f => f.Key == key);
+
+    private static List<string> Ticked(IEnumerable<UsLocalAreaChoice> choices) =>
+        choices.Where(c => c.IsSelected).Select(c => c.Area.Id).ToList();
+
+    #region Local areas
+
     [Fact]
     public void ZipWithOneAreaSelectsIt()
     {
@@ -33,13 +97,16 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
 
         var choice = Assert.Single(vm.WorkAreaChoices);
         Assert.True(choice.IsSelected);
-        Assert.Equal("Philadelphia 3.44%", choice.Label);
+
+        // The test area's 0.0375 resident and 0.0344 non-resident rates, as percents.
+        Assert.Equal("Philadelphia (3.75% resident, 3.44% non-resident)", choice.Text);
+        Assert.Equal(choice.Text, vm.WorkSingleAreaText);
         Assert.True(vm.ShowWorkAreas);
         Assert.False(vm.ShowWorkAreaList);
     }
 
     [Fact]
-    public void ZipWithSeveralAreasListsThemUnselected()
+    public void ZipWithSeveralAreasListsThemUnselectedWithTheirRates()
     {
         var vm = Opened();
         Work(vm, "OH", "43017");
@@ -48,6 +115,11 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
         Assert.All(vm.WorkAreaChoices, c => Assert.False(c.IsSelected));
         Assert.Equal("This ZIP code covers more than one tax area. Pick theirs, or find it from the address.", vm.WorkAreasNote);
         Assert.True(vm.ShowWorkAreaList);
+
+        // 0.025 both ways, 0.02 both ways, and 0.0075 resident with 0 non-resident.
+        Assert.Equal(
+            ["Columbus (2.5%)", "Dublin (2%)", "Dublin City SD (0.75% resident, 0% non-resident)"],
+            vm.WorkAreaChoices.Select(c => c.Text).ToList());
     }
 
     [Fact]
@@ -94,48 +166,6 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public void FindFromAddressSelectsTheFirstAreaAndSaysItIsComingLater()
-    {
-        var vm = Opened();
-        Work(vm, "OH", "43017");
-
-        vm.FindWorkAreaFromAddressCommand.Execute(null);
-
-        Assert.True(vm.WorkAreaChoices[0].IsSelected);
-        Assert.Equal("Address lookup arrives with the tax engine.", vm.WorkAreasNote);
-    }
-
-    [Fact]
-    public void NewHireNoteNamesTheStateAndLinksToItsPage()
-    {
-        var vm = Opened();
-        Work(vm, "PA", string.Empty);
-
-        Assert.True(vm.ShowNewHireNote);
-        Assert.Equal("Report new hires to Pennsylvania within 20 days.", vm.NewHireNote);
-        const string directory = "https://www.acf.hhs.gov/css/contact-information/state-new-hire-reporting-websites";
-        Assert.Equal(directory, vm.NewHireLink);
-
-        vm.WorkState = "CA";
-        Assert.Equal(directory, vm.NewHireLink);
-        vm.WorkState = "TX";
-        Assert.Equal(directory, vm.NewHireLink);
-    }
-
-    [Fact]
-    public void CertificateTickShowsOnlyWhenHomeStateDiffers()
-    {
-        var vm = Opened();
-        Work(vm, "PA", "19103");
-        vm.HomeState = "PA";
-        Assert.False(vm.ShowHomeCertificate);
-
-        vm.HomeState = "NJ";
-        Assert.True(vm.ShowHomeCertificate);
-        Assert.Equal("They gave you New Jersey's exemption certificate", vm.HomeCertificateText);
-    }
-
-    [Fact]
     public void EditingKeepsTheTabsThisFormDoesNotOwn()
     {
         var vm = Opened();
@@ -156,7 +186,7 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public void EditingWithNoTablesKeepsTheSavedAreas()
+    public void EditingWithNoTablesKeepsTheSavedAreasWithoutCallingThemChanged()
     {
         var vm = Opened();
         Work(vm, "PA", "19103");
@@ -165,14 +195,28 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
         vm.SaveCommand.Execute(null);
         Employee saved = Company.Employees.Single();
 
-        var bare = new UsEmployeeModalViewModel(new EditionLocalAreas(UsTestPayroll.Rates(Array.Empty<UsPayrollRateTable>()), UsTestPayroll.AreasDate));
+        var bare = New(rates: UsTestPayroll.Rates(Array.Empty<UsPayrollRateTable>()));
         bare.OpenEdit(saved);
         Assert.Empty(bare.WorkAreaChoices);
+        Assert.Empty(bare.HomeAreaChoices);
         bare.Name = "Dana Jones";
         bare.SaveCommand.Execute(null);
 
         Assert.Equal(["PA-510101"], saved.Us!.WorkLocalAreaIds);
         Assert.Equal(["PA-510101"], saved.Us.HomeLocalAreaIds);
+    }
+
+    /// <summary>The test edition with Philadelphia retired and a new Philadelphia area in its place.</summary>
+    private static UsPayrollRateTable PhiladelphiaRenumbered()
+    {
+        UsPayrollRateTable edition = Edition();
+        edition.Area("PA-510101")!.Retired = true;
+        edition.LocalAreas.Add(new UsLocalAreaRates
+        {
+            Id = "PA-510102", State = "PA", Name = "Philadelphia", ResidentRate = 0.0374m, NonresidentRate = 0.0343m, CollectorId = "PA-PHILA",
+        });
+        edition.Zips["19103"] = ["PA-510101", "PA-510102"];
+        return edition;
     }
 
     [Fact]
@@ -183,29 +227,236 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
         vm.SaveCommand.Execute(null);
         Employee saved = Company.Employees.Single();
 
-        UsPayrollRateTable edition = UsTestPayroll.Edition("2026-07");
-        edition.Area("PA-510101")!.Retired = true;
-        edition.LocalAreas.Add(new UsLocalAreaRates
-        {
-            Id = "PA-510102", State = "PA", Name = "Philadelphia", ResidentRate = 0.0374m, NonresidentRate = 0.0343m, CollectorId = "PA-PHILA",
-        });
-        edition.Zips["19103"] = ["PA-510101", "PA-510102"];
-        var changed = new UsEmployeeModalViewModel(new EditionLocalAreas(UsTestPayroll.Rates(edition), UsTestPayroll.AreasDate));
-
+        var changed = New(PhiladelphiaRenumbered());
         changed.OpenEdit(saved);
-        UsLocalAreaChoice replacement = Assert.Single(changed.WorkAreaChoices);
+
+        UsLocalAreaChoice old = Assert.Single(changed.WorkAreaChoices, c => c.IsChanged);
+        Assert.Equal("PA-510101", old.Area.Id);
+        Assert.True(old.IsSelected);
+        Assert.Equal("This tax area changed. Pick it again.", old.ChangedNote);
+        UsLocalAreaChoice replacement = Assert.Single(changed.WorkAreaChoices, c => !c.IsChanged);
         Assert.Equal("PA-510102", replacement.Area.Id);
         Assert.False(replacement.IsSelected);
+        Assert.Equal(string.Empty, replacement.ChangedNote);
         Assert.True(changed.ShowWorkAreaList);
+
         changed.Name = "Dana Jones";
         changed.SaveCommand.Execute(null);
         Assert.Equal(["PA-510101"], saved.Us!.WorkLocalAreaIds);
 
         changed.OpenEdit(saved);
-        changed.WorkAreaChoices.Single().IsSelected = true;
+        changed.WorkAreaChoices.Single(c => !c.IsChanged).IsSelected = true;
+        Assert.False(changed.WorkAreaChoices.Single(c => c.IsChanged).IsSelected);
         changed.SaveCommand.Execute(null);
         Assert.Equal(["PA-510102"], saved.Us.WorkLocalAreaIds);
     }
+
+    [Fact]
+    public void AChangedAreaStaysInViewWhenTheNewZipHasNoLocalTax()
+    {
+        var vm = Opened();
+        Work(vm, "PA", "19103");
+        vm.SaveCommand.Execute(null);
+        Employee saved = Company.Employees.Single();
+
+        var changed = New(PhiladelphiaRenumbered());
+        changed.OpenEdit(saved);
+        Work(changed, "TX", "75201");
+
+        UsLocalAreaChoice old = Assert.Single(changed.WorkAreaChoices);
+        Assert.True(old.IsChanged);
+        Assert.True(old.IsSelected);
+        Assert.Equal("This tax area changed. Pick it again.", old.ChangedNote);
+        Assert.True(changed.ShowWorkAreas);
+        Assert.True(changed.ShowWorkAreaList);
+
+        changed.SaveCommand.Execute(null);
+        Assert.Equal(["PA-510101"], saved.Us!.WorkLocalAreaIds);
+    }
+
+    [Fact]
+    public void UntickingOneBoxKeepsTheOtherChangedAreas()
+    {
+        var vm = Opened();
+        Work(vm, "OH", "43017");
+        vm.WorkAreaChoices.Single(c => c.Area.Id == "OH-22694").IsSelected = true;
+        vm.SaveCommand.Execute(null);
+        Employee saved = Company.Employees.Single();
+        saved.Us!.WorkLocalAreaIds = ["OH-22694", "OH-OLD-1", "OH-OLD-2"];
+
+        vm.OpenEdit(saved);
+        Assert.Equal(["OH-OLD-1", "OH-OLD-2"], vm.WorkAreaChoices.Where(c => c.IsChanged).Select(c => c.Text).ToList());
+        Assert.Equal(["OH-OLD-1", "OH-OLD-2", "OH-22694"], Ticked(vm.WorkAreaChoices));
+
+        vm.WorkAreaChoices.Single(c => c.Area.Id == "OH-22694").IsSelected = false;
+        Assert.Equal(["OH-OLD-1", "OH-OLD-2"], Ticked(vm.WorkAreaChoices));
+
+        vm.WorkAreaChoices.Single(c => c.Area.Id == "OH-OLD-1").IsSelected = false;
+        Assert.Equal(["OH-OLD-2"], Ticked(vm.WorkAreaChoices));
+
+        vm.SaveCommand.Execute(null);
+        Assert.Equal(["OH-OLD-2"], saved.Us.WorkLocalAreaIds);
+    }
+
+    #endregion
+
+    #region Find from address
+
+    /// <summary>The test edition, with the recorded Dublin City School District GEOID mapped to its made-up Dublin City SD area.</summary>
+    private static UsPayrollRateTable DublinMapped()
+    {
+        UsPayrollRateTable edition = Edition();
+        edition.Census["unsd:3904702"] = ["OH-SD-2502"];
+        return edition;
+    }
+
+    [Fact]
+    public async Task FindFromAddressPicksTheAreasTheCensusBureauPlacesTheAddressIn()
+    {
+        var census = new CensusHandler(CensusResponses.SawmillRoad);
+        var vm = Opened(DublinMapped(), census);
+        vm.WorkStreet = "6000 Sawmill Rd";
+        vm.WorkCity = "Dublin";
+        Work(vm, "OH", "43017");
+        vm.WorkAreaChoices.Single(c => c.Area.Id == "OH-22694").IsSelected = true;
+        Assert.Empty(census.Requests);
+
+        await vm.FindWorkAreaFromAddressCommand.ExecuteAsync(null);
+
+        Uri sent = Assert.Single(census.Requests);
+        Assert.Contains("street=6000%20Sawmill%20Rd&city=Dublin&state=OH&zip=43017", sent.Query);
+
+        // The recorded match is Columbus city (place 3918000) and the Dublin City School District (unsd 3904702), not Dublin city.
+        Assert.Equal(["OH-18000", "OH-SD-2502"], Ticked(vm.WorkAreaChoices));
+        Assert.Equal(string.Empty, vm.WorkAreasNote);
+
+        vm.SaveCommand.Execute(null);
+        Assert.Equal(["OH-18000", "OH-SD-2502"], Company.Employees.Single().Us!.WorkLocalAreaIds);
+    }
+
+    [Fact]
+    public async Task FindFromAddressAddsAnAreaTheZipListLacks()
+    {
+        var census = new CensusHandler(CensusResponses.SawmillRoad);
+        var vm = Opened(DublinMapped(), census);
+        Work(vm, "OH", "43017");
+        vm.HomeStreet = "6000 Sawmill Rd";
+        vm.HomeCity = "Columbus";
+        vm.HomeState = "OH";
+        vm.HomeZip = "43215";
+        Assert.Equal(["OH-18000"], Ticked(vm.HomeAreaChoices));
+
+        await vm.FindHomeAreaFromAddressCommand.ExecuteAsync(null);
+
+        Assert.Equal(["OH-18000", "OH-SD-2502"], Ticked(vm.HomeAreaChoices));
+        Assert.True(vm.ShowHomeAreaList);
+        vm.SaveCommand.Execute(null);
+        Employee saved = Company.Employees.Single();
+        Assert.Equal(["OH-18000", "OH-SD-2502"], saved.Us!.HomeLocalAreaIds);
+
+        vm.OpenEdit(saved);
+        Assert.Equal(["OH-18000", "OH-SD-2502"], Ticked(vm.HomeAreaChoices));
+        Assert.DoesNotContain(vm.HomeAreaChoices, c => c.IsChanged);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task FindFromAddressWithNoMatchOrNoNetworkLeavesTheList(bool offline)
+    {
+        var vm = Opened(DublinMapped(), new CensusHandler(offline ? null : CensusResponses.NoMatch));
+        vm.WorkStreet = "99999 Nowhere Lane";
+        Work(vm, "OH", "43017");
+        vm.WorkAreaChoices.Single(c => c.Area.Id == "OH-22694").IsSelected = true;
+
+        await vm.FindWorkAreaFromAddressCommand.ExecuteAsync(null);
+
+        Assert.Equal(["OH-22694"], Ticked(vm.WorkAreaChoices));
+        Assert.Equal(3, vm.WorkAreaChoices.Count);
+        Assert.Equal("The Census Bureau couldn't match this address. Pick the area from the list.", vm.WorkAreasNote);
+    }
+
+    [Fact]
+    public async Task FindFromAddressInNoKnownAreaLeavesTheList()
+    {
+        UsPayrollRateTable edition = Edition();
+        edition.Census.Clear();
+        var vm = Opened(edition, new CensusHandler(CensusResponses.SawmillRoad));
+        vm.WorkStreet = "6000 Sawmill Rd";
+        Work(vm, "OH", "43017");
+        vm.WorkAreaChoices.Single(c => c.Area.Id == "OH-22694").IsSelected = true;
+
+        await vm.FindWorkAreaFromAddressCommand.ExecuteAsync(null);
+
+        Assert.Equal(["OH-22694"], Ticked(vm.WorkAreaChoices));
+        Assert.Equal("No local tax area covers this address. Check the list.", vm.WorkAreasNote);
+    }
+
+    [Fact]
+    public void OnlyTheButtonSendsAnAddressToTheCensusBureau()
+    {
+        var census = new CensusHandler(CensusResponses.SawmillRoad);
+        var vm = Opened(DublinMapped(), census);
+        vm.WorkStreet = "6000 Sawmill Rd";
+        vm.WorkCity = "Dublin";
+        Work(vm, "OH", "43017");
+        vm.HomeStreet = "6000 Sawmill Rd";
+        vm.HomeState = "OH";
+        vm.HomeZip = "43017";
+        vm.WorkAreaChoices[0].IsSelected = true;
+        vm.SaveCommand.Execute(null);
+        vm.OpenEdit(Company.Employees.Single());
+
+        Assert.Empty(census.Requests);
+    }
+
+    #endregion
+
+    #region New hire and certificate notes
+
+    [Fact]
+    public void NewHireNoteUsesTheWorkStatesPageAndDays()
+    {
+        // California's DE 44 (2026), page 2: report new hires to the New Employee Registry within 20 calendar days.
+        UsStateRates california = UsEngineTestData.State("CA");
+        california.NewHire = new UsNewHire { Url = "https://edd.ca.gov/en/payroll_taxes/new_hire_reporting", Days = 20 };
+
+        // A made-up 7 days and no page, to show both come from the state's file.
+        UsStateRates ohio = UsEngineTestData.State("OH");
+        ohio.NewHire = new UsNewHire { Url = string.Empty, Days = 7 };
+
+        var vm = Opened(Edition(california, ohio));
+        Work(vm, "CA", string.Empty);
+        Assert.True(vm.ShowNewHireNote);
+        Assert.Equal("Report new hires to California within 20 days.", vm.NewHireNote);
+        Assert.Equal("https://edd.ca.gov/en/payroll_taxes/new_hire_reporting", vm.NewHireLink);
+
+        vm.WorkState = "OH";
+        Assert.Equal("Report new hires to Ohio within 7 days.", vm.NewHireNote);
+        Assert.Equal(Directory, vm.NewHireLink);
+
+        vm.WorkState = "NV";
+        Assert.Equal("Report new hires to Nevada within 20 days.", vm.NewHireNote);
+        Assert.Equal(Directory, vm.NewHireLink);
+    }
+
+    [Fact]
+    public void CertificateTickNamesTheWorkStatesCertificate()
+    {
+        var vm = Opened();
+        Work(vm, "PA", "19103");
+        vm.HomeState = "PA";
+        Assert.False(vm.ShowHomeCertificate);
+
+        // REV-415, page 10: a New Jersey resident files the REV-419 with the Pennsylvania employer.
+        vm.HomeState = "NJ";
+        Assert.True(vm.ShowHomeCertificate);
+        Assert.Equal("They gave you Pennsylvania's exemption certificate", vm.HomeCertificateText);
+    }
+
+    #endregion
+
+    #region Federal W-4
 
     [Fact]
     public void W4RoundTrips()
@@ -242,21 +493,280 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public void NoIncomeTaxStateHidesStateFields()
+    public void HiddenW4PanelIsNotValidated()
     {
         var vm = Opened();
         Work(vm, "TX", "75201");
-        Assert.False(vm.ShowStateFormFields);
-        Assert.Equal("Texas has no state income tax.", vm.StateNote);
+        vm.W4Allowances = "abc";
+        vm.SaveCommand.Execute(null);
 
-        Work(vm, "CA", "90001");
-        Assert.True(vm.ShowStateFormFields);
-        Assert.Equal(3, vm.StateFilingStatusOptions.Count);
-
-        Work(vm, "UT", "84101");
-        Assert.False(vm.ShowStateFormFields);
-        Assert.Equal("Utah uses the federal W-4.", vm.StateNote);
+        Assert.Single(Company.Employees);
     }
+
+    #endregion
+
+    #region State certificates
+
+    [Fact]
+    public void TheWorkStatesCertificateIsDrawnFromItsFields()
+    {
+        var vm = Opened();
+        Work(vm, "CA", "90001");
+
+        UsStateFormSection form = Assert.IsType<UsStateFormSection>(vm.WorkStateForm);
+        Assert.Equal("CA", form.State);
+        Assert.Equal("California withholding form", form.Title);
+        Assert.Equal(string.Empty, form.Note);
+        Assert.True(form.HasCommonFields);
+        Assert.Equal(["filingStatus", "allowances", "deductions", "rate", "blind"], form.Fields.Select(f => f.Key).ToList());
+
+        UsFormFieldRow status = Field(form, "filingStatus");
+        Assert.True(status.IsChoice);
+        Assert.Equal(["Single", "Married", "Head of household"], status.Options);
+        Assert.Equal(0, status.SelectedIndex);
+
+        UsFormFieldRow allowances = Field(form, "allowances");
+        Assert.True(allowances.IsNumber);
+        Assert.Equal("Allowances", allowances.Label);
+        Assert.Equal("Line 1", allowances.Help);
+        Assert.True(Field(form, "deductions").IsNumber);
+        Assert.True(Field(form, "rate").IsNumber);
+        Assert.True(Field(form, "blind").IsToggle);
+        Assert.Null(vm.HomeStateForm);
+    }
+
+    [Fact]
+    public void CertificateFieldsSaveAsInvariantTextAndLoadBack()
+    {
+        var vm = Opened();
+        Work(vm, "CA", "90001");
+        UsStateFormSection form = vm.WorkStateForm!;
+        Field(form, "filingStatus").SelectedIndex = 2;
+        Field(form, "allowances").Text = "2";
+        Field(form, "deductions").Text = "1,500.50";
+        Field(form, "rate").Text = "1.5";
+        Field(form, "blind").IsOn = true;
+        form.AdditionalWithholding = "25";
+        vm.SaveCommand.Execute(null);
+
+        UsStateForm saved = Company.Employees.Single().Us!.StateForm;
+        Assert.Equal("headOfHousehold", saved.Fields["filingStatus"]);
+        Assert.Equal("2", saved.Fields["allowances"]);
+        Assert.Equal("1500.5", saved.Fields["deductions"]);
+        Assert.Equal("1.5", saved.Fields["rate"]);
+        Assert.Equal("true", saved.Fields["blind"]);
+        Assert.Equal(25m, saved.AdditionalWithholding);
+        Assert.False(saved.Exempt);
+
+        vm.OpenEdit(Company.Employees.Single());
+        form = vm.WorkStateForm!;
+        Assert.Equal(2, Field(form, "filingStatus").SelectedIndex);
+        Assert.Equal("2", Field(form, "allowances").Text);
+        Assert.Equal("1500.5", Field(form, "deductions").Text);
+        Assert.Equal("1.5", Field(form, "rate").Text);
+        Assert.True(Field(form, "blind").IsOn);
+        Assert.Equal("25", form.AdditionalWithholding);
+        Assert.False(vm.HasChanges);
+
+        Field(form, "rate").Text = "2";
+        Assert.True(vm.HasChanges);
+    }
+
+    [Fact]
+    public void NumbersTypedInAnotherCultureSaveAsInvariantNumbers()
+    {
+        CultureInfo before = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo("de-DE");
+            var vm = Opened();
+            Work(vm, "CA", "90001");
+            Field(vm.WorkStateForm, "deductions").Text = "1.234,5";
+            Field(vm.WorkStateForm, "rate").Text = "1,5";
+            vm.SaveCommand.Execute(null);
+
+            UsStateForm saved = Company.Employees.Single().Us!.StateForm;
+            Assert.Equal("1234.5", saved.Fields["deductions"]);
+            Assert.Equal("1.5", saved.Fields["rate"]);
+            Assert.Equal(1234.5m, saved.Number("deductions"));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = before;
+        }
+    }
+
+    [Theory]
+    [InlineData("allowances", "2.5", "Enter a whole number of 0 or more.")]
+    [InlineData("deductions", "-5", "Enter an amount of 0 or more.")]
+    [InlineData("rate", "150", "A percent cannot be more than 100.")]
+    public void BadCertificateNumbersStopTheSaveOnTheTaxFormsTab(string key, string text, string error)
+    {
+        var vm = Opened();
+        Work(vm, "CA", "90001");
+        Field(vm.WorkStateForm, key).Text = text;
+
+        vm.SaveCommand.Execute(null);
+
+        Assert.Empty(Company.Employees);
+        Assert.Equal(1, vm.SelectedTabIndex);
+        Assert.Equal(error, vm.TaxFormsError);
+    }
+
+    [Fact]
+    public void NoIncomeTaxStateHasNoCertificate()
+    {
+        var vm = Opened();
+        Work(vm, "TX", "75201");
+
+        UsStateFormSection form = Assert.IsType<UsStateFormSection>(vm.WorkStateForm);
+        Assert.Equal("Texas has no state income tax.", form.Note);
+        Assert.Empty(form.Fields);
+        Assert.False(form.HasCommonFields);
+    }
+
+    [Fact]
+    public void AFederalW4StateSaysSoAndKeepsTheCommonBoxes()
+    {
+        UsStateRates utah = UsEngineTestData.State("UT");
+        utah.UsesFederalW4 = true;
+        var vm = Opened(Edition(utah));
+        Work(vm, "UT", "84101");
+
+        UsStateFormSection form = Assert.IsType<UsStateFormSection>(vm.WorkStateForm);
+        Assert.Equal("Utah uses the federal W-4.", form.Note);
+        Assert.Empty(form.Fields);
+        Assert.True(form.HasCommonFields);
+
+        form.AdditionalWithholding = "10";
+        form.Exempt = true;
+        vm.SaveCommand.Execute(null);
+        UsStateForm saved = Company.Employees.Single().Us!.StateForm;
+        Assert.Equal(10m, saved.AdditionalWithholding);
+        Assert.True(saved.Exempt);
+    }
+
+    [Fact]
+    public void NoWorkStateMeansNoCertificate()
+    {
+        var vm = Opened();
+        Work(vm, string.Empty, string.Empty);
+
+        Assert.Null(vm.WorkStateForm);
+    }
+
+    [Fact]
+    public void MovingToAnotherStateStartsAFreshCertificate()
+    {
+        var vm = Opened();
+        Work(vm, "CA", "90001");
+        Field(vm.WorkStateForm, "allowances").Text = "3";
+        vm.WorkStateForm!.AdditionalWithholding = "15";
+        vm.SaveCommand.Execute(null);
+        Employee saved = Company.Employees.Single();
+
+        vm.OpenEdit(saved);
+        Work(vm, "OH", "43215");
+        Assert.Equal(string.Empty, vm.WorkStateForm!.AdditionalWithholding);
+        vm.SaveCommand.Execute(null);
+
+        Assert.Empty(saved.Us!.StateForm.Fields);
+        Assert.Equal(0m, saved.Us.StateForm.AdditionalWithholding);
+    }
+
+    [Fact]
+    public void ReciprocityAddsTheHomeStatesCertificate()
+    {
+        // REV-415, page 10: Pennsylvania and New Jersey have a reciprocal agreement.
+        UsStateRates newJersey = UsEngineTestData.State("NJ");
+        newJersey.Reciprocity = ["PA"];
+        var vm = Opened(Edition(newJersey));
+        Work(vm, "PA", "19103");
+        vm.HomeState = "NJ";
+        Assert.Null(vm.HomeStateForm);
+
+        vm.HomeStateCertificateFiled = true;
+        UsStateFormSection home = Assert.IsType<UsStateFormSection>(vm.HomeStateForm);
+        Assert.Equal("NJ", home.State);
+        Assert.Equal("New Jersey withholding form", home.Title);
+        Assert.Equal("New Jersey withholds for them instead of Pennsylvania.", home.Note);
+        Assert.True(home.HasCommonFields);
+        Field(home, "filingStatus").SelectedIndex = 1;
+        home.AdditionalWithholding = "10";
+        vm.SaveCommand.Execute(null);
+
+        Employee saved = Company.Employees.Single();
+        UsStateForm filed = Assert.IsType<UsStateForm>(saved.Us!.HomeStateForm);
+        Assert.Equal("married", filed.Fields["filingStatus"]);
+        Assert.Equal(10m, filed.AdditionalWithholding);
+
+        vm.OpenEdit(saved);
+        Assert.Equal(1, Field(vm.HomeStateForm, "filingStatus").SelectedIndex);
+        Assert.Equal("10", vm.HomeStateForm!.AdditionalWithholding);
+
+        vm.HomeStateCertificateFiled = false;
+        Assert.Null(vm.HomeStateForm);
+    }
+
+    [Fact]
+    public void ResidentCreditAddsTheHomeStatesCertificateOnceTheCompanyIsRegisteredThere()
+    {
+        // A made-up resident credit for the test's New York.
+        UsStateRates newYork = UsEngineTestData.State("NY");
+        newYork.ResidentCredit = true;
+        var vm = Opened(Edition(newYork));
+        Work(vm, "PA", "19103");
+        vm.HomeState = "NY";
+        Assert.Null(vm.HomeStateForm);
+
+        Company.Settings.Company.UsPayroll = new UsPayrollSetup { States = [new UsStateAccount { State = "NY" }] };
+        vm.HomeState = string.Empty;
+        vm.HomeState = "NY";
+
+        UsStateFormSection home = Assert.IsType<UsStateFormSection>(vm.HomeStateForm);
+        Assert.Equal("New York withholds the part of its tax above Pennsylvania's.", home.Note);
+    }
+
+    [Fact]
+    public void AHomeStateNeitherRuleCoversHasNoCertificate()
+    {
+        var vm = Opened();
+        Work(vm, "PA", "19103");
+        vm.HomeState = "OH";
+        vm.HomeStateCertificateFiled = true;
+
+        Assert.Null(vm.HomeStateForm);
+        vm.SaveCommand.Execute(null);
+        Assert.Null(Company.Employees.Single().Us!.HomeStateForm);
+    }
+
+    [Fact]
+    public void ALocalCertificateIsDrawnForEachStateOfTheChosenAreas()
+    {
+        var vm = Opened();
+        Work(vm, "PA", "19103");
+
+        UsStateFormSection local = Assert.Single(vm.LocalForms);
+        Assert.Equal("PA", local.State);
+        Assert.Equal("Pennsylvania local tax form", local.Title);
+        Assert.False(local.HasCommonFields);
+        Field(local, "exempt").IsOn = true;
+        vm.SaveCommand.Execute(null);
+
+        Employee saved = Company.Employees.Single();
+        Assert.True(saved.Us!.LocalForms["PA"].Toggle("exempt"));
+
+        vm.OpenEdit(saved);
+        Assert.True(Field(Assert.Single(vm.LocalForms), "exempt").IsOn);
+
+        // Ohio's areas have no local class with a certificate in this test.
+        Work(vm, "OH", "43215");
+        Assert.Empty(vm.LocalForms);
+    }
+
+    #endregion
+
+    #region Deductions and flags
 
     [Fact]
     public void RetirementPlanTicksWithFourOhOneK()
@@ -288,6 +798,72 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
         Assert.True(saved.IsPercentOfGross);
         Assert.True(Company.Employees.Single().Us!.RetirementPlan);
     }
+
+    [Fact]
+    public void EachHsaDeductionKeepsItsCoverage()
+    {
+        var vm = Opened();
+        Work(vm, "PA", "19103");
+        vm.AddDeductionCommand.Execute(null);
+        UsDeductionRow row = vm.DeductionRows[0];
+        Assert.False(row.IsHsa);
+
+        row.Kind = UsDeductionKind.Hsa;
+        Assert.True(row.IsHsa);
+        Assert.Equal(["Self-only", "Family"], row.CoverageChoices);
+        Assert.Equal(UsHsaCoverage.SelfOnly, row.HsaCoverage);
+        row.CoverageIndex = 1;
+        row.AmountModeIndex = 1;
+        row.Amount = "100";
+        vm.SaveCommand.Execute(null);
+
+        Employee saved = Company.Employees.Single();
+        Assert.Equal(UsHsaCoverage.Family, Assert.Single(saved.Us!.Deductions).HsaCoverage);
+
+        vm.OpenEdit(saved);
+        Assert.Equal(UsHsaCoverage.Family, vm.DeductionRows[0].HsaCoverage);
+        Assert.Equal(1, vm.DeductionRows[0].CoverageIndex);
+        vm.Name = "Dana Jones";
+        vm.SaveCommand.Execute(null);
+        Assert.Equal(UsHsaCoverage.Family, Assert.Single(saved.Us.Deductions).HsaCoverage);
+    }
+
+    [Fact]
+    public void Age55OrOlderSavesAndMeansFiftyOrOlderToo()
+    {
+        var vm = Opened();
+        Work(vm, "PA", "19103");
+        vm.Age55OrOlder = true;
+        Assert.True(vm.Age50OrOlder);
+        vm.SaveCommand.Execute(null);
+
+        Employee saved = Company.Employees.Single();
+        Assert.True(saved.Us!.Age55OrOlder);
+        Assert.True(saved.Us.Age50OrOlder);
+
+        vm.OpenEdit(saved);
+        Assert.True(vm.Age55OrOlder);
+        vm.Age50OrOlder = false;
+        Assert.False(vm.Age55OrOlder);
+    }
+
+    [Fact]
+    public void EarlierRowsFollowTheTablesIncomeTax()
+    {
+        var vm = Opened();
+        vm.SelectedTabIndex = 4;
+        Work(vm, "TX", "75201");
+        List<string> codes = vm.EarlierTaxRows.Select(r => r.Code).ToList();
+        Assert.DoesNotContain("state:TX", codes);
+        Assert.Contains("sui:TX", codes);
+
+        Work(vm, "CA", "90001");
+        Assert.Contains("state:CA", vm.EarlierTaxRows.Select(r => r.Code));
+    }
+
+    #endregion
+
+    #region Sick leave
 
     [Fact]
     public void SickLeaveOffSavesNull()
@@ -338,14 +914,29 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
         Assert.Equal(2m, Company.Employees.Single().Us!.SickLeave!.HoursEarned);
     }
 
-    [Fact]
-    public void HiddenW4PanelIsNotValidated()
-    {
-        var vm = Opened();
-        Work(vm, "TX", "75201");
-        vm.W4Allowances = "abc";
-        vm.SaveCommand.Execute(null);
+    #endregion
 
-        Assert.Single(Company.Employees);
+    /// <summary>A state class that only draws a certificate.</summary>
+    private sealed class FormState(string state, IReadOnlyList<UsStateFormField> fields) : IUsStateWithholding
+    {
+        public string State => state;
+
+        public bool IsImplemented => true;
+
+        public IReadOnlyList<UsStateFormField> FormFields => fields;
+
+        public decimal Withhold(UsStateWithholdingInput input) => 0m;
+    }
+
+    /// <summary>A local tax class that only draws a certificate.</summary>
+    private sealed class FormLocal(string state, IReadOnlyList<UsStateFormField> fields) : IUsLocalTax
+    {
+        public string State => state;
+
+        public bool IsImplemented => true;
+
+        public IReadOnlyList<UsStateFormField> FormFields => fields;
+
+        public IReadOnlyList<UsTaxLine> Calculate(UsLocalTaxInput input) => [];
     }
 }

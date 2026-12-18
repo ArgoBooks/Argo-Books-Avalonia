@@ -14,6 +14,63 @@
         <vm:UsEmployeeModalViewModel />
     </Design.DataContext>
 
+    <UserControl.Resources>
+        <DataTemplate x:Key="AreaChoiceTemplate" x:DataType="vm:UsLocalAreaChoice">
+            <StackPanel Spacing="2">
+                <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" Content="{Binding Text}" />
+                <TextBlock Text="{Binding ChangedNote}" FontSize="12" TextWrapping="Wrap" Margin="28,0,0,4"
+                           Foreground="{DynamicResource WarningTextBrush}"
+                           IsVisible="{Binding IsChanged}" />
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- A state's withholding form or a state's local tax form, drawn from the fields its tax class declares. -->
+        <DataTemplate x:Key="CertificateTemplate" x:DataType="vm:UsStateFormSection">
+            <StackPanel Spacing="12">
+                <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                <TextBlock Text="{Binding Note}" FontSize="13" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           IsVisible="{Binding HasNote}" />
+                <ItemsControl ItemsSource="{Binding Fields}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="12" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="vm:UsFormFieldRow">
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="{Binding Label}" FontSize="13" FontWeight="Medium" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           IsVisible="{Binding !IsToggle}" />
+                                <ComboBox ItemsSource="{Binding Options}" SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}"
+                                          Classes="form-combobox" HorizontalAlignment="Stretch"
+                                          IsVisible="{Binding IsChoice}" />
+                                <TextBox Text="{Binding Text, Mode=TwoWay}" Classes="form-input"
+                                         PlaceholderText="{Binding Placeholder}" MaxLength="16"
+                                         IsVisible="{Binding IsNumber}" />
+                                <CheckBox IsChecked="{Binding IsOn, Mode=TwoWay}" Content="{Binding Label}"
+                                          IsVisible="{Binding IsToggle}" />
+                                <TextBlock Text="{Binding Help}" FontSize="12" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextTertiaryBrush}"
+                                           IsVisible="{Binding HasHelp}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel Spacing="12" IsVisible="{Binding HasCommonFields}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="{loc:Loc 'Additional withholding each pay ($)'}" FontSize="13" FontWeight="Medium"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBox Text="{Binding AdditionalWithholding, Mode=TwoWay}" Classes="form-input" PlaceholderText="0.00" MaxLength="16" />
+                    </StackPanel>
+                    <CheckBox IsChecked="{Binding Exempt, Mode=TwoWay}" Content="{loc:Loc 'Exempt from state income tax withholding'}" />
+                </StackPanel>
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
     <Panel>
         <controls:ModalOverlay IsOpen="{Binding IsOpen}"
                                ClosingCommand="{Binding RequestCloseCommand}">
@@ -124,17 +181,17 @@
                                 <StackPanel Spacing="8" IsVisible="{Binding ShowWorkAreas}">
                                     <TextBlock Text="{loc:Loc 'Local tax where they work'}" FontSize="13" FontWeight="Medium"
                                                Foreground="{DynamicResource TextSecondaryBrush}" />
-                                    <TextBlock Text="{Binding WorkSingleAreaText}" FontSize="14"
-                                               Foreground="{DynamicResource TextPrimaryBrush}"
-                                               IsVisible="{Binding WorkSingleAreaText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                                    <Grid ColumnDefinitions="*,16,Auto" IsVisible="{Binding ShowWorkAreaList}">
-                                        <ItemsControl Grid.Column="0" ItemsSource="{Binding WorkAreaChoices}">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate DataType="vm:UsLocalAreaChoice">
-                                                    <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" Content="{Binding Label}" />
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
+                                    <Grid ColumnDefinitions="*,16,Auto">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Text="{Binding WorkSingleAreaText}" FontSize="14" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                                       IsVisible="{Binding WorkSingleAreaText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                            <ItemsControl ItemsSource="{Binding WorkAreaChoices}" ItemTemplate="{StaticResource AreaChoiceTemplate}"
+                                                          IsVisible="{Binding ShowWorkAreaList}" />
+                                            <TextBlock Text="{Binding WorkAreasNote}" FontSize="12" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextTertiaryBrush}"
+                                                       IsVisible="{Binding WorkAreasNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
                                         <StackPanel Grid.Column="2" Spacing="4" MaxWidth="200" VerticalAlignment="Top">
                                             <Button Classes="secondary-button" Content="{loc:Loc 'Find from address'}"
                                                     Command="{Binding FindWorkAreaFromAddressCommand}" />
@@ -143,9 +200,6 @@
                                                        Foreground="{DynamicResource TextTertiaryBrush}" />
                                         </StackPanel>
                                     </Grid>
-                                    <TextBlock Text="{Binding WorkAreasNote}" FontSize="12" TextWrapping="Wrap"
-                                               Foreground="{DynamicResource TextTertiaryBrush}"
-                                               IsVisible="{Binding WorkAreasNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
 
                                     </StackPanel>
@@ -163,17 +217,17 @@
                                 <StackPanel Spacing="8" IsVisible="{Binding ShowHomeAreas}">
                                     <TextBlock Text="{loc:Loc 'Local tax where they live'}" FontSize="13" FontWeight="Medium"
                                                Foreground="{DynamicResource TextSecondaryBrush}" />
-                                    <TextBlock Text="{Binding HomeSingleAreaText}" FontSize="14"
-                                               Foreground="{DynamicResource TextPrimaryBrush}"
-                                               IsVisible="{Binding HomeSingleAreaText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                                    <Grid ColumnDefinitions="*,16,Auto" IsVisible="{Binding ShowHomeAreaList}">
-                                        <ItemsControl Grid.Column="0" ItemsSource="{Binding HomeAreaChoices}">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate DataType="vm:UsLocalAreaChoice">
-                                                    <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" Content="{Binding Label}" />
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
+                                    <Grid ColumnDefinitions="*,16,Auto">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Text="{Binding HomeSingleAreaText}" FontSize="14" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                                       IsVisible="{Binding HomeSingleAreaText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                            <ItemsControl ItemsSource="{Binding HomeAreaChoices}" ItemTemplate="{StaticResource AreaChoiceTemplate}"
+                                                          IsVisible="{Binding ShowHomeAreaList}" />
+                                            <TextBlock Text="{Binding HomeAreasNote}" FontSize="12" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextTertiaryBrush}"
+                                                       IsVisible="{Binding HomeAreasNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
                                         <StackPanel Grid.Column="2" Spacing="4" MaxWidth="200" VerticalAlignment="Top">
                                             <Button Classes="secondary-button" Content="{loc:Loc 'Find from address'}"
                                                     Command="{Binding FindHomeAreaFromAddressCommand}" />
@@ -182,9 +236,6 @@
                                                        Foreground="{DynamicResource TextTertiaryBrush}" />
                                         </StackPanel>
                                     </Grid>
-                                    <TextBlock Text="{Binding HomeAreasNote}" FontSize="12" TextWrapping="Wrap"
-                                               Foreground="{DynamicResource TextTertiaryBrush}"
-                                               IsVisible="{Binding HomeAreasNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
 
                                         <StackPanel Spacing="4" IsVisible="{Binding ShowHomeCertificate}">
@@ -317,42 +368,19 @@
                                         <CheckBox IsChecked="{Binding W4Exempt, Mode=TwoWay}" Content="{loc:Loc 'Exempt from federal income tax withholding'}" />
                                     </StackPanel>
 
-                                    <!-- State form -->
-                                    <StackPanel Spacing="12" IsVisible="{Binding ShowStateForm}">
-                                        <TextBlock Text="{Binding StateFormTitle}" FontSize="14" FontWeight="SemiBold"
-                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
-                                        <TextBlock Text="{Binding StateNote}" FontSize="13" TextWrapping="Wrap"
-                                                   Foreground="{DynamicResource TextSecondaryBrush}"
-                                                   IsVisible="{Binding StateNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                                        <StackPanel Spacing="12" IsVisible="{Binding ShowStateFormFields}">
-                                            <StackPanel Spacing="6" IsVisible="{Binding ShowStateFilingStatus}">
-                                                <TextBlock Text="{loc:Loc 'Filing status'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                                <ComboBox ItemsSource="{Binding StateFilingStatusOptions}" SelectedIndex="{Binding StateFilingStatusIndex, Mode=TwoWay}"
-                                                          Classes="form-combobox" HorizontalAlignment="Stretch" />
-                                            </StackPanel>
-                                            <Grid ColumnDefinitions="*,16,*">
-                                                <StackPanel Grid.Column="0" IsVisible="{Binding ShowStateAllowances}">
-                                                    <StackPanel Spacing="6">
-                                                        <TextBlock Text="{loc:Loc 'Allowances'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                                        <TextBox Text="{Binding StateAllowances, Mode=TwoWay}" Classes="form-input" PlaceholderText="0" MaxLength="16" />
-                                                    </StackPanel>
-                                                </StackPanel>
-                                                <StackPanel Grid.Column="2" IsVisible="{Binding ShowStateAllowances}">
-                                                    <StackPanel Spacing="6">
-                                                        <TextBlock Text="{loc:Loc 'Additional withholding each pay ($)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                                        <TextBox Text="{Binding StateAdditionalWithholding, Mode=TwoWay}" Classes="form-input" PlaceholderText="0.00" MaxLength="16" />
-                                                    </StackPanel>
-                                                </StackPanel>
-                                                <StackPanel Grid.Column="0" IsVisible="{Binding !ShowStateAllowances}">
-                                                    <StackPanel Spacing="6">
-                                                        <TextBlock Text="{loc:Loc 'Additional withholding each pay ($)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                                        <TextBox Text="{Binding StateAdditionalWithholding, Mode=TwoWay}" Classes="form-input" PlaceholderText="0.00" MaxLength="16" />
-                                                    </StackPanel>
-                                                </StackPanel>
-                                            </Grid>
-                                            <CheckBox IsChecked="{Binding StateExempt, Mode=TwoWay}" Content="{loc:Loc 'Exempt from state income tax withholding'}" />
-                                        </StackPanel>
-                                    </StackPanel>
+                                    <!-- State and local forms -->
+                                    <ContentControl Content="{Binding WorkStateForm}" ContentTemplate="{StaticResource CertificateTemplate}"
+                                                    IsVisible="{Binding WorkStateForm, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                    <ContentControl Content="{Binding HomeStateForm}" ContentTemplate="{StaticResource CertificateTemplate}"
+                                                    IsVisible="{Binding HomeStateForm, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                    <ItemsControl ItemsSource="{Binding LocalForms}" ItemTemplate="{StaticResource CertificateTemplate}"
+                                                  IsVisible="{Binding LocalForms.Count, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter=0}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Spacing="18" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                    </ItemsControl>
 
                                     <!-- Tax flags -->
                                     <StackPanel Spacing="12">
@@ -371,19 +399,28 @@
                                     <ItemsControl ItemsSource="{Binding DeductionRows}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate DataType="vm:UsDeductionRow">
-                                                <Grid ColumnDefinitions="*,12,110,12,150,12,Auto" Margin="0,0,0,10">
-                                                    <ComboBox Grid.Column="0" ItemsSource="{Binding KindChoices}"
-                                                              SelectedValueBinding="{Binding Kind}" SelectedValue="{Binding Kind, Mode=TwoWay}"
-                                                              DisplayMemberBinding="{Binding Label}"
-                                                              Classes="form-combobox" HorizontalAlignment="Stretch" />
-                                                    <TextBox Grid.Column="2" Text="{Binding Amount, Mode=TwoWay}" Classes="form-input"
-                                                             PlaceholderText="0" MaxLength="16" />
-                                                    <ComboBox Grid.Column="4" ItemsSource="{Binding ModeChoices}"
-                                                              SelectedIndex="{Binding AmountModeIndex, Mode=TwoWay}"
-                                                              Classes="form-combobox" HorizontalAlignment="Stretch" />
-                                                    <Button Grid.Column="6" Classes="secondary-button" Content="{loc:Loc 'Remove'}"
-                                                            Command="{Binding RemoveCommand}" />
-                                                </Grid>
+                                                <StackPanel Spacing="8" Margin="0,0,0,10">
+                                                    <Grid ColumnDefinitions="*,12,110,12,150,12,Auto">
+                                                        <ComboBox Grid.Column="0" ItemsSource="{Binding KindChoices}"
+                                                                  SelectedValueBinding="{Binding Kind}" SelectedValue="{Binding Kind, Mode=TwoWay}"
+                                                                  DisplayMemberBinding="{Binding Label}"
+                                                                  Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                                        <TextBox Grid.Column="2" Text="{Binding Amount, Mode=TwoWay}" Classes="form-input"
+                                                                 PlaceholderText="0" MaxLength="16" />
+                                                        <ComboBox Grid.Column="4" ItemsSource="{Binding ModeChoices}"
+                                                                  SelectedIndex="{Binding AmountModeIndex, Mode=TwoWay}"
+                                                                  Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                                        <Button Grid.Column="6" Classes="secondary-button" Content="{loc:Loc 'Remove'}"
+                                                                Command="{Binding RemoveCommand}" />
+                                                    </Grid>
+                                                    <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsHsa}">
+                                                        <TextBlock Text="{loc:Loc 'HSA coverage'}" FontSize="13" VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                        <ComboBox ItemsSource="{Binding CoverageChoices}"
+                                                                  SelectedIndex="{Binding CoverageIndex, Mode=TwoWay}"
+                                                                  Classes="form-combobox" Width="150" />
+                                                    </StackPanel>
+                                                </StackPanel>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
@@ -395,7 +432,8 @@
                                         <TextBox Text="{Binding EmployerHsa, Mode=TwoWay}" Classes="form-input" PlaceholderText="0.00" MaxLength="16" />
                                     </StackPanel>
 
-                                    <StackPanel Spacing="2"><CheckBox IsChecked="{Binding Age50OrOlder, Mode=TwoWay}" Content="{loc:Loc '50 or older'}" /><TextBlock Text="{loc:Loc 'Allows the catch-up amount on 401(k), SIMPLE IRA and HSA.'}" FontSize="12" TextWrapping="Wrap" Margin="28,0,0,0" Foreground="{DynamicResource TextTertiaryBrush}" /></StackPanel>
+                                    <StackPanel Spacing="2"><CheckBox IsChecked="{Binding Age50OrOlder, Mode=TwoWay}" Content="{loc:Loc 'Age 50 or older'}" /><TextBlock Text="{loc:Loc 'Allows the catch-up amount on 401(k) and SIMPLE IRA.'}" FontSize="12" TextWrapping="Wrap" Margin="28,0,0,0" Foreground="{DynamicResource TextTertiaryBrush}" /></StackPanel>
+                                    <StackPanel Spacing="2"><CheckBox IsChecked="{Binding Age55OrOlder, Mode=TwoWay}" Content="{loc:Loc 'Age 55 or older'}" /><TextBlock Text="{loc:Loc 'Allows the HSA catch-up amount.'}" FontSize="12" TextWrapping="Wrap" Margin="28,0,0,0" Foreground="{DynamicResource TextTertiaryBrush}" /></StackPanel>
                                     <CheckBox IsChecked="{Binding CoveredByRetirementPlan, Mode=TwoWay}" Content="{loc:Loc 'Covered by a retirement plan (W-2 box 13)'}" />
                                     <TextBlock TextWrapping="Wrap" Text="{Binding DeductionsError}" FontSize="12" Foreground="{DynamicResource ErrorBrush}" IsVisible="{Binding DeductionsError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
