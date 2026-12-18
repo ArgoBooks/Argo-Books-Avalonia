@@ -247,7 +247,40 @@ public class PayrollService(PayrollRateService? rateService = null)
             }
         }
 
+        if (data.Employees.FirstOrDefault(e => e.Id == employeeId) is { } employee
+            && employee.EarlierThisYear is { } earlier && earlier.Year == year)
+        {
+            ytd.GrossPay += earlier.GrossPay;
+            ytd.PensionableEarnings += earlier.PensionableEarnings;
+            ytd.InsurableEarnings += earlier.InsurableEarnings;
+            ytd.CppEmployee += earlier.Cpp;
+            ytd.Cpp2Employee += earlier.Cpp2;
+            ytd.EiEmployee += earlier.Ei;
+
+            // Earlier pay has no recorded province, so it is read at the rate of where the employee works.
+            if (Payroll.CraFormat.IsQuebec(employee.Province))
+                ytd.EiEmployeeQuebec += earlier.Ei;
+            ytd.QpipEmployee += earlier.Qpip;
+        }
+
         return ytd;
+    }
+
+    /// <summary>
+    /// Whether the review should ask for the employee's earlier pay: they started before the pay
+    /// year, no run this year has paid them, and nothing is entered under Earlier this year.
+    /// </summary>
+    public bool NeedsEarlierPayReminder(CompanyData data, Employee employee, DateTime payDate)
+    {
+        if (employee.StartDate is not { } start || start.Year >= payDate.Year)
+            return false;
+
+        if (employee.EarlierThisYear is { } earlier && earlier.Year == payDate.Year && earlier.GrossPay != 0m)
+            return false;
+
+        return !data.PayRuns.Any(r => r.Status != PayRunStatus.Draft
+                                      && r.PayDate.Year == payDate.Year
+                                      && r.Lines.Any(l => l.EmployeeId == employee.Id));
     }
 
     /// <summary>

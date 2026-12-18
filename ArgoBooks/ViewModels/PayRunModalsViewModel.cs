@@ -850,6 +850,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
         PayrollRateTable? rates = IsUnitedStates ? null : _rates.GetForDate(_draft.PayDate);
 
         AddOverlapWarning(data);
+        AddEarlierPayReminders(data);
 
         if (IsUnitedStates)
         {
@@ -915,6 +916,23 @@ public partial class PayRunModalsViewModel : ViewModelBase
             ? $"Due to CRA by {due:d MMMM yyyy}."
             : $"{CurrencyService.Format(_draft.CraRemittance)} due to CRA by {due:d MMMM yyyy}, "
               + $"{CurrencyService.Format(quebecShare)} to Revenu Quebec.";
+    }
+
+    private void AddEarlierPayReminders(CompanyData data)
+    {
+        if (_draft == null)
+        {
+            return;
+        }
+
+        foreach (PayRunLine line in _draft.Lines)
+        {
+            Employee? employee = data.Employees.FirstOrDefault(e => e.Id == line.EmployeeId);
+            if (employee != null && _payroll.NeedsEarlierPayReminder(data, employee, _draft.PayDate))
+            {
+                Warnings.Add($"{employee.Name} started before this year. Enter their earlier pay under Earlier this year so limits and slips are right.");
+            }
+        }
     }
 
     private void BuildUsReview()
