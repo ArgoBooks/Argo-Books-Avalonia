@@ -42,7 +42,7 @@ public class InWithholdingTests
         var deposits = Rates(edition).Deposits;
         Assert.Equal(3, deposits.Count);
         Assert.Contains(deposits, d => d.Frequency == UsDepositFrequency.Monthly && d.Due.Rule == "dayOfNextMonth" && d.Due.Day == 30);
-        Assert.Contains(deposits, d => d.Frequency == UsDepositFrequency.Monthly && d.Due.Rule == "dayOfNextMonth" && d.Due.Day == 20);
+        Assert.Contains(deposits, d => d.Frequency == UsDepositFrequency.MonthlyEarly && d.Due.Rule == "dayOfNextMonth" && d.Due.Day == 20);
         Assert.Contains(deposits, d => d.Frequency == UsDepositFrequency.Annually && d.Due.Rule == "annual" && d.Due.Month == 1 && d.Due.Day == 31);
     }
 

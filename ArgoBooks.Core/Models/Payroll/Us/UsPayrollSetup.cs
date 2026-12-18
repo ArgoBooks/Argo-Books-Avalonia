@@ -14,6 +14,9 @@ public enum UsDepositFrequency
     Annually,
     Weekly,
     SemiMonthly,
+
+    /// <summary>A second monthly schedule due earlier in the next month for larger depositors, such as Indiana's 20th above $1,000 a month.</summary>
+    MonthlyEarly,
 }
 
 /// <summary>The employer's US payroll accounts, kept on the company information.</summary>

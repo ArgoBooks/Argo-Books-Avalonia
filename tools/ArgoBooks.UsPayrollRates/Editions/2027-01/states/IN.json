@@ -10,7 +10,7 @@
   "newHire": { "url": "https://www.in-newhire.com", "days": 20 },
   "deposits": [
     { "frequency": "Monthly", "due": { "rule": "dayOfNextMonth", "day": 30 } },
-    { "frequency": "Monthly", "due": { "rule": "dayOfNextMonth", "day": 20 } },
+    { "frequency": "MonthlyEarly", "due": { "rule": "dayOfNextMonth", "day": 20 } },
     { "frequency": "Annually", "due": { "rule": "annual", "month": 1, "day": 31 } }
   ],
   "unemployment": {
