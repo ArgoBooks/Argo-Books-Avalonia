@@ -4,7 +4,7 @@
   "hasIncomeTax": true,
   "implemented": true,
   "usesFederalW4": false,
-  "carriedForward": true,
+  "carriedForward": false,
   "withholdingAgency": {
     "id": "state:OR",
     "name": "Oregon Department of Revenue"
@@ -184,6 +184,11 @@
     ]
   },
   "sources": [
+    {
+      "title": "Oregon DOR Withholding and Payroll Tax page (no 2027 formulas or tables listed, so withholding figures are the 2026 ones carried forward)",
+      "edition": "2027 check",
+      "url": "https://www.oregon.gov/dor/programs/businesses/Pages/Withholding-and-Payroll-tax.aspx"
+    },
     {
       "title": "Oregon Withholding Tax Formulas, 150-206-436",
       "edition": "Rev. 12-31-25, effective January 1, 2026",

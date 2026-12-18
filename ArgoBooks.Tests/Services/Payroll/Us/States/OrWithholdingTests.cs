@@ -192,6 +192,18 @@ public class OrWithholdingTests
     }
 
     [Fact]
+    public void Rates2027_UnemploymentAndPaidLeaveFromTheOedPage_WithholdingUnchangedFrom2026()
+    {
+        // Oregon Employment Department 2027 page: wage base 58,600, new employer 2.1%, Paid Leave to 192,300; the DOR page lists no new withholding tables.
+        UsStateRates r = UsTestEditions.Load("2027-01").StateFor("OR", new DateTime(2027, 1, 15))!;
+        Assert.Equal(58600m, r.Unemployment.WageBase);
+        Assert.Equal(0.021m, r.Unemployment.NewEmployerRate);
+        Assert.Equal(192300m, Assert.Single(r.Programs, p => p.Code == "paid-leave").WageBase);
+        Assert.False(r.CarriedForward);
+        Assert.Equal(263m, r.Withholding.GetProperty("creditPerAllowance").GetDecimal());
+    }
+
+    [Fact]
     public void ThroughTheEngine_WithholdingUnemploymentAcrossTheBaseAndPaidLeave()
     {
         // 2,000 biweekly is 52,000 a year, federal exempt: BASE 49,090; 678 + 37,690 x 0.0875 = 3,975.875; / 26 = 152.92, so 153.
