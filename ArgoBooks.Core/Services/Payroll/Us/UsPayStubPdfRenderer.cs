@@ -13,8 +13,6 @@ namespace ArgoBooks.Core.Services.Payroll.Us;
 /// </summary>
 public static class UsPayStubPdfRenderer
 {
-    private const string SampleLine = "Sample figures. US taxes aren't worked out yet.";
-
     private sealed record Row(string Label, string Hours = "", string Rate = "", string Current = "",
                               string Ytd = "", bool Bold = false);
 
@@ -156,7 +154,7 @@ public static class UsPayStubPdfRenderer
 
         stub.Net = Money(line.NetPay, symbol);
         stub.NetYtd = Money(ytdLines.Sum(l => l.NetPay), symbol);
-        stub.Footer = $"US sample edition. {SampleLine}";
+        stub.Footer = $"US sample edition. {UsSample.Note}";
 
         return stub;
     }

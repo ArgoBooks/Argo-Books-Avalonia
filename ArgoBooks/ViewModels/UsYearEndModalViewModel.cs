@@ -156,7 +156,7 @@ public partial class UsYearEndModalViewModel : ViewModelBase
     [ObservableProperty]
     private int _selectedQuarterIndex;
 
-    public string SampleFiguresNote { get; } = "Sample figures. US taxes aren't worked out yet.".Translate();
+    public string SampleFiguresNote { get; } = UsSample.Note.Translate();
 
     public ObservableCollection<UsW2Row> W2Rows { get; } = [];
 

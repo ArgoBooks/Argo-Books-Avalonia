@@ -113,6 +113,18 @@ public class UsPayRunModalsTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void EveryUsWindowShowsTheSharedSampleNote()
+    {
+        UsCompany();
+        var vm = OnStepTwo();
+        vm.NextCommand.Execute(null);
+
+        Assert.Equal(UsSample.Note, vm.Warnings[0]);
+        Assert.Equal(UsSample.Note, new UsRemittanceModalViewModel().SampleFiguresNote);
+        Assert.Equal(UsSample.Note, new UsYearEndModalViewModel().SampleFiguresNote);
+    }
+
+    [Fact]
     public void CanadianCompanyIsNotUs()
     {
         Company.Settings.Company.Country = "Canada";

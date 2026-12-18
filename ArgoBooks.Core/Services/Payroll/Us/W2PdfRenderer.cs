@@ -12,7 +12,6 @@ namespace ArgoBooks.Core.Services.Payroll.Us;
 public static class W2PdfRenderer
 {
     private const float Line = 0.75f;
-    private const string SampleLine = "Sample figures. US taxes aren't worked out yet.";
 
     private sealed record Copy(string Name, string Purpose, string? Notice, bool NoticeToEmployeeFollows = false);
 
@@ -86,7 +85,7 @@ public static class W2PdfRenderer
         page.Size(PageSizes.Letter);
         page.Margin(30);
         page.DefaultTextStyle(t => t.FontSize(8).FontFamily("Helvetica"));
-        page.Footer().AlignCenter().Text(SampleLine).FontSize(7).FontColor(Colors.Grey.Darken1);
+        page.Footer().AlignCenter().Text(UsSample.Note).FontSize(7).FontColor(Colors.Grey.Darken1);
     }
 
     /// <summary>The short notice Copy C points to, with the full text left to the IRS page.</summary>

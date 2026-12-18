@@ -786,7 +786,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
             return;
         }
 
-        Warnings.Insert(0, "Sample figures. US taxes aren't worked out yet.".Translate());
+        Warnings.Insert(0, UsSample.Note.Translate());
 
         foreach (PayRunLine line in _draft.Lines)
         {

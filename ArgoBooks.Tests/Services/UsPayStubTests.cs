@@ -146,6 +146,14 @@ public class UsPayStubTests
     }
 
     [Fact]
+    public void FooterCarriesTheSharedSampleNote()
+    {
+        var (data, run, line) = Sample();
+
+        Assert.Equal($"US sample edition. {UsSample.Note}", UsPayStubPdfRenderer.Lines(data, run, line).Last());
+    }
+
+    [Fact]
     public void RenderProducesPdf()
     {
         var (data, run, line) = Sample();
