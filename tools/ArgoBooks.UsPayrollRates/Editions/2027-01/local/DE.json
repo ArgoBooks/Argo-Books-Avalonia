@@ -1,0 +1,67 @@
+{
+  "areas": [
+    {
+      "id": "DE-WILMINGTON",
+      "state": "DE",
+      "name": "Wilmington",
+      "kind": "city",
+      "family": "wilmington",
+      "residentRate": 0.0125,
+      "nonresidentRate": 0.0125,
+      "collectorId": "DE-WILMINGTON-FIN",
+      "retired": false
+    }
+  ],
+  "collectors": [
+    {
+      "id": "DE-WILMINGTON-FIN",
+      "name": "City of Wilmington Department of Finance",
+      "deposits": [
+        {
+          "frequency": "Quarterly",
+          "due": {
+            "rule": "dayOfMonthAfterQuarter",
+            "day": 15,
+            "quarterEndWithReturn": false
+          }
+        },
+        {
+          "frequency": "Monthly",
+          "due": {
+            "rule": "dayOfNextMonth",
+            "day": 15,
+            "quarterEndWithReturn": false
+          }
+        }
+      ]
+    }
+  ],
+  "zips": {
+    "19801": [
+      "DE-WILMINGTON"
+    ],
+    "19802": [
+      "DE-WILMINGTON"
+    ],
+    "19803": [
+      "DE-WILMINGTON"
+    ],
+    "19805": [
+      "DE-WILMINGTON"
+    ],
+    "19806": [
+      "DE-WILMINGTON"
+    ],
+    "19807": [
+      "DE-WILMINGTON"
+    ],
+    "19809": [
+      "DE-WILMINGTON"
+    ]
+  },
+  "census": {
+    "place:1077580": [
+      "DE-WILMINGTON"
+    ]
+  }
+}
