@@ -8,6 +8,18 @@ using ArgoBooks.Core.Services.Payroll.Us.States;
 
 namespace ArgoBooks.Core.Services.Payroll.Us.Engine;
 
+/// <summary>Why the home state withholds on an employee's pay, if it does.</summary>
+public enum UsHomeWithholding
+{
+    None,
+
+    /// <summary>The home state withholds instead of the work state, under a reciprocity agreement the employee claimed.</summary>
+    Reciprocity,
+
+    /// <summary>The home state withholds the part of its tax above the work state's.</summary>
+    ResidentCredit,
+}
+
 /// <summary>Turns one employee's pay for one period into every deduction and tax line, from the edition covering the pay date.</summary>
 public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalTaxSource? locals = null) : IUsPayrollCalculator
 {
@@ -44,6 +56,10 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
         List<UsDeductionLine> deductions = UsDeductionCalculator.Calculate(
             us, gross, rates, yearToDate, employerHsa, input.PriorYearSocialSecurityWages);
 
+        // A work state's own nonresident exemption box is the same paper as the home state's certificate.
+        bool certificate = ClaimsReciprocity(us, work);
+        (UsStateRates? homeRates, bool reciprocity, bool residentCredit) = HomeState(certificate, rates, home, work, payDate);
+
         (List<UsTaxLine> Taxes, decimal FederalRegularTax) worked = WorkTaxes();
         decimal net = Net();
 
@@ -62,7 +78,7 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
         }
 
         return new UsPayResult(gross, worked.Taxes, deductions, employerHsa, net, SickHoursEarned(employee, input.Amounts, periods),
-            worked.FederalRegularTax);
+            worked.FederalRegularTax, reciprocity || residentCredit ? home : null);
 
         decimal Net() => Round(gross - deductions.Sum(d => d.Amount) - worked.Taxes.Sum(t => t.Employee));
 
@@ -123,9 +139,6 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
 
             // Each state's tax before the employee's additional withholding, which a local tax such as Yonkers' is worked out from.
             var stateTax = new Dictionary<string, decimal>();
-            // A work state's own nonresident exemption box is the same paper as the home state's certificate.
-            bool certificate = us.HomeStateCertificateFiled || _states.For(work)?.ClaimsReciprocity(us.StateForm) == true;
-            (UsStateRates? homeRates, bool reciprocity, bool residentCredit) = HomeState(certificate, rates, home, work, payDate, input.Setup);
 
             // A bonus on its own check is added to each state's wages from the period's regular pay, as federal's is.
             decimal EarlierStateWages(string state) => regular > 0m || input.PeriodRegularPay is not { } earlier ? 0m
@@ -196,6 +209,29 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
         return Round(earned);
     }
 
+    /// <summary>Whether the home state withholds: by reciprocity when the employee claimed it, otherwise by the home state's resident credit, whether or not the company has set the state up.</summary>
+    /// <param name="certificate">True when the employee claimed reciprocity, as <see cref="ClaimsReciprocity"/> decides.</param>
+    public static UsHomeWithholding HomeWithholding(UsPayrollRateTable rates, string home, string work, DateTime payDate, bool certificate)
+    {
+        home = UsTaxCodes.Normalize(home);
+        work = UsTaxCodes.Normalize(work);
+        if (home.Length == 0 || home == work || rates.StateFor(home, payDate) is not { HasIncomeTax: true } homeRates)
+        {
+            return UsHomeWithholding.None;
+        }
+
+        if (certificate && HasReciprocity(rates, home, work, payDate))
+        {
+            return UsHomeWithholding.Reciprocity;
+        }
+
+        return homeRates.ResidentCredit ? UsHomeWithholding.ResidentCredit : UsHomeWithholding.None;
+    }
+
+    /// <summary>True when the employee gave the home state's certificate or ticked the work state's own box for residents of a reciprocal state.</summary>
+    public bool ClaimsReciprocity(UsEmployee us, string work) =>
+        us.HomeStateCertificateFiled || _states.For(UsTaxCodes.Normalize(work))?.ClaimsReciprocity(us.StateForm) == true;
+
     /// <summary>True when the home state's reciprocity list names the work state, so the employee's certificate moves withholding to the home state.</summary>
     public static bool HasReciprocity(UsPayrollRateTable rates, string home, string work, DateTime payDate)
     {
@@ -208,25 +244,22 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
 
     /// <summary>Which rule, if any, makes the home state withhold: reciprocity (instead of the work state) or a resident credit (the excess over it).</summary>
     private static (UsStateRates? Rates, bool Reciprocity, bool ResidentCredit) HomeState(bool certificate, UsPayrollRateTable rates,
-        string home, string work, DateTime payDate, UsPayrollSetup? setup)
+        string home, string work, DateTime payDate)
     {
         if (home.Length == 0 || home == work)
         {
             return (null, false, false);
         }
 
-        // Without a certificate or a registration there, neither rule can apply, so the home state's figures aren't needed.
-        UsStateAccount? homeAccount = Account(setup, home);
-        if (!certificate && homeAccount == null)
+        // A certificate needs the home state's figures, but a home outside the tables with no certificate, such as a territory, withholds nothing.
+        UsStateRates? homeRates = rates.StateFor(home, payDate);
+        if (homeRates == null)
         {
-            return (null, false, false);
+            return certificate ? throw NotInEdition(home, payDate) : (null, false, false);
         }
 
-        UsStateRates homeRates = rates.StateFor(home, payDate) ?? throw NotInEdition(home, payDate);
-        bool reciprocity = certificate && HasReciprocity(rates, home, work, payDate);
-        bool residentCredit = !reciprocity && homeRates.ResidentCredit && homeAccount != null;
-
-        return (homeRates, reciprocity, residentCredit);
+        UsHomeWithholding rule = HomeWithholding(rates, home, work, payDate, certificate);
+        return (homeRates, rule == UsHomeWithholding.Reciprocity, rule == UsHomeWithholding.ResidentCredit);
     }
 
     private static decimal Withhold(IUsStateWithholding withholding, UsStateRates rates, UsWages wages, UsStateForm form, string homeState,

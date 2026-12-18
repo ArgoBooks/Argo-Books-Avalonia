@@ -14,6 +14,7 @@ public record UsPayAmounts(
 
 /// <summary>What one employee's pay period works out to.</summary>
 /// <param name="FederalRegularWithholding">The part of the federal income tax withheld on regular wages, without any tax on a bonus.</param>
+/// <param name="HomeWithholdingState">The home state whose income tax this pay withheld by reciprocity or a resident credit, which needs a withholding account in Payroll setup; null when only the work state withholds.</param>
 public record UsPayResult(
     decimal GrossPay,
     IReadOnlyList<UsTaxLine> Taxes,
@@ -21,7 +22,8 @@ public record UsPayResult(
     decimal EmployerHsa,
     decimal NetPay,
     decimal SickHoursEarned,
-    decimal FederalRegularWithholding);
+    decimal FederalRegularWithholding,
+    string? HomeWithholdingState = null);
 
 public interface IUsPayrollCalculator
 {

@@ -207,7 +207,7 @@ public class UtWithholdingTests
     [Fact]
     public void Engine_UtahResidentWorkingInAStateThatWithholds_OwesOnlyTheExcessOverIt()
     {
-        // Delaware (made up at 2%) withholds 2,600 x 2% = 52.00; Utah's 116 less 52.00 leaves 64.00, once the company is set up in Utah.
+        // Delaware (made up at 2%) withholds 2,600 x 2% = 52.00; Utah's 116 less 52.00 leaves 64.00.
         UsPayrollRateTable rates = RatesWith(State("DE"));
         var engine = new UsPayrollEngine(new FakeStates(new FakeStateWithholding("DE", 0.02m), new UtWithholding()));
         var setup = new UsPayrollSetup { States = [new UsStateAccount { State = "UT" }] };
@@ -231,14 +231,15 @@ public class UtWithholdingTests
     }
 
     [Fact]
-    public void Engine_UtahResidentWithoutAUtahAccount_OwesNoUtahTax()
+    public void Engine_UtahResidentWithoutAUtahAccount_StillOwesTheExcessOverTheWorkState()
     {
+        // As above with no Utah row in setup: 116 less Delaware's 52.00 = 64.00.
         UsPayrollRateTable rates = RatesWith(State("DE"));
         var engine = new UsPayrollEngine(new FakeStates(new FakeStateWithholding("DE", 0.02m), new UtWithholding()));
 
         UsPayResult result = engine.Calculate(Input(Employee("DE", "UT"), rates, 2600m));
 
-        Assert.DoesNotContain(result.Taxes, t => t.Code == "state:UT");
+        Assert.Equal(64.00m, Assert.Single(result.Taxes, t => t.Code == "state:UT").Employee);
     }
 
     private static UsPayrollRateTable RatesWith(UsStateRates work)

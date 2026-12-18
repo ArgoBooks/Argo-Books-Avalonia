@@ -649,7 +649,7 @@ public class UsPayrollEngineTests
     [Fact]
     public void WithoutTheCertificateTheWorkStateWithholdsAndTheHomeStateIsNotNeeded()
     {
-        // Pennsylvania isn't in the edition, but with no certificate and no registration there it can't withhold, so the run goes ahead.
+        // Pennsylvania isn't in the edition and no certificate names it, so the run goes ahead without it.
         var njFake = new FakeStateWithholding("NJ", 0.02m);
         Employee employee = Employee("NJ", "PA");
 
@@ -680,9 +680,9 @@ public class UsPayrollEngineTests
     }
 
     [Fact]
-    public void AResidentCreditWithholdsOnlyTheExcessForTheHomeState()
+    public void AResidentCreditWithholdsOnlyTheExcessForTheHomeStateWithOrWithoutASetupRow()
     {
-        // Delaware withholds 1,000 x 2% = 20.00; Maryland's 1,000 x 5% = 50.00 less 20.00 leaves 30.00, once the company is set up there.
+        // Delaware withholds 1,000 x 2% = 20.00; Maryland's 1,000 x 5% = 50.00 less 20.00 leaves 30.00.
         UsStateRates md = State("MD");
         md.ResidentCredit = true;
         var engine = new UsPayrollEngine(new FakeStates(new FakeStateWithholding("DE", 0.02m), new FakeStateWithholding("MD", 0.05m)), new FakeLocals());
@@ -695,7 +695,42 @@ public class UsPayrollEngineTests
         Assert.Equal(20.00m, Tax(withRow, "state:DE").Employee);
         Assert.Equal(30.00m, Tax(withRow, "state:MD").Employee);
         Assert.Equal(20.00m, Tax(withoutRow, "state:DE").Employee);
-        Assert.DoesNotContain(withoutRow.Taxes, t => t.Code == "state:MD");
+        Assert.Equal(30.00m, Tax(withoutRow, "state:MD").Employee);
+        Assert.Equal("MD", withoutRow.HomeWithholdingState);
+    }
+
+    [Fact]
+    public void ThePayNamesNoHomeStateWhenOnlyTheWorkStateWithholds()
+    {
+        UsPayResult result = Engine().Calculate(Input(Employee("NJ", "TX"), Edition(State("NJ"), State("TX", hasIncomeTax: false)), 1000m));
+
+        Assert.Null(result.HomeWithholdingState);
+    }
+
+    [Theory]
+    [InlineData("PA", "NJ", true, UsHomeWithholding.Reciprocity)]
+    [InlineData("PA", "NJ", false, UsHomeWithholding.ResidentCredit)]
+    [InlineData("MD", "DE", false, UsHomeWithholding.ResidentCredit)]
+    [InlineData("NY", "NJ", false, UsHomeWithholding.None)]
+    [InlineData("TX", "NJ", true, UsHomeWithholding.None)]
+    [InlineData("NJ", "NJ", true, UsHomeWithholding.None)]
+    [InlineData("", "NJ", true, UsHomeWithholding.None)]
+    public void TheHomeStateWithholdsByReciprocityWithTheCertificateOrElseByItsResidentCredit(string home, string work, bool certificate,
+        UsHomeWithholding expected)
+    {
+        // PA lists NJ for reciprocity; PA and MD give a resident credit; NY gives none and Texas has no income tax.
+        Assert.Equal(expected, UsPayrollEngine.HomeWithholding(UsTestEditions.Load("2026-07"), home, work, PayDate, certificate));
+    }
+
+    [Fact]
+    public void TheCertificateIsTheHomeStatesFormOrTheWorkStatesOwnReciprocityBox()
+    {
+        var engine = new UsPayrollEngine();
+        var ohioBox = new UsEmployee { StateForm = new UsStateForm { Fields = { ["reciprocityResident"] = "true" } } };
+
+        Assert.True(engine.ClaimsReciprocity(new UsEmployee { HomeStateCertificateFiled = true }, "NJ"));
+        Assert.True(engine.ClaimsReciprocity(ohioBox, "OH"));
+        Assert.False(engine.ClaimsReciprocity(new UsEmployee(), "OH"));
     }
 
     [Fact]
