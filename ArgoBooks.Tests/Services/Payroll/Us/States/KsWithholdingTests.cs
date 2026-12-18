@@ -179,6 +179,22 @@ public class KsWithholdingTests
         Assert.Equal(UsStateFormFieldKind.Count, Ks.FormFields[1].Kind);
     }
 
+    [Theory]
+    [InlineData("2026-07")]
+    [InlineData("2027-01")]
+    public void NewHire_UsesKdolPageUrlAnd20Days(string edition)
+    {
+        // The KDOL new hire page says "within 20 days of the hire"; the OCSE matrix lists Kansas as "Within 20 days of hire date".
+        UsStateRates rates = Rates(edition);
+        Assert.Equal("https://www.dol.ks.gov/employers/employer-services/new-hire-reporting", rates.NewHire.Url);
+        Assert.Equal(20, rates.NewHire.Days);
+        Assert.Contains(rates.Sources, x => x.Url == rates.NewHire.Url);
+    }
+
+    [Fact]
+    public void Edition2027_StaysCarriedForward_BecauseKansasHasPublishedNoNew2027Figures() =>
+        Assert.True(Rates("2027-01").CarriedForward);
+
     [Fact]
     public void Engine_KansasEmployee_ShowsStateAndUnemploymentCrossingTheWageBase()
     {
