@@ -16,6 +16,7 @@ namespace ArgoBooks.Core.Services.Payroll.Us.Local;
 /// <param name="YearToDate">The employee's year so far, for local taxes with yearly caps such as Kentucky's.</param>
 /// <param name="Form">The employee's local certificate for this state from <c>UsEmployee.LocalForms</c>, or null when they have none.</param>
 /// <param name="Setup">The company's payroll setup, for rules that depend on the company having an account with a collector.</param>
+/// <param name="Reciprocity">True when the home state withholds instead of the work state under a reciprocity agreement.</param>
 public record UsLocalTaxInput(
     UsPayrollRateTable Rates,
     Employee Employee,
@@ -29,4 +30,5 @@ public record UsLocalTaxInput(
     decimal StateWages,
     UsYearToDate YearToDate,
     UsStateForm? Form,
-    UsPayrollSetup? Setup);
+    UsPayrollSetup? Setup,
+    bool Reciprocity = false);

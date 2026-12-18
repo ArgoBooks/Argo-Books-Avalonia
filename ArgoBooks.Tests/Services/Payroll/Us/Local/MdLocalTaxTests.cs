@@ -196,11 +196,78 @@ public class MdLocalTaxTests
     }
 
     [Fact]
-    public void NothingIsWithheldWhenMarylandWithheldNoStateTax()
+    public void ANonresidentOwesNoLocalTaxWhenMarylandWithheldNoStateTax()
     {
-        // A reciprocal state's resident, or an employee exempt on Form MW507, has no Maryland tax and so no local tax.
-        Assert.Empty(Tax.Calculate(LocalInput(3000m, "MD-14", stateTax: 0m)));
+        // A reciprocal state's resident or a military spouse has no Maryland tax and so no local tax.
         Assert.Empty(Tax.Calculate(LocalInput(3000m, home: "VA", stateTax: 0m)));
+        Assert.Empty(Tax.Calculate(LocalInput(3000m, home: "VA", stateTax: 0m) with { Reciprocity = true }));
+    }
+
+    [Fact]
+    public void AResidentExemptOnTheMw507OwesNoLocalTax()
+    {
+        UsLocalTaxInput input = LocalInput(3000m, "MD-14", stateTax: 0m);
+        input.Employee.Us!.StateForm.Exempt = true;
+
+        Assert.Empty(Tax.Calculate(input));
+    }
+
+    [Fact]
+    public void AResidentWhoseOtherStateCreditLeavesNoStateTaxStillOwesCountyTax()
+    {
+        // Guide, Maryland residents who work in Delaware: the withholding keeps the local tax. Howard: (3,000 - 130.76 - 123.08) x 3.20% = 87.88.
+        var mw507 = new UsStateForm { Fields = { [UsStateForm.AllowancesKey] = "1" } };
+        UsLocalTaxInput input = LocalInput(3000m, "MD-14", stateTax: 0m) with
+        {
+            Employee = Employee("DE", "MD", new UsEmployee { HomeStateForm = mw507 }),
+        };
+
+        Assert.Equal(87.88m, Single(input).Employee);
+    }
+
+    [Fact]
+    public void AResidentWorkingElsewhereIsTaxedFromTheMarylandCertificate()
+    {
+        // The MW507 claims 3 exemptions, the DC D-4 1: Howard (3,000 - 130.76 - 3 x 123.08) x 3.20% = 2,500.00 x 3.20% = 80.00.
+        var d4 = new UsStateForm { Fields = { [UsStateForm.AllowancesKey] = "1" } };
+        var mw507 = new UsStateForm { Fields = { [UsStateForm.AllowancesKey] = "3" } };
+        UsLocalTaxInput input = LocalInput(3000m, "MD-14") with
+        {
+            Employee = Employee("DC", "MD", new UsEmployee { StateForm = d4, HomeStateForm = mw507 }),
+        };
+
+        Assert.Equal(80.00m, Single(input).Employee);
+    }
+
+    [Fact]
+    public void APennsylvaniaResidentClaimingLine5OwesTheRateOfTheCountyTheyWorkIn()
+    {
+        // MW507 line 5 keeps the county tax where they work. Baltimore County 3.20%, weekly 1,500, one exemption: 1,373.08 x 3.20% = 43.94.
+        UsLocalTaxInput input = LocalInput(1500m, home: "PA", periods: 52, stateTax: 0m) with
+        {
+            WorkAreas = [Area("MD-03")],
+            Reciprocity = true,
+        };
+
+        UsTaxLine line = Single(input);
+
+        Assert.Equal(43.94m, line.Employee);
+        Assert.Equal("local:MD-03", line.Code);
+    }
+
+    [Fact]
+    public void ThroughTheEngineAPennsylvaniaResidentClaimingLine5PaysTheWorkCountysTax()
+    {
+        // Pennsylvania withholds 3,000 x 3.07% = 92.10 instead of Maryland; Baltimore County (3,000 - 130.76 - 123.08) x 3.20% = 87.88.
+        var mw507 = new UsStateForm { Fields = { [UsStateForm.AllowancesKey] = "1", ["line5"] = "true" } };
+        Employee employee = Employee("MD", "PA", new UsEmployee { StateForm = mw507, WorkLocalAreaIds = ["MD-03"] });
+        var engine = new UsPayrollEngine(locals: new FakeLocals(Tax));
+
+        UsPayResult result = engine.Calculate(Input(employee, Rates, 3000m));
+
+        Assert.DoesNotContain(result.Taxes, t => t.Code == UsTaxCodes.State("MD"));
+        Assert.Equal(92.10m, Assert.Single(result.Taxes, t => t.Code == UsTaxCodes.State("PA")).Employee);
+        Assert.Equal(87.88m, Assert.Single(result.Taxes, t => t.Code == UsTaxCodes.Local("MD-03")).Employee);
     }
 
     [Fact]

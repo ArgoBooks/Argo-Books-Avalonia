@@ -23,25 +23,47 @@ public sealed class MdLocalTax : IUsLocalTax
 
     public IReadOnlyList<UsTaxLine> Calculate(UsLocalTaxInput input)
     {
-        // The county tax rides on Maryland's withholding, so a reciprocal state's resident or an exempt employee owes none.
-        if (input.StateWithholding <= 0m)
+        UsEmployee us = input.Employee.Us ?? new UsEmployee();
+        string home = UsTaxCodes.Normalize(input.Employee.Address.State);
+        bool resident = home.Length == 0 || home == State;
+
+        // The MW507 is the work state's form for someone working in Maryland and the home state's form for a resident working elsewhere.
+        UsStateForm form = (UsTaxCodes.Normalize(input.Employee.Province) == State ? us.StateForm : us.HomeStateForm) ?? new UsStateForm();
+        if (form.Exempt)
         {
             return [];
         }
 
-        string home = UsTaxCodes.Normalize(input.Employee.Address.State);
-        bool resident = home.Length == 0 || home == State;
-        UsLocalAreaRates area = (resident ? input.HomeAreas.FirstOrDefault() : null) ?? Find(input, resident ? UnknownCountyArea : NonresidentArea);
-        MdParameters parameters = Read(area);
+        UsLocalAreaRates area;
+        if (resident)
+        {
+            // A resident owes county tax even when another state's credit leaves no Maryland state tax, as the guide's Delaware table shows.
+            area = input.HomeAreas.FirstOrDefault() ?? Find(input, UnknownCountyArea);
+        }
+        else if (input.Reciprocity && home == "PA")
+        {
+            // MW507 line 5 exempts a Pennsylvania resident from the state tax only; the county they work in still taxes them.
+            area = input.WorkAreas.FirstOrDefault() ?? Find(input, UnknownCountyArea);
+        }
+        else if (input.StateWithholding > 0m)
+        {
+            area = Find(input, NonresidentArea);
+        }
+        else
+        {
+            // A nonresident with no Maryland state tax, such as a reciprocal state's resident or a military spouse, owes no local tax.
+            return [];
+        }
 
-        UsStateForm form = input.Employee.Us?.StateForm ?? new UsStateForm();
+        bool county = area.Id != NonresidentArea;
+        MdParameters parameters = Read(area);
         int periods = Math.Max(input.PayPeriodsPerYear, 1);
         // A certificate that is not on file counts as one exemption.
         decimal exemptions = form.Fields.ContainsKey(UsStateForm.AllowancesKey) ? form.Number(UsStateForm.AllowancesKey) : 1m;
         decimal allowance = PerPeriod(parameters.StandardDeduction, periods) + exemptions * PerPeriod(parameters.Exemption, periods);
         decimal taxable = Math.Max(0m, input.Wages - allowance);
 
-        decimal tax = resident ? RegularTax(area, parameters, form, taxable, periods) : taxable * area.ResidentRate;
+        decimal tax = county ? RegularTax(area, parameters, form, taxable, periods) : taxable * area.ResidentRate;
         tax += input.SupplementalWages * area.ResidentRate;
         tax = Math.Round(tax, 2, MidpointRounding.AwayFromZero);
         if (tax <= 0m)
@@ -55,7 +77,7 @@ public sealed class MdLocalTax : IUsLocalTax
             new UsTaxLine
             {
                 Code = UsTaxCodes.Local(area.Id),
-                Name = resident ? $"{area.Name} income tax" : area.Name,
+                Name = county ? $"{area.Name} income tax" : area.Name,
                 AgencyId = UsTaxCodes.LocalAgency(area.CollectorId),
                 AgencyName = collector?.Name ?? area.CollectorId,
                 Employee = tax,

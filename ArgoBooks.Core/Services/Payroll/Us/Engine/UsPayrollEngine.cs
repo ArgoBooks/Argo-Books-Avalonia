@@ -134,7 +134,7 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
             taxes.Add(StateLine(homeRates, form, homeTax, wages.Total));
         }
 
-        taxes.AddRange(LocalTaxes(input, us, work, home, deductions, regular, supplemental, stateTax));
+        taxes.AddRange(LocalTaxes(input, us, work, home, deductions, regular, supplemental, stateTax, reciprocity));
 
         decimal net = Round(gross - deductions.Sum(d => d.Amount) - taxes.Sum(t => t.Employee));
         return new UsPayResult(gross, taxes, deductions, employerHsa, net, SickHoursEarned(employee, input.Amounts, periods), federalRegularTax);
@@ -242,7 +242,7 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
     }
 
     private IEnumerable<UsTaxLine> LocalTaxes(UsPayInput input, UsEmployee us, string work, string home, List<UsDeductionLine> deductions,
-        decimal regular, decimal supplemental, Dictionary<string, decimal> stateTax)
+        decimal regular, decimal supplemental, Dictionary<string, decimal> stateTax, bool reciprocity)
     {
         List<UsLocalAreaRates> homeAreas = Areas(input.Rates, us.HomeLocalAreaIds);
         List<UsLocalAreaRates> workAreas = Areas(input.Rates, us.WorkLocalAreaIds);
@@ -280,7 +280,8 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
                 stateWages.Total,
                 input.YearToDate,
                 LocalForm(us, state),
-                input.Setup)));
+                input.Setup,
+                reciprocity)));
         }
 
         return lines;
