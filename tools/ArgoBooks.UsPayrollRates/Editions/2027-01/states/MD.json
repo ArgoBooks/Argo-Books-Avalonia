@@ -58,8 +58,13 @@
     }
   },
   "programs": [],
-  "reciprocity": [],
-  "residentCredit": false,
+  "reciprocity": [
+    "DC",
+    "PA",
+    "VA",
+    "WV"
+  ],
+  "residentCredit": true,
   "deductionTaxability": {},
   "withholding": {
     "supplementalRate": 0.065,

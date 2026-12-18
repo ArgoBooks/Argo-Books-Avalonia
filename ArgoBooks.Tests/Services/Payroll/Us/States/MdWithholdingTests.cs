@@ -253,4 +253,29 @@ public class MdWithholdingTests
         Assert.Equal("sui:MD", sui.AgencyId);
         Assert.DoesNotContain(result.Taxes, t => t.Code.StartsWith("program:MD"));
     }
+
+    [Theory]
+    [InlineData("2026-07")]
+    [InlineData("2027-01")]
+    public void Rates_ListTheFourReciprocalStatesAndOfferAResidentCredit(string edition)
+    {
+        UsStateRates md = UsTestEditions.Load(edition).States["MD"][0];
+
+        Assert.Equal(["DC", "PA", "VA", "WV"], md.Reciprocity.OrderBy(s => s).ToArray());
+        Assert.True(md.ResidentCredit);
+    }
+
+    [Fact]
+    public void Engine_MarylandResidentWorkingInVirginiaWithACertificate_IsWithheldByMaryland()
+    {
+        // Biweekly 2,000, single, one exemption: 1,746.16 x 4.75% = 82.94 withheld for Maryland, none for Virginia.
+        var us = new UsEmployee { HomeStateForm = Form("single", 1), HomeStateCertificateFiled = true };
+        Core.Models.Payroll.Employee employee = Employee("VA", "MD", us);
+        var engine = new UsPayrollEngine(new FakeStates(new MdWithholding()), new FakeLocals());
+
+        UsPayResult result = engine.Calculate(Input(employee, Edition(State("VA"), Rates()), 2000m));
+
+        Assert.Equal(82.94m, Assert.Single(result.Taxes, t => t.Code == "state:MD").Employee);
+        Assert.DoesNotContain(result.Taxes, t => t.Code == "state:VA");
+    }
 }
