@@ -1,1 +1,27 @@
-{ "state": "NV", "name": "Nevada", "hasIncomeTax": false, "implemented": false }
+{
+  "state": "NV",
+  "name": "Nevada",
+  "hasIncomeTax": false,
+  "implemented": true,
+  "usesFederalW4": false,
+  "carriedForward": false,
+  "unemploymentAgency": { "id": "sui:NV", "name": "Nevada Department of Employment, Training and Rehabilitation, Employment Security Division" },
+  "newHire": { "url": "https://detr.nv.gov/Page/New_Hire_Online_Reporting", "days": 20 },
+  "deposits": [],
+  "unemployment": {
+    "wageBase": 45400,
+    "newEmployerRate": 0.03,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": { "rule": "lastDayOfMonthAfterQuarter" }
+  },
+  "programs": [],
+  "reciprocity": [],
+  "residentCredit": false,
+  "sources": [
+    { "title": "NV DETR What's New in UI Tax (2027 taxable wage base $45,400); Employment Security Council 24-Sept-2026 summary keeps new employers at 2.95%", "edition": "2027", "url": "https://detr.nv.gov/Page/UI_Tax" },
+    { "title": "NV DETR Employment Security Division, UI Information for Employers (new employer rate 2.95% plus 0.05% Career Enhancement Program tax)", "edition": "2026", "url": "https://detr.nv.gov/Page/UI_Information_for_Employers" },
+    { "title": "NV DETR Employment Security Division, Quarterly Reporting Information (report and tax due the last day of the month after the quarter)", "edition": "2026", "url": "https://detr.nv.gov/Page/NUI_View_Quarterly_Reporting_Info" },
+    { "title": "NV DETR New Hire Online Reporting (within 20 days of hire or rehire)", "edition": "2026", "url": "https://detr.nv.gov/Page/New_Hire_Online_Reporting" }
+  ]
+}
