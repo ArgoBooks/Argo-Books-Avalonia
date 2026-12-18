@@ -1,0 +1,56 @@
+using System.Text.Json.Serialization;
+
+namespace ArgoBooks.Core.Models.Payroll.Us.Rates;
+
+public class UsDeductionRules
+{
+    [JsonPropertyName("limits")]
+    public Dictionary<UsDeductionKind, UsDeductionLimit> Limits { get; set; } = [];
+
+    [JsonPropertyName("taxability")]
+    public Dictionary<UsDeductionKind, UsTaxability> Taxability { get; set; } = [];
+}
+
+/// <summary>The yearly cap on a deduction. HSA uses SelfOnly or Family by coverage; the others use Annual.</summary>
+public class UsDeductionLimit
+{
+    [JsonPropertyName("annual")]
+    public decimal Annual { get; set; }
+
+    [JsonPropertyName("catchUp")]
+    public decimal CatchUp { get; set; }
+
+    [JsonPropertyName("selfOnly")]
+    public decimal SelfOnly { get; set; }
+
+    [JsonPropertyName("family")]
+    public decimal Family { get; set; }
+}
+
+/// <summary>For each tax, true when the deduction lowers the wages that tax is worked out on.</summary>
+public class UsTaxability
+{
+    [JsonPropertyName("federal")]
+    public bool Federal { get; set; }
+
+    [JsonPropertyName("socialSecurity")]
+    public bool SocialSecurity { get; set; }
+
+    [JsonPropertyName("medicare")]
+    public bool Medicare { get; set; }
+
+    [JsonPropertyName("futa")]
+    public bool Futa { get; set; }
+
+    [JsonPropertyName("state")]
+    public bool State { get; set; }
+
+    [JsonPropertyName("local")]
+    public bool Local { get; set; }
+
+    [JsonPropertyName("unemployment")]
+    public bool Unemployment { get; set; }
+
+    [JsonPropertyName("programs")]
+    public bool Programs { get; set; }
+}

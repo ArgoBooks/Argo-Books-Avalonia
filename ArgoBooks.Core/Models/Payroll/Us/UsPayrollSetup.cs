@@ -12,6 +12,8 @@ public enum UsDepositFrequency
     Monthly,
     Quarterly,
     Annually,
+    Weekly,
+    SemiMonthly,
 }
 
 /// <summary>The employer's US payroll accounts, kept on the company information.</summary>

@@ -1,0 +1,131 @@
+using System.Net;
+using ArgoBooks.Core.Models.Payroll.Us.Rates;
+using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.Payroll.Us.Rates;
+using Xunit;
+
+namespace ArgoBooks.Tests.Services.Payroll.Us.Rates;
+
+public class UsPayrollRateUpdateServiceTests : IDisposable
+{
+    private static readonly DateTime Spring = new(2099, 3, 1);
+
+    private readonly string _cache = Path.Combine(Path.GetTempPath(), "argo-us-update-" + Guid.NewGuid().ToString("N"));
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_cache))
+        {
+            Directory.Delete(_cache, recursive: true);
+        }
+
+        GC.SuppressFinalize(this);
+    }
+
+    private UsPayrollRateService Rates(params UsPayrollRateTable[] embedded) =>
+        new(new UsCachePlatformService(_cache), UsRateTestData.Embedded(embedded));
+
+    private static UsPayrollRateUpdateService Updater(UsPayrollRateService rates, HttpStatusCode status, byte[] body) =>
+        new(rates, new StubHandler(status, body));
+
+    [Theory]
+    [InlineData(2026, 6, 30, "2026-01")]
+    [InlineData(2026, 7, 1, "2026-07")]
+    [InlineData(2026, 12, 31, "2026-07")]
+    public void FileIdFollowsTheHalfYear(int y, int m, int d, string expected) =>
+        Assert.Equal(expected, UsPayrollRateUpdateService.FileIdFor(new DateTime(y, m, d)));
+
+    [Fact]
+    public void EditionIdKeepsTheUsPrefix() =>
+        Assert.Equal("US-2027-01", UsPayrollRateUpdateService.EditionIdFor(new DateTime(2027, 1, 1)));
+
+    [Fact]
+    public async Task TheUrlIsTheUsFolderOnTheServer()
+    {
+        var handler = new StubHandler(HttpStatusCode.NotFound, []);
+
+        await new UsPayrollRateUpdateService(Rates(), handler).TryUpdateForDateAsync(new DateTime(2026, 7, 1));
+
+        Assert.Equal($"{ApiConfig.BaseUrl}/resources/downloads/payroll/us/2026-07.json.gz", handler.LastUrl);
+    }
+
+    [Fact]
+    public async Task AValidHigherRevisionReplacesTheEmbeddedEdition()
+    {
+        UsPayrollRateService rates = Rates(UsRateTestData.Table(revision: 1));
+        byte[] body = UsRateTestData.Bytes(UsRateTestData.Table(revision: 2));
+
+        bool updated = await Updater(rates, HttpStatusCode.OK, body).TryUpdateAsync("2099-01");
+
+        Assert.True(updated);
+        Assert.Equal(2, rates.GetForDate(Spring)?.Revision);
+        Assert.True(File.Exists(Path.Combine(rates.CacheDirectory, "2099-01.json.gz")));
+    }
+
+    [Fact]
+    public async Task ADownloadWorksWhenNothingIsEmbedded()
+    {
+        UsPayrollRateService rates = Rates();
+
+        Assert.True(await Updater(rates, HttpStatusCode.OK, UsRateTestData.Bytes(UsRateTestData.Table())).TryUpdateAsync("2099-01"));
+        Assert.NotNull(rates.GetForDate(Spring));
+    }
+
+    public static IEnumerable<object[]> BadReplies()
+    {
+        yield return ["not gzip", HttpStatusCode.OK, "not gzip"u8.ToArray()];
+        yield return ["wrong edition", HttpStatusCode.OK, UsRateTestData.Bytes(UsRateTestData.Table("US-2027-01", 9, "2027-01-01", "2027-06-30"))];
+        yield return ["same revision", HttpStatusCode.OK, UsRateTestData.Bytes(UsRateTestData.Table(revision: 1))];
+        yield return ["lower revision", HttpStatusCode.OK, UsRateTestData.Bytes(UsRateTestData.Table(revision: 0))];
+        yield return ["fails validation", HttpStatusCode.OK, UsRateTestData.Bytes(InvalidTable())];
+        yield return ["server error", HttpStatusCode.InternalServerError, UsRateTestData.Bytes(UsRateTestData.Table(revision: 7))];
+    }
+
+    private static UsPayrollRateTable InvalidTable()
+    {
+        UsPayrollRateTable table = UsRateTestData.Table(revision: 7);
+        table.Federal.SocialSecurity.WageBase = 0;
+        return table;
+    }
+
+    [Theory]
+    [MemberData(nameof(BadReplies))]
+    public async Task ABadReplyLeavesTheEmbeddedEditionInUse(string why, HttpStatusCode status, byte[] body)
+    {
+        UsPayrollRateService rates = Rates(UsRateTestData.Table(revision: 1));
+
+        bool updated = await Updater(rates, status, body).TryUpdateAsync("2099-01");
+
+        Assert.False(updated, why);
+        Assert.Equal(1, rates.GetForDate(Spring)?.Revision);
+        Assert.False(File.Exists(Path.Combine(rates.CacheDirectory, "2099-01.json.gz")), why);
+    }
+
+    [Fact]
+    public async Task NoNetworkLeavesTheEmbeddedEditionInUse()
+    {
+        UsPayrollRateService rates = Rates(UsRateTestData.Table());
+
+        bool updated = await new UsPayrollRateUpdateService(rates, new ThrowingHandler()).TryUpdateAsync("2099-01");
+
+        Assert.False(updated);
+        Assert.NotNull(rates.GetForDate(Spring));
+    }
+
+    private sealed class StubHandler(HttpStatusCode status, byte[] body) : HttpMessageHandler
+    {
+        public string? LastUrl { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            LastUrl = request.RequestUri?.ToString();
+            return Task.FromResult(new HttpResponseMessage(status) { Content = new ByteArrayContent(body) });
+        }
+    }
+
+    private sealed class ThrowingHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            throw new HttpRequestException("No such host is known.");
+    }
+}

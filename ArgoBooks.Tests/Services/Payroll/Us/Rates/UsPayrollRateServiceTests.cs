@@ -1,0 +1,136 @@
+using System.Text.Json;
+using ArgoBooks.Core.Models.Payroll.Us;
+using ArgoBooks.Core.Models.Payroll.Us.Rates;
+using ArgoBooks.Core.Services.Payroll.Us.Rates;
+using Xunit;
+
+namespace ArgoBooks.Tests.Services.Payroll.Us.Rates;
+
+public class UsPayrollRateServiceTests : IDisposable
+{
+    private readonly string _cache = Path.Combine(Path.GetTempPath(), "argo-us-rates-" + Guid.NewGuid().ToString("N"));
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_cache))
+        {
+            Directory.Delete(_cache, recursive: true);
+        }
+
+        GC.SuppressFinalize(this);
+    }
+
+    private UsPayrollRateService Service(params UsPayrollRateTable[] embedded) =>
+        new(new UsCachePlatformService(_cache), UsRateTestData.Embedded(embedded));
+
+    private void Cache(string fileName, byte[] bytes)
+    {
+        Directory.CreateDirectory(Path.Combine(_cache, "PayrollUs"));
+        File.WriteAllBytes(Path.Combine(_cache, "PayrollUs", fileName), bytes);
+    }
+
+    [Fact]
+    public void TheCacheFolderIsPayrollUs()
+    {
+        Assert.Equal(Path.Combine(_cache, "PayrollUs"), Service().CacheDirectory);
+    }
+
+    [Fact]
+    public void AnEmbeddedEditionIsFoundByPayDate()
+    {
+        var service = Service(UsRateTestData.Table());
+
+        Assert.Equal("US-2099-01", service.GetForDate(new DateTime(2099, 6, 30))?.EditionId);
+        Assert.Null(service.GetForDate(new DateTime(2099, 7, 1)));
+    }
+
+    [Fact]
+    public void ACachedEditionWithAHigherRevisionBeatsTheEmbeddedOne()
+    {
+        Cache("2099-01.json.gz", UsRateTestData.Bytes(UsRateTestData.Table(revision: 5)));
+
+        Assert.Equal(5, Service(UsRateTestData.Table(revision: 1)).GetEdition("US-2099-01")?.Revision);
+    }
+
+    [Fact]
+    public void ACachedEditionWithALowerRevisionLosesToTheEmbeddedOne()
+    {
+        Cache("2099-01.json.gz", UsRateTestData.Bytes(UsRateTestData.Table(revision: 1)));
+
+        Assert.Equal(3, Service(UsRateTestData.Table(revision: 3)).GetEdition("US-2099-01")?.Revision);
+    }
+
+    [Fact]
+    public void ACorruptCacheFileIsSkipped()
+    {
+        Cache("2099-01.json.gz", [1, 2, 3, 4]);
+        Cache("2099-07.json.gz", UsRateTestData.Bytes(UsRateTestData.Table("US-2099-07", 1, "2099-07-01", "2099-12-31")));
+
+        var service = Service(UsRateTestData.Table());
+
+        Assert.Equal("US-2099-01", service.GetForDate(new DateTime(2099, 2, 1))?.EditionId);
+        Assert.Equal("US-2099-07", service.GetForDate(new DateTime(2099, 8, 1))?.EditionId);
+    }
+
+    [Fact]
+    public void InvalidateLetsANewCacheFileBeSeen()
+    {
+        var service = Service();
+        Assert.Null(service.GetForDate(new DateTime(2099, 3, 1)));
+
+        Cache("2099-01.json.gz", UsRateTestData.Bytes(UsRateTestData.Table()));
+        service.Invalidate();
+
+        Assert.NotNull(service.GetForDate(new DateTime(2099, 3, 1)));
+    }
+
+    [Fact]
+    public void WriteThenReadKeepsADatedStateEntryAndItsFormula()
+    {
+        UsPayrollRateTable table = UsRateTestData.Table();
+        table.States["PA"].Add(new UsStateRates
+        {
+            State = "PA",
+            EffectiveFrom = new DateTime(2099, 4, 1),
+            Name = "Pennsylvania",
+            Withholding = JsonDocument.Parse("""{"rate":0.0307}""").RootElement.Clone(),
+        });
+        table.LocalAreas[0].Parameters = JsonDocument.Parse("""{"x":1}""").RootElement.Clone();
+        table.Deductions.Limits[UsDeductionKind.Traditional401k] = new UsDeductionLimit { Annual = 23000m };
+
+        using var stream = new MemoryStream(UsRateFile.Write(table));
+        UsPayrollRateTable? read = UsRateFile.Read(stream);
+
+        Assert.NotNull(read);
+        Assert.Null(read.StateFor("PA", new DateTime(2099, 3, 31))?.EffectiveFrom);
+        Assert.Equal(new DateTime(2099, 4, 1), read.StateFor("PA", new DateTime(2099, 4, 1))?.EffectiveFrom);
+        Assert.Equal(new DateTime(2099, 4, 1), read.StateFor("pa", new DateTime(2099, 6, 1))?.EffectiveFrom);
+        Assert.Equal(0.0307m, read.StateFor("PA", new DateTime(2099, 5, 1))!.Formula<RateOnly>().Rate);
+        Assert.Equal(1, read.Area("PA-510101")!.Parameters.GetProperty("x").GetInt32());
+        Assert.Equal(23000m, read.Deductions.Limits[UsDeductionKind.Traditional401k].Annual);
+        Assert.Equal(UsDepositFrequency.Monthly, read.States["PA"][0].Deposits[0].Frequency);
+        Assert.Null(read.StateFor("TX", new DateTime(2099, 5, 1)));
+    }
+
+    [Fact]
+    public void ReadReturnsNullForSomethingThatIsNotGzip()
+    {
+        using var stream = new MemoryStream("not gzip"u8.ToArray());
+
+        Assert.Null(UsRateFile.Read(stream));
+    }
+
+    [Fact]
+    public void RateTextShowsAPercentOrAFlatAmount()
+    {
+        Assert.Equal("3.75% resident, 3.44% non-resident", new UsLocalAreaRates { ResidentRate = 0.0375m, NonresidentRate = 0.0344m }.RateText);
+        Assert.Equal("1%", new UsLocalAreaRates { ResidentRate = 0.01m, NonresidentRate = 0.01m }.RateText);
+        Assert.Equal("$52 per year", new UsLocalAreaRates { FlatAmount = 52m, FlatPer = "year" }.RateText);
+    }
+
+    private sealed class RateOnly
+    {
+        [System.Text.Json.Serialization.JsonPropertyName("rate")]
+        public decimal Rate { get; set; }
+    }
+}
