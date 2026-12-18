@@ -160,6 +160,10 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
 
     #region Country text
 
+    /// <summary>A US company has no Record of Employment, which is a Canadian form.</summary>
+    [ObservableProperty]
+    private bool _isUnitedStates;
+
     [ObservableProperty]
     private string _provinceLabel = "Province".Translate();
 
@@ -174,9 +178,9 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
 
     private void RefreshCountryText()
     {
-        bool us = PayrollCountry.IsUnitedStates();
-        ProvinceLabel = us ? "State".Translate() : "Province".Translate();
-        EmptyMessage = us ? UsEmptyMessage : CanadianEmptyMessage;
+        IsUnitedStates = PayrollCountry.IsUnitedStates();
+        ProvinceLabel = IsUnitedStates ? "State".Translate() : "Province".Translate();
+        EmptyMessage = IsUnitedStates ? UsEmptyMessage : CanadianEmptyMessage;
     }
 
     protected override void OnLanguageChanged(object? sender, LanguageChangedEventArgs e)
@@ -235,7 +239,7 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
     [RelayCommand]
     private async Task RecordOfEmploymentAsync(EmployeeDisplayItem? item)
     {
-        if (item == null || App.CompanyManager?.CompanyData is not { } data)
+        if (item == null || App.CompanyManager?.CompanyData is not { } data || PayrollCountry.IsUnitedStates(data))
         {
             return;
         }

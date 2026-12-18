@@ -152,6 +152,7 @@
                                                          being paid, so it belongs on the row rather than at year end. -->
                                                     <Button Classes="icon-button"
                                                             ToolTip.Tip="{loc:Loc 'Record of Employment'}"
+                                                            IsVisible="{Binding !$parent[ItemsControl].((vm:EmployeesPageViewModel)DataContext).IsUnitedStates}"
                                                             Command="{Binding $parent[ItemsControl].((vm:EmployeesPageViewModel)DataContext).RecordOfEmploymentCommand}"
                                                             CommandParameter="{Binding}">
                                                         <PathIcon Data="{x:Static icons:Icons.Reports}" Width="16" Height="16" />

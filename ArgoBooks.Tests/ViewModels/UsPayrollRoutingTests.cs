@@ -1,5 +1,6 @@
 using System.Reflection;
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Services.Payroll.Us;
 using ArgoBooks.Services;
 using ArgoBooks.ViewModels;
@@ -41,6 +42,7 @@ public class UsPayrollRoutingTests : ModalViewModelTestBase
             Assert.True(shell.PayrollModalsViewModel.IsEmployeeModalOpen);
             Assert.False(shell.UsEmployeeModalViewModel.IsOpen);
             Assert.Equal("Province", page.ProvinceLabel);
+            Assert.False(page.IsUnitedStates);
 
             var runs = new PayRunsPageViewModel();
             Assert.False(runs.IsUnitedStates);
@@ -141,6 +143,30 @@ public class UsPayrollRoutingTests : ModalViewModelTestBase
             Assert.Contains(nameof(PayRunsPageViewModel.YearEndTip), changed);
             Assert.Contains(nameof(PayRunsPageViewModel.UnlockTitle), changed);
             page.Cleanup();
+            return 0;
+        });
+    }
+
+    [Fact]
+    public void UsCompanyHasNoRecordOfEmployment()
+    {
+        Company.Settings.Company.Country = "United States";
+        PayrollPreview.Enabled = true;
+        var employee = new Employee
+        {
+            Id = "EMP-001", Name = "Pat Lee", Province = "OH", PayType = PayType.Salary, PayRate = 52_000m,
+            PayFrequency = PayFrequency.Biweekly, Us = new UsEmployee(),
+        };
+        Company.Employees.Add(employee);
+
+        WithShell(shell =>
+        {
+            var page = new EmployeesPageViewModel();
+
+            page.RecordOfEmploymentCommand.Execute(EmployeeDisplayItem.From(employee));
+
+            Assert.True(page.IsUnitedStates);
+            Assert.False(shell.PayrollModalsViewModel.Roe.IsOpen);
             return 0;
         });
     }
