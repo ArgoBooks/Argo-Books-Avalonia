@@ -1,0 +1,222 @@
+{
+  "capturedOn": "2026-12-18",
+  "calculator": "PaycheckCity free salary and hourly paycheck calculators (2026)",
+  "url": "https://www.paycheckcity.com/calculator/salary/ohio",
+  "cases": [
+    {
+      "name": "single weekly hourly",
+      "payDate": "2026-12-31",
+      "frequency": "Weekly",
+      "gross": 1500,
+      "hourly": {
+        "hours": 40,
+        "rate": 37.5
+      },
+      "w4": {
+        "filingStatus": "Single",
+        "step2TwoJobs": false,
+        "step3Dependents": 0,
+        "step4aOtherIncome": 0,
+        "step4bDeductions": 0,
+        "step4cExtraWithholding": 0
+      },
+      "stateForm": {
+        "allowances": 0
+      },
+      "deductions": [],
+      "expected": {
+        "federal": 154.8,
+        "socialSecurity": 93,
+        "medicare": 21.75,
+        "state": 37.89,
+        "programs": {},
+        "local": {}
+      }
+    },
+    {
+      "name": "married biweekly",
+      "payDate": "2026-12-31",
+      "frequency": "BiWeekly",
+      "gross": 3000,
+      "w4": {
+        "filingStatus": "MarriedFilingJointly",
+        "step2TwoJobs": false,
+        "step3Dependents": 0,
+        "step4aOtherIncome": 0,
+        "step4bDeductions": 0,
+        "step4cExtraWithholding": 0
+      },
+      "stateForm": {
+        "allowances": 0
+      },
+      "deductions": [],
+      "expected": {
+        "federal": 187.08,
+        "socialSecurity": 186,
+        "medicare": 43.5,
+        "state": 75.77,
+        "programs": {},
+        "local": {}
+      }
+    },
+    {
+      "name": "single semimonthly 401k",
+      "payDate": "2026-12-31",
+      "frequency": "SemiMonthly",
+      "gross": 4000,
+      "w4": {
+        "filingStatus": "Single",
+        "step2TwoJobs": false,
+        "step3Dependents": 0,
+        "step4aOtherIncome": 0,
+        "step4bDeductions": 0,
+        "step4cExtraWithholding": 0
+      },
+      "stateForm": {
+        "allowances": 0
+      },
+      "deductions": [
+        {
+          "name": "401(k)",
+          "kind": "percentOfGross",
+          "value": 5,
+          "preTaxFederal": true,
+          "preTaxState": true,
+          "preTaxLocal": true,
+          "preTaxFica": false
+        }
+      ],
+      "expected": {
+        "federal": 456.4,
+        "socialSecurity": 248,
+        "medicare": 58,
+        "state": 98.53,
+        "programs": {},
+        "local": {}
+      }
+    },
+    {
+      "name": "single biweekly large check",
+      "payDate": "2026-12-31",
+      "frequency": "BiWeekly",
+      "gross": 5000,
+      "w4": {
+        "filingStatus": "Single",
+        "step2TwoJobs": false,
+        "step3Dependents": 0,
+        "step4aOtherIncome": 0,
+        "step4bDeductions": 0,
+        "step4cExtraWithholding": 0
+      },
+      "stateForm": {
+        "allowances": 0
+      },
+      "deductions": [],
+      "expected": {
+        "federal": 752.88,
+        "socialSecurity": 310,
+        "medicare": 72.5,
+        "state": 140.3,
+        "programs": {},
+        "local": {}
+      },
+      "notes": "Calculator has no bonus option, so a plain larger check is recorded instead."
+    },
+    {
+      "name": "Columbus resident working in Columbus",
+      "payDate": "2026-12-31",
+      "frequency": "Weekly",
+      "gross": 1500,
+      "w4": {
+        "filingStatus": "Single",
+        "step2TwoJobs": false,
+        "step3Dependents": 0,
+        "step4aOtherIncome": 0,
+        "step4bDeductions": 0,
+        "step4cExtraWithholding": 0
+      },
+      "stateForm": {
+        "allowances": 0
+      },
+      "homeZip": "43215",
+      "workZip": "43215",
+      "deductions": [],
+      "expected": {
+        "federal": 154.8,
+        "socialSecurity": 93,
+        "medicare": 21.75,
+        "state": 37.89,
+        "programs": {},
+        "local": {
+          "Columbus City tax": 37.5,
+          "Columbus School tax": 0
+        }
+      },
+      "notes": "Calculator takes a single work address plus a Resident flag, no separate home ZIP. Work address is a public downtown address. Calculator labels the lines City tax and School tax."
+    },
+    {
+      "name": "Cleveland resident working in Cleveland",
+      "payDate": "2026-12-31",
+      "frequency": "Weekly",
+      "gross": 1500,
+      "w4": {
+        "filingStatus": "Single",
+        "step2TwoJobs": false,
+        "step3Dependents": 0,
+        "step4aOtherIncome": 0,
+        "step4bDeductions": 0,
+        "step4cExtraWithholding": 0
+      },
+      "stateForm": {
+        "allowances": 0
+      },
+      "homeZip": "44114",
+      "workZip": "44114",
+      "deductions": [],
+      "expected": {
+        "federal": 154.8,
+        "socialSecurity": 93,
+        "medicare": 21.75,
+        "state": 37.89,
+        "programs": {},
+        "local": {
+          "Cleveland City tax": 37.5,
+          "Cleveland School tax": 0
+        }
+      },
+      "notes": "Calculator takes a single work address plus a Resident flag, no separate home ZIP. Work address is a public downtown address."
+    },
+    {
+      "name": "Cleveland work, lives outside Cleveland",
+      "payDate": "2026-12-31",
+      "frequency": "Weekly",
+      "gross": 1500,
+      "w4": {
+        "filingStatus": "Single",
+        "step2TwoJobs": false,
+        "step3Dependents": 0,
+        "step4aOtherIncome": 0,
+        "step4bDeductions": 0,
+        "step4cExtraWithholding": 0
+      },
+      "stateForm": {
+        "allowances": 0
+      },
+      "homeZip": "43215",
+      "workZip": "44114",
+      "deductions": [],
+      "expected": {
+        "federal": 154.8,
+        "socialSecurity": 93,
+        "medicare": 21.75,
+        "state": 37.89,
+        "programs": {},
+        "local": {
+          "Cleveland City tax": 37.5,
+          "Cleveland School tax": 0
+        }
+      },
+      "notes": "Calculator takes a single work address plus a Resident flag, no separate home ZIP. Work address is a public downtown address. Resident flag off; the City tax line was the same as for a resident. Home ZIP is not entered in the calculator."
+    }
+  ]
+}
