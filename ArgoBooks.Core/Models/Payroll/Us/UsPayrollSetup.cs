@@ -30,6 +30,11 @@ public class UsPayrollSetup
 
     [JsonPropertyName("localAccounts")]
     public List<UsLocalAccount> LocalAccounts { get; set; } = [];
+
+    /// <summary>The eight-character Business Services Online user ID of whoever uploads the W-2 file to the SSA.</summary>
+    [JsonPropertyName("bsoUserId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? BsoUserId { get; set; }
 }
 
 /// <summary>The employer's withholding and unemployment accounts in one state.</summary>

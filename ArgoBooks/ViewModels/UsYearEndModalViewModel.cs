@@ -1,13 +1,16 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Services.Payroll.Us;
+using ArgoBooks.Core.Services.Payroll.Us.Efw2;
 using ArgoBooks.Core.Services.Payroll.Us.Rates;
 using ArgoBooks.Core.Utilities;
 using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
+using ArgoBooks.Shared.Telemetry;
 using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -30,6 +33,9 @@ public sealed record UsFormRow(string Number, string Label, string Amount);
 
 /// <summary>A line whose figure moved after the form was filed.</summary>
 public sealed record UsChangedRow(string Number, string Label, string Filed, string Now);
+
+/// <summary>An employee whose W-2 changed after it was filed, the boxes that moved, and the command that saves their W-2c.</summary>
+public sealed record UsW2cRow(string Name, string Boxes, IAsyncRelayCommand CreateCommand);
 
 /// <summary>One form on the US year end window: its lines, when it was filed, and what changed since.</summary>
 public sealed class UsFormBlock
@@ -92,15 +98,32 @@ public sealed class UsFormBlock
 
     public IRelayCommand MarkFiledCommand { get; }
 
+    private const string ScheduleAPrefix = "A ";
+    private const string ScheduleBPrefix = "B ";
+    private const string WagesSuffix = " wages";
+
     private string NumberOf(UsFormLine line) => Kind switch
     {
         UsFormKind.Form941 or UsFormKind.Form944 => line.Line.Split(' ')[0],
-        UsFormKind.Form940 => line.Line,
+        UsFormKind.Form940 => line.Line.StartsWith(ScheduleAPrefix, StringComparison.Ordinal) ? ScheduleAPrefix.Trim() : line.Line,
         _ => string.Empty,
     };
 
     private string LabelOf(UsFormLine line)
     {
+        if (Kind == UsFormKind.Form941 && line.Line.StartsWith(ScheduleBPrefix, StringComparison.Ordinal))
+        {
+            return ScheduleBLabel(line.Line[ScheduleBPrefix.Length..]);
+        }
+
+        if (Kind == UsFormKind.Form940 && line.Line.StartsWith(ScheduleAPrefix, StringComparison.Ordinal))
+        {
+            var state = line.Line[ScheduleAPrefix.Length..];
+            return state.EndsWith(WagesSuffix, StringComparison.Ordinal)
+                ? "Schedule A: FUTA taxable wages paid in {0}".TranslateFormat(UsStates.Name(state[..^WagesSuffix.Length]))
+                : "Schedule A: credit reduction for {0}".TranslateFormat(UsStates.Name(state));
+        }
+
         if (Kind == UsFormKind.W2)
         {
             return "{0}, box {1}".TranslateFormat(line.Label, UsFormFigures.BoxOf(line));
@@ -114,6 +137,25 @@ public sealed class UsFormBlock
         }
 
         return line.Label.Translate();
+    }
+
+    /// <summary>A Schedule B line, keyed by its pay date, its month of the quarter, or "total".</summary>
+    private string ScheduleBLabel(string key)
+    {
+        if (key == "total")
+        {
+            return "Schedule B: total liability for the quarter".Translate();
+        }
+
+        if (key.StartsWith("month ", StringComparison.Ordinal) && int.TryParse(key["month ".Length..], out var month))
+        {
+            var monthOfYear = ((Quarter ?? 1) - 1) * 3 + month;
+            return "Schedule B: tax liability for {0}".TranslateFormat(CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(monthOfYear));
+        }
+
+        return DateTime.TryParseExact(key, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
+            ? "Schedule B: tax liability for wages paid {0}".TranslateFormat(day.ToString("d MMMM yyyy"))
+            : key;
     }
 
     private string AmountOf(UsFormLine line, decimal amount) =>
@@ -131,6 +173,9 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
     private readonly UsPayrollRateService _rates = rates ?? UsPayrollRateService.Shared;
 
     private IReadOnlyList<UsW2> _w2s = [];
+
+    /// <summary>The year's corrections that change a figure the SSA holds, which go in the EFW2C file.</summary>
+    private IReadOnlyList<UsW2Correction> _ssaCorrections = [];
 
     /// <summary>Set while the year list is refilled, so the ComboBox's passing null does not rebuild.</summary>
     private bool _refilling;
@@ -167,6 +212,37 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
 
     [ObservableProperty]
     private UsFormBlock? _w2Filing;
+
+    public ObservableCollection<UsW2cRow> W2Corrections { get; } = [];
+
+    [ObservableProperty]
+    private bool _hasW2Corrections;
+
+    [ObservableProperty]
+    private string _bsoUserId = string.Empty;
+
+    [ObservableProperty]
+    private string _ssaContactName = string.Empty;
+
+    [ObservableProperty]
+    private string _ssaContactPhone = string.Empty;
+
+    [ObservableProperty]
+    private string _ssaContactEmail = string.Empty;
+
+    /// <summary>Why the SSA file cannot be made yet, or empty when it can.</summary>
+    [ObservableProperty]
+    private string _ssaFileProblem = string.Empty;
+
+    [ObservableProperty]
+    private bool _canCreateSsaFile;
+
+    /// <summary>Why the SSA correction file cannot be made yet, or empty when it can.</summary>
+    [ObservableProperty]
+    private string _ssaCorrectionProblem = string.Empty;
+
+    [ObservableProperty]
+    private bool _canCreateSsaCorrectionFile;
 
     [ObservableProperty]
     private bool _filesForm944;
@@ -208,6 +284,14 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
         }
     }
 
+    partial void OnBsoUserIdChanged(string value) => UpdateSsaProblems();
+
+    partial void OnSsaContactNameChanged(string value) => UpdateSsaProblems();
+
+    partial void OnSsaContactPhoneChanged(string value) => UpdateSsaProblems();
+
+    partial void OnSsaContactEmailChanged(string value) => UpdateSsaProblems();
+
     public void Open()
     {
         if (App.CompanyManager?.CompanyData is not { } data)
@@ -219,6 +303,12 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
         SelectedTabIndex = 0;
 
         _refilling = true;
+        var company = data.Settings.Company;
+        BsoUserId = company.UsPayroll?.BsoUserId ?? string.Empty;
+        SsaContactName = company.PayrollContactName ?? string.Empty;
+        SsaContactPhone = company.PayrollContactPhone ?? company.Phone ?? string.Empty;
+        SsaContactEmail = company.PayrollContactEmail ?? company.Email ?? string.Empty;
+
         Quarters.Clear();
         Quarters.Add("January to March".Translate());
         Quarters.Add("April to June".Translate());
@@ -265,6 +355,7 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
     private void Rebuild()
     {
         W2Rows.Clear();
+        W2Corrections.Clear();
         StateSections.Clear();
         LocalBlocks.Clear();
         StateYearBlocks.Clear();
@@ -272,7 +363,10 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
         if (App.CompanyManager?.CompanyData is not { } data || SelectedYear is not { } year)
         {
             _w2s = [];
+            _ssaCorrections = [];
             HasW2s = false;
+            HasW2Corrections = false;
+            UpdateSsaProblems();
             HasLocalBlocks = false;
             W2Filing = null;
             Form941 = null;
@@ -299,6 +393,20 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
 
         HasW2s = _w2s.Count > 0;
         W2Filing = Block(data, "W-2s and W-3".Translate(), UsFormKind.W2, year, null, null, UsFormFigures.W2Lines(_w2s), showsLines: false);
+
+        var corrections = UsFormFigures.W2Corrections(data, year, _rates);
+        foreach (var correction in corrections)
+        {
+            var boxes = W2cPdfRenderer.ChangedBoxes(correction).Select(b => b.Box);
+            W2Corrections.Add(new UsW2cRow(
+                correction.Correct.Employee.Name,
+                "Boxes changed: {0}".TranslateFormat(string.Join(", ", boxes)),
+                new AsyncRelayCommand(() => CreateW2cAsync(correction))));
+        }
+
+        HasW2Corrections = W2Corrections.Count > 0;
+        _ssaCorrections = corrections.Where(Efw2cWriter.ChangesSsaFigures).ToList();
+        UpdateSsaProblems();
 
         FilesForm944 = data.Settings.Company.UsPayroll?.FilesForm944 == true;
         Form941 = FilesForm944
@@ -367,8 +475,15 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
             return;
         }
 
+        MarkFiled(data, block.Kind, block.Year, block.Quarter, block.Jurisdiction, block.Lines);
+        _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.UsFormMarkedFiled, block.Kind.ToString());
+    }
+
+    /// <summary>Keeps <paramref name="lines"/> as the form's filed figures, as one step the user can undo.</summary>
+    private void MarkFiled(CompanyData data, UsFormKind kind, int year, int? quarter, string? jurisdiction, IReadOnlyList<UsFormLine> lines)
+    {
         var before = data.UsFiledForms?.ToList();
-        UsFormFigures.MarkFiled(data, block.Kind, block.Year, block.Quarter, block.Jurisdiction, block.Lines);
+        UsFormFigures.MarkFiled(data, kind, year, quarter, jurisdiction, lines);
         var after = data.UsFiledForms?.ToList();
         App.CompanyManager?.MarkAsChanged();
 
@@ -412,6 +527,7 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
         {
             var bytes = await Task.Run(() => W2PdfRenderer.Render(data, w2s));
             await File.WriteAllBytesAsync(UnusedPath.ForFile(Path.Combine(directory, $"W-2-{year}.pdf")), bytes);
+            _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.W2sGenerated, "w2");
 
             StatusMessage = w2s.Count == 1
                 ? "Saved the W-2 and the W-3 summary.".Translate()
@@ -422,6 +538,215 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
             App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.Export, "Payroll.W2");
             StatusMessage = "Could not save the W-2s: {0}".TranslateFormat(ErrorText.For(ex));
         }
+    }
+
+    /// <summary>Saves the EFW2 file of the year's W-2s for upload to the SSA, and marks the W-2s filed.</summary>
+    [RelayCommand]
+    private async Task CreateSsaFileAsync()
+    {
+        if (!CanCreateSsaFile || SelectedYear is not { } year)
+        {
+            return;
+        }
+
+        var path = await PickSaveFileAsync("Save the SSA file".Translate(), $"EFW2-{year}.txt", "txt", "Text file".Translate());
+        if (path == null)
+        {
+            return;
+        }
+
+        try
+        {
+            WriteSsaFile(path);
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.Export, "Payroll.Efw2");
+            StatusMessage = "Could not save the SSA file: {0}".TranslateFormat(ErrorText.For(ex));
+        }
+    }
+
+    /// <summary>Saves the EFW2C file of the W-2s that changed since filing, and keeps their corrected figures as filed.</summary>
+    [RelayCommand]
+    private async Task CreateSsaCorrectionFileAsync()
+    {
+        if (!CanCreateSsaCorrectionFile || SelectedYear is not { } year)
+        {
+            return;
+        }
+
+        var path = await PickSaveFileAsync("Save the SSA correction file".Translate(), $"EFW2C-{year}.txt", "txt", "Text file".Translate());
+        if (path == null)
+        {
+            return;
+        }
+
+        try
+        {
+            WriteSsaCorrectionFile(path);
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.Export, "Payroll.Efw2c");
+            StatusMessage = "Could not save the SSA correction file: {0}".TranslateFormat(ErrorText.For(ex));
+        }
+    }
+
+    internal void WriteSsaFile(string path)
+    {
+        if (App.CompanyManager?.CompanyData is not { } data || SelectedYear is not { } year || !CanCreateSsaFile)
+        {
+            return;
+        }
+
+        var bytes = Efw2Writer.Write(data, year, KeepSubmitter(data), _rates);
+        File.WriteAllBytes(path, bytes);
+        _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.Efw2FileGenerated, "efw2");
+
+        MarkFiled(data, UsFormKind.W2, year, null, null, UsFormFigures.W2Lines(_w2s));
+        StatusMessage = "Saved the SSA file. Upload it through Business Services Online.".Translate();
+    }
+
+    internal void WriteSsaCorrectionFile(string path)
+    {
+        if (App.CompanyManager?.CompanyData is not { } data || SelectedYear is not { } year || !CanCreateSsaCorrectionFile)
+        {
+            return;
+        }
+
+        var corrections = _ssaCorrections;
+        var bytes = Efw2cWriter.Write(data, year, KeepSubmitter(data), _rates);
+        File.WriteAllBytes(path, bytes);
+        _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.Efw2FileGenerated, "efw2c");
+
+        // The corrected figures become the ones reported, so a later change is corrected from them.
+        MarkFiled(data, UsFormKind.W2, year, null, null, UsFormFigures.W2LinesAfterCorrections(data, year, corrections));
+        StatusMessage = "Saved the SSA correction file. Upload it through Business Services Online.".Translate();
+    }
+
+    /// <summary>Saves one employee's W-2c copies as a PDF.</summary>
+    private async Task CreateW2cAsync(UsW2Correction correction)
+    {
+        if (App.CompanyManager?.CompanyData is not { } data || SelectedYear is not { } year)
+        {
+            return;
+        }
+
+        var name = correction.Correct.Employee.Name;
+        var fileName = string.Concat($"W-2c-{year}-{name}.pdf".Split(Path.GetInvalidFileNameChars()));
+        var path = await PickSaveFileAsync("Save the W-2c".Translate(), fileName, "pdf", "PDF");
+        if (path == null)
+        {
+            return;
+        }
+
+        try
+        {
+            var bytes = await Task.Run(() => W2cPdfRenderer.Render(data, [correction]));
+            await File.WriteAllBytesAsync(path, bytes);
+            _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.W2sGenerated, "w2c");
+            StatusMessage = "Saved the W-2c for {0}.".TranslateFormat(name);
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.Export, "Payroll.W2c");
+            StatusMessage = "Could not save the W-2c: {0}".TranslateFormat(ErrorText.For(ex));
+        }
+    }
+
+    /// <summary>The submitter typed on the W-2s tab, kept with the company so it is typed only once.</summary>
+    private Efw2Submitter KeepSubmitter(CompanyData data)
+    {
+        var company = data.Settings.Company;
+        var userId = BsoUserId.Trim().ToUpperInvariant();
+        var name = SsaContactName.Trim();
+        var phone = SsaContactPhone.Trim();
+        var email = SsaContactEmail.Trim();
+
+        if (company.UsPayroll?.BsoUserId != userId || company.PayrollContactName != name
+            || company.PayrollContactPhone != phone || company.PayrollContactEmail != email)
+        {
+            (company.UsPayroll ??= new UsPayrollSetup()).BsoUserId = userId;
+            company.PayrollContactName = name;
+            company.PayrollContactPhone = phone;
+            company.PayrollContactEmail = email;
+            App.CompanyManager?.MarkChangedWithoutUndo();
+        }
+
+        return new Efw2Submitter(userId, name, phone, email);
+    }
+
+    private void UpdateSsaProblems()
+    {
+        var problem = App.CompanyManager?.CompanyData is { } data && SelectedYear is { } year ? SsaProblem(data, year) : string.Empty;
+
+        SsaFileProblem = problem.Length == 0 && HasW2Corrections
+            ? "These W-2s were filed and have changed since. Send the changes as W-2c corrections below.".Translate()
+            : problem;
+        SsaCorrectionProblem = problem.Length == 0 && HasW2Corrections && _ssaCorrections.Count == 0
+            ? "Only state or local figures changed, so the SSA needs no correction file. Give each employee their W-2c and send it to the state or locality.".Translate()
+            : problem;
+
+        CanCreateSsaFile = HasW2s && SsaFileProblem.Length == 0;
+        CanCreateSsaCorrectionFile = _ssaCorrections.Count > 0 && SsaCorrectionProblem.Length == 0;
+    }
+
+    /// <summary>What the SSA's files need that is still missing, checked here so the writers' own checks never fail on the user.</summary>
+    private string SsaProblem(CompanyData data, int year)
+    {
+        static int Digits(string? value) => (value ?? string.Empty).Count(char.IsAsciiDigit);
+
+        if (!Efw2Writer.Supports(year))
+        {
+            return "The SSA has not published its file format for {0} yet. The file can be made once it does.".TranslateFormat(year);
+        }
+
+        var company = data.Settings.Company;
+        if (Digits(company.Ein) != 9)
+        {
+            return "Add the company's nine-digit EIN in US payroll setup first.".Translate();
+        }
+
+        if (string.IsNullOrWhiteSpace(company.Address) || string.IsNullOrWhiteSpace(company.City)
+            || (company.ProvinceState ?? string.Empty).Trim().Length != 2 || Digits(company.PostalCode) < 5)
+        {
+            return "Add the company's street address, city, two-letter state and ZIP code first.".Translate();
+        }
+
+        if (BsoUserId.Trim().Length != 8)
+        {
+            return "Enter the eight-character BSO user ID of the person who uploads the file.".Translate();
+        }
+
+        var email = SsaContactEmail.Trim();
+        var at = email.IndexOf('@');
+        if (string.IsNullOrWhiteSpace(SsaContactName) || Digits(SsaContactPhone) < 10
+            || at <= 0 || at != email.LastIndexOf('@') || !email[at..].Contains('.'))
+        {
+            return "Enter who the SSA should contact about the file: a name, a phone number with area code, and an email address.".Translate();
+        }
+
+        return string.Empty;
+    }
+
+    private static async Task<string?> PickSaveFileAsync(string title, string fileName, string extension, string typeName)
+    {
+        var topLevel = App.DesktopMainWindow;
+
+        if (topLevel?.StorageProvider == null)
+        {
+            return null;
+        }
+
+        var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = title,
+            SuggestedFileName = fileName,
+            DefaultExtension = extension,
+            FileTypeChoices = [new FilePickerFileType(typeName) { Patterns = [$"*.{extension}"] }],
+        });
+
+        return file?.Path.LocalPath;
     }
 
     private static async Task<string?> PickFolderAsync(string title)

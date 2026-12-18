@@ -187,15 +187,88 @@
                                             <Button Classes="primary-button" Content="{loc:Loc 'Download W-2s'}"
                                                     Command="{Binding DownloadW2sCommand}" />
                                             <Button Classes="secondary-button" Content="{loc:Loc 'Create SSA file'}"
-                                                    IsEnabled="False" ToolTip.ShowOnDisabled="True"
-                                                    ToolTip.Tip="{loc:Loc 'The SSA file arrives with the tax engine.'}" />
+                                                    Command="{Binding CreateSsaFileCommand}"
+                                                    IsEnabled="{Binding CanCreateSsaFile}" />
                                         </StackPanel>
-                                        <TextBlock Text="{loc:Loc 'The SSA file arrives with the tax engine.'}" FontSize="12" TextWrapping="Wrap"
-                                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBlock Text="{Binding SsaFileProblem}" FontSize="12" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextTertiaryBrush}"
+                                                   IsVisible="{Binding SsaFileProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                     </StackPanel>
+
+                                    <!-- Who uploads the file and who the SSA contacts are typed once and kept with the company. -->
+                                    <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                            CornerRadius="8" Padding="16" IsVisible="{Binding HasW2s}">
+                                        <StackPanel Spacing="10">
+                                            <TextBlock Text="{loc:Loc 'Sending the file to the SSA'}" FontSize="14" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBlock Text="{loc:Loc 'You upload the file through Business Services Online. Enter the BSO user ID of the person who uploads it, and who the SSA should contact about it.'}"
+                                                       FontSize="13" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <Grid ColumnDefinitions="*,12,*" RowDefinitions="Auto,10,Auto">
+                                                <StackPanel Grid.Row="0" Grid.Column="0" Spacing="6">
+                                                    <TextBlock Text="{loc:Loc 'BSO user ID'}" FontSize="13" FontWeight="Medium"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    <TextBox Text="{Binding BsoUserId, Mode=TwoWay}" Classes="form-input" MaxLength="8" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Row="0" Grid.Column="2" Spacing="6">
+                                                    <TextBlock Text="{loc:Loc 'Contact name'}" FontSize="13" FontWeight="Medium"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    <TextBox Text="{Binding SsaContactName, Mode=TwoWay}" Classes="form-input" MaxLength="27" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Row="2" Grid.Column="0" Spacing="6">
+                                                    <TextBlock Text="{loc:Loc 'Contact phone'}" FontSize="13" FontWeight="Medium"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    <TextBox Text="{Binding SsaContactPhone, Mode=TwoWay}" Classes="form-input" MaxLength="20" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Row="2" Grid.Column="2" Spacing="6">
+                                                    <TextBlock Text="{loc:Loc 'Contact email'}" FontSize="13" FontWeight="Medium"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    <TextBox Text="{Binding SsaContactEmail, Mode=TwoWay}" Classes="form-input" MaxLength="40" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
 
                                     <ContentControl Content="{Binding W2Filing}" ContentTemplate="{StaticResource FormBlockTemplate}"
                                                     IsVisible="{Binding HasW2s}" />
+
+                                    <!-- Each changed employee gets a W-2c, and the SSA gets one correction file for them all. -->
+                                    <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource WarningBrush}" BorderThickness="1"
+                                            CornerRadius="8" Padding="16" IsVisible="{Binding HasW2Corrections}">
+                                        <StackPanel Spacing="10">
+                                            <TextBlock Text="{loc:Loc 'W-2c corrections'}" FontSize="14" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBlock Text="{loc:Loc 'These W-2s changed after they were filed. Give each employee a W-2c, then send the SSA the correction file.'}"
+                                                       FontSize="13" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <ItemsControl ItemsSource="{Binding W2Corrections}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate DataType="vm:UsW2cRow">
+                                                        <Border Padding="0,8" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                                                            <Grid ColumnDefinitions="*,Auto">
+                                                                <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                                    <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Medium"
+                                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                                    <TextBlock Text="{Binding Boxes}" FontSize="12" TextWrapping="Wrap"
+                                                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                                </StackPanel>
+                                                                <Button Grid.Column="1" Classes="secondary-button" Content="{loc:Loc 'Create W-2c'}"
+                                                                        Command="{Binding CreateCommand}" VerticalAlignment="Center" />
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                                <Button Classes="primary-button" Content="{loc:Loc 'Create SSA correction file'}"
+                                                        Command="{Binding CreateSsaCorrectionFileCommand}"
+                                                        IsEnabled="{Binding CanCreateSsaCorrectionFile}" />
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding SsaCorrectionProblem}" FontSize="12" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextTertiaryBrush}"
+                                                       IsVisible="{Binding SsaCorrectionProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
+                                    </Border>
                                 </StackPanel>
 
                                 <!-- Quarterly -->

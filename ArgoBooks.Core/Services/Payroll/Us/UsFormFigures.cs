@@ -4,6 +4,7 @@ using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Models.Payroll.Us.Rates;
 using ArgoBooks.Core.Services.Payroll.Us.Engine;
+using ArgoBooks.Core.Services.Payroll.Us.Federal;
 using ArgoBooks.Core.Services.Payroll.Us.Local;
 using ArgoBooks.Core.Services.Payroll.Us.Rates;
 
@@ -33,6 +34,9 @@ public sealed record UsW2(
     public int Year { get; init; }
 }
 
+/// <summary>An employee's W-2 as it was filed and as the pay runs give it now.</summary>
+public sealed record UsW2Correction(UsW2 Previous, UsW2 Correct);
+
 /// <summary>One line of a US payroll form: its line number or key, what it is, and the figure.</summary>
 public sealed record UsFormLine(string Line, string Label, decimal Amount);
 
@@ -48,6 +52,10 @@ public static class UsFormFigures
     private const string LocalPrefix = "local:";
     private const string IrsAgencyId = "irs";
     private const char W2BoxSeparator = '|';
+    private const string ScheduleAPrefix = "A ";
+    private const string ScheduleBPrefix = "B ";
+    private const string ScheduleBDate = "yyyy-MM-dd";
+    private const string WagesSuffix = " wages";
 
     /// <summary>Pay counted on a form: one pay run line, or an employee's "Earlier this year" amounts.</summary>
     private sealed record Piece(
@@ -60,7 +68,8 @@ public static class UsFormFigures
         decimal EmployerHsa,
         decimal OvertimePay,
         PayRun? Run,
-        decimal FutaSubject)
+        decimal FutaSubject,
+        string State)
     {
         public int Quarter => QuarterOf(Date);
 
@@ -185,9 +194,118 @@ public static class UsFormFigures
     {
         ArgumentNullException.ThrowIfNull(line);
 
-        var at = line.Line.IndexOf(W2BoxSeparator);
-        return at < 0 ? line.Line : line.Line[(at + 1)..];
+        return BoxOf(line.Line);
     }
+
+    /// <summary>A correction for each employee whose filed W-2 differs from today's figures, by name; an employee with no filed W-2 needs an original W-2 instead.</summary>
+    public static IReadOnlyList<UsW2Correction> W2Corrections(CompanyData data, int year, UsPayrollRateService? rates = null)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        if (FindFiled(data, UsFormKind.W2, year, null, null) is not { } filed)
+            return [];
+
+        var current = W2s(data, year, rates);
+        var setup = data.Settings.Company.UsPayroll;
+        var corrections = new List<UsW2Correction>();
+
+        foreach (var employeeId in filed.Figures.Keys.Select(EmployeeOf).Distinct(StringComparer.Ordinal))
+        {
+            var correct = current.FirstOrDefault(w => w.Employee.Id == employeeId);
+            var employee = correct?.Employee
+                           ?? data.Employees.FirstOrDefault(e => e.Id == employeeId)
+                           ?? new Employee { Id = employeeId, Name = employeeId };
+
+            var was = filed.Figures
+                .Where(f => EmployeeOf(f.Key) == employeeId)
+                .ToDictionary(f => BoxOf(f.Key), f => f.Value, StringComparer.Ordinal);
+            var now = correct == null
+                ? new Dictionary<string, decimal>(StringComparer.Ordinal)
+                : W2Lines([correct]).ToDictionary(l => BoxOf(l.Line), l => l.Amount, StringComparer.Ordinal);
+
+            if (was.Keys.Union(now.Keys).All(box => was.GetValueOrDefault(box) == now.GetValueOrDefault(box)))
+                continue;
+
+            corrections.Add(new UsW2Correction(FiledW2(employee, year, was, setup), correct ?? EmptyW2(employee, year)));
+        }
+
+        return corrections.OrderBy(c => c.Correct.Employee.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+
+    /// <summary>The W-2 lines to keep as filed once <paramref name="corrections"/> go in: those employees' figures now, and everyone else's as they were filed.</summary>
+    public static IReadOnlyList<UsFormLine> W2LinesAfterCorrections(CompanyData data, int year, IReadOnlyList<UsW2Correction> corrections)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(corrections);
+
+        var corrected = corrections.Select(c => c.Correct.Employee.Id).ToHashSet(StringComparer.Ordinal);
+        var lines = new List<UsFormLine>();
+
+        if (FindFiled(data, UsFormKind.W2, year, null, null) is { } filed)
+        {
+            foreach (var (key, amount) in filed.Figures.Where(f => !corrected.Contains(EmployeeOf(f.Key))))
+            {
+                var employeeId = EmployeeOf(key);
+                lines.Add(new UsFormLine(key, data.Employees.FirstOrDefault(e => e.Id == employeeId)?.Name ?? employeeId, amount));
+            }
+        }
+
+        lines.AddRange(W2Lines(corrections.Select(c => c.Correct).ToList()));
+        return lines;
+    }
+
+    private static string EmployeeOf(string key)
+    {
+        var at = key.IndexOf(W2BoxSeparator);
+        return at < 0 ? key : key[..at];
+    }
+
+    private static string BoxOf(string key)
+    {
+        var at = key.IndexOf(W2BoxSeparator);
+        return at < 0 ? key : key[(at + 1)..];
+    }
+
+    /// <summary>A W-2 rebuilt from the boxes kept when it was filed, which is what a W-2c reports as previously reported.</summary>
+    private static UsW2 FiledW2(Employee employee, int year, Dictionary<string, decimal> boxes, UsPayrollSetup? setup)
+    {
+        decimal Box(string box) => boxes.GetValueOrDefault(box);
+
+        IEnumerable<string> Named(string prefix) => boxes.Keys
+            .Where(k => k.StartsWith(prefix, StringComparison.Ordinal))
+            .Select(k => k[prefix.Length..]);
+
+        string[] codeOrder = ["D", "S", "TT", "W"];
+        var box12 = Named("12 ")
+            .Where(code => Box($"12 {code}") != 0m)
+            .OrderBy(code => Array.IndexOf(codeOrder, code) is var i && i >= 0 ? i : codeOrder.Length)
+            .ThenBy(code => code, StringComparer.Ordinal)
+            .Select(code => (code, Box($"12 {code}")))
+            .ToList();
+
+        var states = Named("16 ").Union(Named("17 "))
+            .Order(StringComparer.Ordinal)
+            .Select(state => new UsW2State(state, StateAccount(setup, state), Box($"16 {state}"), Box($"17 {state}")))
+            .ToList();
+
+        var locals = Named("18 ").Union(Named("19 "))
+            .Order(StringComparer.Ordinal)
+            .Select(name => new UsW2Local(name, Box($"18 {name}"), Box($"19 {name}")))
+            .ToList();
+
+        return new UsW2(employee, Box("1"), Box("2"), Box("3"), Box("4"), Box("5"), Box("6"), box12,
+            employee.Us?.StatutoryEmployee == true, employee.Us?.RetirementPlan == true, states, locals)
+        {
+            Year = year,
+        };
+    }
+
+    /// <summary>A W-2 of zeros, for an employee whose pay for the year has all been taken off since filing.</summary>
+    private static UsW2 EmptyW2(Employee employee, int year) =>
+        new(employee, 0m, 0m, 0m, 0m, 0m, 0m, [], employee.Us?.StatutoryEmployee == true, employee.Us?.RetirementPlan == true, [], [])
+        {
+            Year = year,
+        };
 
     #endregion
 
@@ -212,7 +330,7 @@ public static class UsFormFigures
         var line5d = Round(additionalWages * federal.Medicare.AdditionalRate);
         var line6 = line3 + line5a + line5c + line5d;
 
-        return
+        List<UsFormLine> lines =
         [
             Form941Line("1", EmployeesPaidFor(data, new DateTime(year, quarter * 3, 12))),
             Form941Line("2", pieces.Sum(p => p.IncomeWages)),
@@ -228,6 +346,58 @@ public static class UsFormFigures
             Form941Line("12", line6),
             Form941Line("13", Deposits(data, IrsAgencyId, year, quarter)),
         ];
+
+        // The Form 941 instructions have semiweekly depositors file Schedule B, and monthly depositors leave it off.
+        if (data.Settings.Company.UsPayroll?.IrsDepositSchedule == UsIrsDepositSchedule.Semiweekly)
+            lines.AddRange(Form941ScheduleB(data, year, quarter, rates));
+
+        return lines;
+    }
+
+    /// <summary>Schedule B (Form 941): the tax liability of each day wages were paid, keyed "B 2026-08-14", each month's total, and the quarter's, which equals line 12.</summary>
+    public static IReadOnlyList<UsFormLine> Form941ScheduleB(CompanyData data, int year, int quarter, UsPayrollRateService? rates = null)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        var federal = FederalFor(rates, year, new DateTime(year, quarter * 3, 1).AddMonths(1).AddDays(-1));
+        var all = Pieces(data, year, rates);
+        var pieces = all.Where(p => p.Quarter == quarter).ToList();
+        decimal Over(decimal wages) => Math.Max(0m, wages - federal.Medicare.AdditionalThreshold);
+
+        // Each day's liability is the quarter's liability through that day less the day before's, so the days add up to line 12 to the cent.
+        decimal Through(DateTime day)
+        {
+            var paid = pieces.Where(p => p.Date.Date <= day).ToList();
+            var additional = all.GroupBy(p => p.EmployeeId).Sum(employee =>
+            {
+                var before = employee.Where(p => p.Quarter < quarter).Sum(p => p.Wages(Medicare));
+                return Over(before + employee.Where(p => p.Quarter == quarter && p.Date.Date <= day).Sum(p => p.Wages(Medicare))) - Over(before);
+            });
+
+            return paid.Sum(p => p.Withheld(Federal))
+                   + Round(paid.Sum(p => p.Wages(SocialSecurity)) * BothShares(federal.SocialSecurity.Rate))
+                   + Round(paid.Sum(p => p.Wages(Medicare)) * BothShares(federal.Medicare.Rate))
+                   + Round(additional * federal.Medicare.AdditionalRate);
+        }
+
+        var lines = new List<UsFormLine>();
+        var months = new decimal[3];
+        var total = 0m;
+
+        foreach (var day in pieces.Select(p => p.Date.Date).Distinct().Order())
+        {
+            var through = Through(day);
+            var liability = through - total;
+            total = through;
+            months[(day.Month - 1) % 3] += liability;
+            lines.Add(new UsFormLine($"{ScheduleBPrefix}{day.ToString(ScheduleBDate, CultureInfo.InvariantCulture)}", "Tax liability for the day", liability));
+        }
+
+        for (var month = 1; month <= 3; month++)
+            lines.Add(new UsFormLine($"{ScheduleBPrefix}month {month}", "Tax liability for the month", months[month - 1]));
+
+        lines.Add(new UsFormLine($"{ScheduleBPrefix}total", "Total liability for the quarter", total));
+        return lines;
     }
 
     /// <summary>Whether a Form 941 line is a head count rather than an amount of money.</summary>
@@ -276,7 +446,8 @@ public static class UsFormFigures
     {
         ArgumentNullException.ThrowIfNull(data);
 
-        var futa = FederalFor(rates, year, new DateTime(year, 12, 31)).Futa;
+        var federal = FederalFor(rates, year, new DateTime(year, 12, 31));
+        var futa = federal.Futa;
         var pieces = Pieces(data, year, rates);
         var line3 = pieces.Sum(p => p.Gross);
         var line4 = pieces.Sum(p => p.Gross - p.FutaSubject);
@@ -285,6 +456,8 @@ public static class UsFormFigures
         var line6 = line4 + line5;
         var line7 = line3 - line6;
         var line8 = Round(line7 * (futa.GrossRate - futa.MaxCredit));
+        var scheduleA = ScheduleA(pieces, federal);
+        var line11 = scheduleA.Where(l => !l.Line.EndsWith(WagesSuffix, StringComparison.Ordinal)).Sum(l => l.Amount);
 
         return
         [
@@ -294,8 +467,55 @@ public static class UsFormFigures
             Form940Line("6", line6),
             Form940Line("7", line7),
             Form940Line("8", line8),
-            Form940Line("12", line8),
+            Form940Line("11", line11),
+            Form940Line("12", line8 + line11),
+            .. scheduleA,
         ];
+    }
+
+    /// <summary>Schedule A (Form 940) when wages were paid in more than one state or a credit reduction state: each state's credit reduction keyed "A OH", and a reduction state's FUTA wages keyed "A CA wages".</summary>
+    private static List<UsFormLine> ScheduleA(List<Piece> pieces, UsFederalRates federal)
+    {
+        var futa = federal.Futa;
+        var wages = new SortedDictionary<string, Dictionary<string, decimal>>(StringComparer.Ordinal);
+
+        // Each employee's $7,000 is used up in date order, so the state paid first holds the wages, as in the schedule's Example 2.
+        foreach (var employee in pieces.GroupBy(p => p.EmployeeId))
+        {
+            var left = futa.WageBase;
+            foreach (var piece in employee.Where(p => p.FutaSubject > 0m && p.State.Length > 0).OrderBy(p => p.Date))
+            {
+                var taxable = Math.Min(piece.FutaSubject, left);
+                left -= taxable;
+
+                var state = piece.State.ToUpperInvariant();
+                if (!wages.TryGetValue(state, out var byEmployee))
+                    wages[state] = byEmployee = new Dictionary<string, decimal>(StringComparer.Ordinal);
+                byEmployee[employee.Key] = byEmployee.GetValueOrDefault(employee.Key) + taxable;
+            }
+        }
+
+        bool Reduces(string state) => futa.CreditReductions.Any(r => string.Equals(r.Key, state, StringComparison.OrdinalIgnoreCase) && r.Value > 0m);
+
+        var lines = new List<UsFormLine>();
+        if (wages.Count < 2 && !wages.Keys.Any(Reduces))
+            return lines;
+
+        foreach (var (state, byEmployee) in wages)
+        {
+            if (Reduces(state))
+            {
+                lines.Add(new UsFormLine($"{ScheduleAPrefix}{state}{WagesSuffix}", "FUTA taxable wages", byEmployee.Values.Sum()));
+                lines.Add(new UsFormLine($"{ScheduleAPrefix}{state}", "Credit reduction",
+                    byEmployee.Values.Sum(w => UsFicaFuta.FutaCreditReduction(federal, w, state))));
+            }
+            else
+            {
+                lines.Add(new UsFormLine($"{ScheduleAPrefix}{state}", "Credit reduction", 0m));
+            }
+        }
+
+        return lines;
     }
 
     #endregion
@@ -491,7 +711,8 @@ public static class UsFormFigures
             {
                 var us = line.Us!;
                 pieces.Add(new Piece(line.EmployeeId, line.EmployeeName, run.PayDate, line.GrossPay, us.Taxes,
-                    us.Deductions, us.EmployerHsa, us.OvertimePay, run, FutaSubjectWages(line.GrossPay, us, rules)));
+                    us.Deductions, us.EmployerHsa, us.OvertimePay, run, FutaSubjectWages(line.GrossPay, us, rules),
+                    UnemploymentState(us.Taxes.Select(t => t.Code), line.Province)));
             }
         }
 
@@ -527,11 +748,16 @@ public static class UsFormFigures
 
             pieces.Add(new Piece(employee.Id, employee.Name, earlier.PaidThrough, earlier.GrossPay,
                 amounts.Select(a => EarlierTax(a, areas)).ToList(), deductions,
-                0m, 0m, null, futaWages));
+                0m, 0m, null, futaWages, UnemploymentState(earlier.UsTaxes.Select(t => t.Code), employee.Province)));
         }
 
         return pieces;
     }
+
+    /// <summary>The state whose unemployment tax the pay was under, else the state the employee works in.</summary>
+    private static string UnemploymentState(IEnumerable<string> codes, string? workState) =>
+        codes.FirstOrDefault(c => c.StartsWith(UnemploymentPrefix, StringComparison.Ordinal) && c.Length > UnemploymentPrefix.Length)
+            ?[UnemploymentPrefix.Length..] ?? workState ?? string.Empty;
 
     /// <summary>Pay FUTA applies to before its wage base, which Form 940 needs because a run's FUTA line stops at the base.</summary>
     private static decimal FutaSubjectWages(decimal gross, UsPayLine us, UsDeductionRules? rules)
@@ -736,6 +962,7 @@ public static class UsFormFigures
         "6" => "Subtotal of exempt and excess payments",
         "7" => "Total taxable FUTA wages",
         "8" => "FUTA tax before adjustments",
+        "11" => "Credit reduction from Schedule A",
         "12" => "Total FUTA tax after adjustments",
         _ => line,
     };
