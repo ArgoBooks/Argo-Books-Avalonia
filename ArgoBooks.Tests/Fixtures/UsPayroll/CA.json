@@ -34,6 +34,13 @@
           "SDI": 21
         },
         "local": {}
+      },
+      "guide": {
+        "state": {
+          "amount": 64.85,
+          "why": "PaycheckCity annualizes the wages; the DE 44 method uses the weekly table.",
+          "source": "DE 44 Method B schedules for 2027 (27methb.pdf), weekly table"
+        }
       }
     },
     {
@@ -63,6 +70,13 @@
           "SDI": 42
         },
         "local": {}
+      },
+      "guide": {
+        "state": {
+          "amount": 66.4,
+          "why": "PaycheckCity annualizes the wages; the DE 44 method uses the biweekly table.",
+          "source": "DE 44 Method B schedules for 2027 (27methb.pdf), biweekly table"
+        }
       }
     },
     {
@@ -102,6 +116,20 @@
           "SDI": 53.2
         },
         "local": {}
+      },
+      "guide": {
+        "state": {
+          "amount": 194.8,
+          "why": "PaycheckCity annualizes the wages; the DE 44 method uses the semi-monthly table.",
+          "source": "DE 44 Method B schedules for 2027 (27methb.pdf), semi-monthly table"
+        },
+        "programs": {
+          "SDI": {
+            "amount": 56.0,
+            "why": "PaycheckCity leaves the 401(k) deferral out of SDI wages; the EDD counts employee salary reduction contributions to a retirement plan as subject wages.",
+            "source": "DE 44 (Rev. 52), Are Subject Wages and Personal Income Tax Wages the Same?, PDF page 22"
+          }
+        }
       }
     },
     {
@@ -135,6 +163,13 @@
           "SDI": 70
         },
         "local": {}
+      },
+      "guide": {
+        "state": {
+          "amount": 332.53,
+          "why": "PaycheckCity annualizes the wages; the DE 44 method uses the biweekly table.",
+          "source": "DE 44 Method B schedules for 2027 (27methb.pdf), biweekly table"
+        }
       },
       "notes": "Calculator treats the whole check as a bonus (supplemental wages)."
     }

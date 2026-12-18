@@ -109,6 +109,30 @@ public class CaWithholdingTests
 
     #endregion
 
+    #region 2027 tables worked for the calculator cases
+
+    [Fact]
+    public void Weekly2027_SingleNoAllowances_FifteenHundred() =>
+        // 1500 - 113 = 1387; 43.47 + 8.8% x (1387 - 1144) = 43.47 + 21.384 = 64.854; no allowance credit; 64.85.
+        Assert.Equal(64.85m, Withhold(1500m, 52, Form("single"), Pay2027));
+
+    [Fact]
+    public void Biweekly2027_MarriedNoAllowances_ThreeThousand() =>
+        // Married 0 or 1 column: 3000 - 227 = 2773; 36.26 + 4.4% x (2773 - 2088) = 36.26 + 30.14 = 66.40.
+        Assert.Equal(66.40m, Withhold(3000m, 26, Form("married"), Pay2027));
+
+    [Fact]
+    public void SemiMonthly2027_SingleNoAllowances_ThirtyEightHundred() =>
+        // 3800 - 246 = 3554; 151.73 + 10.23% x (3554 - 3133) = 151.73 + 43.0683 = 194.7983; 194.80.
+        Assert.Equal(194.80m, Withhold(3800m, 24, Form("single"), Pay2027));
+
+    [Fact]
+    public void Biweekly2027_SingleNoAllowances_FiveThousand() =>
+        // 5000 - 227 = 4773; 140.10 + 10.23% x (4773 - 2892) = 140.10 + 192.4263 = 332.5263; 332.53.
+        Assert.Equal(332.53m, Withhold(5000m, 26, Form("single"), Pay2027));
+
+    #endregion
+
     #region Hand-worked cases from the 2026 tables
 
     [Fact]
