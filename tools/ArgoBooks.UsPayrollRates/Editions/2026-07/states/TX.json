@@ -1,1 +1,48 @@
-{ "state": "TX", "name": "Texas", "hasIncomeTax": false, "implemented": false }
+{
+  "state": "TX",
+  "name": "Texas",
+  "hasIncomeTax": false,
+  "implemented": true,
+  "usesFederalW4": false,
+  "carriedForward": false,
+  "unemploymentAgency": { "id": "sui:TX", "name": "Texas Workforce Commission" },
+  "newHire": { "url": "https://www.texasattorneygeneral.gov/child-support/employers/new-hire-reporting", "days": 20 },
+  "deposits": [],
+  "unemployment": {
+    "wageBase": 9000,
+    "newEmployerRate": 0.026,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": { "rule": "lastDayOfMonthAfterQuarter" }
+  },
+  "programs": [
+    {
+      "code": "ETIA",
+      "name": "Texas employment and training investment assessment",
+      "agency": { "id": "sui:TX", "name": "Texas Workforce Commission" },
+      "employeeRate": 0,
+      "employerRate": 0.001,
+      "wageBase": 9000
+    },
+    {
+      "code": "UOA",
+      "name": "Texas unemployment obligation assessment",
+      "agency": { "id": "sui:TX", "name": "Texas Workforce Commission" },
+      "employeeRate": 0,
+      "employerRate": 0,
+      "wageBase": 9000,
+      "employerRateByCompany": true
+    }
+  ],
+  "reciprocity": [],
+  "residentCredit": false,
+  "sources": [
+    { "title": "Texas Labor Code section 201.082, exceptions to wages (taxable wage base of $9,000)", "edition": "2026", "url": "https://statutes.capitol.texas.gov/Docs/LA/htm/LA.201.htm" },
+    { "title": "Texas Labor Code section 204.006, initial contribution rate (greater of the industry rate less 0.1 percent or 2.6 percent)", "edition": "2026", "url": "https://statutes.capitol.texas.gov/Docs/LA/htm/LA.204.htm" },
+    { "title": "Texas Labor Code section 204.121, employment and training investment assessment (0.1 percent of wages)", "edition": "2026", "url": "https://statutes.capitol.texas.gov/Docs/LA/htm/LA.204.htm" },
+    { "title": "40 Texas Administrative Code section 815.132, unemployment obligation assessment (rate set for each employer each year)", "edition": "2026", "url": "https://www.law.cornell.edu/regulations/texas/40-Tex-Admin-Code-SS-815-132" },
+    { "title": "40 Texas Administrative Code sections 815.107 and 815.109, quarterly reports and payments due the last day of the month after the quarter", "edition": "2026", "url": "https://www.law.cornell.edu/regulations/texas/40-Tex-Admin-Code-SS-815-109" },
+    { "title": "U.S. Department of Labor, Significant Provisions of State Unemployment Insurance Laws (July 2026), Texas taxable wage base", "edition": "July 2026", "url": "https://oui.doleta.gov/unemploy/statelaws.asp" },
+    { "title": "Texas Attorney General Child Support Division, New Hire Reporting (20 calendar days)", "edition": "2026", "url": "https://www.texasattorneygeneral.gov/child-support/employers/new-hire-reporting" }
+  ]
+}
