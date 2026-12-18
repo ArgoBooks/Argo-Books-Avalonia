@@ -1,1 +1,41 @@
-{ "state": "AZ", "name": "Arizona", "hasIncomeTax": true, "implemented": false }
+{
+  "state": "AZ",
+  "name": "Arizona",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "usesFederalW4": false,
+  "carriedForward": false,
+  "withholdingAgency": { "id": "state:AZ", "name": "Arizona Department of Revenue" },
+  "unemploymentAgency": { "id": "sui:AZ", "name": "Arizona Department of Economic Security" },
+  "newHire": { "url": "https://newhire-reporting.com/az-newhire/default.aspx", "days": 20 },
+  "deposits": [
+    { "frequency": "Semiweekly", "due": { "rule": "semiweeklyFederal" } },
+    { "frequency": "Monthly", "due": { "rule": "dayOfNextMonth", "day": 15 } },
+    { "frequency": "Quarterly", "due": { "rule": "lastDayOfMonthAfterQuarter" } },
+    { "frequency": "Annually", "due": { "rule": "annual", "month": 1, "day": 31 } }
+  ],
+  "unemployment": {
+    "wageBase": 8000,
+    "newEmployerRate": 0.02,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": { "rule": "lastDayOfMonthAfterQuarter" }
+  },
+  "programs": [],
+  "reciprocity": [],
+  "residentCredit": false,
+  "deductionTaxability": {},
+  "withholding": {
+    "defaultPercentage": 2.0,
+    "percentages": [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5],
+    "exemptNonresidentStates": ["CA", "IN", "OR", "VA"]
+  },
+  "sources": [
+    { "title": "Form A-4 Employee's Arizona Withholding Election (percentages 0.5 to 3.5, extra amount, zero election) and Employer's Instructions (2.0% default when no form)", "edition": "2026", "url": "https://azdor.gov/sites/default/files/document/FORMS_WITHHOLDING_2026_A-4_f.pdf" },
+    { "title": "Arizona Withholding Tax: percentage options, Form WEC nonresident exemption for residents of California, Indiana, Oregon and Virginia", "edition": "read 2026-12-18", "url": "https://azdor.gov/business/withholding-tax" },
+    { "title": "Employer Withholding Filing Obligations (annual, quarterly, monthly/semiweekly deposits; A1-APR due January 31, A1-QRT due April 30, July 31, October 31, January 31)", "edition": "read 2026-12-18", "url": "https://azdor.gov/business/withholding-tax/employer-withholding-filing-obligations" },
+    { "title": "Unemployment Insurance Tax Rate Chart UIT-0603A (new employer rate 2.00%, 2026 taxable wage limit 8,000)", "edition": "12/25", "url": "https://des.az.gov/services/employment/unemployment-employer/employment-taxes-calculating-unemployment-taxes" },
+    { "title": "Reporting Wages and Paying Taxes schedule (wage reports due April 30, July 31, October 31, January 31)", "edition": "read 2026-12-18", "url": "https://des.az.gov/content/reporting-wages-and-paying-taxes-schedule" },
+    { "title": "State New Hire Reporting contacts and program requirements, Arizona (within 20 days of hire, newhire-reporting.com/az-newhire)", "edition": "updated 04/17/2025", "url": "https://acf.gov/ocse/contact-information/state-new-hire-reporting-contacts-and-program-requirements" }
+  ]
+}
