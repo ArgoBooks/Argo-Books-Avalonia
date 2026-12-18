@@ -5,14 +5,12 @@ using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Models.Reports;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Payroll.Us;
+using ArgoBooks.Tests.Services.Payroll.Us;
 using Xunit;
 
 namespace ArgoBooks.Tests.Services;
 
-/// <summary>
-/// A US pay run in the books. The sample calculator pays $2,000 gross with a 5% 401(k): $100 to the plan,
-/// $419 of employee taxes, $219 of employer taxes, so $1,481 net and $638 owed to the agencies.
-/// </summary>
+/// <summary>A US pay run in the books: $2,000 gross with a 5% 401(k), so $100 to the plan, on the engine with a fake California.</summary>
 public class UsPayrollBooksTests
 {
     private static readonly DateTime PayDate = new(2026, 8, 14);
@@ -49,7 +47,7 @@ public class UsPayrollBooksTests
             },
         });
 
-        var service = new UsPayrollService();
+        var service = UsTestPayroll.Service();
         var run = service.CreateDraft(data, PayDate, PayDate.AddDays(-13), PayDate)!;
         data.PayRuns.Add(run);
         service.ApproveAndRecord(data, run);
@@ -63,12 +61,17 @@ public class UsPayrollBooksTests
 
         var income = Report(data, AccountingReportType.IncomeStatement);
         Assert.Equal(2000m, Amount(income, "Wages and Salaries"));
-        Assert.Equal(219m, Amount(income, "Employer Payroll Contributions"));
-        Assert.Equal(2219m, Amount(income, "Total Operating Expenses"));
 
+        // Social Security 124.00 + Medicare 29.00 + FUTA 0.6% of 2,000 = 12.00 + the fake 3% unemployment rate on 2,000 = 60.00.
+        Assert.Equal(225m, Amount(income, "Employer Payroll Contributions"));
+        Assert.Equal(2225m, Amount(income, "Total Operating Expenses"));
+
+        // Employee taxes 373.15 (federal 144.15, Social Security 124.00, Medicare 29.00, California 76.00) + employer 225.00 + the 401(k)'s 100.
         var before = Report(data, AccountingReportType.BalanceSheet);
-        Assert.Equal(738m, Amount(before, "Payroll Remittances Owing"));
-        Assert.Equal(-1481m, Amount(before, "Cash (Estimated)"));
+        Assert.Equal(698.15m, Amount(before, "Payroll Remittances Owing"));
+
+        // Federal on 1,900 x 26 - 8,600 = 40,800 is (1,240 + 20,900 x 12%) / 26 = 144.15; California is 4% of 1,900 = 76.00; 2,000 - 100 - 373.15 = 1,526.85.
+        Assert.Equal(-1526.85m, Amount(before, "Cash (Estimated)"));
         Assert.Equal(Amount(before, "TOTAL ASSETS"), Amount(before, "TOTAL LIABILITIES & EQUITY"));
 
         foreach (var owed in UsRemittances.Owed(data, PayDate))
@@ -77,9 +80,11 @@ public class UsPayrollBooksTests
         // The 401(k) money is owed to the plan rather than an agency, so it is all that stays owing.
         var after = Report(data, AccountingReportType.BalanceSheet);
         Assert.Equal(100m, Amount(after, "Payroll Remittances Owing"));
-        Assert.Equal(-2119m, Amount(after, "Cash (Estimated)"));
+
+        // 1,526.85 net plus 373.15 + 225.00 to the agencies.
+        Assert.Equal(-2125m, Amount(after, "Cash (Estimated)"));
         Assert.Equal(Amount(after, "TOTAL ASSETS"), Amount(after, "TOTAL LIABILITIES & EQUITY"));
-        Assert.Equal(2219m, Amount(Report(data, AccountingReportType.IncomeStatement), "Total Operating Expenses"));
+        Assert.Equal(2225m, Amount(Report(data, AccountingReportType.IncomeStatement), "Total Operating Expenses"));
     }
 
     [Fact]
@@ -89,7 +94,7 @@ public class UsPayrollBooksTests
         foreach (var owed in UsRemittances.Owed(data, PayDate))
             UsRemittances.Record(data, owed, new DateTime(2027, 1, 10));
 
-        Assert.Equal(738m, Amount(Report(data, AccountingReportType.BalanceSheet), "Payroll Remittances Owing"));
+        Assert.Equal(698.15m, Amount(Report(data, AccountingReportType.BalanceSheet), "Payroll Remittances Owing"));
     }
 
     [Fact]
@@ -109,10 +114,11 @@ public class UsPayrollBooksTests
         var (data, run) = ApprovedUsRun();
 
         Assert.Equal(UsRemittances.Owed(data, PayDate).Sum(o => o.Amount), run.TotalRemittance);
-        Assert.Equal(638m, run.TotalRemittance);
-        Assert.Equal(419m, run.TotalWithheld);
-        Assert.Equal(219m, run.TotalEmployerShare);
-        Assert.Equal(2219m, run.TotalCost);
+        // 373.15 withheld and 225.00 of employer taxes, as worked out above.
+        Assert.Equal(598.15m, run.TotalRemittance);
+        Assert.Equal(373.15m, run.TotalWithheld);
+        Assert.Equal(225m, run.TotalEmployerShare);
+        Assert.Equal(2225m, run.TotalCost);
     }
 
     [Fact]

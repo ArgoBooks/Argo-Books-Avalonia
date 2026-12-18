@@ -137,6 +137,13 @@ public static class Program
 
         string[] missing = AllJurisdictions.Where(j => !table.States.ContainsKey(j)).ToArray();
         Console.WriteLine($"missing jurisdictions ({missing.Length} of {AllJurisdictions.Length}): {string.Join(" ", missing)}");
+
+        string[] carried = table.States
+            .Where(s => s.Value.FirstOrDefault()?.CarriedForward == true)
+            .Select(s => s.Key)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+        Console.WriteLine($"carried forward: {(carried.Length == 0 ? "none" : string.Join(" ", carried))}");
         Console.WriteLine($"local areas: {table.LocalAreas.Count}");
 
         List<string> problems = UsPayrollRateValidator.Validate(table);

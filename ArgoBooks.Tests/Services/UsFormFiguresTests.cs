@@ -3,13 +3,18 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Services.Payroll.Us;
+using ArgoBooks.Core.Services.Payroll.Us.Rates;
+using ArgoBooks.Tests.Services.Payroll.Us;
 using Xunit;
 
 namespace ArgoBooks.Tests.Services;
 
+// The runs use the repo's 2027 federal figures and a fake Ohio charging a flat 3%.
 public class UsFormFiguresTests
 {
     private const int Year = 2027;
+
+    private static readonly UsPayrollRateService Rates = UsTestPayroll.Rates();
 
     private static Employee Worker(string id, string name, params UsDeduction[] deductions) => new()
     {
@@ -45,7 +50,7 @@ public class UsFormFiguresTests
 
     private static PayRun Approve(CompanyData data, DateTime payDate)
     {
-        var service = new UsPayrollService();
+        var service = UsTestPayroll.Service(Rates);
         var run = service.CreateDraft(data, payDate, payDate.AddDays(-13), payDate)!;
         data.PayRuns.Add(run);
         service.ApproveAndRecord(data, run);
@@ -60,7 +65,7 @@ public class UsFormFiguresTests
         var data = Company(Worker("EMP-001", "Casey Jones", FlatDeduction(UsDeductionKind.Traditional401k, 100m)));
         Approve(data, new DateTime(Year, 1, 15));
 
-        var w2 = Assert.Single(UsFormFigures.W2s(data, Year));
+        var w2 = Assert.Single(UsFormFigures.W2s(data, Year, Rates));
 
         Assert.Equal(1900m, w2.Box1);
         Assert.Equal(2000m, w2.Box3);
@@ -78,8 +83,8 @@ public class UsFormFiguresTests
         Approve(data, new DateTime(Year, 3, 26));
         Approve(data, new DateTime(Year, 4, 9));
 
-        var q1 = UsFormFigures.Form941(data, Year, 1);
-        var q2 = UsFormFigures.Form941(data, Year, 2);
+        var q1 = UsFormFigures.Form941(data, Year, 1, Rates);
+        var q2 = UsFormFigures.Form941(data, Year, 2, Rates);
 
         Assert.Equal(3800m, Line(q1, "2"));
         Assert.Equal(1900m, Line(q2, "2"));
@@ -94,8 +99,8 @@ public class UsFormFiguresTests
         Approve(data, new DateTime(Year, 3, 19));
         Approve(data, new DateTime(Year, 4, 9));
 
-        Assert.Equal(2m, Line(UsFormFigures.Form941(data, Year, 1), "1"));
-        Assert.Equal(0m, Line(UsFormFigures.Form941(data, Year, 2), "1"));
+        Assert.Equal(2m, Line(UsFormFigures.Form941(data, Year, 1, Rates), "1"));
+        Assert.Equal(0m, Line(UsFormFigures.Form941(data, Year, 2, Rates), "1"));
     }
 
     [Fact]
@@ -117,11 +122,11 @@ public class UsFormFiguresTests
         var data = Company(worker);
         Approve(data, new DateTime(Year, 8, 6));
 
-        Assert.Equal(0m, Line(UsFormFigures.Form941(data, Year, 1), "2"));
-        Assert.Equal(10_000m, Line(UsFormFigures.Form941(data, Year, 2), "2"));
-        Assert.Equal(1_000m, Line(UsFormFigures.Form941(data, Year, 2), "3"));
-        Assert.Equal(2_000m, Line(UsFormFigures.Form941(data, Year, 3), "2"));
-        Assert.Equal(12_000m, Assert.Single(UsFormFigures.W2s(data, Year)).Box1);
+        Assert.Equal(0m, Line(UsFormFigures.Form941(data, Year, 1, Rates), "2"));
+        Assert.Equal(10_000m, Line(UsFormFigures.Form941(data, Year, 2, Rates), "2"));
+        Assert.Equal(1_000m, Line(UsFormFigures.Form941(data, Year, 2, Rates), "3"));
+        Assert.Equal(2_000m, Line(UsFormFigures.Form941(data, Year, 3, Rates), "2"));
+        Assert.Equal(12_000m, Assert.Single(UsFormFigures.W2s(data, Year, Rates)).Box1);
     }
 
     [Fact]
@@ -132,11 +137,11 @@ public class UsFormFiguresTests
         var second = Approve(data, new DateTime(Year, 1, 29));
         Assert.Null(data.UsFiledForms);
 
-        var filed = UsFormFigures.MarkFiled(data, UsFormKind.Form941, Year, 1, null, UsFormFigures.Form941(data, Year, 1));
-        Assert.Empty(UsFormFigures.ChangedSinceFiled(data, filed, UsFormFigures.Form941(data, Year, 1)));
+        var filed = UsFormFigures.MarkFiled(data, UsFormKind.Form941, Year, 1, null, UsFormFigures.Form941(data, Year, 1, Rates));
+        Assert.Empty(UsFormFigures.ChangedSinceFiled(data, filed, UsFormFigures.Form941(data, Year, 1, Rates), Rates));
 
-        new UsPayrollService().Void(data, second);
-        var changes = UsFormFigures.ChangedSinceFiled(data, filed, UsFormFigures.Form941(data, Year, 1));
+        UsTestPayroll.Service(Rates).Void(data, second);
+        var changes = UsFormFigures.ChangedSinceFiled(data, filed, UsFormFigures.Form941(data, Year, 1, Rates), Rates);
 
         Assert.Same(filed, Assert.Single(data.UsFiledForms!));
         var line2 = Assert.Single(changes, c => c.Filed.Line == "2");
@@ -159,7 +164,7 @@ public class UsFormFiguresTests
         var data = Company(worker);
         Approve(data, new DateTime(Year, 3, 12));
 
-        var lines = UsFormFigures.Form940(data, Year);
+        var lines = UsFormFigures.Form940(data, Year, Rates);
 
         Assert.Equal(8_000m, Line(lines, "3"));
         Assert.Equal(0m, Line(lines, "4"));
@@ -178,7 +183,7 @@ public class UsFormFiguresTests
         var irs = UsRemittances.Owed(data, new DateTime(Year, 2, 1)).Single(o => o.AgencyId == "irs");
         var expense = UsRemittances.Record(data, irs, new DateTime(Year, 2, 12));
 
-        Assert.Equal(expense.Total, Line(UsFormFigures.Form941(data, Year, 1), "13"));
+        Assert.Equal(expense.Total, Line(UsFormFigures.Form941(data, Year, 1, Rates), "13"));
     }
 
     [Fact]
@@ -190,8 +195,8 @@ public class UsFormFiguresTests
         var irs = UsRemittances.Owed(data, new DateTime(Year, 4, 10)).Single(o => o.AgencyId == "irs");
         var expense = UsRemittances.Record(data, irs, new DateTime(Year, 4, 15));
 
-        var q1 = UsFormFigures.Form941(data, Year, 1);
-        var q2 = UsFormFigures.Form941(data, Year, 2);
+        var q1 = UsFormFigures.Form941(data, Year, 1, Rates);
+        var q2 = UsFormFigures.Form941(data, Year, 2, Rates);
 
         Assert.Equal(Line(q1, "12"), Line(q1, "13"));
         Assert.Equal(Line(q2, "12"), Line(q2, "13"));
@@ -206,8 +211,8 @@ public class UsFormFiguresTests
         var irs = UsRemittances.Owed(data, new DateTime(Year, 1, 16)).Single(o => o.AgencyId == "irs");
         var expense = UsRemittances.Record(data, irs, new DateTime(Year, 2, 12));
 
-        new UsPayrollService().Void(data, run);
-        var q1 = UsFormFigures.Form941(data, Year, 1);
+        UsTestPayroll.Service(Rates).Void(data, run);
+        var q1 = UsFormFigures.Form941(data, Year, 1, Rates);
 
         Assert.Equal(0m, Line(q1, "12"));
         Assert.Equal(expense.Total, Line(q1, "13"));
@@ -235,13 +240,13 @@ public class UsFormFiguresTests
         };
         var data = Company(casey, dana);
 
-        var lines = UsFormFigures.Form940(data, Year);
+        var lines = UsFormFigures.Form940(data, Year, Rates);
 
         Assert.Equal(25_000m, Line(lines, "3"));
         Assert.Equal(5_000m, Line(lines, "4"));
         Assert.Equal(13_000m, Line(lines, "5"));
         Assert.Equal(7_000m, Line(lines, "7"));
-        Assert.Equal(20_000m, Line(UsFormFigures.StateQuarter(data, "OH", Year, 2, UsFormKind.StateUnemployment),
+        Assert.Equal(20_000m, Line(UsFormFigures.StateQuarter(data, "OH", Year, 2, UsFormKind.StateUnemployment, Rates),
             "unemployment wages"));
     }
 
@@ -255,8 +260,8 @@ public class UsFormFiguresTests
         var irs = UsRemittances.Owed(data, new DateTime(Year, 11, 6)).Single(o => o.AgencyId == "irs");
         var expense = UsRemittances.Record(data, irs, new DateTime(Year, 12, 1));
 
-        var lines = UsFormFigures.Form944(data, Year);
-        var federal = Line(UsFormFigures.Form941(data, Year, 1), "3") + Line(UsFormFigures.Form941(data, Year, 4), "3");
+        var lines = UsFormFigures.Form944(data, Year, Rates);
+        var federal = Line(UsFormFigures.Form941(data, Year, 1, Rates), "3") + Line(UsFormFigures.Form941(data, Year, 4, Rates), "3");
 
         Assert.Equal(3_800m, Line(lines, "1"));
         Assert.Equal(federal, Line(lines, "2"));
@@ -285,7 +290,7 @@ public class UsFormFiguresTests
         var run = Approve(data, new DateTime(Year, 1, 15));
         run.Lines[0].Us!.OvertimePay = 300m;
 
-        byte[] bytes = W2PdfRenderer.Render(data, UsFormFigures.W2s(data, Year));
+        byte[] bytes = W2PdfRenderer.Render(data, UsFormFigures.W2s(data, Year, Rates));
 
         Assert.StartsWith("%PDF", Encoding.ASCII.GetString(bytes, 0, 4));
 

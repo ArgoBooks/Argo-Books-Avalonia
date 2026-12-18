@@ -5,6 +5,8 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Services.Payroll.Us;
+using ArgoBooks.Core.Services.Payroll.Us.Local;
+using ArgoBooks.Core.Services.Payroll.Us.Rates;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -108,7 +110,7 @@ public partial class UsPayrollSetupModalViewModel : ObservableObject
 
     public UsPayrollSetupModalViewModel(IUsLocalAreaSource? areas = null)
     {
-        _areas = areas ?? new SampleUsLocalAreas();
+        _areas = areas ?? new EditionLocalAreas(UsPayrollRateService.Shared);
     }
 
     public ObservableCollection<UsStateAccountRow> StateRows { get; } = [];

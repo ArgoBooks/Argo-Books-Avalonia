@@ -4,10 +4,12 @@ using Avalonia.Threading;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
+using ArgoBooks.Core.Models.Payroll.Us.Rates;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Mileage;
 using ArgoBooks.Core.Services.Payroll;
 using ArgoBooks.Core.Services.Payroll.Us;
+using ArgoBooks.Core.Services.Payroll.Us.Rates;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using ArgoBooks.Shared.Telemetry;
@@ -37,7 +39,10 @@ public partial class PayRunModalsViewModel : ViewModelBase
     private readonly PayrollRateService _rates = new();
 
     private readonly PayrollService _payroll;
-    private readonly UsPayrollService _usPayroll = new();
+
+    // The app's shared US editions, so an update fetched by the Employees or Pay runs page is seen here too.
+    private readonly UsPayrollRateService _usRates;
+    private readonly UsPayrollService _usPayroll;
     private PayRun? _draft;
 
     /// <summary>True while a rate download is in flight, so a rapid date change cannot start several.</summary>
@@ -46,9 +51,14 @@ public partial class PayRunModalsViewModel : ViewModelBase
     /// <summary>The editions this run of the app has already asked the website about.</summary>
     private static readonly HashSet<string> CheckedEditions = new(StringComparer.OrdinalIgnoreCase);
 
-    public PayRunModalsViewModel() => _payroll = new PayrollService(_rates);
+    public PayRunModalsViewModel(UsPayrollRateService? usRates = null, IUsPayrollCalculator? usCalculator = null)
+    {
+        _payroll = new PayrollService(_rates);
+        _usRates = usRates ?? UsPayrollRateService.Shared;
+        _usPayroll = new UsPayrollService(usCalculator, _usRates);
+    }
 
-    /// <summary>True for a US company, whose run has its own columns, review rows and totals and no rate editions.</summary>
+    /// <summary>True for a US company, whose run has its own columns, review rows and totals, and its own rate editions.</summary>
     [ObservableProperty]
     private bool _isUnitedStates;
 
@@ -279,15 +289,14 @@ public partial class PayRunModalsViewModel : ViewModelBase
 
     private void RefreshRateEdition()
     {
-        // US sample figures have no rate editions to look up or refresh.
+        DateTime date = PayDate?.DateTime ?? DateTime.Today;
+
         if (IsUnitedStates)
         {
-            RateEditionNote = string.Empty;
-            BlockingError = string.Empty;
+            RefreshUsRateEdition(date);
             return;
         }
 
-        DateTime date = PayDate?.DateTime ?? DateTime.Today;
         PayrollRateTable? table = _rates.GetForDate(date);
 
         if (table == null)
@@ -359,6 +368,77 @@ public partial class PayRunModalsViewModel : ViewModelBase
         catch (Exception ex)
         {
             App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.Api, "Payroll.FetchRates");
+        }
+        finally
+        {
+            _fetchingRates = false;
+        }
+    }
+
+    private void RefreshUsRateEdition(DateTime date)
+    {
+        UsPayrollRateTable? table = _usRates.GetForDate(date);
+
+        if (table == null)
+        {
+            RateEditionNote = string.Empty;
+            BlockingError = "No US payroll tables are loaded for {0}. Checking for an update.".TranslateFormat($"{date:d MMMM yyyy}");
+
+            // The edition a pay date needs can be on the server before this install has it.
+            _ = FetchUsRatesForAsync(date);
+            return;
+        }
+
+        BlockingError = string.Empty;
+        RateEditionNote = "Using US payroll tables effective {0}.".TranslateFormat($"{table.EffectiveFrom:d MMMM yyyy}");
+
+        // A state can change its rates part way through an edition, and the correction reaches the website as a file.
+        if (CheckedEditions.Add(table.EditionId))
+            _ = CheckForUsCorrectionAsync(table.EditionId);
+    }
+
+    /// <summary>Takes a corrected copy of a US edition already in use from the website, in the background.</summary>
+    private async Task CheckForUsCorrectionAsync(string editionId)
+    {
+        try
+        {
+            string fileId = editionId.StartsWith("US-", StringComparison.OrdinalIgnoreCase) ? editionId[3..] : editionId;
+            if (await new UsPayrollRateUpdateService(_usRates).TryUpdateAsync(fileId))
+                await Dispatcher.UIThread.InvokeAsync(RefreshRateEdition);
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.Api, "Payroll.CheckForUsCorrection");
+        }
+    }
+
+    /// <summary>Tries to fetch the US edition covering this pay date, quietly like the Canadian one, and refreshes the screen if one arrives.</summary>
+    private async Task FetchUsRatesForAsync(DateTime payDate)
+    {
+        if (_fetchingRates)
+        {
+            return;
+        }
+
+        _fetchingRates = true;
+
+        try
+        {
+            bool arrived = await new UsPayrollRateUpdateService(_usRates).TryUpdateForDateAsync(payDate);
+
+            if (!arrived)
+            {
+                await Dispatcher.UIThread.InvokeAsync(() =>
+                    BlockingError = "No US payroll tables are loaded for {0}. Update the rates before running payroll for this date."
+                        .TranslateFormat($"{payDate:d MMMM yyyy}"));
+                return;
+            }
+
+            await Dispatcher.UIThread.InvokeAsync(RefreshRateEdition);
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.Api, "Payroll.FetchUsRates");
         }
         finally
         {
@@ -488,6 +568,14 @@ public partial class PayRunModalsViewModel : ViewModelBase
 
         try
         {
+            // Checked before the draft is built, like the provinces above, since the engine refuses what it can't work out.
+            if (IsUnitedStates && _usPayroll.Unsupported(data, payDate, chosen) is { Count: > 0 } usUnsupported)
+            {
+                BlockingError = "US payroll can't be worked out yet for {0}. Leave them out of this run, or check back after the rates are updated."
+                    .TranslateFormat(string.Join(", ", usUnsupported));
+                return false;
+            }
+
             DateTime start = PeriodStart?.DateTime.Date ?? payDate;
             DateTime end = PeriodEnd?.DateTime.Date ?? payDate;
             _draft = IsUnitedStates
@@ -785,8 +873,6 @@ public partial class PayRunModalsViewModel : ViewModelBase
         {
             return;
         }
-
-        Warnings.Insert(0, UsSample.Note.Translate());
 
         foreach (PayRunLine line in _draft.Lines)
         {

@@ -3,6 +3,7 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Services.Payroll.Us;
+using ArgoBooks.Core.Services.Payroll.Us.Rates;
 using ArgoBooks.Core.Utilities;
 using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
@@ -34,7 +35,8 @@ public sealed record UsChangedRow(string Number, string Label, string Filed, str
 public sealed class UsFormBlock
 {
     public UsFormBlock(string title, UsFormKind kind, int year, int? quarter, string? jurisdiction,
-        IReadOnlyList<UsFormLine> lines, bool showsLines, CompanyData data, Action<UsFormBlock> markFiled)
+        IReadOnlyList<UsFormLine> lines, bool showsLines, CompanyData data, Action<UsFormBlock> markFiled,
+        UsPayrollRateService? rates = null)
     {
         Title = title;
         Kind = kind;
@@ -49,7 +51,7 @@ public sealed class UsFormBlock
         {
             IsFiled = true;
             FiledText = "Filed {0}".TranslateFormat(filed.FiledAt.ToLocalTime().ToString("d MMMM yyyy"));
-            Changes = UsFormFigures.ChangedSinceFiled(data, filed, lines)
+            Changes = UsFormFigures.ChangedSinceFiled(data, filed, lines, rates)
                 .Select(c => new UsChangedRow(NumberOf(c.Filed), LabelOf(c.Filed), AmountOf(c.Filed, c.Filed.Amount),
                     AmountOf(c.Filed, c.Now)))
                 .ToList();
@@ -124,8 +126,10 @@ public sealed class UsFormBlock
 public sealed record UsStateSection(string Title, IReadOnlyList<UsFormBlock> Blocks);
 
 /// <summary>The US year end window: W-2s, the quarterly 941, state and local figures, and the annual 944 and 940, rebuilt on every open.</summary>
-public partial class UsYearEndModalViewModel : ViewModelBase
+public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null) : ViewModelBase
 {
+    private readonly UsPayrollRateService _rates = rates ?? UsPayrollRateService.Shared;
+
     private IReadOnlyList<UsW2> _w2s = [];
 
     /// <summary>Set while the year list is refilled, so the ComboBox's passing null does not rebuild.</summary>
@@ -155,8 +159,6 @@ public partial class UsYearEndModalViewModel : ViewModelBase
 
     [ObservableProperty]
     private int _selectedQuarterIndex;
-
-    public string SampleFiguresNote { get; } = UsSample.Note.Translate();
 
     public ObservableCollection<UsW2Row> W2Rows { get; } = [];
 
@@ -281,7 +283,7 @@ public partial class UsYearEndModalViewModel : ViewModelBase
 
         var quarter = Math.Clamp(SelectedQuarterIndex, 0, 3) + 1;
 
-        _w2s = UsFormFigures.W2s(data, year);
+        _w2s = UsFormFigures.W2s(data, year, _rates);
         foreach (var w2 in _w2s)
         {
             W2Rows.Add(new UsW2Row(
@@ -301,15 +303,15 @@ public partial class UsYearEndModalViewModel : ViewModelBase
         FilesForm944 = data.Settings.Company.UsPayroll?.FilesForm944 == true;
         Form941 = FilesForm944
             ? null
-            : Block(data, "Form 941 worksheet".Translate(), UsFormKind.Form941, year, quarter, null, UsFormFigures.Form941(data, year, quarter));
+            : Block(data, "Form 941 worksheet".Translate(), UsFormKind.Form941, year, quarter, null, UsFormFigures.Form941(data, year, quarter, _rates));
         Form944 = FilesForm944
-            ? Block(data, "Form 944 worksheet".Translate(), UsFormKind.Form944, year, null, null, UsFormFigures.Form944(data, year))
+            ? Block(data, "Form 944 worksheet".Translate(), UsFormKind.Form944, year, null, null, UsFormFigures.Form944(data, year, _rates))
             : null;
 
         var filed = data.UsFiledForms?.Where(f => f.Year == year && f.Jurisdiction is { Length: > 0 }).ToList() ?? [];
 
         // A state or collector that was filed stays listed after a void empties it, so the change shows.
-        var states = UsFormFigures.States(data, year)
+        var states = UsFormFigures.States(data, year, _rates)
             .Union(filed.Where(f => f.Form is UsFormKind.StateWithholding or UsFormKind.StateUnemployment).Select(f => f.Jurisdiction!))
             .Order(StringComparer.Ordinal)
             .ToList();
@@ -320,21 +322,21 @@ public partial class UsYearEndModalViewModel : ViewModelBase
             if (UsStateForms.For(state).HasIncomeTax)
             {
                 blocks.Add(Block(data, "Withholding return".Translate(), UsFormKind.StateWithholding, year, quarter, state,
-                    UsFormFigures.StateQuarter(data, state, year, quarter, UsFormKind.StateWithholding)));
+                    UsFormFigures.StateQuarter(data, state, year, quarter, UsFormKind.StateWithholding, _rates)));
             }
 
             blocks.Add(Block(data, "Unemployment wage report".Translate(), UsFormKind.StateUnemployment, year, quarter, state,
-                UsFormFigures.StateQuarter(data, state, year, quarter, UsFormKind.StateUnemployment)));
+                UsFormFigures.StateQuarter(data, state, year, quarter, UsFormKind.StateUnemployment, _rates)));
             StateSections.Add(new UsStateSection(UsStates.Name(state), blocks));
 
             if (UsStateForms.For(state).HasIncomeTax)
             {
                 StateYearBlocks.Add(Block(data, "{0} withholding reconciliation".TranslateFormat(UsStates.Name(state)),
-                    UsFormKind.StateWithholding, year, null, state, UsFormFigures.StateYear(data, state, year)));
+                    UsFormKind.StateWithholding, year, null, state, UsFormFigures.StateYear(data, state, year, _rates)));
             }
         }
 
-        var collectors = UsFormFigures.Collectors(data, year).ToList();
+        var collectors = UsFormFigures.Collectors(data, year, _rates).ToList();
         foreach (var gone in filed.Where(f => f.Form == UsFormKind.Local).Select(f => f.Jurisdiction!).Distinct())
         {
             if (collectors.All(c => c.Id != gone))
@@ -346,17 +348,17 @@ public partial class UsYearEndModalViewModel : ViewModelBase
 
         foreach (var (id, name) in collectors)
         {
-            LocalBlocks.Add(Block(data, name, UsFormKind.Local, year, quarter, id, UsFormFigures.LocalQuarter(data, id, year, quarter)));
+            LocalBlocks.Add(Block(data, name, UsFormKind.Local, year, quarter, id, UsFormFigures.LocalQuarter(data, id, year, quarter, _rates)));
         }
 
         HasLocalBlocks = LocalBlocks.Count > 0;
 
-        Form940 = Block(data, "Form 940 worksheet".Translate(), UsFormKind.Form940, year, null, null, UsFormFigures.Form940(data, year));
+        Form940 = Block(data, "Form 940 worksheet".Translate(), UsFormKind.Form940, year, null, null, UsFormFigures.Form940(data, year, _rates));
     }
 
     private UsFormBlock Block(CompanyData data, string title, UsFormKind kind, int year, int? quarter, string? jurisdiction,
         IReadOnlyList<UsFormLine> lines, bool showsLines = true) =>
-        new(title, kind, year, quarter, jurisdiction, lines, showsLines, data, MarkFiled);
+        new(title, kind, year, quarter, jurisdiction, lines, showsLines, data, MarkFiled, _rates);
 
     private void MarkFiled(UsFormBlock block)
     {

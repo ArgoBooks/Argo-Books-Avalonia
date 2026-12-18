@@ -1,7 +1,10 @@
+using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Services.Payroll.Us;
+using ArgoBooks.Core.Services.Payroll.Us.Rates;
 using ArgoBooks.Services;
+using ArgoBooks.Tests.Services.Payroll.Us;
 using ArgoBooks.ViewModels;
 using Xunit;
 
@@ -9,13 +12,19 @@ namespace ArgoBooks.Tests.ViewModels;
 
 public class UsPayRunModalsTests : ModalViewModelTestBase
 {
-    private static PayRunModalsViewModel OnStepTwo()
+    private static PayRunModalsViewModel Opened(UsPayrollRateService? rates = null)
     {
-        var vm = new PayRunModalsViewModel();
+        var vm = new PayRunModalsViewModel(rates ?? UsTestPayroll.Rates(), UsTestPayroll.Engine());
         vm.OpenRunModal();
         vm.PayDate = new DateTimeOffset(new DateTime(2026, 8, 14));
         vm.PeriodStart = new DateTimeOffset(new DateTime(2026, 8, 1));
         vm.PeriodEnd = new DateTimeOffset(new DateTime(2026, 8, 14));
+        return vm;
+    }
+
+    private static PayRunModalsViewModel OnStepTwo()
+    {
+        var vm = Opened();
         vm.NextCommand.Execute(null);
         return vm;
     }
@@ -57,7 +66,7 @@ public class UsPayRunModalsTests : ModalViewModelTestBase
         Assert.True(row.IsUnitedStates);
         Assert.Contains(row.UsLines, l => l.Name == "Philadelphia");
         Assert.Contains(row.UsLines, l => l.Name == "401(k)");
-        Assert.Equal(string.Empty, vm.RateEditionNote);
+        Assert.Equal($"Using US payroll tables effective {new DateTime(2026, 7, 1):d MMMM yyyy}.", vm.RateEditionNote);
     }
 
     [Fact]
@@ -113,15 +122,62 @@ public class UsPayRunModalsTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public void EveryUsWindowShowsTheSharedSampleNote()
+    public void TheReviewShowsNoSampleNote()
     {
         UsCompany();
         var vm = OnStepTwo();
         vm.NextCommand.Execute(null);
 
-        Assert.Equal(UsSample.Note, vm.Warnings[0]);
-        Assert.Equal(UsSample.Note, new UsRemittanceModalViewModel().SampleFiguresNote);
-        Assert.Equal(UsSample.Note, new UsYearEndModalViewModel().SampleFiguresNote);
+        Assert.Equal(3, vm.Step);
+        Assert.Empty(vm.Warnings);
+        Assert.False(vm.HasWarnings);
+    }
+
+    [Fact]
+    public void AnEmployeeTheTablesCannotPayStopsTheRunAndIsNamed()
+    {
+        UsCompany();
+        Company.Employees.Add(new Employee
+        {
+            Id = "EMP-003", Name = "Nia Park", Province = "NJ", PayType = PayType.Salary, PayRate = 52_000m,
+            PayFrequency = PayFrequency.Biweekly, Address = new Address { State = "NJ" }, Us = new UsEmployee(),
+        });
+        var vm = Opened();
+
+        vm.NextCommand.Execute(null);
+
+        Assert.Equal(1, vm.Step);
+        Assert.Equal("US payroll can't be worked out yet for Nia Park (New Jersey isn't in the US payroll tables for 14 August 2026). "
+                     + "Leave them out of this run, or check back after the rates are updated.", vm.BlockingError);
+
+        vm.SelectableEmployees.Single(e => e.Id == "EMP-003").IsSelected = false;
+        vm.NextCommand.Execute(null);
+        Assert.Equal(2, vm.Step);
+    }
+
+    [Fact]
+    public void AnEmployeeWhoseAreaChangedIsAskedToPickAgain()
+    {
+        UsCompany();
+        Company.Employees[0].Us!.HomeLocalAreaIds = ["PA-GONE"];
+        var vm = Opened();
+
+        vm.NextCommand.Execute(null);
+
+        Assert.Equal(1, vm.Step);
+        Assert.Contains("Pat Lee (the local tax area PA-GONE changed, so pick their local tax again)", vm.BlockingError);
+    }
+
+    [Fact]
+    public void APayDateNoEditionCoversSaysSoAndChecksForAnUpdate()
+    {
+        UsCompany();
+        var vm = Opened(UsTestPayroll.Rates(UsTestPayroll.Edition("2026-07")));
+
+        vm.PayDate = new DateTimeOffset(new DateTime(2026, 6, 30));
+
+        Assert.Equal(string.Empty, vm.RateEditionNote);
+        Assert.Equal($"No US payroll tables are loaded for {new DateTime(2026, 6, 30):d MMMM yyyy}. Checking for an update.", vm.BlockingError);
     }
 
     [Fact]

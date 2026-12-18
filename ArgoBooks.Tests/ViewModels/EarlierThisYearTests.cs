@@ -1,6 +1,7 @@
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Services.Payroll.Us;
+using ArgoBooks.Tests.Services.Payroll.Us;
 using ArgoBooks.ViewModels;
 using Xunit;
 
@@ -19,7 +20,7 @@ public class EarlierThisYearTests : ModalViewModelTestBase
 
     private static UsEmployeeModalViewModel UsOpened()
     {
-        var vm = new UsEmployeeModalViewModel();
+        var vm = new UsEmployeeModalViewModel(UsTestPayroll.Areas());
         vm.OpenAdd();
         vm.Name = "Dana Smith";
         vm.PayRate = "52000";
@@ -169,7 +170,7 @@ public class EarlierThisYearTests : ModalViewModelTestBase
         Assert.Equal(800.25m, tax.Withheld);
         Assert.Equal(600m, Assert.Single(saved.UsDeductions).Amount);
 
-        var again = new UsEmployeeModalViewModel();
+        var again = new UsEmployeeModalViewModel(UsTestPayroll.Areas());
         again.OpenEdit(Company.Employees.Single());
         Assert.Equal("800.25", again.EarlierTaxRows.Single(r => r.Code == "federal").Withheld);
         Assert.Equal("10000", again.EarlierGrossPay);

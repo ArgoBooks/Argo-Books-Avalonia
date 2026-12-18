@@ -64,6 +64,22 @@ public class UsEditionAssemblerTests : IDisposable
     }
 
     [Fact]
+    public void Assemble_KeepsTheCarriedForwardFlagThroughTheEditionFile()
+    {
+        Write("states/NY.json", """{ "state": "NY", "name": "New York", "hasIncomeTax": true, "carriedForward": true }""");
+        Write("states/TX.json", """{ "state": "TX", "name": "Texas", "hasIncomeTax": false }""");
+
+        var table = UsEditionAssembler.Assemble(_folder);
+        using var file = new MemoryStream(UsRateFile.Write(table));
+        var read = UsRateFile.Read(file)!;
+
+        Assert.True(table.States["NY"][0].CarriedForward);
+        Assert.False(table.States["TX"][0].CarriedForward);
+        Assert.True(read.States["NY"][0].CarriedForward);
+        Assert.False(read.States["TX"][0].CarriedForward);
+    }
+
+    [Fact]
     public void RepoEdition_LoadsWithItsIdAndDates()
     {
         var table = UsTestEditions.Load();

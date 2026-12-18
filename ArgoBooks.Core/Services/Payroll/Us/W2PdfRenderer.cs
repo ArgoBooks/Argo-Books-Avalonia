@@ -85,7 +85,6 @@ public static class W2PdfRenderer
         page.Size(PageSizes.Letter);
         page.Margin(30);
         page.DefaultTextStyle(t => t.FontSize(8).FontFamily("Helvetica"));
-        page.Footer().AlignCenter().Text(UsSample.Note).FontSize(7).FontColor(Colors.Grey.Darken1);
     }
 
     /// <summary>The short notice Copy C points to, with the full text left to the IRS page.</summary>

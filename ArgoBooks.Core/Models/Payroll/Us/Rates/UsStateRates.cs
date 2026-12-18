@@ -21,6 +21,10 @@ public class UsStateRates
     [JsonPropertyName("usesFederalW4")]
     public bool UsesFederalW4 { get; set; }
 
+    /// <summary>True when this entry repeats the previous half-year's rules because the state hasn't published new ones yet.</summary>
+    [JsonPropertyName("carriedForward")]
+    public bool CarriedForward { get; set; }
+
     [JsonPropertyName("withholdingAgency")]
     public UsAgencyRef WithholdingAgency { get; set; } = new();
 

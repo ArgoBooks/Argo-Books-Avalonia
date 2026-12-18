@@ -59,7 +59,7 @@ public class UsPayStubTests
             PayDate = new DateTime(2026, 7, 3),
             PeriodStart = new DateTime(2026, 6, 20),
             PeriodEnd = new DateTime(2026, 7, 3),
-            RateEditionId = "US-SAMPLE",
+            RateEditionId = "US-2026-07",
             Status = PayRunStatus.Approved,
             Lines = [line],
         };
@@ -146,11 +146,11 @@ public class UsPayStubTests
     }
 
     [Fact]
-    public void FooterCarriesTheSharedSampleNote()
+    public void FooterNamesTheTablesTheRunUsed()
     {
         var (data, run, line) = Sample();
 
-        Assert.Equal($"US sample edition. {UsSample.Note}", UsPayStubPdfRenderer.Lines(data, run, line).Last());
+        Assert.Equal("US payroll tables US-2026-07", UsPayStubPdfRenderer.Lines(data, run, line).Last());
     }
 
     [Fact]

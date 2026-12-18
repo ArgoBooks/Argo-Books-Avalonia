@@ -120,9 +120,6 @@
 
                         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <StackPanel Margin="24" Spacing="16">
-                                <TextBlock Text="{Binding SampleFiguresNote}" FontSize="12" TextWrapping="Wrap"
-                                           Foreground="{DynamicResource TextTertiaryBrush}" />
-
                                 <!-- W-2s -->
                                 <StackPanel Spacing="16" IsVisible="{Binding IsW2Tab}">
                                     <StackPanel Spacing="8" IsVisible="{Binding HasW2s}">

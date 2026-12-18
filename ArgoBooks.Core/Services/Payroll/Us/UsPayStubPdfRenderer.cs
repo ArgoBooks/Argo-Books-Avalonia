@@ -156,7 +156,7 @@ public static class UsPayStubPdfRenderer
 
         stub.Net = Money(line.NetPay, symbol);
         stub.NetYtd = Money(ytdLines.Sum(l => l.NetPay), symbol);
-        stub.Footer = $"US sample edition. {UsSample.Note}";
+        stub.Footer = $"US payroll tables {run.RateEditionId}";
 
         return stub;
     }

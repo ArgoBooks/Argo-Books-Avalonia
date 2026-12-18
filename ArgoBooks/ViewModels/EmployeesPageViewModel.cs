@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using ArgoBooks.Controls.ColumnWidths;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Services.Payroll;
+using ArgoBooks.Core.Services.Payroll.Us.Rates;
 using ArgoBooks.Services;
 using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
@@ -305,6 +306,10 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
     {
         _all.Clear();
         RefreshCountryText();
+        if (IsUnitedStates)
+        {
+            UsPayrollRateUpdateService.CheckForUpdateOnce();
+        }
 
         List<Employee>? employees = App.CompanyManager?.CompanyData?.Employees;
         if (employees != null)

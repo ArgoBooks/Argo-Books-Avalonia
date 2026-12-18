@@ -8,6 +8,8 @@ using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services.Payroll.Us;
+using ArgoBooks.Core.Services.Payroll.Us.Local;
+using ArgoBooks.Core.Services.Payroll.Us.Rates;
 using ArgoBooks.Data;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
@@ -99,7 +101,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
 
     public UsEmployeeModalViewModel(IUsLocalAreaSource? areas = null)
     {
-        _areas = areas ?? new SampleUsLocalAreas();
+        _areas = areas ?? new EditionLocalAreas(UsPayrollRateService.Shared);
     }
 
     /// <summary>Raised after a save, so the page can reload.</summary>

@@ -2,6 +2,7 @@ using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Services.Payroll.Us;
 using ArgoBooks.Services;
+using ArgoBooks.Tests.Services.Payroll.Us;
 using ArgoBooks.ViewModels;
 using Xunit;
 
@@ -38,7 +39,7 @@ public class PayRunsPageViewModelTests : ModalViewModelTestBase
             Id = "EMP-001", Name = "Pat Lee", Province = "CA", PayType = PayType.Salary, PayRate = 52_000m,
             PayFrequency = PayFrequency.Biweekly, Us = new UsEmployee(),
         });
-        var service = new UsPayrollService();
+        var service = UsTestPayroll.Service();
         var run = service.CreateDraft(Company, new DateTime(2026, 8, 14), new DateTime(2026, 8, 1), new DateTime(2026, 8, 14))!;
         Company.PayRuns.Add(run);
         service.ApproveAndRecord(Company, run);

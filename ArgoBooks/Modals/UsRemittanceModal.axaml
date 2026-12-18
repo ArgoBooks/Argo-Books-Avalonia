@@ -26,9 +26,6 @@
 
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <StackPanel Margin="24" Spacing="14">
-                                <TextBlock Text="{Binding SampleFiguresNote}" FontSize="12" TextWrapping="Wrap"
-                                           Foreground="{DynamicResource TextTertiaryBrush}" />
-
                                 <TextBlock Text="{loc:Loc 'Nothing is owed right now.'}" FontSize="13"
                                            Foreground="{DynamicResource TextSecondaryBrush}"
                                            IsVisible="{Binding !HasRows}" />

@@ -40,8 +40,6 @@ public partial class UsRemittanceModalViewModel : ObservableObject
 {
     public ObservableCollection<UsRemittanceRow> Rows { get; } = [];
 
-    public string SampleFiguresNote { get; } = UsSample.Note.Translate();
-
     [ObservableProperty]
     private bool _isOpen;
 

@@ -1,3 +1,4 @@
+using System.Globalization;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
@@ -5,22 +6,28 @@ using ArgoBooks.Core.Models.Payroll.Us.Rates;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.Mileage;
 using ArgoBooks.Core.Services.Payroll.Us.Engine;
+using ArgoBooks.Core.Services.Payroll.Us.Rates;
 
 namespace ArgoBooks.Core.Services.Payroll.Us;
 
-/// <summary>Puts a US pay run together from the sample calculator, and records or voids it like the Canadian one.</summary>
-public class UsPayrollService(IUsPayrollCalculator? calculator = null, IUsLocalAreaSource? areas = null)
+/// <summary>Puts a US pay run together on the edition covering its pay date, and records or voids it like the Canadian one.</summary>
+public class UsPayrollService(IUsPayrollCalculator? calculator = null, UsPayrollRateService? rates = null)
 {
-    public const string RateEditionId = "US-SAMPLE";
-
     private const decimal OvertimeMultiplier = 1.5m;
 
-    private readonly IUsPayrollCalculator _calculator = calculator ?? new SampleUsPayrollCalculator(areas);
+    private readonly IUsPayrollCalculator _calculator = calculator ?? new UsPayrollEngine();
     private readonly PayrollService _canadian = new();
 
+    private UsPayrollRateService Rates => rates ?? UsPayrollRateService.Shared;
+
+    /// <summary>A draft on the edition covering the pay date, or null when none does, since another edition's figures would look right and be wrong.</summary>
     public PayRun? CreateDraft(CompanyData data, DateTime payDate, DateTime periodStart, DateTime periodEnd,
         IEnumerable<string>? employeeIds = null)
     {
+        UsPayrollRateTable? table = Rates.GetForDate(payDate);
+        if (table == null)
+            return null;
+
         HashSet<string>? only = employeeIds == null ? null : [.. employeeIds];
 
         var run = new PayRun
@@ -29,11 +36,11 @@ public class UsPayrollService(IUsPayrollCalculator? calculator = null, IUsLocalA
             PayDate = payDate,
             PeriodStart = periodStart,
             PeriodEnd = periodEnd,
-            RateEditionId = RateEditionId,
+            RateEditionId = table.EditionId,
             Status = PayRunStatus.Draft,
         };
 
-        foreach (var employee in data.Employees.Where(e => !e.IsArchived && (only == null || only.Contains(e.Id))))
+        foreach (var employee in Paid(data, only))
         {
             run.Lines.Add(new PayRunLine
             {
@@ -51,11 +58,39 @@ public class UsPayrollService(IUsPayrollCalculator? calculator = null, IUsLocalA
         return run;
     }
 
+    /// <summary>"{name} ({reason})" for each employee whose pay the edition can't work out: a state or area it lacks or the app can't calculate yet, or a saved area that changed.</summary>
+    public IReadOnlyList<string> Unsupported(CompanyData data, DateTime payDate, IEnumerable<string>? employeeIds = null)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        // With no edition at all the whole run is refused by CreateDraft, so nobody is singled out here.
+        UsPayrollRateTable? table = Rates.GetForDate(payDate);
+        if (table == null)
+            return [];
+
+        HashSet<string>? only = employeeIds == null ? null : [.. employeeIds];
+        int employeeCount = ActiveEmployees(data);
+        var unsupported = new List<string>();
+
+        foreach (var employee in Paid(data, only))
+        {
+            if (Reason(data, employee, payDate, table, employeeCount) is { } reason)
+                unsupported.Add($"{employee.Name} ({reason})");
+        }
+
+        return unsupported;
+    }
+
     /// <summary>Works every line out again from its inputs. Only a draft changes.</summary>
     public void Recalculate(CompanyData data, PayRun run)
     {
         if (run.Status != PayRunStatus.Draft)
             return;
+
+        UsPayrollRateTable table = Rates.GetForDate(run.PayDate)
+                                   ?? throw new UsPayrollNotSupportedException(
+                                       $"The US payroll tables don't cover a pay date of {run.PayDate.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)}.");
+        int employeeCount = ActiveEmployees(data);
 
         foreach (var line in run.Lines)
         {
@@ -78,9 +113,7 @@ public class UsPayrollService(IUsPayrollCalculator? calculator = null, IUsLocalA
             us.SickPay = hourly ? Round(us.SickHours * employee.PayRate) : 0m;
 
             var amounts = new UsPayAmounts(line.BasePay, us.OvertimeHours, us.OvertimePay, us.SickHours, us.SickPay, line.Bonus);
-            var result = _calculator.Calculate(new UsPayInput(employee, amounts, run.PayDate,
-                employee.PayFrequency.PeriodsPerYear(), data.Settings.Company.UsPayroll, new UsPayrollRateTable(),
-                new UsYearToDate(), 0, 0m));
+            var result = _calculator.Calculate(Input(data, employee, amounts, run.PayDate, table, run, employeeCount));
 
             line.GrossPay = result.GrossPay;
             line.NetPay = result.NetPay;
@@ -108,6 +141,47 @@ public class UsPayrollService(IUsPayrollCalculator? calculator = null, IUsLocalA
         }
 
         return reversal;
+    }
+
+    private static IEnumerable<Employee> Paid(CompanyData data, HashSet<string>? only) =>
+        data.Employees.Where(e => !e.IsArchived && (only == null || only.Contains(e.Id)));
+
+    private static int ActiveEmployees(CompanyData data) => data.Employees.Count(e => !e.IsArchived);
+
+    private static UsPayInput Input(CompanyData data, Employee employee, UsPayAmounts amounts, DateTime payDate,
+        UsPayrollRateTable table, PayRun? run, int employeeCount) =>
+        new(employee, amounts, payDate, employee.PayFrequency.PeriodsPerYear(), data.Settings.Company.UsPayroll, table,
+            UsYearToDate.For(data, employee, payDate, run), employeeCount, PriorYearSocialSecurityWages(data, employee, payDate));
+
+    // The pre-tax catch-up depends on last year's Social Security wages from this company.
+    private static decimal PriorYearSocialSecurityWages(CompanyData data, Employee employee, DateTime payDate) =>
+        UsYearToDate.For(data, employee, new DateTime(payDate.Year - 1, 12, 31), null).WagesFor(UsTaxCodes.SocialSecurity);
+
+    /// <summary>Why the employee's pay can't be worked out, worded to follow their name, or null when it can.</summary>
+    private string? Reason(CompanyData data, Employee employee, DateTime payDate, UsPayrollRateTable table, int employeeCount)
+    {
+        if (string.IsNullOrWhiteSpace(employee.Province))
+            return "no work state";
+
+        UsEmployee us = employee.Us ?? new UsEmployee();
+        foreach (string id in us.HomeLocalAreaIds.Concat(us.WorkLocalAreaIds).Where(i => !string.IsNullOrWhiteSpace(i)))
+        {
+            UsLocalAreaRates? area = table.Area(id);
+            if (area is not { Retired: false })
+                return $"the local tax area {(string.IsNullOrWhiteSpace(area?.Name) ? id : area.Name)} changed, so pick their local tax again";
+        }
+
+        // The engine applies every other rule, so a trial pay at their usual gross finds what it would refuse.
+        try
+        {
+            var amounts = new UsPayAmounts(employee.GrossPerPeriod(), 0m, 0m, 0m, 0m, 0m);
+            _calculator.Calculate(Input(data, employee, amounts, payDate, table, null, employeeCount));
+            return null;
+        }
+        catch (UsPayrollNotSupportedException ex)
+        {
+            return ex.Message.TrimEnd('.');
+        }
     }
 
     private static decimal SickBalanceAfter(CompanyData data, Employee employee, PayRun run, UsPayLine us)

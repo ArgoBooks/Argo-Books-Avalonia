@@ -1,6 +1,7 @@
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Services.Payroll.Us;
+using ArgoBooks.Tests.Services.Payroll.Us;
 using ArgoBooks.ViewModels;
 using Xunit;
 
@@ -17,11 +18,12 @@ public class UsYearEndModalViewModelTests : ModalViewModelTestBase
             Id = "EMP-001", Name = "Pat Lee", Province = "OH", PayType = PayType.Salary, PayRate = 52_000m,
             PayFrequency = PayFrequency.Biweekly, Us = new UsEmployee(),
         });
-        var service = new UsPayrollService();
+        var rates = UsTestPayroll.Rates();
+        var service = UsTestPayroll.Service(rates);
         var run = service.CreateDraft(Company, new DateTime(2027, 2, 5), new DateTime(2027, 1, 23), new DateTime(2027, 2, 5))!;
         Company.PayRuns.Add(run);
         service.ApproveAndRecord(Company, run);
-        var window = new UsYearEndModalViewModel();
+        var window = new UsYearEndModalViewModel(rates);
         window.Open();
 
         window.Form941!.MarkFiledCommand.Execute(null);

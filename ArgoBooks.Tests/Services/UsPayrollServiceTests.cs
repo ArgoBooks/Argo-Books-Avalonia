@@ -1,11 +1,17 @@
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
+using ArgoBooks.Core.Models.Payroll.Us.Rates;
 using ArgoBooks.Core.Services.Payroll.Us;
+using ArgoBooks.Core.Services.Payroll.Us.Engine;
+using ArgoBooks.Tests.Services.Payroll.Us;
+using ArgoBooks.Tests.Services.Payroll.Us.Engine;
 using Xunit;
 
 namespace ArgoBooks.Tests.Services;
 
+// Federal figures come from the repo's 2026 edition; the states are fakes charging a flat rate (California 4%) with a 3% new employer unemployment rate.
 public class UsPayrollServiceTests
 {
     private static readonly DateTime PayDate = new(2026, 8, 14);
@@ -30,8 +36,20 @@ public class UsPayrollServiceTests
         return data;
     }
 
+    private static Employee Worker(string work, string? home = null, UsEmployee? us = null, string id = "EMP-001", string name = "Nia Park") => new()
+    {
+        Id = id,
+        Name = name,
+        Province = work,
+        Address = new Address { State = home ?? work },
+        PayType = PayType.Salary,
+        PayRate = 52_000m,
+        PayFrequency = PayFrequency.Biweekly,
+        Us = us ?? new UsEmployee(),
+    };
+
     private static PayRun Draft(CompanyData data) =>
-        new UsPayrollService().CreateDraft(data, PayDate, PayDate.AddDays(-13), PayDate)!;
+        UsTestPayroll.Service().CreateDraft(data, PayDate, PayDate.AddDays(-13), PayDate)!;
 
     [Fact]
     public void UsDraftHasTaxLinesPerEmployee()
@@ -39,13 +57,15 @@ public class UsPayrollServiceTests
         var run = Draft(DataWithEmployee());
 
         var line = Assert.Single(run.Lines);
-        Assert.Equal("US-SAMPLE", run.RateEditionId);
+        Assert.Equal("US-2026-07", run.RateEditionId);
         Assert.NotNull(line.Us);
         Assert.Equal(
-            ["federal", "social-security", "medicare", "futa", "state:CA", "sui:CA"],
+            ["federal", "social-security", "medicare", "futa", "sui:CA", "state:CA"],
             line.Us!.Taxes.Select(t => t.Code).ToArray());
         Assert.Equal(2000m, line.GrossPay);
-        Assert.True(line.NetPay > 0m && line.NetPay < line.GrossPay);
+
+        // 401(k) 100; federal on 1,900 x 26 = 49,400 - 8,600 = 40,800: (1,240 + 20,900 x 12%) / 26 = 144.15; Social Security 124.00, Medicare 29.00; California 4% of 1,900 = 76.00.
+        Assert.Equal(2000m - 100m - 144.15m - 124m - 29m - 76m, line.NetPay);
     }
 
     [Fact]
@@ -56,7 +76,7 @@ public class UsPayrollServiceTests
             Id = "EMP-001", Name = "Hal", Province = "TX", PayType = PayType.Hourly, PayRate = 20m,
             PayFrequency = PayFrequency.Biweekly, Us = new UsEmployee(),
         });
-        var service = new UsPayrollService();
+        var service = UsTestPayroll.Service();
         var run = service.CreateDraft(data, PayDate, PayDate.AddDays(-13), PayDate)!;
         var line = run.Lines[0];
         line.HoursWorked = 70m;
@@ -72,7 +92,7 @@ public class UsPayrollServiceTests
     public void ApproveRecordsWageExpenseAtNetPay()
     {
         var data = DataWithEmployee();
-        var service = new UsPayrollService();
+        var service = UsTestPayroll.Service();
         var run = Draft(data);
         var net = run.Lines[0].NetPay;
 
@@ -92,7 +112,6 @@ public class UsPayrollServiceTests
         {
             Mode = UsSickAccrual.PerPayPeriod, HoursEarned = 2m, Cap = 3m, OpeningBalance = 2m,
         };
-        var service = new UsPayrollService();
         var run = Draft(data);
 
         Assert.Equal(3m, run.Lines[0].Us!.SickBalanceAfter);
@@ -110,7 +129,7 @@ public class UsPayrollServiceTests
                 SickLeave = new UsSickLeave { Mode = UsSickAccrual.PerPayPeriod, HoursEarned = 2m, Cap = 3m, OpeningBalance = 2m },
             },
         });
-        var service = new UsPayrollService();
+        var service = UsTestPayroll.Service();
         var first = service.CreateDraft(data, PayDate, PayDate.AddDays(-13), PayDate)!;
         data.PayRuns.Add(first);
         Assert.Equal(3m, first.Lines[0].Us!.SickBalanceAfter);
@@ -128,7 +147,7 @@ public class UsPayrollServiceTests
     {
         var data = DataWithEmployee();
         data.Employees[0].Us!.SickLeave = new UsSickLeave { Mode = UsSickAccrual.PerPayPeriod, HoursEarned = 2m, OpeningBalance = 10m };
-        var service = new UsPayrollService();
+        var service = UsTestPayroll.Service();
         var run = Draft(data);
         var line = run.Lines[0];
         var (gross, net) = (line.GrossPay, line.NetPay);
@@ -159,7 +178,7 @@ public class UsPayrollServiceTests
     public void VoidReversesUsLines()
     {
         var data = DataWithEmployee();
-        var service = new UsPayrollService();
+        var service = UsTestPayroll.Service();
         var run = Draft(data);
         data.PayRuns.Add(run);
         service.ApproveAndRecord(data, run);
@@ -177,5 +196,175 @@ public class UsPayrollServiceTests
         Assert.Equal(0m, reversed.SickBalanceAfter);
         Assert.Equal(-run.Lines[0].NetPay, reversal.Lines[0].NetPay);
         Assert.Empty(data.Expenses);
+    }
+
+    #region Review Focus 2: pay dates on edition edges and missing jurisdictions
+
+    [Fact]
+    public void June30AndJuly1PickDifferentEditions()
+    {
+        UsStateRates firstHalfCalifornia = UsEngineTestData.State("CA");
+        firstHalfCalifornia.Unemployment.NewEmployerRate = 0.02m;
+        var service = UsTestPayroll.Service(UsTestPayroll.Rates(
+            UsTestPayroll.Edition("2026-01", firstHalfCalifornia),
+            UsTestPayroll.Edition("2026-07", UsEngineTestData.State("CA"))));
+        var data = DataWithEmployee();
+        var june30 = new DateTime(2026, 6, 30);
+        var july1 = new DateTime(2026, 7, 1);
+
+        var june = service.CreateDraft(data, june30, june30.AddDays(-13), june30)!;
+        var july = service.CreateDraft(data, july1, july1.AddDays(-13), july1)!;
+
+        Assert.Equal("US-2026-01", june.RateEditionId);
+        Assert.Equal("US-2026-07", july.RateEditionId);
+
+        // Unemployment wages keep the 401(k): 2,000 x 2% = 40.00 in the first half's edition, 2,000 x 3% = 60.00 in the second's.
+        Assert.Equal(40.00m, june.Lines[0].Us!.Taxes.Single(t => t.Code == "sui:CA").Employer);
+        Assert.Equal(60.00m, july.Lines[0].Us!.Taxes.Single(t => t.Code == "sui:CA").Employer);
+    }
+
+    [Fact]
+    public void CreateDraftIsNullWithNoEditionForThePayDate()
+    {
+        var service = UsTestPayroll.Service(UsTestPayroll.Rates(UsTestPayroll.Edition("2026-07")));
+        var data = DataWithEmployee();
+        var june30 = new DateTime(2026, 6, 30);
+
+        Assert.Null(service.CreateDraft(data, june30, june30.AddDays(-13), june30));
+        Assert.Empty(service.Unsupported(data, june30, null));
+    }
+
+    [Fact]
+    public void AnEditionWithoutTheWorkStateNamesTheEmployeeAndTheState()
+    {
+        var data = new CompanyData();
+        data.Employees.Add(Worker("NJ"));
+        data.Employees.Add(Worker("CA", id: "EMP-002", name: "Casey Jones"));
+
+        var unsupported = UsTestPayroll.Service().Unsupported(data, PayDate, null);
+
+        Assert.Equal(["Nia Park (New Jersey isn't in the US payroll tables for 14 August 2026)"], unsupported);
+    }
+
+    [Fact]
+    public void AnEditionWithoutANeededHomeStateNamesIt()
+    {
+        var data = new CompanyData();
+        data.Employees.Add(Worker("PA", "NJ", new UsEmployee { HomeStateCertificateFiled = true }));
+
+        Assert.Equal(["Nia Park (New Jersey isn't in the US payroll tables for 14 August 2026)"],
+            UsTestPayroll.Service().Unsupported(data, PayDate, null));
+    }
+
+    [Fact]
+    public void AStateTheAppCannotWorkOutYetNamesIt()
+    {
+        var engine = new UsPayrollEngine(new FakeStates(new FakeStateWithholding("NJ", 0.02m, implemented: false)));
+        var service = new UsPayrollService(engine, UsTestPayroll.Rates(UsTestPayroll.Edition("2026-07", UsEngineTestData.State("NJ"))));
+        var data = new CompanyData();
+        data.Employees.Add(Worker("NJ"));
+
+        Assert.Equal(["Nia Park (New Jersey income tax can't be worked out yet)"], service.Unsupported(data, PayDate, null));
+    }
+
+    [Fact]
+    public void UnsupportedLooksOnlyAtTheChosenEmployeesStillOnStaff()
+    {
+        var data = new CompanyData();
+        data.Employees.Add(Worker("NJ"));
+        data.Employees.Add(Worker("NJ", id: "EMP-002", name: "Ola Berg"));
+        data.Employees.Add(Worker("NJ", id: "EMP-003", name: "Ari Moss"));
+        data.Employees[2].IsArchived = true;
+        var service = UsTestPayroll.Service();
+
+        Assert.Equal(["Ola Berg (New Jersey isn't in the US payroll tables for 14 August 2026)"],
+            service.Unsupported(data, PayDate, ["EMP-002", "EMP-003"]));
+        Assert.Equal(2, service.Unsupported(data, PayDate, null).Count);
+    }
+
+    #endregion
+
+    #region Review Focus 4: retired or renamed local areas
+
+    [Fact]
+    public void AnAreaIdMissingFromTheEditionAsksToPickTheirLocalTaxAgain()
+    {
+        var data = new CompanyData();
+        data.Employees.Add(Worker("PA", us: new UsEmployee { HomeLocalAreaIds = ["PA-GONE"] }));
+
+        Assert.Equal(["Nia Park (the local tax area PA-GONE changed, so pick their local tax again)"],
+            UsTestPayroll.Service().Unsupported(data, PayDate, null));
+    }
+
+    [Fact]
+    public void ARetiredAreaIsNamedAndAsksToPickTheirLocalTaxAgain()
+    {
+        UsPayrollRateTable edition = UsTestPayroll.Edition("2026-07");
+        edition.Area("PA-510101")!.Retired = true;
+        var data = new CompanyData();
+        data.Employees.Add(Worker("PA", us: new UsEmployee { WorkLocalAreaIds = ["PA-510101"] }));
+
+        Assert.Equal(["Nia Park (the local tax area Philadelphia changed, so pick their local tax again)"],
+            UsTestPayroll.Service(UsTestPayroll.Rates(edition)).Unsupported(data, PayDate, null));
+    }
+
+    [Fact]
+    public void ACurrentAreaIsSupported()
+    {
+        var data = new CompanyData();
+        data.Employees.Add(Worker("PA", us: new UsEmployee { HomeLocalAreaIds = ["PA-510101"] }));
+
+        Assert.Empty(UsTestPayroll.Service().Unsupported(data, PayDate, null));
+    }
+
+    #endregion
+
+    [Fact]
+    public void RecalculateGivesTheEngineTheYearToDateTheActiveHeadCountAndLastYearsSocialSecurityWages()
+    {
+        var data = DataWithEmployee();
+        data.Employees.Add(Worker("CA", id: "EMP-002", name: "Ola Berg"));
+        data.Employees.Add(Worker("CA", id: "EMP-003", name: "Ari Moss"));
+        data.Employees[2].IsArchived = true;
+        data.PayRuns.Add(Approved("PR-0001", new DateTime(2025, 12, 19), 50_000m));
+        data.PayRuns.Add(Approved("PR-0002", new DateTime(2026, 7, 31), 1_000m));
+        var calculator = new RecordingCalculator();
+
+        new UsPayrollService(calculator, UsTestPayroll.Rates()).CreateDraft(data, PayDate, PayDate.AddDays(-13), PayDate, ["EMP-001"]);
+
+        UsPayInput input = Assert.Single(calculator.Inputs);
+        Assert.Equal("US-2026-07", input.Rates.EditionId);
+        Assert.Equal(2, input.CompanyEmployeeCount);
+        Assert.Equal(1_000m, input.YearToDate.Gross);
+        Assert.Equal(1_000m, input.YearToDate.WagesFor("social-security"));
+        Assert.Equal(50_000m, input.PriorYearSocialSecurityWages);
+        Assert.Equal(26, input.PayPeriodsPerYear);
+    }
+
+    private static PayRun Approved(string id, DateTime payDate, decimal wages) => new()
+    {
+        Id = id,
+        PayDate = payDate,
+        Status = PayRunStatus.Approved,
+        Lines =
+        [
+            new PayRunLine
+            {
+                EmployeeId = "EMP-001",
+                GrossPay = wages,
+                Us = new UsPayLine { Taxes = [new UsTaxLine { Code = "social-security", TaxableWages = wages }] },
+            },
+        ],
+    };
+
+    private sealed class RecordingCalculator : IUsPayrollCalculator
+    {
+        public List<UsPayInput> Inputs { get; } = [];
+
+        public UsPayResult Calculate(UsPayInput input)
+        {
+            Inputs.Add(input);
+            return new UsPayResult(input.Amounts.BasePay, [], [], 0m, input.Amounts.BasePay, 0m);
+        }
     }
 }
