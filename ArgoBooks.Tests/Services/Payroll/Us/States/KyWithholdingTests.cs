@@ -149,7 +149,20 @@ public class KyWithholdingTests
         Assert.Equal(["IL", "IN", "MI", "OH", "VA", "WI", "WV"], rates.Reciprocity.Order());
         Assert.Empty(rates.Programs);
         Assert.False(rates.CarriedForward);
-        Assert.True(UsTestEditions.Load("2027-01").StateFor("KY", new DateTime(2027, 2, 1))!.CarriedForward);
+    }
+
+    [Fact]
+    public void StateFile_2027_HoldsThe2027Figures()
+    {
+        // Sources: the 2027 Employer Withholding Calculator (3,360 deduction, 3.5%) and the OUI 2027 notice (wage base 12,000, Schedule A).
+        UsStateRates rates = UsTestEditions.Load("2027-01").StateFor("KY", new DateTime(2027, 2, 1))!;
+        Assert.False(rates.CarriedForward);
+        // Monthly 3,270: (3,270 x 12 - 3,360) x 3.5% / 12 = 104.65.
+        var date = new DateTime(2027, 2, 1);
+        Assert.Equal(104.65m, new KyWithholding().Withhold(new UsStateWithholdingInput(
+            rates, 3270m, 0m, 12, date, new UsStateForm(), new UsW4(), 0m, 0m, 0m, 0m, true, "KY")));
+        Assert.Equal(12000m, rates.Unemployment.WageBase);
+        Assert.Equal(0.027m, rates.Unemployment.NewEmployerRate);
     }
 
     [Fact]

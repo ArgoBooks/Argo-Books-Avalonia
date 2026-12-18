@@ -74,18 +74,13 @@
     },
     "sources": [
       {
-        "title": "2026 Kentucky Withholding Tax Formula (42A003 TCF)",
-        "edition": "10-2025",
-        "url": "https://revenue.ky.gov/Business/Pages/Employer-Payroll-Withholding.aspx"
+        "title": "2027 Kentucky Employer Withholding Calculator (3,360 standard deduction, 3.5% rate for tax year 2027)",
+        "edition": "2027",
+        "url": "https://revenue.ky.gov/Forms/2027%20Withholding%20Tax%20Calculator.xlsx"
       },
       {
-        "title": "Kentucky Withholding Tax Tables 2026 (daily, weekly, bi-weekly, semi-monthly, monthly)",
-        "edition": "2026",
-        "url": "https://revenue.ky.gov/Business/Pages/Employer-Payroll-Withholding.aspx"
-      },
-      {
-        "title": "Form K-4, Kentucky's Withholding Certificate (42A804)",
-        "edition": "12-2025",
+        "title": "Kentucky Employer Payroll Withholding page (The Kentucky Withholding Tax rate will be 3.5% for tax year 2027)",
+        "edition": "2027",
         "url": "https://revenue.ky.gov/Business/Pages/Employer-Payroll-Withholding.aspx"
       },
       {
@@ -94,7 +89,22 @@
         "url": "https://revenue.ky.gov/Business/Pages/Employer-Payroll-Withholding.aspx"
       },
       {
-        "title": "Employer Guide to Kentucky Unemployment Insurance (2026 wage base 12,000, new employer rate 2.7%, quarterly reports due the last day of the month after the quarter)",
+        "title": "Form K-4, Kentucky's Withholding Certificate (42A804)",
+        "edition": "12-2025",
+        "url": "https://revenue.ky.gov/Business/Pages/Employer-Payroll-Withholding.aspx"
+      },
+      {
+        "title": "Kentucky OUI, 2027 Updates and Changes (2027 taxable wage base remains 12,000; contribution rates again from Schedule A, KRS 341.270; SCUF 0.0115% is taken out of the contribution rate, no added tax)",
+        "edition": "updated 11-19-2026",
+        "url": "https://ui.ky.gov/"
+      },
+      {
+        "title": "Kentucky OUI, Taxable Wage Base and Surcharge Information (2027: 12,000, 0.00 surcharge)",
+        "edition": "updated 11-19-2026",
+        "url": "https://ui.ky.gov/Redesign/ResourcePages/TaxableWageBase.aspx"
+      },
+      {
+        "title": "Employer Guide to Kentucky Unemployment Insurance (new employer rate 2.7%, quarterly reports due the last day of the month after the quarter)",
         "edition": "approved 07-31-2026",
         "url": "https://ui.ky.gov/Documents/KY-OUI_Employer%20Guide_2026.pdf"
       },
@@ -103,7 +113,6 @@
         "edition": "current",
         "url": "https://www.ky-newhire.com/"
       }
-    ],
-    "carriedForward": true
+    ]
   }
 ]
