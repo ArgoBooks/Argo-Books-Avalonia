@@ -126,34 +126,34 @@
     "singleLower": [
       {
         "over": 0,
-        "plus": 0,
+        "plus": 263,
         "rate": 0.0475
       },
       {
         "over": 4550,
-        "plus": 216,
+        "plus": 479,
         "rate": 0.0675
       },
       {
         "over": 11400,
-        "plus": 678,
+        "plus": 941,
         "rate": 0.0875
       }
     ],
     "marriedLower": [
       {
         "over": 0,
-        "plus": 0,
+        "plus": 263,
         "rate": 0.0475
       },
       {
         "over": 9100,
-        "plus": 432,
+        "plus": 695,
         "rate": 0.0675
       },
       {
         "over": 22800,
-        "plus": 1357,
+        "plus": 1620,
         "rate": 0.0875
       }
     ],
