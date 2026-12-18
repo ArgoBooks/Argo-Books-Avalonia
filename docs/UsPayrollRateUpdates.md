@@ -30,47 +30,63 @@ Do both of the last two. Uploading alone leaves a new install without the editio
 The source folder for an edition holds:
 
 - `edition.json`: the edition id, `revision`, and the effective dates
-- `federal.json`: income tax, Social Security, Medicare, FUTA and the other federal figures
-- `deductions.json`: how each deduction kind (401k, HSA and so on) is taxed
-- `states/{ST}.json`: one file per state and DC, 51 in all. A file holding an array has several dated versions, each with its own `effectiveFrom`, for a state that changes its rates mid-edition. KY, OH and SC do today.
-- `local/{ST}.json`: local areas, collectors, ZIP and Census lookups, for the states that have local taxes. CO, DE, IN, KY, MD, MI, MO, NY, OH, OR, PA and WV today.
+- `federal.json`: income tax, Social Security, Medicare, FUTA and the other federal figures, with the `year` they are for
+- `deductions.json`: the `year` its limits are for, the yearly limits, and how each deduction kind (401k, HSA and so on) is taxed
+- `states/{ST}.json`: one file per state and DC, 51 in all. A file can hold an array of dated versions, each with its own `effectiveFrom`, for a state that changes its rates mid-edition. Ohio's 2026-07 file has two. The KY and SC files, and Ohio's 2027-01 file, are arrays holding a single entry.
+- `local/{ST}.json`: local areas, collectors, ZIP and Census lookups, for the states that have local taxes. AL, CO, DE, IN, KY, MD, MI, MO, NY, OH, OR, PA and WV today.
 
 The `.json.gz` is built from these. Never edit it by hand.
 
+### File format version
+
+`build` writes `formatVersion` into every edition: the number of the file layout, `UsPayrollRateTable.CurrentFormatVersion` in the app. An app refuses a downloaded or cached edition whose `formatVersion` is higher than the one it was built with, and keeps the copy built into it instead, because a newer layout may hold rules it would read wrongly.
+
+Raise `CurrentFormatVersion` by one when a change would make an older app calculate wrongly from the new file: a field renamed or removed, a field whose meaning or units change, or a new field an older app would silently ignore while the new figures depend on it. An added field that older apps can safely ignore, a new state or local area, and changed figures do not need a raise. After a raise, installed apps keep their built-in editions until they update, so upload a raised file only once the release that reads it is out.
+
 ## How the app picks an edition
 
-`UsPayrollRateService` (in `ArgoBooks.Core/Services/Payroll/Us/Rates`) loads two places: a cache folder the app downloaded into, then the editions embedded in the app. For each edition id it keeps the copy with the **higher `revision`**, and on a tie the cached copy. A pay date is matched to the edition whose effective dates cover it.
+`UsPayrollRateService` (in `ArgoBooks.Core/Services/Payroll/Us/Rates`) loads two places: the editions embedded in the app, then a cache folder the app downloaded into. For each edition id it keeps the copy with the **higher `revision`**, and on a tie the cached copy unless it was written in an older format version than the built-in one. A pay date is matched to the edition whose effective dates cover it.
 
-**Amending an edition means raising its `revision` by one**, in `edition.json`, before you build. A corrected file uploaded with the same revision reaches only installs that never had the edition. A new edition starts at revision 0.
+A cached file is checked again when it is loaded, the same way as a download (below), because an older or newer app may have written it. A cached file that fails is ignored and the built-in copy is used. If a pay run still trips over a downloaded or cached edition, it switches to the built-in copy of that edition until the app restarts.
 
-`UsPayrollRateUpdateService` downloads `{server}/resources/downloads/payroll/us/{edition}.json.gz`. It checks once per run of the app for today's edition, and again when a pay run meets a date no loaded edition covers. The file name comes from the pay date (`2027-01` for January to June, `2027-07` after), so it has to be exact.
+**Amending an edition means raising its `revision` by one**, in `edition.json`, before you build. A corrected file uploaded with the same revision reaches only installs that never had the edition, and `build` refuses to replace a website file with different figures at the same revision. A new edition starts at revision 0.
+
+`UsPayrollRateUpdateService` downloads `{server}/resources/downloads/payroll/us/{edition}.json.gz`. It checks once per run of the app for today's edition, the first time the Employees or Pay Runs page opens; once per edition per run when a pay run opens on that edition, to pick up a correction; and when a pay run meets a date no loaded edition covers. The file name comes from the pay date (`2027-01` for January to June, `2027-07` after), so it has to be exact.
 
 **It refuses far more than it accepts, and every refusal leaves the cache alone.** A download is written only if it:
 
-- is a valid gzip of the right JSON, with an edition id matching the file name that was asked for
+- is a valid gzip of the right JSON, with an edition id matching the file name that was asked for, and no field the app does not know in a state's section
 - passes `UsPayrollRateValidator` (below)
+- keeps every state and local area the built-in copy of that edition has
 - has a `revision` higher than the copy the app already holds
+
+**Retire a local area, never delete it.** An employee saved with an area the new revision lacks could no longer be paid, so a revision that drops one is refused. Set `"retired": true` on an area that no longer levies its tax: the app stops offering it, and an employee saved with it is asked to pick their local tax again.
 
 A 404, an offline machine or a captive portal is ignored. **A rejected file is invisible to the customer**, so check before uploading, not after. `build` runs the same validator and refuses to write a file that fails.
 
-The validator checks the structure: federal figures above zero, the effective dates matching the half-year the id names, state keys of two letters, each state entry naming its own state, local areas with unique ids pointing at collectors that exist, five digit ZIP keys, ZIP and Census lookups that point at local areas that exist, ascending federal bracket rows starting at 0, and known due-date rules. It does not check a state's own brackets. A state with no entries passes, and the reminder then treats it as missing. It does **not** check the numbers against the IRS or a state. A file can pass every check and still carry last year's figures.
+The validator checks the structure: the format version, federal figures above zero, federal and deduction `year` equal to the edition's year, the effective dates matching the half-year the id names, state keys of two letters, each state entry naming its own state, local areas with unique ids pointing at collectors that exist, five digit ZIP keys, ZIP and Census lookups that point at local areas that exist, ascending federal bracket rows starting at 0, and known due-date rules.
+
+It then works out a sample pay with every state's withholding and every local area that isn't retired, at each pay frequency, for a resident and a nonresident. A formula with a field its state doesn't read, a formula that throws, or a negative result refuses the file. A state with no entries passes, and the reminder then treats it as missing. It does **not** check the numbers against the IRS or a state. A file can pass every check and still carry last year's figures.
 
 ## The reminder
 
 `cron/payroll_rate_reminder.php` in the website repo emails the admin. The US part looks at `resources/downloads/payroll/us/{edition}.json.gz` on the server.
 
-- **10th to 20th of December and June:** a "prepare" email, once.
-- **29th to 31st of December, and 28th to 30th of June:** a "final" email, once.
+- **10th to 20th of December and June:** a "prepare" email for the coming edition, once.
+- **29th to 31st of December, and 28th to 30th of June:** a "final" email for the coming edition, once.
+- **The 10th of every month:** a "still carried forward" email for the edition in force, once a month.
 
-Each is sent only if the US file is not complete. It counts as incomplete when the file is not on the server, has no federal section, is missing any of the 50 states and DC, or still holds a state with `"carriedForward": true`. The email names which states are missing and which are carried forward, and goes silent once the file is complete. It reads only the uploaded file, so a stub state counts as missing. With twelve stubs the reminder fires in every window even when the upload went fine, so read its list of states rather than taking the email as a sign the upload failed.
+The coming-edition emails are sent only if its US file is not complete. It counts as incomplete when the file is not on the server, names another edition inside, has no federal section, has federal figures or deduction limits for another year, is missing any of the 50 states and DC, or still holds a state or local file marked `"carriedForward": true`. The monthly email is sent while the edition in force still holds carried-forward states or local files. Each email names the missing states, the carried-forward states and the carried-forward local files, and the reminder goes silent once the file is complete.
 
 ## Carried forward and stubs
 
-Two kinds of state file are not fully up to date, and `check` reports both.
+Two kinds of file are not fully up to date, and `check` reports both.
 
-**Carried forward.** When a state has not published its new rules by the time you build, keep its file from the previous edition and mark it `"carriedForward": true` at the top. For a file that holds an array (KY, OH, SC), put it in the first entry, because that is the only one `check` and the reminder read. The flag is set by hand: `roll` copies the files and does not touch it. The reminder lists these states. When you do update a state, remove the flag, which is how it drops off the list. Put a `sources` entry saying so, as the Alabama file does: "No 2027 Alabama booklet or A4 is published yet; the 2026 rules and unemployment figures are repeated".
+**Carried forward.** `roll` marks every state file and every local file `"carriedForward": true`, since each is a copy of the last half-year until someone checks it. When you update a state, remove the flag, which is how it drops off the reminder's list. When a state has not published its new rules by the time you build, leave the flag on and put a `sources` entry saying so, as the Alabama file does: "No 2027 Alabama booklet or A4 is published yet; the 2026 rules and unemployment figures are repeated". For a file that holds an array (KY, OH, SC), the flag goes in the first entry, because that is the only one `check` and the reminder read.
 
-**Stubs.** A state file reading `{ "state": "AZ", "name": "Arizona", "hasIncomeTax": true, "implemented": false }` is not built yet. The assembler leaves it out of the edition entirely. Twelve states are stubs in both editions today: AZ, MA, MS, ND, NH, NV, RI, TN, TX, VA, VT, WY.
+A local file loses the flag when its builder writes it afresh (step 4), except New York's, whose builder keeps the hand-entered tables and the flag: remove it by hand once the tables are updated.
+
+**Stubs.** A state file reading `{ "state": "AZ", "name": "Arizona", "hasIncomeTax": true, "implemented": false }` is not built yet. The assembler leaves it out of the edition entirely, so it counts as missing. No state is a stub in either edition today.
 
 ## Sources
 
@@ -93,13 +109,15 @@ The official documents are kept on disk at `C:\Users\evand\Desktop\US payroll so
 | New-hire reporting | The state's new hire center, named in `newHire.url`. |
 | Local income and head taxes | The agency that runs the tax. PA's DCED register, Ohio's Department of Taxation school district and municipal lists, the Michigan, Maryland, Oregon, Kentucky, Indiana, Missouri, West Virginia, Delaware, Colorado and New York local pages. Each `Local/{ST}LocalBuilder.cs` names the exact files it reads. |
 
-**Local files are generated.** `local/{ST}.json` is not edited by hand. Each state's builder in `tools/ArgoBooks.UsPayrollRates/Local` reads the downloaded sources and the Census files and writes the file:
+**Local files are generated.** Each state's builder in `tools/ArgoBooks.UsPayrollRates/Local` writes `local/{ST}.json` from the downloaded sources, the figures it holds in its own code, and the Census files:
 
 ```powershell
 dotnet run --project tools/ArgoBooks.UsPayrollRates -- local PA --sources "C:\Users\evand\Desktop\US payroll sources" --edition 2027-01
 ```
 
-Some builders hold figures or file names for specific editions, so check them before running `local` for a new edition (step 4 lists them). The Alabama builder is not implemented, and the command refuses it.
+Only New York's file is partly edited by hand: its New York City and Yonkers tables. Its builder keeps them and rewrites only the ZIP and Census maps. Every other local file is rewritten whole, so a hand edit to it is lost on the next run. Many builders hold figures or file names for specific editions in their code, so check them before running `local` for a new edition (step 4 lists them).
+
+**ZIP suggestions.** The builders match each area to ZIP codes through the Census 2020 ZIP code relationship files, by the land the two share. A pair is kept when the area holds at least 1% of the ZIP's land, or the ZIP holds at least 5% of the area's land, so a sliver of a big ZIP doesn't suggest a town miles away while a small town inside one big ZIP keeps it. New York City is suggested only for ZIPs mostly inside the city. Each file also lists under `zipMajority` the areas that hold more than half of a ZIP's land, which is when the employee window ticks a lone suggestion for the user.
 
 **Read the document's own revision stamp.** A guide can be amended after it is published, so a figure read in December may differ from the one in force in March. When you save a state's document, note its edition in the `sources` entry, and if you find a later revision, raise the edition's `revision` and rebuild.
 
@@ -113,21 +131,31 @@ Run every command from the repo root.
 dotnet run --project tools/ArgoBooks.UsPayrollRates -- roll 2027-01 2027-07
 ```
 
-This copies the whole folder to `Editions/2027-07/` and rewrites `edition.json` with the new id, the effective dates, and `revision` 0. It refuses an existing folder, and the edition must end in `-01` or `-07`. Every state is now a copy of the last edition, so none of them is up to date yet.
+This copies the whole folder to `Editions/2027-07/`, rewrites `edition.json` with the new id, the effective dates, and `revision` 0, and marks every state file and local file `"carriedForward": true`. It refuses an existing folder, and the edition must end in `-01` or `-07`. Every file is now a copy of the last edition, so none of them is up to date yet.
 
-**2. Update the federal file** from Publication 15-T, Publication 15 and the other IRS documents in `federal.json`'s `sources`. Update the `sources` editions as you go.
+**2. Update the federal file** from Publication 15-T, Publication 15 and the other IRS documents in `federal.json`'s `sources`. Update the `sources` editions as you go. For a January edition, set its `year` to the new year, and the `year` at the top of `deductions.json` too, with the new limits: the validator refuses an edition whose federal figures or deduction limits are for another year, so `build` stops until both are done.
 
-**3. Update each state from its source.** Work through `states/{ST}.json`: withholding formula or brackets, standard deduction and exemptions, supplemental rate, the SUI wage base and new-employer rate, programs, and the `sources` entries. For a state whose guide is not out yet, set `"carriedForward": true`. For a state you did update, make sure the flag is gone. Add the SUI changes from the DOL summary for every state.
+**3. Update each state from its source.** Work through `states/{ST}.json`: withholding formula or brackets, standard deduction and exemptions, supplemental rate, the SUI wage base and new-employer rate, programs, and the `sources` entries. When a state is up to date, remove its `"carriedForward": true`. For a state whose guide is not out yet, leave the flag on. Add the SUI changes from the DOL summary for every state.
 
-**4. Regenerate the local files** for the states that have builders, using the `local` command above with the new edition, for example `--edition 2027-07`. Use the edition you rolled to: running it with an older id overwrites the shipped local files of that edition.
+**4. Regenerate the local files** for the states that have builders, using the `local` command above with the new edition, for example `--edition 2027-07`. Use the edition you rolled to: running it with an older id overwrites the shipped local files of that edition. A rewritten file loses its `carriedForward` flag, so update a builder's own figures before you run it.
 
-Before you run it, update what the builders hold for specific editions. None of this is read from the sources folder, and the builders do not warn you when it is stale:
+Before you run it, update what the builders hold in their code. None of this is read from the sources folder, and the builders do not warn you when it is stale:
 
-- **Indiana** (`tools/ArgoBooks.UsPayrollRates/Local/INLocalBuilder.cs`): the `StateRates` dictionary holds the state rate for `2026-07` and `2027-01` only. Any other edition stops with the exception "Indiana has no Departmental Notice #1 entered for edition ...". Add the new edition's state rate. The county rate table (the `County` records with `Rate2026` and `Rate2027`) is also fixed: every edition except `2026-07` uses the `Rate2027` column, so a July 2027 edition needs new county figures in the table from the new Departmental Notice #1.
+- **Alabama** (`ALLocalBuilder.cs`): each city's rate and filing frequency, in `Cities`.
+- **Colorado** (`COLocalBuilder.cs`): each city's employee and employer occupational privilege tax and wage threshold, in `Cities`.
+- **Delaware** (`DELocalBuilder.cs`): Wilmington's earned income tax rate.
+- **Indiana** (`INLocalBuilder.cs`): the `StateRates` dictionary holds the state rate for `2026-07` and `2027-01` only. Any other edition stops with the exception "Indiana has no Departmental Notice #1 entered for edition ...". Add the new edition's state rate. The county rate table (the `County` records with `Rate2026` and `Rate2027`) is also fixed: every edition except `2026-07` uses the `Rate2027` column, so a July 2027 edition needs new county figures in the table from the new Departmental Notice #1.
+- **Kentucky** (`KYLocalBuilder.cs`): the county and city occupational tax rates, in `Counties` and `Cities`, and the wage caps in `WageCaps`.
+- **Maryland** (`MDLocalBuilder.cs`): the county rates in `FlatRates`, the Anne Arundel, Frederick and Montgomery brackets, and the year test in `Build`. An edition from 2027 on uses the 2027 rates; add the next year's figures and a test for it when the Comptroller publishes them.
+- **Missouri** (`MOLocalBuilder.cs`): the Kansas City and St. Louis earnings tax rates and St. Louis' payroll expense tax.
+- **New York** (`local/NY.json`): the New York City and Yonkers withholding tables are entered by hand in the file, from the NYS-50-T-NYC and NYS-50-T-Y tables. Remove the file's `carriedForward` flag yourself once they are updated, because the builder keeps it.
+- **Oregon** (`ORLocalBuilder.cs`): the statewide transit tax rate and the Metro SHS and Multnomah PFA rates and thresholds.
+- **West Virginia** (`WVLocalBuilder.cs`): each city's weekly service fee, in `Cities`.
 - **Pennsylvania** (`PALocalBuilder.cs`): the register is chosen by the edition's year. A `2027` edition reads `PA-DCED-EIT-LST-official-register-2027.csv` and every other edition reads `PA-DCED-EIT-LST-register-realtime.csv`. So `2027-07` reuses January's register unless you save a newer file and change the file name constant or the year test in `Build`. Pennsylvania's lookups also read the Census county subdivisions file (below).
+- **Michigan** (`MILocalBuilder.cs`): the Flint year test, and the place codes in `Places` for a city that joins the list.
 - **Census gazetteer file names** are hard-coded to 2026: `2026_Gaz_{name}_national.txt` or `Gaz-2026-{name}.zip` in `Census/CensusFiles.cs` (`OpenGazetteer`), and `2026_Gaz_cousubs_national.txt` or `Gaz-2026-cousubs.zip` in `PALocalBuilder.ReadGazetteer`. When Census publishes a newer gazetteer, download it into `census/` in the sources folder and change the year in those names. A missing file stops the build with "The gazetteer is missing".
 
-The other builders read only the files in the sources folder, so a renamed agency file is the thing to look for there.
+Ohio's and Michigan's rates, and Pennsylvania's, come from the files in the sources folder, so for those a renamed or newer agency file is the thing to look for there.
 
 **5. Check.**
 
@@ -141,10 +169,12 @@ dotnet run --project tools/ArgoBooks.UsPayrollRates -- check 2027-07
 - whether the federal figures are filled
 - **missing jurisdictions**: any of the 50 states and DC with no entry, which includes the stubs
 - **carried forward**: the states flagged `carriedForward`
+- **carried forward local files**: the local files flagged `carriedForward`
 - the number of local areas
+- **areas only the full list reaches**: areas with no ZIP or Census key, which a user can find only by picking from the state's full list in the employee window. Ohio's JEDDs and Portland Metro are expected here; anything else usually means a builder failed to match an area to the Census.
 - **validation**: passed, or the list of problems
 
-It exits 0 even when it finds problems, so read the output rather than relying on the exit code. Missing and carried forward states do not fail validation. They are the reminder's list, and you should know exactly which ones remain.
+It exits 0 even when it finds problems, so read the output rather than relying on the exit code. Missing and carried forward states and local files do not fail validation. They are the reminder's list, and you should know exactly which ones remain.
 
 **6. Build.**
 
@@ -152,7 +182,7 @@ It exits 0 even when it finds problems, so read the output rather than relying o
 dotnet run --project tools/ArgoBooks.UsPayrollRates -- build 2027-07 --website "C:\laragon\www\argo-books-website\resources\downloads\payroll\us"
 ```
 
-`build` runs the same validator and stops with a nonzero exit code and a list of problems if it fails. Otherwise it writes `{edition}.json.gz` into `ArgoBooks.Core/Resources/Payroll/Us/` and, with `--website`, into that folder as well, then prints the revision, the number of states and local areas, and the size. The embedded copy is always written. `--website` is optional, but without it you have to copy the file yourself.
+`build` runs the same validator and stops with a nonzero exit code and a list of problems if it fails. It also stops when `edition.json` names another half-year than its folder, and when the file already in the `--website` folder has different figures at the same or a higher revision: raise the revision and build again. Otherwise it writes `{edition}.json.gz` into `ArgoBooks.Core/Resources/Payroll/Us/` and, with `--website`, into that folder as well, then prints the revision, the number of states and local areas, the size, and the path of each file it wrote. The embedded copy is always written. `--website` is optional, but without it you have to copy the file yourself.
 
 **7. Run the tests.** The calculator fixtures need the new edition built first, because they read only the editions embedded in the app. See below for what to change in them. Run the calculator check alone first:
 
@@ -176,7 +206,7 @@ dotnet test ArgoBooks.Tests --filter "FullyQualifiedName~ArgoBooks.Tests.Service
 
 The validator proves the file is well formed. The calculator fixtures prove it agrees with an outside calculator, which is the only check that catches a transcription error.
 
-`ArgoBooks.Tests/Fixtures/UsPayroll/{ST}.json` holds cases captured from the PaycheckCity free paycheck calculators, one file per state: CA, NY, NJ, PA, OH and IL are run by `UsPayrollAgainstCalculatorTests`. (`MA.json` is captured but is not in the test's `States` list, and Massachusetts is a stub, so it is not run.) Each case holds the pay date, frequency, gross, W-4 and state form answers, deductions, and the `expected` figures the calculator printed: federal, Social Security, Medicare, state, programs and local taxes. The test pays the same employee through the app on the editions embedded in it and compares **every figure to the cent**.
+`ArgoBooks.Tests/Fixtures/UsPayroll/{ST}.json` holds cases captured from the PaycheckCity free paycheck calculators, one file per state: CA, NY, NJ, PA, OH, IL and MA are run by `UsPayrollAgainstCalculatorTests`. Each case holds the pay date, frequency, gross, W-4 and state form answers, deductions, and the `expected` figures the calculator printed: federal, Social Security, Medicare, state, programs and local taxes. The test pays the same employee through the app on the editions embedded in it and compares **every figure to the cent**.
 
 These are the states whose guides give a formula, so they have to match exactly. A wage-bracket state is not worth fixturing this way.
 
