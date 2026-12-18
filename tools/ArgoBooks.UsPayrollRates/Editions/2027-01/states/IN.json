@@ -1,1 +1,36 @@
-{ "state": "IN", "name": "Indiana", "hasIncomeTax": true, "implemented": false }
+{
+  "state": "IN",
+  "name": "Indiana",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "usesFederalW4": false,
+  "carriedForward": false,
+  "withholdingAgency": { "id": "state:IN", "name": "Indiana Department of Revenue" },
+  "unemploymentAgency": { "id": "sui:IN", "name": "Indiana Department of Workforce Development" },
+  "newHire": { "url": "https://www.in-newhire.com", "days": 20 },
+  "deposits": [],
+  "unemployment": {
+    "wageBase": 9500,
+    "newEmployerRate": 0.025,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": { "rule": "lastDayOfMonthAfterQuarter" }
+  },
+  "programs": [],
+  "reciprocity": [ "KY", "MI", "OH", "PA", "WI" ],
+  "residentCredit": false,
+  "deductionTaxability": {},
+  "withholding": {
+    "rate": 0.029,
+    "personalExemption": 1000,
+    "dependentExemption": 1500,
+    "firstTimeDependentExemption": 1500,
+    "adoptedChildExemption": 3000
+  },
+  "sources": [
+    { "title": "Indiana DOR Departmental Notice #1, How to Compute Withholding for State and County Income Tax", "edition": "2027 (R48, effective Jan. 1, 2027)", "url": "https://www.in.gov/dor/files/dn01.pdf" },
+    { "title": "Indiana DOR Income Tax Information Bulletin #28 (reciprocal agreement states)", "edition": "December 2024", "url": "https://www.in.gov/dor/files/reference/ib28.pdf" },
+    { "title": "US Department of Labor, Significant Provisions of State Unemployment Insurance Laws (wage base and new employer rate)", "edition": "July 2026", "url": "https://oui.doleta.gov/unemploy/statelaws.asp" },
+    { "title": "Indiana New Hire Reporting Center", "edition": "current", "url": "https://www.in-newhire.com" }
+  ]
+}
