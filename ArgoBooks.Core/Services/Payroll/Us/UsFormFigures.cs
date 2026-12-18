@@ -261,19 +261,46 @@ public static class UsFormFigures
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(corrections);
 
-        var corrected = corrections.Select(c => c.Correct.Employee.Id).ToHashSet(StringComparer.Ordinal);
+        return FiledLinesWith(data, year, corrections.Select(c => c.Correct).ToList());
+    }
+
+    /// <summary>The year's W-2s for employees with no W-2 filed yet, such as a late hire paid after the others were sent; all of them before any is filed.</summary>
+    public static IReadOnlyList<UsW2> UnsentW2s(CompanyData data, int year, UsPayrollRateService? rates = null)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        var w2s = W2s(data, year, rates);
+        if (FindFiled(data, UsFormKind.W2, year, null, null) is not { } filed)
+            return w2s;
+
+        var sent = filed.Figures.Keys.Select(EmployeeOf).ToHashSet(StringComparer.Ordinal);
+        return w2s.Where(w => !sent.Contains(w.Employee.Id)).ToList();
+    }
+
+    /// <summary>The W-2 lines to keep as filed once <paramref name="sent"/> go to the SSA: theirs as they stand, and everyone else's as they were filed.</summary>
+    public static IReadOnlyList<UsFormLine> W2LinesAfterSending(CompanyData data, int year, IReadOnlyList<UsW2> sent)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(sent);
+
+        return FiledLinesWith(data, year, sent);
+    }
+
+    private static List<UsFormLine> FiledLinesWith(CompanyData data, int year, IReadOnlyList<UsW2> now)
+    {
+        var replaced = now.Select(w => w.Employee.Id).ToHashSet(StringComparer.Ordinal);
         var lines = new List<UsFormLine>();
 
         if (FindFiled(data, UsFormKind.W2, year, null, null) is { } filed)
         {
-            foreach (var (key, amount) in filed.Figures.Where(f => !corrected.Contains(EmployeeOf(f.Key))))
+            foreach (var (key, amount) in filed.Figures.Where(f => !replaced.Contains(EmployeeOf(f.Key))))
             {
                 var employeeId = EmployeeOf(key);
                 lines.Add(new UsFormLine(key, data.Employees.FirstOrDefault(e => e.Id == employeeId)?.Name ?? employeeId, amount));
             }
         }
 
-        lines.AddRange(W2Lines(corrections.Select(c => c.Correct).ToList()));
+        lines.AddRange(W2Lines(now));
         return lines;
     }
 

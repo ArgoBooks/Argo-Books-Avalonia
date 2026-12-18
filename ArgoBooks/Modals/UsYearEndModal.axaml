@@ -185,14 +185,21 @@
                                     <StackPanel Spacing="6" IsVisible="{Binding HasW2s}">
                                         <StackPanel Orientation="Horizontal" Spacing="12">
                                             <Button Classes="primary-button" Content="{loc:Loc 'Download W-2s'}"
-                                                    Command="{Binding DownloadW2sCommand}" />
+                                                    Command="{Binding DownloadW2sCommand}"
+                                                    IsEnabled="{Binding CanDownloadW2s}" />
                                             <Button Classes="secondary-button" Content="{loc:Loc 'Create SSA file'}"
                                                     Command="{Binding CreateSsaFileCommand}"
                                                     IsEnabled="{Binding CanCreateSsaFile}" />
                                         </StackPanel>
+                                        <TextBlock Text="{Binding W2Problem}" FontSize="12" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextTertiaryBrush}"
+                                                   IsVisible="{Binding W2Problem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                         <TextBlock Text="{Binding SsaFileProblem}" FontSize="12" TextWrapping="Wrap"
                                                    Foreground="{DynamicResource TextTertiaryBrush}"
                                                    IsVisible="{Binding SsaFileProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        <TextBlock Text="{Binding SsaFileNote}" FontSize="12" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextTertiaryBrush}"
+                                                   IsVisible="{Binding SsaFileNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                     </StackPanel>
 
                                     <!-- Who uploads the file and who the SSA contacts are typed once and kept with the company. -->

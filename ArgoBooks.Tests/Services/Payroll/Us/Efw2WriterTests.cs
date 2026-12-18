@@ -359,6 +359,33 @@ public class Efw2WriterTests
     }
 
     [Fact]
+    public void LeavesOutTheW2sAlreadySent()
+    {
+        var data = Efw2TestCompany.Create();
+        UsFormFigures.MarkFiled(data, UsFormKind.W2, Efw2TestCompany.Year, null, null,
+            UsFormFigures.W2Lines(UsFormFigures.W2s(data, Efw2TestCompany.Year, Efw2TestCompany.Rates)));
+
+        Assert.Throws<InvalidOperationException>(() => Write(data));
+
+        UsYearEndSsaFileTests.AddLateHire(data);
+        var records = Write(data);
+
+        Assert.Equal(["RA", "RE", "RW", "RT", "RF"], records.Select(r => r[..2]).ToArray());
+        Assert.Equal("345678901", Field(records[2], 3, 11));
+    }
+
+    [Theory]
+    [InlineData("123-45-6789", true)]
+    [InlineData("123456789", true)]
+    [InlineData("", false)]
+    [InlineData("12345678", false)]
+    [InlineData("000-12-3456", false)]
+    [InlineData("666-12-3456", false)]
+    [InlineData("912-34-5678", false)]
+    public void AnSsnIsNineDigitsThatTheSsaIssues(string ssn, bool valid) =>
+        Assert.Equal(valid, Efw2Writer.IsValidSsn(ssn));
+
+    [Fact]
     public void RefusesAYearWithoutAPublishedSpecification()
     {
         Assert.False(Efw2Writer.Supports(2027));
@@ -469,6 +496,24 @@ public class UsYearEndSsaFileTests : ModalViewModelTestBase
 {
     private static string TempFile() => Path.Combine(Path.GetTempPath(), $"argo-efw2-{Guid.NewGuid():N}.txt");
 
+    /// <summary>Lee Park, hired late and paid once on 18 December after the W-2s were sent.</summary>
+    internal static void AddLateHire(CompanyData data)
+    {
+        data.Employees.Add(new Employee
+        {
+            Id = "EMP-003",
+            Name = "Lee Park",
+            Province = "OH",
+            Address = new Address { Street = "9 Elm Street", City = "Columbus", State = "OH", ZipCode = "43215" },
+            Us = new UsEmployee { Ssn = "345-67-8901" },
+        });
+        data.PayRuns.Add(Efw2TestCompany.Run("PR-002", new DateTime(Efw2TestCompany.Year, 12, 18),
+            Efw2TestCompany.Line("EMP-003", "Lee Park", 800m,
+                [Efw2TestCompany.Tax("federal", 800m, 60m), Efw2TestCompany.Tax("social-security", 800m, 49.60m, 49.60m),
+                    Efw2TestCompany.Tax("medicare", 800m, 11.60m, 11.60m), Efw2TestCompany.Tax("state:OH", 800m, 24m)],
+                [])));
+    }
+
     private static void TypeSubmitter(UsYearEndModalViewModel window)
     {
         window.BsoUserId = "AB12CD34";
@@ -508,6 +553,78 @@ public class UsYearEndSsaFileTests : ModalViewModelTestBase
         {
             File.Delete(path);
         }
+    }
+
+    [Fact]
+    public void AfterTheW2sAreSentTheSsaFileHoldsOnlyALateW2()
+    {
+        Efw2TestCompany.Fill(Company);
+        var window = new UsYearEndModalViewModel(Efw2TestCompany.Rates);
+        window.Open();
+        TypeSubmitter(window);
+
+        var first = TempFile();
+        var second = TempFile();
+        try
+        {
+            window.WriteSsaFile(first);
+
+            Assert.False(window.CanCreateSsaFile);
+            Assert.Equal("These W-2s are already in an SSA file. A later change to one goes in as a W-2c correction.", window.SsaFileProblem);
+
+            AddLateHire(Company);
+            window.Open();
+
+            Assert.True(window.CanCreateSsaFile);
+            Assert.Equal("The SSA already has this year's other W-2s, so this file holds only the W-2s not sent yet: Lee Park.", window.SsaFileNote);
+            Assert.Empty(window.W2Corrections);
+
+            window.WriteSsaFile(second);
+
+            // RA, RE, Lee's RW, RT and RF.
+            Assert.Equal(5 * 514, new FileInfo(second).Length);
+            var figures = Assert.Single(Company.UsFiledForms!).Figures;
+            Assert.Equal(1900m, figures["EMP-001|1"]);
+            Assert.Equal(800m, figures["EMP-003|1"]);
+            Assert.Equal("Saved the SSA file with the W-2s not sent before: Lee Park. Upload it through Business Services Online.", window.StatusMessage);
+            Assert.False(window.CanCreateSsaFile);
+            Assert.Empty(window.W2Corrections);
+        }
+        finally
+        {
+            File.Delete(first);
+            File.Delete(second);
+        }
+    }
+
+    [Fact]
+    public void AnEmployeeWithoutAValidSsnStopsTheW2sAndTheSsaFile()
+    {
+        Efw2TestCompany.Fill(Company);
+        Company.Employees[1].Us!.Ssn = string.Empty;
+        var window = new UsYearEndModalViewModel(Efw2TestCompany.Rates);
+        window.Open();
+        TypeSubmitter(window);
+
+        Assert.Equal("Dana Smith Jr. has no valid Social Security number. Add it in their employee details, then try again.", window.W2Problem);
+        Assert.False(window.CanDownloadW2s);
+        Assert.False(window.CanCreateSsaFile);
+
+        Company.Employees[0].Us!.Ssn = "666-12-3456";
+        window.Open();
+        TypeSubmitter(window);
+
+        Assert.Equal("Casey R Jones, Dana Smith Jr. have no valid Social Security numbers. Add them in their employee details, then try again.",
+            window.W2Problem);
+
+        Company.Employees[0].Us!.Ssn = "123-45-6789";
+        Company.Employees[1].Us!.Ssn = "234-56-7890";
+        window.Open();
+        TypeSubmitter(window);
+
+        Assert.Empty(window.W2Problem);
+        Assert.True(window.CanDownloadW2s);
+        Assert.True(window.CanCreateSsaFile);
     }
 
     [Fact]

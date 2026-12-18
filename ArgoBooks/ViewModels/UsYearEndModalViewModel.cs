@@ -203,6 +203,9 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
 
     private IReadOnlyList<UsW2> _w2s = [];
 
+    /// <summary>The year's W-2s the SSA does not have yet, which are all the SSA file may hold.</summary>
+    private IReadOnlyList<UsW2> _unsentW2s = [];
+
     /// <summary>The year's corrections that change a figure the SSA holds, which go in the EFW2C file.</summary>
     private IReadOnlyList<UsW2Correction> _ssaCorrections = [];
 
@@ -262,6 +265,17 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
     /// <summary>Why the SSA file cannot be made yet, or empty when it can.</summary>
     [ObservableProperty]
     private string _ssaFileProblem = string.Empty;
+
+    /// <summary>Which W-2s the SSA file holds when the others were sent before, or empty.</summary>
+    [ObservableProperty]
+    private string _ssaFileNote = string.Empty;
+
+    /// <summary>The employees whose W-2 cannot be made without a valid SSN, or empty.</summary>
+    [ObservableProperty]
+    private string _w2Problem = string.Empty;
+
+    [ObservableProperty]
+    private bool _canDownloadW2s;
 
     [ObservableProperty]
     private bool _canCreateSsaFile;
@@ -392,6 +406,7 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
         if (App.CompanyManager?.CompanyData is not { } data || SelectedYear is not { } year)
         {
             _w2s = [];
+            _unsentW2s = [];
             _ssaCorrections = [];
             HasW2s = false;
             HasW2Corrections = false;
@@ -421,6 +436,7 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
         }
 
         HasW2s = _w2s.Count > 0;
+        _unsentW2s = UsFormFigures.UnsentW2s(data, year, _rates);
         W2Filing = Block(data, "W-2s and W-3".Translate(), UsFormKind.W2, year, null, null, UsFormFigures.W2Lines(_w2s), showsLines: false);
 
         var corrections = UsFormFigures.W2Corrections(data, year, _rates);
@@ -545,7 +561,7 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
     [RelayCommand]
     private async Task DownloadW2sAsync()
     {
-        if (App.CompanyManager?.CompanyData is not { } data || _w2s.Count == 0 || SelectedYear is not { } year)
+        if (App.CompanyManager?.CompanyData is not { } data || !CanDownloadW2s || SelectedYear is not { } year)
         {
             return;
         }
@@ -633,12 +649,16 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
             return;
         }
 
+        var sent = _unsentW2s;
+        var late = UsFormFigures.FindFiled(data, UsFormKind.W2, year, null, null) != null;
         var bytes = Efw2Writer.Write(data, year, KeepSubmitter(data), _rates);
         File.WriteAllBytes(path, bytes);
         _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.Efw2FileGenerated, "efw2");
 
-        MarkFiled(data, UsFormKind.W2, year, null, null, UsFormFigures.W2Lines(_w2s));
-        StatusMessage = "Saved the SSA file. Upload it through Business Services Online.".Translate();
+        MarkFiled(data, UsFormKind.W2, year, null, null, UsFormFigures.W2LinesAfterSending(data, year, sent));
+        StatusMessage = late
+            ? "Saved the SSA file with the W-2s not sent before: {0}. Upload it through Business Services Online.".TranslateFormat(Names(sent.Select(w => w.Employee)))
+            : "Saved the SSA file. Upload it through Business Services Online.".Translate();
     }
 
     internal void WriteSsaCorrectionFile(string path)
@@ -712,18 +732,42 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
 
     private void UpdateSsaProblems()
     {
-        var problem = App.CompanyManager?.CompanyData is { } data && SelectedYear is { } year ? SsaProblem(data, year) : string.Empty;
+        var data = App.CompanyManager?.CompanyData;
+        var problem = data != null && SelectedYear is { } year ? SsaProblem(data, year) : string.Empty;
+        var sentBefore = _unsentW2s.Count < _w2s.Count;
 
-        SsaFileProblem = problem.Length == 0 && HasW2Corrections
-            ? "These W-2s were filed and have changed since. Send the changes as W-2c corrections below.".Translate()
-            : problem;
-        SsaCorrectionProblem = problem.Length == 0 && HasW2Corrections && _ssaCorrections.Count == 0
-            ? "Only state or local figures changed, so the SSA needs no correction file. Give each employee their W-2c and send it to the state or locality.".Translate()
-            : problem;
+        W2Problem = SsnProblem(_w2s.Select(w => w.Employee));
+        CanDownloadW2s = HasW2s && W2Problem.Length == 0;
 
-        CanCreateSsaFile = HasW2s && SsaFileProblem.Length == 0;
+        SsaFileProblem = problem.Length > 0 || _unsentW2s.Count > 0 || !HasW2s ? problem
+            : HasW2Corrections ? "These W-2s were filed and have changed since. Send the changes as W-2c corrections below.".Translate()
+            : "These W-2s are already in an SSA file. A later change to one goes in as a W-2c correction.".Translate();
+        SsaFileNote = SsaFileProblem.Length == 0 && sentBefore && _unsentW2s.Count > 0
+            ? "The SSA already has this year's other W-2s, so this file holds only the W-2s not sent yet: {0}.".TranslateFormat(Names(_unsentW2s.Select(w => w.Employee)))
+            : string.Empty;
+        SsaCorrectionProblem = problem.Length > 0 ? problem
+            : HasW2Corrections && _ssaCorrections.Count == 0
+                ? "Only state or local figures changed, so the SSA needs no correction file. Give each employee their W-2c and send it to the state or locality.".Translate()
+                : SsnProblem(_ssaCorrections.Select(c => c.Correct.Employee));
+
+        // The SSN line under the buttons already names an unsent W-2's employee, so the SSA file waits without saying it twice.
+        CanCreateSsaFile = _unsentW2s.Count > 0 && SsaFileProblem.Length == 0 && SsnProblem(_unsentW2s.Select(w => w.Employee)).Length == 0;
         CanCreateSsaCorrectionFile = _ssaCorrections.Count > 0 && SsaCorrectionProblem.Length == 0;
     }
+
+    /// <summary>Names the employees without a valid SSN and says where to add it, or empty when every one has one.</summary>
+    private static string SsnProblem(IEnumerable<Employee> employees)
+    {
+        var missing = employees.Where(e => !Efw2Writer.IsValidSsn(e.Us?.Ssn)).ToList();
+        return missing.Count switch
+        {
+            0 => string.Empty,
+            1 => "{0} has no valid Social Security number. Add it in their employee details, then try again.".TranslateFormat(missing[0].Name),
+            _ => "{0} have no valid Social Security numbers. Add them in their employee details, then try again.".TranslateFormat(Names(missing)),
+        };
+    }
+
+    private static string Names(IEnumerable<Employee> employees) => string.Join(", ", employees.Select(e => e.Name));
 
     /// <summary>What the SSA's files need that is still missing, checked here so the writers' own checks never fail on the user.</summary>
     private string SsaProblem(CompanyData data, int year)

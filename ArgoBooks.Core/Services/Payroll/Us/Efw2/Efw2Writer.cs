@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Services.Payroll.Us.Rates;
 
 namespace ArgoBooks.Core.Services.Payroll.Us.Efw2;
@@ -30,10 +31,17 @@ public static class Efw2Writer
     private static readonly int[] RoMoney = [12, 23, 34, 45, 56, 67, 78, 89, 111, 122, 133, 144, 155, 166, 177, 188, 199, 210, 221, 232, 243, 275, 286, 297, 308, 319, 330, 341, 363, 374];
     private static readonly int[] RuMoney = [10, 25, 40, 55, 70, 85, 100, 115, 145, 160, 175, 190, 205, 220, 235, 250, 265, 280, 295, 310, 325, 355, 370, 385, 400, 415, 430, 445, 460, 475];
 
+    /// <summary>Whether an SSN is nine digits in an area the SSA issues: Publication 42-007 refuses one beginning with 666 or 9, and none begins with 000.</summary>
+    public static bool IsValidSsn(string? ssn)
+    {
+        var digits = Efw2Fields.DigitsOf(ssn);
+        return digits.Length == 9 && digits[..3] is not ("000" or "666") && digits[0] != '9';
+    }
+
     /// <summary>Whether the SSA has published the EFW2 format the writer follows for <paramref name="year"/>.</summary>
     public static bool Supports(int year) => year == 2026;
 
-    /// <summary>The year's file: the submitter, the employer, each employee's W-2 with any optional record straight after, the totals, and the final record.</summary>
+    /// <summary>The year's file of the W-2s not yet sent: the submitter, the employer, each employee's W-2 with any optional record straight after, the totals, and the final record.</summary>
     public static byte[] Write(CompanyData data, int year, Efw2Submitter submitter, UsPayrollRateService? rates = null)
     {
         ArgumentNullException.ThrowIfNull(data);
@@ -44,10 +52,13 @@ public static class Efw2Writer
             throw new NotSupportedException($"The SSA has not published the EFW2 format for tax year {year}.");
         }
 
-        var w2s = UsFormFigures.W2s(data, year, rates);
+        // A W-2 the SSA already has changes only through a W-2c, so sending it again would post its wages twice.
+        var w2s = UsFormFigures.UnsentW2s(data, year, rates);
         if (w2s.Count == 0)
         {
-            throw new InvalidOperationException($"No employee was paid in {year}.");
+            throw new InvalidOperationException(UsFormFigures.FindFiled(data, UsFormKind.W2, year, null, null) == null
+                ? $"No employee was paid in {year}."
+                : $"Every {year} W-2 is already in an SSA file.");
         }
 
         var employer = Efw2Employer.From(data, submitter);
