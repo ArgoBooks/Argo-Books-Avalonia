@@ -20,10 +20,14 @@ public sealed class NmWithholding : IUsStateWithholding
         int periods = Math.Max(1, input.PayPeriodsPerYear);
         decimal tax = Regular(formula, input.FederalW4.FilingStatus, input.Wages, periods);
 
-        // The guide withholds a flat rate on a supplemental payment when federal does.
+        // FYI-104 uses federal's method: the flat rate when federal may use it, otherwise the extra tax on the bonus added to the regular wages.
         if (input.SupplementalWages > 0m)
         {
-            tax += input.SupplementalWages * formula.SupplementalRate;
+            decimal regularWages = input.Wages > 0m ? input.Wages : Math.Max(0m, input.EarlierRegularWages);
+            tax += input.FlatRateAllowed
+                ? input.SupplementalWages * formula.SupplementalRate
+                : Regular(formula, input.FederalW4.FilingStatus, regularWages + input.SupplementalWages, periods)
+                  - Regular(formula, input.FederalW4.FilingStatus, regularWages, periods);
         }
 
         return Round(tax);

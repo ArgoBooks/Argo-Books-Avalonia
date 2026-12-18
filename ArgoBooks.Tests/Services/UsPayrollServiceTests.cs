@@ -259,6 +259,43 @@ public class UsPayrollServiceTests
         Assert.Equal(2.31m, afterVoid);
     }
 
+    [Fact]
+    public void ABonusOnItsOwnCheckGetsDelawareTaxOnTopOfThePeriodsRegularPay()
+    {
+        // Employer's Guide: 2,000 biweekly is 52,000 - 3,250 = 48,750, and 49,250 with the bonus, both in the 5.55% band: 500 x 5.55% = 27.75.
+        var data = DataWithEmployee(Worker("DE"));
+        var service = new UsPayrollService(new UsPayrollEngine(), UsTestPayroll.Rates(UsTestEditions.Load("2026-07")));
+        PayRun regular = service.CreateDraft(data, PayDate, PayDate.AddDays(-13), PayDate)!;
+        data.PayRuns.Add(regular);
+        service.ApproveAndRecord(data, regular);
+
+        PayRun bonus = service.CreateDraft(data, regular.PayDate, regular.PeriodStart, regular.PeriodEnd)!;
+        bonus.Lines[0].BasePay = 0m;
+        bonus.Lines[0].Bonus = 500m;
+        service.Recalculate(data, bonus);
+
+        Assert.Equal(27.75m, bonus.Lines[0].Us!.Taxes.Single(t => t.Code == "state:DE").Employee);
+    }
+
+    [Fact]
+    public void ABonusOnItsOwnCheckIsAddedToThePeriodsStateWagesRatherThanItsFederalWages()
+    {
+        // DE 44 method B on California wages, which keep the 200 HSA: 2,500 - 219 = 2,281 gives 90.06, less 1,781's 55.58, 34.48.
+        var hsa = new UsDeduction { Kind = UsDeductionKind.Hsa, Amount = 200m };
+        var data = DataWithEmployee(Worker("CA", us: new UsEmployee { Deductions = [hsa] }));
+        var service = new UsPayrollService(new UsPayrollEngine(), UsTestPayroll.Rates(UsTestEditions.Load("2026-07")));
+        PayRun regular = service.CreateDraft(data, PayDate, PayDate.AddDays(-13), PayDate)!;
+        data.PayRuns.Add(regular);
+        service.ApproveAndRecord(data, regular);
+
+        PayRun bonus = service.CreateDraft(data, regular.PayDate, regular.PeriodStart, regular.PeriodEnd)!;
+        bonus.Lines[0].BasePay = 0m;
+        bonus.Lines[0].Bonus = 500m;
+        service.Recalculate(data, bonus);
+
+        Assert.Equal(34.48m, bonus.Lines[0].Us!.Taxes.Single(t => t.Code == "state:CA").Employee);
+    }
+
     #region Review Focus 2: pay dates on edition edges and missing jurisdictions
 
     [Fact]

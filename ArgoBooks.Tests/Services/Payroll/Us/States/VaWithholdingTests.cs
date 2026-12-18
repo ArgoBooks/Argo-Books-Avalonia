@@ -25,9 +25,10 @@ public class VaWithholdingTests
         },
     };
 
-    private static decimal Tax(decimal wages, int periods, UsStateForm form, decimal supplemental = 0m, UsStateRates? rates = null) =>
+    private static decimal Tax(decimal wages, int periods, UsStateForm form, decimal supplemental = 0m, UsStateRates? rates = null,
+        bool flatRateAllowed = true) =>
         new VaWithholding().Withhold(new UsStateWithholdingInput(rates ?? Rates, wages, supplemental, periods,
-            new DateTime(2026, 7, 15), form, new UsW4(), 0m, 0m, 0m, 0m, true, "VA"));
+            new DateTime(2026, 7, 15), form, new UsW4(), 0m, 0m, 0m, 0m, true, "VA", FlatRateAllowed: flatRateAllowed));
 
     [Fact]
     public void IsImplemented_AndNamesTheCertificateFields()
@@ -95,7 +96,7 @@ public class VaWithholdingTests
     public void SupplementalWithNoRegularTax_UsesTheDifferenceMethod()
     {
         // No regular wages: tax on 5,000 biweekly 1 exemption: A 130,000; T 120,320; 720 + 5.75% x 103,320 = 6,660.90 -> 6,661; / 26 = 256.19; less the tax on nothing, 0
-        Assert.Equal(256.19m, Tax(0m, 26, Form(1), 5000m));
+        Assert.Equal(256.19m, Tax(0m, 26, Form(1), 5000m, flatRateAllowed: false));
     }
 
     [Fact]

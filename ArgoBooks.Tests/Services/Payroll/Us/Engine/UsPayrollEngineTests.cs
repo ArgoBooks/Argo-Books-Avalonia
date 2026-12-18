@@ -323,6 +323,43 @@ public class UsPayrollEngineTests
     }
 
     [Fact]
+    public void ABonusAloneGivesTheStateItsWagesFromThePeriodsRegularPay()
+    {
+        var nj = new FakeStateWithholding("NJ", 0.02m);
+        var engine = new UsPayrollEngine(new FakeStates(nj), new FakeLocals());
+        var earlier = new UsRegularPay(1900m, 150m, new Dictionary<string, decimal> { ["NJ"] = 1800m });
+
+        engine.Calculate(Input(Employee(), Edition(State("NJ")), 0m, bonus: 500m) with { PeriodRegularPay = earlier });
+
+        Assert.Equal(1800m, nj.Last!.EarlierRegularWages);
+        Assert.False(nj.Last.FlatRateAllowed);
+    }
+
+    [Fact]
+    public void ABonusAloneFallsBackToTheFederalWagesForAStateTheEarlierPayDidNotRecord()
+    {
+        var nj = new FakeStateWithholding("NJ", 0.02m);
+        var engine = new UsPayrollEngine(new FakeStates(nj), new FakeLocals());
+
+        engine.Calculate(Input(Employee(), Edition(State("NJ")), 0m, bonus: 500m) with { PeriodRegularPay = new UsRegularPay(1900m, 150m) });
+
+        Assert.Equal(1900m, nj.Last!.EarlierRegularWages);
+    }
+
+    [Fact]
+    public void ABonusWithRegularWagesGivesTheStateNoEarlierWagesAndAllowsTheFlatRate()
+    {
+        var nj = new FakeStateWithholding("NJ", 0.02m);
+        var engine = new UsPayrollEngine(new FakeStates(nj), new FakeLocals());
+        var earlier = new UsRegularPay(1900m, 150m, new Dictionary<string, decimal> { ["NJ"] = 1800m });
+
+        engine.Calculate(Input(Employee(), Edition(State("NJ")), 2000m, bonus: 500m) with { PeriodRegularPay = earlier });
+
+        Assert.Equal(0m, nj.Last!.EarlierRegularWages);
+        Assert.True(nj.Last.FlatRateAllowed);
+    }
+
+    [Fact]
     public void TheStateGetsTheFederalTaxOnRegularWagesWithoutTheBonusTax()
     {
         // The bonus's federal tax is 1,000 x 22% = 220.00; the regular wages' federal tax is what the same pay without a bonus withholds.

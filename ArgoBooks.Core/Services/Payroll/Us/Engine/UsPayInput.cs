@@ -23,4 +23,5 @@ public record UsPayInput(
     UsRegularPay? PeriodRegularPay = null);
 
 /// <summary>One earlier pay's regular wages subject to federal income tax, and the federal tax withheld from them.</summary>
-public record UsRegularPay(decimal FederalWages, decimal FederalWithholding);
+/// <param name="StateWages">That pay's regular wages for each state's income tax, by state code; a state missing here takes the federal wages.</param>
+public record UsRegularPay(decimal FederalWages, decimal FederalWithholding, IReadOnlyDictionary<string, decimal>? StateWages = null);

@@ -46,7 +46,8 @@ public sealed class WvWithholding : IUsStateWithholding
             // The bonus is the extra tax on the annual table over the year's standard pay.
             WvTable annual = formula.Tables.First(t => t.PeriodsPerYear == AnnualPeriods);
             List<WvBracket> brackets = Bracket(annual, oneEarner);
-            decimal standard = input.Wages * periods - exemptions * annual.Exemption;
+            decimal regularWages = input.Wages > 0m ? input.Wages : Math.Max(0m, input.EarlierRegularWages);
+            decimal standard = regularWages * periods - exemptions * annual.Exemption;
             supplemental = Tax(brackets, standard + input.SupplementalWages) - Tax(brackets, standard);
         }
 

@@ -42,9 +42,11 @@ public sealed class DeWithholding : IUsStateWithholding
 
         if (input.SupplementalWages > 0m)
         {
-            // A bonus paid apart from regular wages is the extra annual tax from adding it to the annualized regular wages.
-            decimal withBonus = Math.Max(0m, AnnualTax(formula, annualRegular + input.SupplementalWages - deduction) - credit);
-            tax += Round(withBonus - regularTax);
+            // A bonus paid apart from regular wages is the extra annual tax from adding it to the annualized regular wages, the period's earlier ones when this pay has none.
+            decimal annualBase = input.Wages > 0m ? annualRegular : Math.Max(0m, input.EarlierRegularWages) * periods;
+            decimal baseTax = Math.Max(0m, AnnualTax(formula, annualBase - deduction) - credit);
+            decimal withBonus = Math.Max(0m, AnnualTax(formula, annualBase + input.SupplementalWages - deduction) - credit);
+            tax += Round(withBonus - baseTax);
         }
 
         return tax;

@@ -17,6 +17,8 @@ namespace ArgoBooks.Core.Services.Payroll.Us.States;
 /// <param name="HomeState">The two-letter code of the state the employee lives in; this state's own code for a resident, so a state can treat residents of particular states differently.</param>
 /// <param name="SocialSecurityAndMedicare">The employee's Social Security and Medicare tax on this period's regular wages, for states that let it be deducted.</param>
 /// <param name="YearToDateSocialSecurityAndMedicare">The employee's Social Security and Medicare tax earlier in the year, without this pay, for states that cap that deduction for the year.</param>
+/// <param name="EarlierRegularWages">This state's regular wages on the period's earlier pay when this pay is a bonus with no regular wages, which the bonus is added to; zero otherwise.</param>
+/// <param name="FlatRateAllowed">False when no federal income tax has been withheld from regular wages this pay or earlier this year, so a state that follows federal can't use its flat bonus rate.</param>
 public record UsStateWithholdingInput(
     UsStateRates Rates,
     decimal Wages,
@@ -32,4 +34,6 @@ public record UsStateWithholdingInput(
     bool IsResident,
     string HomeState,
     decimal SocialSecurityAndMedicare = 0m,
-    decimal YearToDateSocialSecurityAndMedicare = 0m);
+    decimal YearToDateSocialSecurityAndMedicare = 0m,
+    decimal EarlierRegularWages = 0m,
+    bool FlatRateAllowed = true);

@@ -48,10 +48,12 @@ public sealed class MoWithholding : IUsStateWithholding
             return Whole(regular);
         }
 
-        // A bonus on a pay with no tax withheld from the regular wages is taxed with them as one payment; otherwise it takes the flat rate.
-        if (input.Wages > 0m && Whole(regular) == 0m)
+        // A bonus on a pay with no tax withheld from the regular wages is the extra tax on them as one payment; otherwise it takes the flat rate.
+        if (input.Wages > 0m ? Whole(regular) == 0m : !input.FlatRateAllowed)
         {
-            return Whole(AnnualTax(formula, total * periods - deduction) / periods);
+            decimal regularWages = input.Wages > 0m ? input.Wages : Math.Max(0m, input.EarlierRegularWages);
+            return Whole(AnnualTax(formula, (regularWages + input.SupplementalWages) * periods - deduction) / periods)
+                - Whole(AnnualTax(formula, regularWages * periods - deduction) / periods) + Whole(regular);
         }
 
         return Whole(regular + input.SupplementalWages * formula.SupplementalRate);

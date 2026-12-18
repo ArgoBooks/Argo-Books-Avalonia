@@ -181,9 +181,13 @@ public class UsPayrollService(IUsPayrollCalculator? calculator = null, UsPayroll
         if (line == null)
             return null;
 
-        // A line keeps only its federal total, and the engine takes deductions off regular wages before the bonus.
+        // A line keeps only its totals, and the engine takes deductions off regular wages before the bonus.
         decimal federal = line.Us!.Taxes.Where(t => t.Code == UsTaxCodes.Federal).Sum(t => t.TaxableWages);
-        return new UsRegularPay(Math.Max(0m, federal - line.Bonus), line.Us.FederalRegularWithholding);
+        Dictionary<string, decimal> states = line.Us.Taxes
+            .Where(t => t.Code.StartsWith(UsTaxCodes.State(string.Empty), StringComparison.Ordinal))
+            .GroupBy(t => t.Code[UsTaxCodes.State(string.Empty).Length..])
+            .ToDictionary(g => g.Key, g => Math.Max(0m, g.Sum(t => t.TaxableWages) - line.Bonus));
+        return new UsRegularPay(Math.Max(0m, federal - line.Bonus), line.Us.FederalRegularWithholding, states);
     }
 
     // The lengths match the default periods the pay run window offers for each frequency.

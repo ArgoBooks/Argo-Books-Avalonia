@@ -23,9 +23,9 @@ public class NcWithholdingTests
         },
     };
 
-    private static decimal Tax(decimal wages, int periods, string status, int allowances, decimal supplemental = 0m) =>
+    private static decimal Tax(decimal wages, int periods, string status, int allowances, decimal supplemental = 0m, bool flatRateAllowed = true) =>
         new NcWithholding().Withhold(new UsStateWithholdingInput(Rates, wages, supplemental, periods, new DateTime(2026, 7, 15),
-            Form(status, allowances), new UsW4(), 0m, 0m, 0m, 0m, true, "NC"));
+            Form(status, allowances), new UsW4(), 0m, 0m, 0m, 0m, true, "NC", FlatRateAllowed: flatRateAllowed));
 
     [Fact]
     public void GuideExample_WeeklyPercentage_450Single2Allowances_Is4()
@@ -110,7 +110,7 @@ public class NcWithholdingTests
     public void Supplemental_NothingWithheldFromRegularWages_UsesCombinedMethod()
     {
         // Section 12 method (b) with no regular tax: 1,000 - 245.19 = 754.81; x .0409 = 30.87 -> 31.
-        Assert.Equal(31m, Tax(0m, 52, "single", 0, supplemental: 1000m));
+        Assert.Equal(31m, Tax(0m, 52, "single", 0, supplemental: 1000m, flatRateAllowed: false));
     }
 
     [Fact]

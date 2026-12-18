@@ -102,6 +102,10 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
         bool certificate = us.HomeStateCertificateFiled || _states.For(work)?.ClaimsReciprocity(us.StateForm) == true;
         (UsStateRates? homeRates, bool reciprocity, bool residentCredit) = HomeState(certificate, rates, home, work, payDate, input.Setup);
 
+        // A bonus on its own check is added to each state's wages from the period's regular pay, as federal's is.
+        decimal EarlierStateWages(string state) => regular > 0m || input.PeriodRegularPay is not { } earlier ? 0m
+            : earlier.StateWages != null && earlier.StateWages.TryGetValue(state, out decimal wages) ? wages : earlier.FederalWages;
+
         decimal workTax = 0m;
         if (workRates.HasIncomeTax && !reciprocity)
         {
@@ -109,7 +113,7 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
             UsWages wages = Wages(UsTaxKind.State, workRates);
             string livesIn = home.Length == 0 ? work : home;
             workTax = Withhold(withholding, workRates, wages, us.StateForm, livesIn, us, federalTax, federalRegularTax,
-                regularSocialSecurityAndMedicare, yearToDate, periods, payDate);
+                regularSocialSecurityAndMedicare, yearToDate, periods, payDate, EarlierStateWages(work), flatRateAllowed);
             stateTax[work] = workTax;
             taxes.Add(StateLine(workRates, us.StateForm, workTax, wages.Total));
         }
@@ -120,7 +124,7 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
             UsWages wages = Wages(UsTaxKind.State, homeRates);
             UsStateForm form = us.HomeStateForm ?? new UsStateForm();
             decimal homeTax = Withhold(withholding, homeRates, wages, form, home, us, federalTax, federalRegularTax,
-                regularSocialSecurityAndMedicare, yearToDate, periods, payDate);
+                regularSocialSecurityAndMedicare, yearToDate, periods, payDate, EarlierStateWages(home), flatRateAllowed);
             if (residentCredit)
             {
                 homeTax = Math.Max(0m, homeTax - workTax);
@@ -202,7 +206,7 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
 
     private static decimal Withhold(IUsStateWithholding withholding, UsStateRates rates, UsWages wages, UsStateForm form, string homeState,
         UsEmployee us, decimal federalTax, decimal federalRegularTax, decimal regularSocialSecurityAndMedicare, UsYearToDate yearToDate,
-        int periods, DateTime payDate)
+        int periods, DateTime payDate, decimal earlierRegularWages, bool flatRateAllowed)
     {
         string state = UsTaxCodes.Normalize(rates.State);
         if (form.Exempt)
@@ -214,7 +218,9 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
             rates, wages.Regular, wages.Supplemental, periods, payDate, form, us.W4, federalTax, federalRegularTax,
             yearToDate.WagesFor(UsTaxCodes.State(state)), yearToDate.Supplemental, homeState == state, homeState,
             regularSocialSecurityAndMedicare,
-            yearToDate.EmployeeFor(UsTaxCodes.SocialSecurity) + yearToDate.EmployeeFor(UsTaxCodes.Medicare)));
+            yearToDate.EmployeeFor(UsTaxCodes.SocialSecurity) + yearToDate.EmployeeFor(UsTaxCodes.Medicare),
+            earlierRegularWages,
+            flatRateAllowed));
     }
 
     private static UsTaxLine StateLine(UsStateRates rates, UsStateForm form, decimal tax, decimal wages)

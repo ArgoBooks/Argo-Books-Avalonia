@@ -35,22 +35,38 @@ public sealed class CaWithholding : IUsStateWithholding
     public decimal Withhold(UsStateWithholdingInput input)
     {
         UsStateForm form = input.Form;
-        decimal wages = input.Wages + input.SupplementalWages;
-        if (form.Toggle(MilitaryKey) || wages <= 0m || input.PayPeriodsPerYear <= 0)
+        if (form.Toggle(MilitaryKey) || input.PayPeriodsPerYear <= 0)
         {
             return 0m;
         }
 
         CaFormula formula = input.Rates.Formula<CaFormula>();
 
+        // DE 44 method B: a bonus paid alone is added to the period's earlier regular wages, less the tax on those wages.
+        if (input.Wages <= 0m && input.SupplementalWages > 0m && input.EarlierRegularWages > 0m)
+        {
+            return Tax(formula, form, input.PayPeriodsPerYear, input.EarlierRegularWages + input.SupplementalWages)
+                - Tax(formula, form, input.PayPeriodsPerYear, input.EarlierRegularWages);
+        }
+
+        return Tax(formula, form, input.PayPeriodsPerYear, input.Wages + input.SupplementalWages);
+    }
+
+    private static decimal Tax(CaFormula formula, UsStateForm form, int periodsPerYear, decimal wages)
+    {
+        if (wages <= 0m)
+        {
+            return 0m;
+        }
+
         // A pay period without its own table is annualised, taxed on the annual table and divided back (DE 44 examples E and F).
-        CaPeriod? period = formula.Periods.Values.FirstOrDefault(p => p.PeriodsPerYear == input.PayPeriodsPerYear);
+        CaPeriod? period = formula.Periods.Values.FirstOrDefault(p => p.PeriodsPerYear == periodsPerYear);
         decimal divisor = 1m;
         if (period == null)
         {
             period = formula.Periods.Values.First(p => p.PeriodsPerYear == 1);
-            wages *= input.PayPeriodsPerYear;
-            divisor = input.PayPeriodsPerYear;
+            wages *= periodsPerYear;
+            divisor = periodsPerYear;
         }
 
         string status = form.Choice(UsStateForm.FilingStatusKey, Single);

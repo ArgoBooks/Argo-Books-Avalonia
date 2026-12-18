@@ -31,12 +31,14 @@ public sealed class VaWithholding : IUsStateWithholding
         }
 
         // The flat rate applies only when tax was withheld from regular wages; otherwise the bonus is the extra tax over the regular pay's.
-        if (regular > 0m)
+        if (regular > 0m || (input.Wages <= 0m && input.FlatRateAllowed))
         {
             return regular + Round(input.SupplementalWages * formula.SupplementalRate);
         }
 
-        return PerPeriod(formula, input.Wages + input.SupplementalWages, periods, personal, ageBlind) - regular;
+        decimal regularWages = input.Wages > 0m ? input.Wages : Math.Max(0m, input.EarlierRegularWages);
+        return regular + PerPeriod(formula, regularWages + input.SupplementalWages, periods, personal, ageBlind)
+            - PerPeriod(formula, regularWages, periods, personal, ageBlind);
     }
 
     private static decimal PerPeriod(VaFormula formula, decimal gross, int periods, int personal, int ageBlind)
