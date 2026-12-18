@@ -1,1 +1,49 @@
-{ "state": "GA", "name": "Georgia", "hasIncomeTax": true, "implemented": false }
+{
+  "state": "GA",
+  "name": "Georgia",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "usesFederalW4": false,
+  "carriedForward": false,
+  "withholdingAgency": { "id": "state:GA", "name": "Georgia Department of Revenue" },
+  "unemploymentAgency": { "id": "sui:GA", "name": "Georgia Department of Labor" },
+  "newHire": { "url": "https://ga-newhire.com", "days": 10 },
+  "deposits": [
+    { "frequency": "Semiweekly", "due": { "rule": "semiweeklyFederal" } },
+    { "frequency": "Monthly", "due": { "rule": "dayOfNextMonth", "day": 15 } },
+    { "frequency": "Quarterly", "due": { "rule": "lastDayOfMonthAfterQuarter" } },
+    { "frequency": "Annually", "due": { "rule": "annual", "month": 1, "day": 31 } }
+  ],
+  "unemployment": {
+    "wageBase": 9500,
+    "newEmployerRate": 0.027,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": { "rule": "lastDayOfMonthAfterQuarter" }
+  },
+  "programs": [],
+  "reciprocity": [],
+  "residentCredit": false,
+  "deductionTaxability": {},
+  "withholding": {
+    "rate": 0.0499,
+    "supplementalRate": 0.0499,
+    "annual": { "marriedJoint": 30000, "single": 15000, "marriedSeparate": 15000, "dependent": 5000 },
+    "periods": [
+      { "periodsPerYear": 52, "marriedJoint": 576.92, "single": 288.46, "marriedSeparate": 288.46, "dependent": 96.15 },
+      { "periodsPerYear": 26, "marriedJoint": 1153.85, "single": 576.92, "marriedSeparate": 576.92, "dependent": 192.31 },
+      { "periodsPerYear": 24, "marriedJoint": 1250.00, "single": 625.00, "marriedSeparate": 625.00, "dependent": 208.33 },
+      { "periodsPerYear": 12, "marriedJoint": 2500.00, "single": 1250.00, "marriedSeparate": 1250.00, "dependent": 416.67 },
+      { "periodsPerYear": 4, "marriedJoint": 7500.00, "single": 3750.00, "marriedSeparate": 3750.00, "dependent": 1250.00 },
+      { "periodsPerYear": 2, "marriedJoint": 15000.00, "single": 7500.00, "marriedSeparate": 7500.00, "dependent": 2500.00 },
+      { "periodsPerYear": 1, "marriedJoint": 30000.00, "single": 15000.00, "marriedSeparate": 15000.00, "dependent": 5000.00 },
+      { "periodsPerYear": 365, "marriedJoint": 82.19, "single": 41.10, "marriedSeparate": 41.10, "dependent": 13.70 }
+    ]
+  },
+  "sources": [
+    { "title": "Georgia Employer's Withholding Tax Guide 2026 (percentage method, Tables E and F, rate, bonus rule, due dates)", "edition": "2026, revised September 2026", "url": "https://dor.georgia.gov/document/document/2026-employers-tax-guide-updated-september-2026/download" },
+    { "title": "Georgia Form G-4 employee withholding allowance certificate", "edition": "Rev. 06/03/26", "url": "https://dor.georgia.gov/document/form/tsdemployeeswithholdingallowancecertificateg-4pdf/download" },
+    { "title": "Georgia DOL Unemployment Insurance Tax Reporting and Liability Information for Employers (wage base 9,500, new employer rate 2.70%, quarterly due dates)", "edition": "current", "url": "https://dol.georgia.gov/document/unemployment-tax/unemployment-insurance-tax-reporting-and-liability-information-employers/download" },
+    { "title": "Georgia New Hire Reporting Program (10 days, O.C.G.A. 19-11-9.2)", "edition": "current", "url": "https://ga-newhire.com" }
+  ]
+}
