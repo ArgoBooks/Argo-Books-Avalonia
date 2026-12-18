@@ -103,7 +103,7 @@ public class MeWithholdingTests
     public void EnginePayRunShowsStateUnemploymentCrossingTheWageBaseAndPaidLeave()
     {
         // Biweekly 2,000 single, no allowances: 52,000 - 12,850 = 39,150; 1,589 + 6.75% x 11,750 = 2,382.125; /26 = 91.62 -> 92.
-        // Unemployment: 12,000 - 11,000 earlier = 1,000 taxable x 2.54% = 25.40. Paid leave: 2,000 x 0.5% = 10.00 employee; 15 employees so 10.00 employer.
+        // Unemployment: 12,000 - 11,000 earlier = 1,000 taxable x 2.23% = 22.30. Paid leave: 2,000 x 0.5% = 10.00 employee; 15 employees so 10.00 employer.
         UsPayrollRateTable edition = UsTestEditions.Load("2026-07");
         Employee employee = Employee("ME");
         employee.EarlierThisYear = new EarlierThisYear
@@ -123,7 +123,7 @@ public class MeWithholdingTests
         Assert.Equal("Maine Revenue Services", state.AgencyName);
         UsTaxLine sui = Assert.Single(result.Taxes, t => t.Code == "sui:ME");
         Assert.Equal(1000m, sui.TaxableWages);
-        Assert.Equal(25.40m, sui.Employer);
+        Assert.Equal(22.30m, sui.Employer);
         UsTaxLine leave = Assert.Single(result.Taxes, t => t.Code == "program:ME:PFML");
         Assert.Equal(10.00m, leave.Employee);
         Assert.Equal(10.00m, leave.Employer);

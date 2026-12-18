@@ -33,7 +33,7 @@
   ],
   "unemployment": {
     "wageBase": 12000,
-    "newEmployerRate": 0.0254,
+    "newEmployerRate": 0.0223,
     "employeeRate": 0,
     "employeeWageBase": 0,
     "due": {
