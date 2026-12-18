@@ -7,6 +7,7 @@ using ArgoBooks.Core.Services.Payroll.Us;
 using ArgoBooks.Core.Services.Payroll.Us.Rates;
 using ArgoBooks.Tests.Services.Payroll.Us;
 using ArgoBooks.Tests.Services.Payroll.Us.Engine;
+using ArgoBooks.ViewModels;
 using Xunit;
 
 namespace ArgoBooks.Tests.Services;
@@ -355,6 +356,23 @@ public class UsRemittancesTests
 
         Assert.Equal(D(2026, 11, 2), owed["state:PA"].DueDate);
         Assert.Equal(D(2026, 11, 2), owed["pa-revenue"].DueDate);
+    }
+
+    [Theory(DisplayName = "With no saved choice, or one the edition no longer offers, the due date follows the deposit option Payroll setup shows")]
+    [InlineData(null)]
+    [InlineData(UsDepositFrequency.Semiweekly)]
+    public void UnsavedOrRetiredChoiceFollowsSetup(UsDepositFrequency? saved)
+    {
+        var rates = RatesWithPennsylvaniaRules();
+        var data = PennsylvaniaRun(saved);
+        var account = data.Settings.Company.UsPayroll?.States.Single();
+        var row = new UsStateAccountRow("PA", account, () => { }, rates.GetEdition("US-2026-07")!.StateFor("PA", D(2026, 8, 14)));
+
+        var owed = UsRemittances.Owed(data, D(2026, 8, 31), rates).Single(o => o.AgencyId == "state:PA");
+
+        // Setup shows Monthly, whose rule is the 20th: September 20 is a Sunday.
+        Assert.Equal(UsDepositFrequency.Monthly, row.DepositFrequency);
+        Assert.Equal(D(2026, 9, 21), owed.DueDate);
     }
 
     #endregion

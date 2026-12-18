@@ -376,16 +376,22 @@ public static class UsRemittances
             return (ProgramDue(edition, run, key, payDate), null);
         }
 
-        /// <summary>The state withholding deposit for the frequency chosen in Payroll setup, else the state's monthly or first option.</summary>
+        /// <summary>The state withholding deposit for the option Payroll setup shows: the saved one while the edition offers it, else Monthly, else the state's first option.</summary>
         private DateTime StateDue(UsPayrollRateTable? edition, string state, DateTime payDate)
         {
             var account = _setup?.States.FirstOrDefault(s => string.Equals(s.State, state, StringComparison.OrdinalIgnoreCase));
-            var frequency = account?.DepositFrequency ?? UsDepositFrequency.Monthly;
             var options = edition?.StateFor(state, payDate)?.Deposits ?? [];
-            var option = options.FirstOrDefault(o => o.Frequency == frequency) ?? (account == null ? options.FirstOrDefault() : null);
+            var option = options.FirstOrDefault(o => account != null && o.Frequency == account.DepositFrequency)
+                         ?? options.FirstOrDefault(o => o.Frequency == UsDepositFrequency.Monthly)
+                         ?? options.FirstOrDefault();
 
-            return UsDueDates.ByRule(option?.Due, payDate, Holidays)
-                   ?? UsDueDates.ForFrequency(option?.Frequency ?? frequency, payDate, Holidays);
+            // A state with no options in the edition gets setup's four common choices.
+            var frequency = option?.Frequency
+                            ?? (account?.DepositFrequency is UsDepositFrequency.Semiweekly or UsDepositFrequency.Quarterly or UsDepositFrequency.Annually
+                                ? account.DepositFrequency
+                                : UsDepositFrequency.Monthly);
+
+            return UsDueDates.ByRule(option?.Due, payDate, Holidays) ?? UsDueDates.ForFrequency(frequency, payDate, Holidays);
         }
 
         private DateTime UnemploymentDue(UsPayrollRateTable? edition, string state, DateTime payDate) =>
