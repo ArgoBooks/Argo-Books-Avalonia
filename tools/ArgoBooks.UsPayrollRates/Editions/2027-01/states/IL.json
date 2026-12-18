@@ -14,7 +14,7 @@
   ],
   "unemployment": {
     "wageBase": 14592,
-    "newEmployerRate": 0.0335,
+    "newEmployerRate": 0.0375,
     "employeeRate": 0,
     "employeeWageBase": 0,
     "due": { "rule": "lastDayOfMonthAfterQuarter" }
@@ -28,7 +28,7 @@
     { "title": "Booklet IL-700-T, Illinois Withholding Tax Tables (automated payroll method, page 4)", "edition": "2026, R-12/25", "url": "https://tax.illinois.gov/forms/withholding/currentyear/il-700-t-withholding-guide-tables.html" },
     { "title": "Form IL-W-4, Employee's Illinois Withholding Allowance Certificate", "edition": "R-7/23", "url": "https://tax.illinois.gov/content/dam/soi/en/web/tax/forms/withholding/documents/currentyear/il-w-4.pdf" },
     { "title": "Publication 131, Withholding Income Tax Payment and Filing Requirements", "edition": "R-01/26", "url": "https://tax.illinois.gov/content/dam/soi/en/web/tax/research/publications/pubs/documents/pub-131.pdf" },
-    { "title": "EA-50, State Experience Factor and Employers' UI Contribution Rates (entry rate 3.350%)", "edition": "11/2025", "url": "https://ides.illinois.gov/content/dam/soi/en/web/ides/ides_forms_and_publications/EA-50_2026.pdf" },
+    { "title": "EA-50, State Experience Factor and Employers' UI Contribution Rates (2027 entry rate 3.750%, wage base $14,592)", "edition": "11/2026", "url": "https://ides.illinois.gov/content/dam/soi/en/web/ides/ides_forms_and_publications/EA-50-2027.pdf" },
     { "title": "Illinois Unemployment Insurance Act, sections 235 (wage base) and 1400 (quarterly due date)", "edition": "current", "url": "https://ides.illinois.gov/content/dam/soi/en/web/ides/ides_forms_and_publications/ui-law-handbook/il-ui-act.pdf" },
     { "title": "New Hire Reporting (20 days)", "edition": "current", "url": "https://ides.illinois.gov/employer-resources/taxes-reporting/new-hires.html" }
   ]

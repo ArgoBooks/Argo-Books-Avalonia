@@ -125,6 +125,7 @@ public class IlWithholdingTests
 
         Assert.True(il.CarriedForward);
         Assert.Equal(14592m, il.Unemployment.WageBase);
+        Assert.Equal(0.0375m, il.Unemployment.NewEmployerRate);
         Assert.Equal(0.0495m, il.Formula<IlFormula>().Rate);
     }
 
