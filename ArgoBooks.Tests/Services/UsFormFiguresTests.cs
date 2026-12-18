@@ -187,20 +187,23 @@ public class UsFormFiguresTests
     }
 
     [Fact]
-    public void Form941Line13SplitsADepositAcrossQuarters()
+    public void Form941Line13CountsEachQuartersOwnDeposit()
     {
         var data = Company(Worker("EMP-001", "Casey Jones"));
         Approve(data, new DateTime(Year, 3, 26));
         Approve(data, new DateTime(Year, 4, 9));
-        var irs = UsRemittances.Owed(data, new DateTime(Year, 4, 10)).Single(o => o.AgencyId == "irs");
-        var expense = UsRemittances.Record(data, irs, new DateTime(Year, 4, 15));
+        var deposits = UsRemittances.Owed(data, new DateTime(Year, 4, 10), Rates).Where(o => o.AgencyId == "irs").ToList();
+        Assert.Equal(2, deposits.Count);
+        var march = UsRemittances.Record(data, deposits[0], new DateTime(Year, 4, 15));
+        var april = UsRemittances.Record(data, deposits[1], new DateTime(Year, 5, 14));
 
         var q1 = UsFormFigures.Form941(data, Year, 1, Rates);
         var q2 = UsFormFigures.Form941(data, Year, 2, Rates);
 
+        Assert.Equal(march.Total, Line(q1, "13"));
+        Assert.Equal(april.Total, Line(q2, "13"));
         Assert.Equal(Line(q1, "12"), Line(q1, "13"));
         Assert.Equal(Line(q2, "12"), Line(q2, "13"));
-        Assert.Equal(expense.Total, Line(q1, "13") + Line(q2, "13"));
     }
 
     [Fact]

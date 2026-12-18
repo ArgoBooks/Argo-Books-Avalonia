@@ -71,6 +71,54 @@ public class UsRemittancesTests
         Assert.Equal(70m, Assert.Single(owed, o => o.AgencyId == "state:PA").Amount);
     }
 
+    [Fact(DisplayName = "A monthly depositor's March and April taxes are separate deposits, each due on its own date")]
+    public void EachDepositPeriodIsItsOwnRow()
+    {
+        var data = new CompanyData();
+        data.PayRuns.Add(Run("PR-1", D(2027, 3, 19), Irs("federal", 3_000m)));
+        data.PayRuns.Add(Run("PR-2", D(2027, 4, 2), Irs("federal", 3_000m)));
+
+        var irs = UsRemittances.Owed(data, D(2027, 4, 10), Rates).Where(o => o.AgencyId == "irs").ToList();
+
+        Assert.Equal(2, irs.Count);
+        Assert.Equal((D(2027, 4, 15), 3_000m, "PR-1"), (irs[0].DueDate, irs[0].Amount, Assert.Single(irs[0].Runs).Id));
+        Assert.Equal((D(2027, 5, 17), 3_000m, "PR-2"), (irs[1].DueDate, irs[1].Amount, Assert.Single(irs[1].Runs).Id));
+
+        // Paying March's deposit leaves April's owing.
+        UsRemittances.Record(data, irs[0], D(2027, 4, 14));
+        var left = Assert.Single(UsRemittances.Owed(data, D(2027, 4, 14), Rates));
+        Assert.Equal(("PR-2", 3_000m), (Assert.Single(left.Runs).Id, left.Amount));
+    }
+
+    [Fact(DisplayName = "A semiweekly period that spans two quarters is two deposits on the same date, as Publication 15 asks")]
+    public void ASemiweeklyPeriodAcrossQuartersIsTwoDeposits()
+    {
+        var data = new CompanyData();
+        data.Settings.Company.UsPayroll = new UsPayrollSetup { IrsDepositSchedule = UsIrsDepositSchedule.Semiweekly };
+
+        // Wednesday September 30 and Thursday October 1, 2026 are in one semiweekly period, due Wednesday October 7.
+        data.PayRuns.Add(Run("PR-1", D(2026, 9, 30), Irs("federal", 3_000m)));
+        data.PayRuns.Add(Run("PR-2", D(2026, 10, 1), Irs("federal", 2_000m)));
+
+        var irs = UsRemittances.Owed(data, D(2026, 10, 2), Rates).Where(o => o.AgencyId == "irs").ToList();
+
+        Assert.Equal([("PR-1", 3_000m), ("PR-2", 2_000m)], irs.Select(o => (Assert.Single(o.Runs).Id, o.Amount)));
+        Assert.All(irs, o => Assert.Equal(D(2026, 10, 7), o.DueDate));
+    }
+
+    [Fact(DisplayName = "A state's monthly deposits stay apart across months too")]
+    public void StateDepositsByMonth()
+    {
+        var data = new CompanyData();
+        data.PayRuns.Add(Run("PR-1", D(2026, 8, 14), Tax("state:PA", "state:PA", "Pennsylvania", 30m, 0m)));
+        data.PayRuns.Add(Run("PR-2", D(2026, 9, 11), Tax("state:PA", "state:PA", "Pennsylvania", 40m, 0m)));
+
+        var state = UsRemittances.Owed(data, D(2026, 9, 30), Rates).Where(o => o.AgencyId == "state:PA").ToList();
+
+        Assert.Equal([30m, 40m], state.Select(o => o.Amount));
+        Assert.True(state[0].DueDate < state[1].DueDate);
+    }
+
     [Fact]
     public void RecordClearsAgency()
     {

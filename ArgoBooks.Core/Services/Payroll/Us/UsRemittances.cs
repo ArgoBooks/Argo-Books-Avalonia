@@ -9,7 +9,7 @@ using ArgoBooks.Core.Services.Payroll.Us.Rates;
 
 namespace ArgoBooks.Core.Services.Payroll.Us;
 
-/// <summary>What one US agency or plan is owed across unpaid pay runs and when it falls due; NextDayThreshold is set when the IRS's next-day rule set that date.</summary>
+/// <summary>One deposit to a US agency or plan: what its unpaid pay runs owe and when it falls due; NextDayThreshold is set when the IRS's next-day rule set that date.</summary>
 public sealed record UsAgencyOwed(string AgencyId, string AgencyName, decimal Amount, DateTime DueDate, IReadOnlyList<PayRun> Runs,
     decimal? NextDayThreshold = null);
 
@@ -60,13 +60,20 @@ public static class UsRemittances
         return byKind.Where(p => p.Value != 0m).Select(p => (PlanAgencyId(p.Key), PlanName(p.Key), p.Value));
     }
 
-    /// <summary>What each tax agency is owed for runs paid by <paramref name="asOf"/>, soonest due first.</summary>
+    /// <summary>What each tax agency is owed for runs paid by <paramref name="asOf"/>, one entry per deposit, soonest due first.</summary>
     public static IReadOnlyList<UsAgencyOwed> Owed(CompanyData data, DateTime asOf, UsPayrollRateService? rates = null)
     {
         var service = rates ?? UsPayrollRateService.Shared;
         var shares = Shares(data, asOf, TaxShares);
         var schedule = new Schedule(data, asOf, service, shares);
-        var owed = Group(shares, schedule.For);
+        var quarterlyReturn = data.Settings.Company.UsPayroll?.FilesForm944 != true;
+
+        // EFTPS takes an IRS deposit for one Form 941 quarter, so a semiweekly period across two quarters is two deposits.
+        int PeriodOf(Share share) => share.Key == IrsAgencyId && quarterlyReturn
+            ? share.Run.PayDate.Year * 10 + UsDueDates.Quarter(share.Run.PayDate)
+            : share.Run.PayDate.Year;
+
+        var owed = Group(shares, schedule.For, PeriodOf);
         owed.AddRange(CreditReductions(data, asOf, service, schedule.Holidays));
         return Sorted(owed);
     }
@@ -75,7 +82,8 @@ public static class UsRemittances
     public static IReadOnlyList<UsAgencyOwed> PlansOwed(CompanyData data, DateTime asOf, UsPayrollRateService? rates = null)
     {
         var holidays = Holidays(rates ?? UsPayrollRateService.Shared);
-        return Sorted(Group(Shares(data, asOf, PlanShares), s => (UsDueDates.OnOrAfter(s.Run.PayDate, holidays), null)));
+        return Sorted(Group(Shares(data, asOf, PlanShares), s => (UsDueDates.OnOrAfter(s.Run.PayDate, holidays), null),
+            s => s.Run.PayDate.Year));
     }
 
     /// <summary>Records paying <paramref name="owed"/> as an expense and marks each run's share as paid.</summary>
@@ -171,21 +179,38 @@ public static class UsRemittances
         return shares;
     }
 
-    private static List<UsAgencyOwed> Group(IEnumerable<Share> shares, Func<Share, (DateTime Due, decimal? NextDay)> dueFor)
+    /// <summary>One entry per agency, due date and tax period, so each deposit clears only the runs it pays for.</summary>
+    private static List<UsAgencyOwed> Group(IEnumerable<Share> shares, Func<Share, (DateTime Due, decimal? NextDay)> dueFor,
+        Func<Share, int> periodOf)
     {
         var owed = new List<UsAgencyOwed>();
         foreach (var agency in shares.GroupBy(s => s.Key))
         {
-            var amount = agency.Sum(s => s.Amount);
-            if (amount <= 0m)
-                continue;
+            var deposits = agency
+                .Where(s => s.Amount > 0m)
+                .Select(s => (Share: s, Due: dueFor(s)))
+                .GroupBy(s => (s.Due.Due, Period: periodOf(s.Share)))
+                .OrderBy(g => g.Key.Due)
+                .ThenBy(g => g.Key.Period);
 
-            // A credit from a voided run never makes the rest due sooner.
-            var owing = agency.Where(s => s.Amount > 0m).ToList();
-            var dues = owing.Select(dueFor).ToList();
-            var due = dues.Min(d => d.Due);
-            var nextDay = dues.Where(d => d.Due == due).Select(d => d.NextDay).FirstOrDefault(t => t != null);
-            owed.Add(new UsAgencyOwed(agency.Key, owing[0].Name, amount, due, agency.Select(s => s.Run).Distinct().ToList(), nextDay));
+            // A credit from a voided run comes off the soonest deposit, and one larger than that deposit carries it into the next.
+            var held = agency.Where(s => s.Amount < 0m).ToList();
+            var dues = new List<(DateTime Due, decimal? NextDay)>();
+            foreach (var deposit in deposits)
+            {
+                held.AddRange(deposit.Select(s => s.Share));
+                dues.AddRange(deposit.Select(s => s.Due));
+                var amount = held.Sum(s => s.Amount);
+                if (amount <= 0m)
+                    continue;
+
+                var due = dues.Min(d => d.Due);
+                var nextDay = dues.Where(d => d.Due == due).Select(d => d.NextDay).FirstOrDefault(t => t != null);
+                owed.Add(new UsAgencyOwed(agency.Key, held.First(s => s.Amount > 0m).Name, amount, due,
+                    held.Select(s => s.Run).Distinct().ToList(), nextDay));
+                held.Clear();
+                dues.Clear();
+            }
         }
 
         return owed;
