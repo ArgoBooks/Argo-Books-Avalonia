@@ -73,6 +73,4 @@ public class UsPayrollModelTests
         Assert.Equal(["a", "b"], us.WorkLocalAreaIds);
     }
 
-    [Fact]
-    public void PreviewIsOnInDebug() => Assert.True(PayrollPreview.Enabled);
 }

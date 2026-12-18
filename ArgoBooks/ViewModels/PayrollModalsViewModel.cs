@@ -188,8 +188,6 @@ public partial class PayrollModalsViewModel : ViewModelBase
 
     #region Earlier this year
 
-    public bool ShowEarlierThisYear => PayrollPreview.Enabled;
-
     /// <summary>Only Quebec runs its own parental insurance plan.</summary>
     public bool ShowEarlierQpip => string.Equals(Province, "QC", StringComparison.OrdinalIgnoreCase);
 
@@ -242,7 +240,7 @@ public partial class PayrollModalsViewModel : ViewModelBase
     private void ValidateEarlier()
     {
         EarlierError = string.Empty;
-        if (!ShowEarlierThisYear || EarlierIsEmpty())
+        if (EarlierIsEmpty())
         {
             return;
         }
@@ -617,10 +615,7 @@ public partial class PayrollModalsViewModel : ViewModelBase
         employee.Address.Country = AddressCountry.Trim();
         employee.DentalBenefit = DentalBenefit;
         employee.Notes = Notes.Trim();
-        if (ShowEarlierThisYear)
-        {
-            employee.EarlierThisYear = BuildEarlier();
-        }
+        employee.EarlierThisYear = BuildEarlier();
 
         employee.UpdatedAt = DateTime.UtcNow;
     }

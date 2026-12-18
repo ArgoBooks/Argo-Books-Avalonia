@@ -276,8 +276,7 @@
                                     </StackPanel>
                                 </Border>
 
-                                <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16"
-                                        IsVisible="{Binding ShowEarlierThisYear}">
+                                <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16">
                                     <StackPanel Spacing="12">
                                         <TextBlock Text="{loc:Loc 'Earlier this year'}" FontSize="13" FontWeight="SemiBold"
                                                    Foreground="{DynamicResource TextPrimaryBrush}" />

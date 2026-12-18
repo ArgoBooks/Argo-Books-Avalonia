@@ -17,7 +17,6 @@ public class UsPayrollRoutingTests : ModalViewModelTestBase
 
     private static T WithShell<T>(Func<AppShellViewModel, T> run)
     {
-        bool before = PayrollPreview.Enabled;
         var shell = new AppShellViewModel();
         AppShellField.SetValue(null, shell);
         try
@@ -27,7 +26,6 @@ public class UsPayrollRoutingTests : ModalViewModelTestBase
         finally
         {
             AppShellField.SetValue(null, null);
-            PayrollPreview.Enabled = before;
         }
     }
 
@@ -35,7 +33,6 @@ public class UsPayrollRoutingTests : ModalViewModelTestBase
     public void CanadianCompanyStillGetsCanadianScreens()
     {
         Company.Settings.Company.Country = "Canada";
-        PayrollPreview.Enabled = true;
 
         WithShell(shell =>
         {
@@ -54,27 +51,9 @@ public class UsPayrollRoutingTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public void PreviewOffHidesUsScreens()
-    {
-        Company.Settings.Company.Country = "United States";
-        PayrollPreview.Enabled = false;
-
-        WithShell(shell =>
-        {
-            var page = new EmployeesPageViewModel();
-            page.AddEmployeeCommand.Execute(null);
-            Assert.True(shell.PayrollModalsViewModel.IsEmployeeModalOpen);
-            Assert.False(shell.UsEmployeeModalViewModel.IsOpen);
-            Assert.False(new PayRunsPageViewModel().IsUnitedStates);
-            return 0;
-        });
-    }
-
-    [Fact]
     public void UsCompanyOpensUsForm()
     {
         Company.Settings.Company.Country = "United States";
-        PayrollPreview.Enabled = true;
 
         WithShell(shell =>
         {
@@ -107,7 +86,6 @@ public class UsPayrollRoutingTests : ModalViewModelTestBase
     public void LanguageChangeRebuildsTheEmployeesPageText()
     {
         Company.Settings.Company.Country = "Canada";
-        PayrollPreview.Enabled = true;
 
         WithShell(_ =>
         {
@@ -129,7 +107,6 @@ public class UsPayrollRoutingTests : ModalViewModelTestBase
     public void LanguageChangeRebuildsThePayRunsPageText()
     {
         Company.Settings.Company.Country = "Canada";
-        PayrollPreview.Enabled = true;
 
         WithShell(_ =>
         {
@@ -153,7 +130,6 @@ public class UsPayrollRoutingTests : ModalViewModelTestBase
     public void UsCompanyHasNoRecordOfEmployment()
     {
         Company.Settings.Company.Country = "United States";
-        PayrollPreview.Enabled = true;
         var employee = new Employee
         {
             Id = "EMP-001", Name = "Pat Lee", Province = "OH", PayType = PayType.Salary, PayRate = 52_000m,

@@ -33,7 +33,6 @@ public class PayRunsPageViewModelTests : ModalViewModelTestBase
     public async Task VoidingAUsRunKeepsTheNegatedUsPart()
     {
         Company.Settings.Company.Country = "United States";
-        PayrollPreview.Enabled = true;
         Company.Employees.Add(new Employee
         {
             Id = "EMP-001", Name = "Pat Lee", Province = "CA", PayType = PayType.Salary, PayRate = 52_000m,

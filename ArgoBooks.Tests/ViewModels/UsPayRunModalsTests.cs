@@ -33,7 +33,6 @@ public class UsPayRunModalsTests : ModalViewModelTestBase
     {
         Company.Settings.Company.Country = "United States";
         Company.Settings.Localization.Currency = "USD";
-        PayrollPreview.Enabled = true;
         Company.Employees.Add(new Employee
         {
             Id = "EMP-001", Name = "Pat Lee", Province = "PA", PayType = PayType.Salary, PayRate = 52_000m,
@@ -234,7 +233,6 @@ public class UsPayRunModalsTests : ModalViewModelTestBase
     public void CanadianCompanyIsNotUs()
     {
         Company.Settings.Company.Country = "Canada";
-        PayrollPreview.Enabled = true;
         Assert.False(new PayRunModalsViewModel().IsUnitedStates);
     }
 }

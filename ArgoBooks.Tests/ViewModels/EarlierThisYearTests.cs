@@ -106,22 +106,6 @@ public class EarlierThisYearTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public void CanadianSectionHiddenWhenPreviewOff()
-    {
-        bool before = PayrollPreview.Enabled;
-        try
-        {
-            PayrollPreview.Enabled = false;
-            Assert.False(CanadianOpened().ShowEarlierThisYear);
-            Assert.False(UsOpened().ShowEarlierThisYear);
-        }
-        finally
-        {
-            PayrollPreview.Enabled = before;
-        }
-    }
-
-    [Fact]
     public void UsRowsFollowEmployeeTaxes()
     {
         var vm = UsOpened();

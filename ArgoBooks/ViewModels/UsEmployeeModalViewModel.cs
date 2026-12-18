@@ -1481,8 +1481,6 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
 
     #region Earlier this year
 
-    public bool ShowEarlierThisYear => PayrollPreview.Enabled;
-
     public ObservableCollection<EarlierTaxRow> EarlierTaxRows { get; } = [];
 
     public ObservableCollection<EarlierDeductionRow> EarlierDeductionRows { get; } = [];
@@ -1578,10 +1576,6 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     private void ValidateEarlier()
     {
         EarlierError = string.Empty;
-        if (!ShowEarlierThisYear)
-        {
-            return;
-        }
 
         RefreshEarlierRows();
         if (EarlierIsEmpty())
@@ -1781,10 +1775,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         us.HomeLocalAreaIds = SavedAreaIds(true);
         us.HomeStateCertificateFiled = ShowHomeCertificate && HomeStateCertificateFiled;
         ApplyTaxTabsTo(us);
-        if (ShowEarlierThisYear)
-        {
-            employee.EarlierThisYear = BuildEarlier();
-        }
+        employee.EarlierThisYear = BuildEarlier();
 
         employee.UpdatedAt = DateTime.UtcNow;
     }
