@@ -1,1 +1,46 @@
-{ "state": "SC", "name": "South Carolina", "hasIncomeTax": true, "implemented": false }
+[
+  {
+    "state": "SC",
+    "name": "South Carolina",
+    "hasIncomeTax": true,
+    "implemented": true,
+    "usesFederalW4": false,
+    "withholdingAgency": { "id": "state:SC", "name": "South Carolina Department of Revenue" },
+    "unemploymentAgency": { "id": "sui:SC", "name": "South Carolina Department of Employment and Workforce" },
+    "newHire": { "url": "https://newhire.sc.gov", "days": 20 },
+    "deposits": [
+      { "frequency": "Semiweekly", "due": { "rule": "semiweeklyFederal" } },
+      { "frequency": "Monthly", "due": { "rule": "dayOfNextMonth", "day": 15 } },
+      { "frequency": "Quarterly", "due": { "rule": "lastDayOfMonthAfterQuarter" } }
+    ],
+    "unemployment": {
+      "wageBase": 14000,
+      "newEmployerRate": 0.01,
+      "employeeRate": 0,
+      "employeeWageBase": 0,
+      "due": { "rule": "lastDayOfMonthAfterQuarter" }
+    },
+    "programs": [],
+    "reciprocity": [],
+    "residentCredit": false,
+    "effectiveFrom": "2026-07-01",
+    "withholding": {
+      "allowanceAmount": 5000,
+      "deductionRate": 0.1,
+      "deductionMax": 7500,
+      "brackets": [
+        { "over": 0, "taxBase": 0, "rate": 0 },
+        { "over": 3640, "taxBase": 0, "rate": 0.03 },
+        { "over": 18230, "taxBase": 437.70, "rate": 0.06 }
+      ]
+    },
+    "sources": [
+      { "title": "Formula for Computing South Carolina 2026 Withholding Tax (WH-1603F)", "edition": "Rev. 11/4/25", "url": "https://dor.sc.gov/sites/dor/files/forms/WH1603F_2026.pdf" },
+      { "title": "SC W-4, South Carolina Employee's Withholding Allowance Certificate", "edition": "Rev. 12/5/25", "url": "https://dor.sc.gov/sites/dor/files/forms/SCW4_2026.pdf" },
+      { "title": "SCDOR Withholding Tax page: deposits follow the federal schedule; quarterly returns due April 30, July 31, October 31 and January 31", "edition": "current", "url": "https://dor.sc.gov/tax/withholding" },
+      { "title": "DOL Significant Provisions of State UI Laws (SC wage base 14,000, new employer rate 1.00%)", "edition": "July 2026", "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf" },
+      { "title": "SC DEW Tax Rate Information (wage base 14,000; new employer rate 1.0% base plus contingency assessment)", "edition": "current", "url": "https://dew.sc.gov/employers/tax-rate-information" },
+      { "title": "SC New Hire Reporting (20 days, SC W-4 employer instructions)", "edition": "Rev. 12/5/25", "url": "https://newhire.sc.gov" }
+    ]
+  }
+]
