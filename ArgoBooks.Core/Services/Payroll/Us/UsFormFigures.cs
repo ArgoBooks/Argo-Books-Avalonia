@@ -409,7 +409,7 @@ public static class UsFormFigures
             .Select(label => (label, Box($"{Box14Prefix}{label}")))
             .ToList();
 
-        // A W-2 filed before box 13 was kept reads today's ticks, which is all there is to go on.
+        // A filing without the box 13 ticks reads today's, which is all there is to go on.
         var statutory = boxes.TryGetValue(StatutoryBox, out var wasStatutory) ? wasStatutory != 0m : employee.Us?.StatutoryEmployee == true;
         var retirement = boxes.TryGetValue(RetirementBox, out var wasRetirement) ? wasRetirement != 0m : CoveredByPlan(employee, box12);
 
@@ -420,7 +420,7 @@ public static class UsFormFigures
         };
     }
 
-    /// <summary>Whether <paramref name="key"/> is a box 13 tick that a W-2 filed before the ticks were kept leaves out, so there is nothing to compare.</summary>
+    /// <summary>Whether <paramref name="key"/> is a box 13 tick the filing has no figure for, so there is nothing to compare.</summary>
     private static bool Unkept(Dictionary<string, decimal> filed, string key) =>
         BoxOf(key).StartsWith(Box13Prefix, StringComparison.Ordinal) && !filed.ContainsKey(key);
 
