@@ -3,7 +3,7 @@
   "name": "New Jersey",
   "hasIncomeTax": true,
   "implemented": true,
-  "carriedForward": true,
+  "carriedForward": false,
   "withholdingAgency": {
     "id": "state:NJ",
     "name": "NJ Division of Taxation"
@@ -521,6 +521,11 @@
     {
       "title": "NJDOL Division of Employer Accounts, Rate information, contributions, and due dates",
       "edition": "2026 and 2027",
+      "url": "https://www.nj.gov/labor/ea/employer-services/rate-info/"
+    },
+    {
+      "title": "NJDOL 2027 worker contribution rates and 2027 wage bases (UI, TDI and FLI), rate information page",
+      "edition": "2027",
       "url": "https://www.nj.gov/labor/ea/employer-services/rate-info/"
     },
     {

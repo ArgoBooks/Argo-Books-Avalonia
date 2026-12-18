@@ -218,8 +218,11 @@ public class NjWithholdingTests
     {
         UsStateRates nj = UsTestEditions.Load("2027-01").StateFor("NJ", new DateTime(2027, 1, 15))!;
 
-        Assert.True(nj.CarriedForward);
+        Assert.False(nj.CarriedForward);
         Assert.Equal(46400m, nj.Unemployment.WageBase);
+        Assert.Equal(0.028m, nj.Unemployment.NewEmployerRate);
+        Assert.Equal(0.00425m, nj.Unemployment.EmployeeRate);
+        Assert.Contains(nj.Programs, p => p.Code == "TDIER" && p.EmployerRate == 0.005m && p.WageBase == 46400m);
         Assert.Contains(nj.Programs, p => p.Code == "TDI" && p.EmployeeRate == 0.0024m && p.WageBase == 177100m);
         Assert.Contains(nj.Programs, p => p.Code == "FLI" && p.EmployeeRate == 0.0024m && p.WageBase == 177100m);
     }
