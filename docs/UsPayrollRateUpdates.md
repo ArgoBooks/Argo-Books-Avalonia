@@ -53,7 +53,7 @@ The `.json.gz` is built from these. Never edit it by hand.
 
 A 404, an offline machine or a captive portal is ignored. **A rejected file is invisible to the customer**, so check before uploading, not after. `build` runs the same validator and refuses to write a file that fails.
 
-The validator checks the structure: federal figures above zero, the effective dates matching the half-year the id names, state keys of two letters with at least one entry, each state entry naming its own state, local areas with unique ids pointing at collectors that exist, five digit ZIP keys, ascending bracket rows starting at 0, and known due-date rules. It does **not** check the numbers against the IRS or a state. A file can pass every check and still carry last year's figures.
+The validator checks the structure: federal figures above zero, the effective dates matching the half-year the id names, state keys of two letters, each state entry naming its own state, local areas with unique ids pointing at collectors that exist, five digit ZIP keys, ZIP and Census lookups that point at local areas that exist, ascending federal bracket rows starting at 0, and known due-date rules. It does not check a state's own brackets. A state with no entries passes, and the reminder then treats it as missing. It does **not** check the numbers against the IRS or a state. A file can pass every check and still carry last year's figures.
 
 ## The reminder
 
@@ -62,13 +62,13 @@ The validator checks the structure: federal figures above zero, the effective da
 - **10th to 20th of December and June:** a "prepare" email, once.
 - **29th to 31st of December, and 28th to 30th of June:** a "final" email, once.
 
-Each is sent only if the US file is not complete. It counts as incomplete when the file is not on the server, has no federal section, is missing any of the 50 states and DC, or still holds a state with `"carriedForward": true`. The email names which states are missing and which are carried forward, and goes silent once the file is complete. It reads only the uploaded file, so a stub state counts as missing and the reminder keeps coming until every state is filled or the changeover passes.
+Each is sent only if the US file is not complete. It counts as incomplete when the file is not on the server, has no federal section, is missing any of the 50 states and DC, or still holds a state with `"carriedForward": true`. The email names which states are missing and which are carried forward, and goes silent once the file is complete. It reads only the uploaded file, so a stub state counts as missing. With twelve stubs the reminder fires in every window even when the upload went fine, so read its list of states rather than taking the email as a sign the upload failed.
 
 ## Carried forward and stubs
 
 Two kinds of state file are not fully up to date, and `check` reports both.
 
-**Carried forward.** When a state has not published its new rules by the time you build, keep its file from the previous edition and mark it `"carriedForward": true` at the top. The flag is set by hand: `roll` copies the files and does not touch it. The reminder lists these states. When you do update a state, remove the flag, which is how it drops off the list. Put a `sources` entry saying so, as the Alabama file does: "No 2027 Alabama booklet or A4 is published yet; the 2026 rules and unemployment figures are repeated".
+**Carried forward.** When a state has not published its new rules by the time you build, keep its file from the previous edition and mark it `"carriedForward": true` at the top. For a file that holds an array (KY, OH, SC), put it in the first entry, because that is the only one `check` and the reminder read. The flag is set by hand: `roll` copies the files and does not touch it. The reminder lists these states. When you do update a state, remove the flag, which is how it drops off the list. Put a `sources` entry saying so, as the Alabama file does: "No 2027 Alabama booklet or A4 is published yet; the 2026 rules and unemployment figures are repeated".
 
 **Stubs.** A state file reading `{ "state": "AZ", "name": "Arizona", "hasIncomeTax": true, "implemented": false }` is not built yet. The assembler leaves it out of the edition entirely. Twelve states are stubs in both editions today: AZ, MA, MS, ND, NH, NV, RI, TN, TX, VA, VT, WY.
 
@@ -99,7 +99,7 @@ The official documents are kept on disk at `C:\Users\evand\Desktop\US payroll so
 dotnet run --project tools/ArgoBooks.UsPayrollRates -- local PA --sources "C:\Users\evand\Desktop\US payroll sources" --edition 2027-01
 ```
 
-Update the builder's file names first if the agency renamed its register. The Alabama builder is not implemented, and the command refuses it.
+Some builders hold figures or file names for specific editions, so check them before running `local` for a new edition (step 4 lists them). The Alabama builder is not implemented, and the command refuses it.
 
 **Read the document's own revision stamp.** A guide can be amended after it is published, so a figure read in December may differ from the one in force in March. When you save a state's document, note its edition in the `sources` entry, and if you find a later revision, raise the edition's `revision` and rebuild.
 
@@ -119,7 +119,15 @@ This copies the whole folder to `Editions/2027-07/` and rewrites `edition.json` 
 
 **3. Update each state from its source.** Work through `states/{ST}.json`: withholding formula or brackets, standard deduction and exemptions, supplemental rate, the SUI wage base and new-employer rate, programs, and the `sources` entries. For a state whose guide is not out yet, set `"carriedForward": true`. For a state you did update, make sure the flag is gone. Add the SUI changes from the DOL summary for every state.
 
-**4. Regenerate the local files** for the states that have builders, using the `local` command above.
+**4. Regenerate the local files** for the states that have builders, using the `local` command above with the new edition, for example `--edition 2027-07`. Use the edition you rolled to: running it with an older id overwrites the shipped local files of that edition.
+
+Before you run it, update what the builders hold for specific editions. None of this is read from the sources folder, and the builders do not warn you when it is stale:
+
+- **Indiana** (`tools/ArgoBooks.UsPayrollRates/Local/INLocalBuilder.cs`): the `StateRates` dictionary holds the state rate for `2026-07` and `2027-01` only. Any other edition stops with the exception "Indiana has no Departmental Notice #1 entered for edition ...". Add the new edition's state rate. The county rate table (the `County` records with `Rate2026` and `Rate2027`) is also fixed: every edition except `2026-07` uses the `Rate2027` column, so a July 2027 edition needs new county figures in the table from the new Departmental Notice #1.
+- **Pennsylvania** (`PALocalBuilder.cs`): the register is chosen by the edition's year. A `2027` edition reads `PA-DCED-EIT-LST-official-register-2027.csv` and every other edition reads `PA-DCED-EIT-LST-register-realtime.csv`. So `2027-07` reuses January's register unless you save a newer file and change the file name constant or the year test in `Build`. Pennsylvania's lookups also read the Census county subdivisions file (below).
+- **Census gazetteer file names** are hard-coded to 2026: `2026_Gaz_{name}_national.txt` or `Gaz-2026-{name}.zip` in `Census/CensusFiles.cs` (`OpenGazetteer`), and `2026_Gaz_cousubs_national.txt` or `Gaz-2026-cousubs.zip` in `PALocalBuilder.ReadGazetteer`. When Census publishes a newer gazetteer, download it into `census/` in the sources folder and change the year in those names. A missing file stops the build with "The gazetteer is missing".
+
+The other builders read only the files in the sources folder, so a renamed agency file is the thing to look for there.
 
 **5. Check.**
 
@@ -146,7 +154,13 @@ dotnet run --project tools/ArgoBooks.UsPayrollRates -- build 2027-07 --website "
 
 `build` runs the same validator and stops with a nonzero exit code and a list of problems if it fails. Otherwise it writes `{edition}.json.gz` into `ArgoBooks.Core/Resources/Payroll/Us/` and, with `--website`, into that folder as well, then prints the revision, the number of states and local areas, and the size. The embedded copy is always written. `--website` is optional, but without it you have to copy the file yourself.
 
-**7. Run the tests.** The calculator fixtures need the new edition built first, because they read only the editions embedded in the app. See below for what to change in them.
+**7. Run the tests.** The calculator fixtures need the new edition built first, because they read only the editions embedded in the app. See below for what to change in them. Run the calculator check alone first:
+
+```powershell
+dotnet test ArgoBooks.Tests --filter "FullyQualifiedName~UsPayrollAgainstCalculatorTests"
+```
+
+Then run the whole US payroll suite once after the whole update. This filter matches every test under that namespace, not only the calculator ones:
 
 ```powershell
 dotnet test ArgoBooks.Tests --filter "FullyQualifiedName~ArgoBooks.Tests.Services.Payroll.Us"
@@ -182,7 +196,7 @@ When a guide figure is present the app must match the guide, not the calculator.
 
 **The pay date must fall in the edition being checked.** The test finds the edition by pay date among the embedded editions and fails with "No built-in edition covers ..." otherwise. Every case is dated `2027-01-01` today, so it checks `2027-01`. When you do the July edition, recapture the cases with pay dates in July or later, using the calculator's July settings, and update the `payDate` and `expected` figures together. A case still dated January keeps checking the January edition, which is useful, but it is not a check on the new one.
 
-Cover each pay frequency, a hourly case, a bonus, one case with deductions, and one where the employee crosses a wage base, so a changed base is exercised.
+Keep the spread the fixtures have now: weekly, biweekly and semimonthly pay (no case is monthly), hourly cases, a deduction case in each state except IL, and a bonus case in CA only. The test pays a single line with no year-to-date figures, so no case can cross a wage base, and a changed Social Security wage base is not exercised by these fixtures.
 
 ## Things not covered here
 
