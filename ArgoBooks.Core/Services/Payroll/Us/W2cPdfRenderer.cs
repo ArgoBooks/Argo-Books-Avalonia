@@ -246,7 +246,7 @@ public static class W2cPdfRenderer
             .Text("9").FontSize(6.5f).FontColor(Colors.Grey.Darken2);
         MoneyBox(col, "11  Nonqualified plans", string.Empty);
 
-        // Box 13 is ticked on both sides as the boxes stand, which the app never corrects.
+        // The General Instructions check box 13 under "Previously reported" as it was on the original W-2, and under "Correct information" as it should be.
         col.Item().BorderTop(Line).MinHeight(MoneyRow).PaddingHorizontal(4).PaddingVertical(2).Row(row =>
         {
             row.AutoItem().PaddingRight(3).Text("13").FontSize(6.5f).FontColor(Colors.Grey.Darken2);

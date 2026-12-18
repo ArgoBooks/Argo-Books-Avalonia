@@ -103,6 +103,7 @@ public sealed class UsFormBlock
     private const string ScheduleBPrefix = "B ";
     private const string WagesSuffix = " wages";
     private const string ProgramPrefix = "program:";
+    private const string Box13Prefix = "13 ";
     private const char EmployeeSeparator = '|';
 
     private readonly IReadOnlyList<Employee> _employees;
@@ -190,7 +191,9 @@ public sealed class UsFormBlock
     private string AmountOf(UsFormLine line, decimal amount) =>
         Kind == UsFormKind.Form941 && UsFormFigures.IsCount(line)
             ? amount.ToString("0")
-            : CurrencyService.Format(amount);
+            : Kind == UsFormKind.W2 && UsFormFigures.BoxOf(line).StartsWith(Box13Prefix, StringComparison.Ordinal)
+                ? amount != 0m ? "Ticked".Translate() : "Not ticked".Translate()
+                : CurrencyService.Format(amount);
 }
 
 /// <summary>One state on the Quarterly tab, with its withholding return and unemployment wage report.</summary>

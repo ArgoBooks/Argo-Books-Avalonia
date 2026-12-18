@@ -56,7 +56,9 @@ public class UsW2BoxesTests
     public void Box14UsesEachStatesOwnLabel()
     {
         // The Colorado FAMLI, Massachusetts PFML and Maine PFML employer pages each name the label; New York's PFL page asks for box 14.
+        // California's DE 44 asks for "the abbreviation CASDI or SDI withheld".
         var data = OneRun(
+            Withheld("program:CA:SDI", 13m),
             Withheld("program:CO:famli", 4.50m),
             Withheld("program:MA:PFML", 4.60m),
             Withheld("program:ME:PFML", 5m),
@@ -65,7 +67,7 @@ public class UsW2BoxesTests
             Withheld("sui:PA", 0.70m, 20m));
 
         Assert.Equal(
-            [("FAMLI", 4.50m), ("MAPFML", 4.60m), ("MEPFML", 5m), ("NY PFL", 3.88m), ("PA SUI", 0.70m), ("WA WACARES", 5.80m)],
+            [("CASDI", 13m), ("FAMLI", 4.50m), ("MAPFML", 4.60m), ("MEPFML", 5m), ("NY PFL", 3.88m), ("PA SUI", 0.70m), ("WA WACARES", 5.80m)],
             W2Of(data).Box14);
     }
 
@@ -120,5 +122,40 @@ public class UsW2BoxesTests
         Assert.Equal(("14a NJ FLI", 2.30m, 2.50m), W2cPdfRenderer.ChangedBoxes(correction).Select(b => (b.Box, b.Previous, b.Correct)).Single());
         Assert.False(Efw2cWriter.ChangesSsaFigures(correction));
         Assert.StartsWith("%PDF", Encoding.ASCII.GetString(W2PdfRenderer.Render(data, [W2Of(data)]), 0, 4));
+    }
+
+    [Fact]
+    public void ThePreviouslyReportedBox13IsWhatWasFiledAndTheSsaIsToldOfAChange()
+    {
+        var data = Create();
+        var dana = data.Employees.Single(e => e.Id == "EMP-002");
+        dana.Us!.StatutoryEmployee = true;
+        UsFormFigures.MarkFiled(data, UsFormKind.W2, Year, null, null, UsFormFigures.W2Lines(UsFormFigures.W2s(data, Year, Efw2TestCompany.Rates)));
+        dana.Us.StatutoryEmployee = false;
+
+        var correction = Assert.Single(UsFormFigures.W2Corrections(data, Year, Efw2TestCompany.Rates));
+
+        // The General Instructions for Forms W-2 and W-3: box 13 under "Previously reported" is checked as it was on the original.
+        Assert.True(correction.Previous.StatutoryEmployee);
+        Assert.False(correction.Correct.StatutoryEmployee);
+        Assert.Equal(("13 statutory", 1m, 0m), W2cPdfRenderer.ChangedBoxes(correction).Select(b => (b.Box, b.Previous, b.Correct)).Single());
+
+        // EFW2C 2026 RCW positions 1003 and 1004 hold the statutory employee indicator as reported and as correct; 1005 and 1006 stay blank.
+        Assert.True(Efw2cWriter.ChangesSsaFigures(correction));
+        var rcw = Records(Efw2cWriter.Write(data, Year, Submitter, Efw2TestCompany.Rates), Efw2cWriter.RecordLength)
+            .Single(r => r.StartsWith("RCW", StringComparison.Ordinal));
+        Assert.Equal("10  ", Field(rcw, 1003, 1006));
+    }
+
+    [Fact]
+    public void AW2FiledWithoutBox13KeptIsNotTakenAsChanged()
+    {
+        var data = Create();
+        var lines = UsFormFigures.W2Lines(UsFormFigures.W2s(data, Year, Efw2TestCompany.Rates));
+        var filed = UsFormFigures.MarkFiled(data, UsFormKind.W2, Year, null, null,
+            lines.Where(l => !UsFormFigures.BoxOf(l).StartsWith("13 ", StringComparison.Ordinal)).ToList());
+
+        Assert.Empty(UsFormFigures.W2Corrections(data, Year, Efw2TestCompany.Rates));
+        Assert.Empty(UsFormFigures.ChangedSinceFiled(data, filed, lines, Efw2TestCompany.Rates));
     }
 }

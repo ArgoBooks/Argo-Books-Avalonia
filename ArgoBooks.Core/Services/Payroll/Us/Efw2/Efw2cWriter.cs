@@ -26,7 +26,9 @@ public static class Efw2cWriter
     {
         ArgumentNullException.ThrowIfNull(correction);
 
-        return Changed(correction, EmployeeFields.Select(f => f.Box).Concat(OptionalFields.Select(f => f.Box))).Count > 0;
+        return Changed(correction, EmployeeFields.Select(f => f.Box).Concat(OptionalFields.Select(f => f.Box))).Count > 0
+               || correction.Previous.StatutoryEmployee != correction.Correct.StatutoryEmployee
+               || correction.Previous.RetirementPlan != correction.Correct.RetirementPlan;
     }
 
     /// <summary>The corrections file for every employee whose filed W-2 differs from today's figures in a box the SSA holds.</summary>
@@ -154,7 +156,18 @@ public static class Efw2cWriter
             Pair(record, at, 11, correction, box, totals);
         }
 
+        // A box 13 tick is reported only when it changed, as reported then as correct, and is otherwise left blank.
+        Indicator(record, 1003, correction.Previous.StatutoryEmployee, correction.Correct.StatutoryEmployee);
+        Indicator(record, 1005, correction.Previous.RetirementPlan, correction.Correct.RetirementPlan);
         return record;
+    }
+
+    private static void Indicator(Efw2Record record, int at, bool previous, bool correct)
+    {
+        if (previous != correct)
+        {
+            record.Text(at, at, previous ? "1" : "0").Text(at + 1, at + 1, correct ? "1" : "0");
+        }
     }
 
     /// <summary>The boxes among <paramref name="boxes"/> whose filed amount differs from today's.</summary>

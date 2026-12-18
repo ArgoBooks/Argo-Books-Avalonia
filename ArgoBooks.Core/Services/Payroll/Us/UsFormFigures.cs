@@ -55,6 +55,9 @@ public static class UsFormFigures
     private const string LocalPrefix = "local:";
     private const string ProgramPrefix = "program:";
     private const string Box14Prefix = "14a ";
+    private const string Box13Prefix = "13 ";
+    private const string StatutoryBox = Box13Prefix + "statutory";
+    private const string RetirementBox = Box13Prefix + "retirement";
     private const string IrsAgencyId = "irs";
     private const char W2BoxSeparator = '|';
     private const string ScheduleAPrefix = "A ";
@@ -189,6 +192,8 @@ public static class UsFormFigures
             Add("4", w2.Box4);
             Add("5", w2.Box5);
             Add("6", w2.Box6);
+            Add(StatutoryBox, w2.StatutoryEmployee ? 1m : 0m);
+            Add(RetirementBox, w2.RetirementPlan ? 1m : 0m);
             foreach (var (code, amount) in w2.Box12)
                 Add($"12 {code}", amount);
             foreach (var (label, amount) in w2.Box14)
@@ -243,7 +248,7 @@ public static class UsFormFigures
                 ? new Dictionary<string, decimal>(StringComparer.Ordinal)
                 : W2Lines([correct]).ToDictionary(l => BoxOf(l.Line), l => l.Amount, StringComparer.Ordinal);
 
-            if (was.Keys.Union(now.Keys).All(box => was.GetValueOrDefault(box) == now.GetValueOrDefault(box)))
+            if (was.Keys.Union(now.Keys).Where(box => !Unkept(was, box)).All(box => was.GetValueOrDefault(box) == now.GetValueOrDefault(box)))
                 continue;
 
             string LocalName(string areaId) =>
@@ -351,13 +356,20 @@ public static class UsFormFigures
             .Select(label => (label, Box($"{Box14Prefix}{label}")))
             .ToList();
 
-        return new UsW2(employee, Box("1"), Box("2"), Box("3"), Box("4"), Box("5"), Box("6"), box12,
-            employee.Us?.StatutoryEmployee == true, CoveredByPlan(employee, box12), states, locals)
+        // A W-2 filed before box 13 was kept reads today's ticks, which is all there is to go on.
+        var statutory = boxes.TryGetValue(StatutoryBox, out var wasStatutory) ? wasStatutory != 0m : employee.Us?.StatutoryEmployee == true;
+        var retirement = boxes.TryGetValue(RetirementBox, out var wasRetirement) ? wasRetirement != 0m : CoveredByPlan(employee, box12);
+
+        return new UsW2(employee, Box("1"), Box("2"), Box("3"), Box("4"), Box("5"), Box("6"), box12, statutory, retirement, states, locals)
         {
             Year = year,
             Box14 = box14,
         };
     }
+
+    /// <summary>Whether <paramref name="key"/> is a box 13 tick that a W-2 filed before the ticks were kept leaves out, so there is nothing to compare.</summary>
+    private static bool Unkept(Dictionary<string, decimal> filed, string key) =>
+        BoxOf(key).StartsWith(Box13Prefix, StringComparison.Ordinal) && !filed.ContainsKey(key);
 
     // The General Instructions for Forms W-2 and W-3 tick box 13 for anyone active in a 401(k) or SIMPLE plan, which a box 12 D or S deferral shows.
     private static bool CoveredByPlan(Employee employee, IEnumerable<(string Code, decimal Amount)> box12) =>
@@ -380,6 +392,7 @@ public static class UsFormFigures
         var (programState, program) = (parts[0], parts.Length > 1 ? parts[1] : string.Empty);
         return (programState, program.ToUpperInvariant()) switch
         {
+            ("CA", "SDI") => "CASDI",
             ("CO", "FAMLI") => "FAMLI",
             ("MA", "PFML") => "MAPFML",
             ("ME", "PFML") => "MEPFML",
@@ -902,6 +915,9 @@ public static class UsFormFigures
         foreach (var line in now)
         {
             current.Add(line.Line);
+            if (filed.Form == UsFormKind.W2 && Unkept(filed.Figures, line.Line))
+                continue;
+
             var was = filed.Figures.GetValueOrDefault(line.Line);
             if (was != line.Amount)
                 changes.Add((line with { Amount = was }, line.Amount));

@@ -97,4 +97,20 @@ public class UsYearEndModalViewModelTests : ModalViewModelTestBase
         Assert.Contains("California State Disability Insurance: withheld from pay", labels);
         Assert.Contains("California State Disability Insurance: taxable wages", labels);
     }
+
+    [Fact]
+    public void AChangedBox13TickReadsAsTickedOrNot()
+    {
+        Efw2TestCompany.Fill(Company);
+        var dana = Company.Employees.Single(e => e.Id == "EMP-002");
+        dana.Us!.StatutoryEmployee = true;
+        UsFormFigures.MarkFiled(Company, UsFormKind.W2, Efw2TestCompany.Year, null, null,
+            UsFormFigures.W2Lines(UsFormFigures.W2s(Company, Efw2TestCompany.Year, Efw2TestCompany.Rates)));
+        dana.Us.StatutoryEmployee = false;
+        var window = new UsYearEndModalViewModel(Efw2TestCompany.Rates);
+        window.Open();
+
+        var change = Assert.Single(window.W2Filing!.Changes);
+        Assert.Equal(("Ticked", "Not ticked"), (change.Filed, change.Now));
+    }
 }
