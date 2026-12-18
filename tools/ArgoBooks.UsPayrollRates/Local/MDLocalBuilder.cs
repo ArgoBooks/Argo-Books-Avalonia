@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using ArgoBooks.Core.Models.Payroll.Us;
@@ -69,7 +70,8 @@ public class MDLocalBuilder : ILocalBuilder
 
     public void Build(string sourcesFolder, string editionFolder, CensusFiles census)
     {
-        bool is2027 = Path.GetFileName(editionFolder.TrimEnd('/', '\\')).StartsWith("2027", StringComparison.Ordinal);
+        // A later edition keeps the 2027 rates until this builder is given that year's.
+        bool from2027 = int.Parse(Path.GetFileName(editionFolder.TrimEnd('/', '\\'))[..4], CultureInfo.InvariantCulture) >= 2027;
         var areas = new List<UsLocalAreaRates>();
         var zips = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
         var keys = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
@@ -85,8 +87,8 @@ public class MDLocalBuilder : ILocalBuilder
             string id = $"MD-{code}";
             areas.Add(code switch
             {
-                "08" when is2027 => County(id, name, 0.0272m, Allowances()),
-                "16" when is2027 => County(id, name, 0.0330m, new { standardDeduction = StandardDeduction, exemption = Exemption, singleBrackets = MontgomerySchedule2027, jointBrackets = MontgomerySchedule2027 }),
+                "08" when from2027 => County(id, name, 0.0272m, Allowances()),
+                "16" when from2027 => County(id, name, 0.0330m, new { standardDeduction = StandardDeduction, exemption = Exemption, singleBrackets = MontgomerySchedule2027, jointBrackets = MontgomerySchedule2027 }),
                 "02" => County(id, name, 0.0320m, new { standardDeduction = StandardDeduction, exemption = Exemption, singleBrackets = AnneArundelSingle, jointBrackets = AnneArundelJoint }),
                 "11" => County(id, name, 0.0320m, new { standardDeduction = StandardDeduction, exemption = Exemption, singleBrackets = FrederickSingle, jointBrackets = FrederickJoint }),
                 _ => County(id, name, FlatRates[code], Allowances()),
@@ -120,7 +122,7 @@ public class MDLocalBuilder : ILocalBuilder
                     "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/legal-publications/alerts/tax-alert-changes-to-standard-and-itemized-deductions-and-to-state-and-local-income-tax-rates-from-the-2025-legislative-session.pdf"),
         };
 
-        if (is2027)
+        if (from2027)
         {
             sources.Add(new UsSource("Department of Legislative Services, Local Income Tax Rates table (CY 2027 column: Cecil 2.72%, Montgomery 2.70/3.00/3.30%)", "2026",
                 "https://dls.maryland.gov/pubs/prod/NoPblTabPDF/CountyTaxRates.pdf"));
