@@ -1,14 +1,58 @@
+using System.Text.Json.Serialization;
+
 namespace ArgoBooks.Core.Services.Payroll.Us.States;
 
-/// <summary>Louisiana income tax withholding.</summary>
+/// <summary>Louisiana income tax withholding by the computer formula method of R-1306 and R-1210 (1/26) and the L-4.</summary>
 public sealed class LaWithholding : IUsStateWithholding
 {
+    private const string DeductionsKey = "deductions";
+    private const string DecreaseKey = "decrease";
+
     public string State => "LA";
 
-    public bool IsImplemented => false;
+    public bool IsImplemented => true;
 
-    public IReadOnlyList<UsStateFormField> FormFields { get; } = [];
+    public IReadOnlyList<UsStateFormField> FormFields { get; } =
+    [
+        new UsStateFormField(DeductionsKey, "Standard deduction claimed", UsStateFormFieldKind.Choice,
+        [
+            new UsStateFormOption("0", "0: No standard deduction"),
+            new UsStateFormOption("1", "1: Single or married filing separately"),
+            new UsStateFormOption("2", "2: Married filing jointly, qualifying surviving spouse, or head of household"),
+        ], Help: "Block A of Form L-4"),
+        new UsStateFormField(DecreaseKey, "Decrease in tax withheld each pay", UsStateFormFieldKind.Money,
+            Help: "Line 7 of Form L-4, a decrease entered as a positive amount; an increase goes in additional withholding"),
+    ];
 
-    public decimal Withhold(UsStateWithholdingInput input) =>
-        throw new NotSupportedException("Louisiana withholding is not built yet.");
+    public decimal Withhold(UsStateWithholdingInput input)
+    {
+        LaFormula formula = input.Rates.Formula<LaFormula>();
+        string claimed = input.Form.Choice(DeductionsKey, "0");
+
+        // A negative amount counts as zero, and a certificate with no standard deduction takes none.
+        decimal deduction = claimed switch
+        {
+            "1" => formula.StandardDeductionSingle,
+            "2" => formula.StandardDeductionJoint,
+            _ => 0m,
+        };
+        decimal taxable = Math.Max(0m, input.Wages + input.SupplementalWages - deduction / input.PayPeriodsPerYear);
+        decimal tax = Math.Round(taxable * formula.Rate, 2, MidpointRounding.AwayFromZero);
+
+        // Line 7 may lower the tax but never below zero.
+        decimal decrease = Math.Abs(input.Form.Number(DecreaseKey));
+        return Math.Max(0m, tax - decrease);
+    }
+
+    private sealed class LaFormula
+    {
+        [JsonPropertyName("rate")]
+        public decimal Rate { get; set; }
+
+        [JsonPropertyName("standardDeductionSingle")]
+        public decimal StandardDeductionSingle { get; set; }
+
+        [JsonPropertyName("standardDeductionJoint")]
+        public decimal StandardDeductionJoint { get; set; }
+    }
 }
