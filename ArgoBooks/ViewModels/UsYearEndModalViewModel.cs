@@ -292,7 +292,7 @@ public partial class UsYearEndModalViewModel : ViewModelBase
                 CurrencyService.Format(w2.Box4),
                 CurrencyService.Format(w2.Box5),
                 CurrencyService.Format(w2.Box6),
-                CurrencyService.Format(w2.States.Sum(s => s.Wages))));
+                w2.States.Sum(s => s.Wages) is var stateWages && stateWages != 0m ? CurrencyService.Format(stateWages) : string.Empty));
         }
 
         HasW2s = _w2s.Count > 0;

@@ -18,7 +18,7 @@
         <controls:ModalOverlay IsOpen="{Binding IsOpen}"
                                ClosingCommand="{Binding RequestCloseCommand}">
             <controls:ModalOverlay.ModalContent>
-                <Border Classes="modal-card" Width="680" MaxHeight="760">
+                <Border Classes="modal-card" Width="680" Height="720">
                     <Grid RowDefinitions="Auto,Auto,*,Auto">
 
                         <controls:ModalHeader Grid.Row="0"
@@ -263,24 +263,32 @@
                                         </StackPanel>
                                         <CheckBox IsChecked="{Binding W4MultipleJobs, Mode=TwoWay}" Content="{loc:Loc 'Step 2: They have more than one job, or their spouse works'}" />
                                         <Grid ColumnDefinitions="*,16,*">
-                                            <StackPanel Grid.Column="0"><StackPanel Spacing="6">
-    <TextBlock Text="{loc:Loc 'Step 3: Dependents amount ($)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
-    <TextBox Text="{Binding W4Dependents, Mode=TwoWay}" Classes="form-input" PlaceholderText="0.00" MaxLength="16" />
-</StackPanel></StackPanel>
-                                            <StackPanel Grid.Column="2"><StackPanel Spacing="6">
-    <TextBlock Text="{loc:Loc 'Step 4(a): Other income ($)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
-    <TextBox Text="{Binding W4OtherIncome, Mode=TwoWay}" Classes="form-input" PlaceholderText="0.00" MaxLength="16" />
-</StackPanel></StackPanel>
+                                            <StackPanel Grid.Column="0">
+                                                <StackPanel Spacing="6">
+                                                    <TextBlock Text="{loc:Loc 'Step 3: Dependents amount ($)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    <TextBox Text="{Binding W4Dependents, Mode=TwoWay}" Classes="form-input" PlaceholderText="0.00" MaxLength="16" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2">
+                                                <StackPanel Spacing="6">
+                                                    <TextBlock Text="{loc:Loc 'Step 4(a): Other income ($)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    <TextBox Text="{Binding W4OtherIncome, Mode=TwoWay}" Classes="form-input" PlaceholderText="0.00" MaxLength="16" />
+                                                </StackPanel>
+                                            </StackPanel>
                                         </Grid>
                                         <Grid ColumnDefinitions="*,16,*">
-                                            <StackPanel Grid.Column="0"><StackPanel Spacing="6">
-    <TextBlock Text="{loc:Loc 'Step 4(b): Deductions ($)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
-    <TextBox Text="{Binding W4Deductions, Mode=TwoWay}" Classes="form-input" PlaceholderText="0.00" MaxLength="16" />
-</StackPanel></StackPanel>
-                                            <StackPanel Grid.Column="2"><StackPanel Spacing="6">
-    <TextBlock Text="{loc:Loc 'Step 4(c): Extra withholding each pay ($)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
-    <TextBox Text="{Binding W4ExtraWithholding, Mode=TwoWay}" Classes="form-input" PlaceholderText="0.00" MaxLength="16" />
-</StackPanel></StackPanel>
+                                            <StackPanel Grid.Column="0">
+                                                <StackPanel Spacing="6">
+                                                    <TextBlock Text="{loc:Loc 'Step 4(b): Deductions ($)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    <TextBox Text="{Binding W4Deductions, Mode=TwoWay}" Classes="form-input" PlaceholderText="0.00" MaxLength="16" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2">
+                                                <StackPanel Spacing="6">
+                                                    <TextBlock Text="{loc:Loc 'Step 4(c): Extra withholding each pay ($)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    <TextBox Text="{Binding W4ExtraWithholding, Mode=TwoWay}" Classes="form-input" PlaceholderText="0.00" MaxLength="16" />
+                                                </StackPanel>
+                                            </StackPanel>
                                         </Grid>
                                         <CheckBox IsChecked="{Binding W4Exempt, Mode=TwoWay}" Content="{loc:Loc 'Exempt from federal income tax withholding'}" />
                                     </StackPanel>
@@ -292,14 +300,18 @@
                                                       Classes="form-combobox" HorizontalAlignment="Stretch" />
                                         </StackPanel>
                                         <Grid ColumnDefinitions="*,16,*">
-                                            <StackPanel Grid.Column="0"><StackPanel Spacing="6">
-    <TextBlock Text="{loc:Loc 'Allowances'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
-    <TextBox Text="{Binding W4Allowances, Mode=TwoWay}" Classes="form-input" PlaceholderText="0" MaxLength="16" />
-</StackPanel></StackPanel>
-                                            <StackPanel Grid.Column="2"><StackPanel Spacing="6">
-    <TextBlock Text="{loc:Loc 'Extra withholding each pay ($)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
-    <TextBox Text="{Binding W4ExtraWithholding, Mode=TwoWay}" Classes="form-input" PlaceholderText="0.00" MaxLength="16" />
-</StackPanel></StackPanel>
+                                            <StackPanel Grid.Column="0">
+                                                <StackPanel Spacing="6">
+                                                    <TextBlock Text="{loc:Loc 'Allowances'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    <TextBox Text="{Binding W4Allowances, Mode=TwoWay}" Classes="form-input" PlaceholderText="0" MaxLength="16" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2">
+                                                <StackPanel Spacing="6">
+                                                    <TextBlock Text="{loc:Loc 'Extra withholding each pay ($)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    <TextBox Text="{Binding W4ExtraWithholding, Mode=TwoWay}" Classes="form-input" PlaceholderText="0.00" MaxLength="16" />
+                                                </StackPanel>
+                                            </StackPanel>
                                         </Grid>
                                         <CheckBox IsChecked="{Binding W4Exempt, Mode=TwoWay}" Content="{loc:Loc 'Exempt from federal income tax withholding'}" />
                                     </StackPanel>
@@ -318,14 +330,24 @@
                                                           Classes="form-combobox" HorizontalAlignment="Stretch" />
                                             </StackPanel>
                                             <Grid ColumnDefinitions="*,16,*">
-                                                <StackPanel Grid.Column="0" IsVisible="{Binding ShowStateAllowances}"><StackPanel Spacing="6">
-    <TextBlock Text="{loc:Loc 'Allowances'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
-    <TextBox Text="{Binding StateAllowances, Mode=TwoWay}" Classes="form-input" PlaceholderText="0" MaxLength="16" />
-</StackPanel></StackPanel>
-                                                <StackPanel Grid.Column="2"><StackPanel Spacing="6">
-    <TextBlock Text="{loc:Loc 'Additional withholding each pay ($)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
-    <TextBox Text="{Binding StateAdditionalWithholding, Mode=TwoWay}" Classes="form-input" PlaceholderText="0.00" MaxLength="16" />
-</StackPanel></StackPanel>
+                                                <StackPanel Grid.Column="0" IsVisible="{Binding ShowStateAllowances}">
+                                                    <StackPanel Spacing="6">
+                                                        <TextBlock Text="{loc:Loc 'Allowances'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                        <TextBox Text="{Binding StateAllowances, Mode=TwoWay}" Classes="form-input" PlaceholderText="0" MaxLength="16" />
+                                                    </StackPanel>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2" IsVisible="{Binding ShowStateAllowances}">
+                                                    <StackPanel Spacing="6">
+                                                        <TextBlock Text="{loc:Loc 'Additional withholding each pay ($)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                        <TextBox Text="{Binding StateAdditionalWithholding, Mode=TwoWay}" Classes="form-input" PlaceholderText="0.00" MaxLength="16" />
+                                                    </StackPanel>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="0" IsVisible="{Binding !ShowStateAllowances}">
+                                                    <StackPanel Spacing="6">
+                                                        <TextBlock Text="{loc:Loc 'Additional withholding each pay ($)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                        <TextBox Text="{Binding StateAdditionalWithholding, Mode=TwoWay}" Classes="form-input" PlaceholderText="0.00" MaxLength="16" />
+                                                    </StackPanel>
+                                                </StackPanel>
                                             </Grid>
                                             <CheckBox IsChecked="{Binding StateExempt, Mode=TwoWay}" Content="{loc:Loc 'Exempt from state income tax withholding'}" />
                                         </StackPanel>

@@ -180,12 +180,16 @@
                                         <TextBlock Grid.Column="0" Text="{loc:Loc 'Employee'}" FontSize="14" FontWeight="SemiBold"
                                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                                         <TextBlock Grid.Column="1" Text="{loc:Loc 'Hours or pay'}" FontSize="14" FontWeight="SemiBold"
+                                                   TextWrapping="Wrap" Margin="0,0,8,0"
                                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                                         <TextBlock Grid.Column="2" Text="{loc:Loc 'Overtime hours'}" FontSize="14" FontWeight="SemiBold"
+                                                   TextWrapping="Wrap" Margin="0,0,8,0"
                                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                                         <TextBlock Grid.Column="3" Text="{loc:Loc 'Sick hours'}" FontSize="14" FontWeight="SemiBold"
+                                                   TextWrapping="Wrap" Margin="0,0,8,0"
                                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                                         <TextBlock Grid.Column="4" Text="{loc:Loc 'Bonus'}" FontSize="14" FontWeight="SemiBold"
+                                                   TextWrapping="Wrap" Margin="0,0,8,0"
                                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                                         <TextBlock Grid.Column="5" Text="{loc:Loc 'Gross'}" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Right"
                                                    Foreground="{DynamicResource TextSecondaryBrush}" />

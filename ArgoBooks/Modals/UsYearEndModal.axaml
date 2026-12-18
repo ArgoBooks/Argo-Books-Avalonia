@@ -126,7 +126,7 @@
                                 <!-- W-2s -->
                                 <StackPanel Spacing="16" IsVisible="{Binding IsW2Tab}">
                                     <StackPanel Spacing="8" IsVisible="{Binding HasW2s}">
-                                        <Grid ColumnDefinitions="1.6*,*,*,*,*,*,*,*">
+                                        <Grid ColumnDefinitions="1.6*,*,*,*,*,*,*,*" ColumnSpacing="12">
                                             <TextBlock Grid.Column="0" Text="{loc:Loc Employee}" FontSize="13" FontWeight="SemiBold"
                                                        Foreground="{DynamicResource TextSecondaryBrush}" />
                                             <TextBlock Grid.Column="1" Text="{loc:Loc 'Wages'}" FontSize="13" FontWeight="SemiBold"
@@ -156,7 +156,7 @@
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate DataType="vm:UsW2Row">
                                                     <Border Padding="0,8" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
-                                                        <Grid ColumnDefinitions="1.6*,*,*,*,*,*,*,*">
+                                                        <Grid ColumnDefinitions="1.6*,*,*,*,*,*,*,*" ColumnSpacing="12">
                                                             <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="13" TextWrapping="Wrap"
                                                                        Foreground="{DynamicResource TextPrimaryBrush}" />
                                                             <TextBlock Grid.Column="1" Text="{Binding Wages}" FontSize="13" HorizontalAlignment="Right"
