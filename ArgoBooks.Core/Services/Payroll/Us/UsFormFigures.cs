@@ -13,8 +13,8 @@ namespace ArgoBooks.Core.Services.Payroll.Us;
 /// <summary>One state's figures in W-2 boxes 15 to 17.</summary>
 public sealed record UsW2State(string State, string EmployerStateId, decimal Wages, decimal Tax);
 
-/// <summary>One locality's figures in W-2 boxes 18 to 20.</summary>
-public sealed record UsW2Local(string Name, decimal Wages, decimal Tax);
+/// <summary>One locality's figures in W-2 boxes 18 to 20, kept apart by the area's code since two areas can share a name.</summary>
+public sealed record UsW2Local(string Name, decimal Wages, decimal Tax, string AreaId = "");
 
 /// <summary>One employee's W-2 for a year.</summary>
 public sealed record UsW2(
@@ -32,6 +32,9 @@ public sealed record UsW2(
     IReadOnlyList<UsW2Local> Locals)
 {
     public int Year { get; init; }
+
+    /// <summary>Box 14a: the state taxes withheld from pay that the states ask to see there, each with its label.</summary>
+    public IReadOnlyList<(string Label, decimal Amount)> Box14 { get; init; } = [];
 }
 
 /// <summary>An employee's W-2 as it was filed and as the pay runs give it now.</summary>
@@ -50,6 +53,8 @@ public static class UsFormFigures
     private const string StatePrefix = "state:";
     private const string UnemploymentPrefix = "sui:";
     private const string LocalPrefix = "local:";
+    private const string ProgramPrefix = "program:";
+    private const string Box14Prefix = "14a ";
     private const string IrsAgencyId = "irs";
     private const char W2BoxSeparator = '|';
     private const string ScheduleAPrefix = "A ";
@@ -130,8 +135,18 @@ public static class UsFormFigures
             var locals = taxes
                 .Where(t => t.Code.StartsWith(LocalPrefix, StringComparison.Ordinal))
                 .GroupBy(t => t.Code)
-                .Select(g => new UsW2Local(AreaName(g.Key, g, areas), g.Sum(t => t.TaxableWages), g.Sum(t => t.Employee)))
+                .Select(g => new UsW2Local(AreaName(g.Key, g, areas), g.Sum(t => t.TaxableWages), g.Sum(t => t.Employee),
+                    g.Key[LocalPrefix.Length..]))
                 .OrderBy(l => l.Name, StringComparer.Ordinal)
+                .ThenBy(l => l.AreaId, StringComparer.Ordinal)
+                .ToList();
+
+            var box14 = taxes
+                .Where(t => t.Code.StartsWith(UnemploymentPrefix, StringComparison.Ordinal) || t.Code.StartsWith(ProgramPrefix, StringComparison.Ordinal))
+                .GroupBy(t => Box14Label(t.Code))
+                .Select(g => (Label: g.Key, Amount: g.Sum(t => t.Employee)))
+                .Where(b => b.Amount != 0m)
+                .OrderBy(b => b.Label, StringComparer.Ordinal)
                 .ToList();
 
             w2s.Add(new UsW2(
@@ -144,11 +159,12 @@ public static class UsFormFigures
                 Withheld(Medicare),
                 box12.Where(c => c.Amount != 0m).ToList(),
                 employee.Us?.StatutoryEmployee == true,
-                employee.Us?.RetirementPlan == true,
+                CoveredByPlan(employee, box12),
                 states,
                 locals)
             {
                 Year = year,
+                Box14 = box14,
             });
         }
 
@@ -174,6 +190,8 @@ public static class UsFormFigures
             Add("6", w2.Box6);
             foreach (var (code, amount) in w2.Box12)
                 Add($"12 {code}", amount);
+            foreach (var (label, amount) in w2.Box14)
+                Add($"{Box14Prefix}{label}", amount);
             foreach (var state in w2.States)
             {
                 Add($"16 {state.State}", state.Wages);
@@ -181,8 +199,8 @@ public static class UsFormFigures
             }
             foreach (var local in w2.Locals)
             {
-                Add($"18 {local.Name}", local.Wages);
-                Add($"19 {local.Name}", local.Tax);
+                Add($"18 {LocalKey(local)}", local.Wages);
+                Add($"19 {LocalKey(local)}", local.Tax);
             }
         }
 
@@ -207,6 +225,7 @@ public static class UsFormFigures
 
         var current = W2s(data, year, rates);
         var setup = data.Settings.Company.UsPayroll;
+        var areas = Areas(rates, year);
         var corrections = new List<UsW2Correction>();
 
         foreach (var employeeId in filed.Figures.Keys.Select(EmployeeOf).Distinct(StringComparer.Ordinal))
@@ -226,7 +245,10 @@ public static class UsFormFigures
             if (was.Keys.Union(now.Keys).All(box => was.GetValueOrDefault(box) == now.GetValueOrDefault(box)))
                 continue;
 
-            corrections.Add(new UsW2Correction(FiledW2(employee, year, was, setup), correct ?? EmptyW2(employee, year)));
+            string LocalName(string areaId) =>
+                correct?.Locals.FirstOrDefault(l => l.AreaId == areaId)?.Name ?? areas.Find(areaId)?.Name ?? areaId;
+
+            corrections.Add(new UsW2Correction(FiledW2(employee, year, was, setup, LocalName), correct ?? EmptyW2(employee, year)));
         }
 
         return corrections.OrderBy(c => c.Correct.Employee.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
@@ -267,7 +289,8 @@ public static class UsFormFigures
     }
 
     /// <summary>A W-2 rebuilt from the boxes kept when it was filed, which is what a W-2c reports as previously reported.</summary>
-    private static UsW2 FiledW2(Employee employee, int year, Dictionary<string, decimal> boxes, UsPayrollSetup? setup)
+    private static UsW2 FiledW2(Employee employee, int year, Dictionary<string, decimal> boxes, UsPayrollSetup? setup,
+        Func<string, string> localName)
     {
         decimal Box(string box) => boxes.GetValueOrDefault(box);
 
@@ -289,20 +312,58 @@ public static class UsFormFigures
             .ToList();
 
         var locals = Named("18 ").Union(Named("19 "))
+            .Select(areaId => new UsW2Local(localName(areaId), Box($"18 {areaId}"), Box($"19 {areaId}"), areaId))
+            .OrderBy(l => l.Name, StringComparer.Ordinal)
+            .ThenBy(l => l.AreaId, StringComparer.Ordinal)
+            .ToList();
+
+        var box14 = Named(Box14Prefix)
+            .Where(label => Box($"{Box14Prefix}{label}") != 0m)
             .Order(StringComparer.Ordinal)
-            .Select(name => new UsW2Local(name, Box($"18 {name}"), Box($"19 {name}")))
+            .Select(label => (label, Box($"{Box14Prefix}{label}")))
             .ToList();
 
         return new UsW2(employee, Box("1"), Box("2"), Box("3"), Box("4"), Box("5"), Box("6"), box12,
-            employee.Us?.StatutoryEmployee == true, employee.Us?.RetirementPlan == true, states, locals)
+            employee.Us?.StatutoryEmployee == true, CoveredByPlan(employee, box12), states, locals)
         {
             Year = year,
+            Box14 = box14,
+        };
+    }
+
+    // The General Instructions for Forms W-2 and W-3 tick box 13 for anyone active in a 401(k) or SIMPLE plan, which a box 12 D or S deferral shows.
+    private static bool CoveredByPlan(Employee employee, IEnumerable<(string Code, decimal Amount)> box12) =>
+        employee.Us?.RetirementPlan == true || box12.Any(c => c.Code is "D" or "S" && c.Amount > 0m);
+
+    private static string LocalKey(UsW2Local local) => local.AreaId.Length > 0 ? local.AreaId : local.Name;
+
+    /// <summary>The box 14a label for a state tax withheld from pay, using the label a state names where its guidance gives one.</summary>
+    private static string Box14Label(string code)
+    {
+        if (code.StartsWith(UnemploymentPrefix, StringComparison.Ordinal))
+        {
+            var state = code[UnemploymentPrefix.Length..];
+
+            // NJ-WT asks for unemployment, the Supplemental Workforce Fund and the Workforce Development Partnership Fund as one amount.
+            return state == "NJ" ? "NJ UI/WF/SWF" : $"{state} SUI";
+        }
+
+        var parts = code[ProgramPrefix.Length..].Split(':', 2);
+        var (programState, program) = (parts[0], parts.Length > 1 ? parts[1] : string.Empty);
+        return (programState, program.ToUpperInvariant()) switch
+        {
+            ("CO", "FAMLI") => "FAMLI",
+            ("MA", "PFML") => "MAPFML",
+            ("ME", "PFML") => "MEPFML",
+            ("NJ", "TDI") => "NJ DI",
+            ("NY", "DBL") => "NY SDI",
+            _ => $"{programState} {program.ToUpperInvariant().Replace('-', ' ')}",
         };
     }
 
     /// <summary>A W-2 of zeros, for an employee whose pay for the year has all been taken off since filing.</summary>
     private static UsW2 EmptyW2(Employee employee, int year) =>
-        new(employee, 0m, 0m, 0m, 0m, 0m, 0m, [], employee.Us?.StatutoryEmployee == true, employee.Us?.RetirementPlan == true, [], [])
+        new(employee, 0m, 0m, 0m, 0m, 0m, 0m, [], employee.Us?.StatutoryEmployee == true, CoveredByPlan(employee, []), [], [])
         {
             Year = year,
         };

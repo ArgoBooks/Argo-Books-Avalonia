@@ -17,6 +17,7 @@ public static class W2cPdfRenderer
     private const float Line = 0.75f;
     private const float MoneyRow = 26f;
     private const string Box12Prefix = "12 ";
+    private const string Box14Prefix = "14a ";
 
     private sealed record Copy(string Name, string Purpose, bool NoticeToEmployeeFollows = false);
 
@@ -137,6 +138,7 @@ public static class W2cPdfRenderer
         string Previous(string box) => changed.FirstOrDefault(b => b.Box == box) is { } b ? AmountText(b.Previous) : string.Empty;
         string Correct(string box) => changed.FirstOrDefault(b => b.Box == box) is { } b ? AmountText(b.Correct) : string.Empty;
         var codes = changed.Where(b => b.Box.StartsWith(Box12Prefix, StringComparison.Ordinal)).ToList();
+        var other = changed.Where(b => b.Box.StartsWith(Box14Prefix, StringComparison.Ordinal)).ToList();
 
         container.Column(col =>
         {
@@ -210,8 +212,8 @@ public static class W2cPdfRenderer
 
                 form.Item().BorderTop(Line).Row(money =>
                 {
-                    money.RelativeItem().BorderRight(Line).Column(c => OddBoxes(c, "Previously reported", Previous, correction.Previous));
-                    money.RelativeItem().BorderRight(Line).Column(c => OddBoxes(c, "Correct information", Correct, correction.Correct));
+                    money.RelativeItem().BorderRight(Line).Column(c => OddBoxes(c, "Previously reported", Previous, correction.Previous, other, b => b.Previous));
+                    money.RelativeItem().BorderRight(Line).Column(c => OddBoxes(c, "Correct information", Correct, correction.Correct, other, b => b.Correct));
                     money.RelativeItem().BorderRight(Line).Column(c => EvenBoxes(c, "Previously reported", Previous, codes, b => b.Previous));
                     money.RelativeItem().Column(c => EvenBoxes(c, "Correct information", Correct, codes, b => b.Correct));
                 });
@@ -231,8 +233,9 @@ public static class W2cPdfRenderer
         });
     }
 
-    /// <summary>A column of boxes 1, 3, 5, 7, 9, 11, 13 and 14 under one heading, as the left half of the form lays them out.</summary>
-    private static void OddBoxes(ColumnDescriptor col, string heading, Func<string, string> amount, UsW2 w2)
+    /// <summary>A column of boxes 1, 3, 5, 7, 9, 11, 13 and 14 under one heading, as the left half of the form lays them out, with each changed box 14a item.</summary>
+    private static void OddBoxes(ColumnDescriptor col, string heading, Func<string, string> amount, UsW2 w2, IReadOnlyList<W2cBox> other,
+        Func<W2cBox, decimal> side)
     {
         Heading(col, heading);
         MoneyBox(col, "1  Wages, tips, other compensation", amount("1"));
@@ -251,7 +254,18 @@ public static class W2cPdfRenderer
             Tick(row.RelativeItem(), "Retirement plan", w2.RetirementPlan);
             Tick(row.RelativeItem(), "Third-party sick pay", false);
         });
-        MoneyBox(col, "14a  Other (see instructions)", string.Empty);
+        col.Item().BorderTop(Line).MinHeight(MoneyRow).PaddingHorizontal(4).PaddingVertical(2.5f).Column(c =>
+        {
+            c.Item().Text("14a  Other (see instructions)").FontSize(6.5f).FontColor(Colors.Grey.Darken2);
+            foreach (var entry in other)
+            {
+                c.Item().Row(r =>
+                {
+                    r.RelativeItem().Text(entry.Box[Box14Prefix.Length..]).FontSize(8);
+                    r.AutoItem().Text(AmountText(side(entry))).FontSize(8);
+                });
+            }
+        });
         MoneyBox(col, "14b  Treasury Tipped Occupation Code(s)", string.Empty);
     }
 
@@ -312,7 +326,7 @@ public static class W2cPdfRenderer
         ], correction);
     }
 
-    /// <summary>Boxes 18 to 20 for each locality whose figures changed.</summary>
+    /// <summary>Boxes 18 to 20 for each locality whose figures changed, kept apart by area code and named in box 20.</summary>
     private static void LocalCorrection(IContainer container, UsW2Correction correction, IReadOnlyList<W2cBox> changed)
     {
         var localities = changed
@@ -321,11 +335,15 @@ public static class W2cPdfRenderer
             .Distinct(StringComparer.Ordinal)
             .ToList();
 
+        string Name(UsW2 w2, string areaId) =>
+            w2.Locals.Concat(correction.Correct.Locals).Concat(correction.Previous.Locals)
+                .FirstOrDefault(l => l.AreaId == areaId)?.Name ?? areaId;
+
         Correction(container, "Locality Correction Information", localities,
         [
-            ("18  Local wages, tips, etc.", (_, name, side) => Changed(changed, $"18 {name}", side)),
-            ("19  Local income tax", (_, name, side) => Changed(changed, $"19 {name}", side)),
-            ("20  Locality name", (_, name, _) => name),
+            ("18  Local wages, tips, etc.", (_, areaId, side) => Changed(changed, $"18 {areaId}", side)),
+            ("19  Local income tax", (_, areaId, side) => Changed(changed, $"19 {areaId}", side)),
+            ("20  Locality name", (w2, areaId, _) => Name(w2, areaId)),
         ], correction);
     }
 

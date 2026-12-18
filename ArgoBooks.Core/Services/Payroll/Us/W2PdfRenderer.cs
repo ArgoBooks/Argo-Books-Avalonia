@@ -181,12 +181,23 @@ public static class W2PdfRenderer
                         });
                         right.Item().BorderTop(Line).Row(row =>
                         {
-                            row.RelativeItem().BorderRight(Line).Column(c => Cell(c, "14  Other", _ => { }));
-                            row.RelativeItem().Column(c =>
+                            row.RelativeItem().BorderRight(Line).Column(c => Cell(c, "14a  Other", v =>
                             {
-                                Box12(c, "12c", Box12Entry(w2, 2));
-                                c.Item().BorderTop(Line).Column(d => Box12(d, "12d", Box12Entry(w2, 3)));
-                            });
+                                foreach (var (label, amount) in w2.Box14)
+                                {
+                                    v.Item().Row(r =>
+                                    {
+                                        r.RelativeItem().Text(label).FontSize(8);
+                                        r.AutoItem().Text(Amount(amount)).FontSize(8);
+                                    });
+                                }
+                            }));
+                            row.RelativeItem().Column(c => Box12(c, "12c", Box12Entry(w2, 2)));
+                        });
+                        right.Item().BorderTop(Line).Row(row =>
+                        {
+                            row.RelativeItem().BorderRight(Line).Column(c => Cell(c, "14b  Treasury Tipped Occupation Code(s)", _ => { }));
+                            row.RelativeItem().Column(c => Box12(c, "12d", Box12Entry(w2, 3)));
                         });
                     });
                 });
