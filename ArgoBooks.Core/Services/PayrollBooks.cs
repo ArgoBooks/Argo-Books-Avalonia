@@ -45,8 +45,12 @@ public static class PayrollBooks
                 ids.Add(run.QuebecRemittanceExpenseId);
             if (run.UsRemittanceExpenseIds != null)
             {
-                foreach (var id in run.UsRemittanceExpenseIds.Values)
-                    ids.Add(id);
+                foreach (var (key, id) in run.UsRemittanceExpenseIds)
+                {
+                    // The FUTA credit reduction is in no run's cost, so its payment stays an ordinary expense.
+                    if (key != UsRemittances.FutaCreditReductionId)
+                        ids.Add(id);
+                }
             }
         }
         return ids;
@@ -91,21 +95,22 @@ public static class PayrollBooks
         }
     }
 
-    /// <summary>
-    /// What the run's US lines still owed at the end of <paramref name="date"/>: each agency's taxes until
-    /// <see cref="PayRun.UsRemittanceExpenseIds"/> records paying that agency, and the deductions taken from pay.
-    /// </summary>
+    /// <summary>What the run's US lines still owed at the end of <paramref name="date"/>: each agency's taxes and each plan's deductions and employer contributions, until <see cref="PayRun.UsRemittanceExpenseIds"/> records paying it.</summary>
     private static decimal UsOwing(CompanyData data, PayRun run, DateTime date)
     {
         var usLines = run.Lines.Select(l => l.Us).OfType<UsPayLine>().ToList();
-
-        // Deductions are owed to the retirement plan, health plan or HSA rather than to an agency, so no remittance clears them.
-        var owing = usLines.Sum(us => us.Deductions.Sum(d => d.Amount));
+        var owing = 0m;
 
         foreach (var agency in usLines.SelectMany(us => us.Taxes).GroupBy(UsRemittances.KeyOf))
         {
             if (!IsUsRemitted(data, run, agency.Key, date))
                 owing += agency.Sum(t => t.Employee + t.Employer);
+        }
+
+        foreach (var plan in usLines.SelectMany(UsRemittances.PlanAmounts).GroupBy(p => p.Key))
+        {
+            if (!IsUsRemitted(data, run, plan.Key, date))
+                owing += plan.Sum(p => p.Amount);
         }
         return owing;
     }

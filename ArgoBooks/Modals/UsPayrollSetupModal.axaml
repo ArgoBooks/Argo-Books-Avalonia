@@ -97,6 +97,26 @@
                                                             <ComboBox ItemsSource="{Binding Frequencies}" SelectedIndex="{Binding FrequencyIndex, Mode=TwoWay}"
                                                                       Classes="form-combobox" HorizontalAlignment="Stretch" />
                                                         </StackPanel>
+                                                        <ItemsControl ItemsSource="{Binding Programs}" IsVisible="{Binding HasPrograms}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate DataType="vm:UsProgramSetupRow">
+                                                                    <Grid ColumnDefinitions="*,12,*" Margin="0,0,0,10">
+                                                                        <StackPanel Grid.Column="0" Spacing="6" IsVisible="{Binding ShowAmount}">
+                                                                            <TextBlock Text="{Binding Name}" FontSize="12" TextWrapping="Wrap"
+                                                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                            <TextBox Text="{Binding Amount, Mode=TwoWay}" Classes="form-input"
+                                                                                     PlaceholderText="{loc:Loc 'Employee amount each pay'}" MaxLength="12" />
+                                                                        </StackPanel>
+                                                                        <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding ShowRate}">
+                                                                            <TextBlock Text="{Binding Name}" FontSize="12" TextWrapping="Wrap"
+                                                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                            <TextBox Text="{Binding Rate, Mode=TwoWay}" Classes="form-input"
+                                                                                     PlaceholderText="{loc:Loc 'Your employer rate %'}" MaxLength="8" />
+                                                                        </StackPanel>
+                                                                    </Grid>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
                                                     </StackPanel>
                                                 </Border>
                                             </DataTemplate>
