@@ -135,9 +135,11 @@ public class LaWithholdingTests
 
         Assert.True(la.HasIncomeTax);
         Assert.False(la.CarriedForward);
-        // No official unemployment document is on file, so the owner enters the base and rate in setup.
-        Assert.Equal(0m, la.Unemployment.WageBase);
+        // LWC 2026 rate table: wage base 7,000. The new employer rate is per industry, so the owner enters it from the LWC notice.
+        Assert.Equal(7000m, la.Unemployment.WageBase);
         Assert.Equal(0m, la.Unemployment.NewEmployerRate);
+        // LWC employer taxes FAQ: due the last day of the month after each quarter.
+        Assert.Equal("lastDayOfMonthAfterQuarter", la.Unemployment.Due.Rule);
         Assert.Empty(la.Programs);
         Assert.Equal(20, la.NewHire.Days);
         Assert.Equal(3, la.Deposits.Count);
@@ -149,6 +151,8 @@ public class LaWithholdingTests
         UsStateRates la = UsTestEditions.Load("2027-01").StateFor("LA", new DateTime(2027, 2, 1))!;
 
         Assert.True(la.CarriedForward);
+        // LWC rate page: the 2027 wage base is 7,000.
+        Assert.Equal(7000m, la.Unemployment.WageBase);
         Assert.Equal(13.98m, new LaWithholding().Withhold(new UsStateWithholdingInput(la, 700m, 0m, 52, new DateTime(2027, 2, 1),
             Form("1"), new UsW4(), 0m, 0m, 0m, 0m, true, "LA")));
     }
@@ -156,7 +160,7 @@ public class LaWithholdingTests
     [Fact]
     public void ThroughTheEngine_StateIncomeTaxUnemploymentAndNoPrograms()
     {
-        // Biweekly 2,000, code 1: income tax 46.50 (above). SUI has no filed base or rate, so it adds nothing.
+        // Biweekly 2,000, code 1: income tax 46.50 (above). SUI base 7,000 with 6,800 paid: 200 taxable; the new employer rate is 0 until the owner enters the LWC notice rate, so the tax is 200 x 0 = 0.
         // Social Security 2,000 x 6.2% = 124.00, Medicare 2,000 x 1.45% = 29.00.
         Employee employee = UsEngineTestData.Employee("LA", us: new UsEmployee { StateForm = Form("1") });
         employee.EarlierThisYear = new EarlierThisYear
@@ -175,7 +179,9 @@ public class LaWithholdingTests
         UsTaxLine state = Assert.Single(result.Taxes, t => t.Code == "state:LA");
         Assert.Equal(46.50m, state.Employee);
         Assert.Equal(2000m, state.TaxableWages);
-        Assert.All(result.Taxes.Where(t => t.Code == "sui:LA"), t => Assert.Equal(0m, t.Employer));
+        UsTaxLine sui = Assert.Single(result.Taxes, t => t.Code == "sui:LA");
+        Assert.Equal(200m, sui.TaxableWages);
+        Assert.Equal(0m, sui.Employer);
         Assert.Equal(124.00m, Assert.Single(result.Taxes, t => t.Code == "social-security").Employee);
         Assert.Equal(29.00m, Assert.Single(result.Taxes, t => t.Code == "medicare").Employee);
         Assert.DoesNotContain(result.Taxes, t => t.Code.StartsWith("program:", StringComparison.Ordinal));

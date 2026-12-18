@@ -41,7 +41,7 @@
     }
   ],
   "unemployment": {
-    "wageBase": 0,
+    "wageBase": 7000,
     "newEmployerRate": 0,
     "employeeRate": 0,
     "employeeWageBase": 0,
@@ -88,6 +88,21 @@
       "title": "Louisiana Directory of New Hires",
       "edition": "web page",
       "url": "https://www.la-newhire.com"
+    },
+    {
+          "title": "Louisiana Workforce Commission, 2026 Unemployment Insurance Contribution Rate Table (2026 wage base $7,000)",
+          "edition": "2026",
+          "url": "https://www.laworks.net/unemploymentinsurance/ui_lainsurancetaxrates.asp"
+    },
+    {
+          "title": "Louisiana Workforce Commission, Unemployment Insurance Tax Rates page (states the 2027 wage base is $7,000; new employer rate is the weighted average for the industrial classification)",
+          "edition": "web page, read 2026-12-18",
+          "url": "https://www.laworks.net/unemploymentinsurance/ui_lainsurancetaxrates.asp"
+    },
+    {
+          "title": "Louisiana Workforce Commission, Employer Taxes FAQ (taxes due the last day of the month after each quarter)",
+          "edition": "web page, read 2026-12-18",
+          "url": "https://www.laworks.net/FAQs/FAQ_UI_EmployerTaxes.asp"
     }
   ],
   "effectiveFrom": "2027-01-01"
