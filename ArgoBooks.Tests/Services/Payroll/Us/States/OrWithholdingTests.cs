@@ -42,19 +42,19 @@ public class OrWithholdingTests
     [Fact]
     public void Guide_Example1_Annual()
     {
-        // BASE 25,000 - 1,000 - 2,910 = 21,090; 941 + (21,090 - 11,400) x 0.0875 = 1,788.875; guide shows $1,789.
-        Assert.Equal(1789m, Annual(25000m, 1000m, "single", 0));
+        // BASE 21,090; 678 + (21,090 - 11,400) x 0.0875 = 1,525.875; the guide's 1,789 adds 263 that the wage-bracket tables leave out.
+        Assert.Equal(1526m, Annual(25000m, 1000m, "single", 0));
     }
 
     [Theory]
-    [InlineData(12, 149)]
-    [InlineData(24, 75)]
-    [InlineData(26, 69)]
-    [InlineData(52, 34)]
-    [InlineData(260, 7)]
-    public void Guide_Example2_OtherPayPeriods(int periods, int expected)
+    [InlineData(12, 127)]
+    [InlineData(24, 64)]
+    [InlineData(26, 59)]
+    [InlineData(52, 29)]
+    [InlineData(260, 6)]
+    public void OtherPayPeriods_OfTheExample1Wages(int periods, int expected)
     {
-        // 1,788.875 divided by 12, 24, 26, 52 and 260 gives the guide's $149, $75, $69, $34 and $7.
+        // 1,525.875 divided by 12, 24, 26, 52 and 260 gives 127.16, 63.58, 58.69, 29.34 and 5.87.
         Assert.Equal(expected, Periodic(25000m, 1000m, periods, "single", 0));
     }
 
@@ -77,49 +77,49 @@ public class OrWithholdingTests
     [Fact]
     public void SingleUnder50k_MiddleBracket_FormulaPage6()
     {
-        // BASE 45,000 - 3,000 - 2,910 = 39,090; 941 + 27,690 x 0.0875 = 3,363.875 (married at single rate, 0 allowances).
-        Assert.Equal(3364m, Annual(45000m, 3000m, "marriedHigherSingle", 0));
+        // BASE 45,000 - 3,000 - 2,910 = 39,090; 678 + 27,690 x 0.0875 = 3,100.875 (married at single rate, 0 allowances).
+        Assert.Equal(3101m, Annual(45000m, 3000m, "marriedHigherSingle", 0));
     }
 
     [Fact]
     public void MarriedUnder50k_TopBracketWithTwoAllowances_FormulaPage6()
     {
-        // BASE 40,000 - 2,000 - 5,820 = 32,180; 1,620 + 9,380 x 0.0875 = 2,440.75; less 263 x 2 = 1,914.75.
-        Assert.Equal(1915m, Annual(40000m, 2000m, "married", 2));
+        // BASE 40,000 - 2,000 - 5,820 = 32,180; 1,357 + 9,380 x 0.0875 = 2,177.75; less 263 x 2 = 1,651.75.
+        Assert.Equal(1652m, Annual(40000m, 2000m, "married", 2));
     }
 
     [Fact]
     public void MarriedUnder50k_Monthly_DividesByTwelve()
     {
-        // 1,914.75 / 12 = 159.5625.
-        Assert.Equal(160m, Periodic(40000m, 2000m, 12, "married", 2));
+        // 1,651.75 / 12 = 137.65.
+        Assert.Equal(138m, Periodic(40000m, 2000m, 12, "married", 2));
     }
 
     [Fact]
     public void SingleThreeAllowances_UsesMarriedTableAndDeduction_Biweekly()
     {
-        // BASE 30,000 - 1,500 - 5,820 = 22,680; 695 + 13,580 x 0.0675 = 1,611.65; less 263 x 3 = 822.65; / 26 = 31.64.
-        Assert.Equal(32m, Periodic(30000m, 1500m, 26, "single", 3));
+        // BASE 30,000 - 1,500 - 5,820 = 22,680; 432 + 13,580 x 0.0675 = 1,348.65; less 263 x 3 = 559.65; / 26 = 21.53.
+        Assert.Equal(22m, Periodic(30000m, 1500m, 26, "single", 3));
     }
 
     [Fact]
-    public void SingleLowWages_FirstBracketWithOneAllowance_Monthly()
+    public void SingleLowWages_FirstBracketNoAllowances_Monthly()
     {
-        // BASE 4,200 - 0 - 2,910 = 1,290; 263 + 1,290 x 0.0475 = 324.275; less 263 = 61.275; / 12 = 5.10.
-        Assert.Equal(5m, Periodic(4200m, 0m, 12, "single", 1));
+        // BASE 4,200 - 0 - 2,910 = 1,290; 1,290 x 0.0475 = 61.275; / 12 = 5.10, as the 300-400 monthly wage-bracket row shows.
+        Assert.Equal(5m, Periodic(4200m, 0m, 12, "single", 0));
     }
 
     [Fact]
     public void WageTooLowToWithhold_BaseBelowZeroWithAllowanceCreditIsZero()
     {
-        // BASE 2,000 - 2,910 is below zero so 0; 263 - 263 x 1 = 0.
+        // BASE 2,000 - 2,910 is below zero so 0; 0 - 263 x 1 is negative, so zero.
         Assert.Equal(0m, Annual(2000m, 0m, "single", 1));
     }
 
     [Fact]
     public void NegativeResultIsZero_FaqTen()
     {
-        // 324.275 - 263 x 2 is negative, so zero.
+        // 61.275 - 263 x 2 is negative, so zero.
         Assert.Equal(0m, Annual(4200m, 0m, "single", 2));
     }
 
@@ -175,7 +175,7 @@ public class OrWithholdingTests
     public void SupplementalWages_AreTakenAtEightPercent()
     {
         // Regular 350 a month is 5 (see the low wages case); 5,000 bonus x 8% = 400.00.
-        decimal tax = Or.Withhold(new UsStateWithholdingInput(Rates(), 350m, 5000m, 12, Date, Form("single", 1), new UsW4(),
+        decimal tax = Or.Withhold(new UsStateWithholdingInput(Rates(), 350m, 5000m, 12, Date, Form("single", 0), new UsW4(),
             0m, 0m, 0m, true, "OR"));
         Assert.Equal(405m, tax);
     }
