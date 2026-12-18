@@ -32,7 +32,7 @@ public class ScWithholdingTests
         }
 
         return new ScWithholding().Withhold(new UsStateWithholdingInput(
-            rates, wages, supplemental, periods, date, form, new UsW4(), 0m, 0m, 0m, true, "SC"));
+            rates, wages, supplemental, periods, date, form, new UsW4(), 0m, 0m, 0m, 0m, true, "SC"));
     }
 
     [Fact]

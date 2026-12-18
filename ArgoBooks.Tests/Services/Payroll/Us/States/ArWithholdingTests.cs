@@ -30,7 +30,7 @@ public class ArWithholdingTests
 
     private static decimal Withhold(decimal wages, int periods, UsStateForm form, decimal supplemental = 0m) =>
         Ar.Withhold(new UsStateWithholdingInput(Rates(), wages, supplemental, periods, new DateTime(2026, 7, 15), form,
-            new UsW4(), 0m, 0m, 0m, true, "AR"));
+            new UsW4(), 0m, 0m, 0m, 0m, true, "AR"));
 
     private static decimal Cents(double value) => decimal.Parse(value.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture), System.Globalization.CultureInfo.InvariantCulture);
 
@@ -168,7 +168,7 @@ public class ArWithholdingTests
         UsStateRates ar = UsTestEditions.Load("2027-01").StateFor("AR", new DateTime(2027, 1, 15))!;
         Assert.True(ar.CarriedForward);
         Assert.Equal(36.50m, Ar.Withhold(new UsStateWithholdingInput(ar, 2127m, 0m, 12, new DateTime(2027, 1, 15), Form(2),
-            new UsW4(), 0m, 0m, 0m, true, "AR")));
+            new UsW4(), 0m, 0m, 0m, 0m, true, "AR")));
     }
 
     [Fact]

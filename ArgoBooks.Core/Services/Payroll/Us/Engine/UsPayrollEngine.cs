@@ -51,10 +51,13 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
         UsWages federalWages = Wages(UsTaxKind.Federal);
 
         // Publication 15-A: no federal income tax is withheld from a statutory employee's wages, which still count for W-2 box 1.
-        decimal federalTax = us.StatutoryEmployee
+        decimal federalRegularTax = us.StatutoryEmployee
             ? 0m
-            : UsFederalWithholding.IncomeTax(rates.Federal, us.W4, federalWages.Regular, periods, us.NonresidentAlien)
-              + UsFederalWithholding.Supplemental(rates.Federal, federalWages.Supplemental, yearToDate.Supplemental, us.W4.Exempt);
+            : UsFederalWithholding.IncomeTax(rates.Federal, us.W4, federalWages.Regular, periods, us.NonresidentAlien);
+        decimal federalSupplementalTax = us.StatutoryEmployee
+            ? 0m
+            : UsFederalWithholding.Supplemental(rates.Federal, federalWages.Supplemental, yearToDate.Supplemental, us.W4.Exempt);
+        decimal federalTax = federalRegularTax + federalSupplementalTax;
         taxes.Add(Federal(UsTaxCodes.Federal, "Federal income tax", federalTax, 0m, federalWages.Total));
 
         if (!us.ExemptFromSocialSecurityAndMedicare)
@@ -89,7 +92,7 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
             IUsStateWithholding withholding = Implemented(work);
             UsWages wages = Wages(UsTaxKind.State, workRates);
             string livesIn = home.Length == 0 ? work : home;
-            workTax = Withhold(withholding, workRates, wages, us.StateForm, livesIn, us, federalTax, yearToDate, periods, payDate);
+            workTax = Withhold(withholding, workRates, wages, us.StateForm, livesIn, us, federalTax, federalRegularTax, yearToDate, periods, payDate);
             stateTax[work] = workTax;
             taxes.Add(StateLine(workRates, us.StateForm, workTax, wages.Total));
         }
@@ -99,7 +102,7 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
             IUsStateWithholding withholding = Implemented(home);
             UsWages wages = Wages(UsTaxKind.State, homeRates);
             UsStateForm form = us.HomeStateForm ?? new UsStateForm();
-            decimal homeTax = Withhold(withholding, homeRates, wages, form, home, us, federalTax, yearToDate, periods, payDate);
+            decimal homeTax = Withhold(withholding, homeRates, wages, form, home, us, federalTax, federalRegularTax, yearToDate, periods, payDate);
             if (residentCredit)
             {
                 homeTax = Math.Max(0m, homeTax - workTax);
@@ -170,7 +173,7 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
     }
 
     private static decimal Withhold(IUsStateWithholding withholding, UsStateRates rates, UsWages wages, UsStateForm form, string homeState,
-        UsEmployee us, decimal federalTax, UsYearToDate yearToDate, int periods, DateTime payDate)
+        UsEmployee us, decimal federalTax, decimal federalRegularTax, UsYearToDate yearToDate, int periods, DateTime payDate)
     {
         string state = UsTaxCodes.Normalize(rates.State);
         if (form.Exempt)
@@ -179,7 +182,7 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
         }
 
         return withholding.Withhold(new UsStateWithholdingInput(
-            rates, wages.Regular, wages.Supplemental, periods, payDate, form, us.W4, federalTax,
+            rates, wages.Regular, wages.Supplemental, periods, payDate, form, us.W4, federalTax, federalRegularTax,
             yearToDate.WagesFor(UsTaxCodes.State(state)), yearToDate.Supplemental, homeState == state, homeState));
     }
 

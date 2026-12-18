@@ -21,7 +21,7 @@ public class NmWithholdingTests
         decimal supplemental = 0m, string edition = "2026-07") =>
         Nm.Withhold(new UsStateWithholdingInput(
             Rates(edition), wages, supplemental, periods, new DateTime(edition == "2026-07" ? 2026 : 2027, edition == "2026-07" ? 7 : 1, 15),
-            new UsStateForm(), new UsW4 { FilingStatus = status }, 0m, 0m, 0m, true, "NM"));
+            new UsStateForm(), new UsW4 { FilingStatus = status }, 0m, 0m, 0m, 0m, true, "NM"));
 
     [Fact]
     public void IsImplemented_AndReadsTheFederalW4()

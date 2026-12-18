@@ -37,7 +37,7 @@ public class MoWithholdingTests
     private static decimal Tax(decimal wages, int periods, string? status = null, decimal supplemental = 0m, decimal reduced = 0m,
         string edition = "2026-07") =>
         Mo.Withhold(new UsStateWithholdingInput(Rates(edition), wages, supplemental, periods, new DateTime(2026, 8, 1),
-            Form(status, reduced), new UsW4(), 0m, 0m, 0m, true, "MO"));
+            Form(status, reduced), new UsW4(), 0m, 0m, 0m, 0m, true, "MO"));
 
     #region The guide's worked examples
 

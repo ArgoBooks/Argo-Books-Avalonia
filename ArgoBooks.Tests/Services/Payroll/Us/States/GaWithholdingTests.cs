@@ -29,7 +29,7 @@ public class GaWithholdingTests
 
     private static decimal Withhold(UsStateForm form, decimal wages, int periods, decimal supplemental = 0m) =>
         Ga.Withhold(new UsStateWithholdingInput(Rates(), wages, supplemental, periods, new DateTime(2026, 7, 15), form,
-            new UsW4(), 0m, 0m, 0m, true, "GA"));
+            new UsW4(), 0m, 0m, 0m, 0m, true, "GA"));
 
     [Fact]
     public void GuideExample1_MarriedOneWorking_SemiMonthly_OneDependent()

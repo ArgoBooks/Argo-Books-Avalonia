@@ -24,7 +24,7 @@ public class KsWithholdingTests
 
     private static decimal Tax(decimal wages, int periods, string status, int allowances, decimal supplemental = 0m, UsStateForm? form = null) =>
         Ks.Withhold(new UsStateWithholdingInput(Rates(), wages, supplemental, periods, PayDate, form ?? Form(status, allowances),
-            new UsW4(), 0m, 0m, 0m, true, "KS"));
+            new UsW4(), 0m, 0m, 0m, 0m, true, "KS"));
 
     [Fact]
     public void Guide_Esmeralda_MarriedSemiMonthly2000ThreeAllowances_Is41()

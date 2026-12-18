@@ -25,7 +25,7 @@ public class NyWithholdingTests
     private static decimal Withhold(decimal wages, int periods, UsStateForm form, decimal supplemental = 0m, string edition = "2026-07") =>
         Ny.Withhold(new UsStateWithholdingInput(
             UsTestEditions.Load(edition).StateFor("NY", PayDate)!, wages, supplemental, periods, PayDate, form,
-            new UsW4(), 0m, 0m, 0m, true, "NY"));
+            new UsW4(), 0m, 0m, 0m, 0m, true, "NY"));
 
     [Theory]
     [InlineData("Single example 1, weekly 400, 3 exemptions: net 199.95, table II-A line 2: 36.95 x .044 = 1.63 + 6.38", "single", 3, 52, "400", "8.01")]

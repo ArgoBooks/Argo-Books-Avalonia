@@ -25,11 +25,11 @@ public class OrWithholdingTests
 
     private static decimal Annual(decimal wages, decimal federal, string status, int allowances, decimal supplemental = 0m) =>
         Or.Withhold(new UsStateWithholdingInput(Rates(), wages, supplemental, 1, Date, Form(status, allowances), new UsW4(),
-            federal, 0m, 0m, true, "OR"));
+            federal, federal, 0m, 0m, true, "OR"));
 
     private static decimal Periodic(decimal annualWages, decimal annualFederal, int periods, string status, int allowances) =>
         Or.Withhold(new UsStateWithholdingInput(Rates(), annualWages / periods, 0m, periods, Date, Form(status, allowances), new UsW4(),
-            annualFederal / periods, 0m, 0m, true, "OR"));
+            annualFederal / periods, annualFederal / periods, 0m, 0m, true, "OR"));
 
     [Fact]
     public void IsImplementedAndDrawsTheOrW4()
@@ -56,6 +56,17 @@ public class OrWithholdingTests
     {
         // 1,525.875 divided by 12, 24, 26, 52 and 260 gives 127.16, 63.58, 58.69, 29.34 and 5.87.
         Assert.Equal(expected, Periodic(25000m, 1000m, periods, "single", 0));
+    }
+
+    [Fact]
+    public void BonusPay_SubtractsTheFederalTaxOnTheRegularWagesOnly_FormulaStep2()
+    {
+        // The federal tax is 1,000 on the 25,000 regular wages plus 22% x 5,000 = 1,100 on the bonus, 2,100 in all.
+        // Regular part is Guide_Example1_Annual, 1,526; bonus 5,000 x 8% = 400.00.
+        decimal tax = Or.Withhold(new UsStateWithholdingInput(Rates(), 25000m, 5000m, 1, Date, Form("single", 0), new UsW4(),
+            2100m, 1000m, 0m, 0m, true, "OR"));
+
+        Assert.Equal(1926m, tax);
     }
 
     [Fact]
@@ -176,7 +187,7 @@ public class OrWithholdingTests
     {
         // Regular 350 a month is 5 (see the low wages case); 5,000 bonus x 8% = 400.00.
         decimal tax = Or.Withhold(new UsStateWithholdingInput(Rates(), 350m, 5000m, 12, Date, Form("single", 0), new UsW4(),
-            0m, 0m, 0m, true, "OR"));
+            0m, 0m, 0m, 0m, true, "OR"));
         Assert.Equal(405m, tax);
     }
 

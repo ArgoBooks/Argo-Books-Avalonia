@@ -25,7 +25,7 @@ public class NcWithholdingTests
 
     private static decimal Tax(decimal wages, int periods, string status, int allowances, decimal supplemental = 0m) =>
         new NcWithholding().Withhold(new UsStateWithholdingInput(Rates, wages, supplemental, periods, new DateTime(2026, 7, 15),
-            Form(status, allowances), new UsW4(), 0m, 0m, 0m, true, "NC"));
+            Form(status, allowances), new UsW4(), 0m, 0m, 0m, 0m, true, "NC"));
 
     [Fact]
     public void GuideExample_WeeklyPercentage_450Single2Allowances_Is4()
@@ -95,7 +95,7 @@ public class NcWithholdingTests
     {
         // NC-4 instructions: no certificate means single, no allowances. 450 - 245.19 = 204.81; x .0409 = 8.38 -> 8.
         decimal tax = new NcWithholding().Withhold(new UsStateWithholdingInput(Rates, 450m, 0m, 52, new DateTime(2026, 7, 15),
-            new UsStateForm(), new UsW4(), 0m, 0m, 0m, true, "NC"));
+            new UsStateForm(), new UsW4(), 0m, 0m, 0m, 0m, true, "NC"));
         Assert.Equal(8m, tax);
     }
 

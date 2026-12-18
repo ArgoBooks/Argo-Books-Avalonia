@@ -38,7 +38,7 @@ public class CoWithholdingTests
 
     private static decimal Withhold(string edition, UsStateForm form, decimal wages, int periods, UsW4? w4 = null, decimal supplemental = 0m) =>
         Co.Withhold(new UsStateWithholdingInput(Rates(edition), wages, supplemental, periods, new DateTime(2026, 7, 15), form,
-            w4 ?? W4(), 0m, 0m, 0m, true, "CO"));
+            w4 ?? W4(), 0m, 0m, 0m, 0m, true, "CO"));
 
     private static decimal W26(UsStateForm form, decimal wages, int periods, UsW4? w4 = null, decimal supplemental = 0m) =>
         Withhold("2026-07", form, wages, periods, w4, supplemental);

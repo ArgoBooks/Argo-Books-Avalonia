@@ -10,6 +10,7 @@ namespace ArgoBooks.Core.Services.Payroll.Us.States;
 /// <param name="Form">The employee's certificate for this state: the work state's form, or the home state's when the home state withholds.</param>
 /// <param name="FederalW4">The federal W-4, for states that read it.</param>
 /// <param name="FederalWithholding">The federal income tax withheld this period, regular and supplemental, for states that let it be deducted.</param>
+/// <param name="FederalRegularWithholding">The federal income tax withheld this period on regular wages only, for states that deduct the federal tax on the wages their formula taxes.</param>
 /// <param name="YearToDateWages">This state's taxable wages earlier in the year, without this pay.</param>
 /// <param name="YearToDateSupplemental">Bonuses paid earlier in the year, without this pay.</param>
 /// <param name="IsResident">True when the employee lives in this state.</param>
@@ -23,6 +24,7 @@ public record UsStateWithholdingInput(
     UsStateForm Form,
     UsW4 FederalW4,
     decimal FederalWithholding,
+    decimal FederalRegularWithholding,
     decimal YearToDateWages,
     decimal YearToDateSupplemental,
     bool IsResident,

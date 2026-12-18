@@ -23,7 +23,7 @@ public class MiWithholdingTests
 
     private static decimal Tax(decimal wages, int periods, int exemptions, decimal bonus = 0m, bool resident = true, string home = "MI") =>
         new MiWithholding().Withhold(new UsStateWithholdingInput(Rates, wages, bonus, periods, new DateTime(2026, 7, 15),
-            Form(exemptions), new UsW4(), 0m, 0m, 0m, resident, home));
+            Form(exemptions), new UsW4(), 0m, 0m, 0m, 0m, resident, home));
 
     [Fact]
     public void Implemented() => Assert.True(new MiWithholding().IsImplemented);

@@ -27,7 +27,7 @@ public class NjWithholdingTests
             form.Fields["rateTable"] = letter;
         }
 
-        return Nj.Withhold(new UsStateWithholdingInput(Rates, wages, bonus, periods, PayDate, form, new UsW4(), 0m, 0m, 0m, true, "NJ"));
+        return Nj.Withhold(new UsStateWithholdingInput(Rates, wages, bonus, periods, PayDate, form, new UsW4(), 0m, 0m, 0m, 0m, true, "NJ"));
     }
 
     [Fact]

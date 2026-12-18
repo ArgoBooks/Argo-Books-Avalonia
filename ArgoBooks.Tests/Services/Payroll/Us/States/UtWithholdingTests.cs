@@ -21,7 +21,7 @@ public class UtWithholdingTests
     private static decimal Withhold(decimal wages, int periods, UsFilingStatus status, decimal supplemental = 0m, UsStateForm? form = null) =>
         new UtWithholding().Withhold(new UsStateWithholdingInput(
             Rates(), wages, supplemental, periods, Date, form ?? new UsStateForm(),
-            new UsW4 { FilingStatus = status }, 0m, 0m, 0m, true, "UT"));
+            new UsW4 { FilingStatus = status }, 0m, 0m, 0m, 0m, true, "UT"));
 
     private const UsFilingStatus Single = UsFilingStatus.SingleOrMarriedSeparately;
     private const UsFilingStatus Married = UsFilingStatus.MarriedJointly;
@@ -159,7 +159,7 @@ public class UtWithholdingTests
     {
         UsStateRates ut = UsTestEditions.Load("2027-01").StateFor("UT", new DateTime(2027, 1, 15))!;
         decimal tax = new UtWithholding().Withhold(new UsStateWithholdingInput(
-            ut, 2600m, 0m, 26, new DateTime(2027, 1, 15), new UsStateForm(), new UsW4(), 0m, 0m, 0m, true, "UT"));
+            ut, 2600m, 0m, 26, new DateTime(2027, 1, 15), new UsStateForm(), new UsW4(), 0m, 0m, 0m, 0m, true, "UT"));
         Assert.Equal(116m, tax);
     }
 

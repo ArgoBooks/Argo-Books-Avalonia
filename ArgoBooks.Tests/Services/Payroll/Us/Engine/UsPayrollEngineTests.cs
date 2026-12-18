@@ -249,6 +249,23 @@ public class UsPayrollEngineTests
     }
 
     [Fact]
+    public void TheStateGetsTheFederalTaxOnRegularWagesWithoutTheBonusTax()
+    {
+        // The bonus's federal tax is 1,000 x 22% = 220.00; the regular wages' federal tax is what the same pay without a bonus withholds.
+        var nj = new FakeStateWithholding("NJ", 0.02m);
+        var engine = new UsPayrollEngine(new FakeStates(nj), new FakeLocals());
+        UsPayrollRateTable rates = Edition(State("NJ"));
+
+        UsPayResult withoutBonus = engine.Calculate(Input(Employee(), rates, 1000m));
+        decimal regularOnly = Tax(withoutBonus, "federal").Employee;
+        UsPayResult withBonus = engine.Calculate(Input(Employee(), rates, 1000m, bonus: 1000m));
+
+        Assert.Equal(regularOnly + 220.00m, Tax(withBonus, "federal").Employee);
+        Assert.Equal(regularOnly + 220.00m, nj.Last!.FederalWithholding);
+        Assert.Equal(regularOnly, nj.Last.FederalRegularWithholding);
+    }
+
+    [Fact]
     public void AnExemptW4WithholdsNoFederalTaxButKeepsTheWages()
     {
         Employee employee = Employee(us: new UsEmployee { W4 = new UsW4 { Exempt = true } });

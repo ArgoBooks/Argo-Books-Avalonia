@@ -25,7 +25,7 @@ public class MeWithholdingTests
         }
 
         form.Fields[UsStateForm.AllowancesKey] = allowances.ToString();
-        return new UsStateWithholdingInput(rates, wages, bonus, periods, date, form, new UsW4(), 0m, 0m, 0m, true, "ME");
+        return new UsStateWithholdingInput(rates, wages, bonus, periods, date, form, new UsW4(), 0m, 0m, 0m, 0m, true, "ME");
     }
 
     [Fact]

@@ -65,7 +65,7 @@ public sealed class AlWithholding : IUsStateWithholding
         decimal dependents = Math.Max(0, (int)input.Form.Number("dependents")) * dependentAmount;
 
         decimal taxable = grossIncome - StandardDeduction(schedule, grossIncome)
-            - Math.Max(0m, input.FederalWithholding) * periods - exemption - dependents;
+            - Math.Max(0m, input.FederalRegularWithholding) * periods - exemption - dependents;
         if (taxable <= 0m)
         {
             return 0m;

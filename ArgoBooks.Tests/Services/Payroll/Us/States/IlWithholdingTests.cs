@@ -23,7 +23,7 @@ public class IlWithholdingTests
         form.Fields[UsStateForm.AllowancesKey] = line1.ToString();
         form.Fields["additionalAllowances"] = line2.ToString();
         return new IlWithholding().Withhold(new UsStateWithholdingInput(
-            Rates(), wages, supplemental, periods, Date, form, new UsW4(), 0m, 0m, 0m, true, "IL"));
+            Rates(), wages, supplemental, periods, Date, form, new UsW4(), 0m, 0m, 0m, 0m, true, "IL"));
     }
 
     [Fact]
@@ -105,7 +105,7 @@ public class IlWithholdingTests
     {
         // Without a filed IL-W-4 no exemption is allowed: 1,000 x .0495 = 49.50.
         decimal tax = new IlWithholding().Withhold(new UsStateWithholdingInput(
-            Rates(), 1000m, 0m, 52, Date, new UsStateForm(), new UsW4(), 0m, 0m, 0m, true, "IL"));
+            Rates(), 1000m, 0m, 52, Date, new UsStateForm(), new UsW4(), 0m, 0m, 0m, 0m, true, "IL"));
         Assert.Equal(49.50m, tax);
     }
 

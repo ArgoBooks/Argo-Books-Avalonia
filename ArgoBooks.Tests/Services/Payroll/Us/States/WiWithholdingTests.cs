@@ -24,7 +24,7 @@ public class WiWithholdingTests
 
     private static decimal Tax(decimal wages, int periods, string status, int exemptions, decimal bonus = 0m) =>
         new WiWithholding().Withhold(new UsStateWithholdingInput(Rates, wages, bonus, periods, new DateTime(2026, 7, 15),
-            Form(status, exemptions), new UsW4(), 0m, 0m, 0m, true, "WI"));
+            Form(status, exemptions), new UsW4(), 0m, 0m, 0m, 0m, true, "WI"));
 
     [Fact]
     public void Implemented() => Assert.True(new WiWithholding().IsImplemented);
@@ -86,7 +86,7 @@ public class WiWithholdingTests
     {
         // Weekly 500, single, 0 exemptions: 26,000 - 5,715.60 = 20,284.40; 451.70 + 4.65% x 7,524.40 = 801.58; / 52 = 15.415, which rounds up to 15.42
         decimal tax = new WiWithholding().Withhold(new UsStateWithholdingInput(Rates, 500m, 0m, 52, new DateTime(2026, 7, 15),
-            new UsStateForm(), new UsW4(), 0m, 0m, 0m, true, "WI"));
+            new UsStateForm(), new UsW4(), 0m, 0m, 0m, 0m, true, "WI"));
         Assert.Equal(15.42m, tax);
     }
 

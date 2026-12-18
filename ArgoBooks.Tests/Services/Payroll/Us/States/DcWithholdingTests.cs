@@ -34,7 +34,7 @@ public class DcWithholdingTests
         }
 
         return new DcWithholding().Withhold(new UsStateWithholdingInput(
-            Rates(), wages, supplemental, periods, PayDate, form, new UsW4(), 0m, 0m, 0m, resident, homeState));
+            Rates(), wages, supplemental, periods, PayDate, form, new UsW4(), 0m, 0m, 0m, 0m, resident, homeState));
     }
 
     [Fact]
@@ -128,7 +128,7 @@ public class DcWithholdingTests
     public void MissingCertificate_IsZeroAllowances()
     {
         // FR-230: without a D-4 the employer withholds as if no allowances were claimed (weekly 1,000: 57.31).
-        var input = new UsStateWithholdingInput(Rates(), 1000m, 0m, 52, PayDate, new UsStateForm(), new UsW4(), 0m, 0m, 0m, true, "DC");
+        var input = new UsStateWithholdingInput(Rates(), 1000m, 0m, 52, PayDate, new UsStateForm(), new UsW4(), 0m, 0m, 0m, 0m, true, "DC");
         Assert.Equal(57.31m, new DcWithholding().Withhold(input));
     }
 
@@ -144,7 +144,7 @@ public class DcWithholdingTests
     {
         UsStateRates rates = UsTestEditions.Load("2027-01").StateFor("DC", new DateTime(2027, 1, 15))!;
         Assert.True(rates.CarriedForward);
-        var input = new UsStateWithholdingInput(rates, 1000m, 0m, 52, new DateTime(2027, 1, 15), new UsStateForm(), new UsW4(), 0m, 0m, 0m, true, "DC");
+        var input = new UsStateWithholdingInput(rates, 1000m, 0m, 52, new DateTime(2027, 1, 15), new UsStateForm(), new UsW4(), 0m, 0m, 0m, 0m, true, "DC");
         Assert.Equal(57.31m, new DcWithholding().Withhold(input));
     }
 

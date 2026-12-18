@@ -26,9 +26,7 @@ public sealed class OrWithholding : IUsStateWithholding
         decimal tax = 0m;
         if (input.Wages > 0m)
         {
-            // The input's federal tax covers the whole pay, so the bonus's share is left out of the regular wages' subtraction.
-            decimal federal = input.FederalWithholding * input.Wages / (input.Wages + Math.Max(0m, input.SupplementalWages));
-            tax = Math.Round(Regular(formula, input, federal), 0, MidpointRounding.AwayFromZero);
+            tax = Math.Round(Regular(formula, input, input.FederalRegularWithholding), 0, MidpointRounding.AwayFromZero);
         }
 
         if (input.SupplementalWages > 0m)

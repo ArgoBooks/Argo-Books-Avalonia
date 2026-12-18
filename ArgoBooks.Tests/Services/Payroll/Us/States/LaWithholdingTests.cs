@@ -34,7 +34,7 @@ public class LaWithholdingTests
 
     private static decimal Withhold(string? deductions, decimal wages, int periods, decimal supplemental = 0m, decimal decrease = 0m, string edition = "2026-07") =>
         new LaWithholding().Withhold(new UsStateWithholdingInput(Rates(edition), wages, supplemental, periods, PayDate,
-            Form(deductions, decrease), new UsW4(), 0m, 0m, 0m, true, "LA"));
+            Form(deductions, decrease), new UsW4(), 0m, 0m, 0m, 0m, true, "LA"));
 
     [Fact]
     public void ItIsImplementedForLouisiana()
@@ -150,7 +150,7 @@ public class LaWithholdingTests
 
         Assert.True(la.CarriedForward);
         Assert.Equal(13.98m, new LaWithholding().Withhold(new UsStateWithholdingInput(la, 700m, 0m, 52, new DateTime(2027, 2, 1),
-            Form("1"), new UsW4(), 0m, 0m, 0m, true, "LA")));
+            Form("1"), new UsW4(), 0m, 0m, 0m, 0m, true, "LA")));
     }
 
     [Fact]

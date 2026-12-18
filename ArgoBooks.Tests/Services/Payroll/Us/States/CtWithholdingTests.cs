@@ -40,7 +40,7 @@ public class CtWithholdingTests
 
     private static decimal Withhold(string edition, UsStateForm form, decimal wages, int periods, decimal supplemental = 0m) =>
         Ct.Withhold(new UsStateWithholdingInput(Rates(edition), wages, supplemental, periods, new DateTime(2026, 7, 15), form,
-            new UsW4(), 0m, 0m, 0m, true, "CT"));
+            new UsW4(), 0m, 0m, 0m, 0m, true, "CT"));
 
     private static decimal W26(string? code, decimal wages, int periods, decimal supplemental = 0m) =>
         Withhold("2026-07", Form(code), wages, periods, supplemental);

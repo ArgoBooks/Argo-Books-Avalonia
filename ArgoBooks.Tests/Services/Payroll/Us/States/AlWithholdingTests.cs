@@ -35,12 +35,23 @@ public class AlWithholdingTests
 
     private static decimal Withhold(string edition, UsStateForm form, decimal wages, int periods, decimal federal, decimal supplemental = 0m) =>
         Al.Withhold(new UsStateWithholdingInput(Rates(edition), wages, supplemental, periods, new DateTime(2026, 7, 15), form,
-            new UsW4(), federal, 0m, 0m, true, "AL"));
+            new UsW4(), federal, federal, 0m, 0m, true, "AL"));
 
     private static decimal W(UsStateForm form, decimal wages, int periods, decimal federal = 0m, decimal supplemental = 0m) =>
         Withhold("2026-07", form, wages, periods, federal, supplemental);
 
     // Booklet page 7 formula and its worked example.
+
+    [Fact]
+    public void BonusPay_DeductsTheFederalTaxOnTheRegularWagesOnly_BookletPage7Step3()
+    {
+        // The federal tax is 50.00 on the 1,000 regular wages plus 22% x 2,000 = 440.00 on the bonus, 490.00 in all.
+        // Regular part is the Single_Biweekly_1000_FedOf50 case, 37.36 (federal 50 x 26 = 1,300); bonus 2,000 x 5% = 100.00 (booklet page 3).
+        decimal tax = Al.Withhold(new UsStateWithholdingInput(Rates("2026-07"), 1000m, 2000m, 26, new DateTime(2026, 7, 15), Form("S"),
+            new UsW4(), 490m, 50m, 0m, 0m, true, "AL"));
+
+        Assert.Equal(137.36m, tax);
+    }
 
     [Fact]
     public void GuideExample_M2_Weekly850_FederalOf35_19()

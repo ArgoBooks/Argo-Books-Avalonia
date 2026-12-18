@@ -32,7 +32,7 @@ public class MnWithholdingTests
     {
         DateTime date = edition == "2026-07" ? Pay2026 : Pay2027;
         UsStateRates rates = UsTestEditions.Load(edition).StateFor("MN", date)!;
-        return Mn.Withhold(new UsStateWithholdingInput(rates, wages, supplemental, periods, date, form, new UsW4(), 0m, 0m, 0m,
+        return Mn.Withhold(new UsStateWithholdingInput(rates, wages, supplemental, periods, date, form, new UsW4(), 0m, 0m, 0m, 0m,
             resident, resident ? "MN" : "WI"));
     }
 
