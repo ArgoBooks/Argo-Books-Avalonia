@@ -321,5 +321,5 @@ public class UsPayrollRateValidatorTests
     [InlineData("2026-07")]
     [InlineData("2027-01")]
     public void EveryEditionInTheRepoPassesValidation(string fileId) =>
-        Assert.Empty(UsPayrollRateValidator.Validate(UsTestEditions.Load(fileId)));
+        Assert.Empty(UsPayrollRateValidator.Validate(UsTestEditions.Load(fileId), strict: true));
 }
