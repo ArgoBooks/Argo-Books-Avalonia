@@ -8,7 +8,11 @@
   "withholdingAgency": { "id": "state:IN", "name": "Indiana Department of Revenue" },
   "unemploymentAgency": { "id": "sui:IN", "name": "Indiana Department of Workforce Development" },
   "newHire": { "url": "https://www.in-newhire.com", "days": 20 },
-  "deposits": [],
+  "deposits": [
+    { "frequency": "Monthly", "due": { "rule": "dayOfNextMonth", "day": 30 } },
+    { "frequency": "Monthly", "due": { "rule": "dayOfNextMonth", "day": 20 } },
+    { "frequency": "Annually", "due": { "rule": "annual", "month": 1, "day": 31 } }
+  ],
   "unemployment": {
     "wageBase": 9500,
     "newEmployerRate": 0.025,
@@ -31,6 +35,7 @@
     { "title": "Indiana DOR Departmental Notice #1, How to Compute Withholding for State and County Income Tax", "edition": "2027 (R48, effective Jan. 1, 2027)", "url": "https://www.in.gov/dor/files/dn01.pdf" },
     { "title": "Indiana DOR Income Tax Information Bulletin #28 (reciprocal agreement states)", "edition": "December 2024", "url": "https://www.in.gov/dor/files/reference/ib28.pdf" },
     { "title": "US Department of Labor, Significant Provisions of State Unemployment Insurance Laws (wage base and new employer rate)", "edition": "July 2026", "url": "https://oui.doleta.gov/unemploy/statelaws.asp" },
-    { "title": "Indiana New Hire Reporting Center", "edition": "current", "url": "https://www.in-newhire.com" }
+    { "title": "Indiana New Hire Reporting Center", "edition": "current", "url": "https://www.in-newhire.com" },
+    { "title": "Indiana DOR Business FAQ, withholding filing status (annual and monthly due 30 days after month end, early filers 20 days)", "edition": "current", "url": "https://www.in.gov/dor/i-am-a/business-corp/business-faq/" }
   ]
 }

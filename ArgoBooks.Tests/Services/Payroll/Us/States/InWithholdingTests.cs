@@ -34,6 +34,18 @@ public class InWithholdingTests
         Withholding.Withhold(new UsStateWithholdingInput(Rates(edition), wages, supplemental, periods,
             edition == "2026-07" ? Pay2026 : Pay2027, form, new UsW4(), 0m, 0m, 0m, true, "IN"));
 
+    [Theory]
+    [InlineData("2026-07")]
+    [InlineData("2027-01")]
+    public void WH1DepositOptions_Monthly30th_Early20th_AnnualJan31_PerDorBusinessFaq(string edition)
+    {
+        var deposits = Rates(edition).Deposits;
+        Assert.Equal(3, deposits.Count);
+        Assert.Contains(deposits, d => d.Frequency == UsDepositFrequency.Monthly && d.Due.Rule == "dayOfNextMonth" && d.Due.Day == 30);
+        Assert.Contains(deposits, d => d.Frequency == UsDepositFrequency.Monthly && d.Due.Rule == "dayOfNextMonth" && d.Due.Day == 20);
+        Assert.Contains(deposits, d => d.Frequency == UsDepositFrequency.Annually && d.Due.Rule == "annual" && d.Due.Month == 1 && d.Due.Day == 31);
+    }
+
     [Fact]
     public void ImplementedForIndiana()
     {
