@@ -54,6 +54,10 @@ public class UsStateAccount
     /// <summary>The employee's amount each pay for a program whose share a private plan sets, by program code.</summary>
     [JsonPropertyName("programAmounts")]
     public Dictionary<string, decimal> ProgramAmounts { get; set; } = [];
+
+    /// <summary>The employer rate the state assigned this company, as a fraction, for each program whose rate varies by employer, by program code.</summary>
+    [JsonPropertyName("programEmployerRates")]
+    public Dictionary<string, decimal> ProgramEmployerRates { get; set; } = [];
 }
 
 /// <summary>The employer's account with a local tax collector.</summary>

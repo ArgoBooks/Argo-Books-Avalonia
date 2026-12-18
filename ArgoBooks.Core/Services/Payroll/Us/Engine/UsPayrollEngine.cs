@@ -28,6 +28,12 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
         string work = UsTaxCodes.Normalize(employee.Province);
         string home = UsTaxCodes.Normalize(employee.Address.State);
 
+        if (!rates.Covers(payDate))
+        {
+            throw new UsPayrollNotSupportedException(
+                $"The US payroll tables don't cover a pay date of {payDate.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)}.");
+        }
+
         UsStateRates workRates = rates.StateFor(work, payDate) ?? throw NotInEdition(work, payDate);
 
         decimal regular = Round(input.Amounts.BasePay + input.Amounts.OvertimePay + input.Amounts.SickPay);
@@ -43,8 +49,12 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
         var taxes = new List<UsTaxLine>();
 
         UsWages federalWages = Wages(UsTaxKind.Federal);
-        decimal federalTax = UsFederalWithholding.IncomeTax(rates.Federal, us.W4, federalWages.Regular, periods, us.NonresidentAlien)
-                             + UsFederalWithholding.Supplemental(rates.Federal, federalWages.Supplemental, yearToDate.Supplemental, us.W4.Exempt);
+
+        // Publication 15-A: no federal income tax is withheld from a statutory employee's wages, which still count for W-2 box 1.
+        decimal federalTax = us.StatutoryEmployee
+            ? 0m
+            : UsFederalWithholding.IncomeTax(rates.Federal, us.W4, federalWages.Regular, periods, us.NonresidentAlien)
+              + UsFederalWithholding.Supplemental(rates.Federal, federalWages.Supplemental, yearToDate.Supplemental, us.W4.Exempt);
         taxes.Add(Federal(UsTaxCodes.Federal, "Federal income tax", federalTax, 0m, federalWages.Total));
 
         if (!us.ExemptFromSocialSecurityAndMedicare)
@@ -78,8 +88,8 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
         {
             IUsStateWithholding withholding = Implemented(work);
             UsWages wages = Wages(UsTaxKind.State, workRates);
-            bool resident = home.Length == 0 || home == work;
-            workTax = Withhold(withholding, workRates, wages, us.StateForm, resident, us, federalTax, yearToDate, periods, payDate);
+            string livesIn = home.Length == 0 ? work : home;
+            workTax = Withhold(withholding, workRates, wages, us.StateForm, livesIn, us, federalTax, yearToDate, periods, payDate);
             stateTax[work] = workTax;
             taxes.Add(StateLine(workRates, us.StateForm, workTax, wages.Total));
         }
@@ -89,7 +99,7 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
             IUsStateWithholding withholding = Implemented(home);
             UsWages wages = Wages(UsTaxKind.State, homeRates);
             UsStateForm form = us.HomeStateForm ?? new UsStateForm();
-            decimal homeTax = Withhold(withholding, homeRates, wages, form, true, us, federalTax, yearToDate, periods, payDate);
+            decimal homeTax = Withhold(withholding, homeRates, wages, form, home, us, federalTax, yearToDate, periods, payDate);
             if (residentCredit)
             {
                 homeTax = Math.Max(0m, homeTax - workTax);
@@ -99,7 +109,7 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
             taxes.Add(StateLine(homeRates, form, homeTax, wages.Total));
         }
 
-        taxes.AddRange(LocalTaxes(input, us, deductions, regular, supplemental, stateTax));
+        taxes.AddRange(LocalTaxes(input, us, work, home, deductions, regular, supplemental, stateTax));
 
         decimal net = Round(gross - deductions.Sum(d => d.Amount) - taxes.Sum(t => t.Employee));
         return new UsPayResult(gross, taxes, deductions, employerHsa, net, SickHoursEarned(employee, input.Amounts, periods));
@@ -159,9 +169,10 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
         return (homeRates, reciprocity, residentCredit);
     }
 
-    private static decimal Withhold(IUsStateWithholding withholding, UsStateRates rates, UsWages wages, UsStateForm form, bool resident,
+    private static decimal Withhold(IUsStateWithholding withholding, UsStateRates rates, UsWages wages, UsStateForm form, string homeState,
         UsEmployee us, decimal federalTax, UsYearToDate yearToDate, int periods, DateTime payDate)
     {
+        string state = UsTaxCodes.Normalize(rates.State);
         if (form.Exempt)
         {
             return 0m;
@@ -169,7 +180,7 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
 
         return withholding.Withhold(new UsStateWithholdingInput(
             rates, wages.Regular, wages.Supplemental, periods, payDate, form, us.W4, federalTax,
-            yearToDate.WagesFor(UsTaxCodes.State(rates.State)), yearToDate.Supplemental, resident));
+            yearToDate.WagesFor(UsTaxCodes.State(state)), yearToDate.Supplemental, homeState == state, homeState));
     }
 
     private static UsTaxLine StateLine(UsStateRates rates, UsStateForm form, decimal tax, decimal wages)
@@ -189,18 +200,27 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
         };
     }
 
-    private IEnumerable<UsTaxLine> LocalTaxes(UsPayInput input, UsEmployee us, List<UsDeductionLine> deductions, decimal regular,
-        decimal supplemental, Dictionary<string, decimal> stateTax)
+    private IEnumerable<UsTaxLine> LocalTaxes(UsPayInput input, UsEmployee us, string work, string home, List<UsDeductionLine> deductions,
+        decimal regular, decimal supplemental, Dictionary<string, decimal> stateTax)
     {
         List<UsLocalAreaRates> homeAreas = Areas(input.Rates, us.HomeLocalAreaIds);
         List<UsLocalAreaRates> workAreas = Areas(input.Rates, us.WorkLocalAreaIds);
+        HashSet<string> chosen = homeAreas.Concat(workAreas).Select(a => UsTaxCodes.Normalize(a.State)).ToHashSet();
         var lines = new List<UsTaxLine>();
 
-        foreach (string state in homeAreas.Concat(workAreas).Select(a => UsTaxCodes.Normalize(a.State)).Distinct())
+        foreach (string state in new[] { work, home }.Concat(chosen).Where(s => s.Length > 0).Distinct())
         {
-            IUsLocalTax local = _locals.For(state) is { IsImplemented: true } found
-                ? found
-                : throw new UsPayrollNotSupportedException($"{UsStates.Name(state)} local taxes can't be worked out yet.");
+            // A work or home state with no area chosen still runs its class, for statewide taxes, but only once that class is built.
+            IUsLocalTax? local = _locals.For(state);
+            if (local is not { IsImplemented: true })
+            {
+                if (chosen.Contains(state))
+                {
+                    throw new UsPayrollNotSupportedException($"{UsStates.Name(state)} local taxes can't be worked out yet.");
+                }
+
+                continue;
+            }
 
             UsStateRates? stateRates = input.Rates.StateFor(state, input.PayDate);
             UsWages localWages = UsDeductionCalculator.TaxableWages(input.Rates, deductions, regular, supplemental, UsTaxKind.Local, stateRates);
@@ -217,7 +237,9 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
                 input.PayDate,
                 stateTax.GetValueOrDefault(state),
                 stateWages.Total,
-                input.YearToDate)));
+                input.YearToDate,
+                LocalForm(us, state),
+                input.Setup)));
         }
 
         return lines;
@@ -228,14 +250,21 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
         var areas = new List<UsLocalAreaRates>();
         foreach (string id in ids.Where(i => !string.IsNullOrWhiteSpace(i)).Distinct(StringComparer.OrdinalIgnoreCase))
         {
-            UsLocalAreaRates area = rates.Area(id) is { Retired: false } found
-                ? found
-                : throw new UsPayrollNotSupportedException($"The local tax area {id} isn't in the US payroll tables for this pay date. Pick it again.");
+            UsLocalAreaRates? area = rates.Area(id);
+            if (area is not { Retired: false })
+            {
+                string name = string.IsNullOrWhiteSpace(area?.Name) ? id : area.Name;
+                throw new UsPayrollNotSupportedException($"The local tax area {name} changed. Pick it again.");
+            }
+
             areas.Add(area);
         }
 
         return areas;
     }
+
+    private static UsStateForm? LocalForm(UsEmployee us, string state) =>
+        us.LocalForms.FirstOrDefault(f => UsTaxCodes.Normalize(f.Key) == state).Value;
 
     private IUsStateWithholding Implemented(string state) =>
         _states.For(state) is { IsImplemented: true } found

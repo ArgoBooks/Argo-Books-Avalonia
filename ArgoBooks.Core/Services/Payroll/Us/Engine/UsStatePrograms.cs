@@ -7,7 +7,7 @@ namespace ArgoBooks.Core.Services.Payroll.Us.Engine;
 public static class UsStatePrograms
 {
     /// <summary>One line per program the employee isn't exempt from, coded <c>program:ST:{code}</c> and paid to the agency the state file names.</summary>
-    /// <param name="account">The company's setup row for the state, which holds the per-pay amounts the owner types for programs a private plan sets.</param>
+    /// <param name="account">The company's setup row for the state: the per-pay amounts for programs a private plan sets, and employer rates the state assigned the company.</param>
     /// <param name="companyEmployeeCount">The company's employee count; a program's employer share is waived below its <c>EmployerExemptUnder</c>.</param>
     public static List<UsTaxLine> Calculate(UsStateRates state, decimal wages, int payPeriodsPerYear, UsYearToDate yearToDate,
         UsEmployee us, UsStateAccount? account, int companyEmployeeCount)
@@ -33,7 +33,7 @@ public static class UsStatePrograms
             taxable = Round(taxable);
 
             decimal employee = program.OwnerTyped
-                ? Math.Clamp(Typed(account, program.Code), 0m, Math.Max(0m, wages))
+                ? Math.Clamp(Round(Lookup(account?.ProgramAmounts, program.Code) ?? 0m), 0m, Math.Max(0m, wages))
                 : Round(taxable * program.EmployeeRate);
             if (program.EmployeeMaxPerYear is { } yearlyMax)
             {
@@ -41,6 +41,9 @@ public static class UsStatePrograms
             }
 
             bool smallEmployer = program.EmployerExemptUnder is { } exemptUnder && companyEmployeeCount < exemptUnder;
+            decimal employerRate = program.EmployerRateByCompany && Lookup(account?.ProgramEmployerRates, program.Code) is { } assigned
+                ? assigned
+                : program.EmployerRate;
             lines.Add(new UsTaxLine
             {
                 Code = code,
@@ -48,7 +51,7 @@ public static class UsStatePrograms
                 AgencyId = program.Agency.Id,
                 AgencyName = program.Agency.Name,
                 Employee = employee,
-                Employer = smallEmployer ? 0m : Round(taxable * program.EmployerRate),
+                Employer = smallEmployer ? 0m : Round(taxable * employerRate),
                 TaxableWages = taxable,
             });
         }
@@ -56,22 +59,18 @@ public static class UsStatePrograms
         return lines;
     }
 
-    private static decimal Typed(UsStateAccount? account, string programCode)
+    /// <summary>The setup row's figure for a program, matching its code without regard to case, or null when there is none.</summary>
+    private static decimal? Lookup(Dictionary<string, decimal>? byCode, string programCode)
     {
-        if (account == null)
-        {
-            return 0m;
-        }
-
-        foreach ((string key, decimal amount) in account.ProgramAmounts)
+        foreach ((string key, decimal amount) in byCode ?? [])
         {
             if (string.Equals(key.Trim(), programCode, StringComparison.OrdinalIgnoreCase))
             {
-                return Round(amount);
+                return amount;
             }
         }
 
-        return 0m;
+        return null;
     }
 
     private static decimal Round(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);

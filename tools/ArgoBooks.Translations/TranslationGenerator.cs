@@ -39,6 +39,14 @@ public partial class TranslationGenerator
     [GeneratedRegex(@"new\s+QuickActionItem\s*\(\s*""([^""]+)""\s*,\s*""([^""]+)""")]
     private static partial Regex QuickActionItemRegex();
 
+    // Pattern for the label of a US state or local certificate field or option: new UsStateFormField("key", "Label" and new UsStateFormOption("key", "Label"
+    [GeneratedRegex(@"new\s+UsStateForm(?:Field|Option)\s*\(\s*""[^""]*""\s*,\s*""([^""]+)""")]
+    private static partial Regex UsStateFormLabelRegex();
+
+    // Pattern for the named Help: "..." argument of a US certificate field, searched within the same statement
+    [GeneratedRegex(@"new\s+UsStateFormField\s*\([^;]*?\bHelp\s*:\s*""([^""]+)""")]
+    private static partial Regex UsStateFormHelpRegex();
+
     // Pattern for public const string = "value" (e.g., DatePresetNames). Only a single literal:
     // one built by concatenation would be caught only up to its first "+".
     [GeneratedRegex(@"public\s+const\s+string\s+\w+\s*=\s*""([^""]+)""\s*;")]
@@ -329,6 +337,17 @@ public partial class TranslationGenerator
             {
                 AddString(strings, match.Groups[1].Value); // Title
                 AddString(strings, match.Groups[2].Value); // Description
+            }
+
+            // Find the labels and help of US state and local certificate fields, which the employee form translates when it draws them
+            foreach (Match match in UsStateFormLabelRegex().Matches(content))
+            {
+                AddString(strings, match.Groups[1].Value);
+            }
+
+            foreach (Match match in UsStateFormHelpRegex().Matches(content))
+            {
+                AddString(strings, match.Groups[1].Value);
             }
 
             // Find public const string = "value" patterns (DatePresetNames, etc.)

@@ -260,6 +260,22 @@ public class UsPayrollEngineTests
     }
 
     [Fact]
+    public void AStatutoryEmployeeHasNoFederalIncomeTaxButKeepsTheWagesAndOtherTaxes()
+    {
+        // Social Security is still 2,000 x 6.2% = 124.00 and Medicare 2,000 x 1.45% = 29.00.
+        Employee employee = Employee(us: new UsEmployee { StatutoryEmployee = true });
+
+        UsPayResult result = Engine().Calculate(Input(employee, Edition(State("NJ")), 1000m, bonus: 1000m));
+
+        UsTaxLine federal = Tax(result, "federal");
+        Assert.Equal(0m, federal.Employee);
+        Assert.Equal(2000m, federal.TaxableWages);
+        Assert.Equal(124.00m, Tax(result, "social-security").Employee);
+        Assert.Equal(29.00m, Tax(result, "medicare").Employee);
+        Assert.Equal(40.00m, Tax(result, "state:NJ").Employee);
+    }
+
+    [Fact]
     public void ExemptionFlagsDropSocialSecurityMedicareAndFuta()
     {
         Employee employee = Employee(us: new UsEmployee { ExemptFromSocialSecurityAndMedicare = true, ExemptFromFuta = true });
@@ -416,6 +432,28 @@ public class UsPayrollEngineTests
     }
 
     [Fact]
+    public void AProgramRatedByCompanyUsesTheSetupRowsRateOrElseTheEditionsRate()
+    {
+        // 1,000 x 0.75% = 7.50 with the company's own rate; 1,000 x 0.5% = 5.00 with no rate on file or when the program isn't rated by company.
+        UsProgramRates rated = Fli();
+        rated.EmployerRateByCompany = true;
+        var withRate = new UsPayrollSetup
+        {
+            States = [new UsStateAccount { State = "NJ", ProgramEmployerRates = new Dictionary<string, decimal> { ["FLI"] = 0.0075m } }],
+        };
+        var withoutRate = new UsPayrollSetup { States = [new UsStateAccount { State = "NJ" }] };
+
+        UsTaxLine assigned = Tax(Engine().Calculate(Input(Employee(), Edition(WithProgram(rated)), 1000m, setup: withRate)), "program:NJ:FLI");
+        UsTaxLine fallback = Tax(Engine().Calculate(Input(Employee(), Edition(WithProgram(rated)), 1000m, setup: withoutRate)), "program:NJ:FLI");
+        UsTaxLine notByCompany = Tax(Engine().Calculate(Input(Employee(), Edition(WithProgram(Fli())), 1000m, setup: withRate)), "program:NJ:FLI");
+
+        Assert.Equal(7.50m, assigned.Employer);
+        Assert.Equal(1.00m, assigned.Employee);
+        Assert.Equal(5.00m, fallback.Employer);
+        Assert.Equal(5.00m, notByCompany.Employer);
+    }
+
+    [Fact]
     public void AProgramTheEmployeeIsExemptFromIsSkipped()
     {
         Employee employee = Employee(us: new UsEmployee { ProgramExemptions = ["fli"] });
@@ -465,6 +503,7 @@ public class UsPayrollEngineTests
         Assert.Equal("sui:NJ", Tax(result, "sui:NJ").AgencyId);
         Assert.Same(homeForm, paFake.Last!.Form);
         Assert.True(paFake.Last.IsResident);
+        Assert.Equal("PA", paFake.Last.HomeState);
         Assert.Null(njFake.Last);
     }
 
@@ -480,6 +519,25 @@ public class UsPayrollEngineTests
         Assert.Equal(20.00m, Tax(result, "state:NJ").Employee);
         Assert.DoesNotContain(result.Taxes, t => t.Code == "state:PA");
         Assert.False(njFake.Last!.IsResident);
+    }
+
+    [Fact]
+    public void TheWorkStatesClassIsToldWhichStateTheEmployeeLivesIn()
+    {
+        var nj = new FakeStateWithholding("NJ", 0.02m);
+        var engine = new UsPayrollEngine(new FakeStates(nj));
+        UsPayrollRateTable rates = Edition(State("NJ"));
+
+        engine.Calculate(Input(Employee("NJ", "PA"), rates, 1000m));
+        (string, bool) commuter = (nj.Last!.HomeState, nj.Last.IsResident);
+        engine.Calculate(Input(Employee("NJ"), rates, 1000m));
+        (string, bool) resident = (nj.Last.HomeState, nj.Last.IsResident);
+        engine.Calculate(Input(Employee("NJ", ""), rates, 1000m));
+        (string, bool) noAddress = (nj.Last.HomeState, nj.Last.IsResident);
+
+        Assert.Equal(("PA", false), commuter);
+        Assert.Equal(("NJ", true), resident);
+        Assert.Equal(("NJ", true), noAddress);
     }
 
     [Fact]
@@ -550,6 +608,17 @@ public class UsPayrollEngineTests
     }
 
     [Fact]
+    public void APayDateOutsideTheEditionRefusesTheRun()
+    {
+        // The 2026-07 edition starts on 1 July 2026.
+        UsPayInput input = Input(Employee(), Edition(State("NJ")), 1000m) with { PayDate = new DateTime(2026, 6, 30) };
+
+        var error = Assert.Throws<UsPayrollNotSupportedException>(() => Engine().Calculate(input));
+
+        Assert.Equal("The US payroll tables don't cover a pay date of 30 June 2026.", error.Message);
+    }
+
+    [Fact]
     public void AWorkStateMissingFromTheEditionRefusesTheRunNamingTheState()
     {
         var error = Assert.Throws<UsPayrollNotSupportedException>(() => Engine().Calculate(Input(Employee(), Edition(), 1000m)));
@@ -616,16 +685,20 @@ public class UsPayrollEngineTests
 
         var error = Assert.Throws<UsPayrollNotSupportedException>(() => engine.Calculate(Input(employee, WithAreas(), 1000m)));
 
-        Assert.Contains("PA-GONE", error.Message);
+        Assert.Equal("The local tax area PA-GONE changed. Pick it again.", error.Message);
     }
 
     [Fact]
-    public void ARetiredAreaRefusesTheRun()
+    public void ARetiredAreaRefusesTheRunNamingTheArea()
     {
         Employee employee = Employee("PA", us: new UsEmployee { HomeLocalAreaIds = ["PA-OLD"] });
         var engine = new UsPayrollEngine(new FakeStates(new FakeStateWithholding("PA", 0.03m)), new FakeLocals(new FakeLocalTax("PA", 0.01m)));
+        UsLocalAreaRates retired = Area("PA-OLD", retired: true);
+        retired.Name = "Old Town";
 
-        Assert.Throws<UsPayrollNotSupportedException>(() => engine.Calculate(Input(employee, WithAreas(Area("PA-OLD", retired: true)), 1000m)));
+        var error = Assert.Throws<UsPayrollNotSupportedException>(() => engine.Calculate(Input(employee, WithAreas(retired), 1000m)));
+
+        Assert.Equal("The local tax area Old Town changed. Pick it again.", error.Message);
     }
 
     [Fact]
@@ -637,6 +710,71 @@ public class UsPayrollEngineTests
         var error = Assert.Throws<UsPayrollNotSupportedException>(() => engine.Calculate(Input(employee, WithAreas(Area("PA-WORK")), 1000m)));
 
         Assert.Contains("Pennsylvania", error.Message);
+    }
+
+    [Fact]
+    public void TheLocalClassGetsTheStatesLocalCertificateAndTheSetup()
+    {
+        var local = new FakeLocalTax("PA", 0.01m);
+        var form = new UsStateForm { Fields = { ["resident-psd"] = "510101" } };
+        var other = new UsStateForm();
+        Employee employee = Employee("PA", us: new UsEmployee
+        {
+            WorkLocalAreaIds = ["PA-WORK"],
+            LocalForms = new Dictionary<string, UsStateForm> { ["OH"] = other, ["PA"] = form },
+        });
+        var setup = new UsPayrollSetup { States = [new UsStateAccount { State = "PA" }] };
+        var engine = new UsPayrollEngine(new FakeStates(new FakeStateWithholding("PA", 0.03m)), new FakeLocals(local));
+
+        engine.Calculate(Input(employee, WithAreas(Area("PA-WORK")), 1000m, setup: setup));
+
+        Assert.Same(form, local.Last!.Form);
+        Assert.Same(setup, local.Last.Setup);
+    }
+
+    [Fact]
+    public void TheWorkStatesLocalClassRunsWithNoAreaChosen()
+    {
+        // A statewide tax such as Oregon's transit tax: 1,000 x 0.1% = 1.00, with Oregon's 1,000 x 5% = 50.00 passed along.
+        var oregon = new FakeLocalTax("OR", 0.001m, statewide: "OR-TRANSIT");
+        var engine = new UsPayrollEngine(new FakeStates(new FakeStateWithholding("OR", 0.05m)), new FakeLocals(oregon));
+
+        UsPayResult result = engine.Calculate(Input(Employee("OR"), Edition(State("OR")), 1000m));
+
+        Assert.Equal(1.00m, Tax(result, "local:OR-TRANSIT").Employee);
+        Assert.Equal(1, oregon.Calls);
+        Assert.Empty(oregon.Last!.HomeAreas);
+        Assert.Empty(oregon.Last.WorkAreas);
+        Assert.Null(oregon.Last.Form);
+        Assert.Equal(50.00m, oregon.Last.StateWithholding);
+    }
+
+    [Fact]
+    public void TheHomeStatesLocalClassRunsWithNoAreaChosen()
+    {
+        // Lives in Oregon and works in Washington, which takes no income tax: the statewide line is still 1.00.
+        var oregon = new FakeLocalTax("OR", 0.001m, statewide: "OR-TRANSIT");
+        var engine = new UsPayrollEngine(new FakeStates(), new FakeLocals(oregon));
+
+        UsPayResult result = engine.Calculate(Input(Employee("WA", "OR"), Edition(State("WA", hasIncomeTax: false)), 1000m));
+
+        Assert.Equal(1.00m, Tax(result, "local:OR-TRANSIT").Employee);
+        Assert.Equal(0m, oregon.Last!.StateWithholding);
+    }
+
+    [Fact]
+    public void AnUnbuiltLocalClassIsSkippedWhenNoAreaOfItsStateIsChosen()
+    {
+        // The real registry's Pennsylvania local class is still a stub, and the fake below is marked unbuilt.
+        var unbuilt = new FakeLocalTax("PA", 0.01m, implemented: false, statewide: "PA-STATEWIDE");
+        var states = new FakeStates(new FakeStateWithholding("PA", 0.03m));
+
+        UsPayResult real = new UsPayrollEngine(states).Calculate(Input(Employee("PA"), Edition(State("PA")), 1000m));
+        UsPayResult faked = new UsPayrollEngine(states, new FakeLocals(unbuilt)).Calculate(Input(Employee("PA"), Edition(State("PA")), 1000m));
+
+        Assert.DoesNotContain(real.Taxes, t => t.Code.StartsWith("local:", StringComparison.Ordinal));
+        Assert.DoesNotContain(faked.Taxes, t => t.Code.StartsWith("local:", StringComparison.Ordinal));
+        Assert.Equal(0, unbuilt.Calls);
     }
 
     #endregion

@@ -86,30 +86,43 @@ internal sealed class FakeStates(params IUsStateWithholding[] states) : IUsState
     public IUsStateWithholding? For(string state) => states.FirstOrDefault(s => s.State == state);
 }
 
-/// <summary>Charges each area a flat rate on everything it is given, and keeps the last input.</summary>
-internal sealed class FakeLocalTax(string state, decimal rate, bool implemented = true) : IUsLocalTax
+/// <summary>Charges each area a flat rate on everything it is given, plus one statewide line when given a statewide id, and keeps the last input.</summary>
+internal sealed class FakeLocalTax(string state, decimal rate, bool implemented = true, string? statewide = null) : IUsLocalTax
 {
     public string State => state;
 
     public bool IsImplemented => implemented;
 
+    public IReadOnlyList<UsStateFormField> FormFields { get; } = [];
+
     public UsLocalTaxInput? Last { get; private set; }
+
+    public int Calls { get; private set; }
 
     public IReadOnlyList<UsTaxLine> Calculate(UsLocalTaxInput input)
     {
         Last = input;
+        Calls++;
         decimal wages = input.Wages + input.SupplementalWages;
-        return input.HomeAreas.Concat(input.WorkAreas)
-            .Select(a => new UsTaxLine
-            {
-                Code = UsTaxCodes.Local(a.Id),
-                Name = a.Name,
-                AgencyId = UsTaxCodes.LocalAgency(a.CollectorId),
-                Employee = UsEngineTestData.Round(wages * rate),
-                TaxableWages = wages,
-            })
+        List<UsTaxLine> lines = input.HomeAreas.Concat(input.WorkAreas)
+            .Select(a => Line(a.Id, a.Name, a.CollectorId, wages))
             .ToList();
+        if (statewide != null)
+        {
+            lines.Add(Line(statewide, statewide, statewide, wages));
+        }
+
+        return lines;
     }
+
+    private UsTaxLine Line(string id, string name, string collectorId, decimal wages) => new()
+    {
+        Code = UsTaxCodes.Local(id),
+        Name = name,
+        AgencyId = UsTaxCodes.LocalAgency(collectorId),
+        Employee = UsEngineTestData.Round(wages * rate),
+        TaxableWages = wages,
+    };
 }
 
 internal sealed class FakeLocals(params IUsLocalTax[] locals) : IUsLocalTaxSource

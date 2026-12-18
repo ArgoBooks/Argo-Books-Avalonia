@@ -1,9 +1,9 @@
 namespace ArgoBooks.Core.Services.Payroll.Us.States;
 
 /// <summary>One box on a state's withholding certificate. Its value is saved in <c>UsStateForm.Fields</c> under <paramref name="Key"/>.</summary>
-/// <param name="Label">The English text shown beside the box; the employee form translates it.</param>
+/// <param name="Label">The English text shown beside the box, as a string literal in this call so the translation tool finds it; the employee form translates it.</param>
 /// <param name="Options">The choices for a <see cref="UsStateFormFieldKind.Choice"/> field, in the certificate's order; the first is the default.</param>
-/// <param name="Help">An optional line under the box, such as which certificate line it is.</param>
+/// <param name="Help">An optional line under the box, such as which certificate line it is, written as <c>Help: "..."</c> with a string literal.</param>
 public record UsStateFormField(
     string Key,
     string Label,

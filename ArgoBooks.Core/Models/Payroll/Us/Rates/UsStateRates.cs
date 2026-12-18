@@ -177,4 +177,8 @@ public class UsProgramRates
     // True when a private plan sets the employee's share, so the owner types it per pay in the setup row's ProgramAmounts.
     [JsonPropertyName("ownerTyped")]
     public bool OwnerTyped { get; set; }
+
+    // True when the state assigns each employer its own rate, which the owner types into the setup row's ProgramEmployerRates; EmployerRate is used until they do.
+    [JsonPropertyName("employerRateByCompany")]
+    public bool EmployerRateByCompany { get; set; }
 }

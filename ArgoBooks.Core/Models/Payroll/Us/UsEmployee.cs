@@ -32,6 +32,10 @@ public class UsEmployee
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public UsStateForm? HomeStateForm { get; set; }
 
+    /// <summary>Local tax certificates, such as Detroit's DW-4, keyed by the two-letter code of the state whose local tax class reads them.</summary>
+    [JsonPropertyName("localForms")]
+    public Dictionary<string, UsStateForm> LocalForms { get; set; } = [];
+
     [JsonPropertyName("exemptFromSocialSecurityAndMedicare")]
     public bool ExemptFromSocialSecurityAndMedicare { get; set; }
 
@@ -134,10 +138,10 @@ public class UsStateForm
     public string Choice(string key, string fallback) =>
         Fields.TryGetValue(key, out var value) && !string.IsNullOrWhiteSpace(value) ? value.Trim() : fallback;
 
-    /// <summary>The field as a number, or zero when it is blank or not a number.</summary>
+    /// <summary>The field as an invariant number with no group separators, so "1,5" reads as zero rather than 15; zero when blank or not a number.</summary>
     public decimal Number(string key) =>
         Fields.TryGetValue(key, out var value)
-        && decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var number)
+        && decimal.TryParse(value?.Trim(), NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number)
             ? number
             : 0m;
 

@@ -73,7 +73,7 @@ public static class UsDeductionCalculator
             return coverage + (us.Age55OrOlder ? limit.CatchUp : 0m);
         }
 
-        return limit.Annual + (PreTaxCatchUpAllowed(rates, us, priorYearSocialSecurityWages) ? limit.CatchUp : 0m);
+        return limit.Annual + (PreTaxCatchUpAllowed(rates, deduction.Kind, us, priorYearSocialSecurityWages) ? limit.CatchUp : 0m);
     }
 
     /// <summary>The wages one tax is charged on: the deductions it allows come off regular pay first, and off the bonus only past that.</summary>
@@ -138,11 +138,12 @@ public static class UsDeductionCalculator
         return null;
     }
 
-    /// <summary>An employee over the edition's prior-year wage threshold may only catch up after tax, which the app doesn't offer.</summary>
-    private static bool PreTaxCatchUpAllowed(UsPayrollRateTable rates, UsEmployee us, decimal priorYearSocialSecurityWages)
+    /// <summary>An employee over the edition's prior-year wage threshold may only catch up after tax, which the app doesn't offer; SIMPLE IRAs are outside that rule (26 U.S.C. 414(v)(7)(C)).</summary>
+    private static bool PreTaxCatchUpAllowed(UsPayrollRateTable rates, UsDeductionKind kind, UsEmployee us, decimal priorYearSocialSecurityWages)
     {
         decimal threshold = rates.Federal.RothCatchUpWageThreshold;
-        return us.Age50OrOlder && !(threshold > 0m && priorYearSocialSecurityWages > threshold);
+        bool rothOnly = kind != UsDeductionKind.SimpleIra && threshold > 0m && priorYearSocialSecurityWages > threshold;
+        return us.Age50OrOlder && !rothOnly;
     }
 
     private static decimal Round(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);

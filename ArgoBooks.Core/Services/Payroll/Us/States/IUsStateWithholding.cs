@@ -10,6 +10,7 @@ public interface IUsStateWithholding
     bool IsImplemented { get; }
 
     /// <summary>The state's withholding certificate, field by field, which the employee form draws and saves to <c>UsStateForm.Fields</c>. Empty for a state that reads the federal W-4.</summary>
+    /// <remarks>Every label, option label and help text is a plain string literal written directly in a <c>new UsStateFormField(...)</c> or <c>new UsStateFormOption(...)</c> call (help as the named <c>Help:</c> argument), never interpolated, joined or held in a variable, because the translation tool collects them from the source and the screen translates them when it draws the form.</remarks>
     IReadOnlyList<UsStateFormField> FormFields { get; }
 
     /// <summary>The state income tax for the period, regular and supplemental together, rounded as the guide says, before the form's additional withholding and its exempt box, which the engine applies.</summary>

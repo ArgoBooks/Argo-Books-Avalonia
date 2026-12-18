@@ -65,6 +65,17 @@ public class UsDeductionCalculatorTests
         Assert.Equal(100m, Assert.Single(Calculate(us, 2000m, Deducted(UsDeductionKind.SimpleIra, 20900m))).Amount);
     }
 
+    [Fact]
+    public void ASimpleIraKeepsItsCatchUpPastTheRothThreshold()
+    {
+        // 26 U.S.C. 414(v)(7)(C) leaves SIMPLE plans out of the Roth-only rule, so the limit stays 21,000 and 100 still fits.
+        var us = new UsEmployee { Age50OrOlder = true, Deductions = [Deduction(UsDeductionKind.SimpleIra, 500m)] };
+
+        var line = Assert.Single(Calculate(us, 2000m, Deducted(UsDeductionKind.SimpleIra, 20900m), priorYearWages: 150000.01m));
+
+        Assert.Equal(100m, line.Amount);
+    }
+
     [Theory]
     [InlineData(UsHsaCoverage.SelfOnly, false, 4400)]
     [InlineData(UsHsaCoverage.Family, false, 8750)]
