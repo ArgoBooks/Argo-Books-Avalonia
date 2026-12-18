@@ -46,6 +46,15 @@ public class WiWithholdingTests
         Assert.Equal(14000m, Rates.Unemployment.WageBase);
     }
 
+    [Fact]
+    public void Edition2027_HoldsTheDwd2027UnemploymentFigures()
+    {
+        // DWD 2027 schedule: wage base 14,000; new employer 2.50% basic + 0.55% solvency = 3.05% for payroll under 500,000.
+        UsStateRates wi = UsTestEditions.Load("2027-01").StateFor("WI", new DateTime(2027, 1, 15))!;
+        Assert.Equal(14000m, wi.Unemployment.WageBase);
+        Assert.Equal(0.0305m, wi.Unemployment.NewEmployerRate);
+    }
+
     [Theory]
     // Guide example 1: single, weekly 350, 1 exemption: 394.65 / 52 = 7.59
     [InlineData(350, 52, "single", 1, 7.59)]

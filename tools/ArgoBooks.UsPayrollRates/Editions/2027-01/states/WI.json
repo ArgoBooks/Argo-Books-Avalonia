@@ -14,7 +14,7 @@
   ],
   "unemployment": {
     "wageBase": 14000,
-    "newEmployerRate": 0.025,
+    "newEmployerRate": 0.0305,
     "employeeRate": 0,
     "employeeWageBase": 0,
     "due": { "rule": "lastDayOfMonthAfterQuarter" }
@@ -36,6 +36,7 @@
   "sources": [
     { "title": "Publication W-166 Withholding Tax Guide, alternate method of withholding (pages 25 to 27), reciprocity (page 10), deposit due dates (page 16)", "edition": "1/26", "url": "https://www.revenue.wi.gov/DOR%20Publications/pb166.pdf" },
     { "title": "Form WT-4 Employee's Wisconsin Withholding Exemption Certificate", "edition": "R. 8-23", "url": "https://www.revenue.wi.gov/TaxForms2017through2019/w-204f.pdf" },
+    { "title": "DWD 2027 Unemployment Insurance Tax Rates (wage base 14,000, new employer 2.50% basic plus 0.55% solvency = 3.05% for payroll under 500,000)", "edition": "2027", "url": "https://dwd.wisconsin.gov/ui/employer/taxrates" },
     { "title": "DOL Significant Provisions of State UI Laws (wage base 14,000, new employer rate 2.50%)", "edition": "July 2026", "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf" },
     { "title": "Wisconsin New Hire Reporting", "edition": "current", "url": "https://dwd.wisconsin.gov/uinh/" }
   ]
