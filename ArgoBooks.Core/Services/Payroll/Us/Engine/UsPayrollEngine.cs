@@ -54,9 +54,12 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
         decimal federalRegularTax = us.StatutoryEmployee
             ? 0m
             : UsFederalWithholding.IncomeTax(rates.Federal, us.W4, federalWages.Regular, periods, us.NonresidentAlien);
-        decimal federalSupplementalTax = us.StatutoryEmployee
-            ? 0m
-            : UsFederalWithholding.Supplemental(rates.Federal, federalWages.Supplemental, yearToDate.Supplemental, us.W4.Exempt);
+        // Publication 15 section 7 allows the flat rate only once tax is withheld from regular wages, and the app keeps no record of last year's.
+        bool flatRateAllowed = federalRegularTax > 0m || yearToDate.FederalRegularWithholding > 0m;
+        decimal federalSupplementalTax = us.StatutoryEmployee ? 0m
+            : flatRateAllowed ? UsFederalWithholding.Supplemental(rates.Federal, federalWages.Supplemental, yearToDate.Supplemental, us.W4.Exempt)
+            : UsFederalWithholding.SupplementalAggregate(rates.Federal, us.W4, federalWages.Regular, federalWages.Supplemental,
+                yearToDate.Supplemental, periods, us.NonresidentAlien);
         decimal federalTax = federalRegularTax + federalSupplementalTax;
         taxes.Add(Federal(UsTaxCodes.Federal, "Federal income tax", federalTax, 0m, federalWages.Total));
 
@@ -115,7 +118,7 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
         taxes.AddRange(LocalTaxes(input, us, work, home, deductions, regular, supplemental, stateTax));
 
         decimal net = Round(gross - deductions.Sum(d => d.Amount) - taxes.Sum(t => t.Employee));
-        return new UsPayResult(gross, taxes, deductions, employerHsa, net, SickHoursEarned(employee, input.Amounts, periods));
+        return new UsPayResult(gross, taxes, deductions, employerHsa, net, SickHoursEarned(employee, input.Amounts, periods), federalRegularTax);
     }
 
     /// <summary>Sick hours earned this pay under the employee's accrual, capped at the accrual's cap.</summary>

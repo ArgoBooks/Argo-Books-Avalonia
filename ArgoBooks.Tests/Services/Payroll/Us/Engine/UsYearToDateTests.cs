@@ -139,6 +139,26 @@ public class UsYearToDateTests
     }
 
     [Fact]
+    public void FederalTaxOnRegularWagesCountsApprovedRunsAndEarlierThisYear()
+    {
+        // The "Earlier this year" form has no bonus split, so its federal tax counts as withheld from regular wages: 38.08 + 400 = 438.08.
+        Employee employee = Employee();
+        employee.EarlierThisYear = new EarlierThisYear
+        {
+            Year = 2026,
+            UsTaxes = [new UsTaxAmount { Code = "federal", TaxableWages = 4800m, Withheld = 400m }],
+        };
+        PayRun regular = Run("PR-001", new DateTime(2026, 3, 1), PayRunStatus.Approved);
+        regular.Lines[0].Us!.FederalRegularWithholding = 38.08m;
+        PayRun draft = Run("PR-002", new DateTime(2026, 4, 1), PayRunStatus.Draft);
+        draft.Lines[0].Us!.FederalRegularWithholding = 100m;
+
+        UsYearToDate ytd = UsYearToDate.For(Data(employee, regular, draft), employee, PayDate, null);
+
+        Assert.Equal(438.08m, ytd.FederalRegularWithholding);
+    }
+
+    [Fact]
     public void EarlierThisYearForAnotherYearIsIgnored()
     {
         Employee employee = Employee();

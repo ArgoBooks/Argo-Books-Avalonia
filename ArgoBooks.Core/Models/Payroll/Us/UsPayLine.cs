@@ -24,6 +24,10 @@ public class UsPayLine
     [JsonPropertyName("employerHsa")]
     public decimal EmployerHsa { get; set; }
 
+    /// <summary>The part of the federal tax line withheld on regular wages, which decides whether a later bonus may use the flat rate.</summary>
+    [JsonPropertyName("federalRegularWithholding")]
+    public decimal FederalRegularWithholding { get; set; }
+
     [JsonPropertyName("taxes")]
     public List<UsTaxLine> Taxes { get; set; } = [];
 

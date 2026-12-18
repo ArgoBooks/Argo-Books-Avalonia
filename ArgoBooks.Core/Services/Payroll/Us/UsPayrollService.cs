@@ -129,6 +129,7 @@ public class UsPayrollService(IUsPayrollCalculator? calculator = null, UsPayroll
             us.Taxes = [.. result.Taxes];
             us.Deductions = [.. result.Deductions];
             us.EmployerHsa = result.EmployerHsa;
+            us.FederalRegularWithholding = result.FederalRegularWithholding;
             us.SickHoursEarned = result.SickHoursEarned;
             us.SickBalanceAfter = SickBalanceAfter(data, employee, run, us);
         }
@@ -226,6 +227,7 @@ public class UsPayrollService(IUsPayrollCalculator? calculator = null, UsPayroll
         SickHoursEarned = -us.SickHoursEarned,
         SickBalanceAfter = 0m,
         EmployerHsa = -us.EmployerHsa,
+        FederalRegularWithholding = -us.FederalRegularWithholding,
         Taxes = us.Taxes.Select(t => new UsTaxLine
         {
             Code = t.Code,

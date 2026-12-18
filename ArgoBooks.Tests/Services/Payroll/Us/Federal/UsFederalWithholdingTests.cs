@@ -258,6 +258,38 @@ public class UsFederalWithholdingTests
         Assert.Equal(220000m, UsFederalWithholding.Supplemental(Rates2026, 1000000m, 0m));
     }
 
+    [Fact]
+    public void SupplementalAggregate_ABonusOnlyPayIsTaxedAsThePeriodsWages()
+    {
+        // Pub. 15 (2026) p. 24 method 1b with no regular wages: 2,000 x 26 = 52,000; less 8,600 = 43,400. Row at 19,900: 1,240.00 + 12% x 23,500 = 4,060.00. 4,060 / 26 = 156.15.
+        Assert.Equal(156.15m, UsFederalWithholding.SupplementalAggregate(
+            Rates2026, Form2020(UsFilingStatus.SingleOrMarriedSeparately), 0m, 2000m, 0m, 26, false));
+    }
+
+    [Fact]
+    public void SupplementalAggregate_SubtractsTheTaxOnTheRegularWages()
+    {
+        // Pub. 15 (2026) p. 24 example 2's steps: 3,000 x 26 = 78,000; less 8,600 = 69,400. Row at 57,900: 5,800.00 + 22% x 11,500 = 8,330.00; / 26 = 320.38. Less 156.15 on the 2,000 regular = 164.23.
+        Assert.Equal(164.23m, UsFederalWithholding.SupplementalAggregate(
+            Rates2026, Form2020(UsFilingStatus.SingleOrMarriedSeparately), 2000m, 1000m, 0m, 26, false));
+    }
+
+    [Fact]
+    public void SupplementalAggregate_CrossingAMillion()
+    {
+        // 999,000 already: the first 1,000 aggregated, 26,000 less 8,600 = 17,400; row at 7,500: 10% x 9,900 = 990.00 / 26 = 38.08. The other 4,000 at 37% = 1,480.00. Total 1,518.08.
+        Assert.Equal(1518.08m, UsFederalWithholding.SupplementalAggregate(
+            Rates2026, Form2020(UsFilingStatus.SingleOrMarriedSeparately), 0m, 5000m, 999000m, 26, false));
+    }
+
+    [Fact]
+    public void SupplementalAggregate_ExemptEmployeeOwesOnlyTheHighRateAboveAMillion()
+    {
+        // 999,000 + 5,000: only the 4,000 over 1,000,000 is withheld, at 37% = 1,480.00, without regard to the W-4 (P15 2026 p. 24).
+        Assert.Equal(1480m, UsFederalWithholding.SupplementalAggregate(
+            Rates2026, new UsW4 { Version = UsW4Version.Form2020OrLater, Exempt = true }, 0m, 5000m, 999000m, 26, false));
+    }
+
     [Theory]
     [InlineData("2026-07", 2026, 184500, 150000, 24500, 8000, 17000, 4000, 4400, 8750)]
     [InlineData("2027-01", 2027, 192300, 155000, 25500, 8500, 17500, 4000, 4500, 9000)]

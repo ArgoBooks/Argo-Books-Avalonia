@@ -198,6 +198,35 @@ public class UsPayrollServiceTests
         Assert.Empty(data.Expenses);
     }
 
+    [Fact]
+    public void ABonusOnlyPayUsesTheFlatRateOnlyWhileARegularPayThisYearHasWithheldTax()
+    {
+        // Bonus 3,000 alone: 78,000 - 8,600 = 69,400; 5,800.00 + 22% x 11,500 = 8,330.00 / 26 = 320.38. After the 2,000 regular pay's 156.15: 3,000 x 22% = 660.00.
+        var data = DataWithEmployee(Worker("TX"));
+        var service = UsTestPayroll.Service();
+        decimal BonusOnlyFederal()
+        {
+            PayRun bonus = service.CreateDraft(data, PayDate.AddDays(7), PayDate.AddDays(1), PayDate.AddDays(7))!;
+            bonus.Lines[0].BasePay = 0m;
+            bonus.Lines[0].Bonus = 3000m;
+            service.Recalculate(data, bonus);
+            return bonus.Lines[0].Us!.Taxes.Single(t => t.Code == "federal").Employee;
+        }
+
+        decimal before = BonusOnlyFederal();
+        PayRun regular = Draft(data);
+        data.PayRuns.Add(regular);
+        service.ApproveAndRecord(data, regular);
+        decimal after = BonusOnlyFederal();
+        Assert.NotNull(service.Void(data, regular));
+        decimal afterVoid = BonusOnlyFederal();
+
+        Assert.Equal(156.15m, regular.Lines[0].Us!.FederalRegularWithholding);
+        Assert.Equal(320.38m, before);
+        Assert.Equal(660.00m, after);
+        Assert.Equal(320.38m, afterVoid);
+    }
+
     #region Review Focus 2: pay dates on edition edges and missing jurisdictions
 
     [Fact]
@@ -377,7 +406,7 @@ public class UsPayrollServiceTests
         public UsPayResult Calculate(UsPayInput input)
         {
             Inputs.Add(input);
-            return new UsPayResult(input.Amounts.BasePay, [], [], 0m, input.Amounts.BasePay, 0m);
+            return new UsPayResult(input.Amounts.BasePay, [], [], 0m, input.Amounts.BasePay, 0m, 0m);
         }
     }
 }

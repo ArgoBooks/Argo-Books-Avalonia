@@ -239,13 +239,74 @@ public class UsPayrollEngineTests
     #region Federal
 
     [Fact]
-    public void ABonusIsWithheldAtTheSupplementalRate()
+    public void ABonusOnlyPayWithNoFederalTaxWithheldThisYearIsTaxedAsThePeriodsWages()
     {
-        // 1,000 bonus x 22% = 220.00; there are no regular wages.
-        UsTaxLine federal = Tax(Engine().Calculate(Input(Employee(), Edition(State("NJ")), 0m, bonus: 1000m)), "federal");
+        // Pub. 15 (2026) p. 24, method 1b: 2,000 x 26 = 52,000; less 8,600 = 43,400. Row at 19,900: 1,240.00 + 12% x 23,500 = 4,060.00. 4,060 / 26 = 156.15.
+        var nj = new FakeStateWithholding("NJ", 0.02m);
+        UsPayResult result = new UsPayrollEngine(new FakeStates(nj)).Calculate(Input(Employee(), Edition(State("NJ")), 0m, bonus: 2000m));
 
-        Assert.Equal(220.00m, federal.Employee);
-        Assert.Equal(1000m, federal.TaxableWages);
+        UsTaxLine federal = Tax(result, "federal");
+        Assert.Equal(156.15m, federal.Employee);
+        Assert.Equal(2000m, federal.TaxableWages);
+        Assert.Equal(0m, result.FederalRegularWithholding);
+        Assert.Equal(156.15m, nj.Last!.FederalWithholding);
+        Assert.Equal(0m, nj.Last.FederalRegularWithholding);
+    }
+
+    [Fact]
+    public void ABonusOnlyPayAfterARegularPayThatWithheldTaxUsesTheFlatRate()
+    {
+        // An earlier regular pay of 1,000 withheld (26,000 - 8,600 - 7,500) x 10% / 26 = 38.08; the bonus is then 2,000 x 22% = 440.00.
+        Employee employee = Employee();
+        var data = new CompanyData();
+        data.Employees.Add(employee);
+        data.PayRuns.Add(new PayRun
+        {
+            Id = "PR-001",
+            PayDate = new DateTime(2026, 7, 1),
+            Status = PayRunStatus.Approved,
+            Lines =
+            [
+                new PayRunLine
+                {
+                    EmployeeId = employee.Id,
+                    BasePay = 1000m,
+                    GrossPay = 1000m,
+                    Us = new UsPayLine
+                    {
+                        FederalRegularWithholding = 38.08m,
+                        Taxes = [new UsTaxLine { Code = "federal", Employee = 38.08m, TaxableWages = 1000m }],
+                    },
+                },
+            ],
+        });
+
+        UsTaxLine federal = Tax(Engine().Calculate(Input(employee, Edition(State("NJ")), 0m, bonus: 2000m,
+            yearToDate: UsYearToDate.For(data, employee, PayDate, null))), "federal");
+
+        Assert.Equal(440.00m, federal.Employee);
+    }
+
+    [Fact]
+    public void ABonusPaidWithRegularWagesThatCarryWithholdingUsesTheFlatRate()
+    {
+        // Regular 1,000: 26,000 - 8,600 = 17,400; row at 7,500: 10% x 9,900 = 990.00 / 26 = 38.08. Bonus 2,000 x 22% = 440.00. Total 478.08.
+        var nj = new FakeStateWithholding("NJ", 0.02m);
+        UsPayResult result = new UsPayrollEngine(new FakeStates(nj)).Calculate(Input(Employee(), Edition(State("NJ")), 1000m, bonus: 2000m));
+
+        Assert.Equal(478.08m, Tax(result, "federal").Employee);
+        Assert.Equal(38.08m, result.FederalRegularWithholding);
+        Assert.Equal(38.08m, nj.Last!.FederalRegularWithholding);
+    }
+
+    [Fact]
+    public void ABonusPaidWithRegularWagesTooLowToWithholdIsTaxedWithThem()
+    {
+        // Regular 300 x 26 = 7,800 is under the 8,600 of line 1g, so nothing; together 2,300 x 26 = 59,800 - 8,600 = 51,200: 1,240.00 + 12% x 31,300 = 4,996.00 / 26 = 192.15.
+        UsPayResult result = Engine().Calculate(Input(Employee(), Edition(State("NJ")), 300m, bonus: 2000m));
+
+        Assert.Equal(192.15m, Tax(result, "federal").Employee);
+        Assert.Equal(0m, result.FederalRegularWithholding);
     }
 
     [Fact]

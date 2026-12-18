@@ -14,6 +14,9 @@ public class UsYearToDate
     /// <summary>Bonuses paid, which the federal supplemental rate's yearly threshold counts.</summary>
     public decimal Supplemental { get; init; }
 
+    /// <summary>Federal income tax withheld from regular wages, which Publication 15 requires before a bonus may use the flat rate.</summary>
+    public decimal FederalRegularWithholding { get; init; }
+
     /// <summary>The wages each tax was charged on, keyed by tax code such as "social-security" or "sui:NJ".</summary>
     public IReadOnlyDictionary<string, decimal> TaxableWages { get; init; } = NoAmounts;
 
@@ -39,7 +42,7 @@ public class UsYearToDate
     public static UsYearToDate For(CompanyData data, Employee employee, DateTime payDate, PayRun? excluding)
     {
         int year = payDate.Year;
-        decimal gross = 0m, supplemental = 0m, employerHsa = 0m;
+        decimal gross = 0m, supplemental = 0m, employerHsa = 0m, federalRegular = 0m;
         var wages = new Dictionary<string, decimal>();
         var employeeTax = new Dictionary<string, decimal>();
         var employerTax = new Dictionary<string, decimal>();
@@ -63,6 +66,7 @@ public class UsYearToDate
                 }
 
                 employerHsa += us.EmployerHsa;
+                federalRegular += us.FederalRegularWithholding;
                 foreach (UsTaxLine tax in us.Taxes)
                 {
                     Add(wages, tax.Code, tax.TaxableWages);
@@ -86,6 +90,9 @@ public class UsYearToDate
                 Add(EmployerPays(amount.Code) ? employerTax : employeeTax, amount.Code, amount.Withheld);
             }
 
+            // The form takes no bonus split, so its federal tax counts as withheld from regular wages.
+            federalRegular += earlier.UsTaxes.Where(t => t.Code == UsTaxCodes.Federal).Sum(t => t.Withheld);
+
             foreach (UsDeductionAmount deduction in earlier.UsDeductions)
             {
                 Add(deductions, deduction.Kind, deduction.Amount);
@@ -96,6 +103,7 @@ public class UsYearToDate
         {
             Gross = gross,
             Supplemental = supplemental,
+            FederalRegularWithholding = federalRegular,
             TaxableWages = wages,
             Employee = employeeTax,
             Employer = employerTax,
