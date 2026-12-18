@@ -580,7 +580,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
                 IsHourly = hourly,
                 IsUnitedStates = IsUnitedStates,
                 ShowOvertime = IsUnitedStates && hourly,
-                ShowSick = IsUnitedStates && hourly && employee?.Us?.SickLeave != null,
+                ShowSick = IsUnitedStates && employee?.Us?.SickLeave != null,
                 RateNote = employee == null
                     ? string.Empty
                     : hourly
@@ -1076,7 +1076,7 @@ public partial class PayRunAmountRow : ObservableObject
     [ObservableProperty]
     private bool _showOvertime;
 
-    /// <summary>US sick hours are typed for hourly employees who track sick leave.</summary>
+    /// <summary>US sick hours are typed for anyone who tracks sick leave; a salaried employee's pay stays the same.</summary>
     [ObservableProperty]
     private bool _showSick;
 

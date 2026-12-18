@@ -261,7 +261,7 @@
                                                                    VerticalAlignment="Center"
                                                                    Foreground="{DynamicResource TextPrimaryBrush}" />
                                                     </Grid>
-                                                    <!-- US: overtime and sick hours replace vacation pay, and only hourly people have them. -->
+                                                    <!-- US: overtime and sick hours replace vacation pay. Overtime is for hourly people, sick hours for anyone who tracks sick leave. -->
                                                     <Grid ColumnDefinitions="2*,1.2*,1*,1*,1.1*,1.2*" RowDefinitions="Auto,Auto"
                                                           IsVisible="{Binding IsUnitedStates}">
                                                         <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0">

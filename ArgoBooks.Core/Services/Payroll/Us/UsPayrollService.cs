@@ -70,12 +70,11 @@ public class UsPayrollService(IUsPayrollCalculator? calculator = null, IUsLocalA
                 line.BasePay = Round(line.HoursWorked * employee.PayRate);
 
             us.OvertimePay = hourly ? Round(us.OvertimeHours * employee.PayRate * OvertimeMultiplier) : 0m;
-            us.SickPay = hourly ? Round(us.SickHours * employee.PayRate) : 0m;
             if (!hourly)
-            {
                 us.OvertimeHours = 0m;
-                us.SickHours = 0m;
-            }
+
+            // A salaried employee's sick hours only come off their balance, since their pay is the same either way.
+            us.SickPay = hourly ? Round(us.SickHours * employee.PayRate) : 0m;
 
             var amounts = new UsPayAmounts(line.BasePay, us.OvertimeHours, us.OvertimePay, us.SickHours, us.SickPay, line.Bonus);
             var result = _calculator.Calculate(employee, amounts, employee.PayFrequency.PeriodsPerYear(),

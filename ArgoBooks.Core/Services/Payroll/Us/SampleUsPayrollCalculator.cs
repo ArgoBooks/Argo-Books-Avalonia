@@ -12,6 +12,7 @@ public class SampleUsPayrollCalculator : IUsPayrollCalculator
     private const decimal FutaRate = 0.006m;
     private const decimal StateRate = 0.04m;
     private const decimal DefaultUnemploymentRate = 0.027m;
+    private const decimal SalariedHoursPerWeek = 40m;
 
     public UsPayResult Calculate(Employee employee, UsPayAmounts amounts, int payPeriodsPerYear,
         UsPayrollSetup? setup, IUsLocalAreaSource areas)
@@ -120,9 +121,10 @@ public class SampleUsPayrollCalculator : IUsPayrollCalculator
         }
         else
         {
+            // A salaried employee's hours aren't entered, so their sick time accrues on 40 hours a week for the period.
             var worked = employee.PayType == PayType.Hourly && employee.PayRate > 0
                 ? amounts.BasePay / employee.PayRate + amounts.OvertimeHours
-                : (employee.StandardHoursPerWeek ?? 0m) * 52m / Math.Max(1, periods);
+                : SalariedHoursPerWeek * 52m / Math.Max(1, periods);
             earned = sick.PerHoursWorked > 0 ? worked / sick.PerHoursWorked * sick.HoursEarned : 0m;
         }
 

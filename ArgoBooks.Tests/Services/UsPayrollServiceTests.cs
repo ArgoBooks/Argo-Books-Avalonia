@@ -124,6 +124,38 @@ public class UsPayrollServiceTests
     }
 
     [Fact]
+    public void SalariedSickHoursLowerTheBalanceNotThePay()
+    {
+        var data = DataWithEmployee();
+        data.Employees[0].Us!.SickLeave = new UsSickLeave { Mode = UsSickAccrual.PerPayPeriod, HoursEarned = 2m, OpeningBalance = 10m };
+        var service = new UsPayrollService();
+        var run = Draft(data);
+        var line = run.Lines[0];
+        var (gross, net) = (line.GrossPay, line.NetPay);
+
+        line.Us!.SickHours = 8m;
+        service.Recalculate(data, run);
+
+        Assert.Equal(8m, line.Us.SickHours);
+        Assert.Equal(0m, line.Us.SickPay);
+        Assert.Equal(gross, line.GrossPay);
+        Assert.Equal(net, line.NetPay);
+        Assert.Equal(10m + 2m - 8m, line.Us.SickBalanceAfter);
+    }
+
+    [Fact]
+    public void SalariedAccruesOnFortyHoursAWeek()
+    {
+        var data = DataWithEmployee();
+        data.Employees[0].Us!.SickLeave = new UsSickLeave { Mode = UsSickAccrual.PerHoursWorked, HoursEarned = 1m, PerHoursWorked = 40m };
+
+        var run = Draft(data);
+
+        // Biweekly is 80 hours at 40 a week, so one hour per 40 worked earns 2.
+        Assert.Equal(2m, run.Lines[0].Us!.SickHoursEarned);
+    }
+
+    [Fact]
     public void VoidReversesUsLines()
     {
         var data = DataWithEmployee();

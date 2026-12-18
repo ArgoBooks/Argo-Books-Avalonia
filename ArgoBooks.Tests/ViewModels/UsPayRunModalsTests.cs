@@ -69,12 +69,29 @@ public class UsPayRunModalsTests : ModalViewModelTestBase
         var salaried = vm.AmountRows.Single(r => r.EmployeeId == "EMP-001");
         var hourly = vm.AmountRows.Single(r => r.EmployeeId == "EMP-002");
         Assert.False(salaried.ShowOvertime);
+        Assert.False(salaried.ShowSick);
         Assert.True(hourly.ShowOvertime);
         Assert.True(hourly.ShowSick);
 
         hourly.Hours = "80";
         hourly.OvertimeHours = "5";
         Assert.Equal(ArgoBooks.Services.CurrencyService.Format(1750m), hourly.GrossDisplay);
+    }
+
+    [Fact]
+    public void SalariedSickHoursShowWhenTrackedAndLeaveGrossAlone()
+    {
+        UsCompany();
+        Company.Employees[0].Us!.SickLeave = new UsSickLeave { Mode = UsSickAccrual.PerPayPeriod, HoursEarned = 2m };
+        var vm = OnStepTwo();
+
+        var salaried = vm.AmountRows.Single(r => r.EmployeeId == "EMP-001");
+        Assert.True(salaried.ShowSick);
+        Assert.False(salaried.ShowOvertime);
+
+        var gross = salaried.GrossDisplay;
+        salaried.SickHours = "8";
+        Assert.Equal(gross, salaried.GrossDisplay);
     }
 
     [Fact]
