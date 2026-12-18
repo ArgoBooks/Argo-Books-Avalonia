@@ -18,7 +18,8 @@
         <controls:ModalOverlay IsOpen="{Binding IsOpen}"
                                ClosingCommand="{Binding RequestCloseCommand}">
             <controls:ModalOverlay.ModalContent>
-                <Border Classes="modal-card" Width="680" Height="720">
+                <Border Classes="modal-card" Width="680" Height="720"
+                        MaxHeight="{Binding $parent[controls:ModalOverlay].AvailableHeight}">
                     <Grid RowDefinitions="Auto,Auto,*,Auto">
 
                         <controls:ModalHeader Grid.Row="0"
