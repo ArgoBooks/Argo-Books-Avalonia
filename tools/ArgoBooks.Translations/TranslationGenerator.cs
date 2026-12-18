@@ -39,8 +39,8 @@ public partial class TranslationGenerator
     [GeneratedRegex(@"new\s+QuickActionItem\s*\(\s*""([^""]+)""\s*,\s*""([^""]+)""")]
     private static partial Regex QuickActionItemRegex();
 
-    // Pattern for the label of a US state or local certificate field or option: new UsStateFormField("key", "Label" and new UsStateFormOption("key", "Label"
-    [GeneratedRegex(@"new\s+UsStateForm(?:Field|Option)\s*\(\s*""[^""]*""\s*,\s*""([^""]+)""")]
+    // Pattern for the label of a US state or local certificate field or option, whose key is a literal or a constant: new UsStateFormField("key", "Label" and new UsStateFormOption(Keys.Status, "Label"
+    [GeneratedRegex(@"new\s+UsStateForm(?:Field|Option)\s*\(\s*(?:""[^""]*""|[\w.]+)\s*,\s*""([^""]+)""")]
     private static partial Regex UsStateFormLabelRegex();
 
     // Pattern for the named Help: "..." argument of a US certificate field, searched within the same statement
