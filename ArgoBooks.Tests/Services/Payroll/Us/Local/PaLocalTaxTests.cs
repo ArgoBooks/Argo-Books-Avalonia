@@ -235,4 +235,38 @@ public class PaLocalTaxTests
         Assert.Contains(areas.ForZip("15201"), a => a.Id == "PA-700102");
         Assert.Contains(areas.ForZip("15201"), a => a.Id == "PA-700102-LST");
     }
+
+    [Fact]
+    public void The2027EditionHoldsTheOfficialRegisterRatesForJanuary2027()
+    {
+        // DCED Official Register as of 2026-12-15, effective 2027-01-01, read from the rows of each PSD code below.
+        UsPayrollRateTable edition = ArgoBooks.Tests.Services.Payroll.Us.UsTestEditions.Load("2027-01");
+
+        // Braddock Boro / Woodland Hills SD 721001: municipal resident 1.25% becomes 1.5% on 01/01/2027, plus 0.5% school = 2%; non-resident 1%.
+        Assert.Equal(0.02m, edition.Area("PA-721001")!.ResidentRate);
+        Assert.Equal(0.01m, edition.Area("PA-721001")!.NonresidentRate);
+
+        // Darby Twp / Southeast Delco SD 231102: no EIT in 2026, 1% resident and 1% non-resident from 01/01/2027.
+        Assert.Equal(0.01m, edition.Area("PA-231102")!.ResidentRate);
+        Assert.Equal(0.01m, edition.Area("PA-231102")!.NonresidentRate);
+
+        // East Marlborough Twp / Kennett Consolidated SD 150501: 0.5% municipal + 0.5% school = 1% resident, 1% non-resident from 01/01/2027.
+        Assert.Equal(0.01m, edition.Area("PA-150501")!.ResidentRate);
+        Assert.Equal(0.01m, edition.Area("PA-150501")!.NonresidentRate);
+
+        // Elder Twp / Cambria Heights SD 110206: LST goes from $10 to $52 a year on 01/01/2027, exempt under 12,000.
+        UsLocalAreaRates lst = Assert.IsType<UsLocalAreaRates>(edition.Area("PA-110206-LST"));
+        Assert.Equal(52m, lst.FlatAmount);
+        Assert.Equal(12000m, lst.Threshold);
+
+        // Clymer Twp / Northern Tioga SD 590103: municipal LST $5 to $47 on 01/01/2027, so 47 + 5 = 52.
+        Assert.Equal(52m, edition.Area("PA-590103-LST")!.FlatAmount);
+
+        // Aliquippa City / Aliquippa SD: non-resident 1.2% is unchanged, only its date moved.
+        // Philadelphia City 510101 keeps 3.425% / 3.735%.
+        Assert.Equal(0.03735m, edition.Area("PA-510101")!.ResidentRate);
+        Assert.Equal(0.03425m, edition.Area("PA-510101")!.NonresidentRate);
+        // Pittsburgh City / Pittsburgh SD 700102 is unchanged at 1% + 2%.
+        Assert.Equal(0.03m, edition.Area("PA-700102")!.ResidentRate);
+    }
 }

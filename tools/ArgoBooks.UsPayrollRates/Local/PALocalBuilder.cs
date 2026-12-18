@@ -10,12 +10,15 @@ using ArgoBooks.UsPayrollRates.Census;
 namespace ArgoBooks.UsPayrollRates.Local;
 
 /// <summary>
-/// Builds local/PA.json from the DCED Real-Time Register export: one earned income tax area and, where a local services tax
+/// Builds local/PA.json from the DCED Real-Time Register export (the Official Register export for 2027 editions): one earned income tax area and, where a local services tax
 /// is charged, one LST area for every PSD code, with the tax collectors, ZIP codes and Census county subdivisions.
 /// </summary>
 public class PALocalBuilder : ILocalBuilder
 {
     private const string RegisterFile = "PA-DCED-EIT-LST-register-realtime.csv";
+
+    // The Official Register as of 2026-12-15 holds the rates effective on 2027-01-01.
+    private const string Register2027File = "PA-DCED-EIT-LST-official-register-2027.csv";
 
     // Column positions in the register export, whose headers are generic report box names.
     private const int County = 1;
@@ -48,7 +51,7 @@ public class PALocalBuilder : ILocalBuilder
     {
         string edition = Path.GetFileName(editionFolder.TrimEnd('\\', '/'));
         DateTime editionEnd = EditionEnd(edition);
-        string register = Path.Combine(sourcesFolder, "local", "PA", RegisterFile);
+        string register = Path.Combine(sourcesFolder, "local", "PA", edition.StartsWith("2027", StringComparison.Ordinal) ? Register2027File : RegisterFile);
         if (!File.Exists(register))
         {
             throw new FileNotFoundException($"The Pennsylvania register export is missing: {register}", register);
