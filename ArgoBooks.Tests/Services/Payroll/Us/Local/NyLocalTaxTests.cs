@@ -100,6 +100,23 @@ public class NyLocalTaxTests
     public void YonkersResidentsMatchTheGuidesExactCalculationExamples(decimal wages, int periods, string status, int allowances, double expected) =>
         Assert.Equal(Math.Round((decimal)expected, 2), Yonkers(wages, periods, Form(status, yonkersAllowances: allowances)));
 
+    [Theory]
+    [InlineData(400, 52, "single", 3, 1.31)] // NYS-50-T-Y (1/27), single example 1: net 199.95, line 2: 36.95 x .0430 = 1.59 + 6.21 = 7.80 x .1675
+    [InlineData(5000, 24, "single", 1, 42.53)] // single example 2: net 4650.00, line 7: 165.00 x .0744 = 12.27 + 241.63 = 253.90 x .1675
+    [InlineData(50000, 12, "single", 3, 599.08)] // single example 3: net 49133.40, line 10: 27016.40 x .0735 + 1590.92 = 3576.63 x .1675
+    [InlineData(400, 52, "married", 4, 1.09)] // married example 1: net 170.10, line 2: 7.10 x .0430 = .31 + 6.21 = 6.52 x .1675
+    [InlineData(5000, 24, "married", 3, 40.80)] // married example 2: net 4543.80, line 7: 58.80 x .0697 = 4.10 + 239.50 = 243.60 x .1675
+    [InlineData(50000, 12, "married", 3, 606.69)] // married example 3: net 49087.60, line 11: 17987.60 x .0735 + 2299.92 = 3622.01 x .1675
+    public void Yonkers2027ResidentsMatchTheJanuary2027GuideExamples(decimal wages, int periods, string status, int allowances, double expected)
+    {
+        UsPayrollRateTable next = UsTestEditions.Load("2027-01");
+        UsLocalAreaRates yonkers = next.Area("NY-YONKERS") ?? throw new InvalidOperationException("NY-YONKERS");
+        UsTaxLine line = Assert.Single(Tax.Calculate(new UsLocalTaxInput(
+            next, UsEngineTestData.Employee("NY"), [yonkers], [],
+            wages, 0m, periods, new DateTime(2027, 2, 1), 0m, wages, new UsYearToDate(), Form(status, yonkersAllowances: allowances), null)));
+        Assert.Equal(Math.Round((decimal)expected, 2), line.Employee);
+    }
+
     [Fact]
     public void YonkersBiweeklyUsesTheBiweeklyTable()
     {
