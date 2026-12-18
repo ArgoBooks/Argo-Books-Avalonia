@@ -109,10 +109,11 @@ public static class UsPayStubPdfRenderer
                 Money(us.OvertimePay, symbol), Money(ytdLines.Sum(l => l.Us?.OvertimePay ?? 0m), symbol)));
         }
 
-        if (us.SickPay != 0 || us.SickHours != 0)
+        decimal sickPayYtd = ytdLines.Sum(l => l.Us?.SickPay ?? 0m);
+        if (us.SickPay != 0 || sickPayYtd != 0)
         {
             earnings.Add(new("Sick pay", Hours(us.SickHours), hourly ? Money(rate, symbol) : "",
-                Money(us.SickPay, symbol), Money(ytdLines.Sum(l => l.Us?.SickPay ?? 0m), symbol)));
+                Money(us.SickPay, symbol), Money(sickPayYtd, symbol)));
         }
 
         if (line.Bonus != 0)
@@ -134,9 +135,10 @@ public static class UsPayStubPdfRenderer
         }
 
         // Taxes
-        var taxRows = us.Taxes.Select(t => new Row(t.Name,
-            Current: Money(t.Employee, symbol),
-            Ytd: Money(ytdLines.Sum(l => (l.Us?.Taxes ?? []).Where(x => x.Code == t.Code).Sum(x => x.Employee)), symbol))).ToList();
+        var taxRows = us.Taxes
+            .Select(t => (Tax: t, Ytd: ytdLines.Sum(l => (l.Us?.Taxes ?? []).Where(x => x.Code == t.Code).Sum(x => x.Employee))))
+            .Where(x => x.Tax.Employee != 0 || x.Ytd != 0)
+            .Select(x => new Row(x.Tax.Name, Current: Money(x.Tax.Employee, symbol), Ytd: Money(x.Ytd, symbol))).ToList();
         taxRows.Add(new Row("Total taxes", Current: Money(us.Taxes.Sum(t => t.Employee), symbol),
             Ytd: Money(ytdLines.Sum(l => (l.Us?.Taxes ?? []).Sum(x => x.Employee)), symbol), Bold: true));
         stub.Sections.Add(new Section("TAXES", taxRows));
