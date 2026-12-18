@@ -160,6 +160,21 @@ public class CtWithholdingTests
     }
 
     [Fact]
+    public void Supplemental_PaidAlone_IsWithheldAtTheFlatTopRate()
+    {
+        // Hand case: a 5,000 bonus with no regular wages in the run is 5,000 x 6.99% = 349.50, not annualized to 130,000.
+        Assert.Equal(349.50m, W26("A", 0m, 26, supplemental: 5000m));
+        Assert.Equal(349.50m, W26("F", 0m, 26, supplemental: 5000m));
+        Assert.Equal(349.50m, W26(null, 0m, 26, supplemental: 5000m));
+    }
+
+    [Fact]
+    public void Supplemental_PaidAlone_CodeE_IsZero()
+    {
+        Assert.Equal(0m, W26("E", 0m, 26, supplemental: 5000m));
+    }
+
+    [Fact]
     public void Supplemental_PaidWithRegularWages_IsTaxedAsOnePayment()
     {
         // Circular CT Example 11: weekly 1,000 + 500 bonus = 1,500 x 52 = 78,000; Table B 2,000 + 5.5% x 28,000 = 3,540; Table C 250; credit 0 -> 3,790; / 52 = 72.8846.

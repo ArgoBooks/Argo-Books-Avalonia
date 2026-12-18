@@ -37,6 +37,12 @@ public sealed class CtWithholding : IUsStateWithholding
         }
 
         CtFormula formula = input.Rates.Formula<CtFormula>();
+        if (input.Wages <= 0m && input.SupplementalWages > 0m)
+        {
+            // The input has no last-period wages to add the bonus to, so it is withheld at the flat top rate rather than annualized alone.
+            return Round(input.SupplementalWages * formula.FlatRate);
+        }
+
         int periods = Math.Max(1, input.PayPeriodsPerYear);
         decimal annual = (Math.Max(0m, input.Wages) + Math.Max(0m, input.SupplementalWages)) * periods;
 
