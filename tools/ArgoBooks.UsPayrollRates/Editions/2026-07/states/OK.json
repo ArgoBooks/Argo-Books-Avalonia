@@ -1,1 +1,475 @@
-{ "state": "OK", "name": "Oklahoma", "hasIncomeTax": true, "implemented": false }
+{
+ "state": "OK",
+ "name": "Oklahoma",
+ "hasIncomeTax": true,
+ "implemented": true,
+ "usesFederalW4": false,
+ "carriedForward": false,
+ "withholdingAgency": {
+  "id": "state:OK",
+  "name": "Oklahoma Tax Commission"
+ },
+ "unemploymentAgency": {
+  "id": "sui:OK",
+  "name": "Oklahoma Employment Security Commission"
+ },
+ "newHire": {
+  "url": "https://apps.ok.gov/oesc/newhire/app/index.php",
+  "days": 20
+ },
+ "deposits": [
+  {
+   "frequency": "Semiweekly",
+   "due": {
+    "rule": "semiweeklyFederal"
+   }
+  },
+  {
+   "frequency": "Monthly",
+   "due": {
+    "rule": "dayOfNextMonth",
+    "day": 20
+   }
+  },
+  {
+   "frequency": "Quarterly",
+   "due": {
+    "rule": "dayOfMonthAfterQuarter",
+    "day": 20
+   }
+  }
+ ],
+ "unemployment": {
+  "wageBase": 25000,
+  "newEmployerRate": 0.015,
+  "employeeRate": 0,
+  "employeeWageBase": 0,
+  "due": {
+   "rule": "lastDayOfMonthAfterQuarter"
+  }
+ },
+ "programs": [],
+ "reciprocity": [],
+ "residentCredit": false,
+ "deductionTaxability": {},
+ "withholding": {
+  "periods": [
+   {
+    "perYear": 52,
+    "allowance": 19.23,
+    "single": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 194,
+      "taxBase": 0,
+      "rate": 0.025
+     },
+     {
+      "over": 216,
+      "taxBase": 0.55,
+      "rate": 0.035
+     },
+     {
+      "over": 261,
+      "taxBase": 2.1,
+      "rate": 0.045
+     }
+    ],
+    "married": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 388,
+      "taxBase": 0,
+      "rate": 0.025
+     },
+     {
+      "over": 433,
+      "taxBase": 1.11,
+      "rate": 0.035
+     },
+     {
+      "over": 521,
+      "taxBase": 4.2,
+      "rate": 0.045
+     }
+    ]
+   },
+   {
+    "perYear": 26,
+    "allowance": 38.46,
+    "single": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 388,
+      "taxBase": 0,
+      "rate": 0.025
+     },
+     {
+      "over": 433,
+      "taxBase": 1.11,
+      "rate": 0.035
+     },
+     {
+      "over": 521,
+      "taxBase": 4.2,
+      "rate": 0.045
+     }
+    ],
+    "married": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 777,
+      "taxBase": 0,
+      "rate": 0.025
+     },
+     {
+      "over": 865,
+      "taxBase": 2.21,
+      "rate": 0.035
+     },
+     {
+      "over": 1042,
+      "taxBase": 8.4,
+      "rate": 0.045
+     }
+    ]
+   },
+   {
+    "perYear": 24,
+    "allowance": 41.67,
+    "single": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 421,
+      "taxBase": 0,
+      "rate": 0.025
+     },
+     {
+      "over": 469,
+      "taxBase": 1.2,
+      "rate": 0.035
+     },
+     {
+      "over": 565,
+      "taxBase": 4.55,
+      "rate": 0.045
+     }
+    ],
+    "married": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 842,
+      "taxBase": 0,
+      "rate": 0.025
+     },
+     {
+      "over": 938,
+      "taxBase": 2.4,
+      "rate": 0.035
+     },
+     {
+      "over": 1129,
+      "taxBase": 9.1,
+      "rate": 0.045
+     }
+    ]
+   },
+   {
+    "perYear": 12,
+    "allowance": 83.33,
+    "single": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 842,
+      "taxBase": 0,
+      "rate": 0.025
+     },
+     {
+      "over": 938,
+      "taxBase": 2.4,
+      "rate": 0.035
+     },
+     {
+      "over": 1129,
+      "taxBase": 9.1,
+      "rate": 0.045
+     }
+    ],
+    "married": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 1683,
+      "taxBase": 0,
+      "rate": 0.025
+     },
+     {
+      "over": 1875,
+      "taxBase": 4.79,
+      "rate": 0.035
+     },
+     {
+      "over": 2258,
+      "taxBase": 18.21,
+      "rate": 0.045
+     }
+    ]
+   },
+   {
+    "perYear": 4,
+    "allowance": 250,
+    "single": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 2525,
+      "taxBase": 0,
+      "rate": 0.025
+     },
+     {
+      "over": 2813,
+      "taxBase": 7.19,
+      "rate": 0.035
+     },
+     {
+      "over": 3388,
+      "taxBase": 27.31,
+      "rate": 0.045
+     }
+    ],
+    "married": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 5050,
+      "taxBase": 0,
+      "rate": 0.025
+     },
+     {
+      "over": 5625,
+      "taxBase": 14.38,
+      "rate": 0.035
+     },
+     {
+      "over": 6775,
+      "taxBase": 54.63,
+      "rate": 0.045
+     }
+    ]
+   },
+   {
+    "perYear": 2,
+    "allowance": 500,
+    "single": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 5050,
+      "taxBase": 0,
+      "rate": 0.025
+     },
+     {
+      "over": 5625,
+      "taxBase": 14.38,
+      "rate": 0.035
+     },
+     {
+      "over": 6775,
+      "taxBase": 54.63,
+      "rate": 0.045
+     }
+    ],
+    "married": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 10100,
+      "taxBase": 0,
+      "rate": 0.025
+     },
+     {
+      "over": 11250,
+      "taxBase": 28.75,
+      "rate": 0.035
+     },
+     {
+      "over": 13550,
+      "taxBase": 109.25,
+      "rate": 0.045
+     }
+    ]
+   },
+   {
+    "perYear": 1,
+    "allowance": 1000,
+    "single": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 10100,
+      "taxBase": 0,
+      "rate": 0.025
+     },
+     {
+      "over": 11250,
+      "taxBase": 28.75,
+      "rate": 0.035
+     },
+     {
+      "over": 13550,
+      "taxBase": 109.25,
+      "rate": 0.045
+     }
+    ],
+    "married": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 20200,
+      "taxBase": 0,
+      "rate": 0.025
+     },
+     {
+      "over": 22500,
+      "taxBase": 57.5,
+      "rate": 0.035
+     },
+     {
+      "over": 27100,
+      "taxBase": 218.5,
+      "rate": 0.045
+     }
+    ]
+   },
+   {
+    "perYear": 260,
+    "allowance": 3.85,
+    "single": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 39,
+      "taxBase": 0,
+      "rate": 0.025
+     },
+     {
+      "over": 43,
+      "taxBase": 0.11,
+      "rate": 0.035
+     },
+     {
+      "over": 52,
+      "taxBase": 0.42,
+      "rate": 0.045
+     }
+    ],
+    "married": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 78,
+      "taxBase": 0,
+      "rate": 0.025
+     },
+     {
+      "over": 87,
+      "taxBase": 0.22,
+      "rate": 0.035
+     },
+     {
+      "over": 104,
+      "taxBase": 0.84,
+      "rate": 0.045
+     }
+    ]
+   }
+  ]
+ },
+ "sources": [
+  {
+   "title": "Oklahoma Packet OW-2, Income Tax Withholding Tables",
+   "edition": "2026, effective January 1, 2026",
+   "url": "https://oklahoma.gov/content/dam/ok/en/tax/documents/resources/publications/businesses/withholding-tables/WHTables-2026.pdf"
+  },
+  {
+   "title": "Form OK-W-4, Employee's State Withholding Allowance Certificate",
+   "edition": "Rev 3-2021",
+   "url": "https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/businesses/general/OK-W-4.pdf"
+  },
+  {
+   "title": "OESC Important Numbers for Employers in 2026",
+   "edition": "2026",
+   "url": "https://oklahoma.gov/content/dam/ok/en/oesc/images/misc/Employer-Improtant-Numbers-2026.pdf"
+  },
+  {
+   "title": "OESC Contribution Rates",
+   "edition": "current",
+   "url": "https://oklahoma.gov/oesc/employers/tax/contribution-rates.html"
+  },
+  {
+   "title": "Okla. Admin. Code 240:10-5-91, Employer's Quarterly Contribution Wage Reports",
+   "edition": "current",
+   "url": "https://www.law.cornell.edu/regulations/oklahoma/OAC-240-10-5-91"
+  },
+  {
+   "title": "OESC New Hire Reporting",
+   "edition": "current",
+   "url": "https://oklahoma.gov/oesc/employers/new-hire-reporting.html"
+  }
+ ]
+}
