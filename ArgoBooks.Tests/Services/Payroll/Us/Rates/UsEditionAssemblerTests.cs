@@ -64,12 +64,44 @@ public class UsEditionAssemblerTests : IDisposable
     }
 
     [Fact]
-    public void RepoEdition_LoadsWithNoStatesYet()
+    public void RepoEdition_LoadsWithItsIdAndDates()
     {
         var table = UsTestEditions.Load();
 
         Assert.Equal("US-2026-07", table.EditionId);
-        Assert.Empty(table.States);
+        Assert.Equal(new DateTime(2026, 7, 1), table.EffectiveFrom);
+        Assert.Equal(new DateTime(2026, 12, 31), table.EffectiveTo);
         Assert.Same(table, UsTestEditions.Load());
+    }
+
+    [Fact]
+    public void Assemble_RefusesAStateEntryThatDoesNotMatchItsFileName()
+    {
+        Write("states/TX.json", """{ "state": "OK", "name": "Oklahoma", "hasIncomeTax": true }""");
+
+        var ex = Assert.Throws<InvalidDataException>(() => UsEditionAssembler.Assemble(_folder));
+        Assert.Contains("TX.json", ex.Message);
+    }
+
+    [Fact]
+    public void Assemble_RefusesEntriesInOneFileThatDisagree()
+    {
+        Write("states/CA.json", """[ { "state": "CA" }, { "state": "NV" } ]""");
+
+        var ex = Assert.Throws<InvalidDataException>(() => UsEditionAssembler.Assemble(_folder));
+        Assert.Contains("CA.json", ex.Message);
+    }
+
+    [Fact]
+    public void Assemble_RefusesDuplicateAreaAndCollectorIdsAcrossLocalFiles()
+    {
+        Write("local/OH.json", """{ "areas": [ { "id": "A1", "state": "OH", "collectorId": "c1" } ], "collectors": [ { "id": "c1", "name": "X" } ] }""");
+        Write("local/PA.json", """{ "areas": [ { "id": "A2", "state": "PA", "collectorId": "c1" } ], "collectors": [ { "id": "c1", "name": "Y" } ] }""");
+        var collector = Assert.Throws<InvalidDataException>(() => UsEditionAssembler.Assemble(_folder));
+        Assert.Contains("collector id 'c1'", collector.Message);
+
+        Write("local/PA.json", """{ "areas": [ { "id": "A1", "state": "PA", "collectorId": "c2" } ], "collectors": [ { "id": "c2", "name": "Y" } ] }""");
+        var area = Assert.Throws<InvalidDataException>(() => UsEditionAssembler.Assemble(_folder));
+        Assert.Contains("area id 'A1'", area.Message);
     }
 }

@@ -25,6 +25,11 @@ public class CensusFiles
     /// <summary>Opens the census files under the sources folder, or the folder itself when it holds them directly.</summary>
     public static CensusFiles Load(string sourcesFolder)
     {
+        if (!Directory.Exists(sourcesFolder))
+        {
+            throw new DirectoryNotFoundException($"The sources folder {sourcesFolder} does not exist.");
+        }
+
         string census = Path.Combine(sourcesFolder, "census");
         return new CensusFiles(Directory.Exists(census) ? census : sourcesFolder);
     }
@@ -87,7 +92,7 @@ public class CensusFiles
         var relation = new Relation();
         if (!File.Exists(path))
         {
-            return relation;
+            throw new FileNotFoundException($"The Census relationship file is missing: {path}", path);
         }
 
         using var reader = new StreamReader(path, Encoding.UTF8);
@@ -121,7 +126,7 @@ public class CensusFiles
         using Stream? stream = OpenSchoolWorkbook();
         if (stream == null)
         {
-            return relation;
+            throw new FileNotFoundException($"The NCES school district file is missing: {Path.Combine(_folder, "grf25", "GRF25", SchoolFile)} or NCES-EDGE-GRF25.zip.");
         }
 
         using var book = new ZipArchive(stream, ZipArchiveMode.Read);
@@ -283,13 +288,13 @@ public class CensusFiles
         };
         if (stem.Length == 0)
         {
-            return names;
+            throw new ArgumentException($"Unknown gazetteer kind '{kind}'.", nameof(kind));
         }
 
         using TextReader? reader = OpenGazetteer(stem);
         if (reader == null)
         {
-            return names;
+            throw new FileNotFoundException($"The gazetteer is missing: {Path.Combine(_folder, "gaz-unzipped", $"2026_Gaz_{stem}_national.txt")} or Gaz-2026-{stem}.zip.");
         }
 
         char delimiter = '|';

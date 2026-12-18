@@ -41,6 +41,26 @@ public class CensusFilesTests
         Assert.Equal("Jefferson County", census.Name("county", "01073"));
         Assert.Equal("Leeds City School District", census.Name("unsd", "0100011"));
         Assert.Null(census.Name("place", "0000000"));
-        Assert.Null(census.Name("nonsense", "1"));
+        Assert.Throws<ArgumentException>(() => census.Name("nonsense", "1"));
+    }
+
+    [Fact]
+    public void WrongSourcesFolderThrowsInsteadOfReturningEmptyMaps()
+    {
+        Assert.Throws<DirectoryNotFoundException>(() => CensusFiles.Load(Path.Combine(Path.GetTempPath(), "no-such-census-" + Guid.NewGuid().ToString("N"))));
+
+        string empty = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            var census = CensusFiles.Load(empty);
+            var place = Assert.Throws<FileNotFoundException>(() => census.PlacesForZip("35004"));
+            Assert.Contains("ZCTA520-place20-rel-2020.txt", place.Message);
+            Assert.Throws<FileNotFoundException>(() => census.SchoolDistrictsForZip("35004"));
+            Assert.Throws<FileNotFoundException>(() => census.Name("place", "0141968"));
+        }
+        finally
+        {
+            Directory.Delete(empty, true);
+        }
     }
 }

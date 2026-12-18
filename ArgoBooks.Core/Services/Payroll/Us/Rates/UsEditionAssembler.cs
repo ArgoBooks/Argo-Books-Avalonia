@@ -52,7 +52,16 @@ public static class UsEditionAssembler
             .Select(e => e.Deserialize<UsStateRates>(UsRateJson.Options)
                 ?? throw new InvalidDataException($"{file} has an empty state entry."))
             .ToList();
-        table.States[versions[0].State] = versions;
+        string stem = Path.GetFileNameWithoutExtension(file);
+        foreach (UsStateRates version in versions)
+        {
+            if (!string.Equals(version.State, stem, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidDataException($"{file} holds an entry for state '{version.State}', but the file is named for {stem}.");
+            }
+        }
+
+        table.States[stem.ToUpperInvariant()] = versions;
     }
 
     private static bool IsUnimplemented(JsonElement entry) =>
@@ -63,8 +72,25 @@ public static class UsEditionAssembler
     private static void AddLocal(UsPayrollRateTable table, string file)
     {
         var part = Read<LocalFile>(file);
-        table.LocalAreas.AddRange(part.Areas);
-        table.Collectors.AddRange(part.Collectors);
+        foreach (UsLocalAreaRates area in part.Areas)
+        {
+            if (table.LocalAreas.Any(a => string.Equals(a.Id, area.Id, StringComparison.OrdinalIgnoreCase)))
+            {
+                throw new InvalidDataException($"{file} repeats local area id '{area.Id}', which another local file or entry already has.");
+            }
+
+            table.LocalAreas.Add(area);
+        }
+
+        foreach (UsCollector collector in part.Collectors)
+        {
+            if (table.Collectors.Any(c => string.Equals(c.Id, collector.Id, StringComparison.OrdinalIgnoreCase)))
+            {
+                throw new InvalidDataException($"{file} repeats collector id '{collector.Id}', which another local file or entry already has.");
+            }
+
+            table.Collectors.Add(collector);
+        }
         Merge(table.Zips, part.Zips);
         Merge(table.Census, part.Census);
     }
