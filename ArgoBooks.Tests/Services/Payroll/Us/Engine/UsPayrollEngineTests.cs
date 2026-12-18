@@ -546,7 +546,7 @@ public class UsPayrollEngineTests
         // Delaware withholds 1,000 x 2% = 20.00; Maryland's 1,000 x 5% = 50.00 less 20.00 leaves 30.00, once the company is set up there.
         UsStateRates md = State("MD");
         md.ResidentCredit = true;
-        var engine = new UsPayrollEngine(new FakeStates(new FakeStateWithholding("DE", 0.02m), new FakeStateWithholding("MD", 0.05m)));
+        var engine = new UsPayrollEngine(new FakeStates(new FakeStateWithholding("DE", 0.02m), new FakeStateWithholding("MD", 0.05m)), new FakeLocals());
         UsPayrollRateTable rates = Edition(State("DE"), md);
         var registered = new UsPayrollSetup { States = [new UsStateAccount { State = "DE" }, new UsStateAccount { State = "MD" }] };
 
@@ -586,16 +586,6 @@ public class UsPayrollEngineTests
     #endregion
 
     #region Unsupported jurisdictions
-
-    [Fact]
-    public void AStateWhoseClassIsNotImplementedRefusesTheRunNamingTheState()
-    {
-        // The real registry's California class is still a stub.
-        var error = Assert.Throws<UsPayrollNotSupportedException>(() =>
-            new UsPayrollEngine().Calculate(Input(Employee("CA"), Edition(State("CA")), 1000m)));
-
-        Assert.Contains("California", error.Message);
-    }
 
     [Fact]
     public void AFakeStateMarkedUnimplementedRefusesTheRunNamingTheState()
@@ -705,7 +695,8 @@ public class UsPayrollEngineTests
     public void AnAreaWhoseStateLocalClassIsNotImplementedRefusesTheRunNamingTheState()
     {
         Employee employee = Employee("PA", us: new UsEmployee { WorkLocalAreaIds = ["PA-WORK"] });
-        var engine = new UsPayrollEngine(new FakeStates(new FakeStateWithholding("PA", 0.03m)));
+        var engine = new UsPayrollEngine(new FakeStates(new FakeStateWithholding("PA", 0.03m)),
+            new FakeLocals(new FakeLocalTax("PA", 0.01m, implemented: false)));
 
         var error = Assert.Throws<UsPayrollNotSupportedException>(() => engine.Calculate(Input(employee, WithAreas(Area("PA-WORK")), 1000m)));
 
