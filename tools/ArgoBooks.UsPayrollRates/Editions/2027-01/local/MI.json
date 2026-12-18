@@ -1,0 +1,975 @@
+{
+  "sources": [
+    {
+      "title": "Other Michigan Cities with Income Tax (rates, exemptions, ordinance dates)",
+      "edition": "2026",
+      "url": "https://www.grandrapidsmi.gov/departments/fiscal-services/income-tax/other-michigan-cities-with-income-tax/"
+    },
+    {
+      "title": "Which cities impose an income tax? (the 24 cities; Flint administered by Treasury from January 1, 2027)",
+      "edition": "2026",
+      "url": "https://www.michigan.gov/taxes/citytax/what-cities-impose-an-income-tax"
+    },
+    {
+      "title": "2026 City of Detroit Income Tax Withholding Guide, Form 5469 (Rev. 05-25)",
+      "edition": "2026",
+      "url": "https://www.michigan.gov/taxes/-/media/Project/Websites/taxes/Forms/City-Withholding/TY2026/5469_ty2026.pdf"
+    },
+    {
+      "title": "Census 2020 ZCTA to place relationship file",
+      "edition": "2020",
+      "url": "https://www.census.gov/geographies/reference-files/time-series/geo/relationship-files.html"
+    }
+  ],
+  "areas": [
+    {
+      "id": "MI-ALBION",
+      "state": "MI",
+      "name": "Albion",
+      "kind": "city",
+      "family": "mi-city",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.005,
+      "collectorId": "MI-ALBION",
+      "retired": false,
+      "parameters": {
+        "exemption": 600,
+        "proratedForPartYear": false,
+        "acceptsCommonForm": true,
+        "ordinanceEffective": "1972-01-01"
+      }
+    },
+    {
+      "id": "MI-BATTLECREEK",
+      "state": "MI",
+      "name": "Battle Creek",
+      "kind": "city",
+      "family": "mi-city",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.005,
+      "collectorId": "MI-BATTLECREEK",
+      "retired": false,
+      "parameters": {
+        "exemption": 750,
+        "proratedForPartYear": false,
+        "acceptsCommonForm": true,
+        "ordinanceEffective": "1967-07-01"
+      }
+    },
+    {
+      "id": "MI-BENTONHARBOR",
+      "state": "MI",
+      "name": "Benton Harbor",
+      "kind": "city",
+      "family": "mi-city",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.005,
+      "collectorId": "MI-BENTONHARBOR",
+      "retired": false,
+      "parameters": {
+        "exemption": 750,
+        "proratedForPartYear": false,
+        "acceptsCommonForm": true,
+        "ordinanceEffective": "2018-01-01"
+      }
+    },
+    {
+      "id": "MI-BIGRAPIDS",
+      "state": "MI",
+      "name": "Big Rapids",
+      "kind": "city",
+      "family": "mi-city",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.005,
+      "collectorId": "MI-BIGRAPIDS",
+      "retired": false,
+      "parameters": {
+        "exemption": 600,
+        "proratedForPartYear": false,
+        "acceptsCommonForm": true,
+        "ordinanceEffective": "1970-01-01"
+      }
+    },
+    {
+      "id": "MI-DETROIT",
+      "state": "MI",
+      "name": "Detroit",
+      "kind": "city",
+      "family": "mi-city",
+      "residentRate": 0.024,
+      "nonresidentRate": 0.012,
+      "collectorId": "MI-TREASURY-DETROIT",
+      "retired": false,
+      "parameters": {
+        "exemption": 600,
+        "proratedForPartYear": false,
+        "acceptsCommonForm": false,
+        "ordinanceEffective": "1962-07-01"
+      }
+    },
+    {
+      "id": "MI-EASTLANSING",
+      "state": "MI",
+      "name": "East Lansing",
+      "kind": "city",
+      "family": "mi-city",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.005,
+      "collectorId": "MI-EASTLANSING",
+      "retired": false,
+      "parameters": {
+        "exemption": 600,
+        "proratedForPartYear": false,
+        "acceptsCommonForm": true,
+        "ordinanceEffective": "2019-01-01"
+      }
+    },
+    {
+      "id": "MI-FLINT",
+      "state": "MI",
+      "name": "Flint",
+      "kind": "city",
+      "family": "mi-city",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.005,
+      "collectorId": "MI-TREASURY-FLINT",
+      "retired": false,
+      "parameters": {
+        "exemption": 600,
+        "proratedForPartYear": false,
+        "acceptsCommonForm": false,
+        "ordinanceEffective": "1964-07-01"
+      }
+    },
+    {
+      "id": "MI-GRANDRAPIDS",
+      "state": "MI",
+      "name": "Grand Rapids",
+      "kind": "city",
+      "family": "mi-city",
+      "residentRate": 0.015,
+      "nonresidentRate": 0.0075,
+      "collectorId": "MI-GRANDRAPIDS",
+      "retired": false,
+      "parameters": {
+        "exemption": 600,
+        "proratedForPartYear": false,
+        "acceptsCommonForm": true,
+        "ordinanceEffective": "1967-07-01"
+      }
+    },
+    {
+      "id": "MI-GRAYLING",
+      "state": "MI",
+      "name": "Grayling",
+      "kind": "city",
+      "family": "mi-city",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.005,
+      "collectorId": "MI-GRAYLING",
+      "retired": false,
+      "parameters": {
+        "exemption": 3000,
+        "proratedForPartYear": false,
+        "acceptsCommonForm": true,
+        "ordinanceEffective": "1972-01-01"
+      }
+    },
+    {
+      "id": "MI-HAMTRAMCK",
+      "state": "MI",
+      "name": "Hamtramck",
+      "kind": "city",
+      "family": "mi-city",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.005,
+      "collectorId": "MI-HAMTRAMCK",
+      "retired": false,
+      "parameters": {
+        "exemption": 600,
+        "proratedForPartYear": false,
+        "acceptsCommonForm": true,
+        "ordinanceEffective": "1962-07-01"
+      }
+    },
+    {
+      "id": "MI-HIGHLANDPARK",
+      "state": "MI",
+      "name": "Highland Park",
+      "kind": "city",
+      "family": "mi-city",
+      "residentRate": 0.02,
+      "nonresidentRate": 0.01,
+      "collectorId": "MI-HIGHLANDPARK",
+      "retired": false,
+      "parameters": {
+        "exemption": 600,
+        "proratedForPartYear": false,
+        "acceptsCommonForm": false,
+        "ordinanceEffective": "1965-07-01"
+      }
+    },
+    {
+      "id": "MI-HUDSON",
+      "state": "MI",
+      "name": "Hudson",
+      "kind": "city",
+      "family": "mi-city",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.005,
+      "collectorId": "MI-HUDSON",
+      "retired": false,
+      "parameters": {
+        "exemption": 1000,
+        "proratedForPartYear": false,
+        "acceptsCommonForm": false,
+        "ordinanceEffective": "1971-01-01"
+      }
+    },
+    {
+      "id": "MI-IONIA",
+      "state": "MI",
+      "name": "Ionia",
+      "kind": "city",
+      "family": "mi-city",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.005,
+      "collectorId": "MI-IONIA",
+      "retired": false,
+      "parameters": {
+        "exemption": 700,
+        "proratedForPartYear": true,
+        "acceptsCommonForm": true,
+        "ordinanceEffective": "1994-01-01"
+      }
+    },
+    {
+      "id": "MI-JACKSON",
+      "state": "MI",
+      "name": "Jackson",
+      "kind": "city",
+      "family": "mi-city",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.005,
+      "collectorId": "MI-JACKSON",
+      "retired": false,
+      "parameters": {
+        "exemption": 600,
+        "proratedForPartYear": false,
+        "acceptsCommonForm": true,
+        "ordinanceEffective": "1970-01-01"
+      }
+    },
+    {
+      "id": "MI-LANSING",
+      "state": "MI",
+      "name": "Lansing",
+      "kind": "city",
+      "family": "mi-city",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.005,
+      "collectorId": "MI-LANSING",
+      "retired": false,
+      "parameters": {
+        "exemption": 600,
+        "proratedForPartYear": false,
+        "acceptsCommonForm": true,
+        "ordinanceEffective": "1968-07-01"
+      }
+    },
+    {
+      "id": "MI-LAPEER",
+      "state": "MI",
+      "name": "Lapeer",
+      "kind": "city",
+      "family": "mi-city",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.005,
+      "collectorId": "MI-LAPEER",
+      "retired": false,
+      "parameters": {
+        "exemption": 600,
+        "proratedForPartYear": false,
+        "acceptsCommonForm": true,
+        "ordinanceEffective": "1967-01-01"
+      }
+    },
+    {
+      "id": "MI-MUSKEGON",
+      "state": "MI",
+      "name": "Muskegon",
+      "kind": "city",
+      "family": "mi-city",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.005,
+      "collectorId": "MI-MUSKEGON",
+      "retired": false,
+      "parameters": {
+        "exemption": 600,
+        "proratedForPartYear": true,
+        "acceptsCommonForm": true,
+        "ordinanceEffective": "1993-07-01"
+      }
+    },
+    {
+      "id": "MI-MUSKEGONHEIGHTS",
+      "state": "MI",
+      "name": "Muskegon Heights",
+      "kind": "city",
+      "family": "mi-city",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.005,
+      "collectorId": "MI-MUSKEGONHEIGHTS",
+      "retired": false,
+      "parameters": {
+        "exemption": 600,
+        "proratedForPartYear": false,
+        "acceptsCommonForm": true,
+        "ordinanceEffective": "1989-01-01"
+      }
+    },
+    {
+      "id": "MI-PONTIAC",
+      "state": "MI",
+      "name": "Pontiac",
+      "kind": "city",
+      "family": "mi-city",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.005,
+      "collectorId": "MI-PONTIAC",
+      "retired": false,
+      "parameters": {
+        "exemption": 600,
+        "proratedForPartYear": false,
+        "acceptsCommonForm": true,
+        "ordinanceEffective": "1968-01-01"
+      }
+    },
+    {
+      "id": "MI-PORTHURON",
+      "state": "MI",
+      "name": "Port Huron",
+      "kind": "city",
+      "family": "mi-city",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.005,
+      "collectorId": "MI-PORTHURON",
+      "retired": false,
+      "parameters": {
+        "exemption": 600,
+        "proratedForPartYear": false,
+        "acceptsCommonForm": false,
+        "ordinanceEffective": "1969-01-01"
+      }
+    },
+    {
+      "id": "MI-PORTLAND",
+      "state": "MI",
+      "name": "Portland",
+      "kind": "city",
+      "family": "mi-city",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.005,
+      "collectorId": "MI-PORTLAND",
+      "retired": false,
+      "parameters": {
+        "exemption": 1000,
+        "proratedForPartYear": false,
+        "acceptsCommonForm": true,
+        "ordinanceEffective": "1984-01-01"
+      }
+    },
+    {
+      "id": "MI-SAGINAW",
+      "state": "MI",
+      "name": "Saginaw",
+      "kind": "city",
+      "family": "mi-city",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.005,
+      "collectorId": "MI-SAGINAW",
+      "retired": false,
+      "parameters": {
+        "exemption": 1000,
+        "proratedForPartYear": false,
+        "acceptsCommonForm": true,
+        "ordinanceEffective": "1984-01-01"
+      }
+    },
+    {
+      "id": "MI-SPRINGFIELD",
+      "state": "MI",
+      "name": "Springfield",
+      "kind": "city",
+      "family": "mi-city",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.005,
+      "collectorId": "MI-SPRINGFIELD",
+      "retired": false,
+      "parameters": {
+        "exemption": 750,
+        "proratedForPartYear": false,
+        "acceptsCommonForm": true,
+        "ordinanceEffective": "1989-01-01"
+      }
+    },
+    {
+      "id": "MI-WALKER",
+      "state": "MI",
+      "name": "Walker",
+      "kind": "city",
+      "family": "mi-city",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.005,
+      "collectorId": "MI-WALKER",
+      "retired": false,
+      "parameters": {
+        "exemption": 600,
+        "proratedForPartYear": false,
+        "acceptsCommonForm": true,
+        "ordinanceEffective": "1988-01-01"
+      }
+    }
+  ],
+  "collectors": [
+    {
+      "id": "MI-ALBION",
+      "name": "City of Albion income tax",
+      "deposits": []
+    },
+    {
+      "id": "MI-BATTLECREEK",
+      "name": "City of Battle Creek income tax",
+      "deposits": []
+    },
+    {
+      "id": "MI-BENTONHARBOR",
+      "name": "City of Benton Harbor income tax",
+      "deposits": []
+    },
+    {
+      "id": "MI-BIGRAPIDS",
+      "name": "City of Big Rapids income tax",
+      "deposits": []
+    },
+    {
+      "id": "MI-TREASURY-DETROIT",
+      "name": "Michigan Department of Treasury, City of Detroit income tax",
+      "deposits": [
+        {
+          "frequency": "Monthly",
+          "due": {
+            "rule": "dayOfNextMonth",
+            "day": 15,
+            "quarterEndWithReturn": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "MI-EASTLANSING",
+      "name": "City of East Lansing income tax",
+      "deposits": []
+    },
+    {
+      "id": "MI-TREASURY-FLINT",
+      "name": "Michigan Department of Treasury, City of Flint income tax",
+      "deposits": []
+    },
+    {
+      "id": "MI-GRANDRAPIDS",
+      "name": "City of Grand Rapids income tax",
+      "deposits": []
+    },
+    {
+      "id": "MI-GRAYLING",
+      "name": "City of Grayling income tax",
+      "deposits": []
+    },
+    {
+      "id": "MI-HAMTRAMCK",
+      "name": "City of Hamtramck income tax",
+      "deposits": []
+    },
+    {
+      "id": "MI-HIGHLANDPARK",
+      "name": "City of Highland Park income tax",
+      "deposits": []
+    },
+    {
+      "id": "MI-HUDSON",
+      "name": "City of Hudson income tax",
+      "deposits": []
+    },
+    {
+      "id": "MI-IONIA",
+      "name": "City of Ionia income tax",
+      "deposits": []
+    },
+    {
+      "id": "MI-JACKSON",
+      "name": "City of Jackson income tax",
+      "deposits": []
+    },
+    {
+      "id": "MI-LANSING",
+      "name": "City of Lansing income tax",
+      "deposits": []
+    },
+    {
+      "id": "MI-LAPEER",
+      "name": "City of Lapeer income tax",
+      "deposits": []
+    },
+    {
+      "id": "MI-MUSKEGON",
+      "name": "City of Muskegon income tax",
+      "deposits": []
+    },
+    {
+      "id": "MI-MUSKEGONHEIGHTS",
+      "name": "City of Muskegon Heights income tax",
+      "deposits": []
+    },
+    {
+      "id": "MI-PONTIAC",
+      "name": "City of Pontiac income tax",
+      "deposits": []
+    },
+    {
+      "id": "MI-PORTHURON",
+      "name": "City of Port Huron income tax",
+      "deposits": []
+    },
+    {
+      "id": "MI-PORTLAND",
+      "name": "City of Portland income tax",
+      "deposits": []
+    },
+    {
+      "id": "MI-SAGINAW",
+      "name": "City of Saginaw income tax",
+      "deposits": []
+    },
+    {
+      "id": "MI-SPRINGFIELD",
+      "name": "City of Springfield income tax",
+      "deposits": []
+    },
+    {
+      "id": "MI-WALKER",
+      "name": "City of Walker income tax",
+      "deposits": []
+    }
+  ],
+  "zips": {
+    "48059": [
+      "MI-PORTHURON"
+    ],
+    "48060": [
+      "MI-PORTHURON"
+    ],
+    "48126": [
+      "MI-DETROIT"
+    ],
+    "48201": [
+      "MI-DETROIT"
+    ],
+    "48202": [
+      "MI-DETROIT"
+    ],
+    "48203": [
+      "MI-DETROIT",
+      "MI-HIGHLANDPARK"
+    ],
+    "48204": [
+      "MI-DETROIT"
+    ],
+    "48205": [
+      "MI-DETROIT"
+    ],
+    "48206": [
+      "MI-DETROIT"
+    ],
+    "48207": [
+      "MI-DETROIT"
+    ],
+    "48208": [
+      "MI-DETROIT"
+    ],
+    "48209": [
+      "MI-DETROIT"
+    ],
+    "48210": [
+      "MI-DETROIT"
+    ],
+    "48211": [
+      "MI-DETROIT",
+      "MI-HAMTRAMCK"
+    ],
+    "48212": [
+      "MI-DETROIT",
+      "MI-HAMTRAMCK"
+    ],
+    "48213": [
+      "MI-DETROIT"
+    ],
+    "48214": [
+      "MI-DETROIT"
+    ],
+    "48215": [
+      "MI-DETROIT"
+    ],
+    "48216": [
+      "MI-DETROIT"
+    ],
+    "48217": [
+      "MI-DETROIT"
+    ],
+    "48219": [
+      "MI-DETROIT"
+    ],
+    "48221": [
+      "MI-DETROIT"
+    ],
+    "48223": [
+      "MI-DETROIT"
+    ],
+    "48224": [
+      "MI-DETROIT"
+    ],
+    "48225": [
+      "MI-DETROIT"
+    ],
+    "48226": [
+      "MI-DETROIT"
+    ],
+    "48227": [
+      "MI-DETROIT"
+    ],
+    "48228": [
+      "MI-DETROIT"
+    ],
+    "48233": [
+      "MI-DETROIT"
+    ],
+    "48234": [
+      "MI-DETROIT"
+    ],
+    "48235": [
+      "MI-DETROIT"
+    ],
+    "48236": [
+      "MI-DETROIT"
+    ],
+    "48238": [
+      "MI-DETROIT"
+    ],
+    "48239": [
+      "MI-DETROIT"
+    ],
+    "48240": [
+      "MI-DETROIT"
+    ],
+    "48243": [
+      "MI-DETROIT"
+    ],
+    "48302": [
+      "MI-PONTIAC"
+    ],
+    "48326": [
+      "MI-PONTIAC"
+    ],
+    "48340": [
+      "MI-PONTIAC"
+    ],
+    "48341": [
+      "MI-PONTIAC"
+    ],
+    "48342": [
+      "MI-PONTIAC"
+    ],
+    "48446": [
+      "MI-LAPEER"
+    ],
+    "48502": [
+      "MI-FLINT"
+    ],
+    "48503": [
+      "MI-FLINT"
+    ],
+    "48504": [
+      "MI-FLINT"
+    ],
+    "48505": [
+      "MI-FLINT"
+    ],
+    "48506": [
+      "MI-FLINT"
+    ],
+    "48507": [
+      "MI-FLINT"
+    ],
+    "48529": [
+      "MI-FLINT"
+    ],
+    "48532": [
+      "MI-FLINT"
+    ],
+    "48601": [
+      "MI-SAGINAW"
+    ],
+    "48602": [
+      "MI-SAGINAW"
+    ],
+    "48603": [
+      "MI-SAGINAW"
+    ],
+    "48604": [
+      "MI-SAGINAW"
+    ],
+    "48607": [
+      "MI-SAGINAW"
+    ],
+    "48638": [
+      "MI-SAGINAW"
+    ],
+    "48808": [
+      "MI-EASTLANSING"
+    ],
+    "48823": [
+      "MI-EASTLANSING",
+      "MI-LANSING"
+    ],
+    "48824": [
+      "MI-EASTLANSING"
+    ],
+    "48825": [
+      "MI-EASTLANSING"
+    ],
+    "48837": [
+      "MI-LANSING"
+    ],
+    "48842": [
+      "MI-LANSING"
+    ],
+    "48846": [
+      "MI-IONIA"
+    ],
+    "48854": [
+      "MI-LANSING"
+    ],
+    "48864": [
+      "MI-LANSING"
+    ],
+    "48875": [
+      "MI-PORTLAND"
+    ],
+    "48906": [
+      "MI-EASTLANSING",
+      "MI-LANSING"
+    ],
+    "48910": [
+      "MI-EASTLANSING",
+      "MI-LANSING"
+    ],
+    "48911": [
+      "MI-LANSING"
+    ],
+    "48912": [
+      "MI-EASTLANSING",
+      "MI-LANSING"
+    ],
+    "48915": [
+      "MI-LANSING"
+    ],
+    "48917": [
+      "MI-LANSING"
+    ],
+    "48933": [
+      "MI-LANSING"
+    ],
+    "49014": [
+      "MI-BATTLECREEK"
+    ],
+    "49015": [
+      "MI-BATTLECREEK",
+      "MI-SPRINGFIELD"
+    ],
+    "49017": [
+      "MI-BATTLECREEK"
+    ],
+    "49022": [
+      "MI-BENTONHARBOR"
+    ],
+    "49034": [
+      "MI-BATTLECREEK"
+    ],
+    "49037": [
+      "MI-BATTLECREEK",
+      "MI-SPRINGFIELD"
+    ],
+    "49085": [
+      "MI-BENTONHARBOR"
+    ],
+    "49201": [
+      "MI-JACKSON"
+    ],
+    "49202": [
+      "MI-JACKSON"
+    ],
+    "49203": [
+      "MI-JACKSON"
+    ],
+    "49224": [
+      "MI-ALBION"
+    ],
+    "49247": [
+      "MI-HUDSON"
+    ],
+    "49307": [
+      "MI-BIGRAPIDS"
+    ],
+    "49321": [
+      "MI-WALKER"
+    ],
+    "49440": [
+      "MI-MUSKEGON"
+    ],
+    "49441": [
+      "MI-MUSKEGON"
+    ],
+    "49442": [
+      "MI-MUSKEGON"
+    ],
+    "49443": [
+      "MI-MUSKEGON"
+    ],
+    "49444": [
+      "MI-MUSKEGON",
+      "MI-MUSKEGONHEIGHTS"
+    ],
+    "49445": [
+      "MI-MUSKEGON"
+    ],
+    "49503": [
+      "MI-GRANDRAPIDS"
+    ],
+    "49504": [
+      "MI-GRANDRAPIDS",
+      "MI-WALKER"
+    ],
+    "49505": [
+      "MI-GRANDRAPIDS"
+    ],
+    "49506": [
+      "MI-GRANDRAPIDS"
+    ],
+    "49507": [
+      "MI-GRANDRAPIDS"
+    ],
+    "49508": [
+      "MI-GRANDRAPIDS"
+    ],
+    "49509": [
+      "MI-GRANDRAPIDS"
+    ],
+    "49512": [
+      "MI-GRANDRAPIDS"
+    ],
+    "49525": [
+      "MI-GRANDRAPIDS"
+    ],
+    "49534": [
+      "MI-GRANDRAPIDS",
+      "MI-WALKER"
+    ],
+    "49544": [
+      "MI-GRANDRAPIDS",
+      "MI-WALKER"
+    ],
+    "49546": [
+      "MI-GRANDRAPIDS"
+    ],
+    "49548": [
+      "MI-GRANDRAPIDS"
+    ],
+    "49738": [
+      "MI-GRAYLING"
+    ]
+  },
+  "census": {
+    "place:2600980": [
+      "MI-ALBION"
+    ],
+    "place:2605920": [
+      "MI-BATTLECREEK"
+    ],
+    "place:2607520": [
+      "MI-BENTONHARBOR"
+    ],
+    "place:2608300": [
+      "MI-BIGRAPIDS"
+    ],
+    "place:2622000": [
+      "MI-DETROIT"
+    ],
+    "place:2624120": [
+      "MI-EASTLANSING"
+    ],
+    "place:2629000": [
+      "MI-FLINT"
+    ],
+    "place:2634000": [
+      "MI-GRANDRAPIDS"
+    ],
+    "place:2634640": [
+      "MI-GRAYLING"
+    ],
+    "place:2636280": [
+      "MI-HAMTRAMCK"
+    ],
+    "place:2638180": [
+      "MI-HIGHLANDPARK"
+    ],
+    "place:2639720": [
+      "MI-HUDSON"
+    ],
+    "place:2640860": [
+      "MI-IONIA"
+    ],
+    "place:2641420": [
+      "MI-JACKSON"
+    ],
+    "place:2646000": [
+      "MI-LANSING"
+    ],
+    "place:2646040": [
+      "MI-LAPEER"
+    ],
+    "place:2656320": [
+      "MI-MUSKEGON"
+    ],
+    "place:2656360": [
+      "MI-MUSKEGONHEIGHTS"
+    ],
+    "place:2665440": [
+      "MI-PONTIAC"
+    ],
+    "place:2665820": [
+      "MI-PORTHURON"
+    ],
+    "place:2665860": [
+      "MI-PORTLAND"
+    ],
+    "place:2670520": [
+      "MI-SAGINAW"
+    ],
+    "place:2675700": [
+      "MI-SPRINGFIELD"
+    ],
+    "place:2682960": [
+      "MI-WALKER"
+    ]
+  }
+}
