@@ -1,1 +1,43 @@
-{ "state": "VA", "name": "Virginia", "hasIncomeTax": true, "implemented": false }
+{
+  "state": "VA",
+  "name": "Virginia",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "carriedForward": false,
+  "usesFederalW4": false,
+  "withholdingAgency": { "id": "state:VA", "name": "Virginia Department of Taxation" },
+  "unemploymentAgency": { "id": "sui:VA", "name": "Virginia Employment Commission" },
+  "newHire": { "url": "https://va-newhire.com/", "days": 20 },
+  "deposits": [
+    { "frequency": "Semiweekly", "due": { "rule": "semiweeklyFederal" } },
+    { "frequency": "Monthly", "due": { "rule": "dayOfNextMonth", "day": 25 } },
+    { "frequency": "Quarterly", "due": { "rule": "lastDayOfMonthAfterQuarter" } },
+    { "frequency": "Annually", "due": { "rule": "annual", "month": 1, "day": 31 } }
+  ],
+  "unemployment": { "wageBase": 8000, "newEmployerRate": 0.025, "employeeRate": 0, "employeeWageBase": 0, "due": { "rule": "lastDayOfMonthAfterQuarter" } },
+  "programs": [],
+  "reciprocity": ["DC", "KY", "MD", "PA", "WV"],
+  "residentCredit": false,
+  "withholding": {
+    "standardDeduction": 8750,
+    "personalExemption": 930,
+    "ageBlindExemption": 800,
+    "supplementalRate": 0.0575,
+    "brackets": [
+      { "over": 0, "taxBase": 0, "rate": 0.02 },
+      { "over": 3000, "taxBase": 60, "rate": 0.03 },
+      { "over": 5000, "taxBase": 120, "rate": 0.05 },
+      { "over": 17000, "taxBase": 720, "rate": 0.0575 }
+    ]
+  },
+  "sources": [
+    { "title": "Virginia Tax, Income Tax Withholding Guide for Employers (formula, supplemental wages, reciprocity, filing frequencies and due dates)", "edition": "Rev. 10/26", "url": "https://www.tax.virginia.gov/" },
+    { "title": "Virginia Tax, Withholding Tables for Wages Paid after July 1, 2025", "edition": "Rev. 10/26", "url": "https://www.tax.virginia.gov/" },
+    { "title": "Virginia Tax, Form VA-4 Employee's Virginia Income Tax Withholding Exemption Certificate", "edition": "Rev. 04/26", "url": "https://www.tax.virginia.gov/" },
+    { "title": "US Department of Labor, Significant Provisions of State Unemployment Insurance Laws (Virginia: wage base $8,000, new employer rate 2.50%)", "edition": "July 2026", "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf" },
+    { "title": "Code of Virginia 60.2-531, Experience rating tax table (rates 0.1% to 6.2%)", "edition": "read 2026-12-18", "url": "https://law.lis.virginia.gov/vacode/title60.2/chapter5/section60.2-531/" },
+    { "title": "16VAC5-32-20(B), Required reports (quarterly reports due the last day of the month after the quarter)", "edition": "read 2026-12-18", "url": "https://law.lis.virginia.gov/admincode/title16/agency5/chapter32/section20/" },
+    { "title": "Code of Virginia 63.2-1946, New hire reporting (within 20 days)", "edition": "read 2026-12-18", "url": "https://law.lis.virginia.gov/vacode/title63.2/chapter19/section63.2-1946/" },
+    { "title": "OCSE, State New Hire Reporting Contacts and Program Requirements (Virginia New Hire Reporting Center website)", "edition": "April 2024", "url": "https://acf.gov/ocse/contact-information/state-new-hire-reporting-contacts-and-program-requirements" }
+  ]
+}
