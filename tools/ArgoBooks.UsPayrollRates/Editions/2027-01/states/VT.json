@@ -27,7 +27,7 @@
       "agency": { "id": "state:VT", "name": "Vermont Department of Taxes" },
       "employeeRate": 0,
       "employerRate": 0.0044,
-      "ownerTyped": true
+      "employeeMaxShare": 0.25
     }
   ],
   "reciprocity": [],

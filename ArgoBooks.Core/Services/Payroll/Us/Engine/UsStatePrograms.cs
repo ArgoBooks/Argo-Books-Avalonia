@@ -7,7 +7,7 @@ namespace ArgoBooks.Core.Services.Payroll.Us.Engine;
 public static class UsStatePrograms
 {
     /// <summary>One line per program the employee isn't exempt from, coded <c>program:ST:{code}</c> and paid to the agency the state file names.</summary>
-    /// <param name="account">The company's setup row for the state: the per-pay amounts for programs a private plan sets, and employer rates the state assigned the company.</param>
+    /// <param name="account">The company's setup row for the state: the per-pay amounts for programs a private plan sets, employer rates the state assigned the company, and the employees' chosen share of programs that allow one.</param>
     /// <param name="companyEmployeeCount">The company's employee count; a program's employer share is waived below its <c>EmployerExemptUnder</c>.</param>
     public static List<UsTaxLine> Calculate(UsStateRates state, decimal wages, int payPeriodsPerYear, UsYearToDate yearToDate,
         UsEmployee us, UsStateAccount? account, int companyEmployeeCount)
@@ -32,18 +32,34 @@ public static class UsStatePrograms
 
             taxable = Round(taxable);
 
-            decimal employee = program.OwnerTyped
-                ? Math.Clamp(Round(Lookup(account?.ProgramAmounts, program.Code) ?? 0m), 0m, Math.Max(0m, wages))
-                : Round(taxable * program.EmployeeRate);
-            if (program.EmployeeMaxPerYear is { } yearlyMax)
-            {
-                employee = Math.Min(employee, Math.Max(0m, yearlyMax - yearToDate.EmployeeFor(code)));
-            }
-
             bool smallEmployer = program.EmployerExemptUnder is { } exemptUnder && companyEmployeeCount < exemptUnder;
             decimal employerRate = program.EmployerRateByCompany && Lookup(account?.ProgramEmployerRates, program.Code) is { } assigned
                 ? assigned
                 : program.EmployerRate;
+
+            decimal employee;
+            decimal employer;
+            if (program.EmployeeMaxShare is { } maxShare)
+            {
+                // The whole cost is the employer rate; the owner's chosen part of it, up to the state's limit, comes from the employee's wages.
+                decimal share = Math.Clamp(Lookup(account?.ProgramEmployeeShares, program.Code) ?? 0m, 0m, maxShare);
+                decimal total = smallEmployer ? 0m : Round(taxable * employerRate);
+                employee = smallEmployer ? 0m : Round(taxable * employerRate * share);
+                employer = total - employee;
+            }
+            else
+            {
+                employee = program.OwnerTyped
+                    ? Math.Clamp(Round(Lookup(account?.ProgramAmounts, program.Code) ?? 0m), 0m, Math.Max(0m, wages))
+                    : Round(taxable * program.EmployeeRate);
+                if (program.EmployeeMaxPerYear is { } yearlyMax)
+                {
+                    employee = Math.Min(employee, Math.Max(0m, yearlyMax - yearToDate.EmployeeFor(code)));
+                }
+
+                employer = smallEmployer ? 0m : Round(taxable * employerRate);
+            }
+
             lines.Add(new UsTaxLine
             {
                 Code = code,
@@ -51,7 +67,7 @@ public static class UsStatePrograms
                 AgencyId = program.Agency.Id,
                 AgencyName = program.Agency.Name,
                 Employee = employee,
-                Employer = smallEmployer ? 0m : Round(taxable * employerRate),
+                Employer = employer,
                 TaxableWages = taxable,
             });
         }

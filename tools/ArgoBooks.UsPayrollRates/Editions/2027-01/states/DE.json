@@ -29,7 +29,7 @@
       "employerRate": 0.008,
       "wageBase": 192300,
       "employerExemptUnder": 10,
-      "ownerTyped": true,
+      "employeeMaxShare": 0.5,
       "employerRateByCompany": true
     }
   ],
