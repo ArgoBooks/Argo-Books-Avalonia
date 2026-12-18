@@ -50,6 +50,10 @@ public class UsStateAccount
 
     [JsonPropertyName("depositFrequency")]
     public UsDepositFrequency DepositFrequency { get; set; } = UsDepositFrequency.Monthly;
+
+    /// <summary>The employee's amount each pay for a program whose share a private plan sets, by program code.</summary>
+    [JsonPropertyName("programAmounts")]
+    public Dictionary<string, decimal> ProgramAmounts { get; set; } = [];
 }
 
 /// <summary>The employer's account with a local tax collector.</summary>

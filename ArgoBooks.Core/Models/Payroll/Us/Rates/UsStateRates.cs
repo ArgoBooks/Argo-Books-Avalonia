@@ -39,14 +39,17 @@ public class UsStateRates
     [JsonPropertyName("programs")]
     public List<UsProgramRates> Programs { get; set; } = [];
 
+    /// <summary>States where this state's residents work without that state's withholding once they file its exemption certificate; this state withholds instead.</summary>
     [JsonPropertyName("reciprocity")]
     public List<string> Reciprocity { get; set; } = [];
 
+    /// <summary>True when this state wants its residents who work in another state withheld for the part of its tax above the work state's.</summary>
     [JsonPropertyName("residentCredit")]
     public bool ResidentCredit { get; set; }
 
+    /// <summary>This state's changes to which of its taxes each deduction kind lowers, keyed by the kind's name, such as "Traditional401k".</summary>
     [JsonPropertyName("deductionTaxability")]
-    public Dictionary<string, UsTaxability> DeductionTaxability { get; set; } = [];
+    public Dictionary<string, UsTaxabilityOverride> DeductionTaxability { get; set; } = [];
 
     // The state's own withholding formula, whose shape differs per state and is read by that state's calculator through Formula.
     [JsonPropertyName("withholding")]
@@ -133,6 +136,7 @@ public class UsUnemploymentRates
     [JsonPropertyName("employeeRate")]
     public decimal EmployeeRate { get; set; }
 
+    /// <summary>The employee share's wage base: zero charges it on every wage, otherwise it is at most WageBase, since the year's wages under it are read from the unemployment line.</summary>
     [JsonPropertyName("employeeWageBase")]
     public decimal EmployeeWageBase { get; set; }
 
@@ -170,7 +174,7 @@ public class UsProgramRates
     [JsonPropertyName("employerExemptUnder")]
     public int? EmployerExemptUnder { get; set; }
 
-    // True when the owner enters the employer rate because the state assigns it per employer.
+    // True when a private plan sets the employee's share, so the owner types it per pay in the setup row's ProgramAmounts.
     [JsonPropertyName("ownerTyped")]
     public bool OwnerTyped { get; set; }
 }

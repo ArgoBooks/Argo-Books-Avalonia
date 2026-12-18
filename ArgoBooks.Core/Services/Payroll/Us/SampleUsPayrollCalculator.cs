@@ -1,10 +1,10 @@
-using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
+using ArgoBooks.Core.Services.Payroll.Us.Engine;
 
 namespace ArgoBooks.Core.Services.Payroll.Us;
 
 /// <summary>Holds sample figures for the preview screens; a later plan replaces it with the real tax engine.</summary>
-public class SampleUsPayrollCalculator : IUsPayrollCalculator
+public class SampleUsPayrollCalculator(IUsLocalAreaSource? areas = null) : IUsPayrollCalculator
 {
     private const decimal FederalRate = 0.10m;
     private const decimal SocialSecurityRate = 0.062m;
@@ -12,11 +12,14 @@ public class SampleUsPayrollCalculator : IUsPayrollCalculator
     private const decimal FutaRate = 0.006m;
     private const decimal StateRate = 0.04m;
     private const decimal DefaultUnemploymentRate = 0.027m;
-    private const decimal SalariedHoursPerWeek = 40m;
 
-    public UsPayResult Calculate(Employee employee, UsPayAmounts amounts, int payPeriodsPerYear,
-        UsPayrollSetup? setup, IUsLocalAreaSource areas)
+    private readonly IUsLocalAreaSource _areas = areas ?? new SampleUsLocalAreas();
+
+    public UsPayResult Calculate(UsPayInput input)
     {
+        var employee = input.Employee;
+        var amounts = input.Amounts;
+        var setup = input.Setup;
         var us = employee.Us ?? new UsEmployee();
         var gross = Round(amounts.BasePay + amounts.OvertimePay + amounts.SickPay + amounts.Bonus);
 
@@ -67,13 +70,13 @@ public class SampleUsPayrollCalculator : IUsPayrollCalculator
         taxes.Add(Line($"sui:{workState}", $"{stateName} unemployment", $"sui:{workState}",
             $"{stateName} unemployment agency", 0m, Round(otherWages * suiRate), otherWages));
 
-        taxes.AddRange(LocalLines(us, homeState, workState, otherWages, areas));
+        taxes.AddRange(LocalLines(us, homeState, workState, otherWages, _areas));
 
         var employeeTaxes = taxes.Sum(t => t.Employee);
         var net = Round(gross - deductions.Sum(d => d.Amount) - employeeTaxes);
 
         return new UsPayResult(gross, taxes, deductions, Round(us.EmployerHsaPerPeriod), net,
-            SickEarned(employee, us, amounts, payPeriodsPerYear));
+            UsPayrollEngine.SickHoursEarned(employee, amounts, input.PayPeriodsPerYear));
     }
 
     private static List<UsTaxLine> LocalLines(UsEmployee us, string homeState, string workState, decimal wages,
@@ -107,31 +110,6 @@ public class SampleUsPayrollCalculator : IUsPayrollCalculator
     private static UsTaxLine LocalLine(UsLocalArea area, decimal rate, decimal wages) =>
         Line($"local:{area.Id}", area.Name, $"local:{area.CollectorId}", area.CollectorName,
             Round(wages * rate), 0m, wages);
-
-    private static decimal SickEarned(Employee employee, UsEmployee us, UsPayAmounts amounts, int periods)
-    {
-        var sick = us.SickLeave;
-        if (sick == null)
-            return 0m;
-
-        decimal earned;
-        if (sick.Mode == UsSickAccrual.PerPayPeriod)
-        {
-            earned = sick.HoursEarned;
-        }
-        else
-        {
-            // A salaried employee's hours aren't entered, so their sick time accrues on 40 hours a week for the period.
-            var worked = employee.PayType == PayType.Hourly && employee.PayRate > 0
-                ? amounts.BasePay / employee.PayRate + amounts.OvertimeHours
-                : SalariedHoursPerWeek * 52m / Math.Max(1, periods);
-            earned = sick.PerHoursWorked > 0 ? worked / sick.PerHoursWorked * sick.HoursEarned : 0m;
-        }
-
-        if (sick.Cap.HasValue)
-            earned = Math.Min(earned, sick.Cap.Value);
-        return Round(earned);
-    }
 
     private static UsTaxLine Line(string code, string name, string agencyId, string agencyName, decimal employee,
         decimal employer, decimal wages) => new()

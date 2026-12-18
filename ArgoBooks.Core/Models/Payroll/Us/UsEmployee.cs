@@ -1,3 +1,4 @@
+using System.Globalization;
 using ArgoBooks.Core.Models.Common;
 
 namespace ArgoBooks.Core.Models.Payroll.Us;
@@ -26,6 +27,11 @@ public class UsEmployee
     [JsonPropertyName("stateForm")]
     public UsStateForm StateForm { get; set; } = new();
 
+    /// <summary>The home state's form, used when the home state withholds instead of or beside the work state.</summary>
+    [JsonPropertyName("homeStateForm")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public UsStateForm? HomeStateForm { get; set; }
+
     [JsonPropertyName("exemptFromSocialSecurityAndMedicare")]
     public bool ExemptFromSocialSecurityAndMedicare { get; set; }
 
@@ -40,6 +46,14 @@ public class UsEmployee
 
     [JsonPropertyName("age50OrOlder")]
     public bool Age50OrOlder { get; set; }
+
+    /// <summary>Allows the HSA catch-up, which starts at 55 rather than 50.</summary>
+    [JsonPropertyName("age55OrOlder")]
+    public bool Age55OrOlder { get; set; }
+
+    /// <summary>Codes of the state programs this employee is exempt from, such as an approved WA Cares exemption.</summary>
+    [JsonPropertyName("programExemptions")]
+    public List<string> ProgramExemptions { get; set; } = [];
 
     [JsonPropertyName("retirementPlan")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
@@ -100,20 +114,35 @@ public class UsW4
     public int Allowances { get; set; }
 }
 
-/// <summary>The state withholding form an employee filed.</summary>
+/// <summary>The state withholding form an employee filed. Each state's fields are kept by key, as its withholding class names them.</summary>
 public class UsStateForm
 {
-    [JsonPropertyName("filingStatus")]
-    public string FilingStatus { get; set; } = string.Empty;
+    public const string FilingStatusKey = "filingStatus";
+    public const string AllowancesKey = "allowances";
 
-    [JsonPropertyName("allowances")]
-    public int Allowances { get; set; }
+    /// <summary>A choice holds the option's key; a count, amount or percent an invariant number (a percent as written, so 1.5 is 1.5%); a toggle "true" or "false".</summary>
+    [JsonPropertyName("fields")]
+    public Dictionary<string, string> Fields { get; set; } = [];
 
     [JsonPropertyName("additionalWithholding")]
     public decimal AdditionalWithholding { get; set; }
 
     [JsonPropertyName("exempt")]
     public bool Exempt { get; set; }
+
+    /// <summary>The chosen option's key, or the fallback when the field is blank.</summary>
+    public string Choice(string key, string fallback) =>
+        Fields.TryGetValue(key, out var value) && !string.IsNullOrWhiteSpace(value) ? value.Trim() : fallback;
+
+    /// <summary>The field as a number, or zero when it is blank or not a number.</summary>
+    public decimal Number(string key) =>
+        Fields.TryGetValue(key, out var value)
+        && decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var number)
+            ? number
+            : 0m;
+
+    public bool Toggle(string key) =>
+        Fields.TryGetValue(key, out var value) && bool.TryParse(value?.Trim(), out var on) && on;
 }
 
 public enum UsDeductionKind
@@ -135,6 +164,16 @@ public class UsDeduction
 
     [JsonPropertyName("isPercentOfGross")]
     public bool IsPercentOfGross { get; set; }
+
+    /// <summary>For an HSA, whose yearly limit depends on the coverage; other kinds ignore it.</summary>
+    [JsonPropertyName("hsaCoverage")]
+    public UsHsaCoverage HsaCoverage { get; set; } = UsHsaCoverage.SelfOnly;
+}
+
+public enum UsHsaCoverage
+{
+    SelfOnly,
+    Family,
 }
 
 public enum UsSickAccrual

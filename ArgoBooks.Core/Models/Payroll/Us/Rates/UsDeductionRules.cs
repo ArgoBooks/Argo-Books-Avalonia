@@ -54,3 +54,23 @@ public class UsTaxability
     [JsonPropertyName("programs")]
     public bool Programs { get; set; }
 }
+
+/// <summary>A state's change to which of its own taxes a deduction lowers; a field left out keeps the edition's default.</summary>
+public class UsTaxabilityOverride
+{
+    [JsonPropertyName("state")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? State { get; set; }
+
+    [JsonPropertyName("local")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Local { get; set; }
+
+    [JsonPropertyName("unemployment")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Unemployment { get; set; }
+
+    [JsonPropertyName("programs")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Programs { get; set; }
+}

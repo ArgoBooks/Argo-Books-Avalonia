@@ -1,8 +1,10 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
+using ArgoBooks.Core.Models.Payroll.Us.Rates;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.Mileage;
+using ArgoBooks.Core.Services.Payroll.Us.Engine;
 
 namespace ArgoBooks.Core.Services.Payroll.Us;
 
@@ -13,8 +15,7 @@ public class UsPayrollService(IUsPayrollCalculator? calculator = null, IUsLocalA
 
     private const decimal OvertimeMultiplier = 1.5m;
 
-    private readonly IUsPayrollCalculator _calculator = calculator ?? new SampleUsPayrollCalculator();
-    private readonly IUsLocalAreaSource _areas = areas ?? new SampleUsLocalAreas();
+    private readonly IUsPayrollCalculator _calculator = calculator ?? new SampleUsPayrollCalculator(areas);
     private readonly PayrollService _canadian = new();
 
     public PayRun? CreateDraft(CompanyData data, DateTime payDate, DateTime periodStart, DateTime periodEnd,
@@ -77,8 +78,9 @@ public class UsPayrollService(IUsPayrollCalculator? calculator = null, IUsLocalA
             us.SickPay = hourly ? Round(us.SickHours * employee.PayRate) : 0m;
 
             var amounts = new UsPayAmounts(line.BasePay, us.OvertimeHours, us.OvertimePay, us.SickHours, us.SickPay, line.Bonus);
-            var result = _calculator.Calculate(employee, amounts, employee.PayFrequency.PeriodsPerYear(),
-                data.Settings.Company.UsPayroll, _areas);
+            var result = _calculator.Calculate(new UsPayInput(employee, amounts, run.PayDate,
+                employee.PayFrequency.PeriodsPerYear(), data.Settings.Company.UsPayroll, new UsPayrollRateTable(),
+                new UsYearToDate(), 0, 0m));
 
             line.GrossPay = result.GrossPay;
             line.NetPay = result.NetPay;

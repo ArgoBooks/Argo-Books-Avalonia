@@ -1,0 +1,27 @@
+using ArgoBooks.Core.Models.Payroll.Us;
+using ArgoBooks.Core.Models.Payroll.Us.Rates;
+
+namespace ArgoBooks.Core.Services.Payroll.Us.States;
+
+/// <summary>What a state's withholding class works one pay period's tax out from.</summary>
+/// <param name="Rates">The state's figures in force on the pay date; its own formula is read with <c>Rates.Formula&lt;T&gt;()</c>.</param>
+/// <param name="Wages">This period's regular wages, already lowered by the deductions this state allows.</param>
+/// <param name="SupplementalWages">This period's bonus, already lowered by any of those deductions the regular wages could not absorb.</param>
+/// <param name="Form">The employee's certificate for this state: the work state's form, or the home state's when the home state withholds.</param>
+/// <param name="FederalW4">The federal W-4, for states that read it.</param>
+/// <param name="FederalWithholding">The federal income tax withheld this period, regular and supplemental, for states that let it be deducted.</param>
+/// <param name="YearToDateWages">This state's taxable wages earlier in the year, without this pay.</param>
+/// <param name="YearToDateSupplemental">Bonuses paid earlier in the year, without this pay.</param>
+/// <param name="IsResident">True when the employee lives in this state.</param>
+public record UsStateWithholdingInput(
+    UsStateRates Rates,
+    decimal Wages,
+    decimal SupplementalWages,
+    int PayPeriodsPerYear,
+    DateTime PayDate,
+    UsStateForm Form,
+    UsW4 FederalW4,
+    decimal FederalWithholding,
+    decimal YearToDateWages,
+    decimal YearToDateSupplemental,
+    bool IsResident);

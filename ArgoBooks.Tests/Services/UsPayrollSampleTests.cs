@@ -1,6 +1,8 @@
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
+using ArgoBooks.Core.Models.Payroll.Us.Rates;
 using ArgoBooks.Core.Services.Payroll.Us;
+using ArgoBooks.Core.Services.Payroll.Us.Engine;
 using Xunit;
 
 namespace ArgoBooks.Tests.Services;
@@ -8,6 +10,10 @@ namespace ArgoBooks.Tests.Services;
 public class UsPayrollSampleTests
 {
     private static readonly SampleUsLocalAreas Areas = new();
+
+    private static UsPayInput Input(Employee employee, decimal basePay) =>
+        new(employee, new UsPayAmounts(basePay, 0m, 0m, 0m, 0m, 0m), new DateTime(2026, 8, 14), 26, null,
+            new UsPayrollRateTable(), new UsYearToDate(), 0, 0m);
 
     [Fact]
     public void ZipWithOneAreaReturnsIt()
@@ -40,8 +46,7 @@ public class UsPayrollSampleTests
             },
         };
 
-        var result = new SampleUsPayrollCalculator().Calculate(
-            employee, new UsPayAmounts(2000m, 0m, 0m, 0m, 0m, 0m), 26, null, Areas);
+        var result = new SampleUsPayrollCalculator(Areas).Calculate(Input(employee, 2000m));
 
         Assert.Equal(2000m, result.GrossPay);
         Assert.Equal(190.00m, result.Taxes.Single(t => t.Code == "federal").Employee);
@@ -66,8 +71,7 @@ public class UsPayrollSampleTests
             },
         };
 
-        var result = new SampleUsPayrollCalculator().Calculate(
-            employee, new UsPayAmounts(2000m, 0m, 0m, 0m, 0m, 0m), 26, null, Areas);
+        var result = new SampleUsPayrollCalculator(Areas).Calculate(Input(employee, 2000m));
 
         var local = Assert.Single(result.Taxes, t => t.Code.StartsWith("local:"));
         Assert.Equal(75.00m, local.Employee);

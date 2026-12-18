@@ -1,5 +1,5 @@
-using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
+using ArgoBooks.Core.Services.Payroll.Us.Engine;
 
 namespace ArgoBooks.Core.Services.Payroll.Us;
 
@@ -23,6 +23,5 @@ public record UsPayResult(
 
 public interface IUsPayrollCalculator
 {
-    UsPayResult Calculate(Employee employee, UsPayAmounts amounts, int payPeriodsPerYear,
-        UsPayrollSetup? setup, IUsLocalAreaSource areas);
+    UsPayResult Calculate(UsPayInput input);
 }

@@ -667,7 +667,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
             StateFilingStatusOptions.Add(status.Translate());
         }
 
-        int index = filed == null ? -1 : _stateInfo.FilingStatuses.ToList().IndexOf(filed.FilingStatus);
+        int index = filed == null ? -1 : _stateInfo.FilingStatuses.ToList().IndexOf(filed.Choice(UsStateForm.FilingStatusKey, string.Empty));
         StateFilingStatusIndex = _stateInfo.FilingStatuses.Count == 0 ? -1 : Math.Max(index, 0);
 
         if (filed == null)
@@ -822,7 +822,8 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         W4Allowances = w4.Allowances == 0 ? string.Empty : w4.Allowances.ToString(CultureInfo.InvariantCulture);
 
         UsStateForm state = us.StateForm;
-        StateAllowances = state.Allowances == 0 ? string.Empty : state.Allowances.ToString(CultureInfo.InvariantCulture);
+        decimal stateAllowances = state.Number(UsStateForm.AllowancesKey);
+        StateAllowances = stateAllowances == 0m ? string.Empty : stateAllowances.ToString("0", CultureInfo.InvariantCulture);
         StateAdditionalWithholding = Fmt(state.AdditionalWithholding);
         StateExempt = state.Exempt;
 
@@ -933,13 +934,13 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
             if (_stateInfo.FilingStatuses.Count > 0 && StateFilingStatusIndex >= 0
                 && StateFilingStatusIndex < _stateInfo.FilingStatuses.Count)
             {
-                state.FilingStatus = _stateInfo.FilingStatuses[StateFilingStatusIndex];
+                state.Fields[UsStateForm.FilingStatusKey] = _stateInfo.FilingStatuses[StateFilingStatusIndex];
             }
 
             if (_stateInfo.AsksAllowances)
             {
                 TryWhole(StateAllowances, out int stateAllowances);
-                state.Allowances = stateAllowances;
+                state.Fields[UsStateForm.AllowancesKey] = stateAllowances.ToString(CultureInfo.InvariantCulture);
             }
 
             state.AdditionalWithholding = Amount(StateAdditionalWithholding);
