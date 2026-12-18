@@ -25,6 +25,37 @@ public static partial class UsPayrollRateValidator
             return problems;
         }
 
+        try
+        {
+            Check(table, problems);
+        }
+        catch (NullReferenceException)
+        {
+            // A server file can null any section; whatever the checks did not name is still a refusal.
+            problems.Add("The edition has an empty section where figures are required.");
+        }
+
+        return problems;
+    }
+
+    private static void Check(UsPayrollRateTable table, List<string> problems)
+    {
+        if (table.Federal == null)
+        {
+            problems.Add("Federal figures are missing.");
+        }
+        else
+        {
+            ValidateFederal(table.Federal, problems);
+        }
+
+        if (table.States == null || table.LocalAreas == null || table.Collectors == null
+            || table.Zips == null || table.Census == null)
+        {
+            problems.Add("The states, local areas, collectors, ZIP or Census section is missing.");
+            return;
+        }
+
         if (!EditionPattern().IsMatch(table.EditionId ?? string.Empty))
         {
             problems.Add($"Edition id '{table.EditionId}' must look like US-2026-01 or US-2026-07.");
@@ -35,7 +66,19 @@ public static partial class UsPayrollRateValidator
             problems.Add($"Effective from {table.EffectiveFrom:yyyy-MM-dd} must be before effective to {table.EffectiveTo:yyyy-MM-dd}.");
         }
 
-        ValidateFederal(table.Federal, problems);
+        // A pay date is matched to its edition by these dates, so they must be the half-year the id names.
+        Match id = EditionPattern().Match(table.EditionId ?? string.Empty);
+        if (id.Success)
+        {
+            int year = int.Parse(table.EditionId![3..7]);
+            bool first = id.Groups[1].Value == "01";
+            var from = new DateTime(year, first ? 1 : 7, 1);
+            var to = first ? new DateTime(year, 6, 30) : new DateTime(year, 12, 31);
+            if (table.EffectiveFrom.Date != from || table.EffectiveTo.Date != to)
+            {
+                problems.Add($"Edition '{table.EditionId}' must run {from:yyyy-MM-dd} to {to:yyyy-MM-dd}, but runs {table.EffectiveFrom:yyyy-MM-dd} to {table.EffectiveTo:yyyy-MM-dd}.");
+            }
+        }
 
         foreach ((string key, List<UsStateRates> versions) in table.States)
         {
@@ -44,8 +87,20 @@ public static partial class UsPayrollRateValidator
                 problems.Add($"State key '{key}' must be two letters.");
             }
 
+            if (versions == null)
+            {
+                problems.Add($"State '{key}' has no entries.");
+                continue;
+            }
+
             foreach (UsStateRates state in versions)
             {
+                if (state == null)
+                {
+                    problems.Add($"State '{key}' has an empty entry.");
+                    continue;
+                }
+
                 if (!string.Equals(state.State, key, StringComparison.OrdinalIgnoreCase))
                 {
                     problems.Add($"State entry under '{key}' says it is '{state.State}'.");
@@ -98,7 +153,6 @@ public static partial class UsPayrollRateValidator
             CheckMapped($"Census key {key}", ids, areaIds, problems);
         }
 
-        return problems;
     }
 
     private static void ValidateFederal(UsFederalRates federal, List<string> problems)

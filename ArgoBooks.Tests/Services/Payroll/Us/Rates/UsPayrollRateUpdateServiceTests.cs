@@ -102,6 +102,20 @@ public class UsPayrollRateUpdateServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task AFileWithANullSectionIsRefusedAndWritesNothing()
+    {
+        UsPayrollRateService rates = Rates(UsRateTestData.Table(revision: 1));
+        UsPayrollRateTable bad = UsRateTestData.Table(revision: 9);
+        bad.Federal = null!;
+
+        bool updated = await Updater(rates, HttpStatusCode.OK, UsRateTestData.Bytes(bad)).TryUpdateAsync("2099-01");
+
+        Assert.False(updated);
+        Assert.Equal(1, rates.GetForDate(Spring)?.Revision);
+        Assert.False(File.Exists(Path.Combine(rates.CacheDirectory, "2099-01.json.gz")));
+    }
+
+    [Fact]
     public async Task NoNetworkLeavesTheEmbeddedEditionInUse()
     {
         UsPayrollRateService rates = Rates(UsRateTestData.Table());

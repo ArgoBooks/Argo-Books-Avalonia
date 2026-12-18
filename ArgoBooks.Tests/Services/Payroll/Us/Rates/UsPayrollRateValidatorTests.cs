@@ -123,4 +123,38 @@ public class UsPayrollRateValidatorTests
 
         AssertProblem(table, "'PA-510101' appears more than once");
     }
+
+    [Fact]
+    public void ANullFederalSectionIsReportedNotThrown()
+    {
+        UsPayrollRateTable table = UsRateTestData.Table();
+        table.Federal = null!;
+
+        AssertProblem(table, "Federal figures are missing");
+    }
+
+    [Fact]
+    public void ANullStateEntryIsReportedNotThrown()
+    {
+        UsPayrollRateTable table = UsRateTestData.Table();
+        table.States["PA"].Add(null!);
+
+        AssertProblem(table, "'PA' has an empty entry");
+    }
+
+    [Fact]
+    public void ANullNestedSectionIsReportedNotThrown()
+    {
+        UsPayrollRateTable table = UsRateTestData.Table();
+        table.Federal.Withholding = null!;
+
+        Assert.NotEmpty(UsPayrollRateValidator.Validate(table));
+    }
+
+    [Theory]
+    [InlineData("US-2099-01", "2099-02-01", "2099-06-30")]
+    [InlineData("US-2099-01", "2099-01-01", "2099-07-31")]
+    [InlineData("US-2099-07", "2099-01-01", "2099-06-30")]
+    public void TheDatesMustMatchTheEditionId(string id, string from, string to) =>
+        AssertProblem(UsRateTestData.Table(id, 1, from, to), id);
 }
