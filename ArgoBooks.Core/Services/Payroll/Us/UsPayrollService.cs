@@ -75,11 +75,13 @@ public class UsPayrollService(IUsPayrollCalculator? calculator = null, UsPayroll
         }
         catch (Exception ex) when (ex is not UsPayrollNotSupportedException)
         {
-            // A downloaded or cached edition the engine trips over gives way to the copy built into the app.
-            if (Rates.FallBackToEmbedded(table) is not { } embedded)
+            // A downloaded or cached edition the engine trips over gives way to the copy built into the app, once that copy is shown to work.
+            if (Rates.GetEmbedded(table.EditionId) is not { } embedded || ReferenceEquals(embedded, table))
                 throw;
 
-            return Unsupported(data, payDate, only, embedded);
+            List<string> unsupported = Unsupported(data, payDate, only, embedded);
+            Rates.FallBackToEmbedded(table);
+            return unsupported;
         }
     }
 
@@ -112,11 +114,12 @@ public class UsPayrollService(IUsPayrollCalculator? calculator = null, UsPayroll
         }
         catch (Exception ex) when (ex is not UsPayrollNotSupportedException)
         {
-            // A downloaded or cached edition the engine trips over gives way to the copy built into the app.
-            if (Rates.FallBackToEmbedded(table) is not { } embedded)
+            // A downloaded or cached edition the engine trips over gives way to the copy built into the app, once that copy is shown to work.
+            if (Rates.GetEmbedded(table.EditionId) is not { } embedded || ReferenceEquals(embedded, table))
                 throw;
 
             Recalculate(data, run, embedded);
+            Rates.FallBackToEmbedded(table);
         }
     }
 

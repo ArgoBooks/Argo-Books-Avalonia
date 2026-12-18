@@ -477,6 +477,27 @@ public class UsPayrollServiceTests
         Assert.Equal(1, rates.Service.GetForDate(PayDate)?.Revision);
     }
 
+    [Fact]
+    public void ARunThatFailsOnBothCopiesKeepsTheDownloadedEdition()
+    {
+        using var rates = new CachedRevisionTwo();
+        var service = new UsPayrollService(new FailsOnRevision(1, 2), rates.Service);
+        var data = DataWithEmployee(Worker("TX"));
+
+        Assert.Throws<InvalidOperationException>(() => service.CreateDraft(data, PayDate, PayDate.AddDays(-13), PayDate));
+        Assert.Equal(2, rates.Service.GetForDate(PayDate)?.Revision);
+    }
+
+    [Fact]
+    public void AnUnsupportedCheckThatFailsOnBothCopiesKeepsTheDownloadedEdition()
+    {
+        using var rates = new CachedRevisionTwo();
+        var data = DataWithEmployee(Worker("TX"));
+
+        Assert.Throws<InvalidOperationException>(() => new UsPayrollService(new FailsOnRevision(1, 2), rates.Service).Unsupported(data, PayDate));
+        Assert.Equal(2, rates.Service.GetForDate(PayDate)?.Revision);
+    }
+
     /// <summary>The repo's 2026-07 edition built in at revision 1 and cached at revision 2.</summary>
     private sealed class CachedRevisionTwo : IDisposable
     {
@@ -499,10 +520,10 @@ public class UsPayrollServiceTests
         public void Dispose() => Directory.Delete(_cache, recursive: true);
     }
 
-    private sealed class FailsOnRevision(int revision) : IUsPayrollCalculator
+    private sealed class FailsOnRevision(params int[] revisions) : IUsPayrollCalculator
     {
         public UsPayResult Calculate(UsPayInput input) =>
-            input.Rates.Revision == revision
+            revisions.Contains(input.Rates.Revision)
                 ? throw new InvalidOperationException("The figures could not be read.")
                 : new UsPayResult(input.Amounts.BasePay, [], [], 0m, input.Amounts.BasePay, 0m, 0m);
     }
