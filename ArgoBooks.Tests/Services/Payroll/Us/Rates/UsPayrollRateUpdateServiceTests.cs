@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json.Nodes;
 using ArgoBooks.Core.Models.Payroll.Us.Rates;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Payroll.Us.Rates;
@@ -80,7 +81,52 @@ public class UsPayrollRateUpdateServiceTests : IDisposable
         yield return ["fails validation", HttpStatusCode.OK, UsRateTestData.Bytes(InvalidTable())];
         yield return ["server error", HttpStatusCode.InternalServerError, UsRateTestData.Bytes(UsRateTestData.Table(revision: 7))];
         yield return ["newer layout", HttpStatusCode.OK, UsRateTestData.Bytes(NewerLayout())];
-        yield return ["unknown state field", HttpStatusCode.OK, UsRateTestData.BytesEdited(UsRateTestData.Table(revision: 7), root => root["states"]!["PA"]![0]!["hasIncomTax"] = true)];
+        yield return ["malformed map", HttpStatusCode.OK, UsRateTestData.BytesEdited(UsRateTestData.Table(revision: 7), root => root["zipMajority"] = new JsonObject { ["19103"] = null })];
+    }
+
+    [Fact]
+    public async Task AReplyAtTheRevisionAlreadyHeldIsNotCheckedAgain()
+    {
+        int checks = 0;
+        var rates = new UsPayrollRateService(new UsCachePlatformService(_cache), UsRateTestData.Embedded(UsRateTestData.Table(revision: 1)),
+            table => { checks++; return UsPayrollRateValidator.Validate(table); });
+
+        bool updated = await Updater(rates, HttpStatusCode.OK, UsRateTestData.Bytes(UsRateTestData.Table(revision: 1))).TryUpdateAsync("2099-01");
+
+        Assert.False(updated);
+        Assert.Equal(0, checks);
+    }
+
+    [Fact]
+    public async Task ADownloadIsNotCheckedAgainWhenTheNextScreenReadsIt()
+    {
+        int checks = 0;
+        var rates = new UsPayrollRateService(new UsCachePlatformService(_cache), UsRateTestData.Embedded(UsRateTestData.Table(revision: 1)),
+            table => { Interlocked.Increment(ref checks); return UsPayrollRateValidator.Validate(table); });
+
+        Assert.True(await Updater(rates, HttpStatusCode.OK, UsRateTestData.Bytes(UsRateTestData.Table(revision: 2))).TryUpdateAsync("2099-01"));
+
+        Assert.Equal(2, rates.GetForDate(Spring)?.Revision);
+        Assert.Equal(1, checks);
+    }
+
+    [Fact]
+    public async Task AMalformedReplyAtTheRevisionAlreadyHeldIsRefusedQuietly()
+    {
+        UsPayrollRateService rates = Rates(UsRateTestData.Table(revision: 1));
+        byte[] body = UsRateTestData.BytesEdited(UsRateTestData.Table(revision: 1), root => root["zipMajority"] = new JsonObject { ["19103"] = null });
+
+        Assert.False(await Updater(rates, HttpStatusCode.OK, body).TryUpdateAsync("2099-01"));
+    }
+
+    [Fact]
+    public async Task AReplyWithAFieldThisAppDoesNotKnowIsAccepted()
+    {
+        UsPayrollRateService rates = Rates(UsRateTestData.Table(revision: 1));
+        byte[] body = UsRateTestData.BytesEdited(UsRateTestData.Table(revision: 2), root => root["states"]!["PA"]![0]!["laterField"] = true);
+
+        Assert.True(await Updater(rates, HttpStatusCode.OK, body).TryUpdateAsync("2099-01"));
+        Assert.Equal(2, rates.GetForDate(Spring)?.Revision);
     }
 
     private static UsPayrollRateTable NewerLayout()

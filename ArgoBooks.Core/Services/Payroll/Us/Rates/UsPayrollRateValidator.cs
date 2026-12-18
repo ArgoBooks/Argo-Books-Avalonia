@@ -16,7 +16,8 @@ public static partial class UsPayrollRateValidator
     [GeneratedRegex(@"^[A-Za-z]{2}$")]
     private static partial Regex StatePattern();
 
-    public static List<string> Validate(UsPayrollRateTable? table)
+    /// <param name="strict">True for the rate tool, which also refuses a formula field the state's code doesn't read; the app reads such a field as one a later release added.</param>
+    public static List<string> Validate(UsPayrollRateTable? table, bool strict = false)
     {
         var problems = new List<string>();
         if (table == null)
@@ -27,18 +28,22 @@ public static partial class UsPayrollRateValidator
 
         try
         {
-            Check(table, problems);
+            Check(table, problems, strict);
         }
         catch (NullReferenceException)
         {
             // A server file can null any section; whatever the checks did not name is still a refusal.
             problems.Add("The edition has an empty section where figures are required.");
         }
+        catch (Exception ex)
+        {
+            problems.Add($"The edition could not be checked: {ex.Message}");
+        }
 
         return problems;
     }
 
-    private static void Check(UsPayrollRateTable table, List<string> problems)
+    private static void Check(UsPayrollRateTable table, List<string> problems, bool strict)
     {
         if (table.Federal == null)
         {
@@ -183,7 +188,7 @@ public static partial class UsPayrollRateValidator
 
         if (problems.Count == 0)
         {
-            TryEveryCalculation(table, problems);
+            TryEveryCalculation(table, problems, strict);
         }
     }
 

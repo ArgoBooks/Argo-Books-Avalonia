@@ -225,12 +225,30 @@ public class UsPayrollRateValidatorTests
     }
 
     [Fact]
-    public void AStateFormulaWithAFieldTheStateDoesNotReadIsRefused()
+    public void AStateFormulaWithAFieldTheStateDoesNotReadIsRefusedWhenTheToolChecksIt()
     {
         UsPayrollRateTable table = UsRateTestData.Table();
         table.States["PA"][0].Withholding = JsonDocument.Parse("""{"rate":0.0307,"rat":0.0307}""").RootElement.Clone();
 
-        AssertProblem(table, "'rat'");
+        Assert.Contains("'rat'", string.Join(Environment.NewLine, UsPayrollRateValidator.Validate(table, strict: true)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AStateFormulaWithAFieldTheStateDoesNotReadPassesWhenTheAppChecksIt()
+    {
+        UsPayrollRateTable table = UsRateTestData.Table();
+        table.States["PA"][0].Withholding = JsonDocument.Parse("""{"rate":0.0307,"laterField":1}""").RootElement.Clone();
+
+        Assert.Empty(UsPayrollRateValidator.Validate(table));
+    }
+
+    [Fact]
+    public void AMalformedMapIsAProblemRatherThanAnError()
+    {
+        UsPayrollRateTable table = UsRateTestData.Table();
+        table.ZipMajority["19103"] = null!;
+
+        Assert.NotEmpty(UsPayrollRateValidator.Validate(table));
     }
 
     [Fact]

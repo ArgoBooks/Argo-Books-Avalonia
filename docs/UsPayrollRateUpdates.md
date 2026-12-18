@@ -41,13 +41,15 @@ The `.json.gz` is built from these. Never edit it by hand.
 
 `build` writes `formatVersion` into every edition: the number of the file layout, `UsPayrollRateTable.CurrentFormatVersion` in the app. An app refuses a downloaded or cached edition whose `formatVersion` is higher than the one it was built with, and keeps the copy built into it instead, because a newer layout may hold rules it would read wrongly.
 
-Raise `CurrentFormatVersion` by one when a change would make an older app calculate wrongly from the new file: a field renamed or removed, a field whose meaning or units change, or a new field an older app would silently ignore while the new figures depend on it. An added field that older apps can safely ignore, a new state or local area, and changed figures do not need a raise. After a raise, installed apps keep their built-in editions until they update, so upload a raised file only once the release that reads it is out.
+The app reads an edition leniently: a field it doesn't know is ignored, so an older app can read a file that a later release added an optional field to. Raise `CurrentFormatVersion` by one only for a change an older app would misread: a field renamed or removed, a field whose meaning or units change, or a new field the new figures depend on, which an older app would ignore and so calculate wrongly. A new optional field, a new state or local area, and changed figures do not need a raise. Give a new optional property `[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]`, so a file that doesn't use it doesn't carry it. After a raise, installed apps keep their built-in editions until they update, so upload a raised file only once the release that reads it is out.
+
+The rate tool is strict where the app is lenient. `build` and `check` read every source file, refusing any field the model doesn't have, and try each state's formula, refusing any field the state's code doesn't read, so a misspelt field stops the build instead of reading as zero.
 
 ## How the app picks an edition
 
 `UsPayrollRateService` (in `ArgoBooks.Core/Services/Payroll/Us/Rates`) loads two places: the editions embedded in the app, then a cache folder the app downloaded into. For each edition id it keeps the copy with the **higher `revision`**, and on a tie the cached copy unless it was written in an older format version than the built-in one. A pay date is matched to the edition whose effective dates cover it.
 
-A cached file is checked again when it is loaded, the same way as a download (below), because an older or newer app may have written it. A cached file that fails is ignored and the built-in copy is used. If a pay run still trips over a downloaded or cached edition, it switches to the built-in copy of that edition until the app restarts.
+A cached file is checked again when it is first loaded in a run of the app, and again only if it changes, the same way as a download (below), because an older or newer app may have written it. A file downloaded in the same run was checked before it was written, so it isn't checked again. Downloads are checked off the screen's thread. A cached file that fails, or can't be checked at all, is ignored and the built-in copy is used. If a pay run still trips over a downloaded or cached edition, it is worked out again on the built-in copy, and if that works the app keeps the built-in copy of that edition until it restarts.
 
 **Amending an edition means raising its `revision` by one**, in `edition.json`, before you build. A corrected file uploaded with the same revision reaches only installs that never had the edition, and `build` refuses to replace a website file with different figures at the same revision. A new edition starts at revision 0.
 
@@ -55,10 +57,10 @@ A cached file is checked again when it is loaded, the same way as a download (be
 
 **It refuses far more than it accepts, and every refusal leaves the cache alone.** A download is written only if it:
 
-- is a valid gzip of the right JSON, with an edition id matching the file name that was asked for, and no field the app does not know in a state's section
+- is a valid gzip of the right JSON, with an edition id matching the file name that was asked for
 - passes `UsPayrollRateValidator` (below)
 - keeps every state and local area the built-in copy of that edition has
-- has a `revision` higher than the copy the app already holds
+- has a `revision` higher than the copy the app already holds, which is checked first, since most checks find the revision already held
 
 **Retire a local area, never delete it.** An employee saved with an area the new revision lacks could no longer be paid, so a revision that drops one is refused. Set `"retired": true` on an area that no longer levies its tax: the app stops offering it, and an employee saved with it is asked to pick their local tax again.
 
@@ -66,7 +68,7 @@ A 404, an offline machine or a captive portal is ignored. **A rejected file is i
 
 The validator checks the structure: the format version, federal figures above zero, federal and deduction `year` equal to the edition's year, the effective dates matching the half-year the id names, state keys of two letters, each state entry naming its own state, local areas with unique ids pointing at collectors that exist, five digit ZIP keys, ZIP and Census lookups that point at local areas that exist, ascending federal bracket rows starting at 0, and known due-date rules.
 
-It then works out a sample pay with every state's withholding and every local area that isn't retired, at each pay frequency, for a resident and a nonresident. A formula with a field its state doesn't read, a formula that throws, or a negative result refuses the file. A state with no entries passes, and the reminder then treats it as missing. It does **not** check the numbers against the IRS or a state. A file can pass every check and still carry last year's figures.
+It then works out a sample pay with every state's withholding and every local area that isn't retired, at each pay frequency, for a resident and a nonresident. A formula that throws or a negative result refuses the file. `build` and `check` also refuse a formula field the state's code doesn't read; the app ignores one. A state with no entries passes, and the reminder then treats it as missing. It does **not** check the numbers against the IRS or a state. A file can pass every check and still carry last year's figures.
 
 ## The reminder
 

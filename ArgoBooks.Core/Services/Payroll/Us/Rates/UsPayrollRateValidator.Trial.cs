@@ -19,15 +19,24 @@ public static partial class UsPayrollRateValidator
     private static readonly PayFrequency[] Frequencies = Enum.GetValues<PayFrequency>();
 
     /// <summary>Works one sample pay out with every state's withholding and every local area, at each pay frequency, as a pay run would read the edition.</summary>
-    private static void TryEveryCalculation(UsPayrollRateTable table, List<string> problems)
+    private static void TryEveryCalculation(UsPayrollRateTable table, List<string> problems, bool strict)
     {
         var found = new List<string>();
-        UsStateRates.ReadingFormulasStrictly(() =>
+        int TryAll()
         {
             TryStates(table, found);
             TryLocalAreas(table, found);
             return 0;
-        });
+        }
+
+        if (strict)
+        {
+            UsStateRates.ReadingFormulasStrictly(TryAll);
+        }
+        else
+        {
+            TryAll();
+        }
 
         problems.AddRange(found.Take(MostTrialProblems));
         if (found.Count > MostTrialProblems)

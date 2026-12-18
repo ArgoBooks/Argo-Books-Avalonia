@@ -126,7 +126,7 @@ public static class Program
                 return 1;
             }
 
-            List<string> problems = UsPayrollRateValidator.Validate(table);
+            List<string> problems = UsPayrollRateValidator.Validate(table, strict: true);
             if (problems.Count > 0)
             {
                 error.WriteLine($"{fileId} failed validation:");
@@ -217,7 +217,7 @@ public static class Program
                 .ToArray();
             output.WriteLine($"areas only the full list reaches ({listOnly.Length}): {List(listOnly)}");
 
-            List<string> problems = UsPayrollRateValidator.Validate(table);
+            List<string> problems = UsPayrollRateValidator.Validate(table, strict: true);
             output.WriteLine(problems.Count == 0 ? "validation: passed" : $"validation: {problems.Count} problem(s)");
             foreach (string problem in problems)
             {

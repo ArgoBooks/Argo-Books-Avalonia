@@ -1,4 +1,8 @@
+using System.IO.Compression;
+using System.Text;
 using System.Text.Json.Nodes;
+using ArgoBooks.Core.Models.Payroll.Us.Rates;
+using ArgoBooks.Core.Services.Payroll.Us.Rates;
 using ArgoBooks.UsPayrollRates;
 using ArgoBooks.UsPayrollRates.Local;
 using Xunit;
@@ -128,6 +132,35 @@ public class UsPayrollRatesToolTests : IDisposable
         Assert.DoesNotContain("OR-STT", line);
     }
 
+    [Fact]
+    public void AStateFieldTheModelLacksIsRefusedByBuildButIgnoredByTheApp()
+    {
+        Assert.Equal(0, Run("build", "2026-07"));
+        byte[] built = File.ReadAllBytes(Embedded("2026-07"));
+        JsonNode json = JsonNode.Parse(Unzip(built))!;
+        json["states"]!["PA"]![0]!["laterField"] = true;
+        UsPayrollRateTable? read = UsRateFile.Read(new MemoryStream(Zip(json.ToJsonString())));
+
+        Assert.NotNull(read);
+        Assert.Empty(UsPayrollRateValidator.Validate(read));
+
+        Replace(Path.Combine(Edition("2026-07"), "states", "PA.json"), "\"state\": \"PA\",", "\"state\": \"PA\", \"laterField\": true,");
+        Assert.Equal(1, Run("build", "2026-07"));
+        Assert.Contains("laterField", _error.ToString());
+    }
+
+    [Fact]
+    public void BuildRefusesAFormulaFieldTheStateDoesNotRead()
+    {
+        JsonNode pa = JsonNode.Parse(File.ReadAllText(Path.Combine(Edition("2026-07"), "states", "PA.json")))!;
+        JsonNode entry = pa is JsonArray array ? array[0]! : pa;
+        entry["withholding"]!["rat"] = 0.0307;
+        File.WriteAllText(Path.Combine(Edition("2026-07"), "states", "PA.json"), pa.ToJsonString());
+
+        Assert.Equal(1, Run("build", "2026-07"));
+        Assert.Contains("'rat'", _error.ToString());
+    }
+
     [Theory]
     [InlineData("2026-07", 2026)]
     [InlineData("2027-01", 2027)]
@@ -135,6 +168,24 @@ public class UsPayrollRatesToolTests : IDisposable
     [InlineData("2031-07", 2027)]
     public void MarylandKeepsItsLatestCountyRatesForALaterEdition(string fileId, int ratesYear) =>
         Assert.Equal(ratesYear, MDLocalBuilder.RatesYear(Edition(fileId)));
+
+    private static string Unzip(byte[] bytes)
+    {
+        using var gzip = new GZipStream(new MemoryStream(bytes), CompressionMode.Decompress);
+        using var reader = new StreamReader(gzip);
+        return reader.ReadToEnd();
+    }
+
+    private static byte[] Zip(string json)
+    {
+        var output = new MemoryStream();
+        using (var gzip = new GZipStream(output, CompressionLevel.Optimal, leaveOpen: true))
+        {
+            gzip.Write(Encoding.UTF8.GetBytes(json));
+        }
+
+        return output.ToArray();
+    }
 
     private static JsonObject[] Entries(JsonNode root) =>
         root is JsonArray array ? array.Select(e => e!.AsObject()).ToArray() : [root.AsObject()];

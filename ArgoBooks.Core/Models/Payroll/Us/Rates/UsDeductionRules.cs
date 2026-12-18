@@ -73,7 +73,6 @@ public class UsTaxability
 }
 
 /// <summary>A state's change to which of its own taxes a deduction lowers; a field left out keeps the edition's default.</summary>
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public class UsTaxabilityOverride
 {
     [JsonPropertyName("state")]

@@ -3,11 +3,10 @@ using System.Text.Json.Serialization;
 
 namespace ArgoBooks.Core.Models.Payroll.Us.Rates;
 
-/// <summary>One state's figures, valid from its effective date until a later version replaces it. A field the app doesn't know makes the file unreadable, so a misspelt one is refused rather than read as zero.</summary>
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+/// <summary>One state's figures, valid from its effective date until a later version replaces it.</summary>
 public class UsStateRates
 {
-    // The validator turns this on while it tries each formula, so a field the state's formula doesn't know is refused too.
+    // The rate tool's check turns this on while it tries each formula, so a misspelt formula field is refused before the file ships.
     private static readonly AsyncLocal<bool> StrictFormulas = new();
 
     [JsonPropertyName("state")]
@@ -88,7 +87,6 @@ public class UsStateRates
     }
 }
 
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public class UsAgencyRef
 {
     public UsAgencyRef() { }
@@ -106,7 +104,6 @@ public class UsAgencyRef
     public string Name { get; set; } = string.Empty;
 }
 
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public class UsNewHire
 {
     [JsonPropertyName("url")]
@@ -116,7 +113,6 @@ public class UsNewHire
     public int Days { get; set; } = 20;
 }
 
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public class UsDepositOption
 {
     [JsonPropertyName("frequency")]
@@ -127,7 +123,6 @@ public class UsDepositOption
 }
 
 /// <summary>When a deposit falls due. Rule is one of the names in <see cref="Known"/>.</summary>
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public class UsDueRule
 {
     public static readonly string[] Known =
@@ -152,7 +147,6 @@ public class UsDueRule
     public bool QuarterEndWithReturn { get; set; }
 }
 
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public class UsUnemploymentRates
 {
     [JsonPropertyName("wageBase")]
@@ -173,7 +167,6 @@ public class UsUnemploymentRates
 }
 
 /// <summary>A state payroll program such as disability or family leave insurance.</summary>
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public class UsProgramRates
 {
     [JsonPropertyName("code")]

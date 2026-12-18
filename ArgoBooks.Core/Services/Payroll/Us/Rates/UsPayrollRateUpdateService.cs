@@ -71,6 +71,12 @@ public class UsPayrollRateUpdateService
             return false;
         }
 
+        // Reading and checking the file works out a pay for every area, so it runs off the caller's thread, which is usually the screen's.
+        return await Task.Run(() => Accept(fileId, bytes)).ConfigureAwait(false);
+    }
+
+    private bool Accept(string fileId, byte[] bytes)
+    {
         UsPayrollRateTable? table;
         using (var stream = new MemoryStream(bytes))
         {
@@ -88,18 +94,19 @@ public class UsPayrollRateUpdateService
             return false;
         }
 
-        if (UsPayrollRateValidator.Validate(table).Count > 0)
+        // Most checks find the revision already held, so that is settled before the slow check.
+        if (_rates.GetEdition(table.EditionId) is { } held && table.Revision <= held.Revision)
+        {
+            return false;
+        }
+
+        if (_rates.Problems(table).Count > 0)
         {
             return false;
         }
 
         // An employee saved with a state or area the revision lacks could no longer be paid, so a revision retires an area instead of deleting it.
         if (_rates.GetEmbedded(table.EditionId) is { } embedded && UsPayrollRateService.Dropped(embedded, table).Count > 0)
-        {
-            return false;
-        }
-
-        if (_rates.GetEdition(table.EditionId) is { } held && table.Revision <= held.Revision)
         {
             return false;
         }
@@ -120,7 +127,7 @@ public class UsPayrollRateUpdateService
             File.WriteAllBytes(temporary, bytes);
             File.Move(temporary, destination, overwrite: true);
 
-            _rates.Invalidate();
+            _rates.Accepted(destination);
             return true;
         }
         catch (Exception)

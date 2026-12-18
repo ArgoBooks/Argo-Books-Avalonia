@@ -146,10 +146,11 @@ public class UsPayrollRateServiceTests : IDisposable
     }
 
     [Theory]
-    [InlineData("hasIncomTax")]
-    [InlineData("unemployment.wageBas")]
-    [InlineData("deposits.0.due.dy")]
-    public void AStateFieldTheAppDoesNotKnowMakesTheFileUnreadable(string path)
+    [InlineData("laterField")]
+    [InlineData("unemployment.laterField")]
+    [InlineData("deposits.0.due.laterField")]
+    [InlineData("withholding.laterField")]
+    public void AStateFieldThisAppDoesNotKnowIsIgnoredWhenTheAppReadsAFile(string path)
     {
         byte[] bytes = UsRateTestData.BytesEdited(UsRateTestData.Table(), root =>
         {
@@ -163,7 +164,64 @@ public class UsPayrollRateServiceTests : IDisposable
             node[parts[^1]] = 1;
         });
 
-        Assert.Null(UsRateFile.Read(new MemoryStream(bytes)));
+        UsPayrollRateTable? table = UsRateFile.Read(new MemoryStream(bytes));
+
+        Assert.NotNull(table);
+        Assert.Empty(UsPayrollRateValidator.Validate(table));
+    }
+
+    [Fact]
+    public void AMalformedCachedFileLosesToTheEmbeddedOne()
+    {
+        Cache("2099-01.json.gz", UsRateTestData.BytesEdited(UsRateTestData.Table(revision: 5), root => root["zipMajority"] = new JsonObject { ["19103"] = null }));
+
+        Assert.Equal(1, Service(UsRateTestData.Table(revision: 1)).GetEdition("US-2099-01")?.Revision);
+    }
+
+    [Fact]
+    public void ACachedFileThatPassedIsNotCheckedAgainAfterInvalidate()
+    {
+        int checks = 0;
+        Cache("2099-01.json.gz", UsRateTestData.Bytes(UsRateTestData.Table(revision: 5)));
+        var service = new UsPayrollRateService(new UsCachePlatformService(_cache), UsRateTestData.Embedded(UsRateTestData.Table(revision: 1)),
+            table => { checks++; return UsPayrollRateValidator.Validate(table); });
+
+        Assert.Equal(5, service.GetEdition("US-2099-01")?.Revision);
+        service.Invalidate();
+        Assert.Equal(5, service.GetEdition("US-2099-01")?.Revision);
+
+        Assert.Equal(1, checks);
+    }
+
+    [Fact]
+    public void ACachedFileThatChangesIsCheckedAgain()
+    {
+        int checks = 0;
+        Cache("2099-01.json.gz", UsRateTestData.Bytes(UsRateTestData.Table(revision: 5)));
+        var service = new UsPayrollRateService(new UsCachePlatformService(_cache), UsRateTestData.Embedded(UsRateTestData.Table(revision: 1)),
+            table => { checks++; return UsPayrollRateValidator.Validate(table); });
+        service.GetEdition("US-2099-01");
+
+        Cache("2099-01.json.gz", UsRateTestData.Bytes(UsRateTestData.Table(revision: 16)));
+        service.Invalidate();
+
+        Assert.Equal(16, service.GetEdition("US-2099-01")?.Revision);
+        Assert.Equal(2, checks);
+    }
+
+    [Fact]
+    public void ManyThreadsLoadingAtOnceEachSeeEveryEdition()
+    {
+        for (int round = 0; round < 20; round++)
+        {
+            Cache("2099-07.json.gz", UsRateTestData.Bytes(UsRateTestData.Table("US-2099-07", 1, "2099-07-01", "2099-12-31")));
+            var service = Service(UsRateTestData.Table(revision: 1), UsRateTestData.Table("US-2098-01", 1, "2098-01-01", "2098-06-30"));
+            var counts = new System.Collections.Concurrent.ConcurrentBag<int>();
+
+            Parallel.For(0, 16, _ => counts.Add(service.GetAll().Count));
+
+            Assert.All(counts, count => Assert.Equal(3, count));
+        }
     }
 
     [Fact]

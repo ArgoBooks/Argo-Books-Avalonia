@@ -74,7 +74,7 @@ public static class UsEditionAssembler
                 fields.Remove("implemented");
             }
 
-            return node.Deserialize<UsStateRates>(UsRateJson.Options)
+            return node.Deserialize<UsStateRates>(UsRateJson.StrictOptions)
                 ?? throw new InvalidDataException($"{file} has an empty state entry.");
         }
         catch (JsonException ex)
@@ -136,9 +136,19 @@ public static class UsEditionAssembler
         }
     }
 
-    private static T Read<T>(string file) =>
-        JsonSerializer.Deserialize<T>(File.ReadAllText(file), UsRateJson.Options)
-        ?? throw new InvalidDataException($"{file} is empty.");
+    // The tool reads its own sources strictly, so a misspelt field stops the build; the app reads the finished file leniently.
+    private static T Read<T>(string file)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<T>(File.ReadAllText(file), UsRateJson.StrictOptions)
+                ?? throw new InvalidDataException($"{file} is empty.");
+        }
+        catch (JsonException ex)
+        {
+            throw new InvalidDataException($"{file}: {ex.Message}", ex);
+        }
+    }
 
     private class LocalFile
     {
@@ -156,6 +166,10 @@ public static class UsEditionAssembler
 
         [JsonPropertyName("zipMajority")]
         public Dictionary<string, List<string>> ZipMajority { get; set; } = [];
+
+        /// <summary>Where the file's figures came from, read so the strict read accepts them; the edition doesn't carry them.</summary>
+        [JsonPropertyName("sources")]
+        public List<UsSource> Sources { get; set; } = [];
 
         /// <summary>True when the file repeats the previous edition's areas and rates because its builder hasn't been run for this edition.</summary>
         [JsonPropertyName("carriedForward")]

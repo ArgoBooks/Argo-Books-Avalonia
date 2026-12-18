@@ -15,18 +15,26 @@ public class UsPayrollRateService
     private static readonly Lazy<UsPayrollRateService> SharedInstance = new(() => new UsPayrollRateService());
 
     private readonly Func<IEnumerable<(string Name, Func<Stream?> Open)>> _embedded;
+    private readonly Func<UsPayrollRateTable, List<string>> _validate;
+
+    // A download is checked on a worker thread while a screen reads rates, so every field below is used only inside this lock.
+    private readonly object _gate = new();
     private readonly Dictionary<string, UsPayrollRateTable> _embeddedCopies = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<(string EditionId, int Revision)> _refused = [];
+    private readonly Dictionary<string, (long Length, DateTime Written, bool Passed)> _checked = new(StringComparer.OrdinalIgnoreCase);
     private List<UsPayrollRateTable>? _all;
 
     /// <param name="embeddedSource">Supplies the built-in editions as name and stream opener; tests pass their own, the app reads the assembly.</param>
+    /// <param name="validate">Checks a downloaded or cached edition; tests pass their own to count the checks, the app uses the validator.</param>
     public UsPayrollRateService(
         IPlatformService? platformService = null,
-        Func<IEnumerable<(string Name, Func<Stream?> Open)>>? embeddedSource = null)
+        Func<IEnumerable<(string Name, Func<Stream?> Open)>>? embeddedSource = null,
+        Func<UsPayrollRateTable, List<string>>? validate = null)
     {
         IPlatformService platform = platformService ?? PlatformServiceFactory.GetPlatformService();
         CacheDirectory = Path.Combine(platform.GetCachePath(), "PayrollUs");
         _embedded = embeddedSource ?? AssemblyEditions;
+        _validate = validate ?? (table => UsPayrollRateValidator.Validate(table));
     }
 
     /// <summary>The instance the app shares, so a download made by one screen is seen by the others.</summary>
@@ -43,32 +51,61 @@ public class UsPayrollRateService
     /// <summary>Every edition the app holds, cached or built in.</summary>
     public IReadOnlyList<UsPayrollRateTable> GetAll() => LoadAll();
 
-    public void Invalidate() => _all = null;
+    public void Invalidate()
+    {
+        lock (_gate)
+        {
+            _all = null;
+        }
+    }
+
+    /// <summary>Takes up a download that was checked before it was written, so the screen that next reads rates doesn't check it again.</summary>
+    internal void Accepted(string path)
+    {
+        lock (_gate)
+        {
+            var file = new FileInfo(path);
+            _checked[path] = (file.Length, file.LastWriteTimeUtc, true);
+            _all = null;
+        }
+    }
 
     /// <summary>The copy built into the app for this edition, or null when there is none.</summary>
     public UsPayrollRateTable? GetEmbedded(string editionId)
     {
-        LoadAll();
-        return _embeddedCopies.GetValueOrDefault(editionId);
+        lock (_gate)
+        {
+            LoadAll();
+            return _embeddedCopies.GetValueOrDefault(editionId);
+        }
     }
+
+    /// <summary>What keeps a downloaded or cached edition out; empty when nothing does.</summary>
+    internal List<string> Problems(UsPayrollRateTable table) => _validate(table);
 
     /// <summary>Swaps a downloaded or cached edition a pay run tripped over for the built-in copy until the app restarts; null when it is the built-in copy or there is none.</summary>
     public UsPayrollRateTable? FallBackToEmbedded(UsPayrollRateTable table)
     {
-        List<UsPayrollRateTable> all = LoadAll();
-        if (!_embeddedCopies.TryGetValue(table.EditionId, out UsPayrollRateTable? embedded) || ReferenceEquals(embedded, table))
+        lock (_gate)
         {
-            return null;
-        }
+            List<UsPayrollRateTable> all = LoadAll();
+            if (!_embeddedCopies.TryGetValue(table.EditionId, out UsPayrollRateTable? embedded) || ReferenceEquals(embedded, table))
+            {
+                return null;
+            }
 
-        _refused.Add((table.EditionId, table.Revision));
-        int slot = all.FindIndex(t => string.Equals(t.EditionId, table.EditionId, StringComparison.OrdinalIgnoreCase));
-        if (slot >= 0 && _refused.Contains((all[slot].EditionId, all[slot].Revision)))
-        {
-            all[slot] = embedded;
-        }
+            _refused.Add((table.EditionId, table.Revision));
+            int slot = all.FindIndex(t => string.Equals(t.EditionId, table.EditionId, StringComparison.OrdinalIgnoreCase));
+            if (slot >= 0 && _refused.Contains((all[slot].EditionId, all[slot].Revision)))
+            {
+                // A new list rather than an edit, because a caller may be reading the old one on another thread.
+                var replaced = new List<UsPayrollRateTable>(all);
+                replaced[slot] = embedded;
+                _all = replaced;
+            }
 
-        return embedded;
+            return embedded;
+        }
     }
 
     /// <summary>The states and local areas the built-in copy has and this edition lacks; an area it marks retired still counts as kept.</summary>
@@ -82,46 +119,70 @@ public class UsPayrollRateService
 
     private List<UsPayrollRateTable> LoadAll()
     {
-        if (_all != null)
+        lock (_gate)
         {
-            return _all;
-        }
-
-        // The built-in copies never change while the app runs, so they are read once and a pay run's copy stays recognisable.
-        if (_embeddedCopies.Count == 0)
-        {
-            foreach ((string name, Func<Stream?> open) in EmbeddedEditions())
+            if (_all != null)
             {
-                if (ReadEmbedded(open) is { } table
-                    && (!_embeddedCopies.TryGetValue(table.EditionId, out UsPayrollRateTable? held) || table.Revision > held.Revision))
+                return _all;
+            }
+
+            // The built-in copies never change while the app runs, so they are read once and a pay run's copy stays recognisable.
+            if (_embeddedCopies.Count == 0)
+            {
+                foreach ((string name, Func<Stream?> open) in EmbeddedEditions())
                 {
-                    _embeddedCopies[table.EditionId] = table;
+                    if (ReadEmbedded(open) is { } table
+                        && (!_embeddedCopies.TryGetValue(table.EditionId, out UsPayrollRateTable? held) || table.Revision > held.Revision))
+                    {
+                        _embeddedCopies[table.EditionId] = table;
+                    }
                 }
             }
-        }
 
-        var tables = new Dictionary<string, UsPayrollRateTable>(_embeddedCopies, StringComparer.OrdinalIgnoreCase);
-        foreach (string path in CachedFiles())
+            var tables = new Dictionary<string, UsPayrollRateTable>(_embeddedCopies, StringComparer.OrdinalIgnoreCase);
+            foreach (string path in CachedFiles())
+            {
+                if (ReadFile(path) is not { } cached
+                    || _refused.Contains((cached.EditionId, cached.Revision))
+                    || !Passes(path, cached))
+                {
+                    continue;
+                }
+
+                // The higher revision wins, and on a tie the cached copy unless it was built in an older file layout than the app's own.
+                if (!tables.TryGetValue(cached.EditionId, out UsPayrollRateTable? current) || cached.Revision > current.Revision
+                    || (cached.Revision == current.Revision && cached.FormatVersion >= current.FormatVersion))
+                {
+                    tables[cached.EditionId] = cached;
+                }
+            }
+
+            _all = tables.Values.ToList();
+            return _all;
+        }
+    }
+
+    // A cached file was checked when it was downloaded, but an older or newer app may have written it, so it is checked once per run unless it changes.
+    private bool Passes(string path, UsPayrollRateTable cached)
+    {
+        try
         {
-            // A cached file was checked when it was downloaded, but an older or newer app may have written it, so it is checked again.
-            if (ReadFile(path) is not { } cached
-                || _refused.Contains((cached.EditionId, cached.Revision))
-                || UsPayrollRateValidator.Validate(cached).Count > 0
-                || (_embeddedCopies.TryGetValue(cached.EditionId, out UsPayrollRateTable? embedded) && Dropped(embedded, cached).Count > 0))
+            var file = new FileInfo(path);
+            if (_checked.TryGetValue(path, out var seen) && seen.Length == file.Length && seen.Written == file.LastWriteTimeUtc)
             {
-                continue;
+                return seen.Passed;
             }
 
-            // The higher revision wins, and on a tie the cached copy unless it was built in an older file layout than the app's own.
-            if (!tables.TryGetValue(cached.EditionId, out UsPayrollRateTable? current) || cached.Revision > current.Revision
-                || (cached.Revision == current.Revision && cached.FormatVersion >= current.FormatVersion))
-            {
-                tables[cached.EditionId] = cached;
-            }
+            bool passed = _validate(cached).Count == 0
+                          && !(_embeddedCopies.TryGetValue(cached.EditionId, out UsPayrollRateTable? embedded) && Dropped(embedded, cached).Count > 0);
+            _checked[path] = (file.Length, file.LastWriteTimeUtc, passed);
+            return passed;
         }
-
-        _all = tables.Values.ToList();
-        return _all;
+        catch (Exception)
+        {
+            // A file that vanishes or can't be checked is skipped like a corrupt one, so the other editions still load.
+            return false;
+        }
     }
 
     private IEnumerable<string> CachedFiles()

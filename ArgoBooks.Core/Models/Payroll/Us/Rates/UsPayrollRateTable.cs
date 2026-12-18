@@ -81,7 +81,6 @@ public class UsPayrollRateTable
 }
 
 /// <summary>A published source a figure came from.</summary>
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public class UsSource
 {
     public UsSource() { }
