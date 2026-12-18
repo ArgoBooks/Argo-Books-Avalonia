@@ -1,0 +1,16 @@
+{
+  "year": 0,
+  "socialSecurity": { "rate": 0, "wageBase": 0 },
+  "medicare": { "rate": 0, "additionalRate": 0, "additionalThreshold": 0 },
+  "futa": { "grossRate": 0, "maxCredit": 0, "wageBase": 0, "depositThreshold": 0, "creditReductions": {} },
+  "withholding": {
+    "form2020": { "standard": {}, "step2Checkbox": {} },
+    "pre2020": { "allowanceAmount": 0, "single": [], "married": [] },
+    "nonresidentAlienAdded": { "form2020": 0, "pre2020": 0 }
+  },
+  "supplemental": { "rate": 0, "highRate": 0, "highThreshold": 0 },
+  "deposits": { "nextDayThreshold": 0, "quarterlyDeMinimis": 0 },
+  "holidays": [],
+  "rothCatchUpWageThreshold": 0,
+  "sources": []
+}

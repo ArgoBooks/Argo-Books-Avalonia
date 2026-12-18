@@ -24,10 +24,12 @@
     <ItemGroup>
         <ProjectReference Include="..\ArgoBooks.Core\ArgoBooks.Core.csproj" />
         <ProjectReference Include="..\ArgoBooks\ArgoBooks.csproj" />
+        <ProjectReference Include="..\tools\ArgoBooks.UsPayrollRates\ArgoBooks.UsPayrollRates.csproj" />
     </ItemGroup>
 
     <ItemGroup>
         <None Include="Schemas\Cra\*.xsd" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="Fixtures\Census\**" CopyToOutputDirectory="PreserveNewest" />
         <None Include="Schemas\ServiceCanada\*.xsd" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 </Project>
