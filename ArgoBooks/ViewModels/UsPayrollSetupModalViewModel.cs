@@ -92,20 +92,9 @@ public partial class UsStateAccountRow : ObservableObject
         StateName = UsStates.Name(state);
         HasIncomeTax = rates?.HasIncomeTax ?? true;
 
-        // A state with no deposit options in the edition keeps the four common choices, so the row never has none.
-        var options = rates?.Deposits.Select(d => d.Frequency).Distinct().ToList() ?? [];
-        _frequencies = options.Count > 0
-            ? options
-            : [UsDepositFrequency.Semiweekly, UsDepositFrequency.Monthly, UsDepositFrequency.Quarterly, UsDepositFrequency.Annually];
+        _frequencies = UsStateDeposits.Choices(rates);
         Frequencies = _frequencies.Select(FrequencyName).ToList();
-
-        int index = saved == null ? -1 : IndexOf(_frequencies, saved.DepositFrequency);
-        if (index < 0)
-        {
-            index = IndexOf(_frequencies, UsDepositFrequency.Monthly);
-        }
-
-        _frequencyIndex = Math.Max(0, index);
+        _frequencyIndex = Math.Max(0, IndexOf(_frequencies, UsStateDeposits.Choose(rates, saved)));
 
         Programs = (rates?.Programs ?? [])
             .Where(p => p.OwnerTyped || p.EmployerRateByCompany)

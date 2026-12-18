@@ -309,6 +309,7 @@ public static class UsRemittances
         private readonly UsPayrollRateService _rates;
         private readonly IReadOnlyDictionary<DateTime, UsIrsDue> _irs;
         private readonly IReadOnlyDictionary<(int Year, int Quarter), DateTime> _futa;
+        private readonly Dictionary<(string Edition, string Collector), string?> _collectorStates = [];
 
         public Schedule(CompanyData data, DateTime asOf, UsPayrollRateService rates, IReadOnlyCollection<Share> shares)
         {
@@ -365,7 +366,11 @@ public static class UsRemittances
                 var collectorId = key[LocalPrefix.Length..];
                 var collector = edition?.Collectors.FirstOrDefault(c => string.Equals(c.Id, collectorId, StringComparison.OrdinalIgnoreCase));
 
-                // A collector's first deposit option applies, since Payroll setup keeps no deposit choice for collectors.
+                // Local tax filed on the state's own withholding return is paid with it, as Indiana's WH-1 and Maryland's MW506 take county tax.
+                if (StateFiledWith(edition, collector, payDate) is { } state)
+                    return (StateDue(edition, state, payDate), null);
+
+                // Any other collector's first deposit option applies, since Payroll setup keeps no deposit choice for collectors.
                 return (UsDueDates.ByRule(collector?.Deposits.FirstOrDefault()?.Due, payDate, Holidays)
                         ?? UsDueDates.WithQuarterlyReturn(payDate, Holidays), null);
             }
@@ -373,22 +378,31 @@ public static class UsRemittances
             return (ProgramDue(edition, run, key, payDate), null);
         }
 
-        /// <summary>The state withholding deposit for the option Payroll setup shows: the saved one while the edition offers it, else Monthly, else the state's first option.</summary>
+        /// <summary>The state withholding deposit for the option Payroll setup shows.</summary>
         private DateTime StateDue(UsPayrollRateTable? edition, string state, DateTime payDate)
         {
             var account = _setup?.States.FirstOrDefault(s => string.Equals(s.State, state, StringComparison.OrdinalIgnoreCase));
-            var options = edition?.StateFor(state, payDate)?.Deposits ?? [];
-            var option = options.FirstOrDefault(o => account != null && o.Frequency == account.DepositFrequency)
-                         ?? options.FirstOrDefault(o => o.Frequency == UsDepositFrequency.Monthly)
-                         ?? options.FirstOrDefault();
-
-            // A state with no options in the edition gets setup's four common choices.
-            var frequency = option?.Frequency
-                            ?? (account?.DepositFrequency is UsDepositFrequency.Semiweekly or UsDepositFrequency.Quarterly or UsDepositFrequency.Annually
-                                ? account.DepositFrequency
-                                : UsDepositFrequency.Monthly);
-
+            var rates = edition?.StateFor(state, payDate);
+            var frequency = UsStateDeposits.Choose(rates, account);
+            var option = rates?.Deposits.FirstOrDefault(o => o.Frequency == frequency);
             return UsDueDates.ByRule(option?.Due, payDate, Holidays) ?? UsDueDates.ForFrequency(frequency, payDate, Holidays);
+        }
+
+        /// <summary>The state whose withholding department is the collector, or null when the collector is a city, county or district office of its own.</summary>
+        private string? StateFiledWith(UsPayrollRateTable? edition, UsCollector? collector, DateTime payDate)
+        {
+            if (edition == null || collector == null)
+                return null;
+
+            var cacheKey = (edition.EditionId, collector.Id);
+            if (!_collectorStates.TryGetValue(cacheKey, out var state))
+            {
+                state = edition.LocalAreas.FirstOrDefault(a => string.Equals(a.CollectorId, collector.Id, StringComparison.OrdinalIgnoreCase))?.State;
+                _collectorStates[cacheKey] = state;
+            }
+
+            var agency = state == null ? null : edition.StateFor(state, payDate)?.WithholdingAgency;
+            return agency is { Name.Length: > 0 } && string.Equals(agency.Name, collector.Name, StringComparison.OrdinalIgnoreCase) ? state : null;
         }
 
         private DateTime UnemploymentDue(UsPayrollRateTable? edition, string state, DateTime payDate) =>

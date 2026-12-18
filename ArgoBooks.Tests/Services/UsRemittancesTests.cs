@@ -394,6 +394,68 @@ public class UsRemittancesTests
         Assert.Equal(D(2026, 9, 21), owed.DueDate);
     }
 
+    [Fact(DisplayName = "A state's deposit choice is the saved one while offered, else Monthly, else the first, with four common choices for a state the edition gives none")]
+    public void OneRuleChoosesTheStateDeposit()
+    {
+        var pa = RatesWithPennsylvaniaRules().GetEdition("US-2026-07")!.StateFor("PA", D(2026, 8, 14));
+        var annualOnly = new UsStateRates { Deposits = [new UsDepositOption { Frequency = UsDepositFrequency.Annually }] };
+
+        Assert.Equal([UsDepositFrequency.Monthly, UsDepositFrequency.Quarterly], UsStateDeposits.Choices(pa));
+        Assert.Equal(UsDepositFrequency.Quarterly, UsStateDeposits.Choose(pa, new UsStateAccount { DepositFrequency = UsDepositFrequency.Quarterly }));
+        Assert.Equal(UsDepositFrequency.Monthly, UsStateDeposits.Choose(pa, new UsStateAccount { DepositFrequency = UsDepositFrequency.Semiweekly }));
+        Assert.Equal(UsDepositFrequency.Monthly, UsStateDeposits.Choose(pa, null));
+        Assert.Equal(UsDepositFrequency.Annually, UsStateDeposits.Choose(annualOnly, null));
+        Assert.Equal([UsDepositFrequency.Semiweekly, UsDepositFrequency.Monthly, UsDepositFrequency.Quarterly, UsDepositFrequency.Annually],
+            UsStateDeposits.Choices(null));
+        Assert.Equal(UsDepositFrequency.Annually, UsStateDeposits.Choose(null, new UsStateAccount { DepositFrequency = UsDepositFrequency.Annually }));
+    }
+
+    /// <summary>Indiana and Maryland as the edition has them: each county's collector is the state's own withholding department, with its own first option.</summary>
+    private static UsPayrollRateService RatesWithStateCollectedCounties()
+    {
+        static UsDepositOption Option(UsDepositFrequency frequency, string rule, int? day = null, int? days = null) =>
+            new() { Frequency = frequency, Due = new UsDueRule { Rule = rule, Day = day, Days = days } };
+
+        var indiana = UsEngineTestData.State("IN");
+        indiana.WithholdingAgency = new UsAgencyRef("state:IN", "Indiana Department of Revenue");
+        indiana.Deposits = [Option(UsDepositFrequency.Monthly, "dayOfNextMonth", day: 30), Option(UsDepositFrequency.Monthly, "dayOfNextMonth", day: 20)];
+        var maryland = UsEngineTestData.State("MD");
+        maryland.WithholdingAgency = new UsAgencyRef("state:MD", "Comptroller of Maryland");
+        maryland.Deposits = [Option(UsDepositFrequency.Semiweekly, "daysAfterPayDate", days: 3), Option(UsDepositFrequency.Monthly, "dayOfNextMonth", day: 15)];
+
+        var edition = UsTestPayroll.Edition("2026-07", indiana, maryland);
+        edition.Collectors.Add(new UsCollector { Id = "IN-DOR", Name = "Indiana Department of Revenue", Deposits = [Option(UsDepositFrequency.Monthly, "dayOfNextMonth", day: 20)] });
+        edition.Collectors.Add(new UsCollector { Id = "MD-COMPTROLLER", Name = "Comptroller of Maryland", Deposits = [Option(UsDepositFrequency.Semiweekly, "daysAfterPayDate", days: 3)] });
+        edition.LocalAreas.Add(new UsLocalAreaRates { Id = "IN-02", State = "IN", Name = "Allen County", CollectorId = "IN-DOR" });
+        edition.LocalAreas.Add(new UsLocalAreaRates { Id = "MD-01", State = "MD", Name = "Allegany County", CollectorId = "MD-COMPTROLLER" });
+        return UsTestPayroll.Rates(edition);
+    }
+
+    [Fact(DisplayName = "County tax filed on the state's own withholding return is due when the state's withholding is")]
+    public void CountyTaxOnTheStateReturnFollowsTheStateDeposit()
+    {
+        var data = new CompanyData();
+        data.Settings.Company.UsPayroll = new UsPayrollSetup
+        {
+            States = [new UsStateAccount { State = "IN", DepositFrequency = UsDepositFrequency.Monthly }],
+        };
+        data.PayRuns.Add(Run("PR-1", D(2026, 8, 14),
+            Tax("state:IN", "state:IN", "Indiana Department of Revenue", 30m, 0m),
+            Tax("local:IN-02", "local:IN-DOR", "Indiana Department of Revenue", 15m, 0m),
+            Tax("state:MD", "state:MD", "Comptroller of Maryland", 40m, 0m),
+            Tax("local:MD-01", "local:MD-COMPTROLLER", "Comptroller of Maryland", 12m, 0m)));
+
+        var owed = UsRemittances.Owed(data, D(2026, 8, 31), RatesWithStateCollectedCounties()).ToDictionary(o => o.AgencyId);
+
+        // Indiana's WH-1 on setup's Monthly is due the 30th, where the county collector's own first option is the 20th.
+        Assert.Equal(D(2026, 9, 30), owed["state:IN"].DueDate);
+        Assert.Equal(owed["state:IN"].DueDate, owed["local:IN-DOR"].DueDate);
+
+        // Maryland's MW506 with no saved choice is Monthly by the 15th, where the county collector's own first option is semiweekly.
+        Assert.Equal(D(2026, 9, 15), owed["state:MD"].DueDate);
+        Assert.Equal(owed["state:MD"].DueDate, owed["local:MD-COMPTROLLER"].DueDate);
+    }
+
     #endregion
 
     #region Plan payments
