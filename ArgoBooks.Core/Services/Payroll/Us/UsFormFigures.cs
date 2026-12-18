@@ -74,7 +74,8 @@ public static class UsFormFigures
         decimal OvertimePay,
         PayRun? Run,
         decimal FutaSubject,
-        string State)
+        string State,
+        decimal UnemploymentSubject)
     {
         public int Quarter => QuarterOf(Date);
 
@@ -600,31 +601,70 @@ public static class UsFormFigures
             .ToList();
     }
 
-    /// <summary>One state's withholding return and unemployment wage report for a quarter, or only the one <paramref name="form"/> names.</summary>
+    /// <summary>One state's withholding return and unemployment wage report for a quarter, or only the one <paramref name="form"/> names: the totals, then each employee's lines keyed "{employee id}|{line}" by name.</summary>
     public static IReadOnlyList<UsFormLine> StateQuarter(CompanyData data, string state, int year, int quarter,
         UsFormKind? form = null, UsPayrollRateService? rates = null)
     {
         ArgumentNullException.ThrowIfNull(data);
 
-        var pieces = Pieces(data, year, rates).Where(p => p.Quarter == quarter).ToList();
+        var all = Pieces(data, year, rates);
+        var pieces = all.Where(p => p.Quarter == quarter).ToList();
+        var withholding = StatePrefix + state;
+        var unemployment = UnemploymentPrefix + state;
         var lines = new List<UsFormLine>();
+
+        void Section(List<Piece> paid, IEnumerable<UsFormLine> totals, params (string Line, Func<Piece, decimal> Amount)[] figures)
+        {
+            foreach (var (line, amount) in figures)
+                lines.Add(StateLine(line, paid.Sum(amount)));
+            lines.AddRange(totals);
+
+            foreach (var employee in paid.GroupBy(p => p.EmployeeId).OrderBy(g => g.First().EmployeeName, StringComparer.CurrentCultureIgnoreCase))
+            {
+                foreach (var (line, amount) in figures)
+                    lines.Add(new UsFormLine($"{employee.Key}{W2BoxSeparator}{line}", StateLabel(line), employee.Sum(amount)));
+            }
+        }
 
         if (form is null or UsFormKind.StateWithholding)
         {
-            lines.Add(StateLine("withholding wages", pieces.Sum(p => p.Wages(StatePrefix + state))));
-            lines.Add(StateLine("withholding tax", pieces.Sum(p => p.Withheld(StatePrefix + state))));
+            Section(pieces.Where(p => p.Taxes.Any(t => t.Code == withholding)).ToList(), [],
+                ("withholding gross", p => p.Gross),
+                ("withholding wages", p => p.Wages(withholding)),
+                ("withholding tax", p => p.Withheld(withholding)));
         }
 
         if (form is null or UsFormKind.StateUnemployment)
         {
-            lines.Add(StateLine("unemployment wages", pieces.Sum(p => p.Wages(UnemploymentPrefix + state))));
-            lines.Add(StateLine("unemployment tax", pieces.Sum(p => p.EmployerTax(UnemploymentPrefix + state))));
+            List<UsFormLine> taxes = [StateLine("unemployment tax", pieces.Sum(p => p.EmployerTax(unemployment)))];
+            if (all.Any(p => p.Withheld(unemployment) != 0m))
+                taxes.Add(StateLine("unemployment employee tax", pieces.Sum(p => p.Withheld(unemployment))));
+
+            Section(pieces.Where(p => p.Taxes.Any(t => t.Code == unemployment)).ToList(), taxes,
+                ("unemployment gross", p => p.UnemploymentSubject),
+                ("unemployment wages", p => p.Wages(unemployment)));
+
+            // A program paid to the state's withholding or unemployment agency goes on the same returns, such as California SDI and ETT on the DE 9.
+            var programs = all.SelectMany(p => p.Taxes)
+                .Where(t => t.Code.StartsWith($"{ProgramPrefix}{state}:", StringComparison.Ordinal) && (t.AgencyId == withholding || t.AgencyId == unemployment))
+                .GroupBy(t => t.Code)
+                .OrderBy(g => g.Key, StringComparer.Ordinal);
+
+            foreach (var program in programs)
+            {
+                var name = program.Select(t => t.Name).FirstOrDefault(n => n.Length > 0) ?? Box14Label(program.Key);
+                lines.Add(new UsFormLine($"{program.Key}{WagesSuffix}", name, pieces.Sum(p => p.Wages(program.Key))));
+                if (program.Any(t => t.Employee != 0m))
+                    lines.Add(new UsFormLine($"{program.Key} employee", name, pieces.Sum(p => p.Withheld(program.Key))));
+                if (program.Any(t => t.Employer != 0m))
+                    lines.Add(new UsFormLine($"{program.Key} employer", name, pieces.Sum(p => p.EmployerTax(program.Key))));
+            }
         }
 
         return lines;
     }
 
-    /// <summary>One state's withholding reconciliation for the year: what was withheld, and what was paid to the state.</summary>
+    /// <summary>One state's withholding reconciliation for the year: what was withheld, and the part of the payments to the state that was that tax.</summary>
     public static IReadOnlyList<UsFormLine> StateYear(CompanyData data, string state, int year, UsPayrollRateService? rates = null)
     {
         ArgumentNullException.ThrowIfNull(data);
@@ -634,7 +674,7 @@ public static class UsFormFigures
         [
             StateLine("withholding wages", pieces.Sum(p => p.Wages(StatePrefix + state))),
             StateLine("withholding tax", pieces.Sum(p => p.Withheld(StatePrefix + state))),
-            StateLine("withholding paid", Deposits(data, StatePrefix + state, year)),
+            StateLine("withholding paid", Deposits(data, StatePrefix + state, year, code: StatePrefix + state)),
         ];
     }
 
@@ -767,13 +807,15 @@ public static class UsFormFigures
 
         foreach (var run in data.PayRuns.Where(r => Counts(r) && r.PayDate.Year == year))
         {
-            var rules = (service.GetEdition(run.RateEditionId) ?? EditionFor(service, year, run.PayDate))?.Deductions;
+            var edition = service.GetEdition(run.RateEditionId) ?? EditionFor(service, year, run.PayDate);
+            var rules = edition?.Deductions;
             foreach (var line in run.Lines.Where(l => l.Us != null))
             {
                 var us = line.Us!;
+                var state = UnemploymentState(us.Taxes.Select(t => t.Code), line.Province);
                 pieces.Add(new Piece(line.EmployeeId, line.EmployeeName, run.PayDate, line.GrossPay, us.Taxes,
-                    us.Deductions, us.EmployerHsa, us.OvertimePay, run, FutaSubjectWages(line.GrossPay, us, rules),
-                    UnemploymentState(us.Taxes.Select(t => t.Code), line.Province)));
+                    us.Deductions, us.EmployerHsa, us.OvertimePay, run, FutaSubjectWages(line.GrossPay, us, rules), state,
+                    UnemploymentSubjectWages(line.GrossPay, us, rules, edition?.StateFor(state, run.PayDate))));
             }
         }
 
@@ -811,7 +853,7 @@ public static class UsFormFigures
             pieces.Add(new Piece(employee.Id, employee.Name, earlier.PaidThrough, earlier.GrossPay,
                 amounts.Select(a => EarlierTax(a, areas)).ToList(), deductions,
                 earlier.EmployerHsa, earlier.QualifiedOvertime * 3m, null, futaWages,
-                UnemploymentState(earlier.UsTaxes.Select(t => t.Code), employee.Province)));
+                UnemploymentState(earlier.UsTaxes.Select(t => t.Code), employee.Province), unemploymentWages));
         }
 
         return pieces;
@@ -830,6 +872,15 @@ public static class UsFormFigures
 
         var lowering = us.Deductions
             .Where(d => rules != null && UsDeductionCalculator.Lowers(rules, null, d.Kind, UsTaxKind.Futa))
+            .Sum(d => d.Amount);
+        return Math.Max(0m, gross - lowering);
+    }
+
+    /// <summary>Pay a state's unemployment tax applies to before its wage base, which the state's wage report shows as total subject wages.</summary>
+    private static decimal UnemploymentSubjectWages(decimal gross, UsPayLine us, UsDeductionRules? rules, UsStateRates? state)
+    {
+        var lowering = us.Deductions
+            .Where(d => rules != null && UsDeductionCalculator.Lowers(rules, state, d.Kind, UsTaxKind.Unemployment))
             .Sum(d => d.Amount);
         return Math.Max(0m, gross - lowering);
     }
@@ -886,8 +937,8 @@ public static class UsFormFigures
         return total;
     }
 
-    /// <summary>What was paid to an agency for runs paid in the year, or in one quarter of it.</summary>
-    private static decimal Deposits(CompanyData data, string agencyId, int year, int? quarter = null)
+    /// <summary>What was paid to an agency for runs paid in the year, or in one quarter of it, or only the part of it that was one tax <paramref name="code"/>.</summary>
+    private static decimal Deposits(CompanyData data, string agencyId, int year, int? quarter = null, string? code = null)
     {
         // A voided run's payment was still made, so voided originals count here; only reversals are left out.
         var paidRuns = data.PayRuns
@@ -920,13 +971,18 @@ public static class UsFormFigures
                 before += runs[i].Tax;
 
                 var date = runs[i].Run.PayDate;
-                if (date.Year == year && (quarter is null || QuarterOf(date) == quarter))
-                    total += share;
+                if (date.Year != year || (quarter is not null && QuarterOf(date) != quarter))
+                    continue;
+
+                total += code is null || runs[i].Tax == 0m ? share : Round(share * CodeTax(runs[i].Run, code) / runs[i].Tax);
             }
         }
 
         return total;
     }
+
+    private static decimal CodeTax(PayRun run, string code) =>
+        run.Lines.Where(l => l.Us != null).SelectMany(l => l.Us!.Taxes).Where(t => t.Code == code).Sum(t => t.Employee + t.Employer);
 
     /// <summary>A run's tax for one agency, employee and employer shares together; FUTA is paid apart from the IRS deposit.</summary>
     private static decimal AgencyTax(PayRun run, string agencyId) =>
@@ -958,6 +1014,12 @@ public static class UsFormFigures
         {
             var areaId = key.Split(' ')[0];
             return areas.Find(areaId)?.Name ?? areaId;
+        }
+
+        if (form is UsFormKind.StateWithholding or UsFormKind.StateUnemployment)
+        {
+            var line = key[(key.IndexOf(W2BoxSeparator) + 1)..];
+            return line.StartsWith(ProgramPrefix, StringComparison.Ordinal) ? Box14Label(line.Split(' ')[0]) : StateLabel(line);
         }
 
         return form switch
@@ -1032,11 +1094,14 @@ public static class UsFormFigures
 
     private static string StateLabel(string line) => line switch
     {
+        "withholding gross" => "Gross wages",
         "withholding wages" => "Wages subject to state income tax",
         "withholding tax" => "State income tax withheld",
         "withholding paid" => "State income tax paid to the state",
+        "unemployment gross" => "Total subject wages, before the wage base",
         "unemployment wages" => "Wages subject to unemployment tax",
         "unemployment tax" => "Unemployment tax",
+        "unemployment employee tax" => "Unemployment tax withheld from pay",
         _ => line,
     };
 

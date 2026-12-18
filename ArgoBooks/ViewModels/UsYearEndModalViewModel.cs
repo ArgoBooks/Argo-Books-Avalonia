@@ -44,6 +44,7 @@ public sealed class UsFormBlock
         IReadOnlyList<UsFormLine> lines, bool showsLines, CompanyData data, Action<UsFormBlock> markFiled,
         UsPayrollRateService? rates = null)
     {
+        _employees = data.Employees;
         Title = title;
         Kind = kind;
         Year = year;
@@ -101,6 +102,10 @@ public sealed class UsFormBlock
     private const string ScheduleAPrefix = "A ";
     private const string ScheduleBPrefix = "B ";
     private const string WagesSuffix = " wages";
+    private const string ProgramPrefix = "program:";
+    private const char EmployeeSeparator = '|';
+
+    private readonly IReadOnlyList<Employee> _employees;
 
     private string NumberOf(UsFormLine line) => Kind switch
     {
@@ -129,6 +134,21 @@ public sealed class UsFormBlock
             return "{0}, box {1}".TranslateFormat(line.Label, UsFormFigures.BoxOf(line));
         }
 
+        if (Kind is UsFormKind.StateWithholding or UsFormKind.StateUnemployment)
+        {
+            if (line.Line.IndexOf(EmployeeSeparator) is var at and > 0)
+            {
+                return "{0}: {1}".TranslateFormat(EmployeeOf(line.Line[..at]), line.Label.Translate());
+            }
+
+            if (line.Line.StartsWith(ProgramPrefix, StringComparison.Ordinal))
+            {
+                return line.Line.EndsWith(" employee", StringComparison.Ordinal) ? "{0}: withheld from pay".TranslateFormat(line.Label)
+                    : line.Line.EndsWith(" employer", StringComparison.Ordinal) ? "{0}: employer share".TranslateFormat(line.Label)
+                    : "{0}: taxable wages".TranslateFormat(line.Label);
+            }
+        }
+
         if (Kind == UsFormKind.Local)
         {
             return line.Line.EndsWith(" tax", StringComparison.Ordinal)
@@ -137,6 +157,15 @@ public sealed class UsFormBlock
         }
 
         return line.Label.Translate();
+    }
+
+    /// <summary>The employee's name and the last four digits of their SSN, as the pay stub shows them.</summary>
+    private string EmployeeOf(string id)
+    {
+        var employee = _employees.FirstOrDefault(e => e.Id == id);
+        var ssn = new string((employee?.Us?.Ssn ?? string.Empty).Where(char.IsAsciiDigit).ToArray());
+        var name = employee?.Name ?? id;
+        return ssn.Length >= 4 ? "{0}, SSN ending {1}".TranslateFormat(name, ssn[^4..]) : name;
     }
 
     /// <summary>A Schedule B line, keyed by its pay date, its month of the quarter, or "total".</summary>
