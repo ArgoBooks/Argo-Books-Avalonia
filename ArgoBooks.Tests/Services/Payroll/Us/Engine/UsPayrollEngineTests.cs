@@ -310,6 +310,19 @@ public class UsPayrollEngineTests
     }
 
     [Fact]
+    public void ABonusOnItsOwnCheckIsAddedToThePeriodsRegularPay()
+    {
+        // Regular 1,500 with a 4,000 Step 3 credit withholds nothing; with the 2,000 bonus 91,000 - 8,600 = 82,400: 5,800.00 + 22% x 24,500 = 11,190.00, (11,190 - 4,000) / 26 = 276.54, less the 0 withheld.
+        Employee employee = Employee(us: new UsEmployee { W4 = new UsW4 { DependentsAmount = 4000m } });
+        UsPayInput input = Input(employee, Edition(State("NJ")), 0m, bonus: 2000m) with { PeriodRegularPay = new UsRegularPay(1500m, 0m) };
+
+        UsPayResult result = Engine().Calculate(input);
+
+        Assert.Equal(276.54m, Tax(result, "federal").Employee);
+        Assert.Equal(0m, result.FederalRegularWithholding);
+    }
+
+    [Fact]
     public void TheStateGetsTheFederalTaxOnRegularWagesWithoutTheBonusTax()
     {
         // The bonus's federal tax is 1,000 x 22% = 220.00; the regular wages' federal tax is what the same pay without a bonus withholds.

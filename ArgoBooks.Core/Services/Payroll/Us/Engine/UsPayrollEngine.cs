@@ -56,10 +56,15 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
             : UsFederalWithholding.IncomeTax(rates.Federal, us.W4, federalWages.Regular, periods, us.NonresidentAlien);
         // Publication 15 section 7 allows the flat rate only once tax is withheld from regular wages, and the app keeps no record of last year's.
         bool flatRateAllowed = federalRegularTax > 0m || yearToDate.FederalRegularWithholding > 0m;
+
+        // Publication 15 adds a bonus with no regular wages beside it to the regular pay of this period or the one before.
+        UsRegularPay aggregateWith = regular <= 0m && input.PeriodRegularPay is { } earlier
+            ? earlier
+            : new UsRegularPay(federalWages.Regular, federalRegularTax);
         decimal federalSupplementalTax = us.StatutoryEmployee ? 0m
             : flatRateAllowed ? UsFederalWithholding.Supplemental(rates.Federal, federalWages.Supplemental, yearToDate.Supplemental, us.W4.Exempt)
-            : UsFederalWithholding.SupplementalAggregate(rates.Federal, us.W4, federalWages.Regular, federalWages.Supplemental,
-                yearToDate.Supplemental, periods, us.NonresidentAlien);
+            : UsFederalWithholding.SupplementalAggregate(rates.Federal, us.W4, aggregateWith.FederalWages, aggregateWith.FederalWithholding,
+                federalWages.Supplemental, yearToDate.Supplemental, periods, us.NonresidentAlien);
         decimal federalTax = federalRegularTax + federalSupplementalTax;
         taxes.Add(Federal(UsTaxCodes.Federal, "Federal income tax", federalTax, 0m, federalWages.Total));
 

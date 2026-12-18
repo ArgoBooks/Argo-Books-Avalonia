@@ -227,6 +227,38 @@ public class UsPayrollServiceTests
         Assert.Equal(320.38m, afterVoid);
     }
 
+    [Fact]
+    public void ABonusOnItsOwnCheckIsAddedToTheRegularPayOfItsPeriodOrThePrecedingOne()
+    {
+        // Regular 1,500 with a 4,000 Step 3 credit withholds nothing; with it the 2,000 bonus is 82,400 a year: 5,800.00 + 22% x 24,500 = 11,190.00, (11,190 - 4,000) / 26 = 276.54; alone 43,400: 1,240.00 + 12% x 23,500 = 4,060.00, (4,060 - 4,000) / 26 = 2.31.
+        var data = DataWithEmployee(Worker("TX", us: new UsEmployee { W4 = new UsW4 { DependentsAmount = 4000m } }));
+        data.Employees[0].PayRate = 39_000m;
+        var service = UsTestPayroll.Service();
+        decimal BonusCheckFederal(DateTime periodStart)
+        {
+            PayRun bonus = service.CreateDraft(data, periodStart.AddDays(13), periodStart, periodStart.AddDays(13))!;
+            bonus.Lines[0].BasePay = 0m;
+            bonus.Lines[0].Bonus = 2000m;
+            service.Recalculate(data, bonus);
+            return bonus.Lines[0].Us!.Taxes.Single(t => t.Code == "federal").Employee;
+        }
+
+        PayRun regular = Draft(data);
+        data.PayRuns.Add(regular);
+        service.ApproveAndRecord(data, regular);
+        decimal samePeriod = BonusCheckFederal(regular.PeriodStart);
+        decimal nextPeriod = BonusCheckFederal(regular.PeriodStart.AddDays(14));
+        decimal twoPeriodsLater = BonusCheckFederal(regular.PeriodStart.AddDays(28));
+        Assert.NotNull(service.Void(data, regular));
+        decimal afterVoid = BonusCheckFederal(regular.PeriodStart);
+
+        Assert.Equal(0m, regular.Lines[0].Us!.Taxes.Single(t => t.Code == "federal").Employee);
+        Assert.Equal(276.54m, samePeriod);
+        Assert.Equal(276.54m, nextPeriod);
+        Assert.Equal(2.31m, twoPeriodsLater);
+        Assert.Equal(2.31m, afterVoid);
+    }
+
     #region Review Focus 2: pay dates on edition edges and missing jurisdictions
 
     [Fact]

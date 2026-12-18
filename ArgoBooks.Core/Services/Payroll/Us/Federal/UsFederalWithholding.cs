@@ -69,9 +69,9 @@ public static class UsFederalWithholding
         return Round(((exemptFromWithholding ? 0m : atFlat) * s.Rate) + (atHigh * s.HighRate));
     }
 
-    /// <summary>Publication 15's aggregate procedure on a supplemental payment: the tax on the period's regular and supplemental wages together less the tax on the regular wages alone, at the high rate on the part past the year's threshold.</summary>
-    public static decimal SupplementalAggregate(UsFederalRates rates, UsW4 w4, decimal regularWages, decimal supplemental,
-        decimal supplementalBeforeThisYear, int periodsPerYear, bool nonresidentAlien)
+    /// <summary>Publication 15's aggregate procedure on a supplemental payment: the tax on the period's regular and supplemental wages together less the tax withheld from the regular wages, at the high rate on the part past the year's threshold.</summary>
+    public static decimal SupplementalAggregate(UsFederalRates rates, UsW4 w4, decimal regularWages, decimal regularWithholding,
+        decimal supplemental, decimal supplementalBeforeThisYear, int periodsPerYear, bool nonresidentAlien)
     {
         if (supplemental <= 0m)
         {
@@ -80,9 +80,8 @@ public static class UsFederalWithholding
 
         (decimal aggregated, decimal atHigh) = SplitAtThreshold(rates.Supplemental, supplemental, supplementalBeforeThisYear);
         decimal together = IncomeTax(rates, w4, regularWages + aggregated, periodsPerYear, nonresidentAlien);
-        decimal regularAlone = IncomeTax(rates, w4, regularWages, periodsPerYear, nonresidentAlien);
 
-        return Round(Math.Max(0m, together - regularAlone) + (atHigh * rates.Supplemental.HighRate));
+        return Round(Math.Max(0m, together - regularWithholding) + (atHigh * rates.Supplemental.HighRate));
     }
 
     /// <summary>The part of a supplemental payment up to the year's high-rate threshold, and the part past it.</summary>

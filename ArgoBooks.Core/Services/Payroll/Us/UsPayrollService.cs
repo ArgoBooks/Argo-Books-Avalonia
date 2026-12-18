@@ -161,11 +161,39 @@ public class UsPayrollService(IUsPayrollCalculator? calculator = null, UsPayroll
     private static UsPayInput Input(CompanyData data, Employee employee, UsPayAmounts amounts, DateTime payDate,
         UsPayrollRateTable table, PayRun? run, int employeeCount) =>
         new(employee, amounts, payDate, employee.PayFrequency.PeriodsPerYear(), data.Settings.Company.UsPayroll, table,
-            UsYearToDate.For(data, employee, payDate, run), employeeCount, PriorYearSocialSecurityWages(data, employee, payDate));
+            UsYearToDate.For(data, employee, payDate, run), employeeCount, PriorYearSocialSecurityWages(data, employee, payDate),
+            run == null ? null : PeriodRegularPay(data, employee, run));
 
     // The pre-tax catch-up depends on last year's Social Security wages from this company.
     private static decimal PriorYearSocialSecurityWages(CompanyData data, Employee employee, DateTime payDate) =>
         UsYearToDate.For(data, employee, new DateTime(payDate.Year - 1, 12, 31), null).WagesFor(UsTaxCodes.SocialSecurity);
+
+    /// <summary>The employee's latest approved regular pay for the run's period or the period before, which Publication 15 adds a bonus on its own check to.</summary>
+    private static UsRegularPay? PeriodRegularPay(CompanyData data, Employee employee, PayRun run)
+    {
+        DateTime from = PrecedingPeriodStart(run.PeriodStart.Date, employee.PayFrequency);
+        PayRunLine? line = data.PayRuns
+            .Where(r => r.Id != run.Id && r.Status == PayRunStatus.Approved && string.IsNullOrEmpty(r.VoidsPayRunId)
+                        && r.PeriodStart.Date <= run.PeriodEnd.Date && r.PeriodEnd.Date >= from)
+            .OrderByDescending(r => r.PeriodEnd).ThenByDescending(r => r.PayDate)
+            .SelectMany(r => r.Lines)
+            .FirstOrDefault(l => l.EmployeeId == employee.Id && l.Us != null && l.GrossPay - l.Bonus > 0m);
+        if (line == null)
+            return null;
+
+        // A line keeps only its federal total, and the engine takes deductions off regular wages before the bonus.
+        decimal federal = line.Us!.Taxes.Where(t => t.Code == UsTaxCodes.Federal).Sum(t => t.TaxableWages);
+        return new UsRegularPay(Math.Max(0m, federal - line.Bonus), line.Us.FederalRegularWithholding);
+    }
+
+    // The lengths match the default periods the pay run window offers for each frequency.
+    private static DateTime PrecedingPeriodStart(DateTime periodStart, PayFrequency frequency) => frequency switch
+    {
+        PayFrequency.Weekly => periodStart.AddDays(-7),
+        PayFrequency.SemiMonthly => periodStart.AddDays(-15),
+        PayFrequency.Monthly => periodStart.AddMonths(-1),
+        _ => periodStart.AddDays(-14),
+    };
 
     /// <summary>Why the employee's pay can't be worked out, worded to follow their name, or null when it can.</summary>
     private string? Reason(CompanyData data, Employee employee, DateTime payDate, UsPayrollRateTable table, int employeeCount)
