@@ -134,10 +134,10 @@ public class HiWithholdingTests
     }
 
     [Fact]
-    public void Edition2027_IsCarriedForwardWithThe2027DisabilityCap()
+    public void Edition2027_HoldsTheDisabilityCapFromTheDlirNotice()
     {
         UsStateRates hi = UsTestEditions.Load("2027-01").StateFor("HI", new DateTime(2027, 1, 15))!;
-        Assert.True(hi.CarriedForward);
+        Assert.False(hi.CarriedForward);
         Assert.Equal(1564.18m, Assert.Single(hi.Programs).WeeklyWageCap);
         Assert.Equal(64500m, hi.Unemployment.WageBase);
     }

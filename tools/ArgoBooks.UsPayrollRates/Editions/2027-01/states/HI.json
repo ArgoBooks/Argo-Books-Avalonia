@@ -4,7 +4,6 @@
   "hasIncomeTax": true,
   "implemented": true,
   "usesFederalW4": false,
-  "carriedForward": true,
   "withholdingAgency": { "id": "state:HI", "name": "Hawaii Department of Taxation" },
   "unemploymentAgency": { "id": "sui:HI", "name": "Hawaii Department of Labor and Industrial Relations" },
   "newHire": { "url": "https://ag.hawaii.gov/csea/employer-information/", "days": 20 },
