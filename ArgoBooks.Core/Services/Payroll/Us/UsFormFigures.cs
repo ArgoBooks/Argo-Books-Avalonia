@@ -746,6 +746,28 @@ public static class UsFormFigures
         var unemployment = UnemploymentPrefix + state;
         var lines = new List<UsFormLine>();
 
+        // The year's latest edition decides, as it does for whether the window shows a withholding return at all.
+        var yearEnd = new DateTime(year, 12, 31);
+        var hasIncomeTax = EditionFor(rates, year, yearEnd)?.StateFor(state, yearEnd)?.HasIncomeTax == true;
+
+        void Programs(params string[] agencies)
+        {
+            var programs = all.SelectMany(p => p.Taxes)
+                .Where(t => t.Code.StartsWith($"{ProgramPrefix}{state}:", StringComparison.Ordinal) && agencies.Contains(t.AgencyId))
+                .GroupBy(t => t.Code)
+                .OrderBy(g => g.Key, StringComparer.Ordinal);
+
+            foreach (var program in programs)
+            {
+                var name = program.Select(t => t.Name).FirstOrDefault(n => n.Length > 0) ?? Box14Label(program.Key);
+                lines.Add(new UsFormLine($"{program.Key}{WagesSuffix}", name, pieces.Sum(p => p.Wages(program.Key))));
+                if (program.Any(t => t.Employee != 0m))
+                    lines.Add(new UsFormLine($"{program.Key} employee", name, pieces.Sum(p => p.Withheld(program.Key))));
+                if (program.Any(t => t.Employer != 0m))
+                    lines.Add(new UsFormLine($"{program.Key} employer", name, pieces.Sum(p => p.EmployerTax(program.Key))));
+            }
+        }
+
         void Section(List<Piece> paid, IEnumerable<UsFormLine> totals, params (string Line, Func<Piece, decimal> Amount)[] figures)
         {
             foreach (var (line, amount) in figures)
@@ -765,6 +787,10 @@ public static class UsFormFigures
                 ("withholding gross", p => p.Gross),
                 ("withholding wages", p => p.Wages(withholding)),
                 ("withholding tax", p => p.Withheld(withholding)));
+
+            // A program paid to the withholding agency goes on its return, such as Vermont's child care contribution on the WHT-436.
+            if (hasIncomeTax)
+                Programs(withholding);
         }
 
         if (form is null or UsFormKind.StateUnemployment)
@@ -777,21 +803,11 @@ public static class UsFormFigures
                 ("unemployment gross", p => p.UnemploymentSubject),
                 ("unemployment wages", p => p.Wages(unemployment)));
 
-            // A program paid to the state's withholding or unemployment agency goes on the same returns, such as California SDI and ETT on the DE 9.
-            var programs = all.SelectMany(p => p.Taxes)
-                .Where(t => t.Code.StartsWith($"{ProgramPrefix}{state}:", StringComparison.Ordinal) && (t.AgencyId == withholding || t.AgencyId == unemployment))
-                .GroupBy(t => t.Code)
-                .OrderBy(g => g.Key, StringComparer.Ordinal);
-
-            foreach (var program in programs)
-            {
-                var name = program.Select(t => t.Name).FirstOrDefault(n => n.Length > 0) ?? Box14Label(program.Key);
-                lines.Add(new UsFormLine($"{program.Key}{WagesSuffix}", name, pieces.Sum(p => p.Wages(program.Key))));
-                if (program.Any(t => t.Employee != 0m))
-                    lines.Add(new UsFormLine($"{program.Key} employee", name, pieces.Sum(p => p.Withheld(program.Key))));
-                if (program.Any(t => t.Employer != 0m))
-                    lines.Add(new UsFormLine($"{program.Key} employer", name, pieces.Sum(p => p.EmployerTax(program.Key))));
-            }
+            // A program paid to the unemployment agency goes on its report, such as California's ETT on the DE 9, and so does one paid to the state where there is no withholding return.
+            if (hasIncomeTax)
+                Programs(unemployment);
+            else
+                Programs(unemployment, withholding);
         }
 
         return lines;

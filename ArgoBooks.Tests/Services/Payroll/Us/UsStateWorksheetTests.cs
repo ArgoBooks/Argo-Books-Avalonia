@@ -46,7 +46,7 @@ public class UsStateWorksheetTests
         lines.Select(l => (l.Line, l.Label, l.Amount)).ToArray();
 
     [Fact]
-    public void TheWithholdingReturnListsEachEmployeeUnderTheTotals()
+    public void TheWithholdingReturnListsEachEmployeeUnderTheTotalsAndTheProgramsPaidWithIt()
     {
         var lines = UsFormFigures.StateQuarter(California(), "CA", Year, 3, UsFormKind.StateWithholding, Efw2TestCompany.Rates);
 
@@ -61,6 +61,8 @@ public class UsStateWorksheetTests
             ("EMP-002|withholding gross", "Gross wages", 3_000.50m),
             ("EMP-002|withholding wages", "Wages subject to state income tax", 2_900m),
             ("EMP-002|withholding tax", "State income tax withheld", 87m),
+            ("program:CA:SDI wages", "California State Disability Insurance", 4_900m),
+            ("program:CA:SDI employee", "California State Disability Insurance", 63.70m),
         ], Lines(lines));
     }
 
@@ -81,8 +83,6 @@ public class UsStateWorksheetTests
             ("EMP-002|unemployment wages", "Wages subject to unemployment tax", 2_900m),
             ("program:CA:ETT wages", "California Employment Training Tax", 3_900m),
             ("program:CA:ETT employer", "California Employment Training Tax", 3.90m),
-            ("program:CA:SDI wages", "California State Disability Insurance", 4_900m),
-            ("program:CA:SDI employee", "California State Disability Insurance", 63.70m),
         ], Lines(lines));
     }
 
@@ -106,6 +106,34 @@ public class UsStateWorksheetTests
         Assert.Equal(30m, nj.Single(l => l.Line == "unemployment tax").Amount);
         Assert.Equal(2.30m, nj.Single(l => l.Line == "program:NJ:FLI employee").Amount);
         Assert.DoesNotContain(co, l => l.Line.StartsWith("program:", StringComparison.Ordinal) || l.Line == "unemployment employee tax");
+    }
+
+    [Fact]
+    public void AProgramPaidWithTheWithholdingReturnIsListedOnItUnlessTheStateHasNoIncomeTax()
+    {
+        var rates = UsTestPayroll.Rates(UsTestPayroll.Edition("2026-07", Engine.UsEngineTestData.State("VT"), Engine.UsEngineTestData.State("WA", hasIncomeTax: false)));
+        var data = Efw2TestCompany.Create();
+        data.PayRuns.Clear();
+        data.PayRuns.Add(Efw2TestCompany.Run("PR-001", new DateTime(Year, 8, 14),
+            Efw2TestCompany.Line("EMP-001", "Casey R Jones", 1_000m,
+                [Tax("state:VT", 1_000m, 30m, 0m, "state:VT"), Tax("sui:VT", 1_000m, 0m, 10m, "sui:VT"),
+                    Tax("program:VT:child-care", 1_000m, 1.10m, 3.30m, "state:VT", "Vermont Child Care Contribution")],
+                [], province: "VT"),
+            Efw2TestCompany.Line("EMP-002", "Dana Smith Jr.", 1_000m,
+                [Tax("sui:WA", 1_000m, 0m, 12m, "sui:WA"), Tax("program:WA:PFML", 1_000m, 7.20m, 2.80m, "state:WA", "Washington Paid Family and Medical Leave")],
+                [], province: "WA")));
+
+        var vtWithholding = UsFormFigures.StateQuarter(data, "VT", Year, 3, UsFormKind.StateWithholding, rates);
+        var vtUnemployment = UsFormFigures.StateQuarter(data, "VT", Year, 3, UsFormKind.StateUnemployment, rates);
+        var waUnemployment = UsFormFigures.StateQuarter(data, "WA", Year, 3, UsFormKind.StateUnemployment, rates);
+
+        // Vermont's child care contribution goes to the Department of Taxes on the WHT-436, not to the Department of Labor.
+        Assert.Equal(1.10m, vtWithholding.Single(l => l.Line == "program:VT:child-care employee").Amount);
+        Assert.Equal(3.30m, vtWithholding.Single(l => l.Line == "program:VT:child-care employer").Amount);
+        Assert.DoesNotContain(vtUnemployment, l => l.Line.StartsWith("program:", StringComparison.Ordinal));
+
+        // Washington has no withholding return, so its programs stay with the report it does have.
+        Assert.Equal(7.20m, waUnemployment.Single(l => l.Line == "program:WA:PFML employee").Amount);
     }
 
     [Fact]
