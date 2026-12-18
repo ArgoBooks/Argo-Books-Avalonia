@@ -148,9 +148,9 @@ public static class UsPayStubPdfRenderer
         {
             stub.Sections.Add(new Section("SICK LEAVE",
             [
-                new("Earned this period", Hours: Hours(us.SickHoursEarned)),
-                new("Taken this period", Hours: Hours(us.SickHours)),
-                new("Available", Hours: Hours(us.SickBalanceAfter), Bold: true),
+                new("Earned this period", Hours: Balance(us.SickHoursEarned)),
+                new("Taken this period", Hours: Balance(us.SickHours)),
+                new("Available", Hours: Balance(us.SickBalanceAfter), Bold: true),
             ]));
         }
 
@@ -311,6 +311,8 @@ public static class UsPayStubPdfRenderer
     };
 
     private static string Hours(decimal hours) => hours == 0 ? "" : $"{hours:0.##}";
+
+    private static string Balance(decimal hours) => $"{hours:0.##}";
 
     private static string Money(decimal value, string symbol) => MoneyFormat.Format(value, symbol, 2);
 }
