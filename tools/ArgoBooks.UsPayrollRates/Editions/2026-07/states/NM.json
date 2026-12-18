@@ -1,1 +1,297 @@
-{ "state": "NM", "name": "New Mexico", "hasIncomeTax": true, "implemented": false }
+{
+  "state": "NM",
+  "name": "New Mexico",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "usesFederalW4": true,
+  "carriedForward": false,
+  "withholdingAgency": { "id": "state:NM", "name": "New Mexico Taxation and Revenue Department" },
+  "unemploymentAgency": { "id": "sui:NM", "name": "New Mexico Department of Workforce Solutions" },
+  "newHire": { "url": "https://nmnewhire.stellarware.com/", "days": 20 },
+  "deposits": [
+    { "frequency": "Monthly", "due": { "rule": "dayOfNextMonth", "day": 25 } },
+    { "frequency": "Quarterly", "due": { "rule": "dayOfMonthAfterQuarter", "day": 25 } }
+  ],
+  "unemployment": { "wageBase": 34800, "newEmployerRate": 0.01, "employeeRate": 0, "employeeWageBase": 0, "due": { "rule": "lastDayOfMonthAfterQuarter" } },
+  "programs": [],
+  "reciprocity": [],
+  "residentCredit": false,
+  "deductionTaxability": {},
+  "withholding": {
+    "supplementalRate": 0.059,
+    "tables": {
+      "52": {
+        "SingleOrMarriedSeparately": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 155, "taxBase": 0, "rate": 0.015 },
+          { "over": 261, "taxBase": 1.59, "rate": 0.032 },
+          { "over": 395, "taxBase": 5.89, "rate": 0.032 },
+          { "over": 472, "taxBase": 8.36, "rate": 0.043 },
+          { "over": 645, "taxBase": 15.8, "rate": 0.043 },
+          { "over": 799, "taxBase": 22.41, "rate": 0.047 },
+          { "over": 1126, "taxBase": 37.78, "rate": 0.047 },
+          { "over": 1434, "taxBase": 52.24, "rate": 0.049 },
+          { "over": 4193, "taxBase": 187.46, "rate": 0.059 }
+        ],
+        "MarriedJointly": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 310, "taxBase": 0, "rate": 0.015 },
+          { "over": 463, "taxBase": 2.31, "rate": 0.032 },
+          { "over": 617, "taxBase": 7.23, "rate": 0.032 },
+          { "over": 790, "taxBase": 12.77, "rate": 0.043 },
+          { "over": 1098, "taxBase": 26, "rate": 0.043 },
+          { "over": 1271, "taxBase": 33.44, "rate": 0.047 },
+          { "over": 1963, "taxBase": 65.98, "rate": 0.047 },
+          { "over": 2233, "taxBase": 78.63, "rate": 0.049 },
+          { "over": 6367, "taxBase": 281.23, "rate": 0.059 }
+        ],
+        "HeadOfHousehold": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 232, "taxBase": 0, "rate": 0.015 },
+          { "over": 386, "taxBase": 2.31, "rate": 0.032 },
+          { "over": 540, "taxBase": 7.23, "rate": 0.032 },
+          { "over": 713, "taxBase": 12.77, "rate": 0.043 },
+          { "over": 1021, "taxBase": 26, "rate": 0.043 },
+          { "over": 1194, "taxBase": 33.44, "rate": 0.047 },
+          { "over": 1886, "taxBase": 65.98, "rate": 0.047 },
+          { "over": 2155, "taxBase": 78.63, "rate": 0.049 },
+          { "over": 6290, "taxBase": 281.23, "rate": 0.059 }
+        ]
+      },
+      "26": {
+        "SingleOrMarriedSeparately": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 310, "taxBase": 0, "rate": 0.015 },
+          { "over": 521, "taxBase": 3.17, "rate": 0.032 },
+          { "over": 790, "taxBase": 11.79, "rate": 0.032 },
+          { "over": 944, "taxBase": 16.71, "rate": 0.043 },
+          { "over": 1290, "taxBase": 31.6, "rate": 0.043 },
+          { "over": 1598, "taxBase": 44.83, "rate": 0.047 },
+          { "over": 2252, "taxBase": 75.56, "rate": 0.047 },
+          { "over": 2867, "taxBase": 104.48, "rate": 0.049 },
+          { "over": 8387, "taxBase": 374.92, "rate": 0.059 }
+        ],
+        "MarriedJointly": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 619, "taxBase": 0, "rate": 0.015 },
+          { "over": 927, "taxBase": 4.62, "rate": 0.032 },
+          { "over": 1235, "taxBase": 14.46, "rate": 0.032 },
+          { "over": 1581, "taxBase": 25.54, "rate": 0.043 },
+          { "over": 2196, "taxBase": 52, "rate": 0.043 },
+          { "over": 2542, "taxBase": 66.88, "rate": 0.047 },
+          { "over": 3927, "taxBase": 131.96, "rate": 0.047 },
+          { "over": 4465, "taxBase": 157.27, "rate": 0.049 },
+          { "over": 12735, "taxBase": 562.46, "rate": 0.059 }
+        ],
+        "HeadOfHousehold": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 464, "taxBase": 0, "rate": 0.015 },
+          { "over": 772, "taxBase": 4.62, "rate": 0.032 },
+          { "over": 1080, "taxBase": 14.46, "rate": 0.032 },
+          { "over": 1426, "taxBase": 25.54, "rate": 0.043 },
+          { "over": 2041, "taxBase": 52, "rate": 0.043 },
+          { "over": 2388, "taxBase": 66.88, "rate": 0.047 },
+          { "over": 3772, "taxBase": 131.96, "rate": 0.047 },
+          { "over": 4311, "taxBase": 157.27, "rate": 0.049 },
+          { "over": 12580, "taxBase": 562.46, "rate": 0.059 }
+        ]
+      },
+      "24": {
+        "SingleOrMarriedSeparately": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 335, "taxBase": 0, "rate": 0.015 },
+          { "over": 565, "taxBase": 3.44, "rate": 0.032 },
+          { "over": 856, "taxBase": 12.77, "rate": 0.032 },
+          { "over": 1023, "taxBase": 18.1, "rate": 0.043 },
+          { "over": 1398, "taxBase": 34.23, "rate": 0.043 },
+          { "over": 1731, "taxBase": 48.56, "rate": 0.047 },
+          { "over": 2440, "taxBase": 81.85, "rate": 0.047 },
+          { "over": 3106, "taxBase": 113.19, "rate": 0.049 },
+          { "over": 9085, "taxBase": 406.17, "rate": 0.059 }
+        ],
+        "MarriedJointly": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 671, "taxBase": 0, "rate": 0.015 },
+          { "over": 1004, "taxBase": 5, "rate": 0.032 },
+          { "over": 1338, "taxBase": 15.67, "rate": 0.032 },
+          { "over": 1713, "taxBase": 27.67, "rate": 0.043 },
+          { "over": 2379, "taxBase": 56.33, "rate": 0.043 },
+          { "over": 2754, "taxBase": 72.46, "rate": 0.047 },
+          { "over": 4254, "taxBase": 142.96, "rate": 0.047 },
+          { "over": 4838, "taxBase": 170.38, "rate": 0.049 },
+          { "over": 13796, "taxBase": 609.33, "rate": 0.059 }
+        ],
+        "HeadOfHousehold": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 503, "taxBase": 0, "rate": 0.015 },
+          { "over": 836, "taxBase": 5, "rate": 0.032 },
+          { "over": 1170, "taxBase": 15.67, "rate": 0.032 },
+          { "over": 1545, "taxBase": 27.67, "rate": 0.043 },
+          { "over": 2211, "taxBase": 56.33, "rate": 0.043 },
+          { "over": 2586, "taxBase": 72.46, "rate": 0.047 },
+          { "over": 4086, "taxBase": 142.96, "rate": 0.047 },
+          { "over": 4670, "taxBase": 170.38, "rate": 0.049 },
+          { "over": 13628, "taxBase": 609.33, "rate": 0.059 }
+        ]
+      },
+      "12": {
+        "SingleOrMarriedSeparately": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 671, "taxBase": 0, "rate": 0.015 },
+          { "over": 1129, "taxBase": 6.88, "rate": 0.032 },
+          { "over": 1713, "taxBase": 25.54, "rate": 0.032 },
+          { "over": 2046, "taxBase": 36.21, "rate": 0.043 },
+          { "over": 2796, "taxBase": 68.46, "rate": 0.043 },
+          { "over": 3463, "taxBase": 97.13, "rate": 0.047 },
+          { "over": 4879, "taxBase": 163.71, "rate": 0.047 },
+          { "over": 6213, "taxBase": 226.38, "rate": 0.049 },
+          { "over": 18171, "taxBase": 812.33, "rate": 0.059 }
+        ],
+        "MarriedJointly": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 1342, "taxBase": 0, "rate": 0.015 },
+          { "over": 2008, "taxBase": 10, "rate": 0.032 },
+          { "over": 2675, "taxBase": 31.33, "rate": 0.032 },
+          { "over": 3425, "taxBase": 55.33, "rate": 0.043 },
+          { "over": 4758, "taxBase": 112.67, "rate": 0.043 },
+          { "over": 5508, "taxBase": 144.92, "rate": 0.047 },
+          { "over": 8508, "taxBase": 285.92, "rate": 0.047 },
+          { "over": 9675, "taxBase": 340.75, "rate": 0.049 },
+          { "over": 27592, "taxBase": 1218.67, "rate": 0.059 }
+        ],
+        "HeadOfHousehold": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 1006, "taxBase": 0, "rate": 0.015 },
+          { "over": 1673, "taxBase": 10, "rate": 0.032 },
+          { "over": 2340, "taxBase": 31.33, "rate": 0.032 },
+          { "over": 3090, "taxBase": 55.33, "rate": 0.043 },
+          { "over": 4423, "taxBase": 112.67, "rate": 0.043 },
+          { "over": 5173, "taxBase": 144.92, "rate": 0.047 },
+          { "over": 8173, "taxBase": 285.92, "rate": 0.047 },
+          { "over": 9340, "taxBase": 340.75, "rate": 0.049 },
+          { "over": 27256, "taxBase": 1218.67, "rate": 0.059 }
+        ]
+      },
+      "4": {
+        "SingleOrMarriedSeparately": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 2013, "taxBase": 0, "rate": 0.015 },
+          { "over": 3388, "taxBase": 20.63, "rate": 0.032 },
+          { "over": 5138, "taxBase": 76.63, "rate": 0.032 },
+          { "over": 6138, "taxBase": 108.63, "rate": 0.043 },
+          { "over": 8388, "taxBase": 205.38, "rate": 0.043 },
+          { "over": 10388, "taxBase": 291.38, "rate": 0.047 },
+          { "over": 14638, "taxBase": 491.13, "rate": 0.047 },
+          { "over": 18638, "taxBase": 679.13, "rate": 0.049 },
+          { "over": 54513, "taxBase": 2437, "rate": 0.059 }
+        ],
+        "MarriedJointly": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 4025, "taxBase": 0, "rate": 0.015 },
+          { "over": 6025, "taxBase": 30, "rate": 0.032 },
+          { "over": 8025, "taxBase": 94, "rate": 0.032 },
+          { "over": 10275, "taxBase": 166, "rate": 0.043 },
+          { "over": 14275, "taxBase": 338, "rate": 0.043 },
+          { "over": 16525, "taxBase": 434.75, "rate": 0.047 },
+          { "over": 25525, "taxBase": 857.75, "rate": 0.047 },
+          { "over": 29025, "taxBase": 1022.25, "rate": 0.049 },
+          { "over": 82775, "taxBase": 3656, "rate": 0.059 }
+        ],
+        "HeadOfHousehold": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 3019, "taxBase": 0, "rate": 0.015 },
+          { "over": 5019, "taxBase": 30, "rate": 0.032 },
+          { "over": 7019, "taxBase": 94, "rate": 0.032 },
+          { "over": 9269, "taxBase": 166, "rate": 0.043 },
+          { "over": 13269, "taxBase": 338, "rate": 0.043 },
+          { "over": 15519, "taxBase": 434.75, "rate": 0.047 },
+          { "over": 24519, "taxBase": 857.75, "rate": 0.047 },
+          { "over": 28019, "taxBase": 1022.25, "rate": 0.049 },
+          { "over": 81769, "taxBase": 3656, "rate": 0.059 }
+        ]
+      },
+      "2": {
+        "SingleOrMarriedSeparately": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 4025, "taxBase": 0, "rate": 0.015 },
+          { "over": 6775, "taxBase": 41.25, "rate": 0.032 },
+          { "over": 10275, "taxBase": 153.25, "rate": 0.032 },
+          { "over": 12275, "taxBase": 217.25, "rate": 0.043 },
+          { "over": 16775, "taxBase": 410.75, "rate": 0.043 },
+          { "over": 20775, "taxBase": 582.75, "rate": 0.047 },
+          { "over": 29275, "taxBase": 982.25, "rate": 0.047 },
+          { "over": 37275, "taxBase": 1358.25, "rate": 0.049 },
+          { "over": 109025, "taxBase": 4874, "rate": 0.059 }
+        ],
+        "MarriedJointly": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 8050, "taxBase": 0, "rate": 0.015 },
+          { "over": 12050, "taxBase": 60, "rate": 0.032 },
+          { "over": 16050, "taxBase": 188, "rate": 0.032 },
+          { "over": 20550, "taxBase": 332, "rate": 0.043 },
+          { "over": 28550, "taxBase": 676, "rate": 0.043 },
+          { "over": 33050, "taxBase": 869.5, "rate": 0.047 },
+          { "over": 51050, "taxBase": 1715.5, "rate": 0.047 },
+          { "over": 58050, "taxBase": 2044.5, "rate": 0.049 },
+          { "over": 165550, "taxBase": 7312, "rate": 0.059 }
+        ],
+        "HeadOfHousehold": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 6038, "taxBase": 0, "rate": 0.015 },
+          { "over": 10038, "taxBase": 60, "rate": 0.032 },
+          { "over": 14038, "taxBase": 188, "rate": 0.032 },
+          { "over": 18538, "taxBase": 332, "rate": 0.043 },
+          { "over": 26538, "taxBase": 676, "rate": 0.043 },
+          { "over": 31038, "taxBase": 869.5, "rate": 0.047 },
+          { "over": 49038, "taxBase": 1715.5, "rate": 0.047 },
+          { "over": 56038, "taxBase": 2044.5, "rate": 0.049 },
+          { "over": 163538, "taxBase": 7312, "rate": 0.059 }
+        ]
+      },
+      "1": {
+        "SingleOrMarriedSeparately": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 8050, "taxBase": 0, "rate": 0.015 },
+          { "over": 13550, "taxBase": 82.5, "rate": 0.032 },
+          { "over": 20550, "taxBase": 306.5, "rate": 0.032 },
+          { "over": 24550, "taxBase": 434.5, "rate": 0.043 },
+          { "over": 33550, "taxBase": 821.5, "rate": 0.043 },
+          { "over": 41550, "taxBase": 1165.5, "rate": 0.047 },
+          { "over": 58550, "taxBase": 1964.5, "rate": 0.047 },
+          { "over": 74550, "taxBase": 2716.5, "rate": 0.049 },
+          { "over": 218050, "taxBase": 9748, "rate": 0.059 }
+        ],
+        "MarriedJointly": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 16100, "taxBase": 0, "rate": 0.015 },
+          { "over": 24100, "taxBase": 120, "rate": 0.032 },
+          { "over": 32100, "taxBase": 376, "rate": 0.032 },
+          { "over": 41100, "taxBase": 664, "rate": 0.043 },
+          { "over": 57100, "taxBase": 1352, "rate": 0.043 },
+          { "over": 66100, "taxBase": 1739, "rate": 0.047 },
+          { "over": 102100, "taxBase": 3431, "rate": 0.047 },
+          { "over": 116100, "taxBase": 4089, "rate": 0.049 },
+          { "over": 331100, "taxBase": 14624, "rate": 0.059 }
+        ],
+        "HeadOfHousehold": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 12075, "taxBase": 0, "rate": 0.015 },
+          { "over": 20075, "taxBase": 120, "rate": 0.032 },
+          { "over": 28075, "taxBase": 376, "rate": 0.032 },
+          { "over": 37075, "taxBase": 664, "rate": 0.043 },
+          { "over": 53075, "taxBase": 1352, "rate": 0.043 },
+          { "over": 62075, "taxBase": 1739, "rate": 0.047 },
+          { "over": 98075, "taxBase": 3431, "rate": 0.047 },
+          { "over": 112075, "taxBase": 4089, "rate": 0.049 },
+          { "over": 327075, "taxBase": 14624, "rate": 0.059 }
+        ]
+      }
+    }
+  },
+  "sources": [
+    { "title": "FYI-104 New Mexico Withholding Tax, effective January 1, 2026", "edition": "Rev. 11/2025", "url": "https://www.tax.newmexico.gov/all-nm-taxes/current-historic-tax-rates-overview/withholding-tax-rates/" },
+    { "title": "TRD-41414 Wage Withholding Tax Return instructions (filing periods and due dates)", "edition": "07/01/2026", "url": "https://realfile.tax.newmexico.gov/trd-41414ins.pdf" },
+    { "title": "NM Department of Workforce Solutions, How UI Tax Rates Are Calculated (taxable wage base, new employer rate)", "edition": "2026", "url": "https://www.dws.nm.gov/Unemployment/Unemployment-for-a-Business/Unemployment-Insurance-Tax-Information/How-UI-Tax-Rates-Are-Calculated" },
+    { "title": "New Mexico New Hire Directory, reporting fundamentals", "edition": "current", "url": "https://nmnewhire.stellarware.com/reporting_fundamentals" }
+  ]
+}
