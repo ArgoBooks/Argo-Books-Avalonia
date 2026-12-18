@@ -76,4 +76,8 @@ public class UsDeductionLine
 
     [JsonPropertyName("amount")]
     public decimal Amount { get; set; }
+
+    /// <summary>How much less than the employee's usual deduction was taken so take-home pay doesn't go below zero.</summary>
+    [JsonPropertyName("reducedBy")]
+    public decimal ReducedBy { get; set; }
 }

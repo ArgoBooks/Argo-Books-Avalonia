@@ -43,101 +43,126 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
 
         List<UsDeductionLine> deductions = UsDeductionCalculator.Calculate(
             us, gross, rates, yearToDate, employerHsa, input.PriorYearSocialSecurityWages);
-        UsWages Wages(UsTaxKind tax, UsStateRates? state = null) =>
-            UsDeductionCalculator.TaxableWages(rates, deductions, regular, supplemental, tax, state);
 
-        var taxes = new List<UsTaxLine>();
+        (List<UsTaxLine> Taxes, decimal FederalRegularTax) worked = WorkTaxes();
+        decimal net = Net();
 
-        UsWages federalWages = Wages(UsTaxKind.Federal);
-
-        // Publication 15-A: no federal income tax is withheld from a statutory employee's wages, which still count for W-2 box 1.
-        decimal federalRegularTax = us.StatutoryEmployee
-            ? 0m
-            : UsFederalWithholding.IncomeTax(rates.Federal, us.W4, federalWages.Regular, periods, us.NonresidentAlien);
-        // Publication 15 section 7 allows the flat rate only once tax is withheld from regular wages, and the app keeps no record of last year's.
-        bool flatRateAllowed = federalRegularTax > 0m || yearToDate.FederalRegularWithholding > 0m;
-
-        // Publication 15 adds a bonus with no regular wages beside it to the regular pay of this period or the one before.
-        UsRegularPay aggregateWith = regular <= 0m && input.PeriodRegularPay is { } earlier
-            ? earlier
-            : new UsRegularPay(federalWages.Regular, federalRegularTax);
-        decimal federalSupplementalTax = us.StatutoryEmployee ? 0m
-            : flatRateAllowed ? UsFederalWithholding.Supplemental(rates.Federal, federalWages.Supplemental, yearToDate.Supplemental, us.W4.Exempt)
-            : UsFederalWithholding.SupplementalAggregate(rates.Federal, us.W4, aggregateWith.FederalWages, aggregateWith.FederalWithholding,
-                federalWages.Supplemental, yearToDate.Supplemental, periods, us.NonresidentAlien);
-        decimal federalTax = federalRegularTax + federalSupplementalTax;
-        taxes.Add(Federal(UsTaxCodes.Federal, "Federal income tax", federalTax, 0m, federalWages.Total));
-
-        decimal regularSocialSecurityAndMedicare = 0m;
-        if (!us.ExemptFromSocialSecurityAndMedicare)
+        // Each deduction gives way, last first, and the taxes it lowered are worked again on the higher wages before net pay is checked.
+        for (int i = deductions.Count - 1; i >= 0 && net < 0m; i--)
         {
-            UsTaxAmounts socialSecurity = UsFicaFuta.SocialSecurity(rates.Federal, Wages(UsTaxKind.SocialSecurity).Total,
-                yearToDate.WagesFor(UsTaxCodes.SocialSecurity));
-            taxes.Add(Federal(UsTaxCodes.SocialSecurity, "Social Security", socialSecurity));
-
-            UsTaxAmounts medicare = UsFicaFuta.Medicare(rates.Federal, Wages(UsTaxKind.Medicare).Total,
-                yearToDate.WagesFor(UsTaxCodes.Medicare));
-            taxes.Add(Federal(UsTaxCodes.Medicare, "Medicare", medicare));
-
-            // A state that deducts these taxes, as Massachusetts does, takes only those on the regular wages, since a bonus is taxed by its own rule.
-            regularSocialSecurityAndMedicare =
-                UsFicaFuta.SocialSecurity(rates.Federal, Wages(UsTaxKind.SocialSecurity).Regular, yearToDate.WagesFor(UsTaxCodes.SocialSecurity)).Employee
-                + UsFicaFuta.Medicare(rates.Federal, Wages(UsTaxKind.Medicare).Regular, yearToDate.WagesFor(UsTaxCodes.Medicare)).Employee;
-        }
-
-        if (!us.ExemptFromFuta)
-        {
-            UsTaxAmounts futa = UsFicaFuta.Futa(rates.Federal, Wages(UsTaxKind.Futa).Total, yearToDate.WagesFor(UsTaxCodes.Futa), work);
-            taxes.Add(Federal(UsTaxCodes.Futa, "Federal unemployment (FUTA)", futa));
-        }
-
-        UsStateAccount? workAccount = Account(input.Setup, work);
-        taxes.Add(UsUnemployment.Calculate(workRates, Wages(UsTaxKind.Unemployment, workRates).Total, yearToDate, workAccount));
-        taxes.AddRange(UsStatePrograms.Calculate(workRates, Wages(UsTaxKind.Programs, workRates).Total, periods, yearToDate, us,
-            workAccount, input.CompanyEmployeeCount));
-
-        // Each state's tax before the employee's additional withholding, which a local tax such as Yonkers' is worked out from.
-        var stateTax = new Dictionary<string, decimal>();
-        // A work state's own nonresident exemption box is the same paper as the home state's certificate.
-        bool certificate = us.HomeStateCertificateFiled || _states.For(work)?.ClaimsReciprocity(us.StateForm) == true;
-        (UsStateRates? homeRates, bool reciprocity, bool residentCredit) = HomeState(certificate, rates, home, work, payDate, input.Setup);
-
-        // A bonus on its own check is added to each state's wages from the period's regular pay, as federal's is.
-        decimal EarlierStateWages(string state) => regular > 0m || input.PeriodRegularPay is not { } earlier ? 0m
-            : earlier.StateWages != null && earlier.StateWages.TryGetValue(state, out decimal wages) ? wages : earlier.FederalWages;
-
-        decimal workTax = 0m;
-        if (workRates.HasIncomeTax && !reciprocity)
-        {
-            IUsStateWithholding withholding = Implemented(work);
-            UsWages wages = Wages(UsTaxKind.State, workRates);
-            string livesIn = home.Length == 0 ? work : home;
-            workTax = Withhold(withholding, workRates, wages, us.StateForm, livesIn, us, federalTax, federalRegularTax,
-                regularSocialSecurityAndMedicare, yearToDate, periods, payDate, EarlierStateWages(work), flatRateAllowed, input.CompanyEmployeeCount);
-            stateTax[work] = workTax;
-            taxes.Add(StateLine(workRates, us.StateForm, workTax, wages.Total));
-        }
-
-        if (homeRates is { HasIncomeTax: true } && (reciprocity || residentCredit))
-        {
-            IUsStateWithholding withholding = Implemented(home);
-            UsWages wages = Wages(UsTaxKind.State, homeRates);
-            UsStateForm form = us.HomeStateForm ?? new UsStateForm();
-            decimal homeTax = Withhold(withholding, homeRates, wages, form, home, us, federalTax, federalRegularTax,
-                regularSocialSecurityAndMedicare, yearToDate, periods, payDate, EarlierStateWages(home), flatRateAllowed, input.CompanyEmployeeCount);
-            if (residentCredit)
+            UsDeductionLine line = deductions[i];
+            while (net < 0m && line.Amount > 0m)
             {
-                homeTax = Math.Max(0m, homeTax - workTax);
+                decimal cut = Math.Min(line.Amount, -net);
+                line.Amount -= cut;
+                line.ReducedBy += cut;
+                worked = WorkTaxes();
+                net = Net();
+            }
+        }
+
+        return new UsPayResult(gross, worked.Taxes, deductions, employerHsa, net, SickHoursEarned(employee, input.Amounts, periods),
+            worked.FederalRegularTax);
+
+        decimal Net() => Round(gross - deductions.Sum(d => d.Amount) - worked.Taxes.Sum(t => t.Employee));
+
+        (List<UsTaxLine> Taxes, decimal FederalRegularTax) WorkTaxes()
+        {
+            UsWages Wages(UsTaxKind tax, UsStateRates? state = null) =>
+                UsDeductionCalculator.TaxableWages(rates, deductions, regular, supplemental, tax, state);
+
+            var taxes = new List<UsTaxLine>();
+
+            UsWages federalWages = Wages(UsTaxKind.Federal);
+
+            // Publication 15-A: no federal income tax is withheld from a statutory employee's wages, which still count for W-2 box 1.
+            decimal federalRegularTax = us.StatutoryEmployee
+                ? 0m
+                : UsFederalWithholding.IncomeTax(rates.Federal, us.W4, federalWages.Regular, periods, us.NonresidentAlien);
+            // Publication 15 section 7 allows the flat rate only once tax is withheld from regular wages, and the app keeps no record of last year's.
+            bool flatRateAllowed = federalRegularTax > 0m || yearToDate.FederalRegularWithholding > 0m;
+
+            // Publication 15 adds a bonus with no regular wages beside it to the regular pay of this period or the one before.
+            UsRegularPay aggregateWith = regular <= 0m && input.PeriodRegularPay is { } earlier
+                ? earlier
+                : new UsRegularPay(federalWages.Regular, federalRegularTax);
+            decimal federalSupplementalTax = us.StatutoryEmployee ? 0m
+                : flatRateAllowed ? UsFederalWithholding.Supplemental(rates.Federal, federalWages.Supplemental, yearToDate.Supplemental, us.W4.Exempt)
+                : UsFederalWithholding.SupplementalAggregate(rates.Federal, us.W4, aggregateWith.FederalWages, aggregateWith.FederalWithholding,
+                    federalWages.Supplemental, yearToDate.Supplemental, periods, us.NonresidentAlien);
+            decimal federalTax = federalRegularTax + federalSupplementalTax;
+            taxes.Add(Federal(UsTaxCodes.Federal, "Federal income tax", federalTax, 0m, federalWages.Total));
+
+            decimal regularSocialSecurityAndMedicare = 0m;
+            if (!us.ExemptFromSocialSecurityAndMedicare)
+            {
+                UsTaxAmounts socialSecurity = UsFicaFuta.SocialSecurity(rates.Federal, Wages(UsTaxKind.SocialSecurity).Total,
+                    yearToDate.WagesFor(UsTaxCodes.SocialSecurity));
+                taxes.Add(Federal(UsTaxCodes.SocialSecurity, "Social Security", socialSecurity));
+
+                UsTaxAmounts medicare = UsFicaFuta.Medicare(rates.Federal, Wages(UsTaxKind.Medicare).Total,
+                    yearToDate.WagesFor(UsTaxCodes.Medicare));
+                taxes.Add(Federal(UsTaxCodes.Medicare, "Medicare", medicare));
+
+                // A state that deducts these taxes, as Massachusetts does, takes only those on the regular wages, since a bonus is taxed by its own rule.
+                regularSocialSecurityAndMedicare =
+                    UsFicaFuta.SocialSecurity(rates.Federal, Wages(UsTaxKind.SocialSecurity).Regular, yearToDate.WagesFor(UsTaxCodes.SocialSecurity)).Employee
+                    + UsFicaFuta.Medicare(rates.Federal, Wages(UsTaxKind.Medicare).Regular, yearToDate.WagesFor(UsTaxCodes.Medicare)).Employee;
             }
 
-            stateTax[home] = homeTax;
-            taxes.Add(StateLine(homeRates, form, homeTax, wages.Total));
+            if (!us.ExemptFromFuta)
+            {
+                UsTaxAmounts futa = UsFicaFuta.Futa(rates.Federal, Wages(UsTaxKind.Futa).Total, yearToDate.WagesFor(UsTaxCodes.Futa), work);
+                taxes.Add(Federal(UsTaxCodes.Futa, "Federal unemployment (FUTA)", futa));
+            }
+
+            UsStateAccount? workAccount = Account(input.Setup, work);
+            taxes.Add(UsUnemployment.Calculate(workRates, Wages(UsTaxKind.Unemployment, workRates).Total, yearToDate, workAccount));
+            taxes.AddRange(UsStatePrograms.Calculate(workRates, Wages(UsTaxKind.Programs, workRates).Total, periods, yearToDate, us,
+                workAccount, input.CompanyEmployeeCount));
+
+            // Each state's tax before the employee's additional withholding, which a local tax such as Yonkers' is worked out from.
+            var stateTax = new Dictionary<string, decimal>();
+            // A work state's own nonresident exemption box is the same paper as the home state's certificate.
+            bool certificate = us.HomeStateCertificateFiled || _states.For(work)?.ClaimsReciprocity(us.StateForm) == true;
+            (UsStateRates? homeRates, bool reciprocity, bool residentCredit) = HomeState(certificate, rates, home, work, payDate, input.Setup);
+
+            // A bonus on its own check is added to each state's wages from the period's regular pay, as federal's is.
+            decimal EarlierStateWages(string state) => regular > 0m || input.PeriodRegularPay is not { } earlier ? 0m
+                : earlier.StateWages != null && earlier.StateWages.TryGetValue(state, out decimal wages) ? wages : earlier.FederalWages;
+
+            decimal workTax = 0m;
+            if (workRates.HasIncomeTax && !reciprocity)
+            {
+                IUsStateWithholding withholding = Implemented(work);
+                UsWages wages = Wages(UsTaxKind.State, workRates);
+                string livesIn = home.Length == 0 ? work : home;
+                workTax = Withhold(withholding, workRates, wages, us.StateForm, livesIn, us, federalTax, federalRegularTax,
+                    regularSocialSecurityAndMedicare, yearToDate, periods, payDate, EarlierStateWages(work), flatRateAllowed, input.CompanyEmployeeCount);
+                stateTax[work] = workTax;
+                taxes.Add(StateLine(workRates, us.StateForm, workTax, wages.Total));
+            }
+
+            if (homeRates is { HasIncomeTax: true } && (reciprocity || residentCredit))
+            {
+                IUsStateWithholding withholding = Implemented(home);
+                UsWages wages = Wages(UsTaxKind.State, homeRates);
+                UsStateForm form = us.HomeStateForm ?? new UsStateForm();
+                decimal homeTax = Withhold(withholding, homeRates, wages, form, home, us, federalTax, federalRegularTax,
+                    regularSocialSecurityAndMedicare, yearToDate, periods, payDate, EarlierStateWages(home), flatRateAllowed, input.CompanyEmployeeCount);
+                if (residentCredit)
+                {
+                    homeTax = Math.Max(0m, homeTax - workTax);
+                }
+
+                stateTax[home] = homeTax;
+                taxes.Add(StateLine(homeRates, form, homeTax, wages.Total));
+            }
+
+            taxes.AddRange(LocalTaxes(input, us, work, home, deductions, regular, supplemental, stateTax, reciprocity));
+
+            return (taxes, federalRegularTax);
         }
-
-        taxes.AddRange(LocalTaxes(input, us, work, home, deductions, regular, supplemental, stateTax, reciprocity));
-
-        decimal net = Round(gross - deductions.Sum(d => d.Amount) - taxes.Sum(t => t.Employee));
-        return new UsPayResult(gross, taxes, deductions, employerHsa, net, SickHoursEarned(employee, input.Amounts, periods), federalRegularTax);
     }
 
     /// <summary>Sick hours earned this pay under the employee's accrual, capped at the accrual's cap.</summary>
