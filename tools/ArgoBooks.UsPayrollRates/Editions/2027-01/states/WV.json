@@ -1,1 +1,51 @@
-{ "state": "WV", "name": "West Virginia", "hasIncomeTax": true, "implemented": false }
+{
+  "state": "WV",
+  "name": "West Virginia",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "carriedForward": true,
+  "usesFederalW4": false,
+  "withholdingAgency": { "id": "state:WV", "name": "West Virginia State Tax Department" },
+  "unemploymentAgency": { "id": "sui:WV", "name": "WorkForce West Virginia" },
+  "newHire": { "url": "https://wv-newhire.com/", "days": 14 },
+  "deposits": [
+    { "frequency": "Monthly", "due": { "rule": "dayOfNextMonth", "day": 15 } },
+    { "frequency": "Quarterly", "due": { "rule": "lastDayOfMonthAfterQuarter" } },
+    { "frequency": "Annually", "due": { "rule": "annual", "month": 1, "day": 31 } }
+  ],
+  "unemployment": { "wageBase": 9500, "newEmployerRate": 0.025, "employeeRate": 0, "employeeWageBase": 0, "due": { "rule": "lastDayOfMonthAfterQuarter" } },
+  "programs": [],
+  "reciprocity": ["KY", "MD", "OH", "PA", "VA"],
+  "residentCredit": false,
+  "withholding": {
+    "tables": [
+      { "periodsPerYear": 52, "exemption": 38.46,
+        "twoEarner": [{ "over": 0, "taxBase": 0, "rate": 0.0211 }, { "over": 144, "taxBase": 3.04, "rate": 0.0281 }, { "over": 361, "taxBase": 9.13, "rate": 0.0316 }, { "over": 577, "taxBase": 15.95, "rate": 0.0422 }, { "over": 866, "taxBase": 28.14, "rate": 0.0458 }],
+        "oneEarner": [{ "over": 0, "taxBase": 0, "rate": 0.0211 }, { "over": 192, "taxBase": 4.05, "rate": 0.0281 }, { "over": 481, "taxBase": 12.17, "rate": 0.0316 }, { "over": 769, "taxBase": 21.27, "rate": 0.0422 }, { "over": 1154, "taxBase": 37.52, "rate": 0.0458 }] },
+      { "periodsPerYear": 26, "exemption": 76.92,
+        "twoEarner": [{ "over": 0, "taxBase": 0, "rate": 0.0211 }, { "over": 289, "taxBase": 6.09, "rate": 0.0281 }, { "over": 722, "taxBase": 18.25, "rate": 0.0316 }, { "over": 1154, "taxBase": 31.9, "rate": 0.0422 }, { "over": 1731, "taxBase": 56.27, "rate": 0.0458 }],
+        "oneEarner": [{ "over": 0, "taxBase": 0, "rate": 0.0211 }, { "over": 385, "taxBase": 8.12, "rate": 0.0281 }, { "over": 962, "taxBase": 24.34, "rate": 0.0316 }, { "over": 1538, "taxBase": 42.54, "rate": 0.0422 }, { "over": 2308, "taxBase": 75.03, "rate": 0.0458 }] },
+      { "periodsPerYear": 24, "exemption": 83.33,
+        "twoEarner": [{ "over": 0, "taxBase": 0, "rate": 0.0211 }, { "over": 313, "taxBase": 6.6, "rate": 0.0281 }, { "over": 782, "taxBase": 19.77, "rate": 0.0316 }, { "over": 1250, "taxBase": 34.58, "rate": 0.0422 }, { "over": 1875, "taxBase": 60.95, "rate": 0.0458 }],
+        "oneEarner": [{ "over": 0, "taxBase": 0, "rate": 0.0211 }, { "over": 417, "taxBase": 8.8, "rate": 0.0281 }, { "over": 1042, "taxBase": 26.36, "rate": 0.0316 }, { "over": 1667, "taxBase": 46.11, "rate": 0.0422 }, { "over": 2500, "taxBase": 81.26, "rate": 0.0458 }] },
+      { "periodsPerYear": 12, "exemption": 166.67,
+        "twoEarner": [{ "over": 0, "taxBase": 0, "rate": 0.0211 }, { "over": 625, "taxBase": 13.18, "rate": 0.0281 }, { "over": 1562, "taxBase": 39.53, "rate": 0.0316 }, { "over": 2500, "taxBase": 69.15, "rate": 0.0422 }, { "over": 3750, "taxBase": 121.91, "rate": 0.0458 }],
+        "oneEarner": [{ "over": 0, "taxBase": 0, "rate": 0.0211 }, { "over": 833, "taxBase": 17.58, "rate": 0.0281 }, { "over": 2083, "taxBase": 52.7, "rate": 0.0316 }, { "over": 3333, "taxBase": 92.2, "rate": 0.0422 }, { "over": 5000, "taxBase": 162.55, "rate": 0.0458 }] },
+      { "periodsPerYear": 1, "exemption": 2000.0,
+        "twoEarner": [{ "over": 0, "taxBase": 0, "rate": 0.0211 }, { "over": 7500, "taxBase": 158.25, "rate": 0.0281 }, { "over": 18750, "taxBase": 474.38, "rate": 0.0316 }, { "over": 30000, "taxBase": 829.88, "rate": 0.0422 }, { "over": 45000, "taxBase": 1462.88, "rate": 0.0458 }],
+        "oneEarner": [{ "over": 0, "taxBase": 0, "rate": 0.0211 }, { "over": 10000, "taxBase": 211.0, "rate": 0.0281 }, { "over": 25000, "taxBase": 632.5, "rate": 0.0316 }, { "over": 40000, "taxBase": 1106.5, "rate": 0.0422 }, { "over": 60000, "taxBase": 1950.5, "rate": 0.0458 }] },
+      { "periodsPerYear": 260, "exemption": 7.66,
+        "twoEarner": [{ "over": 0, "taxBase": 0, "rate": 0.0211 }, { "over": 29, "taxBase": 0.6, "rate": 0.0281 }, { "over": 72, "taxBase": 1.82, "rate": 0.0316 }, { "over": 115, "taxBase": 3.17, "rate": 0.0422 }, { "over": 173, "taxBase": 5.61, "rate": 0.0458 }],
+        "oneEarner": [{ "over": 0, "taxBase": 0, "rate": 0.0211 }, { "over": 38, "taxBase": 0.8, "rate": 0.0281 }, { "over": 96, "taxBase": 2.43, "rate": 0.0316 }, { "over": 153, "taxBase": 4.23, "rate": 0.0422 }, { "over": 230, "taxBase": 7.48, "rate": 0.0458 }] }
+    ]
+  },
+  "sources": [
+    { "title": "WV IT-100.2A, Tables for Percentage Method of Withholding (two earner and optional one earner)", "edition": "March 2026", "url": "https://tax.wv.gov/Documents/Withholding/it100.2a.pdf" },
+    { "title": "WV IT-100.2B, Employer's Withholding Tax Tables", "edition": "March 2026", "url": "https://tax.wv.gov/Documents/Withholding/it100.2b.pdf" },
+    { "title": "WV IT-104, Employee's Withholding Exemption Certificate and IT-104NR Certificate of Nonresidence", "edition": "Rev. 03/2023", "url": "https://tax.wv.gov/Documents/Withholding/it104.pdf" },
+    { "title": "West Virginia State Tax Department, Withholding Help and General Information (percentage method, supplemental wages, due dates)", "edition": "2026", "url": "https://tax.wv.gov/business/withholding/helpandgeneralinformation/Pages/WithholdingHelpAndGeneralInformation.aspx" },
+    { "title": "US Department of Labor, Significant Provisions of State Unemployment Insurance Laws (West Virginia: wage base $9,500, new employer rate 2.50%)", "edition": "July 2026", "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf" },
+    { "title": "WorkForce West Virginia, Tax Filing and Reporting (quarterly filings due one month after quarter end)", "edition": "2026", "url": "https://workforcewv.org/businesses/unemployment-tax-information/tax-filing-reporting/" },
+    { "title": "West Virginia Bureau for Child Support Enforcement, Employer Links (New Hire Reporting Center)", "edition": "2026", "url": "https://bcse.wv.gov/page/employer-links" }
+  ]
+}
