@@ -1,1 +1,190 @@
-{ "state": "KS", "name": "Kansas", "hasIncomeTax": true, "implemented": false }
+{
+  "state": "KS",
+  "name": "Kansas",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "usesFederalW4": false,
+  "withholdingAgency": {
+    "id": "state:KS",
+    "name": "Kansas Department of Revenue"
+  },
+  "unemploymentAgency": {
+    "id": "sui:KS",
+    "name": "Kansas Department of Labor"
+  },
+  "newHire": {
+    "url": "https://www.dol.ks.gov/employers/new-hire-reporting",
+    "days": 20
+  },
+  "deposits": [
+    {
+      "frequency": "Monthly",
+      "due": {
+        "rule": "dayOfNextMonth",
+        "day": 15
+      }
+    },
+    {
+      "frequency": "Quarterly",
+      "due": {
+        "rule": "dayOfMonthAfterQuarter",
+        "day": 25
+      }
+    },
+    {
+      "frequency": "Annually",
+      "due": {
+        "rule": "annual",
+        "month": 1,
+        "day": 25
+      }
+    },
+    {
+      "frequency": "SemiMonthly",
+      "due": {
+        "rule": "semiMonthly",
+        "day": 25
+      }
+    }
+  ],
+  "unemployment": {
+    "wageBase": 15100,
+    "newEmployerRate": 0.0175,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": {
+      "rule": "lastDayOfMonthAfterQuarter"
+    }
+  },
+  "programs": [],
+  "reciprocity": [],
+  "residentCredit": true,
+  "deductionTaxability": {},
+  "withholding": {
+    "personalExemption": 9160,
+    "additionalExemption": 2320,
+    "lowRate": 0.052,
+    "highRate": 0.0558,
+    "supplementalRate": 0.05,
+    "tables": {
+      "52": {
+        "single": {
+          "lower": 69,
+          "upper": 512,
+          "baseTax": 23.0
+        },
+        "married": {
+          "lower": 158,
+          "upper": 1043,
+          "baseTax": 46.0
+        }
+      },
+      "26": {
+        "single": {
+          "lower": 139,
+          "upper": 1023,
+          "baseTax": 46.0
+        },
+        "married": {
+          "lower": 317,
+          "upper": 2086,
+          "baseTax": 92.0
+        }
+      },
+      "24": {
+        "single": {
+          "lower": 150,
+          "upper": 1109,
+          "baseTax": 49.83
+        },
+        "married": {
+          "lower": 343,
+          "upper": 2260,
+          "baseTax": 99.67
+        }
+      },
+      "12": {
+        "single": {
+          "lower": 300,
+          "upper": 2217,
+          "baseTax": 99.67
+        },
+        "married": {
+          "lower": 687,
+          "upper": 4520,
+          "baseTax": 199.33
+        }
+      },
+      "4": {
+        "single": {
+          "lower": 901,
+          "upper": 6651,
+          "baseTax": 299.0
+        },
+        "married": {
+          "lower": 2060,
+          "upper": 13560,
+          "baseTax": 598.0
+        }
+      },
+      "2": {
+        "single": {
+          "lower": 1803,
+          "upper": 13303,
+          "baseTax": 598.0
+        },
+        "married": {
+          "lower": 4120,
+          "upper": 27120,
+          "baseTax": 1196.0
+        }
+      },
+      "1": {
+        "single": {
+          "lower": 3605,
+          "upper": 26605,
+          "baseTax": 1196.0
+        },
+        "married": {
+          "lower": 8240,
+          "upper": 54240,
+          "baseTax": 2392.0
+        }
+      },
+      "260": {
+        "single": {
+          "lower": 14,
+          "upper": 102,
+          "baseTax": 4.6
+        },
+        "married": {
+          "lower": 32,
+          "upper": 209,
+          "baseTax": 9.2
+        }
+      }
+    }
+  },
+  "sources": [
+    {
+      "title": "KW-100 Kansas Withholding Tax Guide, tables for wages paid on and after July 1, 2024",
+      "edition": "Rev. 10-24",
+      "url": "https://www.ksrevenue.gov/pdf/kw100.pdf"
+    },
+    {
+      "title": "K-4 Kansas Employee's Withholding Allowance Certificate",
+      "edition": "Rev. 7-24",
+      "url": "https://www.ksrevenue.gov/pdf/k-4.pdf"
+    },
+    {
+      "title": "KW-100 online guide and withholding forms page",
+      "edition": "current",
+      "url": "https://www.ksrevenue.gov/kw100.html"
+    },
+    {
+      "title": "US Department of Labor, Significant Provisions of State Unemployment Insurance Laws (Kansas row: wage base, new employer rate)",
+      "edition": "July 2026",
+      "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf"
+    }
+  ]
+}
