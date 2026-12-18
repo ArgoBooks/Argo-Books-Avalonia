@@ -25,8 +25,8 @@
   "reciprocity": [ "IN", "MD", "NJ", "OH", "VA", "WV" ],
   "residentCredit": true,
   "deductionTaxability": {
-    "Traditional401k": { "state": false },
-    "SimpleIra": { "state": false }
+    "Traditional401k": { "state": false, "local": false },
+    "SimpleIra": { "state": false, "local": false }
   },
   "withholding": { "rate": 0.0307 },
   "sources": [

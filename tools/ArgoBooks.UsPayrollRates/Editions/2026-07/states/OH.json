@@ -56,6 +56,10 @@
       "WV"
     ],
     "residentCredit": false,
+    "deductionTaxability": {
+      "Traditional401k": { "local": false },
+      "SimpleIra": { "local": false }
+    },
     "effectiveFrom": "2026-07-01",
     "withholding": {
       "exemptionAmount": 650,
@@ -162,6 +166,10 @@
       "WV"
     ],
     "residentCredit": false,
+    "deductionTaxability": {
+      "Traditional401k": { "local": false },
+      "SimpleIra": { "local": false }
+    },
     "effectiveFrom": "2026-08-01",
     "withholding": {
       "exemptionAmount": 650,

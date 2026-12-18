@@ -35,7 +35,10 @@
   ],
   "reciprocity": [],
   "residentCredit": false,
-  "deductionTaxability": {},
+  "deductionTaxability": {
+    "Traditional401k": { "local": false },
+    "SimpleIra": { "local": false }
+  },
   "withholding": {
     "singleDeduction": 3250,
     "marriedDeduction": 6500,

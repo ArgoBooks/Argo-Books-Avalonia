@@ -22,7 +22,10 @@
   "programs": [],
   "reciprocity": [],
   "residentCredit": false,
-  "deductionTaxability": {},
+  "deductionTaxability": {
+    "Traditional401k": { "local": false },
+    "SimpleIra": { "local": false }
+  },
   "withholding": {
     "supplementalRate": 0.05,
     "standardDeduction": {

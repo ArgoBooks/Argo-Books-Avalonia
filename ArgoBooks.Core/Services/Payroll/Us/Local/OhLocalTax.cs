@@ -58,9 +58,10 @@ public sealed class OhLocalTax : IUsLocalTax
             }
         }
 
+        // The SD withholding guidelines tax school district wages on the Ohio income tax base, while cities tax box 5 qualifying wages.
         foreach (UsLocalAreaRates area in input.HomeAreas.Where(a => a.Family == "oh-school-district"))
         {
-            decimal baseWages = wages;
+            decimal baseWages = input.StateWages;
             if (IsTraditional(area))
             {
                 decimal exemptions = input.Form?.Number("exemptions") ?? 0m;

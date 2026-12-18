@@ -24,6 +24,12 @@
     "programs": [],
     "reciprocity": ["IL", "IN", "MI", "OH", "VA", "WV", "WI"],
     "residentCredit": false,
+    "deductionTaxability": {
+      "Traditional401k": { "local": false },
+      "SimpleIra": { "local": false },
+      "Section125Health": { "local": false },
+      "Hsa": { "local": false }
+    },
     "effectiveFrom": "2026-07-01",
     "withholding": {
       "standardDeduction": 3360,
