@@ -73,7 +73,9 @@ public class PaWithholdingTests
         UsStateRates january = UsTestEditions.Load("2027-01").StateFor("PA", new DateTime(2027, 1, 15))!;
 
         Assert.False(july.CarriedForward);
-        Assert.True(january.CarriedForward);
+        Assert.False(january.CarriedForward);
+        // UC-748 and the 2027 Yearly Tax Highlights are cited by the January file.
+        Assert.Contains(january.Sources, x => x.Title.Contains("UC-748") && x.Edition == "10-26");
         foreach (UsStateRates state in new[] { july, january })
         {
             // UC Yearly Tax Highlights: wage base 10,000, newly liable non-construction 0.038220, employee 0.07% with no cap.
