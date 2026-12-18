@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Payroll;
@@ -204,6 +205,7 @@ public class UsPayrollAgainstCalculatorTests
     {
         var problems = new List<string>();
         List<UsTaxLine> taxes = line.Us!.Taxes;
+        CalculatorGuide guide = c.Guide ?? new CalculatorGuide();
 
         void Check(string what, decimal expected, decimal actual)
         {
@@ -213,22 +215,40 @@ public class UsPayrollAgainstCalculatorTests
             }
         }
 
+        // Where the official guide and the calculator differ, the case records the guide's figure, and the app has to match that one.
+        void CheckLine(string what, decimal? calculator, GuideFigure? figure, decimal actual)
+        {
+            if (figure == null)
+            {
+                Check(what, calculator ?? 0m, actual);
+            }
+            else if (figure.Amount is not { } amount || string.IsNullOrWhiteSpace(figure.Why) || string.IsNullOrWhiteSpace(figure.Source))
+            {
+                problems.Add($"guide.{what} needs an amount, a why and a source");
+            }
+            else if (amount != actual)
+            {
+                string captured = calculator is { } value ? value.ToString("0.00", CultureInfo.InvariantCulture) : "none";
+                problems.Add($"{what} expected {amount:0.00} by the guide (calculator {captured}) actual {actual:0.00}");
+            }
+        }
+
         decimal Employee(Func<UsTaxLine, bool> which) => taxes.Where(which).Sum(t => t.Employee);
 
         Check("gross", c.Gross, line.GrossPay);
-        Check("federal", c.Expected.Federal, Employee(t => t.Code == UsTaxCodes.Federal));
-        Check("socialSecurity", c.Expected.SocialSecurity, Employee(t => t.Code == UsTaxCodes.SocialSecurity));
-        Check("medicare", c.Expected.Medicare, Employee(t => t.Code == UsTaxCodes.Medicare));
-        Check("state", c.Expected.State, Employee(t => t.Code == UsTaxCodes.State(state)));
+        CheckLine("federal", c.Expected.Federal, guide.Federal, Employee(t => t.Code == UsTaxCodes.Federal));
+        CheckLine("socialSecurity", c.Expected.SocialSecurity, guide.SocialSecurity, Employee(t => t.Code == UsTaxCodes.SocialSecurity));
+        CheckLine("medicare", c.Expected.Medicare, guide.Medicare, Employee(t => t.Code == UsTaxCodes.Medicare));
+        CheckLine("state", c.Expected.State, guide.State, Employee(t => t.Code == UsTaxCodes.State(state)));
 
         var programCodes = new HashSet<string>();
-        foreach ((string key, decimal expected) in c.Expected.Programs)
+        foreach (string key in c.Expected.Programs.Keys.Union(guide.Programs.Keys))
         {
             string code = key == "SUI"
                 ? UsTaxCodes.Unemployment(state)
                 : UsTaxCodes.Program(state, ProgramCodes.GetValueOrDefault(state)?.GetValueOrDefault(key) ?? key);
             programCodes.Add(code);
-            Check($"programs.{key}", expected, Employee(t => t.Code == code));
+            CheckLine($"programs.{key}", Captured(c.Expected.Programs, key), guide.Programs.GetValueOrDefault(key), Employee(t => t.Code == code));
         }
 
         Check("programs not in the calculator", 0m,
@@ -244,18 +264,22 @@ public class UsPayrollAgainstCalculatorTests
         };
 
         var kinds = new HashSet<string>();
-        foreach ((string key, decimal expected) in c.Expected.Local)
+        foreach (string key in c.Expected.Local.Keys.Union(guide.Local.Keys))
         {
             string kind = key.EndsWith("LST", StringComparison.Ordinal) ? "LST"
                 : key.EndsWith("School tax", StringComparison.Ordinal) ? "School tax"
                 : "income tax";
             kinds.Add(kind);
-            Check($"local.{key}", expected, locals.Where(t => KindOfLine(t) == kind).Sum(t => t.Employee));
+            CheckLine($"local.{key}", Captured(c.Expected.Local, key), guide.Local.GetValueOrDefault(key),
+                locals.Where(t => KindOfLine(t) == kind).Sum(t => t.Employee));
         }
 
         Check("local taxes not in the calculator", 0m, locals.Where(t => !kinds.Contains(KindOfLine(t))).Sum(t => t.Employee));
         return problems;
     }
+
+    private static decimal? Captured(Dictionary<string, decimal> lines, string key) =>
+        lines.TryGetValue(key, out decimal amount) ? amount : null;
 
     private static CalculatorFile Load(string state)
     {
@@ -283,6 +307,7 @@ public class UsPayrollAgainstCalculatorTests
         public string? HomeZip { get; set; }
         public string? WorkZip { get; set; }
         public CalculatorExpected Expected { get; set; } = new();
+        public CalculatorGuide? Guide { get; set; }
     }
 
     private sealed class CalculatorHourly
@@ -321,5 +346,30 @@ public class UsPayrollAgainstCalculatorTests
         public decimal State { get; set; }
         public Dictionary<string, decimal> Programs { get; set; } = [];
         public Dictionary<string, decimal> Local { get; set; } = [];
+    }
+
+    /// <summary>The official guide's figure for any line of <see cref="CalculatorExpected"/> where it differs from the calculator's, by the same line names.</summary>
+    // A misspelled line name stops the file loading, so a guide figure is never skipped without notice.
+    [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+    private sealed class CalculatorGuide
+    {
+        public GuideFigure? Federal { get; set; }
+        public GuideFigure? SocialSecurity { get; set; }
+        public GuideFigure? Medicare { get; set; }
+        public GuideFigure? State { get; set; }
+        public Dictionary<string, GuideFigure> Programs { get; set; } = [];
+        public Dictionary<string, GuideFigure> Local { get; set; } = [];
+    }
+
+    [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+    private sealed class GuideFigure
+    {
+        public decimal? Amount { get; set; }
+
+        /// <summary>One plain sentence on why the guide's figure differs from the calculator's.</summary>
+        public string Why { get; set; } = string.Empty;
+
+        /// <summary>The guide's document and page.</summary>
+        public string Source { get; set; } = string.Empty;
     }
 }
