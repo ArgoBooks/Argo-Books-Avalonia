@@ -1,0 +1,61 @@
+{
+  "capturedOn": "2026-12-18",
+  "calculator": "PaycheckCity free salary and hourly paycheck calculators (2026)",
+  "url": "https://www.paycheckcity.com/calculator/salary/illinois",
+  "cases": [
+    {
+      "name": "single biweekly",
+      "payDate": "2026-12-31",
+      "frequency": "BiWeekly",
+      "gross": 3000,
+      "w4": {
+        "filingStatus": "Single",
+        "step2TwoJobs": false,
+        "step3Dependents": 0,
+        "step4aOtherIncome": 0,
+        "step4bDeductions": 0,
+        "step4cExtraWithholding": 0
+      },
+      "stateForm": {
+        "basicAllowances": 0,
+        "additionalAllowances": 0
+      },
+      "deductions": [],
+      "expected": {
+        "federal": 309.6,
+        "socialSecurity": 186,
+        "medicare": 43.5,
+        "state": 148.5,
+        "programs": {},
+        "local": {}
+      }
+    },
+    {
+      "name": "married biweekly",
+      "payDate": "2026-12-31",
+      "frequency": "BiWeekly",
+      "gross": 3000,
+      "w4": {
+        "filingStatus": "MarriedFilingJointly",
+        "step2TwoJobs": false,
+        "step3Dependents": 0,
+        "step4aOtherIncome": 0,
+        "step4bDeductions": 0,
+        "step4cExtraWithholding": 0
+      },
+      "stateForm": {
+        "basicAllowances": 0,
+        "additionalAllowances": 0
+      },
+      "deductions": [],
+      "expected": {
+        "federal": 187.08,
+        "socialSecurity": 186,
+        "medicare": 43.5,
+        "state": 148.5,
+        "programs": {},
+        "local": {}
+      }
+    }
+  ]
+}
