@@ -99,6 +99,15 @@
           "PFML": 17.48
         },
         "local": {}
+      },
+      "guide": {
+        "programs": {
+          "PFML": {
+            "amount": 18.4,
+            "why": "PaycheckCity leaves the 401(k) deferral out of PFML wages; PFML wages are those of M.G.L. c. 151A section 1(s), which counts 401(k) deferrals as wages.",
+            "source": "DFML, Wage contributions & reporting for Paid Family and Medical Leave, Wages section; M.G.L. c. 175M section 1 (Wages); M.G.L. c. 151A section 1(s)(B)(i)"
+          }
+        }
       }
     },
     {

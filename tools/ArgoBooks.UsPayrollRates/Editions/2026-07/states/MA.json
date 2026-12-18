@@ -48,7 +48,6 @@
     "rate": 0.05,
     "surtaxRate": 0.09,
     "surtaxThreshold": 1107750,
-    "ficaDeductionRate": 0.0765,
     "ficaDeductionAnnualMax": 2000,
     "periods": [
       { "periodsPerYear": 260, "perExemption": 3, "exemptionBase": 9, "headOfHousehold": 0.33, "blind": 0.30, "noWithholdingBelow": 22 },

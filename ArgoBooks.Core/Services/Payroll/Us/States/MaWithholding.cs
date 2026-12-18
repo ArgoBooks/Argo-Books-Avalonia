@@ -42,8 +42,9 @@ public sealed class MaWithholding : IUsStateWithholding
         decimal minimum = row?.NoWithholdingBelow ?? annual.NoWithholdingBelow / periods;
         if (wages > 0m && !(exemptions > 0 && wages < minimum))
         {
-            // The FICA deduction is 7.65% of the pay, held to its yearly maximum spread over the pay periods.
-            decimal fica = Math.Min(wages * formula.FicaDeductionRate, formula.FicaDeductionAnnualMax / periods);
+            // Circular M deducts the Social Security and Medicare withheld until the year's total reaches its 2,000 limit.
+            decimal ficaLeft = Math.Max(0m, formula.FicaDeductionAnnualMax - Math.Max(0m, input.YearToDateSocialSecurityAndMedicare));
+            decimal fica = Math.Min(Math.Max(0m, input.SocialSecurityAndMedicare), ficaLeft);
             decimal exemption = exemptions == 0 ? 0m
                 : row != null ? row.PerExemption * exemptions + row.ExemptionBase
                 : (annual.PerExemption * exemptions + annual.ExemptionBase) / periods;
@@ -59,7 +60,7 @@ public sealed class MaWithholding : IUsStateWithholding
         decimal bonus = Math.Max(0m, input.SupplementalWages);
         if (bonus > 0m)
         {
-            tax += BonusTax(formula, bonus, wages, exemptions, periods, input.YearToDateSupplemental, annual);
+            tax += BonusTax(formula, bonus, wages, Math.Max(0m, input.SocialSecurityAndMedicare), exemptions, periods, input.YearToDateSupplemental, annual);
         }
 
         return Math.Round(tax, 2, MidpointRounding.AwayFromZero);
@@ -70,10 +71,10 @@ public sealed class MaWithholding : IUsStateWithholding
         + Math.Max(0m, annualTaxable - formula.SurtaxThreshold) * formula.SurtaxRate;
 
     // Circular M section G: the bonus plus the annualized regular wages and earlier bonuses decides how much of it falls over the surtax threshold.
-    private static decimal BonusTax(MaFormula formula, decimal bonus, decimal wages, int exemptions, int periods, decimal earlierBonuses, MaPeriod annual)
+    private static decimal BonusTax(MaFormula formula, decimal bonus, decimal wages, decimal fica, int exemptions, int periods, decimal earlierBonuses, MaPeriod annual)
     {
         decimal annualWages = wages * periods;
-        decimal annualFica = Math.Min(annualWages * formula.FicaDeductionRate, formula.FicaDeductionAnnualMax);
+        decimal annualFica = Math.Min(fica * periods, formula.FicaDeductionAnnualMax);
         decimal annualExemption = exemptions == 0 ? 0m : annual.PerExemption * exemptions + annual.ExemptionBase;
         decimal total = bonus + Math.Max(0m, annualWages - annualFica - annualExemption) + earlierBonuses;
         if (total <= formula.SurtaxThreshold)
@@ -97,9 +98,6 @@ public sealed class MaFormula
 
     [JsonPropertyName("surtaxThreshold")]
     public decimal SurtaxThreshold { get; set; }
-
-    [JsonPropertyName("ficaDeductionRate")]
-    public decimal FicaDeductionRate { get; set; }
 
     [JsonPropertyName("ficaDeductionAnnualMax")]
     public decimal FicaDeductionAnnualMax { get; set; }

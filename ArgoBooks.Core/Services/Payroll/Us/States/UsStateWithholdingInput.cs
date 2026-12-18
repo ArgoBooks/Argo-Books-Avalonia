@@ -15,6 +15,8 @@ namespace ArgoBooks.Core.Services.Payroll.Us.States;
 /// <param name="YearToDateSupplemental">Bonuses paid earlier in the year, without this pay.</param>
 /// <param name="IsResident">True when the employee lives in this state.</param>
 /// <param name="HomeState">The two-letter code of the state the employee lives in; this state's own code for a resident, so a state can treat residents of particular states differently.</param>
+/// <param name="SocialSecurityAndMedicare">The employee's Social Security and Medicare tax on this period's regular wages, for states that let it be deducted.</param>
+/// <param name="YearToDateSocialSecurityAndMedicare">The employee's Social Security and Medicare tax earlier in the year, without this pay, for states that cap that deduction for the year.</param>
 public record UsStateWithholdingInput(
     UsStateRates Rates,
     decimal Wages,
@@ -28,4 +30,6 @@ public record UsStateWithholdingInput(
     decimal YearToDateWages,
     decimal YearToDateSupplemental,
     bool IsResident,
-    string HomeState);
+    string HomeState,
+    decimal SocialSecurityAndMedicare = 0m,
+    decimal YearToDateSocialSecurityAndMedicare = 0m);

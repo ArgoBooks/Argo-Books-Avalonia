@@ -18,7 +18,7 @@ namespace ArgoBooks.Tests.Services.Payroll.Us;
 public class UsPayrollAgainstCalculatorTests
 {
     // Each of these states' guides gives a formula rather than a wage-bracket table, so every tax has to match to the cent.
-    private static readonly string[] States = ["CA", "NY", "NJ", "PA", "OH", "IL"];
+    private static readonly string[] States = ["CA", "NY", "NJ", "PA", "OH", "IL", "MA"];
 
     // The calculator's short labels for programs that the state files name by their own codes.
     private static readonly Dictionary<string, Dictionary<string, string>> ProgramCodes = new()
@@ -167,6 +167,10 @@ public class UsPayrollAgainstCalculatorTests
                 case "allowances" when state == "OH":
                     // The IT 4 formula only adds the exemptions up, so the calculator's one count goes in the first box.
                     form.Fields["yourExemption"] = text;
+                    break;
+                case "allowances" when state == "MA":
+                    // The M-4 asks for one total of exemptions, which is the calculator's allowances count.
+                    form.Fields["exemptions"] = text;
                     break;
                 case "allowances":
                 case "basicAllowances":

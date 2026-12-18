@@ -68,6 +68,7 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
         decimal federalTax = federalRegularTax + federalSupplementalTax;
         taxes.Add(Federal(UsTaxCodes.Federal, "Federal income tax", federalTax, 0m, federalWages.Total));
 
+        decimal regularSocialSecurityAndMedicare = 0m;
         if (!us.ExemptFromSocialSecurityAndMedicare)
         {
             UsTaxAmounts socialSecurity = UsFicaFuta.SocialSecurity(rates.Federal, Wages(UsTaxKind.SocialSecurity).Total,
@@ -77,6 +78,11 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
             UsTaxAmounts medicare = UsFicaFuta.Medicare(rates.Federal, Wages(UsTaxKind.Medicare).Total,
                 yearToDate.WagesFor(UsTaxCodes.Medicare));
             taxes.Add(Federal(UsTaxCodes.Medicare, "Medicare", medicare));
+
+            // A state that deducts these taxes, as Massachusetts does, takes only those on the regular wages, since a bonus is taxed by its own rule.
+            regularSocialSecurityAndMedicare =
+                UsFicaFuta.SocialSecurity(rates.Federal, Wages(UsTaxKind.SocialSecurity).Regular, yearToDate.WagesFor(UsTaxCodes.SocialSecurity)).Employee
+                + UsFicaFuta.Medicare(rates.Federal, Wages(UsTaxKind.Medicare).Regular, yearToDate.WagesFor(UsTaxCodes.Medicare)).Employee;
         }
 
         if (!us.ExemptFromFuta)
@@ -100,7 +106,8 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
             IUsStateWithholding withholding = Implemented(work);
             UsWages wages = Wages(UsTaxKind.State, workRates);
             string livesIn = home.Length == 0 ? work : home;
-            workTax = Withhold(withholding, workRates, wages, us.StateForm, livesIn, us, federalTax, federalRegularTax, yearToDate, periods, payDate);
+            workTax = Withhold(withholding, workRates, wages, us.StateForm, livesIn, us, federalTax, federalRegularTax,
+                regularSocialSecurityAndMedicare, yearToDate, periods, payDate);
             stateTax[work] = workTax;
             taxes.Add(StateLine(workRates, us.StateForm, workTax, wages.Total));
         }
@@ -110,7 +117,8 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
             IUsStateWithholding withholding = Implemented(home);
             UsWages wages = Wages(UsTaxKind.State, homeRates);
             UsStateForm form = us.HomeStateForm ?? new UsStateForm();
-            decimal homeTax = Withhold(withholding, homeRates, wages, form, home, us, federalTax, federalRegularTax, yearToDate, periods, payDate);
+            decimal homeTax = Withhold(withholding, homeRates, wages, form, home, us, federalTax, federalRegularTax,
+                regularSocialSecurityAndMedicare, yearToDate, periods, payDate);
             if (residentCredit)
             {
                 homeTax = Math.Max(0m, homeTax - workTax);
@@ -181,7 +189,8 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
     }
 
     private static decimal Withhold(IUsStateWithholding withholding, UsStateRates rates, UsWages wages, UsStateForm form, string homeState,
-        UsEmployee us, decimal federalTax, decimal federalRegularTax, UsYearToDate yearToDate, int periods, DateTime payDate)
+        UsEmployee us, decimal federalTax, decimal federalRegularTax, decimal regularSocialSecurityAndMedicare, UsYearToDate yearToDate,
+        int periods, DateTime payDate)
     {
         string state = UsTaxCodes.Normalize(rates.State);
         if (form.Exempt)
@@ -191,7 +200,9 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
 
         return withholding.Withhold(new UsStateWithholdingInput(
             rates, wages.Regular, wages.Supplemental, periods, payDate, form, us.W4, federalTax, federalRegularTax,
-            yearToDate.WagesFor(UsTaxCodes.State(state)), yearToDate.Supplemental, homeState == state, homeState));
+            yearToDate.WagesFor(UsTaxCodes.State(state)), yearToDate.Supplemental, homeState == state, homeState,
+            regularSocialSecurityAndMedicare,
+            yearToDate.EmployeeFor(UsTaxCodes.SocialSecurity) + yearToDate.EmployeeFor(UsTaxCodes.Medicare)));
     }
 
     private static UsTaxLine StateLine(UsStateRates rates, UsStateForm form, decimal tax, decimal wages)
