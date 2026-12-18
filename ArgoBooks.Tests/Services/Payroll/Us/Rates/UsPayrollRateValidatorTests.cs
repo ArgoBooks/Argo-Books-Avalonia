@@ -71,6 +71,33 @@ public class UsPayrollRateValidatorTests
     }
 
     [Fact]
+    public void AMissingStep1gAmountIsRefused()
+    {
+        UsPayrollRateTable table = UsRateTestData.Table();
+        table.Federal.Withholding.Form2020.Step1gOther = 0;
+
+        AssertProblem(table, "Step 1g");
+    }
+
+    [Fact]
+    public void AMissingFilingStatusTableIsRefused()
+    {
+        UsPayrollRateTable table = UsRateTestData.Table();
+        table.Federal.Withholding.Form2020.Step2Checkbox.Remove(UsFilingStatus.HeadOfHousehold);
+
+        AssertProblem(table, "Step 2 HeadOfHousehold brackets are missing");
+    }
+
+    [Fact]
+    public void ABracketListMustStartAtZero()
+    {
+        UsPayrollRateTable table = UsRateTestData.Table();
+        table.Federal.Withholding.Pre2020.Single[0].Over = 500;
+
+        AssertProblem(table, "pre-2020 single brackets must start at 0");
+    }
+
+    [Fact]
     public void ADueRuleMustBeKnown()
     {
         UsPayrollRateTable table = UsRateTestData.Table();

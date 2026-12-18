@@ -131,15 +131,12 @@
   ],
   "rothCatchUpWageThreshold": 155000,
   "sources": [
-    { "title": "IRS Publication 15-T, Federal Income Tax Withholding Methods (for use in 2026)", "edition": "2026", "url": "https://www.irs.gov/pub/irs-prior/p15t--2026.pdf" },
     { "title": "IRS Publication 15-T, Federal Income Tax Withholding Methods (for use in 2027)", "edition": "2027", "url": "https://www.irs.gov/pub/irs-pdf/p15t.pdf" },
-    { "title": "IRS Publication 15 (Circular E), Employer's Tax Guide (2026)", "edition": "2026", "url": "https://www.irs.gov/pub/irs-prior/p15--2026.pdf" },
     { "title": "IRS Publication 15 (Circular E), Employer's Tax Guide (2027)", "edition": "2027", "url": "https://www.irs.gov/pub/irs-pdf/p15.pdf" },
-    { "title": "IRS Publication 15-B, Employer's Tax Guide to Fringe Benefits (2026)", "edition": "2026", "url": "https://www.irs.gov/pub/irs-pdf/p15b.pdf" },
-    { "title": "IRS Form W-2 and W-3 instructions, Instructions for Employee (2026 and 2027)", "edition": "2026, 2027", "url": "https://www.irs.gov/pub/irs-pdf/fw2.pdf" },
-    { "title": "IRS Notice 2025-67, 2026 Amounts Relating to Retirement Plans and IRAs (IR-2025-111, Nov. 13, 2025)", "edition": "2026", "url": "https://www.irs.gov/pub/irs-drop/n-25-67.pdf" },
+    { "title": "IRS Publication 15-B, Employer's Tax Guide to Fringe Benefits (2026), for the HSA catch-up amount", "edition": "2026", "url": "https://www.irs.gov/pub/irs-prior/p15b--2026.pdf" },
+    { "title": "IRS Form W-2 and W-3, Instructions for Employee (2027)", "edition": "2027", "url": "https://www.irs.gov/pub/irs-pdf/fw2.pdf" },
     { "title": "IRS Notice 2026-66, 2027 Amounts Relating to Retirement Plans and IRAs (IR-2026-136, Nov. 12, 2026)", "edition": "2027", "url": "https://www.irs.gov/pub/irs-drop/n-26-66.pdf" },
     { "title": "IRS Revenue Procedure 2026-24, 2027 inflation adjusted amounts for Health Savings Accounts", "edition": "2027", "url": "https://www.irs.gov/pub/irs-drop/rp-26-24.pdf" },
-    { "title": "US Department of Labor, Final 2026 FUTA Credit Reductions (updated Nov. 10, 2026)", "edition": "2026", "url": "https://oui.doleta.gov/unemploy/futa_credit.asp" }
+    { "title": "IRS Publication 15 (Circular E), Employer's Tax Guide (2026), for the 2026 legal holidays", "edition": "2026", "url": "https://www.irs.gov/pub/irs-prior/p15--2026.pdf" }
   ]
 }

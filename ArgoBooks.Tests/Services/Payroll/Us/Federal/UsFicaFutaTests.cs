@@ -4,8 +4,7 @@ using Xunit;
 
 namespace ArgoBooks.Tests.Services.Payroll.Us.Federal;
 
-// Rates and limits: Pub. 15 (2026) section 5 (6.2% to 184,500; 1.45%; 0.9% over 200,000), section 14 (FUTA 6.0%, 5.4% credit, first 7,000)
-// and the DOL final 2026 credit reduction list (California 1.5%).
+// Figures: Pub. 15 (2026) sections 5 and 14 and the DOL final 2026 FUTA credit reduction list (California 1.5%).
 public class UsFicaFutaTests
 {
     private static UsFederalRates Rates2026 => UsTestEditions.Load("2026-07").Federal;
@@ -59,7 +58,7 @@ public class UsFicaFutaTests
     [Fact]
     public void SocialSecurity_2027UsesTheHigherBase()
     {
-        // Pub. 15 (2027) p. 29: base 192,300. 190,000 paid, so 2,300 of 5,000 is taxable. 2,300 x 6.2% = 142.60.
+        // Pub. 15 (2027) p. 30: base 192,300. 190,000 paid, so 2,300 of 5,000 is taxable. 2,300 x 6.2% = 142.60.
         var tax = UsFicaFuta.SocialSecurity(Rates2027, 5000m, 190000m);
 
         Assert.Equal(2300m, tax.TaxableWages);
@@ -132,16 +131,32 @@ public class UsFicaFutaTests
         Assert.Equal(0m, done.Employer);
     }
 
+    [Fact]
+    public void Futa_PerRunAmountLeavesOutTheCreditReduction()
+    {
+        // California's reduction is not in the per-run tax: 7,000 x 0.6% = 42.00.
+        var tax = UsFicaFuta.Futa(Rates2026, 10000m, 0m, "CA");
+
+        Assert.Equal(7000m, tax.TaxableWages);
+        Assert.Equal(42m, tax.Employer);
+    }
+
     [Theory]
     [InlineData("CA")]
     [InlineData("ca")]
-    public void Futa_AddsTheCreditReductionForAListedState(string state)
+    public void FutaCreditReduction_AppliesTheListedStatesRateToTheYearsWages(string state)
     {
-        // California 2026 final reduction 1.5%: 0.6% + 1.5% = 2.1%. 7,000 x 2.1% = 147.00 (10,000 paid, only 7,000 counts).
-        var tax = UsFicaFuta.Futa(Rates2026, 10000m, 0m, state);
+        // California 2026 final reduction 1.5% x 7,000 = 105.00.
+        Assert.Equal(105m, UsFicaFuta.FutaCreditReduction(Rates2026, 7000m, state));
+    }
 
-        Assert.Equal(7000m, tax.TaxableWages);
-        Assert.Equal(147m, tax.Employer);
+    [Fact]
+    public void FutaCreditReduction_CapsAtTheWageBaseAndSkipsUnlistedStates()
+    {
+        Assert.Equal(105m, UsFicaFuta.FutaCreditReduction(Rates2026, 20000m, "CA"));
+        Assert.Equal(0m, UsFicaFuta.FutaCreditReduction(Rates2026, 7000m, "NY"));
+        Assert.Equal(0m, UsFicaFuta.FutaCreditReduction(Rates2026, 7000m, ""));
+        Assert.Equal(0m, UsFicaFuta.FutaCreditReduction(Rates2027, 7000m, "CA"));
     }
 
     [Fact]

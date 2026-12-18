@@ -25,11 +25,25 @@ internal static class UsRateTestData
                 Deposits = new UsDepositRules { NextDayThreshold = 100000m, QuarterlyDeMinimis = 2500m },
             },
         };
-        table.Federal.Withholding.Form2020.Standard[UsFilingStatus.MarriedJointly] =
+        UsFederalWithholdingRates w = table.Federal.Withholding;
+        w.Form2020.Step1gMarriedJointly = 12900m;
+        w.Form2020.Step1gOther = 8600m;
+        w.Pre2020.AllowanceAmount = 4300m;
+        w.NonresidentAlienAdded.Form2020 = 16100m;
+        w.NonresidentAlienAdded.Pre2020 = 11800m;
+        List<UsWithholdingBracket> Rows() =>
         [
             new UsWithholdingBracket { Over = 0, TaxBase = 0, Rate = 0 },
             new UsWithholdingBracket { Over = 20000, TaxBase = 0, Rate = 0.10m },
         ];
+        foreach (UsFilingStatus status in Enum.GetValues<UsFilingStatus>())
+        {
+            w.Form2020.Standard[status] = Rows();
+            w.Form2020.Step2Checkbox[status] = Rows();
+        }
+
+        w.Pre2020.Single = Rows();
+        w.Pre2020.Married = Rows();
         table.Collectors.Add(new UsCollector { Id = "PA-PHILA", Name = "Philadelphia" });
         table.LocalAreas.Add(new UsLocalAreaRates
         {

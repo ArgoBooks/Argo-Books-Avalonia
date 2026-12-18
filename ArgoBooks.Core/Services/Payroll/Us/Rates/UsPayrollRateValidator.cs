@@ -182,18 +182,36 @@ public static partial class UsPayrollRateValidator
         Positive("quarterly de minimis", federal.Deposits.QuarterlyDeMinimis);
 
         UsFederalWithholdingRates w = federal.Withholding;
-        foreach ((UsFilingStatus status, List<UsWithholdingBracket> rows) in w.Form2020.Standard)
+        Positive("Step 1g amount for married filing jointly", w.Form2020.Step1gMarriedJointly);
+        Positive("Step 1g amount for other filing statuses", w.Form2020.Step1gOther);
+        Positive("pre-2020 allowance amount", w.Pre2020.AllowanceAmount);
+        Positive("nonresident alien amount for a 2020 or later form", w.NonresidentAlienAdded.Form2020);
+        Positive("nonresident alien amount for a pre-2020 form", w.NonresidentAlienAdded.Pre2020);
+
+        foreach (UsFilingStatus status in Enum.GetValues<UsFilingStatus>())
         {
-            CheckAscending($"Federal standard {status} brackets", rows, problems);
+            CheckTable($"Federal standard {status} brackets", w.Form2020.Standard.GetValueOrDefault(status), problems);
+            CheckTable($"Federal Step 2 {status} brackets", w.Form2020.Step2Checkbox.GetValueOrDefault(status), problems);
         }
 
-        foreach ((UsFilingStatus status, List<UsWithholdingBracket> rows) in w.Form2020.Step2Checkbox)
+        CheckTable("Federal pre-2020 single brackets", w.Pre2020.Single, problems);
+        CheckTable("Federal pre-2020 married brackets", w.Pre2020.Married, problems);
+    }
+
+    private static void CheckTable(string name, List<UsWithholdingBracket>? rows, List<string> problems)
+    {
+        if (rows == null || rows.Count == 0)
         {
-            CheckAscending($"Federal Step 2 {status} brackets", rows, problems);
+            problems.Add($"{name} are missing.");
+            return;
         }
 
-        CheckAscending("Federal pre-2020 single brackets", w.Pre2020.Single, problems);
-        CheckAscending("Federal pre-2020 married brackets", w.Pre2020.Married, problems);
+        if (rows[0].Over != 0)
+        {
+            problems.Add($"{name} must start at 0, but start at {rows[0].Over}.");
+        }
+
+        CheckAscending(name, rows, problems);
     }
 
     // The rows are "wages over", so the last row is open ended by construction; each row must start above the one before.

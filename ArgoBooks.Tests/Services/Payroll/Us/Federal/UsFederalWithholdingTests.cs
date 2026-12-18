@@ -5,8 +5,7 @@ using Xunit;
 
 namespace ArgoBooks.Tests.Services.Payroll.Us.Federal;
 
-// Pub. 15-T (2026) has no worked percentage-method example, so each expected value is worked by hand from
-// Worksheet 1A (p. 10) and the 2026 Percentage Method Tables for Automated Payroll Systems (p. 12), and rounded to the cent once at line 4b.
+// Each expected value is worked by hand from Pub. 15-T (2026) Worksheet 1A (p. 10) and its p. 12 tables, rounded once at line 4b.
 public class UsFederalWithholdingTests
 {
     private static UsFederalRates Rates2026 => UsTestEditions.Load("2026-07").Federal;
@@ -42,8 +41,7 @@ public class UsFederalWithholdingTests
     [Fact]
     public void Form2020_HeadOfHouseholdWithEveryStep4AndStep3Entry()
     {
-        // 1,500 x 52 = 78,000; +2,000 (4a) = 80,000; less 1,000 (4b) + 8,600 = 70,400. HoH row at 33,250: 1,770.00 + 12% x 37,150 = 6,228.00.
-        // 6,228 / 52 = 119.769231; less Step 3 credit 4,000 / 52 = 76.923077 is 42.846154; plus 10.00 extra (4c) = 52.846154.
+        // 78,000 + 2,000 - (1,000 + 8,600) = 70,400; HoH row 33,250: 1,770 + 12% x 37,150 = 6,228; /52 = 119.769231; less 4,000/52 (76.923077) = 42.846154; plus 10 = 52.846154.
         var w4 = Form2020(UsFilingStatus.HeadOfHousehold);
         w4.DependentsAmount = 4000m;
         w4.OtherIncome = 2000m;
@@ -156,8 +154,7 @@ public class UsFederalWithholdingTests
     [Fact]
     public void NonresidentAlien_Pre2020_PublicationExample()
     {
-        // Pub. 15-T (2026) p. 7 example: 300 weekly + 226.90 (Table 1, p. 6) = 526.90; single, 1 allowance; the publication's wage bracket table withholds $31.
-        // By the percentage method: 526.90 x 52 = 27,398.80; less 4,300 = 23,098.80. Single row at 19,900: 1,240.00 + 12% x 3,198.80 (383.856) = 1,623.856. / 52 = 31.228.
+        // Pub. 15-T (2026) p. 7 example (wage bracket gives $31): 526.90 x 52 = 27,398.80; less 4,300 = 23,098.80; row 19,900: 1,240 + 12% x 3,198.80 = 1,623.856; /52 = 31.228.
         Assert.Equal(31.23m, UsFederalWithholding.IncomeTax(Rates2026, Pre2020(UsFilingStatus.SingleOrMarriedSeparately, 1), 300m, 52, true));
     }
 
@@ -182,6 +179,15 @@ public class UsFederalWithholdingTests
         Assert.Equal(0m, UsFederalWithholding.IncomeTax(Rates2026, Form2020(UsFilingStatus.SingleOrMarriedSeparately), 300m, 52, false));
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-50)]
+    public void NonresidentAlien_WithNoWagesWithholdsNothing(double wages)
+    {
+        // The Table 1 and 2 amounts are added only for an employee who has wages (P15-T 2026 p. 6); 0 allowances would otherwise withhold 8.27 a week.
+        Assert.Equal(0m, UsFederalWithholding.IncomeTax(Rates2026, Pre2020(UsFilingStatus.SingleOrMarriedSeparately, 0), (decimal)wages, 52, true));
+    }
+
     [Fact]
     public void Exempt_WithholdsNothing()
     {
@@ -204,8 +210,7 @@ public class UsFederalWithholdingTests
     [Fact]
     public void Edition2027_NonresidentAlienPublicationExample()
     {
-        // Pub. 15-T (2027) p. 7 example: 300 + 236.50 = 536.50 weekly, withheld $31 by the wage bracket table. 536.50 x 52 = 27,898; less 4,300 = 23,598.
-        // Single row at 20,800: 1,280.00 + 12% x 2,798 (335.76) = 1,615.76. / 52 = 31.0723.
+        // Pub. 15-T (2027) p. 6-7 example (wage bracket gives $31): 536.50 x 52 = 27,898; less 4,300 = 23,598; row 20,800: 1,280 + 12% x 2,798 = 1,615.76; /52 = 31.0723.
         var rates = UsTestEditions.Load("2027-01").Federal;
 
         Assert.Equal(31.07m, UsFederalWithholding.IncomeTax(rates, Pre2020(UsFilingStatus.SingleOrMarriedSeparately, 1), 300m, 52, true));
@@ -230,6 +235,20 @@ public class UsFederalWithholdingTests
     {
         // 10,000 x 37% = 3,700.00.
         Assert.Equal(3700m, UsFederalWithholding.Supplemental(Rates2026, 10000m, 1000000m));
+    }
+
+    [Fact]
+    public void Supplemental_ExemptEmployeeOwesNothingBelowAMillion()
+    {
+        // The optional 22% needs income tax withheld from regular wages, so an exempt employee owes 0 (P15 2026 p. 24).
+        Assert.Equal(0m, UsFederalWithholding.Supplemental(Rates2026, 5000m, 0m, exemptFromWithholding: true));
+    }
+
+    [Fact]
+    public void Supplemental_ExemptEmployeeOwesTheHighRateAboveAMillion()
+    {
+        // 999,000 + 5,000: only the 4,000 over 1,000,000 is withheld, at 37% = 1,480.00, without regard to the W-4 (P15 2026 p. 24).
+        Assert.Equal(1480m, UsFederalWithholding.Supplemental(Rates2026, 5000m, 999000m, exemptFromWithholding: true));
     }
 
     [Fact]

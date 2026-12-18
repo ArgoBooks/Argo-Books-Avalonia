@@ -27,14 +27,18 @@ public static class UsFicaFuta
         return new UsTaxAmounts(employer + additional, employer, taxable);
     }
 
-    /// <summary>FUTA is paid by the employer only, at the rate after the maximum credit plus the state's credit reduction.</summary>
+    /// <summary>FUTA is paid by the employer only, at the rate after the maximum credit; any credit reduction is figured separately for the fourth quarter.</summary>
     public static UsTaxAmounts Futa(UsFederalRates rates, decimal wages, decimal wagesBefore, string unemploymentState)
     {
         decimal taxable = UnderLimit(wages, wagesBefore, rates.Futa.WageBase);
-        decimal rate = rates.Futa.GrossRate - rates.Futa.MaxCredit + CreditReduction(rates.Futa, unemploymentState);
+        decimal rate = rates.Futa.GrossRate - rates.Futa.MaxCredit;
 
         return new UsTaxAmounts(0m, Round(taxable * rate), taxable);
     }
+
+    /// <summary>The year's credit reduction owed on one employee's FUTA wages, which the caller caps at the wage base.</summary>
+    public static decimal FutaCreditReduction(UsFederalRates rates, decimal yearFutaWages, string unemploymentState) =>
+        Round(Math.Clamp(yearFutaWages, 0m, rates.Futa.WageBase) * CreditReduction(rates.Futa, unemploymentState));
 
     private static decimal CreditReduction(UsFutaRates futa, string state)
     {

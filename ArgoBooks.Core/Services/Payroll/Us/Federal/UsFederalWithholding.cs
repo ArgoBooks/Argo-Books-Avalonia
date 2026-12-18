@@ -9,7 +9,8 @@ public static class UsFederalWithholding
     /// <summary>The tax to withhold from one pay period's taxable wages, rounded to the cent once at the end.</summary>
     public static decimal IncomeTax(UsFederalRates rates, UsW4 w4, decimal periodWages, int periodsPerYear, bool nonresidentAlien)
     {
-        if (w4.Exempt || periodsPerYear <= 0)
+        // The nonresident alien adjustment applies only to an employee who has wages subject to withholding.
+        if (w4.Exempt || periodsPerYear <= 0 || periodWages <= 0m)
         {
             return 0m;
         }
@@ -17,7 +18,7 @@ public static class UsFederalWithholding
         UsFederalWithholdingRates tables = rates.Withholding;
         bool form2020 = w4.Version == UsW4Version.Form2020OrLater;
 
-        decimal wages = Math.Max(0m, periodWages);
+        decimal wages = periodWages;
         if (nonresidentAlien)
         {
             wages += NonresidentAlienAdded(tables.NonresidentAlienAdded, form2020, periodsPerYear);
@@ -54,8 +55,8 @@ public static class UsFederalWithholding
         return Round(afterCredits + w4.ExtraWithholding);
     }
 
-    /// <summary>Flat-rate withholding on a supplemental payment, at the high rate on the part past the year's threshold.</summary>
-    public static decimal Supplemental(UsFederalRates rates, decimal supplemental, decimal supplementalBeforeThisYear)
+    /// <summary>Flat-rate withholding on a supplemental payment, at the high rate on the part past the year's threshold; an exempt employee owes only the high-rate part.</summary>
+    public static decimal Supplemental(UsFederalRates rates, decimal supplemental, decimal supplementalBeforeThisYear, bool exemptFromWithholding = false)
     {
         if (supplemental <= 0m)
         {
@@ -66,7 +67,7 @@ public static class UsFederalWithholding
         decimal atFlat = Math.Clamp(s.HighThreshold - Math.Max(0m, supplementalBeforeThisYear), 0m, supplemental);
         decimal atHigh = supplemental - atFlat;
 
-        return Round((atFlat * s.Rate) + (atHigh * s.HighRate));
+        return Round(((exemptFromWithholding ? 0m : atFlat) * s.Rate) + (atHigh * s.HighRate));
     }
 
     private static decimal NonresidentAlienAdded(UsNonresidentAlienAmounts amounts, bool form2020, int periodsPerYear)
