@@ -378,7 +378,8 @@ public static class UsFormFigures
     {
         ArgumentNullException.ThrowIfNull(data);
 
-        var federal = FederalFor(rates, year, new DateTime(year, quarter * 3, 1).AddMonths(1).AddDays(-1));
+        var quarterEnd = new DateTime(year, quarter * 3, 1).AddMonths(1).AddDays(-1);
+        var federal = FederalFor(rates, year, quarterEnd);
         var all = Pieces(data, year, rates);
         var pieces = all.Where(p => p.Quarter == quarter).ToList();
 
@@ -391,6 +392,8 @@ public static class UsFormFigures
         var line5c = Round(medicareWages * BothShares(federal.Medicare.Rate));
         var line5d = Round(additionalWages * federal.Medicare.AdditionalRate);
         var line6 = line3 + line5a + line5c + line5d;
+        var line7 = FractionsOfCents(pieces, socialSecurityWages, medicareWages, line5d, federal);
+        var line10 = line6 + line7;
 
         List<UsFormLine> lines =
         [
@@ -404,14 +407,24 @@ public static class UsFormFigures
             Form941Line("5d wages", additionalWages),
             Form941Line("5d", line5d),
             Form941Line("6", line6),
-            Form941Line("10", line6),
-            Form941Line("12", line6),
+            Form941Line("7", line7),
+            Form941Line("10", line10),
+            Form941Line("12", line10),
             Form941Line("13", Deposits(data, IrsAgencyId, year, quarter)),
         ];
 
-        // The Form 941 instructions have semiweekly depositors file Schedule B, and monthly depositors leave it off.
-        if (data.Settings.Company.UsPayroll?.IrsDepositSchedule == UsIrsDepositSchedule.Semiweekly)
+        // The Form 941 instructions have a semiweekly depositor for any part of the quarter file Schedule B, and a monthly one owing $2,500 or more fill in line 16.
+        if (SemiweeklyBy(data, year, quarterEnd, rates))
+        {
             lines.AddRange(Form941ScheduleB(data, year, quarter, rates));
+        }
+        else if (line10 >= DeMinimis(rates, year, quarterEnd))
+        {
+            var months = LiabilityBy(pieces, federal, p => (p.Date.Month - 1) % 3, 3);
+            for (var month = 0; month < 3; month++)
+                lines.Add(Form941Line($"16 month {month + 1}", months[month]));
+            lines.Add(Form941Line("16 total", months.Sum()));
+        }
 
         return lines;
     }
@@ -422,33 +435,16 @@ public static class UsFormFigures
         ArgumentNullException.ThrowIfNull(data);
 
         var federal = FederalFor(rates, year, new DateTime(year, quarter * 3, 1).AddMonths(1).AddDays(-1));
-        var all = Pieces(data, year, rates);
-        var pieces = all.Where(p => p.Quarter == quarter).ToList();
-        decimal Over(decimal wages) => Math.Max(0m, wages - federal.Medicare.AdditionalThreshold);
-
-        // Each day's liability is the quarter's liability through that day less the day before's, so the days add up to line 12 to the cent.
-        decimal Through(DateTime day)
-        {
-            var paid = pieces.Where(p => p.Date.Date <= day).ToList();
-            var additional = all.GroupBy(p => p.EmployeeId).Sum(employee =>
-            {
-                var before = employee.Where(p => p.Quarter < quarter).Sum(p => p.Wages(Medicare));
-                return Over(before + employee.Where(p => p.Quarter == quarter && p.Date.Date <= day).Sum(p => p.Wages(Medicare))) - Over(before);
-            });
-
-            return paid.Sum(p => p.Withheld(Federal))
-                   + Round(paid.Sum(p => p.Wages(SocialSecurity)) * BothShares(federal.SocialSecurity.Rate))
-                   + Round(paid.Sum(p => p.Wages(Medicare)) * BothShares(federal.Medicare.Rate))
-                   + Round(additional * federal.Medicare.AdditionalRate);
-        }
+        var pieces = Pieces(data, year, rates).Where(p => p.Quarter == quarter).ToList();
 
         var lines = new List<UsFormLine>();
         var months = new decimal[3];
         var total = 0m;
 
+        // Each day's liability is the quarter's liability through that day less the day before's, so the days add up to line 12 to the cent.
         foreach (var day in pieces.Select(p => p.Date.Date).Distinct().Order())
         {
-            var through = Through(day);
+            var through = IrsLiability(pieces.Where(p => p.Date.Date <= day).ToList(), federal);
             var liability = through - total;
             total = through;
             months[(day.Month - 1) % 3] += liability;
@@ -484,8 +480,11 @@ public static class UsFormFigures
         var line4d = Round(additionalWages * federal.Medicare.AdditionalRate);
         var line4e = line4a + line4c + line4d;
         var line5 = line2 + line4e;
+        var line6 = FractionsOfCents(pieces, socialSecurityWages, medicareWages, line4d, federal);
+        var line7 = line5 + line6;
+        var yearEnd = new DateTime(year, 12, 31);
 
-        return
+        List<UsFormLine> lines =
         [
             Form944Line("1", pieces.Sum(p => p.IncomeWages)),
             Form944Line("2", line2),
@@ -497,10 +496,22 @@ public static class UsFormFigures
             Form944Line("4d", line4d),
             Form944Line("4e", line4e),
             Form944Line("5", line5),
-            Form944Line("7", line5),
-            Form944Line("9", line5),
+            Form944Line("6", line6),
+            Form944Line("7", line7),
+            Form944Line("9", line7),
             Form944Line("10", Deposits(data, IrsAgencyId, year)),
         ];
+
+        // The Form 944 instructions ask a monthly depositor owing $2,500 or more for each month's liability; a semiweekly one files Form 945-A instead.
+        if (line7 >= DeMinimis(rates, year, yearEnd) && !SemiweeklyBy(data, year, yearEnd, rates))
+        {
+            var months = LiabilityBy(pieces, federal, p => p.Date.Month - 1, 12);
+            for (var month = 0; month < 12; month++)
+                lines.Add(Form944Line($"13{(char)('a' + month)}", months[month]));
+            lines.Add(Form944Line("13m", months.Sum()));
+        }
+
+        return lines;
     }
 
     /// <summary>The Form 940 worksheet for the year.</summary>
@@ -520,8 +531,9 @@ public static class UsFormFigures
         var line8 = Round(line7 * (futa.GrossRate - futa.MaxCredit));
         var scheduleA = ScheduleA(pieces, federal);
         var line11 = scheduleA.Where(l => !l.Line.EndsWith(WagesSuffix, StringComparison.Ordinal)).Sum(l => l.Amount);
+        var line12 = line8 + line11;
 
-        return
+        List<UsFormLine> lines =
         [
             Form940Line("3", line3),
             Form940Line("4", line4),
@@ -530,10 +542,91 @@ public static class UsFormFigures
             Form940Line("7", line7),
             Form940Line("8", line8),
             Form940Line("11", line11),
-            Form940Line("12", line8 + line11),
-            .. scheduleA,
+            Form940Line("12", line12),
         ];
+
+        // The Form 940 instructions fill in Part 5 only when line 12 is more than $500, with the fourth quarter taking what the first three leave of line 12.
+        if (line12 > futa.DepositThreshold)
+        {
+            var quarters = new decimal[4];
+            foreach (var employee in pieces.GroupBy(p => p.EmployeeId))
+            {
+                var left = futa.WageBase;
+                foreach (var piece in employee.Where(p => p.FutaSubject > 0m).OrderBy(p => p.Date))
+                {
+                    var taxable = Math.Min(piece.FutaSubject, left);
+                    left -= taxable;
+                    quarters[piece.Quarter - 1] += taxable;
+                }
+            }
+
+            var first = quarters.Take(3).Select(wages => Round(wages * (futa.GrossRate - futa.MaxCredit))).ToList();
+            lines.Add(Form940Line("16a", first[0]));
+            lines.Add(Form940Line("16b", first[1]));
+            lines.Add(Form940Line("16c", first[2]));
+            lines.Add(Form940Line("16d", line12 - first.Sum()));
+            lines.Add(Form940Line("17", line12));
+        }
+
+        lines.AddRange(scheduleA);
+        return lines;
     }
+
+    /// <summary>The IRS liability on <paramref name="pieces"/>: income tax and the employee's Social Security and Medicare as withheld, and the employer's share as Form 941 line 5 figures it, so it equals line 12.</summary>
+    private static decimal IrsLiability(IReadOnlyCollection<Piece> pieces, UsFederalRates federal)
+    {
+        var socialSecurityWages = pieces.Sum(p => p.Wages(SocialSecurity));
+        var medicareWages = pieces.Sum(p => p.Wages(Medicare));
+
+        return pieces.Sum(p => p.Withheld(Federal) + p.Withheld(SocialSecurity) + p.Withheld(Medicare))
+               + Round(socialSecurityWages * BothShares(federal.SocialSecurity.Rate)) - Round(socialSecurityWages * federal.SocialSecurity.Rate)
+               + Round(medicareWages * BothShares(federal.Medicare.Rate)) - Round(medicareWages * federal.Medicare.Rate);
+    }
+
+    /// <summary>Each period's IRS liability, as the liability through its end less the liability before it, so the periods add up to the return's total to the cent.</summary>
+    private static decimal[] LiabilityBy(List<Piece> pieces, UsFederalRates federal, Func<Piece, int> periodOf, int periods)
+    {
+        var liabilities = new decimal[periods];
+        var before = 0m;
+        for (var period = 0; period < periods; period++)
+        {
+            var through = IrsLiability(pieces.Where(p => periodOf(p) <= period).ToList(), federal);
+            liabilities[period] = through - before;
+            before = through;
+        }
+
+        return liabilities;
+    }
+
+    /// <summary>Pub. 15 section 13's fractions-of-cents adjustment: the Social Security and Medicare withheld from employees less the employee share of the return's line 5 (941) or line 4 (944).</summary>
+    private static decimal FractionsOfCents(List<Piece> pieces, decimal socialSecurityWages, decimal medicareWages, decimal additionalMedicare,
+        UsFederalRates federal) =>
+        pieces.Sum(p => p.Withheld(SocialSecurity) + p.Withheld(Medicare))
+        - (Round(socialSecurityWages * federal.SocialSecurity.Rate) + Round(medicareWages * federal.Medicare.Rate) + additionalMedicare);
+
+    /// <summary>Whether the employer deposits semiweekly by the end of a return's period: by setup, or because the $100,000 next-day rule applied since the start of the year before.</summary>
+    private static bool SemiweeklyBy(CompanyData data, int year, DateTime periodEnd, UsPayrollRateService? rates)
+    {
+        var setup = data.Settings.Company.UsPayroll;
+        if (setup?.IrsDepositSchedule == UsIrsDepositSchedule.Semiweekly)
+            return true;
+
+        var service = rates ?? UsPayrollRateService.Shared;
+        var liabilities = data.PayRuns
+            .Where(r => Counts(r) && r.PayDate.Year >= year - 1 && r.PayDate.Date <= periodEnd)
+            .SelectMany(r => r.Lines
+                .Where(l => l.Us != null)
+                .SelectMany(l => l.Us!.Taxes)
+                .Where(t => t.AgencyId == IrsAgencyId && t.Code != Futa)
+                .Select(t => new UsIrsLiability(r.PayDate, t.Employee + t.Employer)));
+
+        return UsDueDates.Irs(liabilities, UsIrsDepositSchedule.Monthly, setup?.FilesForm944 == true,
+                day => EditionFor(service, day.Year, day)?.Federal.Deposits ?? new UsDepositRules(), [], periodEnd)
+            .Values.Any(d => d.NextDay);
+    }
+
+    private static decimal DeMinimis(UsPayrollRateService? rates, int year, DateTime periodEnd) =>
+        EditionFor(rates, year, periodEnd)?.Federal.Deposits.QuarterlyDeMinimis ?? 0m;
 
     /// <summary>Schedule A (Form 940) when wages were paid in more than one state or a credit reduction state: each state's credit reduction keyed "A OH", and a reduction state's FUTA wages keyed "A CA wages".</summary>
     private static List<UsFormLine> ScheduleA(List<Piece> pieces, UsFederalRates federal)
@@ -1055,9 +1148,14 @@ public static class UsFormFigures
         "5d wages" => "Wages subject to Additional Medicare Tax withholding",
         "5d" => "Additional Medicare Tax",
         "6" => "Total taxes before adjustments",
+        "7" => "Current quarter's adjustment for fractions of cents",
         "10" => "Total taxes after adjustments",
         "12" => "Total taxes after adjustments and nonrefundable credits",
         "13" => "Total deposits for this quarter",
+        "16 month 1" => "Tax liability: Month 1",
+        "16 month 2" => "Tax liability: Month 2",
+        "16 month 3" => "Tax liability: Month 3",
+        "16 total" => "Total liability for quarter",
         _ => line,
     };
 
@@ -1073,9 +1171,23 @@ public static class UsFormFigures
         "4d" => "Additional Medicare Tax",
         "4e" => "Total social security and Medicare taxes",
         "5" => "Total taxes before adjustments",
+        "6" => "Current year's adjustments for fractions of cents",
         "7" => "Total taxes after adjustments",
         "9" => "Total taxes after adjustments and nonrefundable credits",
         "10" => "Total deposits for this year",
+        "13a" => "Tax liability: January",
+        "13b" => "Tax liability: February",
+        "13c" => "Tax liability: March",
+        "13d" => "Tax liability: April",
+        "13e" => "Tax liability: May",
+        "13f" => "Tax liability: June",
+        "13g" => "Tax liability: July",
+        "13h" => "Tax liability: August",
+        "13i" => "Tax liability: September",
+        "13j" => "Tax liability: October",
+        "13k" => "Tax liability: November",
+        "13l" => "Tax liability: December",
+        "13m" => "Total liability for year",
         _ => line,
     };
 
@@ -1089,6 +1201,11 @@ public static class UsFormFigures
         "8" => "FUTA tax before adjustments",
         "11" => "Credit reduction from Schedule A",
         "12" => "Total FUTA tax after adjustments",
+        "16a" => "FUTA tax liability: 1st quarter (January 1 to March 31)",
+        "16b" => "FUTA tax liability: 2nd quarter (April 1 to June 30)",
+        "16c" => "FUTA tax liability: 3rd quarter (July 1 to September 30)",
+        "16d" => "FUTA tax liability: 4th quarter (October 1 to December 31)",
+        "17" => "Total tax liability for the year",
         _ => line,
     };
 
