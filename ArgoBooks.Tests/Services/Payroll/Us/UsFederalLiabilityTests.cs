@@ -154,6 +154,58 @@ public class UsFederalLiabilityTests
     }
 
     [Fact]
+    public void ASemiweeklyForm944FilerGetsForm945AInsteadOfLine13()
+    {
+        var data = Empty();
+        data.Settings.Company.UsPayroll!.FilesForm944 = true;
+        data.PayRuns.Add(Big("PR-001", new DateTime(Year, 5, 15)));
+        data.PayRuns.Add(Efw2TestCompany.Run("PR-002", new DateTime(Year, 7, 17),
+            Efw2TestCompany.Line("EMP-001", "Casey R Jones", 300_000m, [Efw2TestCompany.Tax("federal", 300_000m, 100_000m)], [])));
+        data.PayRuns.Add(Big("PR-003", new DateTime(Year, 8, 14)));
+
+        var lines = UsFormFigures.Form944(data, Year, Efw2TestCompany.Rates);
+
+        // The Form 944 instructions: a semiweekly schedule depositor completes Form 945-A instead of line 13, and its line M must equal line 9.
+        Assert.Equal(3_030m, Line(lines, "945-A 2026-05-15"));
+        Assert.Equal(100_000m, Line(lines, "945-A 2026-07-17"));
+        Assert.Equal(3_030m, Line(lines, "945-A month 5"));
+        Assert.Equal(100_000m, Line(lines, "945-A month 7"));
+        Assert.Equal(3_030m, Line(lines, "945-A month 8"));
+        Assert.Equal(0m, Line(lines, "945-A month 1"));
+        Assert.Equal(Line(lines, "9"), Line(lines, "945-A total"));
+        Assert.DoesNotContain(lines, l => l.Line.StartsWith("13", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Line7BeyondWhatRoundingExplainsIsFlaggedForChecking()
+    {
+        var data = Empty();
+        data.PayRuns.Add(Rounded("PR-001", new DateTime(Year, 8, 14)));
+        var rounded = Line(UsFormFigures.Form941(data, Year, 3, Efw2TestCompany.Rates), "7");
+
+        Assert.False(UsFormFigures.FractionsOfCentsLookOff(data, Year, 3, rounded, Efw2TestCompany.Rates));
+
+        // Earlier this year Social Security typed as 62.00 instead of 620.00 on $10,000 of wages.
+        data.Employees.Single(e => e.Id == "EMP-002").EarlierThisYear = new EarlierThisYear
+        {
+            Year = Year,
+            PaidThrough = new DateTime(Year, 7, 31),
+            GrossPay = 10_000m,
+            UsTaxes =
+            [
+                new UsTaxAmount { Code = "social-security", TaxableWages = 10_000m, Withheld = 62m },
+                new UsTaxAmount { Code = "medicare", TaxableWages = 10_000m, Withheld = 145m },
+            ],
+        };
+        var mistyped = Line(UsFormFigures.Form941(data, Year, 3, Efw2TestCompany.Rates), "7");
+
+        Assert.Equal(-557.99m, mistyped);
+        Assert.True(UsFormFigures.FractionsOfCentsLookOff(data, Year, 3, mistyped, Efw2TestCompany.Rates));
+        Assert.True(UsFormFigures.FractionsOfCentsLookOff(data, Year, null,
+            Line(UsFormFigures.Form944(data, Year, Efw2TestCompany.Rates), "6"), Efw2TestCompany.Rates));
+    }
+
+    [Fact]
     public void Form940Part5GivesEachQuartersFutaLiabilityWithTheCreditReductionInTheFourth()
     {
         PayRunLine California(string id, decimal wages) =>

@@ -63,6 +63,7 @@ public static class UsFormFigures
     private const string ScheduleAPrefix = "A ";
     private const string ScheduleBPrefix = "B ";
     private const string ScheduleBDate = "yyyy-MM-dd";
+    private const string Form945APrefix = "945-A ";
     private const string WagesSuffix = " wages";
 
     /// <summary>Pay counted on a form: one pay run line, or an employee's "Earlier this year" amounts.</summary>
@@ -498,6 +499,39 @@ public static class UsFormFigures
         return lines;
     }
 
+    /// <summary>Whether the fractions-of-cents line (941 line 7, 944 line 6) is more than rounding each pay to the cent explains, which points to a mistyped amount.</summary>
+    public static bool FractionsOfCentsLookOff(CompanyData data, int year, int? quarter, decimal adjustment, UsPayrollRateService? rates = null)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        // Each pay rounds Social Security and Medicare to the cent, and an Earlier this year total can hold a pay a week since January.
+        var pays = Pieces(data, year, rates)
+            .Where(p => quarter == null || p.Quarter == quarter)
+            .Sum(p => p.Run != null ? 1 : p.Date.DayOfYear / 7 + 1);
+        return Math.Abs(adjustment) > 0.01m * pays + 0.02m;
+    }
+
+    /// <summary>Form 945-A for a semiweekly Form 944 filer: the tax liability of each day wages were paid, keyed "945-A 2026-08-14", each month's total, and the year's, which equals line 9.</summary>
+    private static IEnumerable<UsFormLine> Form945A(List<Piece> pieces, UsFederalRates federal)
+    {
+        var months = new decimal[12];
+        var total = 0m;
+
+        foreach (var day in pieces.Select(p => p.Date.Date).Distinct().Order())
+        {
+            var through = IrsLiability(pieces.Where(p => p.Date.Date <= day).ToList(), federal);
+            var liability = through - total;
+            total = through;
+            months[day.Month - 1] += liability;
+            yield return new UsFormLine($"{Form945APrefix}{day.ToString(ScheduleBDate, CultureInfo.InvariantCulture)}", "Tax liability for the day", liability);
+        }
+
+        for (var month = 1; month <= 12; month++)
+            yield return new UsFormLine($"{Form945APrefix}month {month}", "Tax liability for the month", months[month - 1]);
+
+        yield return new UsFormLine($"{Form945APrefix}total", "Total liability for the year", total);
+    }
+
     /// <summary>Whether a Form 941 line is a head count rather than an amount of money.</summary>
     public static bool IsCount(UsFormLine line) => line.Line == "1";
 
@@ -542,8 +576,12 @@ public static class UsFormFigures
             Form944Line("10", Deposits(data, IrsAgencyId, year)),
         ];
 
-        // The Form 944 instructions ask a monthly depositor owing $2,500 or more for each month's liability; a semiweekly one files Form 945-A instead.
-        if (line7 >= DeMinimis(rates, year, yearEnd) && !SemiweeklyBy(data, year, yearEnd, rates))
+        // The Form 944 instructions have a semiweekly depositor complete Form 945-A, and a monthly one owing $2,500 or more give each month's liability on line 13.
+        if (SemiweeklyBy(data, year, yearEnd, rates))
+        {
+            lines.AddRange(Form945A(pieces, federal));
+        }
+        else if (line7 >= DeMinimis(rates, year, yearEnd))
         {
             var months = LiabilityBy(pieces, federal, p => p.Date.Month - 1, 12);
             for (var month = 0; month < 12; month++)

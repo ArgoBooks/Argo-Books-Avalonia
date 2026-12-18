@@ -42,7 +42,7 @@ public sealed class UsFormBlock
 {
     public UsFormBlock(string title, UsFormKind kind, int year, int? quarter, string? jurisdiction,
         IReadOnlyList<UsFormLine> lines, bool showsLines, CompanyData data, Action<UsFormBlock> markFiled,
-        UsPayrollRateService? rates = null)
+        UsPayrollRateService? rates = null, string note = "")
     {
         _employees = data.Employees;
         Title = title;
@@ -52,6 +52,7 @@ public sealed class UsFormBlock
         Jurisdiction = jurisdiction;
         Lines = lines;
         ShowsLines = showsLines;
+        Note = note;
         Rows = lines.Select(l => new UsFormRow(NumberOf(l), LabelOf(l), AmountOf(l, l.Amount))).ToList();
 
         if (UsFormFigures.FindFiled(data, kind, year, quarter, jurisdiction) is { } filed)
@@ -90,6 +91,11 @@ public sealed class UsFormBlock
 
     public IReadOnlyList<UsChangedRow> Changes { get; } = [];
 
+    /// <summary>Something on the worksheet worth checking before filing, or empty.</summary>
+    public string Note { get; } = string.Empty;
+
+    public bool HasNote => Note.Length > 0;
+
     public bool HasChanges => Changes.Count > 0;
 
     public bool ShowsFiledText => IsFiled && !HasChanges;
@@ -101,6 +107,7 @@ public sealed class UsFormBlock
 
     private const string ScheduleAPrefix = "A ";
     private const string ScheduleBPrefix = "B ";
+    private const string Form945APrefix = "945-A ";
     private const string WagesSuffix = " wages";
     private const string ProgramPrefix = "program:";
     private const string Box13Prefix = "13 ";
@@ -120,6 +127,11 @@ public sealed class UsFormBlock
         if (Kind == UsFormKind.Form941 && line.Line.StartsWith(ScheduleBPrefix, StringComparison.Ordinal))
         {
             return ScheduleBLabel(line.Line[ScheduleBPrefix.Length..]);
+        }
+
+        if (Kind == UsFormKind.Form944 && line.Line.StartsWith(Form945APrefix, StringComparison.Ordinal))
+        {
+            return Form945ALabel(line.Line[Form945APrefix.Length..]);
         }
 
         if (Kind == UsFormKind.Form940 && line.Line.StartsWith(ScheduleAPrefix, StringComparison.Ordinal))
@@ -185,6 +197,24 @@ public sealed class UsFormBlock
 
         return DateTime.TryParseExact(key, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
             ? "Schedule B: tax liability for wages paid {0}".TranslateFormat(day.ToString("d MMMM yyyy"))
+            : key;
+    }
+
+    /// <summary>A Form 945-A line, keyed by its pay date, its month of the year, or "total".</summary>
+    private static string Form945ALabel(string key)
+    {
+        if (key == "total")
+        {
+            return "Form 945-A: total liability for the year".Translate();
+        }
+
+        if (key.StartsWith("month ", StringComparison.Ordinal) && int.TryParse(key["month ".Length..], out var month))
+        {
+            return "Form 945-A: tax liability for {0}".TranslateFormat(CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(month));
+        }
+
+        return DateTime.TryParseExact(key, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
+            ? "Form 945-A: tax liability for wages paid {0}".TranslateFormat(day.ToString("d MMMM yyyy"))
             : key;
     }
 
@@ -457,12 +487,20 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
         UpdateSsaProblems();
 
         FilesForm944 = data.Settings.Company.UsPayroll?.FilesForm944 == true;
-        Form941 = FilesForm944
-            ? null
-            : Block(data, "Form 941 worksheet".Translate(), UsFormKind.Form941, year, quarter, null, UsFormFigures.Form941(data, year, quarter, _rates));
-        Form944 = FilesForm944
-            ? Block(data, "Form 944 worksheet".Translate(), UsFormKind.Form944, year, null, null, UsFormFigures.Form944(data, year, _rates))
-            : null;
+        if (FilesForm944)
+        {
+            var form944 = UsFormFigures.Form944(data, year, _rates);
+            Form941 = null;
+            Form944 = Block(data, "Form 944 worksheet".Translate(), UsFormKind.Form944, year, null, null, form944,
+                note: FractionsOfCentsNote(data, year, null, form944, "6"));
+        }
+        else
+        {
+            var form941 = UsFormFigures.Form941(data, year, quarter, _rates);
+            Form941 = Block(data, "Form 941 worksheet".Translate(), UsFormKind.Form941, year, quarter, null, form941,
+                note: FractionsOfCentsNote(data, year, quarter, form941, "7"));
+            Form944 = null;
+        }
 
         var filed = data.UsFiledForms?.Where(f => f.Year == year && f.Jurisdiction is { Length: > 0 }).ToList() ?? [];
 
@@ -518,8 +556,15 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
     }
 
     private UsFormBlock Block(CompanyData data, string title, UsFormKind kind, int year, int? quarter, string? jurisdiction,
-        IReadOnlyList<UsFormLine> lines, bool showsLines = true) =>
-        new(title, kind, year, quarter, jurisdiction, lines, showsLines, data, MarkFiled, _rates);
+        IReadOnlyList<UsFormLine> lines, bool showsLines = true, string note = "") =>
+        new(title, kind, year, quarter, jurisdiction, lines, showsLines, data, MarkFiled, _rates, note);
+
+    /// <summary>A check note when the fractions-of-cents line is more than rounding explains, which usually means a mistyped amount.</summary>
+    private string FractionsOfCentsNote(CompanyData data, int year, int? quarter, IReadOnlyList<UsFormLine> lines, string line) =>
+        lines.FirstOrDefault(l => l.Line == line) is { } adjustment
+        && UsFormFigures.FractionsOfCentsLookOff(data, year, quarter, adjustment.Amount, _rates)
+            ? "Line {0} is more than rounding to the cent explains. Check the Social Security and Medicare withheld on pay runs and under Earlier this year.".TranslateFormat(line)
+            : string.Empty;
 
     private void MarkFiled(UsFormBlock block)
     {

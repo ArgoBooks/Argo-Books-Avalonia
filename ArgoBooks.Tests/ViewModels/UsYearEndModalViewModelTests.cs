@@ -113,4 +113,45 @@ public class UsYearEndModalViewModelTests : ModalViewModelTestBase
         var change = Assert.Single(window.W2Filing!.Changes);
         Assert.Equal(("Ticked", "Not ticked"), (change.Filed, change.Now));
     }
+
+    [Fact]
+    public void ASemiweeklyForm944FilerSeesForm945AWithItsDays()
+    {
+        Efw2TestCompany.Fill(Company);
+        Company.Settings.Company.UsPayroll!.FilesForm944 = true;
+        Company.PayRuns.Add(Efw2TestCompany.Run("PR-100", new DateTime(2026, 7, 17),
+            Efw2TestCompany.Line("EMP-001", "Casey R Jones", 300_000m, [Efw2TestCompany.Tax("federal", 300_000m, 100_000m)], [])));
+        var window = new UsYearEndModalViewModel(Efw2TestCompany.Rates);
+        window.Open();
+
+        var rows = window.Form944!.Rows;
+        Assert.Contains(rows, r => r.Number == "945-A" && r.Label == "Form 945-A: tax liability for wages paid 17 July 2026");
+        Assert.Contains(rows, r => r.Number == "945-A" && r.Label == "Form 945-A: tax liability for July");
+        Assert.Contains(rows, r => r.Number == "945-A" && r.Label == "Form 945-A: total liability for the year");
+    }
+
+    [Fact]
+    public void Line7BeyondRoundingShowsACheckNote()
+    {
+        Efw2TestCompany.Fill(Company);
+        var window = new UsYearEndModalViewModel(Efw2TestCompany.Rates);
+        window.Open();
+        Assert.Equal(string.Empty, window.Form941!.Note);
+
+        Company.Employees.Single(e => e.Id == "EMP-002").EarlierThisYear = new EarlierThisYear
+        {
+            Year = Efw2TestCompany.Year,
+            PaidThrough = Company.PayRuns.Max(r => r.PayDate),
+            GrossPay = 10_000m,
+            UsTaxes =
+            [
+                new UsTaxAmount { Code = "social-security", TaxableWages = 10_000m, Withheld = 62m },
+                new UsTaxAmount { Code = "medicare", TaxableWages = 10_000m, Withheld = 145m },
+            ],
+        };
+        window.Open();
+
+        Assert.True(window.Form941!.HasNote);
+        Assert.Contains("line 7", window.Form941.Note, StringComparison.OrdinalIgnoreCase);
+    }
 }

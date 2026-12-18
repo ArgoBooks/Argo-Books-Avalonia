@@ -31,6 +31,10 @@
                         </StackPanel>
                     </Grid>
 
+                    <TextBlock Text="{Binding Note}" FontSize="13" TextWrapping="Wrap"
+                               Foreground="{DynamicResource WarningBrush}"
+                               IsVisible="{Binding HasNote}" />
+
                     <ItemsControl ItemsSource="{Binding Rows}" IsVisible="{Binding ShowsLines}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="vm:UsFormRow">
