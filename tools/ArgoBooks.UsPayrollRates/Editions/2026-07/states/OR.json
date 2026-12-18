@@ -1,1 +1,222 @@
-{ "state": "OR", "name": "Oregon", "hasIncomeTax": true, "implemented": false }
+{
+  "state": "OR",
+  "name": "Oregon",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "usesFederalW4": false,
+  "withholdingAgency": {
+    "id": "state:OR",
+    "name": "Oregon Department of Revenue"
+  },
+  "unemploymentAgency": {
+    "id": "sui:OR",
+    "name": "Oregon Employment Department"
+  },
+  "newHire": {
+    "url": "https://www.doj.state.or.us/child-support/for-employers/report-new-hires/",
+    "days": 20
+  },
+  "deposits": [
+    {
+      "frequency": "Semiweekly",
+      "due": {
+        "rule": "semiweeklyFederal"
+      }
+    },
+    {
+      "frequency": "Monthly",
+      "due": {
+        "rule": "dayOfNextMonth",
+        "day": 15
+      }
+    },
+    {
+      "frequency": "Quarterly",
+      "due": {
+        "rule": "lastDayOfMonthAfterQuarter"
+      }
+    }
+  ],
+  "unemployment": {
+    "wageBase": 56700,
+    "newEmployerRate": 0.024,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": {
+      "rule": "lastDayOfMonthAfterQuarter"
+    }
+  },
+  "programs": [
+    {
+      "code": "paid-leave",
+      "name": "Paid Leave Oregon",
+      "agency": {
+        "id": "program:OR:paid-leave",
+        "name": "Paid Leave Oregon (Oregon Employment Department)"
+      },
+      "employeeRate": 0.006,
+      "employerRate": 0.004,
+      "wageBase": 184500,
+      "employerExemptUnder": 25
+    }
+  ],
+  "reciprocity": [],
+  "residentCredit": false,
+  "withholding": {
+    "creditPerAllowance": 263,
+    "standardDeductionSingle": 2910,
+    "standardDeductionMarried": 5820,
+    "federalTaxSubtractionMax": 8750,
+    "highWagesFrom": 50000,
+    "noAllowancesAboveSingle": 100000,
+    "noAllowancesAboveMarried": 200000,
+    "supplementalRate": 0.08,
+    "phaseOutSingle": [
+      {
+        "over": 50000,
+        "cap": 8750
+      },
+      {
+        "over": 125000,
+        "cap": 7000
+      },
+      {
+        "over": 130000,
+        "cap": 5250
+      },
+      {
+        "over": 135000,
+        "cap": 3500
+      },
+      {
+        "over": 140000,
+        "cap": 1750
+      },
+      {
+        "over": 145000,
+        "cap": 0
+      }
+    ],
+    "phaseOutMarried": [
+      {
+        "over": 50000,
+        "cap": 8750
+      },
+      {
+        "over": 250000,
+        "cap": 7000
+      },
+      {
+        "over": 260000,
+        "cap": 5250
+      },
+      {
+        "over": 270000,
+        "cap": 3500
+      },
+      {
+        "over": 280000,
+        "cap": 1750
+      },
+      {
+        "over": 290000,
+        "cap": 0
+      }
+    ],
+    "singleLower": [
+      {
+        "over": 0,
+        "plus": 263,
+        "rate": 0.0475
+      },
+      {
+        "over": 4550,
+        "plus": 479,
+        "rate": 0.0675
+      },
+      {
+        "over": 11400,
+        "plus": 941,
+        "rate": 0.0875
+      }
+    ],
+    "marriedLower": [
+      {
+        "over": 0,
+        "plus": 263,
+        "rate": 0.0475
+      },
+      {
+        "over": 9100,
+        "plus": 695,
+        "rate": 0.0675
+      },
+      {
+        "over": 22800,
+        "plus": 1620,
+        "rate": 0.0875
+      }
+    ],
+    "singleHigher": [
+      {
+        "over": 11400,
+        "plus": 678,
+        "rate": 0.0875
+      },
+      {
+        "over": 125000,
+        "plus": 10618,
+        "rate": 0.099
+      }
+    ],
+    "marriedHigher": [
+      {
+        "over": 22800,
+        "plus": 1357,
+        "rate": 0.0875
+      },
+      {
+        "over": 250000,
+        "plus": 21237,
+        "rate": 0.099
+      }
+    ]
+  },
+  "sources": [
+    {
+      "title": "Oregon Withholding Tax Formulas, 150-206-436",
+      "edition": "Rev. 12-31-25, effective January 1, 2026",
+      "url": "https://www.oregon.gov/dor/forms/FormsPubs/withholding-tax-formulas_206-436_2026.pdf"
+    },
+    {
+      "title": "Oregon Withholding Tax Tables, 150-206-430",
+      "edition": "Rev. 12-18-25",
+      "url": "https://www.oregon.gov/dor/forms/FormsPubs/withholding-tax-tables_206-430_2026.pdf"
+    },
+    {
+      "title": "Form OR-W-4, Oregon Withholding Statement and Exemption Certificate",
+      "edition": "2026, Rev. 07-28-25",
+      "url": "https://www.oregon.gov/dor/forms/FormsPubs/form-or-w-4_101-402_2026.pdf"
+    },
+    {
+      "title": "Oregon Combined Payroll Tax Report 2026, 211-155",
+      "edition": "2026",
+      "url": "https://www.oregon.gov/dor/forms/FormsPubs/combined-payroll_211-155-2_2026.pdf"
+    },
+    {
+      "title": "Oregon Employment Department: Current Tax and Contribution Rates",
+      "edition": "2026 and 2027 rates",
+      "url": "https://www.oregon.gov/employ/businesses/pages/current-tax-rate.aspx"
+    },
+    {
+      "title": "Paid Leave Oregon: Contributions calculator",
+      "edition": "2026",
+      "url": "https://paidleave.oregon.gov/employers/contributions-calculator.html"
+    },
+    {
+      "title": "Oregon DOJ Child Support: Report New Hires",
+      "edition": "current",
+      "url": "https://www.doj.state.or.us/child-support/for-employers/report-new-hires/"
+    }
+  ]
+}
