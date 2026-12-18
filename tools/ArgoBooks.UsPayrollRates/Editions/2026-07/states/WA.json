@@ -1,1 +1,44 @@
-{ "state": "WA", "name": "Washington", "hasIncomeTax": false, "implemented": false }
+{
+  "state": "WA",
+  "name": "Washington",
+  "hasIncomeTax": false,
+  "implemented": true,
+  "unemploymentAgency": { "id": "sui:WA", "name": "Washington Employment Security Department" },
+  "newHire": { "url": "https://www.dshs.wa.gov/esa/division-child-support/new-hire-reporting", "days": 20 },
+  "deposits": [
+    { "frequency": "Quarterly", "due": { "rule": "lastDayOfMonthAfterQuarter" } }
+  ],
+  "unemployment": {
+    "wageBase": 78200,
+    "newEmployerRate": 0.015295,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": { "rule": "lastDayOfMonthAfterQuarter" }
+  },
+  "programs": [
+    {
+      "code": "PFML",
+      "name": "Washington Paid Family and Medical Leave",
+      "agency": { "id": "state:WA", "name": "Washington Employment Security Department" },
+      "employeeRate": 0.00807159,
+      "employerRate": 0.00322841,
+      "wageBase": 184500,
+      "employerExemptUnder": 50
+    },
+    {
+      "code": "WACARES",
+      "name": "Washington Cares Fund",
+      "agency": { "id": "state:WA", "name": "Washington Employment Security Department" },
+      "employeeRate": 0.0058,
+      "employerRate": 0
+    }
+  ],
+  "sources": [
+    { "title": "Washington Paid Leave, 2026 paycheck insert (1.13% up to the Social Security cap of $184,500)", "edition": "2026-12", "url": "https://paidleave.wa.gov/app/uploads/2025/12/Paycheck-insert-2026-1.pdf" },
+    { "title": "Washington Paid Leave, Estimate your Paid Leave payments (2026: employee 71.43%, employer 28.57%, employers under 50 exempt from the employer share)", "edition": "2026", "url": "https://paidleave.wa.gov/estimate-your-paid-leave-payments/" },
+    { "title": "Washington ESD, How we determine tax rates (2026 taxable wage base $78,200, new employer rate 115% of industry average, FUTA 0.6% on $7,000)", "edition": "2026", "url": "https://esd.wa.gov/employer-requirements/unemployment-taxes/how-we-determine-tax-rates" },
+    { "title": "Washington ESD, Reporting new and rehired employees (20 days)", "edition": "2026", "url": "https://esd.wa.gov/employer-requirements/reporting-new-and-rehired-employees" },
+    { "title": "Washington Paid Leave, Employer roles and responsibilities (WA Cares 0.58%, no cap; Paid Leave premium split)", "edition": "2026", "url": "https://paidleave.wa.gov/employer-roles-responsibilities/" },
+    { "title": "Washington ESD, Employer Tax Handbook (quarterly reports due the last day of the month after the quarter)", "edition": "2026-04-24", "url": "https://esd.wa.gov/media/pdf/4583/employertaxhandbook-260424pdf/download?inline=" }
+  ]
+}
