@@ -729,7 +729,7 @@ public static class UsFormFigures
             foreach (var amount in earlier.UsTaxes.Where(t => t.Code != Futa))
             {
                 // A row left at zero was not filled in, so it says nothing about that tax.
-                if (amount.TaxableWages != 0m || amount.Withheld != 0m)
+                if (amount.TaxableWages != 0m || amount.Withheld != 0m || amount.Employer != 0m)
                     amounts.Add(amount);
                 else if (amount.Code.StartsWith(UnemploymentPrefix, StringComparison.Ordinal) && unemploymentWages != 0m)
                     amounts.Add(new UsTaxAmount { Code = amount.Code, TaxableWages = unemploymentWages });
@@ -746,9 +746,11 @@ public static class UsFormFigures
                 .Select(d => new UsDeductionLine { Kind = d.Kind, Amount = d.Amount })
                 .ToList();
 
+            // A piece holds time-and-a-half pay, of which box 12 TT takes a third, so the typed premium is tripled.
             pieces.Add(new Piece(employee.Id, employee.Name, earlier.PaidThrough, earlier.GrossPay,
                 amounts.Select(a => EarlierTax(a, areas)).ToList(), deductions,
-                0m, 0m, null, futaWages, UnemploymentState(earlier.UsTaxes.Select(t => t.Code), employee.Province)));
+                earlier.EmployerHsa, earlier.QualifiedOvertime * 3m, null, futaWages,
+                UnemploymentState(earlier.UsTaxes.Select(t => t.Code), employee.Province)));
         }
 
         return pieces;
@@ -791,7 +793,7 @@ public static class UsFormFigures
             AgencyName = area?.CollectorName ?? string.Empty,
             TaxableWages = amount.TaxableWages,
             Employee = employerPays ? 0m : amount.Withheld,
-            Employer = employerPays ? amount.Withheld : 0m,
+            Employer = employerPays ? amount.Withheld : amount.Employer,
         };
     }
 

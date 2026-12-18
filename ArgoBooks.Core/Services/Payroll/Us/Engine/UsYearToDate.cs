@@ -84,10 +84,12 @@ public class UsYearToDate
         if (employee.EarlierThisYear is { } earlier && earlier.Year == year)
         {
             gross += earlier.GrossPay;
+            employerHsa += earlier.EmployerHsa;
             foreach (UsTaxAmount amount in earlier.UsTaxes)
             {
                 Add(wages, amount.Code, amount.TaxableWages);
                 Add(EmployerPays(amount.Code) ? employerTax : employeeTax, amount.Code, amount.Withheld);
+                Add(employerTax, amount.Code, amount.Employer);
             }
 
             // The form takes no bonus split, so its federal tax counts as withheld from regular wages.

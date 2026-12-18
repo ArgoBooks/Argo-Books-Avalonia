@@ -44,6 +44,14 @@ public class EarlierThisYear
     [JsonPropertyName("usDeductions")]
     public List<UsDeductionAmount> UsDeductions { get; set; } = [];
 
+    /// <summary>What the employer paid into the employee's HSA, which counts toward the HSA limit and W-2 box 12 W.</summary>
+    [JsonPropertyName("usEmployerHsa")]
+    public decimal EmployerHsa { get; set; }
+
+    /// <summary>The qualified overtime premium, the half of time and a half, for W-2 box 12 TT.</summary>
+    [JsonPropertyName("usQualifiedOvertime")]
+    public decimal QualifiedOvertime { get; set; }
+
     /// <summary>A copy that shares nothing, so an undo snapshot cannot change when the form does.</summary>
     public EarlierThisYear Clone() => new()
     {
@@ -58,8 +66,11 @@ public class EarlierThisYear
         Qpip = Qpip,
         FederalTax = FederalTax,
         ProvincialTax = ProvincialTax,
-        UsTaxes = UsTaxes.Select(t => new UsTaxAmount { Code = t.Code, TaxableWages = t.TaxableWages, Withheld = t.Withheld }).ToList(),
+        UsTaxes = UsTaxes.Select(t => new UsTaxAmount { Code = t.Code, TaxableWages = t.TaxableWages, Withheld = t.Withheld, Employer = t.Employer })
+            .ToList(),
         UsDeductions = UsDeductions.Select(d => new UsDeductionAmount { Kind = d.Kind, Amount = d.Amount }).ToList(),
+        EmployerHsa = EmployerHsa,
+        QualifiedOvertime = QualifiedOvertime,
     };
 }
 
@@ -72,8 +83,13 @@ public class UsTaxAmount
     [JsonPropertyName("taxableWages")]
     public decimal TaxableWages { get; set; }
 
+    /// <summary>The employee's tax, except for FUTA and state unemployment, where it is the employer's.</summary>
     [JsonPropertyName("withheld")]
     public decimal Withheld { get; set; }
+
+    /// <summary>The employer's share of a tax both sides pay, such as a state program.</summary>
+    [JsonPropertyName("employer")]
+    public decimal Employer { get; set; }
 }
 
 /// <summary>One US deduction's year-to-date amount.</summary>
