@@ -216,6 +216,142 @@ public class QuickBooksReportImportTests
     }
 
     [Fact]
+    public void ADesktopOpenInvoicesReport_NamesTheCustomerAndJobFromTheirOwnColumns()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "argo-open-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        var path = Path.Combine(folder, "Open Invoices.xlsx");
+        using (var book = new XLWorkbook())
+        {
+            var sheet = book.AddWorksheet("Sheet1");
+            object?[][] rows =
+            [
+                [null, null, "Type", null, "Date", null, "Num", null, "Open Balance"],
+                ["Abercrombie, Kristy"],
+                [null, "Family Room"],
+                [null, null, "Invoice", null, "12/15/2009", null, "1001", null, 239.0],
+                [null, "Total Family Room", null, null, null, null, null, null, 239.0],
+                ["Total Abercrombie, Kristy", null, null, null, null, null, null, null, 239.0],
+                ["Allard, Robert"],
+                [null, null, "Invoice", null, "12/20/2009", null, "1002", null, 100.0],
+                ["Total Allard, Robert", null, null, null, null, null, null, null, 100.0],
+                ["TOTAL", null, null, null, null, null, null, null, 339.0],
+            ];
+            for (var r = 0; r < rows.Length; r++)
+                for (var c = 0; c < rows[r].Length; c++)
+                    if (rows[r][c] is { } value)
+                        sheet.Cell(r + 1, c + 1).Value = value is double d ? d : value.ToString();
+            book.SaveAs(path);
+        }
+
+        try
+        {
+            var written = QuickBooksReportFlattener.FlattenOpenInvoices(path, Path.Combine(folder, "out"));
+
+            Assert.NotNull(written);
+            using var result = new XLWorkbook(written);
+            var table = result.Worksheets.First();
+            Assert.Equal(["Customer", "Type", "Date", "Num", "Open Balance"], Enumerable.Range(1, 5).Select(c => table.Cell(1, c).GetString()));
+            Assert.Equal(["Abercrombie, Kristy:Family Room", "Allard, Robert"], Enumerable.Range(2, 2).Select(r => table.Cell(r, 1).GetString()));
+            Assert.Equal(["1001", "1002"], Enumerable.Range(2, 2).Select(r => table.Cell(r, 4).GetString()));
+            Assert.True(table.Cell(4, 1).IsEmpty());
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ADesktopJobWithNoTotalRow_IsClosedByItsCustomersTotal()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "argo-open-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        var path = Path.Combine(folder, "Open Invoices.xlsx");
+        using (var book = new XLWorkbook())
+        {
+            var sheet = book.AddWorksheet("Sheet1");
+            object?[][] rows =
+            [
+                [null, null, "Type", "Num", "Open Balance"],
+                ["Abercrombie, Kristy"],
+                [null, "Family Room"],
+                [null, null, "Invoice", "1001", 239.0],
+                ["Total Abercrombie, Kristy", null, null, null, 239.0],
+                ["Allard, Robert"],
+                [null, null, "Invoice", "1002", 100.0],
+                ["Total Allard, Robert", null, null, null, 100.0],
+            ];
+            for (var r = 0; r < rows.Length; r++)
+                for (var c = 0; c < rows[r].Length; c++)
+                    if (rows[r][c] is { } value)
+                        sheet.Cell(r + 1, c + 1).Value = value is double d ? d : value.ToString();
+            book.SaveAs(path);
+        }
+
+        try
+        {
+            var written = QuickBooksReportFlattener.FlattenOpenInvoices(path, Path.Combine(folder, "out"));
+
+            Assert.NotNull(written);
+            using var result = new XLWorkbook(written);
+            Assert.Equal("Allard, Robert", result.Worksheets.First().Cell(3, 1).GetString());
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void QuickBooksCompanyAndIifFiles_AreExplainedRatherThanAdded()
+    {
+        var vm = new QuickBooksImportModalViewModel();
+
+        vm.AddFiles([@"C:\Books\Company.QBW", @"C:\Books\lists.iif"]);
+
+        Assert.Empty(vm.Files);
+        Assert.Contains("Company.QBW", vm.Notice);
+        Assert.Contains("lists.iif", vm.Notice);
+
+        vm.AddFiles([@"C:\Books\Open Invoices.xlsx"]);
+
+        Assert.Single(vm.Files);
+        Assert.Null(vm.Notice);
+    }
+
+    [Fact]
+    public void AnOpenInvoicesReportSavedAsCsv_IsFlattenedIntoAWorkbook()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "argo-open-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        var path = Path.Combine(folder, "Open Invoices.csv");
+        File.WriteAllText(path,
+            ",,Type,Date,Num,Open Balance\n" +
+            "Abercrombie Kristy,,,,,\n" +
+            ",,Invoice,12/15/2009,00101,\"1,239.00\"\n" +
+            "Total Abercrombie Kristy,,,,,\"1,239.00\"\n" +
+            "TOTAL,,,,,\"1,239.00\"\n");
+
+        try
+        {
+            var written = QuickBooksReportFlattener.FlattenOpenInvoices(path, Path.Combine(folder, "out"));
+
+            Assert.NotNull(written);
+            Assert.EndsWith(".xlsx", written);
+            using var result = new XLWorkbook(written);
+            var table = result.Worksheets.First();
+            Assert.Equal("Abercrombie Kristy", table.Cell(2, 1).GetString());
+            Assert.Equal("00101", table.Cell(2, 4).GetString());
+            Assert.Equal(1239m, table.Cell(2, 5).GetValue<decimal>());
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
     public void ReportsThatRepeatTheTransactions_AreLeftOutOfTheQuickBooksZip()
     {
         Assert.True(QuickBooksImportModalViewModel.IsAccountingSummary("General_ledger.xlsx"));

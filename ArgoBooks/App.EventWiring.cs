@@ -1749,15 +1749,12 @@ public partial class App
                 [
                     new FilePickerFileType("QuickBooks exports")
                     {
-                        Patterns = ["*.xlsx", "*.xls", "*.csv", "*.zip"]
+                        Patterns = ["*.xlsx", "*.xls", "*.csv", "*.zip", .. QuickBooksImportModalViewModel.UnreadableExtensions.Select(e => "*" + e)]
                     }
                 ]
             });
 
-            foreach (var file in files)
-            {
-                quickBooks.AddFile(file.Path.LocalPath);
-            }
+            quickBooks.AddFiles(files.Select(file => file.Path.LocalPath));
         };
 
         quickBooks.ImportRequested += async (_, _) =>
@@ -1785,9 +1782,8 @@ public partial class App
             {
                 foreach (var path in paths)
                 {
-                    var isCsv = SpreadsheetFiles.IsDelimitedText(path);
                     var report = QuickBooksReportFlattener.FlattenOpenInvoices(path, flattened) ?? path;
-                    await PerformAiImportAsync(report, CompanyManager.CompanyData, isCsv);
+                    await PerformAiImportAsync(report, CompanyManager.CompanyData, SpreadsheetFiles.IsDelimitedText(report));
                 }
             }
             finally
