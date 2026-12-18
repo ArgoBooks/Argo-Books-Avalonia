@@ -1,1 +1,45 @@
-{ "state": "NC", "name": "North Carolina", "hasIncomeTax": true, "implemented": false }
+{
+  "state": "NC",
+  "name": "North Carolina",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "carriedForward": true,
+  "withholdingAgency": { "id": "nc-dor", "name": "North Carolina Department of Revenue" },
+  "unemploymentAgency": { "id": "nc-des", "name": "North Carolina Division of Employment Security" },
+  "newHire": { "url": "https://ncnewhires.ncdhhs.gov/", "days": 20 },
+  "deposits": [
+    { "frequency": "Quarterly", "due": { "rule": "lastDayOfMonthAfterQuarter" } },
+    { "frequency": "Monthly", "due": { "rule": "dayOfNextMonth", "day": 15 } },
+    { "frequency": "Semiweekly", "due": { "rule": "semiweeklyFederal" } }
+  ],
+  "unemployment": {
+    "wageBase": 34200,
+    "newEmployerRate": 0.01,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": { "rule": "lastDayOfMonthAfterQuarter" }
+  },
+  "programs": [],
+  "reciprocity": [],
+  "residentCredit": false,
+  "withholding": {
+    "rate": 0.0409,
+    "supplementalRate": 0.0409,
+    "annualAllowance": 2500,
+    "annualStandardDeductionSingle": 12750,
+    "annualStandardDeductionHead": 19125,
+    "periods": [
+      { "perYear": 52, "standardDeductionSingle": 245.19, "standardDeductionHead": 367.79, "allowance": 48.08 },
+      { "perYear": 26, "standardDeductionSingle": 490.38, "standardDeductionHead": 735.58, "allowance": 96.15 },
+      { "perYear": 24, "standardDeductionSingle": 531.25, "standardDeductionHead": 796.88, "allowance": 104.17 },
+      { "perYear": 12, "standardDeductionSingle": 1062.50, "standardDeductionHead": 1593.75, "allowance": 208.33 }
+    ]
+  },
+  "sources": [
+    { "title": "NC-30 Income Tax Withholding Tables and Instructions for Employers (percentage and annualized methods, sections 12, 14 to 16, 27)", "edition": "2026 (Web 11-25)", "url": "https://www.ncdor.gov/income-tax-withholding-tables-and-instructions-employers/open" },
+    { "title": "NC-4 Employee's Withholding Allowance Certificate", "edition": "Web 10-23", "url": "https://www.ncdor.gov/tax-forms/nc-4-employees-withholding-allowance-certificate/open" },
+    { "title": "NC-4EZ Employee's Withholding Allowance Certificate", "edition": "Web 11-19", "url": "https://www.ncdor.gov/documents/files/employees-withholding-allowance-certificate-nc-4ez/open" },
+    { "title": "North Carolina New Hire Directory, reporting within 20 days of hire", "edition": "current", "url": "https://ncnewhires.ncdhhs.gov/law" },
+    { "title": "Bloomberg Tax, North Carolina Releases 2026 Unemployment Wage Base, Tax Rates (citing NC Division of Employment Security)", "edition": "2025-11-19", "url": "https://news.bloombergtax.com/payroll/north-carolina-releases-2026-unemployment-wage-base-tax-rates" }
+  ]
+}
