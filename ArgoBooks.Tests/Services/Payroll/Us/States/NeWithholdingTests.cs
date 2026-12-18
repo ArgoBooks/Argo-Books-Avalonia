@@ -16,8 +16,9 @@ public class NeWithholdingTests
     private static readonly DateTime Date2026 = new(2026, 7, 15);
     private static readonly DateTime Date2027 = new(2027, 2, 10);
 
+    // Circular EN binds employers with more than 24 employees to the 1.5% floor, so the printed table cases use 25.
     private static decimal Withhold(decimal wages, int periods, string status = "single", int allowances = 0,
-        decimal supplemental = 0m, string edition = "2026-07", DateTime? date = null)
+        decimal supplemental = 0m, string edition = "2026-07", DateTime? date = null, int employees = 25)
     {
         UsPayrollRateTable table = UsTestEditions.Load(edition);
         UsStateRates rates = table.StateFor("NE", date ?? Date2026)!;
@@ -26,7 +27,8 @@ public class NeWithholdingTests
         form.Fields[UsStateForm.AllowancesKey] = allowances.ToString();
 
         return new NeWithholding().Withhold(new UsStateWithholdingInput(
-            rates, wages, supplemental, periods, date ?? Date2026, form, new UsW4(), 0m, 0m, 0m, 0m, true, "NE"));
+            rates, wages, supplemental, periods, date ?? Date2026, form, new UsW4(), 0m, 0m, 0m, 0m, true, "NE",
+            CompanyEmployeeCount: employees));
     }
 
     [Theory]
@@ -71,6 +73,14 @@ public class NeWithholdingTests
     public void DailySingle() =>
         // Table 8a 84 to 122: 2.16 + (100 - 84) x 4.21% = 2.8336.
         Assert.Equal(2.83m, Withhold(100m, 260));
+
+    [Fact]
+    public void AnEmployerWith24OrFewerEmployeesIsNotHeldToTheFloor()
+    {
+        // Circular EN: the floor is for employers with more than 24 employees, so 1,000 with 12 allowances keeps its 11.52 (see below).
+        Assert.Equal(11.52m, Withhold(1000m, 52, allowances: 12, employees: 24));
+        Assert.Equal(0.64m, Withhold(235m, 52, allowances: 3, employees: 1));
+    }
 
     [Fact]
     public void ManyAllowances_TheOnePointFivePercentFloorApplies() =>

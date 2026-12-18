@@ -323,6 +323,17 @@ public class UsPayrollEngineTests
     }
 
     [Fact]
+    public void TheStateGetsTheCompanysEmployeeCount()
+    {
+        var nj = new FakeStateWithholding("NJ", 0.02m);
+        var engine = new UsPayrollEngine(new FakeStates(nj), new FakeLocals());
+
+        engine.Calculate(Input(Employee(), Edition(State("NJ")), 2000m, employeeCount: 31));
+
+        Assert.Equal(31, nj.Last!.CompanyEmployeeCount);
+    }
+
+    [Fact]
     public void ABonusAloneGivesTheStateItsWagesFromThePeriodsRegularPay()
     {
         var nj = new FakeStateWithholding("NJ", 0.02m);

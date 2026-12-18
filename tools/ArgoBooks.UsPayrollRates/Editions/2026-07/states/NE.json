@@ -56,6 +56,7 @@
  "deductionTaxability": {},
  "withholding": {
   "minimumRate": 0.015,
+  "minimumAboveEmployees": 24,
   "periods": {
    "52": {
     "allowance": 46.92,

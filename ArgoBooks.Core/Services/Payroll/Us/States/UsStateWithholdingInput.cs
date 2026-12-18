@@ -19,6 +19,7 @@ namespace ArgoBooks.Core.Services.Payroll.Us.States;
 /// <param name="YearToDateSocialSecurityAndMedicare">The employee's Social Security and Medicare tax earlier in the year, without this pay, for states that cap that deduction for the year.</param>
 /// <param name="EarlierRegularWages">This state's regular wages on the period's earlier pay when this pay is a bonus with no regular wages, which the bonus is added to; zero otherwise.</param>
 /// <param name="FlatRateAllowed">False when no federal income tax has been withheld from regular wages this pay or earlier this year, so a state that follows federal can't use its flat bonus rate.</param>
+/// <param name="CompanyEmployeeCount">The company's active employees, for rules that depend on the employer's size, such as Nebraska's minimum.</param>
 public record UsStateWithholdingInput(
     UsStateRates Rates,
     decimal Wages,
@@ -36,4 +37,5 @@ public record UsStateWithholdingInput(
     decimal SocialSecurityAndMedicare = 0m,
     decimal YearToDateSocialSecurityAndMedicare = 0m,
     decimal EarlierRegularWages = 0m,
-    bool FlatRateAllowed = true);
+    bool FlatRateAllowed = true,
+    int CompanyEmployeeCount = 0);

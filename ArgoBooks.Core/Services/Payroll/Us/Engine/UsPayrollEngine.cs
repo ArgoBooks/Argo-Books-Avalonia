@@ -113,7 +113,7 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
             UsWages wages = Wages(UsTaxKind.State, workRates);
             string livesIn = home.Length == 0 ? work : home;
             workTax = Withhold(withholding, workRates, wages, us.StateForm, livesIn, us, federalTax, federalRegularTax,
-                regularSocialSecurityAndMedicare, yearToDate, periods, payDate, EarlierStateWages(work), flatRateAllowed);
+                regularSocialSecurityAndMedicare, yearToDate, periods, payDate, EarlierStateWages(work), flatRateAllowed, input.CompanyEmployeeCount);
             stateTax[work] = workTax;
             taxes.Add(StateLine(workRates, us.StateForm, workTax, wages.Total));
         }
@@ -124,7 +124,7 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
             UsWages wages = Wages(UsTaxKind.State, homeRates);
             UsStateForm form = us.HomeStateForm ?? new UsStateForm();
             decimal homeTax = Withhold(withholding, homeRates, wages, form, home, us, federalTax, federalRegularTax,
-                regularSocialSecurityAndMedicare, yearToDate, periods, payDate, EarlierStateWages(home), flatRateAllowed);
+                regularSocialSecurityAndMedicare, yearToDate, periods, payDate, EarlierStateWages(home), flatRateAllowed, input.CompanyEmployeeCount);
             if (residentCredit)
             {
                 homeTax = Math.Max(0m, homeTax - workTax);
@@ -206,7 +206,7 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
 
     private static decimal Withhold(IUsStateWithholding withholding, UsStateRates rates, UsWages wages, UsStateForm form, string homeState,
         UsEmployee us, decimal federalTax, decimal federalRegularTax, decimal regularSocialSecurityAndMedicare, UsYearToDate yearToDate,
-        int periods, DateTime payDate, decimal earlierRegularWages, bool flatRateAllowed)
+        int periods, DateTime payDate, decimal earlierRegularWages, bool flatRateAllowed, int companyEmployeeCount)
     {
         string state = UsTaxCodes.Normalize(rates.State);
         if (form.Exempt)
@@ -220,7 +220,8 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
             regularSocialSecurityAndMedicare,
             yearToDate.EmployeeFor(UsTaxCodes.SocialSecurity) + yearToDate.EmployeeFor(UsTaxCodes.Medicare),
             earlierRegularWages,
-            flatRateAllowed));
+            flatRateAllowed,
+            companyEmployeeCount));
     }
 
     private static UsTaxLine StateLine(UsStateRates rates, UsStateForm form, decimal tax, decimal wages)

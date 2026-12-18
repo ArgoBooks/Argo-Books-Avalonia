@@ -41,9 +41,9 @@ public sealed class NeWithholding : IUsStateWithholding
 
         decimal tax = Tax(formula, wages, input.PayPeriodsPerYear, married, allowances);
 
-        // Circular EN: tax below 1.5% of wages is lifted to the lesser of 1.5% and half the tax of a single employee with one allowance (married, two).
+        // Circular EN: an employer with more than 24 employees lifts tax below 1.5% of wages to the lesser of 1.5% and half the tax of a single employee with one allowance (married, two).
         decimal floor = Math.Min(wages * formula.MinimumRate, Tax(formula, wages, input.PayPeriodsPerYear, married, married ? 2 : 1) / 2m);
-        if (tax < floor)
+        if (input.CompanyEmployeeCount > formula.MinimumAboveEmployees && tax < floor)
         {
             tax = floor;
         }
@@ -78,6 +78,9 @@ public sealed class NeWithholding : IUsStateWithholding
     {
         [JsonPropertyName("minimumRate")]
         public decimal MinimumRate { get; set; }
+
+        [JsonPropertyName("minimumAboveEmployees")]
+        public int MinimumAboveEmployees { get; set; }
 
         [JsonPropertyName("periods")]
         public Dictionary<string, NePeriod> Periods { get; set; } = [];
