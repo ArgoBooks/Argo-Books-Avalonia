@@ -78,7 +78,6 @@
   }
  },
  "withholding": {
-  "year": 2027,
   "periods": {
    "weekly": {
     "periodsPerYear": 52,

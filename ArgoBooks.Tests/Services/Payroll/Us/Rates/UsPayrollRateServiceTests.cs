@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Models.Payroll.Us.Rates;
 using ArgoBooks.Core.Services.Payroll.Us.Rates;
@@ -70,6 +71,99 @@ public class UsPayrollRateServiceTests : IDisposable
 
         Assert.Equal("US-2099-01", service.GetForDate(new DateTime(2099, 2, 1))?.EditionId);
         Assert.Equal("US-2099-07", service.GetForDate(new DateTime(2099, 8, 1))?.EditionId);
+    }
+
+    [Fact]
+    public void ACachedEditionThatFailsValidationLosesToTheEmbeddedOne()
+    {
+        UsPayrollRateTable cached = UsRateTestData.Table(revision: 5);
+        cached.Federal.SocialSecurity.WageBase = 0;
+        Cache("2099-01.json.gz", UsRateTestData.Bytes(cached));
+
+        Assert.Equal(1, Service(UsRateTestData.Table(revision: 1)).GetEdition("US-2099-01")?.Revision);
+    }
+
+    [Fact]
+    public void ACachedEditionInALayoutTheAppDoesNotKnowLosesToTheEmbeddedOne()
+    {
+        UsPayrollRateTable cached = UsRateTestData.Table(revision: 5);
+        cached.FormatVersion = UsPayrollRateTable.CurrentFormatVersion + 1;
+        Cache("2099-01.json.gz", UsRateTestData.Bytes(cached));
+
+        Assert.Equal(1, Service(UsRateTestData.Table(revision: 1)).GetEdition("US-2099-01")?.Revision);
+    }
+
+    [Fact]
+    public void ACachedEditionMissingAStateTheEmbeddedOneHasLosesToIt()
+    {
+        UsPayrollRateTable embedded = UsRateTestData.Table(revision: 1);
+        embedded.States["TX"] = [new UsStateRates { State = "TX", Name = "Texas" }];
+        Cache("2099-01.json.gz", UsRateTestData.Bytes(UsRateTestData.Table(revision: 5)));
+
+        Assert.Equal(1, Service(embedded).GetEdition("US-2099-01")?.Revision);
+    }
+
+    [Fact]
+    public void ACachedEditionMissingALocalAreaTheEmbeddedOneHasLosesToIt()
+    {
+        UsPayrollRateTable embedded = UsRateTestData.Table(revision: 1);
+        embedded.LocalAreas.Add(new UsLocalAreaRates { Id = "PA-020101", State = "PA", Name = "Pittsburgh", CollectorId = "PA-PHILA" });
+        Cache("2099-01.json.gz", UsRateTestData.Bytes(UsRateTestData.Table(revision: 5)));
+
+        Assert.Equal(1, Service(embedded).GetEdition("US-2099-01")?.Revision);
+    }
+
+    [Fact]
+    public void ACachedEditionThatRetiresALocalAreaStillWins()
+    {
+        UsPayrollRateTable cached = UsRateTestData.Table(revision: 5);
+        cached.LocalAreas[0].Retired = true;
+        Cache("2099-01.json.gz", UsRateTestData.Bytes(cached));
+
+        Assert.Equal(5, Service(UsRateTestData.Table(revision: 1)).GetEdition("US-2099-01")?.Revision);
+    }
+
+    [Fact]
+    public void FallingBackSwapsACachedEditionForTheEmbeddedOneForGood()
+    {
+        Cache("2099-01.json.gz", UsRateTestData.Bytes(UsRateTestData.Table(revision: 5)));
+        var service = Service(UsRateTestData.Table(revision: 1));
+        UsPayrollRateTable cached = service.GetEdition("US-2099-01")!;
+
+        UsPayrollRateTable? embedded = service.FallBackToEmbedded(cached);
+        service.Invalidate();
+
+        Assert.Equal(1, embedded?.Revision);
+        Assert.Equal(1, service.GetEdition("US-2099-01")?.Revision);
+    }
+
+    [Fact]
+    public void FallingBackFromTheEmbeddedEditionGivesNothing()
+    {
+        var service = Service(UsRateTestData.Table(revision: 1));
+
+        Assert.Null(service.FallBackToEmbedded(service.GetEdition("US-2099-01")!));
+    }
+
+    [Theory]
+    [InlineData("hasIncomTax")]
+    [InlineData("unemployment.wageBas")]
+    [InlineData("deposits.0.due.dy")]
+    public void AStateFieldTheAppDoesNotKnowMakesTheFileUnreadable(string path)
+    {
+        byte[] bytes = UsRateTestData.BytesEdited(UsRateTestData.Table(), root =>
+        {
+            JsonNode node = root["states"]!["PA"]![0]!;
+            string[] parts = path.Split('.');
+            foreach (string part in parts[..^1])
+            {
+                node = int.TryParse(part, out int index) ? node[index]! : node[part]!;
+            }
+
+            node[parts[^1]] = 1;
+        });
+
+        Assert.Null(UsRateFile.Read(new MemoryStream(bytes)));
     }
 
     [Fact]

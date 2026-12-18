@@ -1,3 +1,7 @@
+using System.IO.Compression;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Models.Payroll.Us.Rates;
 using ArgoBooks.Core.Platform;
@@ -15,6 +19,7 @@ internal static class UsRateTestData
             Revision = revision,
             EffectiveFrom = DateTime.Parse(from),
             EffectiveTo = DateTime.Parse(to),
+            FormatVersion = UsPayrollRateTable.CurrentFormatVersion,
             Federal = new UsFederalRates
             {
                 Year = 2099,
@@ -24,6 +29,7 @@ internal static class UsRateTestData
                 Supplemental = new UsSupplementalRates { Rate = 0.22m, HighRate = 0.37m, HighThreshold = 1000000m },
                 Deposits = new UsDepositRules { NextDayThreshold = 100000m, QuarterlyDeMinimis = 2500m },
             },
+            Deductions = new UsDeductionRules { Year = 2099 },
         };
         UsFederalWithholdingRates w = table.Federal.Withholding;
         w.Form2020.Step1gMarriedJointly = 12900m;
@@ -50,6 +56,8 @@ internal static class UsRateTestData
             Id = "PA-510101",
             State = "PA",
             Name = "Philadelphia",
+            Kind = "eit",
+            Family = "pa-eit",
             ResidentRate = 0.0375m,
             NonresidentRate = 0.0344m,
             CollectorId = "PA-PHILA",
@@ -64,12 +72,27 @@ internal static class UsRateTestData
                 HasIncomeTax = true,
                 Deposits = [new UsDepositOption { Frequency = UsDepositFrequency.Monthly, Due = new UsDueRule { Rule = "dayOfNextMonth", Day = 15 } }],
                 Unemployment = new UsUnemploymentRates { WageBase = 10000m, Due = new UsDueRule { Rule = "lastDayOfMonthAfterQuarter" } },
+                Withholding = JsonDocument.Parse("""{"rate":0.0307}""").RootElement.Clone(),
             },
         ];
         return table;
     }
 
     public static byte[] Bytes(UsPayrollRateTable table) => UsRateFile.Write(table);
+
+    /// <summary>The edition gzipped after an edit to its JSON, for a field the model has no property for.</summary>
+    public static byte[] BytesEdited(UsPayrollRateTable table, Action<JsonNode> edit)
+    {
+        JsonNode node = JsonSerializer.SerializeToNode(table, UsRateJson.Options)!;
+        edit(node);
+        using var buffer = new MemoryStream();
+        using (var zip = new GZipStream(buffer, CompressionLevel.Optimal, leaveOpen: true))
+        {
+            zip.Write(Encoding.UTF8.GetBytes(node.ToJsonString()));
+        }
+
+        return buffer.ToArray();
+    }
 
     public static Func<IEnumerable<(string Name, Func<Stream?> Open)>> Embedded(params UsPayrollRateTable[] tables) =>
         () => tables.Select(t => (UsPayrollRateService.ResourcePrefix + t.EditionId + ".json.gz", (Func<Stream?>)(() => new MemoryStream(Bytes(t)))));

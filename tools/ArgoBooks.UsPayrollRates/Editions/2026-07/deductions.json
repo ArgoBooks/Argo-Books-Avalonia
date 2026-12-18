@@ -1,4 +1,5 @@
 {
+  "year": 2026,
   "limits": {
     "Traditional401k": { "annual": 24500, "catchUp": 8000 },
     "SimpleIra": { "annual": 17000, "catchUp": 4000, "smallEmployerAnnual": 18100, "smallEmployerCatchUp": 3850, "smallEmployerMaxEmployees": 25 },

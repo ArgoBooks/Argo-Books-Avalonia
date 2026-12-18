@@ -76,7 +76,6 @@
  "residentCredit": false,
  "deductionTaxability": {},
  "withholding": {
-  "year": 2026,
   "supplementalRate": 0.117,
   "periods": {
    "weekly": {

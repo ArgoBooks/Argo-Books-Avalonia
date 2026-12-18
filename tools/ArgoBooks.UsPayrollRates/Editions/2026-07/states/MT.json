@@ -56,7 +56,6 @@
   "residentCredit": false,
   "deductionTaxability": {},
   "withholding": {
-    "rounding": "nearestDollar",
     "tables": {
       "single": {
         "12": [

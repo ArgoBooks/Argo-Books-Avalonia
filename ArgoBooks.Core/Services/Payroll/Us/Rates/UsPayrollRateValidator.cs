@@ -50,15 +50,34 @@ public static partial class UsPayrollRateValidator
         }
 
         if (table.States == null || table.LocalAreas == null || table.Collectors == null
-            || table.Zips == null || table.Census == null)
+            || table.Zips == null || table.Census == null || table.ZipMajority == null || table.Deductions == null)
         {
-            problems.Add("The states, local areas, collectors, ZIP or Census section is missing.");
+            problems.Add("The states, local areas, collectors, ZIP, Census or deduction section is missing.");
             return;
+        }
+
+        // A newer layout may hold rules this app would read wrongly, so only layouts it was written for are accepted.
+        if (table.FormatVersion < 1 || table.FormatVersion > UsPayrollRateTable.CurrentFormatVersion)
+        {
+            problems.Add($"The edition is in file format version {table.FormatVersion}, but this app reads versions 1 to {UsPayrollRateTable.CurrentFormatVersion}.");
         }
 
         if (!EditionPattern().IsMatch(table.EditionId ?? string.Empty))
         {
             problems.Add($"Edition id '{table.EditionId}' must look like US-2026-01 or US-2026-07.");
+        }
+        else
+        {
+            int editionYear = int.Parse(table.EditionId![3..7]);
+            if (table.Federal != null && table.Federal.Year != editionYear)
+            {
+                problems.Add($"Federal figures are for {table.Federal.Year}, but the edition is for {editionYear}.");
+            }
+
+            if (table.Deductions.Year != editionYear)
+            {
+                problems.Add($"Deduction limits are for {table.Deductions.Year}, but the edition is for {editionYear}.");
+            }
         }
 
         if (table.EffectiveFrom >= table.EffectiveTo)
@@ -153,6 +172,19 @@ public static partial class UsPayrollRateValidator
             CheckMapped($"Census key {key}", ids, areaIds, problems);
         }
 
+        foreach ((string zip, List<string> ids) in table.ZipMajority)
+        {
+            List<string> listed = table.Zips.GetValueOrDefault(zip) ?? [];
+            foreach (string majority in ids.Where(m => !listed.Contains(m, StringComparer.OrdinalIgnoreCase)))
+            {
+                problems.Add($"ZIP {zip} says {majority} covers most of it, but its ZIP list doesn't have {majority}.");
+            }
+        }
+
+        if (problems.Count == 0)
+        {
+            TryEveryCalculation(table, problems);
+        }
     }
 
     private static void ValidateFederal(UsFederalRates federal, List<string> problems)

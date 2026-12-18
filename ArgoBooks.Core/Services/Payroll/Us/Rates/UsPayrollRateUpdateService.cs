@@ -93,6 +93,12 @@ public class UsPayrollRateUpdateService
             return false;
         }
 
+        // An employee saved with a state or area the revision lacks could no longer be paid, so a revision retires an area instead of deleting it.
+        if (_rates.GetEmbedded(table.EditionId) is { } embedded && UsPayrollRateService.Dropped(embedded, table).Count > 0)
+        {
+            return false;
+        }
+
         if (_rates.GetEdition(table.EditionId) is { } held && table.Revision <= held.Revision)
         {
             return false;

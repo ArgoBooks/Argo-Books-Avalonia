@@ -1,3 +1,4 @@
+using ArgoBooks.Core.Models.Payroll.Us.Rates;
 using ArgoBooks.Core.Services.Payroll.Us.Rates;
 using Xunit;
 
@@ -77,6 +78,50 @@ public class UsEditionAssemblerTests : IDisposable
         Assert.False(table.States["TX"][0].CarriedForward);
         Assert.True(read.States["NY"][0].CarriedForward);
         Assert.False(read.States["TX"][0].CarriedForward);
+    }
+
+    [Fact]
+    public void Assemble_RefusesAStateFieldTheAppDoesNotKnow()
+    {
+        Write("states/TX.json", """{ "state": "TX", "name": "Texas", "hasIncomeTaxx": false }""");
+
+        var ex = Assert.Throws<InvalidDataException>(() => UsEditionAssembler.Assemble(_folder));
+        Assert.Contains("TX.json", ex.Message);
+        Assert.Contains("hasIncomeTaxx", ex.Message);
+    }
+
+    [Fact]
+    public void Assemble_ReadsTheImplementedFlagOfABuiltState()
+    {
+        Write("states/TX.json", """{ "state": "TX", "name": "Texas", "hasIncomeTax": false, "implemented": true }""");
+
+        Assert.Equal(["TX"], UsEditionAssembler.Assemble(_folder).States.Keys);
+    }
+
+    [Fact]
+    public void Assemble_WritesTheCurrentFormatVersion() =>
+        Assert.Equal(UsPayrollRateTable.CurrentFormatVersion, UsEditionAssembler.Assemble(_folder).FormatVersion);
+
+    [Fact]
+    public void Assemble_NamesCarriedForwardLocalFilesAndMergesZipMajorities()
+    {
+        Write("local/OH.json", """
+            { "carriedForward": true,
+              "areas": [ { "id": "OH-AKRON", "state": "OH", "collectorId": "c1" } ],
+              "collectors": [ { "id": "c1", "name": "Akron" } ],
+              "zips": { "44301": ["OH-AKRON"] }, "zipMajority": { "44301": ["OH-AKRON"] } }
+            """);
+        Write("local/PA.json", """
+            { "areas": [ { "id": "PA-PITT", "state": "PA", "collectorId": "c2" } ],
+              "collectors": [ { "id": "c2", "name": "Pittsburgh" } ],
+              "zips": { "15201": ["PA-PITT"] }, "zipMajority": { "15201": ["PA-PITT"] } }
+            """);
+
+        var table = UsEditionAssembler.Assemble(_folder);
+
+        Assert.Equal(["OH"], table.LocalCarriedForward);
+        Assert.Equal(["OH-AKRON"], table.ZipMajority["44301"]);
+        Assert.Equal(["PA-PITT"], table.ZipMajority["15201"]);
     }
 
     [Fact]

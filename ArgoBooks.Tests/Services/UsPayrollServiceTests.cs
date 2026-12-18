@@ -5,8 +5,10 @@ using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Models.Payroll.Us.Rates;
 using ArgoBooks.Core.Services.Payroll.Us;
 using ArgoBooks.Core.Services.Payroll.Us.Engine;
+using ArgoBooks.Core.Services.Payroll.Us.Rates;
 using ArgoBooks.Tests.Services.Payroll.Us;
 using ArgoBooks.Tests.Services.Payroll.Us.Engine;
+using ArgoBooks.Tests.Services.Payroll.Us.Rates;
 using Xunit;
 
 namespace ArgoBooks.Tests.Services;
@@ -450,6 +452,59 @@ public class UsPayrollServiceTests
         var ex = Assert.Throws<UsPayrollNotSupportedException>(() => service.Recalculate(data, run));
 
         Assert.Equal("Pat Lee (Pennsylvania can't work out bonuses yet)", ex.Message);
+    }
+
+    [Fact]
+    public void ARunGivesUpACachedEditionTheEngineTripsOverForTheBuiltInOne()
+    {
+        using var rates = new CachedRevisionTwo();
+        var calculator = new FailsOnRevision(2);
+        var data = DataWithEmployee(Worker("TX"));
+
+        PayRun run = new UsPayrollService(calculator, rates.Service).CreateDraft(data, PayDate, PayDate.AddDays(-13), PayDate)!;
+
+        Assert.Equal(2000m, run.Lines[0].GrossPay);
+        Assert.Equal(1, rates.Service.GetForDate(PayDate)?.Revision);
+    }
+
+    [Fact]
+    public void TheUnsupportedCheckGivesUpACachedEditionTheEngineTripsOverForTheBuiltInOne()
+    {
+        using var rates = new CachedRevisionTwo();
+        var data = DataWithEmployee(Worker("TX"));
+
+        Assert.Empty(new UsPayrollService(new FailsOnRevision(2), rates.Service).Unsupported(data, PayDate));
+        Assert.Equal(1, rates.Service.GetForDate(PayDate)?.Revision);
+    }
+
+    /// <summary>The repo's 2026-07 edition built in at revision 1 and cached at revision 2.</summary>
+    private sealed class CachedRevisionTwo : IDisposable
+    {
+        private readonly string _cache = Path.Combine(Path.GetTempPath(), "argo-us-fallback-" + Guid.NewGuid().ToString("N"));
+
+        public CachedRevisionTwo()
+        {
+            byte[] bytes = UsRateFile.Write(UsTestEditions.Load("2026-07"));
+            UsPayrollRateTable embedded = UsRateFile.Read(new MemoryStream(bytes))!;
+            embedded.Revision = 1;
+            UsPayrollRateTable cached = UsRateFile.Read(new MemoryStream(bytes))!;
+            cached.Revision = 2;
+            Directory.CreateDirectory(Path.Combine(_cache, "PayrollUs"));
+            File.WriteAllBytes(Path.Combine(_cache, "PayrollUs", "2026-07.json.gz"), UsRateFile.Write(cached));
+            Service = new UsPayrollRateService(new UsCachePlatformService(_cache), UsRateTestData.Embedded(embedded));
+        }
+
+        public UsPayrollRateService Service { get; }
+
+        public void Dispose() => Directory.Delete(_cache, recursive: true);
+    }
+
+    private sealed class FailsOnRevision(int revision) : IUsPayrollCalculator
+    {
+        public UsPayResult Calculate(UsPayInput input) =>
+            input.Rates.Revision == revision
+                ? throw new InvalidOperationException("The figures could not be read.")
+                : new UsPayResult(input.Amounts.BasePay, [], [], 0m, input.Amounts.BasePay, 0m, 0m);
     }
 
     private static PayRun Approved(string id, DateTime payDate, decimal wages) => new()

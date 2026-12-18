@@ -1,3 +1,4 @@
+using System.Text.Json;
 using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Models.Payroll.Us.Rates;
 using ArgoBooks.Core.Services.Payroll.Us.Rates;
@@ -11,7 +12,7 @@ public class UsPayrollRateValidatorTests
     {
         List<string> problems = UsPayrollRateValidator.Validate(table);
 
-        Assert.Contains(problems, p => p.Contains(mustMention, StringComparison.Ordinal));
+        Assert.Contains(mustMention, string.Join(Environment.NewLine, problems), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -184,4 +185,123 @@ public class UsPayrollRateValidatorTests
     [InlineData("US-2099-07", "2099-01-01", "2099-06-30")]
     public void TheDatesMustMatchTheEditionId(string id, string from, string to) =>
         AssertProblem(UsRateTestData.Table(id, 1, from, to), id);
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(UsPayrollRateTable.CurrentFormatVersion + 1)]
+    public void AFileLayoutTheAppDoesNotKnowIsRefused(int formatVersion)
+    {
+        UsPayrollRateTable table = UsRateTestData.Table();
+        table.FormatVersion = formatVersion;
+
+        AssertProblem(table, $"format version {formatVersion}");
+    }
+
+    [Fact]
+    public void FederalFiguresMustBeForTheEditionsYear()
+    {
+        UsPayrollRateTable table = UsRateTestData.Table();
+        table.Federal.Year = 2098;
+
+        AssertProblem(table, "Federal figures are for 2098");
+    }
+
+    [Fact]
+    public void DeductionLimitsMustBeForTheEditionsYear()
+    {
+        UsPayrollRateTable table = UsRateTestData.Table();
+        table.Deductions.Year = 2098;
+
+        AssertProblem(table, "Deduction limits are for 2098");
+    }
+
+    [Fact]
+    public void AStateWithNoFormulaToWorkWithholdingOutIsRefused()
+    {
+        UsPayrollRateTable table = UsRateTestData.Table();
+        table.States["PA"][0].Withholding = default;
+
+        AssertProblem(table, "PA withholding");
+    }
+
+    [Fact]
+    public void AStateFormulaWithAFieldTheStateDoesNotReadIsRefused()
+    {
+        UsPayrollRateTable table = UsRateTestData.Table();
+        table.States["PA"][0].Withholding = JsonDocument.Parse("""{"rate":0.0307,"rat":0.0307}""").RootElement.Clone();
+
+        AssertProblem(table, "'rat'");
+    }
+
+    [Fact]
+    public void AStateFigureThatWithholdsANegativeAmountIsRefused()
+    {
+        UsPayrollRateTable table = UsRateTestData.Table();
+        table.States["PA"][0].Withholding = JsonDocument.Parse("""{"rate":-0.0307}""").RootElement.Clone();
+
+        AssertProblem(table, "PA withholding is negative");
+    }
+
+    [Fact]
+    public void ALaterDatedStateEntryIsTriedOnItsOwnDate()
+    {
+        UsPayrollRateTable table = UsRateTestData.Table();
+        UsStateRates later = JsonSerializer.Deserialize<UsStateRates>(JsonSerializer.Serialize(table.States["PA"][0], UsRateJson.Options), UsRateJson.Options)!;
+        later.EffectiveFrom = new DateTime(2099, 4, 1);
+        later.Withholding = default;
+        table.States["PA"].Add(later);
+
+        AssertProblem(table, "PA withholding from 2099-04-01");
+    }
+
+    [Fact]
+    public void ALocalAreaWhoseTablesAreMissingIsRefused()
+    {
+        UsPayrollRateTable table = UsRateTestData.Table();
+        table.LocalAreas.Add(new UsLocalAreaRates { Id = "NY-NYC", State = "NY", Name = "New York City", CollectorId = "PA-PHILA" });
+
+        AssertProblem(table, "NY-NYC");
+    }
+
+    [Fact]
+    public void ALocalAreaThatChargesANegativeAmountIsRefused()
+    {
+        UsPayrollRateTable table = UsRateTestData.Table();
+        table.LocalAreas.Add(new UsLocalAreaRates
+        {
+            Id = "MO-KC",
+            State = "MO",
+            Name = "Kansas City",
+            CollectorId = "PA-PHILA",
+            ResidentRate = -0.01m,
+            NonresidentRate = -0.01m,
+        });
+
+        AssertProblem(table, "MO-KC is negative");
+    }
+
+    [Fact]
+    public void ARetiredLocalAreaIsNotTried()
+    {
+        UsPayrollRateTable table = UsRateTestData.Table();
+        table.LocalAreas.Add(new UsLocalAreaRates { Id = "NY-NYC", State = "NY", Name = "New York City", CollectorId = "PA-PHILA", Retired = true });
+
+        Assert.Empty(UsPayrollRateValidator.Validate(table));
+    }
+
+    [Fact]
+    public void AMajorityAreaMustBeOneOfItsZipsAreas()
+    {
+        UsPayrollRateTable table = UsRateTestData.Table();
+        table.LocalAreas.Add(new UsLocalAreaRates { Id = "PA-020101", State = "PA", Name = "Pittsburgh", CollectorId = "PA-PHILA" });
+        table.ZipMajority["19103"] = ["PA-020101"];
+
+        AssertProblem(table, "ZIP 19103 says PA-020101 covers most of it");
+    }
+
+    [Theory]
+    [InlineData("2026-07")]
+    [InlineData("2027-01")]
+    public void EveryEditionInTheRepoPassesValidation(string fileId) =>
+        Assert.Empty(UsPayrollRateValidator.Validate(UsTestEditions.Load(fileId)));
 }

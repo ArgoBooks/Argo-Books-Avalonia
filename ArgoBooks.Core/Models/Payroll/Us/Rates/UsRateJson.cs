@@ -10,4 +10,10 @@ public static class UsRateJson
     {
         Converters = { new JsonStringEnumConverter() },
     };
+
+    /// <summary>The same options, refusing any field the type being read doesn't have, so a misspelt field throws instead of reading as zero.</summary>
+    public static JsonSerializerOptions StrictOptions { get; } = new(Options)
+    {
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+    };
 }

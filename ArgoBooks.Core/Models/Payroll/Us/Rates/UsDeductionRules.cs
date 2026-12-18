@@ -4,6 +4,10 @@ namespace ArgoBooks.Core.Models.Payroll.Us.Rates;
 
 public class UsDeductionRules
 {
+    /// <summary>The calendar year the limits are for, which must be the edition's year so a January edition can't ship last year's limits.</summary>
+    [JsonPropertyName("year")]
+    public int Year { get; set; }
+
     [JsonPropertyName("limits")]
     public Dictionary<UsDeductionKind, UsDeductionLimit> Limits { get; set; } = [];
 
@@ -69,6 +73,7 @@ public class UsTaxability
 }
 
 /// <summary>A state's change to which of its own taxes a deduction lowers; a field left out keeps the edition's default.</summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public class UsTaxabilityOverride
 {
     [JsonPropertyName("state")]

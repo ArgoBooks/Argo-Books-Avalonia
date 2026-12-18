@@ -79,6 +79,15 @@ public class UsPayrollRateUpdateServiceTests : IDisposable
         yield return ["lower revision", HttpStatusCode.OK, UsRateTestData.Bytes(UsRateTestData.Table(revision: 0))];
         yield return ["fails validation", HttpStatusCode.OK, UsRateTestData.Bytes(InvalidTable())];
         yield return ["server error", HttpStatusCode.InternalServerError, UsRateTestData.Bytes(UsRateTestData.Table(revision: 7))];
+        yield return ["newer layout", HttpStatusCode.OK, UsRateTestData.Bytes(NewerLayout())];
+        yield return ["unknown state field", HttpStatusCode.OK, UsRateTestData.BytesEdited(UsRateTestData.Table(revision: 7), root => root["states"]!["PA"]![0]!["hasIncomTax"] = true)];
+    }
+
+    private static UsPayrollRateTable NewerLayout()
+    {
+        UsPayrollRateTable table = UsRateTestData.Table(revision: 7);
+        table.FormatVersion = UsPayrollRateTable.CurrentFormatVersion + 1;
+        return table;
     }
 
     private static UsPayrollRateTable InvalidTable()
@@ -112,6 +121,32 @@ public class UsPayrollRateUpdateServiceTests : IDisposable
 
         Assert.False(updated);
         Assert.Equal(1, rates.GetForDate(Spring)?.Revision);
+        Assert.False(File.Exists(Path.Combine(rates.CacheDirectory, "2099-01.json.gz")));
+    }
+
+    [Fact]
+    public async Task ARevisionThatDropsAStateTheEmbeddedEditionHasIsRefused()
+    {
+        UsPayrollRateTable embedded = UsRateTestData.Table(revision: 1);
+        embedded.States["TX"] = [new UsStateRates { State = "TX", Name = "Texas" }];
+        UsPayrollRateService rates = Rates(embedded);
+
+        bool updated = await Updater(rates, HttpStatusCode.OK, UsRateTestData.Bytes(UsRateTestData.Table(revision: 2))).TryUpdateAsync("2099-01");
+
+        Assert.False(updated);
+        Assert.False(File.Exists(Path.Combine(rates.CacheDirectory, "2099-01.json.gz")));
+    }
+
+    [Fact]
+    public async Task ARevisionThatDropsALocalAreaTheEmbeddedEditionHasIsRefused()
+    {
+        UsPayrollRateTable embedded = UsRateTestData.Table(revision: 1);
+        embedded.LocalAreas.Add(new UsLocalAreaRates { Id = "PA-020101", State = "PA", Name = "Pittsburgh", CollectorId = "PA-PHILA" });
+        UsPayrollRateService rates = Rates(embedded);
+
+        bool updated = await Updater(rates, HttpStatusCode.OK, UsRateTestData.Bytes(UsRateTestData.Table(revision: 2))).TryUpdateAsync("2099-01");
+
+        Assert.False(updated);
         Assert.False(File.Exists(Path.Combine(rates.CacheDirectory, "2099-01.json.gz")));
     }
 

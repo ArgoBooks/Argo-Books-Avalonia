@@ -3,9 +3,13 @@ using System.Text.Json.Serialization;
 
 namespace ArgoBooks.Core.Models.Payroll.Us.Rates;
 
-/// <summary>One state's figures, valid from its effective date until a later version replaces it.</summary>
+/// <summary>One state's figures, valid from its effective date until a later version replaces it. A field the app doesn't know makes the file unreadable, so a misspelt one is refused rather than read as zero.</summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public class UsStateRates
 {
+    // The validator turns this on while it tries each formula, so a field the state's formula doesn't know is refused too.
+    private static readonly AsyncLocal<bool> StrictFormulas = new();
+
     [JsonPropertyName("state")]
     public string State { get; set; } = string.Empty;
 
@@ -65,10 +69,26 @@ public class UsStateRates
 
     /// <summary>The withholding formula read as the state's own type.</summary>
     public T Formula<T>() =>
-        JsonSerializer.Deserialize<T>(Withholding.GetRawText(), UsRateJson.Options)
+        JsonSerializer.Deserialize<T>(Withholding.GetRawText(), StrictFormulas.Value ? UsRateJson.StrictOptions : UsRateJson.Options)
         ?? throw new InvalidOperationException($"{State} has no withholding formula.");
+
+    /// <summary>Runs the work with every formula read strictly, so a field a state's formula type doesn't have throws.</summary>
+    public static T ReadingFormulasStrictly<T>(Func<T> work)
+    {
+        bool before = StrictFormulas.Value;
+        StrictFormulas.Value = true;
+        try
+        {
+            return work();
+        }
+        finally
+        {
+            StrictFormulas.Value = before;
+        }
+    }
 }
 
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public class UsAgencyRef
 {
     public UsAgencyRef() { }
@@ -86,6 +106,7 @@ public class UsAgencyRef
     public string Name { get; set; } = string.Empty;
 }
 
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public class UsNewHire
 {
     [JsonPropertyName("url")]
@@ -95,6 +116,7 @@ public class UsNewHire
     public int Days { get; set; } = 20;
 }
 
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public class UsDepositOption
 {
     [JsonPropertyName("frequency")]
@@ -105,6 +127,7 @@ public class UsDepositOption
 }
 
 /// <summary>When a deposit falls due. Rule is one of the names in <see cref="Known"/>.</summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public class UsDueRule
 {
     public static readonly string[] Known =
@@ -129,6 +152,7 @@ public class UsDueRule
     public bool QuarterEndWithReturn { get; set; }
 }
 
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public class UsUnemploymentRates
 {
     [JsonPropertyName("wageBase")]
@@ -149,6 +173,7 @@ public class UsUnemploymentRates
 }
 
 /// <summary>A state payroll program such as disability or family leave insurance.</summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public class UsProgramRates
 {
     [JsonPropertyName("code")]

@@ -69,6 +69,22 @@ public class UsPayrollService(IUsPayrollCalculator? calculator = null, UsPayroll
             return [];
 
         HashSet<string>? only = employeeIds == null ? null : [.. employeeIds];
+        try
+        {
+            return Unsupported(data, payDate, only, table);
+        }
+        catch (Exception ex) when (ex is not UsPayrollNotSupportedException)
+        {
+            // A downloaded or cached edition the engine trips over gives way to the copy built into the app.
+            if (Rates.FallBackToEmbedded(table) is not { } embedded)
+                throw;
+
+            return Unsupported(data, payDate, only, embedded);
+        }
+    }
+
+    private List<string> Unsupported(CompanyData data, DateTime payDate, HashSet<string>? only, UsPayrollRateTable table)
+    {
         int employeeCount = ActiveEmployees(data);
         var unsupported = new List<string>();
 
@@ -90,6 +106,22 @@ public class UsPayrollService(IUsPayrollCalculator? calculator = null, UsPayroll
         UsPayrollRateTable table = Rates.GetForDate(run.PayDate)
                                    ?? throw new UsPayrollNotSupportedException(
                                        $"The US payroll tables don't cover a pay date of {run.PayDate.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)}.");
+        try
+        {
+            Recalculate(data, run, table);
+        }
+        catch (Exception ex) when (ex is not UsPayrollNotSupportedException)
+        {
+            // A downloaded or cached edition the engine trips over gives way to the copy built into the app.
+            if (Rates.FallBackToEmbedded(table) is not { } embedded)
+                throw;
+
+            Recalculate(data, run, embedded);
+        }
+    }
+
+    private void Recalculate(CompanyData data, PayRun run, UsPayrollRateTable table)
+    {
         int employeeCount = ActiveEmployees(data);
 
         foreach (var line in run.Lines)
