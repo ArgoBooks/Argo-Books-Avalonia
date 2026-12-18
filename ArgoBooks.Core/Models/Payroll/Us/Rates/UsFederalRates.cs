@@ -112,6 +112,13 @@ public class UsFederalWithholdingRates
 /// <summary>Tables for the W-4 from 2020 on, with and without the Step 2 box checked.</summary>
 public class UsForm2020Tables
 {
+    // Worksheet 1A line 1g: the amount taken off annual wages when the Step 2 box is not checked.
+    [JsonPropertyName("step1gMarriedJointly")]
+    public decimal Step1gMarriedJointly { get; set; }
+
+    [JsonPropertyName("step1gOther")]
+    public decimal Step1gOther { get; set; }
+
     [JsonPropertyName("standard")]
     public Dictionary<UsFilingStatus, List<UsWithholdingBracket>> Standard { get; set; } = [];
 
@@ -138,6 +145,13 @@ public class UsNonresidentAlienAmounts
 
     [JsonPropertyName("pre2020")]
     public decimal Pre2020 { get; set; }
+
+    // The publication's per-period amounts by pay periods per year; they differ by cents from the annual amount divided by the periods.
+    [JsonPropertyName("form2020PerPeriod")]
+    public Dictionary<int, decimal> Form2020PerPeriod { get; set; } = [];
+
+    [JsonPropertyName("pre2020PerPeriod")]
+    public Dictionary<int, decimal> Pre2020PerPeriod { get; set; } = [];
 }
 
 /// <summary>One row of a withholding table: wages over this amount owe the base tax plus the rate on the excess.</summary>

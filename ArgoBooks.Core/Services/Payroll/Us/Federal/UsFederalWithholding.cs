@@ -1,0 +1,85 @@
+using ArgoBooks.Core.Models.Payroll.Us;
+using ArgoBooks.Core.Models.Payroll.Us.Rates;
+
+namespace ArgoBooks.Core.Services.Payroll.Us.Federal;
+
+/// <summary>Federal income tax withholding by the Publication 15-T Worksheet 1A percentage method.</summary>
+public static class UsFederalWithholding
+{
+    /// <summary>The tax to withhold from one pay period's taxable wages, rounded to the cent once at the end.</summary>
+    public static decimal IncomeTax(UsFederalRates rates, UsW4 w4, decimal periodWages, int periodsPerYear, bool nonresidentAlien)
+    {
+        if (w4.Exempt || periodsPerYear <= 0)
+        {
+            return 0m;
+        }
+
+        UsFederalWithholdingRates tables = rates.Withholding;
+        bool form2020 = w4.Version == UsW4Version.Form2020OrLater;
+
+        decimal wages = Math.Max(0m, periodWages);
+        if (nonresidentAlien)
+        {
+            wages += NonresidentAlienAdded(tables.NonresidentAlienAdded, form2020, periodsPerYear);
+        }
+
+        decimal annualWages = wages * periodsPerYear;
+        decimal adjusted;
+        List<UsWithholdingBracket> rows;
+        decimal credits = 0m;
+
+        if (form2020)
+        {
+            bool marriedJointly = w4.FilingStatus == UsFilingStatus.MarriedJointly;
+            decimal line1g = w4.MultipleJobs
+                ? 0m
+                : marriedJointly ? tables.Form2020.Step1gMarriedJointly : tables.Form2020.Step1gOther;
+
+            adjusted = Math.Max(0m, annualWages + w4.OtherIncome - (w4.Deductions + line1g));
+            var set = w4.MultipleJobs ? tables.Form2020.Step2Checkbox : tables.Form2020.Standard;
+            rows = set[w4.FilingStatus];
+            credits = w4.DependentsAmount;
+        }
+        else
+        {
+            adjusted = Math.Max(0m, annualWages - (w4.Allowances * tables.Pre2020.AllowanceAmount));
+            // The head of household schedule is not used for a form from 2019 or earlier.
+            rows = w4.FilingStatus == UsFilingStatus.MarriedJointly ? tables.Pre2020.Married : tables.Pre2020.Single;
+        }
+
+        UsWithholdingBracket row = rows.Last(r => r.Over <= adjusted);
+        decimal tentative = (row.TaxBase + ((adjusted - row.Over) * row.Rate)) / periodsPerYear;
+        decimal afterCredits = Math.Max(0m, tentative - (credits / periodsPerYear));
+
+        return Round(afterCredits + w4.ExtraWithholding);
+    }
+
+    /// <summary>Flat-rate withholding on a supplemental payment, at the high rate on the part past the year's threshold.</summary>
+    public static decimal Supplemental(UsFederalRates rates, decimal supplemental, decimal supplementalBeforeThisYear)
+    {
+        if (supplemental <= 0m)
+        {
+            return 0m;
+        }
+
+        UsSupplementalRates s = rates.Supplemental;
+        decimal atFlat = Math.Clamp(s.HighThreshold - Math.Max(0m, supplementalBeforeThisYear), 0m, supplemental);
+        decimal atHigh = supplemental - atFlat;
+
+        return Round((atFlat * s.Rate) + (atHigh * s.HighRate));
+    }
+
+    private static decimal NonresidentAlienAdded(UsNonresidentAlienAmounts amounts, bool form2020, int periodsPerYear)
+    {
+        var perPeriod = form2020 ? amounts.Form2020PerPeriod : amounts.Pre2020PerPeriod;
+        if (perPeriod.TryGetValue(periodsPerYear, out decimal listed))
+        {
+            return listed;
+        }
+
+        // A pay frequency the publication does not list spreads the annual amount over its periods.
+        return (form2020 ? amounts.Form2020 : amounts.Pre2020) / periodsPerYear;
+    }
+
+    private static decimal Round(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
+}

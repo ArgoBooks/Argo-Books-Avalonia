@@ -1,4 +1,13 @@
 {
-  "limits": {},
-  "taxability": {}
+  "limits": {
+    "Traditional401k": { "annual": 24500, "catchUp": 8000 },
+    "SimpleIra": { "annual": 17000, "catchUp": 4000 },
+    "Hsa": { "selfOnly": 4400, "family": 8750, "catchUp": 1000 }
+  },
+  "taxability": {
+    "Traditional401k": { "federal": true, "socialSecurity": false, "medicare": false, "futa": false, "state": true, "local": true, "unemployment": false, "programs": false },
+    "SimpleIra": { "federal": true, "socialSecurity": false, "medicare": false, "futa": false, "state": true, "local": true, "unemployment": false, "programs": false },
+    "Section125Health": { "federal": true, "socialSecurity": true, "medicare": true, "futa": true, "state": true, "local": true, "unemployment": true, "programs": true },
+    "Hsa": { "federal": true, "socialSecurity": true, "medicare": true, "futa": true, "state": true, "local": true, "unemployment": true, "programs": true }
+  }
 }
