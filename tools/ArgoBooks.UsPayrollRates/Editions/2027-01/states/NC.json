@@ -13,7 +13,7 @@
     { "frequency": "Semiweekly", "due": { "rule": "semiweeklyFederal" } }
   ],
   "unemployment": {
-    "wageBase": 34200,
+    "wageBase": 35600,
     "newEmployerRate": 0.01,
     "employeeRate": 0,
     "employeeWageBase": 0,
@@ -40,6 +40,7 @@
     { "title": "NC-4 Employee's Withholding Allowance Certificate", "edition": "Web 10-23", "url": "https://www.ncdor.gov/tax-forms/nc-4-employees-withholding-allowance-certificate/open" },
     { "title": "NC-4EZ Employee's Withholding Allowance Certificate", "edition": "Web 11-19", "url": "https://www.ncdor.gov/documents/files/employees-withholding-allowance-certificate-nc-4ez/open" },
     { "title": "North Carolina New Hire Directory, reporting within 20 days of hire", "edition": "current", "url": "https://ncnewhires.ncdhhs.gov/law" },
+    { "title": "NC Division of Employment Security, Tax Rate Information (2027 taxable wage base $35,600, beginning employers 1.000%)", "edition": "2027", "url": "https://www.des.nc.gov/employers/tax-rate-information" },
     { "title": "Bloomberg Tax, North Carolina Releases 2026 Unemployment Wage Base, Tax Rates (citing NC Division of Employment Security)", "edition": "2025-11-19", "url": "https://news.bloombergtax.com/payroll/north-carolina-releases-2026-unemployment-wage-base-tax-rates" }
   ]
 }

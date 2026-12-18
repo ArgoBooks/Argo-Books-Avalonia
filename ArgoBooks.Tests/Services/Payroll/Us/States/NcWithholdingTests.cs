@@ -150,4 +150,17 @@ public class NcWithholdingTests
         Assert.Equal(12.00m, sui.Employer);
         Assert.DoesNotContain(result.Taxes, t => t.Code.StartsWith("program:NC"));
     }
+
+    [Fact]
+    public void Unemployment_2027_WageBase35600_CrossingTheBase_Only600Taxable()
+    {
+        // DES 2027 row: $35,600 wage base, beginning employers 1.000%. 35,600 - 35,000 earlier = 600 taxable; x 1% = 6.00.
+        UsStateRates nc = UsTestEditions.Load("2027-01").StateFor("NC", new DateTime(2027, 1, 15))!;
+        Assert.Equal(35600m, nc.Unemployment.WageBase);
+        Assert.Equal(0.01m, nc.Unemployment.NewEmployerRate);
+        var earlier = new UsYearToDate { TaxableWages = new Dictionary<string, decimal> { ["sui:NC"] = 35000m } };
+        UsTaxLine line = UsUnemployment.Calculate(nc, 3000m, earlier, null);
+        Assert.Equal(600m, line.TaxableWages);
+        Assert.Equal(6.00m, line.Employer);
+    }
 }
