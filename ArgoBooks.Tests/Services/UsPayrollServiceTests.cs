@@ -341,6 +341,19 @@ public class UsPayrollServiceTests
         Assert.Equal(26, input.PayPeriodsPerYear);
     }
 
+    [Fact]
+    public void RecalculateNamesTheEmployeeWhosePayTheEngineRefuses()
+    {
+        var data = DataWithEmployee(Worker("PA", name: "Pat Lee"));
+        var service = new UsPayrollService(new BonusRefusingCalculator(), UsTestPayroll.Rates());
+        PayRun run = service.CreateDraft(data, PayDate, PayDate.AddDays(-13), PayDate)!;
+        run.Lines[0].Bonus = 500m;
+
+        var ex = Assert.Throws<UsPayrollNotSupportedException>(() => service.Recalculate(data, run));
+
+        Assert.Equal("Pat Lee (Pennsylvania can't work out bonuses yet)", ex.Message);
+    }
+
     private static PayRun Approved(string id, DateTime payDate, decimal wages) => new()
     {
         Id = id,

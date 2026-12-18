@@ -101,9 +101,35 @@ public class EditionLocalAreasTests
     }
 
     [Fact]
-    public void ADateNoEditionCoversFindsNothing()
+    public void ADateNoEditionCoversReadsTheLatestEditionBeforeIt()
     {
-        var areas = new EditionLocalAreas(UsTestPayroll.Rates(UsTestPayroll.Edition("2026-07")), new DateTime(2026, 6, 30));
+        UsPayrollRateTable first = UsTestPayroll.Edition("2026-01");
+        UsPayrollRateTable later = UsTestPayroll.Edition("2027-01");
+        first.Area("PA-510101")!.Name = "Philadelphia (2026)";
+        later.Area("PA-510101")!.Name = "Philadelphia (2027)";
+        var rates = UsTestPayroll.Rates(later, first);
+
+        var between = new EditionLocalAreas(rates, new DateTime(2026, 8, 14));
+        Assert.Equal("Philadelphia (2026)", Assert.Single(between.ForZip("19103")).Name);
+        Assert.Equal("Philadelphia (2026)", Assert.Single(between.ForCensus(["place:4260000"])).Name);
+        Assert.True(between.StateHasLocalTax("PA"));
+        Assert.Equal("Philadelphia (2027)", new EditionLocalAreas(rates, new DateTime(2027, 9, 1)).Find("PA-510101")?.Name);
+    }
+
+    [Fact]
+    public void ADateBeforeEveryEditionReadsTheEarliest()
+    {
+        UsPayrollRateTable first = UsTestPayroll.Edition("2026-07");
+        first.Area("PA-510101")!.Name = "Philadelphia (2026)";
+        var rates = UsTestPayroll.Rates(UsTestPayroll.Edition("2027-01"), first);
+
+        Assert.Equal("Philadelphia (2026)", new EditionLocalAreas(rates, new DateTime(2026, 6, 30)).Find("PA-510101")?.Name);
+    }
+
+    [Fact]
+    public void WithNoEditionsAtAllNothingIsFound()
+    {
+        var areas = new EditionLocalAreas(UsTestPayroll.Rates(Array.Empty<UsPayrollRateTable>()), August);
 
         Assert.Empty(areas.ForZip("19103"));
         Assert.Empty(areas.ForCensus(["place:4260000"]));

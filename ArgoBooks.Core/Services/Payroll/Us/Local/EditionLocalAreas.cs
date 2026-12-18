@@ -3,7 +3,7 @@ using ArgoBooks.Core.Services.Payroll.Us.Rates;
 
 namespace ArgoBooks.Core.Services.Payroll.Us.Local;
 
-/// <summary>The local tax areas of the edition in force on a date, today unless one is given.</summary>
+/// <summary>The local tax areas of the edition in force on a date, today unless one is given, or of the nearest edition when none is.</summary>
 public class EditionLocalAreas(UsPayrollRateService rates, DateTime? asOf = null) : IUsLocalAreaSource
 {
     private const int ZipLength = 5;
@@ -11,7 +11,18 @@ public class EditionLocalAreas(UsPayrollRateService rates, DateTime? asOf = null
     private readonly UsPayrollRateService _rates = rates ?? throw new ArgumentNullException(nameof(rates));
 
     // Looked up on every call, so an edition downloaded while a window is open is seen at once.
-    private UsPayrollRateTable? Edition => _rates.GetForDate(asOf ?? DateTime.Today);
+    private UsPayrollRateTable? Edition
+    {
+        get
+        {
+            DateTime date = asOf ?? DateTime.Today;
+            return _rates.GetForDate(date) ?? Nearest(_rates.GetAll(), date);
+        }
+    }
+
+    // Screens still need the areas while a new half-year's edition is on its way; pay runs check their own pay date's edition.
+    private static UsPayrollRateTable? Nearest(IReadOnlyList<UsPayrollRateTable> editions, DateTime date) =>
+        editions.Where(t => t.EffectiveFrom <= date).MaxBy(t => t.EffectiveFrom) ?? editions.MinBy(t => t.EffectiveFrom);
 
     /// <summary>The areas a ZIP code covers, read from its first five digits; retired areas are left out.</summary>
     public IReadOnlyList<UsLocalArea> ForZip(string zip)

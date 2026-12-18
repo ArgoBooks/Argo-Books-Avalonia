@@ -163,6 +163,10 @@
                                 <!-- ===================== STEP 2: THE AMOUNTS ===================== -->
                                 <StackPanel Spacing="12" IsVisible="{Binding IsStep2}">
 
+                                    <TextBlock Text="{Binding AmountsError}" FontSize="14" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource ErrorBrush}"
+                                               IsVisible="{Binding AmountsError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
                                     <Grid ColumnDefinitions="2*,1.2*,1.2*,1.2*,1.2*" Margin="0,0,0,4" IsVisible="{Binding !IsUnitedStates}">
                                         <TextBlock Grid.Column="0" Text="{loc:Loc Employee}" FontSize="14" FontWeight="SemiBold"
                                                    Foreground="{DynamicResource TextSecondaryBrush}" />

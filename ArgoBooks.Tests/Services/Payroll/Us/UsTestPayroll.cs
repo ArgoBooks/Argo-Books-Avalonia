@@ -115,3 +115,14 @@ internal static class UsTestPayroll
         table.Census["place:3918000"] = ["OH-18000"];
     }
 }
+
+/// <summary>The test engine, except that it refuses any bonus, the way a state's rules can refuse amounts the app can't work out yet.</summary>
+internal sealed class BonusRefusingCalculator : IUsPayrollCalculator
+{
+    public const string Reason = "Pennsylvania can't work out bonuses yet.";
+
+    private readonly UsPayrollEngine _engine = UsTestPayroll.Engine();
+
+    public UsPayResult Calculate(UsPayInput input) =>
+        input.Amounts.Bonus > 0m ? throw new UsPayrollNotSupportedException(Reason) : _engine.Calculate(input);
+}

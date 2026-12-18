@@ -9,6 +9,7 @@ using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Mileage;
 using ArgoBooks.Core.Services.Payroll;
 using ArgoBooks.Core.Services.Payroll.Us;
+using ArgoBooks.Core.Services.Payroll.Us.Engine;
 using ArgoBooks.Core.Services.Payroll.Us.Rates;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
@@ -140,7 +141,12 @@ public partial class PayRunModalsViewModel : ViewModelBase
 
     public bool HasNobodyToPay => NoEmployeesMessage.Length > 0;
 
-    public bool CanGoNext => !HasNobodyToPay && PayDateError == null;
+    /// <summary>Why the typed amounts can't be worked out, or empty when they can; the run can't go on while it is set.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanGoNext))]
+    private string _amountsError = string.Empty;
+
+    public bool CanGoNext => !HasNobodyToPay && PayDateError == null && AmountsError.Length == 0;
 
     partial void OnPayDateChanged(DateTimeOffset? value)
     {
@@ -489,6 +495,12 @@ public partial class PayRunModalsViewModel : ViewModelBase
         }
 
         Step--;
+
+        // The amounts are worked out afresh when the run comes back to them, so their refusal mustn't hold the first step.
+        if (Step == 1)
+        {
+            AmountsError = string.Empty;
+        }
     }
 
     // Approving books the wages as expenses dated on the pay date, so a filed date stops the run at the first step.
@@ -513,12 +525,21 @@ public partial class PayRunModalsViewModel : ViewModelBase
                 break;
 
             case 2:
-                Recalculate();
+                if (!Recalculate())
+                {
+                    return;
+                }
+
                 BuildReview();
                 Step = 3;
                 break;
 
             case 3:
+                if (AmountsError.Length > 0)
+                {
+                    return;
+                }
+
                 Approve();
                 break;
         }
@@ -571,8 +592,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
             // Checked before the draft is built, like the provinces above, since the engine refuses what it can't work out.
             if (IsUnitedStates && _usPayroll.Unsupported(data, payDate, chosen) is { Count: > 0 } usUnsupported)
             {
-                BlockingError = "US payroll can't be worked out yet for {0}. Leave them out of this run, or check back after the rates are updated."
-                    .TranslateFormat(string.Join(", ", usUnsupported));
+                BlockingError = UsCantWorkOut(string.Join(", ", usUnsupported));
                 return false;
             }
 
@@ -583,6 +603,12 @@ public partial class PayRunModalsViewModel : ViewModelBase
                 : _payroll.CreateDraft(data, payDate, start, end, chosen);
 
             _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.PayRunDrafted);
+        }
+        catch (UsPayrollNotSupportedException ex)
+        {
+            _draft = null;
+            BlockingError = UsCantWorkOut(ex);
+            return false;
         }
         catch (Exception ex)
         {
@@ -616,6 +642,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
     private void ResetRunState()
     {
         ClearAmountRows();
+        AmountsError = string.Empty;
         ReviewRows.Clear();
         Warnings.Clear();
         HasWarnings = false;
@@ -713,13 +740,19 @@ public partial class PayRunModalsViewModel : ViewModelBase
         UpdateGrossTotal();
     }
 
-    /// <summary>Pushes the typed amounts onto the draft and re-runs the deductions.</summary>
-    private void Recalculate()
+    private static string UsCantWorkOut(UsPayrollNotSupportedException ex) => UsCantWorkOut(ex.Message.TrimEnd('.'));
+
+    private static string UsCantWorkOut(string names) =>
+        "US payroll can't be worked out yet for {0}. Leave them out of this run, or check back after the rates are updated."
+            .TranslateFormat(names);
+
+    /// <summary>Pushes the typed amounts onto the draft and re-runs the deductions; false when the engine can't work them out.</summary>
+    private bool Recalculate()
     {
         CompanyData? data = App.CompanyManager?.CompanyData;
         if (_draft == null || data == null)
         {
-            return;
+            return false;
         }
 
         foreach (PayRunLine line in _draft.Lines)
@@ -762,22 +795,39 @@ public partial class PayRunModalsViewModel : ViewModelBase
 
         if (IsUnitedStates)
         {
-            _usPayroll.Recalculate(data, _draft);
+            try
+            {
+                _usPayroll.Recalculate(data, _draft);
+            }
+            catch (UsPayrollNotSupportedException ex)
+            {
+                // The draft is left half worked out, so its figures are blanked rather than shown as if they were right.
+                AmountsError = UsCantWorkOut(ex);
+                foreach (PayRunAmountRow row in AmountRows)
+                {
+                    row.GrossDisplay = string.Empty;
+                }
+
+                return false;
+            }
         }
         else
         {
             _payroll.Recalculate(data, _draft);
         }
 
+        AmountsError = string.Empty;
         foreach (PayRunAmountRow row in AmountRows)
         {
             PayRunLine? line = _draft.Lines.FirstOrDefault(l => l.EmployeeId == row.EmployeeId);
             row.GrossDisplay = line == null ? CurrencyService.Format(0) : CurrencyService.Format(line.GrossPay);
         }
+
+        return true;
     }
 
     private void UpdateGrossTotal() =>
-        TotalGross = CurrencyService.Format(_draft?.TotalGross ?? 0m);
+        TotalGross = AmountsError.Length > 0 ? string.Empty : CurrencyService.Format(_draft?.TotalGross ?? 0m);
 
     // Only a row that showed mileage and is still ticked pays it, so the run never pays trips nobody saw.
     private static bool PaysMileage(PayRunAmountRow? row) => row is { IncludeMileage: true, MileageText.Length: > 0 };

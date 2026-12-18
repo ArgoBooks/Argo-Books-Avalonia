@@ -1,5 +1,7 @@
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
+using ArgoBooks.Core.Models.Payroll.Us.Rates;
+using ArgoBooks.Core.Services.Payroll.Us.Local;
 using ArgoBooks.Tests.Services.Payroll.Us;
 using ArgoBooks.ViewModels;
 using Xunit;
@@ -151,6 +153,58 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
         Undo();
         Assert.Equal("Dana Smith", saved.Name);
         Assert.Equal(25m, saved.Us!.EmployerHsaPerPeriod);
+    }
+
+    [Fact]
+    public void EditingWithNoTablesKeepsTheSavedAreas()
+    {
+        var vm = Opened();
+        Work(vm, "PA", "19103");
+        vm.HomeState = "PA";
+        vm.HomeZip = "19104";
+        vm.SaveCommand.Execute(null);
+        Employee saved = Company.Employees.Single();
+
+        var bare = new UsEmployeeModalViewModel(new EditionLocalAreas(UsTestPayroll.Rates(Array.Empty<UsPayrollRateTable>()), UsTestPayroll.AreasDate));
+        bare.OpenEdit(saved);
+        Assert.Empty(bare.WorkAreaChoices);
+        bare.Name = "Dana Jones";
+        bare.SaveCommand.Execute(null);
+
+        Assert.Equal(["PA-510101"], saved.Us!.WorkLocalAreaIds);
+        Assert.Equal(["PA-510101"], saved.Us.HomeLocalAreaIds);
+    }
+
+    [Fact]
+    public void ARetiredAreaStaysSavedUntilTheOwnerPicksItsReplacement()
+    {
+        var vm = Opened();
+        Work(vm, "PA", "19103");
+        vm.SaveCommand.Execute(null);
+        Employee saved = Company.Employees.Single();
+
+        UsPayrollRateTable edition = UsTestPayroll.Edition("2026-07");
+        edition.Area("PA-510101")!.Retired = true;
+        edition.LocalAreas.Add(new UsLocalAreaRates
+        {
+            Id = "PA-510102", State = "PA", Name = "Philadelphia", ResidentRate = 0.0374m, NonresidentRate = 0.0343m, CollectorId = "PA-PHILA",
+        });
+        edition.Zips["19103"] = ["PA-510101", "PA-510102"];
+        var changed = new UsEmployeeModalViewModel(new EditionLocalAreas(UsTestPayroll.Rates(edition), UsTestPayroll.AreasDate));
+
+        changed.OpenEdit(saved);
+        UsLocalAreaChoice replacement = Assert.Single(changed.WorkAreaChoices);
+        Assert.Equal("PA-510102", replacement.Area.Id);
+        Assert.False(replacement.IsSelected);
+        Assert.True(changed.ShowWorkAreaList);
+        changed.Name = "Dana Jones";
+        changed.SaveCommand.Execute(null);
+        Assert.Equal(["PA-510101"], saved.Us!.WorkLocalAreaIds);
+
+        changed.OpenEdit(saved);
+        changed.WorkAreaChoices.Single().IsSelected = true;
+        changed.SaveCommand.Execute(null);
+        Assert.Equal(["PA-510102"], saved.Us.WorkLocalAreaIds);
     }
 
     [Fact]

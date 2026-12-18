@@ -21,10 +21,14 @@ namespace ArgoBooks.ViewModels;
 /// <summary>A local tax area offered as a tick box, with the rate that applies to this side of the employee.</summary>
 public partial class UsLocalAreaChoice : ObservableObject
 {
-    public UsLocalAreaChoice(UsLocalArea area, bool isHome, bool isSelected)
+    private readonly Action? _picked;
+
+    /// <param name="picked">Called when the owner ticks or unticks the box, not when the list is built.</param>
+    public UsLocalAreaChoice(UsLocalArea area, bool isHome, bool isSelected, Action? picked = null)
     {
         Area = area;
         IsSelected = isSelected;
+        _picked = picked;
         decimal rate = isHome ? area.ResidentRate : area.NonresidentRate;
         Label = $"{area.Name} {(rate * 100).ToString("0.####", CultureInfo.InvariantCulture)}%";
     }
@@ -35,6 +39,8 @@ public partial class UsLocalAreaChoice : ObservableObject
 
     [ObservableProperty]
     private bool _isSelected;
+
+    partial void OnIsSelectedChanged(bool value) => _picked?.Invoke();
 }
 
 /// <summary>A kind of deduction offered in the picker, with its shown name.</summary>
@@ -95,6 +101,11 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         "https://www.acf.hhs.gov/css/contact-information/state-new-hire-reporting-websites";
 
     private readonly IUsLocalAreaSource _areas;
+
+    // Saved area ids the list can't show, kept until the owner picks again so an edit never drops their local tax.
+    private readonly List<string> _workHeldIds = [];
+    private readonly List<string> _homeHeldIds = [];
+
     private Employee? _editing;
     private bool _loading;
     private string _snapshot = string.Empty;
@@ -290,13 +301,23 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         }
 
         var choices = home ? HomeAreaChoices : WorkAreaChoices;
+        List<string> held = home ? _homeHeldIds : _workHeldIds;
         string state = (home ? HomeState : WorkState).Trim();
         string zip = home ? HomeZip : WorkZip;
         bool usAddress = !home || Core.Services.Payroll.CraFormat.IsUnitedStates(HomeCountry);
 
-        var keep = selectedIds != null
-            ? selectedIds.ToHashSet()
-            : choices.Where(c => c.IsSelected).Select(c => c.Area.Id).ToHashSet();
+        // Every saved id starts held and leaves the held list once the list can show it.
+        if (selectedIds != null)
+        {
+            held.Clear();
+            held.AddRange(selectedIds);
+        }
+
+        var keep = held.ToHashSet();
+        if (selectedIds == null)
+        {
+            keep.UnionWith(choices.Where(c => c.IsSelected).Select(c => c.Area.Id));
+        }
 
         var found = usAddress
             ? _areas.ForZip(zip)
@@ -304,17 +325,21 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
                 .ToList()
             : [];
 
+        held.RemoveAll(id => found.Any(a => a.Id == id));
+
+        // A lone area is ticked for them only when nothing saved is waiting on a replacement pick.
+        bool pickedForThem = found.Count == 1 && held.Count == 0;
         choices.Clear();
         foreach (var area in found)
         {
-            choices.Add(new UsLocalAreaChoice(area, home, found.Count == 1 || keep.Contains(area.Id)));
+            choices.Add(new UsLocalAreaChoice(area, home, pickedForThem || keep.Contains(area.Id), held.Clear));
         }
 
         bool hasLocalTax = usAddress && state.Length > 0 && _areas.StateHasLocalTax(state);
         bool show = found.Count > 0 || hasLocalTax;
-        bool list = found.Count > 1;
-        string single = found.Count == 1 ? choices[0].Label : string.Empty;
-        string note = list
+        bool list = found.Count > 1 || (found.Count == 1 && held.Count > 0);
+        string single = found.Count == 1 && !list ? choices[0].Label : string.Empty;
+        string note = found.Count > 1
             ? SeveralAreasNote.Translate()
             : found.Count == 0 && hasLocalTax
                 ? "No local tax found for this ZIP code.".Translate()
@@ -491,7 +516,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         Name, EmployeeNumber, IsSalaried, PayRate, PayFrequency,
         WorkStreet, WorkCity, WorkState, WorkZip, HomeStreet, HomeCity, HomeState, HomeZip, HomeCountry,
         HomeStateCertificateFiled, Ssn, StartDate, EndDate, Notes,
-        string.Join(',', SelectedIds(WorkAreaChoices)), string.Join(',', SelectedIds(HomeAreaChoices)),
+        string.Join(',', SavedAreaIds(false)), string.Join(',', SavedAreaIds(true)),
         W4VersionIndex, W4FilingStatusIndex, W4MultipleJobs, W4Dependents, W4OtherIncome, W4Deductions,
         W4ExtraWithholding, W4Exempt, W4MaritalIndex, W4Allowances,
         StateFilingStatusIndex, StateAllowances, StateAdditionalWithholding, StateExempt,
@@ -1034,7 +1059,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
             wanted.Add(($"sui:{state}", "{0} unemployment tax".TranslateFormat(name)));
         }
 
-        foreach (string id in SelectedIds(WorkAreaChoices).Concat(SelectedIds(HomeAreaChoices)).Distinct())
+        foreach (string id in SavedAreaIds(false).Concat(SavedAreaIds(true)).Distinct())
         {
             wanted.Add(($"local:{id}", _areas.Find(id)?.Name ?? id));
         }
@@ -1123,8 +1148,11 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
 
     #region Save
 
-    private static List<string> SelectedIds(IEnumerable<UsLocalAreaChoice> choices) =>
-        choices.Where(c => c.IsSelected).Select(c => c.Area.Id).ToList();
+    private List<string> SavedAreaIds(bool home) =>
+        (home ? HomeAreaChoices : WorkAreaChoices).Where(c => c.IsSelected).Select(c => c.Area.Id)
+            .Concat(home ? _homeHeldIds : _workHeldIds)
+            .Distinct()
+            .ToList();
 
     private static decimal Parse(string text) =>
         Behaviors.CurrencyInputBehavior.TryParse(text, out decimal d) ? d : 0m;
@@ -1269,8 +1297,8 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
             ZipCode = WorkZip.Trim(),
             Country = "United States",
         };
-        us.WorkLocalAreaIds = SelectedIds(WorkAreaChoices);
-        us.HomeLocalAreaIds = SelectedIds(HomeAreaChoices);
+        us.WorkLocalAreaIds = SavedAreaIds(false);
+        us.HomeLocalAreaIds = SavedAreaIds(true);
         us.HomeStateCertificateFiled = ShowHomeCertificate && HomeStateCertificateFiled;
         ApplyTaxTabsTo(us);
         if (ShowEarlierThisYear)

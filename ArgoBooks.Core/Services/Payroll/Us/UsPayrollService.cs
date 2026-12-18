@@ -113,7 +113,16 @@ public class UsPayrollService(IUsPayrollCalculator? calculator = null, UsPayroll
             us.SickPay = hourly ? Round(us.SickHours * employee.PayRate) : 0m;
 
             var amounts = new UsPayAmounts(line.BasePay, us.OvertimeHours, us.OvertimePay, us.SickHours, us.SickPay, line.Bonus);
-            var result = _calculator.Calculate(Input(data, employee, amounts, run.PayDate, table, run, employeeCount));
+            UsPayResult result;
+            try
+            {
+                result = _calculator.Calculate(Input(data, employee, amounts, run.PayDate, table, run, employeeCount));
+            }
+            catch (UsPayrollNotSupportedException ex)
+            {
+                // Named the way Unsupported names people, so the window can say whose pay it can't work out.
+                throw new UsPayrollNotSupportedException($"{employee.Name} ({ex.Message.TrimEnd('.')})");
+            }
 
             line.GrossPay = result.GrossPay;
             line.NetPay = result.NetPay;

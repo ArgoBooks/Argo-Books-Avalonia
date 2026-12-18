@@ -12,9 +12,9 @@ namespace ArgoBooks.Tests.ViewModels;
 
 public class UsPayRunModalsTests : ModalViewModelTestBase
 {
-    private static PayRunModalsViewModel Opened(UsPayrollRateService? rates = null)
+    private static PayRunModalsViewModel Opened(UsPayrollRateService? rates = null, IUsPayrollCalculator? calculator = null)
     {
-        var vm = new PayRunModalsViewModel(rates ?? UsTestPayroll.Rates(), UsTestPayroll.Engine());
+        var vm = new PayRunModalsViewModel(rates ?? UsTestPayroll.Rates(), calculator ?? UsTestPayroll.Engine());
         vm.OpenRunModal();
         vm.PayDate = new DateTimeOffset(new DateTime(2026, 8, 14));
         vm.PeriodStart = new DateTimeOffset(new DateTime(2026, 8, 1));
@@ -178,6 +178,56 @@ public class UsPayRunModalsTests : ModalViewModelTestBase
 
         Assert.Equal(string.Empty, vm.RateEditionNote);
         Assert.Equal($"No US payroll tables are loaded for {new DateTime(2026, 6, 30):d MMMM yyyy}. Checking for an update.", vm.BlockingError);
+    }
+
+    [Fact]
+    public void AnAmountTheEngineRefusesStopsTheRunUntilItWorksOut()
+    {
+        UsCompany();
+        var vm = Opened(calculator: new BonusRefusingCalculator());
+        vm.NextCommand.Execute(null);
+        PayRunAmountRow pat = vm.AmountRows.Single(r => r.EmployeeId == "EMP-001");
+
+        pat.Bonus = "500";
+
+        Assert.Equal("US payroll can't be worked out yet for Pat Lee (Pennsylvania can't work out bonuses yet). "
+                     + "Leave them out of this run, or check back after the rates are updated.", vm.AmountsError);
+        Assert.False(vm.CanGoNext);
+        Assert.All(vm.AmountRows, r => Assert.Equal(string.Empty, r.GrossDisplay));
+        Assert.Equal(string.Empty, vm.TotalGross);
+        vm.NextCommand.Execute(null);
+        Assert.Equal(2, vm.Step);
+
+        pat.Bonus = string.Empty;
+
+        Assert.Equal(string.Empty, vm.AmountsError);
+        Assert.True(vm.CanGoNext);
+
+        // 52,000 a year paid every two weeks: 52,000 / 26 = 2,000.
+        Assert.Equal(CurrencyService.Format(2000m), pat.GrossDisplay);
+        vm.NextCommand.Execute(null);
+        Assert.Equal(3, vm.Step);
+    }
+
+    [Fact]
+    public void GoingBackFromRefusedAmountsLeavesTheFirstStepFree()
+    {
+        UsCompany();
+        var vm = Opened(calculator: new BonusRefusingCalculator());
+        vm.NextCommand.Execute(null);
+        vm.AmountRows.Single(r => r.EmployeeId == "EMP-001").Bonus = "500";
+        Assert.False(vm.CanGoNext);
+
+        vm.BackCommand.Execute(null);
+
+        Assert.Equal(1, vm.Step);
+        Assert.True(vm.CanGoNext);
+
+        // The typed bonus comes back with the amounts, so the refusal does too.
+        vm.NextCommand.Execute(null);
+        Assert.Equal(2, vm.Step);
+        Assert.StartsWith("US payroll can't be worked out yet for Pat Lee", vm.AmountsError);
+        Assert.False(vm.CanGoNext);
     }
 
     [Fact]

@@ -38,6 +38,9 @@ public class UsPayrollRateService
     public UsPayrollRateTable? GetEdition(string editionId) =>
         LoadAll().FirstOrDefault(t => string.Equals(t.EditionId, editionId, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>Every edition the app holds, cached or built in.</summary>
+    public IReadOnlyList<UsPayrollRateTable> GetAll() => LoadAll();
+
     public void Invalidate() => _all = null;
 
     private List<UsPayrollRateTable> LoadAll()
