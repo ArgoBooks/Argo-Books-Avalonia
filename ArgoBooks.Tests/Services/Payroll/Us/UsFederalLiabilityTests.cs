@@ -113,6 +113,22 @@ public class UsFederalLiabilityTests
     }
 
     [Fact]
+    public void ANextDayDayLastYearMakesThisYearsFirstQuarterAScheduleBQuarter()
+    {
+        var data = Empty();
+        data.PayRuns.Add(Efw2TestCompany.Run("PR-001", new DateTime(Year, 11, 13),
+            Efw2TestCompany.Line("EMP-001", "Casey R Jones", 300_000m, [Efw2TestCompany.Tax("federal", 300_000m, 100_000m)], [])));
+        data.PayRuns.Add(Big("PR-002", new DateTime(Year + 1, 2, 12)));
+
+        var first = UsFormFigures.Form941(data, Year + 1, 1, Efw2TestCompany.Rates);
+
+        // Pub. 15 section 11: a monthly depositor stays semiweekly through the calendar year after the $100,000 day.
+        Assert.Equal(3_030m, Line(first, "B 2027-02-12"));
+        Assert.Equal(Line(first, "12"), Line(first, "B total"));
+        Assert.DoesNotContain(first, l => l.Line.StartsWith("16 ", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Form944Line6AndLine13GiveTheYearsLiabilityByMonth()
     {
         var data = Empty();

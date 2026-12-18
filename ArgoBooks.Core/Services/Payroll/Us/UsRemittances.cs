@@ -195,21 +195,18 @@ public static class UsRemittances
 
             // A credit from a voided run comes off the soonest deposit, and one larger than that deposit carries it into the next.
             var held = agency.Where(s => s.Amount < 0m).ToList();
-            var dues = new List<(DateTime Due, decimal? NextDay)>();
             foreach (var deposit in deposits)
             {
                 held.AddRange(deposit.Select(s => s.Share));
-                dues.AddRange(deposit.Select(s => s.Due));
                 var amount = held.Sum(s => s.Amount);
                 if (amount <= 0m)
                     continue;
 
-                var due = dues.Min(d => d.Due);
-                var nextDay = dues.Where(d => d.Due == due).Select(d => d.NextDay).FirstOrDefault(t => t != null);
-                owed.Add(new UsAgencyOwed(agency.Key, held.First(s => s.Amount > 0m).Name, amount, due,
+                // What is left to pay is the deposit that outlasted the credit, so it keeps that deposit's due date.
+                var nextDay = deposit.Select(s => s.Due.NextDay).FirstOrDefault(t => t != null);
+                owed.Add(new UsAgencyOwed(agency.Key, held.First(s => s.Amount > 0m).Name, amount, deposit.Key.Due,
                     held.Select(s => s.Run).Distinct().ToList(), nextDay));
                 held.Clear();
-                dues.Clear();
             }
         }
 

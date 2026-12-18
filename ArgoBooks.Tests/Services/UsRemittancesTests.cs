@@ -196,6 +196,25 @@ public class UsRemittancesTests
         Assert.Empty(UsRemittances.Owed(data, D(2026, 9, 30), Rates));
     }
 
+    [Fact(DisplayName = "A credit larger than the next deposit carries into the one after, which keeps its own due date")]
+    public void ACarriedCreditKeepsTheLaterDueDate()
+    {
+        var data = new CompanyData();
+        var paid = Run("PR-1", D(2026, 8, 14), Irs("federal", 4000m));
+        data.PayRuns.Add(paid);
+        UsRemittances.Record(data, UsRemittances.Owed(data, D(2026, 8, 31), Rates).Single(), D(2026, 8, 20));
+        Void(data, paid, "PR-2");
+        data.PayRuns.Add(Run("PR-3", D(2026, 9, 11), Irs("federal", 3000m)));
+        data.PayRuns.Add(Run("PR-4", D(2026, 10, 9), Irs("federal", 2600m)));
+
+        var irs = UsRemittances.Owed(data, D(2026, 10, 31), Rates).Single();
+
+        // The 4,000 credit takes all of September's 3,000, due October 15, and 1,000 of October's 2,600, due November 15, a Sunday.
+        Assert.Equal(1600m, irs.Amount);
+        Assert.Equal(D(2026, 11, 16), irs.DueDate);
+        Assert.Equal(new[] { "PR-2", "PR-3", "PR-4" }, irs.Runs.Select(r => r.Id).Order());
+    }
+
     #endregion
 
     #region IRS and FUTA dates
