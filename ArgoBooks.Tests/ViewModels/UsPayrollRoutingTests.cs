@@ -1,8 +1,10 @@
 using System.Reflection;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
+using ArgoBooks.Core.Models.Payroll.Us.Rates;
 using ArgoBooks.Core.Services.Payroll.Us;
 using ArgoBooks.Services;
+using ArgoBooks.Tests.Services.Payroll.Us;
 using ArgoBooks.ViewModels;
 using Xunit;
 
@@ -177,7 +179,9 @@ public class UsPayrollRoutingTests : ModalViewModelTestBase
         Company.Settings.Company.Country = "United States";
         Company.Employees.Add(new Employee { Id = "EMP-001", Name = "Dana Smith", Province = "PA" });
 
-        var vm = new UsPayrollSetupModalViewModel();
+        // An edition that gives the state no new employer rate leaves the rate blank for the owner to fill in.
+        var rates = UsTestPayroll.Rates(UsTestPayroll.Edition("2026-07", new UsStateRates { State = "PA", Name = "Pennsylvania", HasIncomeTax = true }));
+        var vm = new UsPayrollSetupModalViewModel(rates: rates);
         vm.Open();
 
         Assert.Contains("Pennsylvania unemployment rate", vm.MissingForPayRun);
