@@ -1,1 +1,71 @@
-{ "state": "HI", "name": "Hawaii", "hasIncomeTax": true, "implemented": false }
+{
+  "state": "HI",
+  "name": "Hawaii",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "usesFederalW4": false,
+  "carriedForward": false,
+  "withholdingAgency": { "id": "state:HI", "name": "Hawaii Department of Taxation" },
+  "unemploymentAgency": { "id": "sui:HI", "name": "Hawaii Department of Labor and Industrial Relations" },
+  "newHire": { "url": "https://ag.hawaii.gov/csea/employer-information/", "days": 20 },
+  "deposits": [
+    { "frequency": "Quarterly", "due": { "rule": "dayOfMonthAfterQuarter", "day": 15 } },
+    { "frequency": "Monthly", "due": { "rule": "dayOfNextMonth", "day": 15 } },
+    { "frequency": "Semiweekly", "due": { "rule": "semiweeklyFederal" } }
+  ],
+  "unemployment": {
+    "wageBase": 64500,
+    "newEmployerRate": 0.0241,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": { "rule": "lastDayOfMonthAfterQuarter" }
+  },
+  "programs": [
+    {
+      "code": "TDI",
+      "name": "Hawaii temporary disability insurance",
+      "agency": { "id": "program:HI:TDI", "name": "Hawaii TDI insurer" },
+      "employeeRate": 0.005,
+      "employerRate": 0,
+      "weeklyWageCap": 1500.21
+    }
+  ],
+  "reciprocity": [],
+  "residentCredit": false,
+  "deductionTaxability": {},
+  "withholding": {
+    "allowanceAnnual": 1144,
+    "extraAllowanceAnnual": 4350,
+    "minimumWithheld": 0.10,
+    "single": [
+        { "over": 0, "taxBase": 0, "rate": 0.014 },
+        { "over": 9600, "taxBase": 134, "rate": 0.032 },
+        { "over": 14400, "taxBase": 288, "rate": 0.055 },
+        { "over": 19200, "taxBase": 552, "rate": 0.064 },
+        { "over": 24000, "taxBase": 859, "rate": 0.068 },
+        { "over": 36000, "taxBase": 1675, "rate": 0.072 },
+        { "over": 48000, "taxBase": 2539, "rate": 0.076 },
+        { "over": 125000, "taxBase": 8391, "rate": 0.079 }
+      ],
+    "married": [
+        { "over": 0, "taxBase": 0, "rate": 0.014 },
+        { "over": 19200, "taxBase": 269, "rate": 0.032 },
+        { "over": 28800, "taxBase": 576, "rate": 0.055 },
+        { "over": 38400, "taxBase": 1104, "rate": 0.064 },
+        { "over": 48000, "taxBase": 1718, "rate": 0.068 },
+        { "over": 72000, "taxBase": 3350, "rate": 0.072 },
+        { "over": 96000, "taxBase": 5078, "rate": 0.076 },
+        { "over": 250000, "taxBase": 16782, "rate": 0.079 }
+      ]
+  },
+  "sources": [
+    { "title": "Hawaii Booklet A, Employer's Tax Guide (Rev. 2025), Appendix Parts 1 and 2 (tables effective January 1, 2026)", "edition": "2026", "url": "https://files.hawaii.gov/tax/news/pubs/25BkltA.pdf" },
+    { "title": "Form HW-4, Employee's Withholding Allowance and Status Certificate (Rev. 2022)", "edition": "2022", "url": "https://files.hawaii.gov/tax/forms/2022/hw4_i.pdf" },
+    { "title": "Hawaii Department of Taxation, Introduction to Employer Requirements for Withholding State Income Tax (Rev. June 2026)", "edition": "2026", "url": "https://files.hawaii.gov/tax/legal/brochures/WH_brochure-26.pdf" },
+    { "title": "Hawaii Department of Taxation, 2026 Employer Payroll Updates", "edition": "2026", "url": "https://tax.hawaii.gov/payrollupdate/" },
+    { "title": "Hawaii DLIR Unemployment Insurance, Tax Rates and Weekly Benefit Amount (2026 wage base 64,500, new employer rate 2.40%, E&T 0.01%)", "edition": "2026", "url": "https://labor.hawaii.gov/ui/tax-rate-schedule-and-weekly-benefit-amount/" },
+    { "title": "Hawaii Department of Taxation, Outline of the Hawaii Tax System as of July 1, 2026 (UC-B6 due last day of month after quarter)", "edition": "2026", "url": "https://files.hawaii.gov/tax/news/pubs/26outline.pdf" },
+    { "title": "Hawaii Child Support Enforcement Agency, Information for Employers", "edition": "2026", "url": "https://ag.hawaii.gov/csea/employer-information/" },
+    { "title": "Hawaii DLIR Disability Compensation Division, 2026 Maximum Weekly Wage Base and Maximum Weekly Benefit Amount (Dec. 10, 2025)", "edition": "2026", "url": "https://labor.hawaii.gov/dcd/files/2025/12/2026-Maximum-Weekly-Wage-Base.pdf" }
+  ]
+}
