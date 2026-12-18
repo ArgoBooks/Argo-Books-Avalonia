@@ -35,6 +35,13 @@
           "SDI": 0.6
         },
         "local": {}
+      },
+      "guide": {
+        "state": {
+          "amount": 68.81,
+          "why": "PaycheckCity works the tax out as a continuous rate from the lowest bracket, while the guide's table uses its printed add amount for the line.",
+          "source": "NYS-50-T-NYS (1/27), Table 2 - A, single weekly, line 4: net 1,357.70 less 267 = 1,090.70 x 0.0530 = 57.81 + 11.00"
+        }
       }
     },
     {
@@ -65,6 +72,13 @@
           "SDI": 1.2
         },
         "local": {}
+      },
+      "guide": {
+        "state": {
+          "amount": 136.44,
+          "why": "PaycheckCity works the tax out as a continuous rate from the lowest bracket, while the guide's table uses its printed add amount for the line.",
+          "source": "NYS-50-T-NYS (1/27), Table 2 - B, married biweekly, line 4: net 2,694.20 less 535 = 2,159.20 x 0.0530 = 114.44 + 22.00"
+        }
       }
     },
     {
@@ -105,6 +119,20 @@
           "SDI": 1.3
         },
         "local": {}
+      },
+      "guide": {
+        "state": {
+          "amount": 178.85,
+          "why": "PaycheckCity works the tax out as a continuous rate from the lowest bracket, while the guide's table uses its printed add amount for the line.",
+          "source": "NYS-50-T-NYS (1/27), Table 2 - C, single semimonthly, line 5: net 3,491.65 less 3,360 = 131.65 x 0.0580 = 7.64 + 171.21"
+        },
+        "programs": {
+          "FLI": {
+            "amount": 18.08,
+            "why": "PaycheckCity takes the 401(k) deferral out of the wages for Paid Family Leave, but New York charges it on gross wages, after tax.",
+            "source": "NY Paid Family Leave, Cost and Deductions page (paidfamilyleave.ny.gov/cost): 0.452% of gross wages in 2027, deducted from after-tax wages: 4,000 x 0.00452 = 18.08"
+          }
+        }
       }
     },
     {
@@ -136,7 +164,14 @@
         },
         "local": {}
       },
-      "notes": "Calculator has no bonus option, so a plain larger check is recorded instead."
+      "notes": "Calculator has no bonus option, so a plain larger check is recorded instead.",
+      "guide": {
+        "state": {
+          "amount": 265.85,
+          "why": "PaycheckCity works the tax out as a continuous rate from the lowest bracket, while the guide's table uses its printed add amount for the line.",
+          "source": "NYS-50-T-NYS (1/27), Table 2 - B, single biweekly, line 7: net 4,715.40 less 4,140 = 575.40 x 0.0744 = 42.81 + 223.04"
+        }
+      }
     },
     {
       "name": "NYC resident working in NYC",
@@ -175,7 +210,21 @@
           "New York City": 53.63
         }
       },
-      "notes": "Calculator takes a single work address plus a Resident flag. Work address is a public Manhattan address. Calculator labels the line City Tax."
+      "notes": "Calculator takes a single work address plus a Resident flag. Work address is a public Manhattan address. Calculator labels the line City Tax.",
+      "guide": {
+        "state": {
+          "amount": 68.81,
+          "why": "PaycheckCity works the tax out as a continuous rate from the lowest bracket, while the guide's table uses its printed add amount for the line.",
+          "source": "NYS-50-T-NYS (1/27), Table 2 - A, single weekly, line 4: net 1,357.70 less 267 = 1,090.70 x 0.0530 = 57.81 + 11.00"
+        },
+        "local": {
+          "New York City": {
+            "amount": 53.62,
+            "why": "PaycheckCity's city tax is a cent above the guide's table arithmetic, which gives 53.62.",
+            "source": "NYS-50-T-NYC (1/27), Table 2 - A, single weekly, line 6: net 1,403.85 less 1,154 = 249.85 x 0.0425 = 10.62 + 43.00 = 53.62"
+          }
+        }
+      }
     },
     {
       "name": "NYC work, lives outside NYC",
@@ -214,7 +263,14 @@
           "New York City": 0
         }
       },
-      "notes": "Calculator takes a single work address plus a Resident flag. Work address is a public Manhattan address. Resident flag off; City Tax shown as 0. Home ZIP is not entered in the calculator."
+      "notes": "Calculator takes a single work address plus a Resident flag. Work address is a public Manhattan address. Resident flag off; City Tax shown as 0. Home ZIP is not entered in the calculator.",
+      "guide": {
+        "state": {
+          "amount": 68.81,
+          "why": "PaycheckCity works the tax out as a continuous rate from the lowest bracket, while the guide's table uses its printed add amount for the line.",
+          "source": "NYS-50-T-NYS (1/27), Table 2 - A, single weekly, line 4: net 1,357.70 less 267 = 1,090.70 x 0.0530 = 57.81 + 11.00"
+        }
+      }
     }
   ]
 }

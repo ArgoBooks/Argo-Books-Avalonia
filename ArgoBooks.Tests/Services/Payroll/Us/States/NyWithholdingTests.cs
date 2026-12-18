@@ -131,15 +131,37 @@ public class NyWithholdingTests
     }
 
     [Fact]
-    public void Edition2027_CarriesTheWithholdingForwardWithTheNewProgramFigures()
+    public void Edition2027_HoldsTheJanuary2027TablesAndTheNewProgramFigures()
     {
         UsStateRates ny = UsTestEditions.Load("2027-01").StateFor("NY", new DateTime(2027, 2, 1))!;
 
-        Assert.True(ny.CarriedForward);
+        Assert.False(ny.CarriedForward);
         Assert.Equal(18600m, ny.Unemployment.WageBase);
         UsProgramRates pfl = Assert.Single(ny.Programs, p => p.Code == "PFL");
         Assert.Equal(0.00452m, pfl.EmployeeRate);
         Assert.Equal(451.81m, pfl.EmployeeMaxPerYear);
+    }
+
+    private static decimal Withhold2027(decimal wages, int periods, UsStateForm form) =>
+        Ny.Withhold(new UsStateWithholdingInput(
+            UsTestEditions.Load("2027-01").StateFor("NY", new DateTime(2027, 1, 1))!, wages, 0m, periods, new DateTime(2027, 1, 1), form,
+            new UsW4(), 0m, 0m, 0m, 0m, true, "NY"));
+
+    [Theory]
+    [InlineData("2027 single example 1, weekly 400, 3 exemptions: net 199.95, line 2: 36.95 x .0430 = 1.59 + 6.21", "single", 3, 52, "400", "7.80")]
+    [InlineData("2027 single example 2, semimonthly 5000, 1 exemption: net 4650.00, line 7: 165.00 x .0744 = 12.28 + 241.63", "single", 1, 24, "5000", "253.91")]
+    [InlineData("2027 single example 3, monthly 50000, 3 exemptions: net 49133.40, line 10: 27016.40 x .0735 = 1985.71 + 1590.92", "single", 3, 12, "50000", "3576.63")]
+    [InlineData("2027 married example 1, weekly 400, 4 exemptions: net 170.10, line 2: 7.10 x .0430 = .31 + 6.21", "married", 4, 52, "400", "6.52")]
+    [InlineData("2027 married example 2, semimonthly 5000, 3 exemptions: net 4543.80, line 7: 58.80 x .0697 = 4.10 + 239.50", "married", 3, 24, "5000", "243.60")]
+    [InlineData("2027 married example 3, monthly 50000, 3 exemptions: net 49087.60, line 11: 17987.60 x .0735 = 1322.09 + 2299.92", "married", 3, 12, "50000", "3622.01")]
+    [InlineData("2027 single weekly 1500: net 1357.70, line 4: 1090.70 x .0530 = 57.81 + 11.00", "single", 0, 52, "1500", "68.81")]
+    [InlineData("2027 married biweekly 3000: net 2694.20, line 4: 2159.20 x .0530 = 114.44 + 22.00", "married", 0, 26, "3000", "136.44")]
+    [InlineData("2027 single semimonthly 3800: net 3491.65, line 5: 131.65 x .0580 = 7.64 + 171.21", "single", 0, 24, "3800", "178.85")]
+    [InlineData("2027 single biweekly 5000: net 4715.40, line 7: 575.40 x .0744 = 42.81 + 223.04", "single", 0, 26, "5000", "265.85")]
+    public void January2027_WorkedByHandFromTheTables(string step, string filing, int allowances, int periods, string wages, string expected)
+    {
+        Assert.NotEmpty(step);
+        Assert.Equal(decimal.Parse(expected, CultureInfo.InvariantCulture), Withhold2027(decimal.Parse(wages, CultureInfo.InvariantCulture), periods, Form(filing, allowances)));
     }
 
     [Fact]

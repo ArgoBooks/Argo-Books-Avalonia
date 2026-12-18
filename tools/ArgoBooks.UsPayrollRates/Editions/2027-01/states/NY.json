@@ -4,7 +4,7 @@
  "hasIncomeTax": true,
  "implemented": true,
  "usesFederalW4": false,
- "carriedForward": true,
+ "carriedForward": false,
  "withholdingAgency": {
   "id": "state:NY",
   "name": "New York State Department of Taxation and Finance"
@@ -76,7 +76,7 @@
  "residentCredit": false,
  "deductionTaxability": {},
  "withholding": {
-  "year": 2026,
+  "year": 2027,
   "supplementalRate": 0.117,
   "periods": {
    "weekly": {
@@ -90,48 +90,48 @@
      "brackets": [
       {
        "over": 0,
-       "rate": 0.039,
+       "rate": 0.038,
        "plus": 0
       },
       {
        "over": 163,
-       "rate": 0.044,
-       "plus": 6.38
+       "rate": 0.043,
+       "plus": 6.21
       },
       {
        "over": 225,
-       "rate": 0.0515,
-       "plus": 9.08
+       "rate": 0.0505,
+       "plus": 8.87
       },
       {
        "over": 267,
-       "rate": 0.054,
-       "plus": 11.27
+       "rate": 0.053,
+       "plus": 11
       },
       {
        "over": 1551,
-       "rate": 0.059,
-       "plus": 80.58
+       "rate": 0.058,
+       "plus": 79.02
       },
       {
        "over": 1862,
-       "rate": 0.0703,
-       "plus": 98.9
+       "rate": 0.0694,
+       "plus": 97.04
       },
       {
        "over": 2070,
-       "rate": 0.0753,
-       "plus": 113.58
+       "rate": 0.0744,
+       "plus": 111.52
       },
       {
        "over": 3032,
-       "rate": 0.064,
-       "plus": 186.02
+       "rate": 0.063,
+       "plus": 183.02
       },
       {
        "over": 4142,
-       "rate": 0.1144,
-       "plus": 257.1
+       "rate": 0.1187,
+       "plus": 252.98
       },
       {
        "over": 5104,
@@ -145,58 +145,58 @@
      "brackets": [
       {
        "over": 0,
-       "rate": 0.039,
+       "rate": 0.038,
        "plus": 0
       },
       {
        "over": 163,
-       "rate": 0.044,
-       "plus": 6.38
+       "rate": 0.043,
+       "plus": 6.21
       },
       {
        "over": 225,
-       "rate": 0.0515,
-       "plus": 9.08
+       "rate": 0.0505,
+       "plus": 8.87
       },
       {
        "over": 267,
-       "rate": 0.054,
-       "plus": 11.27
+       "rate": 0.053,
+       "plus": 11
       },
       {
        "over": 1551,
-       "rate": 0.059,
-       "plus": 80.58
+       "rate": 0.058,
+       "plus": 79.02
       },
       {
        "over": 1862,
-       "rate": 0.0657,
-       "plus": 98.9
+       "rate": 0.0647,
+       "plus": 97.04
       },
       {
        "over": 2070,
-       "rate": 0.0707,
-       "plus": 112.6
+       "rate": 0.0697,
+       "plus": 110.54
       },
       {
        "over": 3032,
-       "rate": 0.0801,
-       "plus": 180.54
+       "rate": 0.0792,
+       "plus": 177.52
       },
       {
        "over": 4068,
-       "rate": 0.064,
-       "plus": 263.62
+       "rate": 0.063,
+       "plus": 259.56
       },
       {
        "over": 6215,
-       "rate": 0.1349,
-       "plus": 401.04
+       "rate": 0.1414,
+       "plus": 394.83
       },
       {
        "over": 7177,
        "rate": 0.0735,
-       "plus": 530.77
+       "plus": 530.75
       },
       {
        "over": 20722,
@@ -218,48 +218,48 @@
      "brackets": [
       {
        "over": 0,
-       "rate": 0.039,
+       "rate": 0.038,
        "plus": 0
       },
       {
        "over": 327,
-       "rate": 0.044,
-       "plus": 12.77
+       "rate": 0.043,
+       "plus": 12.42
       },
       {
        "over": 450,
-       "rate": 0.0515,
-       "plus": 18.15
+       "rate": 0.0505,
+       "plus": 17.73
       },
       {
        "over": 535,
-       "rate": 0.054,
-       "plus": 22.54
+       "rate": 0.053,
+       "plus": 22
       },
       {
        "over": 3102,
-       "rate": 0.059,
-       "plus": 161.15
+       "rate": 0.058,
+       "plus": 158.04
       },
       {
        "over": 3723,
-       "rate": 0.0703,
-       "plus": 197.81
+       "rate": 0.0694,
+       "plus": 194.08
       },
       {
        "over": 4140,
-       "rate": 0.0753,
-       "plus": 227.15
+       "rate": 0.0744,
+       "plus": 223.04
       },
       {
        "over": 6063,
-       "rate": 0.064,
-       "plus": 372.04
+       "rate": 0.063,
+       "plus": 366.04
       },
       {
        "over": 8285,
-       "rate": 0.1144,
-       "plus": 514.19
+       "rate": 0.1187,
+       "plus": 505.96
       },
       {
        "over": 10208,
@@ -273,58 +273,58 @@
      "brackets": [
       {
        "over": 0,
-       "rate": 0.039,
+       "rate": 0.038,
        "plus": 0
       },
       {
        "over": 327,
-       "rate": 0.044,
-       "plus": 12.77
+       "rate": 0.043,
+       "plus": 12.42
       },
       {
        "over": 450,
-       "rate": 0.0515,
-       "plus": 18.15
+       "rate": 0.0505,
+       "plus": 17.73
       },
       {
        "over": 535,
-       "rate": 0.054,
-       "plus": 22.54
+       "rate": 0.053,
+       "plus": 22
       },
       {
        "over": 3102,
-       "rate": 0.059,
-       "plus": 161.15
+       "rate": 0.058,
+       "plus": 158.04
       },
       {
        "over": 3723,
-       "rate": 0.0657,
-       "plus": 197.81
+       "rate": 0.0647,
+       "plus": 194.08
       },
       {
        "over": 4140,
-       "rate": 0.0707,
-       "plus": 225.19
+       "rate": 0.0697,
+       "plus": 221.08
       },
       {
        "over": 6063,
-       "rate": 0.0801,
-       "plus": 361.08
+       "rate": 0.0792,
+       "plus": 355.04
       },
       {
        "over": 8137,
-       "rate": 0.064,
-       "plus": 527.23
+       "rate": 0.063,
+       "plus": 519.12
       },
       {
        "over": 12431,
-       "rate": 0.1349,
-       "plus": 802.08
+       "rate": 0.1414,
+       "plus": 789.65
       },
       {
        "over": 14354,
        "rate": 0.0735,
-       "plus": 1061.54
+       "plus": 1061.5
       },
       {
        "over": 41444,
@@ -346,48 +346,48 @@
      "brackets": [
       {
        "over": 0,
-       "rate": 0.039,
+       "rate": 0.038,
        "plus": 0
       },
       {
        "over": 354,
-       "rate": 0.044,
-       "plus": 13.83
+       "rate": 0.043,
+       "plus": 13.46
       },
       {
        "over": 488,
-       "rate": 0.0515,
-       "plus": 19.67
+       "rate": 0.0505,
+       "plus": 19.21
       },
       {
        "over": 579,
-       "rate": 0.054,
-       "plus": 24.42
+       "rate": 0.053,
+       "plus": 23.83
       },
       {
        "over": 3360,
-       "rate": 0.059,
-       "plus": 174.58
+       "rate": 0.058,
+       "plus": 171.21
       },
       {
        "over": 4033,
-       "rate": 0.0703,
-       "plus": 214.29
+       "rate": 0.0694,
+       "plus": 210.25
       },
       {
        "over": 4485,
-       "rate": 0.0753,
-       "plus": 246.08
+       "rate": 0.0744,
+       "plus": 241.63
       },
       {
        "over": 6569,
-       "rate": 0.064,
-       "plus": 403.04
+       "rate": 0.063,
+       "plus": 396.54
       },
       {
        "over": 8975,
-       "rate": 0.1144,
-       "plus": 557.04
+       "rate": 0.1187,
+       "plus": 548.13
       },
       {
        "over": 11058,
@@ -401,58 +401,58 @@
      "brackets": [
       {
        "over": 0,
-       "rate": 0.039,
+       "rate": 0.038,
        "plus": 0
       },
       {
        "over": 354,
-       "rate": 0.044,
-       "plus": 13.83
+       "rate": 0.043,
+       "plus": 13.46
       },
       {
        "over": 488,
-       "rate": 0.0515,
-       "plus": 19.67
+       "rate": 0.0505,
+       "plus": 19.21
       },
       {
        "over": 579,
-       "rate": 0.054,
-       "plus": 24.42
+       "rate": 0.053,
+       "plus": 23.83
       },
       {
        "over": 3360,
-       "rate": 0.059,
-       "plus": 174.58
+       "rate": 0.058,
+       "plus": 171.21
       },
       {
        "over": 4033,
-       "rate": 0.0657,
-       "plus": 214.29
+       "rate": 0.0647,
+       "plus": 210.25
       },
       {
        "over": 4485,
-       "rate": 0.0707,
-       "plus": 243.96
+       "rate": 0.0697,
+       "plus": 239.5
       },
       {
        "over": 6569,
-       "rate": 0.0801,
-       "plus": 391.17
+       "rate": 0.0792,
+       "plus": 384.63
       },
       {
        "over": 8815,
-       "rate": 0.064,
-       "plus": 571.17
+       "rate": 0.063,
+       "plus": 562.38
       },
       {
        "over": 13467,
-       "rate": 0.1349,
-       "plus": 868.92
+       "rate": 0.1414,
+       "plus": 855.46
       },
       {
        "over": 15550,
        "rate": 0.0735,
-       "plus": 1150.0
+       "plus": 1149.96
       },
       {
        "over": 44898,
@@ -474,48 +474,48 @@
      "brackets": [
       {
        "over": 0,
-       "rate": 0.039,
+       "rate": 0.038,
        "plus": 0
       },
       {
        "over": 708,
-       "rate": 0.044,
-       "plus": 27.67
+       "rate": 0.043,
+       "plus": 26.92
       },
       {
        "over": 975,
-       "rate": 0.0515,
-       "plus": 39.33
+       "rate": 0.0505,
+       "plus": 38.42
       },
       {
        "over": 1158,
-       "rate": 0.054,
-       "plus": 48.83
+       "rate": 0.053,
+       "plus": 47.67
       },
       {
        "over": 6721,
-       "rate": 0.059,
-       "plus": 349.17
+       "rate": 0.058,
+       "plus": 342.42
       },
       {
        "over": 8067,
-       "rate": 0.0703,
-       "plus": 428.58
+       "rate": 0.0694,
+       "plus": 420.5
       },
       {
        "over": 8971,
-       "rate": 0.0753,
-       "plus": 492.17
+       "rate": 0.0744,
+       "plus": 483.25
       },
       {
        "over": 13138,
-       "rate": 0.064,
-       "plus": 806.08
+       "rate": 0.063,
+       "plus": 793.08
       },
       {
        "over": 17950,
-       "rate": 0.1144,
-       "plus": 1114.08
+       "rate": 0.1187,
+       "plus": 1096.25
       },
       {
        "over": 22117,
@@ -529,58 +529,58 @@
      "brackets": [
       {
        "over": 0,
-       "rate": 0.039,
+       "rate": 0.038,
        "plus": 0
       },
       {
        "over": 708,
-       "rate": 0.044,
-       "plus": 27.67
+       "rate": 0.043,
+       "plus": 26.92
       },
       {
        "over": 975,
-       "rate": 0.0515,
-       "plus": 39.33
+       "rate": 0.0505,
+       "plus": 38.42
       },
       {
        "over": 1158,
-       "rate": 0.054,
-       "plus": 48.83
+       "rate": 0.053,
+       "plus": 47.67
       },
       {
        "over": 6721,
-       "rate": 0.059,
-       "plus": 349.17
+       "rate": 0.058,
+       "plus": 342.42
       },
       {
        "over": 8067,
-       "rate": 0.0657,
-       "plus": 428.58
+       "rate": 0.0647,
+       "plus": 420.5
       },
       {
        "over": 8971,
-       "rate": 0.0707,
-       "plus": 487.92
+       "rate": 0.0697,
+       "plus": 479
       },
       {
        "over": 13138,
-       "rate": 0.0801,
-       "plus": 782.33
+       "rate": 0.0792,
+       "plus": 769.25
       },
       {
        "over": 17629,
-       "rate": 0.064,
-       "plus": 1142.33
+       "rate": 0.063,
+       "plus": 1124.75
       },
       {
        "over": 26933,
-       "rate": 0.1349,
-       "plus": 1737.83
+       "rate": 0.1414,
+       "plus": 1710.92
       },
       {
        "over": 31100,
        "rate": 0.0735,
-       "plus": 2300.0
+       "plus": 2299.92
       },
       {
        "over": 89796,
@@ -624,6 +624,11 @@
   }
  },
  "sources": [
+  {
+   "title": "NYS-50-T-NYS, New York State Withholding Tax Tables and Methods (1/27)",
+   "edition": "2027",
+   "url": "https://www.tax.ny.gov/forms/publications/2027/wt/nys50-t-nys-127.htm"
+  },
   {
    "title": "NYS-50-T-NYS, New York State Withholding Tax Tables and Methods (1/26)",
    "edition": "2026",
