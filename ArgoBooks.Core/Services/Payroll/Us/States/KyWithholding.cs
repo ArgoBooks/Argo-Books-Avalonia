@@ -1,14 +1,54 @@
+using System.Text.Json.Serialization;
+
 namespace ArgoBooks.Core.Services.Payroll.Us.States;
 
-/// <summary>Kentucky income tax withholding.</summary>
+/// <summary>Kentucky income tax withholding by the Department of Revenue's computer formula: a flat rate after the standard deduction.</summary>
 public sealed class KyWithholding : IUsStateWithholding
 {
     public string State => "KY";
 
-    public bool IsImplemented => false;
+    public bool IsImplemented => true;
 
-    public IReadOnlyList<UsStateFormField> FormFields { get; } = [];
+    public IReadOnlyList<UsStateFormField> FormFields { get; } =
+    [
+        new UsStateFormField("exemption", "Exempt from Kentucky withholding", UsStateFormFieldKind.Choice,
+            [
+                new UsStateFormOption("none", "Not exempt"),
+                new UsStateFormOption("noLiability", "No Kentucky income tax liability expected"),
+                new UsStateFormOption("fortCampbell", "Fort Campbell exemption (not a Kentucky resident)"),
+                new UsStateFormOption("militarySpouse", "Nonresident military spouse"),
+                new UsStateFormOption("reciprocal", "Works in Kentucky and lives in a reciprocal state"),
+            ],
+            Help: "K-4 boxes 1 to 4: the employee must file the signed K-4 before withholding stops."),
+    ];
 
-    public decimal Withhold(UsStateWithholdingInput input) =>
-        throw new NotSupportedException("Kentucky withholding is not built yet.");
+    public decimal Withhold(UsStateWithholdingInput input)
+    {
+        string exemption = input.Form.Choice("exemption", "none");
+
+        // The reciprocal box only applies to someone who lives outside Kentucky.
+        if (exemption is "noLiability" or "fortCampbell" or "militarySpouse" || (exemption == "reciprocal" && !input.IsResident))
+        {
+            return 0m;
+        }
+
+        var formula = input.Rates.Formula<KyFormula>();
+        int periods = Math.Max(1, input.PayPeriodsPerYear);
+        decimal taxableWages = (input.Wages + input.SupplementalWages) * periods - formula.StandardDeduction;
+        if (taxableWages <= 0m)
+        {
+            return 0m;
+        }
+
+        return Math.Round(taxableWages * formula.Rate / periods, 2, MidpointRounding.AwayFromZero);
+    }
+
+    private sealed class KyFormula
+    {
+        [JsonPropertyName("standardDeduction")]
+        public decimal StandardDeduction { get; set; }
+
+        [JsonPropertyName("rate")]
+        public decimal Rate { get; set; }
+    }
 }
