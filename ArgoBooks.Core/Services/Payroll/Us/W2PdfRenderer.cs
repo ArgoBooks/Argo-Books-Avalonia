@@ -2,6 +2,7 @@ using System.Globalization;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Services.Payroll.Us.Efw2;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -125,7 +126,7 @@ public static class W2PdfRenderer
                 form.Item().Row(top =>
                 {
                     top.RelativeItem(3).BorderRight(Line).Column(c =>
-                        Cell(c, "a  Employee's social security number", v => v.Item().Text(Ssn(employee)).FontSize(10).SemiBold()));
+                        Cell(c, "a  Employee's social security number", v => v.Item().Text(BoxA(employee)).FontSize(10).SemiBold()));
                     top.RelativeItem(2).BorderRight(Line).Padding(4).AlignMiddle().Text("OMB No. 1545-0008").FontSize(7);
                     top.RelativeItem(5).Padding(4).AlignMiddle().Text(copy.Notice ?? string.Empty).FontSize(6.5f);
                 });
@@ -536,12 +537,16 @@ public static class W2PdfRenderer
             company.UsPayroll?.FilesForm944 == true);
     }
 
-    /// <summary>The full number, because every W-2 copy shows it.</summary>
-    private static string Ssn(Employee employee)
+    /// <summary>Box a: the full number, because every W-2 copy shows it, or "Applied For" while the employee waits for one, as the General Instructions for Forms W-2 and W-3 have it.</summary>
+    internal static string BoxA(Employee employee)
     {
-        var raw = employee.Us?.Ssn ?? string.Empty;
-        var digits = new string(raw.Where(char.IsAsciiDigit).ToArray());
-        return digits.Length == 9 ? $"{digits[..3]}-{digits[3..5]}-{digits[5..]}" : raw;
+        if (!Efw2Writer.IsValidSsn(employee.Us?.Ssn))
+        {
+            return "Applied For";
+        }
+
+        var digits = new string((employee.Us?.Ssn ?? string.Empty).Where(char.IsAsciiDigit).ToArray());
+        return $"{digits[..3]}-{digits[3..5]}-{digits[5..]}";
     }
 
     private static (string First, string Last, string Suffix) SplitName(string name)

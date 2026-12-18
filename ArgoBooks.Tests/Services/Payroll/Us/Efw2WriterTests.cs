@@ -374,6 +374,24 @@ public class Efw2WriterTests
         Assert.Equal("345678901", Field(records[2], 3, 11));
     }
 
+    [Fact]
+    public void AnEmployeeWithoutAValidSsnGetsAppliedForAndIsLeftOutOfTheFile()
+    {
+        var data = Efw2TestCompany.Create();
+        var dana = data.Employees.Single(e => e.Id == "EMP-002");
+        dana.Us!.Ssn = string.Empty;
+
+        // The General Instructions for Forms W-2 and W-3, box a: "Applied For" when the number has not arrived in time.
+        Assert.Equal("Applied For", W2PdfRenderer.BoxA(dana));
+        Assert.Equal("123-45-6789", W2PdfRenderer.BoxA(data.Employees.Single(e => e.Id == "EMP-001")));
+        Assert.StartsWith("%PDF", Encoding.ASCII.GetString(
+            W2PdfRenderer.Render(data, UsFormFigures.W2s(data, Efw2TestCompany.Year, Efw2TestCompany.Rates)), 0, 4));
+
+        var rw = Assert.Single(Write(data), r => r.StartsWith("RW", StringComparison.Ordinal));
+        Assert.Equal("123456789", Field(rw, 3, 11));
+        Assert.Equal(["EMP-001"], Efw2Writer.Sendable(data, Efw2TestCompany.Year, Efw2TestCompany.Rates).Select(w => w.Employee.Id));
+    }
+
     [Theory]
     [InlineData("123-45-6789", true)]
     [InlineData("123456789", true)]
@@ -576,7 +594,7 @@ public class UsYearEndSsaFileTests : ModalViewModelTestBase
             window.Open();
 
             Assert.True(window.CanCreateSsaFile);
-            Assert.Equal("The SSA already has this year's other W-2s, so this file holds only the W-2s not sent yet: Lee Park.", window.SsaFileNote);
+            Assert.Equal("Only the W-2s for Lee Park go in this file, since the SSA already has this year's other W-2s.", window.SsaFileNote);
             Assert.Empty(window.W2Corrections);
 
             window.WriteSsaFile(second);
@@ -586,7 +604,7 @@ public class UsYearEndSsaFileTests : ModalViewModelTestBase
             var figures = Assert.Single(Company.UsFiledForms!).Figures;
             Assert.Equal(1900m, figures["EMP-001|1"]);
             Assert.Equal(800m, figures["EMP-003|1"]);
-            Assert.Equal("Saved the SSA file with the W-2s not sent before: Lee Park. Upload it through Business Services Online.", window.StatusMessage);
+            Assert.Equal("Saved the SSA file with the W-2s for Lee Park, which were not sent before. Upload it through Business Services Online.", window.StatusMessage);
             Assert.False(window.CanCreateSsaFile);
             Assert.Empty(window.W2Corrections);
         }
@@ -598,33 +616,60 @@ public class UsYearEndSsaFileTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public void AnEmployeeWithoutAValidSsnStopsTheW2sAndTheSsaFile()
+    public void AnEmployeeWithoutAValidSsnGetsAppliedForAndALaterSsaFile()
     {
         Efw2TestCompany.Fill(Company);
+        Company.Employees[0].Us!.Ssn = "666-12-3456";
         Company.Employees[1].Us!.Ssn = string.Empty;
         var window = new UsYearEndModalViewModel(Efw2TestCompany.Rates);
         window.Open();
         TypeSubmitter(window);
 
-        Assert.Equal("Dana Smith Jr. has no valid Social Security number. Add it in their employee details, then try again.", window.W2Problem);
-        Assert.False(window.CanDownloadW2s);
+        Assert.Equal("Casey R Jones, Dana Smith Jr. have no valid Social Security numbers yet, so their W-2s show \"Applied For\" in box a.",
+            window.W2Problem);
+        Assert.True(window.CanDownloadW2s);
         Assert.False(window.CanCreateSsaFile);
 
-        Company.Employees[0].Us!.Ssn = "666-12-3456";
-        window.Open();
-        TypeSubmitter(window);
-
-        Assert.Equal("Casey R Jones, Dana Smith Jr. have no valid Social Security numbers. Add them in their employee details, then try again.",
-            window.W2Problem);
-
         Company.Employees[0].Us!.Ssn = "123-45-6789";
-        Company.Employees[1].Us!.Ssn = "234-56-7890";
         window.Open();
         TypeSubmitter(window);
 
-        Assert.Empty(window.W2Problem);
+        Assert.Equal("Dana Smith Jr. has no valid Social Security number yet, so their W-2 shows \"Applied For\" in box a.", window.W2Problem);
         Assert.True(window.CanDownloadW2s);
         Assert.True(window.CanCreateSsaFile);
+        Assert.Equal("The SSA file leaves out Dana Smith Jr. until a valid Social Security number is added in their employee details; "
+                     + "their W-2 goes in a later SSA file.", window.SsaFileNote);
+
+        var first = TempFile();
+        var second = TempFile();
+        try
+        {
+            window.WriteSsaFile(first);
+
+            var sent = Assert.Single(Efw2TestCompany.Records(File.ReadAllBytes(first), Efw2Writer.RecordLength), r => r.StartsWith("RW", StringComparison.Ordinal));
+            Assert.Equal("123456789", Efw2TestCompany.Field(sent, 3, 11));
+            Assert.DoesNotContain(Assert.Single(Company.UsFiledForms!).Figures.Keys, k => k.StartsWith("EMP-002|", StringComparison.Ordinal));
+            Assert.False(window.CanCreateSsaFile);
+
+            Company.Employees[1].Us!.Ssn = "234-56-7890";
+            window.Open();
+
+            Assert.Empty(window.W2Problem);
+            Assert.True(window.CanCreateSsaFile);
+            Assert.Equal("Only the W-2s for Dana Smith Jr. go in this file, since the SSA already has this year's other W-2s.", window.SsaFileNote);
+
+            window.WriteSsaFile(second);
+
+            var late = Assert.Single(Efw2TestCompany.Records(File.ReadAllBytes(second), Efw2Writer.RecordLength), r => r.StartsWith("RW", StringComparison.Ordinal));
+            Assert.Equal("234567890", Efw2TestCompany.Field(late, 3, 11));
+            Assert.False(window.CanCreateSsaFile);
+            Assert.Empty(window.W2Corrections);
+        }
+        finally
+        {
+            File.Delete(first);
+            File.Delete(second);
+        }
     }
 
     [Fact]

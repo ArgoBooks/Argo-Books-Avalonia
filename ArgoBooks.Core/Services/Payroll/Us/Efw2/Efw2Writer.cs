@@ -41,6 +41,10 @@ public static class Efw2Writer
     /// <summary>Whether the SSA has published the EFW2 format the writer follows for <paramref name="year"/>.</summary>
     public static bool Supports(int year) => year == 2026;
 
+    /// <summary>The W-2s the next file holds: those not yet sent whose employee has a valid SSN, so one still waiting for a number goes in a later file.</summary>
+    public static IReadOnlyList<UsW2> Sendable(CompanyData data, int year, UsPayrollRateService? rates = null) =>
+        UsFormFigures.UnsentW2s(data, year, rates).Where(w => IsValidSsn(w.Employee.Us?.Ssn)).ToList();
+
     /// <summary>The year's file of the W-2s not yet sent: the submitter, the employer, each employee's W-2 with any optional record straight after, the totals, and the final record.</summary>
     public static byte[] Write(CompanyData data, int year, Efw2Submitter submitter, UsPayrollRateService? rates = null)
     {
@@ -53,12 +57,14 @@ public static class Efw2Writer
         }
 
         // A W-2 the SSA already has changes only through a W-2c, so sending it again would post its wages twice.
-        var w2s = UsFormFigures.UnsentW2s(data, year, rates);
+        var w2s = Sendable(data, year, rates);
         if (w2s.Count == 0)
         {
-            throw new InvalidOperationException(UsFormFigures.FindFiled(data, UsFormKind.W2, year, null, null) == null
-                ? $"No employee was paid in {year}."
-                : $"Every {year} W-2 is already in an SSA file.");
+            throw new InvalidOperationException(UsFormFigures.UnsentW2s(data, year, rates).Count > 0
+                ? $"No {year} W-2 left to send has a valid Social Security number."
+                : UsFormFigures.FindFiled(data, UsFormKind.W2, year, null, null) == null
+                    ? $"No employee was paid in {year}."
+                    : $"Every {year} W-2 is already in an SSA file.");
         }
 
         var employer = Efw2Employer.From(data, submitter);
