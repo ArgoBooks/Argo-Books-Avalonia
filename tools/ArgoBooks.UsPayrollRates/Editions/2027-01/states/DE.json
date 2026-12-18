@@ -1,1 +1,61 @@
-{ "state": "DE", "name": "Delaware", "hasIncomeTax": true, "implemented": false }
+{
+  "state": "DE",
+  "name": "Delaware",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "usesFederalW4": false,
+  "carriedForward": true,
+  "withholdingAgency": { "id": "state:DE", "name": "Delaware Division of Revenue" },
+  "unemploymentAgency": { "id": "sui:DE", "name": "Delaware Department of Labor, Division of Unemployment Insurance" },
+  "newHire": { "url": "http://newhire.dhss.delaware.gov", "days": 20 },
+  "deposits": [
+    { "frequency": "Monthly", "due": { "rule": "dayOfNextMonth", "day": 15 } },
+    { "frequency": "Quarterly", "due": { "rule": "lastDayOfMonthAfterQuarter" } },
+    { "frequency": "Annually", "due": { "rule": "annual", "month": 1, "day": 31 } }
+  ],
+  "unemployment": {
+    "wageBase": 14500,
+    "newEmployerRate": 0.01,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": { "rule": "lastDayOfMonthAfterQuarter" }
+  },
+  "programs": [
+    {
+      "code": "paid-leave",
+      "name": "Delaware Paid Leave",
+      "agency": { "id": "paidleave:DE", "name": "Delaware Department of Labor, Division of Paid Leave" },
+      "employeeRate": 0,
+      "employerRate": 0.008,
+      "wageBase": 192300,
+      "employerExemptUnder": 10,
+      "ownerTyped": true,
+      "employerRateByCompany": true
+    }
+  ],
+  "reciprocity": [],
+  "residentCredit": false,
+  "deductionTaxability": {},
+  "withholding": {
+    "singleDeduction": 3250,
+    "marriedDeduction": 6500,
+    "allowanceCredit": 110,
+    "brackets": [
+      { "over": 0, "base": 0, "rate": 0 },
+      { "over": 2000, "base": 0, "rate": 0.022 },
+      { "over": 5000, "base": 66, "rate": 0.039 },
+      { "over": 10000, "base": 261, "rate": 0.048 },
+      { "over": 20000, "base": 741, "rate": 0.052 },
+      { "over": 25000, "base": 1001, "rate": 0.0555 },
+      { "over": 60000, "base": 2943.5, "rate": 0.066 }
+    ]
+  },
+  "sources": [
+    { "title": "Delaware Division of Revenue, Employer's Guide: Withholding Regulations and Employer's Duties (annualized method, supplemental wages, deposits, new hires)", "edition": "2026-11-14", "url": "https://revenue.delaware.gov/employers-guide-withholding-regulations-employers-duties/" },
+    { "title": "Delaware Division of Revenue, Form DE-W4 Employee's Withholding Allowance Certificate", "edition": "2022-03-04", "url": "https://revenuefiles.delaware.gov/2021/DE-W4.pdf" },
+    { "title": "Delaware Division of Revenue, wage-bracket tables (weekly, biweekly, semimonthly, monthly, daily)", "edition": "current", "url": "https://revenuefiles.delaware.gov/docs/weekly.pdf" },
+    { "title": "Delaware Department of Labor, Delaware Paid Leave employer guide (0.8% total, up to half from employees, 10 or more employees)", "edition": "2026", "url": "https://laborfiles.delaware.gov/main/pfl/DPL_User_Guide_v2_Final.pdf" },
+    { "title": "Delaware Department of Labor, How Delaware Paid Leave works (rates guaranteed through 2026 at 0.8%)", "edition": "2026", "url": "https://laborfiles.delaware.gov/main/pfl/FAQs/DDOL41583_HowPaidLeaveWorks_FAQs_v1.pdf" },
+    { "title": "US Department of Labor, Significant Provisions of State Unemployment Insurance Laws (Delaware wage base $14,500 and new employer rate 1.0%)", "edition": "2026-07", "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf" }
+  ]
+}
