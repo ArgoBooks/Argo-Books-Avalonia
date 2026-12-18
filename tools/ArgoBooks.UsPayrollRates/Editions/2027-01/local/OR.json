@@ -2,7 +2,7 @@
   "sources": [
     {
       "title": "DOR Statewide Transit Tax",
-      "edition": "Checked 2026-12-18, no 2027 change",
+      "edition": "2026",
       "url": "https://www.oregon.gov/DOR/programs/businesses/Pages/Statewide-Transit-Tax.aspx"
     },
     {
@@ -12,17 +12,17 @@
     },
     {
       "title": "Portland Revenue: personal income tax withholding for employers",
-      "edition": "Checked 2026-12-18, no 2027 change",
+      "edition": "2026",
       "url": "https://www.portland.gov/revenue/withholding"
     },
     {
       "title": "Portland Revenue: personal tax rates and thresholds",
-      "edition": "Checked 2026-12-18, no 2027 change",
+      "edition": "2026",
       "url": "https://www.portland.gov/revenue/personal-tax"
     },
     {
       "title": "Metro SHS taxes FAQ",
-      "edition": "Checked 2026-12-18, no 2027 change",
+      "edition": "2026",
       "url": "https://www.oregonmetro.gov/what-metro-does/housing-and-homelessness/supportive-housing-services/pay-my-shs-taxes/shs-taxes-faq"
     },
     {
@@ -261,12 +261,6 @@
     "97221": [
       "OR-MULT"
     ],
-    "97222": [
-      "OR-MULT"
-    ],
-    "97225": [
-      "OR-MULT"
-    ],
     "97227": [
       "OR-MULT"
     ],
@@ -302,5 +296,41 @@
     "county:41051": [
       "OR-MULT"
     ]
+  },
+  "zipMajority": {
+    "97019": ["OR-MULT"],
+    "97024": ["OR-MULT"],
+    "97030": ["OR-MULT"],
+    "97060": ["OR-MULT"],
+    "97080": ["OR-MULT"],
+    "97201": ["OR-MULT"],
+    "97202": ["OR-MULT"],
+    "97203": ["OR-MULT"],
+    "97204": ["OR-MULT"],
+    "97205": ["OR-MULT"],
+    "97206": ["OR-MULT"],
+    "97208": ["OR-MULT"],
+    "97209": ["OR-MULT"],
+    "97210": ["OR-MULT"],
+    "97211": ["OR-MULT"],
+    "97212": ["OR-MULT"],
+    "97213": ["OR-MULT"],
+    "97214": ["OR-MULT"],
+    "97215": ["OR-MULT"],
+    "97216": ["OR-MULT"],
+    "97217": ["OR-MULT"],
+    "97218": ["OR-MULT"],
+    "97219": ["OR-MULT"],
+    "97220": ["OR-MULT"],
+    "97221": ["OR-MULT"],
+    "97227": ["OR-MULT"],
+    "97230": ["OR-MULT"],
+    "97231": ["OR-MULT"],
+    "97232": ["OR-MULT"],
+    "97233": ["OR-MULT"],
+    "97236": ["OR-MULT"],
+    "97239": ["OR-MULT"],
+    "97258": ["OR-MULT"],
+    "97266": ["OR-MULT"]
   }
 }

@@ -72,8 +72,7 @@ public partial class OHLocalBuilder : ILocalBuilder
                 collectors.Add(MunicipalCollector(id, $"{area.Name} municipal income tax"));
             }
 
-            string place = "39" + code;
-            if (census.Name("place", place) != null)
+            if (Place(census, code, name) is { } place)
             {
                 Map(maps, $"place:{place}", id);
                 foreach (string zip in census.ZipsForPlace(place))
@@ -102,7 +101,7 @@ public partial class OHLocalBuilder : ILocalBuilder
 
         int districts = 0;
         int unmapped = 0;
-        Dictionary<string, string> census39 = SchoolDistrictsByKey(census);
+        Dictionary<string, List<string>> census39 = SchoolDistrictsByKey(census);
         foreach (District d in ReadDistricts(Path.Combine(folder, "OH-Finder-SDRateTable.csv"), date))
         {
             string id = $"OH-{d.Number}";
@@ -120,7 +119,7 @@ public partial class OHLocalBuilder : ILocalBuilder
                 Parameters = JsonSerializer.SerializeToElement(new { @base = d.Base }),
             });
 
-            if (census39.TryGetValue(SchoolKey(d.Name), out string? geoid) && geoid.Length > 0)
+            if (census39.TryGetValue(SchoolKey(d.Name), out List<string>? candidates) && Choose(census, candidates, d.Number) is { } geoid)
             {
                 Map(maps, $"unsd:{geoid}", id);
                 foreach (string zip in census.ZipsForSchoolDistrict(geoid))
@@ -383,7 +382,7 @@ public partial class OHLocalBuilder : ILocalBuilder
     // A district's key is its name without the type word, plus a one letter type, so "BLUFFTON EVSD" meets "Bluffton Exempted Village School District".
     private static string SchoolKey(string finderName)
     {
-        string s = Regex.Replace(finderName.ToLowerInvariant(), @"\s*\(.*?co\.?\)", string.Empty);
+        string s = Regex.Replace(finderName.ToLowerInvariant().Replace("community", string.Empty), @"\s*\(.*?co\.?\)", string.Empty);
         s = Regex.Replace(s, @"\(.*?\)", string.Empty).Trim();
         s = s.Replace("twp.", "township").Replace("twp", "township").Replace("st.", "st");
         string type = string.Empty;
@@ -400,9 +399,9 @@ public partial class OHLocalBuilder : ILocalBuilder
         return Regex.Replace(s, "[^a-z0-9]", string.Empty) + "|" + type;
     }
 
-    private static Dictionary<string, string> SchoolDistrictsByKey(CensusFiles census)
+    private static Dictionary<string, List<string>> SchoolDistrictsByKey(CensusFiles census)
     {
-        var keys = new Dictionary<string, string>();
+        var keys = new Dictionary<string, List<string>>();
         for (int n = 3900000; n < 3920000; n++)
         {
             string geoid = n.ToString(CultureInfo.InvariantCulture);
@@ -424,13 +423,54 @@ public partial class OHLocalBuilder : ILocalBuilder
                 }
             }
 
-            string key = Regex.Replace(lower.Replace("township", "township").Replace("st.", "st"), "[^a-z0-9]", string.Empty) + "|" + type;
-            // Two districts with one key cannot be told apart by name, so neither is mapped.
-            keys[key] = keys.ContainsKey(key) ? string.Empty : geoid;
+            string key = Regex.Replace(lower.Replace("st.", "st").Replace("community", string.Empty), "[^a-z0-9]", string.Empty) + "|" + type;
+            if (!keys.TryGetValue(key, out List<string>? geoids))
+            {
+                keys[key] = geoids = [];
+            }
+
+            geoids.Add(geoid);
         }
 
         return keys;
     }
+
+    // Districts sharing a name are told apart by the county in the Finder number, whose first two digits are the county's place in Ohio's alphabetical list.
+    private static string? Choose(CensusFiles census, List<string> candidates, string finderNumber)
+    {
+        if (candidates.Count == 1)
+        {
+            return candidates[0];
+        }
+
+        int order = int.Parse(finderNumber[..2], CultureInfo.InvariantCulture);
+        var countyZips = census.ZipsForCounty($"39{order * 2 - 1:000}").ToHashSet();
+        var scored = candidates
+            .Select(g => (Geoid: g, Shared: census.ZipsForSchoolDistrict(g).Count(countyZips.Contains)))
+            .OrderByDescending(s => s.Shared)
+            .ToList();
+        return scored[0].Shared > 0 && scored[0].Shared > scored[1].Shared ? scored[0].Geoid : null;
+    }
+
+    // The Finder numbers a municipality by its Census place code, except where the Census has since renumbered it, which the name then finds.
+    private static string? Place(CensusFiles census, string code, string finderName)
+    {
+        string place = "39" + code;
+        if (census.Name("place", place) != null)
+        {
+            return place;
+        }
+
+        string key = PlaceKey(finderName);
+        var matches = census.Names("place")
+            .Where(p => p.Key.StartsWith("39", StringComparison.Ordinal) && PlaceKey(p.Value) == key)
+            .Select(p => p.Key)
+            .ToList();
+        return matches.Count == 1 ? matches[0] : null;
+    }
+
+    private static string PlaceKey(string name) =>
+        Regex.Replace(Regex.Replace(name.ToLowerInvariant(), @"\b(city|village|town)\b", string.Empty), "[^a-z0-9]", string.Empty);
 
     private class LocalOut
     {

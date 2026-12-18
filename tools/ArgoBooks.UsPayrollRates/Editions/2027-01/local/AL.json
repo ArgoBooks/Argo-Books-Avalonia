@@ -202,22 +202,14 @@
     "35005": [
       "AL-BIRMINGHAM"
     ],
-    "35020": [
-      "AL-BIRMINGHAM",
-      "AL-MIDFIELD"
-    ],
     "35022": [
-      "AL-BIRMINGHAM"
-    ],
-    "35023": [
       "AL-BIRMINGHAM"
     ],
     "35061": [
       "AL-BIRMINGHAM"
     ],
     "35064": [
-      "AL-BIRMINGHAM",
-      "AL-MIDFIELD"
+      "AL-BIRMINGHAM"
     ],
     "35068": [
       "AL-BIRMINGHAM"
@@ -226,23 +218,13 @@
       "AL-BIRMINGHAM",
       "AL-LEEDS"
     ],
-    "35117": [
-      "AL-BIRMINGHAM"
-    ],
     "35118": [
-      "AL-BIRMINGHAM"
-    ],
-    "35126": [
-      "AL-BIRMINGHAM"
-    ],
-    "35127": [
       "AL-BIRMINGHAM"
     ],
     "35130": [
       "AL-BIRMINGHAM"
     ],
     "35173": [
-      "AL-BIRMINGHAM",
       "AL-LEEDS"
     ],
     "35203": [
@@ -267,8 +249,7 @@
       "AL-BIRMINGHAM"
     ],
     "35210": [
-      "AL-BIRMINGHAM",
-      "AL-LEEDS"
+      "AL-BIRMINGHAM"
     ],
     "35211": [
       "AL-BIRMINGHAM"
@@ -341,26 +322,17 @@
     "35904": [
       "AL-GADSDEN"
     ],
-    "35905": [
-      "AL-GADSDEN"
-    ],
     "35906": [
       "AL-GADSDEN"
     ],
-    "35954": [
-      "AL-GADSDEN"
-    ],
     "36801": [
-      "AL-AUBURN",
       "AL-OPELIKA"
     ],
     "36804": [
-      "AL-AUBURN",
       "AL-OPELIKA"
     ],
     "36830": [
-      "AL-AUBURN",
-      "AL-OPELIKA"
+      "AL-AUBURN"
     ],
     "36832": [
       "AL-AUBURN"
@@ -394,5 +366,24 @@
     "place:0157048": [
       "AL-OPELIKA"
     ]
+  },
+  "zipMajority": {
+    "35203": ["AL-BIRMINGHAM"],
+    "35204": ["AL-BIRMINGHAM"],
+    "35205": ["AL-BIRMINGHAM"],
+    "35206": ["AL-BIRMINGHAM"],
+    "35207": ["AL-BIRMINGHAM"],
+    "35208": ["AL-BIRMINGHAM"],
+    "35211": ["AL-BIRMINGHAM"],
+    "35212": ["AL-BIRMINGHAM"],
+    "35218": ["AL-BIRMINGHAM"],
+    "35221": ["AL-BIRMINGHAM"],
+    "35222": ["AL-BIRMINGHAM"],
+    "35233": ["AL-BIRMINGHAM"],
+    "35234": ["AL-BIRMINGHAM"],
+    "35249": ["AL-BIRMINGHAM"],
+    "35254": ["AL-BIRMINGHAM"],
+    "36801": ["AL-OPELIKA"],
+    "36849": ["AL-AUBURN"]
   }
 }

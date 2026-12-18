@@ -153,9 +153,6 @@
     "26003": [
       "WV-WHEELING"
     ],
-    "26059": [
-      "WV-WHEELING"
-    ],
     "26101": [
       "WV-PARKERSBURG"
     ],
@@ -163,9 +160,6 @@
       "WV-PARKERSBURG"
     ],
     "26105": [
-      "WV-PARKERSBURG"
-    ],
-    "26150": [
       "WV-PARKERSBURG"
     ],
     "26501": [
@@ -178,12 +172,6 @@
       "WV-MORGANTOWN"
     ],
     "26508": [
-      "WV-MORGANTOWN"
-    ],
-    "26534": [
-      "WV-MORGANTOWN"
-    ],
-    "26541": [
       "WV-MORGANTOWN"
     ]
   },
@@ -200,5 +188,11 @@
     "place:5486452": [
       "WV-WHEELING"
     ]
+  },
+  "zipMajority": {
+    "25703": ["WV-HUNTINGTON"],
+    "25755": ["WV-HUNTINGTON"],
+    "26505": ["WV-MORGANTOWN"],
+    "26506": ["WV-MORGANTOWN"]
   }
 }

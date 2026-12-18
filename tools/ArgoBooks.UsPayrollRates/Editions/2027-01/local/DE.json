@@ -43,16 +43,10 @@
     "19802": [
       "DE-WILMINGTON"
     ],
-    "19803": [
-      "DE-WILMINGTON"
-    ],
     "19805": [
       "DE-WILMINGTON"
     ],
     "19806": [
-      "DE-WILMINGTON"
-    ],
-    "19807": [
       "DE-WILMINGTON"
     ],
     "19809": [
@@ -63,5 +57,10 @@
     "place:1077580": [
       "DE-WILMINGTON"
     ]
+  },
+  "zipMajority": {
+    "19801": ["DE-WILMINGTON"],
+    "19802": ["DE-WILMINGTON"],
+    "19806": ["DE-WILMINGTON"]
   }
 }

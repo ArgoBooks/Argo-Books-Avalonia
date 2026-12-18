@@ -22,7 +22,8 @@ public class NYLocalBuilder : ILocalBuilder
         var zips = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
         var keys = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
 
-        foreach (string zip in census.ZipsForPlace("3651000"))
+        // A ZIP that crosses into Nassau or Westchester suggests the city only when most of its land is in the city.
+        foreach (string zip in census.ZipsForPlace("3651000").Where(z => census.CoversMostOf("place", "3651000", z)))
         {
             Add(zips, zip, "NY-NYC");
         }
@@ -41,7 +42,8 @@ public class NYLocalBuilder : ILocalBuilder
 
         root["zips"] = JsonSerializer.SerializeToNode(zips);
         root["census"] = JsonSerializer.SerializeToNode(keys);
-        File.WriteAllText(file, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+        root.Remove("zipMajority");
+        File.WriteAllText(file, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + Environment.NewLine);
     }
 
     private static void Add(SortedDictionary<string, List<string>> map, string key, string id)

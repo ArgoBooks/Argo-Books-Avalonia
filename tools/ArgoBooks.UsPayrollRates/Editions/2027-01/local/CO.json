@@ -125,15 +125,8 @@
     }
   ],
   "zips": {
-    "80012": [
-      "CO-DENVER"
-    ],
     "80014": [
-      "CO-DENVER",
-      "CO-GREENWOODVILLAGE"
-    ],
-    "80015": [
-      "CO-GREENWOODVILLAGE"
+      "CO-DENVER"
     ],
     "80110": [
       "CO-DENVER",
@@ -181,9 +174,6 @@
     "80212": [
       "CO-DENVER"
     ],
-    "80214": [
-      "CO-DENVER"
-    ],
     "80216": [
       "CO-DENVER"
     ],
@@ -208,9 +198,6 @@
     "80224": [
       "CO-DENVER"
     ],
-    "80226": [
-      "CO-DENVER"
-    ],
     "80227": [
       "CO-DENVER"
     ],
@@ -218,9 +205,6 @@
       "CO-DENVER"
     ],
     "80231": [
-      "CO-DENVER"
-    ],
-    "80232": [
       "CO-DENVER"
     ],
     "80235": [
@@ -278,5 +262,38 @@
     "place:0869645": [
       "CO-SHERIDAN"
     ]
+  },
+  "zipMajority": {
+    "80202": ["CO-DENVER"],
+    "80203": ["CO-DENVER"],
+    "80204": ["CO-DENVER"],
+    "80205": ["CO-DENVER"],
+    "80206": ["CO-DENVER"],
+    "80207": ["CO-DENVER"],
+    "80209": ["CO-DENVER"],
+    "80210": ["CO-DENVER"],
+    "80211": ["CO-DENVER"],
+    "80212": ["CO-DENVER"],
+    "80216": ["CO-DENVER"],
+    "80218": ["CO-DENVER"],
+    "80219": ["CO-DENVER"],
+    "80220": ["CO-DENVER"],
+    "80222": ["CO-DENVER"],
+    "80223": ["CO-DENVER"],
+    "80224": ["CO-DENVER"],
+    "80230": ["CO-DENVER"],
+    "80231": ["CO-DENVER"],
+    "80236": ["CO-DENVER"],
+    "80237": ["CO-DENVER"],
+    "80238": ["CO-DENVER"],
+    "80239": ["CO-DENVER"],
+    "80246": ["CO-DENVER"],
+    "80247": ["CO-DENVER"],
+    "80249": ["CO-DENVER"],
+    "80264": ["CO-DENVER"],
+    "80266": ["CO-DENVER"],
+    "80290": ["CO-DENVER"],
+    "80293": ["CO-DENVER"],
+    "80294": ["CO-DENVER"]
   }
 }

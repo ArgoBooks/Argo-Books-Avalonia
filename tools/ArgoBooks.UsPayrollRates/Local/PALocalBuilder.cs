@@ -58,22 +58,31 @@ public class PALocalBuilder : ILocalBuilder
         }
 
         List<string[]> rows = ReadCsv(register).Skip(1).Where(r => r.Length >= Columns).ToList();
-        Dictionary<string, List<string>> cousubs = LoadCountySubdivisions(sourcesFolder, census);
+        Dictionary<string, List<Subdivision>> cousubs = LoadCountySubdivisions(sourcesFolder, census);
 
         var areas = new List<UsLocalAreaRates>();
         var collectors = new Dictionary<string, UsCollector>();
         var zips = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
         var censusMap = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
-        var seen = new HashSet<string>();
+        var idsByPsd = new Dictionary<string, List<string>>();
         int unmatched = 0;
 
         foreach (string[] row in rows)
         {
             string psd = row[PsdCode];
-
-            // A municipality in two counties appears once for each, with the same PSD code and the same rates.
-            if (psd.Length != 6 || !seen.Add(psd))
+            if (psd.Length != 6)
             {
+                continue;
+            }
+
+            // A municipality in two counties appears once for each, with the same PSD code and rates, so its areas are made once and mapped in both counties.
+            if (idsByPsd.TryGetValue(psd, out List<string>? made))
+            {
+                if (made.Count > 0)
+                {
+                    unmatched += MapMunicipality(census, cousubs, row, made, zips, censusMap) ? 0 : 1;
+                }
+
                 continue;
             }
 
@@ -125,24 +134,11 @@ public class PALocalBuilder : ILocalBuilder
                 ids.Add($"PA-{psd}-LST");
             }
 
-            if (ids.Count == 0)
+            idsByPsd[psd] = ids;
+            if (ids.Count > 0)
             {
-                continue;
+                unmatched += MapMunicipality(census, cousubs, row, ids, zips, censusMap) ? 0 : 1;
             }
-
-            string? geoid = Match(cousubs, row[County], row[Municipality]);
-            if (geoid == null)
-            {
-                unmatched++;
-                continue;
-            }
-
-            Add(censusMap, $"cousub:{geoid}", ids);
-            foreach (string zip in census.ZipsForCountySubdivision(geoid))
-            {
-                Add(zips, zip, ids);
-            }
-
         }
 
         Write(editionFolder, areas, collectors.Values.OrderBy(c => c.Id, StringComparer.Ordinal).ToList(), zips, censusMap);
@@ -160,6 +156,23 @@ public class PALocalBuilder : ILocalBuilder
     }
 
     // A rate dated after the edition ends is a levy that starts later, so the edition charges nothing for it.
+    // The address lookup answers with the current Census code and the ZIP file holds the 2020 one, so both are mapped where they differ.
+    private static bool MapMunicipality(CensusFiles census, Dictionary<string, List<Subdivision>> cousubs, string[] row, List<string> ids,
+        SortedDictionary<string, List<string>> zips, SortedDictionary<string, List<string>> censusMap)
+    {
+        List<string> geoids = Match(cousubs, row[County], row[Municipality]);
+        foreach (string geoid in geoids)
+        {
+            Add(censusMap, $"cousub:{geoid}", ids);
+            foreach (string zip in census.ZipsForCountySubdivision(geoid))
+            {
+                Add(zips, zip, ids);
+            }
+        }
+
+        return geoids.Count > 0;
+    }
+
     private static decimal Component(string[] row, int rateColumn, int dateColumn, DateTime editionEnd)
     {
         string date = row[dateColumn].Trim();
@@ -239,7 +252,7 @@ public class PALocalBuilder : ILocalBuilder
     private static string BaseName(string name)
     {
         string[] words = name.Trim().ToUpperInvariant().Replace(".", string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (words.Length > 1 && words[^1] is "TWP" or "BORO" or "CITY" or "TOWNSHIP" or "BOROUGH")
+        if (words.Length > 1 && words[^1] is "TWP" or "BORO" or "CITY" or "TOWNSHIP" or "BOROUGH" or "TOWN")
         {
             words = words[..^1];
         }
@@ -255,16 +268,17 @@ public class PALocalBuilder : ILocalBuilder
             "TWP" or "TOWNSHIP" => "TOWNSHIP",
             "BORO" or "BOROUGH" => "BOROUGH",
             "CITY" => "CITY",
+            "TOWN" => "TOWN",
             _ => null,
         };
     }
 
-    private sealed record Subdivision(string Geoid, string Base, string Type);
+    /// <summary>A county subdivision by name, from the 2026 gazetteer (Current true) or the 2020 ZIP relationship file.</summary>
+    private sealed record Subdivision(string Geoid, string Base, string Type, bool Current);
 
-    private static Dictionary<string, List<string>> LoadCountySubdivisions(string sourcesFolder, CensusFiles census)
+    private static Dictionary<string, List<Subdivision>> LoadCountySubdivisions(string sourcesFolder, CensusFiles census)
     {
-        // Keyed by upper-case county name; each entry is "geoid|base|type" for the matcher below.
-        var byCounty = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        var byCounty = new Dictionary<string, List<Subdivision>>(StringComparer.Ordinal);
         var counties = new Dictionary<string, string>();
         for (int code = 1; code <= 133; code += 2)
         {
@@ -276,29 +290,40 @@ public class PALocalBuilder : ILocalBuilder
             }
         }
 
-        foreach (string line in ReadGazetteer(sourcesFolder))
+        void Add(string geoid, string name, bool current)
         {
-            string[] f = line.Split('|');
-            if (f.Length < 5 || f[0] != "PA" || !counties.TryGetValue(f[1][..5], out string? county))
+            if (geoid.Length < 5 || !counties.TryGetValue(geoid[..5], out string? county))
             {
-                continue;
+                return;
             }
 
-            string[] words = f[4].Trim().ToUpperInvariant().Replace(".", string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            string type = words[^1];
-            if (!CountyTypes.Contains(type))
+            string[] words = name.Trim().ToUpperInvariant().Replace(".", string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (words.Length < 2 || !CountyTypes.Contains(words[^1]))
             {
-                continue;
+                return;
             }
 
-            string baseName = Squash(string.Join(' ', words[..^1]));
-            if (!byCounty.TryGetValue(county, out List<string>? list))
+            if (!byCounty.TryGetValue(county, out List<Subdivision>? list))
             {
                 list = [];
                 byCounty[county] = list;
             }
 
-            list.Add($"{f[1]}|{baseName}|{type}");
+            list.Add(new Subdivision(geoid, Squash(string.Join(' ', words[..^1])), words[^1], current));
+        }
+
+        foreach (string line in ReadGazetteer(sourcesFolder))
+        {
+            string[] f = line.Split('|');
+            if (f.Length >= 5 && f[0] == "PA")
+            {
+                Add(f[1], f[4], current: true);
+            }
+        }
+
+        foreach ((string geoid, string name) in census.RelationNames("cousub").Where(n => n.Key.StartsWith("42", StringComparison.Ordinal)))
+        {
+            Add(geoid, name, current: false);
         }
 
         return byCounty;
@@ -325,27 +350,57 @@ public class PALocalBuilder : ILocalBuilder
         return reader.ReadToEnd().Split('\n').Select(l => l.TrimEnd('\r')).ToList();
     }
 
-    private static string? Match(Dictionary<string, List<string>> byCounty, string county, string municipality)
+    // One code from the 2026 gazetteer and one from the 2020 ZIP file, which are the same code unless the Census has renumbered the municipality since.
+    private static List<string> Match(Dictionary<string, List<Subdivision>> byCounty, string county, string municipality)
     {
-        if (!byCounty.TryGetValue(county.Trim().ToUpperInvariant(), out List<string>? entries))
+        if (!byCounty.TryGetValue(county.Trim().ToUpperInvariant(), out List<Subdivision>? entries))
         {
-            return null;
+            return [];
         }
 
         string full = Squash(municipality.Replace(".", string.Empty));
         string baseName = Squash(BaseName(municipality));
         string? type = Type(municipality);
-        var found = entries
-            .Select(e => e.Split('|'))
-            .Where(e => e[1] == baseName || e[1] == full)
-            .Select(e => new Subdivision(e[0], e[1], e[2]))
-            .ToList();
-        if (found.Count > 1 && type != null)
+        var geoids = new List<string>();
+        foreach (bool current in new[] { true, false })
         {
-            found = found.Where(s => s.Type == type).ToList();
+            List<Subdivision> vintage = entries.Where(e => e.Current == current).ToList();
+            List<Subdivision> found = vintage.Where(e => e.Base == baseName || e.Base == full).ToList();
+
+            // The register and the Census spell a few names a letter apart, such as Mahantango and Mahantongo.
+            if (found.Count == 0)
+            {
+                found = vintage.Where(e => (type == null || e.Type == type) && OneLetterApart(e.Base, baseName)).ToList();
+            }
+
+            if (found.Count > 1 && type != null)
+            {
+                found = found.Where(s => s.Type == type).ToList();
+            }
+
+            if (found.Count == 1 && !geoids.Contains(found[0].Geoid))
+            {
+                geoids.Add(found[0].Geoid);
+            }
         }
 
-        return found.Count == 1 ? found[0].Geoid : null;
+        return geoids;
+    }
+
+    private static bool OneLetterApart(string a, string b)
+    {
+        if (a.Length != b.Length)
+        {
+            return false;
+        }
+
+        int differences = 0;
+        for (int i = 0; i < a.Length && differences < 2; i++)
+        {
+            differences += a[i] == b[i] ? 0 : 1;
+        }
+
+        return differences == 1;
     }
 
     private static void Write(string editionFolder, List<UsLocalAreaRates> areas, List<UsCollector> collectors,

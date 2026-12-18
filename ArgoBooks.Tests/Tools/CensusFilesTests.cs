@@ -44,6 +44,85 @@ public class CensusFilesTests
         Assert.Throws<ArgumentException>(() => census.Name("nonsense", "1"));
     }
 
+    // ZCTA5 35005 is 82,225,453 m² of land, of which West Jefferson town holds 1,563 m²; 35006 is 269,339,993 m², of which Hueytown holds 14,682 m².
+    [Fact]
+    public void ASliverOfAZipIsNotMatchedToThePlaceOrBack()
+    {
+        var census = Open();
+
+        Assert.Empty(census.ZipsForPlace("0181336"));
+        Assert.Empty(census.ZipsForPlace("0136448"));
+        Assert.DoesNotContain("0181336", census.PlacesForZip("35005"));
+        Assert.DoesNotContain("0136448", census.PlacesForZip("35006"));
+    }
+
+    // North Johns town is 427,122 m², all of it inside 35006, so it keeps the ZIP though it is under 1% of the ZIP.
+    [Fact]
+    public void ATownWhollyInsideALargeZipKeepsIt() =>
+        Assert.Equal(["35006"], Open().ZipsForPlace("0155152"));
+
+    [Theory]
+    [InlineData("county", "01115", "35004", true)]
+    [InlineData("place", "0151096", "35004", true)]
+    [InlineData("place", "0141968", "35004", false)]
+    [InlineData("county", "01073", "35006", true)]
+    [InlineData("county", "01125", "35006", false)]
+    [InlineData("cousub", "0107392385", "35006", true)]
+    [InlineData("unsd", "0101920", "35005", true)]
+    [InlineData("unsd", "0100011", "35004", false)]
+    public void CoversMostOfIsTrueOnlyForMoreThanHalfTheZipsLand(string kind, string geoid, string zip, bool most) =>
+        Assert.Equal(most, Open().CoversMostOf(kind, geoid, zip));
+
+    [Fact]
+    public void ARelationshipFileWithoutItsColumnsThrows()
+    {
+        string folder = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, "ZCTA520-place20-rel-2020.txt"), "GEOID_ZCTA5_20|NAMELSAD_PLACE_20\n35004|Leeds city\n");
+            var census = CensusFiles.Load(folder);
+
+            var ex = Assert.Throws<InvalidDataException>(() => census.PlacesForZip("35004"));
+            Assert.Contains("GEOID_PLACE_20", ex.Message);
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public void AGazetteerWithoutAGeoidColumnThrows()
+    {
+        string folder = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(folder, "gaz-unzipped"));
+            File.WriteAllText(Path.Combine(folder, "gaz-unzipped", "2026_Gaz_place_national.txt"), "USPS|NAME\nAL|Leeds city\n");
+            var census = CensusFiles.Load(folder);
+
+            var ex = Assert.Throws<InvalidDataException>(() => census.Name("place", "0141968"));
+            Assert.Contains("GEOID", ex.Message);
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public void RelationNamesComeFromThe2020File()
+    {
+        var census = Open();
+
+        Assert.Equal("North Johns CCD", census.RelationNames("cousub")["0107392385"]);
+        Assert.Equal("Leeds city", census.RelationNames("place")["0141968"]);
+    }
+
+    [Fact]
+    public void NamesListsTheWholeGazetteer() =>
+        Assert.Equal("Leeds city", Open().Names("place")["0141968"]);
+
     [Fact]
     public void WrongSourcesFolderThrowsInsteadOfReturningEmptyMaps()
     {

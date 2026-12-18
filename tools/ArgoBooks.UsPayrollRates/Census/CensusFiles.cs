@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO.Compression;
 using System.Text;
 using System.Xml;
@@ -14,6 +15,7 @@ public class CensusFiles
 
     private readonly string _folder;
     private readonly Dictionary<string, Relation> _relations = new();
+    private readonly Dictionary<string, double> _zipLand = new();
     private readonly Dictionary<string, Dictionary<string, string>> _names = new();
     private Dictionary<string, string>? _schoolNames;
 
@@ -50,8 +52,15 @@ public class CensusFiles
 
     public IReadOnlyList<string> SchoolDistrictsForZip(string zip) => Relate("school").OthersFor(zip);
 
-    /// <summary>The gazetteer name for a GEOID. Kind is place, cousub, county, unsd, elsd, scsd or zcta; null when unknown.</summary>
-    public string? Name(string kind, string geoid)
+    /// <summary>True when the place, county subdivision, county or school district (unsd, elsd or scsd) holds more than half the ZIP's land.</summary>
+    public bool CoversMostOf(string kind, string geoid, string zip) =>
+        Relate(kind is "unsd" or "elsd" or "scsd" ? "school" : kind).CoversMostOf(zip, geoid);
+
+    /// <summary>Every name the 2020 relationship file gives a place, county subdivision or county, by GEOID, which can differ from the 2026 gazetteer's.</summary>
+    public IReadOnlyDictionary<string, string> RelationNames(string kind) => Relate(kind).Names;
+
+    /// <summary>Every name in a gazetteer, by GEOID.</summary>
+    public IReadOnlyDictionary<string, string> Names(string kind)
     {
         if (!_names.TryGetValue(kind, out var names))
         {
@@ -59,7 +68,13 @@ public class CensusFiles
             _names[kind] = names;
         }
 
-        if (names.TryGetValue(geoid, out string? name))
+        return names;
+    }
+
+    /// <summary>The gazetteer name for a GEOID. Kind is place, cousub, county, unsd, elsd, scsd or zcta; null when unknown.</summary>
+    public string? Name(string kind, string geoid)
+    {
+        if (Names(kind).TryGetValue(geoid, out string? name))
         {
             return name;
         }
@@ -78,7 +93,12 @@ public class CensusFiles
     {
         if (!_relations.TryGetValue(kind, out var relation))
         {
-            relation = kind == "school" ? LoadSchools() : LoadRelation(kind);
+            relation = kind switch
+            {
+                "school" => LoadSchools(),
+                "place" or "cousub" or "county" => LoadRelation(kind),
+                _ => throw new ArgumentException($"Unknown relationship kind '{kind}'.", nameof(kind)),
+            };
             _relations[kind] = relation;
         }
 
@@ -97,31 +117,53 @@ public class CensusFiles
 
         using var reader = new StreamReader(path, Encoding.UTF8);
         string[] header = Split(reader.ReadLine() ?? string.Empty, '|');
-        int zipColumn = Array.IndexOf(header, "GEOID_ZCTA5_20");
-        int otherColumn = Array.IndexOf(header, $"GEOID_{suffix}_20");
-        if (zipColumn < 0 || otherColumn < 0)
-        {
-            return relation;
-        }
+        int Column(string name) => Array.IndexOf(header, name) is >= 0 and var index
+            ? index
+            : throw new InvalidDataException($"{path} has no {name} column.");
+        int zipColumn = Column("GEOID_ZCTA5_20");
+        int otherColumn = Column($"GEOID_{suffix}_20");
+        int nameColumn = Column($"NAMELSAD_{suffix}_20");
+        int zipLandColumn = Column("AREALAND_ZCTA5_20");
+        int otherLandColumn = Column($"AREALAND_{suffix}_20");
+        int partColumn = Column("AREALAND_PART");
+        int last = new[] { zipColumn, otherColumn, nameColumn, zipLandColumn, otherLandColumn, partColumn }.Max();
 
         while (reader.ReadLine() is { } line)
         {
             string[] fields = Split(line, '|');
-            if (fields.Length <= Math.Max(zipColumn, otherColumn))
+            if (fields.Length <= last)
             {
                 continue;
             }
 
             // Rows with no ZIP or no place are the parts of the map the other file does not cover.
-            relation.Add(fields[zipColumn], fields[otherColumn]);
+            relation.Add(fields[zipColumn], fields[otherColumn], Land(fields[partColumn]), Land(fields[zipLandColumn]), Land(fields[otherLandColumn]));
+            if (fields[otherColumn].Length > 0)
+            {
+                relation.Names[fields[otherColumn]] = fields[nameColumn];
+            }
+
+            // The county file covers every ZIP, so it is where a school district's ZIP finds its land.
+            if (kind == "county" && fields[zipColumn].Length > 0)
+            {
+                _zipLand[fields[zipColumn]] = Land(fields[zipLandColumn]);
+            }
         }
 
-        return relation;
+        return relation.Filtered();
     }
 
+    private static double Land(string text) =>
+        double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double value) ? value : 0d;
+
+    // The NCES file gives each district's share of a ZIP in square miles; the ZIP's own land comes from the Census county file in square metres.
     private Relation LoadSchools()
     {
+        const double SquareMetresPerSquareMile = 2_589_988.110336;
+        Relate("county");
         var relation = new Relation();
+        var parts = new List<(string Zip, string District, double Part)>();
+        var districtLand = new Dictionary<string, double>();
         _schoolNames = new Dictionary<string, string>();
         using Stream? stream = OpenSchoolWorkbook();
         if (stream == null)
@@ -146,24 +188,47 @@ public class CensusFiles
             ?? throw new InvalidDataException($"{SchoolFile} has no first worksheet.");
         using Stream sheetStream = sheet.Open();
         using var rows = XmlReader.Create(sheetStream);
-        bool header = true;
+        int[]? columns = null;
         while (rows.ReadToFollowing("row"))
         {
             string[] cells = ReadRow(rows.ReadSubtree(), strings);
-            if (header)
+            if (columns == null)
             {
-                header = false;
+                columns = new[] { "LEAID", "NAME_LEA25", "ZCTA5CE20", "LANDAREA" }.Select(name => Array.IndexOf(cells, name) is >= 0 and var index
+                    ? index
+                    : throw new InvalidDataException($"{SchoolFile} has no {name} column.")).ToArray();
                 continue;
             }
 
-            if (cells.Length >= 3 && cells[0].Length > 0 && cells[2].Length > 0)
+            if (cells.Length <= columns.Max())
             {
-                relation.Add(cells[2], cells[0]);
-                _schoolNames[cells[0]] = cells[1];
+                continue;
+            }
+
+            string district = cells[columns[0]];
+            string zip = cells[columns[2]];
+            double part = Land(cells[columns[3]]) * SquareMetresPerSquareMile;
+            if (district.Length == 0)
+            {
+                continue;
+            }
+
+            _schoolNames[district] = cells[columns[1]];
+            districtLand[district] = districtLand.GetValueOrDefault(district) + part;
+
+            // ZCTA 00000 is the part of a district no ZIP covers, which counts toward its land and nothing else.
+            if (zip.Length > 0 && zip != "00000")
+            {
+                parts.Add((zip, district, part));
             }
         }
 
-        return relation;
+        foreach ((string zip, string district, double part) in parts)
+        {
+            relation.Add(zip, district, part, _zipLand.GetValueOrDefault(zip), districtLand[district]);
+        }
+
+        return relation.Filtered();
     }
 
     private Stream? OpenSchoolWorkbook()
@@ -309,7 +374,7 @@ public class CensusFiles
         int name = Array.IndexOf(header, "NAME");
         if (geoid < 0)
         {
-            return names;
+            throw new InvalidDataException($"The {stem} gazetteer has no GEOID column.");
         }
 
         while (reader.ReadLine() is { } line)
@@ -352,24 +417,52 @@ public class CensusFiles
     }
 
     private static string[] Split(string line, char delimiter) =>
-        line.TrimStart('﻿').Split(delimiter).Select(f => f.Trim()).ToArray();
+        line.TrimStart('\uFEFF').Split(delimiter).Select(f => f.Trim()).ToArray();
 
+    /// <summary>ZIP-to-area pairs with the land they share, keeping a pair holding 1% of the ZIP's land or 5% of the area's, so a sliver of a big ZIP doesn't suggest a town miles away.</summary>
     private class Relation
     {
+        private const double ShareOfZip = 0.01;
+        private const double ShareOfArea = 0.05;
+
         private static readonly IReadOnlyList<string> None = [];
         private readonly Dictionary<string, List<string>> _zipsByOther = new();
         private readonly Dictionary<string, List<string>> _othersByZip = new();
+        private readonly Dictionary<(string Zip, string Other), (double Part, double ZipLand, double OtherLand)> _pairs = new();
 
-        public void Add(string zip, string other)
+        public Dictionary<string, string> Names { get; } = new();
+
+        public void Add(string zip, string other, double part, double zipLand, double otherLand)
         {
             if (zip.Length == 0 || other.Length == 0)
             {
                 return;
             }
 
-            AddTo(_zipsByOther, other, zip);
-            AddTo(_othersByZip, zip, other);
+            _pairs[(zip, other)] = _pairs.TryGetValue((zip, other), out var held)
+                ? (held.Part + part, zipLand, otherLand)
+                : (part, zipLand, otherLand);
         }
+
+        /// <summary>Builds the two lookups from the pairs worth keeping, in the order the file lists them.</summary>
+        public Relation Filtered()
+        {
+            foreach (((string zip, string other), (double part, double zipLand, double otherLand)) in _pairs)
+            {
+                // A ZIP with no land on record can't be measured, so its pairs are all kept.
+                bool keep = zipLand <= 0 || (part > 0 && (part >= ShareOfZip * zipLand || (otherLand > 0 && part >= ShareOfArea * otherLand)));
+                if (keep)
+                {
+                    AddTo(_zipsByOther, other, zip);
+                    AddTo(_othersByZip, zip, other);
+                }
+            }
+
+            return this;
+        }
+
+        public bool CoversMostOf(string zip, string other) =>
+            _pairs.TryGetValue((zip, other), out var pair) && pair.ZipLand > 0 && pair.Part > pair.ZipLand / 2;
 
         public IReadOnlyList<string> ZipsFor(string other) =>
             _zipsByOther.TryGetValue(other, out var zips) ? zips : None;

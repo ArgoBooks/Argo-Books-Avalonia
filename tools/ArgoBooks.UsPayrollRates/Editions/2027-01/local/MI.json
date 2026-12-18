@@ -563,14 +563,8 @@
     }
   ],
   "zips": {
-    "48059": [
-      "MI-PORTHURON"
-    ],
     "48060": [
       "MI-PORTHURON"
-    ],
-    "48126": [
-      "MI-DETROIT"
     ],
     "48201": [
       "MI-DETROIT"
@@ -674,9 +668,6 @@
     "48243": [
       "MI-DETROIT"
     ],
-    "48302": [
-      "MI-PONTIAC"
-    ],
     "48326": [
       "MI-PONTIAC"
     ],
@@ -710,9 +701,6 @@
     "48507": [
       "MI-FLINT"
     ],
-    "48529": [
-      "MI-FLINT"
-    ],
     "48532": [
       "MI-FLINT"
     ],
@@ -722,24 +710,14 @@
     "48602": [
       "MI-SAGINAW"
     ],
-    "48603": [
-      "MI-SAGINAW"
-    ],
-    "48604": [
-      "MI-SAGINAW"
-    ],
     "48607": [
-      "MI-SAGINAW"
-    ],
-    "48638": [
       "MI-SAGINAW"
     ],
     "48808": [
       "MI-EASTLANSING"
     ],
     "48823": [
-      "MI-EASTLANSING",
-      "MI-LANSING"
+      "MI-EASTLANSING"
     ],
     "48824": [
       "MI-EASTLANSING"
@@ -747,17 +725,8 @@
     "48825": [
       "MI-EASTLANSING"
     ],
-    "48837": [
-      "MI-LANSING"
-    ],
-    "48842": [
-      "MI-LANSING"
-    ],
     "48846": [
       "MI-IONIA"
-    ],
-    "48854": [
-      "MI-LANSING"
     ],
     "48864": [
       "MI-LANSING"
@@ -766,7 +735,6 @@
       "MI-PORTLAND"
     ],
     "48906": [
-      "MI-EASTLANSING",
       "MI-LANSING"
     ],
     "48910": [
@@ -793,8 +761,7 @@
       "MI-BATTLECREEK"
     ],
     "49015": [
-      "MI-BATTLECREEK",
-      "MI-SPRINGFIELD"
+      "MI-BATTLECREEK"
     ],
     "49017": [
       "MI-BATTLECREEK"
@@ -808,9 +775,6 @@
     "49037": [
       "MI-BATTLECREEK",
       "MI-SPRINGFIELD"
-    ],
-    "49085": [
-      "MI-BENTONHARBOR"
     ],
     "49201": [
       "MI-JACKSON"
@@ -829,9 +793,6 @@
     ],
     "49307": [
       "MI-BIGRAPIDS"
-    ],
-    "49321": [
-      "MI-WALKER"
     ],
     "49440": [
       "MI-MUSKEGON"
@@ -869,9 +830,6 @@
       "MI-GRANDRAPIDS"
     ],
     "49508": [
-      "MI-GRANDRAPIDS"
-    ],
-    "49509": [
       "MI-GRANDRAPIDS"
     ],
     "49512": [
@@ -971,5 +929,60 @@
     "place:2682960": [
       "MI-WALKER"
     ]
+  },
+  "zipMajority": {
+    "48201": ["MI-DETROIT"],
+    "48202": ["MI-DETROIT"],
+    "48203": ["MI-DETROIT"],
+    "48204": ["MI-DETROIT"],
+    "48205": ["MI-DETROIT"],
+    "48206": ["MI-DETROIT"],
+    "48207": ["MI-DETROIT"],
+    "48208": ["MI-DETROIT"],
+    "48209": ["MI-DETROIT"],
+    "48210": ["MI-DETROIT"],
+    "48211": ["MI-DETROIT"],
+    "48212": ["MI-DETROIT"],
+    "48213": ["MI-DETROIT"],
+    "48214": ["MI-DETROIT"],
+    "48215": ["MI-DETROIT"],
+    "48216": ["MI-DETROIT"],
+    "48217": ["MI-DETROIT"],
+    "48219": ["MI-DETROIT"],
+    "48221": ["MI-DETROIT"],
+    "48223": ["MI-DETROIT"],
+    "48224": ["MI-DETROIT"],
+    "48226": ["MI-DETROIT"],
+    "48227": ["MI-DETROIT"],
+    "48228": ["MI-DETROIT"],
+    "48233": ["MI-DETROIT"],
+    "48234": ["MI-DETROIT"],
+    "48235": ["MI-DETROIT"],
+    "48238": ["MI-DETROIT"],
+    "48243": ["MI-DETROIT"],
+    "48340": ["MI-PONTIAC"],
+    "48341": ["MI-PONTIAC"],
+    "48342": ["MI-PONTIAC"],
+    "48502": ["MI-FLINT"],
+    "48503": ["MI-FLINT"],
+    "48505": ["MI-FLINT"],
+    "48602": ["MI-SAGINAW"],
+    "48607": ["MI-SAGINAW"],
+    "48824": ["MI-EASTLANSING"],
+    "48825": ["MI-EASTLANSING"],
+    "48910": ["MI-LANSING"],
+    "48911": ["MI-LANSING"],
+    "48912": ["MI-LANSING"],
+    "48915": ["MI-LANSING"],
+    "48933": ["MI-LANSING"],
+    "49015": ["MI-BATTLECREEK"],
+    "49037": ["MI-BATTLECREEK"],
+    "49440": ["MI-MUSKEGON"],
+    "49443": ["MI-MUSKEGON"],
+    "49503": ["MI-GRANDRAPIDS"],
+    "49504": ["MI-GRANDRAPIDS"],
+    "49505": ["MI-GRANDRAPIDS"],
+    "49506": ["MI-GRANDRAPIDS"],
+    "49507": ["MI-GRANDRAPIDS"]
   }
 }
