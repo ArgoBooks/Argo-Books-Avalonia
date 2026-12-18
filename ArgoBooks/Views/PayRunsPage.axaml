@@ -97,7 +97,10 @@
                                 <TextBlock Text="{loc:Loc 'Payroll is a premium feature'}" FontSize="13" FontWeight="SemiBold"
                                            Foreground="{DynamicResource TextPrimaryBrush}" />
                                 <TextBlock Text="{loc:Loc 'Work out CPP, EI and tax, produce pay stubs, and record the wages in your books.'}"
-                                           FontSize="12" TextWrapping="Wrap"
+                                           FontSize="12" TextWrapping="Wrap" IsVisible="{Binding !IsUnitedStates}"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBlock Text="{loc:Loc 'Work out federal, state and local taxes, produce pay stubs, and record the wages in your books.'}"
+                                           FontSize="12" TextWrapping="Wrap" IsVisible="{Binding IsUnitedStates}"
                                            Foreground="{DynamicResource TextSecondaryBrush}" />
                             </StackPanel>
                             <Button Grid.Column="1" Classes="primary-button" VerticalAlignment="Center"

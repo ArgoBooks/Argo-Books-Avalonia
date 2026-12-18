@@ -67,4 +67,12 @@ public class PayRunsPageViewModelTests : ModalViewModelTestBase
         Assert.Equal(552m, run.TotalRemittance);
         Assert.Equal(2142m, run.TotalCost);
     }
+
+    [Theory]
+    [InlineData(true, "US")]
+    [InlineData(false, "CA")]
+    public void PayRunEvents_NameTheCountryOfThePayroll(bool isUnitedStates, string expected)
+    {
+        Assert.Equal(expected, PayRunModalsViewModel.TelemetryRegionFor(isUnitedStates));
+    }
 }
