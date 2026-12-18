@@ -248,6 +248,9 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
 
     #region Commands
 
+    /// <summary>The rate editions the setup check reads; tests swap in their own.</summary>
+    public UsPayrollRateService Rates { get; set; } = UsPayrollRateService.Shared;
+
     [RelayCommand]
     private void OpenPayrollSetup() => App.UsPayrollSetupModalViewModel?.Open();
 
@@ -339,6 +342,15 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         if (!HasPremium)
         {
             UpgradeRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
+        // The setup window lists what is missing, so a US company is sent there until it is filled in.
+        if (App.CompanyManager?.CompanyData is { } data
+            && PayrollCountry.IsUnitedStates(data)
+            && UsPayrollSetupCheck.Missing(data, Rates).Count > 0)
+        {
+            App.UsPayrollSetupModalViewModel?.Open();
             return;
         }
 

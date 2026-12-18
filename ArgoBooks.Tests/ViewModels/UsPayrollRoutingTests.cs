@@ -3,6 +3,7 @@ using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Models.Payroll.Us.Rates;
 using ArgoBooks.Core.Services.Payroll.Us;
+using ArgoBooks.Core.Services.Payroll.Us.Rates;
 using ArgoBooks.Services;
 using ArgoBooks.Tests.Services.Payroll.Us;
 using ArgoBooks.ViewModels;
@@ -147,6 +148,82 @@ public class UsPayrollRoutingTests : ModalViewModelTestBase
             Assert.False(shell.PayrollModalsViewModel.Roe.IsOpen);
             return 0;
         });
+    }
+
+    private const string RunEin = "12-3456789";
+
+    private static UsPayrollRateService NoNewEmployerRate() =>
+        UsTestPayroll.Rates(UsTestPayroll.Edition("2026-07", new UsStateRates { State = "PA", Name = "Pennsylvania", HasIncomeTax = true }));
+
+    private static UsPayrollRateService WithNewEmployerRate()
+    {
+        var pa = new UsStateRates { State = "PA", Name = "Pennsylvania", HasIncomeTax = true };
+        pa.Unemployment.NewEmployerRate = 0.03m;
+        return UsTestPayroll.Rates(UsTestPayroll.Edition("2026-07", pa));
+    }
+
+    /// <summary>Presses Run payroll on a premium Pay runs page and reports which window opened.</summary>
+    private (bool Setup, bool Run) PressRunPayroll(UsPayrollRateService rates)
+    {
+        return WithShell(shell =>
+        {
+            var page = new PayRunsPageViewModel { Rates = rates, HasPremium = true };
+            page.RunPayrollCommand.Execute(null);
+            return (shell.UsPayrollSetupModalViewModel.IsOpen, shell.PayRunModalsViewModel.IsRunModalOpen);
+        });
+    }
+
+    private void AddPennsylvaniaEmployee() =>
+        Company.Employees.Add(new Employee { Id = "EMP-001", Name = "Dana Smith", Province = "PA" });
+
+    [Fact]
+    public void UsRunWithNoEinOpensSetupNotTheRunWindow()
+    {
+        Company.Settings.Company.Country = "United States";
+        Company.Settings.Company.UsPayroll = new UsPayrollSetup { States = [new UsStateAccount { State = "PA", UnemploymentRate = 0.03m }] };
+        AddPennsylvaniaEmployee();
+
+        Assert.Equal((true, false), PressRunPayroll(WithNewEmployerRate()));
+    }
+
+    [Fact]
+    public void UsRunWithNoStateRateAndNoNewEmployerRateOpensSetup()
+    {
+        Company.Settings.Company.Country = "United States";
+        Company.Settings.Company.Ein = RunEin;
+        AddPennsylvaniaEmployee();
+
+        Assert.Equal((true, false), PressRunPayroll(NoNewEmployerRate()));
+    }
+
+    [Fact]
+    public void UsRunWithEinAndASavedRateOpensTheRunWindow()
+    {
+        Company.Settings.Company.Country = "United States";
+        Company.Settings.Company.Ein = RunEin;
+        Company.Settings.Company.UsPayroll = new UsPayrollSetup { States = [new UsStateAccount { State = "PA", UnemploymentRate = 0.03m }] };
+        AddPennsylvaniaEmployee();
+
+        Assert.Equal((false, true), PressRunPayroll(NoNewEmployerRate()));
+    }
+
+    [Fact]
+    public void UsRunWithEinAndTheEditionsNewEmployerRateOpensTheRunWindow()
+    {
+        Company.Settings.Company.Country = "United States";
+        Company.Settings.Company.Ein = RunEin;
+        AddPennsylvaniaEmployee();
+
+        Assert.Equal((false, true), PressRunPayroll(WithNewEmployerRate()));
+    }
+
+    [Fact]
+    public void CanadianRunWithNoEinStillOpensTheRunWindow()
+    {
+        Company.Settings.Company.Country = "Canada";
+        AddPennsylvaniaEmployee();
+
+        Assert.Equal((false, true), PressRunPayroll(NoNewEmployerRate()));
     }
 
     [Fact]

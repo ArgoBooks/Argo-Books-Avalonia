@@ -114,11 +114,14 @@ public partial class UsStateAccountRow : ObservableObject
 
         _withholdingAccountNumber = saved?.WithholdingAccountNumber ?? string.Empty;
         _unemploymentAccountNumber = saved?.UnemploymentAccountNumber ?? string.Empty;
-        decimal? startRate = saved?.UnemploymentRate ?? (rates?.Unemployment.NewEmployerRate is > 0m and var newRate ? newRate : null);
-        _unemploymentRate = startRate is { } rate
+        _unemploymentRate = StartRate(saved, rates) is { } rate
             ? (rate * 100m).ToString("0.####", CultureInfo.InvariantCulture)
             : string.Empty;
     }
+
+    /// <summary>The unemployment rate the row starts with: the saved one, or the edition's new-employer rate, or null when neither exists.</summary>
+    internal static decimal? StartRate(UsStateAccount? saved, UsStateRates? rates) =>
+        saved?.UnemploymentRate ?? (rates?.Unemployment.NewEmployerRate is > 0m and var newRate ? newRate : null);
 
     public string State { get; }
 
@@ -258,21 +261,7 @@ public partial class UsPayrollSetupModalViewModel : ObservableObject
     {
         get
         {
-            var missing = new List<string>();
-            if (Digits(Ein).Length != 9)
-            {
-                missing.Add("Employer identification number (EIN)".Translate());
-            }
-
-            foreach (UsStateAccountRow row in StateRows)
-            {
-                if (string.IsNullOrWhiteSpace(row.UnemploymentRate))
-                {
-                    missing.Add($"{row.StateName} {"unemployment rate".Translate()}");
-                }
-            }
-
-            return missing;
+            return UsPayrollSetupCheck.Missing(Ein, StateRows.Select(r => (r.StateName, !string.IsNullOrWhiteSpace(r.UnemploymentRate))));
         }
     }
 
@@ -327,20 +316,10 @@ public partial class UsPayrollSetupModalViewModel : ObservableObject
 
         var active = data.Employees.Where(e => !e.IsArchived).ToList();
 
-        // Setup is for the pay runs to come, so today's edition applies, or the latest one when none covers today.
-        var edition = _rates.GetForDate(DateTime.Today) ?? _rates.GetAll().OrderByDescending(t => t.EffectiveFrom).FirstOrDefault();
-        DateTime onDate = edition == null
-            ? DateTime.Today
-            : DateTime.Today < edition.EffectiveFrom ? edition.EffectiveFrom
-            : DateTime.Today > edition.EffectiveTo ? edition.EffectiveTo
-            : DateTime.Today;
+        (var edition, DateTime onDate) = UsPayrollSetupCheck.CurrentEdition(_rates);
 
         StateRows.Clear();
-        foreach (string state in active
-                     .Select(e => (e.Province ?? string.Empty).Trim().ToUpperInvariant())
-                     .Where(p => p.Length > 0)
-                     .Distinct()
-                     .OrderBy(UsStates.Name, StringComparer.OrdinalIgnoreCase))
+        foreach (string state in UsPayrollSetupCheck.ActiveStates(data))
         {
             UsStateAccount? saved = setup?.States.FirstOrDefault(s => s.State == state);
             StateRows.Add(new UsStateAccountRow(state, saved, RefreshMissing, edition?.StateFor(state, onDate)));
