@@ -30,6 +30,7 @@
     <ItemGroup>
         <None Include="Schemas\Cra\*.xsd" CopyToOutputDirectory="PreserveNewest" />
         <None Include="Fixtures\Census\**" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="Fixtures\UsPayroll\*.json" CopyToOutputDirectory="PreserveNewest" />
         <None Include="Schemas\ServiceCanada\*.xsd" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 </Project>
