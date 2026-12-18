@@ -135,4 +135,16 @@ public class PaWithholdingTests
         Assert.Equal(61.40m, With(UsDeductionKind.Traditional401k, 200m).Employee);
         Assert.Equal(58.33m, With(UsDeductionKind.Section125Health, 100m).Employee);
     }
+
+    [Fact]
+    public void Engine_Traditional401k_StaysInTheEmployeeUnemploymentContribution()
+    {
+        // UC Employee Withholding: 0.07% of total gross wages, so 4,000 with a 200 deferral gives 4,000 x 0.0007 = 2.80 and PA tax 4,000 x 0.0307 = 122.80.
+        var result = new UsPayrollEngine().Calculate(Input(
+            Employee("PA", us: new UsEmployee { Deductions = [new UsDeduction { Kind = UsDeductionKind.Traditional401k, Amount = 200m }] }),
+            UsTestEditions.Load("2026-07"), 4000m));
+
+        Assert.Equal(2.80m, Assert.Single(result.Taxes, t => t.Code == "sui:PA").Employee);
+        Assert.Equal(122.80m, Assert.Single(result.Taxes, t => t.Code == "state:PA").Employee);
+    }
 }

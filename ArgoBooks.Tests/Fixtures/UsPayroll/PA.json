@@ -99,6 +99,20 @@
           "SUI": 2.66
         },
         "local": {}
+      },
+      "guide": {
+        "state": {
+          "amount": 122.8,
+          "why": "PaycheckCity takes the 401(k) deferral out of Pennsylvania wages, but REV-415 says salary-reduction 401(k) deferrals are taxable and stay in Pennsylvania gross wages.",
+          "source": "REV-415 (01-23), page 8, Taxable Benefits"
+        },
+        "programs": {
+          "SUI": {
+            "amount": 2.8,
+            "why": "PaycheckCity takes the 401(k) deferral out of the unemployment wages, but the employee contribution is 0.07% of total gross wages.",
+            "source": "PA UC Employee Withholding page (Employee Contribution Rate)"
+          }
+        }
       }
     },
     {
