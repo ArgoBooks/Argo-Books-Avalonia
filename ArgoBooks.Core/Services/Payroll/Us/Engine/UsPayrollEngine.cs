@@ -69,7 +69,7 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
         (List<UsTaxLine> Taxes, decimal FederalRegularTax) WorkTaxes()
         {
             UsWages Wages(UsTaxKind tax, UsStateRates? state = null) =>
-                UsDeductionCalculator.TaxableWages(rates, deductions, regular, supplemental, tax, state);
+                UsDeductionCalculator.TaxableWages(rates, deductions, regular, supplemental, tax, state, employerHsa);
 
             var taxes = new List<UsTaxLine>();
 
@@ -159,7 +159,7 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
                 taxes.Add(StateLine(homeRates, form, homeTax, wages.Total));
             }
 
-            taxes.AddRange(LocalTaxes(input, us, work, home, deductions, regular, supplemental, stateTax, reciprocity));
+            taxes.AddRange(LocalTaxes(input, us, work, home, deductions, regular, supplemental, employerHsa, stateTax, reciprocity));
 
             return (taxes, federalRegularTax);
         }
@@ -267,7 +267,7 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
     }
 
     private IEnumerable<UsTaxLine> LocalTaxes(UsPayInput input, UsEmployee us, string work, string home, List<UsDeductionLine> deductions,
-        decimal regular, decimal supplemental, Dictionary<string, decimal> stateTax, bool reciprocity)
+        decimal regular, decimal supplemental, decimal employerHsa, Dictionary<string, decimal> stateTax, bool reciprocity)
     {
         List<UsLocalAreaRates> homeAreas = Areas(input.Rates, us.HomeLocalAreaIds);
         List<UsLocalAreaRates> workAreas = Areas(input.Rates, us.WorkLocalAreaIds);
@@ -290,7 +290,8 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
 
             UsStateRates? stateRates = input.Rates.StateFor(state, input.PayDate);
             UsWages localWages = UsDeductionCalculator.TaxableWages(input.Rates, deductions, regular, supplemental, UsTaxKind.Local, stateRates);
-            UsWages stateWages = UsDeductionCalculator.TaxableWages(input.Rates, deductions, regular, supplemental, UsTaxKind.State, stateRates);
+            UsWages stateWages = UsDeductionCalculator.TaxableWages(input.Rates, deductions, regular, supplemental, UsTaxKind.State, stateRates,
+                employerHsa);
 
             lines.AddRange(local.Calculate(new UsLocalTaxInput(
                 input.Rates,

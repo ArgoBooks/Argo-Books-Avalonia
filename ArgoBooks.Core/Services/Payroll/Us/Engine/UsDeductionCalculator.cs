@@ -78,9 +78,15 @@ public static class UsDeductionCalculator
 
     /// <summary>The wages one tax is charged on: the deductions it allows come off regular pay first, and off the bonus only past that.</summary>
     /// <param name="state">The state whose own taxes are being worked out, whose overrides apply to the state, local, unemployment and program columns.</param>
+    /// <param name="employerHsa">The employer's HSA contribution, which is regular wages for the income tax of a state that taxes HSA contributions.</param>
     public static UsWages TaxableWages(UsPayrollRateTable rates, IEnumerable<UsDeductionLine> deductions, decimal regular, decimal supplemental,
-        UsTaxKind tax, UsStateRates? state = null)
+        UsTaxKind tax, UsStateRates? state = null, decimal employerHsa = 0m)
     {
+        if (tax == UsTaxKind.State && state != null && Override(state, UsDeductionKind.Hsa)?.State == false)
+        {
+            regular += employerHsa;
+        }
+
         decimal lowering = deductions.Where(d => Lowers(rates.Deductions, state, d.Kind, tax)).Sum(d => d.Amount);
         decimal fromRegular = Math.Min(lowering, Math.Max(0m, regular));
 
