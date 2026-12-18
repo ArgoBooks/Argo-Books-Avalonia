@@ -41,8 +41,8 @@
     }
   ],
   "unemployment": {
-    "wageBase": 7000,
-    "newEmployerRate": 0.01,
+    "wageBase": 0,
+    "newEmployerRate": 0,
     "employeeRate": 0,
     "employeeWageBase": 0,
     "due": {
@@ -83,11 +83,6 @@
       "title": "Louisiana Department of Revenue, How often must I submit my withholding tax? and When are my payments due?",
       "edition": "web page, read 2026-12-17",
       "url": "https://revenue.louisiana.gov/tax-education-and-faqs/faqs/withholding-tax/how-often-must-i-submit-my-withholding-tax/"
-    },
-    {
-      "title": "Unemployment Insurance Tax Guide for Employers (Louisiana Workforce Commission)",
-      "edition": "2025 (wage base from January 1, 2026)",
-      "url": "https://www.laworks.net/Downloads/UI/WTS/UI_EmployerTaxGuidelines.pdf"
     },
     {
       "title": "Louisiana Directory of New Hires",

@@ -20,8 +20,8 @@ public sealed class LaWithholding : IUsStateWithholding
             new UsStateFormOption("1", "1: Single or married filing separately"),
             new UsStateFormOption("2", "2: Married filing jointly, qualifying surviving spouse, or head of household"),
         ], Help: "Block A of Form L-4"),
-        new UsStateFormField(DecreaseKey, "Decrease in tax withheld each pay", UsStateFormFieldKind.Money,
-            Help: "Line 7 of Form L-4, a decrease entered as a positive amount; an increase goes in additional withholding"),
+        new UsStateFormField(DecreaseKey, "Additional or reduced withholding each pay", UsStateFormFieldKind.Money,
+            Help: "Line 7 of Form L-4, as written on the certificate: a positive amount adds to the tax, a negative amount reduces it"),
     ];
 
     public decimal Withhold(UsStateWithholdingInput input)
@@ -39,9 +39,8 @@ public sealed class LaWithholding : IUsStateWithholding
         decimal taxable = Math.Max(0m, input.Wages + input.SupplementalWages - deduction / input.PayPeriodsPerYear);
         decimal tax = Math.Round(taxable * formula.Rate, 2, MidpointRounding.AwayFromZero);
 
-        // Line 7 may lower the tax but never below zero.
-        decimal decrease = Math.Abs(input.Form.Number(DecreaseKey));
-        return Math.Max(0m, tax - decrease);
+        // Line 7 is signed as on the certificate: an increase is positive, a decrease negative, and the tax never goes below zero.
+        return Math.Max(0m, tax + input.Form.Number(DecreaseKey));
     }
 
     private sealed class LaFormula
