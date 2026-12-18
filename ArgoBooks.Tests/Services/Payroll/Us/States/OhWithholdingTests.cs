@@ -148,7 +148,6 @@ public class OhWithholdingTests
     }
 
     [Theory]
-    [InlineData("reciprocityResident")]
     [InlineData("militaryResidentOutsideOhio")]
     [InlineData("militaryNonresident")]
     [InlineData("militarySpouse")]
@@ -156,6 +155,15 @@ public class OhWithholdingTests
     public void IT4SectionIIIWaiver_WithholdsNothing(string box)
     {
         Assert.Equal(0m, Withhold(2000m, 26, Form(on: box), resident: false, home: "PA"));
+    }
+
+    [Fact]
+    public void TheReciprocityBox_IsLeftToTheEnginesReciprocityRule()
+    {
+        // Same as the biweekly case: 1,173.27 / 26 = 45.13.
+        Assert.Equal(45.13m, Withhold(2000m, 26, Form(on: "reciprocityResident"), resident: false, home: "PA"));
+        Assert.True(new OhWithholding().ClaimsReciprocity(Form(on: "reciprocityResident")));
+        Assert.False(new OhWithholding().ClaimsReciprocity(Form(on: "militarySpouse")));
     }
 
     [Fact]

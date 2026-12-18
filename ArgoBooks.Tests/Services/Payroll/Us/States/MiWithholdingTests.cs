@@ -85,8 +85,8 @@ public class MiWithholdingTests
     [InlineData("MN")]
     [InlineData("OH")]
     [InlineData("WI")]
-    public void ReciprocalStateResidentsWorkingInMichiganAreNotWithheld(string home) =>
-        Assert.Equal(0m, Tax(2000m, 26, 0, resident: false, home: home));
+    public void ReciprocalStateResidentsAreLeftToTheEnginesReciprocityRule(string home) =>
+        Assert.Equal(85.00m, Tax(2000m, 26, 0, resident: false, home: home));
 
     [Fact]
     public void OtherNonresidentsAreWithheld() =>

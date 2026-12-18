@@ -1,3 +1,5 @@
+using ArgoBooks.Core.Models.Payroll.Us;
+
 namespace ArgoBooks.Core.Services.Payroll.Us.States;
 
 /// <summary>One state's income tax withholding, worked out by its own employer guide. One shared instance serves every pay line, so it keeps no state between calls.</summary>
@@ -15,6 +17,9 @@ public interface IUsStateWithholding
 
     /// <summary>The state income tax for the period, regular and supplemental together, rounded as the guide says, before the form's additional withholding and its exempt box, which the engine applies.</summary>
     decimal Withhold(UsStateWithholdingInput input);
+
+    /// <summary>True when this state's own certificate claims the nonresident exemption a reciprocity agreement gives, which the engine treats as the home state's certificate.</summary>
+    bool ClaimsReciprocity(UsStateForm form) => false;
 }
 
 /// <summary>Finds the withholding class for a state.</summary>

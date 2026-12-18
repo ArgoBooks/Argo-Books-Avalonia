@@ -116,11 +116,12 @@ public class KyWithholdingTests
     }
 
     [Fact]
-    public void ReciprocalBox_ExemptsOnlyANonresident()
+    public void ReciprocalBox_IsLeftToTheEnginesReciprocityRule()
     {
-        Assert.Equal(0m, Withhold(2000m, 26, Form("reciprocal"), resident: false, home: "OH"));
         // 2,000 x 26 = 52,000; - 3,360 = 48,640; x 3.5% = 1,702.40; / 26 = 65.4769.
-        Assert.Equal(65.48m, Withhold(2000m, 26, Form("reciprocal")));
+        Assert.Equal(65.48m, Withhold(2000m, 26, Form("reciprocal"), resident: false, home: "OH"));
+        Assert.True(new KyWithholding().ClaimsReciprocity(Form("reciprocal")));
+        Assert.False(new KyWithholding().ClaimsReciprocity(Form("fortCampbell")));
     }
 
     [Fact]

@@ -8,7 +8,7 @@ public sealed class OhWithholding : IUsStateWithholding
 {
     private static readonly string[] WaiverKeys =
     [
-        "reciprocityResident", "militaryResidentOutsideOhio", "militaryNonresident", "militarySpouse", "statutoryExempt",
+        "militaryResidentOutsideOhio", "militaryNonresident", "militarySpouse", "statutoryExempt",
     ];
 
     public string State => "OH";
@@ -34,6 +34,8 @@ public sealed class OhWithholding : IUsStateWithholding
         new UsStateFormField("statutoryExempt", "Exempt under Ohio Revised Code 5747.06(A)(1) through (6)", UsStateFormFieldKind.Toggle,
             Help: "IT 4 section III: for example agricultural labor or domestic service in a private home."),
     ];
+
+    public bool ClaimsReciprocity(UsStateForm form) => form.Toggle("reciprocityResident");
 
     public decimal Withhold(UsStateWithholdingInput input)
     {

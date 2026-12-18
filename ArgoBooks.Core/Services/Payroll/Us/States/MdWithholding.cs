@@ -28,10 +28,12 @@ public sealed class MdWithholding : IUsStateWithholding
             Help: "Line 8. Servicemembers Civil Relief Act, as amended by the Military Spouses Residency Relief Act."),
     ];
 
+    public bool ClaimsReciprocity(UsStateForm form) => form.Toggle("line4") || form.Toggle("line5");
+
     public decimal Withhold(UsStateWithholdingInput input)
     {
         UsStateForm form = input.Form;
-        if (!input.IsResident && (form.Toggle("line4") || form.Toggle("line5") || form.Toggle("line8")))
+        if (!input.IsResident && form.Toggle("line8"))
         {
             return 0m;
         }

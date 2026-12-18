@@ -19,12 +19,6 @@ public sealed class MiWithholding : IUsStateWithholding
     {
         MiFormula formula = input.Rates.Formula<MiFormula>();
 
-        // Residents of the reciprocal states are not taxed on Michigan work; their own state withholds.
-        if (!input.IsResident && formula.ReciprocalHomeStates.Contains(input.HomeState, StringComparer.OrdinalIgnoreCase))
-        {
-            return 0m;
-        }
-
         decimal exemption = formula.PersonalExemption * Math.Max(0m, Math.Floor(input.Form.Number("exemptions"))) / Math.Max(1, input.PayPeriodsPerYear);
         decimal regular = Math.Max(0m, input.Wages - exemption) * formula.Rate;
 
@@ -45,7 +39,4 @@ public sealed class MiFormula
 
     [JsonPropertyName("supplementalRate")]
     public decimal SupplementalRate { get; set; }
-
-    [JsonPropertyName("reciprocalHomeStates")]
-    public List<string> ReciprocalHomeStates { get; set; } = [];
 }

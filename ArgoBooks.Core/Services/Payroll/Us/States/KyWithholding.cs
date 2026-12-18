@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using ArgoBooks.Core.Models.Payroll.Us;
 
 namespace ArgoBooks.Core.Services.Payroll.Us.States;
 
@@ -22,12 +23,13 @@ public sealed class KyWithholding : IUsStateWithholding
             Help: "K-4 boxes 1 to 4: the employee must file the signed K-4 before withholding stops."),
     ];
 
+    public bool ClaimsReciprocity(UsStateForm form) => form.Choice("exemption", "none") == "reciprocal";
+
     public decimal Withhold(UsStateWithholdingInput input)
     {
         string exemption = input.Form.Choice("exemption", "none");
 
-        // The reciprocal box only applies to someone who lives outside Kentucky.
-        if (exemption is "noLiability" or "fortCampbell" or "militarySpouse" || (exemption == "reciprocal" && !input.IsResident))
+        if (exemption is "noLiability" or "fortCampbell" or "militarySpouse")
         {
             return 0m;
         }

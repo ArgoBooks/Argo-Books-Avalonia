@@ -26,8 +26,7 @@
   "withholding": {
     "rate": 0.0425,
     "personalExemption": 5900,
-    "supplementalRate": 0.0425,
-    "reciprocalHomeStates": ["IL", "IN", "KY", "MN", "OH", "WI"]
+    "supplementalRate": 0.0425
   },
   "sources": [
     { "title": "Form 446, 2026 Michigan Income Tax Withholding Guide", "edition": "Rev. 02-26", "url": "https://www.michigan.gov/taxes/-/media/Project/Websites/taxes/Forms/SUW/TY2026/446_Withholding-Guide_2026.pdf" },

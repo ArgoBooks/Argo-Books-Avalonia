@@ -175,15 +175,15 @@ public class MdWithholdingTests
     }
 
     [Fact]
-    public void NonresidentFromDcVirginiaOrWestVirginia_ClaimingLine4_WithholdsNothing()
+    public void Lines4And5_AreLeftToTheEnginesReciprocityRule()
     {
-        // MW507 line 4.
-        Assert.Equal(0m, Tax(1000m, 52, Form("single", 1, ("line4", "true")), resident: false, home: "VA"));
+        // MW507 lines 4 and 5 are reciprocity claims, so the class withholds the same 41.47 and the engine decides.
+        Assert.Equal(41.47m, Tax(1000m, 52, Form("single", 1, ("line4", "true")), resident: false, home: "VA"));
+        Assert.Equal(41.47m, Tax(1000m, 52, Form("single", 1, ("line5", "true")), resident: false, home: "PA"));
+        Assert.True(Md.ClaimsReciprocity(Form("single", 1, ("line4", "true"))));
+        Assert.True(Md.ClaimsReciprocity(Form("single", 1, ("line5", "true"))));
+        Assert.False(Md.ClaimsReciprocity(Form("single", 1, ("line8", "true"))));
     }
-
-    [Fact]
-    public void PennsylvaniaResident_ClaimingLine5_WithholdsNoStateTax() =>
-        Assert.Equal(0m, Tax(1000m, 52, Form("single", 1, ("line5", "true")), resident: false, home: "PA"));
 
     [Fact]
     public void MilitarySpouse_ClaimingLine8_WithholdsNothing() =>
