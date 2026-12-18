@@ -167,6 +167,35 @@ public class NjWithholdingTests
     #region The state file
 
     [Fact]
+    public void WeeklyRateB_1500_RoundsTheTableFigureUpToTheCent()
+    {
+        // NJ-W4 rate B weekly: 1,500 is over 1,346, so 27.69 + 3.9% x 154 = 27.69 + 6.006 = 33.696, which is 33.70.
+        Assert.Equal(33.70m, Withhold(52, 1500m, "single", 0, "B"));
+    }
+
+    [Fact]
+    public void A401kDeferralLowersStateWagesButNotUnemploymentTdiOrFliWages()
+    {
+        // The NJDOL Employer Accounts Guide counts employee payments to deferred compensation plans as wages, so with 4,000 less a 200 deferral:
+        // state wages 3,800, but unemployment 4,000 x 0.425% = 17.00, TDI 4,000 x 0.19% = 7.60 and FLI 4,000 x 0.23% = 9.20 (2026 rates).
+        var employee = UsEngineTestData.Employee("NJ");
+        employee.Us!.StateForm.Fields[UsStateForm.FilingStatusKey] = "single";
+        employee.Us.Deductions = [new UsDeduction { Kind = UsDeductionKind.Traditional401k, Amount = 200m }];
+        var data = new CompanyData();
+        data.Employees.Add(employee);
+        UsYearToDate earlier = UsYearToDate.For(data, employee, UsEngineTestData.PayDate, null);
+
+        UsPayResult result = new UsPayrollEngine(new FakeStates(new NjWithholding()))
+            .Calculate(UsEngineTestData.Input(employee, UsTestEditions.Load("2026-07"), 4000m, yearToDate: earlier));
+
+        UsTaxLine Line(string code) => Assert.Single(result.Taxes, t => t.Code == code);
+        Assert.Equal(3800m, Line("state:NJ").TaxableWages);
+        Assert.Equal(17.00m, Line("sui:NJ").Employee);
+        Assert.Equal(7.60m, Line("program:NJ:TDI").Employee);
+        Assert.Equal(9.20m, Line("program:NJ:FLI").Employee);
+    }
+
+    [Fact]
     public void StateFileCarriesTheFiguresFromTheGuides()
     {
         Assert.True(Rates.HasIncomeTax);

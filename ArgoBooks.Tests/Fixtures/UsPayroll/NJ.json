@@ -37,6 +37,9 @@
           "SDI": 3.6
         },
         "local": {}
+      },
+      "guide": {
+        "state": { "amount": 33.70, "why": "The rate B weekly table gives 27.69 + 3.9% x 154 = 33.696, which rounds to 33.70; PaycheckCity cuts it to 33.69.", "source": "NJ-W4 (1-21) back page, Rate B weekly table" }
       }
     },
     {
@@ -111,6 +114,13 @@
           "SDI": 9.12
         },
         "local": {}
+      },
+      "guide": {
+        "programs": {
+          "FLI": { "amount": 9.60, "why": "PaycheckCity leaves the 401(k) deferral out of the wages; New Jersey counts employee payments to deferred compensation plans as wages, so the 0.24% applies to the full 4,000.", "source": "NJDOL Employer Accounts Guide, What types of payments are considered wages, page 14 item 4" },
+          "SDI": { "amount": 9.60, "why": "PaycheckCity leaves the 401(k) deferral out of the wages; New Jersey counts employee payments to deferred compensation plans as wages, so the 0.24% applies to the full 4,000.", "source": "NJDOL Employer Accounts Guide, What types of payments are considered wages, page 14 item 4" },
+          "SUI": { "amount": 17.00, "why": "PaycheckCity leaves the 401(k) deferral out of the wages; New Jersey counts employee payments to deferred compensation plans as wages, so the 0.425% applies to the full 4,000.", "source": "NJDOL Employer Accounts Guide, What types of payments are considered wages, page 14 item 4" }
+        }
       }
     },
     {
