@@ -1,1 +1,39 @@
-{ "state": "MS", "name": "Mississippi", "hasIncomeTax": true, "implemented": false }
+{
+  "state": "MS",
+  "name": "Mississippi",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "usesFederalW4": false,
+  "carriedForward": true,
+  "withholdingAgency": { "id": "state:MS", "name": "Mississippi Department of Revenue" },
+  "unemploymentAgency": { "id": "sui:MS", "name": "Mississippi Department of Employment Security" },
+  "newHire": { "url": "https://www.ms-newhire.com/", "days": 15 },
+  "deposits": [
+    { "frequency": "Quarterly", "due": { "rule": "dayOfMonthAfterQuarter", "day": 15 } },
+    { "frequency": "Monthly", "due": { "rule": "dayOfNextMonth", "day": 15 } }
+  ],
+  "unemployment": {
+    "wageBase": 14000,
+    "newEmployerRate": 0.01,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": { "rule": "lastDayOfMonthAfterQuarter" }
+  },
+  "programs": [],
+  "reciprocity": [],
+  "residentCredit": false,
+  "deductionTaxability": {},
+  "withholding": {
+    "rate": 0.04,
+    "zeroBracket": 10000,
+    "standardDeduction": { "single": 2300, "headOfFamily": 3400, "marriedSpouseEmployed": 2300, "marriedSpouseNotEmployed": 4600 },
+    "exemption": { "single": 6000, "married": 12000, "headOfFamily": 9500, "dependent": 1500, "ageOrBlind": 1500 }
+  },
+  "sources": [
+    { "title": "Computer Payroll Accounting for periods in 2026 (withholding formula: annualize, standard deduction, 0% on the first 10,000 then 4%, whole-dollar rounding)", "edition": "Revised 8/13/25", "url": "https://www.dor.ms.gov/business/withholding-tax" },
+    { "title": "Pub 89-700 Employer's Withholding Tax Booklet (2026 rates, exemptions, standard deductions, section 9 supplemental wages, deposit calendar)", "edition": "Rev. 1/13/2026", "url": "https://www.dor.ms.gov/business/withholding-tax" },
+    { "title": "Form 89-350 Employee's Withholding Exemption Certificate (lines 1 to 8)", "edition": "Rev. 10/25", "url": "https://www.dor.ms.gov/business/withholding-tax" },
+    { "title": "Significant Provisions of State Unemployment Insurance Laws, page 3 (Mississippi wage base 14,000, new employer rate 1.00%)", "edition": "Effective July 2026", "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf" },
+    { "title": "OCSE state new hire contacts and program requirements matrix (Mississippi: within 15 days of hire, ms-newhire.com)", "edition": "Updated 03/22/2025", "url": "https://ms-newhire.com/" }
+  ]
+}
