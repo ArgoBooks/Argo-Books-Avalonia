@@ -93,6 +93,10 @@ public static class UsFormFigures
 
         public decimal EmployerTax(string code) => Taxes.Where(t => t.Code == code).Sum(t => t.Employer);
 
+        public decimal StateWithheld(string state) => Taxes.Where(t => IsStateTax(t.Code, state)).Sum(t => t.Employee);
+
+        public decimal StateWagesFor(string state) => StateWages(Taxes.Where(t => IsStateTax(t.Code, state)));
+
         /// <summary>Wages for federal income tax; an employee exempt on their W-4 has no federal line, so their pre-tax deductions come off gross instead.</summary>
         public decimal IncomeWages => Taxes.Any(t => t.Code == Federal)
             ? Wages(Federal)
@@ -445,6 +449,13 @@ public static class UsFormFigures
     private static W2Place LocalPlace(string areaId) => areaId == OregonTransitArea ? W2Place.Box14
         : AreaState(areaId) == "MD" ? W2Place.StateTax
         : W2Place.Local;
+
+    private static bool CountsAsStateTax(string code) =>
+        code.StartsWith(LocalPrefix, StringComparison.Ordinal) && LocalPlace(code[LocalPrefix.Length..]) == W2Place.StateTax;
+
+    /// <summary>Whether a tax line is the state's income tax as box 17 and the state's returns count it: its own withholding, or a local tax added to it.</summary>
+    private static bool IsStateTax(string code, string state) =>
+        code == StatePrefix + state || (CountsAsStateTax(code) && AreaState(code[LocalPrefix.Length..]) == state);
 
     // Every area id starts with its state's code and a dash, such as MD-03 or OH-18000.
     private static string AreaState(string areaId) => areaId.IndexOf('-') == 2 ? areaId[..2] : string.Empty;
@@ -845,6 +856,7 @@ public static class UsFormFigures
             .SelectMany(p => p.Taxes)
             .Select(t => t.Code.StartsWith(StatePrefix, StringComparison.Ordinal) ? t.Code[StatePrefix.Length..]
                 : t.Code.StartsWith(UnemploymentPrefix, StringComparison.Ordinal) ? t.Code[UnemploymentPrefix.Length..]
+                : CountsAsStateTax(t.Code) ? AreaState(t.Code[LocalPrefix.Length..])
                 : null)
             .OfType<string>()
             .Where(s => s.Length > 0)
@@ -902,10 +914,10 @@ public static class UsFormFigures
 
         if (form is null or UsFormKind.StateWithholding)
         {
-            Section(pieces.Where(p => p.Taxes.Any(t => t.Code == withholding)).ToList(), [],
+            Section(pieces.Where(p => p.Taxes.Any(t => IsStateTax(t.Code, state))).ToList(), [],
                 ("withholding gross", p => p.Gross),
-                ("withholding wages", p => p.Wages(withholding)),
-                ("withholding tax", p => p.Withheld(withholding)));
+                ("withholding wages", p => p.StateWagesFor(state)),
+                ("withholding tax", p => p.StateWithheld(state)));
 
             // A program paid to the withholding agency goes on its return, such as Vermont's child care contribution on the WHT-436.
             if (hasIncomeTax)
@@ -938,15 +950,23 @@ public static class UsFormFigures
         ArgumentNullException.ThrowIfNull(data);
 
         var pieces = Pieces(data, year, rates);
+
+        // Local tax that counts as the state's, such as Maryland county tax, is paid to its own collector.
+        var collectors = pieces.SelectMany(p => p.Taxes)
+            .Where(t => CountsAsStateTax(t.Code) && IsStateTax(t.Code, state))
+            .Select(t => t.AgencyId)
+            .Distinct(StringComparer.Ordinal);
+
         return
         [
-            StateLine("withholding wages", pieces.Sum(p => p.Wages(StatePrefix + state))),
-            StateLine("withholding tax", pieces.Sum(p => p.Withheld(StatePrefix + state))),
-            StateLine("withholding paid", Deposits(data, StatePrefix + state, year, code: StatePrefix + state)),
+            StateLine("withholding wages", pieces.Sum(p => p.StateWagesFor(state))),
+            StateLine("withholding tax", pieces.Sum(p => p.StateWithheld(state))),
+            StateLine("withholding paid",
+                Deposits(data, StatePrefix + state, year, code: StatePrefix + state) + collectors.Sum(agency => Deposits(data, agency, year))),
         ];
     }
 
-    /// <summary>The local tax collectors with figures in <paramref name="year"/>, by name.</summary>
+    /// <summary>The local tax collectors with a return of their own in <paramref name="year"/>, by name; local tax counted as the state's goes on the state's return.</summary>
     public static IReadOnlyList<(string Id, string Name)> Collectors(CompanyData data, int year, UsPayrollRateService? rates = null)
     {
         ArgumentNullException.ThrowIfNull(data);
@@ -954,6 +974,7 @@ public static class UsFormFigures
         return Pieces(data, year, rates)
             .SelectMany(p => p.Taxes)
             .Where(t => t.AgencyId.StartsWith(LocalPrefix, StringComparison.Ordinal) && t.AgencyId.Length > LocalPrefix.Length)
+            .Where(t => !CountsAsStateTax(t.Code))
             .GroupBy(t => t.AgencyId[LocalPrefix.Length..])
             .Select(g => (Id: g.Key, Name: g.Select(t => t.AgencyName).FirstOrDefault(n => n.Length > 0) ?? g.Key))
             .OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase)

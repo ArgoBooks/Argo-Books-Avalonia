@@ -150,4 +150,30 @@ public class UsStateWorksheetTests
         Assert.Equal(144m, lines.Single(l => l.Line == "withholding tax").Amount);
         Assert.Equal(144m, lines.Single(l => l.Line == "withholding paid").Amount);
     }
+
+    [Fact]
+    public void MarylandsWorksheetsCountCountyTaxWithTheStateTaxAsBox17Does()
+    {
+        // Maryland's Employer Withholding Guide counts withholding as state and local tax together, on the MW506 and MW508 as in box 17.
+        var data = Efw2TestCompany.Create();
+        data.PayRuns.Clear();
+        data.PayRuns.Add(Efw2TestCompany.Run("PR-001", new DateTime(Year, 8, 14),
+            Efw2TestCompany.Line("EMP-002", "Dana Smith Jr.", 1_000m,
+                [Tax("state:MD", 1_000m, 40m, 0m, "state:MD"), Tax("local:MD-03", 1_000m, 32m, 0m, "local:MD-COMPTROLLER", "Baltimore County")],
+                [], province: "MD")));
+        foreach (var owed in UsRemittances.Owed(data, new DateTime(Year, 9, 30)).Where(o => o.AgencyId is "state:MD" or "local:MD-COMPTROLLER"))
+            UsRemittances.Record(data, owed, new DateTime(Year, 9, 10));
+
+        var box17 = Assert.Single(Assert.Single(UsFormFigures.W2s(data, Year, Efw2TestCompany.Rates)).States).Tax;
+        var quarter = UsFormFigures.StateQuarter(data, "MD", Year, 3, UsFormKind.StateWithholding, Efw2TestCompany.Rates);
+        var year = UsFormFigures.StateYear(data, "MD", Year, Efw2TestCompany.Rates);
+
+        Assert.Equal(72m, box17);
+        Assert.Equal(box17, quarter.Single(l => l.Line == "withholding tax").Amount);
+        Assert.Equal(box17, quarter.Single(l => l.Line == "EMP-002|withholding tax").Amount);
+        Assert.Equal(1_000m, quarter.Single(l => l.Line == "withholding wages").Amount);
+        Assert.Equal(box17, year.Single(l => l.Line == "withholding tax").Amount);
+        Assert.Equal(box17, year.Single(l => l.Line == "withholding paid").Amount);
+        Assert.DoesNotContain(UsFormFigures.Collectors(data, Year, Efw2TestCompany.Rates), c => c.Id == "MD-COMPTROLLER");
+    }
 }
