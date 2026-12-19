@@ -385,7 +385,6 @@ public class UsPayRunModalsTests : ModalViewModelTestBase
         }
     }
 
-    /// <summary>The test engine, except that a bonus trips it the way a fault in a rate file can.</summary>
     [Fact]
     public void AFaultCheckingWhoCanBePaidIsShownInPlainWords()
     {
@@ -404,6 +403,7 @@ public class UsPayRunModalsTests : ModalViewModelTestBase
         public UsPayResult Calculate(UsPayInput input) => throw new KeyNotFoundException("The given key 'rate' was not present in the dictionary.");
     }
 
+    /// <summary>The test engine, except that a bonus trips it the way a fault in a rate file can.</summary>
     private sealed class BonusFaultCalculator : IUsPayrollCalculator
     {
         private readonly UsPayrollEngine _engine = UsTestPayroll.Engine();
