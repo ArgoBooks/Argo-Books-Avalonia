@@ -42,7 +42,7 @@ public sealed class CaWithholding : IUsStateWithholding
 
         CaFormula formula = input.Rates.Formula<CaFormula>();
 
-        // DE 44 method B: a bonus paid alone is added to the period's earlier regular wages, less the tax on those wages.
+        // DE 44 supplemental option 1: a bonus paid alone is added to the period's earlier regular wages, less the tax on those wages.
         if (input.Wages <= 0m && input.SupplementalWages > 0m && input.EarlierRegularWages > 0m)
         {
             return Tax(formula, form, input.PayPeriodsPerYear, input.EarlierRegularWages + input.SupplementalWages)
