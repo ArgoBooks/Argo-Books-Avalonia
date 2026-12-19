@@ -235,7 +235,7 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
         UsLocalAreaChoice old = Assert.Single(changed.WorkAreaChoices, c => c.IsChanged);
         Assert.Equal("PA-510101", old.Area.Id);
         Assert.True(old.IsSelected);
-        Assert.Equal("This tax area changed. Pick it again.", old.ChangedNote);
+        Assert.Equal("This tax area ended or changed. Pick their local tax again.", old.ChangedNote);
         UsLocalAreaChoice replacement = Assert.Single(changed.WorkAreaChoices, c => !c.IsChanged);
         Assert.Equal("PA-510102", replacement.Area.Id);
         Assert.False(replacement.IsSelected);
@@ -268,7 +268,7 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
         UsLocalAreaChoice old = Assert.Single(changed.WorkAreaChoices);
         Assert.True(old.IsChanged);
         Assert.True(old.IsSelected);
-        Assert.Equal("This tax area changed. Pick it again.", old.ChangedNote);
+        Assert.Equal("This tax area ended or changed. Pick their local tax again.", old.ChangedNote);
         Assert.True(changed.ShowWorkAreas);
         Assert.True(changed.ShowWorkAreaList);
 
@@ -298,6 +298,97 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
 
         vm.SaveCommand.Execute(null);
         Assert.Equal(["OH-OLD-2"], saved.Us.WorkLocalAreaIds);
+    }
+
+    /// <summary>
+    /// Both half-years over the test areas: Riverdale LSD (OH-3305 in the review, made up here) is in July 2026's
+    /// edition only, and January 2027's adds a made-up Columbus area for the same ZIP.
+    /// </summary>
+    private static UsPayrollRateService RiverdaleEndsWithTheYear()
+    {
+        UsPayrollRateTable july = UsTestPayroll.Edition("2026-07");
+        july.LocalAreas.Add(new UsLocalAreaRates { Id = "OH-3305", State = "OH", Name = "Riverdale LSD", ResidentRate = 0.01m, CollectorId = "OH-SD" });
+        july.Zips["43215"].Add("OH-3305");
+
+        UsPayrollRateTable january = UsTestPayroll.Edition("2027-01");
+        january.LocalAreas.Add(new UsLocalAreaRates { Id = "OH-9500", State = "OH", Name = "Columbus JEDD", ResidentRate = 0.025m, CollectorId = "OH-COLUMBUS" });
+        january.Zips["43215"].Add("OH-9500");
+        return UsTestPayroll.Rates(july, january);
+    }
+
+    private UsEmployeeModalViewModel OnDate(UsPayrollRateService rates, DateTime today) =>
+        new(null, rates, today, new FakeStates(new FormState("CA", CaliforniaForm)), new FakeLocals(), new UsCensusGeocoder(_census));
+
+    private Employee RiverdaleEmployee(UsPayrollRateService rates)
+    {
+        var vm = OnDate(rates, new DateTime(2026, 12, 1));
+        vm.OpenAdd();
+        vm.Name = "Jane Doe";
+        vm.PayRate = "52000";
+        Work(vm, "OH", "43215");
+        vm.WorkAreaChoices.Single(c => c.Area.Id == "OH-3305").IsSelected = true;
+        vm.SaveCommand.Execute(null);
+        return Company.Employees.Single();
+    }
+
+    private void Paid(Employee employee, DateTime payDate, PayRunStatus status = PayRunStatus.Approved) =>
+        Company.PayRuns.Add(new PayRun
+        {
+            Id = "PR-" + Company.PayRuns.Count, PayDate = payDate, Status = status, Lines = [new PayRunLine { EmployeeId = employee.Id }],
+        });
+
+    [Fact]
+    public void TheWindowReadsTheEditionForTheEmployeesNextPayDate()
+    {
+        UsPayrollRateService rates = RiverdaleEndsWithTheYear();
+        Employee saved = RiverdaleEmployee(rates);
+        Paid(saved, new DateTime(2026, 12, 19));
+
+        // Paid every two weeks, so on 30 December their next pay is 2 January, in the edition without Riverdale.
+        var vm = OnDate(rates, new DateTime(2026, 12, 30));
+        vm.OpenEdit(saved);
+
+        UsLocalAreaChoice old = Assert.Single(vm.WorkAreaChoices, c => c.IsChanged);
+        Assert.Equal("OH-3305", old.Area.Id);
+        Assert.Equal("Riverdale LSD", old.Text);
+        Assert.True(old.IsSelected);
+        Assert.Equal("This tax area ended or changed. Pick their local tax again.", old.ChangedNote);
+        Assert.Contains(vm.WorkAreaChoices, c => c.Area.Id == "OH-9500" && !c.IsChanged);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(PayRunStatus.Void)]
+    public void WithNoApprovedPayTheWindowReadsTodaysEdition(PayRunStatus? status)
+    {
+        UsPayrollRateService rates = RiverdaleEndsWithTheYear();
+        Employee saved = RiverdaleEmployee(rates);
+        if (status is { } voided)
+        {
+            Paid(saved, new DateTime(2026, 12, 19), voided);
+        }
+
+        var vm = OnDate(rates, new DateTime(2026, 12, 30));
+        vm.OpenEdit(saved);
+
+        Assert.DoesNotContain(vm.WorkAreaChoices, c => c.IsChanged);
+        Assert.Contains(vm.WorkAreaChoices, c => c.Area.Id == "OH-3305" && c.IsSelected);
+        Assert.DoesNotContain(vm.WorkAreaChoices, c => c.Area.Id == "OH-9500");
+    }
+
+    [Fact]
+    public void AnAreaNoLoadedEditionKnowsShowsItsId()
+    {
+        var vm = Opened();
+        Work(vm, "OH", "43215");
+        vm.SaveCommand.Execute(null);
+        Employee saved = Company.Employees.Single();
+        saved.Us!.WorkLocalAreaIds = ["OH-NEVER"];
+
+        vm.OpenEdit(saved);
+
+        UsLocalAreaChoice old = Assert.Single(vm.WorkAreaChoices, c => c.IsChanged);
+        Assert.Equal("OH-NEVER", old.Text);
     }
 
     #endregion

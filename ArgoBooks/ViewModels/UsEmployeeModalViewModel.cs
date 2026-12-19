@@ -36,7 +36,7 @@ public partial class UsLocalAreaChoice : ObservableObject
         IsSelected = isSelected;
         _picked = picked;
         Text = isChanged || string.IsNullOrWhiteSpace(area.RateText) ? area.Name : $"{area.Name} ({area.RateText})";
-        ChangedNote = isChanged ? "This tax area changed. Pick it again.".Translate() : string.Empty;
+        ChangedNote = isChanged ? "This tax area ended or changed. Pick their local tax again.".Translate() : string.Empty;
     }
 
     public UsLocalArea Area { get; }
@@ -347,9 +347,11 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     private const string NewHireDirectory =
         "https://www.acf.hhs.gov/css/contact-information/state-new-hire-reporting-websites";
 
-    private readonly IUsLocalAreaSource _areas;
+    private readonly IUsLocalAreaSource? _givenAreas;
+    private IUsLocalAreaSource _areas;
     private readonly UsPayrollRateService _rates;
     private readonly DateTime? _asOf;
+    private DateTime _formDate;
     private readonly IUsStateWithholdingSource _states;
     private readonly IUsLocalTaxSource _locals;
     private UsCensusGeocoder? _geocoder;
@@ -370,7 +372,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     private bool _loading;
     private string _snapshot = string.Empty;
 
-    /// <param name="asOf">The date whose tables the form reads, today unless given.</param>
+    /// <param name="asOf">Today for the form, the real today unless given.</param>
     public UsEmployeeModalViewModel(
         IUsLocalAreaSource? areas = null,
         UsPayrollRateService? rates = null,
@@ -381,7 +383,9 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     {
         _rates = rates ?? UsPayrollRateService.Shared;
         _asOf = asOf;
-        _areas = areas ?? new EditionLocalAreas(_rates, asOf);
+        _formDate = Today;
+        _givenAreas = areas;
+        _areas = areas ?? new EditionLocalAreas(_rates, _formDate);
         _states = states ?? new UsStateWithholdingRegistry();
         _locals = locals ?? new UsLocalTaxRegistry();
         _geocoder = geocoder;
@@ -389,12 +393,38 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
 
     private UsCensusGeocoder Geocoder => _geocoder ??= new UsCensusGeocoder();
 
-    // The same edition the local areas come from: the date's, or the nearest while a new half-year's is on its way.
+    private DateTime Today => (_asOf ?? DateTime.Today).Date;
+
+    /// <summary>The employee's next pay date: one pay period after their last approved pay, or today when that has passed or they were never paid.</summary>
+    private DateTime NextPayDate(Employee? employee)
+    {
+        DateTime? last = employee == null
+            ? null
+            : App.CompanyManager?.CompanyData?.PayRuns
+                .Where(r => r.Status == PayRunStatus.Approved && r.VoidsPayRunId == null && r.Lines.Any(l => l.EmployeeId == employee.Id))
+                .Select(r => (DateTime?)r.PayDate.Date)
+                .Max();
+        if (last is not { } paid)
+        {
+            return Today;
+        }
+
+        DateTime next = employee!.PayFrequency switch
+        {
+            PayFrequency.Weekly => paid.AddDays(7),
+            PayFrequency.SemiMonthly => paid.AddDays(15),
+            PayFrequency.Monthly => paid.AddMonths(1),
+            _ => paid.AddDays(14),
+        };
+        return next > Today ? next : Today;
+    }
+
+    // The edition the employee's next pay reads, so the window flags what that run will refuse; the nearest while a new half-year's is on its way.
     private UsPayrollRateTable? Edition
     {
         get
         {
-            DateTime date = _asOf ?? DateTime.Today;
+            DateTime date = _formDate;
             IReadOnlyList<UsPayrollRateTable> all = _rates.GetAll();
             return _rates.GetForDate(date)
                 ?? all.Where(t => t.EffectiveFrom <= date).MaxBy(t => t.EffectiveFrom)
@@ -412,7 +442,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     /// <summary>The form's date moved inside the edition, which is the nearest one when none covers the date.</summary>
     private DateTime Within(UsPayrollRateTable edition)
     {
-        DateTime date = _asOf ?? DateTime.Today;
+        DateTime date = _formDate;
         return date < edition.EffectiveFrom ? edition.EffectiveFrom : date > edition.EffectiveTo ? edition.EffectiveTo : date;
     }
 
@@ -647,7 +677,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
                 }
                 else if (tablesLoaded)
                 {
-                    changed.Add(new UsLocalAreaChoice(area ?? UnknownArea(id, state), true, c => OnAreaPicked(home, c), isChanged: true));
+                    changed.Add(new UsLocalAreaChoice(area ?? EndedArea(id, state), true, c => OnAreaPicked(home, c), isChanged: true));
                 }
                 else
                 {
@@ -732,8 +762,19 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         RefreshLocalForms();
     }
 
-    private static UsLocalArea UnknownArea(string id, string state) =>
-        new(id, state, id, string.Empty, 0m, 0m, string.Empty, string.Empty, string.Empty, true);
+    /// <summary>An area the form's edition no longer has, named by the latest loaded edition that still does, or by its id.</summary>
+    private UsLocalArea EndedArea(string id, string state)
+    {
+        UsLocalAreaRates? last = _rates.GetAll()
+            .OrderByDescending(t => t.EffectiveFrom)
+            .Select(t => t.Area(id))
+            .OfType<UsLocalAreaRates>()
+            .FirstOrDefault();
+        return new UsLocalArea(id, last?.State ?? state, last?.Name ?? id, last?.Kind ?? string.Empty, 0m, 0m, string.Empty,
+            string.Empty, string.Empty, true);
+    }
+
+    private string AreaName(string id) => (_areas.Find(id) ?? EndedArea(id, string.Empty)).Name;
 
     private static bool SameId(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
@@ -892,6 +933,8 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     {
         _loading = true;
         _openCount++;
+        _formDate = NextPayDate(e);
+        _areas = _givenAreas ?? new EditionLocalAreas(_rates, _formDate);
         _homeSection = null;
         _localSections.Clear();
         LocalForms.Clear();
@@ -1651,7 +1694,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
 
         foreach (string id in SavedAreaIds(false).Concat(SavedAreaIds(true)).Distinct())
         {
-            wanted.Add(($"local:{id}", _areas.Find(id)?.Name ?? id));
+            wanted.Add(($"local:{id}", AreaName(id)));
         }
 
         EarlierTaxRows.Clear();
