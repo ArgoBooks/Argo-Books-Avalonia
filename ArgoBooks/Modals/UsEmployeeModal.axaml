@@ -84,7 +84,7 @@
                                               CloseCommand="{Binding RequestCloseCommand}" />
 
                         <TabControl Grid.Row="1" Classes="page-tabs" Margin="24,0,24,0" Padding="0"
-                                    SelectedIndex="{Binding SelectedTabIndex}">
+                                    SelectedIndex="{Binding SelectedTabIndex}" IsEnabled="{Binding !IsLoadingRates}">
                             <TabItem Header="{loc:Loc 'Details'}" />
                             <TabItem Header="{loc:Loc 'Tax forms'}" />
                             <TabItem Header="{loc:Loc 'Deductions'}" />
@@ -92,7 +92,11 @@
                             <TabItem Header="{loc:Loc 'Earlier this year'}" />
                         </TabControl>
 
-                        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <TextBlock Grid.Row="2" Margin="24" Text="{loc:Loc 'Loading the US payroll tables...'}" FontSize="12"
+                                   Foreground="{DynamicResource TextTertiaryBrush}" IsVisible="{Binding IsLoadingRates}" />
+
+                        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                      IsVisible="{Binding !IsLoadingRates}">
                             <StackPanel Margin="24" Spacing="18">
 
                                 <!-- Details -->
@@ -592,7 +596,7 @@
                                 <Button Classes="secondary-button" Content="{loc:Loc Cancel}"
                                         Command="{Binding CloseCommand}" />
                                 <Button Classes="primary-button" Content="{loc:Loc Save}"
-                                        Command="{Binding SaveCommand}" />
+                                        Command="{Binding SaveCommand}" IsEnabled="{Binding !IsLoadingRates}" />
                             </StackPanel>
                         </Border>
                     </Grid>

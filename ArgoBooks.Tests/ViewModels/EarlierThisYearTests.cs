@@ -1,6 +1,7 @@
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Services.Payroll.Us;
+using ArgoBooks.Core.Services.Payroll.Us.Rates;
 using ArgoBooks.Tests.Services.Payroll.Us;
 using ArgoBooks.ViewModels;
 using Xunit;
@@ -20,6 +21,7 @@ public class EarlierThisYearTests : ModalViewModelTestBase
 
     private static UsEmployeeModalViewModel UsOpened()
     {
+        UsPayrollRateService.Shared.GetAll();
         var vm = new UsEmployeeModalViewModel(UsTestPayroll.Areas());
         vm.OpenAdd();
         vm.Name = "Dana Smith";

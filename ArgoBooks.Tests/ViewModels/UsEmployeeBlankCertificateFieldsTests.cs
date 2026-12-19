@@ -19,6 +19,7 @@ public class UsEmployeeBlankCertificateFieldsTests : ModalViewModelTestBase
     private static UsEmployeeModalViewModel Opened(string state)
     {
         UsPayrollRateService rates = UsTestPayroll.Rates(UsTestEditions.Load("2026-07"));
+        rates.GetAll();
         var vm = new UsEmployeeModalViewModel(new EditionLocalAreas(rates, UsEngineTestData.PayDate), rates, UsEngineTestData.PayDate,
             new UsStateWithholdingRegistry(), new UsLocalTaxRegistry(), new UsCensusGeocoder(new CensusHandler(null)));
         vm.OpenAdd();

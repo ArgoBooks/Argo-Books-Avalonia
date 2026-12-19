@@ -1027,10 +1027,78 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
 
     #region Open and close
 
+    /// <summary>True while the US editions are read for the first time; the form fills in once they are.</summary>
+    [ObservableProperty]
+    private bool _isLoadingRates;
+
+    /// <summary>The wait for the first read of the US editions, which finishes once the form is filled in.</summary>
+    internal Task RatesLoaded { get; private set; } = Task.CompletedTask;
+
+    private int _openRequests;
+
     public void OpenAdd()
     {
         _editing = null;
         ModalTitle = "Add employee";
+        Open(FillNew);
+    }
+
+    public void OpenEdit(Employee employee)
+    {
+        _editing = employee;
+        ModalTitle = "Edit employee";
+        Open(() => Load(employee));
+    }
+
+    private void Open(Action fill)
+    {
+        int request = ++_openRequests;
+        if (_rates.IsLoaded)
+        {
+            IsLoadingRates = false;
+            Fill(fill);
+            IsOpen = true;
+            return;
+        }
+
+        // The first read checks any cached copies, which can take seconds, so the window opens at once and fills in after it.
+        IsLoadingRates = true;
+        IsOpen = true;
+        RatesLoaded = FillOnceReadAsync(request, fill);
+    }
+
+    private async Task FillOnceReadAsync(int request, Action fill)
+    {
+        try
+        {
+            await _rates.LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.UI, "Payroll.LoadUsRates");
+        }
+
+        // A later open fills in for itself, and a window closed meanwhile has nothing to fill.
+        if (request != _openRequests)
+        {
+            return;
+        }
+
+        IsLoadingRates = false;
+        if (IsOpen)
+        {
+            Fill(fill);
+        }
+    }
+
+    private void Fill(Action fill)
+    {
+        fill();
+        _snapshot = FormSnapshot();
+    }
+
+    private void FillNew()
+    {
         Load(null);
 
         CompanyInfo? company = App.CompanyManager?.CompanyData?.Settings.Company;
@@ -1047,18 +1115,6 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
             RefreshWorkStateForm(null);
             RefreshProgramExemptions();
         }
-
-        _snapshot = FormSnapshot();
-        IsOpen = true;
-    }
-
-    public void OpenEdit(Employee employee)
-    {
-        _editing = employee;
-        ModalTitle = "Edit employee";
-        Load(employee);
-        _snapshot = FormSnapshot();
-        IsOpen = true;
     }
 
     private static string StateCode(string? value)
@@ -1143,7 +1199,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     [RelayCommand]
     private async Task RequestCloseAsync()
     {
-        if (HasChanges)
+        if (!IsLoadingRates && HasChanges)
         {
             bool confirmed = _editing == null
                 ? await ConfirmDiscardNewAsync()
@@ -2056,6 +2112,11 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     [RelayCommand]
     private void Save()
     {
+        if (IsLoadingRates)
+        {
+            return;
+        }
+
         decimal rate = Parse(PayRate);
 
         NameError = string.IsNullOrWhiteSpace(Name) ? "Enter a name." : string.Empty;

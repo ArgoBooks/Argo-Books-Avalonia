@@ -1,4 +1,5 @@
 using System.Globalization;
+using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Models.Payroll.Us.Rates;
@@ -9,6 +10,7 @@ using ArgoBooks.Core.Services.Payroll.Us.Rates;
 using ArgoBooks.Core.Services.Payroll.Us.States;
 using ArgoBooks.Tests.Services.Payroll.Us;
 using ArgoBooks.Tests.Services.Payroll.Us.Engine;
+using ArgoBooks.Tests.Services.Payroll.Us.Rates;
 using ArgoBooks.ViewModels;
 using Xunit;
 
@@ -58,6 +60,9 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
         IUsStateWithholdingSource? states = null)
     {
         rates ??= UsTestPayroll.Rates(edition ?? Edition());
+
+        // The app reads the tables at launch, so the window under test opens on tables already read.
+        rates.GetAll();
         return new UsEmployeeModalViewModel(
             new EditionLocalAreas(rates, UsTestPayroll.AreasDate),
             rates,
@@ -89,6 +94,54 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
 
     private static List<string> Ticked(IEnumerable<UsLocalAreaChoice> choices) =>
         choices.Where(c => c.IsSelected).Select(c => c.Area.Id).ToList();
+
+    #region Opening
+
+    [Fact]
+    public async Task TheWindowOpensAtOnceAndFillsInOnceTheTablesAreRead()
+    {
+        using var gate = new ManualResetEventSlim(false);
+        int testThread = Environment.CurrentManagedThreadId;
+        int readOn = testThread;
+        var embedded = UsRateTestData.Embedded(Edition());
+        var rates = new UsPayrollRateService(
+            new UsCachePlatformService(Path.Combine(Path.GetTempPath(), "argo-us-none-" + Guid.NewGuid().ToString("N"))),
+            () =>
+            {
+                readOn = Environment.CurrentManagedThreadId;
+                gate.Wait(TimeSpan.FromSeconds(10));
+                return embedded();
+            });
+        var employee = new Employee
+        {
+            Id = "EMP-001",
+            Name = "Dana Smith",
+            PayRate = 52000m,
+            Us = new UsEmployee { WorkAddress = new Address { State = "PA", ZipCode = "19103" }, WorkLocalAreaIds = ["PA-510101"] },
+        };
+        Company.Employees.Add(employee);
+        var vm = new UsEmployeeModalViewModel(new EditionLocalAreas(rates, UsTestPayroll.AreasDate), rates, UsTestPayroll.AreasDate,
+            new FakeStates(), new FakeLocals(), new UsCensusGeocoder(_census));
+
+        vm.OpenEdit(employee);
+
+        Assert.True(vm.IsOpen);
+        Assert.True(vm.IsLoadingRates);
+        Assert.Empty(vm.WorkAreaChoices);
+        vm.SaveCommand.Execute(null);
+        Assert.True(vm.IsOpen);
+
+        gate.Set();
+        await vm.RatesLoaded;
+
+        Assert.NotEqual(testThread, readOn);
+        Assert.False(vm.IsLoadingRates);
+        Assert.Equal("Dana Smith", vm.Name);
+        Assert.Equal(["PA-510101"], Ticked(vm.WorkAreaChoices));
+        Assert.False(vm.HasChanges);
+    }
+
+    #endregion
 
     #region Local areas
 
@@ -317,8 +370,11 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
         return UsTestPayroll.Rates(july, january);
     }
 
-    private UsEmployeeModalViewModel OnDate(UsPayrollRateService rates, DateTime today) =>
-        new(null, rates, today, new FakeStates(new FormState("CA", CaliforniaForm)), new FakeLocals(), new UsCensusGeocoder(_census));
+    private UsEmployeeModalViewModel OnDate(UsPayrollRateService rates, DateTime today)
+    {
+        rates.GetAll();
+        return new(null, rates, today, new FakeStates(new FormState("CA", CaliforniaForm)), new FakeLocals(), new UsCensusGeocoder(_census));
+    }
 
     private Employee RiverdaleEmployee(UsPayrollRateService rates)
     {
@@ -1282,6 +1338,7 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
             Id = "OR-STT", State = "OR", Name = "Oregon statewide transit tax", Kind = "statewide", ResidentRate = 0.001m, CollectorId = "OR-DOR",
         });
         UsPayrollRateService rates = UsTestPayroll.Rates(edition);
+        rates.GetAll();
         var vm = new UsEmployeeModalViewModel(new EditionLocalAreas(rates, UsTestPayroll.AreasDate), rates, UsTestPayroll.AreasDate,
             new FakeStates(new FakeStateWithholding("OR", 0.05m)), new FakeLocals(new OrLocalTax()), new UsCensusGeocoder(_census));
         vm.OpenAdd();
