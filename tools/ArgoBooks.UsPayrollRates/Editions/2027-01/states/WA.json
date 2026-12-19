@@ -28,6 +28,7 @@
     {
       "code": "WACARES",
       "name": "Washington Cares Fund",
+      "employeeExemption": true,
       "agency": { "id": "state:WA", "name": "Washington Employment Security Department" },
       "employeeRate": 0.0058,
       "employerRate": 0

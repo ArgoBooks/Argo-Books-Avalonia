@@ -873,6 +873,61 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
         Assert.Equal(UsHsaCoverage.Family, Assert.Single(saved.Us.Deductions).HsaCoverage);
     }
 
+    /// <summary>A made-up Washington with one program an employee can't leave and one they can.</summary>
+    private static UsStateRates WashingtonWithCares()
+    {
+        UsStateRates washington = UsEngineTestData.State("WA", hasIncomeTax: false);
+        washington.Programs =
+        [
+            new UsProgramRates { Code = "PFML", Name = "Washington Paid Family and Medical Leave", EmployeeRate = 0.008m },
+            new UsProgramRates { Code = "WACARES", Name = "Washington Cares Fund", EmployeeRate = 0.0058m, EmployeeExemption = true },
+        ];
+        return washington;
+    }
+
+    [Fact]
+    public void EachProgramExemptionTheWorkStateAllowsIsOfferedAndSaved()
+    {
+        var vm = Opened(Edition(WashingtonWithCares()));
+        Work(vm, "PA", "19103");
+        Assert.Empty(vm.ProgramExemptions);
+        Assert.False(vm.HasProgramExemptions);
+
+        Work(vm, "WA", "98101");
+        UsProgramExemptionRow cares = Assert.Single(vm.ProgramExemptions);
+        Assert.True(vm.HasProgramExemptions);
+        Assert.Equal("Exempt from Washington Cares Fund", cares.Label);
+        Assert.False(cares.IsExempt);
+
+        cares.IsExempt = true;
+        Assert.True(vm.HasChanges);
+        vm.SaveCommand.Execute(null);
+
+        Employee saved = Company.Employees.Single();
+        Assert.Equal(["WACARES"], saved.Us!.ProgramExemptions);
+
+        vm.OpenEdit(saved);
+        Assert.True(Assert.Single(vm.ProgramExemptions).IsExempt);
+        Assert.False(vm.HasChanges);
+    }
+
+    [Fact]
+    public void SavingKeepsOtherStatesExemptionsAndDropsTheWorkStatesUntickedOnes()
+    {
+        var vm = Opened(Edition(WashingtonWithCares()));
+        Work(vm, "WA", "98101");
+        vm.SaveCommand.Execute(null);
+        Employee saved = Company.Employees.Single();
+
+        // New York's disability benefits code stays for a move back; Washington's PFML code can't be ticked here, so it goes.
+        saved.Us!.ProgramExemptions = ["WACARES", "DBL", "PFML"];
+        vm.OpenEdit(saved);
+        vm.ProgramExemptions.Single().IsExempt = false;
+        vm.SaveCommand.Execute(null);
+
+        Assert.Equal(["DBL"], saved.Us.ProgramExemptions);
+    }
+
     [Fact]
     public void Age55OrOlderSavesAndMeansFiftyOrOlderToo()
     {

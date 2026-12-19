@@ -51,6 +51,7 @@
   {
    "code": "SDI",
    "name": "California State Disability Insurance",
+   "employeeExemption": true,
    "agency": {
     "id": "state:CA",
     "name": "California Employment Development Department"

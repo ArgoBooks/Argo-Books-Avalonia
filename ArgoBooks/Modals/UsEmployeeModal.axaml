@@ -389,6 +389,18 @@
                                         <StackPanel Spacing="2"><CheckBox IsChecked="{Binding ExemptFromFuta, Mode=TwoWay}" Content="{loc:Loc 'Exempt from FUTA'}" /><TextBlock Text="{loc:Loc 'Leaves them out of your federal unemployment tax.'}" FontSize="12" TextWrapping="Wrap" Margin="28,0,0,0" Foreground="{DynamicResource TextTertiaryBrush}" /></StackPanel>
                                         <StackPanel Spacing="2"><CheckBox IsChecked="{Binding NonresidentAlien, Mode=TwoWay}" Content="{loc:Loc 'Nonresident alien'}" /><TextBlock Text="{loc:Loc 'Uses the special W-4 rules for nonresident aliens.'}" FontSize="12" TextWrapping="Wrap" Margin="28,0,0,0" Foreground="{DynamicResource TextTertiaryBrush}" /></StackPanel>
                                         <StackPanel Spacing="2"><CheckBox IsChecked="{Binding StatutoryEmployee, Mode=TwoWay}" Content="{loc:Loc 'Statutory employee'}" /><TextBlock Text="{loc:Loc 'Ticks box 13 on their W-2. Social Security and Medicare still apply.'}" FontSize="12" TextWrapping="Wrap" Margin="28,0,0,0" Foreground="{DynamicResource TextTertiaryBrush}" /></StackPanel>
+                                        <ItemsControl ItemsSource="{Binding ProgramExemptions}" IsVisible="{Binding HasProgramExemptions}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Spacing="12" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="vm:UsProgramExemptionRow">
+                                                    <StackPanel Spacing="2"><CheckBox IsChecked="{Binding IsExempt, Mode=TwoWay}" Content="{Binding Label}" /><TextBlock Text="{loc:Loc 'Stops this deduction once they give you the state\'s approval or their signed waiver.'}" FontSize="12" TextWrapping="Wrap" Margin="28,0,0,0" Foreground="{DynamicResource TextTertiaryBrush}" /></StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
                                     </StackPanel>
                                     <TextBlock TextWrapping="Wrap" Text="{Binding TaxFormsError}" FontSize="12" Foreground="{DynamicResource ErrorBrush}" IsVisible="{Binding TaxFormsError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>

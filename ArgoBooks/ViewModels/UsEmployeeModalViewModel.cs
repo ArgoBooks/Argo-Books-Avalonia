@@ -260,6 +260,17 @@ public partial class UsStateFormSection : ObservableObject
     public string Snapshot() => $"{State}:{AdditionalWithholding}:{Exempt}:{string.Join(';', Fields.Select(f => f.Snapshot()))}";
 }
 
+/// <summary>A state program the employee can be exempt from, offered as a tick box on the Tax forms tab.</summary>
+public partial class UsProgramExemptionRow(string code, string label, bool isExempt) : ObservableObject
+{
+    public string Code { get; } = code;
+
+    public string Label { get; } = label;
+
+    [ObservableProperty]
+    private bool _isExempt = isExempt;
+}
+
 /// <summary>A kind of deduction offered in the picker, with its shown name.</summary>
 public record UsDeductionKindChoice(UsDeductionKind Kind, string Label);
 
@@ -570,6 +581,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         if (!_loading)
         {
             RefreshWorkStateForm(null);
+            RefreshProgramExemptions();
         }
     }
 
@@ -849,6 +861,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
             RefreshAreas(false);
             RefreshStateNotes();
             RefreshWorkStateForm(null);
+            RefreshProgramExemptions();
         }
 
         _snapshot = FormSnapshot();
@@ -917,6 +930,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         RefreshAreas(true, us.HomeLocalAreaIds);
         RefreshStateNotes();
         RefreshWorkStateForm(us.StateForm);
+        RefreshProgramExemptions();
         RefreshEarlierRows();
     }
 
@@ -929,6 +943,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         W4ExtraWithholding, W4Exempt, W4MaritalIndex, W4Allowances,
         WorkStateForm?.Snapshot(), HomeStateForm?.Snapshot(), string.Join('|', LocalForms.Select(f => f.Snapshot())),
         ExemptFromSocialSecurityAndMedicare, ExemptFromFuta, NonresidentAlien, StatutoryEmployee,
+        string.Join(',', ProgramExemptions.Select(r => $"{r.Code}:{r.IsExempt}")),
         Age50OrOlder, Age55OrOlder, CoveredByRetirementPlan, EmployerHsa,
         string.Join(',', DeductionRows.Select(r => $"{r.Kind}:{r.Amount}:{r.IsPercentOfGross}:{r.HsaCoverage}")),
         SickLeaveOn, SickByPeriod, SickPerHoursWorked, SickHoursEachPeriod, SickCap, SickOpeningBalance,
@@ -1242,6 +1257,46 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     [ObservableProperty]
     private string _employerHsa = string.Empty;
 
+    /// <summary>One box for each work-state program the employee can be exempt from, such as WA Cares.</summary>
+    public ObservableCollection<UsProgramExemptionRow> ProgramExemptions { get; } = [];
+
+    public bool HasProgramExemptions => ProgramExemptions.Count > 0;
+
+    private List<string> _savedExemptions = [];
+
+    private void RefreshProgramExemptions()
+    {
+        string work = Code(WorkState);
+
+        // Another state's exemption is other paper, so a changed work state starts with every box clear.
+        List<string> ticked = work == _loadedWorkState ? _savedExemptions : [];
+
+        ProgramExemptions.Clear();
+        foreach (UsProgramRates program in StateRates(work)?.Programs.Where(p => p.EmployeeExemption) ?? [])
+        {
+            bool exempt = ticked.Any(c => SameId((c ?? string.Empty).Trim(), program.Code));
+            ProgramExemptions.Add(new UsProgramExemptionRow(program.Code, "Exempt from {0}".TranslateFormat(program.Name), exempt));
+        }
+
+        OnPropertyChanged(nameof(HasProgramExemptions));
+    }
+
+    /// <summary>The saved codes with the work state's programs replaced by the boxes, keeping other states' codes for a move back.</summary>
+    private List<string> ProgramExemptionsToSave(IEnumerable<string> saved)
+    {
+        UsStateRates? work = StateRates(Code(WorkState));
+        if (work == null)
+        {
+            return saved.ToList();
+        }
+
+        return saved
+            .Where(c => !work.Programs.Any(p => SameId((c ?? string.Empty).Trim(), p.Code)))
+            .Concat(ProgramExemptions.Where(r => r.IsExempt).Select(r => r.Code))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
     [RelayCommand]
     private void AddDeduction()
     {
@@ -1364,6 +1419,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         Age55OrOlder = us.Age55OrOlder;
         CoveredByRetirementPlan = us.RetirementPlan;
         EmployerHsa = Fmt(us.EmployerHsaPerPeriod);
+        _savedExemptions = us.ProgramExemptions.ToList();
 
         DeductionRows.Clear();
         foreach (UsDeduction d in us.Deductions)
@@ -1466,6 +1522,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         us.ExemptFromFuta = ExemptFromFuta;
         us.NonresidentAlien = NonresidentAlien;
         us.StatutoryEmployee = StatutoryEmployee;
+        us.ProgramExemptions = ProgramExemptionsToSave(us.ProgramExemptions);
         us.Age50OrOlder = Age50OrOlder;
         us.Age55OrOlder = Age55OrOlder;
         us.RetirementPlan = CoveredByRetirementPlan;

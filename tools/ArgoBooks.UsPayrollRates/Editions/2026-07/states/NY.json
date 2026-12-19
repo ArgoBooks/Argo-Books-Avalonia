@@ -52,6 +52,7 @@
   {
    "code": "PFL",
    "name": "New York Paid Family Leave",
+   "employeeExemption": true,
    "agency": {
     "id": "ny-disability-carrier",
     "name": "Your disability and Paid Family Leave insurance carrier"
@@ -63,6 +64,7 @@
   {
    "code": "DBL",
    "name": "New York Disability Benefits",
+   "employeeExemption": true,
    "agency": {
     "id": "ny-disability-carrier",
     "name": "Your disability and Paid Family Leave insurance carrier"

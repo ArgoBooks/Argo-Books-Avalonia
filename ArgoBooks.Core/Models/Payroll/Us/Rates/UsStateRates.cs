@@ -207,4 +207,9 @@ public class UsProgramRates
     // True when the state assigns each employer its own rate, which the owner types into the setup row's ProgramEmployerRates; EmployerRate is used until they do.
     [JsonPropertyName("employerRateByCompany")]
     public bool EmployerRateByCompany { get; set; }
+
+    // True when an employee can be exempt on paper the employer keeps, such as an approved WA Cares exemption, so the employee window offers a box for it.
+    [JsonPropertyName("employeeExemption")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool EmployeeExemption { get; set; }
 }
