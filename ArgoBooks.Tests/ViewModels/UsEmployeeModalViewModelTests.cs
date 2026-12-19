@@ -1555,6 +1555,54 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void AnEmployerShareKeptWhenTheyMoveStateStaysTheEmployers()
+    {
+        UsPayrollRateTable edition = Edition(NewJerseyEmployeeUnemployment());
+        Employee saved = SavedWithEarlierUnemployment(edition, string.Empty, "300");
+        var vm = Opened(edition);
+        vm.OpenEdit(saved);
+
+        Work(vm, "TX", "75201");
+        vm.SaveCommand.Execute(null);
+
+        EarlierThisYear earlier = saved.EarlierThisYear!;
+        UsTaxAmount unemployment = earlier.UsTaxes.Single(t => t.Code == "sui:NJ");
+        Assert.Equal((0m, 300m), (earlier.EmployeeShare(unemployment), earlier.EmployerShare(unemployment)));
+    }
+
+    [Fact]
+    public void EachShareStaysInItsOwnBoxThroughAMoveAndBack()
+    {
+        UsPayrollRateTable edition = Edition(NewJerseyEmployeeUnemployment());
+        Employee saved = SavedWithEarlierUnemployment(edition, string.Empty, "300");
+        var vm = Opened(edition);
+        vm.OpenEdit(saved);
+
+        Work(vm, "TX", "75201");
+        Assert.Equal("300", vm.EarlierTaxRows.Single(r => r.Code == "sui:NJ").Withheld);
+        Work(vm, "NJ", "07102");
+
+        EarlierTaxRow unemployment = vm.EarlierTaxRows.Single(r => r.Code == "sui:NJ");
+        Assert.Equal((string.Empty, "300"), (unemployment.Withheld, unemployment.Employer));
+    }
+
+    [Fact]
+    public void AKeptRowKeepsABoxForEveryShareTyped()
+    {
+        UsPayrollRateTable edition = Edition(NewJerseyEmployeeUnemployment());
+        Employee saved = SavedWithEarlierUnemployment(edition, string.Empty, "300");
+        var vm = Opened(edition);
+        vm.OpenEdit(saved);
+        vm.EarlierTaxRows.Single(r => r.Code == "sui:NJ").Withheld = "42.50";
+
+        Work(vm, "TX", "75201");
+
+        EarlierTaxRow kept = vm.EarlierTaxRows.Single(r => r.Code == "sui:NJ");
+        Assert.True(kept.HasEmployerShare);
+        Assert.Equal(("42.50", "300"), (kept.Withheld, kept.Employer));
+    }
+
+    [Fact]
     public void ALocalTaxWithAnEmployerShareHasABoxForIt()
     {
         UsPayrollRateTable edition = Edition(UsEngineTestData.State("CO"));

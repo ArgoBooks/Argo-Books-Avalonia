@@ -1962,7 +1962,15 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
             UsTaxAmount? saved = _earlierSaved?.UsTaxes.FirstOrDefault(t => t.Code == code);
             if (typedTaxes.TryGetValue(code, out EarlierTaxRow? typed))
             {
-                EarlierTaxRows.Add(new EarlierTaxRow(code, label, typed.TaxableWages, typed.Withheld, typed.Employer, employerOnly, hasEmployerShare));
+                // A row can change layout as the form changes, so what was typed moves by whose share it is, and keeps a box for every share filled in.
+                (string employee, string employer) = typed.EmployerOnly
+                    ? (string.Empty, typed.Withheld)
+                    : (typed.Withheld, typed.HasEmployerShare ? typed.Employer : string.Empty);
+                bool both = employerOnly ? !string.IsNullOrWhiteSpace(employee) : !hasEmployerShare && !string.IsNullOrWhiteSpace(employer);
+                bool oneBox = employerOnly && !both;
+                bool twoBoxes = hasEmployerShare || both;
+                EarlierTaxRows.Add(new EarlierTaxRow(code, label, typed.TaxableWages, oneBox ? employer : employee,
+                    twoBoxes ? employer : string.Empty, oneBox, twoBoxes));
             }
             else
             {
