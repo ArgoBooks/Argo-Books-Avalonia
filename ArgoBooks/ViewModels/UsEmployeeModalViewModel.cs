@@ -1103,9 +1103,19 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         }
 
         IsLoadingRates = false;
-        if (IsOpen)
+        if (!IsOpen)
+        {
+            return;
+        }
+
+        // Nothing awaits this fill, so a fault in it is logged rather than lost.
+        try
         {
             Fill(fill);
+        }
+        catch (Exception ex)
+        {
+            Log?.LogError(ex, Core.Models.Telemetry.ErrorCategory.UI, "Payroll.FillUsEmployee");
         }
     }
 

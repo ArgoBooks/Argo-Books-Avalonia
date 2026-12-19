@@ -158,6 +158,28 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
         Assert.False(vm.HasChanges);
     }
 
+    [Fact]
+    public async Task AFaultFillingInTheWindowAfterTheReadIsLogged()
+    {
+        var log = new RecordingErrorLogger();
+        UsPayrollRateService rates = UsTestPayroll.Rates(Edition());
+        var employee = new Employee
+        {
+            Id = "EMP-001",
+            Name = "Dana Smith",
+            PayRate = 52000m,
+            Us = new UsEmployee { WorkAddress = new Address { State = "CA", ZipCode = "94105" } },
+        };
+        Company.Employees.Add(employee);
+        var vm = new UsEmployeeModalViewModel(new EditionLocalAreas(rates, UsTestPayroll.AreasDate), rates, UsTestPayroll.AreasDate,
+            new BrokenStates(), new FakeLocals(), new UsCensusGeocoder(_census), log);
+
+        vm.OpenEdit(employee);
+        await vm.RatesLoaded;
+
+        Assert.Contains(log.Errors, e => e.Context == "Payroll.FillUsEmployee" && e.Exception is InvalidOperationException);
+    }
+
     #endregion
 
     #region Local areas
@@ -1441,7 +1463,7 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
         Assert.False(vm.IsOpen);
         Assert.Equal("CA", Company.Employees.Single().Us!.WorkAddress.State);
         Assert.NotEmpty(log.Errors);
-        Assert.All(log.Errors, e => Assert.IsType<InvalidOperationException>(e));
+        Assert.All(log.Errors, e => Assert.IsType<InvalidOperationException>(e.Exception));
     }
 
     [Fact]
@@ -1719,12 +1741,18 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
         public decimal Withhold(UsStateWithholdingInput input) => throw new InvalidOperationException("A fault in the state class.");
     }
 
+    /// <summary>State classes that fail to load, so the window can't fill in its forms.</summary>
+    private sealed class BrokenStates : IUsStateWithholdingSource
+    {
+        public IUsStateWithholding For(string state) => throw new InvalidOperationException("The state classes did not load.");
+    }
+
     private sealed class RecordingErrorLogger : IErrorLogger
     {
-        public List<Exception> Errors { get; } = [];
+        public List<(Exception Exception, string? Context)> Errors { get; } = [];
 
         public void LogError(Exception exception, ErrorCategory category, string? context = null, string callerFile = "", int callerLine = 0,
-            string callerMember = "") => Errors.Add(exception);
+            string callerMember = "") => Errors.Add((exception, context));
 
         public void LogError(string message, ErrorCategory category, string? context = null, string? code = null, string callerFile = "",
             int callerLine = 0, string callerMember = "") { }
