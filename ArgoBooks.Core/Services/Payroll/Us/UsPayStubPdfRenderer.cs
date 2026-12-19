@@ -1,7 +1,9 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
+using ArgoBooks.Core.Models.Payroll.Us.Rates;
 using ArgoBooks.Core.Services.Payroll.Us.Engine;
+using ArgoBooks.Core.Services.Payroll.Us.Rates;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -135,22 +137,36 @@ public static class UsPayStubPdfRenderer
             Ytd: Money(ytdLines.Sum(l => l.GrossPay) + (earlier?.GrossPay ?? 0m), symbol), Bold: true));
         stub.Sections.Add(new Section("EARNINGS", earnings));
 
-        // Deductions
-        if (us.Deductions.Count > 0)
+        // A tax or deduction taken earlier in the year but not on this pay still gets a row, so each year-to-date column adds up to its total.
+        var deductionRows = us.Deductions.Select(d => d.Kind)
+            .Concat(ytdLines.SelectMany(l => l.Us?.Deductions ?? []).Select(d => d.Kind))
+            .Concat(earlier?.UsDeductions.Select(d => d.Kind) ?? [])
+            .Distinct()
+            .Select(kind => (Kind: kind, OnThisPay: us.Deductions.Any(d => d.Kind == kind),
+                Current: us.Deductions.Where(d => d.Kind == kind).Sum(d => d.Amount),
+                Ytd: ytdLines.Sum(l => (l.Us?.Deductions ?? []).Where(x => x.Kind == kind).Sum(x => x.Amount))
+                    + (earlier?.UsDeductions.Where(x => x.Kind == kind).Sum(x => x.Amount) ?? 0m)))
+            .Where(x => x.OnThisPay || x.Ytd != 0)
+            .Select(x => new Row(DeductionName(x.Kind), Current: Money(x.Current, symbol), Ytd: Money(x.Ytd, symbol)))
+            .ToList();
+        if (deductionRows.Count > 0)
         {
-            var rows = us.Deductions.Select(d => new Row(DeductionName(d.Kind),
-                Current: Money(d.Amount, symbol),
-                Ytd: Money(ytdLines.Sum(l => (l.Us?.Deductions ?? []).Where(x => x.Kind == d.Kind).Sum(x => x.Amount))
-                    + (earlier?.UsDeductions.Where(x => x.Kind == d.Kind).Sum(x => x.Amount) ?? 0m), symbol))).ToList();
-            stub.Sections.Add(new Section("DEDUCTIONS", rows));
+            stub.Sections.Add(new Section("DEDUCTIONS", deductionRows));
         }
 
         // Taxes
-        var taxRows = us.Taxes
-            .Select(t => (Tax: t, Ytd: ytdLines.Sum(l => (l.Us?.Taxes ?? []).Where(x => x.Code == t.Code).Sum(x => x.Employee))
-                + (earlier?.UsTaxes.Where(x => x.Code == t.Code).Sum(earlier.EmployeeShare) ?? 0m)))
-            .Where(x => x.Tax.Employee != 0 || x.Ytd != 0)
-            .Select(x => new Row(x.Tax.Name, Current: Money(x.Tax.Employee, symbol), Ytd: Money(x.Ytd, symbol))).ToList();
+        List<UsTaxLine> ytdTaxes = ytdLines.SelectMany(l => l.Us?.Taxes ?? []).ToList();
+        var taxRows = us.Taxes.Select(t => t.Code)
+            .Concat(ytdTaxes.Select(t => t.Code))
+            .Concat(earlier?.UsTaxes.Select(t => t.Code) ?? [])
+            .Distinct()
+            .Select(code => (Code: code, Current: us.Taxes.Where(t => t.Code == code).Sum(t => t.Employee),
+                Ytd: ytdTaxes.Where(t => t.Code == code).Sum(t => t.Employee)
+                    + (earlier?.UsTaxes.Where(x => x.Code == code).Sum(earlier.EmployeeShare) ?? 0m)))
+            .Where(x => x.Current != 0 || x.Ytd != 0)
+            .Select(x => new Row(TaxName(x.Code, us.Taxes.Concat(ytdTaxes), run.PayDate),
+                Current: Money(x.Current, symbol), Ytd: Money(x.Ytd, symbol)))
+            .ToList();
         taxRows.Add(new Row("Total taxes", Current: Money(us.Taxes.Sum(t => t.Employee), symbol),
             Ytd: Money(ytdLines.Sum(l => (l.Us?.Taxes ?? []).Sum(x => x.Employee)) + earlierTaxes, symbol), Bold: true));
         stub.Sections.Add(new Section("TAXES", taxRows));
@@ -311,6 +327,34 @@ public static class UsPayStubPdfRenderer
         {
             list.Add(value);
         }
+    }
+
+    /// <summary>The name a pay gave the tax, or for one only on pay from before the app, a name from its code.</summary>
+    private static string TaxName(string code, IEnumerable<UsTaxLine> paid, DateTime payDate)
+    {
+        if (paid.FirstOrDefault(t => t.Code == code && t.Name.Length > 0) is { } named)
+        {
+            return named.Name;
+        }
+
+        string[] parts = code.Split(':');
+        UsPayrollRateService rates = UsPayrollRateService.Shared;
+
+        // The tables give local and program names, read only once loaded so a stub never waits on them.
+        UsPayrollRateTable? edition = rates.IsLoaded && parts[0] is "local" or "program" ? rates.GetForDate(payDate) : null;
+        return parts[0] switch
+        {
+            UsTaxCodes.Federal => "Federal income tax",
+            UsTaxCodes.SocialSecurity => "Social Security",
+            UsTaxCodes.Medicare => "Medicare",
+            "state" when parts.Length > 1 => $"{UsStates.Name(parts[1])} income tax",
+            "sui" when parts.Length > 1 => $"{UsStates.Name(parts[1])} unemployment",
+            "local" when parts.Length > 1 => edition?.Area(code["local:".Length..])?.Name ?? code["local:".Length..],
+            "program" when parts.Length > 2 => edition?.StateFor(parts[1], payDate)?.Programs
+                .FirstOrDefault(p => string.Equals(p.Code, parts[2], StringComparison.OrdinalIgnoreCase))?.Name
+                ?? $"{UsStates.Name(parts[1])} {parts[2]}",
+            _ => code,
+        };
     }
 
     private static string DeductionName(UsDeductionKind kind) => kind switch

@@ -159,6 +159,42 @@ public class UsPayStubTests
     }
 
     [Fact]
+    public void ATaxOrDeductionWithAYearToDateAmountButNoneThisPayHasItsOwnRow()
+    {
+        var (data, run, line) = Sample();
+        data.Employees[0].EarlierThisYear = new EarlierThisYear
+        {
+            Year = 2026,
+            PaidThrough = new DateTime(2026, 5, 31),
+            GrossPay = 10000m,
+            UsTaxes = [new() { Code = "state:NJ", TaxableWages = 10000m, Withheld = 800m }],
+            UsDeductions = [new() { Kind = UsDeductionKind.Section125Health, Amount = 200m }],
+        };
+        data.PayRuns.Add(new PayRun
+        {
+            Id = "PR-0001",
+            PayDate = new DateTime(2026, 6, 19),
+            Status = PayRunStatus.Approved,
+            Lines =
+            [
+                new PayRunLine
+                {
+                    EmployeeId = "EMP-001", GrossPay = 1000m, NetPay = 950m,
+                    Us = new UsPayLine { Taxes = [new() { Code = "local:PA-510101", Name = "Philadelphia", Employee = 50m }] },
+                },
+            ],
+        });
+
+        string text = string.Join("\n", UsPayStubPdfRenderer.Lines(data, run, line));
+
+        Assert.Contains("New Jersey income tax | $0.00 | $800.00", text);
+        Assert.Contains("Philadelphia | $0.00 | $50.00", text);
+        Assert.Contains("Total taxes | $255.00 | $1,105.00", text);
+        Assert.Contains("Traditional 401(k) | $45.00 | $45.00", text);
+        Assert.Contains("Section 125 health | $0.00 | $200.00", text);
+    }
+
+    [Fact]
     public void EarlierPayFromAnotherYearIsLeftOutOfTheYearToDate()
     {
         var (data, run, line) = Sample();
