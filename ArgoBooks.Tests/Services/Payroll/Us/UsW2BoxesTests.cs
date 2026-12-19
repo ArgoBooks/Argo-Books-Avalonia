@@ -202,7 +202,32 @@ public class UsW2BoxesTests
 
         Assert.Equal(30m, Assert.Single(w2.States).Tax);
         var county = Assert.Single(w2.Locals);
-        Assert.Equal(("Marion County", 20.20m, "IN"), (county.Name, county.Tax, county.State));
+        Assert.Equal(("C49", 20.20m, "IN"), (county.Name, county.Tax, county.State));
+    }
+
+    [Fact]
+    public void Box20UsesTheLabelEachStateAsksFor()
+    {
+        // Indiana's Information Bulletin #16 asks for C and the county code, New York's IT-2 for NYC or Yonkers, and Portland for METRO or MULT.
+        var data = OneRun(
+            Withheld("local:IN-49", 20.20m, name: "Marion County"),
+            Withheld("local:NY-NYC", 38m, name: "New York City"),
+            Withheld("local:NY-YONKERS", 5m, name: "Yonkers"),
+            Withheld("local:OR-METRO", 1m, name: "Metro Supportive Housing Services tax"),
+            Withheld("local:OR-MULT", 1.50m, name: "Multnomah County Preschool for All tax"),
+            Withheld("local:PA-061701", 10m, name: "Douglass Twp"));
+
+        var w2 = W2Of(data);
+
+        Assert.Equal(
+            [("IN-49", "C49"), ("NY-NYC", "NYC"), ("NY-YONKERS", "Yonkers"), ("OR-METRO", "METRO"), ("OR-MULT", "MULT"), ("PA-061701", "Douglass Twp")],
+            w2.Locals.Select(l => (l.AreaId, l.Name)).OrderBy(l => l.AreaId, StringComparer.Ordinal));
+
+        UsFormFigures.MarkFiled(data, UsFormKind.W2, Year, null, null, UsFormFigures.W2Lines([w2]));
+        data.PayRuns[0].Lines[0].Us!.Taxes.RemoveAll(t => t.Code == "local:NY-NYC");
+
+        var correction = Assert.Single(UsFormFigures.W2Corrections(data, Year, Efw2TestCompany.Rates));
+        Assert.Equal("NYC", correction.Previous.Locals.Single(l => l.AreaId == "NY-NYC").Name);
     }
 
     [Fact]

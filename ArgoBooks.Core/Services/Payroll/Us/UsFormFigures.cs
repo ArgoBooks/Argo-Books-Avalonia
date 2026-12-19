@@ -154,8 +154,8 @@ public static class UsFormFigures
 
             var locals = localTaxes[W2Place.Local]
                 .GroupBy(t => t.Code[LocalPrefix.Length..])
-                .Select(g => new UsW2Local(AreaName(LocalPrefix + g.Key, g, areas), g.Sum(t => t.TaxableWages), g.Sum(t => t.Employee),
-                    g.Key, AreaState(g.Key)))
+                .Select(g => new UsW2Local(LocalityLabel(g.Key, AreaName(LocalPrefix + g.Key, g, areas)), g.Sum(t => t.TaxableWages),
+                    g.Sum(t => t.Employee), g.Key, AreaState(g.Key)))
                 .OrderBy(l => l.Name, StringComparer.Ordinal)
                 .ThenBy(l => l.AreaId, StringComparer.Ordinal)
                 .ToList();
@@ -268,7 +268,7 @@ public static class UsFormFigures
                 continue;
 
             string LocalName(string areaId) =>
-                correct?.Locals.FirstOrDefault(l => l.AreaId == areaId)?.Name ?? areas.Find(areaId)?.Name ?? areaId;
+                correct?.Locals.FirstOrDefault(l => l.AreaId == areaId)?.Name ?? LocalityLabel(areaId, areas.Find(areaId)?.Name ?? areaId);
 
             corrections.Add(new UsW2Correction(FiledW2(employee, year, was, setup, LocalName), correct ?? EmptyW2(employee, year)));
         }
@@ -456,6 +456,17 @@ public static class UsFormFigures
     /// <summary>Whether a tax line is the state's income tax as box 17 and the state's returns count it: its own withholding, or a local tax added to it.</summary>
     private static bool IsStateTax(string code, string state) =>
         code == StatePrefix + state || (CountsAsStateTax(code) && AreaState(code[LocalPrefix.Length..]) == state);
+
+    // Indiana's Information Bulletin #16 asks for "C" and the county code, New York's IT-2 for NYC or Yonkers, and Portland for METRO or MULT.
+    private static string LocalityLabel(string areaId, string name) => areaId switch
+    {
+        "NY-NYC" => "NYC",
+        "NY-YONKERS" => "Yonkers",
+        "OR-METRO" => "METRO",
+        "OR-MULT" => "MULT",
+        _ when AreaState(areaId) == "IN" => "C" + areaId[3..],
+        _ => name,
+    };
 
     // Every area id starts with its state's code and a dash, such as MD-03 or OH-18000.
     private static string AreaState(string areaId) => areaId.IndexOf('-') == 2 ? areaId[..2] : string.Empty;
