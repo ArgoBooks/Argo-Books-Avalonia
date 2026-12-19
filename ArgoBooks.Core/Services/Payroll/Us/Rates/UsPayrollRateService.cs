@@ -17,12 +17,15 @@ public class UsPayrollRateService
     private readonly Func<IEnumerable<(string Name, Func<Stream?> Open)>> _embedded;
     private readonly Func<UsPayrollRateTable, List<string>> _validate;
 
-    // A download is checked on a worker thread while a screen reads rates, so every field below is used only inside this lock.
+    // A download is checked on a worker thread while a screen reads rates, so every field below is changed only inside this lock.
     private readonly object _gate = new();
     private readonly Dictionary<string, UsPayrollRateTable> _embeddedCopies = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<(string EditionId, int Revision)> _refused = [];
     private readonly Dictionary<string, (long Length, DateTime Written, bool Passed)> _checked = new(StringComparer.OrdinalIgnoreCase);
     private List<UsPayrollRateTable>? _all;
+
+    private readonly object _loadGate = new();
+    private Task? _loading;
 
     /// <param name="embeddedSource">Supplies the built-in editions as name and stream opener; tests pass their own, the app reads the assembly.</param>
     /// <param name="validate">Checks a downloaded or cached edition; tests pass their own to count the checks, the app uses the validator.</param>
@@ -41,6 +44,28 @@ public class UsPayrollRateService
     public static UsPayrollRateService Shared => SharedInstance.Value;
 
     public string CacheDirectory { get; }
+
+    /// <summary>True once the editions are read, so a screen can read rates without waiting on the checks.</summary>
+    public bool IsLoaded => Volatile.Read(ref _all) != null;
+
+    /// <summary>Reads the editions on a worker thread, so the slow check of a cached copy doesn't hold up a screen; callers share one read.</summary>
+    public Task LoadAsync()
+    {
+        if (IsLoaded)
+        {
+            return Task.CompletedTask;
+        }
+
+        lock (_loadGate)
+        {
+            if (_loading == null || _loading.IsCompleted)
+            {
+                _loading = Task.Run(LoadAll);
+            }
+
+            return _loading;
+        }
+    }
 
     public UsPayrollRateTable? GetForDate(DateTime payDate) =>
         LoadAll().FirstOrDefault(t => t.Covers(payDate));

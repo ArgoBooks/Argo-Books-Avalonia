@@ -30,9 +30,12 @@ public class UsPayrollRateUpdateService
     /// <summary>The edition id inside that file, such as US-2026-07.</summary>
     public static string EditionIdFor(DateTime payDate) => "US-" + FileIdFor(payDate);
 
-    /// <summary>Checks the server once per run of the app for today's edition, in the background.</summary>
+    /// <summary>Checks the server once per run of the app for today's edition, and starts reading the editions, both in the background.</summary>
     public static void CheckForUpdateOnce()
     {
+        // The payroll pages call this as they open, so the editions are read before a window needs them.
+        _ = UsPayrollRateService.Shared.LoadAsync();
+
         if (_updateChecked)
         {
             return;

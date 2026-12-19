@@ -149,7 +149,15 @@ public partial class PayRunModalsViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(CanGoNext))]
     private string _amountsError = string.Empty;
 
-    public bool CanGoNext => !HasNobodyToPay && PayDateError == null && AmountsError.Length == 0;
+    /// <summary>True while the US editions are read for the first time; the run can't leave the first step until they are.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanGoNext))]
+    private bool _isLoadingUsRates;
+
+    /// <summary>The wait for the first read of the US editions, which finishes once the window shows the edition.</summary>
+    internal Task UsRatesLoaded { get; private set; } = Task.CompletedTask;
+
+    public bool CanGoNext => !HasNobodyToPay && PayDateError == null && AmountsError.Length == 0 && !IsLoadingUsRates;
 
     partial void OnPayDateChanged(DateTimeOffset? value)
     {
@@ -386,6 +394,48 @@ public partial class PayRunModalsViewModel : ViewModelBase
 
     private void RefreshUsRateEdition(DateTime date)
     {
+        if (!_usRates.IsLoaded)
+        {
+            // The first read checks any cached copies, which can take seconds, so the window waits for it without holding up the screen.
+            RateEditionNote = "Loading the US payroll tables...".Translate();
+            BlockingError = string.Empty;
+            if (!IsLoadingUsRates)
+            {
+                IsLoadingUsRates = true;
+                UsRatesLoaded = WaitForUsRatesAsync();
+            }
+
+            return;
+        }
+
+        ShowUsRateEdition(date);
+    }
+
+    /// <summary>Waits for the first read of the US editions off the screen's thread, then shows the edition for the pay date.</summary>
+    private async Task WaitForUsRatesAsync()
+    {
+        try
+        {
+            await _usRates.LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.UI, "Payroll.LoadUsRates");
+        }
+        finally
+        {
+            IsLoadingUsRates = false;
+        }
+
+        // A read that failed is retried here on the screen's thread, so the window still ends on an edition or a message.
+        if (IsUnitedStates)
+        {
+            ShowUsRateEdition(PayDate?.DateTime ?? DateTime.Today);
+        }
+    }
+
+    private void ShowUsRateEdition(DateTime date)
+    {
         UsPayrollRateTable? table = _usRates.GetForDate(date);
 
         if (table == null)
@@ -514,7 +564,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
     private void Next()
     {
         RefreshPayDateError();
-        if (PayDateError != null) return;
+        if (PayDateError != null || IsLoadingUsRates) return;
 
         switch (Step)
         {

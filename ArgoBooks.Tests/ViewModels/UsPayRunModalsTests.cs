@@ -6,6 +6,7 @@ using ArgoBooks.Core.Services.Payroll.Us.Engine;
 using ArgoBooks.Core.Services.Payroll.Us.Rates;
 using ArgoBooks.Services;
 using ArgoBooks.Tests.Services.Payroll.Us;
+using ArgoBooks.Tests.Services.Payroll.Us.Rates;
 using ArgoBooks.ViewModels;
 using Xunit;
 
@@ -15,7 +16,11 @@ public class UsPayRunModalsTests : ModalViewModelTestBase
 {
     private static PayRunModalsViewModel Opened(UsPayrollRateService? rates = null, IUsPayrollCalculator? calculator = null)
     {
-        var vm = new PayRunModalsViewModel(rates ?? UsTestPayroll.Rates(), calculator ?? UsTestPayroll.Engine());
+        rates ??= UsTestPayroll.Rates();
+
+        // Loaded up front, as the payroll pages start it when they open, so the window opens straight on the edition.
+        rates.GetAll();
+        var vm = new PayRunModalsViewModel(rates, calculator ?? UsTestPayroll.Engine());
         vm.OpenRunModal();
         vm.PayDate = new DateTimeOffset(new DateTime(2026, 8, 14));
         vm.PeriodStart = new DateTimeOffset(new DateTime(2026, 8, 1));
@@ -308,6 +313,42 @@ public class UsPayRunModalsTests : ModalViewModelTestBase
 
         Assert.Equal(["Pat Lee could have been paid earlier this year. If they were, enter that pay under Earlier this year so limits and W-2s are right."],
             vm.Warnings);
+    }
+
+    [Fact]
+    public async Task TheRunWaitsForTheRatesToLoadWithoutHoldingUpTheWindow()
+    {
+        UsCompany();
+        string cache = Path.Combine(Path.GetTempPath(), "argo-us-run-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(cache, "PayrollUs"));
+        File.WriteAllBytes(Path.Combine(cache, "PayrollUs", "2026-07.json.gz"), UsRateTestData.Bytes(UsTestPayroll.Edition("2026-07")));
+        using var check = new ManualResetEventSlim();
+        try
+        {
+            // An edition with no built-in copy is checked on its first read, which here waits until the test lets it finish.
+            var rates = new UsPayrollRateService(new UsCachePlatformService(cache), UsRateTestData.Embedded(), _ =>
+            {
+                check.Wait(TimeSpan.FromSeconds(10));
+                return [];
+            });
+            var vm = new PayRunModalsViewModel(rates, UsTestPayroll.Engine());
+
+            vm.OpenRunModal();
+            vm.PayDate = new DateTimeOffset(new DateTime(2026, 8, 14));
+
+            Assert.Equal("Loading the US payroll tables...", vm.RateEditionNote);
+            Assert.False(vm.CanGoNext);
+
+            check.Set();
+            await vm.UsRatesLoaded;
+
+            Assert.Equal($"Using US payroll tables effective {new DateTime(2026, 7, 1):d MMMM yyyy}.", vm.RateEditionNote);
+            Assert.True(vm.CanGoNext);
+        }
+        finally
+        {
+            Directory.Delete(cache, recursive: true);
+        }
     }
 
     /// <summary>The test engine, with Pat Lee's 401(k) cut by $12.34 and federal extra withholding by $5, as when take-home pay would go below zero.</summary>
