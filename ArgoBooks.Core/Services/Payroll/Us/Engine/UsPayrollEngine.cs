@@ -60,7 +60,9 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
         bool certificate = ClaimsReciprocity(us, work);
         (UsStateRates? homeRates, bool reciprocity, bool residentCredit) = HomeState(certificate, rates, home, work, payDate);
 
-        (List<UsTaxLine> Taxes, decimal FederalRegularTax) worked = WorkTaxes();
+        decimal federalExtraCut = 0m;
+        var lineCuts = new Dictionary<string, decimal>();
+        (List<UsTaxLine> Taxes, decimal FederalRegularTax) worked = Work();
         decimal net = Net();
 
         // Each deduction gives way, last first, and the taxes it lowered are worked again on the higher wages before net pay is checked.
@@ -72,15 +74,81 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
                 decimal cut = Math.Min(line.Amount, -net);
                 line.Amount -= cut;
                 line.ReducedBy += cut;
-                worked = WorkTaxes();
+                worked = Work();
                 net = Net();
             }
         }
 
+        // With no deduction left, the employee's extra withholding gives way, the state's before federal's, and flat local fees last.
+        if (net < 0m)
+        {
+            foreach (UsTaxLine line in worked.Taxes.Where(t => t.Code.StartsWith("state:", StringComparison.Ordinal)).Reverse())
+            {
+                Cut(line, StateAdditional(line.Code));
+            }
+
+            decimal extra = us.StatutoryEmployee ? 0m : Math.Max(0m, us.W4.ExtraWithholding);
+            decimal uncut = FederalLine().Employee;
+            while (net < 0m && federalExtraCut < extra)
+            {
+                federalExtraCut += Math.Min(extra - federalExtraCut, -net);
+                worked = Work();
+                net = Net();
+            }
+
+            FederalLine().ReducedBy = Math.Max(0m, uncut - FederalLine().Employee);
+
+            foreach (UsTaxLine line in worked.Taxes.Where(IsFlatFee).Reverse())
+            {
+                Cut(line, line.Employee);
+            }
+        }
+
+        string? homeWithheld = (reciprocity || residentCredit) && worked.Taxes.Any(t => t.Code == UsTaxCodes.State(home)) ? home : null;
         return new UsPayResult(gross, worked.Taxes, deductions, employerHsa, net, SickHoursEarned(employee, input.Amounts, periods),
-            worked.FederalRegularTax, reciprocity || residentCredit ? home : null);
+            worked.FederalRegularTax, homeWithheld);
 
         decimal Net() => Round(gross - deductions.Sum(d => d.Amount) - worked.Taxes.Sum(t => t.Employee));
+
+        UsTaxLine FederalLine() => worked.Taxes.Single(t => t.Code == UsTaxCodes.Federal);
+
+        decimal StateAdditional(string code) =>
+            code == UsTaxCodes.State(work) ? Additional(us.StateForm)
+            : code == UsTaxCodes.State(home) ? Additional(us.HomeStateForm ?? new UsStateForm())
+            : 0m;
+
+        bool IsFlatFee(UsTaxLine line) =>
+            line.Code.StartsWith("local:", StringComparison.Ordinal) && rates.Area(line.Code["local:".Length..])?.FlatAmount is > 0m;
+
+        void Cut(UsTaxLine line, decimal most)
+        {
+            decimal cut = Math.Min(Math.Min(most, line.Employee), -net);
+            if (cut <= 0m)
+            {
+                return;
+            }
+
+            line.Employee -= cut;
+            line.ReducedBy += cut;
+            lineCuts[line.Code] = lineCuts.GetValueOrDefault(line.Code) + cut;
+            net = Net();
+        }
+
+        // A line already cut keeps its cut when the taxes are worked again for a later one.
+        (List<UsTaxLine> Taxes, decimal FederalRegularTax) Work()
+        {
+            (List<UsTaxLine> Taxes, decimal FederalRegularTax) result = WorkTaxes();
+            foreach (UsTaxLine line in result.Taxes)
+            {
+                if (lineCuts.TryGetValue(line.Code, out decimal cut))
+                {
+                    line.ReducedBy = Math.Min(cut, line.Employee);
+                    line.Employee -= line.ReducedBy;
+                }
+            }
+
+            return result;
+        }
 
         (List<UsTaxLine> Taxes, decimal FederalRegularTax) WorkTaxes()
         {
@@ -94,7 +162,7 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
             // Publication 15-A: no federal income tax is withheld from a statutory employee's wages, which still count for W-2 box 1.
             decimal federalRegularTax = us.StatutoryEmployee
                 ? 0m
-                : UsFederalWithholding.IncomeTax(rates.Federal, us.W4, federalWages.Regular, periods, us.NonresidentAlien);
+                : UsFederalWithholding.IncomeTax(rates.Federal, us.W4, federalWages.Regular, periods, us.NonresidentAlien, federalExtraCut);
             // Publication 15 section 7 allows the flat rate only once tax is withheld from regular wages, and the app keeps no record of last year's.
             bool flatRateAllowed = federalRegularTax > 0m || yearToDate.FederalRegularWithholding > 0m;
 
@@ -105,7 +173,7 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
             decimal federalSupplementalTax = us.StatutoryEmployee ? 0m
                 : flatRateAllowed ? UsFederalWithholding.Supplemental(rates.Federal, federalWages.Supplemental, yearToDate.Supplemental, us.W4.Exempt)
                 : UsFederalWithholding.SupplementalAggregate(rates.Federal, us.W4, aggregateWith.FederalWages, aggregateWith.FederalWithholding,
-                    federalWages.Supplemental, yearToDate.Supplemental, periods, us.NonresidentAlien);
+                    federalWages.Supplemental, yearToDate.Supplemental, periods, us.NonresidentAlien, federalExtraCut);
             decimal federalTax = federalRegularTax + federalSupplementalTax;
             taxes.Add(Federal(UsTaxCodes.Federal, "Federal income tax", federalTax, 0m, federalWages.Total));
 
@@ -286,7 +354,7 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
     {
         string name = UsUnemployment.StateName(rates);
         string code = UsTaxCodes.State(rates.State);
-        decimal additional = form.Exempt ? 0m : Math.Max(0m, form.AdditionalWithholding);
+        decimal additional = Additional(form);
 
         return new UsTaxLine
         {
@@ -298,6 +366,9 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
             TaxableWages = wages,
         };
     }
+
+    /// <summary>The additional amount the employee asked the state to withhold each pay, none when they claim exempt.</summary>
+    private static decimal Additional(UsStateForm form) => form.Exempt ? 0m : Math.Max(0m, form.AdditionalWithholding);
 
     private IEnumerable<UsTaxLine> LocalTaxes(UsPayInput input, UsEmployee us, string work, string home, List<UsDeductionLine> deductions,
         decimal regular, decimal supplemental, decimal employerHsa, Dictionary<string, decimal> stateTax, bool reciprocity)

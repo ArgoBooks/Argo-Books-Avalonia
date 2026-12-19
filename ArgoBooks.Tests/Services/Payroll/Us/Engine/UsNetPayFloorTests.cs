@@ -1,6 +1,8 @@
 using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Services.Payroll.Us;
+using ArgoBooks.Core.Models.Payroll.Us.Rates;
 using ArgoBooks.Core.Services.Payroll.Us.Engine;
+using ArgoBooks.Core.Services.Payroll.Us.Local;
 using Xunit;
 using static ArgoBooks.Tests.Services.Payroll.Us.Engine.UsEngineTestData;
 
@@ -9,9 +11,11 @@ namespace ArgoBooks.Tests.Services.Payroll.Us.Engine;
 /// <summary>Deductions give way, last first, so take-home pay never goes below zero.</summary>
 public class UsNetPayFloorTests
 {
-    private static UsPayResult Pay(decimal basePay, params UsDeduction[] deductions) =>
+    private static UsPayResult Pay(decimal basePay, params UsDeduction[] deductions) => Pay(basePay, new UsW4(), deductions);
+
+    private static UsPayResult Pay(decimal basePay, UsW4 w4, params UsDeduction[] deductions) =>
         new UsPayrollEngine(new FakeStates()).Calculate(Input(
-            Employee(work: "TX", us: new UsEmployee { Deductions = [.. deductions] }),
+            Employee(work: "TX", us: new UsEmployee { W4 = w4, Deductions = [.. deductions] }),
             Edition(State("TX", hasIncomeTax: false)),
             basePay));
 
@@ -47,6 +51,71 @@ public class UsNetPayFloorTests
         Assert.Equal(1.48m, result.Deductions[0].ReducedBy);
         Assert.Equal(0m, result.Deductions[1].Amount);
         Assert.Equal(10m, result.Deductions[1].ReducedBy);
+    }
+
+    [Fact]
+    public void TheFederalExtraWithholdingIsCutOnceNoDeductionIsLeft()
+    {
+        // 20 of pay: FICA 1.24 + 0.29 = 1.53 and federal 50.00 of step 4(c) only; 20 - 1.53 = 18.47 is all the federal line can keep.
+        UsPayResult result = Pay(20m, new UsW4 { ExtraWithholding = 50m });
+
+        UsTaxLine federal = Assert.Single(result.Taxes, t => t.Code == "federal");
+        Assert.Equal(0m, result.NetPay);
+        Assert.Equal(18.47m, federal.Employee);
+        Assert.Equal(31.53m, federal.ReducedBy);
+    }
+
+    [Fact]
+    public void DeductionsGiveWayBeforeTheExtraWithholding()
+    {
+        // The 10 of 401(k) goes first, leaving the federal line 20 - 1.53 = 18.47 of its 50.00.
+        UsPayResult result = Pay(20m, new UsW4 { ExtraWithholding = 50m }, Deduction(UsDeductionKind.Traditional401k, 10m));
+
+        Assert.Equal(0m, result.NetPay);
+        Assert.Equal(10m, Assert.Single(result.Deductions).ReducedBy);
+        Assert.Equal(31.53m, Assert.Single(result.Taxes, t => t.Code == "federal").ReducedBy);
+    }
+
+    [Fact]
+    public void TheStatesAdditionalWithholdingIsCutBeforeTheFederalExtra()
+    {
+        // 20 at the fake 2% is 0.40 plus 30.00 additional; all 30.00 goes, then 20 - 0.40 - 1.53 = 18.07 is left for federal's 50.00.
+        var us = new UsEmployee { W4 = new UsW4 { ExtraWithholding = 50m }, StateForm = new UsStateForm { AdditionalWithholding = 30m } };
+
+        UsPayResult result = new UsPayrollEngine(new FakeStates(new FakeStateWithholding("NJ", 0.02m)))
+            .Calculate(Input(Employee("NJ", us: us), Edition(State("NJ")), 20m));
+
+        UsTaxLine state = Assert.Single(result.Taxes, t => t.Code == "state:NJ");
+        UsTaxLine federal = Assert.Single(result.Taxes, t => t.Code == "federal");
+        Assert.Equal(0m, result.NetPay);
+        Assert.Equal(0.40m, state.Employee);
+        Assert.Equal(30m, state.ReducedBy);
+        Assert.Equal(18.07m, federal.Employee);
+        Assert.Equal(31.93m, federal.ReducedBy);
+    }
+
+    [Fact]
+    public void AFlatLocalFeeGivesWayAfterTheFederalExtra()
+    {
+        // A 520 a year services tax is 20.00 a pay; federal's 10.00 extra goes first, then 20 - 1.53 = 18.47 is left for the fee.
+        UsPayrollRateTable rates = Edition(State("PA"));
+        var fee = new UsLocalAreaRates
+        {
+            Id = "PA-TEST-LST", State = "PA", Name = "Test LST", Kind = "lst", Family = "pa-lst",
+            FlatAmount = 520m, FlatPer = "year", Threshold = 0m, CollectorId = "PA-COL-TEST",
+        };
+        rates.LocalAreas.Add(fee);
+        rates.Collectors.Add(new UsCollector { Id = "PA-COL-TEST", Name = "Test collector" });
+        var us = new UsEmployee { W4 = new UsW4 { ExtraWithholding = 10m }, WorkLocalAreaIds = ["PA-TEST-LST"] };
+
+        UsPayResult result = new UsPayrollEngine(new FakeStates(new FakeStateWithholding("PA", 0m)), new FakeLocals(new PaLocalTax()))
+            .Calculate(Input(Employee("PA", us: us), rates, 20m));
+
+        UsTaxLine local = Assert.Single(result.Taxes, t => t.Code == "local:PA-TEST-LST");
+        Assert.Equal(0m, result.NetPay);
+        Assert.Equal(10m, Assert.Single(result.Taxes, t => t.Code == "federal").ReducedBy);
+        Assert.Equal(18.47m, local.Employee);
+        Assert.Equal(1.53m, local.ReducedBy);
     }
 
     [Fact]

@@ -66,6 +66,10 @@ public class UsTaxLine
 
     [JsonPropertyName("taxableWages")]
     public decimal TaxableWages { get; set; }
+
+    /// <summary>How much of the employee's extra withholding or flat fee was left off so take-home pay doesn't go below zero.</summary>
+    [JsonPropertyName("reducedBy")]
+    public decimal ReducedBy { get; set; }
 }
 
 /// <summary>One deduction taken on a pay run line.</summary>

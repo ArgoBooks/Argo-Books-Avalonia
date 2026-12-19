@@ -7,7 +7,9 @@ namespace ArgoBooks.Core.Services.Payroll.Us.Federal;
 public static class UsFederalWithholding
 {
     /// <summary>The tax to withhold from one pay period's taxable wages, rounded to the cent once at the end.</summary>
-    public static decimal IncomeTax(UsFederalRates rates, UsW4 w4, decimal periodWages, int periodsPerYear, bool nonresidentAlien)
+    /// <param name="extraWithholdingCut">How much of the W-4's step 4(c) extra to leave off, so take-home pay doesn't go below zero.</param>
+    public static decimal IncomeTax(UsFederalRates rates, UsW4 w4, decimal periodWages, int periodsPerYear, bool nonresidentAlien,
+        decimal extraWithholdingCut = 0m)
     {
         // The nonresident alien adjustment applies only to an employee who has wages subject to withholding.
         if (w4.Exempt || periodsPerYear <= 0 || periodWages <= 0m)
@@ -52,7 +54,7 @@ public static class UsFederalWithholding
         decimal tentative = (row.TaxBase + ((adjusted - row.Over) * row.Rate)) / periodsPerYear;
         decimal afterCredits = Math.Max(0m, tentative - (credits / periodsPerYear));
 
-        return Round(afterCredits + w4.ExtraWithholding);
+        return Round(afterCredits + Math.Max(0m, w4.ExtraWithholding - extraWithholdingCut));
     }
 
     /// <summary>Flat-rate withholding on a supplemental payment, at the high rate on the part past the year's threshold; an exempt employee owes only the high-rate part.</summary>
@@ -70,8 +72,9 @@ public static class UsFederalWithholding
     }
 
     /// <summary>Publication 15's aggregate procedure on a supplemental payment: the tax on the period's regular and supplemental wages together less the tax withheld from the regular wages, at the high rate on the part past the year's threshold.</summary>
+    /// <param name="extraWithholdingCut">How much of the W-4's step 4(c) extra to leave off, so take-home pay doesn't go below zero.</param>
     public static decimal SupplementalAggregate(UsFederalRates rates, UsW4 w4, decimal regularWages, decimal regularWithholding,
-        decimal supplemental, decimal supplementalBeforeThisYear, int periodsPerYear, bool nonresidentAlien)
+        decimal supplemental, decimal supplementalBeforeThisYear, int periodsPerYear, bool nonresidentAlien, decimal extraWithholdingCut = 0m)
     {
         if (supplemental <= 0m)
         {
@@ -79,7 +82,7 @@ public static class UsFederalWithholding
         }
 
         (decimal aggregated, decimal atHigh) = SplitAtThreshold(rates.Supplemental, supplemental, supplementalBeforeThisYear);
-        decimal together = IncomeTax(rates, w4, regularWages + aggregated, periodsPerYear, nonresidentAlien);
+        decimal together = IncomeTax(rates, w4, regularWages + aggregated, periodsPerYear, nonresidentAlien, extraWithholdingCut);
 
         return Round(Math.Max(0m, together - regularWithholding) + (atHigh * rates.Supplemental.HighRate));
     }
