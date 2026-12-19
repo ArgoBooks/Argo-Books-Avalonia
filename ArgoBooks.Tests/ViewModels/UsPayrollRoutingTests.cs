@@ -54,6 +54,8 @@ public class UsPayrollRoutingTests : ModalViewModelTestBase
     [Fact]
     public void UsCompanyOpensUsForm()
     {
+        // The window fills in at once on read tables, so nothing it starts outlives the test.
+        UsPayrollRateService.Shared.GetAll();
         Company.Settings.Company.Country = "United States";
 
         WithShell(shell =>
