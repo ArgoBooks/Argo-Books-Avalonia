@@ -165,6 +165,8 @@ public class UsPayrollRoutingTests : ModalViewModelTestBase
     /// <summary>Presses Run payroll on a premium Pay runs page and reports which window opened.</summary>
     private (bool Setup, bool Run) PressRunPayroll(UsPayrollRateService rates)
     {
+        // Loaded up front, as the page starts it when it opens, so the button decides at once.
+        rates.GetAll();
         return WithShell(shell =>
         {
             var page = new PayRunsPageViewModel { Rates = rates, HasPremium = true };

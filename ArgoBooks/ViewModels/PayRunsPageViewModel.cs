@@ -251,6 +251,12 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     /// <summary>The rate editions the setup check reads; tests swap in their own.</summary>
     public UsPayrollRateService Rates { get; set; } = UsPayrollRateService.Shared;
 
+    // The rate service whose first read the page is waiting on, so a second Load doesn't start a second wait.
+    private UsPayrollRateService? _awaitedRates;
+
+    /// <summary>The wait for the first read of the US rates, which ends once the due figures are filled in.</summary>
+    internal Task RatesLoaded { get; private set; } = Task.CompletedTask;
+
     [RelayCommand]
     private void OpenPayrollSetup() => App.UsPayrollSetupModalViewModel?.Open();
 
@@ -337,7 +343,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     }
 
     [RelayCommand]
-    private void RunPayroll()
+    private async Task RunPayrollAsync()
     {
         if (!HasPremium)
         {
@@ -345,10 +351,37 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
             return;
         }
 
+        if (App.CompanyManager?.CompanyData is not { } data || !PayrollCountry.IsUnitedStates(data))
+        {
+            App.PayRunModalsViewModel?.OpenRunModal();
+            return;
+        }
+
+        if (!Rates.IsLoaded)
+        {
+            // The run window says the tables are loading, so the button answers at once and the setup check follows the read.
+            App.PayRunModalsViewModel?.OpenRunModal();
+            try
+            {
+                await Rates.LoadAsync();
+            }
+            catch (Exception ex)
+            {
+                App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.UI, "Payroll.LoadUsRates");
+                return;
+            }
+
+            if (App.PayRunModalsViewModel is { IsRunModalOpen: true } modals && UsPayrollSetupCheck.Missing(data, Rates).Count > 0)
+            {
+                modals.CloseRunModalCommand.Execute(null);
+                App.UsPayrollSetupModalViewModel?.Open();
+            }
+
+            return;
+        }
+
         // The setup window lists what is missing, so a US company is sent there until it is filled in.
-        if (App.CompanyManager?.CompanyData is { } data
-            && PayrollCountry.IsUnitedStates(data)
-            && UsPayrollSetupCheck.Missing(data, Rates).Count > 0)
+        if (UsPayrollSetupCheck.Missing(data, Rates).Count > 0)
         {
             App.UsPayrollSetupModalViewModel?.Open();
             return;
@@ -677,12 +710,27 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
 
         if (App.CompanyManager?.CompanyData is { } usData && PayrollCountry.IsUnitedStates(usData))
         {
-            var owed = UsRemittances.Owed(usData, DateTime.Today);
-            HasRemittanceOwing = owed.Count > 0;
             RemittanceDueLabel = "Due next".Translate();
+            RemittanceScheduleHint = "Set the IRS and state deposit schedules under Payroll setup.".Translate();
+            if (!Rates.IsLoaded)
+            {
+                // The first read checks cached rate files, which can take a second, so the due figures follow it rather than hold up the page.
+                HasRemittanceOwing = false;
+                RemittanceDue = string.Empty;
+                RemittanceDueQuebec = "Loading the US payroll tables...".Translate();
+                if (_awaitedRates != Rates)
+                {
+                    _awaitedRates = Rates;
+                    RatesLoaded = UpdateWhenRatesLoadAsync(Rates);
+                }
+
+                return;
+            }
+
+            var owed = UsRemittances.Owed(usData, DateTime.Today, Rates);
+            HasRemittanceOwing = owed.Count > 0;
             RemittanceDue = CurrencyService.Format(owed.Count > 0 ? owed[0].Amount : 0m);
             RemittanceDueQuebec = UsRemittanceModalViewModel.NextDueText(owed);
-            RemittanceScheduleHint = "Set the IRS and state deposit schedules under Payroll setup.".Translate();
             return;
         }
 
@@ -705,6 +753,34 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         RemittanceScheduleHint =
             $"{remitter.DisplayName()}. {remitter.Description()} Change it under Year end if CRA "
             + "has you on a different schedule.";
+    }
+
+    /// <summary>Fills in the US due figures once the first read of the rates finishes.</summary>
+    private async Task UpdateWhenRatesLoadAsync(UsPayrollRateService rates)
+    {
+        try
+        {
+            await rates.LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.UI, "Payroll.LoadUsRates");
+        }
+
+        if (_awaitedRates != rates)
+        {
+            return;
+        }
+
+        _awaitedRates = null;
+        if (rates.IsLoaded && !ShowTeaser)
+        {
+            UpdateStatistics();
+        }
+        else
+        {
+            RemittanceDueQuebec = null;
+        }
     }
 
     private void Filter()
