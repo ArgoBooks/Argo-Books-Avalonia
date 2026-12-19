@@ -195,7 +195,21 @@ public partial class UsStateFormSection : ObservableObject
             AdditionalWithholding = UsEmployeeModalViewModel.Fmt(filed.AdditionalWithholding);
             Exempt = filed.Exempt;
         }
+
+        foreach (UsFormFieldRow field in Fields)
+        {
+            field.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName is nameof(UsFormFieldRow.IsOn) or nameof(UsFormFieldRow.SelectedIndex))
+                {
+                    AnswerChanged?.Invoke(this, EventArgs.Empty);
+                }
+            };
+        }
     }
+
+    /// <summary>Raised when a tick box or choice changes, since some of them, such as a reciprocity exemption, change which other forms apply.</summary>
+    public event EventHandler? AnswerChanged;
 
     public string State { get; }
 
@@ -381,14 +395,14 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     private UsStateRates? StateRates(string state)
     {
         UsPayrollRateTable? edition = Edition;
-        if (edition == null || state.Length == 0)
-        {
-            return null;
-        }
+        return edition == null || state.Length == 0 ? null : edition.StateFor(state, Within(edition));
+    }
 
+    /// <summary>The form's date moved inside the edition, which is the nearest one when none covers the date.</summary>
+    private DateTime Within(UsPayrollRateTable edition)
+    {
         DateTime date = _asOf ?? DateTime.Today;
-        DateTime within = date < edition.EffectiveFrom ? edition.EffectiveFrom : date > edition.EffectiveTo ? edition.EffectiveTo : date;
-        return edition.StateFor(state, within);
+        return date < edition.EffectiveFrom ? edition.EffectiveFrom : date > edition.EffectiveTo ? edition.EffectiveTo : date;
     }
 
     // Without tables the app still knows which states tax wages, because each of them has a withholding class.
@@ -771,10 +785,22 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
 
     #region State notes
 
-    public bool ShowHomeCertificate =>
-        WorkState.Trim().Length > 0 && HomeState.Trim().Length > 0
-        && !string.Equals(WorkState.Trim(), HomeState.Trim(), StringComparison.OrdinalIgnoreCase)
-        && HomeIsInUs;
+    /// <summary>True when the home state's reciprocity list names the work state, the only pairs with an exemption certificate to give.</summary>
+    public bool ShowHomeCertificate
+    {
+        get
+        {
+            string work = Code(WorkState);
+            string home = Code(HomeState);
+            if (work.Length == 0 || home.Length == 0 || work == home || !HomeIsInUs)
+            {
+                return false;
+            }
+
+            UsPayrollRateTable? edition = Edition;
+            return edition == null || UsPayrollEngine.HasReciprocity(edition, home, work, Within(edition));
+        }
+    }
 
     // A resident of a reciprocal state files the work state's certificate with the employer to be exempt from its withholding.
     public string HomeCertificateText =>
@@ -1033,6 +1059,11 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     {
         string state = Code(WorkState);
         WorkStateForm = state.Length == 0 ? null : StateSection(state, filed, string.Empty);
+        if (WorkStateForm != null)
+        {
+            WorkStateForm.AnswerChanged += (_, _) => RefreshHomeStateForm();
+        }
+
         RefreshHomeStateForm();
     }
 
@@ -1068,28 +1099,38 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     private string HomeWithholdingReason(string home)
     {
         string work = Code(WorkState);
-        if (home.Length == 0 || work.Length == 0 || home == work || !HomeIsInUs)
-        {
-            return string.Empty;
-        }
-
-        UsStateRates? rates = StateRates(home);
-        if (rates is not { HasIncomeTax: true })
+        UsPayrollRateTable? edition = Edition;
+        if (edition == null || work.Length == 0 || !HomeIsInUs)
         {
             return string.Empty;
         }
 
         string homeName = UsStates.Name(home);
         string workName = UsStates.Name(work);
-        if (HomeStateCertificateFiled && rates.Reciprocity.Any(s => Code(s) == work))
+        return UsPayrollEngine.HomeWithholding(edition, home, work, Within(edition), ClaimsReciprocity(work)) switch
         {
-            return "{0} withholds for them instead of {1}.".TranslateFormat(homeName, workName);
+            UsHomeWithholding.Reciprocity => "{0} withholds for them instead of {1}.".TranslateFormat(homeName, workName),
+            UsHomeWithholding.ResidentCredit => "{0} withholds the part of its tax above {1}'s.".TranslateFormat(homeName, workName),
+            _ => string.Empty,
+        };
+    }
+
+    /// <summary>True when the employee gave the home state's certificate or answered the work state's own nonresident exemption, such as DC's D-4 line 5, as the pay run reads them.</summary>
+    private bool ClaimsReciprocity(string work)
+    {
+        if (ShowHomeCertificate && HomeStateCertificateFiled)
+        {
+            return true;
         }
 
-        bool registered = App.CompanyManager?.CompanyData?.Settings.Company.UsPayroll?.States.Any(s => Code(s.State) == home) == true;
-        return rates.ResidentCredit && registered
-            ? "{0} withholds the part of its tax above {1}'s.".TranslateFormat(homeName, workName)
-            : string.Empty;
+        if (WorkStateForm is not { } section)
+        {
+            return false;
+        }
+
+        var answers = new UsStateForm();
+        section.WriteTo(answers);
+        return _states.For(work)?.ClaimsReciprocity(answers) == true;
     }
 
     private UsStateFormSection StateSection(string state, UsStateForm? filed, string reason)

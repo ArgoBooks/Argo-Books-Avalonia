@@ -53,22 +53,24 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
         return edition;
     }
 
-    private UsEmployeeModalViewModel New(UsPayrollRateTable? edition = null, UsPayrollRateService? rates = null)
+    private UsEmployeeModalViewModel New(UsPayrollRateTable? edition = null, UsPayrollRateService? rates = null,
+        IUsStateWithholdingSource? states = null)
     {
         rates ??= UsTestPayroll.Rates(edition ?? Edition());
         return new UsEmployeeModalViewModel(
             new EditionLocalAreas(rates, UsTestPayroll.AreasDate),
             rates,
             UsTestPayroll.AreasDate,
-            new FakeStates(new FormState("CA", CaliforniaForm), new FormState("NJ", HomeForm), new FormState("NY", HomeForm)),
+            states ?? new FakeStates(new FormState("CA", CaliforniaForm), new FormState("NJ", HomeForm), new FormState("NY", HomeForm)),
             new FakeLocals(new FormLocal("PA", PhiladelphiaForm)),
             new UsCensusGeocoder(_census));
     }
 
-    private UsEmployeeModalViewModel Opened(UsPayrollRateTable? edition = null, CensusHandler? census = null)
+    private UsEmployeeModalViewModel Opened(UsPayrollRateTable? edition = null, CensusHandler? census = null,
+        IUsStateWithholdingSource? states = null)
     {
         _census = census ?? _census;
-        var vm = New(edition);
+        var vm = New(edition, states: states);
         vm.OpenAdd();
         vm.Name = "Dana Smith";
         vm.PayRate = "52000";
@@ -443,7 +445,10 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
     [Fact]
     public void CertificateTickNamesTheWorkStatesCertificate()
     {
-        var vm = Opened();
+        // REV-415, page 10: Pennsylvania and New Jersey have a reciprocal agreement.
+        UsStateRates newJersey = UsEngineTestData.State("NJ");
+        newJersey.Reciprocity = ["PA"];
+        var vm = Opened(Edition(newJersey));
         Work(vm, "PA", "19103");
         vm.HomeState = "PA";
         Assert.False(vm.ShowHomeCertificate);
@@ -452,6 +457,50 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
         vm.HomeState = "NJ";
         Assert.True(vm.ShowHomeCertificate);
         Assert.Equal("They gave you Pennsylvania's exemption certificate", vm.HomeCertificateText);
+    }
+
+    [Fact]
+    public void TheCertificateBoxShowsOnlyForAStatePairTheHomeStatesReciprocityLists()
+    {
+        UsStateRates newJersey = UsEngineTestData.State("NJ");
+        newJersey.Reciprocity = ["PA"];
+        var vm = Opened(Edition(newJersey, UsEngineTestData.State("NY")));
+        Work(vm, "PA", "19103");
+        vm.HomeState = "NJ";
+        Assert.True(vm.ShowHomeCertificate);
+
+        // New Jersey has no agreement with New York, so a New Jersey resident working there has no certificate to give.
+        Work(vm, "NY", "10001");
+        Assert.False(vm.ShowHomeCertificate);
+
+        vm.HomeStateCertificateFiled = true;
+        Assert.Null(vm.HomeStateForm);
+        vm.SaveCommand.Execute(null);
+        Assert.False(Company.Employees.Single().Us!.HomeStateCertificateFiled);
+    }
+
+    [Fact]
+    public void ADistrictD4DomicileAnswerCountsAsTheVirginiaResidentsCertificate()
+    {
+        // Virginia's employer withholding instructions: DC residents are exempt under reciprocity, and Virginia lists DC.
+        UsStateRates virginia = UsEngineTestData.State("VA");
+        virginia.Reciprocity = ["DC", "KY", "MD", "PA", "WV"];
+        var states = new FakeStates(new DcWithholding(), new FormState("VA", HomeForm));
+        var vm = Opened(Edition(UsEngineTestData.State("DC"), virginia), states: states);
+        Work(vm, "DC", "20001");
+        vm.HomeState = "VA";
+        Assert.True(vm.ShowHomeCertificate);
+        Assert.Null(vm.HomeStateForm);
+
+        // D-4 line 5: a domicile outside DC is the same claim as handing over the certificate.
+        Field(vm.WorkStateForm, "domicileElsewhere").IsOn = true;
+
+        UsStateFormSection home = Assert.IsType<UsStateFormSection>(vm.HomeStateForm);
+        Assert.Equal("VA", home.State);
+        Assert.Equal("Virginia withholds for them instead of District of Columbia.", home.Note);
+
+        Field(vm.WorkStateForm, "domicileElsewhere").IsOn = false;
+        Assert.Null(vm.HomeStateForm);
     }
 
     #endregion
@@ -709,22 +758,18 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public void ResidentCreditAddsTheHomeStatesCertificateOnceTheCompanyIsRegisteredThere()
+    public void ResidentCreditAddsTheHomeStatesCertificateWithOrWithoutASetupRow()
     {
-        // A made-up resident credit for the test's New York.
+        // A made-up resident credit for the test's New York; the pay run withholds it whether or not setup has a New York row.
         UsStateRates newYork = UsEngineTestData.State("NY");
         newYork.ResidentCredit = true;
         var vm = Opened(Edition(newYork));
         Work(vm, "PA", "19103");
         vm.HomeState = "NY";
-        Assert.Null(vm.HomeStateForm);
-
-        Company.Settings.Company.UsPayroll = new UsPayrollSetup { States = [new UsStateAccount { State = "NY" }] };
-        vm.HomeState = string.Empty;
-        vm.HomeState = "NY";
 
         UsStateFormSection home = Assert.IsType<UsStateFormSection>(vm.HomeStateForm);
         Assert.Equal("New York withholds the part of its tax above Pennsylvania's.", home.Note);
+        Assert.False(vm.ShowHomeCertificate);
     }
 
     [Fact]
