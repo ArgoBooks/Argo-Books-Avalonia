@@ -17,7 +17,7 @@ public static class W2PdfRenderer
     private sealed record Copy(string Name, string Purpose, string? Notice, bool NoticeToEmployeeFollows = false);
 
     private sealed record Employer(string Name, IReadOnlyList<string> Address, string Ein, string Contact, string Phone, string Email,
-        bool FilesForm944);
+        bool FilesForm944, IReadOnlyDictionary<string, string> StateIds);
 
     // Copy A is left out because paper filing needs the red-ink form; it goes to the SSA electronically instead.
     private static readonly Copy[] Copies =
@@ -203,7 +203,7 @@ public static class W2PdfRenderer
                     });
                 });
 
-                form.Item().BorderTop(Line).Element(c => StateAndLocal(c, w2));
+                form.Item().BorderTop(Line).Element(c => StateAndLocal(c, w2, employer.StateIds));
             });
 
             col.Item().PaddingTop(3).Row(footer =>
@@ -227,7 +227,7 @@ public static class W2PdfRenderer
     internal sealed record StateAndLocalRow(UsW2State? State, UsW2Local? Local, bool StateAmounts);
 
     /// <summary>The lines of boxes 15 to 20, each locality beside its own state, with a state's further localities on lines that repeat the state.</summary>
-    internal static IReadOnlyList<StateAndLocalRow> StateAndLocalRows(UsW2 w2)
+    internal static IReadOnlyList<StateAndLocalRow> StateAndLocalRows(UsW2 w2, IReadOnlyDictionary<string, string>? stateIds = null)
     {
         var rows = new List<StateAndLocalRow>();
         foreach (var state in w2.States)
@@ -237,15 +237,18 @@ public static class W2PdfRenderer
             rows.AddRange(own.Skip(1).Select(local => new StateAndLocalRow(state, local, false)));
         }
 
+        // A locality can be taxed where the state is not, as Pennsylvania's EIT is for a New Jersey resident, so its line shows the state with boxes 16 and 17 blank.
         rows.AddRange(w2.Locals
             .Where(l => w2.States.All(s => s.State != l.State))
-            .Select(local => new StateAndLocalRow(null, local, false)));
+            .Select(local => new StateAndLocalRow(
+                local.State.Length > 0 ? new UsW2State(local.State, stateIds?.GetValueOrDefault(local.State) ?? string.Empty, 0m, 0m) : null,
+                local, false)));
         return rows;
     }
 
-    private static void StateAndLocal(IContainer container, UsW2 w2)
+    private static void StateAndLocal(IContainer container, UsW2 w2, IReadOnlyDictionary<string, string> stateIds)
     {
-        var lines = StateAndLocalRows(w2);
+        var lines = StateAndLocalRows(w2, stateIds);
         var rows = Math.Max(2, lines.Count);
 
         container.Table(table =>
@@ -557,7 +560,11 @@ public static class W2PdfRenderer
             company.PayrollContactName ?? string.Empty,
             company.PayrollContactPhone ?? company.Phone ?? string.Empty,
             company.PayrollContactEmail ?? company.Email ?? string.Empty,
-            company.UsPayroll?.FilesForm944 == true);
+            company.UsPayroll?.FilesForm944 == true,
+            (company.UsPayroll?.States ?? [])
+                .Where(s => s.State.Length > 0)
+                .GroupBy(s => s.State, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First().WithholdingAccountNumber, StringComparer.OrdinalIgnoreCase));
     }
 
     /// <summary>Box a: the full number, because every W-2 copy shows it, or "Applied For" while the employee waits for one, as the General Instructions for Forms W-2 and W-3 have it.</summary>

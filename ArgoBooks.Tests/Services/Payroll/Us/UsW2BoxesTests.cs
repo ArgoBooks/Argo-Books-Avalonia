@@ -246,6 +246,24 @@ public class UsW2BoxesTests
     }
 
     [Fact]
+    public void ALocalityWithNoStateRowPrintsItsOwnStateInBox15()
+    {
+        // A New Jersey resident working in Pennsylvania owes no Pennsylvania income tax under the two states' agreement, but does owe the local EIT.
+        var data = OneRun(
+            Withheld("state:NJ", 25m),
+            Withheld("local:PA-061701", 10m, name: "Douglass Twp"));
+
+        var w2 = W2Of(data);
+        var rows = W2PdfRenderer.StateAndLocalRows(w2, new Dictionary<string, string> { ["PA"] = "1234-5678" });
+
+        Assert.Equal(2, rows.Count);
+        Assert.Equal(("NJ", null), (rows[0].State?.State, rows[0].Local?.Name));
+        Assert.Equal(("PA", "1234-5678", "Douglass Twp", false),
+            (rows[1].State?.State, rows[1].State?.EmployerStateId, rows[1].Local?.Name, rows[1].StateAmounts));
+        Assert.StartsWith("%PDF", Encoding.ASCII.GetString(W2PdfRenderer.Render(data, [w2]), 0, 4));
+    }
+
+    [Fact]
     public void AStateWithTwoLocalitiesTakesTwoLinesWithTheStateRepeated()
     {
         var data = OneRun(
