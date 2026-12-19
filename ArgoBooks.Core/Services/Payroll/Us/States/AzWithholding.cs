@@ -18,6 +18,7 @@ public sealed class AzWithholding : IUsStateWithholding
     [
         new UsStateFormField(PercentageKey, "Withholding percentage", UsStateFormFieldKind.Choice,
         [
+            new UsStateFormOption("", "No Form A-4 (2.0%)"),
             new UsStateFormOption("0.5", "0.5%"),
             new UsStateFormOption("1.0", "1.0%"),
             new UsStateFormOption("1.5", "1.5%"),

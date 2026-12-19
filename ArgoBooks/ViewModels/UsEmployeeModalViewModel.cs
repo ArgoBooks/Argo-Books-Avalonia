@@ -79,8 +79,8 @@ public partial class UsFormFieldRow : ObservableObject
                 IsOn = filed?.Toggle(field.Key) == true;
                 break;
             default:
-                decimal number = filed?.Number(field.Key) ?? 0m;
-                Text = number == 0m ? string.Empty : UsEmployeeModalViewModel.Invariant(number);
+                bool answered = filed != null && filed.Choice(field.Key, string.Empty).Length > 0;
+                Text = answered ? UsEmployeeModalViewModel.Invariant(filed!.Number(field.Key)) : string.Empty;
                 break;
         }
     }
@@ -138,12 +138,13 @@ public partial class UsFormFieldRow : ObservableObject
     /// <summary>Saves the box under its key the way <see cref="UsStateForm"/> reads it back, numbers always in invariant form.</summary>
     public void WriteTo(UsStateForm form)
     {
+        bool blank = string.IsNullOrWhiteSpace(Text);
         switch (Kind)
         {
             case UsStateFormFieldKind.Choice:
                 if (_field.Options is { Count: > 0 } options && SelectedIndex >= 0 && SelectedIndex < options.Count)
                 {
-                    form.Fields[Key] = options[SelectedIndex].Key;
+                    Save(form, options[SelectedIndex].Key);
                 }
 
                 break;
@@ -152,12 +153,25 @@ public partial class UsFormFieldRow : ObservableObject
                 break;
             case UsStateFormFieldKind.Count:
                 UsEmployeeModalViewModel.TryWhole(Text, out int whole);
-                form.Fields[Key] = whole.ToString(CultureInfo.InvariantCulture);
+                Save(form, blank ? string.Empty : whole.ToString(CultureInfo.InvariantCulture));
                 break;
             default:
                 UsEmployeeModalViewModel.TryAmount(Text, out decimal amount);
-                form.Fields[Key] = UsEmployeeModalViewModel.Invariant(amount);
+                Save(form, blank ? string.Empty : UsEmployeeModalViewModel.Invariant(amount));
                 break;
+        }
+    }
+
+    // A blank answer is left out of the form, so the state's own rule for an unanswered box applies instead of a zero.
+    private void Save(UsStateForm form, string value)
+    {
+        if (value.Length == 0)
+        {
+            form.Fields.Remove(Key);
+        }
+        else
+        {
+            form.Fields[Key] = value;
         }
     }
 

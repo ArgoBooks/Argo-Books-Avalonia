@@ -161,8 +161,9 @@ public class AzWithholdingTests
     {
         UsStateFormField percentage = Az.FormFields[0];
         Assert.Equal("percentage", percentage.Key);
-        Assert.Equal(["0.5", "1.0", "1.5", "2.0", "2.5", "3.0", "3.5"], percentage.Options!.Select(o => o.Key));
-        Assert.Equal("2.0", percentage.Options![3].Key);
+        // The blank first choice is "no Form A-4", which the employee window saves as no answer, so the 2.0% default applies.
+        Assert.Equal(["", "0.5", "1.0", "1.5", "2.0", "2.5", "3.0", "3.5"], percentage.Options!.Select(o => o.Key));
+        Assert.Equal("2.0", percentage.Options![4].Key);
         Assert.Contains(Az.FormFields, f => f.Key == "wec" && f.Kind == UsStateFormFieldKind.Toggle);
     }
 
