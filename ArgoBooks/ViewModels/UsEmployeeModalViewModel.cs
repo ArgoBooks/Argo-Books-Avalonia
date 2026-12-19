@@ -1073,8 +1073,11 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         if (_rates.IsLoaded)
         {
             IsLoadingRates = false;
-            Fill(fill);
-            IsOpen = true;
+            if (Fill(fill))
+            {
+                IsOpen = true;
+            }
+
             return;
         }
 
@@ -1103,26 +1106,32 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         }
 
         IsLoadingRates = false;
-        if (!IsOpen)
-        {
-            return;
-        }
-
-        // Nothing awaits this fill, so a fault in it is logged rather than lost.
-        try
+        if (IsOpen)
         {
             Fill(fill);
         }
+    }
+
+    /// <summary>Fills in the form, or on a fault logs it, closes the window and tells the owner; false when it couldn't.</summary>
+    private bool Fill(Action fill)
+    {
+        try
+        {
+            fill();
+            _snapshot = FormSnapshot();
+            return true;
+        }
+
+        // A form that stopped partway may still hold the last employee's figures, so it closes rather than let Save write them here.
         catch (Exception ex)
         {
             Log?.LogError(ex, Core.Models.Telemetry.ErrorCategory.UI, "Payroll.FillUsEmployee");
+            _loading = false;
+            IsOpen = false;
+            _ = App.ShowErrorDialogAsync("Couldn't open this employee".Translate(),
+                "Their saved details couldn't be read, so the window closed without changing anything.".Translate());
+            return false;
         }
-    }
-
-    private void Fill(Action fill)
-    {
-        fill();
-        _snapshot = FormSnapshot();
     }
 
     private void FillNew()
@@ -2155,7 +2164,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     [RelayCommand]
     private void Save()
     {
-        if (IsLoadingRates)
+        if (IsLoadingRates || !IsOpen)
         {
             return;
         }

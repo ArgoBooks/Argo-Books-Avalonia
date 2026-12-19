@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Reflection;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
@@ -163,6 +164,44 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
     {
         var log = new RecordingErrorLogger();
         UsPayrollRateService rates = UsTestPayroll.Rates(Edition());
+        (UsEmployeeModalViewModel vm, Employee employee) = BrokenWindow(rates, log);
+        Address workAddress = employee.Us!.WorkAddress;
+
+        ConfirmationDialogViewModel dialog = await WithDialog(async () =>
+        {
+            vm.OpenEdit(employee);
+            await vm.RatesLoaded;
+            vm.SaveCommand.Execute(null);
+        });
+
+        Assert.Contains(log.Errors, e => e.Context == "Payroll.FillUsEmployee" && e.Exception is InvalidOperationException);
+        Assert.False(vm.IsOpen);
+        Assert.Equal("Couldn't open this employee", dialog.Title);
+        Assert.Same(workAddress, employee.Us.WorkAddress);
+    }
+
+    [Fact]
+    public async Task AFaultFillingInTheWindowOnReadTablesIsLoggedTheSameWay()
+    {
+        var log = new RecordingErrorLogger();
+        UsPayrollRateService rates = UsTestPayroll.Rates(Edition());
+        rates.GetAll();
+        (UsEmployeeModalViewModel vm, Employee employee) = BrokenWindow(rates, log);
+
+        ConfirmationDialogViewModel dialog = await WithDialog(() =>
+        {
+            vm.OpenEdit(employee);
+            return Task.CompletedTask;
+        });
+
+        Assert.Contains(log.Errors, e => e.Context == "Payroll.FillUsEmployee" && e.Exception is InvalidOperationException);
+        Assert.False(vm.IsOpen);
+        Assert.Equal("Couldn't open this employee", dialog.Title);
+    }
+
+    /// <summary>A California employee and a window whose state classes fail to load, so it can't fill in their forms.</summary>
+    private (UsEmployeeModalViewModel Window, Employee Employee) BrokenWindow(UsPayrollRateService rates, IErrorLogger log)
+    {
         var employee = new Employee
         {
             Id = "EMP-001",
@@ -173,11 +212,27 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
         Company.Employees.Add(employee);
         var vm = new UsEmployeeModalViewModel(new EditionLocalAreas(rates, UsTestPayroll.AreasDate), rates, UsTestPayroll.AreasDate,
             new BrokenStates(), new FakeLocals(), new UsCensusGeocoder(_census), log);
+        return (vm, employee);
+    }
 
-        vm.OpenEdit(employee);
-        await vm.RatesLoaded;
+    private static readonly PropertyInfo DialogProperty = typeof(App).GetProperty(nameof(App.ConfirmationDialog))!;
 
-        Assert.Contains(log.Errors, e => e.Context == "Payroll.FillUsEmployee" && e.Exception is InvalidOperationException);
+    /// <summary>Runs the work with a dialog the app shows its notices in, and returns it.</summary>
+    private static async Task<ConfirmationDialogViewModel> WithDialog(Func<Task> work)
+    {
+        var dialog = new ConfirmationDialogViewModel();
+        object? prior = DialogProperty.GetValue(null);
+        DialogProperty.SetValue(null, dialog);
+        try
+        {
+            await work();
+            return dialog;
+        }
+        finally
+        {
+            dialog.Close();
+            DialogProperty.SetValue(null, prior);
+        }
     }
 
     #endregion
