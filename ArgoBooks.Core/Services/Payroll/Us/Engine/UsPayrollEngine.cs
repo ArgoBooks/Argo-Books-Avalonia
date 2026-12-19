@@ -237,12 +237,7 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
                 }
 
                 stateTax[home] = homeTax;
-
-                // A credit that leaves the home state nothing to withhold adds no line, so a state the company never pays isn't reported.
-                if (!residentCredit || homeTax > 0m || Additional(form) > 0m)
-                {
-                    taxes.Add(StateLine(homeRates, form, homeTax, wages.Total));
-                }
+                taxes.Add(StateLine(homeRates, form, homeTax, wages.Total));
             }
 
             taxes.AddRange(LocalTaxes(input, us, work, home, deductions, regular, supplemental, employerHsa, stateTax, reciprocity));

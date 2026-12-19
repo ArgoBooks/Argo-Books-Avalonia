@@ -700,9 +700,9 @@ public class UsPayrollEngineTests
     }
 
     [Fact]
-    public void AResidentCreditThatLeavesNothingAddsNoHomeStateLine()
+    public void AMarylandResidentWorkingInDelawareKeepsTheMarylandLineAtZero()
     {
-        // Delaware's 1,000 x 5% = 50.00 is more than Maryland's 1,000 x 2% = 20.00, so Maryland has nothing to withhold.
+        // Delaware's 1,000 x 5% = 50.00 is more than Maryland's 1,000 x 2% = 20.00; the line keeps Maryland's W-2 row and wages.
         UsStateRates md = State("MD");
         md.ResidentCredit = true;
         var engine = new UsPayrollEngine(new FakeStates(new FakeStateWithholding("DE", 0.05m), new FakeStateWithholding("MD", 0.02m)), new FakeLocals());
@@ -711,8 +711,10 @@ public class UsPayrollEngineTests
         UsPayResult result = engine.Calculate(Input(Employee("DE", "MD"), Edition(State("DE"), md), 1000m));
         UsPayResult extra = engine.Calculate(Input(withExtra, Edition(State("DE"), md), 1000m));
 
-        Assert.DoesNotContain(result.Taxes, t => t.Code == "state:MD");
-        Assert.Null(result.HomeWithholdingState);
+        UsTaxLine maryland = Tax(result, "state:MD");
+        Assert.Equal(0m, maryland.Employee);
+        Assert.Equal(1000m, maryland.TaxableWages);
+        Assert.Equal("MD", result.HomeWithholdingState);
         Assert.Equal(5.00m, Tax(extra, "state:MD").Employee);
         Assert.Equal("MD", extra.HomeWithholdingState);
     }
