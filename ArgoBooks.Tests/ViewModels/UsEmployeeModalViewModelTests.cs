@@ -413,18 +413,44 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public void TheFullListOffersEveryAreaInTheStateByName()
+    public void TheFullListOffersNothingUntilTwoLettersAreTyped()
     {
         var vm = Opened(WithJedd());
         Work(vm, "OH", "43215");
-
-        Assert.Equal(["OH-9001", "OH-18000", "OH-22694", "OH-SD-2502"], vm.WorkStateAreas.Select(a => a.Area.Id).ToList());
-        Assert.Equal("Akron-Bath-Copley JEDD (2.25%)", vm.WorkStateAreas[0].Text);
         Assert.True(vm.HasWorkStateAreas);
+        Assert.Empty(vm.WorkStateAreas);
+
+        vm.WorkStateAreaSearch = "A";
+        Assert.Empty(vm.WorkStateAreas);
+
+        vm.WorkStateAreaSearch = "Akron";
+        Assert.Equal("Akron-Bath-Copley JEDD (2.25%)", vm.WorkStateAreas[0].Text);
+
+        vm.WorkStateAreaSearch = "Ada";
+        Assert.DoesNotContain(vm.WorkStateAreas, a => a.Area.Id == "OH-0100");
+        vm.WorkStateAreaSearch = "Anywhere";
+        Assert.DoesNotContain(vm.WorkStateAreas, a => a.Area.Id == "OH-STATE");
 
         Work(vm, "TX", "75201");
         Assert.Empty(vm.WorkStateAreas);
         Assert.False(vm.HasWorkStateAreas);
+    }
+
+    [Fact]
+    public void TheFullListOffersOnlyTheFiftyBestMatches()
+    {
+        UsPayrollRateTable edition = Edition();
+        for (int i = 1; i <= 120; i++)
+        {
+            edition.LocalAreas.Add(new UsLocalAreaRates { Id = $"PA-{900000 + i}", State = "PA", Name = $"Brook Township {i}", Kind = "eit", ResidentRate = 0.01m });
+        }
+
+        var vm = Opened(edition);
+        Work(vm, "PA", "19103");
+        vm.WorkStateAreaSearch = "Brook";
+
+        Assert.Equal(50, vm.WorkStateAreas.Count);
+        Assert.All(vm.WorkStateAreas, a => Assert.StartsWith("Brook Township", a.Text));
     }
 
     [Fact]
@@ -434,6 +460,7 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
         Work(vm, "OH", "43215");
         Assert.Equal(["OH-18000"], Ticked(vm.WorkAreaChoices));
 
+        vm.WorkStateAreaSearch = "Akron";
         vm.SelectedWorkStateArea = vm.WorkStateAreas.Single(a => a.Area.Id == "OH-9001");
 
         Assert.Equal(["OH-18000", "OH-9001"], Ticked(vm.WorkAreaChoices));
@@ -456,6 +483,7 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
         saved.Us!.WorkLocalAreaIds = ["OH-GONE"];
         vm.OpenEdit(saved);
 
+        vm.WorkStateAreaSearch = "Akron";
         vm.SelectedWorkStateArea = vm.WorkStateAreas.Single(a => a.Area.Id == "OH-9001");
 
         Assert.Equal(["OH-9001"], Ticked(vm.WorkAreaChoices));
@@ -470,6 +498,7 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
         var vm = Opened(WithJedd());
         Work(vm, "OH", "43215");
         vm.HomeState = "PA";
+        vm.HomeStateAreaSearch = "Phil";
 
         UsLocalAreaOption philadelphia = Assert.Single(vm.HomeStateAreas);
         vm.SelectedHomeStateArea = philadelphia;
@@ -479,6 +508,7 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
 
         vm.HomeCountry = "Canada";
         Assert.Empty(vm.HomeStateAreas);
+        Assert.False(vm.HasHomeStateAreas);
     }
 
     #endregion

@@ -17,6 +17,7 @@ using ArgoBooks.Core.Services.Payroll.Us.States;
 using ArgoBooks.Data;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
+using ArgoBooks.Utilities;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -611,9 +612,8 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     [ObservableProperty]
     private string _homeAreasNote = string.Empty;
 
-    /// <summary>Every area in the work state, for the ones a ZIP code or address can't find.</summary>
+    /// <summary>The work state's areas that best match what is typed, for the ones a ZIP code or address can't find.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasWorkStateAreas))]
     private IReadOnlyList<UsLocalAreaOption> _workStateAreas = [];
 
     [ObservableProperty]
@@ -622,11 +622,10 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     [ObservableProperty]
     private string? _workStateAreaSearch;
 
-    public bool HasWorkStateAreas => WorkStateAreas.Count > 0;
+    public bool HasWorkStateAreas => _workAllAreas.Count > 0;
 
-    /// <summary>Every area in the home state, for the ones a ZIP code or address can't find.</summary>
+    /// <summary>The home state's areas that best match what is typed, for the ones a ZIP code or address can't find.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasHomeStateAreas))]
     private IReadOnlyList<UsLocalAreaOption> _homeStateAreas = [];
 
     [ObservableProperty]
@@ -635,11 +634,17 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     [ObservableProperty]
     private string? _homeStateAreaSearch;
 
-    public bool HasHomeStateAreas => HomeStateAreas.Count > 0;
+    public bool HasHomeStateAreas => _homeAllAreas.Count > 0;
 
     // The state each full list was built for, as a state's list can run to thousands of areas.
     private string? _workListState;
     private string? _homeListState;
+    private List<UsLocalAreaOption> _workAllAreas = [];
+    private List<UsLocalAreaOption> _homeAllAreas = [];
+
+    // Pennsylvania has about 4,500 areas, more than the dropdown can draw quickly, so it offers only the best few matches of what is typed.
+    private const int ListMatches = 50;
+    private const int ListMinimumTyped = 2;
 
 
     partial void OnWorkZipChanged(string value) => RefreshAreas(false);
@@ -777,13 +782,27 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         if (home)
         {
             _homeListState = state;
-            HomeStateAreas = options;
+            _homeAllAreas = options;
+            HomeStateAreas = Matches(options, HomeStateAreaSearch);
+            OnPropertyChanged(nameof(HasHomeStateAreas));
         }
         else
         {
             _workListState = state;
-            WorkStateAreas = options;
+            _workAllAreas = options;
+            WorkStateAreas = Matches(options, WorkStateAreaSearch);
+            OnPropertyChanged(nameof(HasWorkStateAreas));
         }
+    }
+
+    partial void OnWorkStateAreaSearchChanged(string? value) => WorkStateAreas = Matches(_workAllAreas, value);
+
+    partial void OnHomeStateAreaSearchChanged(string? value) => HomeStateAreas = Matches(_homeAllAreas, value);
+
+    private static IReadOnlyList<UsLocalAreaOption> Matches(List<UsLocalAreaOption> all, string? typed)
+    {
+        string text = (typed ?? string.Empty).Trim();
+        return text.Length < ListMinimumTyped ? [] : all.RankBySearch(text, o => [o.Text]).Take(ListMatches).ToList();
     }
 
     partial void OnSelectedWorkStateAreaChanged(UsLocalAreaOption? value) => PickFromList(false, value);
