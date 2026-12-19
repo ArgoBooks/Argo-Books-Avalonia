@@ -223,9 +223,30 @@ public static class W2PdfRenderer
         });
     }
 
+    /// <summary>One line of boxes 15 to 20: a state, one of its localities, and whether the state's boxes 16 and 17 print on it.</summary>
+    internal sealed record StateAndLocalRow(UsW2State? State, UsW2Local? Local, bool StateAmounts);
+
+    /// <summary>The lines of boxes 15 to 20, each locality beside its own state, with a state's further localities on lines that repeat the state.</summary>
+    internal static IReadOnlyList<StateAndLocalRow> StateAndLocalRows(UsW2 w2)
+    {
+        var rows = new List<StateAndLocalRow>();
+        foreach (var state in w2.States)
+        {
+            var own = w2.Locals.Where(l => l.State == state.State).ToList();
+            rows.Add(new StateAndLocalRow(state, own.FirstOrDefault(), true));
+            rows.AddRange(own.Skip(1).Select(local => new StateAndLocalRow(state, local, false)));
+        }
+
+        rows.AddRange(w2.Locals
+            .Where(l => w2.States.All(s => s.State != l.State))
+            .Select(local => new StateAndLocalRow(null, local, false)));
+        return rows;
+    }
+
     private static void StateAndLocal(IContainer container, UsW2 w2)
     {
-        var rows = Math.Max(2, Math.Max(w2.States.Count, w2.Locals.Count));
+        var lines = StateAndLocalRows(w2);
+        var rows = Math.Max(2, lines.Count);
 
         container.Table(table =>
         {
@@ -258,14 +279,16 @@ public static class W2PdfRenderer
 
             for (var r = 0; r < rows; r++)
             {
-                var state = r < w2.States.Count ? w2.States[r] : null;
-                var local = r < w2.Locals.Count ? w2.Locals[r] : null;
+                var line = r < lines.Count ? lines[r] : null;
+                var state = line?.State;
+                var local = line?.Local;
+                var amounts = line?.StateAmounts == true ? state : null;
                 string[] values =
                 [
                     state?.State ?? string.Empty,
                     state?.EmployerStateId ?? string.Empty,
-                    state == null ? string.Empty : Amount(state.Wages),
-                    state == null ? string.Empty : Amount(state.Tax),
+                    amounts == null ? string.Empty : Amount(amounts.Wages),
+                    amounts == null ? string.Empty : Amount(amounts.Tax),
                     local == null ? string.Empty : Amount(local.Wages),
                     local == null ? string.Empty : Amount(local.Tax),
                     local?.Name ?? string.Empty,

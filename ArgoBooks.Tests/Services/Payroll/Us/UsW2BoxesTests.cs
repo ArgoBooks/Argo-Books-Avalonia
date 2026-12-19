@@ -204,4 +204,35 @@ public class UsW2BoxesTests
         var county = Assert.Single(w2.Locals);
         Assert.Equal(("Marion County", 20.20m, "IN"), (county.Name, county.Tax, county.State));
     }
+
+    [Fact]
+    public void ALocalityPrintsOnItsOwnStatesLine()
+    {
+        var data = OneRun(
+            Withheld("state:NJ", 25m),
+            Withheld("state:PA", 30.70m),
+            Withheld("local:PA-061701", 10m, name: "Douglass Twp"));
+
+        var rows = W2PdfRenderer.StateAndLocalRows(W2Of(data));
+
+        Assert.Equal(2, rows.Count);
+        Assert.Equal(("NJ", null), (rows[0].State?.State, rows[0].Local?.Name));
+        Assert.Equal(("PA", "Douglass Twp"), (rows[1].State?.State, rows[1].Local?.Name));
+    }
+
+    [Fact]
+    public void AStateWithTwoLocalitiesTakesTwoLinesWithTheStateRepeated()
+    {
+        var data = OneRun(
+            Withheld("state:OH", 35m),
+            Withheld("state:PA", 30.70m),
+            Withheld("local:OH-18000", 25m, name: "Columbus"),
+            Withheld("local:OH-SD-2502", 15m, name: "Dublin City SD"));
+
+        var rows = W2PdfRenderer.StateAndLocalRows(W2Of(data));
+
+        Assert.Equal(
+            [("OH", "Columbus", true), ("OH", "Dublin City SD", false), ("PA", null, true)],
+            rows.Select(r => (r.State?.State, r.Local?.Name, r.StateAmounts)));
+    }
 }
