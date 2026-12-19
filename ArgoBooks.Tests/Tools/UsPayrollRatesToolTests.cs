@@ -39,7 +39,8 @@ public class UsPayrollRatesToolTests : IDisposable
     [Fact]
     public void BuildRefusesAnEditionFiledUnderAnotherHalfYear()
     {
-        Directory.Move(Edition("2026-07"), Edition("2027-07"));
+        // The misfiled edition is copied in from the repo, since Windows may still be scanning the scratch copy and refuse to rename it.
+        Copy(Path.Combine(RepoRoot(), "tools", "ArgoBooks.UsPayrollRates", "Editions", "2026-07"), Edition("2027-07"));
 
         Assert.Equal(1, Run("build", "2027-07"));
         Assert.Contains("US-2026-07", _error.ToString());
