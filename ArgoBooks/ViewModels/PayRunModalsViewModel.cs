@@ -820,14 +820,15 @@ public partial class PayRunModalsViewModel : ViewModelBase
             }
             catch (UsPayrollNotSupportedException ex)
             {
-                // The draft is left half worked out, so its figures are blanked rather than shown as if they were right.
-                AmountsError = UsCantWorkOut(ex);
-                foreach (PayRunAmountRow row in AmountRows)
-                {
-                    row.GrossDisplay = string.Empty;
-                }
-
-                return false;
+                return RefuseAmounts(UsCantWorkOut(ex));
+            }
+            catch (Exception ex)
+            {
+                // A fault in the rate data is refused like a rule the app can't work out yet, so the window stays usable.
+                App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.UI, "Payroll.UsRecalculate");
+                return RefuseAmounts(
+                    "US payroll couldn't work out this pay run because of a problem in the payroll tables. Check back after the rates are updated."
+                        .Translate());
             }
         }
         else
@@ -843,6 +844,18 @@ public partial class PayRunModalsViewModel : ViewModelBase
         }
 
         return true;
+    }
+
+    // The draft is left half worked out, so its figures are blanked rather than shown as if they were right.
+    private bool RefuseAmounts(string message)
+    {
+        AmountsError = message;
+        foreach (PayRunAmountRow row in AmountRows)
+        {
+            row.GrossDisplay = string.Empty;
+        }
+
+        return false;
     }
 
     private void UpdateGrossTotal() =>
@@ -985,6 +998,21 @@ public partial class PayRunModalsViewModel : ViewModelBase
             foreach (UsTaxLine t in (line.Us?.Taxes ?? []).Where(t => t.Employee != 0m))
             {
                 row.UsLines.Add(new PayRunReviewLine(t.Name, CurrencyService.Format(t.Employee)));
+            }
+
+            foreach (UsDeductionLine d in (line.Us?.Deductions ?? []).Where(d => d.ReducedBy > 0m))
+            {
+                row.Notes.Add("{0} reduced by {1} so take-home pay isn't below zero."
+                    .TranslateFormat(DeductionName(d.Kind), CurrencyService.Format(d.ReducedBy)));
+            }
+
+            // A local line is cut only when it is a flat fee, which gives way whole; a state or federal line loses its extra withholding.
+            foreach (UsTaxLine t in (line.Us?.Taxes ?? []).Where(t => t.ReducedBy > 0m))
+            {
+                row.Notes.Add(t.Code.StartsWith("local:", StringComparison.Ordinal)
+                    ? "{0} reduced by {1} so take-home pay isn't below zero.".TranslateFormat(t.Name, CurrencyService.Format(t.ReducedBy))
+                    : "{0}: extra withholding reduced by {1} so take-home pay isn't below zero."
+                        .TranslateFormat(t.Name, CurrencyService.Format(t.ReducedBy)));
             }
 
             ReviewRows.Add(row);
@@ -1363,6 +1391,11 @@ public partial class PayRunReviewRow : ObservableObject
 
     /// <summary>The US deductions and employee taxes, listed in the order the stub shows them.</summary>
     public ObservableCollection<PayRunReviewLine> UsLines { get; } = [];
+
+    /// <summary>What was cut from the usual deductions or extra withholding so take-home pay isn't below zero.</summary>
+    public ObservableCollection<string> Notes { get; } = [];
+
+    public bool HasNotes => Notes.Count > 0;
 
     [RelayCommand]
     private void ToggleExpanded() => IsExpanded = !IsExpanded;

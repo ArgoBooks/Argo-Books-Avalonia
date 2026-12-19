@@ -396,6 +396,15 @@
                                                             </Grid>
                                                         </Button>
 
+                                                        <ItemsControl ItemsSource="{Binding Notes}" IsVisible="{Binding HasNotes}" Margin="34,0,12,12">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate x:DataType="x:String">
+                                                                    <TextBlock Text="{Binding}" FontSize="14" TextWrapping="Wrap"
+                                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+
                                                         <StackPanel Margin="34,0,12,12" Spacing="4"
                                                                     MinWidth="220" MaxWidth="420" HorizontalAlignment="Left"
                                                                     IsVisible="{Binding IsExpanded}">

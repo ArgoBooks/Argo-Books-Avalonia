@@ -2,6 +2,7 @@ using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Services.Payroll.Us;
+using ArgoBooks.Core.Services.Payroll.Us.Engine;
 using ArgoBooks.Core.Services.Payroll.Us.Rates;
 using ArgoBooks.Services;
 using ArgoBooks.Tests.Services.Payroll.Us;
@@ -258,6 +259,45 @@ public class UsPayRunModalsTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void ADeductionOrExtraWithholdingCutToKeepTakeHomePayAtZeroIsNotedOnTheEmployeesRow()
+    {
+        UsCompany();
+        var vm = Opened(calculator: new ReducingCalculator());
+        vm.NextCommand.Execute(null);
+        vm.NextCommand.Execute(null);
+
+        var pat = vm.ReviewRows.Single(r => r.EmployeeName == "Pat Lee");
+        Assert.Equal(
+        [
+            $"401(k) reduced by {CurrencyService.Format(12.34m)} so take-home pay isn't below zero.",
+            $"Federal income tax: extra withholding reduced by {CurrencyService.Format(5m)} so take-home pay isn't below zero.",
+        ], pat.Notes);
+        Assert.True(pat.HasNotes);
+        Assert.False(vm.ReviewRows.Single(r => r.EmployeeName == "Hal Ng").HasNotes);
+    }
+
+    [Fact]
+    public void AFaultWorkingOutTheAmountsIsShownAndTheWindowCarriesOn()
+    {
+        UsCompany();
+        var vm = Opened(calculator: new BonusFaultCalculator());
+        vm.NextCommand.Execute(null);
+        PayRunAmountRow pat = vm.AmountRows.Single(r => r.EmployeeId == "EMP-001");
+
+        pat.Bonus = "500";
+
+        Assert.Equal("US payroll couldn't work out this pay run because of a problem in the payroll tables. "
+                     + "Check back after the rates are updated.", vm.AmountsError);
+        Assert.False(vm.CanGoNext);
+        Assert.All(vm.AmountRows, r => Assert.Equal(string.Empty, r.GrossDisplay));
+
+        pat.Bonus = string.Empty;
+
+        Assert.Equal(string.Empty, vm.AmountsError);
+        Assert.True(vm.CanGoNext);
+    }
+
+    [Fact]
     public void TheEarlierPayReminderAsksForThePayTheW2sNeed()
     {
         UsCompany();
@@ -268,6 +308,33 @@ public class UsPayRunModalsTests : ModalViewModelTestBase
 
         Assert.Equal(["Pat Lee could have been paid earlier this year. If they were, enter that pay under Earlier this year so limits and W-2s are right."],
             vm.Warnings);
+    }
+
+    /// <summary>The test engine, with Pat Lee's 401(k) cut by $12.34 and federal extra withholding by $5, as when take-home pay would go below zero.</summary>
+    private sealed class ReducingCalculator : IUsPayrollCalculator
+    {
+        private readonly UsPayrollEngine _engine = UsTestPayroll.Engine();
+
+        public UsPayResult Calculate(UsPayInput input)
+        {
+            UsPayResult result = _engine.Calculate(input);
+            if (input.Employee.Id == "EMP-001")
+            {
+                result.Deductions.Single(d => d.Kind == UsDeductionKind.Traditional401k).ReducedBy = 12.34m;
+                result.Taxes.Single(t => t.Code == "federal").ReducedBy = 5m;
+            }
+
+            return result;
+        }
+    }
+
+    /// <summary>The test engine, except that a bonus trips it the way a fault in a rate file can.</summary>
+    private sealed class BonusFaultCalculator : IUsPayrollCalculator
+    {
+        private readonly UsPayrollEngine _engine = UsTestPayroll.Engine();
+
+        public UsPayResult Calculate(UsPayInput input) =>
+            input.Amounts.Bonus > 0m ? throw new InvalidOperationException("Sequence contains no elements") : _engine.Calculate(input);
     }
 
     [Fact]
