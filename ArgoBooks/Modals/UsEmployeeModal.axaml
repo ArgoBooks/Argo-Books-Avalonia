@@ -528,14 +528,22 @@
                                         <ItemsControl ItemsSource="{Binding EarlierTaxRows}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate DataType="vm:EarlierTaxRow">
-                                                    <Grid ColumnDefinitions="*,12,130,12,130" Margin="0,0,0,10">
-                                                        <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Center"
-                                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
-                                                        <TextBox Grid.Column="2" Text="{Binding TaxableWages, Mode=TwoWay}" Classes="form-input"
-                                                                 PlaceholderText="0.00" MaxLength="16" />
-                                                        <TextBox Grid.Column="4" Text="{Binding Withheld, Mode=TwoWay}" Classes="form-input"
-                                                                 PlaceholderText="0.00" MaxLength="16" />
-                                                    </Grid>
+                                                    <StackPanel Spacing="10" Margin="0,0,0,10">
+                                                        <Grid ColumnDefinitions="*,12,130,12,130">
+                                                            <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Center"
+                                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                            <TextBox Grid.Column="2" Text="{Binding TaxableWages, Mode=TwoWay}" Classes="form-input"
+                                                                     PlaceholderText="0.00" MaxLength="16" />
+                                                            <TextBox Grid.Column="4" Text="{Binding Withheld, Mode=TwoWay}" Classes="form-input"
+                                                                     PlaceholderText="0.00" MaxLength="16" />
+                                                        </Grid>
+                                                        <Grid ColumnDefinitions="*,12,130,12,130" IsVisible="{Binding HasEmployerShare}">
+                                                            <TextBlock Grid.Column="0" Text="{loc:Loc 'Your share'}" VerticalAlignment="Center" Margin="16,0,0,0"
+                                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                            <TextBox Grid.Column="4" Text="{Binding Employer, Mode=TwoWay}" Classes="form-input"
+                                                                     PlaceholderText="0.00" MaxLength="16" />
+                                                        </Grid>
+                                                    </StackPanel>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
@@ -554,6 +562,24 @@
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
+                                    </StackPanel>
+                                    <StackPanel Spacing="8" IsVisible="{Binding ShowEarlierOtherAmounts}">
+                                        <TextBlock Text="{loc:Loc 'Other amounts'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <Grid ColumnDefinitions="*,12,130" Margin="0,0,0,10" IsVisible="{Binding ShowEarlierEmployerHsa}">
+                                            <TextBlock Grid.Column="0" Text="{loc:Loc 'Your HSA contributions'}" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBox Grid.Column="2" Text="{Binding EarlierEmployerHsa, Mode=TwoWay}" Classes="form-input"
+                                                     PlaceholderText="0.00" MaxLength="16" />
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,12,130" Margin="0,0,0,10" IsVisible="{Binding ShowEarlierQualifiedOvertime}">
+                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Text="{loc:Loc 'Qualified overtime'}" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{loc:Loc 'The extra half of time-and-a-half pay, which goes in W-2 box 12 with code TT.'}"
+                                                           FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            </StackPanel>
+                                            <TextBox Grid.Column="2" Text="{Binding EarlierQualifiedOvertime, Mode=TwoWay}" Classes="form-input"
+                                                     PlaceholderText="0.00" MaxLength="16" VerticalAlignment="Center" />
+                                        </Grid>
                                     </StackPanel>
                                     <TextBlock TextWrapping="Wrap" Text="{Binding EarlierError}" FontSize="12" Foreground="{DynamicResource ErrorBrush}" IsVisible="{Binding EarlierError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>

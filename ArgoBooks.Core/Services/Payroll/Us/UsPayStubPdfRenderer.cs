@@ -1,6 +1,7 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
+using ArgoBooks.Core.Services.Payroll.Us.Engine;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -69,6 +70,9 @@ public static class UsPayStubPdfRenderer
         Employee? employee = data.Employees.FirstOrDefault(e => e.Id == line.EmployeeId);
         UsPayLine us = line.Us ?? new UsPayLine();
         List<PayRunLine> ytdLines = YearToDateLines(data, run, line);
+        EarlierThisYear? earlier = employee?.EarlierThisYear is { } entered && entered.Year == run.PayDate.Year ? entered : null;
+        decimal earlierTaxes = earlier?.UsTaxes.Sum(EmployeeShare) ?? 0m;
+        decimal earlierDeductions = earlier?.UsDeductions.Sum(d => d.Amount) ?? 0m;
         var stub = new Stub();
 
         stub.Header.Add(company.Name);
@@ -121,8 +125,14 @@ public static class UsPayStubPdfRenderer
             earnings.Add(new("Bonus", Current: Money(line.Bonus, symbol), Ytd: Money(ytdLines.Sum(l => l.Bonus), symbol)));
         }
 
+        // Pay from before the company used the app is not split by kind, so it is one line, which keeps the year-to-date column adding up.
+        if (earlier is { GrossPay: not 0m })
+        {
+            earnings.Add(new("Earlier pay this year", Ytd: Money(earlier.GrossPay, symbol)));
+        }
+
         earnings.Add(new("Gross pay", Current: Money(line.GrossPay, symbol),
-            Ytd: Money(ytdLines.Sum(l => l.GrossPay), symbol), Bold: true));
+            Ytd: Money(ytdLines.Sum(l => l.GrossPay) + (earlier?.GrossPay ?? 0m), symbol), Bold: true));
         stub.Sections.Add(new Section("EARNINGS", earnings));
 
         // Deductions
@@ -130,17 +140,19 @@ public static class UsPayStubPdfRenderer
         {
             var rows = us.Deductions.Select(d => new Row(DeductionName(d.Kind),
                 Current: Money(d.Amount, symbol),
-                Ytd: Money(ytdLines.Sum(l => (l.Us?.Deductions ?? []).Where(x => x.Kind == d.Kind).Sum(x => x.Amount)), symbol))).ToList();
+                Ytd: Money(ytdLines.Sum(l => (l.Us?.Deductions ?? []).Where(x => x.Kind == d.Kind).Sum(x => x.Amount))
+                    + (earlier?.UsDeductions.Where(x => x.Kind == d.Kind).Sum(x => x.Amount) ?? 0m), symbol))).ToList();
             stub.Sections.Add(new Section("DEDUCTIONS", rows));
         }
 
         // Taxes
         var taxRows = us.Taxes
-            .Select(t => (Tax: t, Ytd: ytdLines.Sum(l => (l.Us?.Taxes ?? []).Where(x => x.Code == t.Code).Sum(x => x.Employee))))
+            .Select(t => (Tax: t, Ytd: ytdLines.Sum(l => (l.Us?.Taxes ?? []).Where(x => x.Code == t.Code).Sum(x => x.Employee))
+                + (earlier?.UsTaxes.Where(x => x.Code == t.Code).Sum(EmployeeShare) ?? 0m)))
             .Where(x => x.Tax.Employee != 0 || x.Ytd != 0)
             .Select(x => new Row(x.Tax.Name, Current: Money(x.Tax.Employee, symbol), Ytd: Money(x.Ytd, symbol))).ToList();
         taxRows.Add(new Row("Total taxes", Current: Money(us.Taxes.Sum(t => t.Employee), symbol),
-            Ytd: Money(ytdLines.Sum(l => (l.Us?.Taxes ?? []).Sum(x => x.Employee)), symbol), Bold: true));
+            Ytd: Money(ytdLines.Sum(l => (l.Us?.Taxes ?? []).Sum(x => x.Employee)) + earlierTaxes, symbol), Bold: true));
         stub.Sections.Add(new Section("TAXES", taxRows));
 
         // Sick leave
@@ -155,11 +167,14 @@ public static class UsPayStubPdfRenderer
         }
 
         stub.Net = Money(line.NetPay, symbol);
-        stub.NetYtd = Money(ytdLines.Sum(l => l.NetPay), symbol);
+        stub.NetYtd = Money(ytdLines.Sum(l => l.NetPay) + (earlier == null ? 0m : earlier.GrossPay - earlierDeductions - earlierTaxes), symbol);
         stub.Footer = $"US payroll tables {run.RateEditionId}";
 
         return stub;
     }
+
+    // The earlier pay form keeps the employer's figure in the paid box for FUTA and state unemployment, so those took nothing from the employee.
+    private static decimal EmployeeShare(UsTaxAmount amount) => UsYearToDate.EmployerPays(amount.Code) ? 0m : amount.Withheld;
 
     // Approved, non-reversal runs of the pay date's year up to this run, plus this line itself.
     private static List<PayRunLine> YearToDateLines(CompanyData data, PayRun run, PayRunLine line)

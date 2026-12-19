@@ -126,6 +126,51 @@ public class UsPayStubTests
         Assert.Contains("Gross pay | $1,700.00 | $2,700.00", text);
     }
 
+    private static EarlierThisYear EarlierPay(int year) => new()
+    {
+        Year = year,
+        PaidThrough = new DateTime(year, 5, 31),
+        GrossPay = 10000m,
+        UsTaxes =
+        [
+            new() { Code = "FIT", TaxableWages = 10000m, Withheld = 900m },
+            new() { Code = "sui:TX", TaxableWages = 9000m, Withheld = 120m },
+            new() { Code = "futa", TaxableWages = 7000m, Withheld = 42m },
+        ],
+        UsDeductions = [new() { Kind = UsDeductionKind.Traditional401k, Amount = 300m }],
+    };
+
+    [Fact]
+    public void YearToDateIncludesThePayEnteredAsEarlierThisYear()
+    {
+        var (data, run, line) = Sample();
+        data.Employees[0].EarlierThisYear = EarlierPay(2026);
+
+        string text = string.Join("\n", UsPayStubPdfRenderer.Lines(data, run, line));
+
+        Assert.Contains("Earlier pay this year | $10,000.00", text);
+        Assert.Contains("Gross pay | $1,700.00 | $11,700.00", text);
+        Assert.Contains("Traditional 401(k) | $45.00 | $345.00", text);
+        Assert.Contains("Federal income tax | $150.00 | $1,050.00", text);
+
+        // The employer pays state unemployment and FUTA, so neither is taken from the employee's pay.
+        Assert.Contains("Total taxes | $255.00 | $1,155.00", text);
+        Assert.Contains("NET PAY | $1,400.00 | $10,200.00", text);
+    }
+
+    [Fact]
+    public void EarlierPayFromAnotherYearIsLeftOutOfTheYearToDate()
+    {
+        var (data, run, line) = Sample();
+        data.Employees[0].EarlierThisYear = EarlierPay(2025);
+
+        string text = string.Join("\n", UsPayStubPdfRenderer.Lines(data, run, line));
+
+        Assert.DoesNotContain("Earlier pay this year", text);
+        Assert.Contains("Gross pay | $1,700.00 | $1,700.00", text);
+        Assert.Contains("NET PAY | $1,400.00 | $1,400.00", text);
+    }
+
     [Fact]
     public void AddressesHaveNoCommaBeforeZip()
     {

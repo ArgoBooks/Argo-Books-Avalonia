@@ -1142,6 +1142,152 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
         Assert.Contains("state:CA", vm.EarlierTaxRows.Select(r => r.Code));
     }
 
+    /// <summary>A made-up Washington with a program of each kind: both sides pay, the employee alone with an exemption, and the employer alone.</summary>
+    private static UsStateRates WashingtonPrograms()
+    {
+        UsStateRates washington = UsEngineTestData.State("WA", hasIncomeTax: false);
+        washington.Programs =
+        [
+            new UsProgramRates { Code = "PFML", Name = "Paid Family and Medical Leave", EmployeeRate = 0.0074m, EmployerRate = 0.0026m },
+            new UsProgramRates { Code = "WACARES", Name = "Cares Fund", EmployeeRate = 0.0058m, EmployeeExemption = true },
+            new UsProgramRates { Code = "WC", Name = "Workers' fund", EmployerRate = 0.001m },
+        ];
+        return washington;
+    }
+
+    [Fact]
+    public void EachWorkStateProgramHasAnEarlierRowWithTheSharesItTakes()
+    {
+        var vm = Opened(Edition(WashingtonPrograms()));
+        Work(vm, "WA", "98101");
+        vm.SelectedTabIndex = 4;
+
+        EarlierTaxRow both = Assert.Single(vm.EarlierTaxRows, r => r.Code == "program:WA:PFML");
+        Assert.Equal("Paid Family and Medical Leave", both.Label);
+        Assert.True(both.HasEmployerShare);
+        Assert.False(both.EmployerOnly);
+        EarlierTaxRow employee = Assert.Single(vm.EarlierTaxRows, r => r.Code == "program:WA:WACARES");
+        Assert.False(employee.HasEmployerShare);
+        EarlierTaxRow employer = Assert.Single(vm.EarlierTaxRows, r => r.Code == "program:WA:WC");
+        Assert.True(employer.EmployerOnly);
+        Assert.False(employer.HasEmployerShare);
+
+        vm.EarlierPaidUpTo = new DateTimeOffset(new DateTime(2026, 6, 30));
+        both.TaxableWages = "40000";
+        both.Withheld = "296";
+        both.Employer = "104";
+        employer.Withheld = "40";
+        vm.SaveCommand.Execute(null);
+
+        Employee saved = Company.Employees.Single();
+        UsTaxAmount pfml = Assert.Single(saved.EarlierThisYear!.UsTaxes, t => t.Code == "program:WA:PFML");
+        Assert.Equal((40000m, 296m, 104m), (pfml.TaxableWages, pfml.Withheld, pfml.Employer));
+        UsTaxAmount fund = Assert.Single(saved.EarlierThisYear.UsTaxes, t => t.Code == "program:WA:WC");
+        Assert.Equal((0m, 40m), (fund.Withheld, fund.Employer));
+
+        vm.OpenEdit(saved);
+        vm.SelectedTabIndex = 4;
+        Assert.Equal("104", vm.EarlierTaxRows.Single(r => r.Code == "program:WA:PFML").Employer);
+        Assert.Equal("40", vm.EarlierTaxRows.Single(r => r.Code == "program:WA:WC").Withheld);
+        Assert.False(vm.HasChanges);
+    }
+
+    [Fact]
+    public void AProgramTheEmployeeIsExemptFromHasNoEarlierRow()
+    {
+        var vm = Opened(Edition(WashingtonPrograms()));
+        Work(vm, "WA", "98101");
+        vm.ProgramExemptions.Single().IsExempt = true;
+        vm.SelectedTabIndex = 4;
+
+        Assert.DoesNotContain(vm.EarlierTaxRows, r => r.Code == "program:WA:WACARES");
+        Assert.Contains(vm.EarlierTaxRows, r => r.Code == "program:WA:PFML");
+    }
+
+    [Fact]
+    public void TheHomeStateHasAnEarlierRowWhenItWithholdsToo()
+    {
+        UsStateRates california = UsEngineTestData.State("CA");
+        california.ResidentCredit = true;
+        var vm = Opened(Edition(california));
+        Work(vm, "TX", "75201");
+        vm.HomeState = "CA";
+        vm.SelectedTabIndex = 4;
+
+        EarlierTaxRow home = Assert.Single(vm.EarlierTaxRows, r => r.Code == "state:CA");
+        Assert.Equal("California income tax", home.Label);
+
+        vm.HomeState = "TX";
+        vm.SelectedTabIndex = 0;
+        vm.SelectedTabIndex = 4;
+        Assert.DoesNotContain(vm.EarlierTaxRows, r => r.Code == "state:CA");
+    }
+
+    [Fact]
+    public void AStatewideLocalTaxHasAnEarlierRowWithoutAPickedArea()
+    {
+        UsPayrollRateTable edition = Edition(UsEngineTestData.State("OR"));
+        edition.LocalAreas.Add(new UsLocalAreaRates
+        {
+            Id = "OR-STT", State = "OR", Name = "Oregon statewide transit tax", Kind = "statewide", ResidentRate = 0.001m, CollectorId = "OR-DOR",
+        });
+        UsPayrollRateService rates = UsTestPayroll.Rates(edition);
+        var vm = new UsEmployeeModalViewModel(new EditionLocalAreas(rates, UsTestPayroll.AreasDate), rates, UsTestPayroll.AreasDate,
+            new FakeStates(new FakeStateWithholding("OR", 0.05m)), new FakeLocals(new OrLocalTax()), new UsCensusGeocoder(_census));
+        vm.OpenAdd();
+        vm.Name = "Dana Smith";
+        vm.PayRate = "52000";
+        Work(vm, "OR", "97201");
+        vm.SelectedTabIndex = 4;
+
+        EarlierTaxRow transit = Assert.Single(vm.EarlierTaxRows, r => r.Code == "local:OR-STT");
+        Assert.Equal("Oregon statewide transit tax", transit.Label);
+    }
+
+    [Fact]
+    public void TheEmployerHsaRowShowsOnlyWithAnHsaAndSaves()
+    {
+        var vm = Opened();
+        Work(vm, "TX", "75201");
+        vm.SelectedTabIndex = 4;
+        Assert.False(vm.ShowEarlierEmployerHsa);
+
+        vm.SelectedTabIndex = 2;
+        vm.EmployerHsa = "50";
+        vm.SelectedTabIndex = 4;
+        Assert.True(vm.ShowEarlierEmployerHsa);
+
+        vm.EarlierPaidUpTo = new DateTimeOffset(new DateTime(2026, 6, 30));
+        vm.EarlierEmployerHsa = "1300";
+        vm.SaveCommand.Execute(null);
+
+        Employee saved = Company.Employees.Single();
+        Assert.Equal(1300m, saved.EarlierThisYear!.EmployerHsa);
+        vm.OpenEdit(saved);
+        Assert.Equal("1300", vm.EarlierEmployerHsa);
+    }
+
+    [Fact]
+    public void TheQualifiedOvertimeRowShowsForHourlyEmployeesAndSaves()
+    {
+        var vm = Opened();
+        Work(vm, "TX", "75201");
+        vm.SelectedTabIndex = 4;
+        Assert.False(vm.ShowEarlierQualifiedOvertime);
+
+        vm.SelectedTabIndex = 0;
+        vm.IsSalaried = false;
+        vm.PayRate = "25";
+        vm.SelectedTabIndex = 4;
+        Assert.True(vm.ShowEarlierQualifiedOvertime);
+
+        vm.EarlierPaidUpTo = new DateTimeOffset(new DateTime(2026, 6, 30));
+        vm.EarlierQualifiedOvertime = "150";
+        vm.SaveCommand.Execute(null);
+
+        Assert.Equal(150m, Company.Employees.Single().EarlierThisYear!.QualifiedOvertime);
+    }
+
     #endregion
 
     #region Sick leave

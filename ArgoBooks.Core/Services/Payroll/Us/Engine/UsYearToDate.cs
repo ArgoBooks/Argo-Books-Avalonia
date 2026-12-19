@@ -115,7 +115,7 @@ public class UsYearToDate
     }
 
     /// <summary>The "Earlier this year" form takes one paid figure per tax, which for FUTA and state unemployment is the employer's.</summary>
-    private static bool EmployerPays(string code) =>
+    internal static bool EmployerPays(string code) =>
         code == UsTaxCodes.Futa || code.StartsWith("sui:", StringComparison.Ordinal);
 
     private static void Add<TKey>(Dictionary<TKey, decimal> into, TKey key, decimal amount) where TKey : notnull =>

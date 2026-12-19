@@ -1103,8 +1103,8 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         Age50OrOlder, Age55OrOlder, CoveredByRetirementPlan, EmployerHsa,
         string.Join(',', DeductionRows.Select(r => $"{r.Kind}:{r.Amount}:{r.IsPercentOfGross}:{r.HsaCoverage}")),
         SickLeaveOn, SickByPeriod, SickPerHoursWorked, SickHoursEachPeriod, SickCap, SickOpeningBalance,
-        EarlierPaidUpTo, EarlierGrossPay,
-        string.Join(',', EarlierTaxRows.Select(r => $"{r.Code}:{r.TaxableWages}:{r.Withheld}")),
+        EarlierPaidUpTo, EarlierGrossPay, EarlierEmployerHsa, EarlierQualifiedOvertime,
+        string.Join(',', EarlierTaxRows.Select(r => $"{r.Code}:{r.TaxableWages}:{r.Withheld}:{r.Employer}")),
         string.Join(',', EarlierDeductionRows.Select(r => $"{r.Kind}:{r.Amount}")));
 
     public bool HasChanges => FormSnapshot() != _snapshot;
@@ -1765,11 +1765,32 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     [ObservableProperty]
     private string _earlierError = string.Empty;
 
+    [ObservableProperty]
+    private string _earlierEmployerHsa = string.Empty;
+
+    [ObservableProperty]
+    private string _earlierQualifiedOvertime = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowEarlierOtherAmounts))]
+    private bool _showEarlierEmployerHsa;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowEarlierOtherAmounts))]
+    private bool _showEarlierQualifiedOvertime;
+
+    public bool ShowEarlierOtherAmounts => ShowEarlierEmployerHsa || ShowEarlierQualifiedOvertime;
+
+    // A trial pay on which the engine shows the local taxes it charges without a picked area.
+    private const decimal TrialPay = 1000m;
+
     private void LoadEarlier(EarlierThisYear? e)
     {
         _earlierSaved = e;
         EarlierPaidUpTo = e == null ? null : new DateTimeOffset(e.PaidThrough);
         EarlierGrossPay = Fmt(e?.GrossPay ?? 0m);
+        EarlierEmployerHsa = Fmt(e?.EmployerHsa ?? 0m);
+        EarlierQualifiedOvertime = Fmt(e?.QualifiedOvertime ?? 0m);
         EarlierTaxRows.Clear();
         EarlierDeductionRows.Clear();
     }
@@ -1785,13 +1806,14 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         var typedTaxes = EarlierTaxRows.ToDictionary(r => r.Code);
         var typedDeductions = EarlierDeductionRows.ToDictionary(r => r.Kind, r => r.Amount);
         string state = WorkState.Trim().ToUpperInvariant();
+        string home = Code(HomeState);
 
-        var wanted = new List<(string Code, string Label)>
+        var wanted = new List<(string Code, string Label, bool EmployerOnly, bool HasEmployerShare)>
         {
-            ("federal", "Federal income tax".Translate()),
-            ("social-security", "Social Security".Translate()),
-            ("medicare", "Medicare".Translate()),
-            ("futa", "FUTA".Translate()),
+            ("federal", "Federal income tax".Translate(), false, false),
+            ("social-security", "Social Security".Translate(), false, false),
+            ("medicare", "Medicare".Translate(), false, false),
+            ("futa", "FUTA".Translate(), false, false),
         };
 
         if (state.Length > 0)
@@ -1799,30 +1821,57 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
             string name = UsStates.Name(state);
             if (HasIncomeTax(state))
             {
-                wanted.Add(($"state:{state}", "{0} income tax".TranslateFormat(name)));
+                wanted.Add(($"state:{state}", "{0} income tax".TranslateFormat(name), false, false));
             }
 
-            wanted.Add(($"sui:{state}", "{0} unemployment tax".TranslateFormat(name)));
+            if (home.Length > 0 && home != state && HomeWithholdingReason(home).Length > 0)
+            {
+                wanted.Add(($"state:{home}", "{0} income tax".TranslateFormat(UsStates.Name(home)), false, false));
+            }
+
+            wanted.Add(($"sui:{state}", "{0} unemployment tax".TranslateFormat(name), false, false));
+
+            foreach (UsProgramRates program in StateRates(state)?.Programs ?? [])
+            {
+                if (ProgramExemptions.Any(r => r.IsExempt && string.Equals(r.Code, program.Code, StringComparison.OrdinalIgnoreCase)))
+                {
+                    continue;
+                }
+
+                bool employee = program.EmployeeRate > 0m || program.OwnerTyped || program.EmployeeMaxShare > 0m;
+                bool employer = program.EmployerRate > 0m || program.EmployerRateByCompany || program.EmployeeMaxShare != null;
+                wanted.Add((UsTaxCodes.Program(state, program.Code), program.Name, employer && !employee, employer && employee));
+            }
         }
 
         foreach (string id in SavedAreaIds(false).Concat(SavedAreaIds(true)).Distinct())
         {
-            wanted.Add(($"local:{id}", AreaName(id)));
+            wanted.Add(($"local:{id}", AreaName(id), false, false));
+        }
+
+        foreach ((string code, string name) in UnpickedLocals().Where(l => wanted.All(w => w.Code != l.Code)))
+        {
+            wanted.Add((code, name, false, false));
         }
 
         EarlierTaxRows.Clear();
-        foreach ((string code, string label) in wanted)
+        foreach ((string code, string label, bool employerOnly, bool hasEmployerShare) in wanted)
         {
             UsTaxAmount? saved = _earlierSaved?.UsTaxes.FirstOrDefault(t => t.Code == code);
             if (typedTaxes.TryGetValue(code, out EarlierTaxRow? typed))
             {
-                EarlierTaxRows.Add(new EarlierTaxRow(code, label, typed.TaxableWages, typed.Withheld));
+                EarlierTaxRows.Add(new EarlierTaxRow(code, label, typed.TaxableWages, typed.Withheld, typed.Employer, employerOnly, hasEmployerShare));
             }
             else
             {
-                EarlierTaxRows.Add(new EarlierTaxRow(code, label, Fmt(saved?.TaxableWages ?? 0m), Fmt(saved?.Withheld ?? 0m)));
+                string paid = Fmt((employerOnly ? saved?.Employer : saved?.Withheld) ?? 0m);
+                string employer = hasEmployerShare ? Fmt(saved?.Employer ?? 0m) : string.Empty;
+                EarlierTaxRows.Add(new EarlierTaxRow(code, label, Fmt(saved?.TaxableWages ?? 0m), paid, employer, employerOnly, hasEmployerShare));
             }
         }
+
+        ShowEarlierEmployerHsa = DeductionRows.Any(r => r.IsHsa) || Amount(EmployerHsa) > 0m || Amount(EarlierEmployerHsa) > 0m;
+        ShowEarlierQualifiedOvertime = !IsSalaried || Amount(EarlierQualifiedOvertime) > 0m;
 
         EarlierDeductionRows.Clear();
         foreach (UsDeductionKind kind in DeductionRows.Select(r => r.Kind).Distinct())
@@ -1835,11 +1884,49 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         }
     }
 
+    /// <summary>The local taxes a trial pay charges beyond the picked areas, such as Oregon's statewide transit tax, or none when the form can't be paid yet.</summary>
+    private List<(string Code, string Name)> UnpickedLocals()
+    {
+        UsPayrollRateTable? edition = Edition;
+        if (edition == null || Code(WorkState).Length == 0)
+        {
+            return [];
+        }
+
+        var trial = new Employee();
+        ApplyFormTo(trial, 0m);
+        UsEmployee us = trial.Us!;
+        us.WorkLocalAreaIds = us.WorkLocalAreaIds.Where(id => edition.Area(id) is { Retired: false }).ToList();
+        us.HomeLocalAreaIds = us.HomeLocalAreaIds.Where(id => edition.Area(id) is { Retired: false }).ToList();
+
+        UsPayResult result;
+        try
+        {
+            result = new UsPayrollEngine(_states, _locals).Calculate(new UsPayInput(trial, new UsPayAmounts(TrialPay, 0m, 0m, 0m, 0m, 0m),
+                Within(edition), PayFrequency.PeriodsPerYear(), App.CompanyManager?.CompanyData?.Settings.Company.UsPayroll, edition,
+                new UsYearToDate(), 1, 0m));
+        }
+
+        // The trial only guides which rows to offer, so a form the engine can't pay yet just goes without these rows.
+        catch (Exception)
+        {
+            return [];
+        }
+
+        return result.Taxes
+            .Where(t => t.Code.StartsWith("local:", StringComparison.Ordinal))
+            .Select(t => (t.Code, t.Name))
+            .ToList();
+    }
+
     private bool EarlierIsEmpty() =>
         EarlierPaidUpTo == null
         && string.IsNullOrWhiteSpace(EarlierGrossPay)
-        && EarlierTaxRows.All(r => string.IsNullOrWhiteSpace(r.TaxableWages) && string.IsNullOrWhiteSpace(r.Withheld))
-        && EarlierDeductionRows.All(r => string.IsNullOrWhiteSpace(r.Amount));
+        && EarlierTaxRows.All(r => string.IsNullOrWhiteSpace(r.TaxableWages) && string.IsNullOrWhiteSpace(r.Withheld)
+            && string.IsNullOrWhiteSpace(r.Employer))
+        && EarlierDeductionRows.All(r => string.IsNullOrWhiteSpace(r.Amount))
+        && (!ShowEarlierEmployerHsa || string.IsNullOrWhiteSpace(EarlierEmployerHsa))
+        && (!ShowEarlierQualifiedOvertime || string.IsNullOrWhiteSpace(EarlierQualifiedOvertime));
 
     private void ValidateEarlier()
     {
@@ -1852,8 +1939,10 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         }
 
         bool bad = !TryAmount(EarlierGrossPay, out _)
-            || EarlierTaxRows.Any(r => !TryAmount(r.TaxableWages, out _) || !TryAmount(r.Withheld, out _))
-            || EarlierDeductionRows.Any(r => !TryAmount(r.Amount, out _));
+            || EarlierTaxRows.Any(r => !TryAmount(r.TaxableWages, out _) || !TryAmount(r.Withheld, out _) || !TryAmount(r.Employer, out _))
+            || EarlierDeductionRows.Any(r => !TryAmount(r.Amount, out _))
+            || (ShowEarlierEmployerHsa && !TryAmount(EarlierEmployerHsa, out _))
+            || (ShowEarlierQualifiedOvertime && !TryAmount(EarlierQualifiedOvertime, out _));
 
         if (bad)
         {
@@ -1878,11 +1967,19 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
             PaidThrough = paidUpTo.DateTime.Date,
             GrossPay = Amount(EarlierGrossPay),
             UsTaxes = EarlierTaxRows
-                .Select(r => new UsTaxAmount { Code = r.Code, TaxableWages = Amount(r.TaxableWages), Withheld = Amount(r.Withheld) })
+                .Select(r => new UsTaxAmount
+                {
+                    Code = r.Code,
+                    TaxableWages = Amount(r.TaxableWages),
+                    Withheld = r.EmployerOnly ? 0m : Amount(r.Withheld),
+                    Employer = r.EmployerOnly ? Amount(r.Withheld) : r.HasEmployerShare ? Amount(r.Employer) : 0m,
+                })
                 .ToList(),
             UsDeductions = EarlierDeductionRows
                 .Select(r => new UsDeductionAmount { Kind = r.Kind, Amount = Amount(r.Amount) })
                 .ToList(),
+            EmployerHsa = ShowEarlierEmployerHsa ? Amount(EarlierEmployerHsa) : 0m,
+            QualifiedOvertime = ShowEarlierQualifiedOvertime ? Amount(EarlierQualifiedOvertime) : 0m,
         };
     }
 
