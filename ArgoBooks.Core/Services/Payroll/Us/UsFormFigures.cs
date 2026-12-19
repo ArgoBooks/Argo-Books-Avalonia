@@ -1156,7 +1156,7 @@ public static class UsFormFigures
 
             // A piece holds time-and-a-half pay, of which box 12 TT takes a third, so the typed premium is tripled.
             pieces.Add(new Piece(employee.Id, employee.Name, earlier.PaidThrough, earlier.GrossPay,
-                amounts.Select(a => EarlierTax(a, areas, earlierEdition, earlier.PaidThrough)).ToList(), deductions,
+                amounts.Select(a => EarlierTax(earlier, a, areas, earlierEdition)).ToList(), deductions,
                 earlier.EmployerHsa, earlier.QualifiedOvertime * 3m, null, futaWages,
                 UnemploymentState(earlier.UsTaxes.Select(t => t.Code), employee.Province), unemploymentWages));
         }
@@ -1194,15 +1194,12 @@ public static class UsFormFigures
     private static bool Counts(PayRun run) =>
         run.Status == PayRunStatus.Approved && string.IsNullOrEmpty(run.VoidsPayRunId);
 
-    private static UsTaxLine EarlierTax(UsTaxAmount amount, IUsLocalAreaSource areas, UsPayrollRateTable? edition, DateTime paidThrough)
+    private static UsTaxLine EarlierTax(EarlierThisYear earlier, UsTaxAmount amount, IUsLocalAreaSource areas, UsPayrollRateTable? edition)
     {
         var code = amount.Code;
         var area = code.StartsWith(LocalPrefix, StringComparison.Ordinal) ? areas.Find(code[LocalPrefix.Length..]) : null;
-        var program = code.StartsWith(ProgramPrefix, StringComparison.Ordinal) ? EarlierProgram(edition, code, paidThrough) : null;
+        var program = code.StartsWith(ProgramPrefix, StringComparison.Ordinal) ? EarlierProgram(edition, code, earlier.PaidThrough) : null;
         var unemployment = code.StartsWith(UnemploymentPrefix, StringComparison.Ordinal);
-
-        // FUTA is the employer's alone, and an unemployment row's withheld figure is the employer's unless the employer's share is typed beside it.
-        var employerOnly = code == Futa || (unemployment && amount.Employer == 0m);
 
         return new UsTaxLine
         {
@@ -1217,8 +1214,8 @@ public static class UsFormFigures
                 : string.Empty,
             AgencyName = area?.CollectorName ?? program?.Agency.Name ?? string.Empty,
             TaxableWages = amount.TaxableWages,
-            Employee = employerOnly ? 0m : amount.Withheld,
-            Employer = employerOnly ? amount.Withheld : amount.Employer,
+            Employee = earlier.EmployeeShare(amount),
+            Employer = earlier.EmployerShare(amount),
         };
     }
 

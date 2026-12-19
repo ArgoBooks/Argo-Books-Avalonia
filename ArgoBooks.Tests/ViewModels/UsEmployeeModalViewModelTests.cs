@@ -3,6 +3,7 @@ using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Models.Payroll.Us.Rates;
 using ArgoBooks.Core.Services.Payroll.Us;
+using ArgoBooks.Core.Services.Payroll.Us.Engine;
 using ArgoBooks.Core.Services.Payroll.Us.Local;
 using ArgoBooks.Core.Services.Payroll.Us.Rates;
 using ArgoBooks.Core.Services.Payroll.Us.States;
@@ -1316,6 +1317,134 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
         vm.SaveCommand.Execute(null);
 
         Assert.Equal(150m, Company.Employees.Single().EarlierThisYear!.QualifiedOvertime);
+    }
+
+    /// <summary>New Jersey with its employee unemployment rate, the UI/WF/SWF share on NJ-WT's box 14.</summary>
+    private static UsStateRates NewJerseyEmployeeUnemployment()
+    {
+        UsStateRates newJersey = UsEngineTestData.State("NJ");
+        newJersey.Unemployment.EmployeeRate = 0.00425m;
+        return newJersey;
+    }
+
+    private Employee SavedWithEarlierUnemployment(UsPayrollRateTable edition, string employee, string employer)
+    {
+        var vm = Opened(edition);
+        vm.Ssn = "123-45-6789";
+        Work(vm, "NJ", "07102");
+        vm.SelectedTabIndex = 4;
+        vm.EarlierPaidUpTo = new DateTimeOffset(new DateTime(2026, 5, 31));
+        vm.EarlierGrossPay = "10000";
+        EarlierTaxRow unemployment = vm.EarlierTaxRows.Single(r => r.Code == "sui:NJ");
+        unemployment.TaxableWages = "10000";
+        unemployment.Withheld = employee;
+        unemployment.Employer = employer;
+        vm.SaveCommand.Execute(null);
+        return Company.Employees.Single();
+    }
+
+    [Fact]
+    public void AnUnemploymentTaxTheEmployeeAlsoPaysHasABoxForEachShare()
+    {
+        var vm = Opened(Edition(NewJerseyEmployeeUnemployment()));
+        Work(vm, "NJ", "07102");
+        vm.SelectedTabIndex = 4;
+        EarlierTaxRow both = Assert.Single(vm.EarlierTaxRows, r => r.Code == "sui:NJ");
+        Assert.True(both.HasEmployerShare);
+        Assert.False(both.EmployerOnly);
+
+        Work(vm, "TX", "75201");
+        EarlierTaxRow employer = Assert.Single(vm.EarlierTaxRows, r => r.Code == "sui:TX");
+        Assert.True(employer.EmployerOnly);
+        Assert.False(employer.HasEmployerShare);
+    }
+
+    [Fact]
+    public void AnEarlierEmployeeUnemploymentShareReachesTheW2TheStatesReportAndThePayStub()
+    {
+        UsPayrollRateTable edition = Edition(NewJerseyEmployeeUnemployment());
+        Employee saved = SavedWithEarlierUnemployment(edition, "42.50", "300");
+        UsPayrollRateService rates = UsTestPayroll.Rates(edition);
+
+        UsW2 w2 = Assert.Single(UsFormFigures.W2s(Company, 2026, rates));
+        Assert.Equal(42.50m, w2.Box14.Single(b => b.Label == "NJ UI/WF/SWF").Amount);
+        var quarter = UsFormFigures.StateQuarter(Company, "NJ", 2026, 2, UsFormKind.StateUnemployment, rates);
+        Assert.Equal(42.50m, quarter.Single(l => l.Line == "unemployment employee tax").Amount);
+        Assert.Equal(300m, quarter.Single(l => l.Line == "unemployment tax").Amount);
+        UsYearToDate yearToDate = UsYearToDate.For(Company, saved, new DateTime(2026, 6, 12), null);
+        Assert.Equal((42.50m, 300m), (yearToDate.EmployeeFor("sui:NJ"), yearToDate.EmployerFor("sui:NJ")));
+
+        var line = new PayRunLine
+        {
+            EmployeeId = saved.Id, EmployeeName = saved.Name, BasePay = 2000m, GrossPay = 2000m, NetPay = 1991.50m,
+            Us = new UsPayLine { Taxes = [new UsTaxLine { Code = "sui:NJ", Name = "NJ unemployment", Employee = 8.50m, Employer = 60m }] },
+        };
+        var run = new PayRun { Id = "PR-0001", PayDate = new DateTime(2026, 6, 12), Status = PayRunStatus.Approved, Lines = [line] };
+        Company.PayRuns.Add(run);
+        Assert.Contains("NJ unemployment | $8.50 | $51.00", UsPayStubPdfRenderer.Lines(Company, run, line));
+    }
+
+    [Fact]
+    public void AnEarlierEmployeeUnemploymentShareWithNoEmployerShareStaysTheEmployees()
+    {
+        UsPayrollRateTable edition = Edition(NewJerseyEmployeeUnemployment());
+        Employee saved = SavedWithEarlierUnemployment(edition, "42.50", string.Empty);
+
+        UsW2 w2 = Assert.Single(UsFormFigures.W2s(Company, 2026, UsTestPayroll.Rates(edition)));
+        Assert.Equal(42.50m, w2.Box14.Single(b => b.Label == "NJ UI/WF/SWF").Amount);
+        UsYearToDate yearToDate = UsYearToDate.For(Company, saved, new DateTime(2026, 6, 12), null);
+        Assert.Equal((42.50m, 0m), (yearToDate.EmployeeFor("sui:NJ"), yearToDate.EmployerFor("sui:NJ")));
+    }
+
+    [Fact]
+    public void AnOlderFilesOneUnemploymentFigureOpensAndSavesAsTheEmployers()
+    {
+        UsPayrollRateTable edition = Edition(NewJerseyEmployeeUnemployment());
+        Employee saved = SavedWithEarlierUnemployment(edition, string.Empty, string.Empty);
+        saved.EarlierThisYear = new EarlierThisYear
+        {
+            Year = 2026, PaidThrough = new DateTime(2026, 5, 31), GrossPay = 10000m,
+            UsTaxes = [new UsTaxAmount { Code = "sui:NJ", TaxableWages = 10000m, Withheld = 300m }],
+        };
+
+        var vm = Opened(edition);
+        vm.OpenEdit(saved);
+        vm.SelectedTabIndex = 4;
+        EarlierTaxRow unemployment = vm.EarlierTaxRows.Single(r => r.Code == "sui:NJ");
+        Assert.Equal((string.Empty, "300"), (unemployment.Withheld, unemployment.Employer));
+
+        vm.Name = "Dana Jones";
+        vm.SaveCommand.Execute(null);
+        UsYearToDate yearToDate = UsYearToDate.For(Company, saved, new DateTime(2026, 6, 12), null);
+        Assert.Equal((0m, 300m), (yearToDate.EmployeeFor("sui:NJ"), yearToDate.EmployerFor("sui:NJ")));
+    }
+
+    [Fact]
+    public void ALocalTaxWithAnEmployerShareHasABoxForIt()
+    {
+        UsPayrollRateTable edition = Edition(UsEngineTestData.State("CO"));
+        edition.LocalAreas.Add(new UsLocalAreaRates
+        {
+            Id = "CO-DENVER", State = "CO", Name = "Denver", Kind = "city", CollectorId = "CO-DENVER",
+            Parameters = System.Text.Json.JsonDocument.Parse("""{ "employeeAmount": 5.75, "employerAmount": 4.00 }""").RootElement,
+        });
+        edition.Zips["80202"] = ["CO-DENVER"];
+        var vm = Opened(edition);
+        Work(vm, "CO", "80202");
+        vm.SelectedTabIndex = 4;
+
+        EarlierTaxRow denver = Assert.Single(vm.EarlierTaxRows, r => r.Code == "local:CO-DENVER");
+        Assert.True(denver.HasEmployerShare);
+        vm.EarlierPaidUpTo = new DateTimeOffset(new DateTime(2026, 6, 30));
+        denver.Withheld = "34.50";
+        denver.Employer = "24";
+        vm.SaveCommand.Execute(null);
+
+        UsTaxAmount saved = Company.Employees.Single().EarlierThisYear!.UsTaxes.Single(t => t.Code == "local:CO-DENVER");
+        Assert.Equal((34.50m, 24m), (saved.Withheld, saved.Employer));
+
+        Work(vm, "PA", "19103");
+        Assert.False(vm.EarlierTaxRows.Single(r => r.Code == "local:PA-510101").HasEmployerShare);
     }
 
     #endregion

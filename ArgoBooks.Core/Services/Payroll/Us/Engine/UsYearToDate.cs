@@ -88,8 +88,8 @@ public class UsYearToDate
             foreach (UsTaxAmount amount in earlier.UsTaxes)
             {
                 Add(wages, amount.Code, amount.TaxableWages);
-                Add(EmployerPays(amount.Code) ? employerTax : employeeTax, amount.Code, amount.Withheld);
-                Add(employerTax, amount.Code, amount.Employer);
+                Add(employeeTax, amount.Code, earlier.EmployeeShare(amount));
+                Add(employerTax, amount.Code, earlier.EmployerShare(amount));
             }
 
             // The form takes no bonus split, so its federal tax counts as withheld from regular wages.
@@ -113,10 +113,6 @@ public class UsYearToDate
             EmployerHsa = employerHsa,
         };
     }
-
-    /// <summary>The "Earlier this year" form takes one paid figure per tax, which for FUTA and state unemployment is the employer's.</summary>
-    internal static bool EmployerPays(string code) =>
-        code == UsTaxCodes.Futa || code.StartsWith("sui:", StringComparison.Ordinal);
 
     private static void Add<TKey>(Dictionary<TKey, decimal> into, TKey key, decimal amount) where TKey : notnull =>
         into[key] = into.GetValueOrDefault(key) + amount;

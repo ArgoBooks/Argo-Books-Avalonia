@@ -52,6 +52,21 @@ public class EarlierThisYear
     [JsonPropertyName("usQualifiedOvertime")]
     public decimal QualifiedOvertime { get; set; }
 
+    /// <summary>True when each state unemployment row keeps the employee's share in Withheld and the employer's in Employer, as the employee window saves them.</summary>
+    [JsonPropertyName("usSharesApart")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool UsSharesApart { get; set; }
+
+    /// <summary>What the employee paid of a row's tax.</summary>
+    public decimal EmployeeShare(UsTaxAmount amount) => EmployerPaysAll(amount) ? 0m : amount.Withheld;
+
+    /// <summary>What the employer paid of a row's tax.</summary>
+    public decimal EmployerShare(UsTaxAmount amount) => EmployerPaysAll(amount) ? amount.Withheld : amount.Employer;
+
+    // FUTA's one figure is the employer's, and so is a lone state unemployment figure in a file without UsSharesApart.
+    private bool EmployerPaysAll(UsTaxAmount amount) =>
+        amount.Code == "futa" || (!UsSharesApart && amount.Employer == 0m && amount.Code.StartsWith("sui:", StringComparison.Ordinal));
+
     /// <summary>A copy that shares nothing, so an undo snapshot cannot change when the form does.</summary>
     public EarlierThisYear Clone() => new()
     {
@@ -71,6 +86,7 @@ public class EarlierThisYear
         UsDeductions = UsDeductions.Select(d => new UsDeductionAmount { Kind = d.Kind, Amount = d.Amount }).ToList(),
         EmployerHsa = EmployerHsa,
         QualifiedOvertime = QualifiedOvertime,
+        UsSharesApart = UsSharesApart,
     };
 }
 
@@ -83,11 +99,11 @@ public class UsTaxAmount
     [JsonPropertyName("taxableWages")]
     public decimal TaxableWages { get; set; }
 
-    /// <summary>The employee's tax, except for FUTA and state unemployment, where it is the employer's.</summary>
+    /// <summary>The employee's share; <see cref="EarlierThisYear.EmployeeShare"/> says when it is the employer's instead, as for FUTA.</summary>
     [JsonPropertyName("withheld")]
     public decimal Withheld { get; set; }
 
-    /// <summary>The employer's share of a tax both sides pay, such as a state program.</summary>
+    /// <summary>The employer's share, such as a state program's or state unemployment's.</summary>
     [JsonPropertyName("employer")]
     public decimal Employer { get; set; }
 }

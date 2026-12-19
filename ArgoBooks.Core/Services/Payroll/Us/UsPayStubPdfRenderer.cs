@@ -71,7 +71,7 @@ public static class UsPayStubPdfRenderer
         UsPayLine us = line.Us ?? new UsPayLine();
         List<PayRunLine> ytdLines = YearToDateLines(data, run, line);
         EarlierThisYear? earlier = employee?.EarlierThisYear is { } entered && entered.Year == run.PayDate.Year ? entered : null;
-        decimal earlierTaxes = earlier?.UsTaxes.Sum(EmployeeShare) ?? 0m;
+        decimal earlierTaxes = earlier?.UsTaxes.Sum(earlier.EmployeeShare) ?? 0m;
         decimal earlierDeductions = earlier?.UsDeductions.Sum(d => d.Amount) ?? 0m;
         var stub = new Stub();
 
@@ -148,7 +148,7 @@ public static class UsPayStubPdfRenderer
         // Taxes
         var taxRows = us.Taxes
             .Select(t => (Tax: t, Ytd: ytdLines.Sum(l => (l.Us?.Taxes ?? []).Where(x => x.Code == t.Code).Sum(x => x.Employee))
-                + (earlier?.UsTaxes.Where(x => x.Code == t.Code).Sum(EmployeeShare) ?? 0m)))
+                + (earlier?.UsTaxes.Where(x => x.Code == t.Code).Sum(earlier.EmployeeShare) ?? 0m)))
             .Where(x => x.Tax.Employee != 0 || x.Ytd != 0)
             .Select(x => new Row(x.Tax.Name, Current: Money(x.Tax.Employee, symbol), Ytd: Money(x.Ytd, symbol))).ToList();
         taxRows.Add(new Row("Total taxes", Current: Money(us.Taxes.Sum(t => t.Employee), symbol),
@@ -172,9 +172,6 @@ public static class UsPayStubPdfRenderer
 
         return stub;
     }
-
-    // The earlier pay form keeps the employer's figure in the paid box for FUTA and state unemployment, so those took nothing from the employee.
-    private static decimal EmployeeShare(UsTaxAmount amount) => UsYearToDate.EmployerPays(amount.Code) ? 0m : amount.Withheld;
 
     // Approved, non-reversal runs of the pay date's year up to this run, plus this line itself.
     private static List<PayRunLine> YearToDateLines(CompanyData data, PayRun run, PayRunLine line)

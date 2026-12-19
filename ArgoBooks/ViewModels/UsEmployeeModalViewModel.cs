@@ -1848,7 +1848,8 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
                 wanted.Add(($"state:{home}", "{0} income tax".TranslateFormat(UsStates.Name(home)), false, false));
             }
 
-            wanted.Add(($"sui:{state}", "{0} unemployment tax".TranslateFormat(name), false, false));
+            bool employeeUnemployment = StateRates(state)?.Unemployment.EmployeeRate > 0m;
+            wanted.Add(($"sui:{state}", "{0} unemployment tax".TranslateFormat(name), !employeeUnemployment, employeeUnemployment));
 
             foreach (UsProgramRates program in StateRates(state)?.Programs ?? [])
             {
@@ -1865,7 +1866,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
 
         foreach (string id in SavedAreaIds(false).Concat(SavedAreaIds(true)).Distinct())
         {
-            wanted.Add(($"local:{id}", AreaName(id), false, false));
+            wanted.Add(($"local:{id}", AreaName(id), false, AreaHasEmployerShare(id)));
         }
 
         foreach ((string code, string name) in UnpickedLocals().Where(l => wanted.All(w => w.Code != l.Code)))
@@ -1883,9 +1884,12 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
             }
             else
             {
-                string paid = Fmt((employerOnly ? saved?.Employer : saved?.Withheld) ?? 0m);
-                string employer = hasEmployerShare ? Fmt(saved?.Employer ?? 0m) : string.Empty;
-                EarlierTaxRows.Add(new EarlierTaxRow(code, label, Fmt(saved?.TaxableWages ?? 0m), paid, employer, employerOnly, hasEmployerShare));
+                decimal paid = saved == null ? 0m
+                    : employerOnly ? _earlierSaved!.EmployerShare(saved)
+                    : hasEmployerShare ? _earlierSaved!.EmployeeShare(saved)
+                    : saved.Withheld;
+                string employer = hasEmployerShare ? Fmt(saved == null ? 0m : _earlierSaved!.EmployerShare(saved)) : string.Empty;
+                EarlierTaxRows.Add(new EarlierTaxRow(code, label, Fmt(saved?.TaxableWages ?? 0m), Fmt(paid), employer, employerOnly, hasEmployerShare));
             }
         }
 
@@ -1902,6 +1906,11 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
             EarlierDeductionRows.Add(new EarlierDeductionRow(kind, label, amount));
         }
     }
+
+    // Denver's head tax and St. Louis's payroll expense tax also charge the employer, which the area's tables say.
+    private bool AreaHasEmployerShare(string id) =>
+        Edition?.Area(id)?.Parameters is { ValueKind: System.Text.Json.JsonValueKind.Object } parameters
+        && (parameters.TryGetProperty("employerAmount", out _) || parameters.TryGetProperty("payrollExpenseRate", out _));
 
     /// <summary>The local taxes a trial pay charges beyond the picked areas, such as Oregon's statewide transit tax, or none when the form can't be paid yet.</summary>
     private List<(string Code, string Name)> UnpickedLocals()
@@ -1999,6 +2008,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
                 .ToList(),
             EmployerHsa = ShowEarlierEmployerHsa ? Amount(EarlierEmployerHsa) : 0m,
             QualifiedOvertime = ShowEarlierQualifiedOvertime ? Amount(EarlierQualifiedOvertime) : 0m,
+            UsSharesApart = true,
         };
     }
 
