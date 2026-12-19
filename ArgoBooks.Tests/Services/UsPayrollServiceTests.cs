@@ -3,6 +3,8 @@ using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Models.Payroll.Us.Rates;
+using ArgoBooks.Core.Models.Telemetry;
+using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Payroll.Us;
 using ArgoBooks.Core.Services.Payroll.Us.Engine;
 using ArgoBooks.Core.Services.Payroll.Us.Rates;
@@ -498,6 +500,52 @@ public class UsPayrollServiceTests
         Assert.Equal(2, rates.Service.GetForDate(PayDate)?.Revision);
     }
 
+    [Fact]
+    public void ARunThatFailsOnBothCopiesLogsWhatWentWrongWithTheDownloadedOne()
+    {
+        using var rates = new CachedRevisionTwo();
+        var log = new RecordingErrorLogger();
+        var service = new UsPayrollService(new FailsOnRevision(1, 2), rates.Service, log);
+
+        Assert.Throws<InvalidOperationException>(() => service.CreateDraft(DataWithEmployee(Worker("TX")), PayDate, PayDate.AddDays(-13), PayDate));
+
+        Assert.Equal("Revision 2 could not be read.", Assert.Single(log.Errors).Message);
+    }
+
+    [Fact]
+    public void AnUnsupportedCheckThatFailsOnBothCopiesLogsWhatWentWrongWithTheDownloadedOne()
+    {
+        using var rates = new CachedRevisionTwo();
+        var log = new RecordingErrorLogger();
+
+        Assert.Throws<InvalidOperationException>(() => new UsPayrollService(new FailsOnRevision(1, 2), rates.Service, log).Unsupported(DataWithEmployee(Worker("TX")), PayDate));
+
+        Assert.Equal("Revision 2 could not be read.", Assert.Single(log.Errors).Message);
+    }
+
+    [Fact]
+    public void ARunThatWorksOnTheBuiltInCopyLogsNothing()
+    {
+        using var rates = new CachedRevisionTwo();
+        var log = new RecordingErrorLogger();
+
+        new UsPayrollService(new FailsOnRevision(2), rates.Service, log).CreateDraft(DataWithEmployee(Worker("TX")), PayDate, PayDate.AddDays(-13), PayDate);
+
+        Assert.Empty(log.Errors);
+    }
+
+    private sealed class RecordingErrorLogger : IErrorLogger
+    {
+        public List<Exception> Errors { get; } = [];
+        public void LogError(Exception exception, ErrorCategory category, string? context = null, string callerFile = "", int callerLine = 0, string callerMember = "") => Errors.Add(exception);
+        public void LogError(string message, ErrorCategory category, string? context = null, string? code = null, string callerFile = "", int callerLine = 0, string callerMember = "") { }
+        public void LogWarning(string message, string? context = null, ErrorCategory category = ErrorCategory.Unknown, string? code = null, string callerFile = "", int callerLine = 0, string callerMember = "") { }
+        public void LogInfo(string message) { }
+        public void LogDebug(string message) { }
+        public IReadOnlyList<ErrorLogEntry> GetRecentErrors(int count = 50) => [];
+        public event EventHandler<ErrorLogEntry>? ErrorLogged { add { } remove { } }
+    }
+
     /// <summary>The repo's 2026-07 edition built in at revision 1 and cached at revision 2.</summary>
     private sealed class CachedRevisionTwo : IDisposable
     {
@@ -524,7 +572,7 @@ public class UsPayrollServiceTests
     {
         public UsPayResult Calculate(UsPayInput input) =>
             revisions.Contains(input.Rates.Revision)
-                ? throw new InvalidOperationException("The figures could not be read.")
+                ? throw new InvalidOperationException($"Revision {input.Rates.Revision} could not be read.")
                 : new UsPayResult(input.Amounts.BasePay, [], [], 0m, input.Amounts.BasePay, 0m, 0m);
     }
 

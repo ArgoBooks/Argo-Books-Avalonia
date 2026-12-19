@@ -56,7 +56,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
     {
         _payroll = new PayrollService(_rates);
         _usRates = usRates ?? UsPayrollRateService.Shared;
-        _usPayroll = new UsPayrollService(usCalculator, _usRates);
+        _usPayroll = new UsPayrollService(usCalculator, _usRates, App.ErrorLogger);
     }
 
     /// <summary>True for a US company, whose run has its own columns, review rows and totals, and its own rate editions.</summary>

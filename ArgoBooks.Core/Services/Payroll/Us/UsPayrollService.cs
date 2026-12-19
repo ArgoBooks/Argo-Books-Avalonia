@@ -3,6 +3,7 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Models.Payroll.Us.Rates;
+using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.Mileage;
 using ArgoBooks.Core.Services.Payroll.Us.Engine;
@@ -11,7 +12,7 @@ using ArgoBooks.Core.Services.Payroll.Us.Rates;
 namespace ArgoBooks.Core.Services.Payroll.Us;
 
 /// <summary>Puts a US pay run together on the edition covering its pay date, and records or voids it like the Canadian one.</summary>
-public class UsPayrollService(IUsPayrollCalculator? calculator = null, UsPayrollRateService? rates = null)
+public class UsPayrollService(IUsPayrollCalculator? calculator = null, UsPayrollRateService? rates = null, IErrorLogger? errorLogger = null)
 {
     private const decimal OvertimeMultiplier = 1.5m;
 
@@ -79,7 +80,7 @@ public class UsPayrollService(IUsPayrollCalculator? calculator = null, UsPayroll
             if (Rates.GetEmbedded(table.EditionId) is not { } embedded || ReferenceEquals(embedded, table))
                 throw;
 
-            List<string> unsupported = Unsupported(data, payDate, only, embedded);
+            List<string> unsupported = OnBuiltInCopy(ex, () => Unsupported(data, payDate, only, embedded));
             Rates.FallBackToEmbedded(table);
             return unsupported;
         }
@@ -118,8 +119,22 @@ public class UsPayrollService(IUsPayrollCalculator? calculator = null, UsPayroll
             if (Rates.GetEmbedded(table.EditionId) is not { } embedded || ReferenceEquals(embedded, table))
                 throw;
 
-            Recalculate(data, run, embedded);
+            OnBuiltInCopy(ex, () => { Recalculate(data, run, embedded); return run; });
             Rates.FallBackToEmbedded(table);
+        }
+    }
+
+    // The screen shows the built-in copy's error, so the error from the downloaded copy, which stays in use, is logged before it is lost.
+    private T OnBuiltInCopy<T>(Exception downloadedCopyError, Func<T> retry)
+    {
+        try
+        {
+            return retry();
+        }
+        catch
+        {
+            errorLogger?.LogError(downloadedCopyError, ErrorCategory.Validation, "Payroll.UsEditionFailedOnBothCopies");
+            throw;
         }
     }
 
