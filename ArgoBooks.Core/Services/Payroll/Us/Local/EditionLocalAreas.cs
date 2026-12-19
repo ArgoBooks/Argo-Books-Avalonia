@@ -60,6 +60,22 @@ public class EditionLocalAreas(UsPayrollRateService rates, DateTime? asOf = null
         return area == null ? null : ToArea(table!, area);
     }
 
+    public IReadOnlyList<UsLocalArea> ForState(string state)
+    {
+        UsPayrollRateTable? table = Edition;
+        string code = (state ?? string.Empty).Trim();
+        if (table == null || code.Length == 0)
+        {
+            return [];
+        }
+
+        return table.LocalAreas
+            .Where(a => !a.Retired && string.Equals(a.State, code, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase)
+            .Select(a => ToArea(table, a))
+            .ToList();
+    }
+
     public bool StateHasLocalTax(string state) =>
         !string.IsNullOrWhiteSpace(state)
         && Edition?.LocalAreas.Any(a => !a.Retired && string.Equals(a.State, state.Trim(), StringComparison.OrdinalIgnoreCase)) == true;

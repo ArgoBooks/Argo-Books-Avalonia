@@ -10,5 +10,8 @@ public interface IUsLocalAreaSource
 
     UsLocalArea? Find(string id);
 
+    /// <summary>Every current area in the state, by name, for the ones a ZIP code or address can't find.</summary>
+    IReadOnlyList<UsLocalArea> ForState(string state);
+
     bool StateHasLocalTax(string state);
 }

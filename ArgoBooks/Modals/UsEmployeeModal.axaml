@@ -191,6 +191,12 @@
                                             <TextBlock Text="{Binding WorkAreasNote}" FontSize="12" TextWrapping="Wrap"
                                                        Foreground="{DynamicResource TextTertiaryBrush}"
                                                        IsVisible="{Binding WorkAreasNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                            <controls:SearchableDropdown ItemsSource="{Binding WorkStateAreas}"
+                                                                         SelectedItem="{Binding SelectedWorkStateArea}"
+                                                                         SearchText="{Binding WorkStateAreaSearch, Mode=TwoWay}"
+                                                                         DisplayMemberPath="Text"
+                                                                         Placeholder="{loc:Loc 'Or search every area in the state'}"
+                                                                         IsVisible="{Binding HasWorkStateAreas}" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2" Spacing="4" MaxWidth="200" VerticalAlignment="Top">
                                             <Button Classes="secondary-button" Content="{loc:Loc 'Find from address'}"
@@ -227,6 +233,12 @@
                                             <TextBlock Text="{Binding HomeAreasNote}" FontSize="12" TextWrapping="Wrap"
                                                        Foreground="{DynamicResource TextTertiaryBrush}"
                                                        IsVisible="{Binding HomeAreasNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                            <controls:SearchableDropdown ItemsSource="{Binding HomeStateAreas}"
+                                                                         SelectedItem="{Binding SelectedHomeStateArea}"
+                                                                         SearchText="{Binding HomeStateAreaSearch, Mode=TwoWay}"
+                                                                         DisplayMemberPath="Text"
+                                                                         Placeholder="{loc:Loc 'Or search every area in the state'}"
+                                                                         IsVisible="{Binding HasHomeStateAreas}" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2" Spacing="4" MaxWidth="200" VerticalAlignment="Top">
                                             <Button Classes="secondary-button" Content="{loc:Loc 'Find from address'}"

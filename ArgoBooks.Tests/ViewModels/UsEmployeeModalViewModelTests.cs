@@ -393,6 +393,96 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
 
     #endregion
 
+    #region Full list
+
+    /// <summary>
+    /// The test edition with a made-up Ohio JEDD no ZIP code or Census key reaches, as the 2026-07 edition's 153 JEDDs are,
+    /// a retired area, and an area the state's own rules apply without a pick, like Oregon's statewide transit tax.
+    /// </summary>
+    private static UsPayrollRateTable WithJedd()
+    {
+        UsPayrollRateTable edition = Edition();
+        edition.LocalAreas.Add(new UsLocalAreaRates
+        {
+            Id = "OH-9001", State = "OH", Name = "Akron-Bath-Copley JEDD", Kind = "jedd", ResidentRate = 0.0225m, NonresidentRate = 0.0225m,
+            CollectorId = "OH-RITA",
+        });
+        edition.LocalAreas.Add(new UsLocalAreaRates { Id = "OH-0100", State = "OH", Name = "Ada", ResidentRate = 0.01m, Retired = true });
+        edition.LocalAreas.Add(new UsLocalAreaRates { Id = "OH-STATE", State = "OH", Name = "Anywhere", Kind = "statewide", ResidentRate = 0.01m });
+        return edition;
+    }
+
+    [Fact]
+    public void TheFullListOffersEveryAreaInTheStateByName()
+    {
+        var vm = Opened(WithJedd());
+        Work(vm, "OH", "43215");
+
+        Assert.Equal(["OH-9001", "OH-18000", "OH-22694", "OH-SD-2502"], vm.WorkStateAreas.Select(a => a.Area.Id).ToList());
+        Assert.Equal("Akron-Bath-Copley JEDD (2.25%)", vm.WorkStateAreas[0].Text);
+        Assert.True(vm.HasWorkStateAreas);
+
+        Work(vm, "TX", "75201");
+        Assert.Empty(vm.WorkStateAreas);
+        Assert.False(vm.HasWorkStateAreas);
+    }
+
+    [Fact]
+    public void AnAreaPickedFromTheFullListIsTickedBesideTheZipsAndSaved()
+    {
+        var vm = Opened(WithJedd());
+        Work(vm, "OH", "43215");
+        Assert.Equal(["OH-18000"], Ticked(vm.WorkAreaChoices));
+
+        vm.SelectedWorkStateArea = vm.WorkStateAreas.Single(a => a.Area.Id == "OH-9001");
+
+        Assert.Equal(["OH-18000", "OH-9001"], Ticked(vm.WorkAreaChoices));
+        Assert.True(vm.ShowWorkAreaList);
+        vm.SaveCommand.Execute(null);
+        Employee saved = Company.Employees.Single();
+        Assert.Equal(["OH-18000", "OH-9001"], saved.Us!.WorkLocalAreaIds);
+
+        vm.OpenEdit(saved);
+        Assert.Equal(["OH-18000", "OH-9001"], Ticked(vm.WorkAreaChoices));
+    }
+
+    [Fact]
+    public void PickingFromTheFullListReplacesAChangedArea()
+    {
+        var vm = Opened(WithJedd());
+        Work(vm, "OH", "43215");
+        vm.SaveCommand.Execute(null);
+        Employee saved = Company.Employees.Single();
+        saved.Us!.WorkLocalAreaIds = ["OH-GONE"];
+        vm.OpenEdit(saved);
+
+        vm.SelectedWorkStateArea = vm.WorkStateAreas.Single(a => a.Area.Id == "OH-9001");
+
+        Assert.Equal(["OH-9001"], Ticked(vm.WorkAreaChoices));
+        Assert.Contains(vm.WorkAreaChoices, c => c.IsChanged && !c.IsSelected);
+        vm.SaveCommand.Execute(null);
+        Assert.Equal(["OH-9001"], saved.Us.WorkLocalAreaIds);
+    }
+
+    [Fact]
+    public void TheHomeSideHasItsOwnFullList()
+    {
+        var vm = Opened(WithJedd());
+        Work(vm, "OH", "43215");
+        vm.HomeState = "PA";
+
+        UsLocalAreaOption philadelphia = Assert.Single(vm.HomeStateAreas);
+        vm.SelectedHomeStateArea = philadelphia;
+
+        Assert.Equal(["PA-510101"], Ticked(vm.HomeAreaChoices));
+        Assert.Equal(["OH-18000"], Ticked(vm.WorkAreaChoices));
+
+        vm.HomeCountry = "Canada";
+        Assert.Empty(vm.HomeStateAreas);
+    }
+
+    #endregion
+
     #region Find from address
 
     /// <summary>The test edition, with the recorded Dublin City School District GEOID mapped to its made-up Dublin City SD area.</summary>

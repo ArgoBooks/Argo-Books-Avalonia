@@ -17,6 +17,7 @@ using ArgoBooks.Core.Services.Payroll.Us.States;
 using ArgoBooks.Data;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -35,7 +36,7 @@ public partial class UsLocalAreaChoice : ObservableObject
         IsChanged = isChanged;
         IsSelected = isSelected;
         _picked = picked;
-        Text = isChanged || string.IsNullOrWhiteSpace(area.RateText) ? area.Name : $"{area.Name} ({area.RateText})";
+        Text = isChanged ? area.Name : Describe(area);
         ChangedNote = isChanged ? "This tax area ended or changed. Pick their local tax again.".Translate() : string.Empty;
     }
 
@@ -52,6 +53,17 @@ public partial class UsLocalAreaChoice : ObservableObject
     private bool _isSelected;
 
     partial void OnIsSelectedChanged(bool value) => _picked?.Invoke(this);
+
+    internal static string Describe(UsLocalArea area) =>
+        string.IsNullOrWhiteSpace(area.RateText) ? area.Name : $"{area.Name} ({area.RateText})";
+}
+
+/// <summary>One area in a state's full list, named the way the tick boxes name it.</summary>
+public sealed class UsLocalAreaOption(UsLocalArea area)
+{
+    public UsLocalArea Area { get; } = area;
+
+    public string Text { get; } = UsLocalAreaChoice.Describe(area);
 }
 
 /// <summary>One box of a state or local withholding certificate, drawn from a field its tax class declares.</summary>
@@ -599,8 +611,36 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     [ObservableProperty]
     private string _homeAreasNote = string.Empty;
 
-    private const string SeveralAreasNote =
-        "This ZIP code covers more than one tax area. Pick theirs, or find it from the address.";
+    /// <summary>Every area in the work state, for the ones a ZIP code or address can't find.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasWorkStateAreas))]
+    private IReadOnlyList<UsLocalAreaOption> _workStateAreas = [];
+
+    [ObservableProperty]
+    private UsLocalAreaOption? _selectedWorkStateArea;
+
+    [ObservableProperty]
+    private string? _workStateAreaSearch;
+
+    public bool HasWorkStateAreas => WorkStateAreas.Count > 0;
+
+    /// <summary>Every area in the home state, for the ones a ZIP code or address can't find.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasHomeStateAreas))]
+    private IReadOnlyList<UsLocalAreaOption> _homeStateAreas = [];
+
+    [ObservableProperty]
+    private UsLocalAreaOption? _selectedHomeStateArea;
+
+    [ObservableProperty]
+    private string? _homeStateAreaSearch;
+
+    public bool HasHomeStateAreas => HomeStateAreas.Count > 0;
+
+    // The state each full list was built for, as a state's list can run to thousands of areas.
+    private string? _workListState;
+    private string? _homeListState;
+
 
     partial void OnWorkZipChanged(string value) => RefreshAreas(false);
 
@@ -707,13 +747,85 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         }
 
         string note = found.Count > 1
-            ? SeveralAreasNote.Translate()
+            ? "This ZIP code covers more than one tax area. Pick theirs, or find it from the address.".Translate()
             : choices.Count == 0 && SideHasLocalTax(home)
-                ? "No local tax found for this ZIP code.".Translate()
+                ? NoAreasNote
                 : string.Empty;
         ShowAreas(home, note);
+        RefreshStateAreas(home, usAddress ? state : string.Empty);
         RefreshEarlierRows();
         RefreshLocalForms();
+    }
+
+    private static string NoAreasNote => "No local tax found for this ZIP code.".Translate();
+
+    private void RefreshStateAreas(bool home, string state)
+    {
+        if (state == (home ? _homeListState : _workListState))
+        {
+            return;
+        }
+
+        // Areas the state's own rules apply without a pick, such as Oregon's statewide transit tax and Maryland's fallback rates, stay off the list.
+        List<UsLocalAreaOption> options = state.Length == 0
+            ? []
+            : _areas.ForState(state)
+                .Where(a => a.Kind is not ("statewide" or "default" or "special"))
+                .Select(a => new UsLocalAreaOption(a))
+                .ToList();
+
+        if (home)
+        {
+            _homeListState = state;
+            HomeStateAreas = options;
+        }
+        else
+        {
+            _workListState = state;
+            WorkStateAreas = options;
+        }
+    }
+
+    partial void OnSelectedWorkStateAreaChanged(UsLocalAreaOption? value) => PickFromList(false, value);
+
+    partial void OnSelectedHomeStateAreaChanged(UsLocalAreaOption? value) => PickFromList(true, value);
+
+    /// <summary>Ticks an area picked from the state's full list, beside any the ZIP code or address found.</summary>
+    private void PickFromList(bool home, UsLocalAreaOption? option)
+    {
+        if (option == null)
+        {
+            return;
+        }
+
+        ObservableCollection<UsLocalAreaChoice> choices = home ? HomeAreaChoices : WorkAreaChoices;
+        UsLocalAreaChoice? listed = choices.FirstOrDefault(c => !c.IsChanged && SameId(c.Area.Id, option.Area.Id));
+        if (listed == null)
+        {
+            listed = new UsLocalAreaChoice(option.Area, false, c => OnAreaPicked(home, c));
+            choices.Add(listed);
+        }
+
+        listed.IsSelected = true;
+        string note = home ? HomeAreasNote : WorkAreasNote;
+        ShowAreas(home, note == NoAreasNote ? string.Empty : note);
+
+        // The dropdown writes the picked name back into its box after this runs, so the box is cleared once it has finished.
+        Dispatcher.UIThread.Post(() => ClearListPick(home));
+    }
+
+    private void ClearListPick(bool home)
+    {
+        if (home)
+        {
+            HomeStateAreaSearch = null;
+            SelectedHomeStateArea = null;
+        }
+        else
+        {
+            WorkStateAreaSearch = null;
+            SelectedWorkStateArea = null;
+        }
     }
 
     private bool SideHasLocalTax(bool home)
@@ -935,6 +1047,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         _openCount++;
         _formDate = NextPayDate(e);
         _areas = _givenAreas ?? new EditionLocalAreas(_rates, _formDate);
+        _workListState = _homeListState = null;
         _homeSection = null;
         _localSections.Clear();
         LocalForms.Clear();
