@@ -669,7 +669,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
             // run and saying so beats taking the window down with the draft half built.
             App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.UI, "Payroll.BuildDraft");
             _draft = null;
-            BlockingError = $"This pay run could not be calculated: {ex.Message}";
+            BlockingError = IsUnitedStates ? UsTablesFault() : $"This pay run could not be calculated: {ex.Message}";
             return false;
         }
 
@@ -879,9 +879,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
             {
                 // A fault in the rate data is refused like a rule the app can't work out yet, so the window stays usable.
                 App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.UI, "Payroll.UsRecalculate");
-                return RefuseAmounts(
-                    "US payroll couldn't work out this pay run because of a problem in the payroll tables. Check back after the rates are updated."
-                        .Translate());
+                return RefuseAmounts(UsTablesFault());
             }
         }
         else
@@ -898,6 +896,10 @@ public partial class PayRunModalsViewModel : ViewModelBase
 
         return true;
     }
+
+    // The owner can't act on an exception's own text, so a US run's fault is put as what they can do about it.
+    private static string UsTablesFault() =>
+        "US payroll couldn't work out this pay run because of a problem in the payroll tables. Check back after the rates are updated.".Translate();
 
     // The draft is left half worked out, so its figures are blanked rather than shown as if they were right.
     private bool RefuseAmounts(string message)
