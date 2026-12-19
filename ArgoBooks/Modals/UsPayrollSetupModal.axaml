@@ -117,7 +117,9 @@
                                                                             <TextBlock Text="{Binding Name}" FontSize="12" TextWrapping="Wrap"
                                                                                        Foreground="{DynamicResource TextSecondaryBrush}" />
                                                                             <TextBox Text="{Binding Rate, Mode=TwoWay}" Classes="form-input"
-                                                                                     PlaceholderText="{loc:Loc 'Your employer rate %'}" MaxLength="8" />
+                                                                                     PlaceholderText="{Binding RatePlaceholder}" MaxLength="8" />
+                                                                            <TextBlock Text="{Binding RateNote}" IsVisible="{Binding HasRateNote}" FontSize="12"
+                                                                                       TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
                                                                         </StackPanel>
                                                                     </Grid>
                                                                 </DataTemplate>

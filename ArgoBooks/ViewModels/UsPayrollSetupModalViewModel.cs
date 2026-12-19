@@ -36,6 +36,13 @@ public partial class UsProgramSetupRow : ObservableObject
                        && !(program.EmployerExemptUnder is { } exemptUnder && companyEmployees < exemptUnder);
         ShareLabel = "{0}, part employees pay %".TranslateFormat(program.Name);
         SharePlaceholder = "Up to {0}%".TranslateFormat((MaxShare * 100m).ToString("0.##", CultureInfo.CurrentCulture));
+
+        // With a chosen split the state's rate is the whole contribution, such as Delaware's 0.8%, and employees' part comes out of it.
+        bool wholeContribution = ShowRate && ShowShare;
+        RatePlaceholder = wholeContribution ? "Total contribution rate %".Translate() : "Your employer rate %".Translate();
+        RateNote = wholeContribution
+            ? "The whole contribution. Employees can pay up to {0}% of it.".TranslateFormat((MaxShare * 100m).ToString("0.##", CultureInfo.CurrentCulture))
+            : string.Empty;
         _amount = saved != null && saved.ProgramAmounts.TryGetValue(program.Code, out decimal amount)
             ? amount.ToString("0.00", CultureInfo.InvariantCulture)
             : string.Empty;
@@ -64,6 +71,13 @@ public partial class UsProgramSetupRow : ObservableObject
     public decimal MaxShare { get; }
 
     public string ShareLabel { get; }
+
+    public string RatePlaceholder { get; }
+
+    /// <summary>What the rate covers when employees pay part of it, or empty when the employer pays it alone.</summary>
+    public string RateNote { get; }
+
+    public bool HasRateNote => RateNote.Length > 0;
 
     public string SharePlaceholder { get; }
 
