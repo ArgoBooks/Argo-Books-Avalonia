@@ -198,6 +198,7 @@ public class UsProgramRates
 
     // The largest part of the cost, as a fraction, the employer may take from employees' wages when the owner chooses the split in the setup row's ProgramEmployeeShares; null when the split is fixed.
     [JsonPropertyName("employeeMaxShare")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public decimal? EmployeeMaxShare { get; set; }
 
     // True when a private plan sets the employee's share, so the owner types it per pay in the setup row's ProgramAmounts.
