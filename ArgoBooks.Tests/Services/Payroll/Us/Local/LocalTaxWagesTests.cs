@@ -87,6 +87,22 @@ public class LocalTaxWagesTests
     }
 
     [Theory]
+    [InlineData("2026-07", UsDeductionKind.Traditional401k)]
+    [InlineData("2027-01", UsDeductionKind.Traditional401k)]
+    [InlineData("2026-07", UsDeductionKind.SimpleIra)]
+    [InlineData("2027-01", UsDeductionKind.SimpleIra)]
+    public void DetroitIncomeTaxKeepsRetirementDeferralsInWages(string fileId, UsDeductionKind kind)
+    {
+        // MCL 141.604(2) counts all salaries and wages with no deferral exclusion (Form 5469: "All compensation"): resident 2.4% x 2,000 = 48.00.
+        var us = new UsEmployee { HomeLocalAreaIds = ["MI-DETROIT"], Deductions = [Percent(kind, 10m)] };
+
+        UsTaxLine line = Assert.Single(Pay(fileId, "MI", us, 2000m, new MiLocalTax()).Taxes, t => t.Code == "local:MI-DETROIT");
+
+        Assert.Equal(48.00m, line.Employee);
+        Assert.Equal(2000m, line.TaxableWages);
+    }
+
+    [Theory]
     [InlineData("2026-07")]
     [InlineData("2027-01")]
     public void OhioCityTaxUsesMedicareWagesAndTheSchoolDistrictUsesStateWages(string fileId)

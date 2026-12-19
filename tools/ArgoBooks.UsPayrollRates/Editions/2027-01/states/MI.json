@@ -23,6 +23,10 @@
   "programs": [],
   "reciprocity": ["IL", "IN", "KY", "MN", "OH", "WI"],
   "residentCredit": false,
+  "deductionTaxability": {
+    "Traditional401k": { "local": false },
+    "SimpleIra": { "local": false }
+  },
   "withholding": {
     "rate": 0.0425,
     "personalExemption": 5900,
