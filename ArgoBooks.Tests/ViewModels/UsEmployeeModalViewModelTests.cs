@@ -354,10 +354,7 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
         Assert.Equal(["OH-OLD-2"], saved.Us.WorkLocalAreaIds);
     }
 
-    /// <summary>
-    /// Both half-years over the test areas: Riverdale LSD (OH-3305 in the review, made up here) is in July 2026's
-    /// edition only, and January 2027's adds a made-up Columbus area for the same ZIP.
-    /// </summary>
+    /// <summary>Both half-years over the test areas, with a made-up Riverdale LSD in July 2026's edition only and a made-up Columbus area for its ZIP in January 2027's.</summary>
     private static UsPayrollRateService RiverdaleEndsWithTheYear()
     {
         UsPayrollRateTable july = UsTestPayroll.Edition("2026-07");
@@ -452,10 +449,7 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
 
     #region Full list
 
-    /// <summary>
-    /// The test edition with a made-up Ohio JEDD no ZIP code or Census key reaches, as the 2026-07 edition's 153 JEDDs are,
-    /// a retired area, and an area the state's own rules apply without a pick, like Oregon's statewide transit tax.
-    /// </summary>
+    /// <summary>The test edition with a made-up Ohio JEDD no ZIP code or Census key reaches, a retired area, and an area the state's rules apply without a pick.</summary>
     private static UsPayrollRateTable WithJedd()
     {
         UsPayrollRateTable edition = Edition();
