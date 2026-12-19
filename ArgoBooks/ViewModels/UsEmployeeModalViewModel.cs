@@ -437,6 +437,12 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     {
         get
         {
+            // Nothing reads the tables while their first read runs, so a binding on an opening window never waits on it.
+            if (IsLoadingRates)
+            {
+                return null;
+            }
+
             DateTime date = _formDate;
             IReadOnlyList<UsPayrollRateTable> all = _rates.GetAll();
             return _rates.GetForDate(date)
@@ -448,8 +454,13 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     /// <summary>The state's figures in the edition the form reads, or null when it has none.</summary>
     private UsStateRates? StateRates(string state)
     {
+        if (state.Length == 0)
+        {
+            return null;
+        }
+
         UsPayrollRateTable? edition = Edition;
-        return edition == null || state.Length == 0 ? null : edition.StateFor(state, Within(edition));
+        return edition == null ? null : edition.StateFor(state, Within(edition));
     }
 
     /// <summary>The form's date moved inside the edition, which is the nearest one when none covers the date.</summary>
@@ -1063,15 +1074,16 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
 
         // The first read checks any cached copies, which can take seconds, so the window opens at once and fills in after it.
         IsLoadingRates = true;
+        Task read = _rates.LoadAsync();
         IsOpen = true;
-        RatesLoaded = FillOnceReadAsync(request, fill);
+        RatesLoaded = FillOnceReadAsync(request, read, fill);
     }
 
-    private async Task FillOnceReadAsync(int request, Action fill)
+    private async Task FillOnceReadAsync(int request, Task read, Action fill)
     {
         try
         {
-            await _rates.LoadAsync();
+            await read;
         }
         catch (Exception ex)
         {

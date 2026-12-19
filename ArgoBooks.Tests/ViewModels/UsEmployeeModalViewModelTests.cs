@@ -103,6 +103,7 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
         using var gate = new ManualResetEventSlim(false);
         int testThread = Environment.CurrentManagedThreadId;
         int readOn = testThread;
+        bool read = false;
         var embedded = UsRateTestData.Embedded(Edition());
         var rates = new UsPayrollRateService(
             new UsCachePlatformService(Path.Combine(Path.GetTempPath(), "argo-us-none-" + Guid.NewGuid().ToString("N"))),
@@ -110,6 +111,7 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
             {
                 readOn = Environment.CurrentManagedThreadId;
                 gate.Wait(TimeSpan.FromSeconds(10));
+                read = true;
                 return embedded();
             });
         var employee = new Employee
@@ -123,8 +125,20 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
         var vm = new UsEmployeeModalViewModel(new EditionLocalAreas(rates, UsTestPayroll.AreasDate), rates, UsTestPayroll.AreasDate,
             new FakeStates(), new FakeLocals(), new UsCensusGeocoder(_census));
 
+        // The window's first binding pass reads its notes as it opens, which must not wait on the read.
+        bool readBeforeTheNotes = false;
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(vm.IsOpen))
+            {
+                _ = (vm.NewHireNote, vm.NewHireLink, vm.ShowHomeCertificate, vm.HomeCertificateText);
+                readBeforeTheNotes = read;
+            }
+        };
+
         vm.OpenEdit(employee);
 
+        Assert.False(readBeforeTheNotes);
         Assert.True(vm.IsOpen);
         Assert.True(vm.IsLoadingRates);
         Assert.Empty(vm.WorkAreaChoices);
