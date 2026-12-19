@@ -158,4 +158,50 @@ public class UsW2BoxesTests
         Assert.Empty(UsFormFigures.W2Corrections(data, Year, Efw2TestCompany.Rates));
         Assert.Empty(UsFormFigures.ChangedSinceFiled(data, filed, lines, Efw2TestCompany.Rates));
     }
+
+    [Fact]
+    public void MarylandCountyTaxIsInBox17WithTheStateTaxAndHasNoLocalRow()
+    {
+        // Maryland's Employer Withholding Guide 2026 asks for state and local tax as one amount in box 17, with box 18 left blank.
+        var data = OneRun(
+            Withheld("state:MD", 40m),
+            Withheld("local:MD-03", 32m, name: "Baltimore County"));
+
+        var w2 = W2Of(data);
+
+        var maryland = Assert.Single(w2.States);
+        Assert.Equal(("MD", 1_000m, 72m), (maryland.State, maryland.Wages, maryland.Tax));
+        Assert.Empty(w2.Locals);
+        Assert.DoesNotContain(UsFormFigures.W2Lines([w2]), l => UsFormFigures.BoxOf(l) is ['1', '8' or '9', ' ', ..]);
+        Assert.StartsWith("%PDF", Encoding.ASCII.GetString(W2PdfRenderer.Render(data, [w2]), 0, 4));
+    }
+
+    [Fact]
+    public void OregonsStatewideTransitTaxIsInBox14AsOrsttWh()
+    {
+        // OAR 150-316-0359 names box 14 and the label "ORSTT W/H"; the 2025 Form OR-STI instructions read it from box 14.
+        var data = OneRun(
+            Withheld("state:OR", 60m),
+            Withheld("local:OR-STT", 1m, name: "Oregon Statewide Transit Tax"));
+
+        var w2 = W2Of(data);
+
+        Assert.Equal([("ORSTT W/H", 1m)], w2.Box14);
+        Assert.Empty(w2.Locals);
+        Assert.Equal(60m, Assert.Single(w2.States).Tax);
+    }
+
+    [Fact]
+    public void IndianaCountyTaxStaysOnALocalRowUnderIndiana()
+    {
+        var data = OneRun(
+            Withheld("state:IN", 30m),
+            Withheld("local:IN-49", 20.20m, name: "Marion County"));
+
+        var w2 = W2Of(data);
+
+        Assert.Equal(30m, Assert.Single(w2.States).Tax);
+        var county = Assert.Single(w2.Locals);
+        Assert.Equal(("Marion County", 20.20m, "IN"), (county.Name, county.Tax, county.State));
+    }
 }

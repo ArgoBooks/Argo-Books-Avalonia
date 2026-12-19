@@ -13,8 +13,8 @@ namespace ArgoBooks.Core.Services.Payroll.Us;
 /// <summary>One state's figures in W-2 boxes 15 to 17.</summary>
 public sealed record UsW2State(string State, string EmployerStateId, decimal Wages, decimal Tax);
 
-/// <summary>One locality's figures in W-2 boxes 18 to 20, kept apart by the area's code since two areas can share a name.</summary>
-public sealed record UsW2Local(string Name, decimal Wages, decimal Tax, string AreaId = "");
+/// <summary>One locality's figures in W-2 boxes 18 to 20, kept apart by the area's code since two areas can share a name, and printed beside its state.</summary>
+public sealed record UsW2Local(string Name, decimal Wages, decimal Tax, string AreaId = "", string State = "");
 
 /// <summary>One employee's W-2 for a year.</summary>
 public sealed record UsW2(
@@ -65,6 +65,10 @@ public static class UsFormFigures
     private const string ScheduleBDate = "yyyy-MM-dd";
     private const string Form945APrefix = "945-A ";
     private const string WagesSuffix = " wages";
+    private const string OregonTransitArea = "OR-STT";
+
+    /// <summary>Where a local tax goes on the W-2: its own locality row, the state's box 17, or box 14.</summary>
+    private enum W2Place { Local, StateTax, Box14 }
 
     /// <summary>Pay counted on a form: one pay run line, or an employee's "Earlier this year" amounts.</summary>
     private sealed record Piece(
@@ -130,24 +134,31 @@ public static class UsFormFigures
                 ("W", Deducted(UsDeductionKind.Hsa) + pieces.Sum(p => p.EmployerHsa)),
             ];
 
+            var localTaxes = taxes
+                .Where(t => t.Code.StartsWith(LocalPrefix, StringComparison.Ordinal))
+                .ToLookup(t => LocalPlace(t.Code[LocalPrefix.Length..]));
+
             var states = taxes
                 .Where(t => t.Code.StartsWith(StatePrefix, StringComparison.Ordinal))
-                .GroupBy(t => t.Code[StatePrefix.Length..])
+                .Concat(localTaxes[W2Place.StateTax])
+                .GroupBy(t => t.Code.StartsWith(StatePrefix, StringComparison.Ordinal)
+                    ? t.Code[StatePrefix.Length..]
+                    : AreaState(t.Code[LocalPrefix.Length..]))
                 .OrderBy(g => g.Key, StringComparer.Ordinal)
-                .Select(g => new UsW2State(g.Key, StateAccount(setup, g.Key), g.Sum(t => t.TaxableWages), g.Sum(t => t.Employee)))
+                .Select(g => new UsW2State(g.Key, StateAccount(setup, g.Key), StateWages(g), g.Sum(t => t.Employee)))
                 .ToList();
 
-            var locals = taxes
-                .Where(t => t.Code.StartsWith(LocalPrefix, StringComparison.Ordinal))
-                .GroupBy(t => t.Code)
-                .Select(g => new UsW2Local(AreaName(g.Key, g, areas), g.Sum(t => t.TaxableWages), g.Sum(t => t.Employee),
-                    g.Key[LocalPrefix.Length..]))
+            var locals = localTaxes[W2Place.Local]
+                .GroupBy(t => t.Code[LocalPrefix.Length..])
+                .Select(g => new UsW2Local(AreaName(LocalPrefix + g.Key, g, areas), g.Sum(t => t.TaxableWages), g.Sum(t => t.Employee),
+                    g.Key, AreaState(g.Key)))
                 .OrderBy(l => l.Name, StringComparer.Ordinal)
                 .ThenBy(l => l.AreaId, StringComparer.Ordinal)
                 .ToList();
 
             var box14 = taxes
                 .Where(t => t.Code.StartsWith(UnemploymentPrefix, StringComparison.Ordinal) || t.Code.StartsWith(ProgramPrefix, StringComparison.Ordinal))
+                .Concat(localTaxes[W2Place.Box14])
                 .GroupBy(t => Box14Label(t.Code))
                 .Select(g => (Label: g.Key, Amount: g.Sum(t => t.Employee)))
                 .Where(b => b.Amount != 0m)
@@ -398,7 +409,7 @@ public static class UsFormFigures
             .ToList();
 
         var locals = Named("18 ").Union(Named("19 "))
-            .Select(areaId => new UsW2Local(localName(areaId), Box($"18 {areaId}"), Box($"19 {areaId}"), areaId))
+            .Select(areaId => new UsW2Local(localName(areaId), Box($"18 {areaId}"), Box($"19 {areaId}"), areaId, AreaState(areaId)))
             .OrderBy(l => l.Name, StringComparer.Ordinal)
             .ThenBy(l => l.AreaId, StringComparer.Ordinal)
             .ToList();
@@ -430,9 +441,27 @@ public static class UsFormFigures
 
     private static string LocalKey(UsW2Local local) => local.AreaId.Length > 0 ? local.AreaId : local.Name;
 
+    // Maryland's Employer Withholding Guide asks for county tax in box 17 with the state's, and OAR 150-316-0359 asks for Oregon's statewide transit tax in box 14.
+    private static W2Place LocalPlace(string areaId) => areaId == OregonTransitArea ? W2Place.Box14
+        : AreaState(areaId) == "MD" ? W2Place.StateTax
+        : W2Place.Local;
+
+    // Every area id starts with its state's code and a dash, such as MD-03 or OH-18000.
+    private static string AreaState(string areaId) => areaId.IndexOf('-') == 2 ? areaId[..2] : string.Empty;
+
+    // A county added to box 17 has the same wages as its state's box 16, so its wages count only when the state has no line of its own.
+    private static decimal StateWages(IEnumerable<UsTaxLine> lines)
+    {
+        var own = lines.Where(t => t.Code.StartsWith(StatePrefix, StringComparison.Ordinal)).ToList();
+        return own.Count > 0 ? own.Sum(t => t.TaxableWages) : lines.Sum(t => t.TaxableWages);
+    }
+
     /// <summary>The box 14a label for a state tax withheld from pay, using the label a state names where its guidance gives one.</summary>
     private static string Box14Label(string code)
     {
+        if (code == LocalPrefix + OregonTransitArea)
+            return "ORSTT W/H";
+
         if (code.StartsWith(UnemploymentPrefix, StringComparison.Ordinal))
         {
             var state = code[UnemploymentPrefix.Length..];
