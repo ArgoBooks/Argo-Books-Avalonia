@@ -49,6 +49,16 @@ public class UsReciprocityTests
     }
 
     [Fact]
+    public void ADistrictD4DomicileAnswerMakesVirginiaWithholdInstead()
+    {
+        // Virginia as below: 85.73; the District can't tax a nonresident, and its D-4 line 5 is the employee's claim.
+        UsPayResult result = Pay("DC", "VA", WithForm(("domicileElsewhere", "true")));
+
+        Assert.Null(State(result, "DC"));
+        Assert.Equal(85.73m, State(result, "VA"));
+    }
+
+    [Fact]
     public void AMarylandLine4ClaimMakesVirginiaWithholdInstead()
     {
         // Virginia: 52,000 - 8,750 = 43,250; 720 + 5.75% x 26,250 = 2,229.375, rounded to 2,229 / 26 = 85.73.

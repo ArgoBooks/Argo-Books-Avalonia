@@ -27,6 +27,9 @@ public sealed class DcWithholding : IUsStateWithholding
         new UsStateFormField(DomicileKey, "Domicile is a state other than DC", UsStateFormFieldKind.Toggle, Help: "D-4 line 5"),
     ];
 
+    // The District can't tax a nonresident, so the domicile answer is the claim a Maryland or Virginia certificate would make.
+    public bool ClaimsReciprocity(UsStateForm form) => form.Toggle(DomicileKey);
+
     public decimal Withhold(UsStateWithholdingInput input)
     {
         // FR-230 withholds only from employees who live or are domiciled in DC.
