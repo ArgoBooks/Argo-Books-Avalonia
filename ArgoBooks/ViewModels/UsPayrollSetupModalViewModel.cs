@@ -15,20 +15,33 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace ArgoBooks.ViewModels;
 
-/// <summary>One state program's box on the Payroll setup window: the employee's amount each pay when a private plan sets it, or the employer rate the state assigned.</summary>
+/// <summary>One state program's boxes on the Payroll setup window: the employee's amount each pay when a private plan sets it, the employer rate the state assigned, or the part of the cost employees pay when the owner chooses it.</summary>
 public partial class UsProgramSetupRow : ObservableObject
 {
-    public UsProgramSetupRow(UsProgramRates program, UsStateAccount? saved)
+    private readonly Action? _changed;
+
+    public UsProgramSetupRow(UsProgramRates program, UsStateAccount? saved, Action? changed = null)
     {
+        _changed = changed;
         Code = program.Code;
         Name = program.Name;
         ShowAmount = program.OwnerTyped;
         ShowRate = program.EmployerRateByCompany;
+        ShowShare = program.EmployeeMaxShare != null && !program.OwnerTyped;
+        MaxShare = program.EmployeeMaxShare ?? 0m;
+
+        // A rate the state sets for each company and the edition leaves at zero, such as Massachusetts' EMAC, has no safe default.
+        RateRequired = program.EmployerRateByCompany && program.EmployerRate == 0m;
+        ShareLabel = "{0}, part employees pay %".TranslateFormat(program.Name);
+        SharePlaceholder = "Up to {0}%".TranslateFormat((MaxShare * 100m).ToString("0.##", CultureInfo.CurrentCulture));
         _amount = saved != null && saved.ProgramAmounts.TryGetValue(program.Code, out decimal amount)
             ? amount.ToString("0.00", CultureInfo.InvariantCulture)
             : string.Empty;
         _rate = saved != null && saved.ProgramEmployerRates.TryGetValue(program.Code, out decimal rate)
             ? (rate * 100m).ToString("0.####", CultureInfo.InvariantCulture)
+            : string.Empty;
+        _share = saved != null && saved.ProgramEmployeeShares.TryGetValue(program.Code, out decimal share)
+            ? (share * 100m).ToString("0.####", CultureInfo.InvariantCulture)
             : string.Empty;
     }
 
@@ -40,12 +53,30 @@ public partial class UsProgramSetupRow : ObservableObject
 
     public bool ShowRate { get; }
 
+    public bool ShowShare { get; }
+
+    /// <summary>True when a pay run can't start until the owner types the rate, even as 0.</summary>
+    public bool RateRequired { get; }
+
+    /// <summary>The largest part of the cost employees may pay, as a fraction.</summary>
+    public decimal MaxShare { get; }
+
+    public string ShareLabel { get; }
+
+    public string SharePlaceholder { get; }
+
     [ObservableProperty]
     private string _amount;
 
     /// <summary>The rate as a percent, such as 0.5.</summary>
     [ObservableProperty]
     private string _rate;
+
+    /// <summary>The part of the cost employees pay, as a percent of it, such as 25.</summary>
+    [ObservableProperty]
+    private string _share;
+
+    partial void OnRateChanged(string value) => _changed?.Invoke();
 
     /// <summary>The amount, or null when empty; false when the text is not an amount of 0 or more.</summary>
     public bool TryGetAmount(out decimal? amount)
@@ -77,6 +108,13 @@ public partial class UsProgramSetupRow : ObservableObject
         rate = null;
         return !ShowRate || UsStateAccountRow.TryGetPercent(Rate, out rate);
     }
+
+    /// <summary>The employees' part as a fraction of the cost, or null when empty; false when the text is not a percent from 0 to the state's limit.</summary>
+    public bool TryGetShare(out decimal? share)
+    {
+        share = null;
+        return !ShowShare || (UsStateAccountRow.TryGetPercent(Share, out share) && (share ?? 0m) <= MaxShare);
+    }
 }
 
 /// <summary>One state's employer accounts on the Payroll setup window, with the deposit choices and programs the edition gives the state.</summary>
@@ -85,20 +123,22 @@ public partial class UsStateAccountRow : ObservableObject
     private readonly Action _changed;
     private readonly IReadOnlyList<UsDepositFrequency> _frequencies;
 
-    public UsStateAccountRow(string state, UsStateAccount? saved, Action changed, UsStateRates? rates = null)
+    /// <param name="works">False for a state where employees only live, which needs a withholding account and no unemployment account or programs.</param>
+    public UsStateAccountRow(string state, UsStateAccount? saved, Action changed, UsStateRates? rates = null, bool works = true)
     {
         _changed = changed;
         State = state;
         StateName = UsStates.Name(state);
         HasIncomeTax = rates?.HasIncomeTax ?? true;
+        ShowUnemployment = works;
 
         _frequencies = UsStateDeposits.Choices(rates);
-        Frequencies = _frequencies.Select(FrequencyName).ToList();
+        Frequencies = _frequencies.Select(f => FrequencyName(f, rates)).ToList();
         _frequencyIndex = Math.Max(0, IndexOf(_frequencies, UsStateDeposits.Choose(rates, saved)));
 
-        Programs = (rates?.Programs ?? [])
-            .Where(p => p.OwnerTyped || p.EmployerRateByCompany)
-            .Select(p => new UsProgramSetupRow(p, saved))
+        Programs = (works ? rates?.Programs ?? [] : [])
+            .Where(p => p.OwnerTyped || p.EmployerRateByCompany || p.EmployeeMaxShare != null)
+            .Select(p => new UsProgramSetupRow(p, saved, changed))
             .ToList();
 
         _withholdingAccountNumber = saved?.WithholdingAccountNumber ?? string.Empty;
@@ -117,6 +157,9 @@ public partial class UsStateAccountRow : ObservableObject
     public string StateName { get; }
 
     public bool HasIncomeTax { get; }
+
+    /// <summary>True for a state an employee works in, whose unemployment account and rate the owner fills in.</summary>
+    public bool ShowUnemployment { get; }
 
     public IReadOnlyList<string> Frequencies { get; }
 
@@ -138,13 +181,16 @@ public partial class UsStateAccountRow : ObservableObject
         return -1;
     }
 
-    private static string FrequencyName(UsDepositFrequency frequency) => frequency switch
+    private static string FrequencyName(UsDepositFrequency frequency, UsStateRates? rates) => frequency switch
     {
         UsDepositFrequency.Semiweekly => "Semiweekly".Translate(),
         UsDepositFrequency.Quarterly => "Quarterly".Translate(),
         UsDepositFrequency.Annually => "Annually".Translate(),
         UsDepositFrequency.Weekly => "Weekly".Translate(),
         UsDepositFrequency.SemiMonthly => "Semi-monthly".Translate(),
+        UsDepositFrequency.MonthlyEarly => rates?.Deposits.FirstOrDefault(d => d.Frequency == frequency)?.Due.Day is { } day
+            ? "Monthly, due by day {0}".TranslateFormat(day)
+            : "Monthly, due earlier".Translate(),
         _ => "Monthly".Translate(),
     };
 
@@ -246,13 +292,7 @@ public partial class UsPayrollSetupModalViewModel : ObservableObject
     private string _error = string.Empty;
 
     /// <summary>What still has to be filled in before the first pay run.</summary>
-    public IReadOnlyList<string> MissingForPayRun
-    {
-        get
-        {
-            return UsPayrollSetupCheck.Missing(Ein, StateRows.Select(r => (r.StateName, !string.IsNullOrWhiteSpace(r.UnemploymentRate))));
-        }
-    }
+    public IReadOnlyList<string> MissingForPayRun => UsPayrollSetupCheck.Missing(Ein, StateRows);
 
     public bool HasMissing => MissingForPayRun.Count > 0;
 
@@ -305,13 +345,10 @@ public partial class UsPayrollSetupModalViewModel : ObservableObject
 
         var active = data.Employees.Where(e => !e.IsArchived).ToList();
 
-        (var edition, DateTime onDate) = UsPayrollSetupCheck.CurrentEdition(_rates);
-
         StateRows.Clear();
-        foreach (string state in UsPayrollSetupCheck.ActiveStates(data))
+        foreach (UsStateAccountRow row in UsPayrollSetupCheck.StateRows(data, _rates, RefreshMissing))
         {
-            UsStateAccount? saved = setup?.States.FirstOrDefault(s => s.State == state);
-            StateRows.Add(new UsStateAccountRow(state, saved, RefreshMissing, edition?.StateFor(state, onDate)));
+            StateRows.Add(row);
         }
 
         LocalRows.Clear();
@@ -365,7 +402,7 @@ public partial class UsPayrollSetupModalViewModel : ObservableObject
 
         foreach (UsStateAccountRow row in StateRows)
         {
-            if (!row.TryGetRate(out _))
+            if (row.ShowUnemployment && !row.TryGetRate(out _))
             {
                 Error = $"{row.StateName}: {"enter an unemployment rate from 0 to 100.".Translate()}";
                 return;
@@ -382,6 +419,13 @@ public partial class UsPayrollSetupModalViewModel : ObservableObject
                 if (!program.TryGetRate(out _))
                 {
                     Error = $"{row.StateName}, {program.Name}: {"enter a rate from 0 to 100.".Translate()}";
+                    return;
+                }
+
+                if (!program.TryGetShare(out _))
+                {
+                    Error = "{0}, {1}: enter the part employees pay as a percent from 0 to {2}.".TranslateFormat(
+                        row.StateName, program.Name, (program.MaxShare * 100m).ToString("0.##", CultureInfo.CurrentCulture));
                     return;
                 }
             }
@@ -413,14 +457,18 @@ public partial class UsPayrollSetupModalViewModel : ObservableObject
             }
 
             account.WithholdingAccountNumber = (row.WithholdingAccountNumber ?? string.Empty).Trim();
-            account.UnemploymentAccountNumber = (row.UnemploymentAccountNumber ?? string.Empty).Trim();
-            account.UnemploymentRate = rate;
             account.DepositFrequency = row.DepositFrequency;
+            if (row.ShowUnemployment)
+            {
+                account.UnemploymentAccountNumber = (row.UnemploymentAccountNumber ?? string.Empty).Trim();
+                account.UnemploymentRate = rate;
+            }
 
             foreach (UsProgramSetupRow program in row.Programs)
             {
                 program.TryGetAmount(out decimal? amount);
                 program.TryGetRate(out decimal? employerRate);
+                program.TryGetShare(out decimal? share);
                 if (program.ShowAmount)
                 {
                     Store(account.ProgramAmounts, program.Code, amount);
@@ -429,6 +477,11 @@ public partial class UsPayrollSetupModalViewModel : ObservableObject
                 if (program.ShowRate)
                 {
                     Store(account.ProgramEmployerRates, program.Code, employerRate);
+                }
+
+                if (program.ShowShare)
+                {
+                    Store(account.ProgramEmployeeShares, program.Code, share);
                 }
             }
         }

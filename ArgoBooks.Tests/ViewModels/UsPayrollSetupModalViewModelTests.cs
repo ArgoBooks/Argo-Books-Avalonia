@@ -1,3 +1,4 @@
+using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Models.Payroll.Us.Rates;
@@ -153,5 +154,161 @@ public class UsPayrollSetupModalViewModelTests : ModalViewModelTestBase
         Assert.True(vm.IsOpen);
         Assert.StartsWith("New Jersey, Family leave insurance:", vm.Error);
         Assert.Null(Company.Settings.Company.UsPayroll);
+    }
+
+    private UsPayrollSetupModalViewModel OpenedWith(UsPayrollRateService rates, params Employee[] employees)
+    {
+        Company.Settings.Company.Country = "United States";
+        Company.Employees.AddRange(employees);
+        var vm = new UsPayrollSetupModalViewModel(UsTestPayroll.Areas(), rates);
+        vm.Open();
+        return vm;
+    }
+
+    private static UsStateRates Indiana()
+    {
+        var state = UsEngineTestData.State("IN");
+        state.Deposits =
+        [
+            new UsDepositOption { Frequency = UsDepositFrequency.Monthly, Due = new UsDueRule { Rule = "dayOfNextMonth", Day = 30 } },
+            new UsDepositOption { Frequency = UsDepositFrequency.MonthlyEarly, Due = new UsDueRule { Rule = "dayOfNextMonth", Day = 20 } },
+            new UsDepositOption { Frequency = UsDepositFrequency.Annually, Due = new UsDueRule { Rule = "annual", Month = 1, Day = 31 } },
+        ];
+        return state;
+    }
+
+    [Fact]
+    public void IndianasEarlierMonthlyChoiceHasItsOwnName()
+    {
+        var vm = OpenedWith(UsTestPayroll.Rates(UsTestPayroll.Edition("2026-07", Indiana())),
+            new Employee { Id = "EMP-001", Name = "Dana Smith", Province = "IN" });
+
+        Assert.Equal(new[] { "Monthly", "Monthly, due by day 20", "Annually" }, Row(vm, "IN").Frequencies);
+    }
+
+    private static UsStateRates Vermont()
+    {
+        var state = UsEngineTestData.State("VT");
+        state.Programs =
+        [
+            new UsProgramRates { Code = "CCC", Name = "Child care contribution", EmployerRate = 0.0044m, EmployeeMaxShare = 0.25m },
+        ];
+        return state;
+    }
+
+    [Fact]
+    public void AProgramWhoseSplitTheOwnerChoosesTakesTheEmployeesPartAsAPercent()
+    {
+        var rates = UsTestPayroll.Rates(UsTestPayroll.Edition("2026-07", Vermont()));
+        var vm = OpenedWith(rates, new Employee { Id = "EMP-001", Name = "Dana Smith", Province = "VT" });
+        var care = Assert.Single(Row(vm, "VT").Programs);
+        Assert.True(care.ShowShare);
+        Assert.False(care.ShowAmount);
+        Assert.False(care.ShowRate);
+
+        care.Share = "20";
+        vm.SaveCommand.Execute(null);
+
+        Assert.Equal(0.2m, Saved("VT").ProgramEmployeeShares["CCC"]);
+        vm.Open();
+        Assert.Equal("20", Row(vm, "VT").Programs.Single().Share);
+    }
+
+    [Fact]
+    public void AnEmployeesPartAboveTheStatesLimitStopsTheSave()
+    {
+        var vm = OpenedWith(UsTestPayroll.Rates(UsTestPayroll.Edition("2026-07", Vermont())),
+            new Employee { Id = "EMP-001", Name = "Dana Smith", Province = "VT" });
+        Row(vm, "VT").Programs.Single().Share = "30";
+
+        vm.SaveCommand.Execute(null);
+
+        Assert.True(vm.IsOpen);
+        Assert.Equal("Vermont, Child care contribution: enter the part employees pay as a percent from 0 to 25.", vm.Error);
+        Assert.Null(Company.Settings.Company.UsPayroll);
+    }
+
+    private static UsPayrollRateService HomeAndWork()
+    {
+        var pennsylvania = UsEngineTestData.State("PA");
+        pennsylvania.Unemployment.NewEmployerRate = 0m;
+        pennsylvania.Reciprocity = ["NJ"];
+        return UsTestPayroll.Rates(UsTestPayroll.Edition("2026-07", NewJersey(), pennsylvania, UsEngineTestData.State("DE")));
+    }
+
+    [Fact]
+    public void AStateAnEmployeeLivesInAndWithholdsForGetsAWithholdingRowTheRunDoesNotWaitOn()
+    {
+        var vm = OpenedWith(HomeAndWork(), new Employee
+        {
+            Id = "EMP-001", Name = "Dana Smith", Province = "NJ", Address = new Address { State = "PA" },
+            Us = new UsEmployee { HomeStateCertificateFiled = true },
+        });
+
+        var home = Row(vm, "PA");
+        Assert.True(home.HasIncomeTax);
+        Assert.False(home.ShowUnemployment);
+        Assert.Empty(home.Programs);
+        Assert.True(Row(vm, "NJ").ShowUnemployment);
+        Assert.DoesNotContain(vm.MissingForPayRun, m => m.StartsWith("Pennsylvania", StringComparison.Ordinal));
+        Assert.DoesNotContain(UsPayrollSetupCheck.Missing(Company, HomeAndWork()), m => m.StartsWith("Pennsylvania", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AHomeStateThatWithholdsNothingGetsNoRow()
+    {
+        var vm = OpenedWith(HomeAndWork(), new Employee
+        {
+            Id = "EMP-001", Name = "Dana Smith", Province = "NJ", Address = new Address { State = "DE" },
+        });
+
+        Assert.Equal(new[] { "NJ" }, vm.StateRows.Select(r => r.State));
+    }
+
+    [Fact]
+    public void SavingAHomeStateRowKeepsItsUnemploymentFigures()
+    {
+        Company.Settings.Company.UsPayroll = new UsPayrollSetup
+        {
+            States = [new UsStateAccount { State = "PA", UnemploymentAccountNumber = "1234567", UnemploymentRate = 0.031m }],
+        };
+        var vm = OpenedWith(HomeAndWork(), new Employee
+        {
+            Id = "EMP-001", Name = "Dana Smith", Province = "NJ", Address = new Address { State = "PA" },
+            Us = new UsEmployee { HomeStateCertificateFiled = true },
+        });
+        Row(vm, "PA").WithholdingAccountNumber = "PA-WH-1";
+
+        vm.SaveCommand.Execute(null);
+
+        Assert.Equal("PA-WH-1", Saved("PA").WithholdingAccountNumber);
+        Assert.Equal("1234567", Saved("PA").UnemploymentAccountNumber);
+        Assert.Equal(0.031m, Saved("PA").UnemploymentRate);
+    }
+
+    private static UsPayrollRateService Texas()
+    {
+        var texas = UsEngineTestData.State("TX", hasIncomeTax: false);
+        texas.Programs =
+        [
+            new UsProgramRates { Code = "UOA", Name = "Texas unemployment obligation assessment", EmployerRate = 0m, EmployerRateByCompany = true },
+        ];
+        return UsTestPayroll.Rates(UsTestPayroll.Edition("2026-07", texas));
+    }
+
+    [Fact]
+    public void AProgramRateTheStateSetsForEachCompanyIsNeededBeforeARun()
+    {
+        Company.Settings.Company.Ein = "12-3456789";
+        var vm = OpenedWith(Texas(), new Employee { Id = "EMP-001", Name = "Hal Ng", Province = "TX" });
+
+        Assert.Equal(new[] { "Texas unemployment obligation assessment rate" }, vm.MissingForPayRun);
+        Assert.Equal(new[] { "Texas unemployment obligation assessment rate" }, UsPayrollSetupCheck.Missing(Company, Texas()));
+
+        Row(vm, "TX").Programs.Single().Rate = "0";
+        Assert.Empty(vm.MissingForPayRun);
+        vm.SaveCommand.Execute(null);
+
+        Assert.Empty(UsPayrollSetupCheck.Missing(Company, Texas()));
     }
 }

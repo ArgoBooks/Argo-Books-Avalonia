@@ -78,7 +78,7 @@
                                                                 <TextBox Text="{Binding WithholdingAccountNumber, Mode=TwoWay}" Classes="form-input" MaxLength="40" />
                                                             </StackPanel>
                                                         </Grid>
-                                                        <Grid ColumnDefinitions="*,12,*">
+                                                        <Grid ColumnDefinitions="*,12,*" IsVisible="{Binding ShowUnemployment}">
                                                             <StackPanel Grid.Column="0" Spacing="6">
                                                                 <TextBlock Text="{loc:Loc 'Unemployment account number'}" FontSize="12"
                                                                            Foreground="{DynamicResource TextSecondaryBrush}" />
@@ -106,6 +106,12 @@
                                                                                        Foreground="{DynamicResource TextSecondaryBrush}" />
                                                                             <TextBox Text="{Binding Amount, Mode=TwoWay}" Classes="form-input"
                                                                                      PlaceholderText="{loc:Loc 'Employee amount each pay'}" MaxLength="12" />
+                                                                        </StackPanel>
+                                                                        <StackPanel Grid.Column="0" Spacing="6" IsVisible="{Binding ShowShare}">
+                                                                            <TextBlock Text="{Binding ShareLabel}" FontSize="12" TextWrapping="Wrap"
+                                                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                            <TextBox Text="{Binding Share, Mode=TwoWay}" Classes="form-input"
+                                                                                     PlaceholderText="{Binding SharePlaceholder}" MaxLength="8" />
                                                                         </StackPanel>
                                                                         <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding ShowRate}">
                                                                             <TextBlock Text="{Binding Name}" FontSize="12" TextWrapping="Wrap"
