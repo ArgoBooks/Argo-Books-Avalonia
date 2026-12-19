@@ -1879,6 +1879,15 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
             wanted.Add((code, name, false, false));
         }
 
+        // A tax paid earlier stays on the year's forms even when the form no longer charges it, such as a state they worked in before.
+        foreach (UsTaxAmount kept in _earlierSaved?.UsTaxes.Where(t => wanted.All(w => w.Code != t.Code)
+                     && (t.TaxableWages != 0m || t.Withheld != 0m || t.Employer != 0m)) ?? [])
+        {
+            decimal employee = _earlierSaved!.EmployeeShare(kept);
+            decimal employer = _earlierSaved.EmployerShare(kept);
+            wanted.Add((kept.Code, EarlierLabel(kept.Code), employee == 0m && employer != 0m, employee != 0m && employer != 0m));
+        }
+
         EarlierTaxRows.Clear();
         foreach ((string code, string label, bool employerOnly, bool hasEmployerShare) in wanted)
         {
@@ -1911,6 +1920,21 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         }
     }
 
+    /// <summary>The name of a tax by its code, for a saved figure the form no longer offers.</summary>
+    private string EarlierLabel(string code)
+    {
+        string[] parts = code.Split(':');
+        return parts[0] switch
+        {
+            "local" when parts.Length > 1 => AreaName(code["local:".Length..]),
+            "state" when parts.Length > 1 => "{0} income tax".TranslateFormat(UsStates.Name(parts[1])),
+            "sui" when parts.Length > 1 => "{0} unemployment tax".TranslateFormat(UsStates.Name(parts[1])),
+            "program" when parts.Length > 2 => StateRates(parts[1])?.Programs
+                .FirstOrDefault(p => string.Equals(p.Code, parts[2], StringComparison.OrdinalIgnoreCase))?.Name ?? parts[2],
+            _ => code,
+        };
+    }
+
     // Denver's head tax and St. Louis's payroll expense tax also charge the employer, which the area's tables say.
     private bool AreaHasEmployerShare(string id) =>
         Edition?.Area(id)?.Parameters is { ValueKind: System.Text.Json.JsonValueKind.Object } parameters
@@ -1940,7 +1964,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         }
 
         // The trial only guides which rows to offer, so a form the engine can't pay yet just goes without these rows.
-        catch (Exception)
+        catch (UsPayrollNotSupportedException)
         {
             return [];
         }

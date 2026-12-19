@@ -716,7 +716,8 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
         UsStateRates virginia = UsEngineTestData.State("VA");
         virginia.Reciprocity = ["DC", "KY", "MD", "PA", "WV"];
         var states = new FakeStates(new DcWithholding(), new FormState("VA", HomeForm));
-        var vm = Opened(Edition(UsEngineTestData.State("DC"), virginia), states: states);
+        UsStateRates district = UsTestEditions.Load("2026-07").StateFor("DC", UsTestPayroll.AreasDate)!;
+        var vm = Opened(Edition(district, virginia), states: states);
         Work(vm, "DC", "20001");
         vm.HomeState = "VA";
         Assert.True(vm.ShowHomeCertificate);
@@ -1317,6 +1318,58 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void ASavedEarlierFigureTheFormNoLongerOffersStaysOnScreenAndIsSaved()
+    {
+        var vm = Opened();
+        Work(vm, "TX", "75201");
+        vm.SaveCommand.Execute(null);
+        Employee saved = Company.Employees.Single();
+        saved.EarlierThisYear = new EarlierThisYear
+        {
+            Year = 2026,
+            PaidThrough = new DateTime(2026, 5, 31),
+            GrossPay = 20000m,
+            UsTaxes =
+            [
+                new UsTaxAmount { Code = "local:OR-STT", TaxableWages = 20000m, Withheld = 20m },
+                new UsTaxAmount { Code = "sui:NJ", TaxableWages = 20000m, Withheld = 300m },
+            ],
+        };
+
+        vm.OpenEdit(saved);
+        vm.SelectedTabIndex = 4;
+        EarlierTaxRow transit = Assert.Single(vm.EarlierTaxRows, r => r.Code == "local:OR-STT");
+        Assert.Equal("20", transit.Withheld);
+        EarlierTaxRow newJersey = Assert.Single(vm.EarlierTaxRows, r => r.Code == "sui:NJ");
+        Assert.Equal("New Jersey unemployment tax", newJersey.Label);
+        Assert.Equal("300", newJersey.Withheld);
+        vm.SaveCommand.Execute(null);
+
+        EarlierThisYear earlier = saved.EarlierThisYear!;
+        Assert.Equal(20m, earlier.EmployeeShare(earlier.UsTaxes.Single(t => t.Code == "local:OR-STT")));
+        UsTaxAmount unemployment = earlier.UsTaxes.Single(t => t.Code == "sui:NJ");
+        Assert.Equal((0m, 300m), (earlier.EmployeeShare(unemployment), earlier.EmployerShare(unemployment)));
+    }
+
+    [Fact]
+    public void AFormTheEngineCantPayYetStillGetsItsEarlierRows()
+    {
+        var vm = Opened(states: new FakeStates(new FakeStateWithholding("CA", 0.01m, implemented: false)));
+        Work(vm, "CA", "94105");
+        vm.SelectedTabIndex = 4;
+
+        Assert.Contains(vm.EarlierTaxRows, r => r.Code == "state:CA");
+    }
+
+    [Fact]
+    public void AFaultInTheTrialPayIsNotHidden()
+    {
+        var vm = Opened(states: new FakeStates(new FaultyState("CA")));
+
+        Assert.Throws<InvalidOperationException>(() => Work(vm, "CA", "94105"));
+    }
+
+    [Fact]
     public void ASalariedEmployeesEarlierQualifiedOvertimeReachesW2Box12()
     {
         UsPayrollRateTable edition = Edition(UsEngineTestData.State("TX", hasIncomeTax: false));
@@ -1529,6 +1582,18 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
         public IReadOnlyList<UsStateFormField> FormFields => fields;
 
         public decimal Withhold(UsStateWithholdingInput input) => 0m;
+    }
+
+    /// <summary>A state class with a fault, which throws on every pay.</summary>
+    private sealed class FaultyState(string state) : IUsStateWithholding
+    {
+        public string State => state;
+
+        public bool IsImplemented => true;
+
+        public IReadOnlyList<UsStateFormField> FormFields => [];
+
+        public decimal Withhold(UsStateWithholdingInput input) => throw new InvalidOperationException("A fault in the state class.");
     }
 
     /// <summary>A local tax class that only draws a certificate.</summary>
