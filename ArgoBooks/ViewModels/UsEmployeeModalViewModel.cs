@@ -817,20 +817,32 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
             return;
         }
 
-        ObservableCollection<UsLocalAreaChoice> choices = home ? HomeAreaChoices : WorkAreaChoices;
-        UsLocalAreaChoice? listed = choices.FirstOrDefault(c => !c.IsChanged && SameId(c.Area.Id, option.Area.Id));
-        if (listed == null)
+        Tick(home, option.Area);
+
+        // Pennsylvania's local services tax is charged where they work, under its own id beside the area's earned income tax, as the ZIP lists show.
+        if (!home && _areas.Find(option.Area.Id + "-LST") is { Retired: false } lst)
         {
-            listed = new UsLocalAreaChoice(option.Area, false, c => OnAreaPicked(home, c));
-            choices.Add(listed);
+            Tick(home, lst);
         }
 
-        listed.IsSelected = true;
         string note = home ? HomeAreasNote : WorkAreasNote;
         ShowAreas(home, note == NoAreasNote ? string.Empty : note);
 
         // The dropdown writes the picked name back into its box after this runs, so the box is cleared once it has finished.
         Dispatcher.UIThread.Post(() => ClearListPick(home));
+    }
+
+    private void Tick(bool home, UsLocalArea area)
+    {
+        ObservableCollection<UsLocalAreaChoice> choices = home ? HomeAreaChoices : WorkAreaChoices;
+        UsLocalAreaChoice? listed = choices.FirstOrDefault(c => !c.IsChanged && SameId(c.Area.Id, area.Id));
+        if (listed == null)
+        {
+            listed = new UsLocalAreaChoice(area, false, c => OnAreaPicked(home, c));
+            choices.Add(listed);
+        }
+
+        listed.IsSelected = true;
     }
 
     private void ClearListPick(bool home)

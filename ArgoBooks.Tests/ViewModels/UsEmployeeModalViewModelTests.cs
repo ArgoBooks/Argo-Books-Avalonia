@@ -475,6 +475,24 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void APennsylvaniaAreaPickedFromTheFullListBringsItsLocalServicesTax()
+    {
+        UsPayrollRateTable edition = Edition();
+        edition.LocalAreas.Add(new UsLocalAreaRates { Id = "PA-190501", State = "PA", Name = "Bloomsburg Town", Kind = "eit", ResidentRate = 0.01m, NonresidentRate = 0.01m });
+        edition.LocalAreas.Add(new UsLocalAreaRates
+        {
+            Id = "PA-190501-LST", State = "PA", Name = "Bloomsburg Town local services tax", Kind = "lst", Family = "pa-lst", FlatAmount = 52m, FlatPer = "year",
+        });
+        var vm = Opened(edition);
+        Work(vm, "PA", "19103");
+
+        vm.WorkStateAreaSearch = "Bloomsburg";
+        vm.SelectedWorkStateArea = vm.WorkStateAreas.Single(a => a.Area.Id == "PA-190501");
+
+        Assert.Equal(["PA-510101", "PA-190501", "PA-190501-LST"], Ticked(vm.WorkAreaChoices));
+    }
+
+    [Fact]
     public void PickingFromTheFullListReplacesAChangedArea()
     {
         var vm = Opened(WithJedd());
