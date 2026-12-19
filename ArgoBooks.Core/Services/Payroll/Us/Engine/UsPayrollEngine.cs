@@ -91,9 +91,16 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
             decimal uncut = FederalLine().Employee;
             while (net < 0m && federalExtraCut < extra)
             {
+                decimal before = FederalLine().Employee;
                 federalExtraCut += Math.Min(extra - federalExtraCut, -net);
                 worked = Work();
                 net = Net();
+
+                // An extra the federal line doesn't carry, such as on an exempt W-4 or a flat-rate bonus, can't give any more.
+                if (FederalLine().Employee == before)
+                {
+                    break;
+                }
             }
 
             FederalLine().ReducedBy = Math.Max(0m, uncut - FederalLine().Employee);

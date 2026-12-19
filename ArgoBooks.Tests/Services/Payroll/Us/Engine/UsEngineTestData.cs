@@ -74,9 +74,12 @@ internal sealed class FakeStateWithholding(string state, decimal rate, bool impl
 
     public UsStateWithholdingInput? Last { get; private set; }
 
+    public int Calls { get; private set; }
+
     public decimal Withhold(UsStateWithholdingInput input)
     {
         Last = input;
+        Calls++;
         return UsEngineTestData.Round((input.Wages + input.SupplementalWages) * rate);
     }
 }

@@ -119,6 +119,28 @@ public class UsNetPayFloorTests
     }
 
     [Fact]
+    public void AnExtraTheFederalLineDoesNotCarryIsTriedOnceAndTheFeeGivesWay()
+    {
+        // An exempt W-4 withholds nothing, its 50.00 extra included; one pass shows that, and the 20.00 fee keeps 20 - 1.53 = 18.47.
+        UsPayrollRateTable rates = Edition(State("PA"));
+        rates.LocalAreas.Add(new UsLocalAreaRates
+        {
+            Id = "PA-TEST-LST", State = "PA", Name = "Test LST", Kind = "lst", Family = "pa-lst",
+            FlatAmount = 520m, FlatPer = "year", Threshold = 0m, CollectorId = "PA-COL-TEST",
+        });
+        var pa = new FakeStateWithholding("PA", 0m);
+        var us = new UsEmployee { W4 = new UsW4 { Exempt = true, ExtraWithholding = 50m }, WorkLocalAreaIds = ["PA-TEST-LST"] };
+
+        UsPayResult result = new UsPayrollEngine(new FakeStates(pa), new FakeLocals(new PaLocalTax()))
+            .Calculate(Input(Employee("PA", us: us), rates, 20m));
+
+        Assert.Equal(0m, result.NetPay);
+        Assert.Equal(0m, Assert.Single(result.Taxes, t => t.Code == "federal").ReducedBy);
+        Assert.Equal(1.53m, Assert.Single(result.Taxes, t => t.Code == "local:PA-TEST-LST").ReducedBy);
+        Assert.Equal(2, pa.Calls);
+    }
+
+    [Fact]
     public void APayThatCoversItsDeductionsKeepsThemWhole()
     {
         // 1,000 less 100 of 401(k), FICA 76.50 and federal tax: well above zero.
