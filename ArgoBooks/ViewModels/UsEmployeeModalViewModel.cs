@@ -1803,14 +1803,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     private string _earlierQualifiedOvertime = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowEarlierOtherAmounts))]
     private bool _showEarlierEmployerHsa;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowEarlierOtherAmounts))]
-    private bool _showEarlierQualifiedOvertime;
-
-    public bool ShowEarlierOtherAmounts => ShowEarlierEmployerHsa || ShowEarlierQualifiedOvertime;
 
     // A trial pay on which the engine shows the local taxes it charges without a picked area.
     private const decimal TrialPay = 1000m;
@@ -1906,7 +1899,6 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         }
 
         ShowEarlierEmployerHsa = DeductionRows.Any(r => r.IsHsa) || Amount(EmployerHsa) > 0m || Amount(EarlierEmployerHsa) > 0m;
-        ShowEarlierQualifiedOvertime = !IsSalaried || Amount(EarlierQualifiedOvertime) > 0m;
 
         EarlierDeductionRows.Clear();
         foreach (UsDeductionKind kind in DeductionRows.Select(r => r.Kind).Distinct())
@@ -1966,7 +1958,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
             && string.IsNullOrWhiteSpace(r.Employer))
         && EarlierDeductionRows.All(r => string.IsNullOrWhiteSpace(r.Amount))
         && (!ShowEarlierEmployerHsa || string.IsNullOrWhiteSpace(EarlierEmployerHsa))
-        && (!ShowEarlierQualifiedOvertime || string.IsNullOrWhiteSpace(EarlierQualifiedOvertime));
+        && string.IsNullOrWhiteSpace(EarlierQualifiedOvertime);
 
     private void ValidateEarlier()
     {
@@ -1982,7 +1974,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
             || EarlierTaxRows.Any(r => !TryAmount(r.TaxableWages, out _) || !TryAmount(r.Withheld, out _) || !TryAmount(r.Employer, out _))
             || EarlierDeductionRows.Any(r => !TryAmount(r.Amount, out _))
             || (ShowEarlierEmployerHsa && !TryAmount(EarlierEmployerHsa, out _))
-            || (ShowEarlierQualifiedOvertime && !TryAmount(EarlierQualifiedOvertime, out _));
+            || !TryAmount(EarlierQualifiedOvertime, out _);
 
         if (bad)
         {
@@ -2019,7 +2011,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
                 .Select(r => new UsDeductionAmount { Kind = r.Kind, Amount = Amount(r.Amount) })
                 .ToList(),
             EmployerHsa = ShowEarlierEmployerHsa ? Amount(EarlierEmployerHsa) : 0m,
-            QualifiedOvertime = ShowEarlierQualifiedOvertime ? Amount(EarlierQualifiedOvertime) : 0m,
+            QualifiedOvertime = Amount(EarlierQualifiedOvertime),
             UsSharesApart = true,
         };
     }

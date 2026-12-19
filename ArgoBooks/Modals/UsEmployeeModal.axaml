@@ -563,7 +563,7 @@
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
                                     </StackPanel>
-                                    <StackPanel Spacing="8" IsVisible="{Binding ShowEarlierOtherAmounts}">
+                                    <StackPanel Spacing="8">
                                         <TextBlock Text="{loc:Loc 'Other amounts'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                                         <Grid ColumnDefinitions="*,12,130" Margin="0,0,0,10" IsVisible="{Binding ShowEarlierEmployerHsa}">
                                             <TextBlock Grid.Column="0" Text="{loc:Loc 'Your HSA contributions'}" VerticalAlignment="Center"
@@ -571,7 +571,7 @@
                                             <TextBox Grid.Column="2" Text="{Binding EarlierEmployerHsa, Mode=TwoWay}" Classes="form-input"
                                                      PlaceholderText="0.00" MaxLength="16" />
                                         </Grid>
-                                        <Grid ColumnDefinitions="*,12,130" Margin="0,0,0,10" IsVisible="{Binding ShowEarlierQualifiedOvertime}">
+                                        <Grid ColumnDefinitions="*,12,130" Margin="0,0,0,10">
                                             <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
                                                 <TextBlock Text="{loc:Loc 'Qualified overtime'}" Foreground="{DynamicResource TextPrimaryBrush}" />
                                                 <TextBlock Text="{loc:Loc 'The extra half of time-and-a-half pay, which goes in W-2 box 12 with code TT.'}"

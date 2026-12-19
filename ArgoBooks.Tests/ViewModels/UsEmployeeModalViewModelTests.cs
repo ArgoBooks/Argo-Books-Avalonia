@@ -1317,24 +1317,23 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public void TheQualifiedOvertimeRowShowsForHourlyEmployeesAndSaves()
+    public void ASalariedEmployeesEarlierQualifiedOvertimeReachesW2Box12()
     {
-        var vm = Opened();
+        UsPayrollRateTable edition = Edition(UsEngineTestData.State("TX", hasIncomeTax: false));
+        var vm = Opened(edition);
+        vm.Ssn = "123-45-6789";
         Work(vm, "TX", "75201");
+        Assert.True(vm.IsSalaried);
         vm.SelectedTabIndex = 4;
-        Assert.False(vm.ShowEarlierQualifiedOvertime);
-
-        vm.SelectedTabIndex = 0;
-        vm.IsSalaried = false;
-        vm.PayRate = "25";
-        vm.SelectedTabIndex = 4;
-        Assert.True(vm.ShowEarlierQualifiedOvertime);
 
         vm.EarlierPaidUpTo = new DateTimeOffset(new DateTime(2026, 6, 30));
-        vm.EarlierQualifiedOvertime = "150";
+        vm.EarlierGrossPay = "30000";
+        vm.EarlierQualifiedOvertime = "1200";
         vm.SaveCommand.Execute(null);
 
-        Assert.Equal(150m, Company.Employees.Single().EarlierThisYear!.QualifiedOvertime);
+        Assert.Equal(1200m, Company.Employees.Single().EarlierThisYear!.QualifiedOvertime);
+        UsW2 w2 = Assert.Single(UsFormFigures.W2s(Company, 2026, UsTestPayroll.Rates(edition)));
+        Assert.Equal(1200m, w2.Box12.Single(b => b.Code == "TT").Amount);
     }
 
     /// <summary>New Jersey with its employee unemployment rate, the UI/WF/SWF share on NJ-WT's box 14.</summary>
