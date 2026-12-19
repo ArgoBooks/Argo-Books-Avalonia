@@ -1522,6 +1522,24 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void ARepeatingTrialPayFaultIsLoggedOncePerOpen()
+    {
+        var log = new RecordingErrorLogger();
+        var vm = Opened(states: new FakeStates(new FaultyState("CA")), log: log);
+
+        vm.WorkState = "CA";
+        foreach (string typed in new[] { "9", "94", "941", "9410", "94105" })
+        {
+            vm.WorkZip = typed;
+        }
+
+        Assert.Single(log.Errors);
+        vm.OpenAdd();
+        vm.WorkState = "CA";
+        Assert.Equal(2, log.Errors.Count);
+    }
+
+    [Fact]
     public void ASalariedEmployeesEarlierQualifiedOvertimeReachesW2Box12()
     {
         UsPayrollRateTable edition = Edition(UsEngineTestData.State("TX", hasIncomeTax: false));

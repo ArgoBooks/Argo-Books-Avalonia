@@ -1169,6 +1169,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     {
         _loading = true;
         _openCount++;
+        _trialFaults.Clear();
         _formDate = NextPayDate(e);
         _areas = _givenAreas ?? new EditionLocalAreas(_rates, _formDate);
         _workListState = _homeListState = null;
@@ -1901,6 +1902,8 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     // A trial pay on which the engine shows the local taxes it charges without a picked area.
     private const decimal TrialPay = 1000m;
 
+    private readonly HashSet<string> _trialFaults = [];
+
     private void LoadEarlier(EarlierThisYear? e)
     {
         _earlierSaved = e;
@@ -2073,7 +2076,12 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         // Saved rows stay whatever the trial does, so a fault in the tables is logged and the employee can still be saved.
         catch (Exception ex)
         {
-            Log?.LogError(ex, Core.Models.Telemetry.ErrorCategory.UI, "Payroll.EmployeeTrialPay");
+            // The ZIP box reruns the trial on every keystroke, so each fault is logged once while the window is open.
+            if (_trialFaults.Add($"{ex.GetType().FullName}: {ex.Message}"))
+            {
+                Log?.LogError(ex, Core.Models.Telemetry.ErrorCategory.UI, "Payroll.EmployeeTrialPay");
+            }
+
             return [];
         }
 
