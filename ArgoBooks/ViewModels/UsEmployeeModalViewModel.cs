@@ -8,6 +8,7 @@ using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Models.Payroll.Us.Rates;
 using ArgoBooks.Core.Platform;
+using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Payroll;
 using ArgoBooks.Core.Services.Payroll.Us;
 using ArgoBooks.Core.Services.Payroll.Us.Engine;
@@ -368,6 +369,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     private readonly IUsStateWithholdingSource _states;
     private readonly IUsLocalTaxSource _locals;
     private UsCensusGeocoder? _geocoder;
+    private readonly IErrorLogger? _log;
 
     // Saved area ids kept out of sight while no tables are loaded, so an edit then never drops their local tax.
     private readonly List<string> _workHiddenIds = [];
@@ -392,7 +394,8 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         DateTime? asOf = null,
         IUsStateWithholdingSource? states = null,
         IUsLocalTaxSource? locals = null,
-        UsCensusGeocoder? geocoder = null)
+        UsCensusGeocoder? geocoder = null,
+        IErrorLogger? log = null)
     {
         _rates = rates ?? UsPayrollRateService.Shared;
         _asOf = asOf;
@@ -402,9 +405,12 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         _states = states ?? new UsStateWithholdingRegistry();
         _locals = locals ?? new UsLocalTaxRegistry();
         _geocoder = geocoder;
+        _log = log;
     }
 
     private UsCensusGeocoder Geocoder => _geocoder ??= new UsCensusGeocoder();
+
+    private IErrorLogger? Log => _log ?? App.ErrorLogger;
 
     private DateTime Today => (_asOf ?? DateTime.Today).Date;
 
@@ -1087,7 +1093,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.UI, "Payroll.LoadUsRates");
+            Log?.LogError(ex, Core.Models.Telemetry.ErrorCategory.UI, "Payroll.LoadUsRates");
         }
 
         // A later open fills in for itself, and a window closed meanwhile has nothing to fill.
@@ -2042,6 +2048,13 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         // The trial only guides which rows to offer, so a form the engine can't pay yet just goes without these rows.
         catch (UsPayrollNotSupportedException)
         {
+            return [];
+        }
+
+        // Saved rows stay whatever the trial does, so a fault in the tables is logged and the employee can still be saved.
+        catch (Exception ex)
+        {
+            Log?.LogError(ex, Core.Models.Telemetry.ErrorCategory.UI, "Payroll.EmployeeTrialPay");
             return [];
         }
 

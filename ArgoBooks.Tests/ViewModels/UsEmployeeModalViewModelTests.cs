@@ -3,6 +3,8 @@ using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Models.Payroll.Us.Rates;
+using ArgoBooks.Core.Models.Telemetry;
+using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Payroll.Us;
 using ArgoBooks.Core.Services.Payroll.Us.Engine;
 using ArgoBooks.Core.Services.Payroll.Us.Local;
@@ -57,7 +59,7 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
     }
 
     private UsEmployeeModalViewModel New(UsPayrollRateTable? edition = null, UsPayrollRateService? rates = null,
-        IUsStateWithholdingSource? states = null)
+        IUsStateWithholdingSource? states = null, IErrorLogger? log = null)
     {
         rates ??= UsTestPayroll.Rates(edition ?? Edition());
 
@@ -69,14 +71,15 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
             UsTestPayroll.AreasDate,
             states ?? new FakeStates(new FormState("CA", CaliforniaForm), new FormState("NJ", HomeForm), new FormState("NY", HomeForm)),
             new FakeLocals(new FormLocal("PA", PhiladelphiaForm)),
-            new UsCensusGeocoder(_census));
+            new UsCensusGeocoder(_census),
+            log);
     }
 
     private UsEmployeeModalViewModel Opened(UsPayrollRateTable? edition = null, CensusHandler? census = null,
-        IUsStateWithholdingSource? states = null)
+        IUsStateWithholdingSource? states = null, IErrorLogger? log = null)
     {
         _census = census ?? _census;
-        var vm = New(edition, states: states);
+        var vm = New(edition, states: states, log: log);
         vm.OpenAdd();
         vm.Name = "Dana Smith";
         vm.PayRate = "52000";
@@ -1427,11 +1430,18 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public void AFaultInTheTrialPayIsNotHidden()
+    public void AFaultInTheTrialPayIsLoggedAndTheEmployeeStillSaves()
     {
-        var vm = Opened(states: new FakeStates(new FaultyState("CA")));
+        var log = new RecordingErrorLogger();
+        var vm = Opened(states: new FakeStates(new FaultyState("CA")), log: log);
 
-        Assert.Throws<InvalidOperationException>(() => Work(vm, "CA", "94105"));
+        Work(vm, "CA", "94105");
+        vm.SaveCommand.Execute(null);
+
+        Assert.False(vm.IsOpen);
+        Assert.Equal("CA", Company.Employees.Single().Us!.WorkAddress.State);
+        Assert.NotEmpty(log.Errors);
+        Assert.All(log.Errors, e => Assert.IsType<InvalidOperationException>(e));
     }
 
     [Fact]
@@ -1707,6 +1717,28 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
         public IReadOnlyList<UsStateFormField> FormFields => [];
 
         public decimal Withhold(UsStateWithholdingInput input) => throw new InvalidOperationException("A fault in the state class.");
+    }
+
+    private sealed class RecordingErrorLogger : IErrorLogger
+    {
+        public List<Exception> Errors { get; } = [];
+
+        public void LogError(Exception exception, ErrorCategory category, string? context = null, string callerFile = "", int callerLine = 0,
+            string callerMember = "") => Errors.Add(exception);
+
+        public void LogError(string message, ErrorCategory category, string? context = null, string? code = null, string callerFile = "",
+            int callerLine = 0, string callerMember = "") { }
+
+        public void LogWarning(string message, string? context = null, ErrorCategory category = ErrorCategory.Unknown, string? code = null,
+            string callerFile = "", int callerLine = 0, string callerMember = "") { }
+
+        public void LogInfo(string message) { }
+
+        public void LogDebug(string message) { }
+
+        public IReadOnlyList<ErrorLogEntry> GetRecentErrors(int count = 50) => [];
+
+        public event EventHandler<ErrorLogEntry>? ErrorLogged { add { } remove { } }
     }
 
     /// <summary>A local tax class that only draws a certificate.</summary>
