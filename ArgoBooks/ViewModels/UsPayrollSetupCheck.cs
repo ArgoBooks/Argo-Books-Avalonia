@@ -48,10 +48,11 @@ public static class UsPayrollSetupCheck
     {
         UsPayrollSetup? setup = data.Settings.Company.UsPayroll;
         (UsPayrollRateTable? edition, DateTime onDate) = CurrentEdition(rates);
+        int employees = UsPayrollService.ActiveEmployees(data);
 
         return SetupStates(data, edition, onDate)
             .Select(s => new UsStateAccountRow(s.State, setup?.States.FirstOrDefault(a => a.State == s.State), changed,
-                edition?.StateFor(s.State, onDate), s.Works))
+                edition?.StateFor(s.State, onDate), s.Works, employees))
             .ToList();
     }
 

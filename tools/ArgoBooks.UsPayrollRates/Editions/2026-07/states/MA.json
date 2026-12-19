@@ -38,6 +38,7 @@
       "employeeRate": 0,
       "employerRate": 0,
       "wageBase": 15000,
+      "employerExemptUnder": 6,
       "employerRateByCompany": true
     }
   ],
@@ -65,7 +66,7 @@
     { "title": "Employer contributions to unemployment (2026 new employer rate 2.42 percent, quarterly due dates, last day of the month after the quarter)", "edition": "2026", "url": "https://www.mass.gov/info-details/employer-contributions-to-unemployment" },
     { "title": "2026 UI and COVID-19 Recovery Assessment Rate Schedule (UI rate 2.42 percent for a positive percentage of 5.0 to 5.5)", "edition": "2026", "url": "https://www.mass.gov/info-details/employer-contributions-to-unemployment" },
     { "title": "DOL Significant Provisions of State UI Laws (wage base 15,000, new employer rate 2.42%)", "edition": "July 2026", "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf" },
-    { "title": "Employer medical assistance contribution (EMAC): first 15,000 of each employee's wages, 0.12 / 0.24 / 0.34 percent by year, exempt in years 1 to 3", "edition": "current", "url": "https://www.mass.gov/info-details/employer-medical-assistance-contribution-emac" },
+    { "title": "Employer medical assistance contribution (EMAC): first 15,000 of each employee's wages, 0.12 / 0.24 / 0.34 percent by year, exempt in years 1 to 3 and with fewer than 6 employees in a quarter", "edition": "current", "url": "https://www.mass.gov/info-details/employer-medical-assistance-contribution-emac" },
     { "title": "Paid Family and Medical Leave employer contribution rates and calculator (2026: 0.46 percent withheld from the employee, 0.42 percent employer share for 25 or more covered individuals)", "edition": "Updated Oct 1, 2026", "url": "https://www.mass.gov/info-details/paid-family-and-medical-leave-employer-contribution-rates-and-calculator" },
     { "title": "Wage contributions and reporting for Paid Family and Medical Leave (contributions capped by the Social Security taxable maximum)", "edition": "Oct 21, 2024", "url": "https://www.mass.gov/info-details/wage-contributions-reporting-for-paid-family-and-medical-leave" },
     { "title": "Report New Hires (within 14 days)", "edition": "current", "url": "https://www.mass.gov/how-to/report-new-hires" }

@@ -206,7 +206,8 @@ public class UsPayrollService(IUsPayrollCalculator? calculator = null, UsPayroll
     private static IEnumerable<Employee> Paid(CompanyData data, HashSet<string>? only) =>
         data.Employees.Where(e => !e.IsArchived && (only == null || only.Contains(e.Id)));
 
-    private static int ActiveEmployees(CompanyData data) => data.Employees.Count(e => !e.IsArchived);
+    /// <summary>The company's employee count that small-employer rules go by: everyone not archived.</summary>
+    public static int ActiveEmployees(CompanyData data) => data.Employees.Count(e => !e.IsArchived);
 
     private static UsPayInput Input(CompanyData data, Employee employee, UsPayAmounts amounts, DateTime payDate,
         UsPayrollRateTable table, PayRun? run, int employeeCount) =>

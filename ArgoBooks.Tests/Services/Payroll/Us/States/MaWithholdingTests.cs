@@ -298,6 +298,33 @@ public class MaWithholdingTests
         Assert.Equal(0m, emac.Employer);
     }
 
+    [Theory]
+    [InlineData("2026-07")]
+    [InlineData("2027-01")]
+    public void Emac_ExemptsEmployersWithFewerThanSixEmployees(string edition)
+    {
+        var emac = UsTestEditions.Load(edition).States["MA"].SelectMany(v => v.Programs).Where(p => p.Code == "EMAC").ToList();
+
+        Assert.NotEmpty(emac);
+        Assert.All(emac, p => Assert.Equal(6, p.EmployerExemptUnder));
+    }
+
+    [Theory]
+    [InlineData(5, 0)]
+    [InlineData(6, 170)]
+    public void Engine_Emac_IsChargedFromSixEmployees(int employees, int expectedCents)
+    {
+        // 500 of wages at the company's 0.34% rate is 1.70; below six employees the state charges nothing.
+        Employee employee = UsEngineTestData.Employee("MA");
+        employee.Us!.StateForm = Form(1);
+        var setup = new UsPayrollSetup { States = [new UsStateAccount { State = "MA", ProgramEmployerRates = { ["EMAC"] = 0.0034m } }] };
+
+        UsPayResult result = new UsPayrollEngine().Calculate(
+            UsEngineTestData.Input(employee, UsTestEditions.Load(), 500m, setup: setup, employeeCount: employees));
+
+        Assert.Equal(expectedCents / 100m, Assert.Single(result.Taxes, t => t.Code == "program:MA:EMAC").Employer);
+    }
+
     [Fact]
     public void Engine_SocialSecurityAndMedicareEarlierThisYearPastTwoThousand_DeductsNothingMore()
     {

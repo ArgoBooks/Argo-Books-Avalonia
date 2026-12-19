@@ -286,6 +286,24 @@ public class UsPayrollSetupModalViewModelTests : ModalViewModelTestBase
         Assert.Equal(0.031m, Saved("PA").UnemploymentRate);
     }
 
+    private static UsPayrollRateService Massachusetts() =>
+        UsTestPayroll.Rates(UsTestPayroll.Edition("2026-07", UsTestEditions.Load().StateFor("MA", new DateTime(2026, 7, 1))!));
+
+    [Theory]
+    [InlineData(5, false)]
+    [InlineData(6, true)]
+    public void MassachusettsEmacIsNeededBeforeARunOnlyFromSixEmployees(int employees, bool needed)
+    {
+        Company.Settings.Company.Ein = "12-3456789";
+        var vm = OpenedWith(Massachusetts(), Enumerable.Range(1, employees)
+            .Select(i => new Employee { Id = $"EMP-{i:000}", Name = $"Worker {i}", Province = "MA" })
+            .ToArray());
+        const string emac = "Massachusetts Employer Medical Assistance Contribution rate";
+
+        Assert.Equal(needed, vm.MissingForPayRun.Contains(emac));
+        Assert.Equal(needed, UsPayrollSetupCheck.Missing(Company, Massachusetts()).Contains(emac));
+    }
+
     private static UsPayrollRateService Texas()
     {
         var texas = UsEngineTestData.State("TX", hasIncomeTax: false);

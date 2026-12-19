@@ -20,7 +20,8 @@ public partial class UsProgramSetupRow : ObservableObject
 {
     private readonly Action? _changed;
 
-    public UsProgramSetupRow(UsProgramRates program, UsStateAccount? saved, Action? changed = null)
+    /// <param name="companyEmployees">The company's employee count, which decides whether a small-employer exemption applies; null when unknown.</param>
+    public UsProgramSetupRow(UsProgramRates program, UsStateAccount? saved, Action? changed = null, int? companyEmployees = null)
     {
         _changed = changed;
         Code = program.Code;
@@ -30,8 +31,9 @@ public partial class UsProgramSetupRow : ObservableObject
         ShowShare = program.EmployeeMaxShare != null && !program.OwnerTyped;
         MaxShare = program.EmployeeMaxShare ?? 0m;
 
-        // A rate the state sets for each company and the edition leaves at zero, such as Massachusetts' EMAC, has no safe default.
-        RateRequired = program.EmployerRateByCompany && program.EmployerRate == 0m;
+        // A rate the state sets for each company and the edition leaves at zero, such as Massachusetts' EMAC, has no safe default unless the company is too small to owe it.
+        RateRequired = program.EmployerRateByCompany && program.EmployerRate == 0m
+                       && !(program.EmployerExemptUnder is { } exemptUnder && companyEmployees < exemptUnder);
         ShareLabel = "{0}, part employees pay %".TranslateFormat(program.Name);
         SharePlaceholder = "Up to {0}%".TranslateFormat((MaxShare * 100m).ToString("0.##", CultureInfo.CurrentCulture));
         _amount = saved != null && saved.ProgramAmounts.TryGetValue(program.Code, out decimal amount)
@@ -124,7 +126,8 @@ public partial class UsStateAccountRow : ObservableObject
     private readonly IReadOnlyList<UsDepositFrequency> _frequencies;
 
     /// <param name="works">False for a state where employees only live, which needs a withholding account and no unemployment account or programs.</param>
-    public UsStateAccountRow(string state, UsStateAccount? saved, Action changed, UsStateRates? rates = null, bool works = true)
+    public UsStateAccountRow(string state, UsStateAccount? saved, Action changed, UsStateRates? rates = null, bool works = true,
+        int? companyEmployees = null)
     {
         _changed = changed;
         State = state;
@@ -138,7 +141,7 @@ public partial class UsStateAccountRow : ObservableObject
 
         Programs = (works ? rates?.Programs ?? [] : [])
             .Where(p => p.OwnerTyped || p.EmployerRateByCompany || p.EmployeeMaxShare != null)
-            .Select(p => new UsProgramSetupRow(p, saved, changed))
+            .Select(p => new UsProgramSetupRow(p, saved, changed, companyEmployees))
             .ToList();
 
         _withholdingAccountNumber = saved?.WithholdingAccountNumber ?? string.Empty;
