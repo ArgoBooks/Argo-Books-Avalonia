@@ -966,6 +966,7 @@ public static class UsFormFigures
         var collectors = pieces.SelectMany(p => p.Taxes)
             .Where(t => CountsAsStateTax(t.Code) && IsStateTax(t.Code, state))
             .Select(t => t.AgencyId)
+            .Where(id => id.StartsWith(LocalPrefix, StringComparison.Ordinal) && id.Length > LocalPrefix.Length)
             .Distinct(StringComparer.Ordinal);
 
         return
@@ -1151,10 +1152,11 @@ public static class UsFormFigures
                 .Where(d => d.Amount != 0m)
                 .Select(d => new UsDeductionLine { Kind = d.Kind, Amount = d.Amount })
                 .ToList();
+            var earlierEdition = EditionFor(service, year, earlier.PaidThrough);
 
             // A piece holds time-and-a-half pay, of which box 12 TT takes a third, so the typed premium is tripled.
             pieces.Add(new Piece(employee.Id, employee.Name, earlier.PaidThrough, earlier.GrossPay,
-                amounts.Select(a => EarlierTax(a, areas)).ToList(), deductions,
+                amounts.Select(a => EarlierTax(a, areas, earlierEdition, earlier.PaidThrough)).ToList(), deductions,
                 earlier.EmployerHsa, earlier.QualifiedOvertime * 3m, null, futaWages,
                 UnemploymentState(earlier.UsTaxes.Select(t => t.Code), employee.Province), unemploymentWages));
         }
@@ -1192,24 +1194,44 @@ public static class UsFormFigures
     private static bool Counts(PayRun run) =>
         run.Status == PayRunStatus.Approved && string.IsNullOrEmpty(run.VoidsPayRunId);
 
-    private static UsTaxLine EarlierTax(UsTaxAmount amount, IUsLocalAreaSource areas)
+    private static UsTaxLine EarlierTax(UsTaxAmount amount, IUsLocalAreaSource areas, UsPayrollRateTable? edition, DateTime paidThrough)
     {
         var code = amount.Code;
         var area = code.StartsWith(LocalPrefix, StringComparison.Ordinal) ? areas.Find(code[LocalPrefix.Length..]) : null;
-        var employerPays = code == Futa || code.StartsWith(UnemploymentPrefix, StringComparison.Ordinal);
+        var program = code.StartsWith(ProgramPrefix, StringComparison.Ordinal) ? EarlierProgram(edition, code, paidThrough) : null;
+        var unemployment = code.StartsWith(UnemploymentPrefix, StringComparison.Ordinal);
+
+        // FUTA is the employer's alone, and an unemployment row's withheld figure is the employer's unless the employer's share is typed beside it.
+        var employerOnly = code == Futa || (unemployment && amount.Employer == 0m);
 
         return new UsTaxLine
         {
             Code = code,
-            Name = area?.Name ?? string.Empty,
+            Name = area?.Name ?? program?.Name ?? string.Empty,
             AgencyId = area != null ? LocalPrefix + area.CollectorId
-                : code.StartsWith(StatePrefix, StringComparison.Ordinal) || code.StartsWith(UnemploymentPrefix, StringComparison.Ordinal) ? code
-                : IrsAgencyId,
-            AgencyName = area?.CollectorName ?? string.Empty,
+                : program != null ? program.Agency.Id
+                : code.StartsWith(StatePrefix, StringComparison.Ordinal) || unemployment ? code
+                : code is UsTaxCodes.Federal or UsTaxCodes.SocialSecurity or UsTaxCodes.Medicare or Futa ? IrsAgencyId
+
+                // A local area or program the tables no longer have can't be matched to its agency, and its tax was never the IRS's.
+                : string.Empty,
+            AgencyName = area?.CollectorName ?? program?.Agency.Name ?? string.Empty,
             TaxableWages = amount.TaxableWages,
-            Employee = employerPays ? 0m : amount.Withheld,
-            Employer = employerPays ? amount.Withheld : amount.Employer,
+            Employee = employerOnly ? 0m : amount.Withheld,
+            Employer = employerOnly ? amount.Withheld : amount.Employer,
         };
+    }
+
+    /// <summary>The state program a code names, from the state's rates on the date or else any version of the state in the edition.</summary>
+    private static UsProgramRates? EarlierProgram(UsPayrollRateTable? edition, string code, DateTime paidThrough)
+    {
+        var parts = code[ProgramPrefix.Length..].Split(':', 2);
+        if (edition == null || parts.Length < 2)
+            return null;
+
+        bool Named(UsProgramRates p) => string.Equals(p.Code, parts[1], StringComparison.OrdinalIgnoreCase);
+        return edition.StateFor(parts[0], paidThrough)?.Programs.FirstOrDefault(Named)
+               ?? edition.States.GetValueOrDefault(parts[0])?.SelectMany(v => v.Programs).FirstOrDefault(Named);
     }
 
     private static int QuarterOf(DateTime date) => (date.Month - 1) / 3 + 1;
