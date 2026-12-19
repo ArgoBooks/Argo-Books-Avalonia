@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Services.Payroll.Us;
@@ -719,8 +720,32 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
             : "Saved the SSA file. Upload it through Business Services Online.".Translate();
     }
 
-    /// <summary>Takes back the last SSA file after the SSA did not process it, so the same W-2s can be sent again whole.</summary>
+    /// <summary>Asks before taking back the last SSA file, since sending its wages again when the SSA did process it reports them twice.</summary>
     [RelayCommand]
+    private async Task TakeBackSsaFileAsync()
+    {
+        if (!CanTakeBackSsaFile || App.ConfirmationDialog == null)
+        {
+            return;
+        }
+
+        var answer = await App.ConfirmationDialog.ShowAsync(new ConfirmationDialogOptions
+        {
+            Title = "The SSA did not process this file".Translate(),
+            Message = "The next SSA file will send the wages in this one again. Only do this if the SSA rejected this file or did not process it, or the wages will be reported twice."
+                .Translate(),
+            PrimaryButtonText = "Mark as not sent".Translate(),
+            CancelButtonText = "Cancel".Translate(),
+            IsPrimaryDestructive = true,
+        });
+
+        if (answer == ConfirmationResult.Primary)
+        {
+            TakeBackSsaFile();
+        }
+    }
+
+    /// <summary>Takes back the last SSA file after the SSA did not process it, so the same W-2s can be sent again whole.</summary>
     internal void TakeBackSsaFile()
     {
         if (App.CompanyManager?.CompanyData is not { } data || SelectedYear is not { } year || !CanTakeBackSsaFile)
@@ -819,6 +844,13 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
         {
             notes.Add("Only the W-2s for {0} go in this file, since the SSA already has this year's other W-2s.".TranslateFormat(
                 Names(_sendableW2s.Select(w => w.Employee))));
+
+            // A W-2 given out before the SSA has it is corrected with a new copy marked CORRECTED, not a W-2c (General Instructions for Forms W-2 and W-3, Corrections).
+            notes.Add(_sendableW2s.Count == 1
+                ? "If you gave {0} a W-2 showing \"Applied For\", download their W-2 again, write \"CORRECTED\" on the new copies and give those to them."
+                    .TranslateFormat(_sendableW2s[0].Employee.Name)
+                : "If you gave any of them a W-2 showing \"Applied For\", download their W-2s again, write \"CORRECTED\" on the new copies and give those to them."
+                    .Translate());
         }
 
         if (SsaFileProblem.Length == 0 && heldBack.Count > 0)

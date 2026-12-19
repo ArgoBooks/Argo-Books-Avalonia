@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Common;
@@ -594,7 +595,9 @@ public class UsYearEndSsaFileTests : ModalViewModelTestBase
             window.Open();
 
             Assert.True(window.CanCreateSsaFile);
-            Assert.Equal("Only the W-2s for Lee Park go in this file, since the SSA already has this year's other W-2s.", window.SsaFileNote);
+            Assert.Equal("Only the W-2s for Lee Park go in this file, since the SSA already has this year's other W-2s. "
+                         + "If you gave Lee Park a W-2 showing \"Applied For\", download their W-2 again, write \"CORRECTED\" on the new copies "
+                         + "and give those to them.", window.SsaFileNote);
             Assert.Empty(window.W2Corrections);
 
             window.WriteSsaFile(second);
@@ -656,7 +659,9 @@ public class UsYearEndSsaFileTests : ModalViewModelTestBase
 
             Assert.Empty(window.W2Problem);
             Assert.True(window.CanCreateSsaFile);
-            Assert.Equal("Only the W-2s for Dana Smith Jr. go in this file, since the SSA already has this year's other W-2s.", window.SsaFileNote);
+            Assert.Equal("Only the W-2s for Dana Smith Jr. go in this file, since the SSA already has this year's other W-2s. "
+                         + "If you gave Dana Smith Jr. a W-2 showing \"Applied For\", download their W-2 again, write \"CORRECTED\" on the new copies "
+                         + "and give those to them.", window.SsaFileNote);
 
             window.WriteSsaFile(second);
 
@@ -713,6 +718,90 @@ public class UsYearEndSsaFileTests : ModalViewModelTestBase
         {
             File.Delete(first);
             File.Delete(second);
+        }
+    }
+
+    private static readonly PropertyInfo ConfirmationDialogProperty = typeof(App).GetProperty(nameof(App.ConfirmationDialog))!;
+
+    /// <summary>Presses "The SSA did not process this file", answers the question it asks, and returns the question.</summary>
+    private static string TakeBack(UsYearEndModalViewModel window, bool confirm)
+    {
+        var dialog = new ConfirmationDialogViewModel();
+        var priorDialog = ConfirmationDialogProperty.GetValue(null);
+        var priorContext = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(null);
+        ConfirmationDialogProperty.SetValue(null, dialog);
+        try
+        {
+            window.TakeBackSsaFileCommand.Execute(null);
+            var message = dialog.Message;
+            if (confirm)
+                dialog.PrimaryActionCommand.Execute(null);
+            else
+                dialog.CancelActionCommand.Execute(null);
+            return message;
+        }
+        finally
+        {
+            ConfirmationDialogProperty.SetValue(null, priorDialog);
+            SynchronizationContext.SetSynchronizationContext(priorContext);
+        }
+    }
+
+    [Fact]
+    public void SayingTheSsaDidNotProcessTheFileAsksFirst()
+    {
+        Efw2TestCompany.Fill(Company);
+        var window = new UsYearEndModalViewModel(Efw2TestCompany.Rates);
+        window.Open();
+        TypeSubmitter(window);
+        var path = TempFile();
+        try
+        {
+            window.WriteSsaFile(path);
+
+            var question = TakeBack(window, confirm: false);
+
+            Assert.Equal("The next SSA file will send the wages in this one again. Only do this if the SSA rejected this file "
+                         + "or did not process it, or the wages will be reported twice.", question);
+            Assert.Single(Company.UsFiledForms!);
+            Assert.True(window.CanTakeBackSsaFile);
+
+            TakeBack(window, confirm: true);
+
+            Assert.Null(Company.UsFiledForms);
+            Assert.True(window.CanCreateSsaFile);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void ALateSsaFileTellsTheOwnerToGiveANewW2MarkedCorrected()
+    {
+        Efw2TestCompany.Fill(Company);
+        Company.Employees[0].Us!.Ssn = string.Empty;
+        Company.Employees[1].Us!.Ssn = string.Empty;
+        AddLateHire(Company);
+        var window = new UsYearEndModalViewModel(Efw2TestCompany.Rates);
+        window.Open();
+        TypeSubmitter(window);
+        var path = TempFile();
+        try
+        {
+            window.WriteSsaFile(path);
+            Company.Employees[0].Us!.Ssn = "123-45-6789";
+            Company.Employees[1].Us!.Ssn = "234-56-7890";
+            window.Open();
+
+            Assert.EndsWith("If you gave any of them a W-2 showing \"Applied For\", download their W-2s again, write \"CORRECTED\" "
+                            + "on the new copies and give those to them.", window.SsaFileNote);
+        }
+        finally
+        {
+            File.Delete(path);
         }
     }
 
