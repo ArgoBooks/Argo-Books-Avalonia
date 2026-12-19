@@ -1,6 +1,7 @@
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
+using ArgoBooks.Core.Models.Payroll.Us.Rates;
 using ArgoBooks.Core.Services.Payroll.Us;
 using ArgoBooks.Core.Services.Payroll.Us.Engine;
 using ArgoBooks.Core.Services.Payroll.Us.Rates;
@@ -170,8 +171,23 @@ public class UsPayRunModalsTests : ModalViewModelTestBase
         vm.NextCommand.Execute(null);
 
         Assert.Equal(1, vm.Step);
-        Assert.Equal("The local tax area PA-GONE for Pat Lee has changed. Pick their local tax again on the Employees page, "
+        Assert.Equal("A local tax area for Pat Lee ended or changed. Edit them on the Employees page and pick their local tax again, "
                      + "or leave them out of this run.", vm.BlockingError);
+    }
+
+    [Fact]
+    public void AnEmployeeWhoseNamedAreaEndedIsAskedToEditThemAndPickAgain()
+    {
+        UsCompany();
+        UsPayrollRateTable edition = UsTestPayroll.Edition("2026-07");
+        edition.Area("PA-510101")!.Retired = true;
+        var vm = Opened(UsTestPayroll.Rates(edition));
+
+        vm.NextCommand.Execute(null);
+
+        Assert.Equal(1, vm.Step);
+        Assert.Equal("The local tax area Philadelphia for Pat Lee ended or changed. Edit them on the Employees page and pick their local tax "
+                     + "again, or leave them out of this run.", vm.BlockingError);
     }
 
     [Fact]

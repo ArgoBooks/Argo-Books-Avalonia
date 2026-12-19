@@ -20,5 +20,5 @@ public enum UsPayRefusalKind
 }
 
 /// <summary>One employee the run can't pay.</summary>
-/// <param name="Detail">The work state's code or name, the area's name, or the engine's reason, as the kind needs.</param>
+/// <param name="Detail">The work state's code or name, the area's name or empty when the tables have none, or the engine's reason, as the kind needs.</param>
 public sealed record UsPayRefusal(string EmployeeName, UsPayRefusalKind Kind, string Detail);

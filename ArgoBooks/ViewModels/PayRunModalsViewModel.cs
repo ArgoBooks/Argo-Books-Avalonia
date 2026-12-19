@@ -806,8 +806,11 @@ public partial class PayRunModalsViewModel : ViewModelBase
         UsPayRefusalKind.NotAUsState =>
             "{0} works in {1}, which isn't a US state. Correct their work state on the Employees page, or leave them out of this run."
                 .TranslateFormat(refusal.EmployeeName, refusal.Detail),
+        UsPayRefusalKind.AreaChanged when refusal.Detail.Length == 0 =>
+            "A local tax area for {0} ended or changed. Edit them on the Employees page and pick their local tax again, or leave them out of this run."
+                .TranslateFormat(refusal.EmployeeName),
         UsPayRefusalKind.AreaChanged =>
-            "The local tax area {0} for {1} has changed. Pick their local tax again on the Employees page, or leave them out of this run."
+            "The local tax area {0} for {1} ended or changed. Edit them on the Employees page and pick their local tax again, or leave them out of this run."
                 .TranslateFormat(refusal.Detail, refusal.EmployeeName),
         UsPayRefusalKind.StateNotInTables =>
             "US payroll can't be worked out yet for {0}, since {1} isn't in the US payroll tables for {2}. Leave them out of this run, or check back after the rates are updated."

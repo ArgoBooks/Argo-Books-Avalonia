@@ -269,7 +269,7 @@ public class UsPayrollService(IUsPayrollCalculator? calculator = null, UsPayroll
         {
             UsLocalAreaRates? area = table.Area(id);
             if (area is not { Retired: false })
-                return (UsPayRefusalKind.AreaChanged, string.IsNullOrWhiteSpace(area?.Name) ? id : area.Name);
+                return (UsPayRefusalKind.AreaChanged, area?.Name.Trim() ?? string.Empty);
         }
 
         // The engine applies every other rule, so a trial pay at their usual gross finds what it would refuse.

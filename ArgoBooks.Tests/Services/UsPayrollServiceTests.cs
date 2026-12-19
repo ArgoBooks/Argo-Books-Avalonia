@@ -416,7 +416,7 @@ public class UsPayrollServiceTests
         var data = new CompanyData();
         data.Employees.Add(Worker("PA", us: new UsEmployee { HomeLocalAreaIds = ["PA-GONE"] }));
 
-        Assert.Equal([new UsPayRefusal("Nia Park", UsPayRefusalKind.AreaChanged, "PA-GONE")],
+        Assert.Equal([new UsPayRefusal("Nia Park", UsPayRefusalKind.AreaChanged, string.Empty)],
             UsTestPayroll.Service().Unsupported(data, PayDate, null));
     }
 
