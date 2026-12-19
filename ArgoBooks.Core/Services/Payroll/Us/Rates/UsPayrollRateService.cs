@@ -142,16 +142,16 @@ public class UsPayrollRateService
             var tables = new Dictionary<string, UsPayrollRateTable>(_embeddedCopies, StringComparer.OrdinalIgnoreCase);
             foreach (string path in CachedFiles())
             {
+                // A cached copy no newer than the built-in one adds nothing the app doesn't already hold, so it is passed over before the slow check.
                 if (ReadFile(path) is not { } cached
+                    || (_embeddedCopies.TryGetValue(cached.EditionId, out UsPayrollRateTable? builtIn) && cached.Revision <= builtIn.Revision)
                     || _refused.Contains((cached.EditionId, cached.Revision))
                     || !Passes(path, cached))
                 {
                     continue;
                 }
 
-                // The higher revision wins, and on a tie the cached copy unless it was built in an older file layout than the app's own.
-                if (!tables.TryGetValue(cached.EditionId, out UsPayrollRateTable? current) || cached.Revision > current.Revision
-                    || (cached.Revision == current.Revision && cached.FormatVersion >= current.FormatVersion))
+                if (!tables.TryGetValue(cached.EditionId, out UsPayrollRateTable? current) || cached.Revision > current.Revision)
                 {
                     tables[cached.EditionId] = cached;
                 }

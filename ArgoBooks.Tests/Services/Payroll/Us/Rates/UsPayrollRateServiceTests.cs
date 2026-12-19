@@ -210,6 +210,35 @@ public class UsPayrollRateServiceTests : IDisposable
     }
 
     [Fact]
+    public void ACachedCopyOfTheBuiltInEditionIsNotChecked()
+    {
+        int checks = 0;
+        UsPayrollRateTable builtIn = UsRateTestData.Table(revision: 3);
+        Cache("2099-01.json.gz", UsRateTestData.Bytes(builtIn));
+        var service = new UsPayrollRateService(new UsCachePlatformService(_cache), UsRateTestData.Embedded(builtIn),
+            table => { checks++; return UsPayrollRateValidator.Validate(table); });
+
+        Assert.Same(service.GetEmbedded("US-2099-01"), service.GetEdition("US-2099-01"));
+        Assert.Equal(0, checks);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void ACachedEditionNoNewerThanTheBuiltInOneIsNeitherCheckedNorUsed(int cachedRevision)
+    {
+        int checks = 0;
+        UsPayrollRateTable cached = UsRateTestData.Table(revision: cachedRevision);
+        cached.Federal.SocialSecurity.WageBase += 1000m;
+        Cache("2099-01.json.gz", UsRateTestData.Bytes(cached));
+        var service = new UsPayrollRateService(new UsCachePlatformService(_cache), UsRateTestData.Embedded(UsRateTestData.Table(revision: 3)),
+            table => { checks++; return UsPayrollRateValidator.Validate(table); });
+
+        Assert.Same(service.GetEmbedded("US-2099-01"), service.GetEdition("US-2099-01"));
+        Assert.Equal(0, checks);
+    }
+
+    [Fact]
     public void ManyThreadsLoadingAtOnceEachSeeEveryEdition()
     {
         for (int round = 0; round < 20; round++)
