@@ -146,7 +146,7 @@ public class UsPayRunModalsTests : ModalViewModelTestBase
         vm.NextCommand.Execute(null);
 
         Assert.Equal(1, vm.Step);
-        Assert.Equal("US payroll can't be worked out yet for Nia Park (New Jersey isn't in the US payroll tables for 14 August 2026). "
+        Assert.Equal("US payroll can't be worked out yet for Nia Park, since New Jersey isn't in the US payroll tables for 14 August 2026. "
                      + "Leave them out of this run, or check back after the rates are updated.", vm.BlockingError);
 
         vm.SelectableEmployees.Single(e => e.Id == "EMP-003").IsSelected = false;
@@ -164,7 +164,35 @@ public class UsPayRunModalsTests : ModalViewModelTestBase
         vm.NextCommand.Execute(null);
 
         Assert.Equal(1, vm.Step);
-        Assert.Contains("Pat Lee (the local tax area PA-GONE changed, so pick their local tax again)", vm.BlockingError);
+        Assert.Equal("The local tax area PA-GONE for Pat Lee has changed. Pick their local tax again on the Employees page, "
+                     + "or leave them out of this run.", vm.BlockingError);
+    }
+
+    [Fact]
+    public void AnEmployeeWithNoWorkStateIsSentToTheEmployeesPage()
+    {
+        UsCompany();
+        Company.Employees[1].Province = string.Empty;
+        var vm = Opened();
+
+        vm.NextCommand.Execute(null);
+
+        Assert.Equal(1, vm.Step);
+        Assert.Equal("Hal Ng has no work state. Add one on the Employees page, or leave them out of this run.", vm.BlockingError);
+    }
+
+    [Fact]
+    public void AnEmployeeWorkingOutsideTheUsIsSentToTheEmployeesPage()
+    {
+        UsCompany();
+        Company.Employees[1].Province = "ON";
+        var vm = Opened();
+
+        vm.NextCommand.Execute(null);
+
+        Assert.Equal(1, vm.Step);
+        Assert.Equal("Hal Ng works in ON, which isn't a US state. Correct their work state on the Employees page, "
+                     + "or leave them out of this run.", vm.BlockingError);
     }
 
     [Fact]
@@ -190,7 +218,7 @@ public class UsPayRunModalsTests : ModalViewModelTestBase
         pat.Bonus = "500";
 
         Assert.Equal("US payroll can't be worked out yet for Pat Lee (Pennsylvania can't work out bonuses yet). "
-                     + "Leave them out of this run, or check back after the rates are updated.", vm.AmountsError);
+                     + "Leave them out of this run, or check back after an update.", vm.AmountsError);
         Assert.False(vm.CanGoNext);
         Assert.All(vm.AmountRows, r => Assert.Equal(string.Empty, r.GrossDisplay));
         Assert.Equal(string.Empty, vm.TotalGross);

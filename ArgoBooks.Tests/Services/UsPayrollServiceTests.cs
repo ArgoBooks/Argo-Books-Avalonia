@@ -345,7 +345,25 @@ public class UsPayrollServiceTests
 
         var unsupported = UsTestPayroll.Service().Unsupported(data, PayDate, null);
 
-        Assert.Equal(["Nia Park (New Jersey isn't in the US payroll tables for 14 August 2026)"], unsupported);
+        Assert.Equal([new UsPayRefusal("Nia Park", UsPayRefusalKind.StateNotInTables, "New Jersey")], unsupported);
+    }
+
+    [Fact]
+    public void AnEmployeeWithNoWorkStateIsLeftForTheOwnerToFix()
+    {
+        var data = new CompanyData();
+        data.Employees.Add(Worker(""));
+
+        Assert.Equal([new UsPayRefusal("Nia Park", UsPayRefusalKind.NoWorkState, "")], UsTestPayroll.Service().Unsupported(data, PayDate, null));
+    }
+
+    [Fact]
+    public void AWorkStateOutsideTheUsIsLeftForTheOwnerToFix()
+    {
+        var data = new CompanyData();
+        data.Employees.Add(Worker("on"));
+
+        Assert.Equal([new UsPayRefusal("Nia Park", UsPayRefusalKind.NotAUsState, "ON")], UsTestPayroll.Service().Unsupported(data, PayDate, null));
     }
 
     [Fact]
@@ -357,7 +375,8 @@ public class UsPayrollServiceTests
         pa.Reciprocity = ["NJ"];
         var service = UsTestPayroll.Service(UsTestPayroll.Rates(UsTestPayroll.Edition("2026-07", pa)));
 
-        Assert.Equal(["Nia Park (New Jersey isn't in the US payroll tables for 14 August 2026)"], service.Unsupported(data, PayDate, null));
+        Assert.Equal([new UsPayRefusal("Nia Park", UsPayRefusalKind.CantWorkOut, "New Jersey isn't in the US payroll tables for 14 August 2026")],
+            service.Unsupported(data, PayDate, null));
     }
 
     [Fact]
@@ -368,7 +387,8 @@ public class UsPayrollServiceTests
         var data = new CompanyData();
         data.Employees.Add(Worker("NJ"));
 
-        Assert.Equal(["Nia Park (New Jersey income tax can't be worked out yet)"], service.Unsupported(data, PayDate, null));
+        Assert.Equal([new UsPayRefusal("Nia Park", UsPayRefusalKind.CantWorkOut, "New Jersey income tax can't be worked out yet")],
+            service.Unsupported(data, PayDate, null));
     }
 
     [Fact]
@@ -381,7 +401,7 @@ public class UsPayrollServiceTests
         data.Employees[2].IsArchived = true;
         var service = UsTestPayroll.Service();
 
-        Assert.Equal(["Ola Berg (New Jersey isn't in the US payroll tables for 14 August 2026)"],
+        Assert.Equal([new UsPayRefusal("Ola Berg", UsPayRefusalKind.StateNotInTables, "New Jersey")],
             service.Unsupported(data, PayDate, ["EMP-002", "EMP-003"]));
         Assert.Equal(2, service.Unsupported(data, PayDate, null).Count);
     }
@@ -396,7 +416,7 @@ public class UsPayrollServiceTests
         var data = new CompanyData();
         data.Employees.Add(Worker("PA", us: new UsEmployee { HomeLocalAreaIds = ["PA-GONE"] }));
 
-        Assert.Equal(["Nia Park (the local tax area PA-GONE changed, so pick their local tax again)"],
+        Assert.Equal([new UsPayRefusal("Nia Park", UsPayRefusalKind.AreaChanged, "PA-GONE")],
             UsTestPayroll.Service().Unsupported(data, PayDate, null));
     }
 
@@ -408,7 +428,7 @@ public class UsPayrollServiceTests
         var data = new CompanyData();
         data.Employees.Add(Worker("PA", us: new UsEmployee { WorkLocalAreaIds = ["PA-510101"] }));
 
-        Assert.Equal(["Nia Park (the local tax area Philadelphia changed, so pick their local tax again)"],
+        Assert.Equal([new UsPayRefusal("Nia Park", UsPayRefusalKind.AreaChanged, "Philadelphia")],
             UsTestPayroll.Service(UsTestPayroll.Rates(edition)).Unsupported(data, PayDate, null));
     }
 

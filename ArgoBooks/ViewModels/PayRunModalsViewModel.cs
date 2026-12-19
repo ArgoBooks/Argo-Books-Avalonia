@@ -595,7 +595,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
             // Checked before the draft is built, like the provinces above, since the engine refuses what it can't work out.
             if (IsUnitedStates && _usPayroll.Unsupported(data, payDate, chosen) is { Count: > 0 } usUnsupported)
             {
-                BlockingError = UsCantWorkOut(string.Join(", ", usUnsupported));
+                BlockingError = string.Join(" ", usUnsupported.Select(r => UsRefusal(r, payDate)));
                 return false;
             }
 
@@ -746,8 +746,24 @@ public partial class PayRunModalsViewModel : ViewModelBase
     private static string UsCantWorkOut(UsPayrollNotSupportedException ex) => UsCantWorkOut(ex.Message.TrimEnd('.'));
 
     private static string UsCantWorkOut(string names) =>
-        "US payroll can't be worked out yet for {0}. Leave them out of this run, or check back after the rates are updated."
-            .TranslateFormat(names);
+        "US payroll can't be worked out yet for {0}. Leave them out of this run, or check back after an update.".TranslateFormat(names);
+
+    // Only a state missing from the tables waits for new rates; a work state or area the owner can fix sends them to the employee.
+    private static string UsRefusal(UsPayRefusal refusal, DateTime payDate) => refusal.Kind switch
+    {
+        UsPayRefusalKind.NoWorkState =>
+            "{0} has no work state. Add one on the Employees page, or leave them out of this run.".TranslateFormat(refusal.EmployeeName),
+        UsPayRefusalKind.NotAUsState =>
+            "{0} works in {1}, which isn't a US state. Correct their work state on the Employees page, or leave them out of this run."
+                .TranslateFormat(refusal.EmployeeName, refusal.Detail),
+        UsPayRefusalKind.AreaChanged =>
+            "The local tax area {0} for {1} has changed. Pick their local tax again on the Employees page, or leave them out of this run."
+                .TranslateFormat(refusal.Detail, refusal.EmployeeName),
+        UsPayRefusalKind.StateNotInTables =>
+            "US payroll can't be worked out yet for {0}, since {1} isn't in the US payroll tables for {2}. Leave them out of this run, or check back after the rates are updated."
+                .TranslateFormat(refusal.EmployeeName, refusal.Detail, $"{payDate:d MMMM yyyy}"),
+        _ => UsCantWorkOut($"{refusal.EmployeeName} ({refusal.Detail})"),
+    };
 
     /// <summary>Pushes the typed amounts onto the draft and re-runs the deductions; false when the engine can't work them out.</summary>
     private bool Recalculate()

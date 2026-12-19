@@ -59,8 +59,8 @@ public class UsPayrollService(IUsPayrollCalculator? calculator = null, UsPayroll
         return run;
     }
 
-    /// <summary>"{name} ({reason})" for each employee whose pay the edition can't work out: a state or area it lacks or the app can't calculate yet, or a saved area that changed.</summary>
-    public IReadOnlyList<string> Unsupported(CompanyData data, DateTime payDate, IEnumerable<string>? employeeIds = null)
+    /// <summary>Each employee whose pay the edition can't work out, and why: a work state or area to fix on the employee, a state the tables lack, or what the app can't calculate yet.</summary>
+    public IReadOnlyList<UsPayRefusal> Unsupported(CompanyData data, DateTime payDate, IEnumerable<string>? employeeIds = null)
     {
         ArgumentNullException.ThrowIfNull(data);
 
@@ -80,21 +80,21 @@ public class UsPayrollService(IUsPayrollCalculator? calculator = null, UsPayroll
             if (Rates.GetEmbedded(table.EditionId) is not { } embedded || ReferenceEquals(embedded, table))
                 throw;
 
-            List<string> unsupported = OnBuiltInCopy(ex, () => Unsupported(data, payDate, only, embedded));
+            List<UsPayRefusal> unsupported = OnBuiltInCopy(ex, () => Unsupported(data, payDate, only, embedded));
             Rates.FallBackToEmbedded(table);
             return unsupported;
         }
     }
 
-    private List<string> Unsupported(CompanyData data, DateTime payDate, HashSet<string>? only, UsPayrollRateTable table)
+    private List<UsPayRefusal> Unsupported(CompanyData data, DateTime payDate, HashSet<string>? only, UsPayrollRateTable table)
     {
         int employeeCount = ActiveEmployees(data);
-        var unsupported = new List<string>();
+        var unsupported = new List<UsPayRefusal>();
 
         foreach (var employee in Paid(data, only))
         {
             if (Reason(data, employee, payDate, table, employeeCount) is { } reason)
-                unsupported.Add($"{employee.Name} ({reason})");
+                unsupported.Add(new UsPayRefusal(employee.Name, reason.Kind, reason.Detail));
         }
 
         return unsupported;
@@ -250,17 +250,26 @@ public class UsPayrollService(IUsPayrollCalculator? calculator = null, UsPayroll
     };
 
     /// <summary>Why the employee's pay can't be worked out, worded to follow their name, or null when it can.</summary>
-    private string? Reason(CompanyData data, Employee employee, DateTime payDate, UsPayrollRateTable table, int employeeCount)
+    private (UsPayRefusalKind Kind, string Detail)? Reason(CompanyData data, Employee employee, DateTime payDate, UsPayrollRateTable table,
+        int employeeCount)
     {
         if (string.IsNullOrWhiteSpace(employee.Province))
-            return "no work state";
+            return (UsPayRefusalKind.NoWorkState, string.Empty);
+
+        string work = UsTaxCodes.Normalize(employee.Province);
+        if (table.StateFor(work, payDate) == null)
+        {
+            // UsStates gives back the code itself for anything that isn't one of the 50 states or DC.
+            string name = UsStates.Name(work);
+            return name == work ? (UsPayRefusalKind.NotAUsState, work) : (UsPayRefusalKind.StateNotInTables, name);
+        }
 
         UsEmployee us = employee.Us ?? new UsEmployee();
         foreach (string id in us.HomeLocalAreaIds.Concat(us.WorkLocalAreaIds).Where(i => !string.IsNullOrWhiteSpace(i)))
         {
             UsLocalAreaRates? area = table.Area(id);
             if (area is not { Retired: false })
-                return $"the local tax area {(string.IsNullOrWhiteSpace(area?.Name) ? id : area.Name)} changed, so pick their local tax again";
+                return (UsPayRefusalKind.AreaChanged, string.IsNullOrWhiteSpace(area?.Name) ? id : area.Name);
         }
 
         // The engine applies every other rule, so a trial pay at their usual gross finds what it would refuse.
@@ -272,7 +281,7 @@ public class UsPayrollService(IUsPayrollCalculator? calculator = null, UsPayroll
         }
         catch (UsPayrollNotSupportedException ex)
         {
-            return ex.Message.TrimEnd('.');
+            return (UsPayRefusalKind.CantWorkOut, ex.Message.TrimEnd('.'));
         }
     }
 
