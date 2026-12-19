@@ -845,7 +845,7 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
             notes.Add("Only the W-2s for {0} go in this file, since the SSA already has this year's other W-2s.".TranslateFormat(
                 Names(_sendableW2s.Select(w => w.Employee))));
 
-            // A W-2 given out before the SSA has it is corrected with a new copy marked CORRECTED, not a W-2c (General Instructions for Forms W-2 and W-3, Corrections).
+            // A W-2 given out before the SSA has it is corrected with a new copy marked CORRECTED (General Instructions for Forms W-2 and W-3, Corrections).
             notes.Add(_sendableW2s.Count == 1
                 ? "If you gave {0} a W-2 showing \"Applied For\", download their W-2 again, write \"CORRECTED\" on the new copies and give those to them."
                     .TranslateFormat(_sendableW2s[0].Employee.Name)
