@@ -1,0 +1,117 @@
+[
+  {
+    "state": "OH",
+    "name": "Ohio",
+    "hasIncomeTax": true,
+    "implemented": true,
+    "usesFederalW4": false,
+    "withholdingAgency": {
+      "id": "state:OH",
+      "name": "Ohio Department of Taxation"
+    },
+    "unemploymentAgency": {
+      "id": "sui:OH",
+      "name": "Ohio Department of Job and Family Services"
+    },
+    "newHire": {
+      "url": "https://oh-newhire.com/",
+      "days": 20
+    },
+    "deposits": [
+      {
+        "frequency": "Quarterly",
+        "due": {
+          "rule": "lastDayOfMonthAfterQuarter"
+        }
+      },
+      {
+        "frequency": "Monthly",
+        "due": {
+          "rule": "dayOfNextMonth",
+          "day": 15
+        }
+      },
+      {
+        "frequency": "Semiweekly",
+        "due": {
+          "rule": "semiweeklyFederal"
+        }
+      }
+    ],
+    "unemployment": {
+      "wageBase": 9000,
+      "newEmployerRate": 0.0285,
+      "employeeRate": 0,
+      "employeeWageBase": 0,
+      "due": {
+        "rule": "lastDayOfMonthAfterQuarter"
+      }
+    },
+    "programs": [],
+    "reciprocity": [
+      "IN",
+      "KY",
+      "MI",
+      "PA",
+      "WV"
+    ],
+    "residentCredit": false,
+    "deductionTaxability": {
+      "Traditional401k": { "local": false },
+      "SimpleIra": { "local": false }
+    },
+    "carriedForward": true,
+    "withholding": {
+      "exemptionAmount": 650,
+      "brackets": [
+        {
+          "over": 0,
+          "base": 0,
+          "rate": 0.016
+        },
+        {
+          "over": 26050,
+          "base": 416.8,
+          "rate": 0.0299
+        },
+        {
+          "over": 100000,
+          "base": 2627.91,
+          "rate": 0.034
+        }
+      ]
+    },
+    "sources": [
+      {
+        "title": "Employer Withholding Taxes: Optional Computer Formula",
+        "edition": "Rev. 07/26, effective August 1, 2026",
+        "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2026%20Withholding%20Tables/WHT_OptionalComputerFormula_2026.pdf"
+      },
+      {
+        "title": "Employer Withholding Taxes - Percentage Method",
+        "edition": "Effective August 1, 2026",
+        "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2026%20Withholding%20Tables/WHT_PercentageMethod_2026.pdf"
+      },
+      {
+        "title": "IT 4 Employee's Withholding Exemption Certificate",
+        "edition": "Rev. 01/24",
+        "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/employer_withholding/generic/wth-it4-combined-fi.pdf"
+      },
+      {
+        "title": "2026 Ohio Employer and School District Withholding Tax Filing Guidelines",
+        "edition": "Rev. 11/25",
+        "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2025-2026%20NYP%20Updates/2026_OH_Employer_School_District_Withholding_Tax_Filing_Guidelines.pdf"
+      },
+      {
+        "title": "Unemployment Compensation Handbook, Ohio (2026 rates: 2.85% new employer including the 0.15% fee, $9,000 base)",
+        "edition": "NFIB, March 2026",
+        "url": "https://www.nfib.com/wp-content/uploads/2026/02/NFIB-UC-Handbook-2026.pdf"
+      },
+      {
+        "title": "Ohio New Hire Reporting Center",
+        "edition": "current",
+        "url": "https://oh-newhire.com/"
+      }
+    ]
+  }
+]

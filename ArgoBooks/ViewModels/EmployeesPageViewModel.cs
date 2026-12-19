@@ -2,8 +2,10 @@ using System.Collections.ObjectModel;
 using ArgoBooks.Controls.ColumnWidths;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Services.Payroll;
+using ArgoBooks.Core.Services.Payroll.Us.Rates;
 using ArgoBooks.Services;
 using ArgoBooks.Helpers;
+using ArgoBooks.Localization;
 using ArgoBooks.Utilities;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -157,10 +159,52 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
 
     #endregion
 
+    #region Country text
+
+    /// <summary>A US company has no Record of Employment, which is a Canadian form.</summary>
+    [ObservableProperty]
+    private bool _isUnitedStates;
+
+    [ObservableProperty]
+    private string _provinceLabel = "Province".Translate();
+
+    [ObservableProperty]
+    private string _emptyMessage = CanadianEmptyMessage;
+
+    private static string CanadianEmptyMessage =>
+        "Add the people you pay, then run payroll to work out their deductions. Payroll is Canada only: it uses CRA rates for every province and territory.".Translate();
+
+    private static string UsEmptyMessage =>
+        "Add the people you pay, then run payroll to work out their deductions. Payroll works in every US state, with federal, state and local taxes.".Translate();
+
+    private void RefreshCountryText()
+    {
+        IsUnitedStates = PayrollCountry.IsUnitedStates();
+        ProvinceLabel = IsUnitedStates ? "State".Translate() : "Province".Translate();
+        EmptyMessage = IsUnitedStates ? UsEmptyMessage : CanadianEmptyMessage;
+    }
+
+    protected override void OnLanguageChanged(object? sender, LanguageChangedEventArgs e)
+    {
+        RefreshCountryText();
+        base.OnLanguageChanged(sender, e);
+    }
+
+    #endregion
+
     #region Commands
 
     [RelayCommand]
-    private void AddEmployee() => App.PayrollModalsViewModel?.OpenAddEmployeeModal();
+    private void AddEmployee()
+    {
+        if (PayrollCountry.IsUnitedStates())
+        {
+            App.UsEmployeeModalViewModel?.OpenAdd();
+            return;
+        }
+
+        App.PayrollModalsViewModel?.OpenAddEmployeeModal();
+    }
 
     [RelayCommand]
     private void EditEmployee(EmployeeDisplayItem? item)
@@ -171,10 +215,18 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
         }
 
         Employee? employee = _all.FirstOrDefault(e => e.Id == item.Id);
-        if (employee != null)
+        if (employee == null)
         {
-            App.PayrollModalsViewModel?.OpenEditEmployeeModal(employee);
+            return;
         }
+
+        if (PayrollCountry.IsUnitedStates())
+        {
+            App.UsEmployeeModalViewModel?.OpenEdit(employee);
+            return;
+        }
+
+        App.PayrollModalsViewModel?.OpenEditEmployeeModal(employee);
     }
 
     /// <summary>
@@ -188,7 +240,7 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
     [RelayCommand]
     private async Task RecordOfEmploymentAsync(EmployeeDisplayItem? item)
     {
-        if (item == null || App.CompanyManager?.CompanyData is not { } data)
+        if (item == null || App.CompanyManager?.CompanyData is not { } data || PayrollCountry.IsUnitedStates(data))
         {
             return;
         }
@@ -253,6 +305,11 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
     public void Load()
     {
         _all.Clear();
+        RefreshCountryText();
+        if (IsUnitedStates)
+        {
+            UsPayrollRateUpdateService.CheckForUpdateOnce();
+        }
 
         List<Employee>? employees = App.CompanyManager?.CompanyData?.Employees;
         if (employees != null)

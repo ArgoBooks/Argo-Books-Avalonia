@@ -1,0 +1,679 @@
+{
+ "state": "NY",
+ "name": "New York",
+ "hasIncomeTax": true,
+ "implemented": true,
+ "usesFederalW4": false,
+ "carriedForward": false,
+ "withholdingAgency": {
+  "id": "state:NY",
+  "name": "New York State Department of Taxation and Finance"
+ },
+ "unemploymentAgency": {
+  "id": "sui:NY",
+  "name": "New York State Department of Labor"
+ },
+ "newHire": {
+  "url": "https://www.nynewhire.com",
+  "days": 20
+ },
+ "deposits": [
+  {
+   "frequency": "Weekly",
+   "due": {
+    "rule": "daysAfterPayDate",
+    "days": 5
+   }
+  },
+  {
+   "frequency": "Semiweekly",
+   "due": {
+    "rule": "daysAfterPayDate",
+    "days": 3
+   }
+  },
+  {
+   "frequency": "Quarterly",
+   "due": {
+    "rule": "lastDayOfMonthAfterQuarter"
+   }
+  }
+ ],
+ "unemployment": {
+  "wageBase": 18600,
+  "newEmployerRate": 0.041,
+  "employeeRate": 0,
+  "employeeWageBase": 0,
+  "due": {
+   "rule": "lastDayOfMonthAfterQuarter"
+  }
+ },
+ "programs": [
+  {
+   "code": "PFL",
+   "name": "New York Paid Family Leave",
+   "employeeExemption": true,
+   "agency": {
+    "id": "ny-disability-carrier",
+    "name": "Your disability and Paid Family Leave insurance carrier"
+   },
+   "employeeRate": 0.00452,
+   "employerRate": 0,
+   "employeeMaxPerYear": 451.81
+  },
+  {
+   "code": "DBL",
+   "name": "New York Disability Benefits",
+   "employeeExemption": true,
+   "agency": {
+    "id": "ny-disability-carrier",
+    "name": "Your disability and Paid Family Leave insurance carrier"
+   },
+   "employeeRate": 0.005,
+   "employerRate": 0,
+   "weeklyWageCap": 120
+  }
+ ],
+ "reciprocity": [],
+ "residentCredit": false,
+ "deductionTaxability": {},
+ "withholding": {
+  "supplementalRate": 0.117,
+  "periods": {
+   "weekly": {
+    "periodsPerYear": 52,
+    "deduction": {
+     "single": 142.3,
+     "married": 152.9
+    },
+    "exemptionValue": 19.25,
+    "single": {
+     "brackets": [
+      {
+       "over": 0,
+       "rate": 0.038,
+       "plus": 0
+      },
+      {
+       "over": 163,
+       "rate": 0.043,
+       "plus": 6.21
+      },
+      {
+       "over": 225,
+       "rate": 0.0505,
+       "plus": 8.87
+      },
+      {
+       "over": 267,
+       "rate": 0.053,
+       "plus": 11
+      },
+      {
+       "over": 1551,
+       "rate": 0.058,
+       "plus": 79.02
+      },
+      {
+       "over": 1862,
+       "rate": 0.0694,
+       "plus": 97.04
+      },
+      {
+       "over": 2070,
+       "rate": 0.0744,
+       "plus": 111.52
+      },
+      {
+       "over": 3032,
+       "rate": 0.063,
+       "plus": 183.02
+      },
+      {
+       "over": 4142,
+       "rate": 0.1187,
+       "plus": 252.98
+      },
+      {
+       "over": 5104,
+       "rate": 0.0735,
+       "plus": 367.13
+      }
+     ],
+     "methodIIIFrom": 20722
+    },
+    "married": {
+     "brackets": [
+      {
+       "over": 0,
+       "rate": 0.038,
+       "plus": 0
+      },
+      {
+       "over": 163,
+       "rate": 0.043,
+       "plus": 6.21
+      },
+      {
+       "over": 225,
+       "rate": 0.0505,
+       "plus": 8.87
+      },
+      {
+       "over": 267,
+       "rate": 0.053,
+       "plus": 11
+      },
+      {
+       "over": 1551,
+       "rate": 0.058,
+       "plus": 79.02
+      },
+      {
+       "over": 1862,
+       "rate": 0.0647,
+       "plus": 97.04
+      },
+      {
+       "over": 2070,
+       "rate": 0.0697,
+       "plus": 110.54
+      },
+      {
+       "over": 3032,
+       "rate": 0.0792,
+       "plus": 177.52
+      },
+      {
+       "over": 4068,
+       "rate": 0.063,
+       "plus": 259.56
+      },
+      {
+       "over": 6215,
+       "rate": 0.1414,
+       "plus": 394.83
+      },
+      {
+       "over": 7177,
+       "rate": 0.0735,
+       "plus": 530.75
+      },
+      {
+       "over": 20722,
+       "rate": 0.0765,
+       "plus": 1526.33
+      }
+     ],
+     "methodIIIFrom": 41449
+    }
+   },
+   "biweekly": {
+    "periodsPerYear": 26,
+    "deduction": {
+     "single": 284.6,
+     "married": 305.8
+    },
+    "exemptionValue": 38.5,
+    "single": {
+     "brackets": [
+      {
+       "over": 0,
+       "rate": 0.038,
+       "plus": 0
+      },
+      {
+       "over": 327,
+       "rate": 0.043,
+       "plus": 12.42
+      },
+      {
+       "over": 450,
+       "rate": 0.0505,
+       "plus": 17.73
+      },
+      {
+       "over": 535,
+       "rate": 0.053,
+       "plus": 22
+      },
+      {
+       "over": 3102,
+       "rate": 0.058,
+       "plus": 158.04
+      },
+      {
+       "over": 3723,
+       "rate": 0.0694,
+       "plus": 194.08
+      },
+      {
+       "over": 4140,
+       "rate": 0.0744,
+       "plus": 223.04
+      },
+      {
+       "over": 6063,
+       "rate": 0.063,
+       "plus": 366.04
+      },
+      {
+       "over": 8285,
+       "rate": 0.1187,
+       "plus": 505.96
+      },
+      {
+       "over": 10208,
+       "rate": 0.0735,
+       "plus": 734.27
+      }
+     ],
+     "methodIIIFrom": 41444
+    },
+    "married": {
+     "brackets": [
+      {
+       "over": 0,
+       "rate": 0.038,
+       "plus": 0
+      },
+      {
+       "over": 327,
+       "rate": 0.043,
+       "plus": 12.42
+      },
+      {
+       "over": 450,
+       "rate": 0.0505,
+       "plus": 17.73
+      },
+      {
+       "over": 535,
+       "rate": 0.053,
+       "plus": 22
+      },
+      {
+       "over": 3102,
+       "rate": 0.058,
+       "plus": 158.04
+      },
+      {
+       "over": 3723,
+       "rate": 0.0647,
+       "plus": 194.08
+      },
+      {
+       "over": 4140,
+       "rate": 0.0697,
+       "plus": 221.08
+      },
+      {
+       "over": 6063,
+       "rate": 0.0792,
+       "plus": 355.04
+      },
+      {
+       "over": 8137,
+       "rate": 0.063,
+       "plus": 519.12
+      },
+      {
+       "over": 12431,
+       "rate": 0.1414,
+       "plus": 789.65
+      },
+      {
+       "over": 14354,
+       "rate": 0.0735,
+       "plus": 1061.5
+      },
+      {
+       "over": 41444,
+       "rate": 0.0765,
+       "plus": 3052.65
+      }
+     ],
+     "methodIIIFrom": 82898
+    }
+   },
+   "semimonthly": {
+    "periodsPerYear": 24,
+    "deduction": {
+     "single": 308.35,
+     "married": 331.25
+    },
+    "exemptionValue": 41.65,
+    "single": {
+     "brackets": [
+      {
+       "over": 0,
+       "rate": 0.038,
+       "plus": 0
+      },
+      {
+       "over": 354,
+       "rate": 0.043,
+       "plus": 13.46
+      },
+      {
+       "over": 488,
+       "rate": 0.0505,
+       "plus": 19.21
+      },
+      {
+       "over": 579,
+       "rate": 0.053,
+       "plus": 23.83
+      },
+      {
+       "over": 3360,
+       "rate": 0.058,
+       "plus": 171.21
+      },
+      {
+       "over": 4033,
+       "rate": 0.0694,
+       "plus": 210.25
+      },
+      {
+       "over": 4485,
+       "rate": 0.0744,
+       "plus": 241.63
+      },
+      {
+       "over": 6569,
+       "rate": 0.063,
+       "plus": 396.54
+      },
+      {
+       "over": 8975,
+       "rate": 0.1187,
+       "plus": 548.13
+      },
+      {
+       "over": 11058,
+       "rate": 0.0735,
+       "plus": 795.46
+      }
+     ],
+     "methodIIIFrom": 44898
+    },
+    "married": {
+     "brackets": [
+      {
+       "over": 0,
+       "rate": 0.038,
+       "plus": 0
+      },
+      {
+       "over": 354,
+       "rate": 0.043,
+       "plus": 13.46
+      },
+      {
+       "over": 488,
+       "rate": 0.0505,
+       "plus": 19.21
+      },
+      {
+       "over": 579,
+       "rate": 0.053,
+       "plus": 23.83
+      },
+      {
+       "over": 3360,
+       "rate": 0.058,
+       "plus": 171.21
+      },
+      {
+       "over": 4033,
+       "rate": 0.0647,
+       "plus": 210.25
+      },
+      {
+       "over": 4485,
+       "rate": 0.0697,
+       "plus": 239.5
+      },
+      {
+       "over": 6569,
+       "rate": 0.0792,
+       "plus": 384.63
+      },
+      {
+       "over": 8815,
+       "rate": 0.063,
+       "plus": 562.38
+      },
+      {
+       "over": 13467,
+       "rate": 0.1414,
+       "plus": 855.46
+      },
+      {
+       "over": 15550,
+       "rate": 0.0735,
+       "plus": 1149.96
+      },
+      {
+       "over": 44898,
+       "rate": 0.0765,
+       "plus": 3307.04
+      }
+     ],
+     "methodIIIFrom": 89806
+    }
+   },
+   "monthly": {
+    "periodsPerYear": 12,
+    "deduction": {
+     "single": 616.7,
+     "married": 662.5
+    },
+    "exemptionValue": 83.3,
+    "single": {
+     "brackets": [
+      {
+       "over": 0,
+       "rate": 0.038,
+       "plus": 0
+      },
+      {
+       "over": 708,
+       "rate": 0.043,
+       "plus": 26.92
+      },
+      {
+       "over": 975,
+       "rate": 0.0505,
+       "plus": 38.42
+      },
+      {
+       "over": 1158,
+       "rate": 0.053,
+       "plus": 47.67
+      },
+      {
+       "over": 6721,
+       "rate": 0.058,
+       "plus": 342.42
+      },
+      {
+       "over": 8067,
+       "rate": 0.0694,
+       "plus": 420.5
+      },
+      {
+       "over": 8971,
+       "rate": 0.0744,
+       "plus": 483.25
+      },
+      {
+       "over": 13138,
+       "rate": 0.063,
+       "plus": 793.08
+      },
+      {
+       "over": 17950,
+       "rate": 0.1187,
+       "plus": 1096.25
+      },
+      {
+       "over": 22117,
+       "rate": 0.0735,
+       "plus": 1590.92
+      }
+     ],
+     "methodIIIFrom": 89796
+    },
+    "married": {
+     "brackets": [
+      {
+       "over": 0,
+       "rate": 0.038,
+       "plus": 0
+      },
+      {
+       "over": 708,
+       "rate": 0.043,
+       "plus": 26.92
+      },
+      {
+       "over": 975,
+       "rate": 0.0505,
+       "plus": 38.42
+      },
+      {
+       "over": 1158,
+       "rate": 0.053,
+       "plus": 47.67
+      },
+      {
+       "over": 6721,
+       "rate": 0.058,
+       "plus": 342.42
+      },
+      {
+       "over": 8067,
+       "rate": 0.0647,
+       "plus": 420.5
+      },
+      {
+       "over": 8971,
+       "rate": 0.0697,
+       "plus": 479
+      },
+      {
+       "over": 13138,
+       "rate": 0.0792,
+       "plus": 769.25
+      },
+      {
+       "over": 17629,
+       "rate": 0.063,
+       "plus": 1124.75
+      },
+      {
+       "over": 26933,
+       "rate": 0.1414,
+       "plus": 1710.92
+      },
+      {
+       "over": 31100,
+       "rate": 0.0735,
+       "plus": 2299.92
+      },
+      {
+       "over": 89796,
+       "rate": 0.0765,
+       "plus": 6614.08
+      }
+     ],
+     "methodIIIFrom": 179613
+    }
+   }
+  },
+  "methodIII": {
+   "single": [
+    {
+     "over": 1077550,
+     "rate": 0.1045
+    },
+    {
+     "over": 5000000,
+     "rate": 0.111
+    },
+    {
+     "over": 25000000,
+     "rate": 0.117
+    }
+   ],
+   "married": [
+    {
+     "over": 2155350,
+     "rate": 0.1045
+    },
+    {
+     "over": 5000000,
+     "rate": 0.111
+    },
+    {
+     "over": 25000000,
+     "rate": 0.117
+    }
+   ]
+  }
+ },
+ "sources": [
+  {
+   "title": "NYS-50-T-NYS, New York State Withholding Tax Tables and Methods (1/27)",
+   "edition": "2027",
+   "url": "https://www.tax.ny.gov/forms/publications/2027/wt/nys50-t-nys-127.htm"
+  },
+  {
+   "title": "NYS-50-T-NYS, New York State Withholding Tax Tables and Methods (1/26)",
+   "edition": "2026",
+   "url": "https://www.tax.ny.gov/pdf/publications/withholding/nys50_t_nys.pdf"
+  },
+  {
+   "title": "IT-2104, Employee's Withholding Allowance Certificate",
+   "edition": "current",
+   "url": "https://www.tax.ny.gov/pdf/current_forms/it/it2104_fill_in.pdf"
+  },
+  {
+   "title": "NYS Paid Family Leave, 2026 payroll deduction notice (0.432%, maximum $411.91)",
+   "edition": "2026",
+   "url": "https://www.wcb.ny.gov/content/main/forms/PFLDocs/pfl-pay-deduction-notice-2026.pdf"
+  },
+  {
+   "title": "DFS decision on the Paid Family Leave premium rate and maximum employee contribution, 2027 (0.452%, maximum $451.81)",
+   "edition": "2027",
+   "url": "https://www.dfs.ny.gov/apps-and-licensing/health-insurers/pfl-rate-decision-2027-page"
+  },
+  {
+   "title": "Workers' Compensation Board, Disability Benefits and Paid Family Leave Insurance (employee DBL contribution 0.5%, at most 60 cents a week)",
+   "edition": "current",
+   "url": "https://www.wcb.ny.gov/content/main/DisabilityBenefits/employer-disability-benefits.jsp"
+  },
+  {
+   "title": "NYS Department of Labor, Historical UI wage base figures (2026 $17,600; 2027 $18,600)",
+   "edition": "2026",
+   "url": "https://dol.ny.gov/bizserve/ui/prg/rate/wbarchive"
+  },
+  {
+   "title": "NYS Department of Labor, Unemployment insurance rates (2026 new employer rate 4.1%)",
+   "edition": "2026",
+   "url": "https://dol.ny.gov/bizserve/ui/prg/rate"
+  },
+  {
+   "title": "NYS Department of Taxation and Finance, Withholding tax due dates",
+   "edition": "current",
+   "url": "https://www.tax.ny.gov/bus/wt/duedates.htm"
+  },
+  {
+   "title": "NYS Department of Taxation and Finance, New hire reporting",
+   "edition": "current",
+   "url": "https://www.tax.ny.gov/bus/wt/newhire.htm"
+  }
+ ]
+}

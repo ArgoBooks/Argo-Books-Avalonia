@@ -247,7 +247,43 @@ public class PayrollService(PayrollRateService? rateService = null)
             }
         }
 
+        if (data.Employees.FirstOrDefault(e => e.Id == employeeId) is { } employee
+            && employee.EarlierThisYear is { } earlier && earlier.Year == year)
+        {
+            ytd.GrossPay += earlier.GrossPay;
+            ytd.PensionableEarnings += earlier.PensionableEarnings;
+            ytd.InsurableEarnings += earlier.InsurableEarnings;
+            ytd.CppEmployee += earlier.Cpp;
+            ytd.Cpp2Employee += earlier.Cpp2;
+            ytd.EiEmployee += earlier.Ei;
+
+            // Earlier pay has no recorded province, so it is read at the rate of where the employee works.
+            if (Payroll.CraFormat.IsQuebec(employee.Province))
+                ytd.EiEmployeeQuebec += earlier.Ei;
+            ytd.QpipEmployee += earlier.Qpip;
+        }
+
         return ytd;
+    }
+
+    /// <summary>Whether the review asks for earlier pay: the employee could have been paid this year before the period, yet has no pay this year and no earlier amounts.</summary>
+    public bool NeedsEarlierPayReminder(CompanyData data, Employee employee, DateTime periodStart, DateTime payDate)
+    {
+        if (employee.StartDate is not { } start)
+            return false;
+
+        var firstDay = start.Date > new DateTime(payDate.Year, 1, 1) ? start.Date : new DateTime(payDate.Year, 1, 1);
+        if (firstDay >= periodStart.Date)
+            return false;
+
+        if (employee.EarlierThisYear is { } earlier && earlier.Year == payDate.Year && earlier.GrossPay != 0m)
+            return false;
+
+        // A voided run and its reversal paid nothing between them, so only a run that stands counts.
+        return !data.PayRuns.Any(r => r.Status == PayRunStatus.Approved
+                                      && string.IsNullOrEmpty(r.VoidsPayRunId)
+                                      && r.PayDate.Year == payDate.Year
+                                      && r.Lines.Any(l => l.EmployeeId == employee.Id));
     }
 
     /// <summary>

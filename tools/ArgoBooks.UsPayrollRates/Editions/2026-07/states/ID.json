@@ -1,0 +1,135 @@
+{
+  "state": "ID",
+  "name": "Idaho",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "usesFederalW4": false,
+  "carriedForward": false,
+  "withholdingAgency": {
+    "id": "state:ID",
+    "name": "Idaho State Tax Commission"
+  },
+  "unemploymentAgency": {
+    "id": "sui:ID",
+    "name": "Idaho Department of Labor"
+  },
+  "newHire": {
+    "url": "https://www.labor.idaho.gov/businesses/report-new-hires/",
+    "days": 20
+  },
+  "deposits": [
+    {
+      "frequency": "Monthly",
+      "due": {
+        "rule": "dayOfNextMonth",
+        "day": 20
+      }
+    },
+    {
+      "frequency": "SemiMonthly",
+      "due": {
+        "rule": "semiMonthly",
+        "day": 20,
+        "days": 5
+      }
+    },
+    {
+      "frequency": "Quarterly",
+      "due": {
+        "rule": "lastDayOfMonthAfterQuarter"
+      }
+    },
+    {
+      "frequency": "Annually",
+      "due": {
+        "rule": "annual",
+        "month": 1,
+        "day": 31
+      }
+    }
+  ],
+  "unemployment": {
+    "wageBase": 58300,
+    "newEmployerRate": 0.01,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": {
+      "rule": "lastDayOfMonthAfterQuarter"
+    }
+  },
+  "programs": [],
+  "reciprocity": [],
+  "residentCredit": false,
+  "deductionTaxability": {},
+  "withholding": {
+    "rate": 0.053,
+    "supplementalRate": 0.053,
+    "allowanceAmount": 0,
+    "annualSingle": 16100,
+    "annualMarried": 32200,
+    "periods": [
+      {
+        "perYear": 1,
+        "single": 16100,
+        "married": 32200
+      },
+      {
+        "perYear": 12,
+        "single": 1342,
+        "married": 2683
+      },
+      {
+        "perYear": 24,
+        "single": 671,
+        "married": 1342
+      },
+      {
+        "perYear": 26,
+        "single": 619,
+        "married": 1238
+      },
+      {
+        "perYear": 52,
+        "single": 310,
+        "married": 619
+      },
+      {
+        "perYear": 260,
+        "single": 62,
+        "married": 124
+      }
+    ]
+  },
+  "sources": [
+    {
+      "title": "Idaho State Tax Commission, Table for Percentage Computation Method of Withholding (EPB00744)",
+      "edition": "2026-07-23",
+      "url": "https://tax.idaho.gov/wp-content/uploads/pubs/EPB00744/EPB00744_07-23-2026.pdf"
+    },
+    {
+      "title": "Idaho State Tax Commission, Computing Withholding (percentage method, whole-dollar rounding, zero allowance, 5.3% supplemental)",
+      "edition": "2026-07-29",
+      "url": "https://tax.idaho.gov/taxes/income-tax/withholding/computing/"
+    },
+    {
+      "title": "Idaho State Tax Commission, Form ID W-4 (EFO00307)",
+      "edition": "2025-04-28",
+      "url": "https://tax.idaho.gov/wp-content/uploads/forms/EFO00307/EFO00307_04-28-2025.pdf"
+    },
+    {
+      "title": "Idaho State Tax Commission, Withholding due dates",
+      "edition": "2026",
+      "url": "https://tax.idaho.gov/taxes/income-tax/withholding/withholding-due-dates/"
+    },
+    {
+      "title": "US Department of Labor, Significant Provisions of State Unemployment Insurance Laws (Idaho wage base and new employer rate)",
+      "edition": "2026-07",
+      "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf"
+    },
+    {
+      "title": "Idaho Department of Labor, Report new hires (20 days)",
+      "edition": "2026",
+      "url": "https://www.labor.idaho.gov/businesses/report-new-hires/"
+    }
+  ]
+}

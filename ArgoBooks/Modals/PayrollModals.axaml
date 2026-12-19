@@ -276,6 +276,75 @@
                                     </StackPanel>
                                 </Border>
 
+                                <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16">
+                                    <StackPanel Spacing="12">
+                                        <TextBlock Text="{loc:Loc 'Earlier this year'}" FontSize="13" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <TextBlock Text="{loc:Loc 'Pay from before you started using Argo Books this year, so limits and year-end totals are right.'}"
+                                                   FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <Grid ColumnDefinitions="*,12,*,12,*">
+                                            <StackPanel Grid.Column="0" Spacing="4">
+                                                <TextBlock Text="{loc:Loc 'Paid up to'}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <DatePicker SelectedDate="{Binding EarlierPaidUpTo, Mode=TwoWay}"
+                                                            Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Spacing="4">
+                                                <TextBlock Text="{loc:Loc 'Gross pay'}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <TextBox Text="{Binding EarlierGrossPay, Mode=TwoWay}" Classes="form-input" PlaceholderText="0.00"
+                                                         behaviors:NumericInputBehavior.IsDecimalOnly="True" MaxLength="13" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,12,*,12,*">
+                                            <StackPanel Grid.Column="0" Spacing="4">
+                                                <TextBlock Text="{loc:Loc 'Pensionable earnings'}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <TextBox Text="{Binding EarlierPensionable, Mode=TwoWay}" Classes="form-input" PlaceholderText="0.00"
+                                                         behaviors:NumericInputBehavior.IsDecimalOnly="True" MaxLength="13" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Spacing="4">
+                                                <TextBlock Text="{loc:Loc 'Insurable earnings'}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <TextBox Text="{Binding EarlierInsurable, Mode=TwoWay}" Classes="form-input" PlaceholderText="0.00"
+                                                         behaviors:NumericInputBehavior.IsDecimalOnly="True" MaxLength="13" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,12,*,12,*">
+                                            <StackPanel Grid.Column="0" Spacing="4">
+                                                <TextBlock Text="{loc:Loc 'CPP'}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <TextBox Text="{Binding EarlierCpp, Mode=TwoWay}" Classes="form-input" PlaceholderText="0.00"
+                                                         behaviors:NumericInputBehavior.IsDecimalOnly="True" MaxLength="13" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Spacing="4">
+                                                <TextBlock Text="{loc:Loc 'CPP2'}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <TextBox Text="{Binding EarlierCpp2, Mode=TwoWay}" Classes="form-input" PlaceholderText="0.00"
+                                                         behaviors:NumericInputBehavior.IsDecimalOnly="True" MaxLength="13" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="4" Spacing="4">
+                                                <TextBlock Text="{loc:Loc 'EI'}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <TextBox Text="{Binding EarlierEi, Mode=TwoWay}" Classes="form-input" PlaceholderText="0.00"
+                                                         behaviors:NumericInputBehavior.IsDecimalOnly="True" MaxLength="13" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,12,*,12,*">
+                                            <StackPanel Grid.Column="0" Spacing="4" IsVisible="{Binding ShowEarlierQpip}">
+                                                <TextBlock Text="{loc:Loc 'QPIP'}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <TextBox Text="{Binding EarlierQpip, Mode=TwoWay}" Classes="form-input" PlaceholderText="0.00"
+                                                         behaviors:NumericInputBehavior.IsDecimalOnly="True" MaxLength="13" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Spacing="4">
+                                                <TextBlock Text="{loc:Loc 'Federal tax'}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <TextBox Text="{Binding EarlierFederalTax, Mode=TwoWay}" Classes="form-input" PlaceholderText="0.00"
+                                                         behaviors:NumericInputBehavior.IsDecimalOnly="True" MaxLength="13" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="4" Spacing="4">
+                                                <TextBlock Text="{loc:Loc 'Provincial tax'}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <TextBox Text="{Binding EarlierProvincialTax, Mode=TwoWay}" Classes="form-input" PlaceholderText="0.00"
+                                                         behaviors:NumericInputBehavior.IsDecimalOnly="True" MaxLength="13" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <TextBlock TextWrapping="Wrap" Text="{Binding EarlierError}" FontSize="12" Foreground="{DynamicResource ErrorBrush}"
+                                                   IsVisible="{Binding EarlierError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </StackPanel>
+                                </Border>
+
                                 <StackPanel Spacing="6">
                                     <TextBlock Text="{loc:Loc 'Notes'}" FontSize="13" FontWeight="Medium"
                                                Foreground="{DynamicResource TextSecondaryBrush}" />
@@ -331,7 +400,7 @@
                                 </StackPanel>
 
                                 <StackPanel Spacing="6">
-                                    <TextBlock Text="{loc:Loc Province}" FontSize="13" FontWeight="Medium"
+                                    <TextBlock Text="{Binding ProvinceFilterLabel}" FontSize="13" FontWeight="Medium"
                                                Foreground="{DynamicResource TextSecondaryBrush}" />
                                     <ComboBox ItemsSource="{Binding ProvinceFilterOptions}"
                                               SelectedItem="{Binding FilterProvince}"

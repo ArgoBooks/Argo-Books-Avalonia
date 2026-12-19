@@ -3,6 +3,9 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Dashboard;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.Payroll.Us;
+using ArgoBooks.Core.Services.Payroll.Us.Rates;
+using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -25,6 +28,12 @@ public enum StatCardKind
 public partial class StatCardWidgetViewModel : WidgetViewModelBase
 {
     public StatCardKind Kind { get; }
+
+    /// <summary>The US rates the payroll card reads; tests pass their own.</summary>
+    internal UsPayrollRateService UsRates { get; init; } = UsPayrollRateService.Shared;
+
+    /// <summary>The wait for the first read of the US rates, which ends once the payroll card is filled in.</summary>
+    internal Task UsRatesLoaded { get; private set; } = Task.CompletedTask;
 
     public override WidgetType WidgetType => Kind switch
     {
@@ -271,8 +280,34 @@ public partial class StatCardWidgetViewModel : WidgetViewModelBase
         SecondaryText = lowStock > 0 ? $"{lowStock} low stock" : $"{data.Inventory.Count} items";
     }
 
-    private void LoadPayrollRemittance(CompanyData data) =>
-        (Value, SecondaryText) = PayrollRemittanceCard(data, DateTime.Today);
+    private void LoadPayrollRemittance(CompanyData data)
+    {
+        bool waiting = PayrollCountry.IsUnitedStates(data) && !UsRates.IsLoaded;
+        (Value, SecondaryText) = PayrollRemittanceCard(data, DateTime.Today, UsRates);
+        if (waiting && UsRatesLoaded.IsCompleted)
+        {
+            UsRatesLoaded = LoadPayrollRemittanceAfterRatesAsync();
+        }
+    }
+
+    /// <summary>Fills in the payroll card once the first read of the US rates finishes.</summary>
+    private async Task LoadPayrollRemittanceAfterRatesAsync()
+    {
+        try
+        {
+            await UsRates.LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.UI, "Dashboard.LoadUsRates");
+            return;
+        }
+
+        if (UsRates.IsLoaded && CompanyManager?.CompanyData is { } data)
+        {
+            LoadPayrollRemittance(data);
+        }
+    }
 
     /// <summary>
     /// What is owed to CRA next, and the date it is due: the Pay runs page's own figure from the
@@ -283,8 +318,21 @@ public partial class StatCardWidgetViewModel : WidgetViewModelBase
     /// Quebec income tax, QPP and QPIP are a separate payment to Revenu Quebec, so they are named
     /// beside the CRA figure rather than added to it.
     /// </summary>
-    internal static (string Value, string SecondaryText) PayrollRemittanceCard(CompanyData data, DateTime today)
+    internal static (string Value, string SecondaryText) PayrollRemittanceCard(CompanyData data, DateTime today, UsPayrollRateService? usRates = null)
     {
+        if (PayrollCountry.IsUnitedStates(data))
+        {
+            // The first read checks cached rate files, which can take a second, so the card says so rather than hold up the dashboard.
+            var rates = usRates ?? UsPayrollRateService.Shared;
+            if (!rates.IsLoaded)
+            {
+                return (string.Empty, "Loading...".Translate());
+            }
+
+            var owed = UsRemittances.Owed(data, today, rates);
+            return (CurrencyService.Format(owed.Count > 0 ? owed[0].Amount : 0m), UsRemittanceModalViewModel.NextDueText(owed));
+        }
+
         (decimal cra, decimal quebec, DateTime due) = PayrollService.NextRemittanceByAgency(
             data.PayRuns, today, data.Settings.Company.RemitterType, data.Expenses);
 

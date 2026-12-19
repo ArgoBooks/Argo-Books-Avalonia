@@ -58,7 +58,7 @@
                              ToggleColumnMenuCommand="{Binding ToggleColumnMenuCommand}"
                              EmptyIcon="{x:Static icons:Icons.Customers}"
                              EmptyTitle="{loc:Loc 'No employees yet'}"
-                             EmptyMessage="{loc:Loc 'Add the people you pay, then run payroll to work out their deductions. Payroll is Canada only: it uses CRA rates for every province and territory.'}">
+                             EmptyMessage="{Binding EmptyMessage}">
 
                 <table:ArgoTable.HeaderContent>
                     <StackPanel Orientation="Horizontal">
@@ -68,7 +68,7 @@
                                                SortColumn="{Binding SortColumn}" SortDirection="{Binding SortDirection}"
                                                SortCommand="{Binding SortByCommand}" ColumnWidths="{Binding ColumnWidths}" />
 
-                        <table:ArgoTableHeader Header="{loc:Loc Province}" ColumnName="Province" SortProperty="Province"
+                        <table:ArgoTableHeader Header="{Binding ProvinceLabel}" ColumnName="Province" SortProperty="Province"
                                                ColumnWidth="{Binding ColumnWidths.ProvinceColumnWidth}"
                                                IsColumnVisible="{Binding ShowProvinceColumn}"
                                                SortColumn="{Binding SortColumn}" SortDirection="{Binding SortDirection}"
@@ -152,6 +152,7 @@
                                                          being paid, so it belongs on the row rather than at year end. -->
                                                     <Button Classes="icon-button"
                                                             ToolTip.Tip="{loc:Loc 'Record of Employment'}"
+                                                            IsVisible="{Binding !$parent[ItemsControl].((vm:EmployeesPageViewModel)DataContext).IsUnitedStates}"
                                                             Command="{Binding $parent[ItemsControl].((vm:EmployeesPageViewModel)DataContext).RecordOfEmploymentCommand}"
                                                             CommandParameter="{Binding}">
                                                         <PathIcon Data="{x:Static icons:Icons.Reports}" Width="16" Height="16" />
@@ -185,7 +186,7 @@
         <controls:ColumnVisibilityMenu.ColumnsContent>
             <StackPanel Spacing="4">
                 <CheckBox IsChecked="{Binding ShowEmployeeColumn}" Content="{loc:Loc Employee}" Classes="column-toggle" />
-                <CheckBox IsChecked="{Binding ShowProvinceColumn}" Content="{loc:Loc Province}" Classes="column-toggle" />
+                <CheckBox IsChecked="{Binding ShowProvinceColumn}" Content="{Binding ProvinceLabel}" Classes="column-toggle" />
                 <CheckBox IsChecked="{Binding ShowPayTypeColumn}" Content="{loc:Loc 'Pay type'}" Classes="column-toggle" />
                 <CheckBox IsChecked="{Binding ShowPayRateColumn}" Content="{loc:Loc 'Pay rate'}" Classes="column-toggle" />
                 <CheckBox IsChecked="{Binding ShowFrequencyColumn}" Content="{loc:Loc Frequency}" Classes="column-toggle" />

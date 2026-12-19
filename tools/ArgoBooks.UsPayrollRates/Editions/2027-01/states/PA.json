@@ -1,0 +1,40 @@
+{
+  "state": "PA",
+  "name": "Pennsylvania",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "usesFederalW4": false,
+  "withholdingAgency": { "id": "state:PA", "name": "Pennsylvania Department of Revenue" },
+  "unemploymentAgency": { "id": "sui:PA", "name": "Pennsylvania Department of Labor & Industry" },
+  "newHire": { "url": "https://www.pacareerlink.pa.gov/jponline/Common/LandingPage/ReportNewHires", "days": 20 },
+  "deposits": [
+    { "frequency": "Quarterly", "due": { "rule": "lastDayOfMonthAfterQuarter" } },
+    { "frequency": "Monthly", "due": { "rule": "dayOfNextMonth", "day": 15 } },
+    { "frequency": "SemiMonthly", "due": { "rule": "semiMonthly", "days": 3 } },
+    { "frequency": "Semiweekly", "due": { "rule": "semiweeklyFederal" } }
+  ],
+  "unemployment": {
+    "wageBase": 10000,
+    "newEmployerRate": 0.03822,
+    "employeeRate": 0.0007,
+    "employeeWageBase": 0,
+    "due": { "rule": "lastDayOfMonthAfterQuarter" }
+  },
+  "programs": [],
+  "reciprocity": [ "IN", "MD", "NJ", "OH", "VA", "WV" ],
+  "residentCredit": true,
+  "deductionTaxability": {
+    "Traditional401k": { "state": false, "local": false },
+    "SimpleIra": { "state": false, "local": false }
+  },
+  "withholding": { "rate": 0.0307 },
+  "sources": [
+    { "title": "REV-415 Employer Withholding Information Guide", "edition": "01-23", "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforbusinesses/employerwithholding/documents/rev-415.pdf" },
+    { "title": "PA Unemployment Compensation, Yearly Tax Highlights (2027)", "edition": "2027", "url": "https://www.pa.gov/agencies/dli/resources/for-employers-and-educators/how-to-file/uc-tax/yearly-tax-highlights" },
+    { "title": "Form UC-748, Contribution Rates Effective January 1, 2027", "edition": "10-26", "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/dli/documents/uc/employer/uc-tax-rates/uc-748%20rev%2010-26.pdf" },
+    { "title": "Form UC-749, Contribution Rate Chart for 2027", "edition": "10-26", "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/dli/documents/uc/employer/uc-tax-rates/uc-749%20rev%2010-26.pdf" },
+    { "title": "PA Unemployment Compensation, Employee Withholding", "edition": "2026", "url": "https://www.pa.gov/agencies/dli/resources/for-employers-and-educators/how-to-file/uc-tax/employee-withholding" },
+    { "title": "File Unemployment Compensation Quarterly Wage/Tax Reports", "edition": "2026", "url": "https://www.pa.gov/services/dli/file-unemployment-compensation-quarterly-wage-tax-reports" },
+    { "title": "PA CareerLink, Report New Hires", "edition": "2026", "url": "https://www.pacareerlink.pa.gov/jponline/Common/LandingPage/ReportNewHires" }
+  ]
+}

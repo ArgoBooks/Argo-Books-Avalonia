@@ -1,0 +1,221 @@
+{
+  "state": "MD",
+  "name": "Maryland",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "usesFederalW4": false,
+  "carriedForward": true,
+  "withholdingAgency": {
+    "id": "state:MD",
+    "name": "Comptroller of Maryland"
+  },
+  "unemploymentAgency": {
+    "id": "sui:MD",
+    "name": "Maryland Department of Labor, Division of Unemployment Insurance"
+  },
+  "newHire": {
+    "url": "https://www.mdnewhire.com",
+    "days": 20
+  },
+  "deposits": [
+    {
+      "frequency": "Semiweekly",
+      "due": {
+        "rule": "daysAfterPayDate",
+        "days": 3
+      }
+    },
+    {
+      "frequency": "Monthly",
+      "due": {
+        "rule": "dayOfNextMonth",
+        "day": 15
+      }
+    },
+    {
+      "frequency": "Quarterly",
+      "due": {
+        "rule": "dayOfMonthAfterQuarter",
+        "day": 15
+      }
+    },
+    {
+      "frequency": "Annually",
+      "due": {
+        "rule": "annual",
+        "month": 1,
+        "day": 15
+      }
+    }
+  ],
+  "unemployment": {
+    "wageBase": 8500,
+    "newEmployerRate": 0.026,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": {
+      "rule": "lastDayOfMonthAfterQuarter"
+    }
+  },
+  "programs": [],
+  "reciprocity": [
+    "DC",
+    "PA",
+    "VA",
+    "WV"
+  ],
+  "residentCredit": true,
+  "deductionTaxability": {},
+  "withholding": {
+    "supplementalRate": 0.065,
+    "defaultExemptions": 1,
+    "annual": {
+      "exemption": 3200,
+      "standardDeduction": 3400,
+      "minimumWages": 5000
+    },
+    "single": [
+      {
+        "over": 0,
+        "rate": 0.0475
+      },
+      {
+        "over": 100000,
+        "rate": 0.05
+      },
+      {
+        "over": 125000,
+        "rate": 0.0525
+      },
+      {
+        "over": 150000,
+        "rate": 0.055
+      },
+      {
+        "over": 250000,
+        "rate": 0.0575
+      },
+      {
+        "over": 500000,
+        "rate": 0.0625
+      },
+      {
+        "over": 1000000,
+        "rate": 0.065
+      }
+    ],
+    "married": [
+      {
+        "over": 0,
+        "rate": 0.0475
+      },
+      {
+        "over": 150000,
+        "rate": 0.05
+      },
+      {
+        "over": 175000,
+        "rate": 0.0525
+      },
+      {
+        "over": 225000,
+        "rate": 0.055
+      },
+      {
+        "over": 300000,
+        "rate": 0.0575
+      },
+      {
+        "over": 600000,
+        "rate": 0.0625
+      },
+      {
+        "over": 1200000,
+        "rate": 0.065
+      }
+    ],
+    "periods": [
+      {
+        "periodsPerYear": 52,
+        "divisor": 52,
+        "exemption": 61.54,
+        "standardDeduction": 65.38,
+        "minimumWages": 96
+      },
+      {
+        "periodsPerYear": 26,
+        "divisor": 26,
+        "exemption": 123.08,
+        "standardDeduction": 130.76,
+        "minimumWages": 192
+      },
+      {
+        "periodsPerYear": 24,
+        "divisor": 24,
+        "exemption": 133.33,
+        "standardDeduction": 141.66,
+        "minimumWages": 208
+      },
+      {
+        "periodsPerYear": 12,
+        "divisor": 12,
+        "exemption": 266.67,
+        "standardDeduction": 283.33,
+        "minimumWages": 417
+      },
+      {
+        "periodsPerYear": 4,
+        "divisor": 4,
+        "exemption": 800,
+        "standardDeduction": 850,
+        "minimumWages": 1250
+      },
+      {
+        "periodsPerYear": 1,
+        "divisor": 1,
+        "exemption": 3200,
+        "standardDeduction": 3400,
+        "minimumWages": 5000
+      },
+      {
+        "periodsPerYear": 365,
+        "divisor": 364,
+        "exemption": 8.77,
+        "standardDeduction": 9.31,
+        "minimumWages": 13.7
+      }
+    ]
+  },
+  "sources": [
+    {
+      "title": "Maryland Employer Withholding Guide 2026 (percentage method, standard deduction and exemption allowances, state rate brackets, minimum wages, bonus rate, due dates)",
+      "edition": "Revised December 2025",
+      "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/withholding/2026/withholding-guide.pdf"
+    },
+    {
+      "title": "2026 Maryland State and Local Income Tax Withholding Information (state rate table by filing status)",
+      "edition": "February 4, 2026",
+      "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/md/state-payroll/memos/2026/2026-maryland-state-and-local-withholding-information.pdf"
+    },
+    {
+      "title": "Form MW507 Employee's Maryland Withholding Exemption Certificate and instructions",
+      "edition": "COM/RAD-036 07/25",
+      "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/forms/2026/mw507.pdf"
+    },
+    {
+      "title": "DOL Significant Provisions of State Unemployment Insurance Laws (wage base 8,500, new employer rate 2.60%)",
+      "edition": "Effective July 2026",
+      "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf"
+    },
+    {
+      "title": "Maryland Department of Labor unemployment insurance tax page (reports and payments due within one month of quarter end)",
+      "edition": "current",
+      "url": "https://www.labor.maryland.gov/employment/uitax.shtml"
+    },
+    {
+      "title": "Maryland employer new hire reporting",
+      "edition": "current",
+      "url": "https://www.mdnewhire.com"
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Payroll.Us;
 
 namespace ArgoBooks.Core.Models.Payroll;
 
@@ -133,6 +134,16 @@ public class Employee : BaseEntity
 
     [JsonPropertyName("notes")]
     public string Notes { get; set; } = string.Empty;
+
+    /// <summary>The US-only details. Null for a Canadian employee; a US employee's work state is in <see cref="Province"/>.</summary>
+    [JsonPropertyName("us")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public UsEmployee? Us { get; set; }
+
+    /// <summary>Pay already made this year before the business started using Argo Books.</summary>
+    [JsonPropertyName("earlierThisYear")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public EarlierThisYear? EarlierThisYear { get; set; }
 
     /// <summary>Gross pay for one period, for a salaried employee.</summary>
     public decimal GrossPerPeriod() =>

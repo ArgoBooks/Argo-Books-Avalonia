@@ -1,0 +1,406 @@
+{
+  "state": "MT",
+  "name": "Montana",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "usesFederalW4": false,
+  "carriedForward": false,
+  "withholdingAgency": {
+    "id": "state:MT",
+    "name": "Montana Department of Revenue"
+  },
+  "unemploymentAgency": {
+    "id": "sui:MT",
+    "name": "Montana Department of Labor & Industry"
+  },
+  "newHire": {
+    "url": "https://dphhs.mt.gov/CSSD/employerinfo/newhirefaq",
+    "days": 20
+  },
+  "deposits": [
+    {
+      "frequency": "Semiweekly",
+      "due": {
+        "rule": "semiweeklyFederal"
+      }
+    },
+    {
+      "frequency": "Monthly",
+      "due": {
+        "rule": "dayOfNextMonth",
+        "day": 15
+      }
+    },
+    {
+      "frequency": "Annually",
+      "due": {
+        "rule": "annual",
+        "month": 1,
+        "day": 31
+      }
+    }
+  ],
+  "unemployment": {
+    "wageBase": 47300,
+    "newEmployerRate": 0.0218,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": {
+      "rule": "lastDayOfMonthAfterQuarter"
+    }
+  },
+  "programs": [],
+  "reciprocity": [
+    "ND"
+  ],
+  "residentCredit": false,
+  "deductionTaxability": {},
+  "withholding": {
+    "tables": {
+      "single": {
+        "12": [
+          {
+            "over": 0,
+            "taxBase": 0,
+            "rate": 0
+          },
+          {
+            "over": 1342,
+            "taxBase": 0,
+            "rate": 0.047
+          },
+          {
+            "over": 5300,
+            "taxBase": 187,
+            "rate": 0.0565
+          }
+        ],
+        "24": [
+          {
+            "over": 0,
+            "taxBase": 0,
+            "rate": 0
+          },
+          {
+            "over": 671,
+            "taxBase": 0,
+            "rate": 0.047
+          },
+          {
+            "over": 2650,
+            "taxBase": 94,
+            "rate": 0.0565
+          }
+        ],
+        "26": [
+          {
+            "over": 0,
+            "taxBase": 0,
+            "rate": 0
+          },
+          {
+            "over": 619,
+            "taxBase": 0,
+            "rate": 0.047
+          },
+          {
+            "over": 2446,
+            "taxBase": 86,
+            "rate": 0.0565
+          }
+        ],
+        "52": [
+          {
+            "over": 0,
+            "taxBase": 0,
+            "rate": 0
+          },
+          {
+            "over": 310,
+            "taxBase": 0,
+            "rate": 0.047
+          },
+          {
+            "over": 1223,
+            "taxBase": 43,
+            "rate": 0.0565
+          }
+        ],
+        "260": [
+          {
+            "over": 0,
+            "taxBase": 0,
+            "rate": 0
+          },
+          {
+            "over": 62,
+            "taxBase": 0,
+            "rate": 0.047
+          },
+          {
+            "over": 245,
+            "taxBase": 9,
+            "rate": 0.0565
+          }
+        ],
+        "1": [
+          {
+            "over": 0,
+            "taxBase": 0,
+            "rate": 0
+          },
+          {
+            "over": 16100,
+            "taxBase": 0,
+            "rate": 0.047
+          },
+          {
+            "over": 63600,
+            "taxBase": 2233,
+            "rate": 0.0565
+          }
+        ]
+      },
+      "marriedJointly": {
+        "12": [
+          {
+            "over": 0,
+            "taxBase": 0,
+            "rate": 0
+          },
+          {
+            "over": 2683,
+            "taxBase": 0,
+            "rate": 0.047
+          },
+          {
+            "over": 10600,
+            "taxBase": 372,
+            "rate": 0.0565
+          }
+        ],
+        "24": [
+          {
+            "over": 0,
+            "taxBase": 0,
+            "rate": 0
+          },
+          {
+            "over": 1342,
+            "taxBase": 0,
+            "rate": 0.047
+          },
+          {
+            "over": 5300,
+            "taxBase": 187,
+            "rate": 0.0565
+          }
+        ],
+        "26": [
+          {
+            "over": 0,
+            "taxBase": 0,
+            "rate": 0
+          },
+          {
+            "over": 1238,
+            "taxBase": 0,
+            "rate": 0.047
+          },
+          {
+            "over": 4892,
+            "taxBase": 172,
+            "rate": 0.0565
+          }
+        ],
+        "52": [
+          {
+            "over": 0,
+            "taxBase": 0,
+            "rate": 0
+          },
+          {
+            "over": 619,
+            "taxBase": 0,
+            "rate": 0.047
+          },
+          {
+            "over": 2446,
+            "taxBase": 86,
+            "rate": 0.0565
+          }
+        ],
+        "260": [
+          {
+            "over": 0,
+            "taxBase": 0,
+            "rate": 0
+          },
+          {
+            "over": 124,
+            "taxBase": 0,
+            "rate": 0.047
+          },
+          {
+            "over": 489,
+            "taxBase": 18,
+            "rate": 0.0565
+          }
+        ],
+        "1": [
+          {
+            "over": 0,
+            "taxBase": 0,
+            "rate": 0
+          },
+          {
+            "over": 32200,
+            "taxBase": 0,
+            "rate": 0.047
+          },
+          {
+            "over": 127200,
+            "taxBase": 4465,
+            "rate": 0.0565
+          }
+        ]
+      },
+      "headOfHousehold": {
+        "12": [
+          {
+            "over": 0,
+            "taxBase": 0,
+            "rate": 0
+          },
+          {
+            "over": 2013,
+            "taxBase": 0,
+            "rate": 0.047
+          },
+          {
+            "over": 7950,
+            "taxBase": 280,
+            "rate": 0.0565
+          }
+        ],
+        "24": [
+          {
+            "over": 0,
+            "taxBase": 0,
+            "rate": 0
+          },
+          {
+            "over": 1006,
+            "taxBase": 0,
+            "rate": 0.047
+          },
+          {
+            "over": 3975,
+            "taxBase": 140,
+            "rate": 0.0565
+          }
+        ],
+        "26": [
+          {
+            "over": 0,
+            "taxBase": 0,
+            "rate": 0
+          },
+          {
+            "over": 929,
+            "taxBase": 0,
+            "rate": 0.047
+          },
+          {
+            "over": 3669,
+            "taxBase": 129,
+            "rate": 0.0565
+          }
+        ],
+        "52": [
+          {
+            "over": 0,
+            "taxBase": 0,
+            "rate": 0
+          },
+          {
+            "over": 464,
+            "taxBase": 0,
+            "rate": 0.047
+          },
+          {
+            "over": 1835,
+            "taxBase": 65,
+            "rate": 0.0565
+          }
+        ],
+        "260": [
+          {
+            "over": 0,
+            "taxBase": 0,
+            "rate": 0
+          },
+          {
+            "over": 93,
+            "taxBase": 0,
+            "rate": 0.047
+          },
+          {
+            "over": 367,
+            "taxBase": 13,
+            "rate": 0.0565
+          }
+        ],
+        "1": [
+          {
+            "over": 0,
+            "taxBase": 0,
+            "rate": 0
+          },
+          {
+            "over": 24150,
+            "taxBase": 0,
+            "rate": 0.047
+          },
+          {
+            "over": 95400,
+            "taxBase": 3349,
+            "rate": 0.0565
+          }
+        ]
+      }
+    }
+  },
+  "sources": [
+    {
+      "title": "Montana Employer and Information Agent Guide with Withholding Tax Tables",
+      "edition": "V4 November 2025",
+      "url": "https://revenuefiles.mt.gov/files/Forms/Montana_Employer_and_Information_Agent_Guide_with_Tax_Tables.pdf"
+    },
+    {
+      "title": "Montana Form MW-4 Employee's Withholding and Exemption Certificate",
+      "edition": "V1 11/2026",
+      "url": "https://revenuefiles.mt.gov/files/Forms/Montana_Employee_Withholding_Allowance_and_Exemption_Certificate_Form_MW-4.pdf"
+    },
+    {
+      "title": "Montana Unemployment Insurance Contribution Taxable Wage Base and Rates for 2026 (wage base 47,300; new employer rate 2.00% unclassified plus 0.18% Administrative Fund Tax)",
+      "edition": "2026",
+      "url": "https://uid.dli.mt.gov/_docs/contributions-bureau/rate-insert.pdf"
+    },
+    {
+      "title": "Montana Employer Handbook, Unemployment Insurance (quarterly reports due April 30, July 31, October 31, January 31)",
+      "edition": "current",
+      "url": "https://uid.dli.mt.gov/employer-handbook.pdf"
+    },
+    {
+      "title": "DPHHS New Hire FAQ (report within 20 days)",
+      "edition": "current",
+      "url": "https://dphhs.mt.gov/CSSD/employerinfo/newhirefaq"
+    },
+    {
+      "title": "North Dakota Income Tax Withholding (Form NDW-R, Montana residents exempt in North Dakota)",
+      "edition": "current",
+      "url": "https://www.tax.nd.gov/business/income-tax-withholding"
+    }
+  ]
+}

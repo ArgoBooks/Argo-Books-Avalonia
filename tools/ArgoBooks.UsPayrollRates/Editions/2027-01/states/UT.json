@@ -1,0 +1,176 @@
+{
+  "state": "UT",
+  "name": "Utah",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "usesFederalW4": true,
+  "carriedForward": true,
+  "withholdingAgency": {
+    "id": "state:UT",
+    "name": "Utah State Tax Commission"
+  },
+  "unemploymentAgency": {
+    "id": "sui:UT",
+    "name": "Utah Department of Workforce Services"
+  },
+  "newHire": {
+    "url": "https://jobs.utah.gov/ui/employer",
+    "days": 20
+  },
+  "deposits": [
+    {
+      "frequency": "Annually",
+      "due": {
+        "rule": "annual",
+        "month": 1,
+        "day": 31
+      }
+    },
+    {
+      "frequency": "Quarterly",
+      "due": {
+        "rule": "lastDayOfMonthAfterQuarter"
+      }
+    },
+    {
+      "frequency": "Monthly",
+      "due": {
+        "rule": "dayOfNextMonth",
+        "day": 31
+      }
+    }
+  ],
+  "unemployment": {
+    "wageBase": 52700,
+    "newEmployerRate": 0.01,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": {
+      "rule": "lastDayOfMonthAfterQuarter"
+    }
+  },
+  "programs": [],
+  "reciprocity": [],
+  "residentCredit": true,
+  "deductionTaxability": {},
+  "withholding": {
+    "rate": 0.0445,
+    "allowanceRate": 0.013,
+    "schedules": [
+      {
+        "periods": 52,
+        "single": {
+          "baseAllowance": 9,
+          "threshold": 180
+        },
+        "married": {
+          "baseAllowance": 19,
+          "threshold": 360
+        }
+      },
+      {
+        "periods": 26,
+        "single": {
+          "baseAllowance": 19,
+          "threshold": 360
+        },
+        "married": {
+          "baseAllowance": 37,
+          "threshold": 719
+        }
+      },
+      {
+        "periods": 24,
+        "single": {
+          "baseAllowance": 20,
+          "threshold": 390
+        },
+        "married": {
+          "baseAllowance": 40,
+          "threshold": 779
+        }
+      },
+      {
+        "periods": 12,
+        "single": {
+          "baseAllowance": 40,
+          "threshold": 779
+        },
+        "married": {
+          "baseAllowance": 81,
+          "threshold": 1558
+        }
+      },
+      {
+        "periods": 4,
+        "single": {
+          "baseAllowance": 121,
+          "threshold": 2337
+        },
+        "married": {
+          "baseAllowance": 243,
+          "threshold": 4674
+        }
+      },
+      {
+        "periods": 2,
+        "single": {
+          "baseAllowance": 243,
+          "threshold": 4674
+        },
+        "married": {
+          "baseAllowance": 485,
+          "threshold": 9348
+        }
+      },
+      {
+        "periods": 1,
+        "single": {
+          "baseAllowance": 485,
+          "threshold": 9348
+        },
+        "married": {
+          "baseAllowance": 970,
+          "threshold": 18696
+        }
+      }
+    ],
+    "daily": {
+      "single": {
+        "baseAllowance": 2,
+        "threshold": 36
+      },
+      "married": {
+        "baseAllowance": 4,
+        "threshold": 72
+      }
+    }
+  },
+  "sources": [
+    {
+      "title": "Utah Pub 14 Withholding Tax Guide: Schedules 1 to 8 (4.45% rate, base allowances, 1.3% allowance phase-out), examples 1 to 6, due dates (annual, quarterly and monthly payers), exempt W-4 notes",
+      "edition": "Rev. 04/26",
+      "url": "https://tax.utah.gov/forms-pubs/pub-14/"
+    },
+    {
+      "title": "Utah UI tax rates page: during 2027 the taxable wage base is 52,700",
+      "edition": "current",
+      "url": "https://jobs.utah.gov/ui/employer/public/Questions/TaxRates.aspx"
+    },
+    {
+      "title": "Utah UI tax rates page (new employers get an industry rate set at registration, owner types the assigned rate in setup; 1% floor stated in the Employer Handbook)",
+      "edition": "current",
+      "url": "https://jobs.utah.gov/ui/employer/public/Questions/TaxRates.aspx"
+    },
+    {
+      "title": "Utah Employer Handbook (wages reported by the last day of the month after the quarter; new employer basic rate not less than 1%)",
+      "edition": "current",
+      "url": "https://jobs.utah.gov/UI/Employer/Public/Handbook/EmployerHandbookFAQs.aspx"
+    },
+    {
+      "title": "Utah New Hire Reporting Handbook (report within 20 days of the first day of work; online at jobs.utah.gov/ui/employer)",
+      "edition": "current",
+      "url": "https://jobs.utah.gov/UI/Employer/Public/NewHire/NewHireHandbook.aspx"
+    }
+  ]
+}

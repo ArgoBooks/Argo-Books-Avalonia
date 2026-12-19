@@ -5,6 +5,8 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Payroll;
+using ArgoBooks.Core.Services.Payroll.Us;
+using ArgoBooks.Core.Services.Payroll.Us.Rates;
 using ArgoBooks.Core.Utilities;
 using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
@@ -137,6 +139,11 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
             modals.PayRunChanged += OnPayRunChanged;
         }
 
+        if (App.UsRemittanceModalViewModel is { } remittances)
+        {
+            remittances.Recorded += OnPayRunChanged;
+        }
+
         App.PlanStatusChanged += OnPlanStatusChanged;
     }
 
@@ -147,6 +154,11 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         if (App.PayRunModalsViewModel is { } modals)
         {
             modals.PayRunChanged -= OnPayRunChanged;
+        }
+
+        if (App.UsRemittanceModalViewModel is { } remittances)
+        {
+            remittances.Recorded -= OnPayRunChanged;
         }
 
         App.PlanStatusChanged -= OnPlanStatusChanged;
@@ -190,7 +202,63 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
 
     #endregion
 
+    #region Country text
+
+    [ObservableProperty]
+    private bool _isUnitedStates;
+
+    [ObservableProperty]
+    private string _recordRemittanceTip = "Record what you paid CRA, so it is no longer shown as owed".Translate();
+
+    [ObservableProperty]
+    private string _unlockTitle = "Unlock Canadian Payroll".Translate();
+
+    [ObservableProperty]
+    private string _yearEndTip = "T4 slips and the file CRA needs".Translate();
+
+    [ObservableProperty]
+    private string _emptyMessage = CanadianEmptyMessage;
+
+    private static string CanadianEmptyMessage =>
+        "Run payroll to work out deductions, produce pay stubs and record the wages. Payroll is Canada only: it uses CRA rates for every province and territory.".Translate();
+
+    private static string UsEmptyMessage =>
+        "Run payroll to work out deductions, produce pay stubs and record the wages. Payroll works in every US state, with federal, state and local taxes.".Translate();
+
+    private void RefreshCountryText()
+    {
+        IsUnitedStates = PayrollCountry.IsUnitedStates();
+        RecordRemittanceTip = IsUnitedStates
+            ? "Record what you paid each agency, so it is no longer shown as owed".Translate()
+            : "Record what you paid CRA, so it is no longer shown as owed".Translate();
+        UnlockTitle = IsUnitedStates ? "Unlock Payroll".Translate() : "Unlock Canadian Payroll".Translate();
+        YearEndTip = IsUnitedStates
+            ? "W-2s and the quarterly and annual payroll returns".Translate()
+            : "T4 slips and the file CRA needs".Translate();
+        EmptyMessage = IsUnitedStates ? UsEmptyMessage : CanadianEmptyMessage;
+    }
+
+    protected override void OnLanguageChanged(object? sender, LanguageChangedEventArgs e)
+    {
+        RefreshCountryText();
+        base.OnLanguageChanged(sender, e);
+    }
+
+    #endregion
+
     #region Commands
+
+    /// <summary>The rate editions the setup check reads; tests swap in their own.</summary>
+    public UsPayrollRateService Rates { get; set; } = UsPayrollRateService.Shared;
+
+    // The rate service whose first read the page is waiting on, so a second Load doesn't start a second wait.
+    private UsPayrollRateService? _awaitedRates;
+
+    /// <summary>The wait for the first read of the US rates, which ends once the due figures are filled in.</summary>
+    internal Task RatesLoaded { get; private set; } = Task.CompletedTask;
+
+    [RelayCommand]
+    private void OpenPayrollSetup() => App.UsPayrollSetupModalViewModel?.Open();
 
     /// <summary>
     /// Year end is a modal rather than a nav item because it is used once a year, and it is
@@ -198,7 +266,16 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     /// subscribed must still be able to produce the T4s for that year.
     /// </summary>
     [RelayCommand]
-    private void OpenYearEnd() => App.YearEndModalViewModel?.Open();
+    private void OpenYearEnd()
+    {
+        if (PayrollCountry.IsUnitedStates(App.CompanyManager?.CompanyData))
+        {
+            App.UsYearEndModalViewModel?.Open();
+            return;
+        }
+
+        App.YearEndModalViewModel?.Open();
+    }
 
     /// <summary>
     /// Records paying the remittance owed for every pay run paid by today, as one expense per agency, so the
@@ -210,6 +287,12 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         var data = App.CompanyManager?.CompanyData;
         if (data == null)
             return;
+
+        if (PayrollCountry.IsUnitedStates(data))
+        {
+            App.UsRemittanceModalViewModel?.Open();
+            return;
+        }
 
         var today = DateTime.Today;
         var cra = PayrollBooks.Owed(data, PayrollBooks.Agency.Cra, today);
@@ -260,11 +343,47 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     }
 
     [RelayCommand]
-    private void RunPayroll()
+    private async Task RunPayrollAsync()
     {
         if (!HasPremium)
         {
             UpgradeRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
+        if (App.CompanyManager?.CompanyData is not { } data || !PayrollCountry.IsUnitedStates(data))
+        {
+            App.PayRunModalsViewModel?.OpenRunModal();
+            return;
+        }
+
+        if (!Rates.IsLoaded)
+        {
+            // The run window says the tables are loading, so the button answers at once and the setup check follows the read.
+            App.PayRunModalsViewModel?.OpenRunModal();
+            try
+            {
+                await Rates.LoadAsync();
+            }
+            catch (Exception ex)
+            {
+                App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.UI, "Payroll.LoadUsRates");
+                return;
+            }
+
+            if (App.PayRunModalsViewModel is { IsRunModalOpen: true } modals && UsPayrollSetupCheck.Missing(data, Rates).Count > 0)
+            {
+                modals.CloseRunModalCommand.Execute(null);
+                App.UsPayrollSetupModalViewModel?.Open();
+            }
+
+            return;
+        }
+
+        // The setup window lists what is missing, so a US company is sent there until it is filled in.
+        if (UsPayrollSetupCheck.Missing(data, Rates).Count > 0)
+        {
+            App.UsPayrollSetupModalViewModel?.Open();
             return;
         }
 
@@ -294,6 +413,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         try
         {
             string symbol = CurrencyService.CurrentSymbol;
+            bool isUs = run.RateEditionId.StartsWith("US-", StringComparison.Ordinal);
 
             // One entry per employee, each holding a closure rather than bytes. Nothing is rendered until a name is chosen, and the viewer's cache keeps a second look at the same person instant.
             var documents = run.Lines.Select(line => new ViewerDocument
@@ -305,6 +425,11 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
                 // what gets added to it rather than counted twice. Same rule as the download.
                 LoadAsync = () => Task.Run(() =>
                 {
+                    if (isUs)
+                    {
+                        return UsPayStubPdfRenderer.Render(data, run, line, symbol);
+                    }
+
                     PayrollYearToDate ytd = _payroll.YearToDateFor(data, line.EmployeeId, run);
                     return PayStubPdfRenderer.Render(run, line, ytd, data, symbol);
                 }),
@@ -367,11 +492,22 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
 
             foreach (PayRunLine line in run.Lines)
             {
-                // Year to date up to but not including this run, so the stub's own figures
-                // are what gets added to it rather than counted twice.
-                PayrollYearToDate ytd = _payroll.YearToDateFor(data, line.EmployeeId, run);
+                byte[] bytes;
 
-                byte[] bytes = await Task.Run(() => PayStubPdfRenderer.Render(run, line, ytd, data, symbol));
+                if (run.RateEditionId.StartsWith("US-", StringComparison.Ordinal))
+                {
+                    bytes = await Task.Run(() => UsPayStubPdfRenderer.Render(data, run, line, symbol));
+                }
+                else
+                {
+                    // Year to date up to but not including this run, so the stub's own figures
+                    // are what gets added to it rather than counted twice.
+                    PayrollYearToDate ytd = _payroll.YearToDateFor(data, line.EmployeeId, run);
+
+                    bytes = await Task.Run(() => PayStubPdfRenderer.Render(run, line, ytd, data, symbol));
+                }
+
+
                 string name = $"{run.PayDate:yyyy-MM-dd}-{SafeFileName.Create(line.EmployeeName, "export", replaceSpaces: true)}.pdf";
 
                 await File.WriteAllBytesAsync(UnusedPath.ForFile(Path.Combine(directory, name)), bytes);
@@ -429,7 +565,9 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         List<(PayRunLine Line, string? ExpenseId)> expenseIds =
             run.Lines.Select(l => (l, l.ExpenseId)).ToList();
 
-        PayRun? reversal = _payroll.Void(data, run);
+        PayRun? reversal = PayrollCountry.IsUnitedStates(data)
+            ? new UsPayrollService().Void(data, run)
+            : _payroll.Void(data, run);
         if (reversal == null)
         {
             return;
@@ -476,6 +614,11 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     public void Load()
     {
         _all.Clear();
+        RefreshCountryText();
+        if (IsUnitedStates)
+        {
+            UsPayrollRateUpdateService.CheckForUpdateOnce();
+        }
 
         List<PayRun>? runs = App.CompanyManager?.CompanyData?.PayRuns;
         if (runs != null)
@@ -565,6 +708,32 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         YearToDateGross = CurrencyService.Format(thisYear.Sum(r => r.TotalGross));
         YearToDateRemittance = CurrencyService.Format(thisYear.Sum(r => r.TotalRemittance));
 
+        if (App.CompanyManager?.CompanyData is { } usData && PayrollCountry.IsUnitedStates(usData))
+        {
+            RemittanceDueLabel = "Due next".Translate();
+            RemittanceScheduleHint = "Set the IRS and state deposit schedules under Payroll setup.".Translate();
+            if (!Rates.IsLoaded)
+            {
+                // The first read checks cached rate files, which can take a second, so the due figures follow it rather than hold up the page.
+                HasRemittanceOwing = false;
+                RemittanceDue = string.Empty;
+                RemittanceDueQuebec = "Loading the US payroll tables...".Translate();
+                if (_awaitedRates != Rates)
+                {
+                    _awaitedRates = Rates;
+                    RatesLoaded = UpdateWhenRatesLoadAsync(Rates);
+                }
+
+                return;
+            }
+
+            var owed = UsRemittances.Owed(usData, DateTime.Today, Rates);
+            HasRemittanceOwing = owed.Count > 0;
+            RemittanceDue = CurrencyService.Format(owed.Count > 0 ? owed[0].Amount : 0m);
+            RemittanceDueQuebec = UsRemittanceModalViewModel.NextDueText(owed);
+            return;
+        }
+
         // Read off every run rather than off thisYear, because the deadline in the first half of
         // January covers the previous December.
         RemitterType remitter = App.CompanyManager?.CompanyData?.Settings.Company.RemitterType
@@ -584,6 +753,34 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         RemittanceScheduleHint =
             $"{remitter.DisplayName()}. {remitter.Description()} Change it under Year end if CRA "
             + "has you on a different schedule.";
+    }
+
+    /// <summary>Fills in the US due figures once the first read of the rates finishes.</summary>
+    private async Task UpdateWhenRatesLoadAsync(UsPayrollRateService rates)
+    {
+        try
+        {
+            await rates.LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.UI, "Payroll.LoadUsRates");
+        }
+
+        if (_awaitedRates != rates)
+        {
+            return;
+        }
+
+        _awaitedRates = null;
+        if (rates.IsLoaded && !ShowTeaser)
+        {
+            UpdateStatistics();
+        }
+        else
+        {
+            RemittanceDueQuebec = null;
+        }
     }
 
     private void Filter()

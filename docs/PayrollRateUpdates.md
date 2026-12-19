@@ -2,6 +2,8 @@
 
 CRA issues new payroll deduction tables **twice a year**. Argo Books keeps none of those figures in code: every rate, threshold and constant is data, which is why an update is a file rather than a release.
 
+**This document is for Canada.** US payroll has its own editions, build tool and sources: see [UsPayrollRateUpdates.md](UsPayrollRateUpdates.md).
+
 Each edition lives in two places.
 
 | | Where | Who it serves |

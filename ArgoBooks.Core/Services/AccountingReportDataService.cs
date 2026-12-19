@@ -5,6 +5,7 @@ using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Reports;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.Payroll.Us.Engine;
 
 namespace ArgoBooks.Core.Services;
 
@@ -2941,6 +2942,9 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
     /// <summary>What each employee was paid and had withheld, from the same pay runs as the Payroll Remittance, so a voided run and its reversal cancel out.</summary>
     private AccountingTableData GetPayrollSummaryData()
     {
+        if (IsUsPayroll())
+            return GetUsPayrollSummaryData();
+
         var data = new AccountingTableData
         {
             Title = "Payroll Summary",
@@ -3012,6 +3016,156 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         });
 
         data.Footnote = runs.Count == 1 ? "From 1 pay run." : $"From {runs.Count} pay runs.";
+        return data;
+    }
+
+    /// <summary>A company is on US payroll when it has set it up or any pay run line carries US figures.</summary>
+    private bool IsUsPayroll() =>
+        companyData?.Settings.Company.UsPayroll != null
+        || (companyData?.PayRuns ?? []).Any(r => r.Lines.Any(l => l.Us != null));
+
+    private static decimal UsEmployeeTax(Models.Payroll.PayRunLine line, Func<string, bool> code) =>
+        line.Us?.Taxes.Where(t => code(t.Code)).Sum(t => t.Employee) ?? 0m;
+
+    private AccountingTableData GetUsPayrollSummaryData()
+    {
+        var data = new AccountingTableData
+        {
+            Title = "Payroll Summary",
+            Subtitle = GetCurrencySubtitle(),
+            ColumnHeaders = ["Employee", "Gross", "Federal income tax", "State income tax", "Local income tax", "Social Security", "Medicare", "Other", "Deductions", "Net"],
+            ColumnWidthRatios = [0.19, 0.09, 0.1, 0.1, 0.1, 0.1, 0.09, 0.08, 0.08, 0.07]
+        };
+
+        var runs = (companyData?.PayRuns ?? [])
+            .Where(r => r.Status != Models.Payroll.PayRunStatus.Draft && IsInDateRange(r.PayDate))
+            .OrderBy(r => r.PayDate)
+            .ToList();
+
+        var employees = runs
+            .SelectMany(r => r.Lines)
+            .GroupBy(l => l.EmployeeId)
+            .Select(g => (
+                Name: companyData!.Employees.FirstOrDefault(e => e.Id == g.Key)?.Name ?? g.Last().EmployeeName,
+                Gross: g.Sum(l => l.GrossPay),
+                Federal: g.Sum(l => UsEmployeeTax(l, c => c == UsTaxCodes.Federal)),
+                State: g.Sum(l => UsEmployeeTax(l, c => c.StartsWith("state:", StringComparison.Ordinal))),
+                Local: g.Sum(l => UsEmployeeTax(l, c => c.StartsWith("local:", StringComparison.Ordinal))),
+                SocialSecurity: g.Sum(l => UsEmployeeTax(l, c => c == UsTaxCodes.SocialSecurity)),
+                Medicare: g.Sum(l => UsEmployeeTax(l, c => c == UsTaxCodes.Medicare)),
+                Other: g.Sum(l => UsEmployeeTax(l, c => c.StartsWith("program:", StringComparison.Ordinal) || c.StartsWith("sui:", StringComparison.Ordinal))),
+                Deductions: g.Sum(l => l.Us?.Deductions.Sum(d => d.Amount) ?? 0m),
+                Net: g.Sum(l => l.NetPay),
+                Employer: g.Sum(l => l.Us?.EmployerShare ?? 0m)))
+            .OrderBy(e => e.Name)
+            .ToList();
+
+        string[] Cells(decimal gross, decimal federal, decimal state, decimal local, decimal ss, decimal medicare, decimal other, decimal deductions, decimal net) =>
+            [FormatCurrency(gross), FormatCurrency(federal), FormatCurrency(state), FormatCurrency(local), FormatCurrency(ss), FormatCurrency(medicare), FormatCurrency(other), FormatCurrency(deductions), FormatCurrency(net)];
+
+        foreach (var e in employees)
+            data.Rows.Add(new AccountingRow { Label = e.Name, Values = [.. Cells(e.Gross, e.Federal, e.State, e.Local, e.SocialSecurity, e.Medicare, e.Other, e.Deductions, e.Net)] });
+
+        var blank = new string[9].Select(_ => "").ToList();
+        if (employees.Count == 0)
+            data.Rows.Add(new AccountingRow { Label = "No payroll in this period", Values = [.. blank] });
+
+        var gross = employees.Sum(e => e.Gross);
+        var employer = employees.Sum(e => e.Employer);
+
+        data.Rows.Add(new AccountingRow { RowType = AccountingRowType.SeparatorLine, Values = [.. blank] });
+        data.Rows.Add(new AccountingRow
+        {
+            Label = "Total",
+            Values = [.. Cells(gross, employees.Sum(e => e.Federal), employees.Sum(e => e.State), employees.Sum(e => e.Local),
+                employees.Sum(e => e.SocialSecurity), employees.Sum(e => e.Medicare), employees.Sum(e => e.Other),
+                employees.Sum(e => e.Deductions), employees.Sum(e => e.Net))],
+            RowType = AccountingRowType.TotalRow
+        });
+        data.Rows.Add(new AccountingRow
+        {
+            Label = "Employer taxes",
+            Values = [FormatCurrency(employer), .. blank.Skip(1)]
+        });
+        data.Rows.Add(new AccountingRow
+        {
+            Label = "Total payroll cost",
+            Values = [FormatCurrency(gross + employer), .. blank.Skip(1)],
+            RowType = AccountingRowType.SubtotalRow
+        });
+
+        data.Footnote = runs.Count == 1 ? "From 1 pay run." : $"From {runs.Count} pay runs.";
+        return data;
+    }
+
+    /// <summary>What each US agency and each deduction's plan is owed, one row each, from the same pay runs as the summary.</summary>
+    private AccountingTableData GetUsPayrollRemittanceData()
+    {
+        var data = new AccountingTableData
+        {
+            Title = "Payroll Remittance",
+            Subtitle = GetCurrencySubtitle(),
+            ColumnHeaders = ["Agency", "Withheld", "Employer", "Total"],
+            ColumnWidthRatios = [0.46, 0.18, 0.18, 0.18]
+        };
+
+        var runs = (companyData?.PayRuns ?? [])
+            .Where(r => r.Status != Models.Payroll.PayRunStatus.Draft && IsInDateRange(r.PayDate))
+            .ToList();
+
+        var agencies = runs
+            .SelectMany(r => r.Lines)
+            .Where(l => l.Us != null)
+            .SelectMany(l => l.Us!.Taxes)
+            .GroupBy(Payroll.Us.UsRemittances.KeyOf)
+            .Select(g => (
+                Name: g.Key == Payroll.Us.UsRemittances.FutaAgencyId ? "IRS (FUTA)" : g.First().AgencyName,
+                Withheld: g.Sum(t => t.Employee),
+                Employer: g.Sum(t => t.Employer)))
+            .Where(a => a.Withheld != 0m || a.Employer != 0m)
+            .OrderBy(a => a.Name, StringComparer.Ordinal)
+            .ToList();
+
+        // The plans are owed what was deducted from pay, and the HSA provider the employer's contribution too, as Payroll Remittances Owing counts them.
+        var plans = runs
+            .SelectMany(r => r.Lines)
+            .Select(l => l.Us)
+            .OfType<Models.Payroll.Us.UsPayLine>()
+            .SelectMany(us => us.Deductions
+                .Select(d => (d.Kind, Withheld: d.Amount, Employer: 0m))
+                .Append((Kind: Models.Payroll.Us.UsDeductionKind.Hsa, Withheld: 0m, Employer: us.EmployerHsa)))
+            .GroupBy(p => p.Kind)
+            .OrderBy(g => g.Key)
+            .Select(g => (
+                Name: Payroll.Us.UsRemittances.PlanName(g.Key),
+                Withheld: g.Sum(p => p.Withheld),
+                Employer: g.Sum(p => p.Employer)))
+            .Where(p => p.Withheld != 0m || p.Employer != 0m);
+        agencies.AddRange(plans);
+
+        foreach (var a in agencies)
+        {
+            data.Rows.Add(new AccountingRow
+            {
+                Label = a.Name,
+                Values = [FormatCurrency(a.Withheld), FormatCurrency(a.Employer), FormatCurrency(a.Withheld + a.Employer)]
+            });
+        }
+
+        if (agencies.Count == 0)
+            data.Rows.Add(new AccountingRow { Label = "No payroll in this period", Values = ["", "", ""] });
+
+        var withheld = agencies.Sum(a => a.Withheld);
+        var employerTotal = agencies.Sum(a => a.Employer);
+        data.Rows.Add(new AccountingRow { RowType = AccountingRowType.SeparatorLine, Values = ["", "", ""] });
+        data.Rows.Add(new AccountingRow
+        {
+            Label = "Total to remit",
+            Values = [FormatCurrency(withheld), FormatCurrency(employerTotal), FormatCurrency(withheld + employerTotal)],
+            RowType = AccountingRowType.GrandTotalRow
+        });
+        data.Rows.Add(new AccountingRow { RowType = AccountingRowType.BlankRow, Values = ["", "", ""] });
+        data.Rows.Add(new AccountingRow { Label = $"Pay runs included: {runs.Count}", Values = ["", "", ""], RowType = AccountingRowType.DataRow });
         return data;
     }
 
@@ -3561,6 +3715,9 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
     /// </summary>
     private AccountingTableData GetPayrollRemittanceData()
     {
+        if (IsUsPayroll())
+            return GetUsPayrollRemittanceData();
+
         var data = new AccountingTableData
         {
             Title = "Payroll Remittance",

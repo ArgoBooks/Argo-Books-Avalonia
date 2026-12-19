@@ -1,0 +1,706 @@
+{
+ "state": "NE",
+ "name": "Nebraska",
+ "hasIncomeTax": true,
+ "implemented": true,
+ "usesFederalW4": false,
+ "carriedForward": false,
+ "withholdingAgency": {
+  "id": "state:NE",
+  "name": "Nebraska Department of Revenue"
+ },
+ "unemploymentAgency": {
+  "id": "sui:NE",
+  "name": "Nebraska Department of Labor"
+ },
+ "newHire": {
+  "url": "https://ne-newhire.com",
+  "days": 20
+ },
+ "deposits": [
+  {
+   "frequency": "Monthly",
+   "due": {
+    "rule": "dayOfNextMonth",
+    "day": 15,
+    "quarterEndWithReturn": true
+   }
+  },
+  {
+   "frequency": "Quarterly",
+   "due": {
+    "rule": "lastDayOfMonthAfterQuarter"
+   }
+  },
+  {
+   "frequency": "Annually",
+   "due": {
+    "rule": "annual",
+    "month": 1,
+    "day": 31
+   }
+  }
+ ],
+ "unemployment": {
+  "wageBase": 9000,
+  "newEmployerRate": 0.0125,
+  "employeeRate": 0,
+  "employeeWageBase": 0,
+  "due": {
+   "rule": "lastDayOfMonthAfterQuarter"
+  }
+ },
+ "programs": [],
+ "reciprocity": [],
+ "residentCredit": false,
+ "deductionTaxability": {},
+ "withholding": {
+  "minimumRate": 0.015,
+  "minimumAboveEmployees": 24,
+  "periods": {
+   "52": {
+    "allowance": 46.92,
+    "single": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 66,
+      "taxBase": 0.0,
+      "rate": 0.0226
+     },
+     {
+      "over": 129,
+      "taxBase": 1.42,
+      "rate": 0.0322
+     },
+     {
+      "over": 419,
+      "taxBase": 10.76,
+      "rate": 0.0421
+     },
+     {
+      "over": 608,
+      "taxBase": 18.72,
+      "rate": 0.0435
+     },
+     {
+      "over": 772,
+      "taxBase": 25.85,
+      "rate": 0.0448
+     },
+     {
+      "over": 1449,
+      "taxBase": 56.18,
+      "rate": 0.046
+     }
+    ],
+    "married": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 158,
+      "taxBase": 0.0,
+      "rate": 0.0226
+     },
+     {
+      "over": 250,
+      "taxBase": 2.08,
+      "rate": 0.0322
+     },
+     {
+      "over": 623,
+      "taxBase": 14.09,
+      "rate": 0.0421
+     },
+     {
+      "over": 969,
+      "taxBase": 28.66,
+      "rate": 0.0435
+     },
+     {
+      "over": 1203,
+      "taxBase": 38.84,
+      "rate": 0.0448
+     },
+     {
+      "over": 1595,
+      "taxBase": 56.4,
+      "rate": 0.046
+     }
+    ]
+   },
+   "26": {
+    "allowance": 93.85,
+    "single": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 132,
+      "taxBase": 0.0,
+      "rate": 0.0226
+     },
+     {
+      "over": 258,
+      "taxBase": 2.85,
+      "rate": 0.0322
+     },
+     {
+      "over": 839,
+      "taxBase": 21.56,
+      "rate": 0.0421
+     },
+     {
+      "over": 1216,
+      "taxBase": 37.43,
+      "rate": 0.0435
+     },
+     {
+      "over": 1543,
+      "taxBase": 51.65,
+      "rate": 0.0448
+     },
+     {
+      "over": 2899,
+      "taxBase": 112.4,
+      "rate": 0.046
+     }
+    ],
+    "married": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 315,
+      "taxBase": 0.0,
+      "rate": 0.0226
+     },
+     {
+      "over": 500,
+      "taxBase": 4.18,
+      "rate": 0.0322
+     },
+     {
+      "over": 1246,
+      "taxBase": 28.2,
+      "rate": 0.0421
+     },
+     {
+      "over": 1938,
+      "taxBase": 57.33,
+      "rate": 0.0435
+     },
+     {
+      "over": 2405,
+      "taxBase": 77.64,
+      "rate": 0.0448
+     },
+     {
+      "over": 3189,
+      "taxBase": 112.76,
+      "rate": 0.046
+     }
+    ]
+   },
+   "24": {
+    "allowance": 101.67,
+    "single": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 143,
+      "taxBase": 0.0,
+      "rate": 0.0226
+     },
+     {
+      "over": 280,
+      "taxBase": 3.1,
+      "rate": 0.0322
+     },
+     {
+      "over": 909,
+      "taxBase": 23.35,
+      "rate": 0.0421
+     },
+     {
+      "over": 1317,
+      "taxBase": 40.53,
+      "rate": 0.0435
+     },
+     {
+      "over": 1672,
+      "taxBase": 55.97,
+      "rate": 0.0448
+     },
+     {
+      "over": 3140,
+      "taxBase": 121.74,
+      "rate": 0.046
+     }
+    ],
+    "married": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 341,
+      "taxBase": 0.0,
+      "rate": 0.0226
+     },
+     {
+      "over": 542,
+      "taxBase": 4.54,
+      "rate": 0.0322
+     },
+     {
+      "over": 1350,
+      "taxBase": 30.56,
+      "rate": 0.0421
+     },
+     {
+      "over": 2100,
+      "taxBase": 62.14,
+      "rate": 0.0435
+     },
+     {
+      "over": 2605,
+      "taxBase": 84.11,
+      "rate": 0.0448
+     },
+     {
+      "over": 3455,
+      "taxBase": 122.19,
+      "rate": 0.046
+     }
+    ]
+   },
+   "12": {
+    "allowance": 203.33,
+    "single": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 286,
+      "taxBase": 0.0,
+      "rate": 0.0226
+     },
+     {
+      "over": 559,
+      "taxBase": 6.17,
+      "rate": 0.0322
+     },
+     {
+      "over": 1818,
+      "taxBase": 46.71,
+      "rate": 0.0421
+     },
+     {
+      "over": 2634,
+      "taxBase": 81.06,
+      "rate": 0.0435
+     },
+     {
+      "over": 3344,
+      "taxBase": 111.95,
+      "rate": 0.0448
+     },
+     {
+      "over": 6281,
+      "taxBase": 243.53,
+      "rate": 0.046
+     }
+    ],
+    "married": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 683,
+      "taxBase": 0.0,
+      "rate": 0.0226
+     },
+     {
+      "over": 1084,
+      "taxBase": 9.06,
+      "rate": 0.0322
+     },
+     {
+      "over": 2700,
+      "taxBase": 61.1,
+      "rate": 0.0421
+     },
+     {
+      "over": 4200,
+      "taxBase": 124.25,
+      "rate": 0.0435
+     },
+     {
+      "over": 5211,
+      "taxBase": 168.23,
+      "rate": 0.0448
+     },
+     {
+      "over": 6910,
+      "taxBase": 244.35,
+      "rate": 0.046
+     }
+    ]
+   },
+   "4": {
+    "allowance": 610.0,
+    "single": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 858,
+      "taxBase": 0.0,
+      "rate": 0.0226
+     },
+     {
+      "over": 1678,
+      "taxBase": 18.53,
+      "rate": 0.0322
+     },
+     {
+      "over": 5453,
+      "taxBase": 140.09,
+      "rate": 0.0421
+     },
+     {
+      "over": 7903,
+      "taxBase": 243.24,
+      "rate": 0.0435
+     },
+     {
+      "over": 10033,
+      "taxBase": 335.9,
+      "rate": 0.0448
+     },
+     {
+      "over": 18843,
+      "taxBase": 730.59,
+      "rate": 0.046
+     }
+    ],
+    "married": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 2048,
+      "taxBase": 0.0,
+      "rate": 0.0226
+     },
+     {
+      "over": 3253,
+      "taxBase": 27.23,
+      "rate": 0.0322
+     },
+     {
+      "over": 8100,
+      "taxBase": 183.3,
+      "rate": 0.0421
+     },
+     {
+      "over": 12600,
+      "taxBase": 372.75,
+      "rate": 0.0435
+     },
+     {
+      "over": 15633,
+      "taxBase": 504.69,
+      "rate": 0.0448
+     },
+     {
+      "over": 20730,
+      "taxBase": 733.04,
+      "rate": 0.046
+     }
+    ]
+   },
+   "2": {
+    "allowance": 1220.0,
+    "single": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 1715,
+      "taxBase": 0.0,
+      "rate": 0.0226
+     },
+     {
+      "over": 3355,
+      "taxBase": 37.06,
+      "rate": 0.0322
+     },
+     {
+      "over": 10905,
+      "taxBase": 280.17,
+      "rate": 0.0421
+     },
+     {
+      "over": 15805,
+      "taxBase": 486.46,
+      "rate": 0.0435
+     },
+     {
+      "over": 20065,
+      "taxBase": 671.77,
+      "rate": 0.0448
+     },
+     {
+      "over": 37685,
+      "taxBase": 1461.15,
+      "rate": 0.046
+     }
+    ],
+    "married": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 4095,
+      "taxBase": 0.0,
+      "rate": 0.0226
+     },
+     {
+      "over": 6505,
+      "taxBase": 54.47,
+      "rate": 0.0322
+     },
+     {
+      "over": 16200,
+      "taxBase": 366.65,
+      "rate": 0.0421
+     },
+     {
+      "over": 25200,
+      "taxBase": 745.55,
+      "rate": 0.0435
+     },
+     {
+      "over": 31265,
+      "taxBase": 1009.38,
+      "rate": 0.0448
+     },
+     {
+      "over": 41460,
+      "taxBase": 1466.12,
+      "rate": 0.046
+     }
+    ]
+   },
+   "1": {
+    "allowance": 2440.0,
+    "single": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 3430,
+      "taxBase": 0.0,
+      "rate": 0.0226
+     },
+     {
+      "over": 6710,
+      "taxBase": 74.13,
+      "rate": 0.0322
+     },
+     {
+      "over": 21810,
+      "taxBase": 560.35,
+      "rate": 0.0421
+     },
+     {
+      "over": 31610,
+      "taxBase": 972.93,
+      "rate": 0.0435
+     },
+     {
+      "over": 40130,
+      "taxBase": 1343.55,
+      "rate": 0.0448
+     },
+     {
+      "over": 75370,
+      "taxBase": 2922.3,
+      "rate": 0.046
+     }
+    ],
+    "married": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 8190,
+      "taxBase": 0.0,
+      "rate": 0.0226
+     },
+     {
+      "over": 13010,
+      "taxBase": 108.93,
+      "rate": 0.0322
+     },
+     {
+      "over": 32400,
+      "taxBase": 733.29,
+      "rate": 0.0421
+     },
+     {
+      "over": 50400,
+      "taxBase": 1491.09,
+      "rate": 0.0435
+     },
+     {
+      "over": 62530,
+      "taxBase": 2018.75,
+      "rate": 0.0448
+     },
+     {
+      "over": 82920,
+      "taxBase": 2932.22,
+      "rate": 0.046
+     }
+    ]
+   },
+   "260": {
+    "allowance": 9.38,
+    "single": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 13,
+      "taxBase": 0.0,
+      "rate": 0.0226
+     },
+     {
+      "over": 26,
+      "taxBase": 0.29,
+      "rate": 0.0322
+     },
+     {
+      "over": 84,
+      "taxBase": 2.16,
+      "rate": 0.0421
+     },
+     {
+      "over": 122,
+      "taxBase": 3.76,
+      "rate": 0.0435
+     },
+     {
+      "over": 154,
+      "taxBase": 5.15,
+      "rate": 0.0448
+     },
+     {
+      "over": 290,
+      "taxBase": 11.24,
+      "rate": 0.046
+     }
+    ],
+    "married": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 32,
+      "taxBase": 0.0,
+      "rate": 0.0226
+     },
+     {
+      "over": 50,
+      "taxBase": 0.41,
+      "rate": 0.0322
+     },
+     {
+      "over": 125,
+      "taxBase": 2.83,
+      "rate": 0.0421
+     },
+     {
+      "over": 194,
+      "taxBase": 5.73,
+      "rate": 0.0435
+     },
+     {
+      "over": 241,
+      "taxBase": 7.77,
+      "rate": 0.0448
+     },
+     {
+      "over": 319,
+      "taxBase": 11.26,
+      "rate": 0.046
+     }
+    ]
+   }
+  }
+ },
+ "sources": [
+  {
+   "title": "Nebraska Circular EN, Income Tax Withholding on Wages, Pensions and Annuities, and Gambling Winnings (paid on or after January 1, 2026)",
+   "edition": "2026 (Rev. 11-2025)",
+   "url": "https://revenue.nebraska.gov/sites/default/files/doc/business/Cir_En_2025/2026cir_en_whole.pdf"
+  },
+  {
+   "title": "Nebraska Form W-4N, Withholding Allowance Certificate",
+   "edition": "Rev. 1-2022",
+   "url": "https://revenue.nebraska.gov/sites/default/files/doc/tax-forms/w4n.pdf"
+  },
+  {
+   "title": "US Department of Labor, Significant Provisions of State Unemployment Insurance Laws (wage base and new employer rate)",
+   "edition": "July 2026",
+   "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf"
+  },
+  {
+   "title": "Nebraska Department of Labor, Employer's Guide to Unemployment Insurance (quarterly report due dates)",
+   "edition": "Revised 9/11/2025",
+   "url": "https://dol.nebraska.gov/webdocs/Resources/Items/Employer%20Guide%20to%20Unemployment%20Insurance_Rebrand.pdf"
+  },
+  {
+   "title": "Nebraska State Directory of New Hires FAQ (20 days)",
+   "edition": "current",
+   "url": "https://ne-newhire.com/faqs"
+  }
+ ]
+}

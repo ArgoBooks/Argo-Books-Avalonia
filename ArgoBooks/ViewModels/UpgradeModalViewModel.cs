@@ -191,6 +191,16 @@ public partial class UpgradeModalViewModel : ViewModelBase
     /// </summary>
     public bool ShowCancelPremium => HasPremium;
 
+    /// <summary>The Premium card pitch names the payroll forms of the company's country, and only Canada and the United States have payroll.</summary>
+    public static string PlanPitchFor(string? country)
+    {
+        if (Core.Services.Payroll.CraFormat.IsUnitedStates(country))
+            return "Want unlimited invoicing, bigger monthly limits, and payroll with W-2s? Go Premium.".Translate();
+        return Core.Services.Payroll.CraFormat.IsCanada(country)
+            ? "Want unlimited invoicing, bigger monthly limits, and payroll with T4s? Go Premium.".Translate()
+            : "Want unlimited invoicing, bigger monthly limits, and forecasts you can act on? Go Premium.".Translate();
+    }
+
     partial void OnHasPremiumChanged(bool value)
     {
         OnPropertyChanged(nameof(ShowPremiumActive));
@@ -247,10 +257,7 @@ public partial class UpgradeModalViewModel : ViewModelBase
             : _rawCurrency + "/" + monthWord;
 
         FreePlanPitch = "Just starting out, or you only need the basics? This is the place.".Translate();
-        // Payroll only runs for Canadian companies, so only they are pitched it.
-        PremiumPlanPitch = Core.Services.Payroll.CraFormat.IsCanada(App.CompanyManager?.CompanyData?.Settings.Company.Country)
-            ? "Want unlimited invoicing, bigger monthly limits, and payroll with T4s? Go Premium.".Translate()
-            : "Want unlimited invoicing, bigger monthly limits, and forecasts you can act on? Go Premium.".Translate();
+        PremiumPlanPitch = PlanPitchFor(App.CompanyManager?.CompanyData?.Settings.Company.Country);
         FreeChip = "Free".Translate().ToUpperInvariant();
         PremiumChip = "Premium".Translate().ToUpperInvariant();
 

@@ -165,7 +165,7 @@
                                         <TextBlock Text="{loc:Loc 'Export your lists'}"
                                                    FontSize="14" FontWeight="Medium"
                                                    Foreground="{DynamicResource TextPrimaryBrush}" />
-                                        <TextBlock Text="{loc:Loc 'Run the customer and supplier contact lists, and the item listing, then export each one to Excel.'}"
+                                        <TextBlock Text="{loc:Loc 'Run the customer and supplier contact lists, and the item listing, then use the Export button at the top of each one. Choose Excel, or a CSV file if Excel is not installed.'}"
                                                    FontSize="13" TextWrapping="Wrap"
                                                    Foreground="{DynamicResource TextTertiaryBrush}" />
                                     </StackPanel>
@@ -211,7 +211,7 @@
                                                FontSize="15" FontWeight="Medium"
                                                HorizontalAlignment="Center"
                                                Foreground="{DynamicResource TextPrimaryBrush}" />
-                                    <TextBlock Text="{loc:Loc 'Add as many as you have. Export them as Excel rather than CSV, and Argo Books works out the rest, so the files do not need tidying first.'}"
+                                    <TextBlock Text="{loc:Loc 'Add as many as you have. Excel files read best, CSV works too, and Argo Books works out the rest, so the files do not need tidying first.'}"
                                                FontSize="13" TextWrapping="Wrap"
                                                TextAlignment="Center" MaxWidth="400"
                                                HorizontalAlignment="Center"
@@ -222,6 +222,11 @@
                                             Command="{Binding ChooseFilesCommand}" />
                                 </StackPanel>
                             </Border>
+
+                            <TextBlock Text="{Binding Notice}"
+                                       IsVisible="{Binding HasNotice}"
+                                       FontSize="13" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource WarningBrush}" />
 
                             <!-- Chosen files -->
                             <StackPanel Spacing="8" IsVisible="{Binding HasFiles}">

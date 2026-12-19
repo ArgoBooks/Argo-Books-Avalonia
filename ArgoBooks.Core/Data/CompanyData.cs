@@ -4,6 +4,7 @@ using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Insights;
 using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Core.Models.Invoices;
+using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Models.Rentals;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
@@ -61,6 +62,11 @@ public class CompanyData
     /// </summary>
     [JsonPropertyName("payRuns")]
     public List<Models.Payroll.PayRun> PayRuns { get; init; } = [];
+
+    /// <summary>The US payroll forms the business has filed. Null until the first one is filed.</summary>
+    [JsonPropertyName("usFiledForms")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<UsFiledForm>? UsFiledForms { get; set; }
 
     /// <summary>
     /// All categories (revenue, expense, rental).

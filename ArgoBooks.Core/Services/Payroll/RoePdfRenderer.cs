@@ -24,7 +24,7 @@ public static class RoePdfRenderer
     {
         ArgumentNullException.ThrowIfNull(sheet);
 
-        QuestPDF.Settings.License = LicenseType.Community;
+        QuestPdfSetup.Apply();
 
         using var ms = new MemoryStream();
 

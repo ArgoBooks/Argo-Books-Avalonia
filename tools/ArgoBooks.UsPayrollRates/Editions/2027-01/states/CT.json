@@ -1,0 +1,77 @@
+{
+  "state": "CT",
+  "name": "Connecticut",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "usesFederalW4": false,
+  "carriedForward": false,
+  "withholdingAgency": { "id": "state:CT", "name": "Connecticut Department of Revenue Services" },
+  "unemploymentAgency": { "id": "sui:CT", "name": "Connecticut Department of Labor" },
+  "newHire": { "url": "https://ct.gov/reportnewhires", "days": 14 },
+  "deposits": [
+    { "frequency": "Quarterly", "due": { "rule": "lastDayOfMonthAfterQuarter" } },
+    { "frequency": "Monthly", "due": { "rule": "dayOfNextMonth", "day": 15 } },
+    { "frequency": "Weekly", "due": { "rule": "daysAfterPayDate", "days": 5 } }
+  ],
+  "unemployment": {
+    "wageBase": 27900,
+    "newEmployerRate": 0.019,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": { "rule": "lastDayOfMonthAfterQuarter" }
+  },
+  "programs": [
+    {
+      "code": "paid-leave",
+      "name": "Connecticut Paid Leave",
+      "agency": { "id": "paidleave:CT", "name": "Connecticut Paid Leave Authority" },
+      "employeeRate": 0.005,
+      "employerRate": 0,
+      "wageBase": 192300
+    }
+  ],
+  "reciprocity": [],
+  "residentCredit": true,
+  "deductionTaxability": {},
+  "withholding": {
+    "flatRate": 0.0699,
+    "brackets": {
+      "ADF": [{ "over": 0, "base": 0, "rate": 0.02 }, { "over": 10000, "base": 200, "rate": 0.045 }, { "over": 50000, "base": 2000, "rate": 0.055 }, { "over": 100000, "base": 4750, "rate": 0.06 }, { "over": 200000, "base": 10750, "rate": 0.065 }, { "over": 250000, "base": 14000, "rate": 0.069 }, { "over": 500000, "base": 31250, "rate": 0.0699 }],
+      "B": [{ "over": 0, "base": 0, "rate": 0.02 }, { "over": 16000, "base": 320, "rate": 0.045 }, { "over": 80000, "base": 3200, "rate": 0.055 }, { "over": 160000, "base": 7600, "rate": 0.06 }, { "over": 320000, "base": 17200, "rate": 0.065 }, { "over": 400000, "base": 22400, "rate": 0.069 }, { "over": 800000, "base": 50000, "rate": 0.0699 }],
+      "C": [{ "over": 0, "base": 0, "rate": 0.02 }, { "over": 20000, "base": 400, "rate": 0.045 }, { "over": 100000, "base": 4000, "rate": 0.055 }, { "over": 200000, "base": 9500, "rate": 0.06 }, { "over": 400000, "base": 21500, "rate": 0.065 }, { "over": 500000, "base": 28000, "rate": 0.069 }, { "over": 1000000, "base": 62500, "rate": 0.0699 }]
+    },
+    "exemptions": {
+      "A": { "fullThrough": 24000, "amount": 12000, "stepSize": 1000 },
+      "B": { "fullThrough": 38000, "amount": 19000, "stepSize": 1000 },
+      "C": { "fullThrough": 48000, "amount": 24000, "stepSize": 1000 },
+      "F": { "fullThrough": 30000, "amount": 15000, "stepSize": 1000 }
+    },
+    "phaseOutAddBack": {
+      "AD": { "startsAfter": 50250, "bandSize": 2500, "stepAmount": 25, "max": 250 },
+      "B": { "startsAfter": 78500, "bandSize": 4000, "stepAmount": 40, "max": 400 },
+      "C": { "startsAfter": 100500, "bandSize": 5000, "stepAmount": 50, "max": 500 },
+      "F": { "startsAfter": 56500, "bandSize": 5000, "stepAmount": 25, "max": 250 }
+    },
+    "recapture": {
+      "ADF": [[105000, 0], [110000, 25], [115000, 50], [120000, 75], [125000, 100], [130000, 125], [135000, 150], [140000, 175], [145000, 200], [150000, 225], [200000, 250], [205000, 340], [210000, 430], [215000, 520], [220000, 610], [225000, 700], [230000, 790], [235000, 880], [240000, 970], [245000, 1060], [250000, 1150], [255000, 1240], [260000, 1330], [265000, 1420], [270000, 1510], [275000, 1600], [280000, 1690], [285000, 1780], [290000, 1870], [295000, 1960], [300000, 2050], [305000, 2140], [310000, 2230], [315000, 2320], [320000, 2410], [325000, 2500], [330000, 2590], [335000, 2680], [340000, 2770], [345000, 2860], [500000, 2950], [505000, 3000], [510000, 3050], [515000, 3100], [520000, 3150], [525000, 3200], [530000, 3250], [535000, 3300], [540000, 3350], [null, 3400]],
+      "B": [[168000, 0], [176000, 40], [184000, 80], [192000, 120], [200000, 160], [208000, 200], [216000, 240], [224000, 280], [232000, 320], [240000, 360], [320000, 400], [328000, 540], [336000, 680], [344000, 820], [352000, 960], [360000, 1100], [368000, 1240], [376000, 1380], [384000, 1520], [392000, 1660], [400000, 1800], [408000, 1940], [416000, 2080], [424000, 2220], [432000, 2360], [440000, 2500], [448000, 2640], [456000, 2780], [464000, 2920], [472000, 3060], [480000, 3200], [488000, 3340], [496000, 3480], [504000, 3620], [512000, 3760], [520000, 3900], [528000, 4040], [536000, 4180], [544000, 4320], [552000, 4460], [800000, 4600], [808000, 4680], [816000, 4760], [824000, 4840], [832000, 4920], [840000, 5000], [848000, 5080], [856000, 5160], [864000, 5240], [null, 5320]],
+      "C": [[210000, 0], [220000, 50], [230000, 100], [240000, 150], [250000, 200], [260000, 250], [270000, 300], [280000, 350], [290000, 400], [300000, 450], [400000, 500], [410000, 680], [420000, 860], [430000, 1040], [440000, 1220], [450000, 1400], [460000, 1580], [470000, 1760], [480000, 1940], [490000, 2120], [500000, 2300], [510000, 2480], [520000, 2660], [530000, 2840], [540000, 3020], [550000, 3200], [560000, 3380], [570000, 3560], [580000, 3740], [590000, 3920], [600000, 4100], [610000, 4280], [620000, 4460], [630000, 4640], [640000, 4820], [650000, 5000], [660000, 5180], [670000, 5360], [680000, 5540], [690000, 5720], [1000000, 5900], [1010000, 6000], [1020000, 6100], [1030000, 6200], [1040000, 6300], [1050000, 6400], [1060000, 6500], [1070000, 6600], [1080000, 6700], [null, 6800]]
+    },
+    "credits": {
+      "A": [[15000, 0.75], [15500, 0.7], [16000, 0.65], [16500, 0.6], [17000, 0.55], [17500, 0.5], [18000, 0.45], [18500, 0.4], [20000, 0.35], [20500, 0.3], [21000, 0.25], [21500, 0.2], [25000, 0.15], [25500, 0.14], [26000, 0.13], [26500, 0.12], [27000, 0.11], [48000, 0.1], [48500, 0.09], [49000, 0.08], [49500, 0.07], [50000, 0.06], [50500, 0.05], [51000, 0.04], [51500, 0.03], [52000, 0.02], [52500, 0.01]],
+      "B": [[24000, 0.75], [24500, 0.7], [25000, 0.65], [25500, 0.6], [26000, 0.55], [26500, 0.5], [27000, 0.45], [27500, 0.4], [34000, 0.35], [34500, 0.3], [35000, 0.25], [35500, 0.2], [44000, 0.15], [44500, 0.14], [45000, 0.13], [45500, 0.12], [46000, 0.11], [74000, 0.1], [74500, 0.09], [75000, 0.08], [75500, 0.07], [76000, 0.06], [76500, 0.05], [77000, 0.04], [77500, 0.03], [78000, 0.02], [78500, 0.01]],
+      "C": [[30000, 0.75], [30500, 0.7], [31000, 0.65], [31500, 0.6], [32000, 0.55], [32500, 0.5], [33000, 0.45], [33500, 0.4], [40000, 0.35], [40500, 0.3], [41000, 0.25], [41500, 0.2], [50000, 0.15], [50500, 0.14], [51000, 0.13], [51500, 0.12], [52000, 0.11], [96000, 0.1], [96500, 0.09], [97000, 0.08], [97500, 0.07], [98000, 0.06], [98500, 0.05], [99000, 0.04], [99500, 0.03], [100000, 0.02], [100500, 0.01]],
+      "F": [[18800, 0.75], [19300, 0.7], [19800, 0.65], [20300, 0.6], [20800, 0.55], [21300, 0.5], [21800, 0.45], [22300, 0.4], [25000, 0.35], [25500, 0.3], [26000, 0.25], [26500, 0.2], [31300, 0.15], [31800, 0.14], [32300, 0.13], [32800, 0.12], [33300, 0.11], [60000, 0.1], [60500, 0.09], [61000, 0.08], [61500, 0.07], [62000, 0.06], [62500, 0.05], [63000, 0.04], [63500, 0.03], [64000, 0.02], [64500, 0.01]]
+    }
+  },
+  "sources": [
+    {"title": "Withholding Calculation Rules TPG-211 (2027 rules and tables unchanged from 2026)", "edition": "Rev. 12/26", "url": "https://portal.ct.gov/-/media/drs/forms/2026/wth/tpg-211_1226.pdf"},
+    {"title": "2027 Withholding Tables (worked-example rows for tests)", "edition": "Effective January 1, 2027", "url": "https://portal.ct.gov/-/media/drs/forms/2026/wth/2027-withholding-tables.pdf"},
+    {"title": "Form CT-W4 Employee's Withholding Certificate (new hires reported within 14 days at ct.gov/reportnewhires)", "edition": "Rev. 12/26", "url": "https://portal.ct.gov/-/media/drs/forms/2026/wth/ct-w4_1226-fillable.pdf"},
+    {"title": "Circular CT Employer's Tax Guide IP 2026(1): 6.99% without a certificate, supplemental pay, remitter classes and due dates (no 2027 Circular published yet)", "edition": "IP 2026(1)", "url": "https://portal.ct.gov/-/media/drs/publications/pubsip/2026/ip-2026-1.pdf"},
+    {"title": "Connecticut DOL tax rates and taxable wage base: 2027 wage base 27,900, new employer rate 1.9%", "edition": "page dated 2024-08-20 listing 2026 and 2027", "url": "https://portal.ct.gov/dol/knowledge-base/articles/unemployment-taxes/tax-rates-and-taxable-wage-base"},
+    {"title": "Connecticut DOL Employer's Guide to Unemployment Compensation (quarterly due dates)", "edition": "April 23, 2026", "url": "https://portal.ct.gov/dol/-/media/dol/2022-new-design-system/about/divisions/unemployment-insurance-tax/updated-employer-guide-april-23-2026.pdf"},
+    {"title": "CT Paid Leave contributions page (rate maintained at 0.5% for 2027, capped at the Social Security wage base 192,300)", "edition": "2027", "url": "https://www.ctpaidleave.org/how-ct-paid-leave-works/contributions?language=en_US"},
+    {"title": "CT Paid Leave remit contributions page (quarterly, due the last day of the month after the quarter)", "edition": "2026", "url": "https://www.ctpaidleave.org/remit-contributions"}
+  ]
+}

@@ -1,0 +1,104 @@
+using ArgoBooks.Core.Models.Payroll.Us;
+using ArgoBooks.Core.Models.Payroll.Us.Rates;
+using ArgoBooks.Core.Services.Payroll.Us;
+using ArgoBooks.Core.Services.Payroll.Us.Engine;
+using Xunit;
+using static ArgoBooks.Tests.Services.Payroll.Us.Engine.UsEngineTestData;
+
+namespace ArgoBooks.Tests.Services.Payroll.Us.Engine;
+
+/// <summary>Programs whose whole cost is a rate on each employee's wages, of which the owner chooses the part employees pay.</summary>
+public class UsProgramShareTests
+{
+    private static UsTaxLine Program(string state, string code, decimal pay, UsStateAccount? account, int employees = 12)
+    {
+        var setup = new UsPayrollSetup();
+        if (account != null)
+        {
+            setup.States.Add(account);
+        }
+
+        UsPayResult result = new UsPayrollEngine().Calculate(
+            Input(Employee(state), UsTestEditions.Load("2026-07"), pay, setup: setup, employeeCount: employees));
+        return Assert.Single(result.Taxes, t => t.Code == UsTaxCodes.Program(state, code));
+    }
+
+    private static UsStateAccount Share(string state, string code, decimal share, decimal? employerRate = null)
+    {
+        var account = new UsStateAccount { State = state, ProgramEmployeeShares = { [code] = share } };
+        if (employerRate is { } rate)
+        {
+            account.ProgramEmployerRates[code] = rate;
+        }
+
+        return account;
+    }
+
+    [Fact]
+    public void VermontEmployeesPayTheChosenPartOfTheChildCareContribution()
+    {
+        // GB-1326: 3,000 x 0.44% = 13.20, of which a quarter, 3.30, may come from the employee's wages.
+        UsTaxLine line = Program("VT", "child-care", 3000m, Share("VT", "child-care", 0.25m));
+
+        Assert.Equal(3.30m, line.Employee);
+        Assert.Equal(9.90m, line.Employer);
+    }
+
+    [Fact]
+    public void VermontCapsTheEmployeesPartAtAQuarter()
+    {
+        // A 40% choice is held to GB-1326's quarter: 3.30 of 13.20.
+        Assert.Equal(3.30m, Program("VT", "child-care", 3000m, Share("VT", "child-care", 0.40m)).Employee);
+    }
+
+    [Fact]
+    public void WithNoChoiceTheEmployerPaysTheWholeContribution()
+    {
+        UsTaxLine line = Program("VT", "child-care", 3000m, null);
+
+        Assert.Equal(0m, line.Employee);
+        Assert.Equal(13.20m, line.Employer);
+    }
+
+    [Fact]
+    public void DelawareSplitsThePaidLeaveCostRatherThanAddingToIt()
+    {
+        // Employer guide: employees may pay up to 50% of the cost. 2,000 x 0.8% = 16.00, half each.
+        UsTaxLine line = Program("DE", "paid-leave", 2000m, Share("DE", "paid-leave", 0.5m));
+
+        Assert.Equal(8.00m, line.Employee);
+        Assert.Equal(8.00m, line.Employer);
+    }
+
+    [Fact]
+    public void DelawareSplitsTheRateTheStateAssignedTheCompany()
+    {
+        // Employer guide: parental leave alone is 0.32%, so employees pay up to 0.16%: 2,000 x 0.32% = 6.40, 3.20 each.
+        UsTaxLine line = Program("DE", "paid-leave", 2000m, Share("DE", "paid-leave", 0.5m, employerRate: 0.0032m));
+
+        Assert.Equal(3.20m, line.Employee);
+        Assert.Equal(3.20m, line.Employer);
+    }
+
+    [Fact]
+    public void ADelawareEmployerUnderTenEmployeesOwesNoPaidLeave()
+    {
+        UsTaxLine line = Program("DE", "paid-leave", 2000m, Share("DE", "paid-leave", 0.5m), employees: 9);
+
+        Assert.Equal(0m, line.Employee);
+        Assert.Equal(0m, line.Employer);
+    }
+
+    [Theory]
+    [InlineData("2026-07", "VT", "2026-07-15", 0.25)]
+    [InlineData("2027-01", "VT", "2027-01-15", 0.25)]
+    [InlineData("2026-07", "DE", "2026-07-15", 0.5)]
+    [InlineData("2027-01", "DE", "2027-01-15", 0.5)]
+    public void TheEditionsGiveTheLargestEmployeeShareAndNoTypedAmount(string fileId, string state, string date, double share)
+    {
+        UsProgramRates program = Assert.Single(UsTestEditions.Load(fileId).StateFor(state, DateTime.Parse(date))!.Programs);
+
+        Assert.Equal((decimal)share, program.EmployeeMaxShare);
+        Assert.False(program.OwnerTyped);
+    }
+}

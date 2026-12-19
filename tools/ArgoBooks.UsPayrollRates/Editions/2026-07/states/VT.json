@@ -1,0 +1,172 @@
+{
+  "state": "VT",
+  "name": "Vermont",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "usesFederalW4": false,
+  "carriedForward": false,
+  "withholdingAgency": { "id": "state:VT", "name": "Vermont Department of Taxes" },
+  "unemploymentAgency": { "id": "sui:VT", "name": "Vermont Department of Labor, Unemployment Insurance" },
+  "newHire": { "url": "https://labor.ui.vermont.gov/UI/Employer", "days": 10 },
+  "deposits": [
+    { "frequency": "Semiweekly", "due": { "rule": "semiweeklyFederal" } },
+    { "frequency": "Monthly", "due": { "rule": "dayOfNextMonth", "day": 25 } },
+    { "frequency": "Quarterly", "due": { "rule": "dayOfMonthAfterQuarter", "day": 25 } }
+  ],
+  "unemployment": {
+    "wageBase": 15400,
+    "newEmployerRate": 0.01,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": { "rule": "lastDayOfMonthAfterQuarter" }
+  },
+  "programs": [
+    {
+      "code": "child-care",
+      "name": "Vermont Child Care Contribution",
+      "agency": { "id": "state:VT", "name": "Vermont Department of Taxes" },
+      "employeeRate": 0,
+      "employerRate": 0.0044,
+      "employeeMaxShare": 0.25
+    }
+  ],
+  "reciprocity": [],
+  "residentCredit": true,
+  "deductionTaxability": {},
+  "withholding": {
+    "supplementalFederalShare": 0.3,
+    "periods": {
+      "52": {
+        "allowance": 103.85,
+        "single": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 75, "taxBase": 0, "rate": 0.0335 },
+          { "over": 1051, "taxBase": 32.7, "rate": 0.066 },
+          { "over": 2438, "taxBase": 124.24, "rate": 0.076 },
+          { "over": 5004, "taxBase": 319.25, "rate": 0.0875 }
+        ],
+        "married": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 226, "taxBase": 0, "rate": 0.0335 },
+          { "over": 1855, "taxBase": 54.57, "rate": 0.066 },
+          { "over": 4164, "taxBase": 206.96, "rate": 0.076 },
+          { "over": 6227, "taxBase": 363.75, "rate": 0.0875 }
+        ]
+      },
+      "26": {
+        "allowance": 207.69,
+        "single": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 151, "taxBase": 0, "rate": 0.0335 },
+          { "over": 2103, "taxBase": 65.39, "rate": 0.066 },
+          { "over": 4876, "taxBase": 248.41, "rate": 0.076 },
+          { "over": 10009, "taxBase": 638.52, "rate": 0.0875 }
+        ],
+        "married": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 453, "taxBase": 0, "rate": 0.0335 },
+          { "over": 3711, "taxBase": 109.14, "rate": 0.066 },
+          { "over": 8328, "taxBase": 413.87, "rate": 0.076 },
+          { "over": 12455, "taxBase": 727.52, "rate": 0.0875 }
+        ]
+      },
+      "24": {
+        "allowance": 225,
+        "single": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 164, "taxBase": 0, "rate": 0.0335 },
+          { "over": 2278, "taxBase": 70.82, "rate": 0.066 },
+          { "over": 5282, "taxBase": 269.08, "rate": 0.076 },
+          { "over": 10843, "taxBase": 691.72, "rate": 0.0875 }
+        ],
+        "married": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 491, "taxBase": 0, "rate": 0.0335 },
+          { "over": 4020, "taxBase": 118.22, "rate": 0.066 },
+          { "over": 9022, "taxBase": 448.35, "rate": 0.076 },
+          { "over": 13493, "taxBase": 788.15, "rate": 0.0875 }
+        ]
+      },
+      "12": {
+        "allowance": 450,
+        "single": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 327, "taxBase": 0, "rate": 0.0335 },
+          { "over": 4556, "taxBase": 141.67, "rate": 0.066 },
+          { "over": 10565, "taxBase": 538.27, "rate": 0.076 },
+          { "over": 21685, "taxBase": 1383.39, "rate": 0.0875 }
+        ],
+        "married": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 981, "taxBase": 0, "rate": 0.0335 },
+          { "over": 8040, "taxBase": 236.48, "rate": 0.066 },
+          { "over": 18044, "taxBase": 896.74, "rate": 0.076 },
+          { "over": 26985, "taxBase": 1576.26, "rate": 0.0875 }
+        ]
+      },
+      "4": {
+        "allowance": 1350,
+        "single": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 981, "taxBase": 0, "rate": 0.0335 },
+          { "over": 13669, "taxBase": 425.05, "rate": 0.066 },
+          { "over": 31694, "taxBase": 1614.7, "rate": 0.076 },
+          { "over": 65056, "taxBase": 4150.21, "rate": 0.0875 }
+        ],
+        "married": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 2944, "taxBase": 0, "rate": 0.0335 },
+          { "over": 24119, "taxBase": 709.36, "rate": 0.066 },
+          { "over": 54131, "taxBase": 2690.15, "rate": 0.076 },
+          { "over": 80956, "taxBase": 4728.85, "rate": 0.0875 }
+        ]
+      },
+      "1": {
+        "allowance": 5400,
+        "single": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 3925, "taxBase": 0, "rate": 0.0335 },
+          { "over": 54675, "taxBase": 1700.13, "rate": 0.066 },
+          { "over": 126775, "taxBase": 6458.73, "rate": 0.076 },
+          { "over": 260225, "taxBase": 16600.93, "rate": 0.0875 }
+        ],
+        "married": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 11775, "taxBase": 0, "rate": 0.0335 },
+          { "over": 96475, "taxBase": 2837.45, "rate": 0.066 },
+          { "over": 216525, "taxBase": 10760.75, "rate": 0.076 },
+          { "over": 323825, "taxBase": 18915.55, "rate": 0.0875 }
+        ]
+      },
+      "260": {
+        "allowance": 20.77,
+        "single": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 15.1, "taxBase": 0, "rate": 0.0335 },
+          { "over": 210.3, "taxBase": 6.54, "rate": 0.066 },
+          { "over": 487.6, "taxBase": 24.84, "rate": 0.076 },
+          { "over": 1000.9, "taxBase": 63.85, "rate": 0.0875 }
+        ],
+        "married": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 45.3, "taxBase": 0, "rate": 0.0335 },
+          { "over": 371.1, "taxBase": 10.91, "rate": 0.066 },
+          { "over": 832.8, "taxBase": 41.39, "rate": 0.076 },
+          { "over": 1245.5, "taxBase": 72.75, "rate": 0.0875 }
+        ]
+      }
+    }
+  },
+  "sources": [
+    { "title": "Vermont Department of Taxes, 2026 Income Tax Withholding Instructions, Tables, and Charts (percentage method tables, allowance values, civil union rule, 30% of federal withholding for non-periodic payments, Child Care Contribution)", "edition": "GB-1210-2026, effective January 1, 2026 to December 31, 2026", "url": "https://tax.vermont.gov/sites/tax/files/documents/GB-1210-2026.pdf" },
+    { "title": "Vermont Department of Taxes, Form W-4VT Employee's Withholding Allowance Certificate", "edition": "Rev. 12/18", "url": "https://tax.vermont.gov/sites/tax/files/documents/W-4VT.pdf" },
+    { "title": "Vermont Department of Taxes, Withholding for Employers (payment frequencies, due dates, filing frequencies)", "edition": "read 2026-12-18", "url": "https://tax.vermont.gov/business/withholding" },
+    { "title": "Vermont Department of Taxes, Form WHT-436 Instructions (quarterly due dates, Child Care Contribution paid with withholding)", "edition": "Revised June 2024", "url": "https://tax.vermont.gov/instructions/form-WHT-436" },
+    { "title": "Vermont Department of Taxes, Child Care Contribution (0.44% employer payroll tax, up to 0.11% withheld from employees)", "edition": "read 2026-12-18", "url": "https://tax.vermont.gov/business/child-care-contribution" },
+    { "title": "Vermont Department of Taxes, Vermont Child Care Contribution Guide", "edition": "GB-1326", "url": "https://tax.vermont.gov/sites/tax/files/documents/GB-1326.pdf" },
+    { "title": "Vermont Department of Labor, Quarterly Reporting & Taxable Wage Information (2026 wage base $15,400, 2027 wage base $16,100, report due dates)", "edition": "read 2026-12-18", "url": "https://labor.vermont.gov/unemployment-insurance/ui-employers/quarterly-reporting-taxable-wage-information" },
+    { "title": "Vermont Department of Labor, Unemployment Tax Rates (new employer rate 1% from July 1, 2026)", "edition": "read 2026-12-18", "url": "https://labor.vermont.gov/unemployment-insurance/ui-employers/unemployment-tax-rates" },
+    { "title": "US Department of Labor, Significant Provisions of State Unemployment Insurance Laws (Vermont wage base $15,400 and new employer rate 1.00%)", "edition": "July 2026", "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf" },
+    { "title": "Vermont Department of Labor, New Hire Reporting (within 10 days, online in Employer e-Services)", "edition": "read 2026-12-18", "url": "https://labor.vermont.gov/unemployment-insurance/new-hire-reporting" }
+  ]
+}

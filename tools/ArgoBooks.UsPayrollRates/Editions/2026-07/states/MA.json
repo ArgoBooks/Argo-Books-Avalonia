@@ -1,0 +1,74 @@
+{
+  "state": "MA",
+  "name": "Massachusetts",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "usesFederalW4": false,
+  "carriedForward": false,
+  "withholdingAgency": { "id": "state:MA", "name": "Massachusetts Department of Revenue" },
+  "unemploymentAgency": { "id": "sui:MA", "name": "Massachusetts Department of Unemployment Assistance" },
+  "newHire": { "url": "https://www.mass.gov/how-to/report-new-hires", "days": 14 },
+  "deposits": [
+    { "frequency": "Monthly", "due": { "rule": "dayOfNextMonth", "day": 15, "quarterEndWithReturn": true } },
+    { "frequency": "Quarterly", "due": { "rule": "lastDayOfMonthAfterQuarter" } },
+    { "frequency": "Annually", "due": { "rule": "annual", "month": 1, "day": 31 } },
+    { "frequency": "Semiweekly", "due": { "rule": "daysAfterPayDate", "days": 3 } }
+  ],
+  "unemployment": {
+    "wageBase": 15000,
+    "newEmployerRate": 0.0242,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": { "rule": "lastDayOfMonthAfterQuarter" }
+  },
+  "programs": [
+    {
+      "code": "PFML",
+      "name": "Massachusetts Paid Family and Medical Leave",
+      "agency": { "id": "paidleave:MA", "name": "Massachusetts Department of Family and Medical Leave" },
+      "employeeRate": 0.0046,
+      "employerRate": 0.0042,
+      "wageBase": 184500,
+      "employerExemptUnder": 25
+    },
+    {
+      "code": "EMAC",
+      "name": "Massachusetts Employer Medical Assistance Contribution",
+      "agency": { "id": "sui:MA", "name": "Massachusetts Department of Unemployment Assistance" },
+      "employeeRate": 0,
+      "employerRate": 0,
+      "wageBase": 15000,
+      "employerExemptUnder": 6,
+      "employerRateByCompany": true
+    }
+  ],
+  "reciprocity": [],
+  "residentCredit": false,
+  "deductionTaxability": {},
+  "withholding": {
+    "rate": 0.05,
+    "surtaxRate": 0.09,
+    "surtaxThreshold": 1107750,
+    "ficaDeductionAnnualMax": 2000,
+    "periods": [
+      { "periodsPerYear": 260, "perExemption": 3, "exemptionBase": 9, "headOfHousehold": 0.33, "blind": 0.30, "noWithholdingBelow": 22 },
+      { "periodsPerYear": 52, "perExemption": 19, "exemptionBase": 66, "headOfHousehold": 2.31, "blind": 2.12, "noWithholdingBelow": 154 },
+      { "periodsPerYear": 26, "perExemption": 38, "exemptionBase": 131, "headOfHousehold": 4.62, "blind": 4.23, "noWithholdingBelow": 308 },
+      { "periodsPerYear": 24, "perExemption": 42, "exemptionBase": 141, "headOfHousehold": 5.00, "blind": 4.58, "noWithholdingBelow": 333 },
+      { "periodsPerYear": 12, "perExemption": 83, "exemptionBase": 284, "headOfHousehold": 10.00, "blind": 9.17, "noWithholdingBelow": 667 },
+      { "periodsPerYear": 1, "perExemption": 1000, "exemptionBase": 3400, "headOfHousehold": 120, "blind": 110, "noWithholdingBelow": 8000 }
+    ]
+  },
+  "sources": [
+    { "title": "Massachusetts Circular M, Income Tax Withholding Tables, percentage method (page 12) and supplemental wages (page 13, section G with its worked example)", "edition": "Effective January 1, 2026 (Rev. 12/25)", "url": "https://www.mass.gov/doc/circular-m-income-tax-withholding-tables-effective-january-1-2026/download" },
+    { "title": "Form M-4, Massachusetts Employee's Withholding Exemption Certificate", "edition": "Rev. 3/24", "url": "https://www.mass.gov/doc/form-m-4-massachusetts-employees-withholding-exemption-certificate/download" },
+    { "title": "Withholding Tax Guide (exemption amounts, head of household and blindness reductions, no-withholding wage minimums, deposit schedule, 2 week new hire rule)", "edition": "current", "url": "https://www.mass.gov/info-details/withholding-tax-guide" },
+    { "title": "Employer contributions to unemployment (2026 new employer rate 2.42 percent, quarterly due dates, last day of the month after the quarter)", "edition": "2026", "url": "https://www.mass.gov/info-details/employer-contributions-to-unemployment" },
+    { "title": "2026 UI and COVID-19 Recovery Assessment Rate Schedule (UI rate 2.42 percent for a positive percentage of 5.0 to 5.5)", "edition": "2026", "url": "https://www.mass.gov/info-details/employer-contributions-to-unemployment" },
+    { "title": "DOL Significant Provisions of State UI Laws (wage base 15,000, new employer rate 2.42%)", "edition": "July 2026", "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf" },
+    { "title": "Employer medical assistance contribution (EMAC): first 15,000 of each employee's wages, 0.12 / 0.24 / 0.34 percent by year, exempt in years 1 to 3 and with fewer than 6 employees in a quarter", "edition": "current", "url": "https://www.mass.gov/info-details/employer-medical-assistance-contribution-emac" },
+    { "title": "Paid Family and Medical Leave employer contribution rates and calculator (2026: 0.46 percent withheld from the employee, 0.42 percent employer share for 25 or more covered individuals)", "edition": "Updated Oct 1, 2026", "url": "https://www.mass.gov/info-details/paid-family-and-medical-leave-employer-contribution-rates-and-calculator" },
+    { "title": "Wage contributions and reporting for Paid Family and Medical Leave (contributions capped by the Social Security taxable maximum)", "edition": "Oct 21, 2024", "url": "https://www.mass.gov/info-details/wage-contributions-reporting-for-paid-family-and-medical-leave" },
+    { "title": "Report New Hires (within 14 days)", "edition": "current", "url": "https://www.mass.gov/how-to/report-new-hires" }
+  ]
+}

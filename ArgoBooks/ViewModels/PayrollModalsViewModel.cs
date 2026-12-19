@@ -2,6 +2,8 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Services.Payroll.Us;
+using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -176,7 +178,120 @@ public partial class PayrollModalsViewModel : ViewModelBase
     /// <summary>Ontario is the only province whose tax reduction has a dependant component.</summary>
     public bool ShowOntarioDependants => string.Equals(Province, "ON", StringComparison.OrdinalIgnoreCase);
 
-    partial void OnProvinceChanged(string value) => OnPropertyChanged(nameof(ShowOntarioDependants));
+    partial void OnProvinceChanged(string value)
+    {
+        OnPropertyChanged(nameof(ShowOntarioDependants));
+        OnPropertyChanged(nameof(ShowEarlierQpip));
+    }
+
+    #endregion
+
+    #region Earlier this year
+
+    /// <summary>Only Quebec runs its own parental insurance plan.</summary>
+    public bool ShowEarlierQpip => string.Equals(Province, "QC", StringComparison.OrdinalIgnoreCase);
+
+    [ObservableProperty]
+    private DateTimeOffset? _earlierPaidUpTo;
+
+    [ObservableProperty]
+    private string _earlierGrossPay = string.Empty;
+
+    [ObservableProperty]
+    private string _earlierPensionable = string.Empty;
+
+    [ObservableProperty]
+    private string _earlierInsurable = string.Empty;
+
+    [ObservableProperty]
+    private string _earlierCpp = string.Empty;
+
+    [ObservableProperty]
+    private string _earlierCpp2 = string.Empty;
+
+    [ObservableProperty]
+    private string _earlierEi = string.Empty;
+
+    [ObservableProperty]
+    private string _earlierQpip = string.Empty;
+
+    [ObservableProperty]
+    private string _earlierFederalTax = string.Empty;
+
+    [ObservableProperty]
+    private string _earlierProvincialTax = string.Empty;
+
+    [ObservableProperty]
+    private string _earlierError = string.Empty;
+
+    private string[] EarlierBoxes() =>
+    [
+        EarlierGrossPay, EarlierPensionable, EarlierInsurable, EarlierCpp, EarlierCpp2, EarlierEi,
+        ShowEarlierQpip ? EarlierQpip : string.Empty, EarlierFederalTax, EarlierProvincialTax,
+    ];
+
+    private static bool BlankOrAmount(string text) =>
+        string.IsNullOrWhiteSpace(text)
+        || (Behaviors.CurrencyInputBehavior.TryParse(text, out decimal value) && value >= 0m);
+
+    private bool EarlierIsEmpty() =>
+        EarlierPaidUpTo == null && EarlierBoxes().All(string.IsNullOrWhiteSpace);
+
+    private void ValidateEarlier()
+    {
+        EarlierError = string.Empty;
+        if (EarlierIsEmpty())
+        {
+            return;
+        }
+
+        if (!EarlierBoxes().All(BlankOrAmount))
+        {
+            EarlierError = "Enter an amount of 0 or more.".Translate();
+        }
+        else if (EarlierPaidUpTo == null)
+        {
+            EarlierError = "Enter the date they were paid up to.".Translate();
+        }
+    }
+
+    private EarlierThisYear? BuildEarlier()
+    {
+        if (EarlierIsEmpty() || EarlierPaidUpTo is not { } paidUpTo)
+        {
+            return null;
+        }
+
+        return new EarlierThisYear
+        {
+            Year = paidUpTo.Year,
+            PaidThrough = paidUpTo.DateTime.Date,
+            GrossPay = Parse(EarlierGrossPay),
+            PensionableEarnings = Parse(EarlierPensionable),
+            InsurableEarnings = Parse(EarlierInsurable),
+            Cpp = Parse(EarlierCpp),
+            Cpp2 = Parse(EarlierCpp2),
+            Ei = Parse(EarlierEi),
+            Qpip = ShowEarlierQpip ? Parse(EarlierQpip) : 0m,
+            FederalTax = Parse(EarlierFederalTax),
+            ProvincialTax = Parse(EarlierProvincialTax),
+        };
+    }
+
+    private void LoadEarlier(EarlierThisYear? e)
+    {
+        EarlierPaidUpTo = e == null ? null : new DateTimeOffset(e.PaidThrough);
+        EarlierGrossPay = Money(e?.GrossPay ?? 0m);
+        EarlierPensionable = Money(e?.PensionableEarnings ?? 0m);
+        EarlierInsurable = Money(e?.InsurableEarnings ?? 0m);
+        EarlierCpp = Money(e?.Cpp ?? 0m);
+        EarlierCpp2 = Money(e?.Cpp2 ?? 0m);
+        EarlierEi = Money(e?.Ei ?? 0m);
+        EarlierQpip = Money(e?.Qpip ?? 0m);
+        EarlierFederalTax = Money(e?.FederalTax ?? 0m);
+        EarlierProvincialTax = Money(e?.ProvincialTax ?? 0m);
+        EarlierError = string.Empty;
+    }
 
     #endregion
 
@@ -230,7 +345,7 @@ public partial class PayrollModalsViewModel : ViewModelBase
         Parse(ProvincialClaimAmount), IsTypedZero(ProvincialClaimAmount),
         OntarioDependants, IsCppExempt, IsEiExempt, StartDate, EndDate,
         Sin, AddressStreet, AddressCity, AddressProvince, AddressPostalCode, AddressCountry,
-        DentalBenefit, Notes);
+        DentalBenefit, Notes, EarlierPaidUpTo, string.Join(',', EarlierBoxes().Select(Parse)));
 
     public bool HasEmployeeModalChanges => EmployeeFormSnapshot() != _employeeSnapshot;
 
@@ -274,6 +389,7 @@ public partial class PayrollModalsViewModel : ViewModelBase
             : employee.Address.Country;
         DentalBenefit = employee.DentalBenefit;
         Notes = employee.Notes;
+        LoadEarlier(employee.EarlierThisYear);
 
         NameError = string.Empty;
         PayRateError = string.Empty;
@@ -344,10 +460,11 @@ public partial class PayrollModalsViewModel : ViewModelBase
             : string.Empty;
 
         ValidateAddress();
+        ValidateEarlier();
 
         if (NameError.Length > 0 || PayRateError.Length > 0 || EndDateError.Length > 0
             || SinError.Length > 0 || AddressError.Length > 0 || AddressProvinceError.Length > 0
-            || AddressPostalCodeError.Length > 0)
+            || AddressPostalCodeError.Length > 0 || EarlierError.Length > 0)
         {
             return;
         }
@@ -498,6 +615,8 @@ public partial class PayrollModalsViewModel : ViewModelBase
         employee.Address.Country = AddressCountry.Trim();
         employee.DentalBenefit = DentalBenefit;
         employee.Notes = Notes.Trim();
+        employee.EarlierThisYear = BuildEarlier();
+
         employee.UpdatedAt = DateTime.UtcNow;
     }
 
@@ -530,6 +649,7 @@ public partial class PayrollModalsViewModel : ViewModelBase
             Country = e.Address.Country,
         },
         Notes = e.Notes,
+        EarlierThisYear = e.EarlierThisYear?.Clone(),
         IsArchived = e.IsArchived,
         UpdatedAt = e.UpdatedAt,
     };
@@ -556,6 +676,7 @@ public partial class PayrollModalsViewModel : ViewModelBase
         target.DentalBenefit = from.DentalBenefit;
         target.Address = from.Address;
         target.Notes = from.Notes;
+        target.EarlierThisYear = from.EarlierThisYear?.Clone();
         target.IsArchived = from.IsArchived;
         target.UpdatedAt = from.UpdatedAt;
     }
@@ -581,6 +702,9 @@ public partial class PayrollModalsViewModel : ViewModelBase
 
     public ObservableCollection<string> ProvinceFilterOptions { get; } = ["All"];
 
+    [ObservableProperty]
+    private string _provinceFilterLabel = "Province".Translate();
+
     public ObservableCollection<string> PayTypeOptions { get; } = ["All", "Salary", "Hourly"];
 
     public ObservableCollection<string> FrequencyOptions { get; } =
@@ -597,6 +721,7 @@ public partial class PayrollModalsViewModel : ViewModelBase
     {
         // Only provinces someone actually works in are offered, so the list stays short
         // rather than listing every province the rate table happens to cover.
+        ProvinceFilterLabel = (PayrollCountry.IsUnitedStates() ? "State" : "Province").Translate();
         ProvinceFilterOptions.Clear();
         ProvinceFilterOptions.Add("All");
 
@@ -766,6 +891,7 @@ public partial class PayrollModalsViewModel : ViewModelBase
         AddressCountry = "Canada";
         DentalBenefit = DentalBenefitCode.NotEligible;
         Notes = string.Empty;
+        LoadEarlier(null);
         NameError = string.Empty;
         PayRateError = string.Empty;
         EndDateError = string.Empty;

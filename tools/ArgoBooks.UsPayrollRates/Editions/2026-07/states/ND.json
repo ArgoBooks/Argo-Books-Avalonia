@@ -1,0 +1,443 @@
+{
+ "state": "ND",
+ "name": "North Dakota",
+ "hasIncomeTax": true,
+ "implemented": true,
+ "usesFederalW4": true,
+ "carriedForward": false,
+ "withholdingAgency": {
+  "id": "state:ND",
+  "name": "North Dakota Office of State Tax Commissioner"
+ },
+ "unemploymentAgency": {
+  "id": "sui:ND",
+  "name": "Job Service North Dakota"
+ },
+ "newHire": {
+  "url": "https://childsupport.dhs.nd.gov/employers/new-hire-reporting",
+  "days": 20
+ },
+ "deposits": [
+  {
+   "frequency": "Quarterly",
+   "due": {
+    "rule": "lastDayOfMonthAfterQuarter"
+   }
+  },
+  {
+   "frequency": "Annually",
+   "due": {
+    "rule": "annual",
+    "month": 1,
+    "day": 31
+   }
+  }
+ ],
+ "unemployment": {
+  "wageBase": 46600,
+  "newEmployerRate": 0.01,
+  "employeeRate": 0,
+  "employeeWageBase": 0,
+  "due": {
+   "rule": "lastDayOfMonthAfterQuarter"
+  }
+ },
+ "programs": [],
+ "reciprocity": [
+  "MN",
+  "MT"
+ ],
+ "residentCredit": false,
+ "deductionTaxability": {},
+ "withholding": {
+  "supplementalRate": 0.015,
+  "annual": {
+   "SingleOrMarriedSeparately": [
+    {
+     "over": 0,
+     "taxBase": 0,
+     "rate": 0
+    },
+    {
+     "over": 57625,
+     "taxBase": 0,
+     "rate": 0.0195
+    },
+    {
+     "over": 258450,
+     "taxBase": 3916.09,
+     "rate": 0.025
+    }
+   ],
+   "MarriedJointly": [
+    {
+     "over": 0,
+     "taxBase": 0,
+     "rate": 0
+    },
+    {
+     "over": 57500,
+     "taxBase": 0,
+     "rate": 0.0195
+    },
+    {
+     "over": 168525,
+     "taxBase": 2164.99,
+     "rate": 0.025
+    }
+   ],
+   "HeadOfHousehold": [
+    {
+     "over": 0,
+     "taxBase": 0,
+     "rate": 0
+    },
+    {
+     "over": 78475,
+     "taxBase": 0,
+     "rate": 0.0195
+    },
+    {
+     "over": 289675,
+     "taxBase": 4118.4,
+     "rate": 0.025
+    }
+   ]
+  },
+  "before2020": {
+   "52": {
+    "allowance": 97,
+    "single": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 1108,
+      "taxBase": 0,
+      "rate": 0.0195
+     },
+     {
+      "over": 4970,
+      "taxBase": 75.31,
+      "rate": 0.025
+     }
+    ],
+    "married": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 1106,
+      "taxBase": 0,
+      "rate": 0.0195
+     },
+     {
+      "over": 3241,
+      "taxBase": 41.63,
+      "rate": 0.025
+     }
+    ]
+   },
+   "26": {
+    "allowance": 194,
+    "single": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 2216,
+      "taxBase": 0,
+      "rate": 0.0195
+     },
+     {
+      "over": 9940,
+      "taxBase": 150.62,
+      "rate": 0.025
+     }
+    ],
+    "married": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 2212,
+      "taxBase": 0,
+      "rate": 0.0195
+     },
+     {
+      "over": 6482,
+      "taxBase": 83.27,
+      "rate": 0.025
+     }
+    ]
+   },
+   "24": {
+    "allowance": 210,
+    "single": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 2401,
+      "taxBase": 0,
+      "rate": 0.0195
+     },
+     {
+      "over": 10769,
+      "taxBase": 163.18,
+      "rate": 0.025
+     }
+    ],
+    "married": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 2396,
+      "taxBase": 0,
+      "rate": 0.0195
+     },
+     {
+      "over": 7022,
+      "taxBase": 90.21,
+      "rate": 0.025
+     }
+    ]
+   },
+   "12": {
+    "allowance": 420,
+    "single": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 4802,
+      "taxBase": 0,
+      "rate": 0.0195
+     },
+     {
+      "over": 21538,
+      "taxBase": 326.35,
+      "rate": 0.025
+     }
+    ],
+    "married": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 4792,
+      "taxBase": 0,
+      "rate": 0.0195
+     },
+     {
+      "over": 14044,
+      "taxBase": 180.41,
+      "rate": 0.025
+     }
+    ]
+   },
+   "4": {
+    "allowance": 1268,
+    "single": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 14406,
+      "taxBase": 0,
+      "rate": 0.0195
+     },
+     {
+      "over": 64613,
+      "taxBase": 979.04,
+      "rate": 0.025
+     }
+    ],
+    "married": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 14375,
+      "taxBase": 0,
+      "rate": 0.0195
+     },
+     {
+      "over": 42131,
+      "taxBase": 541.24,
+      "rate": 0.025
+     }
+    ]
+   },
+   "2": {
+    "allowance": 2525,
+    "single": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 28813,
+      "taxBase": 0,
+      "rate": 0.0195
+     },
+     {
+      "over": 129225,
+      "taxBase": 1958.03,
+      "rate": 0.025
+     }
+    ],
+    "married": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 28750,
+      "taxBase": 0,
+      "rate": 0.0195
+     },
+     {
+      "over": 84263,
+      "taxBase": 1082.5,
+      "rate": 0.025
+     }
+    ]
+   },
+   "1": {
+    "allowance": 5050,
+    "single": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 57625,
+      "taxBase": 0,
+      "rate": 0.0195
+     },
+     {
+      "over": 258450,
+      "taxBase": 3916.09,
+      "rate": 0.025
+     }
+    ],
+    "married": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 57500,
+      "taxBase": 0,
+      "rate": 0.0195
+     },
+     {
+      "over": 168525,
+      "taxBase": 2164.99,
+      "rate": 0.025
+     }
+    ]
+   },
+   "260": {
+    "allowance": 19,
+    "single": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 222,
+      "taxBase": 0,
+      "rate": 0.0195
+     },
+     {
+      "over": 994,
+      "taxBase": 15.05,
+      "rate": 0.025
+     }
+    ],
+    "married": [
+     {
+      "over": 0,
+      "taxBase": 0,
+      "rate": 0
+     },
+     {
+      "over": 221,
+      "taxBase": 0,
+      "rate": 0.0195
+     },
+     {
+      "over": 648,
+      "taxBase": 8.33,
+      "rate": 0.025
+     }
+    ]
+   }
+  }
+ },
+ "sources": [
+  {
+   "title": "North Dakota Income Tax Withholding Rates and Instructions, for wages paid in 2026 (Section 1 percentage tables for W-4 forms before 2020, Section 2 annual percentage tables, Section 3 supplemental wages)",
+   "edition": "2026 (28216 12/2025)",
+   "url": "https://www.tax.nd.gov/withholding"
+  },
+  {
+   "title": "North Dakota Income Tax Withholding and Information Returns Guideline (Form 306 quarterly and annual due dates, Form NDW-R reciprocity for Minnesota and Montana residents)",
+   "edition": "current",
+   "url": "https://www.tax.nd.gov/business/withholding-tax"
+  },
+  {
+   "title": "North Dakota Office of State Tax Commissioner, Income Tax Withholding Deadlines",
+   "edition": "2027 dates",
+   "url": "https://www.tax.nd.gov/income-tax-withholding-deadlines"
+  },
+  {
+   "title": "Job Service North Dakota, 2026 Unemployment Insurance Tax Rate Schedules (taxable wage base $46,600; new employer rate 1.00% non-construction, 9.67% construction)",
+   "edition": "2026",
+   "url": "https://www.jobsnd.com/unemployment-business-tax/learn-about-taxes"
+  },
+  {
+   "title": "Job Service North Dakota, reporting and payment (quarterly report and payment due by the end of the month following the quarter)",
+   "edition": "current",
+   "url": "https://www.jobsnd.com/unemployment-business-tax/about-reporting-and-payment-taxes"
+  },
+  {
+   "title": "US Department of Labor, Significant Provisions of State Unemployment Insurance Laws (wage base and new employer rate)",
+   "edition": "July 2026",
+   "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf"
+  },
+  {
+   "title": "Office of Child Support Enforcement, State New Hire Reporting Contacts and Program Requirements (North Dakota: no later than 20 days after the date of hire)",
+   "edition": "Updated 04/23/2025",
+   "url": "https://childsupport.dhs.nd.gov/employers/new-hire-reporting"
+  }
+ ]
+}

@@ -1,0 +1,149 @@
+{
+  "state": "ME",
+  "name": "Maine",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "usesFederalW4": false,
+  "carriedForward": false,
+  "withholdingAgency": {
+    "id": "state:ME",
+    "name": "Maine Revenue Services"
+  },
+  "unemploymentAgency": {
+    "id": "sui:ME",
+    "name": "Maine Department of Labor"
+  },
+  "newHire": {
+    "url": "https://portal.maine.gov/newhire",
+    "days": 7
+  },
+  "deposits": [
+    {
+      "frequency": "Semiweekly",
+      "due": {
+        "rule": "semiweeklyFederal"
+      }
+    },
+    {
+      "frequency": "Quarterly",
+      "due": {
+        "rule": "lastDayOfMonthAfterQuarter"
+      }
+    }
+  ],
+  "unemployment": {
+    "wageBase": 12000,
+    "newEmployerRate": 0.0223,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": {
+      "rule": "lastDayOfMonthAfterQuarter"
+    }
+  },
+  "programs": [
+    {
+      "code": "PFML",
+      "name": "Maine Paid Family and Medical Leave",
+      "agency": {
+        "id": "pfml:ME",
+        "name": "Maine Department of Labor Paid Family and Medical Leave"
+      },
+      "employeeRate": 0.005,
+      "employerRate": 0.005,
+      "wageBase": 184500,
+      "employerExemptUnder": 15
+    }
+  ],
+  "reciprocity": [],
+  "residentCredit": false,
+  "deductionTaxability": {},
+  "withholding": {
+    "allowance": 5300,
+    "standardDeduction": {
+      "single": 12850,
+      "married": 28550
+    },
+    "phaseOut": {
+      "single": {
+        "start": 102250,
+        "end": 177250
+      },
+      "married": {
+        "start": 204550,
+        "end": 354550
+      }
+    },
+    "single": [
+      {
+        "over": 0,
+        "taxBase": 0,
+        "rate": 0.058
+      },
+      {
+        "over": 27400,
+        "taxBase": 1589,
+        "rate": 0.0675
+      },
+      {
+        "over": 64850,
+        "taxBase": 4117,
+        "rate": 0.0715
+      }
+    ],
+    "married": [
+      {
+        "over": 0,
+        "taxBase": 0,
+        "rate": 0.058
+      },
+      {
+        "over": 54850,
+        "taxBase": 3181,
+        "rate": 0.0675
+      },
+      {
+        "over": 129750,
+        "taxBase": 8237,
+        "rate": 0.0715
+      }
+    ],
+    "surcharge": {
+      "rate": 0.02,
+      "singleOver": 1000000,
+      "marriedOver": 1500000
+    },
+    "supplementalRate": 0.05
+  },
+  "sources": [
+    {
+      "title": "Maine Revenue Services, 2026 Withholding Tables for Individual Income Tax (revised August 2026)",
+      "edition": "Revised August 2026",
+      "url": "https://www.maine.gov/revenue/sites/maine.gov.revenue/files/inline-files/26_wh_tab_instr_August2026.pdf"
+    },
+    {
+      "title": "Maine Form W-4ME, Employee's Withholding Allowance Certificate",
+      "edition": "Revised December 2025",
+      "url": "https://www.maine.gov/revenue/sites/maine.gov.revenue/files/inline-files/26_form_w-4me_fillable.pdf"
+    },
+    {
+      "title": "Maine Department of Labor, Paid Family and Medical Leave employer FAQ",
+      "edition": "July 2026",
+      "url": "https://www1.maine.gov/paidleave/docs/2026/employers/faq/employerFAQenglish.pdf"
+    },
+    {
+      "title": "US Department of Labor, Significant Provisions of State Unemployment Insurance Laws (wage base 12,000)",
+      "edition": "July 2026",
+      "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf"
+    },
+    {
+      "title": "Maine Department of Labor, 2026 annual unemployment tax rate array (new employer 2.23% plus CSSF 0.14% and UPAF 0.17%)",
+      "edition": "2026",
+      "url": "https://www.maine.gov/unemployment/docs/2026/employers/uitaxrates2026.pdf"
+    },
+    {
+      "title": "Maine new hire reporting, 7 days",
+      "edition": "current",
+      "url": "https://www.maine.gov/unemployment/reportnewhires/"
+    }
+  ]
+}

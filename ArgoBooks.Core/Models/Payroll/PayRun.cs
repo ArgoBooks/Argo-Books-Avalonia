@@ -1,5 +1,6 @@
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Mileage;
+using ArgoBooks.Core.Models.Payroll.Us;
 
 namespace ArgoBooks.Core.Models.Payroll;
 
@@ -65,6 +66,11 @@ public class PayRun : IRecord
     [JsonPropertyName("quebecRemittanceExpenseId")]
     public string? QuebecRemittanceExpenseId { get; set; }
 
+    /// <summary>The expense that paid each US agency's share of this run, keyed by agency id.</summary>
+    [JsonPropertyName("usRemittanceExpenseIds")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, string>? UsRemittanceExpenseIds { get; set; }
+
     /// <summary>What leaves the bank: the sum of every employee's net pay.</summary>
     public decimal TotalNetPay => Lines.Sum(l => l.NetPay);
 
@@ -81,13 +87,15 @@ public class PayRun : IRecord
     [JsonIgnore]
     public decimal QuebecRemittance => Lines.Sum(l => l.QuebecRemittance);
 
-    /// <summary>The employer's own CPP, EI (and QPIP) contributions, paid on top of wages.</summary>
+    /// <summary>The employer's own CPP, EI (and QPIP) contributions, or US employer taxes and HSA contributions, paid on top of wages.</summary>
     [JsonIgnore]
     public decimal TotalEmployerShare => Lines.Sum(l => l.EmployerShare);
 
     /// <summary>The part of the remittance taken out of employees' pay.</summary>
     [JsonIgnore]
-    public decimal TotalWithheld => TotalRemittance - TotalEmployerShare;
+    public decimal TotalWithheld =>
+        // The employer's HSA contribution is in the employer share but goes to the HSA provider rather than in the remittance.
+        TotalRemittance - TotalEmployerShare + Lines.Sum(l => l.Us?.EmployerHsa ?? 0m);
 
     /// <summary>What the payroll actually costs: gross plus employer contributions.</summary>
     public decimal TotalCost => Lines.Sum(l => l.TotalCost);
@@ -207,6 +215,11 @@ public class PayRunLine
     [JsonPropertyName("netPay")]
     public decimal NetPay { get; set; }
 
+    /// <summary>The US figures for this line. Null for a Canadian line.</summary>
+    [JsonPropertyName("us")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public UsPayLine? Us { get; set; }
+
     #endregion
 
     /// <summary>Tax-free mileage paid back with the wages, kept out of gross pay so no deduction, remittance or slip sees it.</summary>
@@ -226,7 +239,12 @@ public class PayRunLine
 
     public decimal TotalRemittance =>
         CppEmployee + CppEmployer + Cpp2Employee + Cpp2Employer
-        + EiEmployee + EiEmployer + QpipEmployee + QpipEmployer + FederalTax + ProvincialTax;
+        + EiEmployee + EiEmployer + QpipEmployee + QpipEmployer + FederalTax + ProvincialTax
+        + UsRemittance;
+
+    /// <summary>The part of <see cref="TotalRemittance"/> paid to US agencies: the line's US taxes, split by agency when they are paid.</summary>
+    [JsonIgnore]
+    public decimal UsRemittance => Us?.TotalTaxes ?? 0m;
 
     /// <summary>
     /// The part of <see cref="TotalRemittance"/> paid to Revenu Quebec rather than CRA: Quebec
@@ -242,10 +260,12 @@ public class PayRunLine
 
     /// <summary>Everything else: federal tax and EI, and provincial tax and CPP outside Quebec.</summary>
     [JsonIgnore]
-    public decimal CraRemittance => TotalRemittance - QuebecRemittance;
+    public decimal CraRemittance => TotalRemittance - QuebecRemittance - UsRemittance;
 
+    /// <summary>The employer's own contributions: CPP, EI and QPIP, or the US employer taxes and the employer's HSA contribution.</summary>
     [JsonIgnore]
-    public decimal EmployerShare => CppEmployer + Cpp2Employer + EiEmployer + QpipEmployer;
+    public decimal EmployerShare =>
+        CppEmployer + Cpp2Employer + EiEmployer + QpipEmployer + (Us?.EmployerShare ?? 0m) + (Us?.EmployerHsa ?? 0m);
 
     public decimal TotalCost => GrossPay + EmployerShare;
 }

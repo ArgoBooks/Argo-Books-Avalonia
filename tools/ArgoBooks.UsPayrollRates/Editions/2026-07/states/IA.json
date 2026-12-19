@@ -1,0 +1,122 @@
+{
+  "state": "IA",
+  "name": "Iowa",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "withholdingAgency": {
+    "id": "state:IA",
+    "name": "Iowa Department of Revenue"
+  },
+  "unemploymentAgency": {
+    "id": "sui:IA",
+    "name": "Iowa Workforce Development"
+  },
+  "newHire": {
+    "url": "https://www.iowachildsupport.gov/",
+    "days": 15
+  },
+  "deposits": [
+    {
+      "frequency": "Quarterly",
+      "due": {
+        "rule": "lastDayOfMonthAfterQuarter"
+      }
+    },
+    {
+      "frequency": "Monthly",
+      "due": {
+        "rule": "dayOfNextMonth",
+        "day": 15,
+        "quarterEndWithReturn": true
+      }
+    },
+    {
+      "frequency": "SemiMonthly",
+      "due": {
+        "rule": "semiMonthly",
+        "days": 10
+      }
+    }
+  ],
+  "unemployment": {
+    "wageBase": 20400,
+    "newEmployerRate": 0.01,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": {
+      "rule": "lastDayOfMonthAfterQuarter"
+    }
+  },
+  "programs": [],
+  "reciprocity": [
+    "IL"
+  ],
+  "residentCredit": false,
+  "withholding": {
+    "rate": 0.038,
+    "supplementalRate": 0.038,
+    "deductions": {
+      "other": {
+        "daily": 50,
+        "weekly": 250,
+        "biweekly": 500,
+        "semimonthly": 541.67,
+        "monthly": 1083.33,
+        "annual": 13000
+      },
+      "headOfHousehold": {
+        "daily": 75,
+        "weekly": 375,
+        "biweekly": 750,
+        "semimonthly": 812.5,
+        "monthly": 1625,
+        "annual": 19500
+      },
+      "marriedNoSpouseIncome": {
+        "daily": 100,
+        "weekly": 500,
+        "biweekly": 1000,
+        "semimonthly": 1083.33,
+        "monthly": 2166.67,
+        "annual": 26000
+      }
+    }
+  },
+  "sources": [
+    {
+      "title": "Iowa Individual Income Tax Withholding Formula, effective January 1, 2026",
+      "edition": "Released November 2025",
+      "url": "https://revenue.iowa.gov/taxes/tax-guidance/withholding-tax/iowa-withholding-tax-information"
+    },
+    {
+      "title": "Iowa 2026 IA W-4, Employee Withholding Allowance Certificate (44-019a)",
+      "edition": "11/13/2025",
+      "url": "https://revenue.iowa.gov/taxes/tax-guidance/withholding-tax/iowa-withholding-tax-information"
+    },
+    {
+      "title": "Iowa Department of Revenue, Iowa Withholding Tax Information (supplemental wages, reciprocity with Illinois, filing frequencies)",
+      "edition": "Page as of December 2026",
+      "url": "https://revenue.iowa.gov/taxes/tax-guidance/withholding-tax/iowa-withholding-tax-information"
+    },
+    {
+      "title": "Iowa Department of Revenue, Filing Frequency and Return Due Dates",
+      "edition": "Page as of December 2026",
+      "url": "https://revenue.iowa.gov/taxes/file-my-taxes/business-taxes/filing-frequency-return-due-dates"
+    },
+    {
+      "title": "Iowa Workforce Development, Unemployment Insurance Employer Handbook (taxable wage base and new employer rate)",
+      "edition": "2026",
+      "url": "https://workforce.iowa.gov/employers/unemployment-insurance/unemployment-insurance-employer-handbook/unemployment-insurance-taxes"
+    },
+    {
+      "title": "Iowa Administrative Code 871-23.8 (quarterly contribution report due date)",
+      "edition": "2026",
+      "url": "https://www.legis.iowa.gov/docs/iac/agency/09-16-2026.871.pdf"
+    },
+    {
+      "title": "Iowa Centralized Employee Registry Reporting Form 44-019d (new hires within 15 days)",
+      "edition": "11/18/2024",
+      "url": "https://www.iowachildsupport.gov/"
+    }
+  ]
+}

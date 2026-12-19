@@ -1,0 +1,177 @@
+{
+  "capturedOn": "2026-12-18",
+  "calculator": "PaycheckCity free salary and hourly paycheck calculators (2026)",
+  "url": "https://www.paycheckcity.com/calculator/salary/california",
+  "cases": [
+    {
+      "name": "single weekly hourly",
+      "payDate": "2027-01-01",
+      "frequency": "Weekly",
+      "gross": 1500,
+      "hourly": {
+        "hours": 40,
+        "rate": 37.5
+      },
+      "w4": {
+        "filingStatus": "Single",
+        "step2TwoJobs": false,
+        "step3Dependents": 0,
+        "step4aOtherIncome": 0,
+        "step4bDeductions": 0,
+        "step4cExtraWithholding": 0
+      },
+      "stateForm": {
+        "filingStatus": "S",
+        "allowances": 0
+      },
+      "deductions": [],
+      "expected": {
+        "federal": 154.8,
+        "socialSecurity": 93,
+        "medicare": 21.75,
+        "state": 64.8,
+        "programs": {
+          "SDI": 21
+        },
+        "local": {}
+      },
+      "guide": {
+        "state": {
+          "amount": 64.85,
+          "why": "PaycheckCity annualizes the wages; the DE 44 method uses the weekly table.",
+          "source": "DE 44 Method B schedules for 2027 (27methb.pdf), weekly table"
+        }
+      }
+    },
+    {
+      "name": "married biweekly",
+      "payDate": "2027-01-01",
+      "frequency": "BiWeekly",
+      "gross": 3000,
+      "w4": {
+        "filingStatus": "MarriedFilingJointly",
+        "step2TwoJobs": false,
+        "step3Dependents": 0,
+        "step4aOtherIncome": 0,
+        "step4bDeductions": 0,
+        "step4cExtraWithholding": 0
+      },
+      "stateForm": {
+        "filingStatus": "M",
+        "allowances": 0
+      },
+      "deductions": [],
+      "expected": {
+        "federal": 187.08,
+        "socialSecurity": 186,
+        "medicare": 43.5,
+        "state": 66.36,
+        "programs": {
+          "SDI": 42
+        },
+        "local": {}
+      },
+      "guide": {
+        "state": {
+          "amount": 66.4,
+          "why": "PaycheckCity annualizes the wages; the DE 44 method uses the biweekly table.",
+          "source": "DE 44 Method B schedules for 2027 (27methb.pdf), biweekly table"
+        }
+      }
+    },
+    {
+      "name": "single semimonthly 401k",
+      "payDate": "2027-01-01",
+      "frequency": "SemiMonthly",
+      "gross": 4000,
+      "w4": {
+        "filingStatus": "Single",
+        "step2TwoJobs": false,
+        "step3Dependents": 0,
+        "step4aOtherIncome": 0,
+        "step4bDeductions": 0,
+        "step4cExtraWithholding": 0
+      },
+      "stateForm": {
+        "filingStatus": "S",
+        "allowances": 0
+      },
+      "deductions": [
+        {
+          "name": "401(k)",
+          "kind": "percentOfGross",
+          "value": 5,
+          "preTaxFederal": true,
+          "preTaxState": true,
+          "preTaxLocal": true,
+          "preTaxFica": false
+        }
+      ],
+      "expected": {
+        "federal": 456.4,
+        "socialSecurity": 248,
+        "medicare": 58,
+        "state": 194.81,
+        "programs": {
+          "SDI": 53.2
+        },
+        "local": {}
+      },
+      "guide": {
+        "state": {
+          "amount": 194.8,
+          "why": "PaycheckCity annualizes the wages; the DE 44 method uses the semi-monthly table.",
+          "source": "DE 44 Method B schedules for 2027 (27methb.pdf), semi-monthly table"
+        },
+        "programs": {
+          "SDI": {
+            "amount": 56.0,
+            "why": "PaycheckCity leaves the 401(k) deferral out of SDI wages; the EDD counts employee salary reduction contributions to a retirement plan as subject wages.",
+            "source": "DE 44 (Rev. 52), Are Subject Wages and Personal Income Tax Wages the Same?, PDF page 22"
+          }
+        }
+      }
+    },
+    {
+      "name": "single biweekly bonus",
+      "payDate": "2027-01-01",
+      "frequency": "BiWeekly",
+      "gross": 5000,
+      "w4": {
+        "filingStatus": "Single",
+        "step2TwoJobs": false,
+        "step3Dependents": 0,
+        "step4aOtherIncome": 0,
+        "step4bDeductions": 0,
+        "step4cExtraWithholding": 0
+      },
+      "stateForm": {
+        "filingStatus": "S",
+        "allowances": 0
+      },
+      "deductions": [],
+      "bonus": {
+        "amount": 5000,
+        "kind": "bonus"
+      },
+      "expected": {
+        "federal": 752.88,
+        "socialSecurity": 310,
+        "medicare": 72.5,
+        "state": 332.49,
+        "programs": {
+          "SDI": 70
+        },
+        "local": {}
+      },
+      "guide": {
+        "state": {
+          "amount": 332.53,
+          "why": "PaycheckCity annualizes the wages; the DE 44 method uses the biweekly table.",
+          "source": "DE 44 Method B schedules for 2027 (27methb.pdf), biweekly table"
+        }
+      },
+      "notes": "Calculator treats the whole check as a bonus (supplemental wages)."
+    }
+  ]
+}

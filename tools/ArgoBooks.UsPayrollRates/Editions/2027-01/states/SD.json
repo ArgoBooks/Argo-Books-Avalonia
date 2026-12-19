@@ -1,0 +1,26 @@
+{
+  "state": "SD",
+  "name": "South Dakota",
+  "hasIncomeTax": false,
+  "implemented": true,
+  "usesFederalW4": false,
+  "carriedForward": true,
+  "unemploymentAgency": { "id": "sui:SD", "name": "South Dakota Department of Labor & Regulation, Reemployment Assistance" },
+  "newHire": { "url": "https://apps.sd.gov/ld94empuimenu/default.aspx", "days": 20 },
+  "deposits": [],
+  "unemployment": {
+    "wageBase": 15000,
+    "newEmployerRate": 0.0175,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": { "rule": "lastDayOfMonthAfterQuarter" }
+  },
+  "programs": [],
+  "reciprocity": [],
+  "residentCredit": false,
+  "sources": [
+    { "title": "SD DLR Reemployment Assistance for Businesses (2026 wage base, quarterly report due dates)", "edition": "2026", "url": "https://dlr.sd.gov/ra/businesses/default.aspx" },
+    { "title": "SD DLR Reemployment Assistance Tax FAQ, New Employer Tax Rates table (year 1 non-construction 1.20% tax + 0.55% investment fee, administrative fee Not Applicable = 1.75%)", "edition": "2026", "url": "https://dlr.sd.gov/ra/businesses/faq.aspx" },
+    { "title": "SD DLR New Hire Reporting, reporting requirements (20 days)", "edition": "2026", "url": "https://dlr.sd.gov/ra/new_hire_reporting/reporting_requirements.aspx" }
+  ]
+}

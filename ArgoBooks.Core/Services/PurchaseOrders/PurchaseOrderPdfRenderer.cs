@@ -16,7 +16,7 @@ public static class PurchaseOrderPdfRenderer
 {
     public static byte[] Render(PurchaseOrder order, CompanyData companyData)
     {
-        QuestPDF.Settings.License = LicenseType.Community;
+        QuestPdfSetup.Apply();
 
         var supplier = companyData.GetSupplier(order.SupplierId);
         var company = companyData.Settings.Company;

@@ -50,4 +50,13 @@ public class UpgradeModalViewModelTests
 
         Assert.Equal("ABCD-EFGH-IJKL-MNOP-QRST", verified);
     }
+
+    [Theory]
+    [InlineData("United States", "Want unlimited invoicing, bigger monthly limits, and payroll with W-2s? Go Premium.")]
+    [InlineData("Canada", "Want unlimited invoicing, bigger monthly limits, and payroll with T4s? Go Premium.")]
+    [InlineData("France", "Want unlimited invoicing, bigger monthly limits, and forecasts you can act on? Go Premium.")]
+    public void PremiumPitch_NamesThePayrollFormsOfTheCountry(string country, string expected)
+    {
+        Assert.Equal(expected, UpgradeModalViewModel.PlanPitchFor(country));
+    }
 }

@@ -30,7 +30,7 @@ public static class Rl1PdfRenderer
         ArgumentNullException.ThrowIfNull(rl1);
         ArgumentNullException.ThrowIfNull(slip);
 
-        QuestPDF.Settings.License = LicenseType.Community;
+        QuestPdfSetup.Apply();
 
         using var ms = new MemoryStream();
 
@@ -158,7 +158,7 @@ public static class Rl1PdfRenderer
     {
         ArgumentNullException.ThrowIfNull(rl1);
 
-        QuestPDF.Settings.License = LicenseType.Community;
+        QuestPdfSetup.Apply();
 
         using var ms = new MemoryStream();
 

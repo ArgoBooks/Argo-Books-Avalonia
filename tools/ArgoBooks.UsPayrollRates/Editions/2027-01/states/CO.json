@@ -1,0 +1,57 @@
+{
+  "state": "CO",
+  "name": "Colorado",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "usesFederalW4": true,
+  "carriedForward": false,
+  "withholdingAgency": { "id": "state:CO", "name": "Colorado Department of Revenue" },
+  "unemploymentAgency": { "id": "sui:CO", "name": "Colorado Department of Labor and Employment" },
+  "newHire": { "url": "https://childsupport.colorado.gov/new-hire-reporting", "days": 20 },
+  "deposits": [
+    { "frequency": "Quarterly", "due": { "rule": "lastDayOfMonthAfterQuarter" } },
+    { "frequency": "Monthly", "due": { "rule": "dayOfNextMonth", "day": 15 } },
+    { "frequency": "Weekly", "due": { "rule": "daysAfterPayDate", "days": 7 } }
+  ],
+  "unemployment": {
+    "wageBase": 32100,
+    "newEmployerRate": 0.0153,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": { "rule": "lastDayOfMonthAfterQuarter" }
+  },
+  "programs": [
+    {
+      "code": "famli",
+      "name": "Colorado FAMLI",
+      "agency": { "id": "famli:CO", "name": "Colorado FAMLI Division" },
+      "employeeRate": 0.0043,
+      "employerRate": 0.0043,
+      "wageBase": 192300,
+      "employerExemptUnder": 10
+    }
+  ],
+  "reciprocity": [],
+  "residentCredit": false,
+  "deductionTaxability": {},
+  "withholding": {
+    "creditAllowance": true,
+    "defaultAllowance": { "marriedJointly": 11000, "headOfHousehold": 8500, "other": 5500 },
+    "brackets": [
+      { "over": 0, "through": 25000, "base": 0, "rate": 0.037 },
+      { "over": 25001, "through": 100000, "base": 925, "rate": 0.042 },
+      { "over": 100001, "through": 500000, "base": 4075, "rate": 0.044 },
+      { "over": 500001, "through": 750000, "base": 21675, "rate": 0.074 },
+      { "over": 750001, "through": 1000000, "base": 40175, "rate": 0.079 },
+      { "over": 1000001, "through": null, "base": 59925, "rate": 0.084 }
+    ]
+  },
+  "sources": [
+    { "title": "2027 Colorado Withholding Worksheet for Employers (DR 1098): withholding table, default allowances 11,000, 8,500 and 5,500, tax credit allowance step", "edition": "DR 1098 (11/17/26)", "url": "https://tax.colorado.gov/sites/default/files/2026-11/DR_1098_2027.pdf" },
+    { "title": "2027 Colorado Employee Withholding Certificate (DR 0004): line 2 deduction allowance, line 3 tax credit allowance, line 4 additional withholding", "edition": "DR 0004 (11/13/26)", "url": "https://tax.colorado.gov/sites/default/files/2026-11/DR0004_2027.pdf" },
+    { "title": "Colorado Wage Withholding Tax Guide (exempt W-4 rule, filing frequencies and due dates)", "edition": "Revised January 2026", "url": "https://tax.colorado.gov/sites/tax/files/documents/Wage_Withholding_Tax_Guide_Jan_2026.pdf" },
+    { "title": "UNCONFIRMED, verify before release: CDLE premium rates page (2027 chargeable wage base 32,100 and new employer rate 1.53% come from search summaries; the page returned 403 and was not fetched)", "edition": "current", "url": "https://cdle.colorado.gov/ui/employers/requirements/premiums/premium-rates" },
+    { "title": "CDLE press release: FAMLI premium rate 0.86% in 2027, half each", "edition": "October 6, 2026", "url": "https://cdle.colorado.gov/press-releases/press-release-colorados-family-and-medical-leave-insurance-famli-announces-lower" },
+    { "title": "Colorado Child Support Services new hire reporting (20 days)", "edition": "current", "url": "https://childsupport.colorado.gov/new-hire-reporting" }
+  ]
+}

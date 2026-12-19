@@ -1,0 +1,389 @@
+{
+  "areas": [
+    {
+      "id": "AL-AUBURN",
+      "state": "AL",
+      "name": "Auburn",
+      "kind": "city",
+      "family": "al-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "flatAmount": null,
+      "flatPer": null,
+      "threshold": null,
+      "collectorId": "AL-AUBURN",
+      "effectiveFrom": null,
+      "retired": false,
+      "replacedBy": null
+    },
+    {
+      "id": "AL-BIRMINGHAM",
+      "state": "AL",
+      "name": "Birmingham",
+      "kind": "city",
+      "family": "al-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "flatAmount": null,
+      "flatPer": null,
+      "threshold": null,
+      "collectorId": "AL-BIRMINGHAM",
+      "effectiveFrom": null,
+      "retired": false,
+      "replacedBy": null
+    },
+    {
+      "id": "AL-GADSDEN",
+      "state": "AL",
+      "name": "Gadsden",
+      "kind": "city",
+      "family": "al-occupational",
+      "residentRate": 0.02,
+      "nonresidentRate": 0.02,
+      "flatAmount": null,
+      "flatPer": null,
+      "threshold": null,
+      "collectorId": "AL-GADSDEN",
+      "effectiveFrom": null,
+      "retired": false,
+      "replacedBy": null
+    },
+    {
+      "id": "AL-LEEDS",
+      "state": "AL",
+      "name": "Leeds",
+      "kind": "city",
+      "family": "al-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "flatAmount": null,
+      "flatPer": null,
+      "threshold": null,
+      "collectorId": "AL-LEEDS",
+      "effectiveFrom": null,
+      "retired": false,
+      "replacedBy": null
+    },
+    {
+      "id": "AL-MIDFIELD",
+      "state": "AL",
+      "name": "Midfield",
+      "kind": "city",
+      "family": "al-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "flatAmount": null,
+      "flatPer": null,
+      "threshold": null,
+      "collectorId": "AL-MIDFIELD",
+      "effectiveFrom": null,
+      "retired": false,
+      "replacedBy": null
+    },
+    {
+      "id": "AL-OPELIKA",
+      "state": "AL",
+      "name": "Opelika",
+      "kind": "city",
+      "family": "al-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "flatAmount": null,
+      "flatPer": null,
+      "threshold": null,
+      "collectorId": "AL-OPELIKA",
+      "effectiveFrom": null,
+      "retired": false,
+      "replacedBy": null
+    }
+  ],
+  "collectors": [
+    {
+      "id": "AL-AUBURN",
+      "name": "City of Auburn",
+      "deposits": [
+        {
+          "frequency": "Quarterly",
+          "due": {
+            "rule": "lastDayOfMonthAfterQuarter",
+            "day": null,
+            "month": null,
+            "days": null,
+            "quarterEndWithReturn": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "AL-BIRMINGHAM",
+      "name": "City of Birmingham",
+      "deposits": [
+        {
+          "frequency": "Monthly",
+          "due": {
+            "rule": "dayOfNextMonth",
+            "day": 20,
+            "month": null,
+            "days": null,
+            "quarterEndWithReturn": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "AL-GADSDEN",
+      "name": "City of Gadsden",
+      "deposits": [
+        {
+          "frequency": "Monthly",
+          "due": {
+            "rule": "dayOfNextMonth",
+            "day": 20,
+            "month": null,
+            "days": null,
+            "quarterEndWithReturn": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "AL-LEEDS",
+      "name": "City of Leeds",
+      "deposits": [
+        {
+          "frequency": "Monthly",
+          "due": {
+            "rule": "dayOfNextMonth",
+            "day": 20,
+            "month": null,
+            "days": null,
+            "quarterEndWithReturn": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "AL-MIDFIELD",
+      "name": "City of Midfield",
+      "deposits": [
+        {
+          "frequency": "Monthly",
+          "due": {
+            "rule": "dayOfNextMonth",
+            "day": 20,
+            "month": null,
+            "days": null,
+            "quarterEndWithReturn": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "AL-OPELIKA",
+      "name": "City of Opelika",
+      "deposits": [
+        {
+          "frequency": "Quarterly",
+          "due": {
+            "rule": "lastDayOfMonthAfterQuarter",
+            "day": null,
+            "month": null,
+            "days": null,
+            "quarterEndWithReturn": false
+          }
+        }
+      ]
+    }
+  ],
+  "zips": {
+    "35004": [
+      "AL-LEEDS"
+    ],
+    "35005": [
+      "AL-BIRMINGHAM"
+    ],
+    "35022": [
+      "AL-BIRMINGHAM"
+    ],
+    "35061": [
+      "AL-BIRMINGHAM"
+    ],
+    "35064": [
+      "AL-BIRMINGHAM"
+    ],
+    "35068": [
+      "AL-BIRMINGHAM"
+    ],
+    "35094": [
+      "AL-BIRMINGHAM",
+      "AL-LEEDS"
+    ],
+    "35118": [
+      "AL-BIRMINGHAM"
+    ],
+    "35130": [
+      "AL-BIRMINGHAM"
+    ],
+    "35173": [
+      "AL-LEEDS"
+    ],
+    "35203": [
+      "AL-BIRMINGHAM"
+    ],
+    "35204": [
+      "AL-BIRMINGHAM"
+    ],
+    "35205": [
+      "AL-BIRMINGHAM"
+    ],
+    "35206": [
+      "AL-BIRMINGHAM"
+    ],
+    "35207": [
+      "AL-BIRMINGHAM"
+    ],
+    "35208": [
+      "AL-BIRMINGHAM"
+    ],
+    "35209": [
+      "AL-BIRMINGHAM"
+    ],
+    "35210": [
+      "AL-BIRMINGHAM"
+    ],
+    "35211": [
+      "AL-BIRMINGHAM"
+    ],
+    "35212": [
+      "AL-BIRMINGHAM"
+    ],
+    "35213": [
+      "AL-BIRMINGHAM"
+    ],
+    "35214": [
+      "AL-BIRMINGHAM"
+    ],
+    "35215": [
+      "AL-BIRMINGHAM"
+    ],
+    "35217": [
+      "AL-BIRMINGHAM"
+    ],
+    "35218": [
+      "AL-BIRMINGHAM"
+    ],
+    "35221": [
+      "AL-BIRMINGHAM",
+      "AL-MIDFIELD"
+    ],
+    "35222": [
+      "AL-BIRMINGHAM"
+    ],
+    "35223": [
+      "AL-BIRMINGHAM"
+    ],
+    "35224": [
+      "AL-BIRMINGHAM"
+    ],
+    "35226": [
+      "AL-BIRMINGHAM"
+    ],
+    "35228": [
+      "AL-BIRMINGHAM",
+      "AL-MIDFIELD"
+    ],
+    "35233": [
+      "AL-BIRMINGHAM"
+    ],
+    "35234": [
+      "AL-BIRMINGHAM"
+    ],
+    "35235": [
+      "AL-BIRMINGHAM"
+    ],
+    "35242": [
+      "AL-BIRMINGHAM"
+    ],
+    "35243": [
+      "AL-BIRMINGHAM"
+    ],
+    "35249": [
+      "AL-BIRMINGHAM"
+    ],
+    "35254": [
+      "AL-BIRMINGHAM"
+    ],
+    "35901": [
+      "AL-GADSDEN"
+    ],
+    "35903": [
+      "AL-GADSDEN"
+    ],
+    "35904": [
+      "AL-GADSDEN"
+    ],
+    "35906": [
+      "AL-GADSDEN"
+    ],
+    "36801": [
+      "AL-OPELIKA"
+    ],
+    "36804": [
+      "AL-OPELIKA"
+    ],
+    "36830": [
+      "AL-AUBURN"
+    ],
+    "36832": [
+      "AL-AUBURN"
+    ],
+    "36849": [
+      "AL-AUBURN"
+    ],
+    "36852": [
+      "AL-OPELIKA"
+    ],
+    "36879": [
+      "AL-AUBURN"
+    ]
+  },
+  "census": {
+    "place:0103076": [
+      "AL-AUBURN"
+    ],
+    "place:0107000": [
+      "AL-BIRMINGHAM"
+    ],
+    "place:0128696": [
+      "AL-GADSDEN"
+    ],
+    "place:0141968": [
+      "AL-LEEDS"
+    ],
+    "place:0148376": [
+      "AL-MIDFIELD"
+    ],
+    "place:0157048": [
+      "AL-OPELIKA"
+    ]
+  },
+  "zipMajority": {
+    "35203": ["AL-BIRMINGHAM"],
+    "35204": ["AL-BIRMINGHAM"],
+    "35205": ["AL-BIRMINGHAM"],
+    "35206": ["AL-BIRMINGHAM"],
+    "35207": ["AL-BIRMINGHAM"],
+    "35208": ["AL-BIRMINGHAM"],
+    "35211": ["AL-BIRMINGHAM"],
+    "35212": ["AL-BIRMINGHAM"],
+    "35218": ["AL-BIRMINGHAM"],
+    "35221": ["AL-BIRMINGHAM"],
+    "35222": ["AL-BIRMINGHAM"],
+    "35233": ["AL-BIRMINGHAM"],
+    "35234": ["AL-BIRMINGHAM"],
+    "35249": ["AL-BIRMINGHAM"],
+    "35254": ["AL-BIRMINGHAM"],
+    "36801": ["AL-OPELIKA"],
+    "36849": ["AL-AUBURN"]
+  }
+}

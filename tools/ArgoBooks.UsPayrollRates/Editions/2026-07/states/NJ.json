@@ -1,0 +1,537 @@
+{
+  "state": "NJ",
+  "name": "New Jersey",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "carriedForward": false,
+  "withholdingAgency": {
+    "id": "state:NJ",
+    "name": "NJ Division of Taxation"
+  },
+  "unemploymentAgency": {
+    "id": "sui:NJ",
+    "name": "NJ Department of Labor and Workforce Development"
+  },
+  "newHire": {
+    "url": "https://www.njcsesp.com/",
+    "days": 20
+  },
+  "deposits": [
+    {
+      "frequency": "Monthly",
+      "due": {
+        "rule": "dayOfNextMonth",
+        "day": 15,
+        "quarterEndWithReturn": true
+      }
+    },
+    {
+      "frequency": "Quarterly",
+      "due": {
+        "rule": "dayOfMonthAfterQuarter",
+        "day": 30
+      }
+    }
+  ],
+  "unemployment": {
+    "wageBase": 44800,
+    "newEmployerRate": 0.028,
+    "employeeRate": 0.00425,
+    "employeeWageBase": 44800,
+    "due": {
+      "rule": "dayOfMonthAfterQuarter",
+      "day": 30
+    }
+  },
+  "programs": [
+    {
+      "code": "TDI",
+      "name": "NJ Temporary Disability Insurance",
+      "agency": {
+        "id": "sui:NJ",
+        "name": "NJ Department of Labor and Workforce Development"
+      },
+      "employeeRate": 0.0019,
+      "employerRate": 0,
+      "wageBase": 171100
+    },
+    {
+      "code": "TDIER",
+      "name": "NJ Temporary Disability Insurance (employer)",
+      "agency": {
+        "id": "sui:NJ",
+        "name": "NJ Department of Labor and Workforce Development"
+      },
+      "employeeRate": 0,
+      "employerRate": 0.005,
+      "wageBase": 44800,
+      "employerRateByCompany": true
+    },
+    {
+      "code": "FLI",
+      "name": "NJ Family Leave Insurance",
+      "agency": {
+        "id": "sui:NJ",
+        "name": "NJ Department of Labor and Workforce Development"
+      },
+      "employeeRate": 0.0023,
+      "employerRate": 0,
+      "wageBase": 171100
+    }
+  ],
+  "reciprocity": [
+    "PA"
+  ],
+  "residentCredit": true,
+  "deductionTaxability": {
+    "SimpleIra": {
+      "state": false
+    },
+    "Hsa": {
+      "state": false
+    }
+  },
+  "withholding": {
+    "allowanceValues": {
+      "52": 19.2,
+      "26": 38.4,
+      "24": 41.6,
+      "12": 83.3,
+      "4": 250,
+      "2": 500,
+      "1": 1000
+    },
+    "otherAllowanceValue": 2.7,
+    "weekly": {
+      "A": [
+        {
+          "over": 0,
+          "taxBase": 0,
+          "rate": 0.015
+        },
+        {
+          "over": 385,
+          "taxBase": 5.77,
+          "rate": 0.02
+        },
+        {
+          "over": 673,
+          "taxBase": 11.54,
+          "rate": 0.039
+        },
+        {
+          "over": 769,
+          "taxBase": 15.29,
+          "rate": 0.061
+        },
+        {
+          "over": 1442,
+          "taxBase": 56.35,
+          "rate": 0.07
+        },
+        {
+          "over": 9615,
+          "taxBase": 628.46,
+          "rate": 0.099
+        },
+        {
+          "over": 19231,
+          "taxBase": 1580.38,
+          "rate": 0.118
+        }
+      ],
+      "B": [
+        {
+          "over": 0,
+          "taxBase": 0,
+          "rate": 0.015
+        },
+        {
+          "over": 385,
+          "taxBase": 5.77,
+          "rate": 0.02
+        },
+        {
+          "over": 962,
+          "taxBase": 17.31,
+          "rate": 0.027
+        },
+        {
+          "over": 1346,
+          "taxBase": 27.69,
+          "rate": 0.039
+        },
+        {
+          "over": 1538,
+          "taxBase": 35.19,
+          "rate": 0.061
+        },
+        {
+          "over": 2885,
+          "taxBase": 117.31,
+          "rate": 0.07
+        },
+        {
+          "over": 9615,
+          "taxBase": 588.46,
+          "rate": 0.099
+        },
+        {
+          "over": 19231,
+          "taxBase": 1540.38,
+          "rate": 0.118
+        }
+      ],
+      "C": [
+        {
+          "over": 0,
+          "taxBase": 0,
+          "rate": 0.015
+        },
+        {
+          "over": 385,
+          "taxBase": 5.77,
+          "rate": 0.023
+        },
+        {
+          "over": 769,
+          "taxBase": 14.62,
+          "rate": 0.028
+        },
+        {
+          "over": 962,
+          "taxBase": 20.0,
+          "rate": 0.035
+        },
+        {
+          "over": 1154,
+          "taxBase": 26.73,
+          "rate": 0.056
+        },
+        {
+          "over": 2885,
+          "taxBase": 123.65,
+          "rate": 0.066
+        },
+        {
+          "over": 9615,
+          "taxBase": 567.88,
+          "rate": 0.099
+        },
+        {
+          "over": 19231,
+          "taxBase": 1519.81,
+          "rate": 0.118
+        }
+      ],
+      "D": [
+        {
+          "over": 0,
+          "taxBase": 0,
+          "rate": 0.015
+        },
+        {
+          "over": 385,
+          "taxBase": 5.77,
+          "rate": 0.027
+        },
+        {
+          "over": 769,
+          "taxBase": 16.15,
+          "rate": 0.034
+        },
+        {
+          "over": 962,
+          "taxBase": 22.69,
+          "rate": 0.043
+        },
+        {
+          "over": 1154,
+          "taxBase": 30.96,
+          "rate": 0.056
+        },
+        {
+          "over": 2885,
+          "taxBase": 127.88,
+          "rate": 0.065
+        },
+        {
+          "over": 9615,
+          "taxBase": 565.38,
+          "rate": 0.099
+        },
+        {
+          "over": 19231,
+          "taxBase": 1517.31,
+          "rate": 0.118
+        }
+      ],
+      "E": [
+        {
+          "over": 0,
+          "taxBase": 0,
+          "rate": 0.015
+        },
+        {
+          "over": 385,
+          "taxBase": 5.77,
+          "rate": 0.02
+        },
+        {
+          "over": 673,
+          "taxBase": 11.54,
+          "rate": 0.058
+        },
+        {
+          "over": 1923,
+          "taxBase": 84.04,
+          "rate": 0.065
+        },
+        {
+          "over": 9615,
+          "taxBase": 584.04,
+          "rate": 0.099
+        },
+        {
+          "over": 19231,
+          "taxBase": 1535.96,
+          "rate": 0.118
+        }
+      ]
+    },
+    "annual": {
+      "A": [
+        {
+          "over": 0,
+          "taxBase": 0,
+          "rate": 0.015
+        },
+        {
+          "over": 20000,
+          "taxBase": 300,
+          "rate": 0.02
+        },
+        {
+          "over": 35000,
+          "taxBase": 600,
+          "rate": 0.039
+        },
+        {
+          "over": 40000,
+          "taxBase": 795,
+          "rate": 0.061
+        },
+        {
+          "over": 75000,
+          "taxBase": 2930,
+          "rate": 0.07
+        },
+        {
+          "over": 500000,
+          "taxBase": 32680,
+          "rate": 0.099
+        },
+        {
+          "over": 1000000,
+          "taxBase": 82180,
+          "rate": 0.118
+        }
+      ],
+      "B": [
+        {
+          "over": 0,
+          "taxBase": 0,
+          "rate": 0.015
+        },
+        {
+          "over": 20000,
+          "taxBase": 300,
+          "rate": 0.02
+        },
+        {
+          "over": 50000,
+          "taxBase": 900,
+          "rate": 0.027
+        },
+        {
+          "over": 70000,
+          "taxBase": 1440,
+          "rate": 0.039
+        },
+        {
+          "over": 80000,
+          "taxBase": 1830,
+          "rate": 0.061
+        },
+        {
+          "over": 150000,
+          "taxBase": 6100,
+          "rate": 0.07
+        },
+        {
+          "over": 500000,
+          "taxBase": 30600,
+          "rate": 0.099
+        },
+        {
+          "over": 1000000,
+          "taxBase": 80100,
+          "rate": 0.118
+        }
+      ],
+      "C": [
+        {
+          "over": 0,
+          "taxBase": 0,
+          "rate": 0.015
+        },
+        {
+          "over": 20000,
+          "taxBase": 300,
+          "rate": 0.023
+        },
+        {
+          "over": 40000,
+          "taxBase": 760,
+          "rate": 0.028
+        },
+        {
+          "over": 50000,
+          "taxBase": 1040,
+          "rate": 0.035
+        },
+        {
+          "over": 60000,
+          "taxBase": 1390,
+          "rate": 0.056
+        },
+        {
+          "over": 150000,
+          "taxBase": 6430,
+          "rate": 0.066
+        },
+        {
+          "over": 500000,
+          "taxBase": 29530,
+          "rate": 0.099
+        },
+        {
+          "over": 1000000,
+          "taxBase": 79030,
+          "rate": 0.118
+        }
+      ],
+      "D": [
+        {
+          "over": 0,
+          "taxBase": 0,
+          "rate": 0.015
+        },
+        {
+          "over": 20000,
+          "taxBase": 300,
+          "rate": 0.027
+        },
+        {
+          "over": 40000,
+          "taxBase": 840,
+          "rate": 0.034
+        },
+        {
+          "over": 50000,
+          "taxBase": 1180,
+          "rate": 0.043
+        },
+        {
+          "over": 60000,
+          "taxBase": 1610,
+          "rate": 0.056
+        },
+        {
+          "over": 150000,
+          "taxBase": 6650,
+          "rate": 0.065
+        },
+        {
+          "over": 500000,
+          "taxBase": 29400,
+          "rate": 0.099
+        },
+        {
+          "over": 1000000,
+          "taxBase": 78900,
+          "rate": 0.118
+        }
+      ],
+      "E": [
+        {
+          "over": 0,
+          "taxBase": 0,
+          "rate": 0.015
+        },
+        {
+          "over": 20000,
+          "taxBase": 300,
+          "rate": 0.02
+        },
+        {
+          "over": 35000,
+          "taxBase": 600,
+          "rate": 0.058
+        },
+        {
+          "over": 100000,
+          "taxBase": 4370,
+          "rate": 0.065
+        },
+        {
+          "over": 500000,
+          "taxBase": 30370,
+          "rate": 0.099
+        },
+        {
+          "over": 1000000,
+          "taxBase": 79870,
+          "rate": 0.118
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "title": "NJ-WT, New Jersey Income Tax Withholding Instructions",
+      "edition": "September 2025",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/njwt.pdf"
+    },
+    {
+      "title": "NJ-W4, Employee's Withholding Allowance Certificate (rate tables A to E)",
+      "edition": "1-21",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/njw4.pdf"
+    },
+    {
+      "title": "NJ Supplemental Withholding Tables (NJ-WT)",
+      "edition": "effective January 1, 2018",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/njwtsp.pdf"
+    },
+    {
+      "title": "NJDOL, New Benefit Rates for 2026 (December 29, 2025)",
+      "edition": "2026",
+      "url": "https://www.nj.gov/labor/lwdhome/press/2025/20251229_newbenefitrates2026.shtml"
+    },
+    {
+      "title": "NJDOL Division of Employer Accounts, Rate information, contributions, and due dates",
+      "edition": "2026 and 2027",
+      "url": "https://www.nj.gov/labor/ea/employer-services/rate-info/"
+    },
+    {
+      "title": "NJ TDI/FLI employer page, 2026 program contributions",
+      "edition": "2026",
+      "url": "https://www.nj.gov/labor/myleavebenefits/employer/"
+    },
+    {
+      "title": "NJ Child Support Employer Services Portal, new hire reporting (20 days)",
+      "edition": "current",
+      "url": "https://www.njcsesp.com/"
+    }
+  ]
+}

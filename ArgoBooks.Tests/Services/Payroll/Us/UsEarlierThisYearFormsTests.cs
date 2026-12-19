@@ -1,0 +1,142 @@
+using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.Us;
+using ArgoBooks.Core.Models.Payroll.Us.Rates;
+using ArgoBooks.Core.Services.Payroll.Us;
+using ArgoBooks.Core.Services.Payroll.Us.Rates;
+using ArgoBooks.Tests.Services.Payroll.Us.Engine;
+using Xunit;
+
+namespace ArgoBooks.Tests.Services.Payroll.Us;
+
+/// <summary>Pay from before the company used the app, on the state worksheets and the W-2: program shares, unemployment shares and areas the tables lack.</summary>
+public class UsEarlierThisYearFormsTests
+{
+    private const int Year = 2026;
+
+    private static UsPayrollRateService NewJerseyRates()
+    {
+        UsStateRates newJersey = UsEngineTestData.State("NJ");
+        newJersey.Programs =
+        [
+            new UsProgramRates
+            {
+                Code = "FLI",
+                Name = "NJ Family Leave Insurance",
+                Agency = new UsAgencyRef { Id = "sui:NJ", Name = "NJ Department of Labor and Workforce Development" },
+                EmployeeRate = 0.0023m,
+            },
+        ];
+        return UsTestPayroll.Rates(UsTestPayroll.Edition("2026-07", newJersey));
+    }
+
+    private static CompanyData Earlier(string state, params UsTaxAmount[] taxes)
+    {
+        var data = new CompanyData();
+        data.Employees.Add(new Employee
+        {
+            Id = "EMP-001",
+            Name = "Nia Park",
+            Province = state,
+            Address = new Address { State = state },
+            Us = new UsEmployee { Ssn = "123-45-6789" },
+            EarlierThisYear = new EarlierThisYear
+            {
+                Year = Year,
+                PaidThrough = new DateTime(Year, 5, 31),
+                GrossPay = 10_000m,
+                UsTaxes = [.. taxes],
+            },
+        });
+        return data;
+    }
+
+    [Fact]
+    public void AnEarlierProgramAmountReachesItsStatesReportUnderTheProgramsAgency()
+    {
+        CompanyData data = Earlier("NJ", new UsTaxAmount { Code = "program:NJ:FLI", TaxableWages = 10_000m, Withheld = 23m, Employer = 5m });
+
+        var quarter = UsFormFigures.StateQuarter(data, "NJ", Year, 2, UsFormKind.StateUnemployment, NewJerseyRates());
+
+        UsFormLine employee = quarter.Single(l => l.Line == "program:NJ:FLI employee");
+        Assert.Equal(23m, employee.Amount);
+        Assert.Equal("NJ Family Leave Insurance", employee.Label);
+        Assert.Equal(5m, quarter.Single(l => l.Line == "program:NJ:FLI employer").Amount);
+        Assert.Equal(23m, Assert.Single(UsFormFigures.W2s(data, Year, NewJerseyRates())).Box14.Single(b => b.Label == "NJ FLI").Amount);
+    }
+
+    [Fact]
+    public void AnEarlierEmployerOnlyProgramAmountReachesItsStatesReportAsTheEmployers()
+    {
+        UsStateRates columbia = UsEngineTestData.State("DC");
+        columbia.Programs =
+        [
+            new UsProgramRates
+            {
+                Code = "PFL",
+                Name = "DC Paid Family Leave",
+                Agency = new UsAgencyRef { Id = "sui:DC", Name = "DC Department of Employment Services" },
+                EmployerRate = 0.0075m,
+            },
+        ];
+        UsPayrollRateService rates = UsTestPayroll.Rates(UsTestPayroll.Edition("2026-07", columbia));
+        CompanyData data = Earlier("DC", new UsTaxAmount { Code = "program:DC:PFL", TaxableWages = 10_000m, Employer = 75m });
+
+        var quarter = UsFormFigures.StateQuarter(data, "DC", Year, 2, UsFormKind.StateUnemployment, rates);
+
+        Assert.Equal(75m, quarter.Single(l => l.Line == "program:DC:PFL employer").Amount);
+        Assert.DoesNotContain(quarter, l => l.Line == "program:DC:PFL employee");
+        Assert.Empty(Assert.Single(UsFormFigures.W2s(data, Year, rates)).Box14);
+    }
+
+    [Fact]
+    public void AnEarlierEmployeeUnemploymentShareReachesBox14AndTheStatesReport()
+    {
+        CompanyData data = Earlier("NJ", new UsTaxAmount { Code = "sui:NJ", TaxableWages = 10_000m, Withheld = 42.50m, Employer = 300m });
+
+        UsW2 w2 = Assert.Single(UsFormFigures.W2s(data, Year, NewJerseyRates()));
+        var quarter = UsFormFigures.StateQuarter(data, "NJ", Year, 2, UsFormKind.StateUnemployment, NewJerseyRates());
+
+        Assert.Equal(42.50m, w2.Box14.Single(b => b.Label == "NJ UI/WF/SWF").Amount);
+        Assert.Equal(42.50m, quarter.Single(l => l.Line == "unemployment employee tax").Amount);
+        Assert.Equal(300m, quarter.Single(l => l.Line == "unemployment tax").Amount);
+    }
+
+    [Fact]
+    public void AnEarlierUnemploymentAmountWithNoEmployerFigureStaysTheEmployers()
+    {
+        CompanyData data = Earlier("PA", new UsTaxAmount { Code = "sui:PA", TaxableWages = 10_000m, Withheld = 270m });
+
+        UsW2 w2 = Assert.Single(UsFormFigures.W2s(data, Year, UsTestPayroll.Rates()));
+        var quarter = UsFormFigures.StateQuarter(data, "PA", Year, 2, UsFormKind.StateUnemployment, UsTestPayroll.Rates());
+
+        Assert.Empty(w2.Box14);
+        Assert.Equal(270m, quarter.Single(l => l.Line == "unemployment tax").Amount);
+        Assert.DoesNotContain(quarter, l => l.Line == "unemployment employee tax");
+    }
+
+    [Fact]
+    public void MarylandsPaidLineLeavesOutTheIrsWhenAnEarlierCountyIsMissingFromTheTables()
+    {
+        CompanyData data = Efw2TestCompany.Create();
+        data.PayRuns.Clear();
+        data.PayRuns.Add(Efw2TestCompany.Run("PR-001", new DateTime(Year, 8, 14),
+            Efw2TestCompany.Line("EMP-002", "Dana Smith Jr.", 1_000m,
+                [Efw2TestCompany.Tax("federal", 1_000m, 100m), Efw2TestCompany.Tax("state:MD", 1_000m, 40m)], [], province: "MD")));
+        foreach (UsAgencyOwed owed in UsRemittances.Owed(data, new DateTime(Year, 9, 30)))
+            UsRemittances.Record(data, owed, new DateTime(Year, 9, 10));
+        data.Employees[1].EarlierThisYear = new EarlierThisYear
+        {
+            Year = Year,
+            PaidThrough = new DateTime(Year, 5, 31),
+            GrossPay = 500m,
+            UsTaxes = [new UsTaxAmount { Code = "local:MD-99", TaxableWages = 500m, Withheld = 10m }],
+        };
+
+        var year = UsFormFigures.StateYear(data, "MD", Year, Efw2TestCompany.Rates);
+
+        Assert.Equal(50m, year.Single(l => l.Line == "withholding tax").Amount);
+        Assert.Equal(40m, year.Single(l => l.Line == "withholding paid").Amount);
+    }
+}

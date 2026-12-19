@@ -1,0 +1,52 @@
+{
+  "state": "CO",
+  "name": "Colorado",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "usesFederalW4": true,
+  "carriedForward": false,
+  "withholdingAgency": { "id": "state:CO", "name": "Colorado Department of Revenue" },
+  "unemploymentAgency": { "id": "sui:CO", "name": "Colorado Department of Labor and Employment" },
+  "newHire": { "url": "https://childsupport.colorado.gov/new-hire-reporting", "days": 20 },
+  "deposits": [
+    { "frequency": "Quarterly", "due": { "rule": "lastDayOfMonthAfterQuarter" } },
+    { "frequency": "Monthly", "due": { "rule": "dayOfNextMonth", "day": 15 } },
+    { "frequency": "Weekly", "due": { "rule": "daysAfterPayDate", "days": 7 } }
+  ],
+  "unemployment": {
+    "wageBase": 30600,
+    "newEmployerRate": 0.0153,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": { "rule": "lastDayOfMonthAfterQuarter" }
+  },
+  "programs": [
+    {
+      "code": "famli",
+      "name": "Colorado FAMLI",
+      "agency": { "id": "famli:CO", "name": "Colorado FAMLI Division" },
+      "employeeRate": 0.0044,
+      "employerRate": 0.0044,
+      "wageBase": 184500,
+      "employerExemptUnder": 10
+    }
+  ],
+  "reciprocity": [],
+  "residentCredit": false,
+  "deductionTaxability": {},
+  "withholding": {
+    "creditAllowance": false,
+    "defaultAllowance": { "marriedJointly": 11000, "headOfHousehold": 5500, "other": 5500 },
+    "brackets": [
+      { "over": 0, "through": null, "base": 0, "rate": 0.044 }
+    ]
+  },
+  "sources": [
+    { "title": "2026 Colorado Withholding Worksheet for Employers (DR 1098): 4.40% flat rate, default allowances 11,000 and 5,500", "edition": "DR 1098 (10/21/25)", "url": "https://tax.colorado.gov/sites/default/files/documents/DR_1098_Colorado_Withholding_Worksheet_for_Employees.pdf" },
+    { "title": "2026 Colorado Employee Withholding Certificate (DR 0004): line 2 allowance, line 3 additional withholding", "edition": "DR 0004 (10/29/25)", "url": "https://tax.colorado.gov/sites/tax/files/documents/DR_0004_2026.pdf" },
+    { "title": "Colorado Wage Withholding Tax Guide (exempt W-4 rule, filing frequencies and due dates)", "edition": "Revised January 2026", "url": "https://tax.colorado.gov/sites/tax/files/documents/Wage_Withholding_Tax_Guide_Jan_2026.pdf" },
+    { "title": "Significant Provisions of State Unemployment Insurance Laws (wage base 30,600, new employer rate 1.53%)", "edition": "Effective July 2026", "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf" },
+    { "title": "Colorado FAMLI employers page (0.88% total, 0.44% each, employers with nine or fewer employees pay no employer share, Social Security wage cap, quarterly due dates)", "edition": "2026", "url": "https://famli.colorado.gov/employers" },
+    { "title": "Colorado Child Support Services new hire reporting (20 days)", "edition": "current", "url": "https://childsupport.colorado.gov/new-hire-reporting" }
+  ]
+}

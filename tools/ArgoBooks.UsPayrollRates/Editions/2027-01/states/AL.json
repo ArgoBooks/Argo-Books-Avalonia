@@ -1,0 +1,63 @@
+{
+  "state": "AL",
+  "name": "Alabama",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "usesFederalW4": false,
+  "carriedForward": true,
+  "withholdingAgency": { "id": "state:AL", "name": "Alabama Department of Revenue" },
+  "unemploymentAgency": { "id": "sui:AL", "name": "Alabama Department of Labor" },
+  "newHire": { "url": "https://labor.alabama.gov/newhire/", "days": 20 },
+  "deposits": [
+    { "frequency": "Quarterly", "due": { "rule": "lastDayOfMonthAfterQuarter" } },
+    { "frequency": "Monthly", "due": { "rule": "dayOfNextMonth", "day": 15 } }
+  ],
+  "unemployment": {
+    "wageBase": 8000,
+    "newEmployerRate": 0.027,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": { "rule": "lastDayOfMonthAfterQuarter" }
+  },
+  "programs": [],
+  "reciprocity": [],
+  "residentCredit": false,
+  "deductionTaxability": {
+    "Traditional401k": { "local": false },
+    "SimpleIra": { "local": false }
+  },
+  "withholding": {
+    "supplementalRate": 0.05,
+    "standardDeduction": {
+      "single": { "max": 3000, "min": 2500, "above": 25999, "step": 500, "perStep": 25 },
+      "marriedSeparate": { "max": 4250, "min": 2500, "above": 12999, "step": 250, "perStep": 88 },
+      "married": { "max": 8500, "min": 5000, "above": 25999, "step": 500, "perStep": 175 },
+      "headOfFamily": { "max": 5200, "min": 2500, "above": 25999, "step": 500, "perStep": 135 }
+    },
+    "personalExemption": { "single": 1500, "marriedSeparate": 1500, "married": 3000, "headOfFamily": 3000 },
+    "dependentAmounts": [
+      { "incomeThrough": 50000, "amount": 1000 },
+      { "incomeThrough": 100000, "amount": 500 },
+      { "incomeThrough": null, "amount": 300 }
+    ],
+    "brackets": {
+      "married": [
+        { "over": 0, "rate": 0.02 },
+        { "over": 1000, "rate": 0.04 },
+        { "over": 6000, "rate": 0.05 }
+      ],
+      "other": [
+        { "over": 0, "rate": 0.02 },
+        { "over": 500, "rate": 0.04 },
+        { "over": 3000, "rate": 0.05 }
+      ]
+    }
+  },
+  "sources": [
+    { "title": "Withholding Tax Tables and Instructions for Employers, page 7 formula and example (standard deduction, federal tax, personal exemption, dependents, 2/4/5% brackets), page 8 schedule, page 3 5% supplemental rate and A-1/A-6 due dates", "edition": "Revised January 2026", "url": "https://www.revenue.alabama.gov/wp-content/uploads/2026/01/whbooklet_0126.pdf" },
+    { "title": "Form A4 Employee's Withholding Tax Exemption Certificate (0, S, MS, M, H and dependents)", "edition": "Rev. 4/2025", "url": "https://www.revenue.alabama.gov/wp-content/uploads/2025/04/A4_0425.pdf" },
+    { "title": "Significant Provisions of State Unemployment Insurance Laws (Alabama wage base 8,000, new employer rate 2.70%)", "edition": "Effective July 2026", "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf" },
+    { "title": "Alabama New Hire Center", "edition": "current", "url": "https://labor.alabama.gov/newhire/" },
+    { "title": "No 2027 Alabama booklet or A4 is published yet; the 2026 rules and unemployment figures are repeated", "edition": "carried forward", "url": "https://www.revenue.alabama.gov/individual-corporate/withholding-tax/" }
+  ]
+}

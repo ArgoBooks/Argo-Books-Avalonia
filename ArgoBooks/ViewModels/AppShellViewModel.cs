@@ -43,6 +43,10 @@ public partial class AppShellViewModel : ViewModelBase
     private MileagePayBackViewModel? _mileagePayBackViewModel;
     private SalesTaxModalsViewModel? _salesTaxModalsViewModel;
     private PayrollModalsViewModel? _payrollModalsViewModel;
+    private UsEmployeeModalViewModel? _usEmployeeModalViewModel;
+    private UsPayrollSetupModalViewModel? _usPayrollSetupModalViewModel;
+    private UsRemittanceModalViewModel? _usRemittanceModalViewModel;
+    private UsYearEndModalViewModel? _usYearEndModalViewModel;
     private PayRunModalsViewModel? _payRunModalsViewModel;
     private YearEndModalViewModel? _yearEndModalViewModel;
     private ContractorSlipsModalViewModel? _contractorSlipsModalViewModel;
@@ -510,6 +514,58 @@ public partial class AppShellViewModel : ViewModelBase
                 OnPropertyChanged();
             }
             return _payrollModalsViewModel;
+        }
+    }
+
+    public UsPayrollSetupModalViewModel UsPayrollSetupModalViewModel
+    {
+        get
+        {
+            if (_usPayrollSetupModalViewModel == null)
+            {
+                _usPayrollSetupModalViewModel = new UsPayrollSetupModalViewModel();
+                OnPropertyChanged();
+            }
+            return _usPayrollSetupModalViewModel;
+        }
+    }
+
+    public UsRemittanceModalViewModel UsRemittanceModalViewModel
+    {
+        get
+        {
+            if (_usRemittanceModalViewModel == null)
+            {
+                _usRemittanceModalViewModel = new UsRemittanceModalViewModel();
+                OnPropertyChanged();
+            }
+            return _usRemittanceModalViewModel;
+        }
+    }
+
+    public UsYearEndModalViewModel UsYearEndModalViewModel
+    {
+        get
+        {
+            if (_usYearEndModalViewModel == null)
+            {
+                _usYearEndModalViewModel = new UsYearEndModalViewModel();
+                OnPropertyChanged();
+            }
+            return _usYearEndModalViewModel;
+        }
+    }
+
+    public UsEmployeeModalViewModel UsEmployeeModalViewModel
+    {
+        get
+        {
+            if (_usEmployeeModalViewModel == null)
+            {
+                _usEmployeeModalViewModel = new UsEmployeeModalViewModel();
+                OnPropertyChanged();
+            }
+            return _usEmployeeModalViewModel;
         }
     }
 

@@ -59,27 +59,50 @@ public class T4Service
             .SelectMany(r => r.Lines.Select(l => (r.PayDate, Line: l)))
             .ToList();
 
-        foreach (var group in lines.GroupBy(x => x.Line.EmployeeId))
+        PayrollRateTable? table = _rates.GetForDate(new DateTime(taxYear, 12, 31));
+
+        var employeeIds = lines.Select(x => x.Line.EmployeeId)
+            .Concat(data.Employees.Where(e => HasEarlier(e, taxYear)).Select(e => e.Id))
+            .Distinct();
+
+        foreach (string employeeId in employeeIds)
         {
-            Employee? employee = data.Employees.FirstOrDefault(e => e.Id == group.Key);
+            Employee? employee = data.Employees.FirstOrDefault(e => e.Id == employeeId);
             if (employee == null)
             {
                 continue;
             }
 
+            // Pay from before Argo Books belongs to the first slip, because it was paid before every run here.
+            EarlierThisYear? earlier = HasEarlier(employee, taxYear) ? employee.EarlierThisYear : null;
+
             // CRA wants a separate T4 for each province of employment, and each line records the province it was earned in; the employee's own province is only where they work now.
             decimal pensionableBefore = 0m;
             decimal insurableBefore = 0m;
 
-            foreach (var province in group
-                         .GroupBy(x => ProvinceOf(x.Line, employee))
-                         .OrderBy(p => p.Min(x => x.PayDate)))
+            var provinces = lines.Where(x => x.Line.EmployeeId == employeeId)
+                .GroupBy(x => ProvinceOf(x.Line, employee))
+                .OrderBy(p => p.Min(x => x.PayDate))
+                .Select(p => (p.Key, Lines: p.Select(x => x.Line).ToList()))
+                .ToList();
+
+            if (provinces.Count == 0)
             {
-                var provinceLines = province.Select(x => x.Line).ToList();
-                T4Slip slip = BuildSlip(employee, province.Key, provinceLines,
-                                        ceilings, pensionableBefore, insurableBefore);
-                pensionableBefore += provinceLines.Where(l => !l.CppExempt).Sum(l => l.GrossPay);
-                insurableBefore += provinceLines.Where(l => !l.EiExempt).Sum(l => l.GrossPay);
+                provinces.Add((employee.Province.Trim().ToUpperInvariant(), []));
+            }
+
+            bool first = true;
+            foreach ((string provinceCode, List<PayRunLine> provinceLines) in provinces)
+            {
+                EarlierThisYear? slipEarlier = first ? earlier : null;
+                first = false;
+
+                T4Slip slip = BuildSlip(employee, provinceCode, provinceLines,
+                                        ceilings, pensionableBefore, insurableBefore, slipEarlier, table);
+                pensionableBefore += provinceLines.Where(l => !l.CppExempt).Sum(l => l.GrossPay)
+                                     + (slipEarlier?.PensionableEarnings ?? 0m);
+                insurableBefore += provinceLines.Where(l => !l.EiExempt).Sum(l => l.GrossPay)
+                                   + (slipEarlier?.InsurableEarnings ?? 0m);
 
                 // A slip whose every figure nets to zero is one whose runs were all voided. There
                 // is nothing to report and CRA has no element that means "nil year".
@@ -98,6 +121,23 @@ public class T4Service
                 : string.CompareOrdinal(a.ProvinceOfEmployment, b.ProvinceOfEmployment);
         });
         return t4;
+    }
+
+    /// <summary>Whether the employee has pay entered under Earlier this year for the tax year.</summary>
+    internal static bool HasEarlier(Employee employee, int taxYear) =>
+        employee.EarlierThisYear is { } e && e.Year == taxYear && (e.GrossPay != 0m || e.FederalTax != 0m || e.ProvincialTax != 0m);
+
+    /// <summary>The employer's matching share of earlier pay: CPP matches the employee's, EI and QPIP follow the year's rates.</summary>
+    internal static (decimal Cpp, decimal Cpp2, decimal Ei, decimal Qpip) EarlierEmployerShare(
+        EarlierThisYear earlier, PayrollRateTable? table, bool quebec)
+    {
+        decimal eiMultiplier = quebec ? table?.Ei.QuebecEmployerMultiplier ?? 0m : table?.Ei.EmployerMultiplier ?? 0m;
+        QpipRates? qpip = table?.Quebec?.Qpip;
+        decimal qpipRatio = qpip is { RateEmployee: > 0m } ? qpip.RateEmployer / qpip.RateEmployee : 0m;
+
+        return (earlier.Cpp, earlier.Cpp2,
+            Math.Round(earlier.Ei * eiMultiplier, 2, MidpointRounding.AwayFromZero),
+            Math.Round(earlier.Qpip * qpipRatio, 2, MidpointRounding.AwayFromZero));
     }
 
     /// <summary>
@@ -121,21 +161,26 @@ public class T4Service
         line.EiExempt || (employee.IsEiExempt && line.EiEmployee == 0m);
 
     private static T4Slip BuildSlip(Employee employee, string province, List<PayRunLine> lines,
-                                    EarningsCeilings ceilings, decimal pensionableBefore, decimal insurableBefore)
+                                    EarningsCeilings ceilings, decimal pensionableBefore, decimal insurableBefore,
+                                    EarlierThisYear? earlier, PayrollRateTable? table)
     {
         (string surname, string given, string initial) = SplitName(employee.Name);
 
-        decimal gross = lines.Sum(l => l.GrossPay);
+        decimal gross = lines.Sum(l => l.GrossPay) + (earlier?.GrossPay ?? 0m);
         bool quebec = CraFormat.IsQuebec(province);
-        decimal qpip = lines.Sum(l => l.QpipEmployee);
+        decimal qpip = lines.Sum(l => l.QpipEmployee) + (earlier?.Qpip ?? 0m);
+        (decimal earlierCpp, decimal earlierCpp2, decimal earlierEi, decimal earlierQpip) =
+            earlier == null ? default : EarlierEmployerShare(earlier, table, quebec);
 
         // Exempt for the WHOLE year, which is what boxes 28 and the nil earnings in 24 and 26 mean.
-        bool cppExemptAllYear = lines.All(l => WasCppExempt(l, employee));
-        bool eiExemptAllYear = lines.All(l => WasEiExempt(l, employee));
+        bool cppExemptAllYear = lines.All(l => WasCppExempt(l, employee))
+                                && (earlier == null || (earlier.Cpp == 0m && earlier.PensionableEarnings == 0m));
+        bool eiExemptAllYear = lines.All(l => WasEiExempt(l, employee))
+                               && (earlier == null || (earlier.Ei == 0m && earlier.InsurableEarnings == 0m));
 
         // Exempt for PART of the year: only the pay earned while contributing is pensionable or insurable.
-        decimal pensionableGross = lines.Where(l => !l.CppExempt).Sum(l => l.GrossPay);
-        decimal insurableGross = lines.Where(l => !l.EiExempt).Sum(l => l.GrossPay);
+        decimal pensionableGross = lines.Where(l => !l.CppExempt).Sum(l => l.GrossPay) + (earlier?.PensionableEarnings ?? 0m);
+        decimal insurableGross = lines.Where(l => !l.EiExempt).Sum(l => l.GrossPay) + (earlier?.InsurableEarnings ?? 0m);
 
         return new T4Slip
         {
@@ -149,13 +194,13 @@ public class T4Service
             ProvinceOfEmployment = province,
             IsQuebec = quebec,
             EmploymentIncome = gross,
-            CppContributions = lines.Sum(l => l.CppEmployee),
-            Cpp2Contributions = lines.Sum(l => l.Cpp2Employee),
-            EiPremiums = lines.Sum(l => l.EiEmployee),
+            CppContributions = lines.Sum(l => l.CppEmployee) + (earlier?.Cpp ?? 0m),
+            Cpp2Contributions = lines.Sum(l => l.Cpp2Employee) + (earlier?.Cpp2 ?? 0m),
+            EiPremiums = lines.Sum(l => l.EiEmployee) + (earlier?.Ei ?? 0m),
 
             // Box 22 is federal, provincial and territorial tax together, with the one exception RC4120 states: not Quebec.
-            IncomeTaxDeducted = lines.Sum(l => l.FederalTax)
-                                + (quebec ? 0m : lines.Sum(l => l.ProvincialTax)),
+            IncomeTaxDeducted = lines.Sum(l => l.FederalTax) + (earlier?.FederalTax ?? 0m)
+                                + (quebec ? 0m : lines.Sum(l => l.ProvincialTax) + (earlier?.ProvincialTax ?? 0m)),
 
             // Exempt employment reports nil earnings rather than omitting the box, so these deliberately go to zero rather than to gross. Capped at the year's ceiling.
             InsurableEarnings = eiExemptAllYear
@@ -169,14 +214,14 @@ public class T4Service
 
             // Tied to whether a premium was actually withheld rather than to the province alone.
             QpipInsurableEarnings = quebec && qpip > 0 ? ceilings.CapQpip(gross) : 0m,
-            EmployerQpip = lines.Sum(l => l.QpipEmployer),
+            EmployerQpip = lines.Sum(l => l.QpipEmployer) + earlierQpip,
 
             CppExemptAllYear = cppExemptAllYear,
             EiExemptAllYear = eiExemptAllYear,
             DentalBenefit = employee.DentalBenefit,
-            EmployerCpp = lines.Sum(l => l.CppEmployer),
-            EmployerCpp2 = lines.Sum(l => l.Cpp2Employer),
-            EmployerEi = lines.Sum(l => l.EiEmployer),
+            EmployerCpp = lines.Sum(l => l.CppEmployer) + earlierCpp,
+            EmployerCpp2 = lines.Sum(l => l.Cpp2Employer) + earlierCpp2,
+            EmployerEi = lines.Sum(l => l.EiEmployer) + earlierEi,
         };
     }
 
