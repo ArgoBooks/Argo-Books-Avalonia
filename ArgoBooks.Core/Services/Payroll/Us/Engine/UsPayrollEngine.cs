@@ -324,11 +324,12 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
             return (null, false, false);
         }
 
-        // A certificate needs the home state's figures, but a home outside the tables with no certificate, such as a territory, withholds nothing.
+        // A home the tables lack is needed only when the work state's own reciprocity list names it, which a territory's never is.
         UsStateRates? homeRates = rates.StateFor(home, payDate);
         if (homeRates == null)
         {
-            return certificate ? throw NotInEdition(home, payDate) : (null, false, false);
+            bool listed = rates.StateFor(work, payDate)?.Reciprocity.Any(s => UsTaxCodes.Normalize(s) == home) == true;
+            return certificate && listed ? throw NotInEdition(home, payDate) : (null, false, false);
         }
 
         UsHomeWithholding rule = HomeWithholding(rates, home, work, payDate, certificate);

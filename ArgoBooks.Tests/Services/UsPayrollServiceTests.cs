@@ -353,9 +353,11 @@ public class UsPayrollServiceTests
     {
         var data = new CompanyData();
         data.Employees.Add(Worker("PA", "NJ", new UsEmployee { HomeStateCertificateFiled = true }));
+        UsStateRates pa = UsEngineTestData.State("PA");
+        pa.Reciprocity = ["NJ"];
+        var service = UsTestPayroll.Service(UsTestPayroll.Rates(UsTestPayroll.Edition("2026-07", pa)));
 
-        Assert.Equal(["Nia Park (New Jersey isn't in the US payroll tables for 14 August 2026)"],
-            UsTestPayroll.Service().Unsupported(data, PayDate, null));
+        Assert.Equal(["Nia Park (New Jersey isn't in the US payroll tables for 14 August 2026)"], service.Unsupported(data, PayDate, null));
     }
 
     [Fact]

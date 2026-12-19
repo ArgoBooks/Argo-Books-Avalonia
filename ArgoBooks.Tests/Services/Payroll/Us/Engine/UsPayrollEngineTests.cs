@@ -827,8 +827,10 @@ public class UsPayrollEngineTests
     public void ANeededHomeStateMissingFromTheEditionRefusesTheRun()
     {
         Employee employee = Employee("NJ", "PA", new UsEmployee { HomeStateCertificateFiled = true });
+        UsStateRates nj = State("NJ");
+        nj.Reciprocity = ["PA"];
 
-        var error = Assert.Throws<UsPayrollNotSupportedException>(() => Engine().Calculate(Input(employee, Edition(State("NJ")), 1000m)));
+        var error = Assert.Throws<UsPayrollNotSupportedException>(() => Engine().Calculate(Input(employee, Edition(nj), 1000m)));
 
         Assert.Contains("Pennsylvania", error.Message);
     }

@@ -59,6 +59,18 @@ public class UsReciprocityTests
     }
 
     [Fact]
+    public void AHomeOutsideTheTablesNeverRefusesTheRunThroughAReciprocityClaim()
+    {
+        // Puerto Rico isn't in the tables and can list no work state, so Kentucky withholds as for any nonresident.
+        UsPayResult byWorkForm = Pay("KY", "PR", WithForm(("exemption", "reciprocal")));
+        UsPayResult byCertificate = Pay("KY", "PR", new UsEmployee { HomeStateCertificateFiled = true });
+
+        Assert.NotNull(State(byWorkForm, "KY"));
+        Assert.Equal(State(byWorkForm, "KY"), State(byCertificate, "KY"));
+        Assert.Null(byWorkForm.HomeWithholdingState);
+    }
+
+    [Fact]
     public void AMarylandLine4ClaimMakesVirginiaWithholdInstead()
     {
         // Virginia: 52,000 - 8,750 = 43,250; 720 + 5.75% x 26,250 = 2,229.375, rounded to 2,229 / 26 = 85.73.
