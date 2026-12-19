@@ -179,7 +179,15 @@ public class EarlierThisYearCanadaTests
         Assert.Equal(13000m, slip.QppPensionableSalary);
     }
 
-    // The reminder shows for an employee hired before January 1 with no run and no earlier amounts, and goes once either exists.
+    private static readonly DateTime PeriodStart = new(2026, 8, 1);
+
+    private static PayRun Paid(string id, DateTime payDate, PayRunStatus status = PayRunStatus.Approved, string? voids = null) => new()
+    {
+        Id = id, PayDate = payDate, PeriodStart = payDate.AddDays(-13), PeriodEnd = payDate, Status = status, VoidsPayRunId = voids,
+        Lines = { new PayRunLine { EmployeeId = "EMP-001", GrossPay = voids == null ? 2000m : -2000m } },
+    };
+
+    // The reminder shows for an employee with time this year before the period, no pay this year and no earlier amounts, and goes once either exists.
     [Fact]
     public void Reminder_AppearsThenDisappears()
     {
@@ -187,27 +195,61 @@ public class EarlierThisYearCanadaTests
         Employee employee = data.Employees[0];
         var payroll = new PayrollService();
 
-        Assert.True(payroll.NeedsEarlierPayReminder(data, employee, PayDate));
+        Assert.True(payroll.NeedsEarlierPayReminder(data, employee, PeriodStart, PayDate));
 
         employee.EarlierThisYear = Earlier();
-        Assert.False(payroll.NeedsEarlierPayReminder(data, employee, PayDate));
+        Assert.False(payroll.NeedsEarlierPayReminder(data, employee, PeriodStart, PayDate));
 
         employee.EarlierThisYear = null;
-        data.PayRuns.Add(new PayRun
-        {
-            Id = "PR-0001", PayDate = new DateTime(2026, 2, 6), Status = PayRunStatus.Approved,
-            Lines = { new PayRunLine { EmployeeId = "EMP-001", GrossPay = 2000m } },
-        });
-        Assert.False(payroll.NeedsEarlierPayReminder(data, employee, PayDate));
+        data.PayRuns.Add(Paid("PR-0001", new DateTime(2026, 2, 6)));
+        Assert.False(payroll.NeedsEarlierPayReminder(data, employee, PeriodStart, PayDate));
     }
 
     [Fact]
-    public void Reminder_IsSkipped_ForAnEmployeeHiredThisYear()
+    public void Reminder_Appears_ForSomeoneHiredThisYearBeforeThePeriod()
     {
         CompanyData data = Data(Person());
         data.Employees[0].StartDate = new DateTime(2026, 1, 5);
 
-        Assert.False(new PayrollService().NeedsEarlierPayReminder(data, data.Employees[0], PayDate));
+        Assert.True(new PayrollService().NeedsEarlierPayReminder(data, data.Employees[0], PeriodStart, PayDate));
+    }
+
+    [Fact]
+    public void Reminder_IsSkipped_WhenThePeriodStartsOnTheirFirstDay()
+    {
+        CompanyData data = Data(Person());
+        data.Employees[0].StartDate = PeriodStart;
+
+        Assert.False(new PayrollService().NeedsEarlierPayReminder(data, data.Employees[0], PeriodStart, PayDate));
+    }
+
+    [Theory]
+    [InlineData("2026-01-01", "2026-01-16")]
+    [InlineData("2025-12-20", "2026-01-09")]
+    public void Reminder_IsSkipped_OnTheYearsFirstPayPeriod(string periodStart, string payDate)
+    {
+        CompanyData data = Data(Person());
+
+        Assert.False(new PayrollService().NeedsEarlierPayReminder(data, data.Employees[0], DateTime.Parse(periodStart), DateTime.Parse(payDate)));
+    }
+
+    [Fact]
+    public void Reminder_Appears_WhenTheirOnlyPayThisYearWasVoided()
+    {
+        CompanyData data = Data(Person());
+        data.PayRuns.Add(Paid("PR-0001", new DateTime(2026, 2, 6), PayRunStatus.Void));
+        data.PayRuns.Add(Paid("PR-0002", new DateTime(2026, 2, 6), voids: "PR-0001"));
+
+        Assert.True(new PayrollService().NeedsEarlierPayReminder(data, data.Employees[0], PeriodStart, PayDate));
+    }
+
+    [Fact]
+    public void Reminder_IsSkipped_WithNoStartDate()
+    {
+        CompanyData data = Data(Person());
+        data.Employees[0].StartDate = null;
+
+        Assert.False(new PayrollService().NeedsEarlierPayReminder(data, data.Employees[0], PeriodStart, PayDate));
     }
 
     // Earlier amounts for last year do not stand in for this year's.
@@ -218,6 +260,6 @@ public class EarlierThisYearCanadaTests
         data.Employees[0].EarlierThisYear = Earlier();
         data.Employees[0].EarlierThisYear!.Year = 2025;
 
-        Assert.True(new PayrollService().NeedsEarlierPayReminder(data, data.Employees[0], PayDate));
+        Assert.True(new PayrollService().NeedsEarlierPayReminder(data, data.Employees[0], PeriodStart, PayDate));
     }
 }

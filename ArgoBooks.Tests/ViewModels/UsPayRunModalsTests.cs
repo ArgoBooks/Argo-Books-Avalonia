@@ -230,6 +230,19 @@ public class UsPayRunModalsTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void TheEarlierPayReminderAsksForThePayTheW2sNeed()
+    {
+        UsCompany();
+        Company.Employees[0].StartDate = new DateTime(2025, 3, 1);
+        var vm = OnStepTwo();
+
+        vm.NextCommand.Execute(null);
+
+        Assert.Equal(["Pat Lee could have been paid earlier this year. If they were, enter that pay under Earlier this year so limits and W-2s are right."],
+            vm.Warnings);
+    }
+
+    [Fact]
     public void CanadianCompanyIsNotUs()
     {
         Company.Settings.Company.Country = "Canada";

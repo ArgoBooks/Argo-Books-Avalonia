@@ -266,19 +266,22 @@ public class PayrollService(PayrollRateService? rateService = null)
         return ytd;
     }
 
-    /// <summary>
-    /// Whether the review should ask for the employee's earlier pay: they started before the pay
-    /// year, no run this year has paid them, and nothing is entered under Earlier this year.
-    /// </summary>
-    public bool NeedsEarlierPayReminder(CompanyData data, Employee employee, DateTime payDate)
+    /// <summary>Whether the review asks for earlier pay: the employee could have been paid this year before the period, yet has no pay this year and no earlier amounts.</summary>
+    public bool NeedsEarlierPayReminder(CompanyData data, Employee employee, DateTime periodStart, DateTime payDate)
     {
-        if (employee.StartDate is not { } start || start.Year >= payDate.Year)
+        if (employee.StartDate is not { } start)
+            return false;
+
+        var firstDay = start.Date > new DateTime(payDate.Year, 1, 1) ? start.Date : new DateTime(payDate.Year, 1, 1);
+        if (firstDay >= periodStart.Date)
             return false;
 
         if (employee.EarlierThisYear is { } earlier && earlier.Year == payDate.Year && earlier.GrossPay != 0m)
             return false;
 
-        return !data.PayRuns.Any(r => r.Status != PayRunStatus.Draft
+        // A voided run and its reversal paid nothing between them, so only a run that stands counts.
+        return !data.PayRuns.Any(r => r.Status == PayRunStatus.Approved
+                                      && string.IsNullOrEmpty(r.VoidsPayRunId)
                                       && r.PayDate.Year == payDate.Year
                                       && r.Lines.Any(l => l.EmployeeId == employee.Id));
     }

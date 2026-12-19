@@ -931,9 +931,13 @@ public partial class PayRunModalsViewModel : ViewModelBase
         foreach (PayRunLine line in _draft.Lines)
         {
             Employee? employee = data.Employees.FirstOrDefault(e => e.Id == line.EmployeeId);
-            if (employee != null && _payroll.NeedsEarlierPayReminder(data, employee, _draft.PayDate))
+            if (employee != null && _payroll.NeedsEarlierPayReminder(data, employee, _draft.PeriodStart, _draft.PayDate))
             {
-                Warnings.Add($"{employee.Name} started before this year. Enter their earlier pay under Earlier this year so limits and slips are right.");
+                Warnings.Add(IsUnitedStates
+                    ? "{0} could have been paid earlier this year. If they were, enter that pay under Earlier this year so limits and W-2s are right."
+                        .TranslateFormat(employee.Name)
+                    : "{0} could have been paid earlier this year. If they were, enter that pay under Earlier this year so limits and slips are right."
+                        .TranslateFormat(employee.Name));
             }
         }
     }
