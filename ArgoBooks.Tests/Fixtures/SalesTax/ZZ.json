@@ -1,0 +1,74 @@
+{
+  "formatVersion": 1,
+  "country": "ZZ",
+  "name": "Zedland",
+  "memberOf": "ZB",
+  "revision": 1,
+  "currency": "EUR",
+  "checkedOn": "2026-12-01",
+  "reviewBy": "2027-12-01",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "zz-tax",
+      "name": "Zedland Tax Office",
+      "currency": "EUR",
+      "frequencies": [ "Quarterly" ],
+      "defaultFrequency": "Quarterly",
+      "due": [
+        { "frequency": "Quarterly", "rule": "endOfMonth", "months": 1, "days": 7 }
+      ],
+      "filingMethods": [ "regular", "flat", "deemed" ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "zz-vat",
+      "name": "VAT",
+      "agencyId": "zz-tax",
+      "rates": [
+        { "from": "2020-01-01", "percent": 20 },
+        { "from": "2027-07-01", "percent": 21 }
+      ]
+    }
+  ],
+  "codes": [
+    { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "zz-vat" } ], "isDefault": true },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "reverse-charge-purchase", "name": "Reverse charge {rate}", "treatment": "ReverseCharge", "parts": [ { "partId": "zz-vat" } ], "forSales": false },
+    { "id": "reverse-charge-sale", "name": "Reverse charge", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Reverse charge" },
+    { "id": "meals", "name": "VAT {rate} (meals)", "treatment": "PartlyClaimable", "parts": [ { "partId": "zz-vat", "claimableShare": 0 } ], "purchaseKind": "meals", "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "business",
+    "exportCode": "zero",
+    "businessServicesAbroadCode": "reverse-charge-sale",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true },
+    {
+      "id": "flat",
+      "name": "Flat rate scheme",
+      "kind": "PercentOfSales",
+      "base": "taxIncluded",
+      "rates": [ { "option": "general", "name": "General", "from": "2020-01-01", "percent": 16.5 } ],
+      "firstYearReductionPoints": 1
+    },
+    {
+      "id": "deemed",
+      "name": "Deemed purchases scheme",
+      "kind": "DeemedPurchaseShare",
+      "base": "tax",
+      "rates": [ { "option": "retail", "name": "Retail", "from": "2020-01-01", "percent": 80 } ]
+    }
+  ],
+  "thresholds": [
+    { "agencyId": "zz-tax", "amount": 85000, "currency": "EUR", "basis": "previous12Months", "text": "Register once sales in the last 12 months pass EUR 85,000." }
+  ],
+  "sources": [
+    { "title": "Zedland VAT guide", "edition": "2026", "url": "https://example.invalid/zz-vat-guide", "file": "zz-vat-guide.pdf" }
+  ]
+}

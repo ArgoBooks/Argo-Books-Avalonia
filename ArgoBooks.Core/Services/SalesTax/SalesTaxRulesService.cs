@@ -1,0 +1,216 @@
+using System.Reflection;
+using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.SalesTax;
+using ArgoBooks.Core.Platform;
+
+namespace ArgoBooks.Core.Services.SalesTax;
+
+/// <summary>
+/// Supplies each checked country's sales tax rules, from the cache folder when it holds a newer revision and otherwise the copy built into the app.
+/// A country with no file is one Argo Books hasn't checked.
+/// </summary>
+public class SalesTaxRulesService
+{
+    public const string ResourcePrefix = "ArgoBooks.Core.Resources.SalesTax.";
+
+    private static readonly Lazy<SalesTaxRulesService> SharedInstance = new(() => new SalesTaxRulesService());
+
+    private readonly IReadOnlyList<SalesTaxRules> _extra;
+
+    // A download is checked on a worker thread while a screen reads rules, so every field below is changed only inside this lock.
+    private readonly object _gate = new();
+    private Dictionary<string, SalesTaxRules>? _embedded;
+    private readonly Dictionary<string, (long Length, DateTime Written, bool Passed)> _checked = new(StringComparer.OrdinalIgnoreCase);
+    private Dictionary<string, SalesTaxRules>? _all;
+
+    /// <param name="extra">Files held as if built into the app; tests pass their made-up countries here.</param>
+    public SalesTaxRulesService(IPlatformService? platformService = null, IEnumerable<SalesTaxRules>? extra = null)
+    {
+        IPlatformService platform = platformService ?? PlatformServiceFactory.GetPlatformService();
+        CacheDirectory = Path.Combine(platform.GetCachePath(), "SalesTax");
+        _extra = extra?.ToList() ?? [];
+    }
+
+    /// <summary>The instance the app shares, so a download made by one screen is seen by the others.</summary>
+    public static SalesTaxRulesService Shared => SharedInstance.Value;
+
+    public string CacheDirectory { get; }
+
+    /// <summary>The rules for a country given by name, alias or two-letter code, or null when Argo Books hasn't checked it.</summary>
+    public SalesTaxRules? For(string? country) =>
+        Find(country) is { Bloc: null } rules ? rules : null;
+
+    public bool IsChecked(string? country) => For(country) != null;
+
+    /// <summary>Every file the app holds, countries and blocs, in code order.</summary>
+    public IReadOnlyList<SalesTaxRules> All() => LoadAll().Values.OrderBy(r => r.Country, StringComparer.Ordinal).ToList();
+
+    /// <summary>A bloc's file, such as EU, or null when the app holds none.</summary>
+    public SalesTaxRules? Bloc(string id) =>
+        LoadAll().TryGetValue(id, out SalesTaxRules? rules) && rules.Bloc != null ? rules : null;
+
+    public void Invalidate()
+    {
+        lock (_gate)
+        {
+            _all = null;
+        }
+    }
+
+    /// <summary>The file held under a code, country or bloc.</summary>
+    internal SalesTaxRules? Held(string code) => LoadAll().GetValueOrDefault(code);
+
+    /// <summary>Takes up a download that was checked before it was written, so the next read doesn't check it again.</summary>
+    internal void Accepted(string path)
+    {
+        lock (_gate)
+        {
+            var file = new FileInfo(path);
+            _checked[path] = (file.Length, file.LastWriteTimeUtc, true);
+            _all = null;
+        }
+    }
+
+    private SalesTaxRules? Find(string? country)
+    {
+        if (string.IsNullOrWhiteSpace(country))
+        {
+            return null;
+        }
+
+        Dictionary<string, SalesTaxRules> all = LoadAll();
+        string trimmed = country.Trim();
+        if (all.TryGetValue(trimmed, out SalesTaxRules? byCode))
+        {
+            return byCode;
+        }
+
+        if (Countries.Find(trimmed) is { } known)
+        {
+            return all.GetValueOrDefault(known.Code);
+        }
+
+        // Puerto Rico has rules but is not in the country list, so its name is matched against the files themselves.
+        return all.Values.FirstOrDefault(r => string.Equals(r.Name, trimmed, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private Dictionary<string, SalesTaxRules> LoadAll()
+    {
+        lock (_gate)
+        {
+            if (_all != null)
+            {
+                return _all;
+            }
+
+            // The built-in copies never change while the app runs, so they are read once.
+            _embedded ??= Highest(AssemblyFiles().Concat(_extra));
+
+            var all = new Dictionary<string, SalesTaxRules>(_embedded, StringComparer.OrdinalIgnoreCase);
+            foreach ((string path, SalesTaxRules cached) in CachedFiles())
+            {
+                // A cached copy no newer than the one already held adds nothing, so it is passed over before the slow check.
+                if ((!all.TryGetValue(cached.Country, out SalesTaxRules? held) || cached.Revision > held.Revision) && Passes(path, cached))
+                {
+                    all[cached.Country] = cached;
+                }
+            }
+
+            _all = all;
+            return _all;
+        }
+    }
+
+    private static Dictionary<string, SalesTaxRules> Highest(IEnumerable<SalesTaxRules> files)
+    {
+        var highest = new Dictionary<string, SalesTaxRules>(StringComparer.OrdinalIgnoreCase);
+        foreach (SalesTaxRules rules in files)
+        {
+            if (!highest.TryGetValue(rules.Country, out SalesTaxRules? held) || rules.Revision > held.Revision)
+            {
+                highest[rules.Country] = rules;
+            }
+        }
+
+        return highest;
+    }
+
+    // A cached file was checked when it was downloaded, but an older or newer app may have written it, so it is checked once per run unless it changes.
+    private bool Passes(string path, SalesTaxRules cached)
+    {
+        try
+        {
+            var file = new FileInfo(path);
+            if (_checked.TryGetValue(path, out var seen) && seen.Length == file.Length && seen.Written == file.LastWriteTimeUtc)
+            {
+                return seen.Passed;
+            }
+
+            bool passed = SalesTaxRulesValidator.Validate(cached).Count == 0;
+            _checked[path] = (file.Length, file.LastWriteTimeUtc, passed);
+            return passed;
+        }
+        catch (Exception)
+        {
+            // A file that vanishes or can't be checked is skipped like a corrupt one, so the other countries still load.
+            return false;
+        }
+    }
+
+    private IEnumerable<(string Path, SalesTaxRules Rules)> CachedFiles()
+    {
+        string[] paths;
+        try
+        {
+            paths = Directory.Exists(CacheDirectory) ? Directory.GetFiles(CacheDirectory, "*.json.gz") : [];
+        }
+        catch
+        {
+            // An unreadable cache must not stop the built-in files from loading.
+            return [];
+        }
+
+        var files = new List<(string, SalesTaxRules)>();
+        foreach (string path in paths)
+        {
+            try
+            {
+                using FileStream stream = File.OpenRead(path);
+                if (SalesTaxRulesFile.Read(stream) is { } rules)
+                {
+                    files.Add((path, rules));
+                }
+            }
+            catch
+            {
+                // A file that can't be opened is skipped so one bad country cannot hide the others.
+            }
+        }
+
+        return files;
+    }
+
+    private static IEnumerable<SalesTaxRules> AssemblyFiles()
+    {
+        var files = new List<SalesTaxRules>();
+        try
+        {
+            Assembly assembly = typeof(SalesTaxRulesService).Assembly;
+            foreach (string name in assembly.GetManifestResourceNames()
+                         .Where(n => n.StartsWith(ResourcePrefix, StringComparison.Ordinal) && n.EndsWith(".json.gz", StringComparison.OrdinalIgnoreCase)))
+            {
+                using Stream? stream = assembly.GetManifestResourceStream(name);
+                if (stream != null && SalesTaxRulesFile.Read(stream) is { } rules)
+                {
+                    files.Add(rules);
+                }
+            }
+        }
+        catch
+        {
+            // The files read before a failure are still used.
+        }
+
+        return files;
+    }
+}

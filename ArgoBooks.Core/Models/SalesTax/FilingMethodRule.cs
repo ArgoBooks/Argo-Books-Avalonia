@@ -1,0 +1,82 @@
+using System.Text.Json.Serialization;
+
+namespace ArgoBooks.Core.Models.SalesTax;
+
+/// <summary>How a method works out the tax owed.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum FilingMethodKind
+{
+    Regular,
+    PercentOfSales,
+    DeemedPurchaseShare
+}
+
+/// <summary>A way of working out a return, such as the regular method or a simplified scheme.</summary>
+public class FilingMethodRule
+{
+    public const string TaxIncluded = "taxIncluded";
+    public const string TaxExcluded = "taxExcluded";
+    public const string Tax = "tax";
+
+    [JsonPropertyName("id")]
+    public string Id { get; set; } = string.Empty;
+
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
+
+    [JsonPropertyName("kind")]
+    public FilingMethodKind Kind { get; set; }
+
+    [JsonPropertyName("isDefault")]
+    public bool IsDefault { get; set; }
+
+    /// <summary>True when the business may count tax when it is paid rather than when it is invoiced.</summary>
+    [JsonPropertyName("cashBasisAllowed")]
+    public bool CashBasisAllowed { get; set; }
+
+    /// <summary>What a scheme rate applies to: one of taxIncluded, taxExcluded or tax.</summary>
+    [JsonPropertyName("base")]
+    public string Base { get; set; } = string.Empty;
+
+    [JsonPropertyName("rates")]
+    public List<SchemeRateRule> Rates { get; set; } = [];
+
+    /// <summary>Percentage points taken off the scheme rate in the business's first year on it.</summary>
+    [JsonPropertyName("firstYearReductionPoints")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? FirstYearReductionPoints { get; set; }
+
+    /// <summary>A percentage of eligible sales credited against the scheme amount, up to the credit limit a tax year.</summary>
+    [JsonPropertyName("creditPercent")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? CreditPercent { get; set; }
+
+    [JsonPropertyName("creditLimit")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? CreditLimit { get; set; }
+
+    /// <summary>True when tax paid on capital purchases is still claimed on top of the scheme.</summary>
+    [JsonPropertyName("claimsCapitalPurchases")]
+    public bool ClaimsCapitalPurchases { get; set; }
+}
+
+/// <summary>A scheme's rate for one kind of business, from a start date.</summary>
+public class SchemeRateRule
+{
+    [JsonPropertyName("option")]
+    public string Option { get; set; } = string.Empty;
+
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
+
+    [JsonPropertyName("region")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Region { get; set; }
+
+    [JsonPropertyName("from")]
+    public DateTime From { get; set; }
+
+    /// <summary>A percentage: 16.5 means 16.5%.</summary>
+    [JsonPropertyName("percent")]
+    public decimal Percent { get; set; }
+}

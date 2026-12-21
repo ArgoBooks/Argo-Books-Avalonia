@@ -1,0 +1,115 @@
+using System.Text.Json.Serialization;
+using ArgoBooks.Core.Enums;
+
+namespace ArgoBooks.Core.Models.SalesTax;
+
+/// <summary>A government body a business files sales tax returns with.</summary>
+public class TaxAgencyRule
+{
+    /// <summary>Lowercase with the country first, such as ca-cra.</summary>
+    [JsonPropertyName("id")]
+    public string Id { get; set; } = string.Empty;
+
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>The province or state the agency serves, or null for a national agency.</summary>
+    [JsonPropertyName("region")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Region { get; set; }
+
+    [JsonPropertyName("currency")]
+    public string Currency { get; set; } = string.Empty;
+
+    [JsonPropertyName("frequencies")]
+    public List<SalesTaxFrequency> Frequencies { get; set; } = [];
+
+    [JsonPropertyName("defaultFrequency")]
+    public SalesTaxFrequency DefaultFrequency { get; set; }
+
+    [JsonPropertyName("defaultYearStartMonth")]
+    public int DefaultYearStartMonth { get; set; } = 1;
+
+    [JsonPropertyName("due")]
+    public List<DueRule> Due { get; set; } = [];
+
+    /// <summary>The ids of the filing methods a business registered with this agency may use.</summary>
+    [JsonPropertyName("filingMethods")]
+    public List<string> FilingMethods { get; set; } = [];
+
+    /// <summary>True when a business may register with the agency but is never required to.</summary>
+    [JsonPropertyName("optional")]
+    public bool Optional { get; set; }
+}
+
+/// <summary>When a return for a period of one frequency is due.</summary>
+public class DueRule
+{
+    public const string EndOfMonth = "endOfMonth";
+    public const string DayOfMonth = "dayOfMonth";
+    public const string DaysAfterEnd = "daysAfterEnd";
+
+    [JsonPropertyName("frequency")]
+    public SalesTaxFrequency Frequency { get; set; }
+
+    /// <summary>One of endOfMonth, dayOfMonth or daysAfterEnd.</summary>
+    [JsonPropertyName("rule")]
+    public string Rule { get; set; } = string.Empty;
+
+    /// <summary>How many months after the period's last month the due month is.</summary>
+    [JsonPropertyName("months")]
+    public int Months { get; set; }
+
+    [JsonPropertyName("day")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Day { get; set; }
+
+    [JsonPropertyName("days")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Days { get; set; }
+
+    [JsonPropertyName("exceptions")]
+    public List<DueException> Exceptions { get; set; } = [];
+}
+
+/// <summary>A different due month and day for periods ending in one month of the year.</summary>
+public class DueException
+{
+    [JsonPropertyName("periodEndMonth")]
+    public int PeriodEndMonth { get; set; }
+
+    [JsonPropertyName("months")]
+    public int Months { get; set; }
+
+    [JsonPropertyName("day")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Day { get; set; }
+}
+
+/// <summary>The sales above which a business must register.</summary>
+public class ThresholdRule
+{
+    public const string CalendarYear = "calendarYear";
+    public const string Previous12Months = "previous12Months";
+
+    [JsonPropertyName("agencyId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? AgencyId { get; set; }
+
+    [JsonPropertyName("region")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Region { get; set; }
+
+    [JsonPropertyName("amount")]
+    public decimal Amount { get; set; }
+
+    [JsonPropertyName("currency")]
+    public string Currency { get; set; } = string.Empty;
+
+    /// <summary>One of calendarYear or previous12Months.</summary>
+    [JsonPropertyName("basis")]
+    public string Basis { get; set; } = string.Empty;
+
+    [JsonPropertyName("text")]
+    public string Text { get; set; } = string.Empty;
+}

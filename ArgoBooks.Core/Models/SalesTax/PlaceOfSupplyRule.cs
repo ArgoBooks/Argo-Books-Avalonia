@@ -1,0 +1,63 @@
+using System.Text.Json.Serialization;
+
+namespace ArgoBooks.Core.Models.SalesTax;
+
+/// <summary>Whose tax a sale owes: the place the goods or services are supplied, and the codes for sales and purchases that cross the border.</summary>
+public class PlaceOfSupplyRule
+{
+    public const string Customer = "customer";
+    public const string Business = "business";
+
+    /// <summary>One of customer or business.</summary>
+    [JsonPropertyName("goods")]
+    public string Goods { get; set; } = string.Empty;
+
+    /// <summary>One of customer or business.</summary>
+    [JsonPropertyName("services")]
+    public string Services { get; set; } = string.Empty;
+
+    [JsonPropertyName("exportCode")]
+    public string ExportCode { get; set; } = string.Empty;
+
+    [JsonPropertyName("businessServicesAbroadCode")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? BusinessServicesAbroadCode { get; set; }
+
+    [JsonPropertyName("importedServicesCode")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ImportedServicesCode { get; set; }
+
+    [JsonPropertyName("exceptions")]
+    public List<PlaceException> Exceptions { get; set; } = [];
+}
+
+/// <summary>A product kind supplied somewhere other than the general rule says, such as land where it lies.</summary>
+public class PlaceException
+{
+    [JsonPropertyName("productKind")]
+    public string ProductKind { get; set; } = string.Empty;
+
+    [JsonPropertyName("place")]
+    public string Place { get; set; } = string.Empty;
+}
+
+/// <summary>Whether a seller based in another country owes this country's tax.</summary>
+public class ForeignSellerRule
+{
+    public const string Owed = "owed";
+    public const string NotOwed = "notOwed";
+    public const string DigitalOnly = "digitalOnly";
+    public const string ReverseCharge = "reverseCharge";
+
+    /// <summary>One of owed or notOwed.</summary>
+    [JsonPropertyName("goodsToConsumers")]
+    public string GoodsToConsumers { get; set; } = string.Empty;
+
+    /// <summary>One of owed, notOwed or digitalOnly.</summary>
+    [JsonPropertyName("servicesToConsumers")]
+    public string ServicesToConsumers { get; set; } = string.Empty;
+
+    /// <summary>One of owed, notOwed or reverseCharge.</summary>
+    [JsonPropertyName("servicesToBusinesses")]
+    public string ServicesToBusinesses { get; set; } = string.Empty;
+}

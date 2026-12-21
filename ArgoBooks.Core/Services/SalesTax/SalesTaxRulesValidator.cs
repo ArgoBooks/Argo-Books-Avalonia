@@ -1,0 +1,290 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.SalesTax;
+
+namespace ArgoBooks.Core.Services.SalesTax;
+
+/// <summary>Checks a rules file is sound before the app uses it. An empty list means it is.</summary>
+public static partial class SalesTaxRulesValidator
+{
+    // EU is the One Stop Shop bloc, Puerto Rico has its own rules outside the country list, and the Z codes are the tests' made-up countries.
+    private static readonly HashSet<string> CodesOutsideTheCountryList = ["EU", "PR", "ZZ", "ZY", "ZB"];
+
+    private static readonly HashSet<string> DueRules = [DueRule.EndOfMonth, DueRule.DayOfMonth, DueRule.DaysAfterEnd];
+
+    private static readonly TaxTreatment[] UntaxedTreatments = [TaxTreatment.ZeroRated, TaxTreatment.Exempt, TaxTreatment.OutOfScope];
+
+    [GeneratedRegex("^[A-Z]{2}$")]
+    private static partial Regex CountryPattern();
+
+    [GeneratedRegex("^[A-Z]{3}$")]
+    private static partial Regex CurrencyPattern();
+
+    public static List<string> Validate(SalesTaxRules? rules)
+    {
+        var problems = new List<string>();
+        if (rules == null)
+        {
+            problems.Add("There is no rules file.");
+            return problems;
+        }
+
+        try
+        {
+            Check(rules, problems);
+        }
+        catch (NullReferenceException)
+        {
+            // A server file can null any section; whatever the checks did not name is still a refusal.
+            problems.Add($"{rules.Country} has an empty section where rules are required.");
+        }
+        catch (Exception ex)
+        {
+            problems.Add($"{rules.Country} could not be checked: {ex.Message}");
+        }
+
+        return problems;
+    }
+
+    private static void Check(SalesTaxRules rules, List<string> problems)
+    {
+        // A newer layout may hold rules this app would read wrongly, so only layouts it was written for are accepted.
+        if (rules.FormatVersion < 1 || rules.FormatVersion > SalesTaxRules.CurrentFormatVersion)
+        {
+            problems.Add($"The file is in format version {rules.FormatVersion}, but this app reads versions 1 to {SalesTaxRules.CurrentFormatVersion}.");
+        }
+
+        if (!CountryPattern().IsMatch(rules.Country ?? string.Empty)
+            || !(CodesOutsideTheCountryList.Contains(rules.Country!) || Countries.All.Any(c => c.Code == rules.Country)))
+        {
+            problems.Add($"Country '{rules.Country}' is not a known two-letter country code.");
+        }
+
+        if (!CurrencyPattern().IsMatch(rules.Currency ?? string.Empty))
+        {
+            problems.Add($"Currency '{rules.Currency}' is not a three-letter currency code.");
+        }
+
+        if (rules.ReviewBy <= rules.CheckedOn)
+        {
+            problems.Add($"Review date {Day(rules.ReviewBy)} is not after the checked date {Day(rules.CheckedOn)}.");
+        }
+
+        if (rules.Sources.Count == 0)
+        {
+            problems.Add($"{rules.Country} lists no sources.");
+        }
+
+        if (rules.Bloc != null)
+        {
+            CheckDue($"The {rules.Country} One Stop Shop", rules.Bloc.OssFrequencies, rules.Bloc.OssDue, problems);
+            return;
+        }
+
+        CheckAgencies(rules, problems);
+        CheckParts(rules, problems);
+        CheckCodes(rules, problems);
+        CheckPlaceOfSupply(rules, problems);
+        CheckFilingMethods(rules, problems);
+
+        foreach (ThresholdRule threshold in rules.Thresholds)
+        {
+            if (threshold.AgencyId != null && rules.Agency(threshold.AgencyId) == null)
+            {
+                problems.Add($"A threshold names agency '{threshold.AgencyId}', which the file does not have.");
+            }
+        }
+    }
+
+    private static void CheckAgencies(SalesTaxRules rules, List<string> problems)
+    {
+        string prefix = (rules.Country ?? string.Empty).ToLowerInvariant() + "-";
+        var seen = new HashSet<string>();
+        foreach (TaxAgencyRule agency in rules.Agencies)
+        {
+            if (!seen.Add(agency.Id))
+            {
+                problems.Add($"Agency id '{agency.Id}' is used more than once.");
+            }
+
+            if (!agency.Id.StartsWith(prefix, StringComparison.Ordinal))
+            {
+                problems.Add($"Agency id '{agency.Id}' does not start with '{prefix}'.");
+            }
+
+            CheckDue($"Agency '{agency.Id}'", agency.Frequencies, agency.Due, problems);
+
+            foreach (string method in agency.FilingMethods)
+            {
+                if (rules.FilingMethods.All(m => m.Id != method))
+                {
+                    problems.Add($"Agency '{agency.Id}' lists filing method '{method}', which the file does not have.");
+                }
+            }
+        }
+    }
+
+    private static void CheckDue(string owner, List<SalesTaxFrequency> frequencies, List<DueRule> due, List<string> problems)
+    {
+        foreach (SalesTaxFrequency frequency in frequencies)
+        {
+            if (due.All(d => d.Frequency != frequency))
+            {
+                problems.Add($"{owner} has no due rule for {frequency} returns.");
+            }
+        }
+
+        foreach (DueRule rule in due)
+        {
+            if (!DueRules.Contains(rule.Rule ?? string.Empty))
+            {
+                problems.Add($"{owner} has due rule '{rule.Rule}', which is not endOfMonth, dayOfMonth or daysAfterEnd.");
+            }
+            else if (rule.Rule == DueRule.DayOfMonth && rule.Day == null)
+            {
+                problems.Add($"{owner} has a dayOfMonth rule for {rule.Frequency} returns with no day.");
+            }
+            else if (rule.Rule == DueRule.DayOfMonth && rule.Day is not (>= 1 and <= 31))
+            {
+                problems.Add($"{owner} has a dayOfMonth rule for {rule.Frequency} returns on day {rule.Day}, which is not 1 to 31.");
+            }
+        }
+    }
+
+    private static void CheckParts(SalesTaxRules rules, List<string> problems)
+    {
+        foreach (TaxPartRule part in rules.Parts)
+        {
+            if (rules.Agency(part.AgencyId) == null)
+            {
+                problems.Add($"Part '{part.Id}' is owed to agency '{part.AgencyId}', which the file does not have.");
+            }
+
+            foreach ((string region, string agencyId) in part.AgencyForHomeRegion ?? [])
+            {
+                if (rules.Agency(agencyId) == null)
+                {
+                    problems.Add($"Part '{part.Id}' is owed to agency '{agencyId}' for region {region}, which the file does not have.");
+                }
+            }
+
+            if (part.Rates.Count == 0)
+            {
+                problems.Add($"Part '{part.Id}' has no rates.");
+            }
+
+            for (int i = 0; i < part.Rates.Count; i++)
+            {
+                DatedRate rate = part.Rates[i];
+                if (i > 0 && rate.From <= part.Rates[i - 1].From)
+                {
+                    problems.Add($"Part '{part.Id}' has a rate from {Day(rate.From)} listed after one from {Day(part.Rates[i - 1].From)}.");
+                }
+
+                if (rate.Percent is < 0 or > 100)
+                {
+                    problems.Add($"Part '{part.Id}' has rate {Number(rate.Percent)}%, which is not 0 to 100.");
+                }
+            }
+
+            CheckShare($"Part '{part.Id}'", part.ClaimableShare, problems);
+        }
+    }
+
+    private static void CheckCodes(SalesTaxRules rules, List<string> problems)
+    {
+        var seen = new HashSet<string>();
+        foreach (TaxCodeRule code in rules.Codes)
+        {
+            if (!seen.Add(code.Id))
+            {
+                problems.Add($"Code id '{code.Id}' is used more than once.");
+            }
+
+            foreach (CodePartRule codePart in code.Parts)
+            {
+                TaxPartRule? part = rules.Part(codePart.PartId);
+                if (part == null)
+                {
+                    problems.Add($"Code '{code.Id}' has part '{codePart.PartId}', which the file does not have.");
+                }
+                else if (UntaxedTreatments.Contains(code.Treatment) && part.Rates.Any(r => r.Percent > 0))
+                {
+                    problems.Add($"Code '{code.Id}' is {code.Treatment} but its part '{part.Id}' has a rate above 0.");
+                }
+
+                if (codePart.ClaimableShare is { } share)
+                {
+                    CheckShare($"Code '{code.Id}' part '{codePart.PartId}'", share, problems);
+                }
+            }
+
+            if (code.ProductKind != null && !SalesTaxKinds.ProductKinds.Contains(code.ProductKind))
+            {
+                problems.Add($"Code '{code.Id}' has product kind '{code.ProductKind}', which is not one of the product kinds.");
+            }
+
+            if (code.PurchaseKind != null && !SalesTaxKinds.PurchaseKinds.Contains(code.PurchaseKind))
+            {
+                problems.Add($"Code '{code.Id}' has purchase kind '{code.PurchaseKind}', which is not one of the purchase kinds.");
+            }
+        }
+
+        TaxCodeRule? none = rules.Code("none");
+        if (none == null)
+        {
+            problems.Add($"{rules.Country} has no code 'none'.");
+        }
+        else if (none.Treatment != TaxTreatment.OutOfScope || none.Parts.Count > 0)
+        {
+            problems.Add("Code 'none' must be OutOfScope with no parts.");
+        }
+
+        foreach (IGrouping<string?, TaxCodeRule> region in rules.Codes.Where(c => c.IsDefault && c.ForSales).GroupBy(c => c.Region))
+        {
+            if (region.Count() > 1)
+            {
+                problems.Add($"Region {region.Key ?? "(whole country)"} has more than one default sales code: {string.Join(", ", region.Select(c => $"'{c.Id}'"))}.");
+            }
+        }
+    }
+
+    private static void CheckPlaceOfSupply(SalesTaxRules rules, List<string> problems)
+    {
+        PlaceOfSupplyRule place = rules.PlaceOfSupply;
+        foreach (string? id in new[] { place.ExportCode, place.BusinessServicesAbroadCode, place.ImportedServicesCode })
+        {
+            if (id != null && rules.Code(id) == null)
+            {
+                problems.Add($"Place of supply names code '{id}', which the file does not have.");
+            }
+        }
+    }
+
+    private static void CheckFilingMethods(SalesTaxRules rules, List<string> problems)
+    {
+        var defaults = rules.FilingMethods.Where(m => m.IsDefault).ToList();
+        if (defaults.Count == 0)
+        {
+            problems.Add($"{rules.Country} has no default filing method.");
+        }
+        else if (defaults.Count > 1)
+        {
+            problems.Add($"More than one filing method is the default: {string.Join(", ", defaults.Select(m => $"'{m.Id}'"))}.");
+        }
+    }
+
+    private static void CheckShare(string owner, decimal share, List<string> problems)
+    {
+        if (share is < 0 or > 1)
+        {
+            problems.Add($"{owner} has claimable share {Number(share)}, which is not 0 to 1.");
+        }
+    }
+
+    private static string Day(DateTime date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    private static string Number(decimal value) => value.ToString(CultureInfo.InvariantCulture);
+}

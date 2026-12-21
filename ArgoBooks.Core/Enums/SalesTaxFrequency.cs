@@ -8,5 +8,8 @@ public enum SalesTaxFrequency
 {
     Monthly,
     Quarterly,
-    Yearly
+    Yearly,
+    TwoMonthly,
+    FourMonthly,
+    HalfYearly
 }

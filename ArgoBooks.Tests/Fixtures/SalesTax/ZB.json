@@ -1,0 +1,21 @@
+{
+  "formatVersion": 1,
+  "country": "ZB",
+  "name": "Zed Bloc",
+  "revision": 1,
+  "currency": "EUR",
+  "checkedOn": "2026-12-01",
+  "reviewBy": "2027-12-01",
+  "bloc": {
+    "ossAgencyName": "Zed Bloc One Stop Shop",
+    "ossFrequencies": [ "Quarterly" ],
+    "ossDue": [
+      { "frequency": "Quarterly", "rule": "endOfMonth", "months": 1 }
+    ],
+    "distanceSalesThreshold": 10000,
+    "thresholdCurrency": "EUR"
+  },
+  "sources": [
+    { "title": "Zed Bloc One Stop Shop guide", "edition": "2026", "url": "https://example.invalid/zb-oss-guide", "file": "zb-oss-guide.pdf" }
+  ]
+}
