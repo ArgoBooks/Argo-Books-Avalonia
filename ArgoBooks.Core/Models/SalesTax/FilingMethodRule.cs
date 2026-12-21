@@ -79,4 +79,14 @@ public class SchemeRateRule
     /// <summary>A percentage: 16.5 means 16.5%.</summary>
     [JsonPropertyName("percent")]
     public decimal Percent { get; set; }
+
+    /// <summary>The one part this rate is for, when a registration owes parts with their own scheme rates, such as GST and QST in Quebec.</summary>
+    [JsonPropertyName("partId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PartId { get; set; }
+
+    /// <summary>This part's own credit limit, used instead of the method's.</summary>
+    [JsonPropertyName("creditLimit")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? CreditLimit { get; set; }
 }

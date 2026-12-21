@@ -329,6 +329,16 @@ public static partial class SalesTaxRulesValidator
             {
                 problems.Add($"Filing method '{method.Id}' option '{rate.Option}' has rate {Number(rate.Percent)}%, which is not 0 to 100.");
             }
+
+            foreach (SchemeRateRule rate in method.Rates.Where(r => r.PartId != null && rules.Part(r.PartId) == null))
+            {
+                problems.Add($"Filing method '{method.Id}' option '{rate.Option}' names part '{rate.PartId}', which the file does not have.");
+            }
+
+            foreach (SchemeRateRule rate in method.Rates.Where(r => r.CreditLimit < 0))
+            {
+                problems.Add($"Filing method '{method.Id}' option '{rate.Option}' has credit limit {Number(rate.CreditLimit!.Value)}, which is below 0.");
+            }
         }
     }
 

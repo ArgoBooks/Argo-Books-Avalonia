@@ -1,11 +1,15 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Services.SalesTax;
+using ArgoBooks.Tests.Services.Payroll.Us.Rates;
 
 namespace ArgoBooks.Tests.Services.SalesTax;
 
 internal static class SalesTaxTestRules
 {
+    private static readonly ConcurrentDictionary<string, SalesTaxRules> Loaded = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>A fresh copy of a made-up rules file from Fixtures/SalesTax, so a test can change it freely.</summary>
     public static SalesTaxRules Fixture(string cc)
     {
@@ -14,5 +18,32 @@ internal static class SalesTaxTestRules
                ?? throw new InvalidOperationException($"Fixture {cc} is empty.");
     }
 
+    /// <summary>A country's real rules, assembled from its folder in the repo; shared between tests, so never change it.</summary>
+    public static SalesTaxRules Load(string cc) => Loaded.GetOrAdd(cc, code =>
+    {
+        string folder = Path.Combine(RepoRoot(), "tools", "ArgoBooks.SalesTaxRules", "Countries", code.ToUpperInvariant());
+        return SalesTaxRulesAssembler.Assemble(folder)
+               ?? throw new InvalidOperationException($"The rules for {code} are not ready.");
+    });
+
+    /// <summary>A rules service holding the named countries' real rules and the three made-up fixtures, with an empty cache.</summary>
+    public static SalesTaxRulesService Service(params string[] ccs)
+    {
+        string cache = Path.Combine(Path.GetTempPath(), "argo-sales-tax-" + Guid.NewGuid().ToString("N"));
+        IEnumerable<SalesTaxRules> extra = ccs.Select(Load).Concat(new[] { "ZZ", "ZY", "ZB" }.Select(Fixture));
+        return new SalesTaxRulesService(new UsCachePlatformService(cache), extra);
+    }
+
     public static byte[] Bytes(SalesTaxRules rules) => SalesTaxRulesFile.Write(rules);
+
+    private static string RepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "ArgoBooks.sln")))
+        {
+            dir = dir.Parent;
+        }
+
+        return dir?.FullName ?? throw new DirectoryNotFoundException("The tests are not running inside the Argo Books repository.");
+    }
 }

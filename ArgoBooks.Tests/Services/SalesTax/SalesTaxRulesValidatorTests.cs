@@ -80,6 +80,8 @@ public class SalesTaxRulesValidatorTests
         { "EU without a bloc section", r => r.Country = "EU", "EU's file has no bloc section" },
         { "scheme without rates", r => r.FilingMethods.Single(m => m.Id == "flat").Rates.Clear(), "'flat'" },
         { "scheme percent above 100", r => r.FilingMethods.Single(m => m.Id == "deemed").Rates[0].Percent = 120, "120" },
+        { "scheme rate part missing", r => r.FilingMethods.Single(m => m.Id == "flat").Rates[0].PartId = "zz-gone", "zz-gone" },
+        { "scheme rate credit limit below 0", r => r.FilingMethods.Single(m => m.Id == "flat").Rates[0].CreditLimit = -5, "-5" },
         { "goods place unknown", r => r.PlaceOfSupply.Goods = "seller", "seller" },
         { "services place unknown", r => r.PlaceOfSupply.Services = "nowhere", "nowhere" },
         { "scheme base unknown", r => r.FilingMethods.Single(m => m.Id == "flat").Base = "gross", "gross" },
