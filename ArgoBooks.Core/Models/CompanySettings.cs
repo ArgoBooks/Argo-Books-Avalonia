@@ -189,6 +189,9 @@ public sealed record OpeningBalance
 
 public class CompanyInfo
 {
+    /// <summary>The business type a sole owner picks, which some due dates depend on.</summary>
+    public const string SoleProprietorship = "Sole Proprietorship";
+
     [JsonPropertyName("name")]
     public string Name { get; set; } = string.Empty;
     [JsonPropertyName("businessType")]

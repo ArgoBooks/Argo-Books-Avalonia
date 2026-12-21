@@ -185,6 +185,11 @@ public static partial class SalesTaxRulesValidator
                 {
                     problems.Add($"{owner} has a due exception on day {day}, which is not 1 to 31.");
                 }
+
+                if (exception.BusinessTypes?.Any(string.IsNullOrWhiteSpace) == true)
+                {
+                    problems.Add($"{owner} has a due exception for period end month {exception.PeriodEndMonth} with an empty business type.");
+                }
             }
         }
     }
@@ -338,6 +343,11 @@ public static partial class SalesTaxRulesValidator
             foreach (SchemeRateRule rate in method.Rates.Where(r => r.CreditLimit < 0))
             {
                 problems.Add($"Filing method '{method.Id}' option '{rate.Option}' has credit limit {Number(rate.CreditLimit!.Value)}, which is below 0.");
+            }
+
+            foreach (SchemeRateRule rate in method.Rates.Where(r => r.UncappedCreditPercent is < 0 or > 100))
+            {
+                problems.Add($"Filing method '{method.Id}' option '{rate.Option}' has uncapped credit {Number(rate.UncappedCreditPercent!.Value)}%, which is not 0 to 100.");
             }
         }
     }

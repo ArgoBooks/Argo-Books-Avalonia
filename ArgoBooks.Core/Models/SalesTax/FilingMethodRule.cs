@@ -89,4 +89,9 @@ public class SchemeRateRule
     [JsonPropertyName("creditLimit")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public decimal? CreditLimit { get; set; }
+
+    /// <summary>A percentage of the base deducted with no limit on top of the method's credit, such as the 2.8% an Ontario goods business deducts on sales with GST only.</summary>
+    [JsonPropertyName("uncappedCreditPercent")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? UncappedCreditPercent { get; set; }
 }

@@ -84,6 +84,11 @@ public class DueException
     [JsonPropertyName("day")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Day { get; set; }
+
+    /// <summary>The company business types the exception is for, such as CompanyInfo.SoleProprietorship; null means every business.</summary>
+    [JsonPropertyName("businessTypes")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? BusinessTypes { get; set; }
 }
 
 /// <summary>The sales above which a business must register.</summary>

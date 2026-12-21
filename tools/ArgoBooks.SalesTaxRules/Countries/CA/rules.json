@@ -5,7 +5,7 @@
   "revision": 1,
   "currency": "CAD",
   "checkedOn": "2026-12-21",
-  "reviewBy": "2027-12-21",
+  "reviewBy": "2027-04-01",
   "pricesIncludeTax": false,
   "agencies": [
     {
@@ -17,7 +17,7 @@
       "due": [
         { "frequency": "Monthly", "rule": "endOfMonth", "months": 1 },
         { "frequency": "Quarterly", "rule": "endOfMonth", "months": 1 },
-        { "frequency": "Yearly", "rule": "endOfMonth", "months": 3 }
+        { "frequency": "Yearly", "rule": "endOfMonth", "months": 3, "exceptions": [ { "periodEndMonth": 12, "months": 4, "businessTypes": [ "Sole Proprietorship" ] } ] }
       ],
       "filingMethods": [ "regular", "quick" ]
     },
@@ -31,7 +31,7 @@
       "due": [
         { "frequency": "Monthly", "rule": "endOfMonth", "months": 1 },
         { "frequency": "Quarterly", "rule": "endOfMonth", "months": 1 },
-        { "frequency": "Yearly", "rule": "endOfMonth", "months": 3 }
+        { "frequency": "Yearly", "rule": "endOfMonth", "months": 3, "exceptions": [ { "periodEndMonth": 12, "months": 4, "businessTypes": [ "Sole Proprietorship" ] } ] }
       ],
       "filingMethods": [ "regular", "quick" ]
     },
@@ -98,9 +98,7 @@
     { "id": "meals-hst-on", "name": "HST {rate} (ON, meals, 50% claimable)", "treatment": "PartlyClaimable", "region": "ON", "parts": [ { "partId": "ca-hst-on", "claimableShare": 0.5 } ], "purchaseKind": "meals", "forSales": false },
     { "id": "entertainment-hst-on", "name": "HST {rate} (ON, entertainment, 50% claimable)", "treatment": "PartlyClaimable", "region": "ON", "parts": [ { "partId": "ca-hst-on", "claimableShare": 0.5 } ], "purchaseKind": "entertainment", "forSales": false },
     { "id": "meals-gst-qst", "name": "GST {rate:ca-gst} + QST {rate:ca-qst} (meals, 50% claimable)", "treatment": "PartlyClaimable", "region": "QC", "parts": [ { "partId": "ca-gst", "claimableShare": 0.5 }, { "partId": "ca-qst", "claimableShare": 0.5 } ], "purchaseKind": "meals", "forSales": false },
-    { "id": "entertainment-gst-qst", "name": "GST {rate:ca-gst} + QST {rate:ca-qst} (entertainment, 50% claimable)", "treatment": "PartlyClaimable", "region": "QC", "parts": [ { "partId": "ca-gst", "claimableShare": 0.5 }, { "partId": "ca-qst", "claimableShare": 0.5 } ], "purchaseKind": "entertainment", "forSales": false },
-    { "id": "meals-gst-bc", "name": "GST {rate} (BC, meals, 50% claimable)", "treatment": "PartlyClaimable", "region": "BC", "parts": [ { "partId": "ca-gst", "claimableShare": 0.5 } ], "purchaseKind": "meals", "forSales": false },
-    { "id": "entertainment-gst-bc", "name": "GST {rate} (BC, entertainment, 50% claimable)", "treatment": "PartlyClaimable", "region": "BC", "parts": [ { "partId": "ca-gst", "claimableShare": 0.5 } ], "purchaseKind": "entertainment", "forSales": false }
+    { "id": "entertainment-gst-qst", "name": "GST {rate:ca-gst} + QST {rate:ca-qst} (entertainment, 50% claimable)", "treatment": "PartlyClaimable", "region": "QC", "parts": [ { "partId": "ca-gst", "claimableShare": 0.5 }, { "partId": "ca-qst", "claimableShare": 0.5 } ], "purchaseKind": "entertainment", "forSales": false }
   ],
   "placeOfSupply": {
     "goods": "customer",
@@ -115,25 +113,43 @@
       "kind": "PercentOfSales",
       "base": "taxIncluded",
       "rates": [
-        { "option": "goods", "name": "Goods for resale (Ontario)", "region": "ON", "from": "2010-07-01", "percent": 4.4 },
-        { "option": "services", "name": "Services (Ontario)", "region": "ON", "from": "2010-07-01", "percent": 8.8 },
-        { "option": "goods", "name": "Goods for resale (Alberta)", "region": "AB", "from": "2008-01-01", "percent": 1.8 },
-        { "option": "services", "name": "Services (Alberta)", "region": "AB", "from": "2008-01-01", "percent": 3.6 },
-        { "option": "goods", "name": "Goods for resale (British Columbia)", "region": "BC", "from": "2013-04-01", "percent": 1.8 },
-        { "option": "services", "name": "Services (British Columbia)", "region": "BC", "from": "2013-04-01", "percent": 3.6 },
-        { "option": "goods", "name": "Goods for resale (Manitoba)", "region": "MB", "from": "2008-01-01", "percent": 1.8 },
-        { "option": "services", "name": "Services (Manitoba)", "region": "MB", "from": "2008-01-01", "percent": 3.6 },
-        { "option": "goods", "name": "Goods for resale (Northwest Territories)", "region": "NT", "from": "2008-01-01", "percent": 1.8 },
-        { "option": "services", "name": "Services (Northwest Territories)", "region": "NT", "from": "2008-01-01", "percent": 3.6 },
-        { "option": "goods", "name": "Goods for resale (Nunavut)", "region": "NU", "from": "2008-01-01", "percent": 1.8 },
-        { "option": "services", "name": "Services (Nunavut)", "region": "NU", "from": "2008-01-01", "percent": 3.6 },
-        { "option": "goods", "name": "Goods for resale (Saskatchewan)", "region": "SK", "from": "2008-01-01", "percent": 1.8 },
-        { "option": "services", "name": "Services (Saskatchewan)", "region": "SK", "from": "2008-01-01", "percent": 3.6 },
-        { "option": "goods", "name": "Goods for resale (Yukon)", "region": "YT", "from": "2008-01-01", "percent": 1.8 },
-        { "option": "services", "name": "Services (Yukon)", "region": "YT", "from": "2008-01-01", "percent": 3.6 },
-        { "option": "goods", "name": "Goods for resale (Quebec), GST", "region": "QC", "partId": "ca-gst", "from": "2025-01-01", "percent": 1.8 },
+        { "option": "goods", "name": "Goods for resale (Ontario), sales with GST only", "region": "ON", "partId": "ca-gst", "from": "2010-07-01", "percent": 0, "uncappedCreditPercent": 2.8 },
+        { "option": "goods", "name": "Goods for resale (Ontario), sales with Ontario HST", "region": "ON", "partId": "ca-hst-on", "from": "2010-07-01", "percent": 4.4 },
+        { "option": "services", "name": "Services (Ontario), sales with GST only", "region": "ON", "partId": "ca-gst", "from": "2010-07-01", "percent": 1.8 },
+        { "option": "services", "name": "Services (Ontario), sales with Ontario HST", "region": "ON", "partId": "ca-hst-on", "from": "2010-07-01", "percent": 8.8 },
+        { "option": "goods", "name": "Goods for resale (Alberta), sales with GST only", "region": "AB", "partId": "ca-gst", "from": "2008-01-01", "percent": 1.8 },
+        { "option": "goods", "name": "Goods for resale (Alberta), sales with Ontario HST", "region": "AB", "partId": "ca-hst-on", "from": "2008-01-01", "percent": 8.8 },
+        { "option": "services", "name": "Services (Alberta), sales with GST only", "region": "AB", "partId": "ca-gst", "from": "2008-01-01", "percent": 3.6 },
+        { "option": "services", "name": "Services (Alberta), sales with Ontario HST", "region": "AB", "partId": "ca-hst-on", "from": "2008-01-01", "percent": 10.5 },
+        { "option": "goods", "name": "Goods for resale (British Columbia), sales with GST only", "region": "BC", "partId": "ca-gst", "from": "2013-04-01", "percent": 1.8 },
+        { "option": "goods", "name": "Goods for resale (British Columbia), sales with Ontario HST", "region": "BC", "partId": "ca-hst-on", "from": "2013-04-01", "percent": 8.8 },
+        { "option": "services", "name": "Services (British Columbia), sales with GST only", "region": "BC", "partId": "ca-gst", "from": "2013-04-01", "percent": 3.6 },
+        { "option": "services", "name": "Services (British Columbia), sales with Ontario HST", "region": "BC", "partId": "ca-hst-on", "from": "2013-04-01", "percent": 10.5 },
+        { "option": "goods", "name": "Goods for resale (Manitoba), sales with GST only", "region": "MB", "partId": "ca-gst", "from": "2008-01-01", "percent": 1.8 },
+        { "option": "goods", "name": "Goods for resale (Manitoba), sales with Ontario HST", "region": "MB", "partId": "ca-hst-on", "from": "2008-01-01", "percent": 8.8 },
+        { "option": "services", "name": "Services (Manitoba), sales with GST only", "region": "MB", "partId": "ca-gst", "from": "2008-01-01", "percent": 3.6 },
+        { "option": "services", "name": "Services (Manitoba), sales with Ontario HST", "region": "MB", "partId": "ca-hst-on", "from": "2008-01-01", "percent": 10.5 },
+        { "option": "goods", "name": "Goods for resale (Northwest Territories), sales with GST only", "region": "NT", "partId": "ca-gst", "from": "2008-01-01", "percent": 1.8 },
+        { "option": "goods", "name": "Goods for resale (Northwest Territories), sales with Ontario HST", "region": "NT", "partId": "ca-hst-on", "from": "2008-01-01", "percent": 8.8 },
+        { "option": "services", "name": "Services (Northwest Territories), sales with GST only", "region": "NT", "partId": "ca-gst", "from": "2008-01-01", "percent": 3.6 },
+        { "option": "services", "name": "Services (Northwest Territories), sales with Ontario HST", "region": "NT", "partId": "ca-hst-on", "from": "2008-01-01", "percent": 10.5 },
+        { "option": "goods", "name": "Goods for resale (Nunavut), sales with GST only", "region": "NU", "partId": "ca-gst", "from": "2008-01-01", "percent": 1.8 },
+        { "option": "goods", "name": "Goods for resale (Nunavut), sales with Ontario HST", "region": "NU", "partId": "ca-hst-on", "from": "2008-01-01", "percent": 8.8 },
+        { "option": "services", "name": "Services (Nunavut), sales with GST only", "region": "NU", "partId": "ca-gst", "from": "2008-01-01", "percent": 3.6 },
+        { "option": "services", "name": "Services (Nunavut), sales with Ontario HST", "region": "NU", "partId": "ca-hst-on", "from": "2008-01-01", "percent": 10.5 },
+        { "option": "goods", "name": "Goods for resale (Saskatchewan), sales with GST only", "region": "SK", "partId": "ca-gst", "from": "2008-01-01", "percent": 1.8 },
+        { "option": "goods", "name": "Goods for resale (Saskatchewan), sales with Ontario HST", "region": "SK", "partId": "ca-hst-on", "from": "2008-01-01", "percent": 8.8 },
+        { "option": "services", "name": "Services (Saskatchewan), sales with GST only", "region": "SK", "partId": "ca-gst", "from": "2008-01-01", "percent": 3.6 },
+        { "option": "services", "name": "Services (Saskatchewan), sales with Ontario HST", "region": "SK", "partId": "ca-hst-on", "from": "2008-01-01", "percent": 10.5 },
+        { "option": "goods", "name": "Goods for resale (Yukon), sales with GST only", "region": "YT", "partId": "ca-gst", "from": "2008-01-01", "percent": 1.8 },
+        { "option": "goods", "name": "Goods for resale (Yukon), sales with Ontario HST", "region": "YT", "partId": "ca-hst-on", "from": "2008-01-01", "percent": 8.8 },
+        { "option": "services", "name": "Services (Yukon), sales with GST only", "region": "YT", "partId": "ca-gst", "from": "2008-01-01", "percent": 3.6 },
+        { "option": "services", "name": "Services (Yukon), sales with Ontario HST", "region": "YT", "partId": "ca-hst-on", "from": "2008-01-01", "percent": 10.5 },
+        { "option": "goods", "name": "Goods for resale (Quebec), sales with GST only", "region": "QC", "partId": "ca-gst", "from": "2025-01-01", "percent": 1.8 },
+        { "option": "goods", "name": "Goods for resale (Quebec), sales with Ontario HST", "region": "QC", "partId": "ca-hst-on", "from": "2025-01-01", "percent": 8.8 },
         { "option": "goods", "name": "Goods for resale (Quebec), QST", "region": "QC", "partId": "ca-qst", "from": "2025-01-01", "percent": 3.4, "creditLimit": 31421 },
-        { "option": "services", "name": "Services (Quebec), GST", "region": "QC", "partId": "ca-gst", "from": "2025-01-01", "percent": 3.6 },
+        { "option": "services", "name": "Services (Quebec), sales with GST only", "region": "QC", "partId": "ca-gst", "from": "2025-01-01", "percent": 3.6 },
+        { "option": "services", "name": "Services (Quebec), sales with Ontario HST", "region": "QC", "partId": "ca-hst-on", "from": "2025-01-01", "percent": 10.5 },
         { "option": "services", "name": "Services (Quebec), QST", "region": "QC", "partId": "ca-qst", "from": "2025-01-01", "percent": 6.6, "creditLimit": 31421 }
       ],
       "creditPercent": 1,

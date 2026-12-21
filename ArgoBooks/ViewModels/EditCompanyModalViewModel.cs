@@ -138,7 +138,7 @@ public partial class EditCompanyModalViewModel : ViewModelBase
     /// </summary>
     public static string[] BusinessTypes { get; } =
     [
-        "Sole Proprietorship",
+        CompanyInfo.SoleProprietorship,
         "Partnership",
         "Corporation",
         "LLC",
