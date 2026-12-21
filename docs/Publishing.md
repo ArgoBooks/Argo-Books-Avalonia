@@ -60,7 +60,7 @@ The macOS build also runs in the cloud via GitHub Actions, on GitHub's Mac machi
 2. Go to the repo's **Actions** tab on github.com and select **Build macOS app** in the left sidebar.
 3. Click **Run workflow**, choose the branch to build from, and click the green **Run workflow** button.
 4. Wait for the run to finish (about 6 minutes, plus a few minutes per chip while Apple notarizes), then open the run's **Summary** page and scroll to the **Artifacts** section at the bottom.
-5. Download the artifact `.zip` and extract it into the repo's `publish\` folder. It holds `ArgoBooks-<version>-osx-arm64.zip`, `ArgoBooks-<version>-osx-x64.zip` and the `velopack\osx-arm64` and `velopack\osx-x64` folders.
+5. Download the artifact `.zip` and extract it into the repo's `publish\` folder. It holds `ArgoBooks-<version>-osx-arm64.zip`, `ArgoBooks-<version>-osx-x64.zip`, the matching `.dmg` disk images and the `velopack\osx-arm64` and `velopack\osx-x64` folders.
 
 If the artifact's name ends in `-UNSIGNED`, the Apple secrets were missing, and the Summary page says so at the top. macOS reports a downloaded copy of it as damaged, so it is only for testing and must never be shipped. If only some of the secrets are set, the run stops and names the missing ones.
 
