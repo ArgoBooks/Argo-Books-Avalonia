@@ -62,9 +62,11 @@
         "id": "sui:MN",
         "name": "Minnesota Department of Employment and Economic Development"
       },
-      "employeeRate": 0.0044,
-      "employerRate": 0.0044,
+      "employeeRate": 0,
+      "employerRate": 0.0088,
       "wageBase": 185000,
+      "employeeMaxShare": 0.5,
+      "employeeDefaultShare": 0.5,
       "employerRateByCompany": true
     }
   ],

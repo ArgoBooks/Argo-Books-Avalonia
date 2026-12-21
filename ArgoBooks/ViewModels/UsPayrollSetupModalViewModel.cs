@@ -51,7 +51,9 @@ public partial class UsProgramSetupRow : ObservableObject
             : string.Empty;
         _share = saved != null && saved.ProgramEmployeeShares.TryGetValue(program.Code, out decimal share)
             ? (share * 100m).ToString("0.####", CultureInfo.InvariantCulture)
-            : string.Empty;
+            : program.EmployeeDefaultShare is { } defaultShare
+                ? (defaultShare * 100m).ToString("0.####", CultureInfo.InvariantCulture)
+                : string.Empty;
     }
 
     public string Code { get; }

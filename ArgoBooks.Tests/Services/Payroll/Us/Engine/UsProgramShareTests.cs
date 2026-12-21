@@ -89,11 +89,33 @@ public class UsProgramShareTests
         Assert.Equal(0m, line.Employer);
     }
 
+    [Fact]
+    public void MinnesotaEmployeesPayHalfThePaidLeavePremiumUntilTheOwnerChoosesLess()
+    {
+        // Minn. Stat. 268B.14: the premium is 0.88%, and employers may take up to half from wages: 2,000 x 0.88% = 17.60, 8.80 each.
+        UsTaxLine line = Program("MN", "PL", 2000m, null);
+
+        Assert.Equal(8.80m, line.Employee);
+        Assert.Equal(8.80m, line.Employer);
+    }
+
+    [Fact]
+    public void AMinnesotaOwnerCanCoverMoreOfThePaidLeavePremium()
+    {
+        // A quarter of 17.60 is 4.40 from the employee, leaving 13.20 for the employer.
+        UsTaxLine line = Program("MN", "PL", 2000m, Share("MN", "PL", 0.25m));
+
+        Assert.Equal(4.40m, line.Employee);
+        Assert.Equal(13.20m, line.Employer);
+    }
+
     [Theory]
     [InlineData("2026-07", "VT", "2026-07-15", 0.25)]
     [InlineData("2027-01", "VT", "2027-01-15", 0.25)]
     [InlineData("2026-07", "DE", "2026-07-15", 0.5)]
     [InlineData("2027-01", "DE", "2027-01-15", 0.5)]
+    [InlineData("2026-07", "MN", "2026-07-15", 0.5)]
+    [InlineData("2027-01", "MN", "2027-01-15", 0.5)]
     public void TheEditionsGiveTheLargestEmployeeShareAndNoTypedAmount(string fileId, string state, string date, double share)
     {
         UsProgramRates program = Assert.Single(UsTestEditions.Load(fileId).StateFor(state, DateTime.Parse(date))!.Programs);

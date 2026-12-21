@@ -52,7 +52,8 @@ public class MnWithholdingTests
         Assert.Equal(44000m, mn.Unemployment.WageBase);
         UsProgramRates paidLeave = Assert.Single(mn.Programs);
         Assert.Equal(185000m, paidLeave.WageBase);
-        Assert.Equal(0.0044m, paidLeave.EmployeeRate);
+        Assert.Equal(0.0088m, paidLeave.EmployerRate);
+        Assert.Equal(0.5m, paidLeave.EmployeeDefaultShare);
         Assert.Equal(["MI", "ND"], mn.Reciprocity);
         Assert.Equal(46000m, UsTestEditions.Load("2027-01").StateFor("MN", Pay2027)!.Unemployment.WageBase);
         Assert.Equal(192000m, UsTestEditions.Load("2027-01").StateFor("MN", Pay2027)!.Programs[0].WageBase);

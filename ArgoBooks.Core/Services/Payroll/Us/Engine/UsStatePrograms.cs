@@ -42,7 +42,7 @@ public static class UsStatePrograms
             if (program.EmployeeMaxShare is { } maxShare)
             {
                 // The whole cost is the employer rate; the owner's chosen part of it, up to the state's limit, comes from the employee's wages.
-                decimal share = Math.Clamp(Lookup(account?.ProgramEmployeeShares, program.Code) ?? 0m, 0m, maxShare);
+                decimal share = Math.Clamp(Lookup(account?.ProgramEmployeeShares, program.Code) ?? program.EmployeeDefaultShare ?? 0m, 0m, maxShare);
                 decimal total = smallEmployer ? 0m : Round(taxable * employerRate);
                 employee = smallEmployer ? 0m : Round(taxable * employerRate * share);
                 employer = total - employee;

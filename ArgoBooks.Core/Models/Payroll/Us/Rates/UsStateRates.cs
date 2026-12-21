@@ -201,6 +201,11 @@ public class UsProgramRates
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public decimal? EmployeeMaxShare { get; set; }
 
+    // The part employees pay until the owner chooses one, such as Minnesota's half; null means the employer pays it all.
+    [JsonPropertyName("employeeDefaultShare")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? EmployeeDefaultShare { get; set; }
+
     // True when a private plan sets the employee's share, so the owner types it per pay in the setup row's ProgramAmounts.
     [JsonPropertyName("ownerTyped")]
     public bool OwnerTyped { get; set; }
