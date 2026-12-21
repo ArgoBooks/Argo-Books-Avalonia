@@ -9,8 +9,8 @@ namespace ArgoBooks.Core.Services.SalesTax;
 /// <summary>Checks a rules file is sound before the app uses it. An empty list means it is.</summary>
 public static partial class SalesTaxRulesValidator
 {
-    // EU is the One Stop Shop bloc, Puerto Rico has its own rules outside the country list, and the Z codes are the tests' made-up countries.
-    private static readonly HashSet<string> CodesOutsideTheCountryList = ["EU", "PR", "ZZ", "ZY", "ZB"];
+    // EU is the One Stop Shop bloc, and Puerto Rico has its own rules though it is not in the country list.
+    private static readonly HashSet<string> CodesOutsideTheCountryList = ["EU", "PR"];
 
     private static readonly HashSet<string> DueRules = [DueRule.EndOfMonth, DueRule.DayOfMonth, DueRule.DaysAfterEnd];
 
@@ -22,7 +22,8 @@ public static partial class SalesTaxRulesValidator
     [GeneratedRegex("^[A-Z]{3}$")]
     private static partial Regex CurrencyPattern();
 
-    public static List<string> Validate(SalesTaxRules? rules)
+    /// <param name="extraCountries">Codes accepted beyond the real ones; tests pass their made-up countries here.</param>
+    public static List<string> Validate(SalesTaxRules? rules, IReadOnlyCollection<string>? extraCountries = null)
     {
         var problems = new List<string>();
         if (rules == null)
@@ -33,7 +34,7 @@ public static partial class SalesTaxRulesValidator
 
         try
         {
-            Check(rules, problems);
+            Check(rules, problems, extraCountries ?? []);
         }
         catch (NullReferenceException)
         {
@@ -48,7 +49,7 @@ public static partial class SalesTaxRulesValidator
         return problems;
     }
 
-    private static void Check(SalesTaxRules rules, List<string> problems)
+    private static void Check(SalesTaxRules rules, List<string> problems, IReadOnlyCollection<string> extraCountries)
     {
         // A newer layout may hold rules this app would read wrongly, so only layouts it was written for are accepted.
         if (rules.FormatVersion < 1 || rules.FormatVersion > SalesTaxRules.CurrentFormatVersion)
@@ -57,7 +58,7 @@ public static partial class SalesTaxRulesValidator
         }
 
         if (!CountryPattern().IsMatch(rules.Country ?? string.Empty)
-            || !(CodesOutsideTheCountryList.Contains(rules.Country!) || Countries.All.Any(c => c.Code == rules.Country)))
+            || !(CodesOutsideTheCountryList.Contains(rules.Country!) || extraCountries.Contains(rules.Country!) || Countries.All.Any(c => c.Code == rules.Country)))
         {
             problems.Add($"Country '{rules.Country}' is not a known two-letter country code.");
         }

@@ -108,7 +108,7 @@ public class SalesTaxRulesUpdateService
             return false;
         }
 
-        if (SalesTaxRulesValidator.Validate(rules).Count > 0)
+        if (SalesTaxRulesValidator.Validate(rules, _rules.ExtraCountries).Count > 0)
         {
             return false;
         }

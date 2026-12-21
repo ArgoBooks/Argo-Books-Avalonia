@@ -16,6 +16,7 @@ public class SalesTaxRulesService
     private static readonly Lazy<SalesTaxRulesService> SharedInstance = new(() => new SalesTaxRulesService());
 
     private readonly IReadOnlyList<SalesTaxRules> _extra;
+    private readonly HashSet<string> _extraCountries;
 
     // A download is checked on a worker thread while a screen reads rules, so every field below is changed only inside this lock.
     private readonly object _gate = new();
@@ -29,6 +30,7 @@ public class SalesTaxRulesService
         IPlatformService platform = platformService ?? PlatformServiceFactory.GetPlatformService();
         CacheDirectory = Path.Combine(platform.GetCachePath(), "SalesTax");
         _extra = extra?.ToList() ?? [];
+        _extraCountries = new HashSet<string>(_extra.Select(r => r.Country), StringComparer.Ordinal);
     }
 
     /// <summary>The instance the app shares, so a download made by one screen is seen by the others.</summary>
@@ -56,6 +58,9 @@ public class SalesTaxRulesService
             _all = null;
         }
     }
+
+    /// <summary>The codes of the files passed in as extra, which validation accepts beyond the real countries.</summary>
+    internal IReadOnlyCollection<string> ExtraCountries => _extraCountries;
 
     /// <summary>The file held under a code, country or bloc.</summary>
     internal SalesTaxRules? Held(string code) => LoadAll().GetValueOrDefault(code);
@@ -146,7 +151,7 @@ public class SalesTaxRulesService
                 return seen.Passed;
             }
 
-            bool passed = SalesTaxRulesValidator.Validate(cached).Count == 0;
+            bool passed = SalesTaxRulesValidator.Validate(cached, _extraCountries).Count == 0;
             _checked[path] = (file.Length, file.LastWriteTimeUtc, passed);
             return passed;
         }

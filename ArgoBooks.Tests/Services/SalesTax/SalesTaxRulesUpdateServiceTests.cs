@@ -87,6 +87,15 @@ public class SalesTaxRulesUpdateServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task AMadeUpCountryTheServiceDoesNotHold_IsRefused()
+    {
+        SalesTaxRulesService rules = Rules();
+
+        Assert.False(await new SalesTaxRulesUpdateService(rules, new StubHandler(HttpStatusCode.OK, SalesTaxTestRules.Bytes(Zz(2)))).TryUpdateAsync("ZZ"));
+        Assert.Null(rules.For("ZZ"));
+    }
+
+    [Fact]
     public async Task NotFoundForAnUncheckedCountry_StaysUnchecked()
     {
         SalesTaxRulesService rules = Rules(Zz(1));

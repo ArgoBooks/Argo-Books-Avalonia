@@ -7,12 +7,21 @@ namespace ArgoBooks.Tests.Services.SalesTax;
 
 public class SalesTaxRulesValidatorTests
 {
+    private static readonly string[] MadeUp = ["ZZ", "ZY", "ZB"];
+
     [Theory]
     [InlineData("ZZ")]
     [InlineData("ZY")]
     [InlineData("ZB")]
     public void TheFixturesPass(string cc) =>
-        Assert.Empty(SalesTaxRulesValidator.Validate(SalesTaxTestRules.Fixture(cc)));
+        Assert.Empty(SalesTaxRulesValidator.Validate(SalesTaxTestRules.Fixture(cc), MadeUp));
+
+    [Fact]
+    public void AMadeUpCountry_PassesOnlyWhenAllowed()
+    {
+        Assert.Contains(SalesTaxRulesValidator.Validate(SalesTaxTestRules.Fixture("ZZ")), p => p.Contains("'ZZ'", StringComparison.Ordinal));
+        Assert.Empty(SalesTaxRulesValidator.Validate(SalesTaxTestRules.Fixture("ZZ"), ["ZZ"]));
+    }
 
     [Fact]
     public void NoRules_IsRefused() =>
@@ -24,7 +33,7 @@ public class SalesTaxRulesValidatorTests
         SalesTaxRules rules = SalesTaxTestRules.Fixture("ZZ");
         rules.Agencies = null!;
 
-        Assert.NotEmpty(SalesTaxRulesValidator.Validate(rules));
+        Assert.NotEmpty(SalesTaxRulesValidator.Validate(rules, MadeUp));
     }
 
     public static TheoryData<string, Action<SalesTaxRules>, string> BrokenRules() => new()
@@ -76,7 +85,7 @@ public class SalesTaxRulesValidatorTests
         SalesTaxRules rules = SalesTaxTestRules.Fixture("ZZ");
         breakIt(rules);
 
-        List<string> problems = SalesTaxRulesValidator.Validate(rules);
+        List<string> problems = SalesTaxRulesValidator.Validate(rules, MadeUp);
 
         Assert.True(problems.Count > 0, why);
         Assert.Contains(problems, p => p.Contains(named, StringComparison.Ordinal));
@@ -88,7 +97,7 @@ public class SalesTaxRulesValidatorTests
         SalesTaxRules rules = SalesTaxTestRules.Fixture("ZZ");
         rules.Codes.Add(new TaxCodeRule { Id = "standard-n", Name = "VAT North", Treatment = TaxTreatment.Standard, Region = "N", IsDefault = true, Parts = [new CodePartRule { PartId = "zz-vat" }] });
 
-        Assert.Empty(SalesTaxRulesValidator.Validate(rules));
+        Assert.Empty(SalesTaxRulesValidator.Validate(rules, MadeUp));
     }
 
     [Fact]
@@ -97,7 +106,7 @@ public class SalesTaxRulesValidatorTests
         SalesTaxRules rules = SalesTaxTestRules.Fixture("ZZ");
         rules.Code("meals")!.IsDefault = true;
 
-        Assert.Empty(SalesTaxRulesValidator.Validate(rules));
+        Assert.Empty(SalesTaxRulesValidator.Validate(rules, MadeUp));
     }
 
     [Fact]
@@ -106,6 +115,6 @@ public class SalesTaxRulesValidatorTests
         SalesTaxRules bloc = SalesTaxTestRules.Fixture("ZB");
         bloc.Bloc!.OssFrequencies.Add(SalesTaxFrequency.Monthly);
 
-        Assert.Contains(SalesTaxRulesValidator.Validate(bloc), p => p.Contains("Monthly", StringComparison.Ordinal));
+        Assert.Contains(SalesTaxRulesValidator.Validate(bloc, MadeUp), p => p.Contains("Monthly", StringComparison.Ordinal));
     }
 }

@@ -89,11 +89,12 @@ public class SalesTaxRulesServiceTests : IDisposable
     }
 
     [Fact]
-    public void ACachedFileIsUsedWhenNothingIsEmbedded()
+    public void ACachedMadeUpCountryWithoutAnExtraFile_IsSkipped()
     {
         Cache("ZZ.json.gz", SalesTaxTestRules.Bytes(Zz(2)));
 
-        Assert.Equal(2, Service().For("ZZ")?.Revision);
+        Assert.Null(Service().For("ZZ"));
+        Assert.Equal(2, Service(Zz(1)).For("ZZ")?.Revision);
     }
 
     [Fact]
