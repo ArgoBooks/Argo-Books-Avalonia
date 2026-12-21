@@ -19,12 +19,16 @@ public static class SalesTaxRulesAssembler
     public static SalesTaxRules? Assemble(string countryFolder)
     {
         JsonObject root = ReadRoot(countryFolder);
-        if (StateOf(root) != "ready")
+        if (StateOf(root, Path.Combine(countryFolder, "rules.json")) != "ready")
         {
             return null;
         }
 
-        root.Remove("implemented");
+        foreach (string key in new[] { "implemented", "dropped", "reason" })
+        {
+            root.Remove(key);
+        }
+
         var rules = root.Deserialize<SalesTaxRules>(Strict) ?? throw new JsonException($"{countryFolder} has no rules.");
         if (rules.FormatVersion == 0)
         {
@@ -50,10 +54,11 @@ public static class SalesTaxRulesAssembler
     public static (string Country, string Name, string State, string? Reason) Status(string countryFolder)
     {
         JsonObject root = ReadRoot(countryFolder);
-        string country = root["country"]?.GetValue<string>() ?? Path.GetFileName(countryFolder);
-        string name = root["name"]?.GetValue<string>() ?? country;
-        string state = StateOf(root);
-        return (country, name, state, state == "dropped" ? root["reason"]?.GetValue<string>() : null);
+        string path = Path.Combine(countryFolder, "rules.json");
+        string country = Text(root, "country", path) ?? Path.GetFileName(countryFolder);
+        string name = Text(root, "name", path) ?? country;
+        string state = StateOf(root, path);
+        return (country, name, state, state == "dropped" ? Text(root, "reason", path) : null);
     }
 
     private static JsonObject ReadRoot(string countryFolder)
@@ -62,15 +67,23 @@ public static class SalesTaxRulesAssembler
         return JsonNode.Parse(File.ReadAllText(path)) as JsonObject ?? throw new JsonException($"{path} is not a JSON object.");
     }
 
-    private static string StateOf(JsonObject root)
+    private static string StateOf(JsonObject root, string path)
     {
-        if (root["dropped"]?.GetValue<bool>() == true)
+        if (Flag(root, "dropped", path) == true)
         {
             return "dropped";
         }
 
-        return root["implemented"]?.GetValue<bool>() == false ? "stub" : "ready";
+        return Flag(root, "implemented", path) == false ? "stub" : "ready";
     }
+
+    private static string? Text(JsonObject root, string key, string path) =>
+        root[key] is null ? null : root[key] is JsonValue v && v.TryGetValue(out string? text) ? text : throw WrongType(key, path);
+
+    private static bool? Flag(JsonObject root, string key, string path) =>
+        root[key] is null ? null : root[key] is JsonValue v && v.TryGetValue(out bool flag) ? flag : throw WrongType(key, path);
+
+    private static JsonException WrongType(string key, string path) => new($"{path} has a \"{key}\" field of the wrong type.");
 
     private class RegionFile
     {

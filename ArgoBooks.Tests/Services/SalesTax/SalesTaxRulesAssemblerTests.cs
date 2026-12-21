@@ -51,6 +51,22 @@ public class SalesTaxRulesAssemblerTests : IDisposable
     }
 
     [Fact]
+    public void Assemble_ReadsReadyFileWithLeftoverDropFields()
+    {
+        WriteRules("""{ "country": "US", "name": "United States", "dropped": false, "reason": "old", "implemented": true }""");
+        Assert.NotNull(SalesTaxRulesAssembler.Assemble(_folder));
+    }
+
+    [Fact]
+    public void Assemble_NamesTheFieldOfTheWrongType()
+    {
+        WriteRules("""{ "country": "US", "implemented": "no" }""");
+        var ex = Assert.Throws<System.Text.Json.JsonException>(() => SalesTaxRulesAssembler.Assemble(_folder));
+        Assert.Contains("implemented", ex.Message);
+        Assert.Contains("rules.json", ex.Message);
+    }
+
+    [Fact]
     public void IndexBuilder_DescribesParts()
     {
         SalesTaxRules zz = SalesTaxTestRules.Fixture("ZZ");
@@ -64,7 +80,7 @@ public class SalesTaxRulesAssemblerTests : IDisposable
         Assert.Contains("Deemed purchases scheme", entry.Schemes);
         Assert.DoesNotContain("Regular", entry.Schemes);
         Assert.True(entry.ReverseCharge);
-        Assert.Contains("VAT {rate} (meals)", entry.PartlyClaimable);
+        Assert.Contains("VAT 21% (meals)", entry.PartlyClaimable);
         Assert.Equal(["Quarterly"], entry.Frequencies);
         Assert.True(entry.Oss);
         Assert.Equal("QQ", Assert.Single(index.Dropped).Code);

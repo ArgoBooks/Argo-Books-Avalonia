@@ -113,9 +113,18 @@ public static class Program
             foreach (string folder in Folders(country))
             {
                 var (code, name, state, reason) = SalesTaxRulesAssembler.Status(folder);
+                if (Mismatch(folder, code) is { } mismatch)
+                {
+                    error.WriteLine(mismatch);
+                    failed = true;
+                    continue;
+                }
+
                 if (state == "dropped")
                 {
                     dropped.Add(new SalesTaxDropped(code, name, reason ?? string.Empty));
+                    output.WriteLine($"{code} dropped: {reason}, files removed");
+                    RemoveBuilt(code, website);
                     continue;
                 }
 
@@ -151,6 +160,22 @@ public static class Program
             }
 
             return 0;
+        }
+
+        // The folder name is what the check and the build find a country by, so the file must say the same code.
+        private static string? Mismatch(string folder, string code) =>
+            string.Equals(Path.GetFileName(folder), code, StringComparison.Ordinal)
+                ? null
+                : $"The folder {Path.GetFileName(folder)} holds rules for {code}; rename the folder or fix the country in rules.json.";
+
+        // A dropped country must leave the app and the website as well as the index.
+        private void RemoveBuilt(string code, string? website)
+        {
+            File.Delete(Path.Combine(RepoRoot(), "ArgoBooks.Core", "Resources", "SalesTax", $"{code}.json.gz"));
+            if (website != null)
+            {
+                File.Delete(Path.Combine(website, $"{code}.json.gz"));
+            }
         }
 
         private bool BuildOne(SalesTaxRules rules, string? website)
@@ -224,7 +249,11 @@ public static class Program
             foreach (string folder in Folders(country))
             {
                 var (code, _, state, reason) = SalesTaxRulesAssembler.Status(folder);
-                if (state == "stub")
+                if (Mismatch(folder, code) is { } mismatch)
+                {
+                    output.WriteLine(mismatch);
+                }
+                else if (state == "stub")
                 {
                     output.WriteLine($"{code} stub");
                 }

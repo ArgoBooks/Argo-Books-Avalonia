@@ -79,6 +79,37 @@ public class SalesTaxRulesToolTests : IDisposable
     }
 
     [Fact]
+    public void Tool_BuildRemovesFilesOfADroppedCountry()
+    {
+        SalesTaxRules rules = France();
+        string path = WriteCountry(rules);
+        Assert.True(Run("build", "all", "--website", Website) == 0, _error.ToString());
+        string embedded = Path.Combine(_root, "ArgoBooks.Core", "Resources", "SalesTax", "FR.json.gz");
+        Assert.True(File.Exists(embedded));
+
+        File.WriteAllText(path, """{ "country": "FR", "name": "France", "dropped": true, "reason": "Not kept up" }""");
+        Assert.True(Run("build", "all", "--website", Website) == 0, _error.ToString());
+
+        Assert.False(File.Exists(embedded));
+        Assert.False(File.Exists(Path.Combine(Website, "FR.json.gz")));
+        Assert.Contains("FR dropped: Not kept up", _output.ToString());
+        using JsonDocument index = JsonDocument.Parse(File.ReadAllText(Path.Combine(Website, "index.json")));
+        Assert.Equal("FR", index.RootElement.GetProperty("dropped")[0].GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public void Tool_BuildRefusesAFolderNamedForAnotherCountry()
+    {
+        string path = WriteCountry(France());
+        string moved = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(path))!, "DE");
+        Directory.Move(Path.GetDirectoryName(path)!, moved);
+
+        Assert.Equal(1, Run("build", "DE"));
+        Assert.Contains("DE", _error.ToString());
+        Assert.Contains("FR", _error.ToString());
+    }
+
+    [Fact]
     public void Tool_BuildReportsValidationProblems()
     {
         SalesTaxRules rules = France();
@@ -99,7 +130,15 @@ public class SalesTaxRulesToolTests : IDisposable
 
         string[] lines = output.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         Assert.Equal(71, lines.Length);
-        Assert.All(lines, l => Assert.EndsWith(" stub", l));
+        string[] expected =
+        [
+            "AE", "AR", "AT", "AU", "BD", "BE", "BG", "BR", "BW", "CA", "CH", "CL", "CN", "CO", "CY", "CZ", "DE", "DK", "EE",
+            "ES", "EU", "FI", "FR", "GB", "GH", "GR", "HR", "HU", "ID", "IE", "IL", "IN", "IS", "IT", "JM", "JP", "KE", "KR",
+            "LK", "LT", "LU", "LV", "MT", "MX", "MY", "NG", "NL", "NO", "NZ", "PE", "PH", "PK", "PL", "PR", "PT", "RO", "RU",
+            "SA", "SE", "SG", "SI", "SK", "TH", "TR", "TT", "TW", "UA", "US", "VN", "ZA", "ZW",
+        ];
+        Assert.Equal(expected, lines.Select(l => l.Split(' ')[0]).Order(StringComparer.Ordinal).ToArray());
+        Assert.All(lines, l => Assert.Contains(l.Split(' ')[1].TrimEnd(':'), new[] { "stub", "dropped", "ready" }));
     }
 
     private static string RepoRoot()

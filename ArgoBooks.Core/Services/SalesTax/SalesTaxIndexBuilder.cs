@@ -1,4 +1,3 @@
-using System.Globalization;
 using ArgoBooks.Core.Models.SalesTax;
 
 namespace ArgoBooks.Core.Services.SalesTax;
@@ -23,7 +22,7 @@ public static class SalesTaxIndexBuilder
         {
             if (part.PercentOn(today) is { } percent)
             {
-                parts.Add($"{part.Name} {percent.ToString("0.####", CultureInfo.InvariantCulture)}%");
+                parts.Add($"{part.Name} {TaxCodeNames.Percent(percent)}");
             }
         }
 
@@ -42,7 +41,7 @@ public static class SalesTaxIndexBuilder
             CheckedOn = rules.CheckedOn,
             ReviewBy = rules.ReviewBy,
             Parts = parts,
-            PartlyClaimable = rules.Codes.Where(c => ClaimedShare(rules, c) < 1).Select(c => c.Name).ToList(),
+            PartlyClaimable = rules.Codes.Where(c => ClaimedShare(rules, c) < 1).Select(c => TaxCodeNames.Resolve(rules, c, today)).ToList(),
             Schemes = schemes,
             ReverseCharge = rules.Codes.Any(c => c.Treatment == TaxTreatment.ReverseCharge),
             CashBasis = cashBasis,
