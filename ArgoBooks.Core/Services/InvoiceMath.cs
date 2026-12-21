@@ -1,4 +1,6 @@
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.SalesTax;
+using ArgoBooks.Core.Services.SalesTax;
 
 namespace ArgoBooks.Core.Services;
 
@@ -38,6 +40,46 @@ public static class InvoiceMath
     /// <summary>Tax on the taxable base, or the flat amount when the rate field holds one.</summary>
     public static decimal Tax(decimal taxableBase, decimal taxRate, bool taxIsFixed) =>
         Math.Max(0m, taxIsFixed ? taxRate : taxableBase * (taxRate / 100m));
+
+    /// <summary>The tax per part from the lines' codes, empty when no line has one, so the invoice's own rate applies through <see cref="Tax"/>.</summary>
+    public static List<RecordedTaxPart> TaxParts(IReadOnlyList<LineItem> lines, decimal discount, decimal customFee, decimal shipping,
+        Func<string?, ResolvedTaxCode?> codeOf, bool pricesIncludeTax)
+    {
+        var subtotal = Subtotal(lines);
+        var byCode = new Dictionary<string, (ResolvedTaxCode Code, decimal Amount)>();
+        foreach (var line in lines)
+        {
+            if (line.TaxCodeId == null || codeOf(line.TaxCodeId) is not { } code)
+                continue;
+
+            // With nothing priced, the fee and shipping still need somewhere to go, so the lines share them evenly.
+            var share = subtotal > 0 ? line.Subtotal / subtotal : 1m / lines.Count;
+            var amount = line.Subtotal + (customFee + shipping - discount) * share;
+            byCode[code.Id] = (code, (byCode.TryGetValue(code.Id, out var held) ? held.Amount : 0m) + amount);
+        }
+
+        if (pricesIncludeTax)
+        {
+            return byCode.Values
+                .SelectMany(g => TaxPartMath.Compute(g.Code, g.Amount, amountIncludesTax: true))
+                .GroupBy(p => (p.AgencyId, p.PartId, p.Name, p.Percent, p.ClaimableShare, p.ReverseCharge))
+                .Select(g =>
+                {
+                    var part = g.First().Clone();
+                    part.Taxable = g.Sum(p => p.Taxable);
+                    part.Amount = g.Sum(p => p.Amount);
+                    return part;
+                })
+                .ToList();
+        }
+
+        // A part shared by two codes is added up before it is rounded, so it is rounded once per invoice.
+        return byCode.Values
+            .SelectMany(g => g.Code.Parts.Select(part => (g.Code, Part: part, g.Amount)))
+            .GroupBy(x => (x.Part, ReverseCharge: x.Code.Treatment == TaxTreatment.ReverseCharge))
+            .SelectMany(g => TaxPartMath.Compute(g.First().Code with { Parts = [g.Key.Part] }, g.Sum(x => x.Amount), amountIncludesTax: false))
+            .ToList();
+    }
 
     /// <summary>The grand total: taxable base plus tax plus the untaxed security deposit.</summary>
     public static decimal Total(decimal taxableBase, decimal tax, decimal securityDeposit) =>

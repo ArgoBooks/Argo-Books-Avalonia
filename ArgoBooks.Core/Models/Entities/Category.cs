@@ -50,4 +50,13 @@ public class Category : IRecord
     [JsonPropertyName("icon")]
     public string Icon { get; set; } = "📦";
 
+    /// <summary>The purchase kind from SalesTaxKinds, such as meals, that picks the category's default tax code.</summary>
+    [JsonPropertyName("purchaseKind")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PurchaseKind { get; set; }
+
+    /// <summary>A tax code the owner set for the category, used for purchases in that code's country.</summary>
+    [JsonPropertyName("taxCodeId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? TaxCodeId { get; set; }
 }

@@ -98,6 +98,10 @@ public class CompanyData
     [JsonPropertyName("salesTaxFilings")]
     public List<SalesTaxFiling> SalesTaxFilings { get; init; } = [];
 
+    /// <summary>The tax codes the company made itself, with ids custom:{id}.</summary>
+    [JsonPropertyName("taxCodes")]
+    public List<Models.SalesTax.TaxCode> TaxCodes { get; init; } = [];
+
     /// <summary>
     /// Money the owner put into the business or took out of it.
     /// </summary>

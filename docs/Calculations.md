@@ -116,16 +116,23 @@ How an invoice's total is worked out, step by step:
 2. invoiceDiscount  = clamp(DiscountIsPercent ? Subtotal × DiscountAmount/100 : DiscountAmount, 0, Subtotal)
 3. invoiceCustomFee = max(0, CustomFeeIsPercent ? Subtotal × CustomFeeAmount/100 : CustomFeeAmount)
 4. TaxableBase      = max(0, Subtotal − invoiceDiscount + invoiceCustomFee + ShippingAmount)
-5. TaxAmount        = max(0, TaxIsFixed ? TaxRate : TaxableBase × TaxRate/100)
+5. TaxParts         = for each tax part of the lines' codes: Σ over its lines of lineTaxable × Percent/100, rounded to 2 dp once per invoice
+   TaxAmount        = Σ over TaxParts, leaving out reverse-charge parts
 6. Total            = max(0, TaxableBase + TaxAmount + max(0, SecurityDeposit))
 ```
+
+In step 5, each line's taxable share is `lineTaxable = LineSubtotal − invoiceDiscount × w + (invoiceCustomFee + ShippingAmount) × w`, where `w = LineSubtotal / Subtotal` (an even share of the lines when `Subtotal` is 0). A line with no code adds no tax. With 100.00 at HST 13% and 50.00 zero-rated and a 10% discount (15.00), the HST line's share is 90.00, so HST is 11.70 and the total is 146.70.
+
+When the invoice's prices include tax, each line's share already holds its tax. For each code, the tax is worked out from inside the lines' total, `tax = amount × P / (100 + P)` rounded to 2 dp, where `P` is the sum of the code's part rates, and it is split over the parts by rate, with any leftover cent on the largest part. The tax is then already inside `TaxableBase`, so it isn't added again in step 6.
+
+An invoice none of whose lines has a code still uses the invoice's own rate: `TaxAmount = max(0, TaxIsFixed ? TaxRate : TaxableBase × TaxRate/100)`.
 
 `InvoiceMath` does steps 1 to 6, and all C# code that needs these figures calls it. The one other copy is the script inside the editable invoice preview (`InvoicePreviewControl`), which repeats the same steps in JavaScript.
 
 - The invoice-wide discount and fee appear as their own lines on the invoice, separate from `Subtotal`. A percentage discount or fee is a percentage of `Subtotal`.
 - A discount on a single line only reduces that line, so a line discount bigger than the line makes the line free rather than reducing other lines.
 - The invoice-wide discount can't be more than `Subtotal`, so shipping is still charged even when the discount covers all the goods.
-- Tax is always worked out from the invoice's tax rate. A line item's own `TaxRate` isn't used for the total.
+- Each line's code decides its tax. A line item's own `TaxRate` isn't used.
 - **Security deposit** is a refundable hold against damage. It is added to the total but isn't taxed and isn't revenue, so the revenue created from the invoice is `Total − SecurityDeposit`. §15 covers a deposit that is kept, and §8 covers how refunds treat it. Helper: `SecurityDeposits`.
 
 ---

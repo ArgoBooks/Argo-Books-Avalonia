@@ -239,6 +239,10 @@ public class CompanyInfo
     [JsonPropertyName("salesTaxYearStartMonth")]
     public int? SalesTaxYearStartMonth { get; set; }
 
+    /// <summary>The agencies the business is registered with for sales tax, each with how it files there.</summary>
+    [JsonPropertyName("salesTaxRegistrations")]
+    public List<SalesTax.TaxRegistration> SalesTaxRegistrations { get; set; } = [];
+
     /// <summary>
     /// CRA payroll program account, the fifteen character BN15 in the form 000000000RP0000.
     /// Required on both the T4 slip (box 54) and the summary, and CRA validates that the two

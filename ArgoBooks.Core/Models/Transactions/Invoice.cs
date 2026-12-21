@@ -1,5 +1,6 @@
 ﻿using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.SalesTax;
 using CommunityToolkit.Mvvm.ComponentModel;
 using ArgoBooks.Core.Services;
 
@@ -71,6 +72,20 @@ public partial class Invoice : ObservableObject, IRecord
     /// </summary>
     [JsonPropertyName("taxAmount")]
     public decimal TaxAmount { get; set; }
+
+    /// <summary>The tax owed to each agency, worked out from the lines' tax codes.</summary>
+    [JsonPropertyName("taxParts")]
+    public List<RecordedTaxPart> TaxParts { get; set; } = [];
+
+    /// <summary>True when the line prices already include the tax.</summary>
+    [JsonPropertyName("pricesIncludeTax")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool PricesIncludeTax { get; set; }
+
+    /// <summary>Where the sale is taxed, or null when none was worked out.</summary>
+    [JsonPropertyName("supplyPlace")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SupplyPlace? SupplyPlace { get; set; }
 
     /// <summary>
     /// Security deposit amount.

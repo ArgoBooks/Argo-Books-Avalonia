@@ -480,6 +480,7 @@ public class FileService(
 
         // Absent from every file written before sales tax filing shipped.
         var salesTaxFilingsTask   = ReadJsonAsync<List<Models.Transactions.SalesTaxFiling>>(tempDirectory, "salesTaxFilings.json", cancellationToken);
+        var taxCodesTask          = ReadJsonAsync<List<Models.SalesTax.TaxCode>>(tempDirectory, "taxCodes.json", cancellationToken);
         var ownerMoneyTask        = ReadJsonAsync<List<Models.Transactions.OwnerMoneyEntry>>(tempDirectory, "ownerMoney.json", cancellationToken);
         var loansTask             = ReadJsonAsync<List<Models.Transactions.Loan>>(tempDirectory, "loans.json", cancellationToken);
         var loanEntriesTask       = ReadJsonAsync<List<Models.Transactions.LoanEntry>>(tempDirectory, "loanEntries.json", cancellationToken);
@@ -509,7 +510,7 @@ public class FileService(
             rentalInventoryTask, rentalsTask, returnsTask, lostDamagedTask, receiptsTask,
             invoiceTemplatesTask, eventLogTask, pendingConversionsTask,
             forecastRecordsTask, bankImportSessionsTask,
-            employeesTask, payRunsTask, assetsTask, salesTaxFilingsTask, ownerMoneyTask, loansTask, loanEntriesTask, contractorSlipAmountsTask,
+            employeesTask, payRunsTask, assetsTask, salesTaxFilingsTask, taxCodesTask, ownerMoneyTask, loansTask, loanEntriesTask, contractorSlipAmountsTask,
             taxCategoryLinesTask, taxSummaryYearsTask, carsTask, tripsTask, mileageYearsTask,
             pairedDevicesTask, ingestedScanUidsTask, usFiledFormsTask
         ];
@@ -564,6 +565,7 @@ public class FileService(
             PayRuns = payRunsTask.Result ?? [],
             Assets = assetsTask.Result ?? [],
             SalesTaxFilings = salesTaxFilingsTask.Result ?? [],
+            TaxCodes = taxCodesTask.Result ?? [],
             OwnerMoney = ownerMoneyTask.Result ?? [],
             Loans = loansTask.Result ?? [],
             LoanEntries = loanEntriesTask.Result ?? [],
@@ -644,6 +646,7 @@ public class FileService(
         Add("payRuns.json", data.PayRuns);
         Add("assets.json", data.Assets);
         Add("salesTaxFilings.json", data.SalesTaxFilings);
+        Add("taxCodes.json", data.TaxCodes);
         Add("ownerMoney.json", data.OwnerMoney);
         Add("loans.json", data.Loans);
         Add("loanEntries.json", data.LoanEntries);

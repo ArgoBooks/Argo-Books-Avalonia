@@ -1,0 +1,58 @@
+using ArgoBooks.Core.Models.SalesTax;
+using ArgoBooks.Core.Services.SalesTax;
+using Xunit;
+
+namespace ArgoBooks.Tests.Services.SalesTax;
+
+public class RegistrationSuggestionsTests
+{
+    [Fact]
+    public void Ontario_RegistersWithCraAtTheFilesDefaults()
+    {
+        TaxAgencyRule cra = SalesTaxTestRules.Load("CA").Agency("ca-cra")!;
+
+        TaxRegistration reg = Assert.Single(RegistrationSuggestions.For("Canada", "ON", SalesTaxTestRules.Service("CA")));
+
+        Assert.Equal("ca-cra", reg.AgencyId);
+        Assert.Equal("CA", reg.Country);
+        Assert.Equal(cra.DefaultFrequency, reg.Frequency);
+        Assert.Equal(cra.DefaultYearStartMonth, reg.YearStartMonth);
+        Assert.Equal("regular", reg.FilingMethodId);
+        Assert.True(reg.IsHome);
+        Assert.False(reg.IsOss);
+    }
+
+    [Fact]
+    public void BritishColumbia_RegistersWithCraAndBc()
+    {
+        List<TaxRegistration> regs = RegistrationSuggestions.For("Canada", "BC", SalesTaxTestRules.Service("CA"));
+
+        Assert.Equal(["ca-bc", "ca-cra"], regs.Select(r => r.AgencyId).Order());
+        Assert.Equal(SalesTaxTestRules.Load("CA").Agency("ca-bc")!.DefaultFrequency, regs.Single(r => r.AgencyId == "ca-bc").Frequency);
+    }
+
+    [Fact]
+    public void Quebec_RegistersWithTheAgenciesItsDefaultCodeOwes()
+    {
+        SalesTaxRules ca = SalesTaxTestRules.Load("CA");
+        TaxCodeRule code = ca.Codes.Single(c => c.IsDefault && c.Region == "QC");
+        List<string> expected = code.Parts
+            .Select(p => ca.Part(p.PartId)!)
+            .Select(p => p.AgencyForHomeRegion?.GetValueOrDefault("QC") ?? p.AgencyId)
+            .Distinct().Order().ToList();
+
+        List<TaxRegistration> regs = RegistrationSuggestions.For("Canada", "QC", SalesTaxTestRules.Service("CA"));
+
+        Assert.Equal(expected, regs.Select(r => r.AgencyId).Order());
+    }
+
+    [Fact]
+    public void UncheckedCountry_GetsOneCustomAgency()
+    {
+        TaxRegistration reg = Assert.Single(RegistrationSuggestions.For("Egypt", null, SalesTaxTestRules.Service()));
+
+        Assert.Equal("custom:EG", reg.AgencyId);
+        Assert.Equal("EG", reg.Country);
+        Assert.True(reg.IsHome);
+    }
+}

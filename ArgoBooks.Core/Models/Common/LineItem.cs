@@ -89,6 +89,11 @@ public class LineItem
     [JsonPropertyName("taxRate")]
     public decimal TaxRate { get; set; }
 
+    /// <summary>The tax code that decides this line's tax: {CC}:{id} from a rules file, or custom:{id}.</summary>
+    [JsonPropertyName("taxCodeId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? TaxCodeId { get; set; }
+
     /// <summary>
     /// Discount amount applied to this line item.
     /// </summary>
