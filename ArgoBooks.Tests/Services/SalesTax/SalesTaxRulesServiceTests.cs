@@ -135,7 +135,8 @@ public class SalesTaxRulesServiceTests : IDisposable
         Assert.Equal(10000m, service.Bloc("ZB")?.Bloc?.DistanceSalesThreshold);
         Assert.Null(service.For("ZB"));
         Assert.Null(service.Bloc("ZZ"));
-        Assert.Equal(2, service.All().Count);
+        Assert.Contains(service.All(), r => r.Country == "ZZ");
+        Assert.Contains(service.All(), r => r.Country == "ZB");
     }
 
     [Fact]

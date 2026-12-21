@@ -76,6 +76,19 @@ public class SalesTaxRulesValidatorTests
         { "two default sales codes", r => r.Code("zero")!.IsDefault = true, "zero" },
         { "threshold agency missing", r => r.Thresholds[0].AgencyId = "zz-gone", "zz-gone" },
         { "no sources", r => r.Sources.Clear(), "ZZ" },
+        { "bloc section on a real country", r => { r.Country = "DE"; r.Bloc = SalesTaxTestRules.Fixture("ZB").Bloc; }, "'DE'" },
+        { "EU without a bloc section", r => r.Country = "EU", "EU's file has no bloc section" },
+        { "scheme without rates", r => r.FilingMethods.Single(m => m.Id == "flat").Rates.Clear(), "'flat'" },
+        { "scheme percent above 100", r => r.FilingMethods.Single(m => m.Id == "deemed").Rates[0].Percent = 120, "120" },
+        { "goods place unknown", r => r.PlaceOfSupply.Goods = "seller", "seller" },
+        { "services place unknown", r => r.PlaceOfSupply.Services = "nowhere", "nowhere" },
+        { "scheme base unknown", r => r.FilingMethods.Single(m => m.Id == "flat").Base = "gross", "gross" },
+        { "threshold basis unknown", r => r.Thresholds[0].Basis = "fiscalYear", "fiscalYear" },
+        { "foreign goods to consumers unknown", r => r.ForeignSellers = Foreign(goods: "sometimes"), "sometimes" },
+        { "foreign services to consumers reverse charge", r => r.ForeignSellers = Foreign(consumers: ForeignSellerRule.ReverseCharge), "reverseCharge" },
+        { "foreign services to businesses digital only", r => r.ForeignSellers = Foreign(businesses: ForeignSellerRule.DigitalOnly), "digitalOnly" },
+        { "due exception month out of range", r => r.Agencies[0].Due[0].Exceptions.Add(new DueException { PeriodEndMonth = 13, Months = 1 }), "13" },
+        { "due exception day out of range", r => r.Agencies[0].Due[0].Exceptions.Add(new DueException { PeriodEndMonth = 12, Months = 1, Day = 40 }), "40" },
     };
 
     [Theory]
@@ -107,6 +120,24 @@ public class SalesTaxRulesValidatorTests
         rules.Code("meals")!.IsDefault = true;
 
         Assert.Empty(SalesTaxRulesValidator.Validate(rules, MadeUp));
+    }
+
+    private static ForeignSellerRule Foreign(string goods = ForeignSellerRule.Owed, string consumers = ForeignSellerRule.DigitalOnly, string businesses = ForeignSellerRule.ReverseCharge) =>
+        new() { GoodsToConsumers = goods, ServicesToConsumers = consumers, ServicesToBusinesses = businesses };
+
+    [Fact]
+    public void RealEuAndPuertoRicoFiles_PassWithoutExtraCountries()
+    {
+        SalesTaxRules eu = SalesTaxTestRules.Fixture("ZB");
+        eu.Country = "EU";
+        SalesTaxRules pr = SalesTaxTestRules.Fixture("ZY");
+        pr.Country = "PR";
+        pr.MemberOf = null;
+        pr.Agencies[0].Id = "pr-tax";
+        pr.Parts[0].AgencyId = "pr-tax";
+
+        Assert.Empty(SalesTaxRulesValidator.Validate(eu));
+        Assert.Empty(SalesTaxRulesValidator.Validate(pr));
     }
 
     [Fact]

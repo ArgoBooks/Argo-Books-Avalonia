@@ -3,10 +3,7 @@ using ArgoBooks.Core.Models.SalesTax;
 
 namespace ArgoBooks.Core.Services.SalesTax;
 
-/// <summary>
-/// Fetches a country's sales tax rules from the Argo Books server, so a rate change is a file upload rather than an app release.
-/// Every refusal leaves what is already on disk untouched.
-/// </summary>
+/// <summary>Fetches a country's sales tax rules from the Argo Books server, so a rate change is a file upload rather than an app release.</summary>
 public class SalesTaxRulesUpdateService
 {
     private static readonly string UrlTemplate = ApiConfig.BaseUrl + "/resources/downloads/sales-tax/{0}.json.gz";
@@ -27,20 +24,16 @@ public class SalesTaxRulesUpdateService
     /// <summary>Checks the server in the background for the company's country and its bloc, each at most once per run of the app.</summary>
     public static void CheckForUpdateOnce(CompanyData data)
     {
-        string? country = data.Settings.Company.Country;
-        string? code = SalesTaxRulesService.Shared.For(country)?.Country ?? Countries.Find(country)?.Code;
-        if (code == null)
+        if (Countries.Find(data.Settings.Company.Country)?.Code is not { } code || !FirstCheckThisRun(code))
         {
             return;
         }
 
+        // Reading the rules checks every cached file, so it runs off the caller's thread, which is usually the screen's.
         _ = Task.Run(async () =>
         {
             var updater = new SalesTaxRulesUpdateService(SalesTaxRulesService.Shared);
-            if (FirstCheckThisRun(code))
-            {
-                await updater.TryUpdateAsync(code).ConfigureAwait(false);
-            }
+            await updater.TryUpdateAsync(code).ConfigureAwait(false);
 
             // The bloc is read from the country's file, so it is checked after that file may have changed.
             if (SalesTaxRulesService.Shared.For(code)?.MemberOf is { } bloc && FirstCheckThisRun(bloc))
@@ -73,7 +66,7 @@ public class SalesTaxRulesUpdateService
         }
         catch (Exception)
         {
-            // Offline, timed out or cancelled: nobody is waiting on this, so the cache is left alone.
+            // Offline, timed out or cancelled counts as no update, and the copy already held stays in use.
             return false;
         }
 

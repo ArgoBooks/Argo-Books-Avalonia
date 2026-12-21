@@ -12,7 +12,15 @@ public static partial class SalesTaxRulesValidator
     // EU is the One Stop Shop bloc, and Puerto Rico has its own rules though it is not in the country list.
     private static readonly HashSet<string> CodesOutsideTheCountryList = ["EU", "PR"];
 
+    private static readonly HashSet<string> BlocCodes = ["EU"];
+
     private static readonly HashSet<string> DueRules = [DueRule.EndOfMonth, DueRule.DayOfMonth, DueRule.DaysAfterEnd];
+
+    private static readonly HashSet<string> Places = [PlaceOfSupplyRule.Customer, PlaceOfSupplyRule.Business];
+
+    private static readonly HashSet<string> Bases = [FilingMethodRule.TaxIncluded, FilingMethodRule.TaxExcluded, FilingMethodRule.Tax];
+
+    private static readonly HashSet<string> ThresholdBases = [ThresholdRule.CalendarYear, ThresholdRule.Previous12Months];
 
     private static readonly TaxTreatment[] UntaxedTreatments = [TaxTreatment.ZeroRated, TaxTreatment.Exempt, TaxTreatment.OutOfScope];
 
@@ -80,8 +88,19 @@ public static partial class SalesTaxRulesValidator
 
         if (rules.Bloc != null)
         {
+            // A country's file read as a bloc would make the country look unchecked, so only a bloc's code may carry one.
+            if (!BlocCodes.Contains(rules.Country!) && !extraCountries.Contains(rules.Country!))
+            {
+                problems.Add($"Country '{rules.Country}' has a bloc section, which only a bloc's file such as EU may have.");
+            }
+
             CheckDue($"The {rules.Country} One Stop Shop", rules.Bloc.OssFrequencies, rules.Bloc.OssDue, problems);
             return;
+        }
+
+        if (BlocCodes.Contains(rules.Country!))
+        {
+            problems.Add($"{rules.Country}'s file has no bloc section.");
         }
 
         CheckAgencies(rules, problems);
@@ -89,6 +108,7 @@ public static partial class SalesTaxRulesValidator
         CheckCodes(rules, problems);
         CheckPlaceOfSupply(rules, problems);
         CheckFilingMethods(rules, problems);
+        CheckForeignSellers(rules.ForeignSellers, problems);
 
         foreach (ThresholdRule threshold in rules.Thresholds)
         {
@@ -96,6 +116,8 @@ public static partial class SalesTaxRulesValidator
             {
                 problems.Add($"A threshold names agency '{threshold.AgencyId}', which the file does not have.");
             }
+
+            CheckValue("A threshold's basis", threshold.Basis, ThresholdBases, problems);
         }
     }
 
@@ -150,6 +172,19 @@ public static partial class SalesTaxRulesValidator
             else if (rule.Rule == DueRule.DayOfMonth && rule.Day is not (>= 1 and <= 31))
             {
                 problems.Add($"{owner} has a dayOfMonth rule for {rule.Frequency} returns on day {rule.Day}, which is not 1 to 31.");
+            }
+
+            foreach (DueException exception in rule.Exceptions)
+            {
+                if (exception.PeriodEndMonth is not (>= 1 and <= 12))
+                {
+                    problems.Add($"{owner} has a due exception for period end month {exception.PeriodEndMonth}, which is not 1 to 12.");
+                }
+
+                if (exception.Day is { } day and not (>= 1 and <= 31))
+                {
+                    problems.Add($"{owner} has a due exception on day {day}, which is not 1 to 31.");
+                }
             }
         }
     }
@@ -255,6 +290,8 @@ public static partial class SalesTaxRulesValidator
     private static void CheckPlaceOfSupply(SalesTaxRules rules, List<string> problems)
     {
         PlaceOfSupplyRule place = rules.PlaceOfSupply;
+        CheckValue("Place of supply for goods", place.Goods, Places, problems);
+        CheckValue("Place of supply for services", place.Services, Places, problems);
         foreach (string? id in new[] { place.ExportCode, place.BusinessServicesAbroadCode, place.ImportedServicesCode })
         {
             if (id != null && rules.Code(id) == null)
@@ -274,6 +311,44 @@ public static partial class SalesTaxRulesValidator
         else if (defaults.Count > 1)
         {
             problems.Add($"More than one filing method is the default: {string.Join(", ", defaults.Select(m => $"'{m.Id}'"))}.");
+        }
+
+        foreach (FilingMethodRule method in rules.FilingMethods)
+        {
+            if (method.Kind != FilingMethodKind.Regular && method.Rates.Count == 0)
+            {
+                problems.Add($"Filing method '{method.Id}' is {method.Kind} but has no rates.");
+            }
+
+            if (method.Kind != FilingMethodKind.Regular || method.Base != string.Empty)
+            {
+                CheckValue($"Filing method '{method.Id}' base", method.Base, Bases, problems);
+            }
+
+            foreach (SchemeRateRule rate in method.Rates.Where(r => r.Percent is < 0 or > 100))
+            {
+                problems.Add($"Filing method '{method.Id}' option '{rate.Option}' has rate {Number(rate.Percent)}%, which is not 0 to 100.");
+            }
+        }
+    }
+
+    private static void CheckForeignSellers(ForeignSellerRule? sellers, List<string> problems)
+    {
+        if (sellers == null)
+        {
+            return;
+        }
+
+        CheckValue("Foreign sellers' goods to consumers", sellers.GoodsToConsumers, [ForeignSellerRule.Owed, ForeignSellerRule.NotOwed], problems);
+        CheckValue("Foreign sellers' services to consumers", sellers.ServicesToConsumers, [ForeignSellerRule.Owed, ForeignSellerRule.NotOwed, ForeignSellerRule.DigitalOnly], problems);
+        CheckValue("Foreign sellers' services to businesses", sellers.ServicesToBusinesses, [ForeignSellerRule.Owed, ForeignSellerRule.NotOwed, ForeignSellerRule.ReverseCharge], problems);
+    }
+
+    private static void CheckValue(string owner, string? value, IReadOnlyCollection<string> allowed, List<string> problems)
+    {
+        if (!allowed.Contains(value ?? string.Empty))
+        {
+            problems.Add($"{owner} is '{value}', which is not {string.Join(", ", allowed)}.");
         }
     }
 

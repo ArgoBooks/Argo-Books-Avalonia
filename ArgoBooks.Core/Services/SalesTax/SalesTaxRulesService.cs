@@ -5,10 +5,7 @@ using ArgoBooks.Core.Platform;
 
 namespace ArgoBooks.Core.Services.SalesTax;
 
-/// <summary>
-/// Supplies each checked country's sales tax rules, from the cache folder when it holds a newer revision and otherwise the copy built into the app.
-/// A country with no file is one Argo Books hasn't checked.
-/// </summary>
+/// <summary>Supplies each checked country's sales tax rules, from the cache when it holds a newer revision and otherwise the built-in copy.</summary>
 public class SalesTaxRulesService
 {
     public const string ResourcePrefix = "ArgoBooks.Core.Resources.SalesTax.";
