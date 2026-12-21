@@ -124,4 +124,18 @@ public class LocalTaxWagesTests
         Assert.Equal(17.00m, district.Employee);
         Assert.Equal(1700m, district.TaxableWages);
     }
+
+    [Theory]
+    [InlineData("2026-07")]
+    [InlineData("2027-01")]
+    public void OhioTraditionalSchoolDistrictTaxesTheStateWageBase(string fileId)
+    {
+        // Traditional districts withhold on the employer withholding base, which excludes the 401(k) deferral: (2,000 - 200) x 1.75% = 31.50.
+        var us = new UsEmployee { HomeLocalAreaIds = ["OH-1105"], Deductions = [Flat(UsDeductionKind.Traditional401k, 200m)] };
+
+        UsTaxLine line = Assert.Single(Pay(fileId, "OH", us, 2000m, new OhLocalTax()).Taxes, t => t.Code == "local:OH-1105");
+
+        Assert.Equal(31.50m, line.Employee);
+        Assert.Equal(1800m, line.TaxableWages);
+    }
 }

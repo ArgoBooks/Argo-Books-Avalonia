@@ -65,7 +65,7 @@ public sealed class OhLocalTax : IUsLocalTax
             if (IsTraditional(area))
             {
                 decimal exemptions = input.Form?.Number("exemptions") ?? 0m;
-                baseWages = Math.Max(0m, wages - Round(ExemptionAmount * exemptions / input.PayPeriodsPerYear));
+                baseWages = Math.Max(0m, input.StateWages - Round(ExemptionAmount * exemptions / input.PayPeriodsPerYear));
             }
 
             decimal tax = Round(baseWages * area.ResidentRate);
