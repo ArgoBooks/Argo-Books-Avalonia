@@ -5,6 +5,7 @@ using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.SalesTax;
+using ArgoBooks.Tests.Services.Payroll.Us.Rates;
 using Xunit;
 
 namespace ArgoBooks.Tests.Services.SalesTax;
@@ -67,10 +68,10 @@ public class TaxCodeChooserTests
         });
 
     [Theory]
-    [InlineData("Ontario", "CA:hst-on")]
-    [InlineData("Alberta", "CA:gst")]
-    [InlineData("British Columbia", "CA:gst")]
-    public void Sale_OntarioCompany_CustomerInProvince(string province, string expected)
+    [InlineData("Ontario", "ON", "CA:hst-on")]
+    [InlineData("Alberta", "AB", "CA:gst")]
+    [InlineData("British Columbia", "BC", "CA:gst")]
+    public void Sale_OntarioCompany_CustomerInProvince(string province, string region, string expected)
     {
         CompanyData data = Ontario();
         string customer = AddCustomer(data, "Canada", province);
@@ -80,7 +81,7 @@ public class TaxCodeChooserTests
         Assert.Equal(expected, choice.CodeId);
         Assert.False(choice.Unregistered);
         Assert.Equal("CA", choice.Place.Country);
-        Assert.Equal(RegionCodes.Normalize("CA", province), choice.Place.Region);
+        Assert.Equal(region, choice.Place.Region);
         Assert.Equal("ca-cra", choice.OwedToAgencyId);
     }
 
@@ -221,7 +222,7 @@ public class TaxCodeChooserTests
     public void PricesIncludeTaxByDefault_FollowsTheHomeFile()
     {
         Assert.False(Chooser(Ontario()).PricesIncludeTaxByDefault());
-        Assert.Equal(SalesTaxTestRules.Fixture("ZZ").PricesIncludeTax, Chooser(Zedland()).PricesIncludeTaxByDefault());
+        Assert.True(Chooser(Zedland()).PricesIncludeTaxByDefault());
         Assert.False(Chooser(Company("Egypt", null, Registration("EG", "custom:EG"))).PricesIncludeTaxByDefault());
     }
 
@@ -230,42 +231,296 @@ public class TaxCodeChooserTests
     {
         CompanyData data = Company("Egypt", null, Registration("EG", "custom:EG"));
         string consumer = AddCustomer(data, "ZY", "");
+        data.TaxCodes.Add(new TaxCode { Id = "custom:exempt", Name = "Exempt", Treatment = TaxTreatment.OutOfScope, Country = "EG" });
 
         TaxChoice without = Chooser(data).ForSale(new SaleContext(Date, consumer, null, false));
-        data.TaxCodes.Add(new TaxCode { Id = "custom:no-tax", Name = "No tax", Treatment = TaxTreatment.OutOfScope, Country = "EG" });
+        data.TaxCodes.Add(new TaxCode { Id = "custom:none", Name = "No tax", Treatment = TaxTreatment.OutOfScope, Country = "EG" });
         TaxChoice with = Chooser(data).ForSale(new SaleContext(Date, consumer, null, false));
 
         Assert.Null(without.CodeId);
         Assert.True(without.Unregistered);
         Assert.Equal("ZY", without.Place.Country);
-        Assert.Equal("custom:no-tax", with.CodeId);
+        Assert.Equal("custom:none", with.CodeId);
         Assert.True(with.Unregistered);
     }
 
     [Fact]
-    public void Sale_UsCompany_UsesTheCodeLastUsedForTheCustomerThereThenTheStatesCode()
+    public void Sale_QuebecCompany_CustomerInQuebec_OwesRevenuQuebec()
     {
-        CompanyData data = Company("United States", "Texas", Registration("US", "custom:US"));
-        data.TaxCodes.Add(UsCode("custom:tx-dallas", "TX", 8.25m));
-        data.TaxCodes.Add(UsCode("custom:tx-austin", "TX", 8.25m));
-        string regular = AddCustomer(data, "United States", "Texas");
-        string newer = AddCustomer(data, "United States", "Texas");
-        data.Revenues.Add(new Revenue { Id = "rev-1", Date = new DateTime(2027, 1, 5), CustomerId = regular, TaxCodeId = "custom:tx-dallas", SupplyPlace = new SupplyPlace { Country = "US", Region = "TX" } });
-        data.Revenues.Add(new Revenue { Id = "rev-2", Date = new DateTime(2027, 2, 5), CustomerId = regular, TaxCodeId = "custom:tx-austin", SupplyPlace = new SupplyPlace { Country = "US", Region = "TX" } });
+        CompanyData data = Company("Canada", "Quebec", Registration("CA", "ca-rq"));
+        string customer = AddCustomer(data, "Canada", "Québec");
 
-        TaxCodeChooser chooser = Chooser(data);
+        TaxChoice choice = Chooser(data).ForSale(new SaleContext(Date, customer, null, false));
 
-        Assert.Equal("custom:tx-austin", chooser.ForSale(new SaleContext(Date, regular, null, false)).CodeId);
-        Assert.Equal("custom:tx-dallas", chooser.ForSale(new SaleContext(Date, newer, null, false)).CodeId);
+        Assert.Equal("CA:gst-qst", choice.CodeId);
+        Assert.Equal("QC", choice.Place.Region);
+        Assert.Equal("ca-rq", choice.OwedToAgencyId);
     }
 
-    private static TaxCode UsCode(string id, string state, decimal percent) => new()
+    [Theory]
+    [InlineData("business", true, "ZZ:standard", "ZZ", false)]
+    [InlineData("customer", false, "ZZ:none", "ZY", true)]
+    public void Sale_Zedland_ExceptionPlaceWinsForCustomerAbroad(string place, bool toBusiness, string expected, string country, bool unregistered)
+    {
+        SalesTaxRules zz = SalesTaxTestRules.Fixture("ZZ");
+        zz.PlaceOfSupply.Exceptions.Add(new PlaceException { ProductKind = "accommodation", Place = place });
+        CompanyData data = Zedland();
+        string customer = AddCustomer(data, "ZY", "", toBusiness ? "ZY123456" : null);
+        data.Products.Add(new Product { Id = "prd-1", Name = "Hotel room", ItemType = "Service", TaxKind = "accommodation" });
+
+        TaxChoice choice = Chooser(data, zz, "ZY", "ZB").ForSale(new SaleContext(Date, customer, "prd-1", true));
+
+        Assert.Equal(expected, choice.CodeId);
+        Assert.Equal(country, choice.Place.Country);
+        Assert.Equal(unregistered, choice.Unregistered);
+    }
+
+    [Fact]
+    public void Sale_Zedland_PrecedingYearOverTheBlocThreshold_OwedAtDestination()
+    {
+        CompanyData data = Zedland();
+        string consumer = AddCustomer(data, "ZY", "");
+        AddSale(data, consumer, new DateTime(2026, 6, 1), 10500m, 2100m);
+
+        TaxChoice choice = Chooser(data).ForSale(new SaleContext(Date, consumer, null, false));
+
+        Assert.Equal("ZZ:none", choice.CodeId);
+        Assert.True(choice.Unregistered);
+        Assert.Equal("ZY", choice.Place.Country);
+    }
+
+    [Fact]
+    public void Sale_Zedland_ServicesTheDestinationDoesNotTaxDoNotCountTowardTheThreshold()
+    {
+        CompanyData data = Zedland();
+        string consumer = AddCustomer(data, "ZY", "");
+        data.Products.Add(new Product { Id = "prd-1", Name = "Consulting", ItemType = "Service" });
+        AddSale(data, consumer, new DateTime(2027, 2, 1), 10500m, 2100m);
+        data.Revenues[^1].LineItems.Add(new LineItem { ProductId = "prd-1", Quantity = 1, UnitPrice = 10500m });
+
+        TaxChoice choice = Chooser(data).ForSale(new SaleContext(Date, consumer, null, false));
+
+        Assert.Equal("ZZ:standard", choice.CodeId);
+        Assert.Equal("ZZ", choice.Place.Country);
+    }
+
+    [Fact]
+    public void Sale_Zedland_RefundBringsTheYearUnderTheBlocThreshold_OwedAtHome()
+    {
+        CompanyData data = Zedland();
+        string consumer = AddCustomer(data, "ZY", "");
+        AddSale(data, consumer, new DateTime(2027, 2, 1), 10500m, 2100m);
+        data.Payments.Add(new Payment
+        {
+            Id = "pay-1",
+            RevenueId = data.Revenues[^1].Id,
+            CustomerId = consumer,
+            Date = new DateTime(2027, 2, 10),
+            IsRefund = true,
+            OriginalCurrency = "EUR",
+            Amount = -1260m,
+            AmountUSD = -1400m,
+            RefundTaxAmount = -210m
+        });
+
+        TaxChoice choice = Chooser(data).ForSale(new SaleContext(Date, consumer, null, false));
+
+        Assert.Equal("ZZ:standard", choice.CodeId);
+        Assert.Equal("ZZ", choice.Place.Country);
+    }
+
+    [Fact]
+    public void Sale_Zedland_TheSaleThatCrossesTheBlocThreshold_OwedAtDestination()
+    {
+        CompanyData data = Zedland();
+        data.Settings.Localization.Currency = "EUR";
+        string consumer = AddCustomer(data, "ZY", "");
+        AddSale(data, consumer, new DateTime(2027, 2, 1), 9000m, 1800m);
+
+        TaxChoice under = Chooser(data).ForSale(new SaleContext(Date, consumer, null, false, 1000m));
+        TaxChoice crossing = Chooser(data).ForSale(new SaleContext(Date, consumer, null, false, 1500m));
+
+        Assert.Equal("ZZ:standard", under.CodeId);
+        Assert.Equal("ZZ:none", crossing.CodeId);
+        Assert.True(crossing.Unregistered);
+        Assert.Equal("ZY", crossing.Place.Country);
+    }
+
+    [Fact]
+    public void Sale_Zedland_OssRegistration_OwesDestinationUnderTheThreshold()
+    {
+        TaxRegistration oss = Registration("ZZ", "zz-oss", isOss: true);
+        CompanyData data = Zedland(oss);
+        string consumer = AddCustomer(data, "ZY", "");
+
+        TaxChoice choice = Chooser(data).ForSale(new SaleContext(Date, consumer, null, false));
+
+        Assert.Equal("ZY:standard", choice.CodeId);
+        Assert.Equal("zz-oss", choice.OwedToAgencyId);
+    }
+
+    [Fact]
+    public void Sale_Zedland_BlocFileMissing_OwedAtHome()
+    {
+        CompanyData data = Zedland();
+        string consumer = AddCustomer(data, "ZY", "");
+        AddSale(data, consumer, new DateTime(2027, 2, 1), 10500m, 2100m);
+
+        TaxChoice choice = Chooser(data, SalesTaxTestRules.Fixture("ZZ"), "ZY").ForSale(new SaleContext(Date, consumer, null, false));
+
+        Assert.Equal("ZZ:standard", choice.CodeId);
+        Assert.Equal("ZZ", choice.Place.Country);
+    }
+
+    [Fact]
+    public void Sale_Zedland_OverTheThresholdWithDirectYlandRegistration_OwesYlandsAgency()
+    {
+        CompanyData data = Zedland(Registration("ZY", "zy-tax"), Registration("ZZ", "zz-oss", isOss: true));
+        string consumer = AddCustomer(data, "ZY", "");
+        AddSale(data, consumer, new DateTime(2027, 2, 1), 10500m, 2100m);
+
+        TaxChoice choice = Chooser(data).ForSale(new SaleContext(Date, consumer, null, false));
+
+        Assert.Equal("ZY:standard", choice.CodeId);
+        Assert.False(choice.Unregistered);
+        Assert.Equal("zy-tax", choice.OwedToAgencyId);
+    }
+
+    [Fact]
+    public void Sale_UsCompany_UsesTheCodeLastUsedForTheCustomerThere()
+    {
+        CompanyData data = Texas();
+        string regular = AddCustomer(data, "United States", "Texas");
+        AddUsSale(data, regular, new DateTime(2027, 1, 5), Dallas);
+        AddUsSale(data, regular, new DateTime(2027, 2, 5), Austin, "Texas");
+
+        Assert.Equal(Austin, Chooser(data).ForSale(new SaleContext(Date, regular, null, false)).CodeId);
+    }
+
+    [Theory]
+    [InlineData("noTax")]
+    [InlineData("productKind")]
+    [InlineData("uncovered")]
+    [InlineData("draft")]
+    [InlineData("cancelled")]
+    [InlineData("future")]
+    public void Sale_UsCompany_LastUsedSkipsCodesThatDoNotFitANewSale(string skipped)
+    {
+        CompanyData data = Texas();
+        data.TaxCodes.Add(new TaxCode { Id = "custom:none", Name = "No tax", Treatment = TaxTreatment.OutOfScope, Country = "US" });
+        data.TaxCodes.Add(new TaxCode
+        {
+            Id = "custom:tx-other", Name = "TX other", Treatment = TaxTreatment.Standard, Country = "US", Region = "TX",
+            Parts = [new TaxCodePart { Id = TaxCodePart.NewId(), AgencyId = "us-tx", Name = "Sales tax", Percent = 6.25m }]
+        });
+        string regular = AddCustomer(data, "United States", "Texas");
+        AddUsSale(data, regular, new DateTime(2027, 1, 5), Dallas);
+        var later = new DateTime(2027, 2, 5);
+        switch (skipped)
+        {
+            case "noTax": AddUsSale(data, regular, later, "custom:none"); break;
+            case "productKind": AddUsSale(data, regular, later, "CA:groceries"); break;
+            case "uncovered": AddUsSale(data, regular, later, "custom:tx-other"); break;
+            case "draft": AddUsInvoice(data, regular, later, Austin, InvoiceStatus.Draft); break;
+            case "cancelled": AddUsInvoice(data, regular, later, Austin, InvoiceStatus.Cancelled); break;
+            case "future": AddUsSale(data, regular, new DateTime(2027, 4, 1), Austin); break;
+        }
+
+        Assert.Equal(Dallas, Chooser(data).ForSale(new SaleContext(Date, regular, null, false)).CodeId);
+    }
+
+    [Fact]
+    public void Sale_UsCompany_NewCustomer_GetsTheOwnersDefaultCodeForTheState()
+    {
+        CompanyData data = Texas();
+        data.TaxCodes.Add(UsCode(Houston, "TX", 8.25m, isDefault: true));
+        string regular = AddCustomer(data, "United States", "Texas");
+        string newer = AddCustomer(data, "United States", "Texas");
+        AddUsSale(data, regular, new DateTime(2027, 2, 5), Austin);
+
+        Assert.Equal(Houston, Chooser(data).ForSale(new SaleContext(Date, newer, null, false)).CodeId);
+    }
+
+    [Fact]
+    public void Sale_UsCompany_NewCustomer_WithNoDefault_GetsTheCodeLastUsedInTheState()
+    {
+        CompanyData data = Texas();
+        string regular = AddCustomer(data, "United States", "Texas");
+        string newer = AddCustomer(data, "United States", "Texas");
+        AddUsSale(data, regular, new DateTime(2027, 2, 5), Austin);
+
+        Assert.Equal(Austin, Chooser(data).ForSale(new SaleContext(Date, newer, null, false)).CodeId);
+    }
+
+    [Fact]
+    public void Sale_UsCompany_NothingUsedYet_GetsTheFirstCodeMadeForTheState()
+    {
+        CompanyData data = Texas();
+        string newer = AddCustomer(data, "United States", "Texas");
+
+        Assert.Equal(Dallas, Chooser(data).ForSale(new SaleContext(Date, newer, null, false)).CodeId);
+    }
+
+    [Fact]
+    public void Sale_UsCompany_PlaceOutsideTheUs_IgnoresTheCodeLastUsedThere()
+    {
+        CompanyData data = Texas();
+        data.Settings.Company.SalesTaxRegistrations.Add(Registration("ZY", "zy-tax"));
+        string consumer = AddCustomer(data, "ZY", "");
+        data.Revenues.Add(new Revenue { Id = "rev-zy", Date = new DateTime(2027, 2, 5), CustomerId = consumer, TaxCodeId = "ZY:zero", SupplyPlace = new SupplyPlace { Country = "ZY" } });
+
+        Assert.Equal("ZY:standard", Chooser(data).ForSale(new SaleContext(Date, consumer, null, false)).CodeId);
+    }
+
+    private const string Dallas = "custom:tx-dallas";
+    private const string Austin = "custom:tx-austin";
+    private const string Houston = "custom:tx-houston";
+
+    private static CompanyData Texas()
+    {
+        CompanyData data = Company("United States", "Texas", Registration("US", "custom:US"));
+        data.TaxCodes.Add(UsCode(Dallas, "TX", 8.25m));
+        data.TaxCodes.Add(UsCode(Austin, "TX", 8.25m));
+        return data;
+    }
+
+    private static void AddUsSale(CompanyData data, string customerId, DateTime date, string codeId, string region = "TX") =>
+        data.Revenues.Add(new Revenue
+        {
+            Id = "rev-" + (data.Revenues.Count + 1),
+            Date = date,
+            CustomerId = customerId,
+            TaxCodeId = codeId,
+            SupplyPlace = new SupplyPlace { Country = "US", Region = region }
+        });
+
+    private static void AddUsInvoice(CompanyData data, string customerId, DateTime date, string codeId, InvoiceStatus status) =>
+        data.Invoices.Add(new Invoice
+        {
+            Id = "inv-" + (data.Invoices.Count + 1),
+            CustomerId = customerId,
+            IssueDate = date,
+            Status = status,
+            SupplyPlace = new SupplyPlace { Country = "US", Region = "TX" },
+            LineItems = [new LineItem { Quantity = 1, UnitPrice = 100m, TaxCodeId = codeId }]
+        });
+
+    private static TaxCodeChooser Chooser(CompanyData data, SalesTaxRules home, params string[] fixtures)
+    {
+        string cache = Path.Combine(Path.GetTempPath(), "argo-sales-tax-" + Guid.NewGuid().ToString("N"));
+        IEnumerable<SalesTaxRules> files = new[] { SalesTaxTestRules.Load("CA"), home }.Concat(fixtures.Select(SalesTaxTestRules.Fixture));
+        var rules = new SalesTaxRulesService(new UsCachePlatformService(cache), files);
+        return new TaxCodeChooser(data, new TaxCodeCatalog(data, rules), rules);
+    }
+
+    private static TaxCode UsCode(string id, string state, decimal percent, bool isDefault = false) => new()
     {
         Id = id,
         Name = $"{state} {percent}%",
         Treatment = TaxTreatment.Standard,
         Country = "US",
         Region = state,
+        IsDefault = isDefault,
         Parts = [new TaxCodePart { Id = TaxCodePart.NewId(), AgencyId = "custom:US", Name = "Sales tax", Percent = percent }]
     };
 }

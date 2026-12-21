@@ -21,6 +21,11 @@ public class TaxCode
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Region { get; set; }
 
+    /// <summary>True for the code the owner wants a new sale at the code's place to start with.</summary>
+    [JsonPropertyName("isDefault")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool IsDefault { get; set; }
+
     [JsonPropertyName("parts")]
     public List<TaxCodePart> Parts { get; set; } = [];
 }

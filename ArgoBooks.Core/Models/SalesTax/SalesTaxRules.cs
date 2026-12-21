@@ -88,7 +88,7 @@ public class BlocRules
     [JsonPropertyName("ossDue")]
     public List<DueRule> OssDue { get; set; } = [];
 
-    /// <summary>Sales to consumers in other member countries above this amount in a calendar year owe each customer's country's tax.</summary>
+    /// <summary>Once sales to consumers in other member countries pass this amount in the current or the preceding calendar year, they owe each customer's country's tax.</summary>
     [JsonPropertyName("distanceSalesThreshold")]
     public decimal DistanceSalesThreshold { get; set; }
 
