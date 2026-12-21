@@ -113,6 +113,10 @@ internal static class UsTestPayroll
         Area("OH-SD-2502", "OH", "Dublin City SD", 0.0075m, 0m, "OH-SD", "43017");
         table.Census["place:4260000"] = ["PA-510101"];
         table.Census["place:3918000"] = ["OH-18000"];
+        table.ZipMajority["19103"] = ["PA-510101"];
+        table.ZipMajority["19104"] = ["PA-510101"];
+        table.ZipMajority["43215"] = ["OH-18000"];
+        table.ZipMajority["43017"] = ["OH-22694", "OH-SD-2502"];
     }
 }
 

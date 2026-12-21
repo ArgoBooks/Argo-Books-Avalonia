@@ -27,14 +27,19 @@ public class EditionLocalAreas(UsPayrollRateService rates, DateTime? asOf = null
     /// <summary>The areas a ZIP code covers, read from its first five digits; retired areas are left out.</summary>
     public IReadOnlyList<UsLocalArea> ForZip(string zip)
     {
-        string key = (zip ?? string.Empty).Trim();
-        if (key.Length > ZipLength)
-        {
-            key = key[..ZipLength];
-        }
-
         UsPayrollRateTable? table = Edition;
-        return table != null && table.Zips.TryGetValue(key, out List<string>? ids) ? Current(table, ids) : [];
+        return table != null && table.Zips.TryGetValue(ZipKey(zip), out List<string>? ids) ? Current(table, ids) : [];
+    }
+
+    public bool CoversMostOf(string zip, string areaId) =>
+        Edition is { } table
+        && table.ZipMajority.TryGetValue(ZipKey(zip), out List<string>? ids)
+        && ids.Contains(areaId, StringComparer.OrdinalIgnoreCase);
+
+    private static string ZipKey(string? zip)
+    {
+        string key = (zip ?? string.Empty).Trim();
+        return key.Length > ZipLength ? key[..ZipLength] : key;
     }
 
     /// <summary>The areas the Census keys map to, without repeats; retired areas are left out.</summary>

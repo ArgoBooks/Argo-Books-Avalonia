@@ -748,8 +748,9 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
             }
         }
 
-        // A lone area is ticked for them only when nothing saved is waiting on a replacement pick.
-        bool pickedForThem = found.Count == 1 && extra.Count == 0 && changed.Count == 0 && hidden.Count == 0;
+        // A lone area is ticked for them only when it holds most of the ZIP code and nothing saved is waiting on a replacement pick.
+        bool lonePartial = found.Count == 1 && !_areas.CoversMostOf(zip, found[0].Id);
+        bool pickedForThem = found.Count == 1 && !lonePartial && extra.Count == 0 && changed.Count == 0 && hidden.Count == 0;
 
         choices.Clear();
         foreach (UsLocalAreaChoice choice in changed)
@@ -770,9 +771,11 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
 
         string note = found.Count > 1
             ? "This ZIP code covers more than one tax area. Pick theirs, or find it from the address.".Translate()
-            : choices.Count == 0 && SideHasLocalTax(home)
-                ? NoAreasNote
-                : string.Empty;
+            : lonePartial && !choices.Any(c => c.IsSelected)
+                ? "This tax area covers only part of this ZIP code. Tick it if the address is inside it, or find it from the address.".Translate()
+                : choices.Count == 0 && SideHasLocalTax(home)
+                    ? NoAreasNote
+                    : string.Empty;
         ShowAreas(home, note);
         RefreshStateAreas(home, usAddress ? state : string.Empty);
         RefreshEarlierRows();

@@ -256,6 +256,21 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void ALoneAreaThatHoldsOnlyPartOfTheZipIsListedUnticked()
+    {
+        UsPayrollRateTable edition = Edition();
+        edition.ZipMajority.Remove("19103");
+        var vm = Opened(edition);
+        Work(vm, "PA", "19103");
+
+        UsLocalAreaChoice choice = Assert.Single(vm.WorkAreaChoices);
+        Assert.Equal("PA-510101", choice.Area.Id);
+        Assert.False(choice.IsSelected);
+        Assert.True(vm.ShowWorkAreaList);
+        Assert.Equal("This tax area covers only part of this ZIP code. Tick it if the address is inside it, or find it from the address.", vm.WorkAreasNote);
+    }
+
+    [Fact]
     public void ZipWithSeveralAreasListsThemUnselectedWithTheirRates()
     {
         var vm = Opened();
@@ -1717,6 +1732,7 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
             Parameters = System.Text.Json.JsonDocument.Parse("""{ "employeeAmount": 5.75, "employerAmount": 4.00 }""").RootElement,
         });
         edition.Zips["80202"] = ["CO-DENVER"];
+        edition.ZipMajority["80202"] = ["CO-DENVER"];
         var vm = Opened(edition);
         Work(vm, "CO", "80202");
         vm.SelectedTabIndex = 4;
