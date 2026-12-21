@@ -62,20 +62,7 @@ public static class InvoiceMath
             byCode[code.Id] = (code, (byCode.TryGetValue(code.Id, out var held) ? held.Amount : 0m) + amount);
         }
 
-        // Each part's unrounded tax is added up over every code that has it, then rounded once.
-        return byCode.Values
-            .SelectMany(g =>
-            {
-                var reverseCharge = g.Code.Treatment == TaxTreatment.ReverseCharge;
-                // A reverse-charge price never holds the tax, because the buyer owes it on top.
-                var divisor = 100m + (pricesIncludeTax && !reverseCharge ? g.Code.Percent : 0m);
-                return g.Code.Parts.Select(part => (Part: part, ReverseCharge: reverseCharge,
-                    Taxable: g.Amount * 100m / divisor, Tax: g.Amount * part.Percent / divisor));
-            })
-            .GroupBy(x => (x.Part, x.ReverseCharge))
-            .Select(g => TaxPartMath.Recorded(g.Key.Part, TaxPartMath.Round(g.Sum(x => x.Taxable)),
-                TaxPartMath.Round(g.Sum(x => x.Tax)), g.Key.ReverseCharge))
-            .ToList();
+        return TaxPartMath.ComputeAll(byCode.Values.ToList(), pricesIncludeTax);
     }
 
     /// <summary>The grand total: taxable base plus tax plus the untaxed security deposit.</summary>

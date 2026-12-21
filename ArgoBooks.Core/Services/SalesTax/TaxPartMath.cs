@@ -2,24 +2,40 @@ using ArgoBooks.Core.Models.SalesTax;
 
 namespace ArgoBooks.Core.Services.SalesTax;
 
-/// <summary>A record's tax parts from its code, each rounded to the cent and always adding up to a known total (docs/Calculations.md §4).</summary>
+/// <summary>A record's tax parts from its code, each part rounded to the cent once per document (docs/Calculations.md §4).</summary>
 public static class TaxPartMath
 {
     /// <summary>The parts of a code charged on an amount, which already holds the tax when amountIncludesTax is set.</summary>
-    public static List<RecordedTaxPart> Compute(ResolvedTaxCode code, decimal amount, bool amountIncludesTax)
+    public static List<RecordedTaxPart> Compute(ResolvedTaxCode code, decimal amount, bool amountIncludesTax) =>
+        ComputeAll([(code, amount)], amountIncludesTax);
+
+    /// <summary>The parts of one document's codes, each charged on its amount, with each part added up over its codes and rounded once.</summary>
+    public static List<RecordedTaxPart> ComputeAll(IReadOnlyList<(ResolvedTaxCode Code, decimal Amount)> charges, bool amountsIncludeTax)
     {
-        bool reverseCharge = code.Treatment == TaxTreatment.ReverseCharge;
-
-        // A reverse-charge price never holds the tax, because the buyer owes it on top.
-        if (!amountIncludesTax || reverseCharge)
+        var rows = charges.SelectMany((c, index) =>
         {
-            decimal taxable = Round(amount);
-            return code.Parts.Select(p => Recorded(p, taxable, Round(amount * p.Percent / 100m), reverseCharge)).ToList();
-        }
+            bool reverseCharge = c.Code.Treatment == TaxTreatment.ReverseCharge;
+            // A reverse-charge price never holds the tax, because the buyer owes it on top.
+            bool inside = amountsIncludeTax && !reverseCharge;
+            decimal divisor = 100m + (inside ? c.Code.Percent : 0m);
+            return c.Code.Parts.Select(part => (Charge: index, Inside: inside, Key: (Part: part, ReverseCharge: reverseCharge),
+                Tax: c.Amount * part.Percent / divisor));
+        }).ToList();
 
-        decimal percent = code.Percent;
-        decimal tax = Round(amount * percent / (100m + percent));
-        return Split(code, Round(amount) - tax, tax);
+        var parts = rows.GroupBy(r => r.Key).Select(g => (g.Key, Total: g.Sum(r => r.Tax))).ToList();
+        var totals = parts.ToDictionary(p => p.Key, p => p.Total);
+
+        // A charge's tax inside its price is its share of each rounded part, so its taxable amount and its tax add up to the price.
+        decimal TaxInside(int charge) => rows
+            .Where(r => r.Charge == charge && r.Inside && totals[r.Key] != 0)
+            .Sum(r => Round(totals[r.Key]) * r.Tax / totals[r.Key]);
+
+        List<decimal> net = charges.Select((c, index) => c.Amount - TaxInside(index)).ToList();
+
+        return parts.Select(p => Recorded(p.Key.Part,
+                Round(rows.Where(r => r.Key == p.Key).Sum(r => net[r.Charge])),
+                Round(p.Total), p.Key.ReverseCharge))
+            .ToList();
     }
 
     /// <summary>The parts with their amounts scaled so they add up to a tax typed by hand.</summary>
@@ -75,7 +91,7 @@ public static class TaxPartMath
         return shares;
     }
 
-    internal static RecordedTaxPart Recorded(ResolvedPart part, decimal taxable, decimal amount, bool reverseCharge) => new()
+    private static RecordedTaxPart Recorded(ResolvedPart part, decimal taxable, decimal amount, bool reverseCharge) => new()
     {
         AgencyId = part.AgencyId,
         PartId = part.PartId,

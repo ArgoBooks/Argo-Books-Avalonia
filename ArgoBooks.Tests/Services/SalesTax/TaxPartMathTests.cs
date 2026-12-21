@@ -1,5 +1,7 @@
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.SalesTax;
+using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.SalesTax;
 using Xunit;
 
@@ -43,6 +45,22 @@ public class TaxPartMathTests
         Assert.Equal(14.98m, TaxPartMath.Tax(gstQst));
         Assert.Equal(5.00m, gstQst.Single(p => p.PartId == "ca-gst").Amount);
         Assert.Equal(9.98m, gstQst.Single(p => p.PartId == "ca-qst").Amount);
+    }
+
+    [Fact]
+    public void Compute_PricesIncludeTax_RoundsEachPartOnItsOwn_LikeAnInvoice()
+    {
+        ResolvedTaxCode gstQst = Code("CA:gst-qst", "QC");
+
+        List<RecordedTaxPart> sale = TaxPartMath.Compute(gstQst, 100.00m, amountIncludesTax: true);
+        List<RecordedTaxPart> invoice = InvoiceMath.TaxParts(
+            [new LineItem { Quantity = 1, UnitPrice = 100.00m, TaxCodeId = "CA:gst-qst" }], 0m, 0m, 0m, _ => gstQst, pricesIncludeTax: true);
+
+        Assert.Equal(4.35m, sale.Single(p => p.PartId == "ca-gst").Amount);
+        Assert.Equal(8.68m, sale.Single(p => p.PartId == "ca-qst").Amount);
+        Assert.Equal(13.03m, TaxPartMath.Tax(sale));
+        Assert.All(sale, p => Assert.Equal(86.97m, p.Taxable));
+        Assert.Equal(sale.Select(p => (p.PartId, p.Amount, p.Taxable)), invoice.Select(p => (p.PartId, p.Amount, p.Taxable)));
     }
 
     [Fact]
