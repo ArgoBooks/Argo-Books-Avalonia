@@ -948,6 +948,7 @@ public class CompanyManager : IDisposable
             RecordImportedRefundsIfNeeded(CompanyData);
             LinkRecurringSourcesIfNeeded(CompanyData);
             ReactivateArchivedCustomers(CompanyData);
+            AssignTaxCodePartIds(CompanyData);
 
             // Not marked as a change, so opening a file never asks to save it; the next open gives the same trips the same car.
             MileageLog.AssignCarless(CompanyData);
@@ -1328,6 +1329,18 @@ public class CompanyManager : IDisposable
         foreach (var customer in data.Customers.Where(c => c.Status == EntityStatus.Archived))
         {
             customer.Status = EntityStatus.Active;
+            data.ChangesMade = true;
+        }
+    }
+
+    /// <summary>Gives each custom tax part without an id one and marks it to be saved, so the records charged under it keep matching it.</summary>
+    public static void AssignTaxCodePartIds(CompanyData data)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        foreach (var part in data.TaxCodes.SelectMany(c => c.Parts).Where(p => string.IsNullOrEmpty(p.Id)))
+        {
+            part.Id = Models.SalesTax.TaxCodePart.NewId();
             data.ChangesMade = true;
         }
     }

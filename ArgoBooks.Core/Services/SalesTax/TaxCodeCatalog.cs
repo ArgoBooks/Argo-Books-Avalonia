@@ -94,7 +94,7 @@ public class TaxCodeCatalog(CompanyData data, SalesTaxRulesService? rules = null
 
     private static ResolvedTaxCode Resolve(TaxCode code) =>
         new(code.Id, code.Name, code.Treatment, code.Country, code.Region,
-            code.Parts.Select((p, i) => new ResolvedPart(p.AgencyId, $"{code.Id}/{i + 1}", p.Name, p.Percent, p.ClaimableShare)).ToList(),
+            code.Parts.Select(p => new ResolvedPart(p.AgencyId, p.Id, p.Name, p.Percent, p.ClaimableShare)).ToList(),
             null);
 
     /// <summary>The agency a part is owed to by a business based in the region, such as Revenu Québec for GST in Quebec.</summary>
@@ -113,6 +113,6 @@ public class TaxCodeCatalog(CompanyData data, SalesTaxRulesService? rules = null
     // The home region only changes the agency for a company based in the file's own country.
     private string? HomeRegion(SalesTaxRules file) =>
         _rules.For(data.Settings.Company.Country)?.Country == file.Country
-            ? data.Settings.Company.ProvinceState?.Trim()
+            ? RegionCodes.Normalize(data.Settings.Company.Country, data.Settings.Company.ProvinceState)
             : null;
 }

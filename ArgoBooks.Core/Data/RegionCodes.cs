@@ -1,0 +1,60 @@
+using System.Globalization;
+using System.Text;
+using ArgoBooks.Core.Services.Payroll.Us;
+
+namespace ArgoBooks.Core.Data;
+
+/// <summary>The two-letter code of a Canadian province or US state, which rules files match regions by.</summary>
+public static class RegionCodes
+{
+    private static readonly Dictionary<string, string> CanadianProvinces = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["AB"] = "Alberta",
+        ["BC"] = "British Columbia",
+        ["MB"] = "Manitoba",
+        ["NB"] = "New Brunswick",
+        ["NL"] = "Newfoundland and Labrador",
+        ["NT"] = "Northwest Territories",
+        ["NS"] = "Nova Scotia",
+        ["NU"] = "Nunavut",
+        ["ON"] = "Ontario",
+        ["PE"] = "Prince Edward Island",
+        ["QC"] = "Quebec",
+        ["SK"] = "Saskatchewan",
+        ["YT"] = "Yukon",
+    };
+
+    /// <summary>The region's code when the country is Canada or the US and the region is a code or an English or accented name, otherwise the region trimmed, or null when blank.</summary>
+    public static string? Normalize(string? country, string? region)
+    {
+        if (string.IsNullOrWhiteSpace(region))
+        {
+            return null;
+        }
+
+        string trimmed = region.Trim();
+        return Countries.Find(country)?.Code switch
+        {
+            "CA" => CanadianProvince(trimmed) ?? trimmed,
+            "US" => UsStates.CodeOf(trimmed) ?? trimmed,
+            _ => trimmed
+        };
+    }
+
+    private static string? CanadianProvince(string value)
+    {
+        if (CanadianProvinces.ContainsKey(value))
+        {
+            return value.ToUpperInvariant();
+        }
+
+        string plain = WithoutAccents(value);
+        return CanadianProvinces.FirstOrDefault(p => string.Equals(p.Value, plain, StringComparison.OrdinalIgnoreCase)).Key;
+    }
+
+    // Older files hold the province as typed, so French spellings such as Québec must match too.
+    private static string WithoutAccents(string value) =>
+        new(value.Normalize(NormalizationForm.FormD)
+            .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
+            .ToArray());
+}

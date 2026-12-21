@@ -28,6 +28,10 @@ public class TaxCode
 /// <summary>One tax in a custom code, owed to one agency at a fixed rate.</summary>
 public class TaxCodePart
 {
+    /// <summary>Names the part on the records it was charged on; a new part takes <see cref="NewId"/>.</summary>
+    [JsonPropertyName("id")]
+    public string Id { get; set; } = string.Empty;
+
     [JsonPropertyName("agencyId")]
     public string AgencyId { get; set; } = string.Empty;
 
@@ -41,4 +45,6 @@ public class TaxCodePart
     /// <summary>The share of this tax paid on a purchase that the business can claim back, from 0 to 1.</summary>
     [JsonPropertyName("claimableShare")]
     public decimal ClaimableShare { get; set; } = 1;
+
+    public static string NewId() => Guid.NewGuid().ToString("N");
 }

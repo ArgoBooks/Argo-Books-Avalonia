@@ -123,9 +123,9 @@ How an invoice's total is worked out, step by step:
 
 In step 5, each line's taxable share is `lineTaxable = LineSubtotal − invoiceDiscount × w + (invoiceCustomFee + ShippingAmount) × w`, where `w = LineSubtotal / Subtotal` (an even share of the lines when `Subtotal` is 0). A line with no code adds no tax. With 100.00 at HST 13% and 50.00 zero-rated and a 10% discount (15.00), the HST line's share is 90.00, so HST is 11.70 and the total is 146.70.
 
-When the invoice's prices include tax, each line's share already holds its tax. For each code, the tax is worked out from inside the lines' total, `tax = amount × P / (100 + P)` rounded to 2 dp, where `P` is the sum of the code's part rates, and it is split over the parts by rate, with any leftover cent on the largest part. The tax is then already inside `TaxableBase`, so it isn't added again in step 6.
+When the invoice's prices include tax, each line's share already holds its tax, so a part's tax is worked out from inside it: `Σ over its lines of lineTaxable × Percent / (100 + P)`, where `P` is the sum of the line code's part rates, rounded to 2 dp once per invoice like the other variant. A reverse-charge code is never inside the price. The tax is then already inside `TaxableBase`, so it isn't added again in step 6.
 
-An invoice none of whose lines has a code still uses the invoice's own rate: `TaxAmount = max(0, TaxIsFixed ? TaxRate : TaxableBase × TaxRate/100)`.
+Zero-rated, exempt and no-tax codes have no parts, so their lines add no tax. An invoice none of whose lines has a code (`InvoiceMath.HasTaxCodes` is false) still uses the invoice's own rate: `TaxAmount = max(0, TaxIsFixed ? TaxRate : TaxableBase × TaxRate/100)`.
 
 `InvoiceMath` does steps 1 to 6, and all C# code that needs these figures calls it. The one other copy is the script inside the editable invoice preview (`InvoicePreviewControl`), which repeats the same steps in JavaScript.
 

@@ -184,7 +184,7 @@ public class FileServiceTests
         data.TaxCodes.Add(new TaxCode
         {
             Id = "custom:tax-14", Name = "Tax at 14%", Treatment = TaxTreatment.Standard, Country = "EG",
-            Parts = [new TaxCodePart { AgencyId = "custom:EG", Name = "Tax", Percent = 14, ClaimableShare = 0.5m }]
+            Parts = [new TaxCodePart { Id = "part-14", AgencyId = "custom:EG", Name = "Tax", Percent = 14, ClaimableShare = 0.5m }]
         });
         data.Revenues.Add(new Revenue
         {
@@ -205,7 +205,7 @@ public class FileServiceTests
             var code = Assert.Single(loaded.TaxCodes);
             Assert.Equal("custom:tax-14", code.Id);
             var codePart = Assert.Single(code.Parts);
-            Assert.Equal((14m, 0.5m), (codePart.Percent, codePart.ClaimableShare));
+            Assert.Equal(("part-14", 14m, 0.5m), (codePart.Id, codePart.Percent, codePart.ClaimableShare));
             var revenue = Assert.Single(loaded.Revenues);
             Assert.Equal("CA:gst-qst", revenue.TaxCodeId);
             Assert.True(revenue.PricesIncludeTax);
@@ -233,6 +233,39 @@ public class FileServiceTests
 
             Assert.Empty(loaded.TaxCodes);
             Assert.Empty(loaded.Settings.Company.SalesTaxRegistrations);
+        }
+        finally
+        {
+            CleanupTemp(temp);
+        }
+    }
+
+    [Fact]
+    public async Task CustomTaxPartWithoutId_GetsOneOnceOnOpen_AndKeepsItAfterSaving()
+    {
+        var service = CreateService();
+        var temp = Path.Combine(Path.GetTempPath(), $"argo-test-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(temp);
+        try
+        {
+            await service.SaveCompanyDataAsync(temp, new CompanyData());
+            await File.WriteAllTextAsync(Path.Combine(temp, "taxCodes.json"),
+                """[{"id":"custom:tax-14","name":"Tax at 14%","treatment":"Standard","country":"EG","parts":[{"agencyId":"custom:EG","name":"Tax","percent":14,"claimableShare":1}]}]""");
+
+            var opened = await service.LoadCompanyDataAsync(temp);
+            opened.MarkAsSaved();
+            CompanyManager.AssignTaxCodePartIds(opened);
+            var id = Assert.Single(Assert.Single(opened.TaxCodes).Parts).Id;
+            Assert.False(string.IsNullOrEmpty(id));
+            Assert.True(opened.ChangesMade);
+
+            await service.SaveCompanyDataAsync(temp, opened);
+            var reopened = await service.LoadCompanyDataAsync(temp);
+            reopened.MarkAsSaved();
+            CompanyManager.AssignTaxCodePartIds(reopened);
+
+            Assert.Equal(id, Assert.Single(Assert.Single(reopened.TaxCodes).Parts).Id);
+            Assert.False(reopened.ChangesMade);
         }
         finally
         {

@@ -17,7 +17,7 @@ public static class RegistrationSuggestions
                 : [];
         }
 
-        string? home = string.IsNullOrWhiteSpace(region) ? null : region.Trim();
+        string? home = RegionCodes.Normalize(country, region);
         TaxCodeRule? code = file.Codes.FirstOrDefault(c => c.IsDefault && c.ForSales && Same(c.Region, home))
                             ?? file.Codes.FirstOrDefault(c => c.IsDefault && c.ForSales && c.Region == null);
 

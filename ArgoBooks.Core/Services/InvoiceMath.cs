@@ -41,7 +41,11 @@ public static class InvoiceMath
     public static decimal Tax(decimal taxableBase, decimal taxRate, bool taxIsFixed) =>
         Math.Max(0m, taxIsFixed ? taxRate : taxableBase * (taxRate / 100m));
 
-    /// <summary>The tax per part from the lines' codes, empty when no line has one, so the invoice's own rate applies through <see cref="Tax"/>.</summary>
+    /// <summary>True when any line has a tax code, so the tax comes from <see cref="TaxParts"/> rather than the invoice's own rate through <see cref="Tax"/>.</summary>
+    public static bool HasTaxCodes(IReadOnlyList<LineItem> lines) =>
+        lines.Any(l => !string.IsNullOrEmpty(l.TaxCodeId));
+
+    /// <summary>The tax per part from the lines' codes, each part rounded once per invoice; zero-rated, exempt and uncoded lines add none.</summary>
     public static List<RecordedTaxPart> TaxParts(IReadOnlyList<LineItem> lines, decimal discount, decimal customFee, decimal shipping,
         Func<string?, ResolvedTaxCode?> codeOf, bool pricesIncludeTax)
     {
@@ -49,7 +53,7 @@ public static class InvoiceMath
         var byCode = new Dictionary<string, (ResolvedTaxCode Code, decimal Amount)>();
         foreach (var line in lines)
         {
-            if (line.TaxCodeId == null || codeOf(line.TaxCodeId) is not { } code)
+            if (string.IsNullOrEmpty(line.TaxCodeId) || codeOf(line.TaxCodeId) is not { } code)
                 continue;
 
             // With nothing priced, the fee and shipping still need somewhere to go, so the lines share them evenly.
@@ -58,26 +62,19 @@ public static class InvoiceMath
             byCode[code.Id] = (code, (byCode.TryGetValue(code.Id, out var held) ? held.Amount : 0m) + amount);
         }
 
-        if (pricesIncludeTax)
-        {
-            return byCode.Values
-                .SelectMany(g => TaxPartMath.Compute(g.Code, g.Amount, amountIncludesTax: true))
-                .GroupBy(p => (p.AgencyId, p.PartId, p.Name, p.Percent, p.ClaimableShare, p.ReverseCharge))
-                .Select(g =>
-                {
-                    var part = g.First().Clone();
-                    part.Taxable = g.Sum(p => p.Taxable);
-                    part.Amount = g.Sum(p => p.Amount);
-                    return part;
-                })
-                .ToList();
-        }
-
-        // A part shared by two codes is added up before it is rounded, so it is rounded once per invoice.
+        // Each part's unrounded tax is added up over every code that has it, then rounded once.
         return byCode.Values
-            .SelectMany(g => g.Code.Parts.Select(part => (g.Code, Part: part, g.Amount)))
-            .GroupBy(x => (x.Part, ReverseCharge: x.Code.Treatment == TaxTreatment.ReverseCharge))
-            .SelectMany(g => TaxPartMath.Compute(g.First().Code with { Parts = [g.Key.Part] }, g.Sum(x => x.Amount), amountIncludesTax: false))
+            .SelectMany(g =>
+            {
+                var reverseCharge = g.Code.Treatment == TaxTreatment.ReverseCharge;
+                // A reverse-charge price never holds the tax, because the buyer owes it on top.
+                var divisor = 100m + (pricesIncludeTax && !reverseCharge ? g.Code.Percent : 0m);
+                return g.Code.Parts.Select(part => (Part: part, ReverseCharge: reverseCharge,
+                    Taxable: g.Amount * 100m / divisor, Tax: g.Amount * part.Percent / divisor));
+            })
+            .GroupBy(x => (x.Part, x.ReverseCharge))
+            .Select(g => TaxPartMath.Recorded(g.Key.Part, TaxPartMath.Round(g.Sum(x => x.Taxable)),
+                TaxPartMath.Round(g.Sum(x => x.Tax)), g.Key.ReverseCharge))
             .ToList();
     }
 

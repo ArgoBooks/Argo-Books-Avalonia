@@ -1,3 +1,4 @@
+using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Services.SalesTax;
 using Xunit;
@@ -44,6 +45,29 @@ public class RegistrationSuggestionsTests
         List<TaxRegistration> regs = RegistrationSuggestions.For("Canada", "QC", SalesTaxTestRules.Service("CA"));
 
         Assert.Equal(expected, regs.Select(r => r.AgencyId).Order());
+    }
+
+    [Theory]
+    [InlineData("Quebec")]
+    [InlineData("Québec")]
+    public void QuebecByName_RegistersWithRevenuQuebec(string province)
+    {
+        TaxRegistration reg = Assert.Single(RegistrationSuggestions.For("Canada", province, SalesTaxTestRules.Service("CA")));
+
+        Assert.Equal("ca-rq", reg.AgencyId);
+    }
+
+    [Theory]
+    [InlineData("Canada", "British Columbia", "BC")]
+    [InlineData("CA", "bc", "BC")]
+    [InlineData("United States", "Texas", "TX")]
+    [InlineData("US", "new york", "NY")]
+    [InlineData("United States", "TX", "TX")]
+    [InlineData("Germany", " Bayern ", "Bayern")]
+    [InlineData("Canada", " ", null)]
+    public void RegionNames_MapToCodes(string country, string region, string? expected)
+    {
+        Assert.Equal(expected, RegionCodes.Normalize(country, region));
     }
 
     [Fact]

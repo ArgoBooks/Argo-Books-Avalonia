@@ -47,6 +47,21 @@ public class TaxCodeCatalogTests
         }
     }
 
+    [Theory]
+    [InlineData("QC")]
+    [InlineData("Quebec")]
+    [InlineData("Québec")]
+    [InlineData(" quebec ")]
+    public void Resolve_QuebecByCodeOrName_OwesGstQstToRevenuQuebec(string province)
+    {
+        var catalog = new TaxCodeCatalog(Company("Canada", province), SalesTaxTestRules.Service("CA"));
+
+        ResolvedTaxCode code = catalog.Resolve("CA:gst-qst", Date)!;
+
+        Assert.Equal(2, code.Parts.Count);
+        Assert.All(code.Parts, p => Assert.Equal("ca-rq", p.AgencyId));
+    }
+
     [Fact]
     public void Resolve_CustomCode()
     {
@@ -57,14 +72,16 @@ public class TaxCodeCatalogTests
             Name = "Tax at 14%",
             Treatment = TaxTreatment.Standard,
             Country = "EG",
-            Parts = [new TaxCodePart { AgencyId = "custom:EG", Name = "Tax", Percent = 14 }]
+            Parts = [new TaxCodePart { Id = "part-14", AgencyId = "custom:EG", Name = "Tax", Percent = 14 }]
         });
 
         ResolvedTaxCode code = new TaxCodeCatalog(data, SalesTaxTestRules.Service()).Resolve("custom:tax-14", Date)!;
 
         Assert.Equal("Tax at 14%", code.Name);
         Assert.Equal(14m, code.Percent);
-        Assert.Equal("custom:EG", Assert.Single(code.Parts).AgencyId);
+        ResolvedPart part = Assert.Single(code.Parts);
+        Assert.Equal("custom:EG", part.AgencyId);
+        Assert.Equal("part-14", part.PartId);
         Assert.Null(new TaxCodeCatalog(data, SalesTaxTestRules.Service()).Resolve("custom:missing", Date));
     }
 

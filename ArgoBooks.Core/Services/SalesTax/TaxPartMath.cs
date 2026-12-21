@@ -75,7 +75,7 @@ public static class TaxPartMath
         return shares;
     }
 
-    private static RecordedTaxPart Recorded(ResolvedPart part, decimal taxable, decimal amount, bool reverseCharge) => new()
+    internal static RecordedTaxPart Recorded(ResolvedPart part, decimal taxable, decimal amount, bool reverseCharge) => new()
     {
         AgencyId = part.AgencyId,
         PartId = part.PartId,

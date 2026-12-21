@@ -58,6 +58,15 @@ public static class UsStates
         ["WY"] = "Wyoming",
     };
 
+    /// <summary>The postal code of a state given as its code or name, or null when it is not a known state.</summary>
+    public static string? CodeOf(string? value)
+    {
+        var trimmed = value?.Trim() ?? string.Empty;
+        if (Names.ContainsKey(trimmed))
+            return trimmed.ToUpperInvariant();
+        return Names.FirstOrDefault(n => string.Equals(n.Value, trimmed, StringComparison.OrdinalIgnoreCase)).Key;
+    }
+
     /// <summary>The state's name, or the code itself when it is not a known state.</summary>
     public static string Name(string code) =>
         Names.TryGetValue(code ?? string.Empty, out var name) ? name : code ?? string.Empty;
