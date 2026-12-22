@@ -4009,21 +4009,36 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                 Values = [data.Rows.Count == 0 ? "Amount" : ""]
             });
 
-            // Parts of one name, such as HST at each province's rate, are one line on the agency's return.
-            foreach (var part in parts.GroupBy(p => p.Name))
+            var lines = parts.GroupBy(p => PartLabel(p, agency.Key.AgencyId, parts)).ToList();
+            if (method == null)
             {
-                AddLine(_translationProvider.Translate("{0} collected"), part.Key, part.Sum(p => p.Collected), always: true);
-                AddLine(_translationProvider.Translate("{0} refunded"), part.Key, -part.Sum(p => p.Refunded));
-                AddLine(_translationProvider.Translate("{0} claimable"), part.Key, -part.Sum(p => p.ClaimedBack));
-                AddLine(_translationProvider.Translate("{0} reverse charge"), part.Key, part.Sum(p => p.ReverseCharge));
+                foreach (var part in lines)
+                {
+                    AddLine(_translationProvider.Translate("{0} collected"), part.Key, part.Sum(p => p.Collected), 2, always: true);
+                    AddLine(_translationProvider.Translate("{0} refunded"), part.Key, -part.Sum(p => p.Refunded), 2);
+                    AddLine(_translationProvider.Translate("{0} claimable"), part.Key, -part.Sum(p => p.ClaimedBack), 2);
+                    AddLine(_translationProvider.Translate("{0} reverse charge"), part.Key, part.Sum(p => p.ReverseCharge), 2);
+                    AddLine(_translationProvider.Translate("{0} net"), part.Key, part.Sum(p => p.Net), 1, always: true);
+                }
+            }
+            else
+            {
+                // Under a simplified scheme the agency is owed a share of sales, so the tax on sales less what is kept adds up to that share.
+                foreach (var part in lines)
+                {
+                    AddLine(_translationProvider.Translate("{0} collected"), part.Key, part.Sum(p => p.Collected), 2, always: true);
+                    AddLine(_translationProvider.Translate("{0} refunded"), part.Key, -part.Sum(p => p.Refunded), 2);
+                }
+                AddLine(_translationProvider.Translate("Tax kept under the {0}"), method, -kept, 2, always: true);
+                AddLine(_translationProvider.Translate("Owed on sales under the {0}"), method, schemeOwed, 1, always: true);
+                foreach (var part in lines)
+                {
+                    AddLine(_translationProvider.Translate("{0} claimable"), part.Key, -part.Sum(p => p.ClaimedBack), 1);
+                    AddLine(_translationProvider.Translate("{0} reverse charge"), part.Key, part.Sum(p => p.ReverseCharge), 1);
+                }
             }
 
-            AddLine(_translationProvider.Translate("Tax without a tax code"), "", untracked);
-            if (method != null)
-            {
-                AddLine(_translationProvider.Translate("Owed on sales under the {0}"), method, schemeOwed, always: true);
-                AddLine(_translationProvider.Translate("Tax kept under the {0}"), method, -kept, always: true);
-            }
+            AddLine(_translationProvider.Translate("Tax without a tax code"), "", untracked, 1);
 
             data.Rows.Add(new AccountingRow
             {
@@ -4046,7 +4061,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             RowType = AccountingRowType.GrandTotalRow
         });
 
-        void AddLine(string format, string name, decimal amount, bool always = false)
+        void AddLine(string format, string name, decimal amount, int indent, bool always = false)
         {
             if (amount == 0m && !always)
                 return;
@@ -4054,9 +4069,21 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             {
                 Label = string.Format(format, name),
                 Values = [FormatCurrencyWithSign(amount)],
-                IndentLevel = 1,
+                IndentLevel = indent,
                 RowType = AccountingRowType.DataRow
             });
+        }
+
+        // Two parts of one name, such as Germany's two VAT rates, read apart by their rate, and a One Stop Shop part by its member state.
+        string PartLabel(PartAmounts part, string agencyId, List<PartAmounts> all)
+        {
+            var label = part.Name;
+            if (all.Any(p => p.AgencyId == part.AgencyId && p.Name == part.Name && p.PartId != part.PartId)
+                && rules.For(SalesTaxRegistrations.CountryOf(part.AgencyId))?.Part(part.PartId)?.PercentOn(filters.EndDate?.Date ?? DateTime.Today) is { } percent)
+                label += " " + percent.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + "%";
+            if (part.AgencyId != agencyId)
+                label += " (" + SalesTaxRegistrations.AgencyName(companyData!, part.AgencyId, SalesTaxRules) + ")";
+            return label;
         }
     }
 

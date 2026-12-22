@@ -1102,6 +1102,114 @@ public class TaxSummaryTests : IDisposable
         Assert.Equal(881.40m, NetOf(summary));
     }
 
+    /// <summary>Zedland with a second VAT part at 10%, also named VAT, on a "reduced" code.</summary>
+    private static SalesTaxRules ZedlandWithReducedRate()
+    {
+        var zz = SalesTaxTestRules.Fixture("ZZ");
+        zz.Parts.Add(SalesTaxTestRules.Part("zz-vat-reduced", "zz-tax", 10m));
+        zz.Parts[^1].Name = "VAT";
+        zz.Codes.Add(new TaxCodeRule { Id = "reduced", Name = "VAT {rate} (reduced)", Treatment = TaxTreatment.Standard, Parts = [new CodePartRule { PartId = "zz-vat-reduced" }] });
+        return zz;
+    }
+
+    /// <summary>A third member of the Zed bloc, Xland, whose VAT is 25% like Yland's.</summary>
+    private static SalesTaxRules Xland()
+    {
+        var zx = SalesTaxTestRules.Fixture("ZY");
+        zx.Country = "ZX";
+        zx.Name = "Xland";
+        zx.Agencies[0].Id = "zx-tax";
+        zx.Agencies[0].Name = "Xland Tax Office";
+        zx.Parts[0].Id = "zx-vat";
+        zx.Parts[0].AgencyId = "zx-tax";
+        foreach (var code in zx.Codes)
+            foreach (var part in code.Parts)
+                part.PartId = "zx-vat";
+        return zx;
+    }
+
+    [Fact]
+    public void TaxSummaryReport_TwoVatRates_AreALineEach()
+    {
+        var rules = SalesTaxTestRules.With(ZedlandWithReducedRate(), SalesTaxTestRules.Fixture("ZY"), SalesTaxTestRules.Fixture("ZB"));
+        var data = SalesTaxSchemesTests.Company("Zedland", null, "USD", SalesTaxSchemesTests.Registration("ZZ", "zz-tax", "regular", ""));
+        SalesTaxSchemesTests.Sale(data, rules, "ZZ:standard", 100.00m, new DateTime(2027, 1, 15), "USD");
+        SalesTaxSchemesTests.Sale(data, rules, "ZZ:reduced", 100.00m, new DateTime(2027, 1, 16), "USD");
+
+        var rows = Group(Report(data, AccountingReportType.TaxSummary, Q1, rules), "Zedland Tax Office");
+
+        Assert.Equal(20.00m, RowAmount(rows, "VAT 20% collected"));
+        Assert.Equal(20.00m, RowAmount(rows, "VAT 20% net"));
+        Assert.Equal(10.00m, RowAmount(rows, "VAT 10% collected"));
+        Assert.Equal(10.00m, RowAmount(rows, "VAT 10% net"));
+        Assert.Equal(30.00m, RowAmount(rows, "Owed to Zedland Tax Office"));
+    }
+
+    [Fact]
+    public void TaxSummaryReport_TheOneStopShop_HasALinePerMemberState()
+    {
+        var rules = SalesTaxTestRules.With(SalesTaxTestRules.Fixture("ZZ"), SalesTaxTestRules.Fixture("ZY"), Xland(), SalesTaxTestRules.Fixture("ZB"));
+        var oss = new TaxRegistration { Id = "oss", Country = "ZZ", AgencyId = "zz-oss", IsOss = true, Frequency = SalesTaxFrequency.Quarterly };
+        var data = SalesTaxSchemesTests.Company("Zedland", null, "USD", SalesTaxSchemesTests.Registration("ZZ", "zz-tax", "regular", ""), oss);
+        SalesTaxSchemesTests.Sale(data, rules, "ZY:standard", 100.00m, new DateTime(2027, 1, 15), "USD");
+        SalesTaxSchemesTests.Sale(data, rules, "ZX:standard", 200.00m, new DateTime(2027, 1, 16), "USD");
+
+        var rows = Group(Report(data, AccountingReportType.TaxSummary, Q1, rules), "One Stop Shop");
+
+        Assert.Equal(25.00m, RowAmount(rows, "VAT (Yland Tax Office) collected"));
+        Assert.Equal(50.00m, RowAmount(rows, "VAT (Xland Tax Office) collected"));
+        Assert.Equal(75.00m, RowAmount(rows, "Owed to One Stop Shop"));
+    }
+
+    // Each part's lines add up to its net, and the nets and the part-less tax add up to what the agency is owed.
+    [Fact]
+    public void TaxSummaryReport_ShowsRefundsClaimsReverseChargeAndUncodedTax()
+    {
+        var rules = SalesTaxTestRules.Service();
+        var data = SalesTaxSchemesTests.Company("Zedland", null, "USD", SalesTaxSchemesTests.Registration("ZZ", "zz-tax", "regular", ""));
+        var sale = SalesTaxSchemesTests.Sale(data, rules, "ZZ:standard", 1000.00m, new DateTime(2027, 1, 15), "USD");
+        data.Payments.Add(new Payment
+        {
+            Id = "PAY-1", RevenueId = sale.Id, Date = new DateTime(2027, 2, 10), OriginalCurrency = "USD",
+            Amount = -120.00m, AmountUSD = -120.00m, IsRefund = true, RefundTaxAmount = 20.00m
+        });
+        SalesTaxSchemesTests.Purchase(data, rules, "ZZ:standard", 100.00m, new DateTime(2027, 2, 1), "USD");
+        SalesTaxSchemesTests.Purchase(data, rules, "ZZ:reverse-charge-purchase", 1000.00m, new DateTime(2027, 2, 2), "USD");
+        data.Revenues.Add(new Revenue
+        {
+            Id = "REV-OLD", Date = new DateTime(2027, 3, 1), OriginalCurrency = "USD",
+            Total = 115.00m, TotalUSD = 115.00m, TaxAmount = 15.00m, TaxAmountUSD = 15.00m
+        });
+        SalesTaxSchemesTests.Sale(data, rules, "ZZ:standard", 50.00m, new DateTime(2027, 3, 2), "EUR").IsPendingConversion = true;
+
+        var summary = Report(data, AccountingReportType.TaxSummary, Q1, rules);
+        var rows = Group(summary, "Zedland Tax Office");
+
+        Assert.Equal(200.00m, RowAmount(rows, "VAT collected"));
+        Assert.Equal(-20.00m, RowAmount(rows, "VAT refunded"));
+        Assert.Equal(-220.00m, RowAmount(rows, "VAT claimable"));
+        Assert.Equal(200.00m, RowAmount(rows, "VAT reverse charge"));
+        Assert.Equal(160.00m, RowAmount(rows, "VAT net"));
+        Assert.Equal(15.00m, RowAmount(rows, "Tax without a tax code"));
+        Assert.Equal(175.00m, RowAmount(rows, "Owed to Zedland Tax Office"));
+        Assert.Equal(175.00m, rows.Where(r => r.IndentLevel == 1).Sum(r => ParseAmount(r.Values[0])));
+        Assert.Equal("Some transactions are waiting for an exchange rate and are not counted until it arrives.", summary.Footnote);
+    }
+
+    // Under a scheme the collected and kept lines add up to what the sales owe, and the lines a step out add up to what the agency is owed.
+    [Fact]
+    public void TaxSummaryReport_TheQuickMethodLines_AddDownTheColumn()
+    {
+        var (data, _) = SalesTaxSchemesTests.QuickMethodCompany(CaRules);
+        SalesTaxSchemesTests.Purchase(data, CaRules, "CA:hst-on", 100.00m, new DateTime(2027, 3, 2), "CAD");
+
+        var rows = Group(Report(data, AccountingReportType.TaxSummary, Q1), "Canada Revenue Agency");
+
+        var details = rows.Where(r => r.IndentLevel == 2).Sum(r => ParseAmount(r.Values[0]));
+        Assert.Equal(RowAmount(rows, "Owed on sales under the Quick Method"), details);
+        Assert.Equal(RowAmount(rows, "Owed to Canada Revenue Agency"), rows.Where(r => r.IndentLevel == 1).Sum(r => ParseAmount(r.Values[0])));
+    }
+
     // A company in a country Argo Books hasn't checked keeps today's report, row for row.
     [Fact]
     public void TaxSummaryReport_TheEgyptCompany_IsUnchanged()
