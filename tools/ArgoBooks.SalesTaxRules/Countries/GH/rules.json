@@ -42,8 +42,8 @@
     { "id": "vehicles", "name": "VAT and levies {rate} (vehicles, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "gh-vat", "claimableShare": 0 }, { "partId": "gh-nhil", "claimableShare": 0 }, { "partId": "gh-getfund", "claimableShare": 0 } ], "purchaseKind": "vehicles", "forSales": false }
   ],
   "placeOfSupply": {
-    "goods": "customer",
-    "services": "customer",
+    "goods": "business",
+    "services": "business",
     "exportCode": "export"
   },
   "foreignSellers": {

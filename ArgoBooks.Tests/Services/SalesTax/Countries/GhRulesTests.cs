@@ -165,13 +165,13 @@ public class GhRulesTests
         Assert.Equal("GHS", Rules.Currency);
     }
 
-    [Fact(DisplayName = "Act 1151 s.41 p.25 and s.42 p.26: goods and listed services are supplied where the customer is")]
+    [Fact(DisplayName = "Act 1151 s.41 p.25 and s.42 p.26: goods and services are supplied at the supplier's place unless a listed service is used by the recipient")]
     public void PlaceOfSupply()
     {
         PlaceOfSupplyRule place = Rules.PlaceOfSupply;
 
-        Assert.Equal(PlaceOfSupplyRule.Customer, place.Goods);
-        Assert.Equal(PlaceOfSupplyRule.Customer, place.Services);
+        Assert.Equal(PlaceOfSupplyRule.Business, place.Goods);
+        Assert.Equal(PlaceOfSupplyRule.Business, place.Services);
         Assert.Equal("export", place.ExportCode);
         Assert.Equal(TaxTreatment.ZeroRated, Rules.Code(place.ExportCode)!.Treatment);
     }
