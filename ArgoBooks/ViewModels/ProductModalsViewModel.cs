@@ -648,7 +648,7 @@ public partial class ProductModalsViewModel : ViewModelBase
         if (oldCostPrice != newCostPrice) changes["Cost Price"] = new FieldChange { OldValue = oldCostPrice.ToString("F2"), NewValue = newCostPrice.ToString("F2") };
         if (oldTrackInventory != newTrackInventory) changes["Track Inventory"] = new FieldChange { OldValue = oldTrackInventory.ToString(), NewValue = newTrackInventory.ToString() };
         if (oldUnitOfMeasure != newUnitOfMeasure) changes["Unit"] = new FieldChange { OldValue = oldUnitOfMeasure, NewValue = newUnitOfMeasure };
-        if (oldTaxKind != newTaxKind) changes["Tax Type"] = new FieldChange { OldValue = oldTaxKind ?? "", NewValue = newTaxKind ?? "" };
+        if (oldTaxKind != newTaxKind) changes["Tax Type"] = new FieldChange { OldValue = TaxKindOption.NameOf(ProductKindOptions, oldTaxKind), NewValue = TaxKindOption.NameOf(ProductKindOptions, newTaxKind) };
         if (oldReorderPoint != newReorderPoint) changes["Reorder Point"] = new FieldChange { OldValue = oldReorderPoint.ToString(), NewValue = newReorderPoint.ToString() };
         if (oldOverstockThreshold != newOverstockThreshold) changes["Overstock Threshold"] = new FieldChange { OldValue = oldOverstockThreshold.ToString(), NewValue = newOverstockThreshold.ToString() };
         if (changes.Count > 0) App.EventLogService?.SetPendingChanges(changes);

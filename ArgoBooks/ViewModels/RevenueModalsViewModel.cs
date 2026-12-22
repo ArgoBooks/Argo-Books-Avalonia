@@ -451,8 +451,8 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
             LineItems = modelLineItems,
             Quantity = totalQuantity,
             UnitPrice = averageUnitPrice,
-            Amount = Subtotal,
-            Subtotal = Subtotal,
+            Amount = ItemsBeforeTax(),
+            Subtotal = ItemsBeforeTax(),
             TaxRate = TaxRateToSave(),
             TaxAmount = TaxAmount,
             TaxCodeId = ModalTaxCodeId,
@@ -541,10 +541,10 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
         revenue.LineItems = modelLineItems;
         revenue.Quantity = totalQuantity;
         revenue.UnitPrice = averageUnitPrice;
-        revenue.Amount = Subtotal;
+        revenue.Amount = ItemsBeforeTax(revenue.Amount);
         // A return or a loss reads Subtotal first, so an edit that left it alone recorded the
         // amount from before the edit.
-        revenue.Subtotal = Subtotal;
+        revenue.Subtotal = ItemsBeforeTax(revenue.Subtotal);
         revenue.TaxRate = TaxRateToSave();
         revenue.TaxAmount = TaxAmount;
         revenue.TaxCodeId = ModalTaxCodeId;

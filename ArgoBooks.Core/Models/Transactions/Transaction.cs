@@ -84,6 +84,9 @@ public abstract class Transaction : IRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool PricesIncludeTax { get; set; }
 
+    /// <summary>The part of an amount on the record that is before tax: all of it, or less when the prices hold the tax.</summary>
+    public decimal BeforeTax(decimal amount) => PricesIncludeTax && Total != 0 ? amount * (Total - TaxAmount) / Total : amount;
+
     /// <summary>Where the sale or purchase is taxed, or null when none was worked out.</summary>
     [JsonPropertyName("supplyPlace")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

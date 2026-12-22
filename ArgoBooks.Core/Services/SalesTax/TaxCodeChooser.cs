@@ -142,7 +142,7 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
         return new TaxChoice(NoTaxCode(), place, null, false);
     }
 
-    // A category saved before kinds existed has none, so its name stands in until the owner picks one.
+    // A category with no kind picked goes by the kind its name suggests.
     private static string? PurchaseKindOf(Category? category) =>
         category == null ? null : category.PurchaseKind ?? SalesTaxKinds.GuessPurchaseKind(category.Name);
 

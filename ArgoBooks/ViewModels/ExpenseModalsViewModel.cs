@@ -271,6 +271,9 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         SelectedSupplier = SupplierOptions.FirstOrDefault(s => s.Id == order.SupplierId);
         PopulateFormFromTransaction(bill);
         StartNewTax();
+        // A purchase order's costs hold no tax, so the bill keeps the order's amounts whatever code it gets.
+        ModalPricesIncludeTax = false;
+        StartFromTax(bill.TaxAmount);
         ModalBillPaid = false;
         BillForPurchaseOrder = order;
         IsEditMode = false;
@@ -513,7 +516,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
             LineItems = modelLineItems,
             Quantity = totalQuantity,
             UnitPrice = averageUnitPrice,
-            Amount = Subtotal,
+            Amount = ItemsBeforeTax(),
             TaxRate = TaxRateToSave(),
             TaxAmount = TaxAmount,
             TaxCodeId = ModalTaxCodeId,
@@ -609,7 +612,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         expense.LineItems = modelLineItems;
         expense.Quantity = totalQuantity;
         expense.UnitPrice = averageUnitPrice;
-        expense.Amount = Subtotal;
+        expense.Amount = ItemsBeforeTax(expense.Amount);
         expense.TaxRate = TaxRateToSave();
         expense.TaxAmount = TaxAmount;
         expense.TaxCodeId = ModalTaxCodeId;

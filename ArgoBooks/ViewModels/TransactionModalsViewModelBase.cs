@@ -774,13 +774,22 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         TaxPicker.ShowCommon(ModalTaxCodeId);
     }
 
-    /// <summary>Makes the record a new one that keeps the tax it was copied with, as if typed.</summary>
-    private void KeepTaxForCopy(decimal tax)
+    /// <summary>Makes the record a new one whose tax is worked out from its code, or stays at <paramref name="typed"/> as if typed.</summary>
+    protected void StartFromTax(decimal? typed)
     {
         ClearSavedTax();
-        NoteTypedTax(tax);
+        if (typed is { } tax) NoteTypedTax(tax);
         UpdateTotals();
     }
+
+    /// <summary>What the code gives on the form's date, worked out afresh rather than taken as saved, or null when there is no code to work it out.</summary>
+    private decimal? TaxTheCodeGives() =>
+        ModalTaxCodeId is { } codeId && Catalog()?.Resolve(codeId, TaxDate) is { } code
+            ? TaxPartMath.Tax(TaxPartMath.Compute(code, TaxBase, ModalPricesIncludeTax))
+            : null;
+
+    // The amount the tax is worked out on, as on an invoice with one line.
+    private decimal TaxBase => Subtotal + ShippingAmount + FeeAmount - DiscountAmount;
 
     private void ClearSavedTax()
     {
@@ -810,14 +819,12 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         }
         else
         {
-            parts = TaxPartMath.Compute(code!, Subtotal + ShippingAmount + FeeAmount - DiscountAmount, ModalPricesIncludeTax);
+            parts = TaxPartMath.Compute(code!, TaxBase, ModalPricesIncludeTax);
             tax = TaxPartMath.Tax(parts);
         }
 
         if (applyOverride && _taxOverride is { } typed)
         {
-            // A code that charges nothing has no part to carry a typed tax, so the tax stands as typed.
-            if (parts.All(p => p.ReverseCharge)) return (parts, typed);
             parts = TaxPartMath.ScaleChargedTo(parts, typed);
             tax = TaxPartMath.Tax(parts);
         }
@@ -829,7 +836,8 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     private void NoteTypedTax(decimal value)
     {
         if (_taxPaused || CodedTax(applyOverride: false) is not { } worked) return;
-        _taxOverride = value == worked.Tax ? null : value;
+        // A code with no part that charges tax has nothing to carry a typed tax, so the box goes back to what the code gives.
+        _taxOverride = value == worked.Tax || worked.Parts.All(p => p.ReverseCharge) ? null : value;
     }
 
     /// <summary>Fills the tax box from the code, so the tax always matches its parts.</summary>
@@ -852,12 +860,20 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
 
     private bool TaxIsAsSaved => _savedTaxParts != null && _taxOverride == null && TaxInputs() == _savedTaxInputs && ModalTaxAmount == _savedTax;
 
-    /// <summary>The rate stored for the places that read one figure: as saved while the tax is, otherwise the tax over the amount before it.</summary>
+    /// <summary>The rate stored for the places that read one figure: as saved while the tax is, otherwise the tax over the amount before it, to three places.</summary>
     protected decimal TaxRateToSave()
     {
         if (TaxIsAsSaved) return _savedTaxRate;
-        var beforeTax = ModalPricesIncludeTax ? Subtotal - TaxAmount : Subtotal;
-        return beforeTax > 0 ? TaxAmount / beforeTax * 100 : 0;
+        var beforeTax = ModalPricesIncludeTax ? TaxBase - TaxAmount : TaxBase;
+        return beforeTax > 0 ? Math.Round(TaxAmount / beforeTax * 100m, 3, MidpointRounding.AwayFromZero) : 0m;
+    }
+
+    /// <summary>The items before tax, which the record's amount holds; a saved record keeps its own <paramref name="saved"/> figure while its tax is as saved.</summary>
+    protected decimal ItemsBeforeTax(decimal? saved = null)
+    {
+        if (!ModalPricesIncludeTax) return Subtotal;
+        if (saved is { } kept && TaxIsAsSaved) return kept;
+        return Total == 0 ? Subtotal : TaxPartMath.Round(Subtotal * (Total - TaxAmount) / Total);
     }
 
     /// <summary>The parts to save, each a copy the record owns.</summary>
@@ -1074,9 +1090,10 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         ModalTitle = $"Duplicate {TransactionTypeName} {original.Id}";
         SaveButtonText = $"Add {TransactionTypeName}";
         var billTermDays = ModalBillDueDate is { } due && ModalDate is { } date ? Math.Max(0, (due.Date - date.Date).Days) : 0;
-        var copiedTax = ModalTaxAmount;
+        // A copy follows its code on its own date, unless the tax was typed over what the code gave.
+        decimal? typedTax = TaxTheCodeGives() == ModalTaxAmount ? null : ModalTaxAmount;
         ModalDate = DateTimeOffset.Now;
-        KeepTaxForCopy(copiedTax);
+        StartFromTax(typedTax);
         RefreshModalDateError();
         // A copy of a bill is a new bill, still to pay and due as long after its date as the original was.
         if (IsEditingBill)

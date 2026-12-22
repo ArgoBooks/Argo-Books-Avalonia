@@ -264,4 +264,20 @@ public class RevenueModalsTaxCodeTests : ModalViewModelTestBase
         Assert.Equal(105.00m, revenue.Total);
         Assert.Equal("AB", revenue.SupplyPlace?.Region);
     }
+
+    [Fact]
+    public async Task ASaleWhosePricesHoldTheTax_SavesItsAmountBeforeTax_AndAReturnGivesBackTheTaxOnce()
+    {
+        var vm = Window();
+        vm.SelectedCustomer = vm.CustomerOptions.First(c => c.Id == "CUS-ON");
+        vm.LineItems.First().UnitPrice = 113m;
+        vm.ModalPricesIncludeTax = true;
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+
+        var revenue = Assert.Single(Company.Revenues);
+        Assert.Equal((100.00m, 100.00m, 13.00m, 113.00m), (revenue.Amount, revenue.Subtotal, revenue.TaxAmount, revenue.Total));
+
+        var whole = ArgoBooks.Core.Services.TransactionReturns.AmountsFor(revenue, new Dictionary<int, decimal> { [0] = 1 }, shipping: false, fee: false);
+        Assert.Equal((100.00m, 13.00m, 113.00m), (whole.Items, whole.Tax, whole.Total));
+    }
 }

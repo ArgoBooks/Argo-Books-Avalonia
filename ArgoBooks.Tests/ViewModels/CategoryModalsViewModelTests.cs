@@ -148,6 +148,21 @@ public class CategoryModalsViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void AKindTheListDoesNotKnow_StaysWhenOtherFieldsAreSaved()
+    {
+        var category = new Category { Id = "CAT-PUR-001", Name = "Boats", Type = CategoryType.Expense, PurchaseKind = "boats" };
+        Company.Categories.Add(category);
+        var vm = new CategoryModalsViewModel();
+
+        vm.OpenEditModal(new CategoryDisplayItem { Id = category.Id, Name = category.Name }, isExpensesTab: true);
+        vm.ModalDescription = "Hulls and sails";
+        vm.SaveEditedCategory();
+
+        Assert.Equal("Hulls and sails", category.Description);
+        Assert.Equal("boats", category.PurchaseKind);
+    }
+
+    [Fact]
     public void ARevenueCategory_HasNoTaxTreatment()
     {
         var vm = new CategoryModalsViewModel();

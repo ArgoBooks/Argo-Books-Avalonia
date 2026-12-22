@@ -396,7 +396,10 @@ public partial class CategoryModalsViewModel : ViewModelBase
         var newDescription = string.IsNullOrWhiteSpace(ModalDescription) ? null : ModalDescription.Trim();
         var newIcon = ModalSelectedIcon;
         // A kind still guessed from the name is left unsaved, so it keeps following the name.
-        var newKind = ShowsTaxTreatment && _kindPickedByHand ? ModalPurchaseKind?.Id : oldKind;
+        // A kind the list doesn't know stays as saved, since the box shows nothing for it.
+        var newKind = ShowsTaxTreatment && _kindPickedByHand
+            ? ModalPurchaseKind?.Id ?? (PurchaseKindOptions.Any(o => o.Id == oldKind) ? null : oldKind)
+            : oldKind;
         var newCode = ShowsTaxTreatment ? ModalTaxCodeId : oldCode;
 
         // Check if anything actually changed
@@ -418,7 +421,7 @@ public partial class CategoryModalsViewModel : ViewModelBase
         if (oldName != newName) changes["Name"] = new FieldChange { OldValue = oldName, NewValue = newName };
         if (oldDescription != newDescription) changes["Description"] = new FieldChange { OldValue = oldDescription ?? "", NewValue = newDescription ?? "" };
         if (oldIcon != newIcon) changes["Icon"] = new FieldChange { OldValue = oldIcon, NewValue = newIcon };
-        if (oldKind != newKind) changes["Tax Treatment"] = new FieldChange { OldValue = oldKind ?? "", NewValue = newKind ?? "" };
+        if (oldKind != newKind) changes["Tax Treatment"] = new FieldChange { OldValue = TaxKindOption.NameOf(PurchaseKindOptions, oldKind), NewValue = TaxKindOption.NameOf(PurchaseKindOptions, newKind) };
         if (oldCode != newCode) changes["Tax Code"] = new FieldChange { OldValue = oldCode ?? "", NewValue = newCode ?? "" };
         if (changes.Count > 0) App.EventLogService?.SetPendingChanges(changes);
         categoryToEdit.Name = newName;

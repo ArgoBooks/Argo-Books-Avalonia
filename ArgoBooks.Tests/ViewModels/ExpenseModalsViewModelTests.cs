@@ -604,6 +604,102 @@ public class ExpenseModalsTaxCodeTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public async Task ATypedTaxOnAnExemptCode_GoesBackToWhatTheCodeGives()
+    {
+        var vm = Window("ON");
+        BuyPaper(vm, 200m);
+        vm.SelectTaxCode("CA:exempt");
+
+        vm.ModalTaxAmount = 12.00m;
+
+        Assert.Equal(0m, vm.ModalTaxAmount);
+        Assert.Empty(vm.TaxParts);
+        Assert.Equal(200.00m, vm.Total);
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+
+        var expense = Assert.Single(Company.Expenses);
+        Assert.Equal(0m, expense.TaxAmount);
+        Assert.Empty(expense.TaxParts);
+        Assert.Equal(200.00m, expense.Total);
+    }
+
+    [Fact]
+    public async Task ABillFromAPurchaseOrder_KeepsTheOrdersAmounts()
+    {
+        var vm = Window("ON");
+        var order = new PurchaseOrder
+        {
+            Id = "PO-1", PoNumber = "PO-1", SupplierId = "SUP-ON", OrderDate = new DateTime(2026, 3, 1), OriginalCurrency = "USD",
+            LineItems = [new PurchaseOrderLineItem { ProductId = "P-PAPER", Quantity = 2, QuantityReceived = 2, UnitCost = 50m }],
+            Subtotal = 100m, ShippingCost = 10m, Total = 110m
+        };
+
+        vm.OpenRecordBillModal(order);
+
+        Assert.Equal(0m, vm.ModalTaxAmount);
+        Assert.Equal(110.00m, vm.Total);
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+
+        var bill = Assert.Single(Company.Expenses);
+        Assert.Equal(0m, bill.TaxAmount);
+        Assert.Equal(0m, bill.TaxParts.Sum(p => p.Amount));
+        Assert.Equal(110.00m, bill.Total);
+    }
+
+    [Fact]
+    public void ACopy_FollowsItsCodeOnItsOwnDate_UnlessTheTaxWasTyped()
+    {
+        var vm = Window("ON");
+        ArgoBooks.Core.Models.Transactions.Expense Purchase(string id, decimal tax) => new()
+        {
+            Id = id, Date = new DateTime(2025, 1, 15), SupplierId = "SUP-ON", OriginalCurrency = "USD",
+            Description = "Printer paper", Quantity = 1, UnitPrice = 100m, Amount = 100m,
+            TaxRate = 15m, TaxAmount = tax, Total = 100m + tax, TotalUSD = 100m + tax, TaxCodeId = "CA:hst-ns",
+            TaxParts = [new() { AgencyId = "ca-cra", PartId = "ca-hst-ns", Name = "HST", Percent = 15m, Taxable = 100m, Amount = tax }],
+            LineItems = [new() { ProductId = "P-PAPER", Description = "Printer paper", Quantity = 1, UnitPrice = 100m }]
+        };
+        Company.Expenses.Add(Purchase("PUR-1", 15.00m));
+        Company.Expenses.Add(Purchase("PUR-2", 12.00m));
+
+        vm.OpenDuplicateModal(new ExpenseDisplayItem { Id = "PUR-1" });
+        Assert.Equal(14.00m, vm.ModalTaxAmount);
+        Assert.Equal(14m, Assert.Single(vm.TaxParts).Percent);
+
+        vm.OpenDuplicateModal(new ExpenseDisplayItem { Id = "PUR-2" });
+        Assert.Equal(12.00m, vm.ModalTaxAmount);
+        Assert.Equal(12.00m, Assert.Single(vm.TaxParts).Amount);
+    }
+
+    [Fact]
+    public async Task TheSavedRate_IsTheTaxOverEverythingItIsWorkedOutOn()
+    {
+        var vm = Window("ON");
+        BuyPaper(vm, 200m);
+        vm.ModalShipping = 20m;
+
+        Assert.Equal(28.60m, vm.ModalTaxAmount);
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+
+        Assert.Equal(13m, Company.Expenses.Single().TaxRate);
+    }
+
+    [Fact]
+    public async Task APurchaseWhosePricesHoldTheTax_KeepsTheTaxOutOfItsAmountStockCostAndReturn()
+    {
+        var vm = Window("ON");
+        BuyPaper(vm, 226m);
+        vm.ModalPricesIncludeTax = true;
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+
+        var expense = Assert.Single(Company.Expenses);
+        Assert.Equal((200.00m, 26.00m, 226.00m), (expense.Amount, expense.TaxAmount, expense.Total));
+        Assert.Equal(200.00m, CostOfGoodsAggregator.LineCost(expense, expense.LineItems, expense.LineItems[0]));
+
+        var whole = TransactionReturns.AmountsFor(expense, new Dictionary<int, decimal> { [0] = 1 }, shipping: false, fee: false);
+        Assert.Equal((200.00m, 26.00m, 226.00m), (whole.Items, whole.Tax, whole.Total));
+    }
+
+    [Fact]
     public async Task UndoingAnEdit_PutsTheCodeAndPartsBack()
     {
         var vm = Window("ON");

@@ -22,6 +22,10 @@ public sealed record TaxKindOption(string Id, string Name)
 {
     public override string ToString() => Name;
 
+    /// <summary>The name a kind is listed under, for the change history, or the kind itself when the list doesn't know it.</summary>
+    public static string NameOf(IReadOnlyList<TaxKindOption> options, string? id) =>
+        id == null ? string.Empty : options.FirstOrDefault(o => o.Id == id)?.Name ?? id;
+
     /// <summary>The kinds of purchase a category can be, which pick its partly claimable codes.</summary>
     public static IReadOnlyList<TaxKindOption> PurchaseKinds() =>
         SalesTaxKinds.PurchaseKinds.Select(id => new TaxKindOption(id, id switch
