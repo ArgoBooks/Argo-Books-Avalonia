@@ -26,7 +26,7 @@
       "id": "vn-vat",
       "name": "VAT",
       "agencyId": "vn-gdt",
-      "rates": [ { "from": "2025-07-01", "percent": 10 } ],
+      "rates": [ { "from": "2025-07-01", "percent": 8 }, { "from": "2027-01-01", "percent": 10 } ],
       "aliases": [ "GTGT", "Thuế giá trị gia tăng" ]
     },
     {
@@ -36,16 +36,16 @@
       "rates": [ { "from": "2025-07-01", "percent": 5 } ]
     },
     {
-      "id": "vn-vat-reduced",
+      "id": "vn-vat-10",
       "name": "VAT",
       "agencyId": "vn-gdt",
-      "rates": [ { "from": "2025-07-01", "percent": 8 }, { "from": "2027-01-01", "percent": 10 } ]
+      "rates": [ { "from": "2025-07-01", "percent": 10 } ]
     }
   ],
   "codes": [
     { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
     { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "vn-vat" } ], "isDefault": true },
-    { "id": "reduced-8", "name": "VAT {rate} (reduced-rate goods and services)", "treatment": "Reduced", "parts": [ { "partId": "vn-vat-reduced" } ] },
+    { "id": "standard-10", "name": "VAT {rate} (telecoms, finance, real estate, metal, mining, excise goods)", "treatment": "Standard", "parts": [ { "partId": "vn-vat-10" } ] },
     { "id": "reduced-5", "name": "VAT {rate} (5% list)", "treatment": "Reduced", "parts": [ { "partId": "vn-vat-5" } ] },
     { "id": "medicine", "name": "VAT {rate} (medicine)", "treatment": "Reduced", "parts": [ { "partId": "vn-vat-5" } ], "productKind": "medicine" },
     { "id": "medical-devices", "name": "VAT {rate} (medical devices)", "treatment": "Reduced", "parts": [ { "partId": "vn-vat-5" } ], "productKind": "medicalDevices" },

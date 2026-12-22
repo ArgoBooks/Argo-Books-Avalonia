@@ -28,11 +28,25 @@ public class VnRulesTests
         };
     }
 
-    // Law 48/2024/QH15 consolidated, Art 9.3: everything else is 10%.
+    // Art 9.3 and footnote 5: the default rate is 10%, cut to 8% for sales dated 1 Jul 2025 to 31 Dec 2026.
     [Fact]
-    public void StandardSale_TenPercent()
+    public void StandardSale_TenPercentFromNewYear()
     {
         Assert.Equal(10000m, Tax("standard", 100000m, new DateTime(2027, 2, 15)));
+    }
+
+    [Fact]
+    public void StandardSale_EightPercentIn2026()
+    {
+        Assert.Equal(8000m, Tax("standard", 100000m, new DateTime(2026, 12, 22)));
+    }
+
+    // Footnote 5 leaves telecoms, finance, real estate, metal, mining and excise goods at 10%.
+    [Fact]
+    public void ExcludedGroupsCode_TenPercentThroughout()
+    {
+        Assert.Equal(10000m, Tax("standard-10", 100000m, new DateTime(2026, 12, 22)));
+        Assert.Equal(10000m, Tax("standard-10", 100000m, new DateTime(2027, 2, 15)));
     }
 
     // Art 9.2: 5% list, such as medicines and medical devices (9.2 h).
@@ -44,21 +58,13 @@ public class VnRulesTests
 
     // Footnote 5 to Art 9.3: Resolution 204/2025/QH15 gives 8% from 1 Jul 2025 to 31 Dec 2026.
     [Theory]
-    [InlineData(2025, 6, 30, "10")]
     [InlineData(2025, 7, 1, "8")]
     [InlineData(2026, 12, 31, "8")]
     [InlineData(2027, 1, 1, "10")]
-    public void TemporaryEightPercent_ByDate(int y, int m, int d, string percent)
+    public void StandardRate_ByDate(int y, int m, int d, string percent)
     {
         Assert.Equal(decimal.Parse(percent, System.Globalization.CultureInfo.InvariantCulture),
-            Rules.Part("vn-vat-reduced")!.PercentOn(new DateTime(y, m, d)) ?? 10m);
-    }
-
-    [Fact]
-    public void ReducedCode_EightPercentOnLastDayAndTenFromNewYear()
-    {
-        Assert.Equal(8000m, Tax("reduced-8", 100000m, new DateTime(2026, 12, 31)));
-        Assert.Equal(10000m, Tax("reduced-8", 100000m, new DateTime(2027, 1, 1)));
+            Rules.Part("vn-vat")!.PercentOn(new DateTime(y, m, d)));
     }
 
     // Art 9.1: exports are 0%; Art 5: land use rights, health, teaching are exempt.
