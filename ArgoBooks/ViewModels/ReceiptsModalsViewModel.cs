@@ -8,6 +8,7 @@ using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Data;
 using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
@@ -32,6 +33,20 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
     /// Provides sample data so the scan review modal is visible in the preview.
     /// </summary>
     public static ReceiptsModalsViewModel DesignInstance { get; } = CreateDesignInstance();
+
+    private readonly SalesTaxRulesService? _taxRules;
+
+    // The tax lines the receipt in the review printed, matched to a tax code when it is saved.
+    private List<ScannedTaxLine> _scannedTaxLines = [];
+
+    public ReceiptsModalsViewModel() : this(null)
+    {
+    }
+
+    public ReceiptsModalsViewModel(SalesTaxRulesService? rules)
+    {
+        _taxRules = rules;
+    }
 
     private static ReceiptsModalsViewModel CreateDesignInstance()
     {
@@ -1652,6 +1667,7 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
                     CreatedAt = DateTime.UtcNow,
                     UpdatedAt = DateTime.UtcNow
                 };
+                ScannedTaxMatcher.Apply(companyData, revenue, scanResult.TaxLines, _taxRules);
                 ApplyDisplayCurrency(companyData, revenue, currency);
 
                 receipt.TransactionId = revenueId;
@@ -1684,6 +1700,7 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
                     CreatedAt = DateTime.UtcNow,
                     UpdatedAt = DateTime.UtcNow
                 };
+                ScannedTaxMatcher.Apply(companyData, expense, scanResult.TaxLines, _taxRules);
                 ApplyDisplayCurrency(companyData, expense, currency);
 
                 receipt.TransactionId = expenseId;
@@ -2251,6 +2268,7 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
                 : DateTimeOffset.Now;
             ExtractedSubtotal = result.Subtotal?.ToString("F2") ?? "0.00";
             ExtractedTax = result.TaxAmount?.ToString("F2") ?? "0.00";
+            _scannedTaxLines = result.TaxLines.ToList();
             ExtractedTotal = result.TotalAmount?.ToString("F2") ?? "0.00";
 
             // Detect if this is a revenue or expense based on merchant name matching company name
@@ -2685,6 +2703,7 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
+        ScannedTaxMatcher.Apply(companyData, expense, _scannedTaxLines, _taxRules);
         ApplyDisplayCurrency(companyData, expense, currency);
 
         var receipt = new Receipt
@@ -2762,6 +2781,7 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
+        ScannedTaxMatcher.Apply(companyData, revenue, _scannedTaxLines, _taxRules);
         ApplyDisplayCurrency(companyData, revenue, currency);
 
         var receipt = new Receipt
@@ -3430,6 +3450,7 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
         ExtractedDate = DateTimeOffset.Now;
         ExtractedSubtotal = string.Empty;
         ExtractedTax = string.Empty;
+        _scannedTaxLines = [];
         ExtractedDiscount = string.Empty;
         ExtractedShipping = string.Empty;
         ExtractedTotal = string.Empty;

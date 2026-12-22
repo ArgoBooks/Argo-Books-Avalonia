@@ -43,7 +43,7 @@ Return JSON only (no markdown code blocks), with this exact format:
   ""supplierName"": ""Store or business name"",
   ""transactionDate"": ""YYYY-MM-DD"",
   ""subtotal"": 0.00,
-  ""taxes"": [{""name"": ""GST"", ""amount"": 0.00}, {""name"": ""PST"", ""amount"": 0.00}],
+  ""taxes"": [{""name"": ""GST"", ""amount"": 0.00, ""percent"": 5}, {""name"": ""PST"", ""amount"": 0.00, ""percent"": null}],
   ""discounts"": [{""name"": ""Member Discount"", ""amount"": 0.00}],
   ""shipping"": 0.00,
   ""totalAmount"": 0.00,
@@ -57,7 +57,7 @@ Return JSON only (no markdown code blocks), with this exact format:
 
 Rules:
 1. LINE ITEMS: Extract EVERY purchased item on the receipt. Scan the entire receipt top to bottom. Grocery receipts often have 20-40+ items, include ALL of them. Do not summarize or skip items. Each product line with a price is a line item. Return items in the same order they appear on the receipt.
-2. TAX: Return EACH tax line separately in the ""taxes"" array. Do NOT sum them, list every individual tax with its label and amount. Common tax labels: GST, G-GST, PST, P-PST, HST, QST, TVQ, TPS, VAT, state tax, county tax, city tax, sales tax, excise tax. If there is only one tax line, still return it as a single-element array.
+2. TAX: Return EACH tax line separately in the ""taxes"" array. Do NOT sum them, list every individual tax with its label and amount. Common tax labels: GST, G-GST, PST, P-PST, HST, QST, TVQ, TPS, VAT, state tax, county tax, city tax, sales tax, excise tax. If there is only one tax line, still return it as a single-element array. Copy each label as printed. Put the tax's rate in ""percent"" as a number (5 for 5%) only when the receipt prints it, otherwise null.
 3. PRODUCT NAMES: Transcribe EXACTLY as printed on the receipt, character by character. Do NOT normalize, expand abbreviations, correct spelling, or rename items. Keep the original abbreviations and casing. If a character is hard to read, use your best guess but do not substitute a different word. ALWAYS remove SKU codes, barcodes, and internal item numbers that are not part of the product name, especially a leading code printed before the name such as ""6010-0272-0259-0062 Co Palm Refill"" (extract just ""Co Palm Refill"") or a long leading digit string. The description must start with the product name, never with a code.
 4. MONETARY VALUES: All as numbers. Use 0.00 for missing values, null for unknown fields.
 5. CONFIDENCE: Both the overall ""confidence"" and each line item's ""confidence"" must be 0.0-1.0. Be STRICT and CONSERVATIVE with line item confidence: if the text is blurry, smudged, faded, partially obscured, wrinkled, or if ANY digit or character in the description or price required guessing, the confidence MUST be below 0.85. Use 0.5-0.7 for items where you are genuinely unsure about the price or name. Only use 0.9+ when the text is crisp and completely unambiguous. Do NOT default to high confidence, earn it.
@@ -462,16 +462,20 @@ If nothing was missed, return: {{""missingItems"": []}}";
             if (root.TryGetProperty("subtotal", out var subtotal) && subtotal.ValueKind == JsonValueKind.Number)
                 result.Subtotal = subtotal.GetDecimal();
 
-            // Sum individual tax lines returned by the LLM
             if (root.TryGetProperty("taxes", out var taxes) && taxes.ValueKind == JsonValueKind.Array)
             {
-                decimal taxTotal = 0;
                 foreach (var taxLine in taxes.EnumerateArray())
                 {
-                    if (taxLine.TryGetProperty("amount", out var amt) && amt.ValueKind == JsonValueKind.Number)
-                        taxTotal += amt.GetDecimal();
+                    if (taxLine.ValueKind == JsonValueKind.Object
+                        && taxLine.TryGetProperty("amount", out var amt) && amt.ValueKind == JsonValueKind.Number)
+                    {
+                        var name = taxLine.TryGetProperty("name", out var label) && label.ValueKind == JsonValueKind.String
+                            ? label.GetString()?.Trim() ?? string.Empty
+                            : string.Empty;
+                        result.TaxLines.Add(new ScannedTaxLine(name, amt.GetDecimal(), PrintedPercent(taxLine)));
+                    }
                 }
-                result.TaxAmount = taxTotal;
+                result.TaxAmount = result.TaxLines.Sum(t => t.Amount);
             }
             else if (root.TryGetProperty("taxAmount", out var tax) && tax.ValueKind == JsonValueKind.Number)
             {
@@ -543,6 +547,20 @@ If nothing was missed, return: {{""missingItems"": []}}";
         {
             return ReceiptScanResult.Failed("Failed to process the scan result.", UnreadableReplyCode);
         }
+    }
+
+    // A rate sometimes comes back as text such as "5%", which still names the rate.
+    private static decimal? PrintedPercent(JsonElement taxLine)
+    {
+        if (!taxLine.TryGetProperty("percent", out var percent))
+            return null;
+        if (percent.ValueKind == JsonValueKind.Number)
+            return percent.GetDecimal();
+        return percent.ValueKind == JsonValueKind.String
+               && decimal.TryParse(percent.GetString()?.Trim().TrimEnd('%'), System.Globalization.NumberStyles.Number,
+                   System.Globalization.CultureInfo.InvariantCulture, out var parsed)
+            ? parsed
+            : null;
     }
 
     public void Dispose()

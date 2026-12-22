@@ -1,0 +1,111 @@
+using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.SalesTax;
+using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.SalesTax;
+using Xunit;
+
+namespace ArgoBooks.Tests.Services.SalesTax;
+
+/// <summary>The tax lines printed on a scanned receipt, matched to a code whose parts keep the printed amounts.</summary>
+public class ScannedTaxMatcherTests
+{
+    private static readonly DateTime Date = new(2027, 3, 15);
+
+    private static readonly SalesTaxRulesService Rules = SalesTaxTestRules.Service("CA");
+
+    private static CompanyData Company(string province)
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = "Canada";
+        data.Settings.Company.ProvinceState = province;
+        data.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration
+        {
+            Id = "REG-1", Country = "CA", AgencyId = "ca-cra", IsHome = true
+        });
+        return data;
+    }
+
+    private static (string? CodeId, List<RecordedTaxPart> Parts) Match(CompanyData data, decimal totalTax, decimal taxable, params ScannedTaxLine[] lines)
+    {
+        var catalog = new TaxCodeCatalog(data, Rules);
+        var choice = new TaxCodeChooser(data, catalog, Rules).ForPurchase(new PurchaseContext(Date, null, null, null, false));
+        return ScannedTaxMatcher.Match(lines, catalog.ForPurchases(Date), catalog.Resolve(choice.CodeId, Date), totalTax, taxable, Rules);
+    }
+
+    [Fact]
+    public void ABritishColumbiaReceiptWithGstAndPst_GetsTheGstPlusPstCode_WithEachPrintedAmount()
+    {
+        var (codeId, parts) = Match(Company("BC"), 12.00m, 100.00m,
+            new ScannedTaxLine("GST", 5.00m, null), new ScannedTaxLine("PST", 7.00m, null));
+
+        Assert.Equal("CA:gst-pst-bc", codeId);
+        Assert.Equal(["ca-gst", "ca-pst-bc"], parts.Select(p => p.PartId));
+        Assert.Equal([5.00m, 7.00m], parts.Select(p => p.Amount));
+        Assert.All(parts, p => Assert.Equal(100.00m, p.Taxable));
+    }
+
+    [Fact]
+    public void FrenchNamesTpsAndTvq_GetTheGstPlusQstCode_EvenWhenTheCompanyIsElsewhere()
+    {
+        var (codeId, parts) = Match(Company("ON"), 7.49m, 50.00m,
+            new ScannedTaxLine("TPS", 2.50m, null), new ScannedTaxLine("TVQ", 4.99m, null));
+
+        Assert.Equal("CA:gst-qst", codeId);
+        Assert.Equal(["ca-gst", "ca-qst"], parts.Select(p => p.PartId));
+        Assert.Equal([2.50m, 4.99m], parts.Select(p => p.Amount));
+    }
+
+    [Fact]
+    public void ASingleLineCalledTaxInOntario_GetsTheChoosersHstCode()
+    {
+        var (codeId, parts) = Match(Company("ON"), 13.00m, 100.00m, new ScannedTaxLine("TAX", 13.00m, null));
+
+        Assert.Equal("CA:hst-on", codeId);
+        var part = Assert.Single(parts);
+        Assert.Equal("ca-hst-on", part.PartId);
+        Assert.Equal(13.00m, part.Amount);
+    }
+
+    [Fact]
+    public void APrintedRate_PicksTheProvinceWhoseRateItIs()
+    {
+        var (codeId, _) = Match(Company("ON"), 11.00m, 100.00m,
+            new ScannedTaxLine("GST", 5.00m, 5m), new ScannedTaxLine("PST", 6.00m, 6m));
+
+        Assert.Equal("CA:gst-pst-sk", codeId);
+    }
+
+    [Fact]
+    public void ATaxChangedInTheReview_ScalesTheMatchedPartsToIt_Exactly()
+    {
+        var (codeId, parts) = Match(Company("BC"), 12.01m, 100.00m,
+            new ScannedTaxLine("GST", 5.00m, null), new ScannedTaxLine("PST", 7.00m, null));
+
+        Assert.Equal("CA:gst-pst-bc", codeId);
+        Assert.Equal(12.01m, parts.Sum(p => p.Amount));
+    }
+
+    [Fact]
+    public void AReceiptMadeIntoAnExpense_KeepsItsTaxAndTotal_AndTakesTheMatchedCode()
+    {
+        var data = Company("BC");
+        data.Suppliers.Add(new Supplier { Id = "SUP-QC", Name = "Montreal Depot", Address = new Address { Country = "Canada", State = "QC" } });
+        var expense = new Expense
+        {
+            Id = "EXP-1", Date = Date, SupplierId = "SUP-QC",
+            Amount = 50.00m, TaxAmount = 7.49m, Total = 57.49m
+        };
+
+        ScannedTaxMatcher.Apply(data, expense, [new ScannedTaxLine("TPS", 2.50m, 5m), new ScannedTaxLine("TVQ", 4.99m, 9.975m)], Rules);
+
+        Assert.Equal("CA:gst-qst", expense.TaxCodeId);
+        Assert.Equal([2.50m, 4.99m], expense.TaxParts.Select(p => p.Amount));
+        Assert.Equal(7.49m, expense.TaxAmount);
+        Assert.Equal(57.49m, expense.Total);
+        Assert.False(expense.PricesIncludeTax);
+        Assert.Equal("QC", expense.SupplyPlace?.Region);
+    }
+}

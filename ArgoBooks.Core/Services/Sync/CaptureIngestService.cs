@@ -6,6 +6,7 @@ using ArgoBooks.Core.Models.Mileage;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.Mileage;
+using ArgoBooks.Core.Services.SalesTax;
 
 namespace ArgoBooks.Core.Services.Sync;
 
@@ -37,7 +38,7 @@ public static class CaptureIngestService
     /// (restart-safe de-dupe via <c>CompanyData.IngestedScanUids</c>) - in that case nothing is added.
     /// A payload carrying a <see cref="CapturedTransaction.Trip"/> adds a trip to the mileage log instead.
     /// </summary>
-    public static string? Ingest(CompanyData data, CapturedTransaction tx)
+    public static string? Ingest(CompanyData data, CapturedTransaction tx, SalesTaxRulesService? rules = null)
     {
         if (tx.Trip != null)
             return IngestTrip(data, tx.Trip, tx.ScanUid);
@@ -70,8 +71,8 @@ public static class CaptureIngestService
             : data.Settings.Localization.Currency;
 
         var id = tx.Type == CapturedTransactionType.Revenue
-            ? IngestRevenue(data, tx, lineItems, amount, taxRate, unitPrice, description, companyCurrency)
-            : IngestExpense(data, tx, lineItems, amount, taxRate, unitPrice, description, companyCurrency);
+            ? IngestRevenue(data, tx, lineItems, amount, taxRate, unitPrice, description, companyCurrency, rules)
+            : IngestExpense(data, tx, lineItems, amount, taxRate, unitPrice, description, companyCurrency, rules);
 
         RecordScanUid(data, tx.ScanUid);
         return id;
@@ -121,7 +122,8 @@ public static class CaptureIngestService
 
     private static string IngestExpense(
         CompanyData data, CapturedTransaction tx, List<LineItem> lineItems,
-        decimal amount, decimal taxRate, decimal unitPrice, string description, string companyCurrency)
+        decimal amount, decimal taxRate, decimal unitPrice, string description, string companyCurrency,
+        SalesTaxRulesService? rules)
     {
         var expenseId = new IdGenerator(data).NextExpenseId(tx.Date);
 
@@ -145,6 +147,7 @@ public static class CaptureIngestService
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
+        ScannedTaxMatcher.Apply(data, expense, tx.TaxLines ?? [], rules);
         expense.OriginalCurrency = companyCurrency;
         UsdConversion.Apply(data, expense, UsdConversion.CachedRate(companyCurrency, expense.Date));
 
@@ -157,7 +160,8 @@ public static class CaptureIngestService
 
     private static string IngestRevenue(
         CompanyData data, CapturedTransaction tx, List<LineItem> lineItems,
-        decimal amount, decimal taxRate, decimal unitPrice, string description, string companyCurrency)
+        decimal amount, decimal taxRate, decimal unitPrice, string description, string companyCurrency,
+        SalesTaxRulesService? rules)
     {
         var revenueId = new IdGenerator(data).NextRevenueId(tx.Date);
 
@@ -183,6 +187,7 @@ public static class CaptureIngestService
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
+        ScannedTaxMatcher.Apply(data, revenue, tx.TaxLines ?? [], rules);
         revenue.OriginalCurrency = companyCurrency;
         UsdConversion.Apply(data, revenue, UsdConversion.CachedRate(companyCurrency, revenue.Date));
 

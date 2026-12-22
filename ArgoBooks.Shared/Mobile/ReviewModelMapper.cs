@@ -48,6 +48,9 @@ public sealed class ReviewModel
 
     public decimal Tax { get; set; }
 
+    /// <summary>Each tax line the receipt printed, which the desktop matches to a tax code.</summary>
+    public List<ScannedTaxLine> TaxLines { get; set; } = [];
+
     public List<ReviewLineItem> LineItems { get; set; } = [];
 }
 
@@ -88,6 +91,7 @@ public static class ReviewModelMapper
             Date = result.TransactionDate ?? DateTime.Today,
             Total = result.TotalAmount ?? 0m,
             Tax = result.TaxAmount ?? 0m,
+            TaxLines = result.TaxLines.ToList(),
         };
 
         foreach (var line in result.LineItems)
@@ -136,6 +140,7 @@ public static class ReviewModelMapper
             Date = reviewModel.Date,
             Total = reviewModel.Total,
             Tax = reviewModel.Tax,
+            TaxLines = reviewModel.TaxLines.Count > 0 ? reviewModel.TaxLines.ToList() : null,
             ImageBase64 = imageBase64,
             LineItems = reviewModel.LineItems.Select(li => new CapturedLineItem
             {

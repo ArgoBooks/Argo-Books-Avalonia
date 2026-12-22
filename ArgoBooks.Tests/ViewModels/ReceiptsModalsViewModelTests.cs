@@ -371,4 +371,71 @@ public class ReceiptsModalsViewModelTests : ModalViewModelTestBase
 
         Assert.Equal(["USD", "CAD"], Company.Expenses.Select(e => e.OriginalCurrency));
     }
+
+    private void UseCanadianCompany(string province)
+    {
+        Company.Settings.Localization.Currency = "USD";
+        Company.Settings.Company.Country = "Canada";
+        Company.Settings.Company.ProvinceState = province;
+        Company.Settings.Company.SalesTaxRegistrations.Add(new ArgoBooks.Core.Models.SalesTax.TaxRegistration
+        {
+            Id = "REG-1", Country = "CA", AgencyId = "ca-cra", IsHome = true
+        });
+    }
+
+    private static readonly ArgoBooks.Core.Services.SalesTax.SalesTaxRulesService CanadaRules =
+        ArgoBooks.Tests.Services.SalesTax.SalesTaxTestRules.Service("CA");
+
+    private static ReceiptScanResult TaxedScan(decimal subtotal, params ScannedTaxLine[] taxLines) => new()
+    {
+        IsSuccess = true,
+        SupplierName = "Acme",
+        TransactionDate = new DateTime(2027, 3, 15),
+        Subtotal = subtotal,
+        TaxAmount = taxLines.Sum(t => t.Amount),
+        TaxLines = taxLines.ToList(),
+        TotalAmount = subtotal + taxLines.Sum(t => t.Amount),
+        LineItems = [new ScannedLineItem { Description = "Paper", Quantity = 1, UnitPrice = subtotal, TotalPrice = subtotal }]
+    };
+
+    [Fact]
+    public async Task SingleScan_WithGstAndPstPrinted_SavesTheExpenseWithEachTax()
+    {
+        UseCanadianCompany("BC");
+        var vm = new ReceiptsModalsViewModel(CanadaRules);
+        var item = new BulkScanItem
+        {
+            Status = BulkScanStatus.Succeeded, HasAiSuggestionsRun = true,
+            ScanResult = TaxedScan(100m, new ScannedTaxLine("GST", 5.00m, null), new ScannedTaxLine("PST", 7.00m, null))
+        };
+        vm.BulkItems.Add(item);
+        vm.NavigateToBulkItemByRefCommand.Execute(item);
+
+        await SaveAsExpenseAsync(vm);
+
+        var expense = Company.Expenses.Single();
+        Assert.Equal("CA:gst-pst-bc", expense.TaxCodeId);
+        Assert.Equal([5.00m, 7.00m], expense.TaxParts.Select(p => p.Amount));
+        Assert.Equal(12.00m, expense.TaxAmount);
+        Assert.Equal(112.00m, expense.Total);
+        Assert.False(expense.PricesIncludeTax);
+    }
+
+    [Fact]
+    public async Task CreateApprovedReceipts_WithTpsAndTvqPrinted_SavesTheGstPlusQstCode()
+    {
+        UseCanadianCompany("QC");
+        var vm = new ReceiptsModalsViewModel(CanadaRules);
+        var item = ApprovedExpenseItem(57.49m, new DateTime(2027, 3, 15));
+        item.ScanResult = TaxedScan(50m, new ScannedTaxLine("TPS", 2.50m, 5m), new ScannedTaxLine("TVQ", 4.99m, 9.975m));
+        vm.BulkItems.Add(item);
+
+        await vm.CreateAllApprovedTransactionsCommand.ExecuteAsync(null);
+
+        var expense = Company.Expenses.Single();
+        Assert.Equal("CA:gst-qst", expense.TaxCodeId);
+        Assert.Equal([2.50m, 4.99m], expense.TaxParts.Select(p => p.Amount));
+        Assert.Equal(7.49m, expense.TaxAmount);
+        Assert.Equal(57.49m, expense.Total);
+    }
 }

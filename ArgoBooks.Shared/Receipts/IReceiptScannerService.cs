@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace ArgoBooks.Core.Services;
 
 /// <summary>
@@ -31,9 +33,12 @@ public class ReceiptScanResult
     public decimal? Subtotal { get; set; }
 
     /// <summary>
-    /// Extracted tax amount.
+    /// Extracted tax amount, the sum of <see cref="TaxLines"/> when the receipt printed them.
     /// </summary>
     public decimal? TaxAmount { get; set; }
+
+    /// <summary>Each tax line as printed, so the record can keep each tax as its own part.</summary>
+    public List<ScannedTaxLine> TaxLines { get; set; } = [];
 
     /// <summary>
     /// Extracted total amount.
@@ -99,6 +104,12 @@ public class ReceiptScanResult
         ErrorCode = errorCode
     };
 }
+
+/// <summary>One tax line printed on a receipt, with its rate as a percentage (5 means 5%) when the receipt prints one.</summary>
+public record ScannedTaxLine(
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("amount")] decimal Amount,
+    [property: JsonPropertyName("percent")] decimal? Percent);
 
 /// <summary>
 /// A line item extracted from a scanned receipt.

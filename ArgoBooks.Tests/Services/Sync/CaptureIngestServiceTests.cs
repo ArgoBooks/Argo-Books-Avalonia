@@ -306,4 +306,29 @@ public class CaptureIngestServiceTests
         Assert.Equal(("My car", CarKind.Business), (car!.Name, car.Kind));
         Assert.Equal("You", MileageLog.DriverName(data, trip));
     }
+
+    [Fact]
+    public void Ingest_PrintedTaxLines_GiveTheExpenseTheirCodeAndAmounts()
+    {
+        var data = NewCompany();
+        data.Settings.Company.Country = "Canada";
+        data.Settings.Company.ProvinceState = "BC";
+        data.Settings.Company.SalesTaxRegistrations.Add(new ArgoBooks.Core.Models.SalesTax.TaxRegistration
+        {
+            Id = "REG-1", Country = "CA", AgencyId = "ca-cra", IsHome = true
+        });
+        var tx = NewExpenseDto();
+        tx.Date = new DateTime(2027, 3, 15);
+        tx.Total = 56.00m;
+        tx.Tax = 6.00m;
+        tx.TaxLines = [new ArgoBooks.Core.Services.ScannedTaxLine("GST", 2.50m, null), new ArgoBooks.Core.Services.ScannedTaxLine("PST", 3.50m, null)];
+
+        CaptureIngestService.Ingest(data, tx, ArgoBooks.Tests.Services.SalesTax.SalesTaxTestRules.Service("CA"));
+
+        var expense = Assert.Single(data.Expenses);
+        Assert.Equal("CA:gst-pst-bc", expense.TaxCodeId);
+        Assert.Equal([2.50m, 3.50m], expense.TaxParts.Select(p => p.Amount));
+        Assert.Equal(6.00m, expense.TaxAmount);
+        Assert.Equal(56.00m, expense.Total);
+    }
 }

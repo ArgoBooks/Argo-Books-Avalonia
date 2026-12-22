@@ -1,0 +1,194 @@
+using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.SalesTax;
+using ArgoBooks.Core.Models.Transactions;
+
+namespace ArgoBooks.Core.Services.SalesTax;
+
+/// <summary>Matches the tax lines printed on a scanned receipt to a tax code, so each printed tax is kept as its own part.</summary>
+public static class ScannedTaxMatcher
+{
+    // A printed rate is often shortened, such as 9.98% for 9.975%.
+    private const decimal RateTolerance = 0.01m;
+
+    // A printed amount is the part's rate on the amount before tax, give or take the receipt's own rounding.
+    private const decimal AmountTolerance = 0.02m;
+
+    /// <summary>The code whose parts are named by every scanned line one to one, its parts taking the scanned amounts; otherwise the fallback, the chooser's code, scaled to the total tax. Either way the parts add up to the total tax exactly.</summary>
+    public static (string? CodeId, List<RecordedTaxPart> Parts) Match(
+        IReadOnlyList<ScannedTaxLine> lines,
+        IEnumerable<ResolvedTaxCode> candidates,
+        ResolvedTaxCode? fallback,
+        decimal totalTax,
+        decimal taxable = 0m,
+        SalesTaxRulesService? rules = null)
+    {
+        SalesTaxRulesService service = rules ?? SalesTaxRulesService.Shared;
+        List<ScannedTaxLine> charged = lines.Where(l => TaxPartMath.Round(l.Amount) != 0).ToList();
+        decimal before = TaxPartMath.Round(taxable);
+
+        if (charged.Count > 0)
+        {
+            var best = candidates
+                .Where(c => c.Treatment != TaxTreatment.ReverseCharge && c.Parts.Count == charged.Count)
+                .Select(c => (Code: c, LineOfPart: Pair(c, charged, service)))
+                .Where(m => m.LineOfPart != null)
+                .OrderByDescending(m => PrintedRatesAgreeing(m.Code, m.LineOfPart!, charged))
+                .ThenByDescending(m => m.Code.Id == fallback?.Id)
+                .ThenByDescending(m => AmountsFitting(m.Code, m.LineOfPart!, charged, before))
+                .ThenByDescending(m => fallback?.Region != null
+                                       && string.Equals(m.Code.Region, fallback.Region, StringComparison.OrdinalIgnoreCase))
+                .ThenByDescending(m => m.Code.Treatment == TaxTreatment.Standard)
+                .FirstOrDefault();
+
+            if (best.Code != null)
+            {
+                List<RecordedTaxPart> parts = best.Code.Parts.Select((part, i) => new RecordedTaxPart
+                {
+                    AgencyId = part.AgencyId,
+                    PartId = part.PartId,
+                    Name = part.Name,
+                    Percent = part.Percent,
+                    Taxable = before,
+                    Amount = TaxPartMath.Round(charged[best.LineOfPart![i]].Amount),
+                    ClaimableShare = part.ClaimableShare
+                }).ToList();
+                return (best.Code.Id, TaxPartMath.ScaleChargedTo(parts, TaxPartMath.Round(totalTax)));
+            }
+        }
+
+        if (fallback == null)
+        {
+            return (null, []);
+        }
+
+        List<RecordedTaxPart> computed = TaxPartMath.Compute(fallback, before, amountIncludesTax: false);
+        // A code with nothing charged cannot hold a printed tax, so the record keeps its tax with no code.
+        if (!computed.Any(p => !p.ReverseCharge) && TaxPartMath.Round(totalTax) != 0)
+        {
+            return (null, []);
+        }
+
+        return (fallback.Id, TaxPartMath.ScaleChargedTo(computed, TaxPartMath.Round(totalTax)));
+    }
+
+    /// <summary>Gives a record made from a receipt the code its printed tax lines name, or else the code its purchase or sale starts with, leaving its tax and total as they are.</summary>
+    public static void Apply(CompanyData data, Transaction record, IReadOnlyList<ScannedTaxLine> lines, SalesTaxRulesService? rules = null)
+    {
+        SalesTaxRulesService service = rules ?? SalesTaxRulesService.Shared;
+        var catalog = new TaxCodeCatalog(data, service);
+        var chooser = new TaxCodeChooser(data, catalog, service);
+        Product? product = record.LineItems.Select(l => l.ProductId).FirstOrDefault(id => !string.IsNullOrEmpty(id)) is { } productId
+            ? data.GetProduct(productId)
+            : null;
+        bool isService = product?.ItemType == "Service";
+        bool sale = record is Revenue;
+
+        TaxChoice choice = record is Revenue revenue
+            ? chooser.ForSale(new SaleContext(record.Date, revenue.CustomerId, product?.Id, isService))
+            : chooser.ForPurchase(new PurchaseContext(record.Date, (record as Expense)?.SupplierId, product?.Id, product?.CategoryId, isService));
+        IReadOnlyList<ResolvedTaxCode> candidates = sale ? catalog.ForSales(record.Date) : catalog.ForPurchases(record.Date);
+
+        var (codeId, parts) = Match(lines, candidates, catalog.Resolve(choice.CodeId, record.Date),
+            record.TaxAmount, record.Total - record.TaxAmount, service);
+
+        record.TaxCodeId = codeId;
+        record.TaxParts = parts;
+        record.SupplyPlace = codeId == null ? null : PlaceOf(choice, codeId, catalog.Resolve(codeId, record.Date));
+    }
+
+    // A code the lines named for another region is taxed in that region, not where the chooser looked.
+    private static SupplyPlace? PlaceOf(TaxChoice choice, string codeId, ResolvedTaxCode? code)
+    {
+        if (choice.CodeId == codeId)
+        {
+            return choice.Place;
+        }
+
+        return code is { Region: { Length: > 0 } region }
+            ? new SupplyPlace { Country = code.Country, Region = RegionCodes.Normalize(code.Country, region) ?? region }
+            : new SupplyPlace { Country = choice.Place.Country, Region = choice.Place.Region };
+    }
+
+    /// <summary>For each of the code's parts, the line paired with it, or null when the lines cannot each name a different part.</summary>
+    private static int[]? Pair(ResolvedTaxCode code, IReadOnlyList<ScannedTaxLine> lines, SalesTaxRulesService rules)
+    {
+        var lineOfPart = new int[code.Parts.Count];
+        var used = new bool[code.Parts.Count];
+
+        bool Assign(int line)
+        {
+            if (line == lines.Count)
+            {
+                return true;
+            }
+
+            for (int part = 0; part < code.Parts.Count; part++)
+            {
+                if (used[part] || !NamedAs(code.Country, code.Parts[part], lines[line].Name, rules))
+                {
+                    continue;
+                }
+
+                used[part] = true;
+                lineOfPart[part] = line;
+                if (Assign(line + 1))
+                {
+                    return true;
+                }
+
+                used[part] = false;
+            }
+
+            return false;
+        }
+
+        return Assign(0) ? lineOfPart : null;
+    }
+
+    private static int PrintedRatesAgreeing(ResolvedTaxCode code, int[] lineOfPart, IReadOnlyList<ScannedTaxLine> lines) =>
+        code.Parts.Where((part, i) => lines[lineOfPart[i]].Percent is { } printed && Math.Abs(printed - part.Percent) <= RateTolerance).Count();
+
+    private static int AmountsFitting(ResolvedTaxCode code, int[] lineOfPart, IReadOnlyList<ScannedTaxLine> lines, decimal taxable) =>
+        taxable == 0
+            ? 0
+            : code.Parts.Where((part, i) => Math.Abs(TaxPartMath.Round(taxable * part.Percent / 100m) - lines[lineOfPart[i]].Amount) <= AmountTolerance).Count();
+
+    /// <summary>Whether a printed label names the part, by its own name or one its rules file lists for it, such as TPS for GST; "G-GST" and "GST 5%" name GST too.</summary>
+    private static bool NamedAs(string country, ResolvedPart part, string label, SalesTaxRulesService rules)
+    {
+        List<string> words = Words(label);
+        if (words.Count == 0)
+        {
+            return false;
+        }
+
+        IEnumerable<string> names = new[] { part.Name }
+            .Concat(rules.For(country)?.Part(part.PartId)?.Aliases ?? []);
+        return names.Any(name => Contains(words, Words(name)));
+    }
+
+    private static List<string> Words(string text) =>
+        text.Split(text.Where(c => !char.IsLetterOrDigit(c)).Distinct().ToArray(), StringSplitOptions.RemoveEmptyEntries)
+            .Select(w => w.ToLowerInvariant())
+            .ToList();
+
+    private static bool Contains(List<string> words, List<string> name)
+    {
+        if (name.Count == 0 || name.Count > words.Count)
+        {
+            return false;
+        }
+
+        for (int start = 0; start + name.Count <= words.Count; start++)
+        {
+            if (name.Select((w, i) => w == words[start + i]).All(same => same))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

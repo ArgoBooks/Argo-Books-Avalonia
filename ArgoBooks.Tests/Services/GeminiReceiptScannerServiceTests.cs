@@ -225,6 +225,40 @@ public class GeminiReceiptScannerServiceTests
     }
 
     [Fact]
+    public void ParseResponse_TwoTaxLines_KeepsEachLineWithItsPrintedRate()
+    {
+        var json = """
+        {
+          "supplierName": "Vancouver Office Supply",
+          "subtotal": 100.00,
+          "taxes": [
+            {"name": "GST", "amount": 5.00, "percent": 5},
+            {"name": "PST", "amount": 7.00, "percent": null}
+          ],
+          "totalAmount": 112.00,
+          "confidence": 0.9,
+          "lineItems": []
+        }
+        """;
+
+        var result = GeminiReceiptScannerService.ParseResponse(json);
+
+        Assert.Equal(12.00m, result.TaxAmount);
+        Assert.Equal(
+            [new ScannedTaxLine("GST", 5.00m, 5m), new ScannedTaxLine("PST", 7.00m, null)],
+            result.TaxLines);
+    }
+
+    [Fact]
+    public void ParseResponse_OldReplyWithOneTaxAmount_HasNoTaxLines()
+    {
+        var result = GeminiReceiptScannerService.ParseResponse("""{"supplierName": "Store", "taxAmount": 5.50, "totalAmount": 55.50, "lineItems": []}""");
+
+        Assert.Equal(5.50m, result.TaxAmount);
+        Assert.Empty(result.TaxLines);
+    }
+
+    [Fact]
     public void ParseResponse_SingleTaxAmountFallback_StillWorks()
     {
         var json = """

@@ -516,4 +516,36 @@ public class ReceiptTypeConverterTests
         Assert.Single(data.Customers);
         Assert.Single(data.Products);
     }
+
+    [Fact]
+    public void Switch_AMealsExpenseToRevenue_KeepsEachTaxOnASalesCode()
+    {
+        var (data, receipt) = WithExpenseReceipt();
+        data.Settings.Company.Country = "Canada";
+        data.Settings.Company.ProvinceState = "QC";
+        data.Settings.Company.SalesTaxRegistrations.Add(new ArgoBooks.Core.Models.SalesTax.TaxRegistration
+        {
+            Id = "REG-1", Country = "CA", AgencyId = "ca-cra", IsHome = true
+        });
+        var expense = data.Expenses.Single();
+        expense.Date = new DateTime(2027, 3, 15);
+        expense.Amount = 50m;
+        expense.TaxAmount = 7.49m;
+        expense.Total = 57.49m;
+        expense.TaxCodeId = "CA:meals-gst-qst";
+        expense.TaxParts =
+        [
+            new() { AgencyId = "ca-rq", PartId = "ca-gst", Name = "GST", Percent = 5m, Taxable = 50m, Amount = 2.50m, ClaimableShare = 0.5m },
+            new() { AgencyId = "ca-rq", PartId = "ca-qst", Name = "QST", Percent = 9.975m, Taxable = 50m, Amount = 4.99m, ClaimableShare = 0.5m }
+        ];
+
+        ReceiptTypeConverter.Switch(data, receipt, ArgoBooks.Tests.Services.SalesTax.SalesTaxTestRules.Service("CA"));
+
+        var revenue = Assert.Single(data.Revenues);
+        Assert.Equal("CA:gst-qst", revenue.TaxCodeId);
+        Assert.Equal([2.50m, 4.99m], revenue.TaxParts.Select(p => p.Amount));
+        Assert.All(revenue.TaxParts, p => Assert.Equal(1m, p.ClaimableShare));
+        Assert.Equal(7.49m, revenue.TaxAmount);
+        Assert.Equal(57.49m, revenue.Total);
+    }
 }
