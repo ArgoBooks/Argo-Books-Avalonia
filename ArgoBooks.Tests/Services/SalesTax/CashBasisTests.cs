@@ -387,4 +387,36 @@ public class CashBasisTests
         Assert.Equal([1.67m, 1.66m, 1.67m], new[] { q1, q2, q3 }.Select(a => Collected(a, "ca-gst")));
         Assert.Equal([3.32m, 3.34m, 3.32m], new[] { q1, q2, q3 }.Select(a => Collected(a, "ca-qst")));
     }
+
+    [Fact]
+    public void InvoiceMarkedPaidWithoutPayments_CountsOnItsRevenuesDate()
+    {
+        TaxRegistration zz = Registration("ZZ", "zz-tax");
+        CompanyData data = Company("Zedland", null, "EUR", zz);
+        Invoice invoice = InvoiceWithRevenue(data, Rules, "ZZ:standard", 1000.00m, new DateTime(2027, 2, 10), "EUR");
+        invoice.Status = InvoiceStatus.Paid;
+        invoice.AmountPaid = invoice.Total;
+        Invoice unpaid = InvoiceWithRevenue(data, Rules, "ZZ:standard", 500.00m, new DateTime(2027, 2, 11), "EUR");
+        data.Revenues.Single(r => r.InvoiceId == unpaid.Id).PaymentStatus = RevenuePaymentStatus.Unpaid;
+
+        Assert.Equal(200.00m, Collected(SalesTaxReturns.For(data, zz, Q1, rules: Rules), "zz-vat"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RefundGivingBackTheFee_TakesOffOnlyTheInvoicesTax(bool cashBasis)
+    {
+        TaxRegistration zz = Registration("ZZ", "zz-tax", cashBasis);
+        CompanyData data = Company("Zedland", null, "EUR", zz);
+        Invoice invoice = InvoiceWithRevenue(data, Rules, "ZZ:standard", 1000.00m, new DateTime(2027, 1, 20), "EUR");
+        Payment paid = Pay(data, invoice, 1236.00m, new DateTime(2027, 2, 10), fee: 36.00m);
+        data.Payments.Add(new Payment
+        {
+            Id = "PAY-REFUND", InvoiceId = invoice.Id, Date = new DateTime(2027, 5, 1), OriginalCurrency = "EUR",
+            Amount = -1236.00m, AmountUSD = -1236.00m, IsRefund = true, RefundedFromPaymentId = paid.Id
+        });
+
+        Assert.Equal(200.00m, SalesTaxReturns.For(data, zz, Q2, rules: Rules).Parts.Single(p => p.PartId == "zz-vat").Refunded);
+    }
 }

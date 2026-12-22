@@ -140,12 +140,18 @@
                                                        Text="{Binding TotalText}"
                                                        FontSize="13"
                                                        Foreground="{DynamicResource TextPrimaryBrush}" />
-                                            <TextBlock Grid.Column="2"
-                                                       Text="{Binding ThresholdText}"
-                                                       IsVisible="{Binding HasThreshold}"
-                                                       FontSize="12"
-                                                       TextWrapping="Wrap"
-                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <StackPanel Grid.Column="2" Spacing="2">
+                                                <TextBlock Text="{Binding TaxText}"
+                                                           IsVisible="{Binding HasTax}"
+                                                           FontSize="12"
+                                                           TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{Binding ThresholdText}"
+                                                           IsVisible="{Binding HasThreshold}"
+                                                           FontSize="12"
+                                                           TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            </StackPanel>
                                         </Grid>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>

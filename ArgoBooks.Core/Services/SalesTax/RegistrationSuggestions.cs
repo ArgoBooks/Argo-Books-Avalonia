@@ -8,6 +8,9 @@ namespace ArgoBooks.Core.Services.SalesTax;
 /// <summary>The registrations a new company most likely holds, from its country and province or state, for the owner to confirm.</summary>
 public static class RegistrationSuggestions
 {
+    // These states charge no statewide sales tax, so their own sales take the no-tax code and need no registration.
+    private static readonly HashSet<string> UsStatesWithoutSalesTax = new(StringComparer.OrdinalIgnoreCase) { "AK", "DE", "MT", "NH", "OR" };
+
     /// <summary>One home registration per agency the region's default sales code owes, or custom:{CC} for a country Argo Books hasn't checked.</summary>
     public static List<TaxRegistration> For(string? country, string? region, SalesTaxRulesService rules)
     {
@@ -34,6 +37,12 @@ public static class RegistrationSuggestions
             agencyIds = file.Agencies.Where(a => !a.Optional && home != null && Same(a.Region, home)).Select(a => a.Id).ToList();
         }
 
+        // A region with a sales tax the file holds no agency for files with the owner's own agency, as a country Argo Books hasn't checked does.
+        if (agencyIds.Count == 0 && NeedsRegion(file) && IsUnchecked(file, RegionCodes.Known(country, region)))
+        {
+            return [Home(file.Country, TaxCodeCatalog.CustomPrefix + file.Country, SalesTaxFrequency.Quarterly, 1, "regular")];
+        }
+
         return agencyIds
             .Select(file.Agency)
             .OfType<TaxAgencyRule>()
@@ -42,14 +51,28 @@ public static class RegistrationSuggestions
     }
 
     /// <summary>Whether the country's rules give sales codes only by region, such as the US by state, so a company there must give its region.</summary>
-    public static bool NeedsRegion(string? country, SalesTaxRulesService rules) =>
-        rules.For(country) is { } file
-        && file.Codes.Any(c => !string.IsNullOrEmpty(c.Region))
+    public static bool NeedsRegion(string? country, SalesTaxRulesService rules) => rules.For(country) is { } file && NeedsRegion(file);
+
+    private static bool NeedsRegion(SalesTaxRules file) =>
+        file.Codes.Any(c => !string.IsNullOrEmpty(c.Region))
         && !file.Codes.Any(c => c.IsDefault && c.ForSales && string.IsNullOrEmpty(c.Region));
 
-    /// <summary>Whether the company is in such a country without a region the rules know, so nothing can be suggested or dated for it yet.</summary>
+    /// <summary>Whether the company is in such a country without naming a real region, so nothing can be suggested or dated for it yet.</summary>
     public static bool MissingRegion(CompanyInfo company, SalesTaxRulesService rules) =>
-        NeedsRegion(company.Country, rules) && For(company.Country, company.ProvinceState, rules).Count == 0;
+        NeedsRegion(company.Country, rules) && RegionCodes.Known(company.Country, company.ProvinceState) == null;
+
+    /// <summary>The company's region when its country's rules need one and hold no agency for it though it has a sales tax, such as Nevada, so its own sales are the owner's to check; otherwise null.</summary>
+    public static string? UncheckedRegion(CompanyInfo company, SalesTaxRulesService rules) =>
+        rules.For(company.Country) is { } file && NeedsRegion(file) && RegionCodes.Known(company.Country, company.ProvinceState) is { } region
+        && IsUnchecked(file, region)
+            ? region
+            : null;
+
+    /// <summary>Whether the region has a sales tax but the file holds no agency of its own for it.</summary>
+    public static bool IsUnchecked(SalesTaxRules file, string? region) =>
+        region != null
+        && !(Same(file.Country, "US") && UsStatesWithoutSalesTax.Contains(region))
+        && !file.Agencies.Any(a => !a.Optional && Same(a.Region, region));
 
     private static string DefaultMethod(SalesTaxRules file, TaxAgencyRule agency) =>
         file.FilingMethods.FirstOrDefault(m => m.IsDefault && agency.FilingMethods.Contains(m.Id))?.Id

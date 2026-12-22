@@ -22,8 +22,9 @@ public static class CustomTaxCodes
         SalesTaxRules? file = rules.For(home.Country);
         if (string.Equals(home.Country, UnitedStates, StringComparison.OrdinalIgnoreCase) && UsStates.CodeOf(home.Region) is { } state)
         {
+            // A state the US file holds no agency for, such as Nevada, files with the owner's own agency.
             string agency = file?.Agencies.FirstOrDefault(a => !a.Optional && string.Equals(a.Region, state, StringComparison.OrdinalIgnoreCase))?.Id
-                            ?? "us-" + state.ToLowerInvariant();
+                            ?? (file == null ? "us-" + state.ToLowerInvariant() : TaxCodeCatalog.CustomPrefix + UnitedStates);
             TaxPartRule? part = file?.Parts.FirstOrDefault(p => p.AgencyId == agency);
             return new CustomPartStart(agency, part?.Name ?? "Sales tax", part?.PercentOn(date));
         }
@@ -56,7 +57,7 @@ public static class CustomTaxCodes
             Name = trimmed.EndsWith(rate, StringComparison.Ordinal) ? trimmed : $"{trimmed} {rate}",
             Treatment = total == 0 ? TaxTreatment.ZeroRated : TaxTreatment.Standard,
             Country = country,
-            Region = RegionOf(rules, country, agencyId),
+            Region = RegionOf(rules, country, agencyId) ?? OwnAgencyRegion(data, rules, country, agencyId),
             Parts = parts.Select(p => new TaxCodePart
             {
                 Id = TaxCodePart.NewId(),
@@ -69,6 +70,13 @@ public static class CustomTaxCodes
         data.TaxCodes.Add(code);
         return code;
     }
+
+    // The owner's own agency in a state the file holds no agency for stands for that state, so its codes are the state's.
+    private static string? OwnAgencyRegion(CompanyData data, SalesTaxRulesService rules, string country, string agencyId) =>
+        agencyId == TaxCodeCatalog.CustomPrefix + country
+        && string.Equals(BlocDistanceSales.HomePlace(data, rules).Country, country, StringComparison.OrdinalIgnoreCase)
+            ? RegistrationSuggestions.UncheckedRegion(data.Settings.Company, rules)
+            : null;
 
     // The chooser offers a code made for a region only to sales in that region, so a code owed to a state agency is that state's.
     private static string? RegionOf(SalesTaxRulesService rules, string country, string agencyId)

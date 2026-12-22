@@ -628,6 +628,61 @@ public class TaxCodeHealTests
         Assert.False(data.ChangesMade);
     }
 
+    [Fact]
+    public void OregonCompany_GetsNoRegistration_AndItsHomeSalesTakeNoTax()
+    {
+        var rules = SalesTaxTestRules.Service("US");
+        var data = Company("United States", "OR");
+        AddSale(data, 100m, 0m);
+
+        TaxCodeHeal.HealIfNeeded(data, rules);
+
+        Assert.Empty(data.Settings.Company.SalesTaxRegistrations);
+        var chooser = new TaxCodeChooser(data, new TaxCodeCatalog(data, rules), rules);
+        Assert.Equal("US:none", chooser.ForSale(new SaleContext(new DateTime(2027, 3, 15), null, null, false)).CodeId);
+    }
+
+    [Fact]
+    public void NevadaCompany_GetsTheOwnersAgency_AndItsOwnCodesTaxHomeSales()
+    {
+        var rules = SalesTaxTestRules.Service("US");
+        var data = Company("United States", "NV");
+        var sale = AddSale(data, 100m, 8.38m);
+
+        TaxCodeHeal.HealIfNeeded(data, rules);
+
+        var reg = Assert.Single(data.Settings.Company.SalesTaxRegistrations);
+        Assert.Equal("custom:US", reg.AgencyId);
+        Assert.True(reg.IsHome);
+        Assert.Null(SalesTaxDueDates.For(reg, new DateTime(2027, 3, 31), rules));
+        var code = Custom(data, sale.TaxCodeId);
+        Assert.Equal("Nevada 8.38%", code.Name);
+        Assert.Equal("NV", code.Region);
+        Assert.Equal("custom:US", Assert.Single(code.Parts).AgencyId);
+        Assert.Equal("custom:US", Assert.Single(sale.TaxParts).AgencyId);
+
+        var chooser = new TaxCodeChooser(data, new TaxCodeCatalog(data, rules), rules);
+        TaxChoice choice = chooser.ForSale(new SaleContext(new DateTime(2027, 3, 15), null, null, false));
+        Assert.Equal(sale.TaxCodeId, choice.CodeId);
+        Assert.Equal("custom:US", choice.OwedToAgencyId);
+    }
+
+    [Fact]
+    public void NevadaCompany_AddingACode_OwesItToTheOwnersAgencyForNevada()
+    {
+        var rules = SalesTaxTestRules.Service("US");
+        var data = Company("United States", "NV");
+        TaxCodeHeal.HealIfNeeded(data, rules);
+
+        CustomPartStart start = CustomTaxCodes.StartingPart(data, rules, new DateTime(2027, 3, 15));
+        TaxCode code = CustomTaxCodes.Add(data, rules, "Las Vegas", [new CustomPartInput(start.AgencyId, "Sales tax", 8.375m, 0m)]);
+
+        Assert.Equal("custom:US", start.AgencyId);
+        Assert.Equal("NV", code.Region);
+        var chooser = new TaxCodeChooser(data, new TaxCodeCatalog(data, rules), rules);
+        Assert.Equal(code.Id, chooser.ForSale(new SaleContext(new DateTime(2027, 3, 15), null, null, false)).CodeId);
+    }
+
     /// <summary>Runs the update and checks no saved amount or claim moved, by any fraction, and every record's parts add up to its tax exactly.</summary>
     private static void HealKeepsEveryAmount(CompanyData data)
     {

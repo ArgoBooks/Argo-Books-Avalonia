@@ -137,13 +137,14 @@ public static class TaxCodeHeal
             }
 
             List<TaxRegistration> suggested = RegistrationSuggestions.For(company.Country, company.ProvinceState, _rules);
-            if (_usState != null && suggested.All(r => r.AgencyId != UsStateAgency(_usState)))
+            if (_usState != null && UsStateAgency(_usState) is var state && !state.StartsWith(TaxCodeCatalog.CustomPrefix, StringComparison.Ordinal)
+                && suggested.All(r => r.AgencyId != state))
             {
                 suggested =
                 [
                     new TaxRegistration
                     {
-                        Id = Guid.NewGuid().ToString("N"), Country = UnitedStates, AgencyId = UsStateAgency(_usState),
+                        Id = Guid.NewGuid().ToString("N"), Country = UnitedStates, AgencyId = state,
                         Frequency = SalesTaxFrequency.Quarterly, IsHome = true
                     }
                 ];
@@ -185,8 +186,10 @@ public static class TaxCodeHeal
         private static bool IsHomeDefault(TaxCodeRule code) =>
             code.IsDefault && code.ForSales && code.Parts.Count > 0 && code.Within != TaxCodeRule.OtherRegion;
 
+        // A state the US file holds no agency for, such as Nevada, files with the owner's own agency, as a country Argo Books hasn't checked does.
         private string UsStateAgency(string state) =>
-            _file?.Agencies.FirstOrDefault(a => !a.Optional && SameRegion(a.Region, state))?.Id ?? "us-" + state.ToLowerInvariant();
+            _file?.Agencies.FirstOrDefault(a => !a.Optional && SameRegion(a.Region, state))?.Id
+            ?? (_file == null ? "us-" + state.ToLowerInvariant() : TaxCodeCatalog.CustomPrefix + UnitedStates);
 
         private IEnumerable<Job> Jobs()
         {

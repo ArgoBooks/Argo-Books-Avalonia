@@ -316,6 +316,49 @@ public class SalesTaxPageTests : ModalViewModelTestBase, IDisposable
         Assert.False(new SalesTaxPageViewModel(rules, () => new DateTime(2027, 6, 15)).NeedsState);
     }
 
+    [Fact]
+    public void OregonCompany_IsNotAskedForItsState_AndHasNoNote()
+    {
+        Company.Settings.Company.Country = "United States";
+        Company.Settings.Company.ProvinceState = "OR";
+
+        var page = new SalesTaxPageViewModel(SalesTaxTestRules.Service("US"), () => new DateTime(2027, 6, 15));
+
+        Assert.False(page.NeedsState);
+        Assert.False(page.HasHomeNote);
+        page.Cleanup();
+    }
+
+    [Fact]
+    public void NevadaCompany_ShowsTheUncheckedNote_AndIsNotAskedForItsState()
+    {
+        Company.Settings.Company.Country = "United States";
+        Company.Settings.Company.ProvinceState = "Nevada";
+
+        var page = new SalesTaxPageViewModel(SalesTaxTestRules.Service("US"), () => new DateTime(2027, 6, 15));
+
+        Assert.False(page.NeedsState);
+        Assert.True(page.HasHomeNote);
+        Assert.Equal("Argo Books hasn't checked Nevada's rules. Confirm this amount before you file.", page.HomeNote);
+        page.Cleanup();
+    }
+
+    [Fact]
+    public void TheUnregisteredList_ShowsTaxCollectedForAStateWithoutARegistration()
+    {
+        var rules = SalesTaxTestRules.Service("US");
+        Use(SalesTaxSchemesTests.Company("United States", "TX", "USD", Registration("US", "us-tx")));
+        var sale = SalesTaxSchemesTests.Sale(Company, rules, "US:ca", 100.00m, new DateTime(2027, 3, 1), "USD");
+        sale.SupplyPlace = new SupplyPlace { Country = "US", Region = "CA" };
+
+        var page = new SalesTaxPageViewModel(rules, () => new DateTime(2027, 6, 15));
+
+        var place = Assert.Single(page.UnregisteredPlaces);
+        Assert.True(place.HasTax);
+        Assert.Contains("7.25", place.TaxText);
+        page.Cleanup();
+    }
+
     private static SalesTaxPeriodRow Q1Of(SalesTaxPageViewModel page, TaxRegistration reg) =>
         page.Groups.Single(g => g.Registration.Id == reg.Id).Rows.Single(r => r.Period.Start == Q1Start);
 

@@ -294,9 +294,10 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
         return (codes.FirstOrDefault(c => c.IsDefault) ?? codes.FirstOrDefault())?.Id;
     }
 
-    /// <summary>Whether the code is owed to a custom agency in a country with rules, such as the update's codes for a US company with no state.</summary>
+    /// <summary>Whether the code is owed to a custom agency in a country with rules, such as the update's codes for a US company with no state; a code for a region the file holds no agency for, such as Nevada, is the owner's own.</summary>
     private bool StandIn(TaxCode code) =>
-        rules.For(code.Country) != null && code.Parts.Any(p => p.AgencyId.StartsWith(TaxCodeCatalog.CustomPrefix, StringComparison.Ordinal));
+        rules.For(code.Country) is { } file && code.Parts.Any(p => p.AgencyId.StartsWith(TaxCodeCatalog.CustomPrefix, StringComparison.Ordinal))
+        && !RegistrationSuggestions.IsUnchecked(file, RegionCodes.Known(code.Country, code.Region));
 
     /// <summary>The home file's no-tax code, or the company's own "No tax" code when Argo Books hasn't checked its country.</summary>
     private string? NoTaxCode()
