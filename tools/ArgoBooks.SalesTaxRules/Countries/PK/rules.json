@@ -1,1 +1,60 @@
-{ "country": "PK", "name": "Pakistan", "implemented": false }
+{
+  "formatVersion": 1,
+  "country": "PK",
+  "name": "Pakistan",
+  "revision": 1,
+  "currency": "PKR",
+  "checkedOn": "2026-12-21",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": false,
+  "agencies": [
+    {
+      "id": "pk-fbr",
+      "name": "Federal Board of Revenue",
+      "currency": "PKR",
+      "frequencies": [ "Monthly", "Quarterly" ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 15 },
+        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 15 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "pk-sales-tax",
+      "name": "Sales tax",
+      "agencyId": "pk-fbr",
+      "rates": [ { "from": "2023-02-23", "percent": 18 } ]
+    },
+    {
+      "id": "pk-further-tax",
+      "name": "Further tax",
+      "agencyId": "pk-fbr",
+      "rates": [ { "from": "2023-02-23", "percent": 4 } ]
+    }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "Sales tax {rate}", "treatment": "Standard", "parts": [ { "partId": "pk-sales-tax" } ], "isDefault": true },
+    { "id": "standard-further", "name": "Sales tax {rate:pk-sales-tax} + further tax {rate:pk-further-tax} (unregistered buyer)", "treatment": "Standard", "parts": [ { "partId": "pk-sales-tax" }, { "partId": "pk-further-tax" } ], "forPurchases": false },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "vehicles", "name": "Sales tax {rate} (vehicles, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "pk-sales-tax", "claimableShare": 0 } ], "purchaseKind": "vehicles", "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "customer",
+    "exportCode": "export"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true }
+  ],
+  "thresholds": [],
+  "sources": [
+    { "title": "Sales Tax Act, 1990 (FBR)", "edition": "Amended up to 30-06-2026", "url": "https://download1.fbr.gov.pk/Docs/20267171373418951SalesTaxAct1990updatedupto30.06.2026.pdf", "file": "PK/STA1990-2026.pdf" },
+    { "title": "Sales Tax Act, 1990 (FBR)", "edition": "Amended up to 23 February 2023", "url": "https://download1.fbr.gov.pk/Docs/2023371732748541SalesTaxAct,1990withIndexupdatedupto23.02.2023.pdf", "file": "PK/STA1990-2023-02-23.pdf" }
+  ]
+}

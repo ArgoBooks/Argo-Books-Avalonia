@@ -1,0 +1,104 @@
+using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.SalesTax;
+using ArgoBooks.Core.Services.SalesTax;
+using Xunit;
+
+namespace ArgoBooks.Tests.Services.SalesTax.Countries;
+
+public class PkRulesTests
+{
+    private static readonly DateTime SaleDate = new(2027, 2, 15);
+
+    private static SalesTaxRules Rules => SalesTaxTestRules.Load("PK");
+
+    private static decimal Tax(string codeId, decimal amount, DateTime date) =>
+        Rules.Code(codeId)!.Parts.Sum(p =>
+            Math.Round(amount * Rules.Part(p.PartId)!.PercentOn(date)!.Value / 100m, 2, MidpointRounding.AwayFromZero));
+
+    private static DateTime Due(SalesTaxFrequency frequency, DateTime periodEnd)
+    {
+        DueRule rule = Rules.Agency("pk-fbr")!.Due.Single(d => d.Frequency == frequency);
+        var month = new DateTime(periodEnd.Year, periodEnd.Month, 1).AddMonths(rule.Months);
+        return month.AddDays(rule.Day!.Value - 1);
+    }
+
+    [Fact(DisplayName = "Standard sale: 18% of 1,000 is 180 (Sales Tax Act s.3(1), printed p.28)")]
+    public void StandardSale() => Assert.Equal(180.00m, Tax("standard", 1000.00m, SaleDate));
+
+    [Fact(DisplayName = "Standard sale of 99.99 at 18% rounds to 18.00 (hand worked from s.3(1))")]
+    public void StandardSaleRounding() => Assert.Equal(18.00m, Tax("standard", 99.99m, SaleDate));
+
+    [Fact(DisplayName = "Sale to an unregistered buyer: 18% plus 4% further tax on 1,000 is 220 (s.3(1) and (1A), p.28)")]
+    public void FurtherTaxSale()
+    {
+        Assert.Equal(220.00m, Tax("standard-further", 1000.00m, SaleDate));
+        Assert.Equal(2, Rules.Code("standard-further")!.Parts.Count);
+    }
+
+    [Fact(DisplayName = "Rate is 18% on and after its first dated rate, 4% further tax likewise (s.3, footnotes 142 and 148)")]
+    public void RateHistory()
+    {
+        Assert.Equal(18m, Rules.Part("pk-sales-tax")!.PercentOn(new DateTime(2023, 2, 23)));
+        Assert.Equal(18m, Rules.Part("pk-sales-tax")!.PercentOn(new DateTime(2026, 12, 21)));
+        Assert.Equal(4m, Rules.Part("pk-further-tax")!.PercentOn(SaleDate));
+    }
+
+    [Theory(DisplayName = "Zero-rated and exempt codes carry no tax (s.4 p.34, s.13)")]
+    [InlineData("zero", TaxTreatment.ZeroRated)]
+    [InlineData("export", TaxTreatment.ZeroRated)]
+    [InlineData("exempt", TaxTreatment.Exempt)]
+    public void NoTaxCodes(string id, TaxTreatment treatment)
+    {
+        TaxCodeRule code = Rules.Code(id)!;
+        Assert.Equal(treatment, code.Treatment);
+        Assert.Empty(code.Parts);
+        Assert.Equal(0m, Tax(id, 1000m, SaleDate));
+    }
+
+    [Fact(DisplayName = "Vehicles bought: no input tax claimable (s.8(1)(i), p.41)")]
+    public void VehiclePurchase()
+    {
+        TaxCodeRule code = Rules.Codes.Single(c => c.PurchaseKind == "vehicles");
+        CodePartRule part = Assert.Single(code.Parts);
+        Assert.Equal("pk-sales-tax", part.PartId);
+        Assert.Equal(0m, part.ClaimableShare);
+        Assert.Equal(TaxTreatment.PartlyClaimable, code.Treatment);
+    }
+
+    [Fact(DisplayName = "Both parts are owed to the FBR and a purchase's standard tax is fully claimable (s.8)")]
+    public void AgencyAndClaim()
+    {
+        Assert.All(Rules.Parts, p => Assert.Equal("pk-fbr", p.AgencyId));
+        Assert.Equal(1m, Rules.Part("pk-sales-tax")!.ClaimableShare);
+    }
+
+    [Fact(DisplayName = "No reverse charge and no cash basis: the Act has neither (ss.3, 26)")]
+    public void NoReverseChargeOrCashBasis()
+    {
+        Assert.Null(Rules.PlaceOfSupply.ImportedServicesCode);
+        Assert.Null(Rules.PlaceOfSupply.BusinessServicesAbroadCode);
+        Assert.All(Rules.FilingMethods, m => Assert.False(m.CashBasisAllowed));
+    }
+
+    [Fact(DisplayName = "Place of supply: exports are zero-rated (s.4(a), p.34)")]
+    public void PlaceOfSupply()
+    {
+        Assert.Equal("export", Rules.PlaceOfSupply.ExportCode);
+        Assert.Equal(PlaceOfSupplyRule.Customer, Rules.PlaceOfSupply.Goods);
+    }
+
+    [Fact(DisplayName = "No turnover registration threshold in the Act (s.14, p.52)")]
+    public void NoThreshold() => Assert.Empty(Rules.Thresholds);
+
+    [Fact(DisplayName = "Monthly return for January 2027 is due 15 February 2027 (s.2(9), PDF p.11)")]
+    public void DueMonthly() => Assert.Equal(new DateTime(2027, 2, 15), Due(SalesTaxFrequency.Monthly, new DateTime(2027, 1, 31)));
+
+    [Fact(DisplayName = "Quarterly return for Q1 2027 is due 15 April 2027 (s.2(9) and s.26(1) proviso, p.66)")]
+    public void DueQuarterly() => Assert.Equal(new DateTime(2027, 4, 15), Due(SalesTaxFrequency.Quarterly, new DateTime(2027, 3, 31)));
+
+    [Fact(DisplayName = "Monthly return for December 2027 is due 15 January 2028 (s.2(9), PDF p.11)")]
+    public void DueYearEnd() => Assert.Equal(new DateTime(2028, 1, 15), Due(SalesTaxFrequency.Monthly, new DateTime(2027, 12, 31)));
+
+    [Fact]
+    public void ValidatorPasses() => Assert.Empty(SalesTaxRulesValidator.Validate(Rules));
+}
