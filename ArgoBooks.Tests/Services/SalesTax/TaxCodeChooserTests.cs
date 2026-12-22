@@ -699,7 +699,7 @@ public class TaxCodeChooserTests
     {
         string cache = Path.Combine(Path.GetTempPath(), "argo-sales-tax-" + Guid.NewGuid().ToString("N"));
         IEnumerable<SalesTaxRules> files = new[] { SalesTaxTestRules.Load("CA"), home }.Concat(fixtures.Select(SalesTaxTestRules.Fixture));
-        var rules = new SalesTaxRulesService(new UsCachePlatformService(cache), files);
+        var rules = new SalesTaxRulesService(new UsCachePlatformService(cache), files, builtIn: false);
         return new TaxCodeChooser(data, new TaxCodeCatalog(data, rules), rules);
     }
 

@@ -18,13 +18,12 @@ public class ImportNoTaxCodeUndoTests
     private static CompanyData Unchecked()
     {
         var data = new CompanyData();
-        data.Settings.Company.Country = "Canada";
-        data.Settings.Company.ProvinceState = "Ontario";
-        data.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration { Id = "REG-1", Country = "CA", AgencyId = "custom:CA", IsHome = true });
+        data.Settings.Company.Country = "Egypt";
+        data.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration { Id = "REG-1", Country = "EG", AgencyId = "custom:EG", IsHome = true });
         data.TaxCodes.Add(new TaxCode
         {
-            Id = "custom:ca-13", Name = "Sales tax 13%", Treatment = TaxTreatment.Standard, Country = "CA", IsDefault = true,
-            Parts = [new TaxCodePart { Id = TaxCodePart.NewId(), AgencyId = "custom:CA", Name = "Sales tax", Percent = 13m }]
+            Id = "custom:eg-13", Name = "Sales tax 13%", Treatment = TaxTreatment.Standard, Country = "EG", IsDefault = true,
+            Parts = [new TaxCodePart { Id = TaxCodePart.NewId(), AgencyId = "custom:EG", Name = "Sales tax", Percent = 13m }]
         });
         return data;
     }
@@ -44,7 +43,7 @@ public class ImportNoTaxCodeUndoTests
 
         creation.Undo(data);
         Assert.DoesNotContain(data.TaxCodes, c => c.Id == TaxCodeChooser.CustomNoTaxId);
-        Assert.Contains(data.TaxCodes, c => c.Id == "custom:ca-13");
+        Assert.Contains(data.TaxCodes, c => c.Id == "custom:eg-13");
 
         creation.Redo(data);
         Assert.Contains(data.TaxCodes, c => c.Id == TaxCodeChooser.CustomNoTaxId);
@@ -99,7 +98,7 @@ public class ImportNoTaxCodeUndoTests
 
             App.RestoreCompanyDataFromSnapshot(data, beforeImport);
             Assert.DoesNotContain(data.TaxCodes, c => c.Id == TaxCodeChooser.CustomNoTaxId);
-            Assert.Contains(data.TaxCodes, c => c.Id == "custom:ca-13");
+            Assert.Contains(data.TaxCodes, c => c.Id == "custom:eg-13");
 
             App.RestoreCompanyDataFromSnapshot(data, afterImport);
             Assert.Contains(data.TaxCodes, c => c.Id == TaxCodeChooser.CustomNoTaxId);
@@ -146,8 +145,8 @@ public class ImportNoTaxCodeUndoTests
         var (before, after) = await ImportZeroTaxSaleAsync(data);
         var owners = new TaxCode
         {
-            Id = "custom:tax-7", Name = "Tax at 7%", Treatment = TaxTreatment.Standard, Country = "CA",
-            Parts = [new TaxCodePart { Id = TaxCodePart.NewId(), AgencyId = "custom:CA", Name = "Sales tax", Percent = 7m }]
+            Id = "custom:tax-7", Name = "Tax at 7%", Treatment = TaxTreatment.Standard, Country = "EG",
+            Parts = [new TaxCodePart { Id = TaxCodePart.NewId(), AgencyId = "custom:EG", Name = "Sales tax", Percent = 7m }]
         };
         data.TaxCodes.Add(owners);
 
@@ -165,11 +164,11 @@ public class ImportNoTaxCodeUndoTests
     {
         var data = Unchecked();
         var (before, after) = await ImportZeroTaxSaleAsync(data);
-        data.TaxCodes.RemoveAll(c => c.Id == "custom:ca-13");
+        data.TaxCodes.RemoveAll(c => c.Id == "custom:eg-13");
 
         App.RestoreCompanyDataFromSnapshot(data, before, after);
 
-        Assert.DoesNotContain(data.TaxCodes, c => c.Id == "custom:ca-13");
+        Assert.DoesNotContain(data.TaxCodes, c => c.Id == "custom:eg-13");
         Assert.DoesNotContain(data.TaxCodes, c => c.Id == TaxCodeChooser.CustomNoTaxId);
     }
 

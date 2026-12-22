@@ -29,7 +29,8 @@ internal static class HealChecks
         var service = new FileService(new CompressionService(), new FooterService());
         var folder = TestTempFolder.New("argo-heal-");
         Directory.CreateDirectory(folder);
-        var rules = SalesTaxTestRules.Service("CA");
+        // Every built-in file is loaded, so each place is healed with the rules a real install has.
+        var rules = SalesTaxTestRules.Every();
         try
         {
             await service.SaveCompanyDataAsync(folder, company.Data);

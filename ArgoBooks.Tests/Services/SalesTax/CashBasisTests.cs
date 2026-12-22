@@ -75,7 +75,7 @@ public class CashBasisTests
     {
         string cache = Path.Combine(Path.GetTempPath(), "argo-sales-tax-" + Guid.NewGuid().ToString("N"));
         IEnumerable<SalesTaxRules> fixtures = new[] { "ZZ", "ZY", "ZB" }.Where(cc => cc != changed.Country).Select(SalesTaxTestRules.Fixture);
-        return new SalesTaxRulesService(new UsCachePlatformService(cache), fixtures.Prepend(changed));
+        return new SalesTaxRulesService(new UsCachePlatformService(cache), fixtures.Prepend(changed), builtIn: false);
     }
 
     private static decimal Collected(RegistrationAmounts amounts, string partId) =>

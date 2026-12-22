@@ -36,14 +36,21 @@ internal static class SalesTaxTestRules
     {
         string cache = Path.Combine(Path.GetTempPath(), "argo-sales-tax-" + Guid.NewGuid().ToString("N"));
         IEnumerable<SalesTaxRules> extra = ccs.Select(Load).Concat(new[] { "ZZ", "ZY", "ZB" }.Select(Fixture));
-        return new SalesTaxRulesService(new UsCachePlatformService(cache), extra);
+        return new SalesTaxRulesService(new UsCachePlatformService(cache), extra, builtIn: false);
+    }
+
+    /// <summary>A rules service holding every file built into the app and the three made-up fixtures, with an empty cache.</summary>
+    public static SalesTaxRulesService Every()
+    {
+        string cache = Path.Combine(Path.GetTempPath(), "argo-sales-tax-" + Guid.NewGuid().ToString("N"));
+        return new SalesTaxRulesService(new UsCachePlatformService(cache), new[] { "ZZ", "ZY", "ZB" }.Select(Fixture));
     }
 
     /// <summary>A rules service holding only the files given, with an empty cache.</summary>
     public static SalesTaxRulesService With(params SalesTaxRules[] files)
     {
         string cache = Path.Combine(Path.GetTempPath(), "argo-sales-tax-" + Guid.NewGuid().ToString("N"));
-        return new SalesTaxRulesService(new UsCachePlatformService(cache), files);
+        return new SalesTaxRulesService(new UsCachePlatformService(cache), files, builtIn: false);
     }
 
     /// <summary>ZZ with a split home-region code (zz-central + zz-state, 10% each, owed to zz-tax) and an other-region code (zz-inter, 20%, owed to zz-federal), both default.</summary>

@@ -113,7 +113,7 @@ public class UnregisteredSalesTests
         xland.Name = "Xland";
         string cache = Path.Combine(Path.GetTempPath(), "argo-sales-tax-" + Guid.NewGuid().ToString("N"));
         var rules = new SalesTaxRulesService(new UsCachePlatformService(cache),
-            new[] { "ZZ", "ZY", "ZB" }.Select(SalesTaxTestRules.Fixture).Append(xland));
+            new[] { "ZZ", "ZY", "ZB" }.Select(SalesTaxTestRules.Fixture).Append(xland), builtIn: false);
         CompanyData data = Company("Zedland", null, "EUR", Registration("ZZ", "zz-tax"));
         Sale(data, "ZZ:none", 6000.00m, "EUR", "ZY");
         Sale(data, "ZZ:none", 6000.00m, "EUR", "ZX");

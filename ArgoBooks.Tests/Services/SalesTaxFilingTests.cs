@@ -238,6 +238,7 @@ public class SalesTaxFilingTests
     {
         var data = Books();
         data.Settings.Company.Country = "United States";
+        data.Settings.Company.ProvinceState = "Texas";
         var today = new DateTime(2024, 4, 20);
 
         Assert.Null(SalesTaxPeriods.ComingDue(data, today));
