@@ -1,1 +1,101 @@
-{ "country": "MX", "name": "Mexico", "implemented": false }
+{
+  "formatVersion": 1,
+  "country": "MX",
+  "name": "Mexico",
+  "revision": 1,
+  "currency": "MXN",
+  "checkedOn": "2026-12-21",
+  "reviewBy": "2027-01-01",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "mx-sat",
+      "name": "Servicio de Administración Tributaria (SAT)",
+      "currency": "MXN",
+      "frequencies": [ "Monthly", "Quarterly" ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 17 },
+        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 17 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "mx-iva",
+      "name": "IVA",
+      "agencyId": "mx-sat",
+      "rates": [ { "from": "2010-01-01", "percent": 16 } ],
+      "aliases": [ "VAT", "Impuesto al Valor Agregado" ]
+    },
+    {
+      "id": "mx-iva-north",
+      "name": "IVA (northern border region)",
+      "agencyId": "mx-sat",
+      "rates": [
+        { "from": "2019-01-01", "percent": 8 },
+        { "from": "2027-01-01", "percent": 16 }
+      ]
+    },
+    {
+      "id": "mx-iva-south",
+      "name": "IVA (southern border region)",
+      "agencyId": "mx-sat",
+      "rates": [
+        { "from": "2021-01-01", "percent": 8 },
+        { "from": "2027-01-01", "percent": 16 }
+      ]
+    }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "iva", "name": "IVA {rate}", "treatment": "Standard", "parts": [ { "partId": "mx-iva" } ], "isDefault": true },
+    { "id": "border-north", "name": "IVA {rate} (northern border region)", "treatment": "Reduced", "parts": [ { "partId": "mx-iva-north" } ] },
+    { "id": "border-south", "name": "IVA {rate} (southern border region)", "treatment": "Reduced", "parts": [ { "partId": "mx-iva-south" } ] },
+    { "id": "zero", "name": "Zero-rated (0%)", "treatment": "ZeroRated" },
+    { "id": "groceries", "name": "Zero-rated food", "treatment": "ZeroRated", "productKind": "groceries" },
+    { "id": "medicine", "name": "Zero-rated medicine", "treatment": "ZeroRated", "productKind": "medicine" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "books", "name": "Exempt books", "treatment": "Exempt", "productKind": "books" },
+    { "id": "newspapers", "name": "Exempt newspapers and magazines", "treatment": "Exempt", "productKind": "newspapers" },
+    { "id": "land", "name": "Exempt land and housing", "treatment": "Exempt", "productKind": "land" },
+    { "id": "residential-rent", "name": "Exempt residential rent", "treatment": "Exempt", "productKind": "residentialRent" },
+    { "id": "education", "name": "Exempt education", "treatment": "Exempt", "productKind": "education" },
+    { "id": "medical", "name": "Exempt medical services", "treatment": "Exempt", "productKind": "healthcare" },
+    { "id": "interest", "name": "Exempt interest", "treatment": "Exempt", "productKind": "financialServices" },
+    { "id": "meals", "name": "IVA {rate} (restaurant meals, 8.5% claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "mx-iva", "claimableShare": 0.085 } ], "purchaseKind": "meals", "forSales": false },
+    { "id": "entertainment", "name": "IVA {rate} (entertainment, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "mx-iva", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false },
+    { "id": "gifts", "name": "IVA {rate} (gifts, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "mx-iva", "claimableShare": 0 } ], "purchaseKind": "gifts", "forSales": false },
+    { "id": "reverse-charge", "name": "IVA {rate} on imported services", "treatment": "ReverseCharge", "parts": [ { "partId": "mx-iva" } ], "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "business",
+    "exportCode": "export",
+    "businessServicesAbroadCode": "iva",
+    "importedServicesCode": "reverse-charge"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "notOwed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method (cash basis)", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true }
+  ],
+  "thresholds": [],
+  "sources": [
+    { "title": "Ley del Impuesto al Valor Agregado", "edition": "Texto vigente, última reforma DOF 12-11-2021", "url": "https://www.diputados.gob.mx/LeyesBiblio/pdf/LIVA.pdf", "file": "MX/LIVA.pdf" },
+    { "title": "Ley del Impuesto sobre la Renta (art. 28, non-deductible expenses)", "edition": "Texto vigente, última reforma DOF 13-11-2026", "url": "https://www.diputados.gob.mx/LeyesBiblio/pdf/LISR.pdf", "file": "MX/LISR.pdf" },
+    { "title": "Código Fiscal de la Federación (arts. 12 and 27)", "edition": "Texto vigente, última reforma DOF 09-04-2026", "url": "https://www.diputados.gob.mx/LeyesBiblio/pdf/CFF.pdf", "file": "MX/CFF.pdf" },
+    { "title": "Ley Federal de Protección al Consumidor (art. 7 BIS)", "edition": "Texto vigente, última reforma DOF 12-12-2025", "url": "https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPC.pdf", "file": "MX/LFPC.pdf" },
+    { "title": "Decreto de estímulos fiscales región fronteriza norte", "edition": "DOF 31-12-2018", "url": "https://www.sat.gob.mx/minisitio/EstimulosFiscalesFronteraNorteSur/region_fronteriza_norte_iva/documentos/Decreto_de_estimulos_fiscales_region_fronteriza_norte.pdf", "file": "MX/SAT-Decreto_de_estimulos_fiscales_region_fronteriza_norte.pdf" },
+    { "title": "Decreto por el que se reforma el diverso de estímulos fiscales región fronteriza norte", "edition": "DOF 21-10-2022", "url": "https://www.sat.gob.mx/minisitio/EstimulosFiscalesFronteraNorteSur/documentos/Decreto_Reforma_EstimulosFiscalesFronteraNorte.pdf", "file": "MX/SAT-Decreto_Reforma_EstimulosFiscalesFronteraNorte.pdf" },
+    { "title": "Decreto de estímulos fiscales región fronteriza sur", "edition": "DOF 30-12-2020", "url": "https://www.sat.gob.mx/minisitio/EstimulosFiscalesFronteraNorteSur/region_fronteriza_sur_iva/documentos/Decreto_de_estimulos_fiscales_region_fronteriza_sur.pdf", "file": "MX/SAT-Decreto_de_estimulos_fiscales_region_fronteriza_sur.pdf" },
+    { "title": "Decreto por el que se modifica los diversos de estímulos fiscales región fronteriza norte y región fronteriza sur", "edition": "DOF 31-12-2025, edición vespertina", "url": "https://www.sat.gob.mx/minisitio/EstimulosFiscalesFronteraNorteSur/documentos/Decreto_modifica_diversos_estimulos_fiscales_region_fronteriza_norte_sur.pdf", "file": "MX/SAT-Decreto_modifica_diversos_estimulos_fiscales_region_fronteriza_norte_sur.pdf" },
+    { "title": "SAT Región fronteriza norte IVA: en qué consiste", "edition": "Read 2026-12-21", "url": "https://www.sat.gob.mx/minisitio/EstimulosFiscalesFronteraNorteSur/region_fronteriza_norte_iva/en_que_consiste.html", "file": "MX/SAT-region_fronteriza_norte_iva-en_que_consiste.txt" },
+    { "title": "SAT Región fronteriza sur IVA: en qué consiste", "edition": "Read 2026-12-21", "url": "https://www.sat.gob.mx/minisitio/EstimulosFiscalesFronteraNorteSur/region_fronteriza_sur_iva/en_que_consiste.html", "file": "MX/SAT-region_fronteriza_sur_iva-en_que_consiste.txt" }
+  ]
+}
