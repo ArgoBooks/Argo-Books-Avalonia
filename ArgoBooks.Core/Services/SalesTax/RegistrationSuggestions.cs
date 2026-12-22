@@ -18,8 +18,9 @@ public static class RegistrationSuggestions
         }
 
         string? home = RegionCodes.Normalize(country, region);
-        TaxCodeRule? code = file.Codes.FirstOrDefault(c => c.IsDefault && c.ForSales && Same(c.Region, home))
-                            ?? file.Codes.FirstOrDefault(c => c.IsDefault && c.ForSales && c.Region == null);
+        // A home company's own sales are in its own region, so a code for other regions says nothing about its agencies.
+        TaxCodeRule? code = file.Codes.FirstOrDefault(c => c.IsDefault && c.ForSales && c.Within != TaxCodeRule.OtherRegion && Same(c.Region, home))
+                            ?? file.Codes.FirstOrDefault(c => c.IsDefault && c.ForSales && c.Within != TaxCodeRule.OtherRegion && c.Region == null);
 
         List<string> agencyIds = code?.Parts
             .Select(p => file.Part(p.PartId))

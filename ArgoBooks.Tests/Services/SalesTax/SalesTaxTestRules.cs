@@ -34,6 +34,46 @@ internal static class SalesTaxTestRules
         return new SalesTaxRulesService(new UsCachePlatformService(cache), extra);
     }
 
+    /// <summary>A rules service holding only the files given, with an empty cache.</summary>
+    public static SalesTaxRulesService With(params SalesTaxRules[] files)
+    {
+        string cache = Path.Combine(Path.GetTempPath(), "argo-sales-tax-" + Guid.NewGuid().ToString("N"));
+        return new SalesTaxRulesService(new UsCachePlatformService(cache), files);
+    }
+
+    /// <summary>ZZ with a split home-region code (zz-central + zz-state, 10% each, owed to zz-tax) and an other-region code (zz-inter, 20%, owed to zz-federal), both default.</summary>
+    public static SalesTaxRules ZedlandWithHomeRegionCodes()
+    {
+        SalesTaxRules zz = Fixture("ZZ");
+        TaxAgencyRule federal = Fixture("ZZ").Agency("zz-tax")!;
+        federal.Id = "zz-federal";
+        federal.Name = "Zedland Federal Tax Office";
+        zz.Agencies.Add(federal);
+        zz.Parts.Add(Part("zz-central", "zz-tax", 10m));
+        zz.Parts.Add(Part("zz-state", "zz-tax", 10m));
+        zz.Parts.Add(Part("zz-inter", "zz-federal", 20m));
+        zz.Code("standard")!.IsDefault = false;
+        zz.Codes.Add(new TaxCodeRule
+        {
+            Id = "inter", Name = "Inter-region {rate}", Treatment = TaxTreatment.Standard, IsDefault = true, Within = TaxCodeRule.OtherRegion,
+            Parts = [new CodePartRule { PartId = "zz-inter" }]
+        });
+        zz.Codes.Add(new TaxCodeRule
+        {
+            Id = "intra", Name = "Central + state {rate}", Treatment = TaxTreatment.Standard, IsDefault = true, Within = TaxCodeRule.HomeRegion,
+            Parts = [new CodePartRule { PartId = "zz-central" }, new CodePartRule { PartId = "zz-state" }]
+        });
+        return zz;
+    }
+
+    public static TaxPartRule Part(string id, string agencyId, decimal percent) => new()
+    {
+        Id = id,
+        Name = id,
+        AgencyId = agencyId,
+        Rates = [new DatedRate { From = new DateTime(2020, 1, 1), Percent = percent }]
+    };
+
     public static byte[] Bytes(SalesTaxRules rules) => SalesTaxRulesFile.Write(rules);
 
     private static string RepoRoot()

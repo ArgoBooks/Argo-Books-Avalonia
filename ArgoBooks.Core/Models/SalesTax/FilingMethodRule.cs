@@ -73,6 +73,11 @@ public class FilingMethodRule
     [JsonPropertyName("dominantShare")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public decimal? DominantShare { get; set; }
+
+    /// <summary>The code every sale owed under this method starts with, in place of the region's default and product-kind codes, for businesses that may not charge the tax or charge one levy rate.</summary>
+    [JsonPropertyName("defaultSalesCode")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? DefaultSalesCode { get; set; }
 }
 
 /// <summary>A scheme's rate for one kind of business, from a start date.</summary>

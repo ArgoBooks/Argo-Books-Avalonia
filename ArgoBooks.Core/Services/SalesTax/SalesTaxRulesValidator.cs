@@ -271,6 +271,11 @@ public static partial class SalesTaxRulesValidator
             {
                 problems.Add($"Code '{code.Id}' has purchase kind '{code.PurchaseKind}', which is not one of the purchase kinds.");
             }
+
+            if (code.Within is not (null or TaxCodeRule.HomeRegion or TaxCodeRule.OtherRegion))
+            {
+                problems.Add($"Code '{code.Id}' is within '{code.Within}', which is not {TaxCodeRule.HomeRegion} or {TaxCodeRule.OtherRegion}.");
+            }
         }
 
         TaxCodeRule? none = rules.Code("none");
@@ -285,7 +290,11 @@ public static partial class SalesTaxRulesValidator
 
         foreach (IGrouping<string?, TaxCodeRule> region in rules.Codes.Where(c => c.IsDefault && c.ForSales).GroupBy(c => c.Region))
         {
-            if (region.Count() > 1)
+            // A home-region and an other-region default split the region's sales between them, so only defaults for the same places overlap.
+            bool overlaps = region.Any(c => c.Within == null)
+                ? region.Count() > 1
+                : region.Count(c => c.Within == TaxCodeRule.HomeRegion) > 1 || region.Count(c => c.Within == TaxCodeRule.OtherRegion) > 1;
+            if (overlaps)
             {
                 problems.Add($"Region {region.Key ?? "(whole country)"} has more than one default sales code: {string.Join(", ", region.Select(c => $"'{c.Id}'"))}.");
             }
@@ -297,11 +306,42 @@ public static partial class SalesTaxRulesValidator
         PlaceOfSupplyRule place = rules.PlaceOfSupply;
         CheckValue("Place of supply for goods", place.Goods, Places, problems);
         CheckValue("Place of supply for services", place.Services, Places, problems);
-        foreach (string? id in new[] { place.ExportCode, place.BusinessServicesAbroadCode, place.ImportedServicesCode })
+        foreach (string? id in new[] { place.ExportCode, place.BusinessServicesAbroadCode, place.BusinessServicesOutsideBlocCode, place.ImportedServicesCode })
         {
             if (id != null && rules.Code(id) == null)
             {
                 problems.Add($"Place of supply names code '{id}', which the file does not have.");
+            }
+        }
+
+        if (place.BusinessServicesOutsideBlocCode != null && rules.MemberOf == null)
+        {
+            problems.Add($"Place of supply names business services outside the bloc code '{place.BusinessServicesOutsideBlocCode}', but {rules.Country} is not a member of a bloc.");
+        }
+
+        var territoryOf = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < (place.Territories?.Count ?? 0); i++)
+        {
+            List<string> territory = place.Territories![i];
+            if (territory.Count == 0)
+            {
+                problems.Add("Place of supply has a territory with no regions.");
+            }
+
+            foreach (string name in territory)
+            {
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    problems.Add("Place of supply has a territory with an empty region name.");
+                }
+                else if (territoryOf.TryGetValue(name.Trim(), out int other) && other != i)
+                {
+                    problems.Add($"Territory region '{name.Trim()}' is in more than one territory.");
+                }
+                else
+                {
+                    territoryOf[name.Trim()] = i;
+                }
             }
         }
     }
@@ -353,6 +393,11 @@ public static partial class SalesTaxRulesValidator
             if (method.DominantShare is { } share and (<= 50 or > 100))
             {
                 problems.Add($"Filing method '{method.Id}' has dominant share {Number(share)}%, which is not above 50 and at most 100.");
+            }
+
+            if (method.DefaultSalesCode is { } salesCode && rules.Code(salesCode) is not { ForSales: true })
+            {
+                problems.Add($"Filing method '{method.Id}' starts sales on code '{salesCode}', which the file does not have as a sales code.");
             }
 
             if (method.CapitalPurchaseMinimum is { } minimum)

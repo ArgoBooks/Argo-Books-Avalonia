@@ -46,6 +46,12 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
 
         if (destination == null || SameCountry(destination.Country, home.Country))
         {
+            if (destination != null && !ctx.IsService && placeRule == PlaceOfSupplyRule.Customer && homeFile != null
+                && OtherTerritory(homeFile, home.Region, destination.Region))
+            {
+                return AtHome(homeFile.PlaceOfSupply.ExportCode, home, ctx.Date);
+            }
+
             SupplyPlace place = placeRule == PlaceOfSupplyRule.Customer && destination != null ? destination : home;
             return OwedAt(place, ctx.Date, customer, kind, viaBloc: false);
         }
@@ -59,9 +65,16 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
         ForeignSellerRule? foreign = destinationFile?.ForeignSellers;
         if (toBusiness && ctx.IsService)
         {
-            return foreign?.ServicesToBusinesses == ForeignSellerRule.Owed
-                ? OwedAt(destination, ctx.Date, customer, kind, viaBloc: false)
-                : AtHome(homeFile?.PlaceOfSupply.BusinessServicesAbroadCode ?? homeFile?.PlaceOfSupply.ExportCode, home, ctx.Date);
+            if (foreign?.ServicesToBusinesses == ForeignSellerRule.Owed)
+            {
+                return OwedAt(destination, ctx.Date, customer, kind, viaBloc: false);
+            }
+
+            PlaceOfSupplyRule? homeRule = homeFile?.PlaceOfSupply;
+            bool sameBloc = homeFile?.MemberOf is { } bloc && destinationFile?.MemberOf == bloc;
+            return AtHome(!sameBloc && homeRule?.BusinessServicesOutsideBlocCode is { } outside
+                ? outside
+                : homeRule?.BusinessServicesAbroadCode ?? homeRule?.ExportCode, home, ctx.Date);
         }
 
         if (!toBusiness && BlocDistanceSales.Taxes(foreign, ctx.IsService, kind))
@@ -93,6 +106,11 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
         if (catalog.Resolve(category?.TaxCodeId, ctx.Date) is { } own && SameCountry(own.Country, place.Country))
         {
             return Chosen(own, place);
+        }
+
+        if (!ctx.IsService && homeFile != null && SameCountry(place.Country, home.Country) && OtherTerritory(homeFile, home.Region, place.Region))
+        {
+            return new TaxChoice(CodeId(homeFile, "none"), place, null, false);
         }
 
         if (category?.PurchaseKind is { } purchaseKind && rules.For(place.Country) is { } placeFile
@@ -136,9 +154,20 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
             code = DefaultSalesCode(file, place, date, oss);
         }
 
+        if (code == null && file != null && !viaBloc
+            && catalog.Resolve(OwnerCode(place, date), date) is { Parts.Count: > 0 } owner && Covered(owner, null))
+        {
+            code = owner;
+        }
+
         if (code == null && (file != null || !RegisteredIn(place.Country)))
         {
             return new TaxChoice(NoTaxCode(), place, null, true);
+        }
+
+        if (file != null && code != null && MethodSalesCode(file, code) is { } methodCode)
+        {
+            return new TaxChoice(CodeId(file, methodCode), place, code.Parts[0].AgencyId, false);
         }
 
         string? codeId = code?.Id;
@@ -171,6 +200,12 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
         InRegionOrCountry(file, place, c => c.IsDefault && c.ForSales)
             .Select(c => catalog.Resolve(CodeId(file, c), date))
             .FirstOrDefault(c => c != null && c.Parts.Count > 0 && Covered(c, oss));
+
+    /// <summary>The code the filing method of the registration owing the code's first part starts every sale with, such as a composition dealer's no-tax code.</summary>
+    private string? MethodSalesCode(SalesTaxRules file, ResolvedTaxCode code) =>
+        code.Parts.Count > 0 && Registrations.FirstOrDefault(r => !r.IsOss && r.AgencyId == code.Parts[0].AgencyId) is { } registration
+            ? file.FilingMethods.FirstOrDefault(m => m.Id == registration.FilingMethodId)?.DefaultSalesCode
+            : null;
 
     /// <summary>A sale reported at home under one of the home file's cross-border codes, such as an export.</summary>
     private TaxChoice AtHome(string? code, SupplyPlace home, DateTime date)
@@ -291,9 +326,38 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
 
     private SupplyPlace? PlaceOf(Address? address, SupplyPlace home) => BlocDistanceSales.PlaceOf(address, home, rules);
 
-    private static IEnumerable<TaxCodeRule> InRegionOrCountry(SalesTaxRules file, SupplyPlace place, Func<TaxCodeRule, bool> match) =>
-        file.Codes.Where(c => match(c) && SameRegion(c.Region, place.Region))
-            .Concat(file.Codes.Where(c => match(c) && c.Region == null));
+    private IEnumerable<TaxCodeRule> InRegionOrCountry(SalesTaxRules file, SupplyPlace place, Func<TaxCodeRule, bool> match) =>
+        file.Codes.Where(c => match(c) && SameRegion(c.Region, place.Region) && Within(file, c, place))
+            .Concat(file.Codes.Where(c => match(c) && c.Region == null && Within(file, c, place)));
+
+    // The business's own region exists only in its own country, so every place in another country is another region.
+    private bool Within(SalesTaxRules file, TaxCodeRule code, SupplyPlace place)
+    {
+        if (code.Within == null)
+        {
+            return true;
+        }
+
+        SupplyPlace home = HomePlace();
+        bool homeRegion = SameCountry(home.Country, file.Country)
+                          && string.Equals(RegionCodes.Normalize(file.Country, place.Region) ?? string.Empty,
+                              RegionCodes.Normalize(file.Country, home.Region) ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+        return code.Within switch
+        {
+            TaxCodeRule.HomeRegion => homeRegion,
+            TaxCodeRule.OtherRegion => !homeRegion,
+            _ => false
+        };
+    }
+
+    private static bool OtherTerritory(SalesTaxRules file, string? from, string? to) =>
+        file.PlaceOfSupply.Territories is { Count: > 0 } territories && Territory(territories, from) != Territory(territories, to);
+
+    // A region named in no group is in the main territory, numbered -1.
+    private static int Territory(List<List<string>> territories, string? region) =>
+        string.IsNullOrWhiteSpace(region)
+            ? -1
+            : territories.FindIndex(g => g.Any(name => string.Equals(name.Trim(), region.Trim(), StringComparison.OrdinalIgnoreCase)));
 
     private static string CodeId(SalesTaxRules file, TaxCodeRule code) => CodeId(file, code.Id);
 

@@ -483,6 +483,146 @@ public class TaxCodeChooserTests
         Assert.Equal("ZY:standard", Chooser(data).ForSale(new SaleContext(Date, consumer, null, false)).CodeId);
     }
 
+    private static CompanyData NorthZedland() =>
+        Company("Zedland", "North", Registration("ZZ", "zz-tax"), Registration("ZZ", "zz-federal"));
+
+    [Theory]
+    [InlineData("North", "ZZ:intra")]
+    [InlineData("south", "ZZ:inter")]
+    [InlineData("", "ZZ:intra")]
+    public void Sale_WithinHomeRegion_PicksByTheCustomersRegion(string region, string expected)
+    {
+        CompanyData data = NorthZedland();
+        string customer = AddCustomer(data, "Zedland", region);
+
+        TaxChoice choice = Chooser(data, SalesTaxTestRules.ZedlandWithHomeRegionCodes()).ForSale(new SaleContext(Date, customer, null, false));
+
+        Assert.Equal(expected, choice.CodeId);
+        Assert.False(choice.Unregistered);
+    }
+
+    [Theory]
+    [InlineData("North", "ZZ:intra")]
+    [InlineData("South", "ZZ:inter")]
+    public void Purchase_WithinHomeRegion_PicksByTheSuppliersRegion(string region, string expected)
+    {
+        CompanyData data = NorthZedland();
+        string supplier = AddSupplier(data, "Zedland", region);
+
+        TaxChoice choice = Chooser(data, SalesTaxTestRules.ZedlandWithHomeRegionCodes()).ForPurchase(new PurchaseContext(Date, supplier, null, null, false));
+
+        Assert.Equal(expected, choice.CodeId);
+    }
+
+    private static SalesTaxRules ZedlandWithAnIsle()
+    {
+        SalesTaxRules zz = SalesTaxTestRules.Fixture("ZZ");
+        zz.PlaceOfSupply.Territories = [["Isle", "The Isle"]];
+        return zz;
+    }
+
+    [Theory]
+    [InlineData("Mainland", "Isle", false, "ZZ:zero")]
+    [InlineData("Isle", "Mainland", false, "ZZ:zero")]
+    [InlineData("Mainland", "Mainland", false, "ZZ:standard")]
+    [InlineData("Isle", "the isle", false, "ZZ:standard")]
+    [InlineData("Mainland", "Isle", true, "ZZ:standard")]
+    public void Sale_GoodsToAnotherTerritory_IsAnExport(string home, string region, bool isService, string expected)
+    {
+        CompanyData data = Company("Zedland", home, Registration("ZZ", "zz-tax"));
+        string customer = AddCustomer(data, "Zedland", region);
+
+        TaxChoice choice = Chooser(data, ZedlandWithAnIsle()).ForSale(new SaleContext(Date, customer, null, isService));
+
+        Assert.Equal(expected, choice.CodeId);
+        Assert.False(choice.Unregistered);
+        if (expected == "ZZ:zero")
+        {
+            Assert.Equal(home, choice.Place.Region);
+        }
+    }
+
+    [Fact]
+    public void Purchase_GoodsFromAnotherTerritory_HasNoTax()
+    {
+        CompanyData data = Company("Zedland", "Mainland", Registration("ZZ", "zz-tax"));
+        string supplier = AddSupplier(data, "Zedland", "Isle");
+        TaxCodeChooser chooser = Chooser(data, ZedlandWithAnIsle());
+
+        TaxChoice goods = chooser.ForPurchase(new PurchaseContext(Date, supplier, null, null, false));
+        TaxChoice service = chooser.ForPurchase(new PurchaseContext(Date, supplier, null, null, true));
+
+        Assert.Equal("ZZ:none", goods.CodeId);
+        Assert.False(goods.Unregistered);
+        Assert.Equal("Isle", goods.Place.Region);
+        Assert.Equal("ZZ:standard", service.CodeId);
+    }
+
+    [Fact]
+    public void Sale_BusinessServicesOutsideTheBloc_UseTheirOwnCode()
+    {
+        SalesTaxRules zz = SalesTaxTestRules.Fixture("ZZ");
+        zz.Codes.Add(new TaxCodeRule
+        {
+            Id = "outside-services", Name = "Outside the scope", Treatment = TaxTreatment.OutOfScope, ForPurchases = false, InvoiceNote = "Outside the scope"
+        });
+        zz.PlaceOfSupply.BusinessServicesOutsideBlocCode = "outside-services";
+        CompanyData data = Zedland();
+        string ylander = AddCustomer(data, "ZY", "", "ZY123456");
+        string egyptian = AddCustomer(data, "Egypt", "", "EG123456");
+
+        TaxCodeChooser chooser = Chooser(data, zz, "ZY", "ZB");
+        TaxCodeChooser unset = Chooser(data, SalesTaxTestRules.Fixture("ZZ"), "ZY", "ZB");
+
+        Assert.Equal("ZZ:reverse-charge-sale", chooser.ForSale(new SaleContext(Date, ylander, null, true)).CodeId);
+        Assert.Equal("ZZ:outside-services", chooser.ForSale(new SaleContext(Date, egyptian, null, true)).CodeId);
+        Assert.Equal("ZZ:reverse-charge-sale", unset.ForSale(new SaleContext(Date, egyptian, null, true)).CodeId);
+    }
+
+    [Theory]
+    [InlineData("small", "ZZ:small")]
+    [InlineData("regular", "ZZ:standard")]
+    public void Sale_MethodWithItsOwnSalesCode_StartsThere(string method, string expected)
+    {
+        SalesTaxRules zz = SalesTaxTestRules.Fixture("ZZ");
+        zz.Parts.Add(SalesTaxTestRules.Part("zz-small", "zz-tax", 0m));
+        zz.Codes.Add(new TaxCodeRule { Id = "small", Name = "Small-scale", Treatment = TaxTreatment.Exempt, Parts = [new CodePartRule { PartId = "zz-small" }] });
+        zz.FilingMethods.Add(new FilingMethodRule
+        {
+            Id = "small", Name = "Small-scale", Kind = FilingMethodKind.PercentOfSales, Base = FilingMethodRule.TaxExcluded, DefaultSalesCode = "small",
+            Rates = [new SchemeRateRule { Option = "general", Name = "General", From = new DateTime(2020, 1, 1), Percent = 1m }]
+        });
+        zz.Agency("zz-tax")!.FilingMethods.Add("small");
+        TaxRegistration registration = Registration("ZZ", "zz-tax");
+        registration.FilingMethodId = method;
+        CompanyData data = Company("Zedland", null, registration);
+        string customer = AddCustomer(data, "Zedland", "");
+
+        TaxChoice choice = Chooser(data, zz).ForSale(new SaleContext(Date, customer, null, false));
+
+        Assert.Equal(expected, choice.CodeId);
+        Assert.False(choice.Unregistered);
+        Assert.Equal("zz-tax", choice.OwedToAgencyId);
+    }
+
+    [Fact]
+    public void Sale_OwnerCodeStandsInWhereTheFileHasNoDefault()
+    {
+        CompanyData data = Company("United States", "Alaska", Registration("US", "us-ak-arsstc"));
+        data.TaxCodes.Add(UsCode("custom:juneau", "AK", 5m, agencyId: "us-ak-arsstc"));
+        string customer = AddCustomer(data, "United States", "Alaska");
+
+        TaxChoice registered = Chooser(data, SalesTaxTestRules.Load("US")).ForSale(new SaleContext(Date, customer, null, false));
+        data.Settings.Company.SalesTaxRegistrations.Clear();
+        TaxChoice unregistered = Chooser(data, SalesTaxTestRules.Load("US")).ForSale(new SaleContext(Date, customer, null, false));
+
+        Assert.Equal("custom:juneau", registered.CodeId);
+        Assert.False(registered.Unregistered);
+        Assert.Equal("us-ak-arsstc", registered.OwedToAgencyId);
+        Assert.Equal("US:none", unregistered.CodeId);
+        Assert.True(unregistered.Unregistered);
+    }
+
     private const string Dallas = "custom:tx-dallas";
     private const string Austin = "custom:tx-austin";
     private const string Houston = "custom:tx-houston";
@@ -524,7 +664,7 @@ public class TaxCodeChooserTests
         return new TaxCodeChooser(data, new TaxCodeCatalog(data, rules), rules);
     }
 
-    private static TaxCode UsCode(string id, string state, decimal percent, bool isDefault = false) => new()
+    private static TaxCode UsCode(string id, string state, decimal percent, bool isDefault = false, string agencyId = "custom:US") => new()
     {
         Id = id,
         Name = $"{state} {percent}%",
@@ -532,6 +672,6 @@ public class TaxCodeChooserTests
         Country = "US",
         Region = state,
         IsDefault = isDefault,
-        Parts = [new TaxCodePart { Id = TaxCodePart.NewId(), AgencyId = "custom:US", Name = "Sales tax", Percent = percent }]
+        Parts = [new TaxCodePart { Id = TaxCodePart.NewId(), AgencyId = agencyId, Name = "Sales tax", Percent = percent }]
     };
 }

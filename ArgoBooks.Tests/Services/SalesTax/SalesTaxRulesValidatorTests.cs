@@ -96,7 +96,16 @@ public class SalesTaxRulesValidatorTests
         { "foreign services to businesses digital only", r => r.ForeignSellers = Foreign(businesses: ForeignSellerRule.DigitalOnly), "digitalOnly" },
         { "due exception month out of range", r => r.Agencies[0].Due[0].Exceptions.Add(new DueException { PeriodEndMonth = 13, Months = 1 }), "13" },
         { "due exception day out of range", r => r.Agencies[0].Due[0].Exceptions.Add(new DueException { PeriodEndMonth = 12, Months = 1, Day = 40 }), "40" },
+        { "within unknown", r => r.Code("standard")!.Within = "elsewhere", "elsewhere" },
+        { "two home region defaults", r => { r.Code("standard")!.Within = TaxCodeRule.HomeRegion; r.Code("zero")!.IsDefault = true; r.Code("zero")!.Within = TaxCodeRule.HomeRegion; }, "more than one default sales code" },
+        { "territory name in two groups", r => r.PlaceOfSupply.Territories = [["Isle", "Islet"], ["islet"]], "islet" },
+        { "outside bloc code missing", r => r.PlaceOfSupply.BusinessServicesOutsideBlocCode = "outside-gone", "outside-gone" },
+        { "method sales code missing", r => r.FilingMethods.Single(m => m.Id == "flat").DefaultSalesCode = "small-gone", "small-gone" },
     };
+
+    [Fact]
+    public void AHomeAndAnOtherRegionDefault_AreAllowedTogether() =>
+        Assert.Empty(SalesTaxRulesValidator.Validate(SalesTaxTestRules.ZedlandWithHomeRegionCodes(), MadeUp));
 
     [Theory]
     [MemberData(nameof(BrokenRules))]

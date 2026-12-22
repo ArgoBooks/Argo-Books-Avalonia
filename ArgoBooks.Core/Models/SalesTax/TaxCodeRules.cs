@@ -63,6 +63,9 @@ public enum TaxTreatment
 /// <summary>A tax code a country's rules offer, made of parts.</summary>
 public class TaxCodeRule
 {
+    public const string HomeRegion = "homeRegion";
+    public const string OtherRegion = "otherRegion";
+
     [JsonPropertyName("id")]
     public string Id { get; set; } = string.Empty;
 
@@ -77,6 +80,11 @@ public class TaxCodeRule
     [JsonPropertyName("region")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Region { get; set; }
+
+    /// <summary>One of homeRegion (the place is in the business's own region) or otherRegion (another region of the country), or null for anywhere, as India's CGST + SGST and IGST.</summary>
+    [JsonPropertyName("within")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Within { get; set; }
 
     [JsonPropertyName("parts")]
     public List<CodePartRule> Parts { get; set; } = [];

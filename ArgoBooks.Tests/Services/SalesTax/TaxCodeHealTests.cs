@@ -73,6 +73,19 @@ public class TaxCodeHealTests
         Assert.Equal(13.00m, Assert.Single(sale.TaxParts).Amount);
     }
 
+    [Fact]
+    public void HomeRecordsHealToTheHomeRegionCode()
+    {
+        var data = Company("Zedland", "North");
+        var sale = AddSale(data, 1000m, 200m);
+
+        TaxCodeHeal.HealIfNeeded(data, SalesTaxTestRules.With(SalesTaxTestRules.ZedlandWithHomeRegionCodes()));
+
+        Assert.Equal("ZZ:intra", sale.TaxCodeId);
+        Assert.Equal(100.00m, Amount(sale, "zz-central"));
+        Assert.Equal(100.00m, Amount(sale, "zz-state"));
+    }
+
     [Theory]
     [InlineData("QC", "14.98", "5.00", "9.98")]
     [InlineData("Quebec", "15.00", "5.01", "9.99")]

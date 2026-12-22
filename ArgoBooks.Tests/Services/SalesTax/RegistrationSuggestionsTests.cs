@@ -71,6 +71,16 @@ public class RegistrationSuggestionsTests
     }
 
     [Fact]
+    public void HomeRegionDefault_SkipsOtherRegionCodes()
+    {
+        SalesTaxRulesService rules = SalesTaxTestRules.With(SalesTaxTestRules.ZedlandWithHomeRegionCodes());
+
+        TaxRegistration reg = Assert.Single(RegistrationSuggestions.For("Zedland", "North", rules));
+
+        Assert.Equal("zz-tax", reg.AgencyId);
+    }
+
+    [Fact]
     public void UncheckedCountry_GetsOneCustomAgency()
     {
         TaxRegistration reg = Assert.Single(RegistrationSuggestions.For("Egypt", null, SalesTaxTestRules.Service()));

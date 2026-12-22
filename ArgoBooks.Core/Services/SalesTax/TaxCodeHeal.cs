@@ -163,12 +163,15 @@ public static class TaxCodeHeal
         /// <summary>The agency the first part of the home region's default sales code is owed to, or the custom agency of a country Argo Books hasn't checked.</summary>
         private string HomeAgency()
         {
-            TaxCodeRule? code = _file?.Codes.FirstOrDefault(c => c.IsDefault && c.ForSales && c.Parts.Count > 0 && SameRegion(c.Region, _region))
-                                ?? _file?.Codes.FirstOrDefault(c => c.IsDefault && c.ForSales && c.Parts.Count > 0 && c.Region == null);
+            TaxCodeRule? code = _file?.Codes.FirstOrDefault(c => IsHomeDefault(c) && SameRegion(c.Region, _region))
+                                ?? _file?.Codes.FirstOrDefault(c => IsHomeDefault(c) && c.Region == null);
             return code != null && _file!.Part(code.Parts[0].PartId) is { } part
                 ? TaxCodeCatalog.AgencyOf(part, _region)
                 : TaxCodeCatalog.CustomPrefix + _country;
         }
+
+        private static bool IsHomeDefault(TaxCodeRule code) =>
+            code.IsDefault && code.ForSales && code.Parts.Count > 0 && code.Within != TaxCodeRule.OtherRegion;
 
         private string UsStateAgency(string state) =>
             _file?.Agencies.FirstOrDefault(a => SameRegion(a.Region, state))?.Id ?? "us-" + state.ToLowerInvariant();
@@ -309,8 +312,9 @@ public static class TaxCodeHeal
         {
             if (_file != null && _usState == null)
             {
+                // The company's own saved records are sales and purchases at home, so codes for other regions never fit them.
                 IEnumerable<TaxCodeRule> usable = _file.Codes.Where(c =>
-                    c.Treatment is TaxTreatment.Standard or TaxTreatment.Reduced && c.Parts.Count > 0
+                    c.Treatment is TaxTreatment.Standard or TaxTreatment.Reduced && c.Parts.Count > 0 && c.Within != TaxCodeRule.OtherRegion
                     && c.ProductKind == null && c.PurchaseKind == null && (job.Purchase ? c.ForPurchases : c.ForSales));
                 IEnumerable<TaxCodeRule> ordered = usable.Where(c => SameRegion(c.Region, _region)).OrderByDescending(c => c.IsDefault)
                     .Concat(usable.Where(c => c.Region == null).OrderByDescending(c => c.IsDefault));
