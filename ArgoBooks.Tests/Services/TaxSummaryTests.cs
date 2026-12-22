@@ -1307,6 +1307,43 @@ public class TaxSummaryTests : IDisposable
         Assert.DoesNotContain("Quick Method", detail);
     }
 
+    private static readonly SalesTaxRulesService UsRules = SalesTaxTestRules.Service("US");
+
+    private const string NotRegistered = "Tax collected for places you're not registered in";
+
+    /// <summary>A Texas company registered in Texas with a 100.00 sale taxed for California, as a Shopify order brings in.</summary>
+    private static CompanyData TexasCompanyWithACaliforniaSale(bool californiaRegistrationRemoved)
+    {
+        var texas = SalesTaxSchemesTests.Registration("US", "us-tx", "regular", "");
+        var california = SalesTaxSchemesTests.Registration("US", "us-ca", "regular", "");
+        california.IsHome = false;
+        var data = californiaRegistrationRemoved
+            ? SalesTaxSchemesTests.Company("United States", "TX", "USD", texas, california)
+            : SalesTaxSchemesTests.Company("United States", "TX", "USD", texas);
+        var sale = SalesTaxSchemesTests.Sale(data, UsRules, "US:ca", 100.00m, new DateTime(2027, 1, 15), "USD");
+        sale.SupplyPlace = new SupplyPlace { Country = "US", Region = "CA" };
+        data.Settings.Company.SalesTaxRegistrations.Remove(california);
+        return data;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TaxForAStateWithoutARegistration_IsItsOwnLineInThePayableAndTheSummary(bool californiaRegistrationRemoved)
+    {
+        var data = TexasCompanyWithACaliforniaSale(californiaRegistrationRemoved);
+
+        var balanceSheet = Report(data, AccountingReportType.BalanceSheet, Q1, UsRules);
+        var summary = Report(data, AccountingReportType.TaxSummary, Q1, UsRules);
+
+        Assert.Equal(7.25m, RowAmount(balanceSheet.Rows, NotRegistered));
+        Assert.Equal(7.25m, RowAmount(balanceSheet.Rows, "TOTAL LIABILITIES"));
+        var rows = Group(summary, NotRegistered);
+        Assert.Equal(7.25m, ParseAmount(rows.Single(r => r.Label.EndsWith(" collected", StringComparison.Ordinal)).Values[0]));
+        Assert.Equal(7.25m, ParseAmount(rows[^1].Values[0]));
+        Assert.Equal(7.25m, NetOf(summary));
+    }
+
     #endregion
 
     private sealed class FixedRateHandler(decimal rate) : HttpMessageHandler

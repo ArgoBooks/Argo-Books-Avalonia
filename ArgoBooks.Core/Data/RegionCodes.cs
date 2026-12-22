@@ -41,6 +41,18 @@ public static class RegionCodes
         };
     }
 
+    /// <summary>The code of the Canadian province or US state the region names, or elsewhere the region trimmed; null when it is blank or names no province or state.</summary>
+    public static string? Known(string? country, string? region)
+    {
+        string? code = Normalize(country, region);
+        return Countries.Find(country)?.Code switch
+        {
+            "CA" => code != null && CanadianProvinces.ContainsKey(code) ? code : null,
+            "US" => UsStates.CodeOf(code) != null ? code : null,
+            _ => code
+        };
+    }
+
     /// <summary>The English name of a Canadian province or US state code, or the code itself elsewhere.</summary>
     public static string NameOf(string? country, string code) => Countries.Find(country)?.Code switch
     {

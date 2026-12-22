@@ -152,6 +152,8 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
         var homeCountry = data.Settings.Company.Country;
         if (!string.IsNullOrWhiteSpace(homeCountry) && !_rules.IsChecked(homeCountry))
             HomeNote = UncheckedNote(Countries.Find(homeCountry)?.Name ?? homeCountry.Trim());
+        else if (RegistrationSuggestions.UncheckedRegion(data.Settings.Company, _rules) is { } region)
+            HomeNote = UncheckedNote(RegionCodes.NameOf(homeCountry, region));
         NeedsState = RegistrationSuggestions.MissingRegion(data.Settings.Company, _rules);
 
         var registrations = SalesTaxRegistrations.Of(data);
@@ -524,6 +526,13 @@ public sealed class SalesTaxUnregisteredRow(UnregisteredPlace place)
     public string ThresholdText { get; } = place.ThresholdText ?? string.Empty;
 
     public bool HasThreshold => ThresholdText.Length > 0;
+
+    /// <summary>The tax already collected there for an agency the business isn't registered with, which it still has to pay over.</summary>
+    public string TaxText { get; } = place.Tax == 0
+        ? string.Empty
+        : "{0} tax collected".TranslateFormat(CurrencyInfo.GetByCode(place.Currency).Format(place.Tax));
+
+    public bool HasTax => TaxText.Length > 0;
 }
 
 /// <summary>

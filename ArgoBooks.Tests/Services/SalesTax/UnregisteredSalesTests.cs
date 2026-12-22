@@ -222,4 +222,26 @@ public class UnregisteredSalesTests
 
         Assert.Equal(3000.00m, place.Total);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TaxCollectedForAStateWithoutARegistration_IsOnItsLine(bool californiaRegistrationRemoved)
+    {
+        SalesTaxRulesService rules = SalesTaxTestRules.Service("US");
+        TaxRegistration california = Registration("US", "us-ca");
+        california.IsHome = false;
+        CompanyData data = californiaRegistrationRemoved
+            ? Company("United States", "TX", "USD", Registration("US", "us-tx"), california)
+            : Company("United States", "TX", "USD", Registration("US", "us-tx"));
+        Revenue sale = SalesTaxSchemesTests.Sale(data, rules, "US:ca", 100.00m, new DateTime(2027, 3, 1), "USD");
+        sale.SupplyPlace = new SupplyPlace { Country = "US", Region = "CA" };
+        data.Settings.Company.SalesTaxRegistrations.Remove(california);
+
+        UnregisteredPlace place = Assert.Single(UnregisteredSales.ByPlace(data, 2027, rules, YearEnd));
+
+        Assert.Equal("CA", place.Region);
+        Assert.Equal(100.00m, place.Total);
+        Assert.Equal(7.25m, place.Tax);
+    }
 }

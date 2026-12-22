@@ -1047,6 +1047,17 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             });
         }
 
+        if (b.UnregisteredSalesTax != 0 || b.UnregisteredTaxPending)
+        {
+            data.Rows.Add(new AccountingRow
+            {
+                Label = _translationProvider.Translate("Tax collected for places you're not registered in"),
+                Values = [b.UnregisteredTaxPending ? PendingText : FormatCurrencyWithSign(b.UnregisteredSalesTax)],
+                IndentLevel = 1,
+                RowType = AccountingRowType.DataRow
+            });
+        }
+
         if (b.SecurityDeposits != 0)
         {
             data.Rows.Add(new AccountingRow
@@ -1083,7 +1094,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         data.Rows.Add(new AccountingRow
         {
             Label = "TOTAL LIABILITIES",
-            Values = [b.PayrollPending || b.SalesTaxPaidPending || b.LoansPending ? PendingText : FormatCurrencyWithSign(b.TotalLiabilities)],
+            Values = [b.PayrollPending || b.SalesTaxPaidPending || b.UnregisteredTaxPending || b.LoansPending ? PendingText : FormatCurrencyWithSign(b.TotalLiabilities)],
             RowType = AccountingRowType.TotalRow
         });
 
@@ -1171,7 +1182,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         decimal OwnerContributions, decimal OwnerDraws, bool OwnerMoneyPending,
         decimal AccountsReceivable, decimal InventoryValue,
         bool HasFixedAssets, decimal FixedAssetCost, decimal AccumulatedDepreciation, bool AssetsPending,
-        decimal AccountsPayable, decimal SalesTaxPayable, bool SalesTaxPaidPending,
+        decimal AccountsPayable, decimal SalesTaxPayable, bool SalesTaxPaidPending, decimal UnregisteredSalesTax, bool UnregisteredTaxPending,
         decimal SecurityDeposits, decimal PayrollOwing, bool PayrollPending,
         decimal Loans, bool LoansPending,
         decimal RetainedEarnings, bool EarningsPending)
@@ -1179,7 +1190,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         public decimal TotalCurrentAssets => Cash + AccountsReceivable + InventoryValue;
         public decimal NetFixedAssets => FixedAssetCost - AccumulatedDepreciation;
         public decimal TotalAssets => TotalCurrentAssets + NetFixedAssets;
-        public decimal TotalLiabilities => AccountsPayable + SalesTaxPayable + SecurityDeposits + PayrollOwing + Loans;
+        public decimal TotalLiabilities => AccountsPayable + SalesTaxPayable + UnregisteredSalesTax + SecurityDeposits + PayrollOwing + Loans;
         public decimal TotalEquity => TotalAssets - TotalLiabilities;
 
         /// <summary>What is left after everything else, such as assets owned before these books.</summary>
@@ -1273,6 +1284,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             .Sum(e => ToDisplay(e.EffectiveTotalUSD, e.Date));
 
         var (salesTaxPayable, salesTaxPaidPending) = SalesTaxPayableAtEnd();
+        var (unregisteredTax, unregisteredTaxPending) = UnregisteredTaxAtEnd();
 
         // A security deposit is not earned (docs/Calculations.md §4), but the invoice total carrying it is cash or receivables from the day it is issued.
         var paymentsToDate = companyData.Payments.Where(p => IsOnOrBeforeEndDate(p.Date)).ToList();
@@ -1309,7 +1321,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             ownerContributions, ownerDraws, ownerMoneyPending,
             accountsReceivable, inventoryValue,
             heldAssets.Count > 0, fixedAssetCost, accumulatedDepreciation, assetsPending,
-            accountsPayable, salesTaxPayable, salesTaxPaidPending,
+            accountsPayable, salesTaxPayable, salesTaxPaidPending, unregisteredTax, unregisteredTaxPending,
             securityDeposits, payrollOwing, payrollPending,
             loans, loansPending,
             retainedEarnings, earningsPending);
@@ -1339,6 +1351,17 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             .Select(f => new SalesTaxPeriods.Period(f.PeriodStart, f.PeriodEnd, f.DueDate))
             .Sum(p => SalesTaxPeriods.For(companyData, p, ToDisplay, toCents: false).Net - SalesTaxPeriods.For(companyData, p, ToDisplay).Net);
         return (taxCollected - taxRefunded - taxPaidOnExpenses - salesTaxPaid - filedFractions, pending);
+    }
+
+    /// <summary>Tax collected to the end date on parts owed to an agency none of the registrations files, which no return reports but the business still holds (docs/Calculations.md §17).</summary>
+    private (decimal Amount, bool Pending) UnregisteredTaxAtEnd()
+    {
+        if (SalesTaxRegistrations.Of(companyData!).Count == 0)
+            return (0m, false);
+
+        var amounts = SalesTaxReturns.Unregistered(companyData!, new SalesTaxPeriods.Period(DateTime.MinValue, EndDateForValuation, null), DisplayCode,
+            toCents: false, SalesTaxRules);
+        return (amounts.Owed, amounts.Pending);
     }
 
     private void AddEmptyBalanceSheet(AccountingTableData data, AccountingTerms t)
@@ -2156,7 +2179,8 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             var b = BalancesAtEnd();
             var income = IncomeInRange();
             var incomePending = income.AssetsPending || income.PayrollPending || income.CostPending || income.BadDebtsPending;
-            var equityPending = b.CashPending || b.AssetsPending || b.PayrollPending || b.SalesTaxPaidPending || b.LoansPending || b.EarningsPending || incomePending;
+            var equityPending = b.CashPending || b.AssetsPending || b.PayrollPending || b.SalesTaxPaidPending || b.UnregisteredTaxPending || b.LoansPending
+                                || b.EarningsPending || incomePending;
 
             Section("ASSETS",
                 ("Cash (Estimated)", b.Cash, b.CashPending),
@@ -2168,6 +2192,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             Section("LIABILITIES",
                 (t.AccountsPayable, -b.AccountsPayable, false),
                 (t.TaxPayableLabel, -b.SalesTaxPayable, b.SalesTaxPaidPending),
+                (_translationProvider.Translate("Tax collected for places you're not registered in"), -b.UnregisteredSalesTax, b.UnregisteredTaxPending),
                 ("Security Deposits", -b.SecurityDeposits, false),
                 ("Payroll Remittances Owing", -b.PayrollOwing, b.PayrollPending),
                 ("Loans", -b.Loans, b.LoansPending));
@@ -4050,6 +4075,33 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             total += owed;
         }
 
+        // Tax charged for an agency none of the registrations files is on no return, so it shows as its own group rather than drop out.
+        var unregistered = SalesTaxReturns.Unregistered(companyData!, period, DisplayCode, toCents: false, SalesTaxRules);
+        pending |= unregistered.Pending;
+        if (unregistered.Parts.Count > 0)
+        {
+            data.Rows.Add(new AccountingRow
+            {
+                Label = _translationProvider.Translate("Tax collected for places you're not registered in"),
+                RowType = AccountingRowType.SectionHeader,
+                Values = [""]
+            });
+            foreach (var part in unregistered.Parts.GroupBy(p => PartLabel(p, string.Empty, unregistered.Parts)))
+            {
+                AddLine(_translationProvider.Translate("{0} collected"), part.Key, part.Sum(p => p.Collected), 1, always: true);
+                AddLine(_translationProvider.Translate("{0} refunded"), part.Key, -part.Sum(p => p.Refunded), 1);
+            }
+
+            data.Rows.Add(new AccountingRow
+            {
+                Label = _translationProvider.Translate("Total for places you're not registered in"),
+                Values = [FormatCurrencyWithSign(unregistered.Owed)],
+                RowType = AccountingRowType.SubtotalRow
+            });
+            data.Rows.Add(new AccountingRow { RowType = AccountingRowType.BlankRow, Values = [""] });
+            total += unregistered.Owed;
+        }
+
         if (pending)
             data.Footnote = "Some transactions are waiting for an exchange rate and are not counted until it arrives.";
 
@@ -4075,7 +4127,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         }
 
         // Two parts of one name, such as Germany's two VAT rates, read apart by their rate, and a One Stop Shop part by its member state.
-        string PartLabel(PartAmounts part, string agencyId, List<PartAmounts> all)
+        string PartLabel(PartAmounts part, string agencyId, IReadOnlyList<PartAmounts> all)
         {
             var label = part.Name;
             if (all.Any(p => p.AgencyId == part.AgencyId && p.Name == part.Name && p.PartId != part.PartId)

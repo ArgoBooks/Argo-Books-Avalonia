@@ -1,4 +1,5 @@
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Services.SalesTax;
 using Xunit;
@@ -107,5 +108,46 @@ public class RegistrationSuggestionsTests
         Assert.Equal("custom:EG", reg.AgencyId);
         Assert.Equal("EG", reg.Country);
         Assert.True(reg.IsHome);
+    }
+
+    private static readonly SalesTaxRulesService UsRules = SalesTaxTestRules.Service("US");
+
+    private static CompanyInfo UsCompany(string? state) => new() { Country = "United States", ProvinceState = state };
+
+    [Theory]
+    [InlineData("OR")]
+    [InlineData("Oregon")]
+    [InlineData("MT")]
+    [InlineData("DE")]
+    [InlineData("NH")]
+    [InlineData("AK")]
+    public void StateWithNoSalesTax_IsNeitherMissingNorUnchecked_AndGetsNoRegistration(string state)
+    {
+        Assert.Empty(RegistrationSuggestions.For("United States", state, UsRules));
+        Assert.False(RegistrationSuggestions.MissingRegion(UsCompany(state), UsRules));
+        Assert.Null(RegistrationSuggestions.UncheckedRegion(UsCompany(state), UsRules));
+    }
+
+    [Theory]
+    [InlineData("NV")]
+    [InlineData("New Mexico")]
+    public void TaxingStateWithNoFile_IsUnchecked_AndGetsTheOwnersAgency(string state)
+    {
+        TaxRegistration reg = Assert.Single(RegistrationSuggestions.For("United States", state, UsRules));
+
+        Assert.Equal("custom:US", reg.AgencyId);
+        Assert.Equal("US", reg.Country);
+        Assert.True(reg.IsHome);
+        Assert.False(RegistrationSuggestions.MissingRegion(UsCompany(state), UsRules));
+        Assert.Equal(RegionCodes.Normalize("United States", state), RegistrationSuggestions.UncheckedRegion(UsCompany(state), UsRules));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("Atlantis")]
+    public void UsCompanyWithoutARealState_IsStillMissingIt(string? state)
+    {
+        Assert.True(RegistrationSuggestions.MissingRegion(UsCompany(state), UsRules));
+        Assert.Null(RegistrationSuggestions.UncheckedRegion(UsCompany(state), UsRules));
     }
 }

@@ -38,21 +38,7 @@ public static class SalesTaxReturns
         rules ??= SalesTaxRulesService.Shared;
         string filesIn = SalesTaxRegistrations.CurrencyOf(data, reg, rules);
         var tally = new Tally(currency ?? filesIn, OwedTo(data, reg, rules));
-
-        foreach (CountedSale sale in Sales(data, reg, rules).Where(s => InPeriod(s.Date, period)))
-        {
-            if (sale.Unconverted)
-            {
-                tally.WaitFor(sale.Parts);
-                continue;
-            }
-
-            foreach (RecordedTaxPart part in sale.Parts)
-            {
-                tally.Add(part, sale.Date, sale.Currency, sale.WaitingForRate, sale.TaxUsdPerUnit ?? sale.UsdPerUnit,
-                    sale.IsRefund ? (t, amount) => t.Refunded += amount : (t, amount) => t.Collected += amount);
-            }
-        }
+        CountSales(Sales(data, reg, rules), period, tally);
 
         // A One Stop Shop return covers sales only; purchase tax is claimed on the home return.
         if (!reg.IsOss)
@@ -85,6 +71,48 @@ public static class SalesTaxReturns
         {
             Scheme = scheme
         };
+    }
+
+    /// <summary>Tax collected less refunded in the period on parts owed to an agency none of the company's registrations files, counted on each sale's and refund's own date in <paramref name="currency"/>, so it shows apart rather than drop out of the books.</summary>
+    public static RegistrationAmounts Unregistered(CompanyData data, SalesTaxPeriods.Period period, string currency, bool toCents = true,
+        SalesTaxRulesService? rules = null)
+    {
+        rules ??= SalesTaxRulesService.Shared;
+        Func<RecordedTaxPart, bool> filed = OwedToAny(data, rules);
+        var tally = new Tally(currency, part => part.Amount != 0 && !filed(part));
+        CountSales(Sales(data, new TaxRegistration(), rules), period, tally);
+
+        decimal Cents(decimal amount) => toCents ? TaxPartMath.Round(amount) : amount;
+        List<PartAmounts> parts = tally.Parts
+            .Select(p => new PartAmounts(p.AgencyId, p.PartId, p.Name, Cents(p.Collected), Cents(p.Refunded), 0m, 0m))
+            .ToList();
+        return new RegistrationAmounts(currency, parts, parts.Sum(p => p.Net), 0m, tally.Pending);
+    }
+
+    /// <summary>Whether any of the company's registrations files the part, directly or through a One Stop Shop.</summary>
+    internal static Func<RecordedTaxPart, bool> OwedToAny(CompanyData data, SalesTaxRulesService rules)
+    {
+        List<Func<RecordedTaxPart, bool>> owedTo = SalesTaxRegistrations.Of(data).Select(r => OwedTo(data, r, rules)).ToList();
+        return part => owedTo.Any(owed => owed(part));
+    }
+
+    /// <summary>Adds the parts of the sales and refunds dated in the period to the tally.</summary>
+    private static void CountSales(IEnumerable<CountedSale> sales, SalesTaxPeriods.Period period, Tally tally)
+    {
+        foreach (CountedSale sale in sales.Where(s => InPeriod(s.Date, period)))
+        {
+            if (sale.Unconverted)
+            {
+                tally.WaitFor(sale.Parts);
+                continue;
+            }
+
+            foreach (RecordedTaxPart part in sale.Parts)
+            {
+                tally.Add(part, sale.Date, sale.Currency, sale.WaitingForRate, sale.TaxUsdPerUnit ?? sale.UsdPerUnit,
+                    sale.IsRefund ? (t, amount) => t.Refunded += amount : (t, amount) => t.Collected += amount);
+            }
+        }
     }
 
     /// <summary>A return for the registration's period with what it owes per part, and the tax on records without parts that it takes, in the currency it files in; the caller sets its id and payment.</summary>
@@ -143,7 +171,8 @@ public static class SalesTaxReturns
 
         // On cash basis an invoice with parts already counts through its payments, so its linked sale adds nothing here.
         bool cashBasis = UsesCashBasis(reg, rules);
-        bool CountedByInvoice(Revenue r) => cashBasis && !string.IsNullOrEmpty(r.InvoiceId)
+        HashSet<string> paidThrough = cashBasis ? PaidThroughPayments(data, invoices) : [];
+        bool CountedByInvoice(Revenue r) => cashBasis && !string.IsNullOrEmpty(r.InvoiceId) && paidThrough.Contains(r.InvoiceId)
             && invoices.TryGetValue(r.InvoiceId, out Invoice? invoice) && invoice.TaxParts.Count > 0;
 
         decimal collected = data.Revenues
@@ -153,7 +182,8 @@ public static class SalesTaxReturns
             .Where(p => p.IsRefund && InPeriod(p.Date) && SaleOf(data, p, invoices) is var sale && sale.Parts.Count == 0
                         && Takes(data.Revenues.FirstOrDefault(r => r.Id == sale.RevenueId)?.TaxCodeId, sale.Place))
             .ToList();
-        decimal refunded = RefundAggregator.GetRefundedTaxInDateRangeDisplay(refunds, invoices, DateTime.MinValue, DateTime.MaxValue, fromUsd);
+        decimal refunded = RefundAggregator.GetRefundedTaxInDateRangeDisplay(refunds, invoices, DateTime.MinValue, DateTime.MaxValue, fromUsd,
+            RefundAggregator.FeesReturned(data.Payments));
         PurchaseTaxRule rule = PurchaseTax.RuleFor(data, rules);
         decimal claimed = data.Expenses
             .Where(e => e.TaxParts.Count == 0 && InPeriod(e.Date) && Takes(e.TaxCodeId, e.SupplyPlace))
@@ -173,9 +203,10 @@ public static class SalesTaxReturns
         bool cashBasis = UsesCashBasis(reg, rules);
         IReadOnlyDictionary<string, Invoice> invoices = ProfitCalculator.BuildInvoiceLookup(data.Invoices);
 
-        // On cash basis an invoice's sale counts through its payments, so its linked revenue is left out here.
+        // On cash basis an invoice's sale counts through its payments, so its linked revenue is left out here unless the invoice was marked paid with none.
+        HashSet<string> paidThrough = cashBasis ? PaidThroughPayments(data, invoices) : [];
         IEnumerable<Revenue> ownDates = cashBasis
-            ? data.Revenues.Where(r => RevenueAggregator.IsCollected(r) && (string.IsNullOrEmpty(r.InvoiceId) || !invoices.ContainsKey(r.InvoiceId)))
+            ? data.Revenues.Where(r => RevenueAggregator.IsCollected(r) && !paidThrough.Contains(r.InvoiceId ?? string.Empty))
             : data.Revenues;
         foreach (Revenue sale in ownDates)
         {
@@ -207,9 +238,10 @@ public static class SalesTaxReturns
             shares[refund] = share;
         }
 
+        Dictionary<Payment, decimal> fees = RefundAggregator.FeesReturned(data.Payments);
         foreach ((Payment refund, (IReadOnlyList<RecordedTaxPart> saleParts, _, string? revenueId)) in refunds)
         {
-            List<RecordedTaxPart> parts = WithTaxable(RefundAggregator.TaxParts(refund, saleParts, invoices), saleParts);
+            List<RecordedTaxPart> parts = WithTaxable(RefundAggregator.TaxParts(refund, saleParts, invoices, fees.GetValueOrDefault(refund)), saleParts);
             if (shares[refund] is not { } share)
             {
                 if (!saleParts.Any(IsUntaxed))
@@ -228,6 +260,10 @@ public static class SalesTaxReturns
             yield return new CountedSale(revenueId, refund.Date, parts, refund.OriginalCurrency, refund.IsPendingConversion, UsdPerUnit(refund), IsRefund: true);
         }
     }
+
+    /// <summary>The invoices something was paid toward, whose sales cash basis counts through their payments rather than on the sale's own date.</summary>
+    private static HashSet<string> PaidThroughPayments(CompanyData data, IReadOnlyDictionary<string, Invoice> invoices) =>
+        data.Payments.Where(p => !p.IsRefund && p.Amount > 0 && invoices.ContainsKey(p.InvoiceId ?? string.Empty)).Select(p => p.InvoiceId).ToHashSet();
 
     /// <summary>Each invoice with its linked revenue, the parts its payments share, and each payment's and refund's share.</summary>
     private static IEnumerable<(Invoice Invoice, Revenue Revenue, IReadOnlyList<RecordedTaxPart> Parts, PaidShare Paid)> InvoicePaidShares(CompanyData data,
@@ -316,7 +352,7 @@ public static class SalesTaxReturns
             if (!refund.IsCreditNote && refund.RefundedFromPaymentId is { } id && sources.GetValueOrDefault(id) is { } source)
             {
                 decimal refundedBefore = refundedFrom.GetValueOrDefault(id);
-                back -= FeeReturned(source, refundedBefore, amount);
+                back -= RefundAggregator.FeeReturned(source, refundedBefore, amount);
                 refundedFrom[id] = refundedBefore + amount;
             }
 
@@ -412,7 +448,7 @@ public static class SalesTaxReturns
                 {
                     Payment? source = payment.RefundedFromPaymentId is { } id ? byId.GetValueOrDefault(id) : null;
                     decimal refundedBefore = source == null ? 0m : refundedFrom.GetValueOrDefault(source.Id);
-                    decimal back = (amount - FeeReturned(source, refundedBefore, amount)) * rate;
+                    decimal back = (amount - RefundAggregator.FeeReturned(source, refundedBefore, amount)) * rate;
                     if (source != null)
                     {
                         refundedFrom[source.Id] = refundedBefore + amount;
@@ -463,19 +499,6 @@ public static class SalesTaxReturns
         }
 
         return UsdPerUnit(payment) * invoice.Total / invoice.EffectiveTotalUSD;
-    }
-
-    /// <summary>The part of a money refund that gives back its payment's processing fee, which is returned after the rest of the payment.</summary>
-    private static decimal FeeReturned(Payment? source, decimal refundedBefore, decimal refund)
-    {
-        if (source is not { ProcessingFee: > 0 })
-        {
-            return 0m;
-        }
-
-        decimal feeFree = source.Amount - source.ProcessingFee;
-        decimal Beyond(decimal refunded) => Math.Clamp(refunded - feeFree, 0m, source.ProcessingFee);
-        return Beyond(refundedBefore + refund) - Beyond(refundedBefore);
     }
 
     // A missing currency counts as USD, as the invoice's payment totals count it.

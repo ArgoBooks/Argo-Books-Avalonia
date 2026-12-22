@@ -94,4 +94,28 @@ public class RefundAggregatorTests
 
         Assert.Equal(50m, preTax);
     }
+
+    [Fact]
+    public void TaxPortion_LeavesOutTheProcessingFeeGivenBack()
+    {
+        // 1,000.00 + 200.00 VAT paid with a 36.00 fee on top, then refunded in two parts: the fee comes back last.
+        var invoice = new Invoice { Id = "INV-1", Subtotal = 1000m, TaxAmount = 200m, Total = 1200m };
+        var paid = new Payment { Id = "PAY-1", InvoiceId = "INV-1", Date = new DateTime(2026, 5, 1), Amount = 1236m, ProcessingFee = 36m };
+        var first = new Payment
+        {
+            Id = "PAY-2", InvoiceId = "INV-1", Date = new DateTime(2026, 5, 10), Amount = -1000m, IsRefund = true, RefundedFromPaymentId = "PAY-1"
+        };
+        var second = new Payment
+        {
+            Id = "PAY-3", InvoiceId = "INV-1", Date = new DateTime(2026, 5, 20), Amount = -236m, IsRefund = true, RefundedFromPaymentId = "PAY-1"
+        };
+        var invoices = new Dictionary<string, Invoice> { ["INV-1"] = invoice };
+
+        var fees = RefundAggregator.FeesReturned([second, paid, first]);
+
+        Assert.Equal(0m, fees.GetValueOrDefault(first));
+        Assert.Equal(36m, fees[second]);
+        Assert.Equal(200m, Math.Round(
+            RefundAggregator.TaxPortion(first, invoices, fees.GetValueOrDefault(first)) + RefundAggregator.TaxPortion(second, invoices, fees[second]), 2));
+    }
 }
