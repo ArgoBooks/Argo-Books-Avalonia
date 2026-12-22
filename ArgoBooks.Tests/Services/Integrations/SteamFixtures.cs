@@ -54,7 +54,8 @@ public sealed class SteamFakeHandler : HttpMessageHandler
             : uri.AbsolutePath;
         var key = request.Headers.TryGetValues("x-webapi-key", out var values) ? values.FirstOrDefault() : null;
         var recorded = new SteamRequest(method, query["date"], query["highwatermark"], query["highwatermark_id"], key, uri);
-        Requests.Add(recorded);
+        // The sync service reads several days at once.
+        lock (Requests) Requests.Add(recorded);
 
         if (Offline)
             throw new HttpRequestException("No route to host");
