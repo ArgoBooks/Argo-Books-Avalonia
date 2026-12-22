@@ -24,8 +24,8 @@
   ],
   "parts": [
     { "id": "lv-pvn", "name": "VAT", "agencyId": "lv-vid", "rates": [ { "from": "2013-01-01", "percent": 21 } ], "aliases": [ "PVN" ] },
-    { "id": "lv-pvn-12", "name": "VAT (reduced)", "agencyId": "lv-vid", "rates": [ { "from": "2026-01-01", "percent": 12 } ], "aliases": [ "PVN" ] },
-    { "id": "lv-pvn-5", "name": "VAT (reduced)", "agencyId": "lv-vid", "rates": [ { "from": "2026-01-01", "percent": 5 } ], "aliases": [ "PVN" ] },
+    { "id": "lv-pvn-12", "name": "VAT (reduced)", "agencyId": "lv-vid", "rates": [ { "from": "2023-01-01", "percent": 12 } ], "aliases": [ "PVN" ] },
+    { "id": "lv-pvn-5", "name": "VAT (reduced)", "agencyId": "lv-vid", "rates": [ { "from": "2023-01-01", "percent": 5 } ], "aliases": [ "PVN" ] },
     { "id": "lv-pvn-food", "name": "VAT (bread, milk, poultry and eggs)", "agencyId": "lv-vid", "rates": [ { "from": "2026-01-01", "percent": 21 }, { "from": "2026-07-01", "percent": 12 }, { "from": "2027-07-01", "percent": 21 } ], "aliases": [ "PVN" ] }
   ],
   "codes": [

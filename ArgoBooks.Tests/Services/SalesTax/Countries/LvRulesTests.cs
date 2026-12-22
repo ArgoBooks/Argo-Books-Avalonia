@@ -56,6 +56,15 @@ public class LvRulesTests
     }
 
     [Fact]
+    public void ReducedRates_Apply_In2025_And_FromTheirStartDate()
+    {
+        Assert.Equal(12.00m, Tax("reduced-12", 100.00m, new DateTime(2025, 3, 10)));
+        Assert.Equal(5.00m, Tax("reduced-5-books", 100.00m, new DateTime(2025, 3, 10)));
+        Assert.Equal(12.00m, Tax("reduced-12", 100.00m, new DateTime(2023, 1, 1)));
+        Assert.Equal(5.00m, Tax("reduced-5-press", 100.00m, new DateTime(2023, 1, 1)));
+    }
+
+    [Fact]
     public void Reduced5_Art42_5_and_7_BooksAndPress()
     {
         Assert.Equal(5.00m, Tax("reduced-5-books", 100.00m, new DateTime(2027, 2, 15)));
