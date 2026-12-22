@@ -1,1 +1,88 @@
-{ "country": "KR", "name": "South Korea", "implemented": false }
+{
+  "formatVersion": 1,
+  "country": "KR",
+  "name": "South Korea",
+  "revision": 1,
+  "currency": "KRW",
+  "checkedOn": "2026-12-21",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "kr-nts",
+      "name": "National Tax Service",
+      "currency": "KRW",
+      "frequencies": [ "HalfYearly", "Quarterly", "Yearly" ],
+      "defaultFrequency": "HalfYearly",
+      "due": [
+        { "frequency": "HalfYearly", "rule": "daysAfterEnd", "months": 0, "days": 25 },
+        { "frequency": "Quarterly", "rule": "daysAfterEnd", "months": 0, "days": 25 },
+        { "frequency": "Yearly", "rule": "daysAfterEnd", "months": 0, "days": 25 }
+      ],
+      "filingMethods": [ "regular", "simplified" ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "kr-vat",
+      "name": "VAT",
+      "agencyId": "kr-nts",
+      "rates": [ { "from": "2013-07-01", "percent": 10 } ],
+      "aliases": [ "부가가치세", "부가세" ]
+    }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "vat-10", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "kr-vat" } ], "isDefault": true },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "services-abroad-zero", "name": "Zero-rated service supplied overseas", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "exempt-healthcare", "name": "Exempt (medical and health services)", "treatment": "Exempt", "productKind": "healthcare" },
+    { "id": "exempt-education", "name": "Exempt (educational services)", "treatment": "Exempt", "productKind": "education" },
+    { "id": "exempt-books", "name": "Exempt (books)", "treatment": "Exempt", "productKind": "books" },
+    { "id": "exempt-newspapers", "name": "Exempt (newspapers and magazines)", "treatment": "Exempt", "productKind": "newspapers" },
+    { "id": "exempt-financial", "name": "Exempt (financing services)", "treatment": "Exempt", "productKind": "financialServices" },
+    { "id": "exempt-insurance", "name": "Exempt (insurance services)", "treatment": "Exempt", "productKind": "insurance" },
+    { "id": "exempt-rent", "name": "Exempt (housing lease)", "treatment": "Exempt", "productKind": "residentialRent" },
+    { "id": "exempt-land", "name": "Exempt (land)", "treatment": "Exempt", "productKind": "land" },
+    { "id": "entertainment", "name": "VAT {rate} (business development expenses, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "kr-vat", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false },
+    { "id": "vehicles", "name": "VAT {rate} (passenger vehicles, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "kr-vat", "claimableShare": 0 } ], "purchaseKind": "vehicles", "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "customer",
+    "exportCode": "export",
+    "businessServicesAbroadCode": "services-abroad-zero"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "notOwed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "notOwed"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "General taxable person", "kind": "Regular", "isDefault": true },
+    {
+      "id": "simplified",
+      "name": "Simplified taxable person (sole proprietors under KRW 104,000,000 a year; before the 0.5% credit on invoiced purchases and the KRW 48,000,000 exemption)",
+      "kind": "PercentOfSales",
+      "base": "taxIncluded",
+      "rates": [
+        { "option": "retail-food", "name": "Retail, recycled material collection and sales, restaurants (15% value added)", "from": "2021-07-01", "percent": 1.5 },
+        { "option": "manufacturing-farming", "name": "Manufacturing, agriculture, forestry, fishing, small parcel transport (20% value added)", "from": "2021-07-01", "percent": 2 },
+        { "option": "accommodation", "name": "Accommodation (25% value added)", "from": "2021-07-01", "percent": 2.5 },
+        { "option": "construction-transport-information", "name": "Construction, transport and storage, information and communications (30% value added)", "from": "2021-07-01", "percent": 3 },
+        { "option": "finance-professional-property", "name": "Finance and insurance related, professional and technical, business support and rental, real estate related, real estate rental (40% value added)", "from": "2021-07-01", "percent": 4 },
+        { "option": "other-services", "name": "Other services (30% value added)", "from": "2021-07-01", "percent": 3 }
+      ]
+    }
+  ],
+  "thresholds": [],
+  "sources": [
+    { "title": "Value-Added Tax Act (Korean text, law.go.kr), articles 5, 30, 48, 49, 61 to 69", "edition": "In force 2026-01-02, Act No. 21065", "url": "https://www.law.go.kr/법령/부가가치세법", "file": "KR/law-go-kr-vat-act-art-5-30-48-49-61-69.txt" },
+    { "title": "Enforcement Decree of the Value-Added Tax Act (Korean text, law.go.kr), articles 109, 111, 114", "edition": "In force 2026-04-01, Presidential Decree No. 36133", "url": "https://www.law.go.kr/법령/부가가치세법시행령/제111조", "file": "KR/law-go-kr-vat-enforcement-decree-art-109-111-114.txt" },
+    { "title": "Value-Added Tax Act (English, law.go.kr)", "edition": "Act No. 19931, in force 2024-01-01", "url": "https://www.law.go.kr/LSW/eng/engLsInfoR.do?lsiSeq=257973", "file": "KR/lawgo-257973.txt" },
+    { "title": "Enforcement Decree of the Value-Added Tax Act (English, law.go.kr)", "edition": "Presidential Decree No. 34993, in force 2024-11-12", "url": "https://www.law.go.kr/LSW/eng/engLsInfoR.do?lsiSeq=266375", "file": "KR/lawgo-266375.txt" },
+    { "title": "Value-Added Tax Act (English, elaw), wholly amended by Act No. 11873", "edition": "In force 2013-07-01", "url": "https://elaw.klri.re.kr/eng_service/lawViewContent.do?hseq=28539", "file": "KR/e28539.txt" }
+  ]
+}
