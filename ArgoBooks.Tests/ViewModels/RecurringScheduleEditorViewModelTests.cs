@@ -391,17 +391,27 @@ public class RecurringScheduleEditorViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public async Task Save_AnOlderScheduleWithNoCode_StaysWithNoTax()
+    public async Task Save_AnOlderScheduleHealedFromItsTaxedPurchases_KeepsTheirTax()
     {
+        Company.Settings.Company.Country = "Canada";
+        Company.Settings.Company.ProvinceState = "ON";
         var schedule = CompletedRent();
-        var vm = new RecurringScheduleEditorViewModel(ArgoBooks.Tests.Services.SalesTax.SalesTaxTestRules.Service("CA"));
+        Company.Expenses.Add(new Expense
+        {
+            Id = "EXP-OLD", Date = schedule.StartDate, OccurrenceDate = schedule.StartDate, RecurringScheduleId = schedule.Id,
+            SupplierId = "SUP-001", Amount = 2000m, TaxAmount = 260m, Total = 2260m, OriginalCurrency = "USD"
+        });
+        var rules = ArgoBooks.Tests.Services.SalesTax.SalesTaxTestRules.Service("CA");
+        ArgoBooks.Core.Services.SalesTax.TaxCodeHeal.HealIfNeeded(Company, rules);
+        var vm = new RecurringScheduleEditorViewModel(rules);
         vm.ShowEdit(schedule);
         vm.EndDate = new DateTimeOffset(DateTime.Today.AddYears(1));
 
         await vm.SaveCommand.ExecuteAsync(null);
 
-        Assert.Null(schedule.ExpenseTemplate!.TaxCodeId);
-        Assert.Equal(0m, schedule.ExpenseTemplate.TaxAmount);
-        Assert.All(Company.Expenses, e => Assert.Equal(0m, e.TaxAmount));
+        Assert.Equal("CA:hst-on", schedule.ExpenseTemplate!.TaxCodeId);
+        Assert.Equal(260m, schedule.ExpenseTemplate.TaxAmount);
+        Assert.Contains(Company.Expenses, e => e.Id != "EXP-OLD");
+        Assert.All(Company.Expenses, e => Assert.Equal(260m, e.TaxAmount));
     }
 }

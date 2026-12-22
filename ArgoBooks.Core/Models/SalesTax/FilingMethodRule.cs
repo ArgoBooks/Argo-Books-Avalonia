@@ -34,6 +34,11 @@ public class FilingMethodRule
     [JsonPropertyName("cashBasisAllowed")]
     public bool CashBasisAllowed { get; set; }
 
+    /// <summary>True when the law counts the tax only when it is paid, as Mexico's IVA, so every registration on the method is on cash basis.</summary>
+    [JsonPropertyName("cashBasisOnly")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CashBasisOnly { get; set; }
+
     /// <summary>What a scheme rate applies to: one of taxIncluded, taxExcluded or tax.</summary>
     [JsonPropertyName("base")]
     public string Base { get; set; } = string.Empty;

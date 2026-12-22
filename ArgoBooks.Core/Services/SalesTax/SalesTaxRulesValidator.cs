@@ -116,6 +116,12 @@ public static partial class SalesTaxRulesValidator
             }
 
             CheckDue($"The {rules.Country} One Stop Shop", rules.Bloc.OssFrequencies, rules.Bloc.OssDue, rules, null, problems);
+            foreach (string member in (rules.Bloc.Members ?? []).Where(m => !CountryPattern().IsMatch(m ?? string.Empty)))
+            {
+                problems.Add($"Bloc member '{member}' is not a two-letter capital country code.");
+            }
+
+            CheckForeignSellers(rules.ForeignSellers, problems);
             return;
         }
 
@@ -305,6 +311,11 @@ public static partial class SalesTaxRulesValidator
                 problems.Add($"Code '{code.Id}' has purchase kind '{code.PurchaseKind}', which is not one of the purchase kinds.");
             }
 
+            if (code.Supply is not (null or TaxCodeRule.Goods or TaxCodeRule.Services))
+            {
+                problems.Add($"Code '{code.Id}' has supply '{code.Supply}', which is not {TaxCodeRule.Goods} or {TaxCodeRule.Services}.");
+            }
+
             if (code.Within is not (null or TaxCodeRule.HomeRegion or TaxCodeRule.OtherRegion))
             {
                 problems.Add($"Code '{code.Id}' is within '{code.Within}', which is not {TaxCodeRule.HomeRegion} or {TaxCodeRule.OtherRegion}.");
@@ -321,7 +332,8 @@ public static partial class SalesTaxRulesValidator
             problems.Add("Code 'none' must be OutOfScope with no parts.");
         }
 
-        foreach (IGrouping<string?, TaxCodeRule> region in rules.Codes.Where(c => c.IsDefault && c.ForSales).GroupBy(c => c.Region))
+        // A goods or services default takes that supply from the region's general default, so only defaults for the same supply overlap.
+        foreach (var region in rules.Codes.Where(c => c.IsDefault && c.ForSales).GroupBy(c => (c.Region, c.Supply)))
         {
             // A home-region and an other-region default split the region's sales between them, so only defaults for the same places overlap.
             bool overlaps = region.Any(c => c.Within == null)
@@ -329,7 +341,7 @@ public static partial class SalesTaxRulesValidator
                 : region.Count(c => c.Within == TaxCodeRule.HomeRegion) > 1 || region.Count(c => c.Within == TaxCodeRule.OtherRegion) > 1;
             if (overlaps)
             {
-                problems.Add($"Region {region.Key ?? "(whole country)"} has more than one default sales code: {string.Join(", ", region.Select(c => $"'{c.Id}'"))}.");
+                problems.Add($"Region {region.Key.Region ?? "(whole country)"}{(region.Key.Supply == null ? "" : $" ({region.Key.Supply})")} has more than one default sales code: {string.Join(", ", region.Select(c => $"'{c.Id}'"))}.");
             }
         }
     }
@@ -339,7 +351,7 @@ public static partial class SalesTaxRulesValidator
         PlaceOfSupplyRule place = rules.PlaceOfSupply;
         CheckValue("Place of supply for goods", place.Goods, Places, problems);
         CheckValue("Place of supply for services", place.Services, Places, problems);
-        foreach (string? id in new[] { place.ExportCode, place.BusinessServicesAbroadCode, place.BusinessServicesOutsideBlocCode, place.ImportedServicesCode })
+        foreach (string? id in new[] { place.ExportCode, place.BusinessServicesAbroadCode, place.BusinessServicesOutsideBlocCode, place.ImportedServicesCode, place.BusinessGoodsInBlocCode })
         {
             if (id != null && rules.Code(id) == null)
             {
@@ -350,6 +362,11 @@ public static partial class SalesTaxRulesValidator
         if (place.BusinessServicesOutsideBlocCode != null && rules.MemberOf == null)
         {
             problems.Add($"Place of supply names business services outside the bloc code '{place.BusinessServicesOutsideBlocCode}', but {rules.Country} is not a member of a bloc.");
+        }
+
+        if (place.BusinessGoodsInBlocCode != null && rules.MemberOf == null)
+        {
+            problems.Add($"Place of supply names the code for goods to businesses in the bloc '{place.BusinessGoodsInBlocCode}', but {rules.Country} is not a member of a bloc.");
         }
 
         var territoryOf = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -393,6 +410,11 @@ public static partial class SalesTaxRulesValidator
 
         foreach (FilingMethodRule method in rules.FilingMethods)
         {
+            if (method.CashBasisOnly && !method.CashBasisAllowed)
+            {
+                problems.Add($"Filing method '{method.Id}' is cash basis only but does not allow cash basis.");
+            }
+
             if (method.Kind != FilingMethodKind.Regular && method.Rates.Count == 0)
             {
                 problems.Add($"Filing method '{method.Id}' is {method.Kind} but has no rates.");

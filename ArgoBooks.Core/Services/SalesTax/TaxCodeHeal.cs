@@ -3,6 +3,7 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.Payroll.Us;
@@ -25,7 +26,8 @@ public static class TaxCodeHeal
         ArgumentNullException.ThrowIfNull(rules);
 
         // A file a later version already updated is left alone, so an older app never redoes its codes.
-        if (VersionNumber(data.Settings.TaxCodesHealedVersion) >= VersionNumber(CompanyManager.TaxCodesHealVersion))
+        int healed = VersionNumber(data.Settings.TaxCodesHealedVersion);
+        if (healed >= VersionNumber(CompanyManager.TaxCodesHealVersion))
         {
             return TaxCodeHealResult.NotRun;
         }
@@ -44,7 +46,9 @@ public static class TaxCodeHeal
         }
 
         var healer = new Healer(data, rules, code);
-        if (healer.Run())
+
+        // The first version already gave every record its code, so a file it updated only has its recurring templates looked at again.
+        if (healed >= FirstVersion ? healer.RedoTemplates() : healer.Run())
         {
             data.ChangesMade = true;
         }
@@ -52,6 +56,8 @@ public static class TaxCodeHeal
         data.Settings.TaxCodesHealedVersion = CompanyManager.TaxCodesHealVersion;
         return new TaxCodeHealResult(true, healer.ClaimsNotKept);
     }
+
+    private const int FirstVersion = 1;
 
     private static int VersionNumber(string? version) => int.TryParse(version, out int number) ? number : 0;
 
@@ -117,7 +123,75 @@ public static class TaxCodeHeal
 
             ClaimsNotKept = KeepClaims(claims);
             NameRegistrationsOnFilings();
+            RedoTemplates();
             return _changed;
+        }
+
+        /// <summary>Gives each recurring template saved with no tax the code of the latest record it made, or the chooser's code when it made none, so its next records carry tax as its past ones did.</summary>
+        public bool RedoTemplates()
+        {
+            var chooser = new TaxCodeChooser(_data, _catalog, _rules);
+            foreach (RecurringTransaction schedule in _data.RecurringTransactions)
+            {
+                if (schedule.RevenueTemplate is { } revenue && LeftWithoutTax(revenue))
+                {
+                    Transaction? latest = Latest(_data.Revenues.Where(r => r.RecurringScheduleId == schedule.Id));
+                    DateTime date = DateOr(revenue.Date, schedule.StartDate);
+                    Product? product = FirstProduct(revenue);
+                    Redo(revenue, date, latest, () => chooser.ForSale(new SaleContext(date, revenue.CustomerId, product?.Id, product?.ItemType == ServiceItem)));
+                }
+
+                if (schedule.ExpenseTemplate is { } expense && LeftWithoutTax(expense))
+                {
+                    Transaction? latest = Latest(_data.Expenses.Where(e => e.RecurringScheduleId == schedule.Id));
+                    DateTime date = DateOr(expense.Date, schedule.StartDate);
+                    Product? product = FirstProduct(expense);
+                    Redo(expense, date, latest, () => chooser.ForPurchase(new PurchaseContext(date, expense.SupplierId, product?.Id, product?.CategoryId,
+                        product?.ItemType == ServiceItem)));
+                }
+            }
+
+            return _changed;
+        }
+
+        private const string ServiceItem = "Service";
+
+        private bool LeftWithoutTax(Transaction template) =>
+            template.TaxAmount == 0 && template.TaxParts.Count == 0
+            && (template.TaxCodeId == null || template.TaxCodeId == TaxCodeChooser.CustomNoTaxId || template.TaxCodeId.EndsWith(":none", StringComparison.Ordinal));
+
+        private static Transaction? Latest(IEnumerable<Transaction> made) =>
+            made.OrderByDescending(t => t.OccurrenceDate ?? t.Date).ThenByDescending(t => t.Date).FirstOrDefault();
+
+        private Product? FirstProduct(Transaction template) =>
+            template.LineItems.Select(l => l.ProductId).OfType<string>().Select(_data.GetProduct).FirstOrDefault(p => p != null);
+
+        /// <summary>Prices the template with the code at its own date's rates, as a schedule prices each record it makes; a code with no tax leaves it as it is.</summary>
+        private void Redo(Transaction template, DateTime date, Transaction? latest, Func<TaxChoice> choose)
+        {
+            TaxChoice? choice = latest == null ? choose() : null;
+            string? codeId = latest?.TaxCodeId ?? choice?.CodeId;
+            if ((_catalog.Resolve(codeId, date) ?? (latest == null ? null : _catalog.Resolve(codeId, latest.Date))) is not { } code)
+            {
+                return;
+            }
+
+            decimal charged = template.Amount + template.ShippingCost + template.Fee - template.Discount;
+            List<RecordedTaxPart> parts = TaxPartMath.Compute(code, charged, template.PricesIncludeTax);
+            decimal tax = TaxPartMath.Tax(parts);
+            if (tax == 0)
+            {
+                return;
+            }
+
+            decimal beforeTax = template.PricesIncludeTax ? charged - tax : charged;
+            template.TaxCodeId = code.Id;
+            template.TaxParts = parts;
+            template.TaxAmount = tax;
+            template.TaxRate = beforeTax <= 0 ? 0m : Math.Round(tax / beforeTax * 100m, 3, MidpointRounding.AwayFromZero);
+            template.Total = charged + (template.PricesIncludeTax ? 0m : tax);
+            template.SupplyPlace ??= latest?.SupplyPlace ?? choice?.Place;
+            _changed = true;
         }
 
         private IEnumerable<Expense> Purchases() =>
@@ -184,7 +258,7 @@ public static class TaxCodeHeal
         }
 
         private static bool IsHomeDefault(TaxCodeRule code) =>
-            code.IsDefault && code.ForSales && code.Parts.Count > 0 && code.Within != TaxCodeRule.OtherRegion;
+            code.IsDefault && code.ForSales && code.Parts.Count > 0 && code.Within != TaxCodeRule.OtherRegion && code.Supply != TaxCodeRule.Services;
 
         // A state the US file holds no agency for, such as Nevada, files with the owner's own agency, as a country Argo Books hasn't checked does.
         private string UsStateAgency(string state) =>
@@ -330,7 +404,7 @@ public static class TaxCodeHeal
                 // The company's own saved records are sales and purchases at home, so codes for other regions never fit them.
                 IEnumerable<TaxCodeRule> usable = _file.Codes.Where(c =>
                     c.Treatment is TaxTreatment.Standard or TaxTreatment.Reduced && c.Parts.Count > 0 && c.Within != TaxCodeRule.OtherRegion
-                    && c.ProductKind == null && c.PurchaseKind == null && (job.Purchase ? c.ForPurchases : c.ForSales));
+                    && c.ProductKind == null && c.PurchaseKind == null && c.Supply == null && (job.Purchase ? c.ForPurchases : c.ForSales));
                 IEnumerable<TaxCodeRule> ordered = usable.Where(c => SameRegion(c.Region, _region)).OrderByDescending(c => c.IsDefault)
                     .Concat(usable.Where(c => c.Region == null).OrderByDescending(c => c.IsDefault));
                 foreach (TaxCodeRule code in ordered)

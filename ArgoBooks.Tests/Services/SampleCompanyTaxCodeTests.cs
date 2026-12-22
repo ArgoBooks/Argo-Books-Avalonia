@@ -48,9 +48,9 @@ public class SampleCompanyTaxCodeTests
                     .Select(i => ("rental " + rental.Id + " " + i.Id, i.LineItems.Count > 0 ? i.LineItems[0].TaxCodeId : CodeWithParts(catalog, i.IssueDate, i.TaxParts), i.TaxAmount, i.TaxParts)))));
     }
 
-    /// <summary>The sales code whose parts a record holds, for a draft invoice with no lines to keep its code on.</summary>
+    /// <summary>The first sales code whose parts a record holds, for a draft invoice with no lines to keep its code on.</summary>
     private static string? CodeWithParts(TaxCodeCatalog catalog, DateTime date, List<RecordedTaxPart> parts) =>
-        catalog.ForSales(date).SingleOrDefault(c => c.Parts.Count > 0 && c.Parts.Select(p => p.PartId).SequenceEqual(parts.Select(p => p.PartId)))?.Id;
+        catalog.ForSales(date).FirstOrDefault(c => c.Parts.Count > 0 && c.Parts.Select(p => p.PartId).SequenceEqual(parts.Select(p => p.PartId)))?.Id;
 
     /// <summary>A refund with the code of the sale it gives back, as the returns find it, and that sale's parts scaled to the tax it returns.</summary>
     private static (string, string?, decimal, List<RecordedTaxPart>) Refund(CompanyData data, Payment refund, IReadOnlyDictionary<string, Invoice> invoices)
@@ -138,9 +138,6 @@ public class SampleCompanyTaxCodeTests
             var product = FirstProduct(data, sale.LineItems);
             var isService = product?.ItemType == "Service";
             var expected = chooser.ForSale(new SaleContext(sale.Date, sale.CustomerId, product?.Id, isService)).CodeId;
-            // BC charges no PST on the IT services the sample sells, so they take GST alone.
-            if (expected == "CA:gst-pst-bc" && isService)
-                expected = "CA:gst";
             Assert.True(expected == sale.TaxCodeId, $"{sale.Id} to {sale.CustomerId}: {sale.TaxCodeId}, not {expected}");
         });
         Assert.Contains(sales, s => s.TaxCodeId == "CA:hst-on");

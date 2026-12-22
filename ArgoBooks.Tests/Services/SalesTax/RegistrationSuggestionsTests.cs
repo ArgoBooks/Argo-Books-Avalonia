@@ -53,6 +53,15 @@ public class RegistrationSuggestionsTests
     }
 
     [Fact]
+    public void Mexico_RegistersOnCashBasis_AsTheLawCountsIva()
+    {
+        TaxRegistration reg = Assert.Single(RegistrationSuggestions.For("Mexico", null, SalesTaxTestRules.Service("MX")));
+
+        Assert.Equal("mx-sat", reg.AgencyId);
+        Assert.True(reg.CashBasis);
+    }
+
+    [Fact]
     public void Quebec_RegistersWithTheAgenciesItsDefaultCodeOwes()
     {
         SalesTaxRules ca = SalesTaxTestRules.Load("CA");

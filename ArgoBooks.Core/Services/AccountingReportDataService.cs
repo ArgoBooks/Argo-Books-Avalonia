@@ -50,6 +50,12 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
     private IReadOnlyDictionary<string, Invoice> InvoicesById =>
         _invoicesById ??= ProfitCalculator.BuildInvoiceLookup(companyData!.Invoices);
 
+    private Dictionary<Payment, decimal>? _feesReturned;
+
+    private IReadOnlyDictionary<Payment, decimal> FeesReturned => _feesReturned ??= RefundAggregator.FeesReturned(companyData!.Payments);
+
+    private decimal RefundPreTaxUSD(Payment refund) => RefundAggregator.PreTaxPortionUSD(refund, InvoicesById, FeesReturned.GetValueOrDefault(refund));
+
     private PurchaseTaxRule? _purchaseTaxRule;
 
     private HashSet<string>? _payrollExpenseIds;
@@ -1730,7 +1736,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                     Date = pmt.Date,
                     Description = $"Written off for {customerName}",
                     Reference = pmt.Id,
-                    Debit = ToDisplay(RefundAggregator.PreTaxPortionUSD(pmt, InvoicesById), pmt.Date),
+                    Debit = ToDisplay(RefundPreTaxUSD(pmt), pmt.Date),
                     Credit = 0
                 });
             }
@@ -1741,7 +1747,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                     Date = pmt.Date,
                     Description = pmt.IsCreditNote ? $"Credit note for {customerName}" : $"Refund to {customerName}",
                     Reference = pmt.Id,
-                    Debit = ToDisplay(RefundAggregator.PreTaxPortionUSD(pmt, InvoicesById), pmt.Date),
+                    Debit = ToDisplay(RefundPreTaxUSD(pmt), pmt.Date),
                     Credit = 0
                 });
             }
@@ -2485,10 +2491,22 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             });
         }
 
-        if (periods.Count == 0 && broughtForward == 0 && !broughtForwardPending)
+        // No return reports tax owed where the business isn't registered, so it is a line of its own, as on the Balance Sheet.
+        var (unregistered, unregisteredPending) = companyData == null ? (0m, false) : UnregisteredTaxAtEnd();
+        if (unregistered != 0 || unregisteredPending)
+        {
+            data.Rows.Add(new AccountingRow
+            {
+                Label = _translationProvider.Translate("Tax collected for places you're not registered in"),
+                Values = ["", "", "", "", "", unregisteredPending ? PendingText : FormatCurrencyWithSign(unregistered)],
+                RowType = AccountingRowType.DataRow
+            });
+        }
+
+        if (periods.Count == 0 && broughtForward == 0 && !broughtForwardPending && unregistered == 0 && !unregisteredPending)
             data.Rows.Add(new AccountingRow { Label = "No sales tax in this period", Values = ["", "", "", "", "", ""] });
 
-        var pendingTotal = broughtForwardPending || periods.Any(p => p.Paid == null);
+        var pendingTotal = broughtForwardPending || unregisteredPending || periods.Any(p => p.Paid == null);
         string Total(decimal amount) => pendingTotal ? PendingText : FormatCurrencyWithSign(amount);
         data.Rows.Add(new AccountingRow { RowType = AccountingRowType.SeparatorLine, Values = ["", "", "", "", "", ""] });
         data.Rows.Add(new AccountingRow
@@ -2501,7 +2519,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                 Total(periods.Sum(p => p.ClaimedBack)),
                 Total(periods.Sum(p => p.Owed)),
                 Total(periods.Sum(p => p.Paid ?? 0m)),
-                Total(broughtForward + periods.Sum(p => p.Owed - (p.Paid ?? 0m)))
+                Total(broughtForward + unregistered + periods.Sum(p => p.Owed - (p.Paid ?? 0m)))
             ],
             RowType = AccountingRowType.TotalRow
         });
@@ -2859,7 +2877,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             foreach (var refund in companyData.Payments.Where(p => p.IsRefund && !p.IsBadDebt && p.Date >= RangeStart && p.Date <= RangeEnd))
             {
                 var key = RefundCustomerId(refund);
-                refunds[key] = refunds.GetValueOrDefault(key) + ToDisplay(RefundAggregator.PreTaxPortionUSD(refund, InvoicesById), refund.Date);
+                refunds[key] = refunds.GetValueOrDefault(key) + ToDisplay(RefundPreTaxUSD(refund), refund.Date);
             }
         }
 
@@ -2939,7 +2957,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             var kind = refund.IsCreditNote ? "Credit note" : "Refund";
             var description = InvoicesById.TryGetValue(refund.InvoiceId ?? "", out var invoice) ? $"{kind} for {invoice.InvoiceNumber}" : kind;
             entries.Add((refund.Date, 1, description, refund.Id,
-                -ToDisplay(RefundAggregator.PreTaxPortionUSD(refund, InvoicesById), refund.Date),
+                -ToDisplay(RefundPreTaxUSD(refund), refund.Date),
                 -ToDisplay(Math.Abs(refund.EffectiveAmountUSD), refund.Date)));
         }
 

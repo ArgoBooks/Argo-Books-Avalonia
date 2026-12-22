@@ -77,6 +77,7 @@ public class TaxCodePickerViewModelTests : ModalViewModelTestBase
         picker.SelectedOption = picker.Options.First(o => o.Id == Dallas);
         Assert.True(picker.CanManageSelected);
         Assert.False(picker.SelectedIsDefault);
+        Assert.True(picker.ShowMakeDefault);
         picker.MakeDefaultCommand.Execute(null);
 
         Assert.True(picker.SelectedIsDefault);
@@ -126,5 +127,22 @@ public class TaxCodePickerViewModelTests : ModalViewModelTestBase
         picker.SelectedOption = picker.Options.First(o => o.Id == "CA:hst-on");
 
         Assert.False(picker.CanManageSelected);
+    }
+
+    [Fact]
+    public void MakeDefault_IsHiddenForACanadianCompanysOwnCode_AsTheRulesPickTheDefaultThere()
+    {
+        var picker = Picker();
+        Company.TaxCodes.Add(new TaxCode
+        {
+            Id = "custom:on-levy", Name = "Levy", Treatment = TaxTreatment.Standard, Country = "CA", Region = "ON",
+            Parts = [new TaxCodePart { Id = TaxCodePart.NewId(), AgencyId = "ca-cra", Name = "Levy", Percent = 2m }]
+        });
+        picker.Refresh();
+        picker.SelectedOption = picker.Options.First(o => o.Id == "custom:on-levy");
+
+        Assert.True(picker.CanManageSelected);
+        Assert.False(picker.ShowMakeDefault);
+        Assert.False(picker.ShowIsDefault);
     }
 }

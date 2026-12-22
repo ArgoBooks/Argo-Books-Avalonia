@@ -32,6 +32,7 @@ internal static class BlocDistanceSales
         }
 
         IReadOnlyDictionary<string, Invoice> invoices = ProfitCalculator.BuildInvoiceLookup(data.Invoices);
+        Dictionary<Payment, decimal> fees = RefundAggregator.FeesReturned(data.Payments);
         foreach (Payment refund in data.Payments.Where(p => p.IsRefund && !p.IsBadDebt && p.Date.Date >= start && p.Date.Date <= end))
         {
             Revenue? sale = data.Revenues.FirstOrDefault(r => r.Id == refund.RevenueId)
@@ -39,11 +40,12 @@ internal static class BlocDistanceSales
             string? customerId = string.IsNullOrEmpty(refund.CustomerId) ? sale?.CustomerId : refund.CustomerId;
             if (DistanceShare(data, rules, sale, customerId, member, home) is { } share)
             {
-                decimal preTaxUsd = RefundAggregator.PreTaxPortionUSD(refund, invoices);
-                bool same = string.Equals(refund.OriginalCurrency, currency, StringComparison.OrdinalIgnoreCase) && refund.EffectiveAmountUSD != 0;
+                decimal sales = RefundAggregator.SalesBeforeTax(refund, invoices, fees.GetValueOrDefault(refund));
+                bool same = string.Equals(refund.OriginalCurrency, currency, StringComparison.OrdinalIgnoreCase);
+                decimal salesUsd = refund.Amount == 0 ? 0m : sales * Math.Abs(refund.EffectiveAmountUSD) / Math.Abs(refund.Amount);
                 counted.Add(new DistanceSale(share.Country, -share.Share * (same
-                        ? preTaxUsd / Math.Abs(refund.EffectiveAmountUSD) * Math.Abs(refund.Amount)
-                        : DisplayCurrency.FromUSD(preTaxUsd, currency, refund.Date)),
+                        ? sales
+                        : DisplayCurrency.FromUSD(salesUsd, currency, refund.Date)),
                     !same && (refund.IsPendingConversion || !HasRate(currency, refund.Date))));
             }
         }
@@ -95,22 +97,24 @@ internal static class BlocDistanceSales
         }
 
         SupplyPlace? place = PlaceOf(customer?.Address, home, rules) ?? sale?.SupplyPlace;
-        if (place == null || string.Equals(place.Country, home.Country, StringComparison.OrdinalIgnoreCase)
-                          || rules.For(place.Country) is not { } file || file.MemberOf != member)
+        if (place == null || string.Equals(place.Country, home.Country, StringComparison.OrdinalIgnoreCase) || rules.MemberOf(place.Country) != member)
         {
             return null;
         }
+
+        string country = rules.For(place.Country)?.Country ?? place.Country.ToUpperInvariant();
+        ForeignSellerRule? foreign = rules.ForeignSellersIn(place.Country);
 
         // A sale with no lines can't say what it sold, so it counts as goods.
         List<LineItem> lines = sale?.LineItems ?? [];
         decimal all = lines.Sum(l => l.Subtotal);
         if (all == 0)
         {
-            return (file.Country, Taxes(file.ForeignSellers, false, null) ? 1 : 0);
+            return (country, Taxes(foreign, false, null) ? 1 : 0);
         }
 
-        decimal counted = lines.Where(l => TaxedForSellerAbroad(data, l, file.ForeignSellers)).Sum(l => l.Subtotal);
-        return (file.Country, counted / all);
+        decimal counted = lines.Where(l => TaxedForSellerAbroad(data, l, foreign)).Sum(l => l.Subtotal);
+        return (country, counted / all);
     }
 
     private static bool TaxedForSellerAbroad(CompanyData data, LineItem line, ForeignSellerRule? foreign)

@@ -3,7 +3,7 @@
   "country": "RO",
   "name": "Romania",
   "memberOf": "EU",
-  "revision": 1,
+  "revision": 2,
   "currency": "RON",
   "checkedOn": "2026-12-21",
   "reviewBy": "2027-12-21",
@@ -55,6 +55,7 @@
   "placeOfSupply": {
     "goods": "customer",
     "services": "business",
+    "exceptions": [ { "productKind": "digitalServices", "place": "customer" } ],
     "exportCode": "zero",
     "businessServicesAbroadCode": "reverse-charge-sale",
     "importedServicesCode": "reverse-charge-purchase"

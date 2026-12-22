@@ -388,6 +388,19 @@ public class SalesTaxPageTests : ModalViewModelTestBase, IDisposable
     }
 
     [Fact]
+    public void AnOlderMexicoRegistration_ShowsCashBasisOnThePage()
+    {
+        TaxRegistration sat = Registration("MX", "mx-sat");
+        Use(SalesTaxSchemesTests.Company("Mexico", null, "MXN", sat));
+
+        var page = new SalesTaxPageViewModel(SalesTaxTestRules.Service("MX"), () => new DateTime(2027, 6, 15));
+
+        Assert.False(sat.CashBasis);
+        Assert.Contains("Cash basis", page.Groups[0].Details);
+        page.Cleanup();
+    }
+
+    [Fact]
     public void TheBcCompany_ShowsAGroupPerRegistration()
     {
         var (cra, bc) = BcCompany();

@@ -105,6 +105,11 @@ public class SalesTaxRulesValidatorTests
         { "territory with no regions", r => r.PlaceOfSupply.Territories = [[]], "territory with no regions" },
         { "territory name blank", r => r.PlaceOfSupply.Territories = [["Isle", " "]], "empty region name" },
         { "method sales code missing", r => r.FilingMethods.Single(m => m.Id == "flat").DefaultSalesCode = "small-gone", "small-gone" },
+        { "supply unknown", r => r.Code("standard")!.Supply = "both", "both" },
+        { "two services defaults", r => { r.Code("standard")!.Supply = TaxCodeRule.Services; r.Code("zero")!.IsDefault = true; r.Code("zero")!.Supply = TaxCodeRule.Services; }, "more than one default sales code" },
+        { "goods in bloc code missing", r => r.PlaceOfSupply.BusinessGoodsInBlocCode = "eu-gone", "eu-gone" },
+        { "goods in bloc code without a bloc", r => { r.MemberOf = null; r.PlaceOfSupply.BusinessGoodsInBlocCode = "zero"; }, "goods to businesses in the bloc" },
+        { "cash basis only where cash basis is not allowed", r => r.FilingMethods.Single(m => m.Id == "flat").CashBasisOnly = true, "cash basis only" },
     };
 
     [Fact]
@@ -208,5 +213,33 @@ public class SalesTaxRulesValidatorTests
         bloc.Bloc!.OssFrequencies.Add(SalesTaxFrequency.Monthly);
 
         Assert.Contains(SalesTaxRulesValidator.Validate(bloc, MadeUp), p => p.Contains("Monthly", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AGoodsDefaultAndAServicesDefaultInOneRegion_AreAllowedTogether()
+    {
+        SalesTaxRules rules = SalesTaxTestRules.Fixture("ZZ");
+        rules.Code("zero")!.IsDefault = true;
+        rules.Code("zero")!.Supply = TaxCodeRule.Services;
+
+        Assert.Empty(SalesTaxRulesValidator.Validate(rules, MadeUp));
+    }
+
+    [Fact]
+    public void ABlocMemberThatIsNotACountryCode_IsNamed()
+    {
+        SalesTaxRules bloc = SalesTaxTestRules.Fixture("ZB");
+        bloc.Bloc!.Members = ["ZZ", "be"];
+
+        Assert.Contains(SalesTaxRulesValidator.Validate(bloc, MadeUp), p => p.Contains("'be'", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ABlocsForeignSellerRule_IsChecked()
+    {
+        SalesTaxRules bloc = SalesTaxTestRules.Fixture("ZB");
+        bloc.ForeignSellers = Foreign(goods: "sometimes");
+
+        Assert.Contains(SalesTaxRulesValidator.Validate(bloc, MadeUp), p => p.Contains("sometimes", StringComparison.Ordinal));
     }
 }

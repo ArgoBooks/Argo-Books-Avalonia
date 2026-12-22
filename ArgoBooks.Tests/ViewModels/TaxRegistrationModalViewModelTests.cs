@@ -227,4 +227,53 @@ public class TaxRegistrationModalViewModelTests
         modal.SaveCommand.Execute(null);
         Assert.Equal("ca-bc", saved?.AgencyId);
     }
+
+    [Fact]
+    public void Mexico_IsOnCashBasis_AndTheBoxIsLocked()
+    {
+        var modal = Opened("Mexico", null, "MX");
+        TaxRegistration? saved = null;
+        modal.Saved += (_, r) => saved = r;
+
+        Choose(modal, "MX", "mx-sat", "regular");
+        modal.CashBasis = false;
+        modal.SaveCommand.Execute(null);
+
+        Assert.True(modal.ShowCashBasis);
+        Assert.True(modal.CashBasisLocked);
+        Assert.False(string.IsNullOrEmpty(modal.CashBasisLockedNote));
+        Assert.True(saved!.CashBasis);
+    }
+
+    [Fact]
+    public void AnOlderMexicoRegistration_OpensOnCashBasis()
+    {
+        var modal = new TaxRegistrationModalViewModel(SalesTaxTestRules.Service("MX"));
+
+        modal.OpenEdit(new TaxRegistration { Id = "REG-MX", Country = "MX", AgencyId = "mx-sat", FilingMethodId = "regular", IsHome = true }, "Mexico", null);
+
+        Assert.True(modal.CashBasis);
+        Assert.True(modal.CashBasisLocked);
+    }
+
+    [Fact]
+    public void ZedlandsRegularMethod_LeavesCashBasisToTheOwner()
+    {
+        var modal = Opened("ZZ", null);
+
+        Choose(modal, "ZZ", "zz-tax", "regular");
+
+        Assert.False(modal.CashBasisLocked);
+        Assert.False(modal.CashBasis);
+    }
+
+    [Fact]
+    public void AnOlderMexicoRegistration_IsListedOnCashBasis()
+    {
+        var rules = SalesTaxTestRules.Service("MX");
+        var reg = new TaxRegistration { Id = "REG-MX", Country = "MX", AgencyId = "mx-sat", FilingMethodId = "regular", IsHome = true };
+
+        Assert.Contains("Cash basis", TaxRegistrationText.Details(reg, rules));
+        Assert.True(ArgoBooks.Core.Services.SalesTax.SalesTaxReturns.UsesCashBasis(reg, rules));
+    }
 }

@@ -819,4 +819,153 @@ public class TaxCodeChooserTests
         Assert.Equal(Chooser(data).ForSale(sale).CodeId, chooser.ForSale(sale).CodeId);
         Assert.Equal(Austin, chooser.ForSale(sale).CodeId);
     }
+
+    private static TaxChoice SaleWith(SalesTaxRulesService rules, CompanyData data, string? customer, bool isService, string? productId = null) =>
+        new TaxCodeChooser(data, new TaxCodeCatalog(data, rules), rules).ForSale(new SaleContext(Date, customer, productId, isService));
+
+    private static CompanyData BritishColumbia() =>
+        Company("Canada", "British Columbia", Registration("CA", "ca-cra"), Registration("CA", "ca-bc"));
+
+    [Fact]
+    public void Sale_BcCompany_ServiceToABcCustomer_TakesGstOnly_AndGoodsTakeGstAndPst()
+    {
+        CompanyData data = BritishColumbia();
+        string customer = AddCustomer(data, "Canada", "British Columbia");
+        TaxCodeChooser chooser = Chooser(data);
+
+        TaxChoice service = chooser.ForSale(new SaleContext(Date, customer, null, true));
+        TaxChoice goods = chooser.ForSale(new SaleContext(Date, customer, null, false));
+
+        Assert.Equal("CA:gst-bc-services", service.CodeId);
+        Assert.Equal("ca-cra", service.OwedToAgencyId);
+        Assert.Equal("CA:gst-pst-bc", goods.CodeId);
+    }
+
+    [Fact]
+    public void Sale_BcCompany_SoftwareSoldAsAService_KeepsPst()
+    {
+        CompanyData data = BritishColumbia();
+        string customer = AddCustomer(data, "Canada", "British Columbia");
+        data.Products.Add(new Product { Id = "prd-app", Name = "App licence", ItemType = "Service", TaxKind = "digitalServices" });
+
+        Assert.Equal("CA:gst-pst-bc-digital", Chooser(data).ForSale(new SaleContext(Date, customer, "prd-app", true)).CodeId);
+    }
+
+    [Fact]
+    public void Purchase_BcCompany_ServiceFromABcSupplier_ClaimsNoPst()
+    {
+        CompanyData data = BritishColumbia();
+        string supplier = AddSupplier(data, "Canada", "British Columbia");
+        TaxCodeChooser chooser = Chooser(data);
+
+        Assert.Equal("CA:gst-bc-services", chooser.ForPurchase(new PurchaseContext(Date, supplier, null, null, true)).CodeId);
+        Assert.Equal("CA:gst-pst-bc", chooser.ForPurchase(new PurchaseContext(Date, supplier, null, null, false)).CodeId);
+    }
+
+    private static readonly SalesTaxRulesService Europe = SalesTaxTestRules.Service("EU", "FR", "DE", "DK", "SE", "GB");
+
+    [Fact]
+    public void Sale_FrenchGoodsToABelgianConsumer_TakeFrenchVatUnderTheThreshold_AndCountTowardIt()
+    {
+        CompanyData data = Company("France", null, Registration("FR", "fr-dgfip"));
+        string consumer = AddCustomer(data, "Belgium", "");
+
+        TaxChoice under = SaleWith(Europe, data, consumer, false);
+        AddSale(data, consumer, new DateTime(2027, 2, 1), 10500m, 2205m);
+        TaxChoice over = SaleWith(Europe, data, consumer, false);
+
+        Assert.Equal("FR:standard", under.CodeId);
+        Assert.False(under.Unregistered);
+        Assert.Equal("FR", under.Place.Country);
+        Assert.Equal("FR:none", over.CodeId);
+        Assert.True(over.Unregistered);
+        Assert.Equal("BE", over.Place.Country);
+        UnregisteredPlace belgium = Assert.Single(UnregisteredSales.ByPlace(data, 2027, Europe, new DateTime(2027, 3, 31)), p => p.Country == "BE");
+        Assert.Equal(10500m, belgium.Total);
+        Assert.Equal(10000m, belgium.Threshold);
+    }
+
+    [Theory]
+    [InlineData("France", "FR12345678901")]
+    [InlineData("Belgium", "BE0123456789")]
+    public void Sale_GermanGoodsToABusinessInAnotherMember_AreATaxFreeIntraEuSupply(string country, string taxNumber)
+    {
+        CompanyData data = Company("Germany", null, Registration("DE", "de-fa"));
+        string business = AddCustomer(data, country, "", taxNumber);
+
+        TaxChoice choice = SaleWith(Europe, data, business, false);
+
+        Assert.Equal("DE:eu-supply", choice.CodeId);
+        Assert.False(choice.Unregistered);
+        Assert.Equal("de-fa", choice.OwedToAgencyId);
+    }
+
+    private static string AddDigitalProduct(CompanyData data)
+    {
+        data.Products.Add(new Product { Id = "prd-ebook", Name = "E-book", ItemType = "Service", TaxKind = "digitalServices" });
+        return "prd-ebook";
+    }
+
+    [Fact]
+    public void Sale_DanishDigitalServiceToASwedishConsumer_UnderTheThreshold_TakesDanishVat()
+    {
+        CompanyData data = Company("Denmark", null, Registration("DK", "dk-skat"));
+        string consumer = AddCustomer(data, "Sweden", "");
+
+        TaxChoice choice = SaleWith(Europe, data, consumer, true, AddDigitalProduct(data));
+
+        Assert.Equal("DK:standard", choice.CodeId);
+        Assert.False(choice.Unregistered);
+        Assert.Equal("DK", choice.Place.Country);
+    }
+
+    [Fact]
+    public void Sale_DanishDigitalServiceToASwedishConsumer_OverTheThreshold_WithOss_TakesSwedishVat()
+    {
+        TaxRegistration oss = Registration("DK", "dk-oss", isOss: true);
+        CompanyData data = Company("Denmark", null, Registration("DK", "dk-skat"), oss);
+        string consumer = AddCustomer(data, "Sweden", "");
+        AddSale(data, consumer, new DateTime(2027, 2, 1), 10500m, 0m);
+
+        TaxChoice choice = SaleWith(Europe, data, consumer, true, AddDigitalProduct(data));
+
+        Assert.Equal("SE:standard", choice.CodeId);
+        Assert.False(choice.Unregistered);
+        Assert.Equal("SE", choice.Place.Country);
+        Assert.Equal(oss.AgencyId, choice.OwedToAgencyId);
+    }
+
+    [Fact]
+    public void Sale_DanishDigitalServiceToASwedishBusiness_IsReverseCharged()
+    {
+        CompanyData data = Company("Denmark", null, Registration("DK", "dk-skat"));
+        string business = AddCustomer(data, "Sweden", "", "SE556677889901");
+
+        Assert.Equal("DK:reverse-charge-sale", SaleWith(Europe, data, business, true, AddDigitalProduct(data)).CodeId);
+    }
+
+    [Fact]
+    public void Sale_BritishDigitalServiceToAFrenchConsumer_IsOutsideUkVat_AndOwedInFrance()
+    {
+        CompanyData data = Company("United Kingdom", null, Registration("GB", "gb-hmrc"));
+        string consumer = AddCustomer(data, "France", "");
+
+        TaxChoice choice = SaleWith(Europe, data, consumer, true, AddDigitalProduct(data));
+
+        Assert.Equal("GB:none", choice.CodeId);
+        Assert.True(choice.Unregistered);
+        Assert.Equal("FR", choice.Place.Country);
+    }
+
+    [Fact]
+    public void Sale_GermanDigitalServiceToAUsConsumer_IsOutsideGermanVat()
+    {
+        CompanyData data = Company("Germany", null, Registration("DE", "de-fa"));
+        string consumer = AddCustomer(data, "United States", "Texas");
+
+        TaxChoice choice = SaleWith(Europe, data, consumer, true, AddDigitalProduct(data));
+
+        Assert.Equal("DE:none", choice.CodeId);
+        Assert.Equal("US", choice.Place.Country);
+    }
 }

@@ -181,6 +181,13 @@ public partial class TaxCodePickerViewModel : ViewModelBase
 
     public bool SelectedIsDefault => SelectedOwnCode?.IsDefault == true;
 
+    /// <summary>True when the owner's code is one the chooser starts sales with, so marking it the default does something.</summary>
+    private bool DefaultCounts => SelectedOwnCode is { } code && TaxCodeChooser.OwnersDefaultCounts(code, _rules());
+
+    public bool ShowMakeDefault => DefaultCounts && !SelectedIsDefault;
+
+    public bool ShowIsDefault => DefaultCounts && SelectedIsDefault;
+
     /// <summary>Only a code nothing saved names can go, so no record loses the code its tax was worked out with.</summary>
     public bool CanRemoveSelected => SelectedOwnCode is { } code && Data is { } data && !IntegrationTaxCodes.InUse(data, code.Id);
 
@@ -188,6 +195,8 @@ public partial class TaxCodePickerViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(CanManageSelected));
         OnPropertyChanged(nameof(SelectedIsDefault));
+        OnPropertyChanged(nameof(ShowMakeDefault));
+        OnPropertyChanged(nameof(ShowIsDefault));
         OnPropertyChanged(nameof(CanRemoveSelected));
     }
 

@@ -94,6 +94,11 @@ public class BlocRules
 
     [JsonPropertyName("thresholdCurrency")]
     public string ThresholdCurrency { get; set; } = string.Empty;
+
+    /// <summary>Every member country's code, so a member without a rules file of its own is still known to be in the bloc.</summary>
+    [JsonPropertyName("members")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? Members { get; set; }
 }
 
 /// <summary>An official document a rules file's figures were taken from.</summary>

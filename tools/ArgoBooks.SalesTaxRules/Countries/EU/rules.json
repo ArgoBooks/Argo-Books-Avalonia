@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "country": "EU",
   "name": "European Union",
-  "revision": 1,
+  "revision": 2,
   "currency": "EUR",
   "checkedOn": "2026-12-21",
   "reviewBy": "2027-12-21",
@@ -13,7 +13,13 @@
       { "frequency": "Quarterly", "rule": "endOfMonth", "months": 1 }
     ],
     "distanceSalesThreshold": 10000,
-    "thresholdCurrency": "EUR"
+    "thresholdCurrency": "EUR",
+    "members": [ "AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GR", "HR", "HU", "IE", "IT", "LT", "LU", "LV", "MT", "NL", "PL", "PT", "RO", "SE", "SI", "SK" ]
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
   },
   "sources": [
     {

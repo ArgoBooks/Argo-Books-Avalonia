@@ -3,7 +3,7 @@
   "country": "CZ",
   "name": "Czechia",
   "memberOf": "EU",
-  "revision": 1,
+  "revision": 2,
   "currency": "CZK",
   "checkedOn": "2026-12-21",
   "reviewBy": "2027-01-01",
@@ -60,7 +60,8 @@
     "exceptions": [
       { "productKind": "accommodation", "place": "business" },
       { "productKind": "land", "place": "business" },
-      { "productKind": "residentialRent", "place": "business" }
+      { "productKind": "residentialRent", "place": "business" },
+      { "productKind": "digitalServices", "place": "customer" }
     ]
   },
   "foreignSellers": {

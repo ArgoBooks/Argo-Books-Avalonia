@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "country": "GB",
   "name": "United Kingdom",
-  "revision": 1,
+  "revision": 2,
   "currency": "GBP",
   "checkedOn": "2026-12-21",
   "reviewBy": "2027-04-01",
@@ -374,6 +374,7 @@
   "placeOfSupply": {
     "goods": "customer",
     "services": "business",
+    "exceptions": [ { "productKind": "digitalServices", "place": "customer" } ],
     "exportCode": "export",
     "businessServicesAbroadCode": "outside-scope-services",
     "importedServicesCode": "reverse-charge-purchase"

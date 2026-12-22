@@ -74,6 +74,7 @@
   "placeOfSupply": {
     "goods": "customer",
     "services": "business",
+    "exceptions": [ { "productKind": "digitalServices", "place": "customer" } ],
     "exportCode": "export",
     "businessServicesAbroadCode": "reverse-charge-sale",
     "importedServicesCode": "reverse-charge-purchase"

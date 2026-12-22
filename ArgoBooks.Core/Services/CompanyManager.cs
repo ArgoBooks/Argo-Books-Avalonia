@@ -1327,8 +1327,8 @@ public class CompanyManager : IDisposable
         data.Settings.RecurringSourcesLinkedVersion = RecurringSourcesLinkVersion;
     }
 
-    /// <summary>Version of <see cref="SalesTax.TaxCodeHeal"/>. Changing it runs the update again.</summary>
-    public const string TaxCodesHealVersion = "1";
+    /// <summary>Version of <see cref="SalesTax.TaxCodeHeal"/>. Changing it runs the update again; 2 redoes the recurring templates version 1 left without tax.</summary>
+    public const string TaxCodesHealVersion = "2";
 
     /// <summary>Makes a customer stored as Archived Active, because a customer is only Active or Inactive and nothing in the app can change an Archived one.</summary>
     public static void ReactivateArchivedCustomers(CompanyData data)

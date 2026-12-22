@@ -85,6 +85,11 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
 
     public bool ShowCashBasis => Method()?.CashBasisAllowed == true;
 
+    /// <summary>True for a method the law allows only on cash basis, such as Mexico's, so the box stays ticked.</summary>
+    public bool CashBasisLocked => Method()?.CashBasisOnly == true;
+
+    public string CashBasisLockedNote => "Tax here is always counted when it is paid.".Translate();
+
     /// <summary>False for a registration with filed returns, whose filings lock records by its agency.</summary>
     [ObservableProperty]
     private bool _canChangeCountryAndAgency = true;
@@ -140,7 +145,7 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
             LoadMethodChoices();
             SelectedSchemeOption = SchemeOptions.FirstOrDefault(o => o.Id == registration.SchemeOption);
             SchemeStart = registration.SchemeStart;
-            CashBasis = registration.CashBasis;
+            CashBasis = registration.CashBasis || CashBasisLocked;
             Number = registration.Number ?? string.Empty;
         }
         finally
@@ -233,6 +238,7 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
         LoadMethodChoices();
         SelectedSchemeOption = SchemeOptions.Count == 1 ? SchemeOptions[0] : null;
         if (!ShowCashBasis) CashBasis = false;
+        if (CashBasisLocked) CashBasis = true;
         if (!ShowSchemeStart) SchemeStart = null;
         NotifyChoices();
     }
@@ -307,6 +313,7 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
         OnPropertyChanged(nameof(HasSchemeOptions));
         OnPropertyChanged(nameof(ShowSchemeStart));
         OnPropertyChanged(nameof(ShowCashBasis));
+        OnPropertyChanged(nameof(CashBasisLocked));
         OnPropertyChanged(nameof(CanSave));
     }
 
@@ -342,7 +349,7 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
             Frequency = Enum.Parse<SalesTaxFrequency>(SelectedFrequency!.Id),
             YearStartMonth = int.Parse(SelectedYearStart!.Id),
             FilingMethodId = SelectedFilingMethod!.Id,
-            CashBasis = ShowCashBasis && CashBasis,
+            CashBasis = ShowCashBasis && (CashBasis || CashBasisLocked),
             SchemeOption = HasSchemeOptions ? SelectedSchemeOption?.Id : null,
             SchemeStart = ShowSchemeStart ? SchemeStart?.Date : null,
             Number = string.IsNullOrWhiteSpace(Number) ? null : Number.Trim(),
@@ -414,7 +421,7 @@ public static class TaxRegistrationText
             "Tax year starts in {0}".TranslateFormat(Month(registration.YearStartMonth)),
             method ?? "Regular method".Translate()
         };
-        if (registration.CashBasis)
+        if (SalesTaxReturns.UsesCashBasis(registration, rules))
             parts.Add("Cash basis".Translate());
         if (!string.IsNullOrWhiteSpace(registration.Number))
             parts.Add("No. {0}".TranslateFormat(registration.Number));

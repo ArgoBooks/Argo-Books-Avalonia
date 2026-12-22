@@ -3,7 +3,7 @@
   "country": "HR",
   "name": "Croatia",
   "memberOf": "EU",
-  "revision": 1,
+  "revision": 2,
   "currency": "EUR",
   "checkedOn": "2026-12-21",
   "reviewBy": "2027-03-31",
@@ -66,6 +66,8 @@
   "placeOfSupply": {
     "goods": "customer",
     "services": "business",
+    "exceptions": [ { "productKind": "digitalServices", "place": "customer" } ],
+    "businessGoodsInBlocCode": "eu-supply",
     "exportCode": "zero",
     "businessServicesAbroadCode": "reverse-charge-sale",
     "importedServicesCode": "reverse-charge-purchase"

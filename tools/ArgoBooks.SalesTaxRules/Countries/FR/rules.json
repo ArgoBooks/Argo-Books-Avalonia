@@ -179,6 +179,8 @@
   "placeOfSupply": {
     "goods": "customer",
     "services": "business",
+    "exceptions": [ { "productKind": "digitalServices", "place": "customer" } ],
+    "businessGoodsInBlocCode": "intra-eu-supply",
     "exportCode": "export",
     "territories": [["Guadeloupe", "Martinique"], ["La Réunion", "La Reunion", "Réunion", "Reunion"], ["Guyane"], ["Mayotte"]],
     "businessServicesAbroadCode": "reverse-charge-sale",

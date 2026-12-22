@@ -28,6 +28,11 @@ public class PlaceOfSupplyRule
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? BusinessServicesOutsideBlocCode { get; set; }
 
+    /// <summary>The code for goods sold to a business with a tax number in another member of the bloc, such as a tax-free intra-EU supply; unset, those sales take exportCode.</summary>
+    [JsonPropertyName("businessGoodsInBlocCode")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? BusinessGoodsInBlocCode { get; set; }
+
     /// <summary>Groups of region names, every accepted spelling, that are each their own tax territory; regions in no group form the main territory, and goods between territories are exports.</summary>
     [JsonPropertyName("territories")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

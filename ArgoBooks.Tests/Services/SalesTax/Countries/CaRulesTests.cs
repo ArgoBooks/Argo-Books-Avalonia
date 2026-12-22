@@ -261,9 +261,21 @@ public class CaRulesTests
     [InlineData("BC", "gst-pst-bc")]
     public void EachProvince_HasOneDefaultSalesCode(string region, string codeId)
     {
-        TaxCodeRule code = Assert.Single(Rules.Codes, c => c.IsDefault && c.ForSales && c.Region == region);
+        TaxCodeRule code = Assert.Single(Rules.Codes, c => c.IsDefault && c.ForSales && c.Region == region && c.Supply == null);
 
         Assert.Equal(codeId, code.Id);
+    }
+
+    // BC Small business guide to PST, "PST rates": PST is on goods, software, legal and telecommunication services and services to goods, and design and consulting are exempt, so other services take GST alone.
+    [Fact]
+    public void BcServices_TakeGstAlone_AndSoftwareAndTelecomKeepPst()
+    {
+        TaxCodeRule services = Assert.Single(Rules.Codes, c => c.IsDefault && c.Region == "BC" && c.Supply == TaxCodeRule.Services);
+        TaxCodeRule digital = Assert.Single(Rules.Codes, c => c.Region == "BC" && c.ProductKind == "digitalServices");
+
+        Assert.Equal("gst-bc-services", services.Id);
+        Assert.Equal(["ca-gst"], services.Parts.Select(p => p.PartId));
+        Assert.Equal(["ca-gst", "ca-pst-bc"], digital.Parts.Select(p => p.PartId));
     }
 
     // RC4058 (Forms and publications) and IN-203-V p. 12: Revenu Québec administers the GST/HST for businesses located in Quebec.

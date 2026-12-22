@@ -113,11 +113,14 @@ public static class RefundAggregator
 
     /// <summary>
     /// The pre-tax USD part of one refund: its revenue part scaled by its invoice's
-    /// <see cref="PreTaxShare"/>, or the whole revenue part when the invoice link is missing.
+    /// <see cref="PreTaxShare"/>, or the whole revenue part when the invoice link is missing;
+    /// <paramref name="feeReturned"/> is the processing fee it gave back, which carried no tax and so comes off profit whole.
     /// </summary>
-    public static decimal PreTaxPortionUSD(Payment refund, IReadOnlyDictionary<string, Invoice> invoicesById)
+    public static decimal PreTaxPortionUSD(Payment refund, IReadOnlyDictionary<string, Invoice> invoicesById, decimal feeReturned = 0m)
     {
         var refundUSD = RevenuePortionUSD(refund);
+        if (feeReturned != 0m && refund.Amount != 0)
+            return refundUSD - TaxPortionUSD(refund, invoicesById, feeReturned);
 
         // A refund that recorded its own tax, as one for a returned sale does, uses it rather than its invoice's share.
         if (refund.RefundTaxAmount is { } tax && refund.Amount != 0)
@@ -151,6 +154,10 @@ public static class RefundAggregator
             ? Math.Max(0m, Math.Abs(refund.Amount) * refund.RevenueShare - feeReturned) * (1m - PreTaxShare(invoice))
             : 0m;
     }
+
+    /// <summary>The sales before tax one refund gave back, positive and in its own currency: its revenue part less the processing fee it returned, which was never a sale, and less its tax.</summary>
+    public static decimal SalesBeforeTax(Payment refund, IReadOnlyDictionary<string, Invoice> invoicesById, decimal feeReturned = 0m) =>
+        Math.Max(0m, Math.Abs(refund.Amount) * refund.RevenueShare - feeReturned - TaxPortion(refund, invoicesById, feeReturned));
 
     /// <summary>The processing fee each money refund gave back, from the payment it refunds, taken in date order since a fee is returned after the rest of its payment.</summary>
     public static Dictionary<Payment, decimal> FeesReturned(IEnumerable<Payment> payments)
@@ -204,12 +211,8 @@ public static class RefundAggregator
     public static decimal GetRefundedPreTaxInDateRangeUSD(
         IEnumerable<Payment> allPayments,
         IReadOnlyDictionary<string, Invoice> invoicesById,
-        DateTime start, DateTime end)
-    {
-        return allPayments
-            .Where(x => x.IsRefund && !x.IsBadDebt && x.Date >= start && x.Date <= end)
-            .Sum(p => PreTaxPortionUSD(p, invoicesById));
-    }
+        DateTime start, DateTime end) =>
+        GetRefundedPreTaxInDateRangeDisplay(allPayments, invoicesById, start, end, (usd, _) => usd);
 
     /// <summary>
     /// Display-currency variant of <see cref="GetRefundedPreTaxInDateRangeUSD"/>: converts each
@@ -221,9 +224,11 @@ public static class RefundAggregator
         IReadOnlyDictionary<string, Invoice> invoicesById,
         DateTime start, DateTime end, Func<decimal, DateTime, decimal> toDisplay)
     {
-        return allPayments
+        var all = allPayments.ToList();
+        var fees = FeesReturned(all);
+        return all
             .Where(x => x.IsRefund && !x.IsBadDebt && x.Date >= start && x.Date <= end)
-            .Sum(p => toDisplay(PreTaxPortionUSD(p, invoicesById), p.Date));
+            .Sum(p => toDisplay(PreTaxPortionUSD(p, invoicesById, fees.GetValueOrDefault(p)), p.Date));
     }
 
     /// <summary>
@@ -234,10 +239,12 @@ public static class RefundAggregator
         IReadOnlyDictionary<string, Invoice> invoicesById,
         DateTime start, DateTime end)
     {
-        return allPayments
+        var all = allPayments.ToList();
+        var fees = FeesReturned(all);
+        return all
             .Where(p => p.IsRefund && !p.IsBadDebt && p.Date >= start && p.Date <= end)
             .GroupBy(p => p.Date.Date)
-            .ToDictionary(g => g.Key, g => g.Sum(p => PreTaxPortionUSD(p, invoicesById)));
+            .ToDictionary(g => g.Key, g => g.Sum(p => PreTaxPortionUSD(p, invoicesById, fees.GetValueOrDefault(p))));
     }
 
     /// <summary>

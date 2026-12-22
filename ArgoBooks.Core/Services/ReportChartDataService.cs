@@ -1432,7 +1432,11 @@ public class ReportChartDataService(CompanyData? companyData, ReportFilters filt
 
     private Dictionary<string, Invoice> InvoicesById => _invoicesById ??= ProfitCalculator.BuildInvoiceLookup(companyData!.Invoices);
 
-    private decimal RefundTaxUSD(Payment refund) => RefundAggregator.TaxPortionUSD(refund, InvoicesById);
+    private Dictionary<Payment, decimal>? _feesReturned;
+
+    // A refund that gave back its payment's processing fee handed back tax only on the rest, as the tax pages count it.
+    private decimal RefundTaxUSD(Payment refund) =>
+        RefundAggregator.TaxPortionUSD(refund, InvoicesById, (_feesReturned ??= RefundAggregator.FeesReturned(companyData!.Payments)).GetValueOrDefault(refund));
 
     private PurchaseTaxRule? _purchaseTaxRule;
 

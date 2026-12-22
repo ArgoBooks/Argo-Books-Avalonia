@@ -57,6 +57,25 @@ public class SalesTaxRulesService
     public SalesTaxRules? Bloc(string id) =>
         LoadAll().TryGetValue(id, out SalesTaxRules? rules) && rules.Bloc != null ? rules : null;
 
+    /// <summary>The bloc a country belongs to, from its own file or, for a member Argo Books has no file for, from the bloc's list of members.</summary>
+    public string? MemberOf(string? country) =>
+        For(country) is { } file ? file.MemberOf : BlocListing(country)?.Country;
+
+    /// <summary>How a country taxes sellers based abroad: its own file's rule or, for a bloc member with no file, the bloc's.</summary>
+    public ForeignSellerRule? ForeignSellersIn(string? country) =>
+        For(country) is { } file ? file.ForeignSellers : BlocListing(country)?.ForeignSellers;
+
+    private SalesTaxRules? BlocListing(string? country)
+    {
+        if (string.IsNullOrWhiteSpace(country))
+        {
+            return null;
+        }
+
+        string code = Countries.Find(country)?.Code ?? country.Trim();
+        return LoadAll().Values.FirstOrDefault(r => r.Bloc?.Members?.Contains(code, StringComparer.OrdinalIgnoreCase) == true);
+    }
+
     public void Invalidate()
     {
         lock (_gate)

@@ -1344,6 +1344,20 @@ public class TaxSummaryTests : IDisposable
         Assert.Equal(7.25m, NetOf(summary));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TaxForAStateWithoutARegistration_IsALineInTheLiabilityReport_SoItsTotalMatchesTheBalanceSheet(bool californiaRegistrationRemoved)
+    {
+        var data = TexasCompanyWithACaliforniaSale(californiaRegistrationRemoved);
+
+        var balanceSheet = Report(data, AccountingReportType.BalanceSheet, Q1, UsRules);
+        var liability = Report(data, AccountingReportType.SalesTaxLiability, Q1, UsRules);
+
+        Assert.Equal(7.25m, ParseAmount(liability.Rows.Single(r => r.Label == NotRegistered).Values[^1]));
+        Assert.Equal(RowAmount(balanceSheet.Rows, "TOTAL LIABILITIES"), ParseAmount(liability.Rows.Single(r => r.Label == "TOTAL").Values[^1]));
+    }
+
     #endregion
 
     private sealed class FixedRateHandler(decimal rate) : HttpMessageHandler

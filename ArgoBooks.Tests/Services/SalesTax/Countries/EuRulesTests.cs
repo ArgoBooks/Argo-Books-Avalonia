@@ -258,4 +258,46 @@ public class EuRulesTests
 
         return dir?.FullName ?? throw new DirectoryNotFoundException("The tests are not running inside the Argo Books repository.");
     }
+
+    private static IEnumerable<SalesTaxRules> MemberFiles() =>
+        SalesTaxTestRules.ReadyCountries().Select(SalesTaxTestRules.Load).Where(r => r.MemberOf == "EU");
+
+    [Fact(DisplayName = "Your Europe, cross-border VAT: the 27 member countries, Belgium, Bulgaria and Cyprus among them")]
+    public void Members_ListEveryMemberCountry_WithOrWithoutAFileOfItsOwn()
+    {
+        List<string> members = Rules.Bloc!.Members!;
+
+        Assert.Equal(27, members.Count);
+        Assert.Contains("BE", members);
+        Assert.Contains("BG", members);
+        Assert.Contains("CY", members);
+        Assert.All(MemberFiles(), file => Assert.Contains(file.Country, members));
+    }
+
+    [Fact(DisplayName = "VAT Directive art. 226(11): an intra-EU supply of goods cites its exemption on the invoice")]
+    public void BusinessGoodsInTheBloc_TakeAZeroRatedSalesCodeThatCitesTheExemption()
+    {
+        List<SalesTaxRules> withCode = MemberFiles().Where(f => f.PlaceOfSupply.BusinessGoodsInBlocCode != null).ToList();
+
+        Assert.Equal(["DE", "FR", "HR", "HU", "IE", "LV"], withCode.Select(f => f.Country).Order());
+        Assert.All(withCode, file =>
+        {
+            TaxCodeRule code = file.Code(file.PlaceOfSupply.BusinessGoodsInBlocCode!)!;
+            Assert.Equal(TaxTreatment.ZeroRated, code.Treatment);
+            Assert.False(code.ForPurchases);
+            Assert.False(string.IsNullOrWhiteSpace(code.InvoiceNote), $"{file.Country}:{code.Id} has no invoice note");
+        });
+    }
+
+    [Fact(DisplayName = "VAT Directive art. 58: telecom, broadcasting and electronic services to consumers are supplied where the consumer is")]
+    public void DigitalServices_AreSuppliedWhereTheConsumerIs_WhereTheSavedSourcesSayIt()
+    {
+        string[] sourced = ["AT", "CZ", "DE", "DK", "ES", "FI", "FR", "GR", "HR", "HU", "IE", "IT", "LT", "LU", "LV", "MT", "PL", "PT", "RO", "SE", "SI", "SK"];
+
+        foreach (string cc in sourced.Append("GB"))
+        {
+            Assert.Contains(SalesTaxTestRules.Load(cc).PlaceOfSupply.Exceptions,
+                e => e.ProductKind == "digitalServices" && e.Place == PlaceOfSupplyRule.Customer);
+        }
+    }
 }

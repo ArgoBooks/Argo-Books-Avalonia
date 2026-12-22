@@ -46,7 +46,7 @@ public static class UnregisteredSales
                 continue;
             }
 
-            decimal beforeTax = Math.Abs(refund.Amount) * refund.RevenueShare - RefundAggregator.TaxPortion(refund, invoices);
+            decimal beforeTax = RefundAggregator.SalesBeforeTax(refund, invoices, fees.GetValueOrDefault(refund));
             decimal usdPerUnit = refund.Amount == 0 ? 0m : refund.EffectiveAmountUSD / refund.Amount;
             foreach (Line line in lines.For(place))
             {
@@ -99,7 +99,7 @@ public static class UnregisteredSales
             string country = place.Country.ToUpperInvariant();
             SalesTaxRules? file = rules.For(country);
             string? member = _home?.MemberOf;
-            if (member != null && file?.MemberOf == member && !Same(_home!.Country, country) && rules.Bloc(member)?.Bloc != null)
+            if (member != null && rules.MemberOf(country) == member && !Same(_home!.Country, country) && rules.Bloc(member)?.Bloc != null)
             {
                 yield break;
             }
@@ -170,7 +170,8 @@ public static class UnregisteredSales
             string amount = bloc.DistanceSalesThreshold.ToString("N0", CultureInfo.InvariantCulture);
             string text = $"Once sales to consumers in other {blocName} countries together pass {bloc.ThresholdCurrency} {amount} in this or the last calendar year, "
                           + "each customer's country's tax is owed.";
-            bool registered = _registrations.Any(r => r.IsOss || Same(r.Country, country));
+            // The One Stop Shop can only report a member whose rates Argo Books holds, so a member without a file needs a registration of its own.
+            bool registered = _registrations.Any(r => (r.IsOss && rules.For(country) != null) || Same(r.Country, country));
             return new Line(country, null, CountryName(country, rules.For(country)), bloc.ThresholdCurrency, bloc.DistanceSalesThreshold, text,
                 registered, Window(ThresholdRule.CalendarYear), sum);
         }

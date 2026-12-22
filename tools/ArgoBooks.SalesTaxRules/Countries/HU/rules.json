@@ -49,7 +49,7 @@
     { "id": "exempt-land", "name": "Exempt (land and used buildings)", "treatment": "Exempt", "productKind": "land" },
     { "id": "small-business", "name": "Small-business exempt (alanyi adómentes)", "treatment": "Exempt", "forPurchases": false },
     { "id": "export", "name": "Zero-rated export outside the EU", "treatment": "ZeroRated", "forPurchases": false },
-    { "id": "eu-supply", "name": "Zero-rated supply of goods to an EU business", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "eu-supply", "name": "Zero-rated supply of goods to an EU business", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Adómentes Közösségen belüli termékértékesítés (Áfa tv. 89. §)" },
     { "id": "services-abroad", "name": "Services to a business abroad (reverse charge)", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Fordított adózás" },
     { "id": "reverse-charge-purchase", "name": "Reverse charge VAT {rate} (services from abroad)", "treatment": "ReverseCharge", "parts": [ { "partId": "hu-vat-27" } ], "forSales": false },
     { "id": "domestic-reverse-charge-sale", "name": "Domestic reverse charge (construction, scrap and similar)", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Fordított adózás" },
@@ -64,6 +64,8 @@
   "placeOfSupply": {
     "goods": "customer",
     "services": "business",
+    "exceptions": [ { "productKind": "digitalServices", "place": "customer" } ],
+    "businessGoodsInBlocCode": "eu-supply",
     "exportCode": "export",
     "businessServicesAbroadCode": "services-abroad",
     "importedServicesCode": "reverse-charge-purchase"

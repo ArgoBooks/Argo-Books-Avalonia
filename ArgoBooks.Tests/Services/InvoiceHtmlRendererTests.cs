@@ -330,6 +330,27 @@ public class InvoiceTaxWordingRenderTests
 
     [Theory]
     [MemberData(nameof(Templates))]
+    public void GoodsSoldToABusinessInAnotherEuCountry_PrintTheIntraEuExemption(InvoiceTemplateType type)
+    {
+        var rules = SalesTaxTestRules.Service("EU", "DE", "FR");
+        var data = Company("Germany", null, "de-fa");
+        data.Customers.Add(new ArgoBooks.Core.Models.Entities.Customer
+        {
+            Id = "CUS-FR", Name = "Atelier Lyon", Address = new Address { Country = "France" }, TaxNumber = "FR12345678901"
+        });
+        var chooser = new TaxCodeChooser(data, new TaxCodeCatalog(data, rules), rules);
+        var codeId = chooser.ForSale(new SaleContext(new DateTime(2026, 6, 1), "CUS-FR", null, false)).CodeId!;
+        var invoice = Coded(codeId, 100m, 0m);
+        invoice.CustomerId = "CUS-FR";
+
+        var html = Renderer(rules).RenderInvoice(invoice, Template(type), data);
+
+        Assert.Contains("innergemeinschaftliche Lieferung", html);
+        Assert.DoesNotContain("Ausfuhrlieferung", html);
+    }
+
+    [Theory]
+    [MemberData(nameof(Templates))]
     public void AZeroRatedSaleWithANote_RendersTheNote_AndNoTaxLine(InvoiceTemplateType type)
     {
         var zz = SalesTaxTestRules.Fixture("ZZ");

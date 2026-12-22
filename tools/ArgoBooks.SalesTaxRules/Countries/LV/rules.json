@@ -3,7 +3,7 @@
   "country": "LV",
   "name": "Latvia",
   "memberOf": "EU",
-  "revision": 1,
+  "revision": 2,
   "currency": "EUR",
   "checkedOn": "2026-12-21",
   "reviewBy": "2027-06-30",
@@ -41,7 +41,7 @@
     { "id": "food-12", "name": "VAT {rate} (bread, milk, poultry and eggs)", "treatment": "Reduced", "parts": [ { "partId": "lv-pvn-food" } ] },
     { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
     { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
-    { "id": "eu-supply", "name": "Zero-rated supply to an EU business", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "eu-supply", "name": "Zero-rated supply to an EU business", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "PVN 0 % (PVN likuma 43. panta ceturtā daļa)" },
     { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
     { "id": "exempt-financial", "name": "Exempt (financial services)", "treatment": "Exempt", "productKind": "financialServices" },
     { "id": "exempt-insurance", "name": "Exempt (insurance)", "treatment": "Exempt", "productKind": "insurance" },
@@ -58,6 +58,8 @@
   "placeOfSupply": {
     "goods": "customer",
     "services": "business",
+    "exceptions": [ { "productKind": "digitalServices", "place": "customer" } ],
+    "businessGoodsInBlocCode": "eu-supply",
     "exportCode": "export",
     "businessServicesAbroadCode": "reverse-charge-sale",
     "importedServicesCode": "reverse-charge-purchase"

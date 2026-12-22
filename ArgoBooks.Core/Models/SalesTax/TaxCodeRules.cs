@@ -65,6 +65,8 @@ public class TaxCodeRule
 {
     public const string HomeRegion = "homeRegion";
     public const string OtherRegion = "otherRegion";
+    public const string Goods = "goods";
+    public const string Services = "services";
 
     [JsonPropertyName("id")]
     public string Id { get; set; } = string.Empty;
@@ -108,6 +110,11 @@ public class TaxCodeRule
     /// <summary>True for the sales code a new sale in the code's region starts with.</summary>
     [JsonPropertyName("isDefault")]
     public bool IsDefault { get; set; }
+
+    /// <summary>One of goods or services when the code is the default only for that supply, such as GST alone on BC services; null for both.</summary>
+    [JsonPropertyName("supply")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Supply { get; set; }
 
     /// <summary>Wording the law requires on an invoice that uses this code.</summary>
     [JsonPropertyName("invoiceNote")]

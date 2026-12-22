@@ -394,9 +394,10 @@ public static class SalesTaxReturns
     private static decimal SaleToRefundUnits(Payment refund, string saleCurrency, decimal saleUsdPerUnit) =>
         SameCurrency(refund.OriginalCurrency, saleCurrency) ? 1m : UsdPerUnit(refund) == 0 ? 0m : saleUsdPerUnit / UsdPerUnit(refund);
 
-    /// <summary>True when the registration counts tax when it is paid, which its filing method has to allow.</summary>
-    internal static bool UsesCashBasis(TaxRegistration reg, SalesTaxRulesService rules) =>
-        reg.CashBasis && SalesTaxRegistrations.RulesOf(reg, rules)?.FilingMethods.FirstOrDefault(m => m.Id == reg.FilingMethodId) is { CashBasisAllowed: true };
+    /// <summary>True when the registration counts tax when it is paid, which its filing method has to allow; a method allowed only on cash basis counts that way whatever was saved, so registrations made before the rule follow it.</summary>
+    public static bool UsesCashBasis(TaxRegistration reg, SalesTaxRulesService rules) =>
+        SalesTaxRegistrations.RulesOf(reg, rules)?.FilingMethods.FirstOrDefault(m => m.Id == reg.FilingMethodId) is { CashBasisAllowed: true } method
+        && (reg.CashBasis || method.CashBasisOnly);
 
     /// <summary>One payment's or credit note's share of its invoice's tax parts; while Unconverted it, or an earlier record, can't be put in the invoice's currency yet, so it holds the invoice's parts only to say which returns wait for it.</summary>
     private sealed record PaidShare(Payment Payment, IReadOnlyList<RecordedTaxPart> Parts, bool InInvoiceCurrency, bool Unconverted, decimal Fraction = 0m,

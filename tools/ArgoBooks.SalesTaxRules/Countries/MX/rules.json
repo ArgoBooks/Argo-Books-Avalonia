@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "country": "MX",
   "name": "Mexico",
-  "revision": 1,
+  "revision": 2,
   "currency": "MXN",
   "checkedOn": "2026-12-21",
   "reviewBy": "2027-01-01",
@@ -83,7 +83,7 @@
     "servicesToBusinesses": "reverseCharge"
   },
   "filingMethods": [
-    { "id": "regular", "name": "Regular method (cash basis)", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true }
+    { "id": "regular", "name": "Regular method (cash basis)", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true, "cashBasisOnly": true }
   ],
   "thresholds": [],
   "sources": [

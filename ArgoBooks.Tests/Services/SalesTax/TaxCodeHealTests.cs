@@ -296,6 +296,90 @@ public class TaxCodeHealTests
         Assert.Equal(13m, Assert.Single(data.RecurringTransactions[0].ExpenseTemplate!.TaxParts).Amount);
     }
 
+    /// <summary>An Ontario monthly retainer of 1,000.00 for an Ontario customer, saved by the old editor with no tax, and the sales it generated with the given tax.</summary>
+    private static (CompanyData Data, RecurringTransaction Schedule) OntarioRetainer(params decimal[] generatedTax)
+    {
+        var data = Company("Canada", "ON");
+        data.Customers.Add(new Customer { Id = "CUS-1", Name = "Client", Address = new Address { Country = "Canada", State = "ON" } });
+        var start = new DateTime(2026, 1, 1);
+        var schedule = new RecurringTransaction
+        {
+            Id = "REC-1", StartDate = start, NextDate = start.AddMonths(generatedTax.Length), Type = CategoryType.Revenue, Frequency = Frequency.Monthly,
+            RevenueTemplate = new Revenue { CustomerId = "CUS-1", Amount = 1000m, Subtotal = 1000m, Total = 1000m, OriginalCurrency = "CAD" }
+        };
+        data.RecurringTransactions.Add(schedule);
+        for (int i = 0; i < generatedTax.Length; i++)
+        {
+            Revenue sale = AddSale(data, 1000m, generatedTax[i], start.AddMonths(i));
+            sale.CustomerId = "CUS-1";
+            sale.RecurringScheduleId = schedule.Id;
+            sale.OccurrenceDate = sale.Date;
+        }
+
+        return (data, schedule);
+    }
+
+    [Fact]
+    public void AnOlderScheduleWhoseSalesCarryHst_TakesHst_AndItsNextSaleHasHstParts()
+    {
+        var (data, schedule) = OntarioRetainer(130m, 130m);
+        string savedSales = JsonSerializer.Serialize(data.Revenues.Select(r => (r.Total, r.TaxAmount)));
+
+        TaxCodeHeal.HealIfNeeded(data, Rules());
+        Transaction next = Assert.Single(RecurringTransactionService.GenerateDue(data, new DateTime(2026, 3, 1), rules: Rules()));
+
+        Assert.Equal("CA:hst-on", schedule.RevenueTemplate!.TaxCodeId);
+        Assert.Equal(130m, schedule.RevenueTemplate.TaxAmount);
+        Assert.Equal("CA:hst-on", next.TaxCodeId);
+        Assert.Equal(130m, Assert.Single(next.TaxParts).Amount);
+        Assert.Equal(1130m, next.Total);
+        Assert.Equal(savedSales, JsonSerializer.Serialize(data.Revenues.Where(r => r != next).Select(r => (r.Total, r.TaxAmount))));
+    }
+
+    [Fact]
+    public void AnOlderScheduleWhoseSalesWereLeftWithoutTax_KeepsNoTax()
+    {
+        var (data, schedule) = OntarioRetainer(0m, 0m);
+
+        TaxCodeHeal.HealIfNeeded(data, Rules());
+
+        Assert.Equal("CA:none", schedule.RevenueTemplate!.TaxCodeId);
+        Assert.Equal(0m, schedule.RevenueTemplate.TaxAmount);
+    }
+
+    [Fact]
+    public void AnOlderScheduleThatGeneratedNothing_TakesTheChoosersCode()
+    {
+        var (data, schedule) = OntarioRetainer();
+
+        TaxCodeHeal.HealIfNeeded(data, Rules());
+
+        Assert.Equal("CA:hst-on", schedule.RevenueTemplate!.TaxCodeId);
+        Assert.Equal(130m, Assert.Single(schedule.RevenueTemplate.TaxParts).Amount);
+        Assert.Equal(1130m, schedule.RevenueTemplate.Total);
+    }
+
+    [Fact]
+    public void AFileHealedBeforeSchedulesWereRedone_RedoesOnlyTheSchedules()
+    {
+        var (data, schedule) = OntarioRetainer(130m);
+        TaxCodeHeal.HealIfNeeded(data, Rules());
+        schedule.RevenueTemplate!.TaxCodeId = "CA:none";
+        schedule.RevenueTemplate.TaxParts = [];
+        schedule.RevenueTemplate.TaxAmount = 0m;
+        schedule.RevenueTemplate.Total = 1000m;
+        data.Settings.TaxCodesHealedVersion = "1";
+        Revenue later = AddSale(data, 500m, 0m, new DateTime(2026, 2, 15));
+
+        TaxCodeHealResult result = TaxCodeHeal.HealIfNeeded(data, Rules());
+
+        Assert.True(result.Ran);
+        Assert.Equal("CA:hst-on", schedule.RevenueTemplate.TaxCodeId);
+        Assert.Equal(130m, schedule.RevenueTemplate.TaxAmount);
+        Assert.Null(later.TaxCodeId);
+        Assert.Equal(CompanyManager.TaxCodesHealVersion, data.Settings.TaxCodesHealedVersion);
+    }
+
     [Fact]
     public void Registrations_TakeTheCompanysFrequencyAndYearStart()
     {

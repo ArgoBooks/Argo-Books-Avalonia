@@ -3,7 +3,7 @@
   "country": "IE",
   "name": "Ireland",
   "memberOf": "EU",
-  "revision": 1,
+  "revision": 2,
   "currency": "EUR",
   "checkedOn": "2026-12-21",
   "reviewBy": "2027-12-21",
@@ -50,7 +50,7 @@
     { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
     { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
     { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
-    { "id": "intra-eu-supply", "name": "Zero-rated supply to an EU business", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "intra-eu-supply", "name": "Zero-rated supply to an EU business", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Zero-rated intra-Community supply of goods (Article 138 of Directive 2006/112/EC)" },
     { "id": "groceries", "name": "Zero-rated food and drink", "treatment": "ZeroRated", "productKind": "groceries" },
     { "id": "books", "name": "Zero-rated books", "treatment": "ZeroRated", "productKind": "books" },
     { "id": "newspapers", "name": "Zero-rated newspapers", "treatment": "ZeroRated", "productKind": "newspapers" },
@@ -66,6 +66,8 @@
   "placeOfSupply": {
     "goods": "customer",
     "services": "business",
+    "exceptions": [ { "productKind": "digitalServices", "place": "customer" } ],
+    "businessGoodsInBlocCode": "intra-eu-supply",
     "exportCode": "export",
     "businessServicesAbroadCode": "reverse-charge-sale",
     "importedServicesCode": "reverse-charge-purchase"
@@ -103,6 +105,8 @@
     { "title": "Revenue: Non-established traders supplying goods and services in Ireland", "edition": "Published 10 December 2025", "url": "https://www.revenue.ie/en/vat/foreign-suppliers-doing-business-in-ireland/non-established-traders-supplying-goods.aspx", "file": "IE/non-established-goods.txt" },
     { "title": "Revenue: Exports", "edition": "Published 04 November 2026", "url": "https://www.revenue.ie/en/vat/goods-and-services-to-and-from-abroad/vat-and-exports/index.aspx", "file": "IE/exports.txt" },
     { "title": "Revenue Tax and Duty Manual: VAT treatment of construction services", "edition": "Downloaded 2026-12-21", "url": "https://www.revenue.ie/en/tax-professionals/tdm/value-added-tax/part11-immovable-goods/construction-services/construction-servcies.pdf", "file": "IE/tdm-construction-services.pdf" },
-    { "title": "CCPC: Pricing and price reductions", "edition": "Read 2026-12-21", "url": "https://www.ccpc.ie/information-for-businesses/selling-goods-and-services/pricing-and-price-reductions", "file": "IE/ccpc-business-pricing.txt" }
+    { "title": "CCPC: Pricing and price reductions", "edition": "Read 2026-12-21", "url": "https://www.ccpc.ie/information-for-businesses/selling-goods-and-services/pricing-and-price-reductions", "file": "IE/ccpc-business-pricing.txt" },
+    { "title": "Revenue: Intra-Community supplies (ICS)", "edition": "Published 02 November 2026", "url": "https://www.revenue.ie/en/vat/goods-and-services-to-and-from-abroad/intracommunity-supplies/index.aspx", "file": "IE/intracommunity-supplies.txt" },
+    { "title": "Revenue: Union scheme", "edition": "Published 19 June 2026", "url": "https://www.revenue.ie/en/vat/vat-ecommerce/union-scheme/index.aspx", "file": "IE/union-scheme.txt" }
   ]
 }

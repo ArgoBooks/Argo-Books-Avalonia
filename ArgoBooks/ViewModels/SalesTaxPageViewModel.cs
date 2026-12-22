@@ -217,7 +217,13 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
     {
         var currency = SalesTaxRegistrations.CurrencyOf(data, reg, _rules);
         var method = SchemeName(reg);
-        var details = string.Join(" · ", method ?? "Regular method".Translate(), TaxRegistrationText.Frequency(reg.Frequency), currency);
+        var details = string.Join(" · ", new[]
+        {
+            method ?? "Regular method".Translate(),
+            SalesTaxReturns.UsesCashBasis(reg, _rules) ? "Cash basis".Translate() : null,
+            TaxRegistrationText.Frequency(reg.Frequency),
+            currency
+        }.OfType<string>());
         // The note above the list already covers the home country, so a group repeats it only for another country.
         var note = !_rules.IsChecked(reg.Country) && !string.Equals(reg.Country, homeCode, StringComparison.OrdinalIgnoreCase)
             ? UncheckedNote(TaxRegistrationText.CountryName(reg.Country, _rules))
