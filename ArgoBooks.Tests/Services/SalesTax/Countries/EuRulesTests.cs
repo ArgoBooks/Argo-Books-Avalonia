@@ -1,0 +1,261 @@
+using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.SalesTax;
+using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.SalesTax;
+using ArgoBooks.Tests.Services.Payroll.Us.Rates;
+using Xunit;
+
+namespace ArgoBooks.Tests.Services.SalesTax.Countries;
+
+public class EuRulesTests
+{
+    private static readonly DateTime SaleDate = new(2027, 3, 15);
+
+    private static SalesTaxRules Rules => SalesTaxTestRules.Load("EU");
+
+    // The member files are still stubs, so the made-up Zedland and Yland stand in as two EU members.
+    private static SalesTaxRules Member(string cc)
+    {
+        SalesTaxRules member = SalesTaxTestRules.Fixture(cc);
+        member.MemberOf = "EU";
+        return member;
+    }
+
+    private static SalesTaxRulesService Service()
+    {
+        string cache = Path.Combine(Path.GetTempPath(), "argo-sales-tax-" + Guid.NewGuid().ToString("N"));
+        return new SalesTaxRulesService(new UsCachePlatformService(cache), [Rules, Member("ZZ"), Member("ZY")], builtIn: false);
+    }
+
+    private static TaxRegistration Registration(string agencyId, bool isOss = false) =>
+        new() { Id = Guid.NewGuid().ToString("N"), Country = "ZZ", AgencyId = agencyId, IsHome = !isOss, IsOss = isOss, Frequency = SalesTaxFrequency.Quarterly };
+
+    private static CompanyData Zedland(params TaxRegistration[] more)
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = "Zedland";
+        data.Settings.Company.SalesTaxRegistrations.AddRange([Registration("zz-tax"), .. more]);
+        return data;
+    }
+
+    private static string AddCustomer(CompanyData data, string country, string? taxNumber = null)
+    {
+        var customer = new Customer { Id = "cus-" + (data.Customers.Count + 1), Address = new Address { Country = country }, TaxNumber = taxNumber };
+        data.Customers.Add(customer);
+        return customer.Id;
+    }
+
+    private static void AddSale(CompanyData data, string customerId, DateTime date, decimal beforeTax) =>
+        data.Revenues.Add(new Revenue
+        {
+            Id = "rev-" + (data.Revenues.Count + 1),
+            Date = date,
+            CustomerId = customerId,
+            OriginalCurrency = "EUR",
+            Total = beforeTax,
+            TaxAmount = 0m
+        });
+
+    private static TaxChoice Sale(CompanyData data, string customerId, bool isService = false)
+    {
+        SalesTaxRulesService rules = Service();
+        return new TaxCodeChooser(data, new TaxCodeCatalog(data, rules), rules).ForSale(new SaleContext(SaleDate, customerId, null, isService));
+    }
+
+    [Fact]
+    public void IsTheEuropeanUnionBlocFile()
+    {
+        Assert.Equal("EU", Rules.Country);
+        Assert.Equal("European Union", Rules.Name);
+        Assert.Equal("EUR", Rules.Currency);
+        Assert.NotNull(Rules.Bloc);
+        Assert.Null(Service().For("EU"));
+        Assert.NotNull(Service().Bloc("EU"));
+    }
+
+    // OSS guide p. 36: the tax period is the calendar quarter for the Union scheme (the monthly import scheme is a different scheme).
+    [Fact]
+    public void UnionScheme_FilesQuarterly()
+    {
+        Assert.Equal([SalesTaxFrequency.Quarterly], Rules.Bloc!.OssFrequencies);
+        Assert.Contains("One Stop Shop", Rules.Bloc.OssAgencyName);
+    }
+
+    // OSS guide p. 38: Q1 30 April, Q2 31 July, Q3 31 October, Q4 31 January of the following year, with no shift for weekends or holidays.
+    [Theory]
+    [InlineData("2027-03-31", "2027-04-30")]
+    [InlineData("2027-06-30", "2027-07-31")]
+    [InlineData("2027-09-30", "2027-10-31")]
+    [InlineData("2027-12-31", "2028-01-31")]
+    public void UnionScheme_ReturnDueAtTheEndOfTheMonthAfterTheQuarter(string quarterEnd, string due)
+    {
+        DateTime end = DateTime.Parse(quarterEnd);
+
+        Assert.Equal(DateTime.Parse(due), SalesTaxDueDates.For(Rules, "zz-oss", end, SalesTaxFrequency.Quarterly));
+        Assert.Equal(DateTime.Parse(due), SalesTaxDueDates.For(Registration("zz-oss", isOss: true), end, Service()));
+    }
+
+    // OSS guide p. 38: 31 July 2027 is a Saturday and 31 October 2027 a Sunday, and the deadline stays put.
+    [Fact]
+    public void UnionScheme_WeekendDeadlineDoesNotMove()
+    {
+        Assert.Equal(DayOfWeek.Saturday, new DateTime(2027, 7, 31).DayOfWeek);
+        Assert.Equal(new DateTime(2027, 7, 31), SalesTaxDueDates.For(Rules, "zz-oss", new DateTime(2027, 6, 30), SalesTaxFrequency.Quarterly));
+        Assert.Equal(DayOfWeek.Sunday, new DateTime(2027, 10, 31).DayOfWeek);
+        Assert.Equal(new DateTime(2027, 10, 31), SalesTaxDueDates.For(Rules, "zz-oss", new DateTime(2027, 9, 30), SalesTaxFrequency.Quarterly));
+    }
+
+    [Fact]
+    public void UnionScheme_HasNoMonthlyReturn()
+    {
+        Assert.Null(SalesTaxDueDates.For(Rules, "zz-oss", new DateTime(2027, 1, 31), SalesTaxFrequency.Monthly));
+    }
+
+    // OSS guide p. 11 to 12 and p. 29: EUR 10 000 without VAT, in the current and the preceding calendar year, in euro.
+    [Fact]
+    public void DistanceSalesThreshold_Is10000Euro()
+    {
+        Assert.Equal(10000m, Rules.Bloc!.DistanceSalesThreshold);
+        Assert.Equal("EUR", Rules.Bloc.ThresholdCurrency);
+    }
+
+    // OSS guide p. 12 condition 3: the home rules apply while the total "does not exceed EUR 10 000", so exactly 10,000.00 stays at home.
+    [Fact]
+    public void ConsumerSale_SalesExactlyAtTheThreshold_TaxedAtHome()
+    {
+        CompanyData data = Zedland();
+        string consumer = AddCustomer(data, "ZY");
+        AddSale(data, consumer, new DateTime(2027, 1, 10), 6000.00m);
+        AddSale(data, consumer, new DateTime(2027, 2, 10), 4000.00m);
+
+        TaxChoice choice = Sale(data, consumer);
+
+        Assert.Equal("ZZ:standard", choice.CodeId);
+        Assert.Equal("ZZ", choice.Place.Country);
+        Assert.False(choice.Unregistered);
+    }
+
+    // OSS guide p. 12: once the threshold is exceeded the customer's country's tax is owed; 6,000.00 + 4,000.01 = 10,000.01.
+    [Fact]
+    public void ConsumerSale_OneCentOverTheThreshold_OwedInTheCustomersCountry()
+    {
+        CompanyData data = Zedland();
+        string consumer = AddCustomer(data, "ZY");
+        AddSale(data, consumer, new DateTime(2027, 1, 10), 6000.00m);
+        AddSale(data, consumer, new DateTime(2027, 2, 10), 4000.01m);
+
+        TaxChoice choice = Sale(data, consumer);
+
+        Assert.Equal("ZY", choice.Place.Country);
+        Assert.True(choice.Unregistered);
+    }
+
+    // OSS guide p. 12 condition 3: the preceding calendar year counts too, so 10,500.00 in 2026 makes a 2027 sale owed abroad.
+    [Fact]
+    public void ConsumerSale_PrecedingYearOverTheThreshold_OwedInTheCustomersCountry()
+    {
+        CompanyData data = Zedland();
+        string consumer = AddCustomer(data, "ZY");
+        AddSale(data, consumer, new DateTime(2026, 9, 1), 10500.00m);
+
+        TaxChoice choice = Sale(data, consumer);
+
+        Assert.Equal("ZY", choice.Place.Country);
+        Assert.True(choice.Unregistered);
+    }
+
+    // OSS guide p. 12: registering for the Union scheme applies the customer's country's tax from the first sale.
+    [Fact]
+    public void ConsumerSale_OssRegistered_OwedInTheCustomersCountryThroughOss()
+    {
+        TaxRegistration oss = Registration("zz-oss", isOss: true);
+        CompanyData data = Zedland(oss);
+        string consumer = AddCustomer(data, "ZY");
+
+        TaxChoice choice = Sale(data, consumer);
+
+        Assert.Equal("ZY:standard", choice.CodeId);
+        Assert.Equal("ZY", choice.Place.Country);
+        Assert.Equal("zz-oss", choice.OwedToAgencyId);
+    }
+
+    // OSS guide p. 11: the threshold counts sales to non-taxable persons only, so 10,500.00 to a VAT-registered business leaves it unused.
+    [Fact]
+    public void ConsumerSale_SalesToBusinessesDoNotCountTowardTheThreshold()
+    {
+        CompanyData data = Zedland();
+        string business = AddCustomer(data, "ZY", "ZY123456");
+        string consumer = AddCustomer(data, "ZY");
+        AddSale(data, business, new DateTime(2027, 1, 10), 10500.00m);
+
+        TaxChoice choice = Sale(data, consumer);
+
+        Assert.Equal("ZZ:standard", choice.CodeId);
+        Assert.Equal("ZZ", choice.Place.Country);
+    }
+
+    // Your Europe, cross-border VAT: services to a business in another EU country carry no VAT; the customer pays by reverse charge.
+    [Fact]
+    public void BusinessServiceSale_ToAnotherMember_IsReverseCharged()
+    {
+        CompanyData data = Zedland();
+        string consumer = AddCustomer(data, "ZY");
+        string business = AddCustomer(data, "ZY", "ZY123456");
+        AddSale(data, consumer, new DateTime(2027, 1, 10), 10500.00m);
+
+        TaxChoice choice = Sale(data, business, isService: true);
+
+        Assert.Equal("ZZ:reverse-charge-sale", choice.CodeId);
+        Assert.False(choice.Unregistered);
+    }
+
+    // Your Europe, cross-border VAT: goods sent to a business with a valid EU VAT number in another EU country carry no VAT.
+    [Fact]
+    public void BusinessGoodsSale_ToAnotherMember_CarriesNoVat()
+    {
+        CompanyData data = Zedland();
+        string business = AddCustomer(data, "ZY", "ZY123456");
+
+        TaxChoice choice = Sale(data, business);
+
+        Assert.Equal("ZZ:zero", choice.CodeId);
+        Assert.False(choice.Unregistered);
+    }
+
+    [Fact]
+    public void Status_IsReady()
+    {
+        string folder = Path.Combine(RepoRoot(), "tools", "ArgoBooks.SalesTaxRules", "Countries", "EU");
+
+        Assert.Equal(("EU", "European Union", "ready", (string?)null), SalesTaxRulesAssembler.Status(folder));
+    }
+
+    [Fact]
+    public void CheckedTodayWithSources()
+    {
+        Assert.Equal(new DateTime(2026, 12, 21), Rules.CheckedOn);
+        Assert.Equal(new DateTime(2027, 12, 21), Rules.ReviewBy);
+        Assert.Contains(Rules.Sources, s => s.File == "oss-guide-revised-2027-01-01.pdf");
+        Assert.Contains(Rules.Sources, s => s.File == "youreurope-cross-border-vat.html");
+    }
+
+    [Fact]
+    public void Validates()
+    {
+        Assert.Empty(SalesTaxRulesValidator.Validate(Rules));
+    }
+
+    private static string RepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "ArgoBooks.sln")))
+        {
+            dir = dir.Parent;
+        }
+
+        return dir?.FullName ?? throw new DirectoryNotFoundException("The tests are not running inside the Argo Books repository.");
+    }
+}
