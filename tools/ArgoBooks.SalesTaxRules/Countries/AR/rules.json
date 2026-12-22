@@ -1,1 +1,11 @@
-{ "country": "AR", "name": "Argentina", "implemented": false }
+{
+  "country": "AR",
+  "name": "Argentina",
+  "dropped": true,
+  "reason": "ARCA sets IVA due dates in a yearly calendar by the last digit of the CUIT, and the 2027 calendar could not be read from an official page, so no due date can be stated.",
+  "sources": [
+    { "title": "Texto actualizado Decreto 280/1997, Ley de Impuesto al Valor Agregado (arts. 27 and 28)", "edition": "read 2026-12-22", "url": "https://www.argentina.gob.ar/normativa/nacional/norma-42701/actualizacion", "file": "AR/argentina-gob-decreto-280-1997-ley-iva-art-27-28.txt" },
+    { "title": "ARCA Vencimientos (December 2026 highlights)", "edition": "read 2026-12-22", "url": "https://www.afip.gob.ar/vencimientos/", "file": "AR/arca-vencimientos-destacados-diciembre-2026.txt" },
+    { "title": "ARCA IVA Simple", "edition": "read 2026-12-22", "url": "https://www.afip.gob.ar/iva/iva-simple/default.asp", "file": "AR/arca-iva-simple.txt" }
+  ]
+}
