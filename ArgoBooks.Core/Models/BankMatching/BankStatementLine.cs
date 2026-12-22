@@ -75,6 +75,11 @@ public class BankStatementLine : IRecord
     [JsonPropertyName("stripePayoutId")]
     public string? StripePayoutId { get; set; }
 
+    /// <summary>When auto-ignored as an imported Shopify payout, the payout it was ignored for, so that one payout never accounts for a second deposit.</summary>
+    [JsonPropertyName("shopifyPayoutId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ShopifyPayoutId { get; set; }
+
     /// <summary>Zero-based source row index in the imported file (for diagnostics only).</summary>
     [JsonIgnore]
     public int SourceRowIndex { get; set; }

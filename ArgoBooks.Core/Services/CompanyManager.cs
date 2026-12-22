@@ -2465,11 +2465,14 @@ public class CompanyManager : IDisposable
         toWrite.ArgoApi.LastSyncTime = saved.ArgoApi.LastSyncTime;
         toWrite.ArgoApi.ImportedBatches = saved.ArgoApi.ImportedBatches;
         toWrite.ArgoApi.UnreleasedBatches = saved.ArgoApi.UnreleasedBatches;
+        // A disconnected store's batches can't be released any more, so disconnecting saves them cleared.
         if (toWrite.Shopify.Connected)
+        {
             toWrite.Shopify.LastSyncTime = saved.Shopify.LastSyncTime;
+            toWrite.Shopify.ImportedBatches = saved.Shopify.ImportedBatches;
+            toWrite.Shopify.UnreleasedBatches = saved.Shopify.UnreleasedBatches;
+        }
         toWrite.Shopify.ImportedPayouts = saved.Shopify.ImportedPayouts;
-        toWrite.Shopify.ImportedBatches = saved.Shopify.ImportedBatches;
-        toWrite.Shopify.UnreleasedBatches = saved.Shopify.UnreleasedBatches;
     }
 
     /// <summary>Keeps the details Edit Company changes as the file has them, because that edit can be undone and waits for the full save like a record.</summary>

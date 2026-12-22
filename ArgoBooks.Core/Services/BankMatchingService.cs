@@ -29,6 +29,8 @@ public class BankMatchingService
 
     public const string StripePayoutIgnoreReason = "Stripe payout (already imported)";
 
+    public const string ShopifyPayoutIgnoreReason = "Shopify payout (already imported)";
+
     /// <summary>
     /// Runs deterministic matching over the lines, auto-confirming unambiguous high-confidence
     /// matches and surfacing the rest as suggestions. Mutates the matched book records' flags.
@@ -40,6 +42,7 @@ public class BankMatchingService
         ReleaseStaleMatches(result.Lines, data);
         ReconnectRestoredRecords(result.Lines, data);
         AutoIgnoreStripePayouts(result.Lines, data, options);
+        AutoIgnoreShopifyPayouts(result.Lines, data, options);
 
         // All in-scope book records, aligned to bank sign convention, that aren't already matched.
         var records = new RecordsByAmount(UnmatchedRecordRefs(data, options.Scope));
@@ -218,38 +221,52 @@ public class BankMatchingService
         if (changed) data.MarkAsModified();
     }
 
+    /// <summary>A payout an integration imported, with its amount in the smallest unit of its currency.</summary>
+    private sealed record RememberedPayout(string Id, long AmountCents, string? Currency, DateTime Date);
+
+    private static void AutoIgnoreStripePayouts(List<BankStatementLine> lines, CompanyData data, BankMatchingOptions options) =>
+        AutoIgnorePayouts(lines, data, options,
+            data.Settings.Integrations.Stripe.ImportedPayouts.Select(p => new RememberedPayout(p.StripePayoutId, p.AmountCents, p.Currency, p.Date)).ToList(),
+            StripePayoutIgnoreReason, l => l.StripePayoutId, (l, id) => l.StripePayoutId = id);
+
+    private static void AutoIgnoreShopifyPayouts(List<BankStatementLine> lines, CompanyData data, BankMatchingOptions options) =>
+        AutoIgnorePayouts(lines, data, options,
+            data.Settings.Integrations.Shopify.ImportedPayouts.Select(p => new RememberedPayout(p.PayoutId, p.AmountCents, p.Currency, p.Date)).ToList(),
+            ShopifyPayoutIgnoreReason, l => l.ShopifyPayoutId, (l, id) => l.ShopifyPayoutId = id);
+
     /// <summary>
-    /// Auto-ignores deposits that are an already-imported Stripe payout (amount within one minor
+    /// Auto-ignores deposits that are an already-imported payout (amount within one minor
     /// unit, a cent or a yen, OR 1%, date within DateWindowDays), so they aren't double-counted
     /// against a book record. A payout accounts for one deposit, the closest by date and then by
     /// amount, and the line keeps the payout's id so a later run can't spend the same payout on
     /// another deposit.
     /// </summary>
-    private static void AutoIgnoreStripePayouts(List<BankStatementLine> lines, CompanyData data, BankMatchingOptions options)
+    private static void AutoIgnorePayouts(
+        List<BankStatementLine> lines, CompanyData data, BankMatchingOptions options, List<RememberedPayout> payouts,
+        string reason, Func<BankStatementLine, string?> payoutIdOf, Action<BankStatementLine, string> setPayoutId)
     {
-        var payouts = data.Settings.Integrations.Stripe.ImportedPayouts;
         if (payouts.Count == 0) return;
         var companyCurrency = data.Settings.Localization.Currency;
 
         var spent = lines
-            .Where(l => l.MatchStatus == BankLineMatchStatus.Ignored && l.StripePayoutId != null)
-            .Select(l => l.StripePayoutId!)
+            .Where(l => l.MatchStatus == BankLineMatchStatus.Ignored && payoutIdOf(l) != null)
+            .Select(l => payoutIdOf(l)!)
             .ToHashSet(StringComparer.Ordinal);
 
         // Lines ignored before the payout id was recorded claim a payout first, so a file saved by
         // an older version doesn't spend that payout again on a different deposit.
-        var pairs = new List<(BankStatementLine Line, Models.Integrations.StripePayoutRecord Payout, bool Legacy, double Days, long CentsOff)>();
+        var pairs = new List<(BankStatementLine Line, RememberedPayout Payout, bool Legacy, double Days, long CentsOff)>();
         foreach (var line in lines)
         {
-            var legacy = line.MatchStatus == BankLineMatchStatus.Ignored && line.StripePayoutId == null &&
-                         line.IgnoreReason == StripePayoutIgnoreReason;
+            var legacy = line.MatchStatus == BankLineMatchStatus.Ignored && payoutIdOf(line) == null &&
+                         line.IgnoreReason == reason;
             var open = line.Amount > 0 &&
                        line.MatchStatus is not (BankLineMatchStatus.Matched or BankLineMatchStatus.Ignored);
             if (!legacy && !open) continue;
 
             foreach (var payout in payouts)
             {
-                if (!spent.Contains(payout.StripePayoutId) && PayoutFit(line, payout, companyCurrency, options) is { } fit)
+                if (!spent.Contains(payout.Id) && PayoutFit(line, payout, companyCurrency, options) is { } fit)
                     pairs.Add((line, payout, legacy, fit.Days, fit.CentsOff));
             }
         }
@@ -258,19 +275,19 @@ public class BankMatchingService
         foreach (var (line, payout, legacy, _, _) in pairs
                      .OrderBy(p => p.Legacy ? 0 : 1).ThenBy(p => p.Days).ThenBy(p => p.CentsOff))
         {
-            if (claimed.Contains(line) || !spent.Add(payout.StripePayoutId)) continue;
+            if (claimed.Contains(line) || !spent.Add(payout.Id)) continue;
 
             claimed.Add(line);
-            line.StripePayoutId = payout.StripePayoutId;
+            setPayoutId(line, payout.Id);
             if (legacy) continue;
 
             line.MatchStatus = BankLineMatchStatus.Ignored;
-            line.IgnoreReason = StripePayoutIgnoreReason;
+            line.IgnoreReason = reason;
         }
     }
 
     private static (double Days, long CentsOff)? PayoutFit(
-        BankStatementLine line, Models.Integrations.StripePayoutRecord payout, string companyCurrency,
+        BankStatementLine line, RememberedPayout payout, string companyCurrency,
         BankMatchingOptions options)
     {
         var currency = string.IsNullOrWhiteSpace(payout.Currency) ? companyCurrency : payout.Currency;
