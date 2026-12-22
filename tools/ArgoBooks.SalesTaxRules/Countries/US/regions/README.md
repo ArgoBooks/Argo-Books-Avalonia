@@ -8,7 +8,7 @@
 |---|---|
 | Agency | One per state that has a sales tax. `id` is `us-{st}`, `name` the department's own name, `region` `{ST}`, `currency` `USD`. `frequencies` lists every frequency the state assigns, `defaultFrequency` the one a new seller gets, `due` one rule per frequency. `filingMethods` is `["regular"]`, or `["regular", "cash-allowed"]` when the state's own source lets a seller report on cash receipts. Leave `optional` out. |
 | Part | The state's own rate only. `id` is `us-{st}-state`, `agencyId` `us-{st}`, `claimableShare` `0`, `rates` dated, oldest first, with every change in the last two years or announced as its own entry. `name` is what the state calls the tax, such as "Hawaii general excise tax" or "New Mexico gross receipts tax". |
-| Default code | `id` `{st}`, `name` `"{State} {rate}"`, `treatment` `Standard`, `region` `{ST}`, `parts` `[{ "partId": "us-{st}-state" }]`, `isDefault` `true`. The app only offers the owner's combined state and local codes in a state where this code exists and the business is registered with its agency. |
+| Default code | `id` `{st}`, `name` `"{State} {rate}"`, `treatment` `Standard`, `region` `{ST}`, `parts` `[{ "partId": "us-{st}-state" }]`, `isDefault` `true`. |
 | Other codes | `id` `{st}-{suffix}`, always with `region` `{ST}`. A product kind from `SalesTaxKinds.ProductKinds` taxed at a lower state rate gets a `Reduced` code with its own part (`us-{st}-{suffix}`, `claimableShare` `0`); one the state exempts gets an `Exempt` code with no parts. |
 | Threshold | `agencyId` `us-{st}`, `region` `{ST}`, `amount` in `USD`, `currency` `USD`, `basis` `calendarYear` (current or previous calendar year) or `previous12Months`, `text` one plain sentence naming the amount and any transaction count, such as the example's "Xx asks remote sellers to register once sales into Xx pass \$100,000.00 in the current or previous calendar year." A transaction count goes in the text only. |
 | Sources | Every official page the file's figures come from, `file` as `US/{ST}/{file name}`, saved in `Sales tax sources\US\{ST}\` and listed in `_manifest-US-{ST}.md`. |
@@ -20,11 +20,11 @@ Never repeat an id the core file has (`none`, `exempt`, `export`, the `us-ak-ars
 ## Special cases
 
 - **No sales tax (DE, MT, NH, OR):** the file holds `sources` only. These states use the core `US:none` code.
-- **Alaska:** no state agency or part. Remote sellers file local tax with the core agency `us-ak-arsstc`; its registration threshold goes in `AK.json` with `agencyId` `us-ak-arsstc` and `region` `AK`.
+- **Alaska:** no state agency, part or default code. Remote sellers file local tax with the core agency `us-ak-arsstc`; its registration threshold goes in `AK.json` with `agencyId` `us-ak-arsstc` and `region` `AK`.
 - **Local tax filed apart from the state:** the owner's combined code gives the local share its own part owed to the core agency: `us-al-local` (Alabama local tax through ONE SPOT), `us-co-home-rule` (Colorado home-rule cities), `us-la-local` (Louisiana parish collectors). State-administered local tax stays in the owner's code under `us-{st}`.
 - **Louisiana remote sellers** file state and local tax with `us-la-remote`. If LDR's own guidance confirms that, the Louisiana part may name `us-la-remote` as its `agencyId` with `"agencyForHomeRegion": { "LA": "us-la" }`, so a Louisiana business owes LDR.
 - **Use tax:** a buyer owes use tax at the state's rate when the seller does not collect (South Dakota v. Wayfair, slip op. p. 2). By ruling no file carries a use-tax or `ReverseCharge` code, because the rate is the state's plus the buyer's local rate; the owner records it with a combined code of their own.
-- Only the state's own agency carries `region`; the core's local agencies have none, because the app treats the first agency with a state's region as that state's agency.
+- The core's local agencies carry their state's region; the app skips optional agencies when it looks for a state's own agency.
 
 ## Example
 

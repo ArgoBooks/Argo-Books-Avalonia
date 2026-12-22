@@ -133,17 +133,18 @@ public class UsRulesTests
     }
 
     [Theory]
-    [InlineData("us-ak-arsstc")]
-    [InlineData("us-al-local")]
-    [InlineData("us-co-home-rule")]
-    [InlineData("us-la-local")]
-    [InlineData("us-la-remote")]
-    public void LocalAgencies_AreOptionalAndInDollars(string agencyId)
+    [InlineData("us-ak-arsstc", "AK")]
+    [InlineData("us-al-local", "AL")]
+    [InlineData("us-co-home-rule", "CO")]
+    [InlineData("us-la-local", "LA")]
+    [InlineData("us-la-remote", "LA")]
+    public void LocalAgencies_AreOptionalAndInDollars(string agencyId, string region)
     {
         TaxAgencyRule agency = Rules.Agency(agencyId)!;
         Assert.True(agency.Optional);
         Assert.Equal("USD", agency.Currency);
-        Assert.Null(agency.Region);
+        // Each agency collects for one state (Alaska ARSSTC, Alabama ONE SPOT, Colorado home-rule cities, Louisiana parishes and remote-seller commission), so it carries that state's region.
+        Assert.Equal(region, agency.Region);
         Assert.Equal(["regular"], agency.FilingMethods);
     }
 

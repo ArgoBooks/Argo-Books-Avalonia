@@ -11,6 +11,7 @@
     {
       "id": "us-ak-arsstc",
       "name": "Alaska Remote Seller Sales Tax Commission",
+      "region": "AK",
       "currency": "USD",
       "frequencies": [ "Monthly", "Quarterly", "Yearly" ],
       "defaultFrequency": "Monthly",
@@ -25,6 +26,7 @@
     {
       "id": "us-al-local",
       "name": "Alabama local sales tax (ONE SPOT)",
+      "region": "AL",
       "currency": "USD",
       "frequencies": [ "Monthly", "Quarterly", "HalfYearly", "Yearly" ],
       "defaultFrequency": "Monthly",
@@ -40,6 +42,7 @@
     {
       "id": "us-co-home-rule",
       "name": "Colorado home-rule city sales tax (self-collected)",
+      "region": "CO",
       "currency": "USD",
       "frequencies": [],
       "due": [],
@@ -49,6 +52,7 @@
     {
       "id": "us-la-local",
       "name": "Louisiana parish sales tax collector",
+      "region": "LA",
       "currency": "USD",
       "frequencies": [ "Monthly", "Quarterly" ],
       "defaultFrequency": "Monthly",
@@ -62,6 +66,7 @@
     {
       "id": "us-la-remote",
       "name": "Louisiana Sales and Use Tax Commission for Remote Sellers",
+      "region": "LA",
       "currency": "USD",
       "frequencies": [ "Monthly" ],
       "defaultFrequency": "Monthly",
