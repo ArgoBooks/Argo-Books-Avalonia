@@ -108,6 +108,8 @@ dotnet run --project tools/ArgoBooks.SalesTaxRules -- check CA
 
 `check` prints one line per country: `ready`, `stub` or `dropped`. A ready line holds the revision, `reviewBy` and `validation: passed` or the number of problems, with each problem listed under it. It exits 0 even when it finds problems, so read the output rather than relying on the exit code. `check all` covers every country.
 
+A `warning:` line under a country is a doubt that doesn't fail validation (`SalesTaxRulesValidator.Warnings`). It names a default sales code whose part has no rate before 1 January two years before `checkedOn`, such as a first rate dated the day the source was read. A sale dated before a part's first rate gets no tax from that part, so date the first rate from the day it started, from the law or the tax authority's notice, and save that source. `build` prints the same warnings and still writes the file.
+
 **4. Update the tests, then run them.** `ArgoBooks.Tests/Services/SalesTax/Countries/{Cc}RulesTests.cs` holds the country's tests, where `{Cc}` is the class form such as `Gb` or `Ca`. The US is split into `UsRulesTests.cs` and `UsStates{A to E}RulesTests.cs`. Every expected value comes from the source document, never from running the code. Add a case dated the day before the change and one on the day of it. Run the country's tests:
 
 ```powershell

@@ -207,6 +207,10 @@ public static class Program
             Directory.CreateDirectory(Path.GetDirectoryName(embedded)!);
             File.WriteAllBytes(embedded, file);
             output.WriteLine($"Built {rules.Country} revision {rules.Revision}, {file.Length} bytes.");
+            foreach (string warning in SalesTaxRulesValidator.Warnings(rules))
+            {
+                output.WriteLine($"  warning: {warning}");
+            }
             output.WriteLine($"Wrote {embedded}");
             if (websiteFile != null)
             {
@@ -269,6 +273,11 @@ public static class Program
                     foreach (string problem in problems)
                     {
                         output.WriteLine($"  {problem}");
+                    }
+
+                    foreach (string warning in SalesTaxRulesValidator.Warnings(rules))
+                    {
+                        output.WriteLine($"  warning: {warning}");
                     }
                 }
             }

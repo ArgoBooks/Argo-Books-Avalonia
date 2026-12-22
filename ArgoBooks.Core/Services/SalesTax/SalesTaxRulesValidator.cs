@@ -57,6 +57,27 @@ public static partial class SalesTaxRulesValidator
         return problems;
     }
 
+    /// <summary>Doubts that don't stop the file being used, for the person editing it to look into.</summary>
+    public static List<string> Warnings(SalesTaxRules rules)
+    {
+        // Sales dated before a part's first rate get no tax, so a default rate should reach back past the usual two-year window.
+        var limit = new DateTime(rules.CheckedOn.Year - 2, 1, 1);
+        var warnings = new List<string>();
+        foreach (TaxCodeRule code in rules.Codes.Where(c => c.IsDefault && c.ForSales))
+        {
+            foreach (CodePartRule codePart in code.Parts)
+            {
+                DateTime? first = rules.Part(codePart.PartId)?.Rates.Select(r => (DateTime?)r.From).Min();
+                if (first > limit)
+                {
+                    warnings.Add($"Code '{code.Id}' part '{codePart.PartId}' has no rate before {first:yyyy-MM-dd}, so earlier sales get no tax. Date its first rate from when that rate started.");
+                }
+            }
+        }
+
+        return warnings;
+    }
+
     private static void Check(SalesTaxRules rules, List<string> problems, IReadOnlyCollection<string> extraCountries)
     {
         // A newer layout may hold rules this app would read wrongly, so only layouts it was written for are accepted.

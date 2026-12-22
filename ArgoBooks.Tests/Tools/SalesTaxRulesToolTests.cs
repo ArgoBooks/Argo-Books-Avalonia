@@ -122,6 +122,23 @@ public class SalesTaxRulesToolTests : IDisposable
     }
 
     [Fact]
+    public void Tool_CheckAndBuildPrintAFirstRateWarningWithoutFailing()
+    {
+        SalesTaxRules rules = France();
+        rules.Parts[0].Rates[0].From = new DateTime(2026, 6, 1);
+        WriteCountry(rules);
+
+        Assert.Equal(0, Run("check", "FR"));
+        Assert.Contains("validation: passed", _output.ToString());
+        Assert.Contains("warning: ", _output.ToString());
+        Assert.Contains("2026-06-01", _output.ToString());
+
+        Assert.True(Run("build", "FR") == 0, _error.ToString());
+        Assert.True(File.Exists(Path.Combine(_root, "ArgoBooks.Core", "Resources", "SalesTax", "FR.json.gz")));
+        Assert.Equal(2, _output.ToString().Split("warning: ").Length - 1);
+    }
+
+    [Fact]
     public void Tool_CheckListsAllSeventyOneFolders()
     {
         var output = new StringWriter();

@@ -16,4 +16,4 @@ dotnet run --project tools/ArgoBooks.SalesTaxRules -- check {CC|all}
 
 `build` validates, then writes `ArgoBooks.Core/Resources/SalesTax/{CC}.json.gz` and, with `--website`, the same file there. It refuses to replace a website file that has different content at the same or a higher revision, so raise `revision` when the rules change. Only `build all --website` writes `index.json`, so use it even when one country changed. The website folder is `C:\laragon\www\argo-books-website\resources\downloads\sales-tax`.
 
-`check` prints `ready`, `stub` or `dropped` for each country. A ready line holds the revision, `reviewBy` and the validation result, with each problem listed under it. It always exits 0, so read the output.
+`check` prints `ready`, `stub` or `dropped` for each country. A ready line holds the revision, `reviewBy` and the validation result, with each problem listed under it, then any warnings. It always exits 0, so read the output. `build` prints the same warnings but still writes the file.

@@ -146,6 +146,47 @@ public class SalesTaxRulesValidatorTests
         new() { GoodsToConsumers = goods, ServicesToConsumers = consumers, ServicesToBusinesses = businesses };
 
     [Fact]
+    public void ADefaultSalesRateStartingWithinTwoYearsOfTheCheck_Warns()
+    {
+        SalesTaxRules rules = SalesTaxTestRules.Fixture("ZZ");
+        rules.Parts[0].Rates[0].From = new DateTime(2025, 3, 1);
+
+        string warning = Assert.Single(SalesTaxRulesValidator.Warnings(rules));
+        Assert.Contains("'standard'", warning, StringComparison.Ordinal);
+        Assert.Contains("'zz-vat'", warning, StringComparison.Ordinal);
+        Assert.Contains("2025-03-01", warning, StringComparison.Ordinal);
+        Assert.Empty(SalesTaxRulesValidator.Validate(rules, MadeUp));
+    }
+
+    [Fact]
+    public void ADefaultSalesRateFromTheStartOfTheYearTwoYearsBeforeTheCheck_DoesNotWarn()
+    {
+        SalesTaxRules rules = SalesTaxTestRules.Fixture("ZZ");
+        rules.Parts[0].Rates[0].From = new DateTime(2024, 1, 1);
+
+        Assert.Empty(SalesTaxRulesValidator.Warnings(rules));
+    }
+
+    [Fact]
+    public void ANewRateOnACodeThatIsNotTheSalesDefault_DoesNotWarn()
+    {
+        SalesTaxRules rules = SalesTaxTestRules.Fixture("ZZ");
+        rules.Parts.Add(SalesTaxTestRules.Part("zz-new", "zz-tax", 5));
+        rules.Parts[^1].Rates[0].From = new DateTime(2026, 6, 1);
+        rules.Codes.Add(new TaxCodeRule { Id = "new", Name = "New", Treatment = TaxTreatment.Reduced, Parts = [new CodePartRule { PartId = "zz-new" }] });
+        rules.Codes.Add(new TaxCodeRule { Id = "new-purchase", Name = "New purchase", Treatment = TaxTreatment.Standard, IsDefault = true, ForSales = false, Parts = [new CodePartRule { PartId = "zz-new" }] });
+
+        Assert.Empty(SalesTaxRulesValidator.Warnings(rules));
+    }
+
+    public static TheoryData<string> ReadyCountries() => new(SalesTaxTestRules.ReadyCountries());
+
+    [Theory]
+    [MemberData(nameof(ReadyCountries))]
+    public void EveryCountry_DatesItsDefaultSalesRatesFromBeforeTheCheckWindow(string cc) =>
+        Assert.Empty(SalesTaxRulesValidator.Warnings(SalesTaxTestRules.Load(cc)));
+
+    [Fact]
     public void RealEuAndPuertoRicoFiles_PassWithoutExtraCountries()
     {
         SalesTaxRules eu = SalesTaxTestRules.Fixture("ZB");
