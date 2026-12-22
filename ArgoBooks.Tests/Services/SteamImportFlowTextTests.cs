@@ -1,3 +1,4 @@
+using ArgoBooks.Core.Services.Integrations;
 using ArgoBooks.Services;
 using Xunit;
 
@@ -39,5 +40,30 @@ public class SteamImportFlowTextTests
             "Import your Steam sales: $292.20 in revenue and $83.61 in fees?"
             + "\n\n3 days already in your books are updated with Steam's latest figures.",
             IntegrationImportFlow.SteamQuestion(Amounts, null, 3, null));
+    }
+
+    private static SteamSyncPreview Preview(decimal sales, decimal refunds, decimal fee) =>
+        new([new SteamDay(new DateTime(2026, 12, 1),
+        [
+            new SteamGameDay(SteamRevenueKind.GameSales, "1000", "Pine Hollow", [], sales, refunds, 0m, fee, 0, 1, "STEAM-20261201-1000")
+        ])], "1", 0);
+
+    [Fact]
+    public void Amounts_RefundsOnly_LeavesOutZeroRevenue()
+    {
+        var amounts = IntegrationImportFlow.SteamAmounts(Preview(sales: 0m, refunds: 9.99m, fee: -3m));
+
+        Assert.NotNull(amounts);
+        Assert.DoesNotContain("revenue", amounts);
+        Assert.EndsWith(" in fees", amounts);
+    }
+
+    [Fact]
+    public void Amounts_AllZero_AsksWithoutAmounts()
+    {
+        var amounts = IntegrationImportFlow.SteamAmounts(Preview(sales: 0m, refunds: 0m, fee: 0m));
+
+        Assert.Null(amounts);
+        Assert.Equal("Import your Steam sales?", IntegrationImportFlow.SteamQuestion(amounts, null, 0, null));
     }
 }

@@ -6,6 +6,10 @@ using Xunit;
 
 namespace ArgoBooks.Tests.Services;
 
+/// <summary>The refused key is one static field, and Settings' connect clears it, so tests that touch it take their turn.</summary>
+[CollectionDefinition("SteamPendingCheck", DisableParallelization = true)]
+public class SteamPendingCheckCollection;
+
 /// <summary>The Revenue page's check for Steam days waiting, which stops asking with a key Steam refused.</summary>
 [Collection("SteamPendingCheck")]
 public class SteamPendingCheckTests

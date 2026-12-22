@@ -267,7 +267,7 @@ public static class IntegrationImportFlow
             if (!preview.HasActivity)
             {
                 // Changed days with no money still move the watermark, or the banner keeps counting them as waiting.
-                if (preview.StoresWatermark)
+                if (preview.StoresWatermark && preview.Highwatermark != data.Settings.Integrations.Steam.Highwatermark)
                 {
                     svc.ImportPreview(data, preview);
                     Changed(host);
@@ -283,7 +283,7 @@ public static class IntegrationImportFlow
             {
                 Title = "Import from Steam".Translate(),
                 Message = SteamQuestion(
-                        Amounts(preview.Sales, preview.Fees, costsAreFees: true),
+                        SteamAmounts(preview),
                         preview.Refunds.Count > 0 ? Total(preview.Refunds) : null,
                         preview.UpdatedDays,
                         steamTax)
@@ -319,6 +319,10 @@ public static class IntegrationImportFlow
             return await FailedAsync(title, "Sync failed: {0}".TranslateFormat(ErrorText.For(ex)), ex);
         }
     }
+
+    /// <summary>The preview's sales and fees for the question, leaving out the zero sales Steam reports for a day that only had refunds.</summary>
+    internal static string? SteamAmounts(SteamSyncPreview preview) =>
+        Amounts(preview.Sales.Where(a => a.Amount != 0).ToList(), preview.Fees, costsAreFees: true);
 
     internal static string SteamQuestion(string? amounts, string? refunds, int updatedDays, string? steamTax)
     {
@@ -561,7 +565,7 @@ public static class IntegrationImportFlow
         {
             ShopifyApiException { Code: "RATE_LIMITED" or "SYNC_UNFINISHED" or "INVALID_CONNECTION" or "SHOP_UNINSTALLED" or "CONNECTION_REPLACED" or "DISCONNECTED" } shopify => shopify.Code,
             ShopifyApiException => null,
-            HttpRequestException { StatusCode: HttpStatusCode.Forbidden } when title == "Steam" => "SteamKeyRejected",
+            HttpRequestException { StatusCode: HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden } when title == "Steam" => "SteamKeyRejected",
             HttpRequestException { StatusCode: HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden } => "StripeKeyRejected",
             ArgoApiException { Code: "RATE_LIMITED" or "PREMIUM_REQUIRED" or "API_NOT_ENABLED" } argo => argo.Code,
             _ => null,

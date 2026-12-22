@@ -8,6 +8,7 @@ using Xunit;
 
 namespace ArgoBooks.Tests.ViewModels;
 
+[Collection("SteamPendingCheck")]
 public class SettingsSteamIntegrationTests
 {
     private const string ForbiddenMessage =
