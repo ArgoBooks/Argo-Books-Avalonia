@@ -201,6 +201,20 @@ public class ArRulesTests
         Assert.Equal(2100.00m, Tax("meals", 10000.00m, SaleDate));
     }
 
+    [Fact(DisplayName = "Ley IVA art. 12 inc. a point 1: a car's credit is capped at the IVA on ARS 20,000 (ARS 4,200 at 21%), so the ARS 6,300,000.00 on a ARS 30,000,000.00 car is a cost")]
+    public void VehiclesPurchase_CreditCapped()
+    {
+        TaxCodeRule code = Rules.Code("vehicles")!;
+
+        Assert.Equal(TaxTreatment.PartlyClaimable, code.Treatment);
+        Assert.Equal("vehicles", code.PurchaseKind);
+        Assert.False(code.ForSales);
+        Assert.Equal("ar-iva", Assert.Single(code.Parts).PartId);
+        Assert.Equal(0m, Share("vehicles"));
+        Assert.Equal(6300000.00m, Tax("vehicles", 30000000.00m, SaleDate));
+        Assert.Equal(4200.00m, Tax("vehicles", 20000.00m, SaleDate));
+    }
+
     [Fact(DisplayName = "Ley IVA art. 12 inc. a: IVA billed on purchases linked to taxed sales is claimed in full")]
     public void OrdinaryPurchase_FullyClaimable()
     {
@@ -283,8 +297,9 @@ public class ArRulesTests
         Assert.Equal("AR", choice.Place.Country);
     }
 
-    [Theory(DisplayName = "Ley IVA arts. 12 inc. a point 3 and 28: restaurant meals and phone bills bought in Argentina start with their own codes")]
+    [Theory(DisplayName = "Ley IVA arts. 12 inc. a points 1 and 3 and 28: restaurant meals, cars and phone bills bought in Argentina start with their own codes")]
     [InlineData("meals", "Meals", "AR:meals")]
+    [InlineData("vehicles", "Vehicles", "AR:vehicles")]
     [InlineData("phone", "Phone", "AR:utilities")]
     public void Purchase_KindCodes(string kind, string name, string expected)
     {

@@ -126,7 +126,8 @@
     { "id": "residential-rent", "name": "Exempt (home rent)", "treatment": "Exempt", "productKind": "residentialRent" },
     { "id": "export", "name": "Export", "treatment": "ZeroRated", "forPurchases": false },
     { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
-    { "id": "meals", "name": "IVA {rate} (restaurants and hotels, no credit)", "treatment": "PartlyClaimable", "parts": [ { "partId": "ar-iva", "claimableShare": 0 } ], "purchaseKind": "meals", "forSales": false }
+    { "id": "meals", "name": "IVA {rate} (restaurants and hotels, no credit)", "treatment": "PartlyClaimable", "parts": [ { "partId": "ar-iva", "claimableShare": 0 } ], "purchaseKind": "meals", "forSales": false },
+    { "id": "vehicles", "name": "IVA {rate} (cars, credit capped)", "treatment": "PartlyClaimable", "parts": [ { "partId": "ar-iva", "claimableShare": 0 } ], "purchaseKind": "vehicles", "forSales": false }
   ],
   "placeOfSupply": {
     "goods": "customer",
