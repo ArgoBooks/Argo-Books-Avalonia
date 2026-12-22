@@ -54,6 +54,12 @@
     { "id": "in-igst-1.5", "name": "IGST", "agencyId": "in-gst", "rates": [{"from": "2025-09-22", "percent": 1.5}], "aliases": ["Integrated tax", "Integrated GST"] },
     { "id": "in-cgst-hotel", "name": "CGST", "agencyId": "in-gst", "rates": [{"from": "2022-07-18", "percent": 6}, {"from": "2025-09-22", "percent": 2.5}], "aliases": ["Central tax", "Central GST"] },
     { "id": "in-sgst-hotel", "name": "SGST/UTGST", "agencyId": "in-gst", "rates": [{"from": "2022-07-18", "percent": 6}, {"from": "2025-09-22", "percent": 2.5}], "aliases": ["SGST", "UTGST", "State tax", "Union territory tax"] },
+    { "id": "in-cgst-medicine", "name": "CGST", "agencyId": "in-gst", "rates": [{"from": "2017-07-01", "percent": 6}, {"from": "2025-09-22", "percent": 2.5}], "aliases": ["Central tax", "Central GST"] },
+    { "id": "in-sgst-medicine", "name": "SGST/UTGST", "agencyId": "in-gst", "rates": [{"from": "2017-07-01", "percent": 6}, {"from": "2025-09-22", "percent": 2.5}], "aliases": ["SGST", "UTGST", "State tax", "Union territory tax"] },
+    { "id": "in-igst-medicine", "name": "IGST", "agencyId": "in-gst", "rates": [{"from": "2017-07-01", "percent": 12}, {"from": "2025-09-22", "percent": 5}], "aliases": ["Integrated tax", "Integrated GST"] },
+    { "id": "in-cgst-vehicles", "name": "CGST", "agencyId": "in-gst", "rates": [{"from": "2017-07-01", "percent": 14}, {"from": "2025-09-22", "percent": 9}], "aliases": ["Central tax", "Central GST"] },
+    { "id": "in-sgst-vehicles", "name": "SGST/UTGST", "agencyId": "in-gst", "rates": [{"from": "2017-07-01", "percent": 14}, {"from": "2025-09-22", "percent": 9}], "aliases": ["SGST", "UTGST", "State tax", "Union territory tax"] },
+    { "id": "in-igst-vehicles", "name": "IGST", "agencyId": "in-gst", "rates": [{"from": "2017-07-01", "percent": 28}, {"from": "2025-09-22", "percent": 18}], "aliases": ["Integrated tax", "Integrated GST"] },
     { "id": "in-composition", "name": "Composition levy", "agencyId": "in-gst", "rates": [{"from": "2017-07-01", "percent": 0}], "aliases": [] }
   ],
   "codes": [
@@ -72,13 +78,13 @@
     { "id": "igst-1.5", "name": "IGST {rate}", "treatment": "Reduced", "within": "otherRegion", "parts": [{"partId": "in-igst-1.5"}] },
     {
       "id": "medicine-cgst-sgst",
-      "name": "CGST {rate:in-cgst-2.5} + SGST {rate:in-sgst-2.5} (medicines)",
+      "name": "CGST {rate:in-cgst-medicine} + SGST {rate:in-sgst-medicine} (medicines)",
       "treatment": "Reduced",
       "within": "homeRegion",
-      "parts": [{"partId": "in-cgst-2.5"}, {"partId": "in-sgst-2.5"}],
+      "parts": [{"partId": "in-cgst-medicine"}, {"partId": "in-sgst-medicine"}],
       "productKind": "medicine"
     },
-    { "id": "medicine-igst", "name": "IGST {rate} (medicines)", "treatment": "Reduced", "within": "otherRegion", "parts": [{"partId": "in-igst-5"}], "productKind": "medicine" },
+    { "id": "medicine-igst", "name": "IGST {rate} (medicines)", "treatment": "Reduced", "within": "otherRegion", "parts": [{"partId": "in-igst-medicine"}], "productKind": "medicine" },
     {
       "id": "restaurant-cgst-sgst",
       "name": "CGST {rate:in-cgst-2.5} + SGST {rate:in-sgst-2.5} (restaurant service)",
@@ -103,7 +109,7 @@
     { "id": "rent-exempt", "name": "Exempt residential rent (not to a registered business)", "treatment": "Exempt", "productKind": "residentialRent" },
     { "id": "alcohol", "name": "Outside GST (alcoholic liquor)", "treatment": "OutOfScope", "productKind": "alcohol" },
     { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
-    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "SUPPLY MEANT FOR EXPORT UNDER BOND OR LETTER OF UNDERTAKING WITHOUT PAYMENT OF INTEGRATED TAX" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "SUPPLY MEANT FOR EXPORT/SUPPLY TO SEZ UNIT OR SEZ DEVELOPER FOR AUTHORISED OPERATIONS UNDER BOND OR LETTER OF UNDERTAKING WITHOUT PAYMENT OF INTEGRATED TAX" },
     {
       "id": "composition",
       "name": "Bill of supply (composition dealer)",
@@ -133,10 +139,10 @@
     },
     {
       "id": "vehicles-cgst-sgst",
-      "name": "CGST {rate:in-cgst-9} + SGST {rate:in-sgst-9} (passenger vehicles, not claimable)",
+      "name": "CGST {rate:in-cgst-vehicles} + SGST {rate:in-sgst-vehicles} (passenger vehicles, not claimable)",
       "treatment": "PartlyClaimable",
       "within": "homeRegion",
-      "parts": [{"partId": "in-cgst-9", "claimableShare": 0}, {"partId": "in-sgst-9", "claimableShare": 0}],
+      "parts": [{"partId": "in-cgst-vehicles", "claimableShare": 0}, {"partId": "in-sgst-vehicles", "claimableShare": 0}],
       "purchaseKind": "vehicles",
       "forSales": false
     },
@@ -145,7 +151,7 @@
       "name": "IGST {rate} (passenger vehicles, not claimable)",
       "treatment": "PartlyClaimable",
       "within": "otherRegion",
-      "parts": [{"partId": "in-igst-18", "claimableShare": 0}],
+      "parts": [{"partId": "in-igst-vehicles", "claimableShare": 0}],
       "purchaseKind": "vehicles",
       "forSales": false
     },

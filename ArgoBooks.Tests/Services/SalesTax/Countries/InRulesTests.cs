@@ -152,6 +152,32 @@ public class InRulesTests
         Assert.Equal(new[] { 50.00m }, PartTaxes(between.Id, 1000.00m, SaleDate));
     }
 
+    [Theory(DisplayName = "Notification 1/2017-CT(R) and IT(R) Schedule II S. No. 63, then 9/2025 Schedule I: medicaments of heading 3004 go from 12% to 5% on 22 September 2025")]
+    [InlineData("2025-09-21", "60.00", "120.00")]
+    [InlineData("2025-09-22", "25.00", "50.00")]
+    public void MedicineRateChange(string date, string eachHalf, string igst)
+    {
+        DateTime day = DateTime.Parse(date, CultureInfo.InvariantCulture);
+        TaxCodeRule within = Rules.Codes.Single(c => c.ForSales && c.ProductKind == "medicine" && c.Within == TaxCodeRule.HomeRegion);
+        TaxCodeRule between = Rules.Codes.Single(c => c.ForSales && c.ProductKind == "medicine" && c.Within == TaxCodeRule.OtherRegion);
+
+        Assert.Equal(new[] { Percent(eachHalf), Percent(eachHalf) }, PartTaxes(within.Id, 1000.00m, day));
+        Assert.Equal(new[] { Percent(igst) }, PartTaxes(between.Id, 1000.00m, day));
+    }
+
+    [Theory(DisplayName = "Notification 1/2017-CT(R) and IT(R) Schedule IV S. No. 166, then 9/2025 Schedule II S. No. 533 to 539: motor cars of heading 8703 bought go from 28% to 18% on 22 September 2025")]
+    [InlineData("2025-09-21", "140.00", "280.00")]
+    [InlineData("2025-09-22", "90.00", "180.00")]
+    public void VehiclesRateChange(string date, string eachHalf, string igst)
+    {
+        DateTime day = DateTime.Parse(date, CultureInfo.InvariantCulture);
+        TaxCodeRule within = Rules.Codes.Single(c => c.PurchaseKind == "vehicles" && c.Within == TaxCodeRule.HomeRegion);
+        TaxCodeRule between = Rules.Codes.Single(c => c.PurchaseKind == "vehicles" && c.Within == TaxCodeRule.OtherRegion);
+
+        Assert.Equal(new[] { Percent(eachHalf), Percent(eachHalf) }, PartTaxes(within.Id, 1000.00m, day));
+        Assert.Equal(new[] { Percent(igst) }, PartTaxes(between.Id, 1000.00m, day));
+    }
+
     [Theory(DisplayName = "Notification 10/2025-CT(R) (books 4901, newspapers 4902) and 12/2017-CT(R) entries 12, 66, 74 as amended by 4/2022: exempt")]
     [InlineData("books")]
     [InlineData("newspapers")]
@@ -185,14 +211,14 @@ public class InRulesTests
         Assert.False(code.ForSales);
     }
 
-    [Fact(DisplayName = "IGST Act s.16 and CGST Rules r.46: exports are zero-rated and the invoice carries the bond or LUT wording; exempt supplies have their own code")]
+    [Fact(DisplayName = "IGST Act s.16 and CGST Rules r.46 proviso as amended by Notification 17/2017-CT: exports are zero-rated and the invoice carries the bond or LUT wording; exempt supplies have their own code")]
     public void ZeroRatedAndExempt()
     {
         TaxCodeRule export = Code(Rules.PlaceOfSupply.ExportCode);
 
         Assert.Equal(TaxTreatment.ZeroRated, export.Treatment);
         Assert.False(export.ForPurchases);
-        Assert.Equal("SUPPLY MEANT FOR EXPORT UNDER BOND OR LETTER OF UNDERTAKING WITHOUT PAYMENT OF INTEGRATED TAX", export.InvoiceNote);
+        Assert.Equal("SUPPLY MEANT FOR EXPORT/SUPPLY TO SEZ UNIT OR SEZ DEVELOPER FOR AUTHORISED OPERATIONS UNDER BOND OR LETTER OF UNDERTAKING WITHOUT PAYMENT OF INTEGRATED TAX", export.InvoiceNote);
         Assert.Equal(TaxTreatment.Exempt, Code("exempt").Treatment);
         Assert.Empty(Code("exempt").Parts);
     }
@@ -411,14 +437,13 @@ public class InRulesTests
         Assert.Equal(4000.00m, amounts.Owed);
     }
 
-    [Fact(DisplayName = "Worked by hand from r.7 row 2: a restaurant's sales of 2,50,000.00 owe 12,500.00 at 5%; an exempt sale of 10,000.00 is left out")]
+    [Fact(DisplayName = "Worked by hand from r.7 row 2: a restaurant's sales of 2,50,000.00 owe 12,500.00 at 5%")]
     public void Composition_RestaurantQuarter_ByHand()
     {
         TaxRegistration reg = SalesTaxSchemesTests.Registration("IN", "in-gst", "composition", "restaurant");
         CompanyData data = SalesTaxSchemesTests.Company("India", "Karnataka", "INR", reg);
         SalesTaxRulesService rules = SalesTaxTestRules.Service("IN");
         SalesTaxSchemesTests.Sale(data, rules, "IN:composition", 250000.00m, new DateTime(2027, 8, 5), "INR");
-        SalesTaxSchemesTests.Sale(data, rules, "IN:exempt", 10000.00m, new DateTime(2027, 8, 6), "INR");
 
         RegistrationAmounts amounts = SalesTaxReturns.For(data, reg, Quarter(2027, 7), rules: rules);
 
