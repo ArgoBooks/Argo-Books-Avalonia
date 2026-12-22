@@ -1,0 +1,42 @@
+{
+  "id": "gid://shopify/Order/1008",
+  "name": "#1008",
+  "processed_on": "2027-03-15",
+  "currency": "CAD",
+  "taxes_included": false,
+  "customer_name": "Sam Buyer",
+  "country": "CA",
+  "region": "ON",
+  "subtotal": 10500,
+  "discount": 0,
+  "shipping": 0,
+  "tax": 1300,
+  "total": 11800,
+  "lines": [
+    {
+      "title": "Mug",
+      "sku": null,
+      "quantity": 1,
+      "unit_price": 10000,
+      "discount": 0,
+      "tax_lines": [
+        {
+          "title": "HST",
+          "rate_percent": 13,
+          "amount": 1300
+        }
+      ]
+    },
+    {
+      "title": "Bread",
+      "sku": null,
+      "quantity": 1,
+      "unit_price": 500,
+      "discount": 0,
+      "tax_lines": []
+    }
+  ],
+  "shipping_tax_lines": [],
+  "fees": [],
+  "fees_unknown": false
+}

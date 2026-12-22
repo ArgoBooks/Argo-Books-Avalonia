@@ -1,0 +1,39 @@
+{
+  "id": "gid://shopify/Order/1003",
+  "name": "#1003",
+  "processed_on": "2027-03-15",
+  "currency": "CAD",
+  "taxes_included": false,
+  "customer_name": "Sam Buyer",
+  "country": "CA",
+  "region": "QC",
+  "subtotal": 10000,
+  "discount": 0,
+  "shipping": 0,
+  "tax": 1498,
+  "total": 11498,
+  "lines": [
+    {
+      "title": "Tasse",
+      "sku": null,
+      "quantity": 1,
+      "unit_price": 10000,
+      "discount": 0,
+      "tax_lines": [
+        {
+          "title": "TPS",
+          "rate_percent": 5,
+          "amount": 500
+        },
+        {
+          "title": "TVQ",
+          "rate_percent": 9.975,
+          "amount": 998
+        }
+      ]
+    }
+  ],
+  "shipping_tax_lines": [],
+  "fees": [],
+  "fees_unknown": false
+}

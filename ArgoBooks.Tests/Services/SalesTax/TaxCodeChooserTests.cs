@@ -98,6 +98,17 @@ public class TaxCodeChooserTests
     }
 
     [Fact]
+    public void Sale_PlaceGiven_TakesThePlaceOverTheCustomersAddress()
+    {
+        CompanyData data = Ontario();
+        string customer = AddCustomer(data, "Canada", "Ontario");
+
+        TaxChoice choice = Chooser(data).ForSale(new SaleContext(Date, customer, null, false, Place: new SupplyPlace { Country = "US", Region = "TX" }));
+
+        Assert.Equal("CA:export", choice.CodeId);
+    }
+
+    [Fact]
     public void Sale_OntarioCompany_GroceriesProduct_GetsGroceriesCode()
     {
         CompanyData data = Ontario();

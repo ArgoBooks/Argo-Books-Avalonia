@@ -1,0 +1,246 @@
+using System.Globalization;
+using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.SalesTax;
+using ArgoBooks.Core.Services.SalesTax;
+
+namespace ArgoBooks.Core.Services.Integrations;
+
+/// <summary>An order's tax in Argo Books terms: the code of its largest tax, its parts by agency, where it is taxed, each line's code and the codes made for it.</summary>
+public record ShopifyTaxResult(string? CodeId, List<RecordedTaxPart> Parts, SupplyPlace Place, IReadOnlyList<string?> LineCodeIds, List<TaxCode> NewCodes);
+
+/// <summary>Turns the tax lines Shopify charged on an order into tax codes and parts owed to each agency, keeping Shopify's amounts.</summary>
+public class ShopifyTaxMapper(CompanyData data, TaxCodeCatalog catalog, TaxCodeChooser chooser, SalesTaxRulesService? rules = null)
+{
+    private const decimal RateTolerance = 0.001m;
+
+    private readonly SalesTaxRulesService _rules = rules ?? SalesTaxRulesService.Shared;
+
+    private sealed record Charge(decimal Taxable, IReadOnlyList<ShopifyTaxLine> TaxLines);
+
+    private sealed class Group(string? codeId, IReadOnlyList<ResolvedPart> paired)
+    {
+        public string? CodeId { get; } = codeId;
+
+        public IReadOnlyList<ResolvedPart> Paired { get; } = paired;
+
+        public decimal Tax { get; set; }
+    }
+
+    public ShopifyTaxResult Map(ShopifyOrder order, DateTime date, string? customerId)
+    {
+        SupplyPlace home = BlocDistanceSales.HomePlace(data, _rules);
+        SupplyPlace place = BlocDistanceSales.PlaceOf(new Address { Country = order.Country ?? string.Empty, State = order.Region ?? string.Empty }, home, _rules)
+                            ?? home;
+        TaxChoice choice = chooser.ForSale(new SaleContext(date, customerId, null, false, Place: place));
+        var newCodes = new List<TaxCode>();
+
+        List<Charge> charges = order.Lines
+            .Select(l => ChargeOf(l.UnitPrice * l.Quantity - l.Discount, l.TaxLines, order))
+            .ToList();
+        // Shopify's shipping price is before any shipping discount, which is the part of the order's discount that no line carries.
+        long shippingDiscount = Math.Max(0, order.Discount - order.Lines.Sum(l => l.Discount));
+        Charge shipping = ChargeOf(Math.Max(0, order.Shipping - shippingDiscount), order.ShippingTaxLines, order);
+        if (shipping.Taxable != 0 || shipping.TaxLines.Count > 0)
+        {
+            charges.Add(shipping);
+        }
+
+        var groups = new Dictionary<string, Group>(StringComparer.Ordinal);
+        var groupOrder = new List<Group>();
+        var chargeGroups = new List<Group>();
+        var parts = new List<RecordedTaxPart>();
+        foreach (Charge charge in charges)
+        {
+            string signature = string.Join("\n", charge.TaxLines.Select(l => Invariant($"{l.Title}\t{l.RatePercent}")));
+            if (!groups.TryGetValue(signature, out Group? group))
+            {
+                group = charge.TaxLines.Count == 0
+                    ? new Group(NoTaxCode(choice, date, newCodes), [])
+                    : TaxedGroup(charge.TaxLines, choice, place, date, newCodes);
+                groups.Add(signature, group);
+                groupOrder.Add(group);
+            }
+
+            chargeGroups.Add(group);
+            for (int i = 0; i < charge.TaxLines.Count; i++)
+            {
+                decimal amount = ArgoMoney.ToDecimal(charge.TaxLines[i].Amount, order.Currency);
+                group.Tax += amount;
+                Add(parts, group.Paired[i], charge.TaxLines[i].RatePercent, charge.Taxable, amount);
+            }
+        }
+
+        Group? largest = null;
+        foreach (Group group in groupOrder)
+        {
+            if (largest == null || group.Tax > largest.Tax)
+            {
+                largest = group;
+            }
+        }
+
+        return new ShopifyTaxResult(
+            largest?.CodeId ?? NoTaxCode(choice, date, newCodes),
+            parts,
+            place,
+            chargeGroups.Take(order.Lines.Count).Select(g => g.CodeId).ToList(),
+            newCodes);
+    }
+
+    /// <summary>A line's amount before tax with its tax lines in a fixed order, so lines charged the same taxes share a code.</summary>
+    private static Charge ChargeOf(long gross, IReadOnlyList<ShopifyTaxLine> taxLines, ShopifyOrder order)
+    {
+        long net = order.TaxesIncluded ? gross - taxLines.Sum(l => l.Amount) : gross;
+        List<ShopifyTaxLine> sorted = taxLines
+            .OrderBy(l => l.Title, StringComparer.Ordinal)
+            .ThenBy(l => l.RatePercent)
+            .ToList();
+        return new Charge(ArgoMoney.ToDecimal(net, order.Currency), sorted);
+    }
+
+    private static void Add(List<RecordedTaxPart> parts, ResolvedPart paired, decimal percent, decimal taxable, decimal amount)
+    {
+        if (parts.FirstOrDefault(p => p.AgencyId == paired.AgencyId && p.PartId == paired.PartId) is { } existing)
+        {
+            existing.Taxable += taxable;
+            existing.Amount += amount;
+            return;
+        }
+
+        parts.Add(new RecordedTaxPart
+        {
+            AgencyId = paired.AgencyId,
+            PartId = paired.PartId,
+            Name = paired.Name,
+            Percent = percent,
+            Taxable = taxable,
+            Amount = amount,
+            ClaimableShare = 1
+        });
+    }
+
+    /// <summary>The chooser's code when it charges nothing, such as an export, otherwise the home country's no-tax code.</summary>
+    private string NoTaxCode(TaxChoice choice, DateTime date, List<TaxCode> newCodes)
+    {
+        if (catalog.Resolve(choice.CodeId, date) is { Percent: 0 } chosen)
+        {
+            return chosen.Id;
+        }
+
+        if (_rules.For(data.Settings.Company.Country) is { } homeFile && catalog.Resolve($"{homeFile.Country}:none", date) is { } none)
+        {
+            return none.Id;
+        }
+
+        if (data.TaxCodes.All(c => c.Id != TaxCodeChooser.CustomNoTaxId))
+        {
+            var code = new TaxCode
+            {
+                Id = TaxCodeChooser.CustomNoTaxId,
+                Name = TaxCodeChooser.CustomNoTaxName,
+                Treatment = TaxTreatment.OutOfScope,
+                Country = BlocDistanceSales.HomePlace(data, _rules).Country
+            };
+            data.TaxCodes.Add(code);
+            newCodes.Add(code);
+        }
+
+        return TaxCodeChooser.CustomNoTaxId;
+    }
+
+    /// <summary>The first code whose parts pair one to one with the tax lines, the chooser's first, or a custom code made for them.</summary>
+    private Group TaxedGroup(IReadOnlyList<ShopifyTaxLine> lines, TaxChoice choice, SupplyPlace place, DateTime date, List<TaxCode> newCodes)
+    {
+        IEnumerable<ResolvedTaxCode> candidates = new[] { catalog.Resolve(choice.CodeId, date) }
+            .OfType<ResolvedTaxCode>()
+            .Concat(catalog.ForSales(date))
+            // Shopify only shows tax it collected, and a reverse-charge part is owed by the buyer instead.
+            .Where(c => c.Treatment != TaxTreatment.ReverseCharge);
+        foreach (ResolvedTaxCode candidate in candidates)
+        {
+            if (Pair(candidate, lines) is { } paired)
+            {
+                return new Group(candidate.Id, paired);
+            }
+        }
+
+        string agencyId = choice.OwedToAgencyId ?? TaxCodeCatalog.CustomPrefix + place.Country;
+        var code = new TaxCode
+        {
+            Id = TaxCodeCatalog.CustomPrefix + Guid.NewGuid().ToString("N"),
+            Name = "Shopify: " + string.Join(" + ", lines.Select(l => Invariant($"{l.Title} {l.RatePercent:0.###}%"))),
+            Treatment = TaxTreatment.Standard,
+            Country = place.Country,
+            Region = place.Region,
+            Parts = lines.Select(l => new TaxCodePart
+            {
+                Id = TaxCodePart.NewId(),
+                AgencyId = agencyId,
+                Name = l.Title,
+                Percent = l.RatePercent,
+                ClaimableShare = 1
+            }).ToList()
+        };
+        data.TaxCodes.Add(code);
+        newCodes.Add(code);
+        return new Group(code.Id, code.Parts.Select(p => new ResolvedPart(p.AgencyId, p.Id, p.Name, p.Percent, p.ClaimableShare)).ToList());
+    }
+
+    /// <summary>The code's part for each tax line, preferring a part named like the line over one at the line's rate, or null when they don't pair one to one.</summary>
+    private ResolvedPart[]? Pair(ResolvedTaxCode code, IReadOnlyList<ShopifyTaxLine> lines)
+    {
+        if (code.Parts.Count != lines.Count)
+        {
+            return null;
+        }
+
+        var paired = new ResolvedPart[lines.Count];
+        var used = new bool[code.Parts.Count];
+
+        bool Assign(int line)
+        {
+            if (line == lines.Count)
+            {
+                return true;
+            }
+
+            IEnumerable<int> options = Enumerable.Range(0, code.Parts.Count)
+                .Where(p => !used[p])
+                .Select(p => (Part: p, Named: NamedAs(code, code.Parts[p], lines[line].Title)))
+                .Where(o => o.Named || Math.Abs(code.Parts[o.Part].Percent - lines[line].RatePercent) <= RateTolerance)
+                .OrderByDescending(o => o.Named)
+                .Select(o => o.Part);
+            foreach (int part in options)
+            {
+                used[part] = true;
+                paired[line] = code.Parts[part];
+                if (Assign(line + 1))
+                {
+                    return true;
+                }
+
+                used[part] = false;
+            }
+
+            return false;
+        }
+
+        return Assign(0) ? paired : null;
+    }
+
+    /// <summary>Whether a tax line's title is the part's name or one of the names its rules file lists for it, such as TPS for GST.</summary>
+    private bool NamedAs(ResolvedTaxCode code, ResolvedPart part, string title)
+    {
+        string trimmed = title.Trim();
+        if (string.Equals(part.Name, trimmed, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return _rules.For(code.Country)?.Part(part.PartId)?.Aliases
+            .Any(a => string.Equals(a, trimmed, StringComparison.OrdinalIgnoreCase)) == true;
+    }
+
+    private static string Invariant(FormattableString value) => value.ToString(CultureInfo.InvariantCulture);
+}

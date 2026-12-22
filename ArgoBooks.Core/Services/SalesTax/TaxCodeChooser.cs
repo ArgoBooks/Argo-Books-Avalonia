@@ -7,8 +7,8 @@ using ArgoBooks.Core.Models.Transactions;
 
 namespace ArgoBooks.Core.Services.SalesTax;
 
-/// <summary>A sale a tax code is chosen for; AmountBeforeTax, in the company's currency, counts the sale itself toward a bloc's distance-sales threshold.</summary>
-public record SaleContext(DateTime Date, string? CustomerId, string? ProductId, bool IsService, decimal? AmountBeforeTax = null);
+/// <summary>A sale a tax code is chosen for; AmountBeforeTax, in the company's currency, counts the sale itself toward a bloc's distance-sales threshold, and Place, when set, is where the sale goes in place of the customer's address.</summary>
+public record SaleContext(DateTime Date, string? CustomerId, string? ProductId, bool IsService, decimal? AmountBeforeTax = null, SupplyPlace? Place = null);
 
 /// <summary>A purchase a tax code is chosen for.</summary>
 public record PurchaseContext(DateTime Date, string? SupplierId, string? ProductId, string? CategoryId, bool IsService);
@@ -38,7 +38,7 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
         SalesTaxRules? homeFile = HomeFile;
         SupplyPlace home = HomePlace();
         Customer? customer = ctx.CustomerId is { } customerId ? data.GetCustomer(customerId) : null;
-        SupplyPlace? destination = PlaceOf(customer?.Address, home);
+        SupplyPlace? destination = ctx.Place ?? PlaceOf(customer?.Address, home);
         string? kind = ctx.ProductId is { } productId ? data.GetProduct(productId)?.TaxKind : null;
         bool toBusiness = !string.IsNullOrWhiteSpace(customer?.TaxNumber);
         PlaceException? exception = homeFile?.PlaceOfSupply.Exceptions.FirstOrDefault(e => kind != null && e.ProductKind == kind);
