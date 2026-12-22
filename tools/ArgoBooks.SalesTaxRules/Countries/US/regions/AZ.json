@@ -1,0 +1,103 @@
+{
+  "agencies": [
+    {
+      "id": "us-az",
+      "name": "Arizona Department of Revenue",
+      "region": "AZ",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly",
+        "Yearly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Yearly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-az-state",
+      "name": "Arizona transaction privilege tax",
+      "agencyId": "us-az",
+      "rates": [
+        {
+          "from": "2027-01-01",
+          "percent": 5.6
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "az",
+      "name": "Arizona {rate}",
+      "treatment": "Standard",
+      "region": "AZ",
+      "parts": [
+        {
+          "partId": "us-az-state"
+        }
+      ],
+      "isDefault": true
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-az",
+      "region": "AZ",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "Arizona asks remote sellers to register once sales into Arizona pass $100,000.00 in the current or previous calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Arizona Department of Revenue: TPT Rate Table, January 2027 (page 1)",
+      "edition": "Effective January 1, 2027; read 2026-12-22",
+      "url": "https://azdor.gov/sites/default/files/document/TPT_RATETABLE_01012027.pdf",
+      "file": "US/AZ/azdor-tpt-rate-table-2027-01-page1.txt"
+    },
+    {
+      "title": "Arizona Department of Revenue: Economic Thresholds for Out of State Sellers",
+      "edition": "Read 2026-12-22",
+      "url": "https://azdor.gov/business/transaction-privilege-tax/retail-sales-subject-tpt/out-state-sellers/economic-threshold",
+      "file": "US/AZ/azdor-economic-threshold-out-of-state-sellers.txt"
+    },
+    {
+      "title": "Arizona Department of Revenue: TPT Filing Frequency",
+      "edition": "Read 2026-12-22",
+      "url": "https://azdor.gov/transaction-privilege-tax/tpt-license/tpt-filing-frequency",
+      "file": "US/AZ/azdor-tpt-filing-frequency.txt"
+    },
+    {
+      "title": "A.R.S. 42-5014 Return and payment of tax",
+      "edition": "Revised to January 1, 2026",
+      "url": "https://www.azleg.gov/ars/42/05014.htm",
+      "file": "US/AZ/AZ-ARS-42-5014.txt"
+    }
+  ]
+}

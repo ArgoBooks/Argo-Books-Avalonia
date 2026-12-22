@@ -1,0 +1,85 @@
+{
+  "agencies": [
+    {
+      "id": "us-co",
+      "name": "Colorado Department of Revenue",
+      "region": "CO",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly",
+        "Yearly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Yearly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-co-state",
+      "name": "Colorado state sales tax",
+      "agencyId": "us-co",
+      "rates": [
+        {
+          "from": "2026-05-01",
+          "percent": 2.9
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "co",
+      "name": "Colorado {rate}",
+      "treatment": "Standard",
+      "region": "CO",
+      "parts": [
+        {
+          "partId": "us-co-state"
+        }
+      ],
+      "isDefault": true
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-co",
+      "region": "CO",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "Colorado asks remote sellers to register once sales into Colorado pass $100,000.00 in the current or previous calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Colorado Sales Tax Guide",
+      "edition": "Revised May 2026",
+      "url": "https://tax.colorado.gov/sites/default/files/documents/Sales_Tax_Guide_May_2026.pdf",
+      "file": "US/CO/CO-Sales-Tax-Guide-May-2026.pdf"
+    }
+  ]
+}

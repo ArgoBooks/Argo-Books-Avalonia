@@ -1,0 +1,113 @@
+{
+  "agencies": [
+    {
+      "id": "us-al",
+      "name": "Alabama Department of Revenue",
+      "region": "AL",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly",
+        "HalfYearly",
+        "Yearly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "HalfYearly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Yearly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-al-state",
+      "name": "Alabama state sales tax",
+      "agencyId": "us-al",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "percent": 4
+        }
+      ],
+      "claimableShare": 0
+    },
+    {
+      "id": "us-al-groceries",
+      "name": "Alabama state sales tax on food",
+      "agencyId": "us-al",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "percent": 2
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "al",
+      "name": "Alabama {rate}",
+      "treatment": "Standard",
+      "region": "AL",
+      "parts": [
+        {
+          "partId": "us-al-state"
+        }
+      ],
+      "isDefault": true
+    },
+    {
+      "id": "al-groceries",
+      "name": "Alabama groceries {rate}",
+      "treatment": "Reduced",
+      "region": "AL",
+      "parts": [
+        {
+          "partId": "us-al-groceries"
+        }
+      ],
+      "productKind": "groceries"
+    }
+  ],
+  "thresholds": [],
+  "sources": [
+    {
+      "title": "Alabama Department of Revenue: Sales Tax",
+      "edition": "Read 2026-12-21",
+      "url": "https://www.revenue.alabama.gov/sales-use/sales-tax/",
+      "file": "US/AL/AL-sales-tax.html"
+    },
+    {
+      "title": "Alabama Department of Revenue: Sales and Use Tax Rates",
+      "edition": "Read 2026-12-21",
+      "url": "https://www.revenue.alabama.gov/sales-use/tax-rates/",
+      "file": "US/AL/AL-tax-rates.html"
+    }
+  ]
+}

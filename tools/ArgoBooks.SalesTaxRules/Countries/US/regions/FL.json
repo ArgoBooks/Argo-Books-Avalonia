@@ -1,0 +1,92 @@
+{
+  "agencies": [
+    {
+      "id": "us-fl",
+      "name": "Florida Department of Revenue",
+      "region": "FL",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly",
+        "HalfYearly",
+        "Yearly"
+      ],
+      "defaultFrequency": "Quarterly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "HalfYearly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Yearly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-fl-state",
+      "name": "Florida sales tax",
+      "agencyId": "us-fl",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "percent": 6
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "fl",
+      "name": "Florida {rate}",
+      "treatment": "Standard",
+      "region": "FL",
+      "parts": [
+        {
+          "partId": "us-fl-state"
+        }
+      ],
+      "isDefault": true
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-fl",
+      "region": "FL",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "Florida asks remote sellers to register once taxable sales into Florida pass $100,000.00 in the previous calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Florida Department of Revenue: Sales and Use Tax",
+      "edition": "Read 2026-12-21",
+      "url": "https://floridarevenue.com/taxes/taxesfees/Pages/sales_tax.aspx",
+      "file": "US/FL/FL-sales.html"
+    }
+  ]
+}
