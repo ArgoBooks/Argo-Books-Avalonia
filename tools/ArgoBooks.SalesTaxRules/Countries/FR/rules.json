@@ -3,7 +3,7 @@
   "country": "FR",
   "name": "France",
   "memberOf": "EU",
-  "revision": 1,
+  "revision": 2,
   "currency": "EUR",
   "checkedOn": "2026-12-21",
   "reviewBy": "2027-01-01",
@@ -13,7 +13,7 @@
       "id": "fr-dgfip",
       "name": "Direction générale des Finances publiques (DGFiP)",
       "currency": "EUR",
-      "frequencies": [ "Monthly", "Quarterly", "Yearly" ],
+      "frequencies": [ "Monthly", "Quarterly" ],
       "defaultFrequency": "Quarterly",
       "defaultYearStartMonth": 1,
       "due": [

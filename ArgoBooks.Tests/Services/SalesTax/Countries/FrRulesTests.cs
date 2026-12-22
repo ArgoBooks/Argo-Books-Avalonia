@@ -5,6 +5,7 @@ using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.SalesTax;
 using Xunit;
 
@@ -337,15 +338,26 @@ public class FrRulesTests
         Assert.Equal(keepsFranchise, place.Total <= place.Threshold);
     }
 
-    [Fact(DisplayName = "One agency files monthly, quarterly by default from 2027, or yearly for the last CA12 (impots.gouv.fr CA12 page)")]
+    [Fact(DisplayName = "One agency files monthly, or quarterly by default, once the simplified regime ends on 1 January 2027 (impots.gouv.fr CA12 page)")]
     public void Agency_Frequencies()
     {
         TaxAgencyRule agency = Assert.Single(Rules.Agencies);
 
         Assert.Equal("fr-dgfip", agency.Id);
         Assert.Equal("EUR", agency.Currency);
-        Assert.Equal([SalesTaxFrequency.Monthly, SalesTaxFrequency.Quarterly, SalesTaxFrequency.Yearly], agency.Frequencies);
+        Assert.Equal([SalesTaxFrequency.Monthly, SalesTaxFrequency.Quarterly], agency.Frequencies);
         Assert.Equal(SalesTaxFrequency.Quarterly, agency.DefaultFrequency);
+    }
+
+    [Fact(DisplayName = "No frequency the agency offers gives a yearly 2027 period, since the CA12 yearly return ends with 2026 (impots.gouv.fr CA12 page)")]
+    public void Periods2027_AreNotYearly()
+    {
+        foreach (SalesTaxFrequency frequency in Rules.Agency("fr-dgfip")!.Frequencies)
+        {
+            SalesTaxPeriods.Period period = SalesTaxPeriods.Containing(new DateTime(2027, 3, 15), frequency);
+
+            Assert.True(period.End < new DateTime(2027, 12, 31), $"{frequency} gives {period.Start:yyyy-MM-dd} to {period.End:yyyy-MM-dd}.");
+        }
     }
 
     [Theory(DisplayName = "CA3 due days: a company by the 19th, a sole trader by the 15th, the earliest days of BOI-TVA-DECLA-20-20-10-10 § 210")]
