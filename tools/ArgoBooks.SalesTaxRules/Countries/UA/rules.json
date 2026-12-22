@@ -1,1 +1,76 @@
-{ "country": "UA", "name": "Ukraine", "implemented": false }
+{
+  "formatVersion": 1,
+  "country": "UA",
+  "name": "Ukraine",
+  "revision": 1,
+  "currency": "UAH",
+  "checkedOn": "2026-12-21",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "ua-sts",
+      "name": "State Tax Service of Ukraine",
+      "currency": "UAH",
+      "frequencies": [ "Monthly", "Quarterly" ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 20 },
+        { "frequency": "Quarterly", "rule": "daysAfterEnd", "months": 0, "days": 40 }
+      ],
+      "filingMethods": [ "regular", "single-tax" ]
+    }
+  ],
+  "parts": [
+    { "id": "ua-vat", "name": "VAT", "agencyId": "ua-sts", "rates": [ { "from": "2020-01-01", "percent": 20 } ], "aliases": [ "ПДВ" ] },
+    { "id": "ua-vat-7", "name": "VAT", "agencyId": "ua-sts", "rates": [ { "from": "2020-01-01", "percent": 7 } ], "aliases": [ "ПДВ" ] },
+    { "id": "ua-vat-14", "name": "VAT", "agencyId": "ua-sts", "rates": [ { "from": "2020-01-01", "percent": 14 } ], "aliases": [ "ПДВ" ] }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "ua-vat" } ], "isDefault": true },
+    { "id": "reduced-7-medicine", "name": "VAT {rate:ua-vat-7} (medicines)", "treatment": "Reduced", "parts": [ { "partId": "ua-vat-7" } ], "productKind": "medicine" },
+    { "id": "reduced-7-medical-devices", "name": "VAT {rate:ua-vat-7} (medical devices)", "treatment": "Reduced", "parts": [ { "partId": "ua-vat-7" } ], "productKind": "medicalDevices" },
+    { "id": "reduced-7-accommodation", "name": "VAT {rate:ua-vat-7} (hotel accommodation)", "treatment": "Reduced", "parts": [ { "partId": "ua-vat-7" } ], "productKind": "accommodation" },
+    { "id": "reduced-7-culture", "name": "VAT {rate:ua-vat-7} (shows, museums, sports tickets)", "treatment": "Reduced", "parts": [ { "partId": "ua-vat-7" } ] },
+    { "id": "reduced-14-agriculture", "name": "VAT {rate:ua-vat-14} (grain and oilseeds)", "treatment": "Reduced", "parts": [ { "partId": "ua-vat-14" } ] },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "exempt-education", "name": "Exempt (education)", "treatment": "Exempt", "productKind": "education" },
+    { "id": "exempt-healthcare", "name": "Exempt (medical services)", "treatment": "Exempt", "productKind": "healthcare" },
+    { "id": "exempt-newspapers", "name": "Exempt (domestic periodicals)", "treatment": "Exempt", "productKind": "newspapers" },
+    { "id": "reverse-charge-purchase", "name": "Reverse charge VAT {rate}", "treatment": "ReverseCharge", "parts": [ { "partId": "ua-vat" } ], "forSales": false },
+    { "id": "services-abroad", "name": "Outside Ukraine (services to a business abroad)", "treatment": "OutOfScope", "forPurchases": false, "invoiceNote": "Place of supply outside Ukraine, no Ukrainian VAT" }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "customer",
+    "exportCode": "export",
+    "businessServicesAbroadCode": "services-abroad",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "notOwed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular VAT return", "kind": "Regular", "isDefault": true },
+    {
+      "id": "single-tax",
+      "name": "Single tax, group 3 (5%, VAT included)",
+      "kind": "PercentOfSales",
+      "base": "taxIncluded",
+      "rates": [ { "option": "general", "name": "Single tax group 3 without VAT", "from": "2020-01-01", "percent": 5 } ]
+    }
+  ],
+  "thresholds": [
+    { "agencyId": "ua-sts", "amount": 1000000, "currency": "UAH", "basis": "previous12Months", "text": "Ukraine asks sellers to register for VAT once taxable sales in the last 12 months pass UAH 1,000,000.00, except single tax payers of groups 1 to 3." },
+    { "agencyId": "ua-sts", "amount": 1000000, "currency": "UAH", "basis": "calendarYear", "text": "A seller outside Ukraine registers for VAT once its electronic services to individuals in Ukraine pass the equivalent of UAH 1,000,000.00 in the previous calendar year." }
+  ],
+  "sources": [
+    { "title": "Tax Code of Ukraine No. 2755-VI, section V (VAT, arts. 180 to 208-1) and chapter 1 of section XIV (single tax, arts. 291 to 297)", "edition": "Edition of 13.12.2026", "url": "https://zakon.rada.gov.ua/laws/show/2755-17/print", "file": "UA/tax-code-2755-vi.txt" },
+    { "title": "Law of Ukraine On Consumer Rights Protection No. 1023-XII, art. 15 (prices include all taxes)", "edition": "Edition of 24.12.2024", "url": "https://zakon.rada.gov.ua/laws/show/1023-12/print", "file": "UA/consumer-rights-1023-xii.txt" }
+  ]
+}
