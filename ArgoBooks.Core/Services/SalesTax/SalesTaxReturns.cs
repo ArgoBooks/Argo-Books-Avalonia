@@ -133,34 +133,53 @@ public static class SalesTaxReturns
         }
     }
 
-    /// <summary>One payment's share of its invoice's tax parts; while Unconverted its amount can't be put in the invoice's currency yet, so it holds the invoice's parts only to say which returns wait for it.</summary>
+    /// <summary>One payment's share of its invoice's tax parts; while Unconverted it, or an earlier payment or refund, can't be put in the invoice's currency yet, so it holds the invoice's parts only to say which returns wait for it.</summary>
     private sealed record PaidShare(Payment Payment, IReadOnlyList<RecordedTaxPart> Parts, bool InInvoiceCurrency, bool Unconverted);
 
-    /// <summary>The invoice's tax parts shared over its payments in date order, in proportion to each payment over the total less the deposit, so the shares add up to the invoice's parts once it is paid.</summary>
+    /// <summary>The invoice's tax parts shared over its payments in date order, in proportion to what is paid toward the total less the deposit, so the shares add up to the invoice's parts once it is paid.</summary>
     private static IEnumerable<PaidShare> PaidShares(Invoice invoice, IReadOnlyList<RecordedTaxPart> saleParts, IEnumerable<Payment> payments)
     {
         List<RecordedTaxPart> charged = saleParts.Where(p => !p.ReverseCharge && p.Amount != 0).ToList();
-        decimal owed = invoice.Total - Math.Max(0m, invoice.SecurityDeposit);
+        decimal deposit = Math.Max(0m, invoice.SecurityDeposit);
+        decimal owed = invoice.Total - deposit;
         if (charged.Count == 0 || owed <= 0)
         {
             yield break;
         }
 
         decimal tax = TaxPartMath.Tax(charged);
-        decimal paid = 0m;
+        decimal net = 0m;
+        decimal depositGivenBack = 0m;
+        bool waiting = false;
         List<RecordedTaxPart> before = TaxPartMath.ScaleTo(charged, 0m);
-        foreach (Payment payment in payments.Where(p => !p.IsRefund && p.Amount > 0).OrderBy(p => p.Date).ThenBy(p => p.CreatedAt).ThenBy(p => p.Id))
+        IEnumerable<Payment> moneyMoved = payments
+            .Where(p => p.IsRefund ? !p.IsCreditNote : p.Amount > 0)
+            .OrderBy(p => p.Date).ThenBy(p => p.CreatedAt).ThenBy(p => p.Id);
+        foreach (Payment payment in moneyMoved)
         {
             bool sameCurrency = SameCurrency(payment.OriginalCurrency, invoice.OriginalCurrency);
-            if (TowardInvoice(invoice, payment, sameCurrency) is not { } amount)
+            // Every later figure on the invoice rests on the amounts before it, so one waiting for its rate holds back the rest.
+            if (waiting || InInvoiceCurrency(invoice, payment, sameCurrency) is not { } amount)
             {
-                yield return new PaidShare(payment, charged, sameCurrency, Unconverted: true);
+                waiting = true;
+                if (!payment.IsRefund)
+                {
+                    yield return new PaidShare(payment, charged, sameCurrency, Unconverted: true);
+                }
+
                 continue;
             }
 
-            paid += amount;
+            net += amount;
+            if (payment.IsRefund)
+            {
+                depositGivenBack += -amount * (1m - payment.RevenueShare);
+            }
+
+            // The deposit still held is paid before anything else, so it never carries tax.
+            decimal towardSale = Math.Clamp(net - Math.Max(0m, deposit - depositGivenBack), 0m, owed);
             // Each payment's parts are the parts paid so far less those already counted, so rounding never leaves a cent behind.
-            List<RecordedTaxPart> through = TaxPartMath.ScaleTo(charged, TaxPartMath.Round(tax * Math.Min(1m, paid / owed)));
+            List<RecordedTaxPart> through = TaxPartMath.ScaleTo(charged, TaxPartMath.Round(tax * towardSale / owed));
             List<RecordedTaxPart> share = through.Select((p, i) =>
             {
                 RecordedTaxPart part = p.Clone();
@@ -168,14 +187,19 @@ public static class SalesTaxReturns
                 return part;
             }).ToList();
             before = through;
-            yield return new PaidShare(payment, share, sameCurrency, Unconverted: false);
+
+            // A refund's tax comes off on its own date with the other refunds, so here it only lowers what later payments start from.
+            if (!payment.IsRefund)
+            {
+                yield return new PaidShare(payment, share, sameCurrency, Unconverted: false);
+            }
         }
     }
 
-    /// <summary>What a payment paid toward the invoice in the invoice's currency, leaving out a processing fee the customer paid on top, or null while it can't be converted.</summary>
-    private static decimal? TowardInvoice(Invoice invoice, Payment payment, bool sameCurrency)
+    /// <summary>A payment toward the invoice, less a processing fee the customer paid on top, or a refund as a negative amount, in the invoice's currency; null while it can't be converted.</summary>
+    private static decimal? InInvoiceCurrency(Invoice invoice, Payment payment, bool sameCurrency)
     {
-        decimal amount = Math.Max(0m, payment.Amount - payment.ProcessingFee);
+        decimal amount = payment.IsRefund ? -Math.Abs(payment.Amount) : Math.Max(0m, payment.Amount - payment.ProcessingFee);
         if (sameCurrency)
         {
             return amount;

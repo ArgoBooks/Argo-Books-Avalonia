@@ -170,8 +170,75 @@ public class CashBasisTests
         Pay(data, invoice, 750.00m, new DateTime(2027, 4, 5));
 
         Assert.Equal(1500.00m, invoice.Total);
-        Assert.Equal(125.00m, Collected(SalesTaxReturns.For(data, zz, Q1, rules: Rules), "zz-vat"));
-        Assert.Equal(75.00m, Collected(SalesTaxReturns.For(data, zz, Q2, rules: Rules), "zz-vat"));
+        Assert.Equal(75.00m, Collected(SalesTaxReturns.For(data, zz, Q1, rules: Rules), "zz-vat"));
+        Assert.Equal(125.00m, Collected(SalesTaxReturns.For(data, zz, Q2, rules: Rules), "zz-vat"));
+    }
+
+    [Fact]
+    public void DepositPaidFirst_CarriesNoTax()
+    {
+        TaxRegistration zz = Registration("ZZ", "zz-tax");
+        CompanyData data = Company("Zedland", null, "EUR", zz);
+        Invoice invoice = InvoiceWithRevenue(data, Rules, "ZZ:standard", 1000.00m, new DateTime(2027, 1, 20), "EUR", deposit: 300.00m);
+        Pay(data, invoice, 300.00m, new DateTime(2027, 2, 10));
+        Pay(data, invoice, 1200.00m, new DateTime(2027, 4, 5));
+
+        Assert.Equal(0.00m, Collected(SalesTaxReturns.For(data, zz, Q1, rules: Rules), "zz-vat"));
+        Assert.Equal(200.00m, Collected(SalesTaxReturns.For(data, zz, Q2, rules: Rules), "zz-vat"));
+    }
+
+    [Fact]
+    public void PaidAgainAfterAFullRefund_CountsAgain()
+    {
+        TaxRegistration zz = Registration("ZZ", "zz-tax");
+        CompanyData data = Company("Zedland", null, "EUR", zz);
+        Invoice invoice = InvoiceWithRevenue(data, Rules, "ZZ:standard", 1000.00m, new DateTime(2027, 1, 20), "EUR");
+        Pay(data, invoice, 1200.00m, new DateTime(2027, 2, 10));
+        data.Payments.Add(new Payment
+        {
+            Id = "PAY-REFUND", InvoiceId = invoice.Id, Date = new DateTime(2027, 5, 1), OriginalCurrency = "EUR",
+            Amount = -1200.00m, AmountUSD = -1200.00m, IsRefund = true
+        });
+        Pay(data, invoice, 1200.00m, new DateTime(2027, 8, 1));
+
+        RegistrationAmounts q2 = SalesTaxReturns.For(data, zz, Q2, rules: Rules);
+
+        Assert.Equal(200.00m, Collected(SalesTaxReturns.For(data, zz, Q1, rules: Rules), "zz-vat"));
+        Assert.Equal(0.00m, Collected(q2, "zz-vat"));
+        Assert.Equal(200.00m, q2.Parts.Single(p => p.PartId == "zz-vat").Refunded);
+        Assert.Equal(200.00m, Collected(SalesTaxReturns.For(data, zz, Q3, rules: Rules), "zz-vat"));
+    }
+
+    [Fact]
+    public void EarlierPaymentWaitingForItsRate_MakesLaterPeriodsPending()
+    {
+        TaxRegistration zz = Registration("ZZ", "zz-tax");
+        CompanyData data = Company("Zedland", null, "EUR", zz);
+        Invoice invoice = InvoiceWithRevenue(data, Rules, "ZZ:standard", 1000.00m, new DateTime(2027, 1, 20), "EUR");
+        invoice.TotalUSD = 1300.00m;
+        var inDollars = new Payment
+        {
+            Id = "PAY-USD", InvoiceId = invoice.Id, Date = new DateTime(2027, 3, 30), OriginalCurrency = "USD",
+            Amount = 1300.00m, AmountUSD = 1300.00m, IsPendingConversion = true
+        };
+        data.Payments.Add(inDollars);
+        Pay(data, invoice, 600.00m, new DateTime(2027, 4, 5));
+
+        RegistrationAmounts q1 = SalesTaxReturns.For(data, zz, Q1, rules: Rules);
+        RegistrationAmounts q2 = SalesTaxReturns.For(data, zz, Q2, rules: Rules);
+
+        Assert.True(q1.Pending);
+        Assert.True(q2.Pending);
+        Assert.Equal(0.00m, Collected(q2, "zz-vat"));
+
+        inDollars.IsPendingConversion = false;
+        q1 = SalesTaxReturns.For(data, zz, Q1, rules: Rules);
+        q2 = SalesTaxReturns.For(data, zz, Q2, rules: Rules);
+
+        Assert.False(q1.Pending);
+        Assert.False(q2.Pending);
+        Assert.Equal(200.00m, Collected(q1, "zz-vat"));
+        Assert.Equal(0.00m, Collected(q2, "zz-vat"));
     }
 
     [Fact]
