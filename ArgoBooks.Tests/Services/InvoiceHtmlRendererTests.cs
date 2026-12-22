@@ -423,7 +423,7 @@ public class InvoiceTaxWordingRenderTests
     }
 
     [Fact]
-    public void APurchaseOrder_RendersWithTheRegistrationNumbers()
+    public void APurchaseOrder_WithARegistrationNumber_StillRendersAPdf()
     {
         var data = Company("United Kingdom", null, "gb-hmrc", "GB 123 4567 89");
         var order = new ArgoBooks.Core.Models.Inventory.PurchaseOrder
