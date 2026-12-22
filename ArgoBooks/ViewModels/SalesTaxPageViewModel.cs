@@ -168,7 +168,8 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
         OnPropertyChanged(nameof(ShowYearStart));
 
         var today = DateTime.Today;
-        foreach (var row in SalesTaxPeriods.Rows(data, Frequency, today))
+        // The page shows the company's sales tax as one return until it lists each registration.
+        foreach (var row in SalesTaxPeriods.Rows(data, SalesTaxPeriods.CompanyWide(data, Frequency), today))
         {
             // An amount whose rate isn't in yet counts as 0 and marks the period waiting, never as its USD figure.
             var rateMissing = false;
@@ -179,7 +180,7 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
                 return 0m;
             }
             var now = SalesTaxPeriods.For(data, row.Period, ToDisplay);
-            var waiting = rateMissing || SalesTaxPeriods.IsWaitingForRate(data, row.Period);
+            var waiting = rateMissing || row.Pending;
             _allPeriods.Add(new SalesTaxPeriodRow(row, now, today, waiting));
         }
 
@@ -202,10 +203,10 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
 
         var next = waiting.OrderBy(p => p.Period.DueDate).FirstOrDefault()
                    ?? _allPeriods.FirstOrDefault(p => p.Status == "Open");
-        if (next != null)
+        if (next?.Period.DueDate is { } nextDue)
         {
-            NextDue = DateFormatService.Format(next.Period.DueDate);
-            var days = (next.Period.DueDate - today).Days;
+            NextDue = DateFormatService.Format(nextDue);
+            var days = (nextDue - today).Days;
             NextDueDetail = days < 0
                 ? "Overdue by {0} days".TranslateFormat(-days)
                 : days == 0 ? "Due today".Translate() : "In {0} days, for {1}".TranslateFormat(days, next.PeriodName);
@@ -350,7 +351,7 @@ public class SalesTaxPeriodRow
 
     public string RefundLabel => Filing == null ? "Refund due".Translate() : "Refunded".Translate();
 
-    public string DueFormatted => DateFormatService.Format(Period.DueDate);
+    public string DueFormatted => Period.DueDate is { } due ? DateFormatService.Format(due) : string.Empty;
 
     public bool CanFile => Status is "Due" or "Overdue" or "Nothing to pay" && !IsWaitingForRate;
 

@@ -1,6 +1,7 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
@@ -238,5 +239,59 @@ public class FiledPeriodLockTests
         data.Returns.Add(ret);
 
         Assert.False(FiledPeriodLock.IsReturnLocked(data, ret));
+    }
+
+    private static readonly ArgoBooks.Core.Services.SalesTax.SalesTaxRulesService CaRules = SalesTax.SalesTaxTestRules.Service("CA");
+
+    // A BC company registered with CRA (GST) and BC (PST), with sales in Q1 2026 carrying GST and PST, GST only, and no parts.
+    private static (CompanyData Data, Revenue Both, Revenue GstOnly, Revenue NoParts) BcBooks()
+    {
+        TaxRegistration cra = new() { Id = "cra", Country = "CA", AgencyId = "ca-cra", Frequency = SalesTaxFrequency.Quarterly, IsHome = true };
+        TaxRegistration bc = new() { Id = "bc", Country = "CA", AgencyId = "ca-bc", Frequency = SalesTaxFrequency.Quarterly, IsHome = true };
+        var data = SalesTax.SalesTaxSchemesTests.Company("Canada", "BC", "CAD", cra, bc);
+        var both = SalesTax.SalesTaxSchemesTests.Sale(data, CaRules, "CA:gst-pst-bc", 100m, new DateTime(2026, 2, 10), "CAD");
+        var gstOnly = SalesTax.SalesTaxSchemesTests.Sale(data, CaRules, "CA:gst", 100m, new DateTime(2026, 2, 11), "CAD");
+        var noParts = Sale("SAL-9", new DateTime(2026, 2, 12));
+        data.Revenues.Add(noParts);
+        return (data, both, gstOnly, noParts);
+    }
+
+    [Fact]
+    public void LockOnFirstFiling()
+    {
+        var (data, both, gstOnly, noParts) = BcBooks();
+        var bcQ1 = Q1();
+        bcQ1.RegistrationIds = ["bc"];
+        data.SalesTaxFilings.Add(bcQ1);
+        var gstRefund = new Payment { Id = "PAY-1", RevenueId = gstOnly.Id, Date = new DateTime(2026, 3, 1), Amount = -10m, IsRefund = true, OriginalCurrency = "CAD" };
+        data.Payments.Add(gstRefund);
+
+        Assert.Same(bcQ1, FiledPeriodLock.LockingFiling(data, both));
+        Assert.Null(FiledPeriodLock.LockingFiling(data, gstOnly));
+        Assert.Null(FiledPeriodLock.LockingFiling(data, gstRefund));
+        Assert.Same(bcQ1, FiledPeriodLock.LockingFiling(data, noParts));
+        Assert.Same(bcQ1, FiledPeriodLock.LockingFiling(data, gstOnly.Date));
+
+        var before = Print(data);
+        gstOnly.Total = 999m;
+        Assert.Equal(before, Print(data));
+        both.TaxParts[1].Amount = 8m;
+        Assert.NotEqual(before, Print(data));
+    }
+
+    [Fact]
+    public void LegacyFilingLocksAsBefore()
+    {
+        var (data, both, gstOnly, noParts) = BcBooks();
+        var purchase = SalesTax.SalesTaxSchemesTests.Purchase(data, CaRules, "CA:gst", 50m, new DateTime(2026, 3, 5), "CAD");
+        var q1 = Q1();
+        q1.RegistrationIds = ["cra", "bc"];
+        q1.Collected = 22m;
+        q1.ClaimedBack = 2.5m;
+        data.SalesTaxFilings.Add(q1);
+
+        Assert.All(new Transaction[] { both, gstOnly, noParts, purchase }, t => Assert.Same(q1, FiledPeriodLock.LockingFiling(data, t)));
+        Assert.Equal(19.5m, q1.Amount);
+        Assert.Empty(q1.Parts);
     }
 }

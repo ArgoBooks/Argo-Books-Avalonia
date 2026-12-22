@@ -9,6 +9,7 @@ using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Rentals;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.InvoiceTemplates;
+using ArgoBooks.Core.Services.SalesTax;
 using SkiaSharp;
 
 namespace ArgoBooks.Core.Services;
@@ -941,13 +942,15 @@ public class SampleCompanyService
 
     /// <summary>Files the sample's sales tax for every period past its due date, replacing earlier filings, with what the Sales Tax page works out for each.</summary>
     /// <returns>Whether any return was filed.</returns>
-    public static bool FileSampleReturns(CompanyData data, DateTime today, string currency, Func<decimal, DateTime, decimal?> toCurrency)
+    public static bool FileSampleReturns(CompanyData data, DateTime today, string currency, Func<decimal, DateTime, decimal?> toCurrency,
+        SalesTaxRulesService? rules = null)
     {
         data.SalesTaxFilings.Clear();
         var frequency = data.Settings.Company.SalesTaxFrequency ?? SalesTaxFrequency.Quarterly;
         var ids = new IdGenerator(data);
 
-        foreach (var row in SalesTaxPeriods.Rows(data, frequency, today).Where(r => r.Period.DueDate < today.Date).OrderBy(r => r.Period.Start))
+        var standIn = SalesTaxPeriods.CompanyWide(data, frequency, rules);
+        foreach (var row in SalesTaxPeriods.Rows(data, standIn, today, rules).Where(r => r.Period.DueDate < today.Date).OrderBy(r => r.Period.Start))
         {
             var missing = false;
             var amounts = SalesTaxPeriods.For(data, row.Period, (usd, date) =>
@@ -958,7 +961,7 @@ public class SampleCompanyService
             });
             if (missing || amounts.Net == 0 || SalesTaxPeriods.IsWaitingForRate(data, row.Period)) continue;
 
-            var paid = row.Period.DueDate.AddDays(-6);
+            var paid = row.Period.DueDate!.Value.AddDays(-6);
             data.SalesTaxFilings.Add(new SalesTaxFiling
             {
                 Id = ids.NextSalesTaxFilingId(),

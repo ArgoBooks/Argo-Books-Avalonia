@@ -908,7 +908,7 @@ public class SpreadsheetExportService
                 SalesTaxPeriods.NameOf(new SalesTaxPeriods.Period(f.PeriodStart, f.PeriodEnd, f.DueDate), f.Frequency),
                 f.PeriodStart,
                 f.PeriodEnd,
-                f.DueDate,
+                f.DueDate is { } due ? (object)due : "",
                 f.PaidDate,
                 f.Collected,
                 f.Refunded,

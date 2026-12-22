@@ -336,15 +336,15 @@ public partial class DashboardPageViewModel : ChartPageViewModelBase, ICleanupVi
     public void RefreshSalesTaxBanner()
     {
         var data = _companyManager?.CompanyData;
-        if (data == null || SalesTaxPeriods.ComingDue(data, DateTime.Today) is not { } due)
+        if (data == null || SalesTaxPeriods.ComingDue(data, DateTime.Today) is not { Row: var row } || row.Period.DueDate is not { } dueDate)
         {
             ShowSalesTaxBanner = false;
             return;
         }
 
-        var name = SalesTaxPeriods.NameOf(due.Period, due.Frequency);
-        var date = DateFormatService.Format(due.Period.DueDate);
-        SalesTaxBannerMessage = due.Period.DueDate < DateTime.Today
+        var name = SalesTaxPeriods.NameOf(row.Period, row.Frequency);
+        var date = DateFormatService.Format(dueDate);
+        SalesTaxBannerMessage = dueDate < DateTime.Today
             ? "Your sales tax return for {0} was due on {1}.".TranslateFormat(name, date)
             : "Your sales tax return for {0} is due on {1}.".TranslateFormat(name, date);
         ShowSalesTaxBanner = true;

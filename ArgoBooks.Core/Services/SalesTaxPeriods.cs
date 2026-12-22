@@ -1,18 +1,16 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.SalesTax;
 
 namespace ArgoBooks.Core.Services;
 
-/// <summary>
-/// The periods a business files sales tax for, and what it owes for each: tax collected on sales, less tax
-/// handed back on refunds, less the tax on purchases it can claim back, as the Tax Summary report works it
-/// out (docs/Calculations.md §17).
-/// </summary>
+/// <summary>The periods each registration files sales tax for, their due dates, and the returns filed for them (docs/Calculations.md §17).</summary>
 public static class SalesTaxPeriods
 {
-    /// <summary>One filing period, with the last day its return and payment are due.</summary>
-    public sealed record Period(DateTime Start, DateTime End, DateTime DueDate);
+    /// <summary>One filing period, with the last day its return and payment are due, or null where Argo Books knows no due date.</summary>
+    public sealed record Period(DateTime Start, DateTime End, DateTime? DueDate);
 
     /// <summary>What a period owes. A negative net is a refund due from the government.</summary>
     public sealed record Amounts(decimal Collected, decimal Refunded, decimal ClaimedBack)
@@ -21,12 +19,19 @@ public static class SalesTaxPeriods
     }
 
     /// <summary>A period on the Sales Tax page, with the return filed for it if there is one.</summary>
-    public sealed record Row(Period Period, SalesTaxFrequency Frequency, SalesTaxFiling? Filing);
+    public sealed record Row(Period Period, SalesTaxFrequency Frequency, SalesTaxFiling? Filing)
+    {
+        /// <summary>Whether something the unfiled period counts is still waiting for its exchange rate, so what it owes isn't known yet.</summary>
+        public bool Pending { get; init; }
+    }
 
     private static int MonthsIn(SalesTaxFrequency frequency) => frequency switch
     {
         SalesTaxFrequency.Monthly => 1,
+        SalesTaxFrequency.TwoMonthly => 2,
         SalesTaxFrequency.Quarterly => 3,
+        SalesTaxFrequency.FourMonthly => 4,
+        SalesTaxFrequency.HalfYearly => 6,
         _ => 12
     };
 
@@ -39,27 +44,17 @@ public static class SalesTaxPeriods
             ? month
             : Countries.NormalizeCountryOrKeep(data.Settings.Company.Country) == "Australia" ? 7 : 1;
 
-    /// <summary>
-    /// The period that holds <paramref name="date"/>, counted from a tax year starting in <paramref name="yearStartMonth"/>,
-    /// and due as returns are in <paramref name="country"/>.
-    /// </summary>
-    public static Period Containing(DateTime date, SalesTaxFrequency frequency, string? country = null, int yearStartMonth = 1)
+    /// <summary>The period that holds <paramref name="date"/>, counted from a tax year starting in <paramref name="yearStartMonth"/>, with no due date.</summary>
+    public static Period Containing(DateTime date, SalesTaxFrequency frequency, int yearStartMonth = 1)
     {
         var months = MonthsIn(frequency);
         var sinceYearStart = (date.Month - yearStartMonth + 12) % 12;
         var yearStart = new DateTime(date.Month >= yearStartMonth ? date.Year : date.Year - 1, yearStartMonth, 1);
         var start = yearStart.AddMonths(sinceYearStart / months * months);
-        var end = start.AddMonths(months).AddDays(-1);
-        return new Period(start, end, DueDate(end, frequency, country));
+        return new Period(start, start.AddMonths(months).AddDays(-1), null);
     }
 
-    /// <summary>
-    /// When a return for a period ending on <paramref name="end"/> is due, by the usual deadline where the
-    /// business is: Canada's GST/HST a month after (three for a yearly return), most US states the 20th of
-    /// the next month, UK VAT a month and seven days after (two months for a yearly return), and Australia's
-    /// BAS the 28th of the next month for a quarter (February for the December quarter), the 21st for a month
-    /// and 31 October after a year. Anywhere else, the end of the next month.
-    /// </summary>
+    /// <summary>The usual deadline in the United States, the United Kingdom and Australia, which registrations there use until their rules files are written; anywhere else the end of the next month.</summary>
     public static DateTime DueDate(DateTime end, SalesTaxFrequency frequency, string? country)
     {
         var nextMonth = end.AddDays(1);
@@ -84,37 +79,69 @@ public static class SalesTaxPeriods
     }
 
     /// <summary>Every period from the one holding <paramref name="from"/> to the one holding <paramref name="to"/>, newest first.</summary>
-    public static List<Period> Between(DateTime from, DateTime to, SalesTaxFrequency frequency, string? country = null, int yearStartMonth = 1)
+    public static List<Period> Between(DateTime from, DateTime to, SalesTaxFrequency frequency, int yearStartMonth = 1)
     {
         var periods = new List<Period>();
-        for (var period = Containing(from, frequency, country, yearStartMonth);
+        for (var period = Containing(from, frequency, yearStartMonth);
              period.Start <= to;
-             period = Containing(period.End.AddDays(1), frequency, country, yearStartMonth))
+             period = Containing(period.End.AddDays(1), frequency, yearStartMonth))
             periods.Add(period);
         periods.Reverse();
         return periods;
     }
 
-    /// <summary>
-    /// The periods to show, newest first: every return filed, whatever frequency it was filed at, and the
-    /// periods at <paramref name="frequency"/> no filed return covers. They start at the first sale or purchase,
-    /// but no further back than two years, so the list keeps to the periods still worth filing.
-    /// </summary>
-    public static List<Row> Rows(CompanyData data, SalesTaxFrequency frequency, DateTime today)
+    /// <summary>The company's sales tax as one return at <paramref name="frequency"/>, for a company with no registrations and the Sales Tax page until it lists them; having no id makes its periods count every record.</summary>
+    public static TaxRegistration CompanyWide(CompanyData data, SalesTaxFrequency frequency, SalesTaxRulesService? rules = null)
+    {
+        var home = SalesTaxRegistrations.Of(data).FirstOrDefault(r => r.IsHome && !r.IsOss)
+                   ?? RegistrationSuggestions.For(data.Settings.Company.Country, data.Settings.Company.ProvinceState, rules ?? SalesTaxRulesService.Shared).FirstOrDefault();
+        var country = home?.Country ?? Countries.Find(data.Settings.Company.Country)?.Code ?? string.Empty;
+        return new TaxRegistration
+        {
+            Country = country,
+            AgencyId = home?.AgencyId ?? TaxCodeCatalog.CustomPrefix + country,
+            Frequency = frequency,
+            YearStartMonth = YearStartMonth(data),
+            IsHome = true
+        };
+    }
+
+    private static bool IsCompanyWide(TaxRegistration reg) => string.IsNullOrEmpty(reg.Id);
+
+    /// <summary>The registrations a return was filed for, or null for a return filed as one company-wide figure, which counts for every registration.</summary>
+    public static List<TaxRegistration>? RegistrationsOf(CompanyData data, SalesTaxFiling filing)
+    {
+        // A return naming no registration the company still has counts as company-wide, so removing a registration never opens its filed periods.
+        var named = SalesTaxRegistrations.Of(data).Where(r => filing.RegistrationIds.Contains(r.Id)).ToList();
+        return named.Count > 0 ? named : null;
+    }
+
+    /// <summary>The returns filed for the registration, including those filed as one company-wide figure.</summary>
+    public static List<SalesTaxFiling> FilingsOf(CompanyData data, TaxRegistration reg) =>
+        data.SalesTaxFilings
+            .Where(f => IsCompanyWide(reg) || RegistrationsOf(data, f) is not { } regs || regs.Any(r => r.Id == reg.Id))
+            .ToList();
+
+    /// <summary>The registration's periods newest first, from the first sale or purchase but no more than two years back: every return filed for it, and the periods at its frequency none covers.</summary>
+    public static List<Row> Rows(CompanyData data, TaxRegistration reg, DateTime today, SalesTaxRulesService? rules = null)
     {
         var dates = data.Revenues.Select(r => r.Date).Concat(data.Expenses.Select(e => e.Date)).ToList();
         var from = dates.Count > 0 ? dates.Min() : today;
         if (from < today.AddYears(-2)) from = today.AddYears(-2);
 
-        return RowsBetween(data, frequency, from, today, data.SalesTaxFilings);
+        return RowsBetween(data, reg, from, today, FilingsOf(data, reg), rules);
     }
 
-    /// <summary>Each of <paramref name="filings"/>, and the periods at <paramref name="frequency"/> between two dates that none of them covers, newest first.</summary>
-    public static List<Row> RowsBetween(CompanyData data, SalesTaxFrequency frequency, DateTime from, DateTime to, List<SalesTaxFiling> filings)
+    /// <summary>Each of <paramref name="filings"/>, and the registration's periods between two dates that none of them covers, newest first.</summary>
+    public static List<Row> RowsBetween(CompanyData data, TaxRegistration reg, DateTime from, DateTime to, List<SalesTaxFiling> filings,
+        SalesTaxRulesService? rules = null)
     {
-        return Between(from, to, frequency, data.Settings.Company.Country, YearStartMonth(data))
+        var businessType = data.Settings.Company.BusinessType;
+        var yearStartMonth = reg.YearStartMonth is >= 1 and <= 12 ? reg.YearStartMonth : 1;
+        return Between(from, to, reg.Frequency, yearStartMonth)
+            .Select(p => p with { DueDate = SalesTaxDueDates.For(reg, p.End, rules, businessType) })
             .SelectMany(p => Unfiled(p, filings))
-            .Select(p => new Row(p, frequency, null))
+            .Select(p => new Row(p, reg.Frequency, null) { Pending = IsPending(data, reg, p, rules) })
             .Concat(filings.Select(f => new Row(new Period(f.PeriodStart, f.PeriodEnd, f.DueDate), f.Frequency, f)))
             .OrderByDescending(r => r.Period.Start)
             .ToList();
@@ -138,21 +165,32 @@ public static class SalesTaxPeriods
             yield return period with { Start = start };
     }
 
-    /// <summary>
-    /// The unfiled return the dashboard reminds about: the earliest due of the periods that have ended,
-    /// owe or are owed something, and are due within <paramref name="withinDays"/> or overdue. None until the
-    /// business has chosen how often it files, since one that doesn't collect sales tax never does.
-    /// </summary>
-    public static Row? ComingDue(CompanyData data, DateTime today, int withinDays = 14)
-    {
-        if (data.Settings.Company.SalesTaxFrequency is not { } frequency)
-            return null;
+    // The cash basis counts sales on the days they are paid, so only the registration's own return knows which records a period waits for.
+    private static bool IsPending(CompanyData data, TaxRegistration reg, Period period, SalesTaxRulesService? rules) =>
+        IsCompanyWide(reg) ? IsWaitingForRate(data, period) : SalesTaxReturns.For(data, reg, period, rules: rules).Pending;
 
-        return Rows(data, frequency, today)
-            .Where(r => r.Filing == null && r.Period.End < today && r.Period.DueDate <= today.AddDays(withinDays))
-            .Where(r => For(data, r.Period, (usd, _) => usd).Net != 0)
-            .OrderBy(r => r.Period.DueDate)
-            .FirstOrDefault();
+    /// <summary>What the registration's period owes in the currency it files in; for the company-wide stand-in, every record's tax as one figure in USD.</summary>
+    public static decimal OwedFor(CompanyData data, TaxRegistration reg, Period period, SalesTaxRulesService? rules = null) =>
+        IsCompanyWide(reg) ? For(data, period, (usd, _) => usd).Net : SalesTaxReturns.For(data, reg, period, rules: rules).Owed;
+
+    /// <summary>The unfiled return the dashboard reminds about: the earliest due of the ended periods that owe something and are due within <paramref name="withinDays"/>, across registrations with due dates.</summary>
+    public static (TaxRegistration Registration, Row Row)? ComingDue(CompanyData data, DateTime today, int withinDays = 14,
+        SalesTaxRulesService? rules = null)
+    {
+        // Without registrations a frequency is chosen only by a business that collects sales tax, so one that doesn't is never reminded.
+        List<TaxRegistration> registrations = SalesTaxRegistrations.Of(data).Count > 0
+            ? SalesTaxRegistrations.Of(data).ToList()
+            : data.Settings.Company.SalesTaxFrequency is { } frequency ? [CompanyWide(data, frequency, rules)] : [];
+
+        foreach (var (reg, row) in registrations
+                     .SelectMany(reg => Rows(data, reg, today, rules).Select(row => (reg, row)))
+                     .Where(x => x.row.Filing == null && x.row.Period.End < today && x.row.Period.DueDate <= today.AddDays(withinDays))
+                     .OrderBy(x => x.row.Period.DueDate))
+        {
+            if (OwedFor(data, reg, row.Period, rules) != 0)
+                return (reg, row);
+        }
+        return null;
     }
 
     /// <summary>
@@ -181,10 +219,7 @@ public static class SalesTaxPeriods
     public static string Describe(SalesTaxFiling filing) =>
         $"Sales tax {NameOf(new Period(filing.PeriodStart, filing.PeriodEnd, filing.DueDate), filing.Frequency)}";
 
-    /// <summary>
-    /// What <paramref name="period"/> owes, each amount converted at its own date by <paramref name="toDisplay"/>,
-    /// and rounded to the cent as a return reports it unless <paramref name="toCents"/> is false.
-    /// </summary>
+    /// <summary>What <paramref name="period"/> owes as one company-wide figure, each amount converted by <paramref name="toDisplay"/> and rounded to the cent unless <paramref name="toCents"/> is false.</summary>
     public static Amounts For(CompanyData data, Period period, Func<decimal, DateTime, decimal> toDisplay, bool toCents = true)
     {
         bool InPeriod(DateTime date) => date.Date >= period.Start && date.Date <= period.End;

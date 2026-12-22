@@ -26,12 +26,13 @@ public record SchemeAmounts(decimal Remittance, decimal Credit);
 /// <summary>What each registration owes for a period, worked out from the tax parts on its records (docs/Calculations.md Rule 1).</summary>
 public static class SalesTaxReturns
 {
-    /// <summary>The registration's parts on sales in the period, less refunds and what purchases claim back, in its currency; under a simplified scheme the sales owe what the scheme sets.</summary>
+    /// <summary>The registration's parts on sales in the period, less refunds and what purchases claim back, in its currency or <paramref name="currency"/>; under a simplified scheme the sales owe what the scheme sets.</summary>
     public static RegistrationAmounts For(CompanyData data, TaxRegistration reg, SalesTaxPeriods.Period period, bool toCents = true,
-        SalesTaxRulesService? rules = null)
+        SalesTaxRulesService? rules = null, string? currency = null)
     {
         rules ??= SalesTaxRulesService.Shared;
-        var tally = new Tally(SalesTaxRegistrations.CurrencyOf(data, reg, rules), OwedTo(data, reg, rules));
+        string filesIn = SalesTaxRegistrations.CurrencyOf(data, reg, rules);
+        var tally = new Tally(currency ?? filesIn, OwedTo(data, reg, rules));
 
         foreach (CountedSale sale in Sales(data, reg, rules).Where(s => InPeriod(s.Date, period)))
         {
@@ -66,7 +67,10 @@ public static class SalesTaxReturns
         if (SalesTaxSchemes.MethodOf(reg, rules) is { } method)
         {
             List<SalesTaxSchemes.SchemeEntry> entries = SalesTaxSchemes.Entries(data, reg, method, rules).Where(e => InPeriod(e.Date, period)).ToList();
-            scheme = new SchemeAmounts(Cents(entries.Sum(e => e.Remittance)), Cents(entries.Sum(e => e.Credit)));
+            // The scheme is worked out in the registration's currency, so each sale's amounts convert from it on that sale's date.
+            decimal Converted(SalesTaxSchemes.SchemeEntry e, decimal amount) =>
+                InCurrency(amount, filesIn, e.Pending, e.UsdPerUnit, e.Date, tally.Currency) is { } shown ? shown : tally.Wait();
+            scheme = new SchemeAmounts(Cents(entries.Sum(e => Converted(e, e.Remittance))), Cents(entries.Sum(e => Converted(e, e.Credit))));
             decimal schemeOwed = scheme.Remittance - scheme.Credit;
             owed = schemeOwed + parts.Sum(p => p.ReverseCharge - p.ClaimedBack);
             kept = parts.Sum(p => p.Collected - p.Refunded) - schemeOwed;
@@ -76,6 +80,31 @@ public static class SalesTaxReturns
         {
             RecordsWithoutParts = CountWithoutParts(data, reg, period, rules),
             Scheme = scheme
+        };
+    }
+
+    /// <summary>A return for the registration's period with what it owes per part, in the currency it files in; the caller sets its id and payment.</summary>
+    public static SalesTaxFiling NewFiling(CompanyData data, TaxRegistration reg, SalesTaxPeriods.Period period, SalesTaxRulesService? rules = null)
+    {
+        RegistrationAmounts amounts = For(data, reg, period, rules: rules);
+        return new SalesTaxFiling
+        {
+            Frequency = reg.Frequency,
+            PeriodStart = period.Start,
+            PeriodEnd = period.End,
+            DueDate = period.DueDate,
+            Currency = amounts.Currency,
+            RegistrationIds = [reg.Id],
+            FilingMethodId = reg.FilingMethodId,
+            Parts = amounts.Parts.Select(p => new FiledTaxPart
+            {
+                AgencyId = p.AgencyId, PartId = p.PartId, Name = p.Name,
+                Collected = p.Collected, Refunded = p.Refunded, ClaimedBack = p.ClaimedBack, ReverseCharge = p.ReverseCharge
+            }).ToList(),
+            Collected = amounts.Parts.Sum(p => p.Collected),
+            Refunded = amounts.Parts.Sum(p => p.Refunded),
+            ClaimedBack = amounts.Parts.Sum(p => p.ClaimedBack),
+            Owed = amounts.Owed
         };
     }
 
@@ -389,6 +418,13 @@ public static class SalesTaxReturns
         public string Currency { get; } = currency;
 
         public bool Pending { get; private set; }
+
+        /// <summary>Makes the return pending, counting the amount it couldn't convert as nothing.</summary>
+        public decimal Wait()
+        {
+            Pending = true;
+            return 0m;
+        }
 
         /// <summary>Makes the return pending when any of the parts is one it owes.</summary>
         public void WaitFor(IEnumerable<RecordedTaxPart> parts) => Pending |= parts.Any(owes);

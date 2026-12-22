@@ -4,6 +4,7 @@ using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.BankMatching;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Tests.Services.SalesTax;
 using Xunit;
 
 namespace ArgoBooks.Tests.Services;
@@ -53,7 +54,7 @@ public class SampleCompanyBuildTests
         var (data, _, _) = await OpenShippedSampleAsync();
         SampleCompanyService.TimeShiftSampleData(data);
         ConvertAtOneToOne(data);
-        Assert.True(SampleCompanyService.FileSampleReturns(data, DateTime.Today, "CAD", (usd, _) => usd));
+        Assert.True(SampleCompanyService.FileSampleReturns(data, DateTime.Today, "CAD", (usd, _) => usd, SalesTaxTestRules.Service("CA")));
 
         var statement = SampleBankStatement.Build(data, DateTime.Today);
         SampleBankStatement.PairTwins(statement.Lines, statement, data);
@@ -177,16 +178,17 @@ public class SampleCompanyBuildTests
         SampleCompanyService.TimeShiftSampleData(data);
         ConvertAtOneToOne(data);
 
-        Assert.True(SampleCompanyService.FileSampleReturns(data, DateTime.Today, "CAD", (usd, _) => usd));
+        var rules = SalesTaxTestRules.Service("CA");
+        Assert.True(SampleCompanyService.FileSampleReturns(data, DateTime.Today, "CAD", (usd, _) => usd, rules));
 
-        foreach (var row in SalesTaxPeriods.Rows(data, SalesTaxFrequency.Quarterly, DateTime.Today))
+        foreach (var row in SalesTaxPeriods.Rows(data, SalesTaxPeriods.CompanyWide(data, SalesTaxFrequency.Quarterly, rules), DateTime.Today, rules))
         {
             var owed = SalesTaxPeriods.For(data, row.Period, (usd, _) => usd);
             if (row.Filing is { } filing)
             {
                 Assert.True(row.Period.DueDate < DateTime.Today);
                 Assert.Equal(owed.Net, filing.Amount);
-                Assert.InRange(filing.PaidDate, row.Period.End, row.Period.DueDate);
+                Assert.InRange(filing.PaidDate, row.Period.End, row.Period.DueDate!.Value);
             }
             else
             {

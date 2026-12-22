@@ -1,14 +1,11 @@
 using System.Text.Json.Serialization;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.SalesTax;
 
 namespace ArgoBooks.Core.Models.Transactions;
 
-/// <summary>
-/// A sales tax return filed for one period, and the payment made with it (docs/Calculations.md §17). The
-/// payment comes off sales tax payable and out of cash, and is never an expense, since the tax was never
-/// the business's money. A negative <see cref="Amount"/> is a refund the government paid back.
-/// </summary>
+/// <summary>A sales tax return filed for one registration's period and the payment made with it, which is never an expense (docs/Calculations.md §17).</summary>
 public class SalesTaxFiling : IRecord
 {
     [JsonPropertyName("id")]
@@ -23,8 +20,27 @@ public class SalesTaxFiling : IRecord
     [JsonPropertyName("periodEnd")]
     public DateTime PeriodEnd { get; set; }
 
+    /// <summary>The last day the return was due, or null where Argo Books knows no due date.</summary>
     [JsonPropertyName("dueDate")]
-    public DateTime DueDate { get; set; }
+    public DateTime? DueDate { get; set; }
+
+    /// <summary>The registrations the return was filed for: one, or every home registration for a return filed as one company-wide figure.</summary>
+    [JsonPropertyName("registrationIds")]
+    public List<string> RegistrationIds { get; set; } = [];
+
+    /// <summary>What the return reported for each tax part; empty for a return filed as one combined figure.</summary>
+    [JsonPropertyName("parts")]
+    public List<FiledTaxPart> Parts { get; set; } = [];
+
+    /// <summary>The filing method the return was worked out under, such as regular or quick.</summary>
+    [JsonPropertyName("filingMethodId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FilingMethodId { get; set; }
+
+    /// <summary>What the return owed, which a simplified scheme or the reverse charge makes differ from collected less claimed.</summary>
+    [JsonPropertyName("owed")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? Owed { get; set; }
 
     /// <summary>The day the payment was made, or the refund received.</summary>
     [JsonPropertyName("paidDate")]
@@ -71,5 +87,5 @@ public class SalesTaxFiling : IRecord
 
     /// <summary>What was paid with the return, or received back when below zero.</summary>
     [JsonIgnore]
-    public decimal Amount => Collected - Refunded - ClaimedBack;
+    public decimal Amount => Owed ?? Collected - Refunded - ClaimedBack;
 }

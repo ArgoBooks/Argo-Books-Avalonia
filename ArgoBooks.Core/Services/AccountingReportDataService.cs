@@ -1270,22 +1270,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             .Where(e => e.IsOwedOn(EndDateForValuation))
             .Sum(e => ToDisplay(e.EffectiveTotalUSD, e.Date));
 
-        // Sales Tax Payable = tax collected on all revenue, less tax handed back on refunds (docs/Calculations.md §8), minus the tax on expenses the company claims back.
-        var taxCollected = companyData.Revenues
-            .Where(r => IsOnOrBeforeEndDate(r.Date))
-            .Sum(r => ToDisplay(r.EffectiveTaxAmountUSD, r.Date));
-        var taxRefunded = RefundAggregator.GetRefundedTaxInDateRangeDisplay(
-            companyData.Payments, InvoicesById, DateTime.MinValue, RangeEnd, ToDisplay);
-        var taxPaidOnExpenses = companyData.Expenses
-            .Where(e => IsOnOrBeforeEndDate(e.Date))
-            .Sum(e => ToDisplay(PurchaseTax.ClaimableUSD(e, Rule), e.Date));
-        // What returns already paid is no longer owed, and nor are the fractions of a cent their periods held, since a return reports whole cents.
-        var (salesTaxPaid, salesTaxPaidPending) = SalesTaxPeriods.PaidBetween(companyData, DateTime.MinValue, RangeEnd, DisplayCode);
-        var filedFractions = companyData.SalesTaxFilings
-            .Where(f => IsOnOrBeforeEndDate(f.PaidDate))
-            .Select(f => new SalesTaxPeriods.Period(f.PeriodStart, f.PeriodEnd, f.DueDate))
-            .Sum(p => SalesTaxPeriods.For(companyData, p, ToDisplay, toCents: false).Net - SalesTaxPeriods.For(companyData, p, ToDisplay).Net);
-        var salesTaxPayable = taxCollected - taxRefunded - taxPaidOnExpenses - salesTaxPaid - filedFractions;
+        var (salesTaxPayable, salesTaxPaidPending) = SalesTaxPayableAtEnd();
 
         // A security deposit is not earned (docs/Calculations.md §4), but the invoice total carrying it is cash or receivables from the day it is issued.
         var paymentsToDate = companyData.Payments.Where(p => IsOnOrBeforeEndDate(p.Date)).ToList();
@@ -1326,6 +1311,32 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             securityDeposits, payrollOwing, payrollPending,
             loans, loansPending,
             retainedEarnings, earningsPending);
+    }
+
+    /// <summary>Sales tax still owed on the end date: what each registration owes to then less returns paid, or with no registrations the tax collected less refunded and claimed back (docs/Calculations.md §17).</summary>
+    private (decimal Payable, bool Pending) SalesTaxPayableAtEnd()
+    {
+        if (SalesTaxRegistrations.Of(companyData!).Count > 0)
+        {
+            var (periods, _) = RegisteredLiabilityPeriods(EndDateForValuation);
+            return (periods.Sum(p => p.Owed - (p.Paid ?? 0m)), periods.Any(p => p.Paid == null));
+        }
+
+        var taxCollected = companyData!.Revenues
+            .Where(r => IsOnOrBeforeEndDate(r.Date))
+            .Sum(r => ToDisplay(r.EffectiveTaxAmountUSD, r.Date));
+        var taxRefunded = RefundAggregator.GetRefundedTaxInDateRangeDisplay(
+            companyData.Payments, InvoicesById, DateTime.MinValue, RangeEnd, ToDisplay);
+        var taxPaidOnExpenses = companyData.Expenses
+            .Where(e => IsOnOrBeforeEndDate(e.Date))
+            .Sum(e => ToDisplay(PurchaseTax.ClaimableUSD(e, Rule), e.Date));
+        // What returns already paid is no longer owed, and nor are the fractions of a cent their periods held, since a return reports whole cents.
+        var (salesTaxPaid, pending) = SalesTaxPeriods.PaidBetween(companyData, DateTime.MinValue, RangeEnd, DisplayCode);
+        var filedFractions = companyData.SalesTaxFilings
+            .Where(f => IsOnOrBeforeEndDate(f.PaidDate))
+            .Select(f => new SalesTaxPeriods.Period(f.PeriodStart, f.PeriodEnd, f.DueDate))
+            .Sum(p => SalesTaxPeriods.For(companyData, p, ToDisplay, toCents: false).Net - SalesTaxPeriods.For(companyData, p, ToDisplay).Net);
+        return (taxCollected - taxRefunded - taxPaidOnExpenses - salesTaxPaid - filedFractions, pending);
     }
 
     private void AddEmptyBalanceSheet(AccountingTableData data, AccountingTerms t)
@@ -2383,11 +2394,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
 
     #region Sales Tax Liability
 
-    /// <summary>
-    /// What each filing period owes and what its return paid, ending in what is still owed on the end date.
-    /// Periods before the date range are brought forward as one line, so the total is always the Balance
-    /// Sheet's Sales Tax Payable. See docs/Calculations.md §17.
-    /// </summary>
+    /// <summary>Each filing period's owed and paid to the end date, earlier periods brought forward as one line, so the total is the Balance Sheet's payable (docs/Calculations.md §17).</summary>
     private AccountingTableData GetSalesTaxLiabilityData()
     {
         var data = new AccountingTableData
@@ -2398,7 +2405,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             ColumnWidthRatios = [0.2, 0.14, 0.14, 0.14, 0.13, 0.12, 0.13]
         };
 
-        var periods = new List<(string Name, DateTime Due, decimal Collected, decimal ClaimedBack, decimal Owed, decimal? Paid)>();
+        var periods = new List<LiabilityPeriod>();
         decimal broughtForward = 0m;
         var broughtForwardPending = false;
 
@@ -2406,36 +2413,24 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         {
             var end = EndDateForValuation;
             var chosen = companyData.Settings.Company.SalesTaxFrequency;
-            var frequency = chosen ?? SalesTaxFrequency.Quarterly;
-            var waitingForRate = false;
+            var registered = SalesTaxRegistrations.Of(companyData).Count > 0;
+            var (all, waitingForRate) = registered ? RegisteredLiabilityPeriods(end) : CompanyWideLiabilityPeriods(end, chosen ?? SalesTaxFrequency.Quarterly);
 
-            // A return paid after the end date has not happened yet as far as the report is concerned.
-            var filings = companyData.SalesTaxFilings.Where(f => f.PaidDate.Date <= end).ToList();
-
-            foreach (var row in SalesTaxPeriods.RowsBetween(companyData, frequency, FirstRecordDate(end), end, filings).OrderBy(r => r.Period.Start))
+            foreach (var period in all)
             {
-                var period = row.Filing == null && row.Period.End > end ? row.Period with { End = end } : row.Period;
-                // A filed period reports whole cents and an open one keeps its fractions, as the Balance Sheet counts them.
-                var amounts = SalesTaxPeriods.For(companyData, period, ToDisplay, toCents: row.Filing != null);
-                var paid = row.Filing is { } filing
-                    ? DisplayCurrency.FromNative(filing.Amount, filing.Currency, DisplayCode, filing.PaidDate.Date)
-                    : 0m;
-                waitingForRate |= SalesTaxPeriods.IsWaitingForRate(companyData, period);
-
                 if (filters.StartDate is { } start && period.End.Date < start.Date)
                 {
-                    broughtForward += amounts.Net - (paid ?? 0m);
-                    broughtForwardPending |= paid == null;
+                    broughtForward += period.Owed - (period.Paid ?? 0m);
+                    broughtForwardPending |= period.Paid == null;
                     continue;
                 }
 
-                periods.Add((SalesTaxPeriods.NameOf(period, row.Frequency), period.DueDate, amounts.Collected - amounts.Refunded,
-                    amounts.ClaimedBack, amounts.Net, paid));
+                periods.Add(period);
             }
 
             var notes = new[]
             {
-                chosen == null ? "Shown by quarter. Choose how often you file on the Sales Tax page to match your returns." : null,
+                !registered && chosen == null ? "Shown by quarter. Choose how often you file on the Sales Tax page to match your returns." : null,
                 waitingForRate ? "Some transactions are waiting for an exchange rate and are not counted until it arrives." : null
             };
             if (notes.Any(n => n != null))
@@ -2452,7 +2447,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                 Label = period.Name,
                 Values =
                 [
-                    FormatStatementDate(period.Due),
+                    period.Due is { } due ? FormatStatementDate(due) : "",
                     FormatCurrencyWithSign(period.Collected),
                     FormatCurrencyWithSign(period.ClaimedBack),
                     FormatCurrencyWithSign(period.Owed),
@@ -2485,6 +2480,75 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         });
 
         return data;
+    }
+
+    /// <summary>A period in the Sales Tax Liability report in the display currency: one registration's, or one return filed for several; Paid is null while its rate is missing.</summary>
+    private sealed record LiabilityPeriod(string Name, DateTime Start, DateTime End, DateTime? Due, decimal Collected, decimal ClaimedBack, decimal Owed, decimal? Paid);
+
+    /// <summary>The company's periods up to <paramref name="end"/> as one return at <paramref name="frequency"/>, for a company with no registrations yet.</summary>
+    private (List<LiabilityPeriod> Periods, bool WaitingForRate) CompanyWideLiabilityPeriods(DateTime end, SalesTaxFrequency frequency)
+    {
+        var periods = new List<LiabilityPeriod>();
+        var waitingForRate = false;
+        // A return paid after the end date has not happened yet as far as the report is concerned.
+        var filings = companyData!.SalesTaxFilings.Where(f => f.PaidDate.Date <= end).ToList();
+        var standIn = SalesTaxPeriods.CompanyWide(companyData, frequency, SalesTaxRules);
+        foreach (var row in SalesTaxPeriods.RowsBetween(companyData, standIn, FirstRecordDate(end), end, filings, SalesTaxRules))
+        {
+            var period = row.Filing == null && row.Period.End > end ? row.Period with { End = end } : row.Period;
+            // A filed period reports whole cents and an open one keeps its fractions, as the Balance Sheet counts them.
+            var amounts = SalesTaxPeriods.For(companyData, period, ToDisplay, toCents: row.Filing != null);
+            var paid = row.Filing is { } filing
+                ? DisplayCurrency.FromNative(filing.Amount, filing.Currency, DisplayCode, filing.PaidDate.Date)
+                : 0m;
+            waitingForRate |= SalesTaxPeriods.IsWaitingForRate(companyData, period);
+            periods.Add(new LiabilityPeriod(SalesTaxPeriods.NameOf(period, row.Frequency), period.Start, period.End, period.DueDate,
+                amounts.Collected - amounts.Refunded, amounts.ClaimedBack, amounts.Net, paid));
+        }
+        return (periods.OrderBy(p => p.Start).ToList(), waitingForRate);
+    }
+
+    /// <summary>Each registration's periods to <paramref name="end"/> in the display currency, each return paid by then once and owing what each of its registrations owes.</summary>
+    private (List<LiabilityPeriod> Periods, bool WaitingForRate) RegisteredLiabilityPeriods(DateTime end)
+    {
+        var registrations = SalesTaxRegistrations.Of(companyData!);
+        var dates = companyData!.Revenues.Select(r => r.Date).Concat(companyData.Expenses.Select(e => e.Date)).Concat(companyData.Payments.Select(p => p.Date))
+            .Where(d => d.Year >= 1900).ToList();
+        var from = dates.Count > 0 ? dates.Min().Date : end;
+        var byKey = new Dictionary<string, LiabilityPeriod>();
+        var waitingForRate = false;
+
+        foreach (var reg in registrations)
+        {
+            var filings = SalesTaxPeriods.FilingsOf(companyData, reg).Where(f => f.PaidDate.Date <= end).ToList();
+            foreach (var row in SalesTaxPeriods.RowsBetween(companyData, reg, from, end, filings, SalesTaxRules))
+            {
+                var period = row.Filing == null && row.Period.End > end ? row.Period with { End = end } : row.Period;
+                // A filed period reports whole cents and an open one keeps its fractions, as the Balance Sheet counts them.
+                var amounts = SalesTaxReturns.For(companyData, reg, period, toCents: row.Filing != null, SalesTaxRules, DisplayCode);
+                waitingForRate |= amounts.Pending;
+                var collected = amounts.Parts.Sum(p => p.Collected - p.Refunded);
+                var claimed = amounts.Parts.Sum(p => p.ClaimedBack);
+                var owed = amounts.Owed;
+
+                var key = row.Filing?.Id ?? $"{reg.Id}|{period.Start:yyyy-MM-dd}";
+                if (byKey.TryGetValue(key, out var shared))
+                {
+                    byKey[key] = shared with { Collected = shared.Collected + collected, ClaimedBack = shared.ClaimedBack + claimed, Owed = shared.Owed + owed };
+                    continue;
+                }
+
+                var paid = row.Filing is { } filing
+                    ? DisplayCurrency.FromNative(filing.Amount, filing.Currency, DisplayCode, filing.PaidDate.Date)
+                    : 0m;
+                var name = SalesTaxPeriods.NameOf(period, row.Frequency);
+                if (registrations.Count > 1 && (row.Filing == null || SalesTaxPeriods.RegistrationsOf(companyData, row.Filing)?.Count == 1))
+                    name = $"{SalesTaxRegistrations.AgencyName(companyData, reg.AgencyId, SalesTaxRules)} {name}";
+                byKey[key] = new LiabilityPeriod(name, period.Start, period.End, period.DueDate, collected, claimed, owed, paid);
+            }
+        }
+
+        return (byKey.Values.OrderBy(p => p.Start).ThenBy(p => p.Name, StringComparer.Ordinal).ToList(), waitingForRate);
     }
 
     #endregion

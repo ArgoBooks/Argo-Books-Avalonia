@@ -1147,11 +1147,11 @@ public class SpreadsheetImportService
             var touches = type switch
             {
                 SpreadsheetSheetType.Expenses => data.Expenses.FirstOrDefault(e => hasId && e.Id == id) is var expense
-                    && TouchesFiledPeriod(data, expense != null && FiledPeriodLock.IsLocked(data, expense.Date), GetDateTime(row, headers, "Date")),
+                    && TouchesFiledPeriod(data, expense != null && FiledPeriodLock.IsLocked(data, expense), GetDateTime(row, headers, "Date")),
                 SpreadsheetSheetType.Revenue => data.Revenues.FirstOrDefault(r => hasId && r.Id == id) is var revenue
-                    && TouchesFiledPeriod(data, revenue != null && FiledPeriodLock.IsLocked(data, revenue.Date), GetDateTime(row, headers, "Date")),
+                    && TouchesFiledPeriod(data, revenue != null && FiledPeriodLock.IsLocked(data, revenue), GetDateTime(row, headers, "Date")),
                 SpreadsheetSheetType.Payments => data.Payments.FirstOrDefault(p => hasId && p.Id == id) is var payment
-                    && TouchesFiledPeriod(data, payment is { IsRefund: true } && FiledPeriodLock.IsLocked(data, payment.Date),
+                    && TouchesFiledPeriod(data, payment is { IsRefund: true } && FiledPeriodLock.IsLocked(data, payment),
                         payment is { IsRefund: true } ? GetDateTime(row, headers, "Date") : null),
                 _ => data.Invoices.FirstOrDefault(i => hasId && i.Id == id) is var invoice
                     && TouchesFiledPeriod(data, invoice != null && FiledPeriodLock.IsInvoiceLocked(data, invoice), GetDateTime(row, headers, "Issue Date"))
@@ -1190,20 +1190,20 @@ public class SpreadsheetImportService
                 {
                     if (JsonSerializer.Deserialize<Expense>(raw, ImportJsonOptions) is not { } expense) return false;
                     var existing = string.IsNullOrEmpty(expense.Id) ? null : data.Expenses.FirstOrDefault(e => e.Id == expense.Id);
-                    return TouchesFiledPeriod(data, existing != null && FiledPeriodLock.IsLocked(data, existing.Date), given.Contains("date") ? expense.Date : null);
+                    return TouchesFiledPeriod(data, existing != null && FiledPeriodLock.IsLocked(data, existing), given.Contains("date") ? expense.Date : null);
                 }
                 case SpreadsheetSheetType.Revenue:
                 {
                     if (JsonSerializer.Deserialize<Revenue>(raw, ImportJsonOptions) is not { } revenue) return false;
                     var existing = string.IsNullOrEmpty(revenue.Id) ? null : data.Revenues.FirstOrDefault(r => r.Id == revenue.Id);
-                    return TouchesFiledPeriod(data, existing != null && FiledPeriodLock.IsLocked(data, existing.Date), given.Contains("date") ? revenue.Date : null);
+                    return TouchesFiledPeriod(data, existing != null && FiledPeriodLock.IsLocked(data, existing), given.Contains("date") ? revenue.Date : null);
                 }
                 case SpreadsheetSheetType.Payments:
                 {
                     if (JsonSerializer.Deserialize<Payment>(raw, ImportJsonOptions) is not { } payment) return false;
                     var existing = string.IsNullOrEmpty(payment.Id) ? null : data.Payments.FirstOrDefault(p => p.Id == payment.Id);
                     var isRefund = payment.IsRefund || existing is { IsRefund: true };
-                    return TouchesFiledPeriod(data, existing is { IsRefund: true } && FiledPeriodLock.IsLocked(data, existing.Date),
+                    return TouchesFiledPeriod(data, existing is { IsRefund: true } && FiledPeriodLock.IsLocked(data, existing),
                         isRefund && given.Contains("date") ? payment.Date : null);
                 }
                 case SpreadsheetSheetType.Invoices:
@@ -4076,7 +4076,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
 
             var existing = data.Expenses.FirstOrDefault(p => p.Id == id);
             if (options?.SkipExistingRecords == true && existing != null) { options.SkippedCount++; continue; }
-            if (SkipsForFiledPeriod(options, data, existing != null && FiledPeriodLock.IsLocked(data, existing.Date), date)) continue;
+            if (SkipsForFiledPeriod(options, data, existing != null && FiledPeriodLock.IsLocked(data, existing), date)) continue;
 
             var purchase = existing ?? new Expense { ImportSource = options?.ImportSource };
             (DateTime Date, string Currency)? costedAt = existing == null ? null : CostedAt(existing);
@@ -4365,7 +4365,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
 
             var existing = data.Payments.FirstOrDefault(p => p.Id == id);
             if (options?.SkipExistingRecords == true && existing != null) { options.SkippedCount++; continue; }
-            if (SkipsForFiledPeriod(options, data, existing is { IsRefund: true } && FiledPeriodLock.IsLocked(data, existing.Date), existing is { IsRefund: true } ? date : null)) continue;
+            if (SkipsForFiledPeriod(options, data, existing is { IsRefund: true } && FiledPeriodLock.IsLocked(data, existing), existing is { IsRefund: true } ? date : null)) continue;
 
             var payment = existing ?? new Payment();
 
@@ -4838,7 +4838,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
 
             var existing = data.Revenues.FirstOrDefault(s => s.Id == id);
             if (options?.SkipExistingRecords == true && existing != null) { options.SkippedCount++; continue; }
-            if (SkipsForFiledPeriod(options, data, existing != null && FiledPeriodLock.IsLocked(data, existing.Date), date)) continue;
+            if (SkipsForFiledPeriod(options, data, existing != null && FiledPeriodLock.IsLocked(data, existing), date)) continue;
 
             var revenue = existing ?? new Revenue { ImportSource = options?.ImportSource };
             var invoiceBefore = existing?.InvoiceId;
