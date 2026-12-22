@@ -1,1 +1,53 @@
-{ "country": "IL", "name": "Israel", "implemented": false }
+{
+  "formatVersion": 1,
+  "country": "IL",
+  "name": "Israel",
+  "revision": 1,
+  "currency": "ILS",
+  "checkedOn": "2026-12-21",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "il-ita",
+      "name": "Israel Tax Authority",
+      "currency": "ILS",
+      "frequencies": [ "Monthly", "TwoMonthly" ],
+      "defaultFrequency": "TwoMonthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 15 },
+        { "frequency": "TwoMonthly", "rule": "dayOfMonth", "months": 1, "day": 15 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "il-vat",
+      "name": "VAT",
+      "agencyId": "il-ita",
+      "rates": [ { "from": "2025-01-01", "percent": 18 } ]
+    }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "il-vat" } ], "isDefault": true }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "customer",
+    "exportCode": "none"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true }
+  ],
+  "thresholds": [
+    { "agencyId": "il-ita", "amount": 122833, "currency": "ILS", "basis": "calendarYear", "text": "Israel treats a dealer as exempt while yearly turnover stays at or under NIS 122,833; above it, register for VAT." }
+  ],
+  "sources": [
+    { "title": "VAT amounts and rates", "edition": "Updated 19.08.2026", "url": "https://www.gov.il/en/pages/vat-rate-amount-new", "file": "IL/govil-vat-amounts-and-rates.txt" },
+    { "title": "Determining the Reporting and Payment Dates, Periodic VAT Reports, Tax Year 2026", "edition": "Published 15.10.2025, updated 19.10.2025", "url": "https://www.gov.il/en/pages/pa151025-2", "file": "IL/govil-reporting-and-payment-dates-2026.txt" },
+    { "title": "Knesset Plenum approves order raising VAT rate from 17% to 18%, beginning in 2025", "edition": "12 March 2024", "url": "https://main.knesset.gov.il/EN/News/PressReleases/Pages/press12324w.aspx", "file": "IL/knesset-vat-rate-17-to-18-from-2025-01-01.txt" },
+    { "title": "Value added tax (VAT)", "edition": "Page of 02.03.2026", "url": "https://www.gov.il/en/departments/topics/value_added_tax/govil-landing-page", "file": "IL/govil-vat-topic-landing.txt" }
+  ]
+}
