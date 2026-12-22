@@ -1,4 +1,5 @@
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
@@ -10,6 +11,9 @@ namespace ArgoBooks.Tests.Services.Invariants;
 /// <summary>Moves a copy of the company to each place the tax code update treats differently, runs the update, and checks no amount it reports moved.</summary>
 internal static class HealChecks
 {
+    // Decimal keeps 28 digits, so a share such as 5/13 or a refund's part of its sale's tax can differ from the old figure far below a cent.
+    private const decimal Tolerance = 0.00000000000000000001m;
+
     private static readonly (string Country, string? Province)[] Places =
     [
         ("Canada", "AB"), ("Canada", "British Columbia"), ("Canada", "MB"), ("Canada", "NB"), ("Canada", "NL"),
@@ -40,12 +44,17 @@ internal static class HealChecks
                     Collected = 1234.56m, Refunded = 12.34m, ClaimedBack = 456.78m
                 });
 
+                AddEuroRecords(data);
+
+                using var scope = CompanyScope.Enter(data, company.Rates);
                 var before = Figures(data, rules);
+                Periods(data, rules, before, registered: false);
                 TaxCodeHeal.HealIfNeeded(data, rules);
                 var after = Figures(data, rules);
+                Periods(data, rules, after, registered: true);
 
                 var place = province == null ? country : $"{country} {province}";
-                failures.AddRange(before.Where(b => after[b.Key] != b.Value)
+                failures.AddRange(before.Where(b => Math.Abs(after[b.Key] - b.Value) > Tolerance)
                     .Select(b => $"{place}: {b.Key} was {b.Value} and is {after[b.Key]} after the update"));
                 failures.AddRange(PartsThatDoNotAddUp(data).Select(f => $"{place}: {f}"));
             }
@@ -58,11 +67,28 @@ internal static class HealChecks
         return failures;
     }
 
-    /// <summary>Every amount the update must leave alone, the claimable tax to the cent as the brief sets it.</summary>
+    /// <summary>A sale and a purchase in a third currency whose US dollar tax, rounded on its own, is not the total's rate times the tax.</summary>
+    private static void AddEuroRecords(CompanyData data)
+    {
+        var date = RandomCompanyMaker.Start.AddDays(40);
+        data.Revenues.Add(new Revenue
+        {
+            Id = "REV-EUR", Date = date, OriginalCurrency = "EUR", Amount = 100m, Subtotal = 100m, TaxRate = 13m,
+            TaxAmount = 13m, Total = 113m, TaxAmountUSD = 14.17m, TotalUSD = 123.16m
+        });
+        data.Expenses.Add(new Expense
+        {
+            Id = "EXP-EUR", Date = date, OriginalCurrency = "EUR", Amount = 100m, TaxRate = 13m,
+            TaxAmount = 13m, Total = 113m, TaxAmountUSD = 14.17m, TotalUSD = 123.16m
+        });
+    }
+
+    /// <summary>Every amount the update must leave alone, unrounded.</summary>
     private static Dictionary<string, decimal> Figures(CompanyData data, SalesTaxRulesService rules)
     {
         var figures = new Dictionary<string, decimal>();
         var rule = PurchaseTax.RuleFor(data, rules);
+        var display = data.Settings.Localization.Currency;
         foreach (var r in data.Revenues)
         {
             figures[$"revenue {r.Id} tax"] = r.TaxAmount;
@@ -72,8 +98,10 @@ internal static class HealChecks
         {
             figures[$"expense {e.Id} tax"] = e.TaxAmount;
             figures[$"expense {e.Id} total"] = e.Total;
-            figures[$"expense {e.Id} claimable"] = TaxPartMath.Round(PurchaseTax.Claimable(e, rule));
+            figures[$"expense {e.Id} claimable"] = PurchaseTax.Claimable(e, rule);
         }
+        figures["claimed back on every purchase, as the reports add it"] =
+            data.Expenses.Sum(e => DisplayCurrency.FromUSD(PurchaseTax.ClaimableUSD(e, rule), display, e.Date));
         foreach (var i in data.Invoices)
         {
             figures[$"invoice {i.Id} tax"] = i.TaxAmount;
@@ -97,6 +125,48 @@ internal static class HealChecks
         foreach (var f in data.SalesTaxFilings)
             figures[$"filing {f.Id} amount"] = f.Amount;
         return figures;
+    }
+
+    /// <summary>Each quarter's collected, refunded and claimed-back tax, unrounded: before the update every record's own figure, after it what the registrations' returns count from the parts, with refunds of sales that have no parts counted as the reports count them.</summary>
+    private static void Periods(CompanyData data, SalesTaxRulesService rules, Dictionary<string, decimal> figures, bool registered)
+    {
+        var display = data.Settings.Localization.Currency;
+        var invoices = ProfitCalculator.BuildInvoiceLookup(data.Invoices);
+        var rule = PurchaseTax.RuleFor(data, rules);
+        // The page's USD path rounds each record to the cent, so a record already in the display currency is read as saved.
+        decimal Shown(decimal native, string currency, decimal usd, DateTime date) =>
+            string.Equals(currency, display, StringComparison.OrdinalIgnoreCase)
+                ? native
+                : usd * ExchangeRateService.Instance!.GetExchangeRate("USD", display, date.Date);
+
+        foreach (var period in SalesTaxPeriods.Between(RandomCompanyMaker.Start, RandomCompanyMaker.End, SalesTaxFrequency.Quarterly))
+        {
+            bool InPeriod(DateTime date) => date.Date >= period.Start && date.Date <= period.End;
+            var refunds = data.Payments.Where(p => p.IsRefund && InPeriod(p.Date)).ToList();
+            decimal RefundTax(IEnumerable<Payment> payments) =>
+                payments.Sum(p => Shown(RefundAggregator.TaxPortion(p, invoices), p.OriginalCurrency, RefundAggregator.TaxPortionUSD(p, invoices), p.Date));
+
+            decimal collected, refunded, claimed;
+            if (registered)
+            {
+                var parts = SalesTaxRegistrations.Of(data)
+                    .SelectMany(reg => SalesTaxReturns.For(data, reg, period, toCents: false, rules, display).Parts).ToList();
+                collected = parts.Sum(p => p.Collected);
+                refunded = parts.Sum(p => p.Refunded) + RefundTax(refunds.Where(p => SalesTaxReturns.SaleOf(data, p, invoices).Parts.Count == 0));
+                claimed = parts.Sum(p => p.ClaimedBack);
+            }
+            else
+            {
+                collected = data.Revenues.Where(r => InPeriod(r.Date)).Sum(r => Shown(r.TaxAmount, r.OriginalCurrency, r.EffectiveTaxAmountUSD, r.Date));
+                refunded = RefundTax(refunds);
+                claimed = data.Expenses.Where(e => InPeriod(e.Date))
+                    .Sum(e => Shown(PurchaseTax.Claimable(e, rule), e.OriginalCurrency, PurchaseTax.ClaimableUSD(e, rule), e.Date));
+            }
+
+            figures[$"{period.Start:yyyy-MM} quarter collected"] = collected;
+            figures[$"{period.Start:yyyy-MM} quarter refunded"] = refunded;
+            figures[$"{period.Start:yyyy-MM} quarter claimed back"] = claimed;
+        }
     }
 
     private static IEnumerable<string> PartsThatDoNotAddUp(CompanyData data)

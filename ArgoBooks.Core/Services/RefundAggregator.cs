@@ -150,11 +150,12 @@ public static class RefundAggregator
             : 0m;
     }
 
-    /// <summary>The tax one refund handed back, split over its sale's tax parts in proportion with the leftover cent on the largest (docs/Calculations.md §8).</summary>
+    /// <summary>The tax one refund handed back, split over its sale's tax parts in proportion with the leftover cent, and any fraction of a cent, on the largest (docs/Calculations.md §8).</summary>
     public static List<RecordedTaxPart> TaxParts(Payment refund, IReadOnlyList<RecordedTaxPart> saleParts, IReadOnlyDictionary<string, Invoice> invoicesById)
     {
         List<RecordedTaxPart> charged = saleParts.Where(p => !p.ReverseCharge && p.Amount != 0).ToList();
-        return charged.Count == 0 ? [] : TaxPartMath.ScaleTo(charged, TaxPortion(refund, invoicesById));
+        decimal tax = TaxPortion(refund, invoicesById);
+        return charged.Count == 0 ? [] : TaxPartMath.KeepFraction(TaxPartMath.ScaleTo(charged, tax), tax);
     }
 
     /// <summary>

@@ -111,8 +111,10 @@ public static class PurchaseTax
     /// </summary>
     public static decimal Claimable(Expense expense, PurchaseTaxRule rule)
     {
+        // A share such as 5/13 has no exact decimal, so the claim drops what lies beyond twenty places, far below any amount of money.
         if (rule.UsesParts(expense))
-            return expense.TaxParts.Where(p => !p.ReverseCharge && rule.Claims(p.AgencyId, expense)).Sum(p => p.Amount * p.ClaimableShare);
+            return Math.Round(expense.TaxParts.Where(p => !p.ReverseCharge && rule.Claims(p.AgencyId, expense)).Sum(p => p.Amount * p.ClaimableShare), 20,
+                MidpointRounding.AwayFromZero);
         if (rule.ClaimableRate is not { } rate)
             return expense.TaxAmount;
         var sign = expense.Total < 0 ? -1m : 1m;

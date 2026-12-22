@@ -50,6 +50,18 @@ public static class TaxPartMath
         }).ToList();
     }
 
+    /// <summary>The parts with any fraction of a cent the tax holds beyond them added to the largest charged part, so they add up to it exactly.</summary>
+    public static List<RecordedTaxPart> KeepFraction(List<RecordedTaxPart> parts, decimal tax)
+    {
+        decimal leftover = tax - Tax(parts);
+        if (leftover != 0 && parts.Where(p => !p.ReverseCharge).MaxBy(p => Math.Abs(p.Amount)) is { } largest)
+        {
+            largest.Amount += leftover;
+        }
+
+        return parts;
+    }
+
     /// <summary>A saved tax amount split over a code's parts in proportion to their rates.</summary>
     public static List<RecordedTaxPart> SplitSaved(ResolvedTaxCode code, decimal taxable, decimal savedTax) =>
         Split(code, Round(taxable), savedTax);

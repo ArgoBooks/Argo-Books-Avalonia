@@ -9,40 +9,51 @@ using ArgoBooks.Core.Services.Payroll.Us;
 
 namespace ArgoBooks.Core.Services.SalesTax;
 
+/// <summary>What one run of the tax code update did: whether it ran, and how many purchases had no part able to carry the claim they made before.</summary>
+public sealed record TaxCodeHealResult(bool Ran, int ClaimsNotKept)
+{
+    public static TaxCodeHealResult NotRun { get; } = new(false, 0);
+}
+
 /// <summary>The one-time update that gives every saved record a tax code and tax parts, and the company its registrations, without changing a saved amount.</summary>
 public static class TaxCodeHeal
 {
     /// <summary>Runs the update once per file, leaving TaxRate, TaxAmount, every total and every filed amount as they are.</summary>
-    public static void HealIfNeeded(CompanyData data, SalesTaxRulesService rules)
+    public static TaxCodeHealResult HealIfNeeded(CompanyData data, SalesTaxRulesService rules)
     {
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(rules);
 
-        if (data.Settings.TaxCodesHealedVersion == CompanyManager.TaxCodesHealVersion)
+        // A file a later version already updated is left alone, so an older app never redoes its codes.
+        if (VersionNumber(data.Settings.TaxCodesHealedVersion) >= VersionNumber(CompanyManager.TaxCodesHealVersion))
         {
-            return;
+            return TaxCodeHealResult.NotRun;
         }
 
         // A build holding no country's rules would give every record a custom code, so the file waits for a build that holds them.
         if (!rules.All().Any(r => r.Bloc == null))
         {
-            return;
+            return TaxCodeHealResult.NotRun;
         }
 
         string? country = data.Settings.Company.Country;
         string? code = rules.For(country)?.Country ?? Countries.Find(country)?.Code;
         if (code == null)
         {
-            return;
+            return TaxCodeHealResult.NotRun;
         }
 
-        if (new Healer(data, rules, code).Run())
+        var healer = new Healer(data, rules, code);
+        if (healer.Run())
         {
             data.ChangesMade = true;
         }
 
         data.Settings.TaxCodesHealedVersion = CompanyManager.TaxCodesHealVersion;
+        return new TaxCodeHealResult(true, healer.ClaimsNotKept);
     }
+
+    private static int VersionNumber(string? version) => int.TryParse(version, out int number) ? number : 0;
 
     /// <summary>A record waiting for its code: its date, the amounts its tax may have been charged on (most likely first), its saved tax, the percent typed on it if any, and where the result goes.</summary>
     private sealed record Job(DateTime Date, IReadOnlyList<decimal> Taxables, decimal Tax, decimal? TypedPercent, bool Purchase,
@@ -63,6 +74,8 @@ public static class TaxCodeHeal
         private readonly Dictionary<Invoice, string?> _invoiceCodes = new(ReferenceEqualityComparer.Instance);
         private string _agency = string.Empty;
         private bool _changed;
+
+        public int ClaimsNotKept { get; private set; }
 
         public Healer(CompanyData data, SalesTaxRulesService rules, string country)
         {
@@ -102,7 +115,7 @@ public static class TaxCodeHeal
                 FollowInvoice(revenue);
             }
 
-            KeepClaims(claims);
+            ClaimsNotKept = KeepClaims(claims);
             NameRegistrationsOnFilings();
             return _changed;
         }
@@ -346,18 +359,7 @@ public static class TaxCodeHeal
 
         /// <summary>The saved tax split over the code's parts, with any fraction of a cent in the saved figure kept on the largest part.</summary>
         private static List<RecordedTaxPart> Split(ResolvedTaxCode code, decimal taxable, decimal tax) =>
-            Exactly(TaxPartMath.SplitSaved(code, taxable, tax), tax);
-
-        private static List<RecordedTaxPart> Exactly(List<RecordedTaxPart> parts, decimal tax)
-        {
-            decimal leftover = tax - TaxPartMath.Tax(parts);
-            if (leftover != 0 && parts.Where(p => !p.ReverseCharge).MaxBy(p => Math.Abs(p.Amount)) is { } largest)
-            {
-                largest.Amount += leftover;
-            }
-
-            return parts;
-        }
+            TaxPartMath.KeepFraction(TaxPartMath.SplitSaved(code, taxable, tax), tax);
 
         private bool IsCustomFamily(TaxCode code) =>
             code.Id.StartsWith(TaxCodeCatalog.CustomPrefix, StringComparison.Ordinal)
@@ -442,7 +444,7 @@ public static class TaxCodeHeal
                 revenue.TaxCodeId = codeId;
                 revenue.TaxParts = TaxPartMath.Tax(invoice.TaxParts) == revenue.TaxAmount
                     ? invoice.TaxParts.Select(p => p.Clone()).ToList()
-                    : Exactly(TaxPartMath.ScaleTo(invoice.TaxParts, revenue.TaxAmount), revenue.TaxAmount);
+                    : TaxPartMath.KeepFraction(TaxPartMath.ScaleTo(invoice.TaxParts, revenue.TaxAmount), revenue.TaxAmount);
             }
             else
             {
@@ -454,43 +456,42 @@ public static class TaxCodeHeal
             _changed = true;
         }
 
-        /// <summary>Sets each purchase part's claimable share so the purchase claims back what it claimed before, to the cent.</summary>
-        private void KeepClaims(Dictionary<Expense, decimal> claims)
+        /// <summary>Sets the claimable shares of the parts that give credits so each purchase claims back exactly what it claimed before, and counts the purchases with no such part to carry it.</summary>
+        private int KeepClaims(Dictionary<Expense, decimal> claims)
         {
             PurchaseTaxRule rule = PurchaseTax.RuleFor(_data, _rules);
+            int notKept = 0;
             foreach ((Expense expense, decimal claim) in claims)
             {
-                if (expense.TaxParts.Count == 0 || TaxPartMath.Round(PurchaseTax.Claimable(expense, rule)) == TaxPartMath.Round(claim))
+                if (expense.TaxParts.Count == 0 || PurchaseTax.Claimable(expense, rule) == claim)
                 {
                     continue;
                 }
 
-                List<RecordedTaxPart> claimed = expense.TaxParts
-                    .Where(p => !p.ReverseCharge && rule.Claims(p.AgencyId, expense))
+                // A part the rules give no credit on, such as BC PST, never carries a claim, so the last part that does takes whatever is left.
+                List<RecordedTaxPart> claiming = expense.TaxParts
+                    .Where(p => !p.ReverseCharge && p.Amount != 0 && p.ClaimableShare > 0 && rule.Claims(p.AgencyId, expense))
                     .OrderByDescending(p => p.ClaimableShare)
                     .ToList();
-                decimal left = claim;
-                foreach (RecordedTaxPart part in claimed)
+                if (claiming.Count == 0)
                 {
-                    decimal take = part.Amount == 0 || Math.Sign(part.Amount) != Math.Sign(left)
-                        ? 0m
+                    notKept++;
+                    continue;
+                }
+
+                decimal left = claim;
+                for (int i = 0; i < claiming.Count; i++)
+                {
+                    RecordedTaxPart part = claiming[i];
+                    decimal take = i == claiming.Count - 1 ? left
+                        : Math.Sign(part.Amount) != Math.Sign(left) ? 0m
                         : Math.Sign(left) * Math.Min(Math.Abs(left), Math.Abs(part.Amount));
-                    part.ClaimableShare = part.Amount == 0 ? part.ClaimableShare : ShareOf(take, part.Amount);
+                    part.ClaimableShare = take / part.Amount;
                     left -= take;
                 }
             }
-        }
 
-        // A share that falls a fraction short makes a claim ending in half a cent round down, so it is raised until the claim is reached.
-        private static decimal ShareOf(decimal take, decimal amount)
-        {
-            decimal share = take / amount;
-            for (int i = 0; i < 10 && Math.Abs(amount * share) < Math.Abs(take); i++)
-            {
-                share += 0.0000000000000000000000000001m;
-            }
-
-            return share;
+            return notKept;
         }
 
         private void NameRegistrationsOnFilings()

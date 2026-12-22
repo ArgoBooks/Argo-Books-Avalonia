@@ -134,7 +134,7 @@ public class TaxCodeHealTests
 
         Assert.Equal("Tax at 13%", Custom(data, purchase.TaxCodeId).Name);
         Assert.Equal(13.00m, Assert.Single(purchase.TaxParts).Amount);
-        Assert.Equal(5.00m, TaxPartMath.Round(PurchaseTax.Claimable(purchase, PurchaseTax.RuleFor(data, rules))));
+        Assert.Equal(5.00m, PurchaseTax.Claimable(purchase, PurchaseTax.RuleFor(data, rules)));
     }
 
     [Fact]
@@ -380,6 +380,186 @@ public class TaxCodeHealTests
         Assert.Empty(data.Settings.Company.SalesTaxRegistrations);
         Assert.False(data.ChangesMade);
     }
+
+    [Fact]
+    public void BcPurchaseWithShipping_ClaimsTheOldGstOnTheGstPartAlone()
+    {
+        var data = Company("Canada", "BC");
+        var purchase = AddPurchase(data, 100m, 12.00m);
+        purchase.ShippingCost = 20m;
+        purchase.Total = 132m;
+        var rules = Rules();
+        Assert.Equal(6.00m, PurchaseTax.Claimable(purchase, PurchaseTax.RuleFor(data, rules)));
+
+        var result = TaxCodeHeal.HealIfNeeded(data, rules);
+
+        Assert.Equal("CA:gst-pst-bc", purchase.TaxCodeId);
+        Assert.Equal((5.00m, 7.00m), (Amount(purchase, "ca-gst"), Amount(purchase, "ca-pst-bc")));
+        Assert.Equal(6.00m, purchase.TaxParts.Single(p => p.PartId == "ca-gst").Amount * purchase.TaxParts.Single(p => p.PartId == "ca-gst").ClaimableShare);
+        Assert.Equal(0m, purchase.TaxParts.Single(p => p.PartId == "ca-pst-bc").ClaimableShare);
+        Assert.Equal(6.00m, PurchaseTax.Claimable(purchase, PurchaseTax.RuleFor(data, rules)));
+        Assert.Equal(new TaxCodeHealResult(true, 0), result);
+    }
+
+    [Fact]
+    public void ClaimWithNoPartThatGivesCredit_KeepsItsSharesAndIsCounted()
+    {
+        var data = Company("Canada", "BC");
+        var rules = Rules();
+        string agency = new TaxCodeCatalog(data, rules).Resolve("CA:gst-pst-bc", Date)!.Parts[0].AgencyId;
+        data.TaxCodes.Add(new TaxCode
+        {
+            Id = "custom:tax-7", Name = "Tax at 7%", Treatment = TaxTreatment.Standard, Country = "CA",
+            Parts = [new TaxCodePart { Id = "p7", AgencyId = agency, Name = "Tax", Percent = 7m, ClaimableShare = 0m }]
+        });
+        var purchase = AddPurchase(data, 100m, 7.00m);
+
+        var result = TaxCodeHeal.HealIfNeeded(data, rules);
+
+        Assert.Equal("custom:tax-7", purchase.TaxCodeId);
+        Assert.Equal(0m, Assert.Single(purchase.TaxParts).ClaimableShare);
+        Assert.Equal(new TaxCodeHealResult(true, 1), result);
+    }
+
+    [Fact]
+    public void FileUpdatedByALaterVersion_IsLeftAlone()
+    {
+        var data = Company("Canada", "ON");
+        var sale = AddSale(data, 100m, 13.00m);
+        string later = (int.Parse(CompanyManager.TaxCodesHealVersion, CultureInfo.InvariantCulture) + 1).ToString(CultureInfo.InvariantCulture);
+        data.Settings.TaxCodesHealedVersion = later;
+
+        var result = TaxCodeHeal.HealIfNeeded(data, Rules());
+
+        Assert.False(result.Ran);
+        Assert.Equal(later, data.Settings.TaxCodesHealedVersion);
+        Assert.Null(sale.TaxCodeId);
+        Assert.Empty(sale.TaxParts);
+        Assert.False(data.ChangesMade);
+    }
+
+    [Fact]
+    public void SupplierCreditAndNegativeSale_KeepEveryAmount()
+    {
+        var data = Company("Canada", "BC");
+        AddSale(data, -100m, -12.00m);
+        AddPurchase(data, -100m, -12.00m);
+        AddPurchase(data, -40m, -5.20m);
+
+        HealKeepsEveryAmount(data);
+    }
+
+    [Fact]
+    public void ForeignCurrencyRecords_KeepEveryAmount()
+    {
+        var data = Company("Canada", "ON");
+        var sale = AddSale(data, 100m, 13.00m);
+        var purchase = AddPurchase(data, 100m, 13.00m);
+        foreach (Transaction record in new Transaction[] { sale, purchase })
+        {
+            record.OriginalCurrency = "EUR";
+            record.TaxAmountUSD = 14.17m;
+            record.TotalUSD = 123.16m;
+        }
+
+        HealKeepsEveryAmount(data);
+    }
+
+    [Fact]
+    public void TaxOnAZeroBase_KeepsEveryAmount()
+    {
+        var data = Company("Canada", "ON");
+        AddSale(data, 0m, 5.00m);
+        AddPurchase(data, 0m, 5.00m);
+
+        HealKeepsEveryAmount(data);
+    }
+
+    [Fact]
+    public void InvoiceWithAnUnroundedTax_KeepsEveryAmount()
+    {
+        var data = Company("Canada", "QC");
+        data.Invoices.Add(new Invoice
+        {
+            Id = "INV-1", IssueDate = Date, LineItems = [new LineItem { Quantity = 1, UnitPrice = 100.037m }],
+            Subtotal = 100.037m, TaxRate = 14.975m, TaxAmount = 14.98054m, Total = 115.01754m
+        });
+
+        HealKeepsEveryAmount(data);
+    }
+
+    [Fact]
+    public void RevenueWhoseTaxDiffersFromItsInvoice_KeepsEveryAmount()
+    {
+        var data = Company("Canada", "QC");
+        var invoice = new Invoice
+        {
+            Id = "INV-1", IssueDate = Date, LineItems = [new LineItem { Quantity = 1, UnitPrice = 100m }],
+            Subtotal = 100m, TaxRate = 14.975m, TaxAmount = 14.98m, Total = 114.98m
+        };
+        data.Invoices.Add(invoice);
+        AddSale(data, 50m, 7.49m).InvoiceId = invoice.Id;
+
+        HealKeepsEveryAmount(data);
+        Assert.Equal(2, data.Revenues[0].TaxParts.Count);
+    }
+
+    [Fact]
+    public void UsCompanyWithNoState_KeepsEveryAmount()
+    {
+        var data = Company("United States", null);
+        AddSale(data, 100m, 8.25m);
+        AddPurchase(data, 100m, 7.00m);
+
+        HealKeepsEveryAmount(data);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("Atlantis")]
+    public void NoOrUnknownCountry_DoesNothing(string? country)
+    {
+        var data = Company(country!, null);
+        var sale = AddSale(data, 100m, 13.00m);
+        string before = Snapshot(data);
+
+        var result = TaxCodeHeal.HealIfNeeded(data, Rules());
+
+        Assert.False(result.Ran);
+        Assert.Null(data.Settings.TaxCodesHealedVersion);
+        Assert.Null(sale.TaxCodeId);
+        Assert.Equal(before, Snapshot(data));
+        Assert.False(data.ChangesMade);
+    }
+
+    /// <summary>Runs the update and checks no saved amount or claim moved, by any fraction, and every record's parts add up to its tax exactly.</summary>
+    private static void HealKeepsEveryAmount(CompanyData data)
+    {
+        var rules = Rules();
+        var oldRule = PurchaseTax.RuleFor(data, rules);
+        var claims = data.Expenses.Select(e => (PurchaseTax.Claimable(e, oldRule), PurchaseTax.ClaimableUSD(e, oldRule))).ToList();
+        string amounts = Amounts(data);
+
+        Assert.True(TaxCodeHeal.HealIfNeeded(data, rules).Ran);
+
+        var rule = PurchaseTax.RuleFor(data, rules);
+        Assert.Equal(claims, data.Expenses.Select(e => (PurchaseTax.Claimable(e, rule), PurchaseTax.ClaimableUSD(e, rule))).ToList());
+        Assert.Equal(amounts, Amounts(data));
+        Assert.All(data.Revenues.Concat<Transaction>(data.Expenses), t =>
+        {
+            Assert.NotNull(t.TaxCodeId);
+            Assert.Equal(t.TaxAmount, TaxPartMath.Tax(t.TaxParts));
+        });
+        Assert.All(data.Invoices, i => Assert.Equal(i.TaxAmount, TaxPartMath.Tax(i.TaxParts)));
+    }
+
+    private static string Amounts(CompanyData data) => JsonSerializer.Serialize(new
+    {
+        Revenues = data.Revenues.Select(r => new[] { r.Amount, r.Subtotal, r.TaxRate, r.TaxAmount, r.Total, r.TaxAmountUSD, r.TotalUSD }),
+        Expenses = data.Expenses.Select(e => new[] { e.Amount, e.TaxRate, e.TaxAmount, e.Total, e.TaxAmountUSD, e.TotalUSD }),
+        Invoices = data.Invoices.Select(i => new[] { i.Subtotal, i.TaxRate, i.TaxAmount, i.Total })
+    });
 
     private static string Snapshot(CompanyData data) => JsonSerializer.Serialize(new
     {

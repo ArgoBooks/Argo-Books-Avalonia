@@ -44,7 +44,7 @@ public static class SalesTaxReturns
 
             foreach (RecordedTaxPart part in sale.Parts)
             {
-                tally.Add(part, sale.Date, sale.Currency, sale.WaitingForRate, sale.UsdPerUnit,
+                tally.Add(part, sale.Date, sale.Currency, sale.WaitingForRate, sale.TaxUsdPerUnit ?? sale.UsdPerUnit,
                     sale.IsRefund ? (t, amount) => t.Refunded += amount : (t, amount) => t.Collected += amount);
             }
         }
@@ -132,7 +132,7 @@ public static class SalesTaxReturns
 
     /// <summary>A sale's or refund's tax parts as a return counts them on one day; while Unconverted they only say which returns wait for it.</summary>
     internal sealed record CountedSale(string? RevenueId, DateTime Date, IReadOnlyList<RecordedTaxPart> Parts, string Currency,
-        bool WaitingForRate, decimal UsdPerUnit, bool IsRefund, bool Unconverted = false);
+        bool WaitingForRate, decimal UsdPerUnit, bool IsRefund, bool Unconverted = false, decimal? TaxUsdPerUnit = null);
 
     /// <summary>Every sale and refund the registration's returns count, each on the day its basis counts it: invoiced, or paid on cash basis.</summary>
     internal static IEnumerable<CountedSale> Sales(CompanyData data, TaxRegistration reg, SalesTaxRulesService rules)
@@ -148,7 +148,7 @@ public static class SalesTaxReturns
         {
             // A reverse-charge part on a sale is owed by the customer, not the seller.
             yield return new CountedSale(sale.Id, sale.Date, sale.TaxParts.Where(p => !p.ReverseCharge).ToList(), sale.OriginalCurrency,
-                sale.IsPendingConversion, UsdPerUnit(sale), IsRefund: false);
+                sale.IsPendingConversion, UsdPerUnit(sale), IsRefund: false, TaxUsdPerUnit: TaxUsdPerUnit(sale));
         }
 
         if (cashBasis)
@@ -334,7 +334,8 @@ public static class SalesTaxReturns
             foreach (RecordedTaxPart part in purchase.TaxParts)
             {
                 bool claims = rule.Claims(part.AgencyId, purchase);
-                tally.Add(part, purchase.Date, purchase.OriginalCurrency, purchase.IsPendingConversion, UsdPerUnit(purchase), (t, amount) =>
+                tally.Add(part, purchase.Date, purchase.OriginalCurrency, purchase.IsPendingConversion,
+                    part.ReverseCharge ? UsdPerUnit(purchase) : TaxUsdPerUnit(purchase), (t, amount) =>
                 {
                     if (part.ReverseCharge)
                     {
@@ -407,6 +408,10 @@ public static class SalesTaxReturns
     }
 
     private static decimal UsdPerUnit(Transaction record) => record.Total == 0 ? 0m : record.EffectiveTotalUSD / record.Total;
+
+    /// <summary>The record's own US dollar tax per unit of its tax, so its parts convert to the same figure the record reports.</summary>
+    private static decimal TaxUsdPerUnit(Transaction record) =>
+        record.TaxAmount == 0 || record.IsPendingConversion ? UsdPerUnit(record) : record.EffectiveTaxAmountUSD / record.TaxAmount;
 
     private static decimal UsdPerUnit(Payment payment) => payment.Amount == 0 ? 0m : payment.EffectiveAmountUSD / payment.Amount;
 
