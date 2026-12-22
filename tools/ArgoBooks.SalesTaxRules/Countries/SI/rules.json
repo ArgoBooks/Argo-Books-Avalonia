@@ -1,1 +1,103 @@
-{ "country": "SI", "name": "Slovenia", "implemented": false }
+{
+  "formatVersion": 1,
+  "country": "SI",
+  "name": "Slovenia",
+  "memberOf": "EU",
+  "revision": 1,
+  "currency": "EUR",
+  "checkedOn": "2026-12-21",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "si-furs",
+      "name": "Finančna uprava RS (FURS)",
+      "currency": "EUR",
+      "frequencies": [ "Monthly", "Quarterly" ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "endOfMonth", "months": 1 },
+        { "frequency": "Quarterly", "rule": "endOfMonth", "months": 1 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "si-vat",
+      "name": "VAT",
+      "agencyId": "si-furs",
+      "rates": [ { "from": "2020-01-01", "percent": 22 } ],
+      "aliases": [ "DDV" ]
+    },
+    {
+      "id": "si-vat-9-5",
+      "name": "VAT (reduced)",
+      "agencyId": "si-furs",
+      "rates": [ { "from": "2020-01-01", "percent": 9.5 } ],
+      "aliases": [ "DDV" ]
+    },
+    {
+      "id": "si-vat-5",
+      "name": "VAT (reduced)",
+      "agencyId": "si-furs",
+      "rates": [ { "from": "2020-01-01", "percent": 5 } ],
+      "aliases": [ "DDV" ]
+    }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "si-vat" } ], "isDefault": true },
+    { "id": "reduced-9-5", "name": "VAT {rate} (reduced)", "treatment": "Standard", "parts": [ { "partId": "si-vat-9-5" } ], "productKind": "groceries" },
+    { "id": "medicine", "name": "VAT {rate} (medicine)", "treatment": "Standard", "parts": [ { "partId": "si-vat-9-5" } ], "productKind": "medicine" },
+    { "id": "medical-devices", "name": "VAT {rate} (medical devices)", "treatment": "Standard", "parts": [ { "partId": "si-vat-9-5" } ], "productKind": "medicalDevices" },
+    { "id": "passenger-transport", "name": "VAT {rate} (passenger transport)", "treatment": "Standard", "parts": [ { "partId": "si-vat-9-5" } ], "productKind": "passengerTransport" },
+    { "id": "accommodation", "name": "VAT {rate} (accommodation)", "treatment": "Standard", "parts": [ { "partId": "si-vat-9-5" } ], "productKind": "accommodation" },
+    { "id": "restaurant-meals", "name": "VAT {rate} (restaurant meals)", "treatment": "Standard", "parts": [ { "partId": "si-vat-9-5" } ], "productKind": "restaurantMeals" },
+    { "id": "books", "name": "VAT {rate} (books)", "treatment": "Standard", "parts": [ { "partId": "si-vat-5" } ], "productKind": "books" },
+    { "id": "newspapers", "name": "VAT {rate} (newspapers)", "treatment": "Standard", "parts": [ { "partId": "si-vat-5" } ], "productKind": "newspapers" },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "exempt-healthcare", "name": "Exempt (health care)", "treatment": "Exempt", "productKind": "healthcare" },
+    { "id": "exempt-education", "name": "Exempt (education)", "treatment": "Exempt", "productKind": "education" },
+    { "id": "reverse-charge-purchase", "name": "Reverse charge {rate}", "treatment": "ReverseCharge", "parts": [ { "partId": "si-vat" } ], "forSales": false },
+    { "id": "reverse-charge-sale", "name": "Reverse charge", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Obrnjena davčna obveznost, DDV ni obračunan po prvem odstavku 25. člena ZDDV-1" },
+    { "id": "reverse-charge-domestic-purchase", "name": "Reverse charge {rate} (construction, scrap, optioned property)", "treatment": "ReverseCharge", "parts": [ { "partId": "si-vat" } ], "forSales": false },
+    { "id": "reverse-charge-domestic-sale", "name": "Reverse charge (construction, scrap, optioned property)", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Obrnjena davčna obveznost" },
+    { "id": "meals", "name": "VAT {rate} (meals and lodging, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "si-vat-9-5", "claimableShare": 0 } ], "purchaseKind": "meals", "forSales": false },
+    { "id": "entertainment", "name": "VAT {rate} (entertainment, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "si-vat", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false },
+    { "id": "vehicles", "name": "VAT {rate} (cars, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "si-vat", "claimableShare": 0 } ], "purchaseKind": "vehicles", "forSales": false },
+    { "id": "fuel", "name": "VAT {rate} (car fuel, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "si-vat", "claimableShare": 0 } ], "purchaseKind": "fuel", "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "business",
+    "exportCode": "export",
+    "businessServicesAbroadCode": "reverse-charge-sale",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true }
+  ],
+  "thresholds": [
+    { "agencyId": "si-furs", "amount": 60000, "currency": "EUR", "basis": "calendarYear", "text": "Slovenia asks businesses to register for VAT once sales in the previous calendar year pass EUR 60,000.00." },
+    { "agencyId": "si-furs", "amount": 66000, "currency": "EUR", "basis": "calendarYear", "text": "A business must also register as soon as its sales in the current calendar year pass EUR 66,000.00." },
+    { "agencyId": "si-furs", "amount": 0, "currency": "EUR", "basis": "calendarYear", "text": "A seller based outside Slovenia must register before its first taxable sale in Slovenia, unless every customer is a registered business that accounts for the VAT." }
+  ],
+  "sources": [
+    { "title": "Stopnje DDV", "edition": "16th edition, December 2026", "url": "https://www.fu.gov.si/fileadmin/Internet/Davki_in_druge_dajatve/Podrocja/Davek_na_dodano_vrednost/Opis/Stopnje_DDV.docx", "file": "Stopnje_DDV.docx" },
+    { "title": "Splošno o DDV", "edition": "2026-11-12", "url": "https://www.fu.gov.si/fileadmin/Internet/Davki_in_druge_dajatve/Podrocja/Davek_na_dodano_vrednost/Opis/Splosno_o_DDV.doc", "file": "Splosno_o_DDV.doc" },
+    { "title": "Posebna ureditev za male davčne zavezance (SME)", "edition": "4th edition, January 2026", "url": "https://www.fu.gov.si/datoteka.php?src=fileadmin/Internet/Davki_in_druge_dajatve/Podrocja/Davek_na_dodano_vrednost/Opis/Posebna_ureditev_za_male_davcne_zavezance_SME_ureditev.docx", "file": "SME.docx" },
+    { "title": "Mehanizem obrnjene davčne obveznosti v določenih sektorjih", "edition": "3rd edition, January 2026", "url": "https://www.fu.gov.si/fileadmin/Internet/Davki_in_druge_dajatve/Podrocja/Davek_na_dodano_vrednost/Opis/Mehanizem_obrnjene_davcne_obveznosti_v_dolocenih_sektorjih.doc", "file": "Mehanizem_obrnjene_davcne_obveznosti_v_dolocenih_sektorjih.doc" },
+    { "title": "Računi", "edition": "9th edition, May 2026", "url": "https://www.fu.gov.si/fileadmin/Internet/Davki_in_druge_dajatve/Podrocja/Davek_na_dodano_vrednost/Opis/Racuni.doc", "file": "Racuni.doc" },
+    { "title": "Davčni zavezanci in identifikacija za namene DDV", "edition": "2026-04", "url": "https://www.fu.gov.si/fileadmin/Internet/Davki_in_druge_dajatve/Podrocja/Davek_na_dodano_vrednost/Opis/Davcni_zavezanci_in_identifikacija_za_namene_DDV.doc", "file": "Davcni_zavezanci_in_identifikacija_za_namene_DDV.doc" },
+    { "title": "Zakon o davku na dodano vrednost (ZDDV-1), articles 66 and 66.b", "edition": "Consolidated text, amendments to Uradni list RS 104/24", "url": "https://pisrs.si/pregledPredpisa?id=ZAKO4701", "file": "pisrs-zddv-1-art-66-66b-omejitev-odbitka.txt" },
+    { "title": "Pravilnik o izvajanju ZDDV-1, articles 106 and 106.a", "edition": "Consolidated text, amendments to Uradni list RS 110/25", "url": "https://pisrs.si/pregledPredpisa?id=PRAV7542", "file": "pisrs-pravilnik-zddv-1-cl-106-106a-vozila.txt" }
+  ]
+}
