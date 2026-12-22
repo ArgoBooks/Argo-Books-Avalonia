@@ -48,18 +48,6 @@
         }
       ],
       "claimableShare": 0
-    },
-    {
-      "id": "us-ms-groceries",
-      "name": "Mississippi sales tax on groceries",
-      "agencyId": "us-ms",
-      "rates": [
-        {
-          "from": "2020-01-01",
-          "percent": 5
-        }
-      ],
-      "claimableShare": 0
     }
   ],
   "codes": [
@@ -74,18 +62,6 @@
         }
       ],
       "isDefault": true
-    },
-    {
-      "id": "ms-groceries",
-      "name": "Mississippi groceries {rate}",
-      "treatment": "Reduced",
-      "region": "MS",
-      "parts": [
-        {
-          "partId": "us-ms-groceries"
-        }
-      ],
-      "productKind": "groceries"
     }
   ],
   "thresholds": [

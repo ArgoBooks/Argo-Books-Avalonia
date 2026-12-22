@@ -101,12 +101,11 @@ public class UsStatesCRulesTests
         Assert.All(agency.Frequencies, f => Assert.NotNull(Due(agencyId, f, new DateTime(2027, 12, 31))));
     }
 
-    // No saved page of these states lets a seller report on cash receipts (MS: "Total sales basis is required").
+    // No saved page of these states lets a seller report on cash receipts (MS: "Total sales basis is required"). MN is separate below.
     [Theory]
     [InlineData("us-md")]
     [InlineData("us-ma")]
     [InlineData("us-mi")]
-    [InlineData("us-mn")]
     [InlineData("us-ms")]
     [InlineData("us-mo")]
     [InlineData("us-ne")]
@@ -132,6 +131,13 @@ public class UsStatesCRulesTests
         decimal? expected = percent == null ? null : decimal.Parse(percent, CultureInfo.InvariantCulture);
 
         Assert.Equal(expected, Rules.Parts.Single(p => p.Id == partId).PercentOn(D(date)));
+    }
+
+    // MN filing information, Accounting Methods: the cash method (report when payment is received) is described as available.
+    [Fact]
+    public void Minnesota_CashBasisIsOffered()
+    {
+        Assert.Equal(["regular", "cash-allowed"], Rules.Agency("us-mn")!.FilingMethods);
     }
 
     // MD 6%, MA 6.25%, MI 6%, MN general rate 6.875%, MS 7%, MO 4.225%, NE 5.5%, NJ 6.625%.
@@ -173,20 +179,12 @@ public class UsStatesCRulesTests
         Assert.Equal(expected, resolved.Name);
     }
 
-    // MS sales tax rates page: groceries (food and drink eligible to be purchased with SNAP benefits) 5%, so 200.00 gives 10.00.
+    // The MS rates page gives no start date for its 5% groceries rate, so no groceries code is offered.
     [Fact]
-    public void Mississippi_GroceriesAreFivePercent()
+    public void Mississippi_HasNoGroceriesCode()
     {
-        TaxCodeRule code = Rules.Code("ms-groceries")!;
-        TaxPartRule part = Rules.Parts.Single(p => p.Id == "us-ms-groceries");
-
-        Assert.Equal(TaxTreatment.Reduced, code.Treatment);
-        Assert.Equal("groceries", code.ProductKind);
-        Assert.Equal("MS", code.Region);
-        Assert.Equal(["us-ms-groceries"], code.Parts.Select(p => p.PartId));
-        Assert.Equal("us-ms", part.AgencyId);
-        Assert.Equal(5m, part.PercentOn(SaleDate));
-        Assert.Equal(10.00m, Math.Round(200m * part.PercentOn(SaleDate)!.Value / 100m, 2, MidpointRounding.AwayFromZero));
+        Assert.Null(Rules.Code("ms-groceries"));
+        Assert.DoesNotContain(Rules.Parts, p => p.Id == "us-ms-groceries");
     }
 
     // MD page: "Tax Rates ... 6 percent" on the "sales and use tax"; NJ and MS name their tax as the pages do.
