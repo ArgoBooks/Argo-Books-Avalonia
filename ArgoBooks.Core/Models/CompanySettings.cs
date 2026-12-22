@@ -89,6 +89,10 @@ public class CompanySettings
     [JsonPropertyName("recurringSourcesLinkedVersion")]
     public string? RecurringSourcesLinkedVersion { get; set; }
 
+    /// <summary>Records that every saved record has been given a tax code and tax parts, so the update runs once per file.</summary>
+    [JsonPropertyName("taxCodesHealedVersion")]
+    public string? TaxCodesHealedVersion { get; set; }
+
     /// <summary>
     /// Set when the invoice editor's prompt about blank company details is dismissed, for the user
     /// who leaves the address, phone and email off their invoices deliberately.

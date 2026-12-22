@@ -949,6 +949,7 @@ public class CompanyManager : IDisposable
             LinkRecurringSourcesIfNeeded(CompanyData);
             ReactivateArchivedCustomers(CompanyData);
             AssignTaxCodePartIds(CompanyData);
+            SalesTax.TaxCodeHeal.HealIfNeeded(CompanyData, SalesTax.SalesTaxRulesService.Shared);
 
             // Not marked as a change, so opening a file never asks to save it; the next open gives the same trips the same car.
             MileageLog.AssignCarless(CompanyData);
@@ -1320,6 +1321,9 @@ public class CompanyManager : IDisposable
 
         data.Settings.RecurringSourcesLinkedVersion = RecurringSourcesLinkVersion;
     }
+
+    /// <summary>Version of <see cref="SalesTax.TaxCodeHeal"/>. Changing it runs the update again.</summary>
+    public const string TaxCodesHealVersion = "1";
 
     /// <summary>Makes a customer stored as Archived Active, because a customer is only Active or Inactive and nothing in the app can change an Archived one.</summary>
     public static void ReactivateArchivedCustomers(CompanyData data)
@@ -2519,6 +2523,7 @@ public class CompanyManager : IDisposable
             settings.CostOfGoodsStartedVersion = onDisk?.CostOfGoodsStartedVersion;
             settings.ImportedRefundsRecordedVersion = onDisk?.ImportedRefundsRecordedVersion;
             settings.RecurringSourcesLinkedVersion = onDisk?.RecurringSourcesLinkedVersion;
+            settings.TaxCodesHealedVersion = onDisk?.TaxCodesHealedVersion;
             settings.BacktestVersion = onDisk?.BacktestVersion;
             settings.LastBacktestedMonth = onDisk?.LastBacktestedMonth;
 

@@ -14,6 +14,7 @@ public class SalesTaxRulesService
 
     private readonly IReadOnlyList<SalesTaxRules> _extra;
     private readonly HashSet<string> _extraCountries;
+    private readonly bool _builtIn;
 
     // A download is checked on a worker thread while a screen reads rules, so every field below is changed only inside this lock.
     private readonly object _gate = new();
@@ -22,8 +23,10 @@ public class SalesTaxRulesService
     private Dictionary<string, SalesTaxRules>? _all;
 
     /// <param name="extra">Files held as if built into the app; tests pass their made-up countries here.</param>
-    public SalesTaxRulesService(IPlatformService? platformService = null, IEnumerable<SalesTaxRules>? extra = null)
+    /// <param name="builtIn">False to leave out the files built into the app, so a test sees only the files it passes.</param>
+    public SalesTaxRulesService(IPlatformService? platformService = null, IEnumerable<SalesTaxRules>? extra = null, bool builtIn = true)
     {
+        _builtIn = builtIn;
         IPlatformService platform = platformService ?? PlatformServiceFactory.GetPlatformService();
         CacheDirectory = Path.Combine(platform.GetCachePath(), "SalesTax");
         _extra = extra?.ToList() ?? [];
@@ -106,7 +109,7 @@ public class SalesTaxRulesService
             }
 
             // The built-in copies never change while the app runs, so they are read once.
-            _embedded ??= Highest(AssemblyFiles().Concat(_extra));
+            _embedded ??= Highest((_builtIn ? AssemblyFiles() : []).Concat(_extra));
 
             var all = new Dictionary<string, SalesTaxRules>(_embedded, StringComparer.OrdinalIgnoreCase);
             foreach ((string path, SalesTaxRules cached) in CachedFiles())
