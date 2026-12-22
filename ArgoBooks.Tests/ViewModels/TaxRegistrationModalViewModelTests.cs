@@ -153,4 +153,78 @@ public class TaxRegistrationModalViewModelTests
         Assert.Equal("r1", saved?.Id);
         Assert.Equal("services", saved?.SchemeOption);
     }
+    private static TaxRegistration QuickCra() => new()
+    {
+        Id = "r1", Country = "CA", AgencyId = "ca-cra", Frequency = SalesTaxFrequency.Monthly, YearStartMonth = 4,
+        FilingMethodId = "quick", SchemeOption = "services", IsHome = true
+    };
+
+    [Fact]
+    public void AFiledRegistration_KeepsItsCountryAndAgency_ButTheRestStaysEditable()
+    {
+        var modal = new TaxRegistrationModalViewModel(SalesTaxTestRules.Service("CA"));
+        TaxRegistration? saved = null;
+        modal.Saved += (_, r) => saved = r;
+
+        modal.OpenEdit(QuickCra(), "Canada", "ON", isFiled: true);
+        Assert.False(modal.CanChangeCountryAndAgency);
+
+        modal.SelectedAgency = modal.AgencyOptions.Single(a => a.Id == "ca-rq");
+        modal.SaveCommand.Execute(null);
+
+        Assert.Null(saved);
+        Assert.True(modal.IsOpen);
+        Assert.Equal("This registration has filed returns. Its country and agency stay as they are.", modal.Error);
+
+        modal.SelectedAgency = modal.AgencyOptions.Single(a => a.Id == "ca-cra");
+        modal.SelectedFrequency = modal.FrequencyOptions.Single(f => f.Id == "Quarterly");
+        modal.SelectedYearStart = modal.YearStartOptions.Single(m => m.Id == "1");
+        modal.SelectedFilingMethod = modal.FilingMethodOptions.Single(m => m.Id == "regular");
+        modal.Number = "123456789RT0001";
+        modal.SaveCommand.Execute(null);
+
+        Assert.Equal("r1", saved?.Id);
+        Assert.Equal("ca-cra", saved?.AgencyId);
+        Assert.Equal(SalesTaxFrequency.Quarterly, saved?.Frequency);
+        Assert.Equal("regular", saved?.FilingMethodId);
+        Assert.Equal("123456789RT0001", saved?.Number);
+    }
+
+    [Fact]
+    public void TheAddForm_OpensClean_AfterAnEdit()
+    {
+        var modal = new TaxRegistrationModalViewModel(SalesTaxTestRules.Service("CA"));
+        modal.OpenEdit(QuickCra(), "Canada", "ON");
+        modal.SaveCommand.Execute(null);
+
+        modal.OpenAdd("Canada", "ON");
+
+        Assert.True(modal.CanChangeCountryAndAgency);
+        Assert.Equal("ca-cra", modal.SelectedAgency?.Id);
+        Assert.Equal("Yearly", modal.SelectedFrequency?.Id);
+        Assert.Equal("1", modal.SelectedYearStart?.Id);
+        Assert.Equal("regular", modal.SelectedFilingMethod?.Id);
+        Assert.Null(modal.SelectedSchemeOption);
+        Assert.False(modal.HasSchemeOptions);
+        Assert.Equal(string.Empty, modal.Number);
+    }
+
+    [Fact]
+    public void AnAgencyAlreadyHeld_IsRefused()
+    {
+        var modal = new TaxRegistrationModalViewModel(SalesTaxTestRules.Service("CA"));
+        TaxRegistration? saved = null;
+        modal.Saved += (_, r) => saved = r;
+
+        modal.OpenAdd("Canada", "ON", heldAgencyIds: ["ca-cra"]);
+        modal.SaveCommand.Execute(null);
+
+        Assert.Null(saved);
+        Assert.Equal("You're already registered with this agency.", modal.Error);
+
+        modal.SelectedAgency = modal.AgencyOptions.Single(a => a.Id == "ca-bc");
+        Assert.Null(modal.Error);
+        modal.SaveCommand.Execute(null);
+        Assert.Equal("ca-bc", saved?.AgencyId);
+    }
 }

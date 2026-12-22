@@ -17,6 +17,7 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
     private string? _homeRegion;
     private TaxRegistration? _editing;
     private bool _loading;
+    private HashSet<string> _heldAgencyIds = [];
 
     public TaxRegistrationModalViewModel() : this(null)
     {
@@ -84,6 +85,14 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
 
     public bool ShowCashBasis => Method()?.CashBasisAllowed == true;
 
+    /// <summary>False for a registration with filed returns, whose filings lock records by its agency.</summary>
+    [ObservableProperty]
+    private bool _canChangeCountryAndAgency = true;
+
+    /// <summary>Why the last save was refused, or null.</summary>
+    [ObservableProperty]
+    private string? _error;
+
     public bool CanSave => SelectedCountry != null && SelectedAgency != null && SelectedFrequency != null && SelectedYearStart != null
                            && SelectedFilingMethod != null && (!HasSchemeOptions || SelectedSchemeOption != null);
 
@@ -91,10 +100,12 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
     public event EventHandler<TaxRegistration>? Saved;
 
     /// <summary>Opens an empty form, starting on the company's own country.</summary>
-    public void OpenAdd(string? homeCountry, string? homeRegion)
+    /// <param name="heldAgencyIds">The agencies the business already holds a registration with, which can't be added again.</param>
+    public void OpenAdd(string? homeCountry, string? homeRegion, IEnumerable<string>? heldAgencyIds = null)
     {
         _editing = null;
-        Prepare(homeCountry, homeRegion);
+        Prepare(homeCountry, homeRegion, heldAgencyIds);
+        CanChangeCountryAndAgency = true;
         IsEditing = false;
         SelectedCountry = CountryOptions.FirstOrDefault(c => c.Id == _homeCode) ?? CountryOptions.FirstOrDefault();
         Number = string.Empty;
@@ -102,10 +113,14 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
     }
 
     /// <summary>Opens the form filled in from a saved registration, which keeps its id when saved.</summary>
-    public void OpenEdit(TaxRegistration registration, string? homeCountry, string? homeRegion)
+    /// <param name="isFiled">True when returns were filed for it, so its country and agency can't change.</param>
+    /// <param name="heldAgencyIds">The agencies of the business's other registrations, which this one can't move to.</param>
+    public void OpenEdit(TaxRegistration registration, string? homeCountry, string? homeRegion, bool isFiled = false,
+        IEnumerable<string>? heldAgencyIds = null)
     {
         _editing = registration;
-        Prepare(homeCountry, homeRegion);
+        Prepare(homeCountry, homeRegion, heldAgencyIds);
+        CanChangeCountryAndAgency = !isFiled;
         IsEditing = true;
 
         _loading = true;
@@ -137,8 +152,10 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
         IsOpen = true;
     }
 
-    private void Prepare(string? homeCountry, string? homeRegion)
+    private void Prepare(string? homeCountry, string? homeRegion, IEnumerable<string>? heldAgencyIds)
     {
+        _heldAgencyIds = heldAgencyIds?.ToHashSet() ?? [];
+        Error = null;
         _homeCode = _rules.For(homeCountry)?.Country ?? Countries.Find(homeCountry)?.Code;
         _homeRegion = RegionCodes.Normalize(homeCountry, homeRegion);
 
@@ -149,7 +166,17 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
         _loading = true;
         try
         {
+            // Choices are records, so one equal to the last form's would raise no change and keep that form's choices.
             SelectedCountry = null;
+            SelectedAgency = null;
+            SelectedFrequency = null;
+            SelectedYearStart = null;
+            SelectedFilingMethod = null;
+            SelectedSchemeOption = null;
+            AgencyOptions.Clear();
+            FrequencyOptions.Clear();
+            FilingMethodOptions.Clear();
+            SchemeOptions.Clear();
             CountryOptions.Clear();
             foreach (var choice in codes.Select(c => new RegistrationChoice(c, TaxRegistrationText.CountryName(c, _rules)))
                          .OrderBy(c => c.Name, StringComparer.CurrentCulture))
@@ -191,6 +218,7 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
     partial void OnSelectedAgencyChanged(RegistrationChoice? value)
     {
         if (_loading) return;
+        Error = null;
         LoadAgencyChoices();
         var agency = Agency();
         SelectedFrequency = Pick(FrequencyOptions, (agency?.DefaultFrequency ?? DefaultFrequency()).ToString());
@@ -291,6 +319,20 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
         if (!CanSave)
             return;
 
+        if (_editing != null && !CanChangeCountryAndAgency
+            && (!Same(SelectedCountry!.Id, _editing.Country) || SelectedAgency!.Id != _editing.AgencyId))
+        {
+            Error = "This registration has filed returns. Its country and agency stay as they are.".Translate();
+            return;
+        }
+
+        if (_heldAgencyIds.Contains(SelectedAgency!.Id))
+        {
+            Error = "You're already registered with this agency.".Translate();
+            return;
+        }
+
+        Error = null;
         var oss = IsOssChosen;
         var registration = new TaxRegistration
         {

@@ -109,6 +109,26 @@ public class SalesTaxPageTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void TheStandIn_FollowsTheNewHomeRegistration_AfterAMove()
+    {
+        Sale();
+        Company.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration
+        {
+            Id = "cra", Country = "CA", AgencyId = "ca-cra", Frequency = SalesTaxFrequency.Quarterly, IsHome = false
+        });
+        Company.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration
+        {
+            Id = "tx", Country = "US", AgencyId = "us-tx", Frequency = SalesTaxFrequency.Monthly, IsHome = true
+        });
+
+        var page = new SalesTaxPageViewModel();
+
+        Assert.NotEmpty(page.Periods);
+        Assert.All(page.Periods, p => Assert.Equal(SalesTaxFrequency.Monthly, p.Frequency));
+        page.Cleanup();
+    }
+
+    [Fact]
     public void APeriodWithNoTax_HasNothingToPay_AndIsNotChased()
     {
         Company.Settings.Localization.Currency = "USD";

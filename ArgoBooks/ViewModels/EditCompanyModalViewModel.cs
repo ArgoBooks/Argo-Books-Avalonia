@@ -254,7 +254,7 @@ public partial class EditCompanyModalViewModel : ViewModelBase
     {
         RegistrationError = null;
         _editingRow = null;
-        RegistrationModal.OpenAdd(Country, ProvinceState);
+        RegistrationModal.OpenAdd(Country, ProvinceState, Registrations.Select(r => r.Registration.AgencyId));
     }
 
     [RelayCommand]
@@ -263,7 +263,8 @@ public partial class EditCompanyModalViewModel : ViewModelBase
         if (row == null) return;
         RegistrationError = null;
         _editingRow = row;
-        RegistrationModal.OpenEdit(row.Registration, Country, ProvinceState);
+        RegistrationModal.OpenEdit(row.Registration, Country, ProvinceState, _filedRegistrationIds.Contains(row.Registration.Id),
+            Registrations.Where(r => r != row).Select(r => r.Registration.AgencyId));
     }
 
     [RelayCommand]
@@ -291,6 +292,11 @@ public partial class EditCompanyModalViewModel : ViewModelBase
         else
             Registrations.Add(row);
         _editingRow = null;
+        foreach (var suggestion in SuggestedRegistrations.Where(r => r.Registration.AgencyId == registration.AgencyId).ToList())
+        {
+            suggestion.PropertyChanged -= OnSuggestionChanged;
+            SuggestedRegistrations.Remove(suggestion);
+        }
         RegistrationsChanged(edited: true);
     }
 
@@ -331,10 +337,20 @@ public partial class EditCompanyModalViewModel : ViewModelBase
     private void OnSuggestionChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) =>
         OnPropertyChanged(nameof(HasChanges));
 
-    private List<TaxRegistration> RegistrationsToSave() =>
-        Registrations.Select(r => r.Registration)
+    /// <summary>The registrations to save, each marked home when it is in the company's country as saved now.</summary>
+    private List<TaxRegistration> RegistrationsToSave()
+    {
+        var home = _rules.For(Country)?.Country ?? Countries.Find(Country)?.Code;
+        return Registrations.Select(r => r.Registration)
             .Concat(SuggestedRegistrations.Where(r => r.IsIncluded).Select(r => r.Registration))
+            .Select(r =>
+            {
+                var copy = Copy(r);
+                copy.IsHome = string.Equals(copy.Country, home, StringComparison.OrdinalIgnoreCase);
+                return copy;
+            })
             .ToList();
+    }
 
     #endregion
 

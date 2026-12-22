@@ -406,5 +406,68 @@ public class EditCompanyModalViewModelTests
         Assert.True(modal.HasChanges);
     }
 
+    [Fact]
+    public void EditingAFiledRegistration_LocksItsCountryAndAgency()
+    {
+        var modal = OpenedInOntario([Cra()], filed: ["cra"]);
+
+        modal.EditRegistrationCommand.Execute(modal.Registrations.Single());
+        Assert.False(modal.RegistrationModal.CanChangeCountryAndAgency);
+        modal.RegistrationModal.SelectedAgency = modal.RegistrationModal.AgencyOptions.Single(a => a.Id == "ca-rq");
+        modal.RegistrationModal.SaveCommand.Execute(null);
+
+        var row = Assert.Single(modal.Registrations);
+        Assert.Equal("cra", row.Registration.Id);
+        Assert.Equal("ca-cra", row.Registration.AgencyId);
+        Assert.False(modal.HasChanges);
+    }
+
+    [Fact]
+    public void AddingAnAgencyAlreadyHeld_IsRefused()
+    {
+        var modal = OpenedInOntario([Cra()]);
+
+        modal.AddRegistrationCommand.Execute(null);
+        modal.RegistrationModal.SaveCommand.Execute(null);
+
+        Assert.Equal("You're already registered with this agency.", modal.RegistrationModal.Error);
+        Assert.Single(modal.Registrations);
+    }
+
+    [Fact]
+    public async Task AddingASuggestedAgencyByHand_SavesItOnce()
+    {
+        var modal = OpenedInOntario([Cra()]);
+        CompanyEditedEventArgs? saved = null;
+        modal.CompanySaved += (_, e) => saved = e;
+        modal.ProvinceState = "BC";
+
+        modal.AddRegistrationCommand.Execute(null);
+        modal.RegistrationModal.SelectedAgency = modal.RegistrationModal.AgencyOptions.Single(a => a.Id == "ca-bc");
+        modal.RegistrationModal.SaveCommand.Execute(null);
+
+        Assert.Empty(modal.SuggestedRegistrations);
+        await modal.SaveCommand.ExecuteAsync(null);
+        Assert.Equal(["ca-cra", "ca-bc"], saved!.SalesTaxRegistrations.Select(r => r.AgencyId));
+    }
+
+    [Fact]
+    public async Task MovingToAnotherCountry_MakesItsRegistrationsTheHomeOnes()
+    {
+        var modal = new EditCompanyModalViewModel(SalesTaxTestRules.Service("CA", "US"));
+        var texas = new TaxRegistration { Id = "tx", Country = "US", AgencyId = "us-tx", Frequency = SalesTaxFrequency.Monthly };
+        modal.Open("Maple Works", country: "Canada", provinceState: "ON", currencyCode: "CAD",
+            registrations: [Cra(), texas], filedRegistrationIds: []);
+        CompanyEditedEventArgs? saved = null;
+        modal.CompanySaved += (_, e) => saved = e;
+
+        modal.Country = "United States";
+        modal.ProvinceState = "TX";
+        await modal.SaveCommand.ExecuteAsync(null);
+
+        Assert.False(saved!.SalesTaxRegistrations.Single(r => r.AgencyId == "ca-cra").IsHome);
+        Assert.True(saved.SalesTaxRegistrations.Single(r => r.AgencyId == "us-tx").IsHome);
+    }
+
     #endregion
 }
