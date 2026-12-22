@@ -119,7 +119,7 @@ public partial class UpgradeModalViewModel : ViewModelBase
     [ObservableProperty]
     private string _payrollPlanPitch = "";
 
-    // Same shape as the Premium price block, for the Premium with payroll card.
+    // The payroll card shows its own prices because its plan costs more than Premium.
     [ObservableProperty]
     private string _payrollAmountDisplay = "";
 
@@ -226,7 +226,7 @@ public partial class UpgradeModalViewModel : ViewModelBase
         : null;
 
     /// <summary>Three cards need the wider window, and two fit the narrower one.</summary>
-    public double ModalWidth => ShowFreeCard ? 1100 : 780;
+    public double ModalWidth => ShowFreeCard ? 1120 : 780;
 
     /// <summary>The Premium card pitch is the same everywhere, since payroll has its own card.</summary>
     public static string PlanPitchFor(string? country) =>

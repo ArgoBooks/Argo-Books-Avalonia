@@ -11,7 +11,7 @@ namespace ArgoBooks.Tests.ViewModels;
 public class UpgradeModalPlanCardsTests
 {
     [Fact]
-    public void Free_ShowsThreeCardsAt1100()
+    public void Free_ShowsThreeCardsAt1120()
     {
         var vm = new UpgradeModalViewModel { Plan = PlanTier.Free };
 
@@ -22,7 +22,7 @@ public class UpgradeModalPlanCardsTests
         Assert.False(vm.ShowPremiumActive);
         Assert.False(vm.ShowPayrollActive);
         Assert.Equal("Buy now", vm.PayrollCtaText);
-        Assert.Equal(1100, vm.ModalWidth);
+        Assert.Equal(1120, vm.ModalWidth);
     }
 
     [Fact]

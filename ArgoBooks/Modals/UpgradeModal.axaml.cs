@@ -61,8 +61,8 @@ public partial class UpgradeModal : UserControl
 
     /// <summary>
     /// Slides the Premium and payroll prices in from the side the billing toggle moved toward,
-    /// mirroring the website's cycle switch. Only the Premium card animates, the
-    /// Free card's $0 doesn't change.
+    /// mirroring the website's cycle switch. Only the two paid cards animate, since the
+    /// Free card's $0 never changes.
     /// </summary>
     private async void PlayPriceSwapAnimation(bool toYearly)
     {
