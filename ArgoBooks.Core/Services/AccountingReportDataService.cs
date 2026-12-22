@@ -4,6 +4,7 @@ using ArgoBooks.Core.Models.Assets;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Reports;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.Payroll.Us.Engine;
 using ArgoBooks.Core.Services.SalesTax;
@@ -2517,6 +2518,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         var from = dates.Count > 0 ? dates.Min().Date : end;
         var byKey = new Dictionary<string, LiabilityPeriod>();
         var waitingForRate = false;
+        var withoutParts = WithoutPartsTaker(registrations);
 
         foreach (var reg in registrations)
         {
@@ -2527,9 +2529,10 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                 // A filed period reports whole cents and an open one keeps its fractions, as the Balance Sheet counts them.
                 var amounts = SalesTaxReturns.For(companyData, reg, period, toCents: row.Filing != null, SalesTaxRules, DisplayCode);
                 waitingForRate |= amounts.Pending;
-                var collected = amounts.Parts.Sum(p => p.Collected - p.Refunded);
-                var claimed = amounts.Parts.Sum(p => p.ClaimedBack);
-                var owed = amounts.Owed;
+                var (looseCollected, looseClaimed) = TaxWithoutParts(reg, period, withoutParts, toCents: row.Filing != null);
+                var collected = amounts.Parts.Sum(p => p.Collected - p.Refunded) + looseCollected;
+                var claimed = amounts.Parts.Sum(p => p.ClaimedBack) + looseClaimed;
+                var owed = amounts.Owed + looseCollected - looseClaimed;
 
                 var key = row.Filing?.Id ?? $"{reg.Id}|{period.Start:yyyy-MM-dd}";
                 if (byKey.TryGetValue(key, out var shared))
@@ -2549,6 +2552,41 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         }
 
         return (byKey.Values.OrderBy(p => p.Start).ThenBy(p => p.Name, StringComparer.Ordinal).ToList(), waitingForRate);
+    }
+
+    /// <summary>The registration that takes a record with tax but no parts: the first in the record's place's country, or the business's own when it has no place, else the first home registration.</summary>
+    private Func<SupplyPlace?, TaxRegistration?> WithoutPartsTaker(IReadOnlyList<TaxRegistration> registrations)
+    {
+        var country = companyData!.Settings.Company.Country;
+        var home = (SalesTaxRules ?? SalesTaxRulesService.Shared).For(country)?.Country ?? Countries.Find(country)?.Code;
+        var direct = registrations.Where(r => !r.IsOss).ToList();
+        var fallback = direct.FirstOrDefault(r => r.IsHome) ?? direct.FirstOrDefault();
+        return place =>
+        {
+            var placeCountry = place is { Country.Length: > 0 } ? place.Country : home;
+            return direct.FirstOrDefault(r => string.Equals(r.Country, placeCountry, StringComparison.OrdinalIgnoreCase)) ?? fallback;
+        };
+    }
+
+    /// <summary>The tax collected less refunded, and the tax claimed back, on records in the period that carry tax but no parts and that the registration takes, each converted at its own date.</summary>
+    private (decimal Collected, decimal ClaimedBack) TaxWithoutParts(TaxRegistration reg, SalesTaxPeriods.Period period,
+        Func<SupplyPlace?, TaxRegistration?> takerOf, bool toCents)
+    {
+        bool InPeriod(DateTime date) => date.Date >= period.Start && date.Date <= period.End;
+        var collected = companyData!.Revenues
+            .Where(r => r.TaxParts.Count == 0 && InPeriod(r.Date) && takerOf(r.SupplyPlace) == reg)
+            .Sum(r => ToDisplay(r.EffectiveTaxAmountUSD, r.Date));
+        var refunds = companyData.Payments
+            .Where(p => p.IsRefund && InPeriod(p.Date)
+                        && SalesTaxReturns.SaleOf(companyData, p, InvoicesById) is var sale && sale.Parts.Count == 0 && takerOf(sale.Place) == reg)
+            .ToList();
+        var refunded = RefundAggregator.GetRefundedTaxInDateRangeDisplay(refunds, InvoicesById, DateTime.MinValue, DateTime.MaxValue, ToDisplay);
+        var claimed = companyData.Expenses
+            .Where(e => e.TaxParts.Count == 0 && InPeriod(e.Date) && takerOf(e.SupplyPlace) == reg)
+            .Sum(e => ToDisplay(PurchaseTax.ClaimableUSD(e, Rule), e.Date));
+
+        decimal Cents(decimal amount) => toCents ? Math.Round(amount, 2, MidpointRounding.AwayFromZero) : amount;
+        return (Cents(collected) - Cents(refunded), Cents(claimed));
     }
 
     #endregion

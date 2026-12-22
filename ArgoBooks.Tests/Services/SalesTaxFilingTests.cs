@@ -254,6 +254,7 @@ public class SalesTaxFilingTests
     public void Reminder_LeavesOutAPeriodThatOwesNothing()
     {
         var data = new CompanyData();
+        data.Settings.Company.Country = "United States";
         data.Settings.Company.SalesTaxFrequency = SalesTaxFrequency.Quarterly;
         data.Revenues.Add(new Revenue { Id = "SAL-1", Date = new DateTime(2024, 2, 10), OriginalCurrency = "USD", Amount = 100m, Total = 100m, TotalUSD = 100m });
 
@@ -409,6 +410,53 @@ public class SalesTaxFilingRegistrationTests
         AccountingTableData liability = Report(data, AccountingReportType.SalesTaxLiability, end);
         Assert.Equal(7.00m, Amount(liability, "TOTAL", 5));
         Assert.Equal(0m, Amount(liability, "Canada Revenue Agency Q1 2027", 5));
+    }
+
+    [Fact]
+    public void BalanceSheetPayable_CountsASaleWithoutParts()
+    {
+        var (data, _, _) = BcCompany();
+        data.Revenues.Add(new Revenue
+        {
+            Id = "REV-9", Date = new DateTime(2027, 2, 1), OriginalCurrency = "CAD", Subtotal = 100m, Total = 113m, TotalUSD = 113m,
+            TaxAmount = 13m, TaxAmountUSD = 13m
+        });
+        var end = new DateTime(2027, 3, 31);
+        AccountingTableData sheet = Report(data, AccountingReportType.BalanceSheet, end);
+
+        Assert.Equal(25.00m, Amount(sheet, "GST/HST Payable"));
+        Assert.Equal(0m, Amount(sheet, "Owner's Equity"));
+        Assert.Equal(25.00m, Amount(Report(data, AccountingReportType.SalesTaxLiability, end), "TOTAL", 5));
+    }
+
+    [Fact]
+    public void CashBasisRow_IsPendingByPaymentDate()
+    {
+        TaxRegistration zz = new() { Id = "zz", Country = "ZZ", AgencyId = "zz-tax", Frequency = SalesTaxFrequency.Quarterly, IsHome = true, CashBasis = true };
+        CompanyData data = SalesTaxSchemesTests.Company("Zedland", null, "EUR", zz);
+        var issued = new DateTime(2027, 1, 20);
+        var parts = TaxPartMath.Compute(new TaxCodeCatalog(data, Rules).Resolve("ZZ:standard", issued)!, 1000m, amountIncludesTax: false);
+        data.Invoices.Add(new Invoice
+        {
+            Id = "INV-1", IssueDate = issued, DueDate = issued.AddDays(30), OriginalCurrency = "EUR", Subtotal = 1000m, TaxAmount = 200m,
+            Total = 1200m, TotalUSD = 1200m, TaxParts = parts
+        });
+        data.Revenues.Add(new Revenue
+        {
+            Id = "REV-1", Date = issued, OriginalCurrency = "EUR", InvoiceId = "INV-1", Total = 1200m, TotalUSD = 1200m, TaxAmount = 200m,
+            TaxAmountUSD = 200m, TaxCodeId = "ZZ:standard", TaxParts = parts.Select(p => p.Clone()).ToList(), PaymentStatus = RevenuePaymentStatus.Paid
+        });
+        data.Payments.Add(new Payment
+        {
+            Id = "PAY-1", InvoiceId = "INV-1", Date = new DateTime(2027, 5, 10), OriginalCurrency = "USD", Amount = 1300m, AmountUSD = 1300m,
+            IsPendingConversion = true
+        });
+
+        List<SalesTaxPeriods.Row> rows = SalesTaxPeriods.Rows(data, zz, new DateTime(2027, 8, 15), Rules);
+
+        Assert.False(rows.Single(r => r.Period.Start == Q1.Start).Pending);
+        Assert.True(rows.Single(r => r.Period.Start == Q2.Start).Pending);
+        Assert.False(SalesTaxPeriods.IsWaitingForRate(data, Q2));
     }
 
     [Fact]

@@ -208,7 +208,7 @@ public static class SalesTaxReturns
         }).ToList();
 
     /// <summary>True when the registration counts tax when it is paid, which its filing method has to allow.</summary>
-    private static bool UsesCashBasis(TaxRegistration reg, SalesTaxRulesService rules) =>
+    internal static bool UsesCashBasis(TaxRegistration reg, SalesTaxRulesService rules) =>
         reg.CashBasis && SalesTaxRegistrations.RulesOf(reg, rules)?.FilingMethods.FirstOrDefault(m => m.Id == reg.FilingMethodId) is { CashBasisAllowed: true };
 
     /// <summary>One payment's or credit note's share of its invoice's tax parts; while Unconverted it, or an earlier record, can't be put in the invoice's currency yet, so it holds the invoice's parts only to say which returns wait for it.</summary>

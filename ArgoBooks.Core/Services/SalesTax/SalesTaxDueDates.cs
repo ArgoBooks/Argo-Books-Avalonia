@@ -49,7 +49,7 @@ public static class SalesTaxDueDates
             return For(file, reg.AgencyId, periodEnd, reg.Frequency, businessType);
         }
 
-        // These three countries had due dates before their rules files were written, so they keep them until the files are.
+        // The United States, the United Kingdom and Australia have no rules files yet, so their usual deadlines stand in until they do.
         string? country = Countries.Find(reg.Country)?.Name;
         return country is "United States" or "United Kingdom" or "Australia" ? SalesTaxPeriods.DueDate(periodEnd, reg.Frequency, country) : null;
     }

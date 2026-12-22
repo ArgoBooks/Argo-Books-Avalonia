@@ -15,32 +15,73 @@ public static class FiledPeriodLock
     private static bool Covers(SalesTaxFiling filing, DateTime date) =>
         filing.PeriodStart.Date <= date.Date && date.Date <= filing.PeriodEnd.Date;
 
-    /// <summary>Whether the filing locks a record carrying these tax parts, once its date is covered.</summary>
-    private static Func<IReadOnlyList<RecordedTaxPart>, bool> LockTest(CompanyData data, SalesTaxFiling filing, SalesTaxRulesService? rules)
+    /// <summary>A locked filing, which records' parts it locks, and whether it counted sales and purchases by when they were paid.</summary>
+    private sealed record Locker(SalesTaxFiling Filing, Func<IReadOnlyList<RecordedTaxPart>, bool> Locks, bool CashBasis)
     {
-        if (SalesTaxPeriods.RegistrationsOf(data, filing) is not { } registrations)
-            return _ => true;
-
-        var owedTo = registrations.Select(r => SalesTaxReturns.OwedTo(data, r, rules ?? SalesTaxRulesService.Shared)).ToList();
-        return parts => parts.Count == 0 || parts.Any(part => owedTo.Any(owed => owed(part)));
+        public bool Covers(DateTime date) => FiledPeriodLock.Covers(Filing, date);
     }
 
-    private static SalesTaxFiling? Locking(CompanyData data, DateTime date, IReadOnlyList<RecordedTaxPart> parts, SalesTaxRulesService? rules) =>
-        data.SalesTaxFilings
-            .Where(f => !f.Unlocked && Covers(f, date) && LockTest(data, f, rules)(parts))
-            .OrderByDescending(f => f.PeriodEnd)
-            .FirstOrDefault();
+    private static Locker LockerOf(CompanyData data, SalesTaxFiling filing, SalesTaxRulesService? rules)
+    {
+        rules ??= SalesTaxRulesService.Shared;
+        if (SalesTaxPeriods.RegistrationsOf(data, filing) is not { } registrations)
+            return new Locker(filing, _ => true, false);
+
+        var owedTo = registrations.Select(r => SalesTaxReturns.OwedTo(data, r, rules)).ToList();
+        return new Locker(filing, parts => parts.Count == 0 || parts.Any(part => owedTo.Any(owed => owed(part))),
+            registrations.Any(r => SalesTaxReturns.UsesCashBasis(r, rules)));
+    }
+
+    private static IEnumerable<Locker> Lockers(CompanyData data, SalesTaxRulesService? rules) =>
+        data.SalesTaxFilings.Where(f => !f.Unlocked).Select(f => LockerOf(data, f, rules));
+
+    /// <summary>Whether the filing locks the sale or purchase: by its own date, or on cash basis by the day a bill was paid or a payment on the sale's invoice was made.</summary>
+    private static bool Locks(Locker locker, Transaction txn, Func<string, IEnumerable<Payment>> paymentsOn)
+    {
+        if (!locker.Locks(txn.TaxParts))
+            return false;
+        if (locker.Covers(txn.Date))
+            return true;
+        if (!locker.CashBasis)
+            return false;
+        return txn switch
+        {
+            Expense e => e.CashDate is { } paid && locker.Covers(paid),
+            Revenue { InvoiceId: { Length: > 0 } invoiceId } => paymentsOn(invoiceId).Any(p => !p.IsRefund && locker.Covers(p.Date)),
+            _ => false
+        };
+    }
+
+    /// <summary>Whether the filing locks the payment: a refund or credit note by its date, and an ordinary payment only when the filing counted sales by when they were paid.</summary>
+    private static bool Locks(Locker locker, Payment payment, IReadOnlyList<RecordedTaxPart> saleParts) =>
+        (payment.IsRefund || locker.CashBasis) && locker.Covers(payment.Date) && locker.Locks(saleParts);
+
+    private static Func<string, IEnumerable<Payment>> PaymentsOn(CompanyData data)
+    {
+        var byInvoice = data.Payments.Where(p => !string.IsNullOrEmpty(p.InvoiceId)).ToLookup(p => p.InvoiceId);
+        return invoiceId => byInvoice[invoiceId];
+    }
+
+    private static SalesTaxFiling? Latest(IEnumerable<Locker> lockers) =>
+        lockers.OrderByDescending(l => l.Filing.PeriodEnd).Select(l => l.Filing).FirstOrDefault();
 
     /// <summary>The locked filing of any registration covering <paramref name="date"/> with the latest period end, or null; for callers with no record at hand.</summary>
-    public static SalesTaxFiling? LockingFiling(CompanyData data, DateTime date) => Locking(data, date, [], null);
+    public static SalesTaxFiling? LockingFiling(CompanyData data, DateTime date) =>
+        Latest(Lockers(data, null).Where(l => l.Covers(date)));
 
     /// <summary>The locked filing that locks the sale or purchase with the latest period end, or null.</summary>
-    public static SalesTaxFiling? LockingFiling(CompanyData data, Transaction txn, SalesTaxRulesService? rules = null) =>
-        Locking(data, txn.Date, txn.TaxParts, rules);
+    public static SalesTaxFiling? LockingFiling(CompanyData data, Transaction txn, SalesTaxRulesService? rules = null)
+    {
+        var paymentsOn = PaymentsOn(data);
+        return Latest(Lockers(data, rules).Where(l => Locks(l, txn, paymentsOn)));
+    }
 
     /// <summary>The locked filing that locks the payment, refund or credit note with the latest period end, or null; it carries the parts of the sale it is for.</summary>
-    public static SalesTaxFiling? LockingFiling(CompanyData data, Payment payment, SalesTaxRulesService? rules = null) =>
-        Locking(data, payment.Date, SalesTaxReturns.SaleOf(data, payment, ProfitCalculator.BuildInvoiceLookup(data.Invoices)).Parts, rules);
+    public static SalesTaxFiling? LockingFiling(CompanyData data, Payment payment, SalesTaxRulesService? rules = null)
+    {
+        var parts = SalesTaxReturns.SaleOf(data, payment, ProfitCalculator.BuildInvoiceLookup(data.Invoices)).Parts;
+        return Latest(Lockers(data, rules).Where(l => Locks(l, payment, parts)));
+    }
 
     /// <summary>The last day of the run of locked filings that starts with <paramref name="filing"/> and carries on from one to the next with no gap.</summary>
     public static DateTime LockedRunEnd(CompanyData data, SalesTaxFiling filing)
@@ -66,11 +107,11 @@ public static class FiledPeriodLock
     public static bool IsLocked(CompanyData data, Payment payment) => LockingFiling(data, payment) != null;
 
     /// <summary>Whether a filed return locks the sale the invoice made.</summary>
-    public static bool IsInvoiceLocked(CompanyData data, Invoice invoice) => InvoiceLockingFiling(data, invoice) != null;
+    public static bool IsInvoiceLocked(CompanyData data, Invoice invoice, SalesTaxRulesService? rules = null) => InvoiceLockingFiling(data, invoice, rules) != null;
 
-    /// <summary>The locked filing locking the invoice's sale with the latest period end, or null.</summary>
-    public static SalesTaxFiling? InvoiceLockingFiling(CompanyData data, Invoice invoice) =>
-        Latest(data.Revenues.Where(r => r.InvoiceId == invoice.Id).Select(r => LockingFiling(data, r)));
+    /// <summary>The locked filing locking the invoice's sale with the latest period end, or null; on cash basis a payment on the invoice in a filed period locks it.</summary>
+    public static SalesTaxFiling? InvoiceLockingFiling(CompanyData data, Invoice invoice, SalesTaxRulesService? rules = null) =>
+        Latest(data.Revenues.Where(r => r.InvoiceId == invoice.Id).Select(r => LockingFiling(data, r, rules)));
 
     /// <summary>The locked filing keeping an invoice from being deleted: its sale, or any refund, credit note or write-off deleting it would take away.</summary>
     public static SalesTaxFiling? InvoiceDeleteLockingFiling(CompanyData data, Invoice invoice) =>
@@ -110,32 +151,35 @@ public static class FiledPeriodLock
     /// <summary>A hash of what each locked filing reports for the records it locks, their tax parts included, keyed by the filing's id.</summary>
     public static Dictionary<string, string> Fingerprints(CompanyData data, SalesTaxRulesService? rules = null)
     {
-        var locked = data.SalesTaxFilings.Where(f => !f.Unlocked).Select(f => (Filing: f, Locks: LockTest(data, f, rules))).ToList();
+        var locked = Lockers(data, rules).ToList();
         var result = new Dictionary<string, string>();
         if (locked.Count == 0)
             return result;
 
-        var lines = locked.ToDictionary(f => f.Filing.Id, _ => new List<string>());
+        var lines = locked.ToDictionary(l => l.Filing.Id, _ => new List<string>());
+        var paymentsOn = PaymentsOn(data);
+        var saleParts = SalePartsLookup(data);
 
-        void Add(DateTime date, IReadOnlyList<RecordedTaxPart> parts, string line)
+        foreach (var locker in locked)
         {
-            foreach (var (filing, locks) in locked)
-                if (Covers(filing, date) && locks(parts))
-                    lines[filing.Id].Add(line);
+            var into = lines[locker.Filing.Id];
+            foreach (var r in data.Revenues.Where(r => Locks(locker, r, paymentsOn)))
+                into.Add(Line("R", r.Id, r.Date, r.OriginalCurrency, r.Total, r.TaxAmount, PartsText(r.TaxParts)));
+            foreach (var e in data.Expenses.Where(e => Locks(locker, e, paymentsOn)))
+                into.Add(Line("E", e.Id, e.Date, e.OriginalCurrency, e.Total, e.TaxAmount, locker.CashBasis ? e.PaidDate : null, PartsText(e.TaxParts)));
+            foreach (var p in data.Payments.Where(p => Locks(locker, p, saleParts(p))))
+                into.Add(Line("P", p.Id, p.Date, p.OriginalCurrency, p.Amount, p.RefundTaxAmount, p.ProcessingFee, p.IsRefund, p.IsCreditNote, p.IsBadDebt, p.InvoiceId));
+            if (!locker.CashBasis)
+                continue;
+            // On cash basis a payment counts a share of its invoice's tax, so the invoices those payments pay are part of the return too.
+            foreach (var i in data.Invoices.Where(i => paymentsOn(i.Id).Any(p => Locks(locker, p, saleParts(p)))))
+                into.Add(Line("I", i.Id, i.IssueDate, i.OriginalCurrency, i.Total, i.TaxAmount, i.SecurityDeposit, PartsText(i.TaxParts)));
         }
 
-        foreach (var r in data.Revenues)
-            Add(r.Date, r.TaxParts, Line("R", r.Id, r.Date, r.OriginalCurrency, r.Total, r.TaxAmount, PartsText(r.TaxParts)));
-        foreach (var e in data.Expenses)
-            Add(e.Date, e.TaxParts, Line("E", e.Id, e.Date, e.OriginalCurrency, e.Total, e.TaxAmount, PartsText(e.TaxParts)));
-        var saleParts = SalePartsLookup(data);
-        foreach (var p in data.Payments.Where(p => p.IsRefund))
-            Add(p.Date, saleParts(p), Line("P", p.Id, p.Date, p.OriginalCurrency, p.Amount, p.RefundTaxAmount, p.IsCreditNote, p.IsBadDebt, p.InvoiceId));
-
-        foreach (var (filing, _) in locked)
+        foreach (var locker in locked)
         {
-            var text = string.Join('\n', lines[filing.Id].Order(StringComparer.Ordinal));
-            result[filing.Id] = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
+            var text = string.Join('\n', lines[locker.Filing.Id].Order(StringComparer.Ordinal));
+            result[locker.Filing.Id] = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
         }
         return result;
     }
