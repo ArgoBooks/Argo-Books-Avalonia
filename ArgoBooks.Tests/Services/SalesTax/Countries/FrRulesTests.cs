@@ -505,6 +505,34 @@ public class FrRulesTests
         Assert.Empty(SalesTaxRulesValidator.Validate(Rules));
     }
 
+    [Theory(DisplayName = "Goods between mainland France and an overseas department are exports, Guadeloupe and Martinique are one territory (BOI-TVA-GEO-20 § 30)")]
+    [InlineData("Île-de-France", "Guadeloupe", "FR:export")]
+    [InlineData("La Réunion", "Île-de-France", "FR:export")]
+    [InlineData("Île-de-France", "Guyane", "FR:export")]
+    [InlineData("Guadeloupe", "Martinique", "FR:mq-standard")]
+    [InlineData("Guadeloupe", "Guadeloupe", "FR:gp-standard")]
+    public void Chooser_GoodsBetweenTerritories(string homeRegion, string customerRegion, string expected)
+    {
+        CompanyData data = ParisCompany();
+        data.Settings.Company.ProvinceState = homeRegion;
+        string customer = AddCustomer(data, "France", customerRegion);
+
+        TaxChoice choice = Chooser(data).ForSale(new SaleContext(SaleDate, customer, null, false));
+
+        Assert.Equal(expected, choice.CodeId);
+    }
+
+    [Fact(DisplayName = "Services between mainland France and an overseas department stay at the seller's place (BOI-TVA-CHAMP-20-50 § 10)")]
+    public void Chooser_ServicesBetweenTerritories()
+    {
+        CompanyData data = ParisCompany();
+        string customer = AddCustomer(data, "France", "Guadeloupe");
+
+        TaxChoice choice = Chooser(data).ForSale(new SaleContext(SaleDate, customer, null, true));
+
+        Assert.NotEqual("FR:export", choice.CodeId);
+    }
+
     private static CompanyData ParisCompany()
     {
         var data = new CompanyData();

@@ -180,6 +180,7 @@
     "goods": "customer",
     "services": "business",
     "exportCode": "export",
+    "territories": [["Guadeloupe", "Martinique"], ["La Réunion", "La Reunion", "Réunion", "Reunion"], ["Guyane"], ["Mayotte"]],
     "businessServicesAbroadCode": "reverse-charge-sale",
     "importedServicesCode": "reverse-charge-purchase"
   },
