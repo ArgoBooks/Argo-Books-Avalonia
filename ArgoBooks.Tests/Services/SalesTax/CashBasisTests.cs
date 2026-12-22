@@ -322,6 +322,25 @@ public class CashBasisTests
     }
 
     [Fact]
+    public void UntaxedSalePaidAgainAfterAFullRefund_CountsAndComesOffEachTime()
+    {
+        SalesTaxRulesService rules = ServiceWith(SalesTaxSchemesTests.ZzWithZeroPart());
+        TaxRegistration zz = Registration("ZZ", "zz-tax");
+        zz.FilingMethodId = "flat";
+        CompanyData data = Company("Zedland", null, "EUR", zz);
+        Invoice invoice = InvoiceWithRevenue(data, rules, "ZZ:zero", 1000.00m, new DateTime(2027, 1, 20), "EUR");
+        Pay(data, invoice, 1000.00m, new DateTime(2027, 2, 1));
+        Pay(data, invoice, -1000.00m, new DateTime(2027, 4, 10)).IsRefund = true;
+        Pay(data, invoice, 1000.00m, new DateTime(2027, 5, 1));
+        Pay(data, invoice, -1000.00m, new DateTime(2027, 7, 10)).IsRefund = true;
+
+        // Q1 counts the first payment, Q2 its refund and the payment again, and Q3 the second refund, so the base nets to 0.00.
+        Assert.Equal(165.00m, SalesTaxReturns.For(data, zz, Q1, rules: rules).Scheme!.Remittance);
+        Assert.Equal(0.00m, SalesTaxReturns.For(data, zz, Q2, rules: rules).Scheme!.Remittance);
+        Assert.Equal(-165.00m, SalesTaxReturns.For(data, zz, Q3, rules: rules).Scheme!.Remittance);
+    }
+
+    [Fact]
     public void UntaxedPaymentWaitingForItsRate_MakesTheQuarterPending()
     {
         SalesTaxRulesService rules = ServiceWith(SalesTaxSchemesTests.ZzWithZeroPart());

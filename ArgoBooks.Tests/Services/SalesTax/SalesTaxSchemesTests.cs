@@ -446,6 +446,61 @@ public class SalesTaxSchemesTests
         Assert.Equal(0.00m, SalesTaxReturns.For(data, zz, Q1, rules: rules).Scheme!.Remittance);
     }
 
+    private static Payment Refund(CompanyData data, decimal amount, DateTime date, string? invoiceId = null, string? revenueId = null, string currency = "EUR",
+        decimal? amountUSD = null)
+    {
+        var refund = new Payment
+        {
+            Id = "PAY-" + (data.Payments.Count + 1), InvoiceId = invoiceId ?? string.Empty, RevenueId = revenueId ?? string.Empty, Date = date, OriginalCurrency = currency,
+            Amount = -amount, AmountUSD = -(amountUSD ?? amount), IsRefund = true
+        };
+        data.Payments.Add(refund);
+        return refund;
+    }
+
+    [Fact]
+    public void RefundsBeyondTheSale_TakeOffNoMoreThanAllOfIt()
+    {
+        SalesTaxRulesService rules = ServiceWith(ZzWithZeroPart());
+        TaxRegistration zz = Registration("ZZ", "zz-tax", "flat", "general");
+        CompanyData data = Company("Zedland", null, "EUR", zz);
+        Revenue sale = Sale(data, rules, "ZZ:zero", 1000.00m, new DateTime(2027, 2, 1), "EUR");
+        Refund(data, 700.00m, new DateTime(2027, 2, 10), revenueId: sale.Id);
+        Refund(data, 400.00m, new DateTime(2027, 2, 20), revenueId: sale.Id);
+
+        Assert.Equal(0.00m, SalesTaxReturns.For(data, zz, Q1, rules: rules).Scheme!.Remittance);
+    }
+
+    [Fact]
+    public void RefundsNamingTheInvoiceOrItsRevenue_ShareOneLimit()
+    {
+        SalesTaxRulesService rules = ServiceWith(ZzWithZeroPart());
+        TaxRegistration zz = Registration("ZZ", "zz-tax", "flat", "general");
+        CompanyData data = Company("Zedland", null, "EUR", zz);
+        Invoice invoice = InvoiceWithRevenue(data, rules, "ZZ:zero", 1000.00m, new DateTime(2027, 2, 1), "EUR");
+        Refund(data, 700.00m, new DateTime(2027, 2, 10), invoiceId: invoice.Id);
+        Refund(data, 400.00m, new DateTime(2027, 2, 20), revenueId: data.Revenues.Single().Id);
+
+        Assert.Equal(0.00m, SalesTaxReturns.For(data, zz, Q1, rules: rules).Scheme!.Remittance);
+    }
+
+    [Fact]
+    public void RefundInAnotherCurrency_TakesItsShareThroughUsd()
+    {
+        SalesTaxRules zzFile = ZzWithZeroPart();
+        zzFile.Currency = "USD";
+        zzFile.Agency("zz-tax")!.Currency = "USD";
+        SalesTaxRulesService rules = ServiceWith(zzFile);
+        TaxRegistration zz = Registration("ZZ", "zz-tax", "flat", "general");
+        CompanyData data = Company("Zedland", null, "USD", zz);
+        Revenue sale = Sale(data, rules, "ZZ:zero", 1000.00m, new DateTime(2027, 2, 1), "GBP");
+        sale.TotalUSD = 1300.00m;
+        Refund(data, 650.00m, new DateTime(2027, 2, 20), revenueId: sale.Id, currency: "USD");
+
+        // 650.00 USD is half of the 1,300.00 USD sale, so 650.00 USD of the base is left: 16.5% of it.
+        Assert.Equal(107.25m, SalesTaxReturns.For(data, zz, Q1, rules: rules).Scheme!.Remittance);
+    }
+
     [Fact]
     public void RefundOfAnUntaxedSaleWaitingForItsRate_MakesTheReturnPending()
     {

@@ -151,37 +151,54 @@ public static class SalesTaxReturns
                 sale.IsPendingConversion, UsdPerUnit(sale), IsRefund: false, TaxUsdPerUnit: TaxUsdPerUnit(sale));
         }
 
-        if (cashBasis)
+        List<(Invoice Invoice, Revenue Revenue, IReadOnlyList<RecordedTaxPart> Parts, PaidShare Paid)> paidShares =
+            cashBasis ? InvoicePaidShares(data, invoices).ToList() : [];
+        foreach (CountedSale paid in PaidSales(paidShares.Where(p => !p.Paid.MoneyBack)))
         {
-            foreach (CountedSale paid in PaidSales(data, invoices))
-            {
-                yield return paid;
-            }
+            yield return paid;
         }
 
         // On cash basis only refunds that paid money back count, since a credit note or write-off comes off a sale whose unpaid tax was never counted.
         var refunds = data.Payments.Where(p => p.IsRefund && !(cashBasis && p.IsCreditNote))
             .Select(p => (Refund: p, Sale: SaleOf(data, p, invoices)))
             .ToList();
-        Dictionary<Payment, decimal?> shares = RefundShares(data, refunds.Select(r => (r.Refund, r.Sale.RevenueId)), invoices);
+        // On cash basis a money refund of an invoice comes off what was paid toward it, which already allows for the deposit, a returned fee and paying again.
+        var shares = new Dictionary<Payment, RefundShare?>(ReferenceEqualityComparer.Instance);
+        foreach ((Invoice invoice, _, _, PaidShare paid) in paidShares.Where(p => p.Paid.MoneyBack))
+        {
+            shares[paid.Payment] = paid.Unconverted ? null : new RefundShare(-paid.Fraction, SaleToRefundUnits(paid.Payment, invoice.OriginalCurrency, UsdPerUnit(invoice)));
+        }
+
+        foreach ((Payment refund, RefundShare? share) in RefundShares(data, refunds.Where(r => !shares.ContainsKey(r.Refund)).Select(r => (r.Refund, r.Sale.RevenueId)), invoices))
+        {
+            shares[refund] = share;
+        }
+
         foreach ((Payment refund, (IReadOnlyList<RecordedTaxPart> saleParts, _, string? revenueId)) in refunds)
         {
             List<RecordedTaxPart> parts = WithTaxable(RefundAggregator.TaxParts(refund, saleParts, invoices), saleParts);
-            if (shares[refund] == null && saleParts.Any(IsUntaxed))
+            if (shares[refund] is not { } share)
             {
+                if (!saleParts.Any(IsUntaxed))
+                {
+                    yield return new CountedSale(revenueId, refund.Date, parts, refund.OriginalCurrency, refund.IsPendingConversion, UsdPerUnit(refund), IsRefund: true);
+                    continue;
+                }
+
                 // The share of the untaxed sale it gave back isn't known yet, so the refund waits with all of it rather than leave the base wrong.
                 yield return new CountedSale(revenueId, refund.Date, [..parts, ..saleParts.Where(IsUntaxed)], refund.OriginalCurrency, true, 0m,
                     IsRefund: true, Unconverted: true);
                 continue;
             }
 
-            parts.AddRange(Untaxed(saleParts, shares[refund] ?? 0m));
+            parts.AddRange(Untaxed(saleParts, share.Fraction * share.Units));
             yield return new CountedSale(revenueId, refund.Date, parts, refund.OriginalCurrency, refund.IsPendingConversion, UsdPerUnit(refund), IsRefund: true);
         }
     }
 
-    /// <summary>Each invoice's payments with their shares of its tax parts, on the payments' dates.</summary>
-    private static IEnumerable<CountedSale> PaidSales(CompanyData data, IReadOnlyDictionary<string, Invoice> invoices)
+    /// <summary>Each invoice with its linked revenue, the parts its payments share, and each payment's and refund's share.</summary>
+    private static IEnumerable<(Invoice Invoice, Revenue Revenue, IReadOnlyList<RecordedTaxPart> Parts, PaidShare Paid)> InvoicePaidShares(CompanyData data,
+        IReadOnlyDictionary<string, Invoice> invoices)
     {
         ILookup<string, Revenue> invoiced = data.Revenues
             .Where(r => !string.IsNullOrEmpty(r.InvoiceId) && invoices.ContainsKey(r.InvoiceId))
@@ -193,19 +210,28 @@ public static class SalesTaxReturns
             IReadOnlyList<RecordedTaxPart> parts = invoice.TaxParts.Count > 0 ? invoice.TaxParts : revenue.TaxParts;
             foreach (PaidShare paid in PaidShares(invoice, parts, payments[invoice.Id]))
             {
-                if (paid.Unconverted)
-                {
-                    yield return new CountedSale(revenue.Id, paid.Payment.Date, paid.Parts, invoice.OriginalCurrency, true, 0m, IsRefund: false, Unconverted: true);
-                    continue;
-                }
-
-                // A payment in another currency is valued at the invoice's rate, since its parts are in the invoice's currency.
-                (bool waiting, decimal usdPerUnit) = paid.InInvoiceCurrency
-                    ? (paid.Payment.IsPendingConversion, UsdPerUnit(paid.Payment))
-                    : (invoice.IsPendingConversion, invoice.Total == 0 ? 0m : invoice.EffectiveTotalUSD / invoice.Total);
-                yield return new CountedSale(revenue.Id, paid.Payment.Date, WithTaxable(paid.Parts, parts).Concat(Untaxed(parts, paid.Fraction)).ToList(),
-                    invoice.OriginalCurrency, waiting, usdPerUnit, IsRefund: false);
+                yield return (invoice, revenue, parts, paid);
             }
+        }
+    }
+
+    /// <summary>Each invoice's payments with their shares of its tax parts, on the payments' dates.</summary>
+    private static IEnumerable<CountedSale> PaidSales(IEnumerable<(Invoice Invoice, Revenue Revenue, IReadOnlyList<RecordedTaxPart> Parts, PaidShare Paid)> paidShares)
+    {
+        foreach ((Invoice invoice, Revenue revenue, IReadOnlyList<RecordedTaxPart> parts, PaidShare paid) in paidShares)
+        {
+            if (paid.Unconverted)
+            {
+                yield return new CountedSale(revenue.Id, paid.Payment.Date, paid.Parts, invoice.OriginalCurrency, true, 0m, IsRefund: false, Unconverted: true);
+                continue;
+            }
+
+            // A payment in another currency is valued at the invoice's rate, since its parts are in the invoice's currency.
+            (bool waiting, decimal usdPerUnit) = paid.InInvoiceCurrency
+                ? (paid.Payment.IsPendingConversion, UsdPerUnit(paid.Payment))
+                : (invoice.IsPendingConversion, UsdPerUnit(invoice));
+            yield return new CountedSale(revenue.Id, paid.Payment.Date, WithTaxable(paid.Parts, parts).Concat(Untaxed(parts, paid.Fraction)).ToList(),
+                invoice.OriginalCurrency, waiting, usdPerUnit, IsRefund: false);
         }
     }
 
@@ -231,22 +257,24 @@ public static class SalesTaxReturns
 
     private static bool IsUntaxed(RecordedTaxPart part) => !part.ReverseCharge && part.Amount == 0 && part.Taxable != 0;
 
+    /// <summary>The fraction of its sale a refund gave back, and how many units of the refund's currency one unit of the sale's is, so its 0% parts count in the refund's currency.</summary>
+    private sealed record RefundShare(decimal Fraction, decimal Units);
+
     /// <summary>The share of its sale each refund gave back, taken in date order so a sale's refunds never give back more than all of it, or null while a rate it needs is missing.</summary>
-    private static Dictionary<Payment, decimal?> RefundShares(CompanyData data, IEnumerable<(Payment Refund, string? RevenueId)> refunds,
+    private static Dictionary<Payment, RefundShare?> RefundShares(CompanyData data, IEnumerable<(Payment Refund, string? RevenueId)> refunds,
         IReadOnlyDictionary<string, Invoice> invoices)
     {
         Dictionary<string, Payment> sources = data.Payments.Where(p => !p.IsRefund).GroupBy(p => p.Id).ToDictionary(g => g.Key, g => g.First());
         var refundedFrom = new Dictionary<string, decimal>();
         var given = new Dictionary<string, decimal?>();
-        var shares = new Dictionary<Payment, decimal?>(ReferenceEqualityComparer.Instance);
+        var shares = new Dictionary<Payment, RefundShare?>(ReferenceEqualityComparer.Instance);
         foreach ((Payment refund, string? revenueId) in refunds.OrderBy(r => r.Refund.Date).ThenBy(r => r.Refund.CreatedAt).ThenBy(r => r.Refund.Id))
         {
             Invoice? invoice = string.IsNullOrEmpty(refund.InvoiceId) ? null : invoices.GetValueOrDefault(refund.InvoiceId);
             Revenue? revenue = invoice != null || revenueId == null ? null : data.Revenues.FirstOrDefault(r => r.Id == revenueId);
-            string? sale = invoice?.Id ?? revenue?.Id;
-            if (sale == null)
+            if (revenueId == null || (invoice == null && revenue == null))
             {
-                shares[refund] = 0m;
+                shares[refund] = new RefundShare(0m, 0m);
                 continue;
             }
 
@@ -259,13 +287,14 @@ public static class SalesTaxReturns
                 refundedFrom[id] = refundedBefore + amount;
             }
 
-            decimal? share = given.TryGetValue(sale, out decimal? before) && before == null
+            // A refund naming the invoice and one naming only its revenue come off the same sale, so they share one limit.
+            RefundShare? share = given.TryGetValue(revenueId, out decimal? before) && before == null
                 ? null
                 : ShareOfSale(Math.Max(0m, back), refund, invoice, revenue);
             decimal taken = before ?? 0m;
-            share = share is { } s ? Math.Clamp(s, 0m, 1m - taken) : null;
+            share = share == null ? null : share with { Fraction = Math.Clamp(share.Fraction, 0m, 1m - taken) };
             // One refund waiting for its rate holds back the later refunds of its sale, since each rests on what came off before it.
-            given[sale] = share is { } counted ? taken + counted : null;
+            given[revenueId] = share == null ? null : taken + share.Fraction;
             shares[refund] = share;
         }
 
@@ -273,14 +302,14 @@ public static class SalesTaxReturns
     }
 
     /// <summary>What part of its sale a refund's amount is: in the sale's own currency when the refund shares it, otherwise through USD, or null while either rate is missing.</summary>
-    private static decimal? ShareOfSale(decimal back, Payment refund, Invoice? invoice, Revenue? revenue)
+    private static RefundShare? ShareOfSale(decimal back, Payment refund, Invoice? invoice, Revenue? revenue)
     {
-        (string currency, bool pending, decimal total, decimal totalUSD, decimal amount) = invoice != null
-            ? (invoice.OriginalCurrency, invoice.IsPendingConversion, invoice.Total, invoice.EffectiveTotalUSD, invoice.Total - invoice.SecurityDeposit)
-            : (revenue!.OriginalCurrency, revenue.IsPendingConversion, revenue.Total, revenue.EffectiveTotalUSD, revenue.Total);
+        (string currency, bool pending, decimal usdPerUnit, decimal amount) = invoice != null
+            ? (invoice.OriginalCurrency, invoice.IsPendingConversion, UsdPerUnit(invoice), invoice.Total - invoice.SecurityDeposit)
+            : (revenue!.OriginalCurrency, revenue.IsPendingConversion, UsdPerUnit(revenue), revenue.Total);
         if (SameCurrency(refund.OriginalCurrency, currency))
         {
-            return amount <= 0 ? 0m : back / amount;
+            return new RefundShare(amount <= 0 ? 0m : back / amount, 1m);
         }
 
         if (refund.IsPendingConversion || pending)
@@ -288,16 +317,21 @@ public static class SalesTaxReturns
             return null;
         }
 
-        decimal amountUSD = total == 0 ? 0m : totalUSD * amount / total;
-        return amountUSD <= 0 ? 0m : back * UsdPerUnit(refund) / amountUSD;
+        decimal amountUSD = amount * usdPerUnit;
+        return new RefundShare(amountUSD <= 0 ? 0m : back * UsdPerUnit(refund) / amountUSD, SaleToRefundUnits(refund, currency, usdPerUnit));
     }
+
+    /// <summary>How many units of the refund's currency one unit of its sale's currency is, through each record's own USD rate.</summary>
+    private static decimal SaleToRefundUnits(Payment refund, string saleCurrency, decimal saleUsdPerUnit) =>
+        SameCurrency(refund.OriginalCurrency, saleCurrency) ? 1m : UsdPerUnit(refund) == 0 ? 0m : saleUsdPerUnit / UsdPerUnit(refund);
 
     /// <summary>True when the registration counts tax when it is paid, which its filing method has to allow.</summary>
     internal static bool UsesCashBasis(TaxRegistration reg, SalesTaxRulesService rules) =>
         reg.CashBasis && SalesTaxRegistrations.RulesOf(reg, rules)?.FilingMethods.FirstOrDefault(m => m.Id == reg.FilingMethodId) is { CashBasisAllowed: true };
 
     /// <summary>One payment's or credit note's share of its invoice's tax parts; while Unconverted it, or an earlier record, can't be put in the invoice's currency yet, so it holds the invoice's parts only to say which returns wait for it.</summary>
-    private sealed record PaidShare(Payment Payment, IReadOnlyList<RecordedTaxPart> Parts, bool InInvoiceCurrency, bool Unconverted, decimal Fraction = 0m);
+    private sealed record PaidShare(Payment Payment, IReadOnlyList<RecordedTaxPart> Parts, bool InInvoiceCurrency, bool Unconverted, decimal Fraction = 0m,
+        bool MoneyBack = false);
 
     /// <summary>The invoice's tax parts and the fraction of the sale each payment paid, shared in date order in proportion to what is paid toward the total less the deposit, so they add up to the whole invoice once it is paid.</summary>
     private static IEnumerable<PaidShare> PaidShares(Invoice invoice, IReadOnlyList<RecordedTaxPart> saleParts, IEnumerable<Payment> invoicePayments)
@@ -328,11 +362,7 @@ public static class SalesTaxReturns
             if (waiting || ToInvoiceCurrency(invoice, payment, sameCurrency) is not { } rate)
             {
                 waiting = true;
-                if (!moneyBack)
-                {
-                    yield return new PaidShare(payment, [..charged, ..saleParts.Where(IsUntaxed)], sameCurrency, Unconverted: true);
-                }
-
+                yield return new PaidShare(payment, [..charged, ..saleParts.Where(IsUntaxed)], sameCurrency, Unconverted: true, MoneyBack: moneyBack);
                 continue;
             }
 
@@ -374,8 +404,12 @@ public static class SalesTaxReturns
             decimal fraction = (towardSale - paidBefore) / owed;
             paidBefore = towardSale;
 
-            // A money refund's tax comes off on its own date with the other refunds, so here it only lowers what later payments start from.
-            if (!moneyBack && (!payment.IsRefund || share.Any(p => p.Amount != 0) || fraction != 0))
+            // A money refund's tax comes off on its own date with the other refunds, so here it only gives the fraction of the sale it took back.
+            if (moneyBack)
+            {
+                yield return new PaidShare(payment, [], sameCurrency, Unconverted: false, fraction, MoneyBack: true);
+            }
+            else if (!payment.IsRefund || share.Any(p => p.Amount != 0) || fraction != 0)
             {
                 yield return new PaidShare(payment, share, sameCurrency, Unconverted: false, fraction);
             }
@@ -497,6 +531,8 @@ public static class SalesTaxReturns
     }
 
     private static decimal UsdPerUnit(Transaction record) => record.Total == 0 ? 0m : record.EffectiveTotalUSD / record.Total;
+
+    private static decimal UsdPerUnit(Invoice invoice) => invoice.Total == 0 ? 0m : invoice.EffectiveTotalUSD / invoice.Total;
 
     /// <summary>The record's own US dollar tax per unit of its tax, so its parts convert to the same figure the record reports.</summary>
     private static decimal TaxUsdPerUnit(Transaction record) =>
