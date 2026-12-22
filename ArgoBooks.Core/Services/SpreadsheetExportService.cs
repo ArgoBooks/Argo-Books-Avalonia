@@ -346,13 +346,14 @@ public class SpreadsheetExportService
     private (string[] Headers, List<object[]> Rows) GetCustomersData(CompanyData data)
     {
         var (stateLabel, _, postalLabel, _) = ImportSchemaDefinition.GetAddressLabels(_country);
-        var headers = new[] { "ID", "Name", "Company", "Email", "Phone", "Street", "City", stateLabel, postalLabel, "Country", "Notes", "Tags", "Status", "Total Purchases" };
+        var headers = new[] { "ID", "Name", "Company", "Tax Number", "Email", "Phone", "Street", "City", stateLabel, postalLabel, "Country", "Notes", "Tags", "Status", "Total Purchases" };
         var purchases = TopCustomers.ByCustomer(data.Revenues, RefundAggregator.ForPaidSales(data), DateTime.MinValue, DateTime.MaxValue);
         var rows = data.Customers.Select(c => new object[]
         {
             c.Id,
             c.Name,
             c.CompanyName ?? "",
+            c.TaxNumber ?? "",
             c.Email,
             c.Phone,
             c.Address.Street,

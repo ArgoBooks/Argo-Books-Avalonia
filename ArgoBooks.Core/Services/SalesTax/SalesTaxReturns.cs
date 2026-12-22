@@ -524,17 +524,25 @@ public static class SalesTaxReturns
         };
     }
 
-    /// <summary>The tax parts, place and revenue of the sale a refund gives money back on: its invoice's, or the sale's it was recorded against.</summary>
+    /// <summary>The tax parts, place and revenue of the sale a refund gives money back on: its invoice's, the sale's it was recorded against, or the sale its return names.</summary>
     internal static (IReadOnlyList<RecordedTaxPart> Parts, SupplyPlace? Place, string? RevenueId) SaleOf(CompanyData data, Payment refund, IReadOnlyDictionary<string, Invoice> invoices)
     {
         Revenue? revenue = !string.IsNullOrEmpty(refund.InvoiceId)
             ? data.Revenues.FirstOrDefault(r => r.InvoiceId == refund.InvoiceId)
-            : string.IsNullOrEmpty(refund.RevenueId) ? null : data.Revenues.FirstOrDefault(r => r.Id == refund.RevenueId);
+            : !string.IsNullOrEmpty(refund.RevenueId)
+                ? data.Revenues.FirstOrDefault(r => r.Id == refund.RevenueId)
+                : ReturnedSale(data, refund);
         Invoice? invoice = string.IsNullOrEmpty(refund.InvoiceId) ? null : invoices.GetValueOrDefault(refund.InvoiceId);
 
         IReadOnlyList<RecordedTaxPart> parts = invoice is { TaxParts.Count: > 0 } ? invoice.TaxParts : revenue?.TaxParts ?? [];
         return (parts, invoice?.SupplyPlace ?? revenue?.SupplyPlace, revenue?.Id);
     }
+
+    // A refund made by returning a sale with no invoice names neither, so the return that recorded it says which sale it gives back.
+    private static Revenue? ReturnedSale(CompanyData data, Payment refund) =>
+        data.Returns.FirstOrDefault(r => r.RefundRecordId == refund.Id || r.CreditNoteId == refund.Id) is { } returned
+            ? data.Revenues.FirstOrDefault(r => r.Id == returned.OriginalTransactionId)
+            : null;
 
     /// <summary>An amount in the target currency: as saved when the record is in it, otherwise through its USD amount at the record's date, or null while the rate is missing.</summary>
     internal static decimal? InCurrency(decimal amount, string recordCurrency, bool waitingForRate, decimal usdPerUnit, DateTime date, string currency)

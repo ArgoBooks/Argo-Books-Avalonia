@@ -52,19 +52,17 @@ public class SampleCompanyTaxCodeTests
     private static string? CodeWithParts(TaxCodeCatalog catalog, DateTime date, List<RecordedTaxPart> parts) =>
         catalog.ForSales(date).SingleOrDefault(c => c.Parts.Count > 0 && c.Parts.Select(p => p.PartId).SequenceEqual(parts.Select(p => p.PartId)))?.Id;
 
-    /// <summary>A refund with the code of the sale it gives back, found through its return, and that sale's parts scaled to the tax it returns.</summary>
+    /// <summary>A refund with the code of the sale it gives back, as the returns find it, and that sale's parts scaled to the tax it returns.</summary>
     private static (string, string?, decimal, List<RecordedTaxPart>) Refund(CompanyData data, Payment refund, IReadOnlyDictionary<string, Invoice> invoices)
     {
-        var returned = data.Returns.Single(r => r.RefundRecordId == refund.Id || r.CreditNoteId == refund.Id);
-        var sale = data.Revenues.Single(r => r.Id == returned.OriginalTransactionId);
-        var saleParts = invoices.GetValueOrDefault(sale.InvoiceId ?? string.Empty) is { TaxParts.Count: > 0 } invoice ? invoice.TaxParts : sale.TaxParts;
-        var parts = RefundAggregator.TaxParts(refund, saleParts, invoices).Select(share =>
+        var sale = SalesTaxReturns.SaleOf(data, refund, invoices);
+        var parts = RefundAggregator.TaxParts(refund, sale.Parts, invoices).Select(share =>
         {
-            var whole = saleParts.Single(p => p.PartId == share.PartId);
+            var whole = sale.Parts.Single(p => p.PartId == share.PartId);
             share.Taxable = whole.Taxable * share.Amount / whole.Amount;
             return share;
         }).ToList();
-        return ("refund " + refund.Id, sale.TaxCodeId, RefundAggregator.TaxPortion(refund, invoices), parts);
+        return ("refund " + refund.Id, data.Revenues.FirstOrDefault(r => r.Id == sale.RevenueId)?.TaxCodeId, RefundAggregator.TaxPortion(refund, invoices), parts);
     }
 
     private static Product? FirstProduct(CompanyData data, IEnumerable<LineItem> lines) =>
@@ -170,6 +168,19 @@ public class SampleCompanyTaxCodeTests
         Assert.NotEmpty(unbilled);
         Assert.All(unbilled, invoice => Assert.Equal(chooser.ForSale(new SaleContext(invoice.IssueDate, invoice.CustomerId, null, false)).CodeId,
             invoice.LineItems.Count > 0 ? invoice.LineItems[0].TaxCodeId : CodeWithParts(catalog, invoice.IssueDate, invoice.TaxParts)));
+    }
+
+    [Fact]
+    public async Task TheMayNeedToRegisterList_NamesOnlyThePlacesOfCustomersWhoArentBusinesses()
+    {
+        // Every country the sample's customers are in, so the list is the one the app shows once their rules are built in.
+        var rules = SalesTaxTestRules.Service("CA", "GB", "IE", "FR", "DE", "ES", "IT", "NL", "CH", "AU", "NZ", "US", "EU");
+        var data = await BuildAsync(rules);
+        SampleCompanyService.TimeShiftSampleData(data);
+
+        var places = UnregisteredSales.ByPlace(data, DateTime.Today.Year, rules, DateTime.Today);
+
+        Assert.Equal(["Germany", "Texas"], places.Select(p => p.Name));
     }
 
     [Fact]

@@ -3,7 +3,9 @@ using System.Reflection;
 using System.Text;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.SalesTax;
+using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.SalesTax;
@@ -107,6 +109,35 @@ public class SalesTaxReturnsTests
         Assert.Equal(5.00m, Part(SalesTaxReturns.For(data, cra, Q1, rules: Rules), "ca-gst").ClaimedBack);
         Assert.Equal(0.00m, Part(SalesTaxReturns.For(data, bc, Q1, rules: Rules), "ca-pst-bc").ClaimedBack);
         Assert.Equal(7.00m, SalesTaxReturns.For(data, bc, Q1, rules: Rules).Owed);
+    }
+
+    [Fact]
+    public void AReturnedCashSale_RefundsEachPartOnItsOwnAgencysReturn()
+    {
+        TaxRegistration cra = Registration("CA", "ca-cra");
+        TaxRegistration bc = Registration("CA", "ca-bc");
+        CompanyData data = Company("Canada", "BC", "CAD", cra, bc);
+        Revenue sale = Sale(data, "CA:gst-pst-bc", 100.00m, new DateTime(2027, 1, 15));
+        sale.Amount = 100.00m;
+        sale.CustomerId = "CUS-1";
+        sale.PaymentStatus = RevenuePaymentStatus.Paid;
+        sale.LineItems = [new LineItem { Description = "Chair", Quantity = 1, UnitPrice = 100.00m }];
+        var returned = new Return
+        {
+            Id = "RET-1", OriginalTransactionId = sale.Id, ReturnType = "Customer", ReturnDate = new DateTime(2027, 2, 10),
+            RefundAmount = 112.00m, Status = ReturnStatus.Completed
+        };
+        data.Returns.Add(returned);
+
+        Payment refund = ReturnRefunds.Record(data, returned)!.Payment!;
+
+        Assert.Empty(refund.InvoiceId);
+        Assert.Empty(refund.RevenueId);
+        Assert.Equal(5.00m, Part(SalesTaxReturns.For(data, cra, Q1, rules: Rules), "ca-gst").Refunded);
+        Assert.Equal(7.00m, Part(SalesTaxReturns.For(data, bc, Q1, rules: Rules), "ca-pst-bc").Refunded);
+        Assert.Equal(0.00m, SalesTaxReturns.For(data, cra, Q1, rules: Rules).Owed);
+        Assert.Equal(0.00m, SalesTaxReturns.For(data, bc, Q1, rules: Rules).Owed);
+        Assert.True(SalesTaxReturns.TaxWithoutParts(data, cra, Q1, SalesTaxReturns.WithoutPartsTaker(data, Rules), (usd, _) => usd, Rules).IsEmpty);
     }
 
     [Fact]

@@ -110,6 +110,7 @@ public static class ImportSchemaDefinition
                 new("ID", "string", "Unique identifier (e.g., CUS-001)", Required: true, JsonName: "id"),
                 new("Name", "string", "Customer name", Required: true, JsonName: "name"),
                 new("Company", "string", "Customer's company name", JsonName: "companyName"),
+                new("Tax Number", "string", "The customer's VAT, GST or sales tax number, which marks it as a business", JsonName: "taxNumber"),
                 new("Email", "string", "Email address", JsonName: "email"),
                 new("Phone", "string", "Contact phone number", JsonName: "phone"),
                 new("Street", "string", "Mailing street address", JsonName: "address.street"),

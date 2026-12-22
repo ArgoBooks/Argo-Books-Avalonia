@@ -3949,6 +3949,8 @@ Respond with ONLY a JSON array, one entry per product in the same order:
                 customer.Name = NameOrUnknown(name);
             if (Set("Company"))
                 customer.CompanyName = GetNullableString(row, headers, "Company");
+            if (Set("Tax Number"))
+                customer.TaxNumber = GetNullableString(row, headers, "Tax Number");
             if (Set("Email"))
                 customer.Email = GetString(row, headers, "Email");
             if (Set("Phone"))
