@@ -338,13 +338,15 @@ public class ShopifySyncService(ShopifyApiClient client, SalesTaxRulesService? r
         {
             batchId = await SendClaimAsync(shopify.ConnectionToken!, claim, ct);
         }
-        catch (ShopifyApiException ex) when (ex.Code is "ALREADY_CLAIMED" or "BATCH_RELEASED" or "NOT_FOUND")
+        catch (ShopifyApiException ex) when (ex.Code is "ALREADY_CLAIMED" or "BATCH_RELEASED" or "NOT_FOUND" or "INVALID_REQUEST")
         {
-            // Each of these means the key holds no batch that is still claimed.
+            // The server looks the key up before anything else, so each of these means the key holds no batch that is still claimed.
             shopify.PendingClaim = null;
             return true;
         }
-        catch (Exception ex) when (ex is ShopifyApiException or HttpRequestException or OperationCanceledException)
+        // An ended connection reaches the caller as itself, so it is handled like any other call that reports it, and Disconnect clears the claim.
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException
+                                   || ex is ShopifyApiException { Code: not ("INVALID_CONNECTION" or "SHOP_UNINSTALLED" or "CONNECTION_REPLACED" or "DISCONNECTED") })
         {
             return false;
         }

@@ -468,17 +468,36 @@ public class ShopifySyncServiceTests
     }
 
     [Theory]
-    [InlineData(HttpStatusCode.BadRequest, "INVALID_REQUEST")]
     [InlineData(HttpStatusCode.TooManyRequests, "RATE_LIMITED")]
-    [InlineData(HttpStatusCode.Unauthorized, "UNAUTHORIZED")]
+    [InlineData(HttpStatusCode.Forbidden, "FORBIDDEN")]
+    [InlineData(HttpStatusCode.BadGateway, "http_502")]
     public async Task PendingClaim_OtherRefusals_KeepIt(HttpStatusCode status, string code)
     {
         SavedClaim();
         _server.ClaimRefusals.Enqueue((status, code));
 
-        await Assert.ThrowsAsync<ShopifyApiException>(() => Service().PreviewAsync(_data));
+        var ex = await Assert.ThrowsAsync<ShopifyApiException>(() => Service().PreviewAsync(_data));
 
+        Assert.Equal("SYNC_UNFINISHED", ex.Code);
         Assert.Equal("k1", _data.Settings.Integrations.Shopify.PendingClaim?.Key);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.Conflict, "CONNECTION_REPLACED")]
+    [InlineData(HttpStatusCode.Conflict, "DISCONNECTED")]
+    [InlineData(HttpStatusCode.Gone, "SHOP_UNINSTALLED")]
+    [InlineData(HttpStatusCode.Unauthorized, "INVALID_CONNECTION")]
+    public async Task PendingClaim_EndedConnection_ReachesTheCaller_AndKeepsTheClaim(HttpStatusCode status, string code)
+    {
+        SavedClaim();
+        _server.ClaimRefusals.Enqueue((status, code));
+
+        var ex = await Assert.ThrowsAsync<ShopifyApiException>(() => Service().PreviewAsync(_data));
+
+        Assert.Equal(code, ex.Code);
+        Assert.Equal(status, ex.Status);
+        Assert.Equal("k1", _data.Settings.Integrations.Shopify.PendingClaim?.Key);
+        Assert.DoesNotContain(_server.Requests, r => r.Contains("/pending.php"));
     }
 
     [Fact]
@@ -494,11 +513,13 @@ public class ShopifySyncServiceTests
         Assert.Equal("k1", _data.Settings.Integrations.Shopify.PendingClaim?.Key);
     }
 
-    [Fact]
-    public async Task PendingClaim_NotFound_IsDropped()
+    [Theory]
+    [InlineData(HttpStatusCode.NotFound, "NOT_FOUND")]
+    [InlineData(HttpStatusCode.BadRequest, "INVALID_REQUEST")]
+    public async Task PendingClaim_RefusalsThatProveNoBatch_DropIt(HttpStatusCode status, string code)
     {
         SavedClaim();
-        _server.ClaimRefusals.Enqueue((HttpStatusCode.NotFound, "NOT_FOUND"));
+        _server.ClaimRefusals.Enqueue((status, code));
 
         await Service().PreviewAsync(_data);
 
