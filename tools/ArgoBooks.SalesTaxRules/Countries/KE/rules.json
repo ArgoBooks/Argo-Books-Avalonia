@@ -1,1 +1,71 @@
-{ "country": "KE", "name": "Kenya", "implemented": false }
+{
+  "formatVersion": 1,
+  "country": "KE",
+  "name": "Kenya",
+  "revision": 1,
+  "currency": "KES",
+  "checkedOn": "2026-12-21",
+  "reviewBy": "2027-01-31",
+  "pricesIncludeTax": false,
+  "agencies": [
+    {
+      "id": "ke-kra",
+      "name": "Kenya Revenue Authority",
+      "currency": "KES",
+      "frequencies": [ "Monthly" ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 20 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "ke-vat",
+      "name": "VAT",
+      "agencyId": "ke-kra",
+      "rates": [ { "from": "2013-09-02", "percent": 16 } ]
+    }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "ke-vat" } ], "isDefault": true },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "exempt-financial", "name": "Exempt financial services", "treatment": "Exempt", "productKind": "financialServices" },
+    { "id": "exempt-insurance", "name": "Exempt insurance", "treatment": "Exempt", "productKind": "insurance" },
+    { "id": "exempt-education", "name": "Exempt education", "treatment": "Exempt", "productKind": "education" },
+    { "id": "exempt-healthcare", "name": "Exempt medical services", "treatment": "Exempt", "productKind": "healthcare" },
+    { "id": "exempt-rent", "name": "Exempt residential rent", "treatment": "Exempt", "productKind": "residentialRent" },
+    { "id": "exempt-land", "name": "Exempt land", "treatment": "Exempt", "productKind": "land" },
+    { "id": "exempt-passenger-transport", "name": "Exempt passenger transport", "treatment": "Exempt", "productKind": "passengerTransport" },
+    { "id": "reverse-charge-purchase", "name": "VAT {rate} (imported services, reverse charge)", "treatment": "ReverseCharge", "parts": [ { "partId": "ke-vat" } ], "forSales": false },
+    { "id": "vehicles", "name": "VAT {rate} (passenger vehicles, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "ke-vat", "claimableShare": 0 } ], "purchaseKind": "vehicles", "forSales": false },
+    { "id": "entertainment", "name": "VAT {rate} (entertainment, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "ke-vat", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false },
+    { "id": "meals", "name": "VAT {rate} (restaurant services, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "ke-vat", "claimableShare": 0 } ], "purchaseKind": "meals", "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "customer",
+    "exportCode": "export",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "notOwed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true }
+  ],
+  "thresholds": [
+    { "agencyId": "ke-kra", "amount": 5000000, "currency": "KES", "basis": "previous12Months", "text": "Kenya asks sellers to register for VAT once taxable supplies reach KSh 5,000,000.00 in any 12 months, and sellers of digital services from abroad register at any amount." }
+  ],
+  "sources": [
+    { "title": "Value Added Tax Act, Cap. 476", "edition": "Legislation as at 1 July 2026", "url": "https://www.kra.go.ke/images/publications/Value-Added-Tax-Act-2026.pdf", "file": "KE/Value-Added-Tax-Act-2026.pdf" },
+    { "title": "KRA Value Added Tax (VAT) brochure", "edition": "Reviewed October 2024", "url": "https://www.kra.go.ke/images/publications/Value-Added-Tax-VAT-Brochure-151024.pdf", "file": "KE/VAT-Brochure-151024.pdf" },
+    { "title": "KRA Value Added Tax FAQ", "edition": "Reviewed 2024", "url": "https://www.kra.go.ke/images/publications/KRA_VAT-FAQ-_reviewed-in-2024.pdf", "file": "KE/KRA_VAT-FAQ-reviewed-in-2024.pdf" }
+  ]
+}
