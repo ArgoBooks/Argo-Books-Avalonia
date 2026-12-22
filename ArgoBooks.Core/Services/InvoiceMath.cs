@@ -66,8 +66,8 @@ public static class InvoiceMath
         return TaxPartMath.ComputeAll(byCode.Values.ToList(), pricesIncludeTax);
     }
 
-    /// <summary>Works a coded invoice's tax out again at its issue date's rates, as the editor does when the date changes; one with no code, or a code that no longer exists, keeps its tax.</summary>
-    public static void RecomputeCodedTax(Invoice invoice, TaxCodeCatalog catalog)
+    /// <summary>Works a coded invoice's tax out again at its issue date's rates, as the editor does when the date changes; one with no code, or a code that no longer exists, keeps its tax, and one whose tax was typed over what its codes gave on <paramref name="pricedOn"/> keeps that tax with its parts scaled to it.</summary>
+    public static void RecomputeCodedTax(Invoice invoice, TaxCodeCatalog catalog, DateTime? pricedOn = null)
     {
         var lines = invoice.LineItems;
         if (!HasTaxCodes(lines) || lines.Any(l => !string.IsNullOrEmpty(l.TaxCodeId) && catalog.Resolve(l.TaxCodeId, invoice.IssueDate) == null))
@@ -78,6 +78,16 @@ public static class InvoiceMath
         var fee = CustomFee(subtotal, invoice.CustomFeeAmount, invoice.CustomFeeIsPercent);
         var taxableBase = TaxableBase(subtotal, discount, fee, invoice.ShippingAmount);
         var parts = TaxParts(lines, discount, fee, invoice.ShippingAmount, id => catalog.Resolve(id, invoice.IssueDate), invoice.PricesIncludeTax);
+
+        // A copy follows its codes on its own date, unless the tax was typed over what the codes gave, as Duplicate does.
+        if (pricedOn is { } before
+            && (lines.Any(l => !string.IsNullOrEmpty(l.TaxCodeId) && catalog.Resolve(l.TaxCodeId, before) == null)
+                || TaxPartMath.Tax(TaxParts(lines, discount, fee, invoice.ShippingAmount, id => catalog.Resolve(id, before), invoice.PricesIncludeTax)) != invoice.TaxAmount))
+        {
+            invoice.TaxParts = TaxPartMath.ScaleChargedTo(parts, invoice.TaxAmount);
+            return;
+        }
+
         var tax = TaxPartMath.Tax(parts);
         var beforeTax = invoice.PricesIncludeTax ? taxableBase - tax : taxableBase;
 

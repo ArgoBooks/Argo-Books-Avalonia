@@ -30,6 +30,7 @@ public class StripeDetailImporter(SalesTaxRulesService? rules = null)
         var expenseIds = IdGenerator.TakenSet(data.Expenses.Select(e => e.Id));
         var customerIds = IdGenerator.TakenSet(data.Customers.Select(c => c.Id));
         var productIds = IdGenerator.TakenSet(data.Products.Select(p => p.Id));
+        var taxCodes = new ImportTaxContext(data, rules);
         foreach (var ch in charges)
         {
             var customerId = ResolveCustomer(data, ch, customerIds);
@@ -77,7 +78,7 @@ public class StripeDetailImporter(SalesTaxRulesService? rules = null)
                 ]
             };
             // Stripe reports tax only when it worked the tax out, so a charge with none has no tax figure of its own.
-            ImportedTax.Apply(data, rev, rules, taxGiven: tax != 0);
+            ImportedTax.Apply(taxCodes, rev, taxGiven: ch.TaxReported || tax != 0);
             rev.OriginalCurrency = currency;
             UsdConversion.Apply(data, rev, UsdConversion.CachedRate(currency, rev.Date));
             data.Revenues.Add(rev);
@@ -101,7 +102,7 @@ public class StripeDetailImporter(SalesTaxRulesService? rules = null)
                     Notes = $"Processing fee for Stripe sale {ch.ChargeId}",
                     OriginalCurrency = feeCurrency
                 };
-                ImportedTax.Apply(data, fee, rules);
+                ImportedTax.Apply(taxCodes, fee);
                 fee.OriginalCurrency = feeCurrency;
                 UsdConversion.Apply(data, fee, UsdConversion.CachedRate(feeCurrency, fee.Date));
                 data.Expenses.Add(fee);

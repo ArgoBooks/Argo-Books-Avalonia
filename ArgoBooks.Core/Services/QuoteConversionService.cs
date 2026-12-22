@@ -54,7 +54,7 @@ public static class QuoteConversionService
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
-        InvoiceMath.RecomputeCodedTax(invoice, new TaxCodeCatalog(companyData, rules));
+        InvoiceMath.RecomputeCodedTax(invoice, new TaxCodeCatalog(companyData, rules), quote.IssueDate);
         invoice.Balance = invoice.Total;
         invoice.History.Add(new InvoiceHistoryEntry
         {

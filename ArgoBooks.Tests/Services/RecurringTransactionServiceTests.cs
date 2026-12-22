@@ -603,4 +603,36 @@ public class RecurringTransactionServiceTests
         Assert.Equal(121.00m, sale.Total);
         Assert.Equal(20m, data.RecurringTransactions[0].RevenueTemplate!.TaxParts[0].Percent);
     }
+
+    [Fact]
+    public void GenerateDue_AZedlandSaleWhoseTaxWasTyped_KeepsTheTypedTax_WithItsPartsScaledToIt()
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = "Zedland";
+        data.Settings.Company.SalesTaxRegistrations.Add(new ArgoBooks.Core.Models.SalesTax.TaxRegistration { Id = "REG-1", Country = "ZZ", AgencyId = "zz-tax", IsHome = true });
+        data.RecurringTransactions.Add(new RecurringTransaction
+        {
+            Id = "REC-TXN-00001",
+            Type = CategoryType.Revenue,
+            Frequency = Frequency.Monthly,
+            StartDate = new DateTime(2027, 6, 1),
+            NextDate = new DateTime(2027, 7, 1),
+            RevenueTemplate = new Revenue
+            {
+                Description = "Support plan", Date = new DateTime(2027, 6, 1), Quantity = 1, UnitPrice = 100m, Amount = 100m, Subtotal = 100m,
+                TaxAmount = 19m, TaxRate = 19m, Total = 119m, TaxCodeId = "ZZ:standard", OriginalCurrency = "EUR",
+                TaxParts = [new() { AgencyId = "zz-tax", PartId = "zz-vat", Name = "VAT", Percent = 20m, Taxable = 100m, Amount = 19m, ClaimableShare = 1m }]
+            }
+        });
+
+        var generated = RecurringTransactionService.GenerateDue(data, new DateTime(2027, 7, 1), rules: ArgoBooks.Tests.Services.SalesTax.SalesTaxTestRules.Service());
+
+        var sale = Assert.IsType<Revenue>(Assert.Single(generated));
+        Assert.Equal("ZZ:standard", sale.TaxCodeId);
+        var part = Assert.Single(sale.TaxParts);
+        Assert.Equal(21m, part.Percent);
+        Assert.Equal(19.00m, part.Amount);
+        Assert.Equal(19.00m, sale.TaxAmount);
+        Assert.Equal(119.00m, sale.Total);
+    }
 }

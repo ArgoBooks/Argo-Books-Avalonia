@@ -73,26 +73,27 @@ public static class ScannedTaxMatcher
         return (fallback.Id, TaxPartMath.ScaleChargedTo(computed, TaxPartMath.Round(totalTax)));
     }
 
-    /// <summary>Gives a record made from a receipt the code its printed tax lines name, or else the code its purchase or sale starts with, leaving its tax and total as they are unless it has no tax and its country's prices include tax.</summary>
-    public static void Apply(CompanyData data, Transaction record, IReadOnlyList<ScannedTaxLine> lines, SalesTaxRulesService? rules = null)
+    /// <summary>Gives a record made from a receipt the code its printed tax lines name, or else the code its purchase or sale starts with, leaving its tax and total as they are unless it is a new scan with no tax printed or typed (docs/Calculations.md §4).</summary>
+    public static void Apply(CompanyData data, Transaction record, IReadOnlyList<ScannedTaxLine> lines, SalesTaxRulesService? rules = null,
+        bool newScan = false)
     {
-        if (TaxPartMath.Round(record.TaxAmount) == 0 && lines.All(l => TaxPartMath.Round(l.Amount) == 0))
+        var tax = new ImportTaxContext(data, rules);
+        // A saved record's tax of 0 is a figure, as is a printed tax of 0.00, so only a new scan with no tax lines has none.
+        if (newScan && lines.Count == 0 && TaxPartMath.Round(record.TaxAmount) == 0)
         {
-            ImportedTax.Apply(data, record, rules, taxGiven: false);
+            ImportedTax.Set(tax, record, null, null, taxGiven: false, zeroTaxIsNoTax: false);
             return;
         }
 
-        SalesTaxRulesService service = rules ?? SalesTaxRulesService.Shared;
-        var catalog = new TaxCodeCatalog(data, service);
-        TaxChoice choice = ImportedTax.Choose(data, record, new TaxCodeChooser(data, catalog, service));
-        IReadOnlyList<ResolvedTaxCode> candidates = record is Revenue ? catalog.ForSales(record.Date) : catalog.ForPurchases(record.Date);
+        TaxChoice choice = ImportedTax.Choose(data, record, tax.Chooser);
+        IReadOnlyList<ResolvedTaxCode> candidates = record is Revenue ? tax.Catalog.ForSales(record.Date) : tax.Catalog.ForPurchases(record.Date);
 
-        var (codeId, parts) = Match(lines, candidates, catalog.Resolve(choice.CodeId, record.Date),
-            record.TaxAmount, record.Total - record.TaxAmount, service);
+        var (codeId, parts) = Match(lines, candidates, tax.Catalog.Resolve(choice.CodeId, record.Date),
+            record.TaxAmount, record.Total - record.TaxAmount, tax.Rules);
 
         record.TaxCodeId = codeId;
         record.TaxParts = parts;
-        record.SupplyPlace = codeId == null ? null : PlaceOf(choice, codeId, catalog.Resolve(codeId, record.Date));
+        record.SupplyPlace = codeId == null ? null : PlaceOf(choice, codeId, tax.Catalog.Resolve(codeId, record.Date));
     }
 
     // A code the lines named for another region is taxed in that region, not where the chooser looked.

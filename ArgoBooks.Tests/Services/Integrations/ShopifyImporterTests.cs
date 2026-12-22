@@ -235,16 +235,16 @@ public class ShopifyImporterTests
     }
 
     [Fact]
-    public void AFeeWithNoTax_GetsThePurchaseCodeWithItsTaxKeptAtZero()
+    public void AFeeWithNoTax_GetsTheHomeNoTaxCode()
     {
         ShopifyOrder order = ShopifyTestData.Order() with { Fees = [new ShopifyFee(390, 0)] };
 
         Import(ShopifyTestData.Preview([order]));
 
         var fee = Assert.Single(_data.Expenses);
-        Assert.Equal("CA:hst-on", fee.TaxCodeId);
+        Assert.Equal("CA:none", fee.TaxCodeId);
+        Assert.Empty(fee.TaxParts);
         Assert.Equal(0m, fee.TaxAmount);
-        Assert.Equal(0m, TaxPartMath.Tax(fee.TaxParts));
         Assert.Equal(3.90m, fee.Total);
     }
 
@@ -372,5 +372,30 @@ public class ShopifyImporterTests
         TaxCode code = Assert.Single(creation.TaxCodes);
         Assert.Contains(code, _data.TaxCodes);
         Assert.Equal(code.Id, Assert.Single(_data.Revenues).TaxCodeId);
+    }
+
+    [Fact]
+    public void ASaleWithNoTax_GetsTheSameCodeFromShopifyAsFromStripe()
+    {
+        ShopifyOrder order = ShopifyTestData.Load("ontario") with
+        {
+            Tax = 0,
+            Total = 10000,
+            Lines = [new ShopifyLine("Mug", null, 2, 5000, 0, [])],
+            Fees = []
+        };
+        Import(ShopifyTestData.Preview([order]));
+
+        var stripeData = ShopifyTestData.Ontario();
+        var processed = new DateTimeOffset(ShopifyTestData.Date.AddHours(12)).ToUnixTimeSeconds();
+        new StripeDetailImporter(_rules).ImportCharges(stripeData,
+            [new StripeChargeDetail("ch_1", processed, 10000, 0, "cad", "Sam Buyer", null, "Mug", 0, 0, 0, TaxReported: true)]);
+
+        var shopifySale = Assert.Single(_data.Revenues);
+        var stripeSale = Assert.Single(stripeData.Revenues);
+        Assert.Equal("CA:none", shopifySale.TaxCodeId);
+        Assert.Equal(shopifySale.TaxCodeId, stripeSale.TaxCodeId);
+        Assert.Equal(0m, stripeSale.TaxAmount);
+        Assert.Empty(stripeSale.TaxParts);
     }
 }

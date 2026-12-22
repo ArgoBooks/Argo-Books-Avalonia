@@ -713,4 +713,28 @@ public class TaxCodeChooserTests
         IsDefault = isDefault,
         Parts = [new TaxCodePart { Id = TaxCodePart.NewId(), AgencyId = agencyId, Name = "Sales tax", Percent = percent }]
     };
+
+    [Fact]
+    public void Sale_UsCompany_OneChooserAcrossAnImport_SeesSalesAddedRemovedAndMovedSinceItsLastChoice()
+    {
+        CompanyData data = Texas();
+        string regular = AddCustomer(data, "United States", "Texas");
+        AddUsSale(data, regular, new DateTime(2027, 1, 5), Dallas);
+        TaxCodeChooser chooser = Chooser(data);
+        var sale = new SaleContext(Date, regular, null, false);
+        Assert.Equal(Dallas, chooser.ForSale(sale).CodeId);
+
+        AddUsSale(data, regular, new DateTime(2027, 2, 5), Austin);
+        Assert.Equal(Austin, chooser.ForSale(sale).CodeId);
+
+        data.Revenues.RemoveAt(1);
+        Assert.Equal(Dallas, chooser.ForSale(sale).CodeId);
+
+        AddUsSale(data, regular, new DateTime(2027, 2, 5), Austin, "CA");
+        Assert.Equal(Dallas, chooser.ForSale(sale).CodeId);
+        Revenue moved = data.Revenues[^1];
+        moved.SupplyPlace = new SupplyPlace { Country = "US", Region = "TX" };
+        chooser.Remember(moved);
+        Assert.Equal(Austin, chooser.ForSale(sale).CodeId);
+    }
 }

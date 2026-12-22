@@ -157,4 +157,59 @@ public class ScannedTaxMatcherTests
         Assert.Equal(2.60m, expense.TaxAmount);
         Assert.Equal(22.60m, expense.Total);
     }
+
+    private static CompanyData Zedland()
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = "Zedland";
+        data.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration { Id = "REG-1", Country = "ZZ", AgencyId = "zz-tax", IsHome = true });
+        return data;
+    }
+
+    [Fact]
+    public void ANewScanWithNoTaxLines_AndItsTaxLeftAtZero_WorksTheTaxOutFromInsideItsTotal()
+    {
+        var data = Zedland();
+        var expense = new Expense { Id = "EXP-1", Date = new DateTime(2027, 7, 15), Amount = 121m, Total = 121m };
+
+        ScannedTaxMatcher.Apply(data, expense, [], Rules, newScan: true);
+
+        Assert.Equal("ZZ:standard", expense.TaxCodeId);
+        Assert.True(expense.PricesIncludeTax);
+        Assert.Equal(21.00m, expense.TaxAmount);
+        Assert.Equal(121.00m, expense.Total);
+    }
+
+    [Fact]
+    public void ANewScanWithNoTaxLines_AndATotalAboveItsAmount_KeepsTheDifferenceAsItsTax()
+    {
+        var data = Zedland();
+        var expense = new Expense { Id = "EXP-1", Date = new DateTime(2027, 7, 15), Amount = 100m, Total = 121m };
+
+        ScannedTaxMatcher.Apply(data, expense, [], Rules, newScan: true);
+
+        Assert.Equal("ZZ:standard", expense.TaxCodeId);
+        Assert.False(expense.PricesIncludeTax);
+        Assert.Equal(21.00m, expense.TaxAmount);
+        Assert.Equal(100m, expense.Amount);
+        Assert.Equal(121.00m, expense.Total);
+        Assert.Equal(100m, expense.BeforeTax(expense.Amount));
+        var part = Assert.Single(expense.TaxParts);
+        Assert.Equal(21.00m, part.Amount);
+        Assert.Equal(100.00m, part.Taxable);
+    }
+
+    [Fact]
+    public void ANewScanPrintingATaxOfZero_KeepsItsTaxAtZero()
+    {
+        var data = Zedland();
+        var expense = new Expense { Id = "EXP-1", Date = new DateTime(2027, 7, 15), Amount = 121m, Total = 121m };
+
+        ScannedTaxMatcher.Apply(data, expense, [new ScannedTaxLine("VAT", 0.00m, 0m)], Rules, newScan: true);
+
+        Assert.False(expense.PricesIncludeTax);
+        Assert.Equal(0m, expense.TaxAmount);
+        Assert.Equal(0m, TaxPartMath.Tax(expense.TaxParts));
+        Assert.Equal(121.00m, expense.Total);
+    }
 }

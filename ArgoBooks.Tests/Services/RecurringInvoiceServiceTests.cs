@@ -305,4 +305,30 @@ public class RecurringInvoiceServiceTests
         Assert.Equal(121.00m, invoice.Balance);
         Assert.Equal(20m, schedule.Template.TaxParts[0].Percent);
     }
+
+    [Fact]
+    public void CloneInvoiceFrom_ATemplateWhoseTaxWasTyped_KeepsTheTypedTax_WithItsPartsScaledToIt()
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = "Zedland";
+        data.Settings.Company.SalesTaxRegistrations.Add(new ArgoBooks.Core.Models.SalesTax.TaxRegistration { Id = "REG-1", Country = "ZZ", AgencyId = "zz-tax", IsHome = true });
+        var schedule = MakeSchedule(new DateTime(2027, 7, 1));
+        schedule.Template = new Invoice
+        {
+            CustomerId = "CUST-1", IssueDate = new DateTime(2027, 6, 1), OriginalCurrency = "EUR",
+            LineItems = [new() { Description = "Support", Quantity = 1, UnitPrice = 100m, TaxCodeId = "ZZ:standard" }],
+            Subtotal = 100m, TaxAmount = 19m, TaxRate = 19m, Total = 119m, Balance = 119m,
+            TaxParts = [new() { AgencyId = "zz-tax", PartId = "zz-vat", Name = "VAT", Percent = 20m, Taxable = 100m, Amount = 19m, ClaimableShare = 1m }]
+        };
+
+        var invoice = RecurringInvoiceService.CloneInvoiceFrom(schedule, new DateTime(2027, 7, 1), data, new IdGenerator(data),
+            ArgoBooks.Tests.Services.SalesTax.SalesTaxTestRules.Service());
+
+        var part = Assert.Single(invoice.TaxParts);
+        Assert.Equal(21m, part.Percent);
+        Assert.Equal(19.00m, part.Amount);
+        Assert.Equal(19.00m, invoice.TaxAmount);
+        Assert.Equal(119.00m, invoice.Total);
+        Assert.Equal(119.00m, invoice.Balance);
+    }
 }

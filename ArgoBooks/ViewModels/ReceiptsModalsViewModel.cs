@@ -1667,7 +1667,7 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
                     CreatedAt = DateTime.UtcNow,
                     UpdatedAt = DateTime.UtcNow
                 };
-                ScannedTaxMatcher.Apply(companyData, revenue, scanResult.TaxLines, _taxRules);
+                ScannedTaxMatcher.Apply(companyData, revenue, scanResult.TaxLines, _taxRules, newScan: true);
                 ApplyDisplayCurrency(companyData, revenue, currency);
 
                 receipt.TransactionId = revenueId;
@@ -1700,7 +1700,7 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
                     CreatedAt = DateTime.UtcNow,
                     UpdatedAt = DateTime.UtcNow
                 };
-                ScannedTaxMatcher.Apply(companyData, expense, scanResult.TaxLines, _taxRules);
+                ScannedTaxMatcher.Apply(companyData, expense, scanResult.TaxLines, _taxRules, newScan: true);
                 ApplyDisplayCurrency(companyData, expense, currency);
 
                 receipt.TransactionId = expenseId;
@@ -2703,7 +2703,7 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
-        ScannedTaxMatcher.Apply(companyData, expense, _scannedTaxLines, _taxRules);
+        ScannedTaxMatcher.Apply(companyData, expense, _scannedTaxLines, _taxRules, newScan: true);
         ApplyDisplayCurrency(companyData, expense, currency);
 
         var receipt = new Receipt
@@ -2781,7 +2781,7 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
-        ScannedTaxMatcher.Apply(companyData, revenue, _scannedTaxLines, _taxRules);
+        ScannedTaxMatcher.Apply(companyData, revenue, _scannedTaxLines, _taxRules, newScan: true);
         ApplyDisplayCurrency(companyData, revenue, currency);
 
         var receipt = new Receipt

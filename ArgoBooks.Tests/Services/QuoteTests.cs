@@ -288,7 +288,7 @@ public class QuoteTests
     }
 
     [Fact]
-    public void Convert_KeepsTheLineCodesAndTaxParts()
+    public void Convert_WhenItsCodesCantBeResolved_KeepsTheQuotesParts()
     {
         var data = new CompanyData();
         var quote = SampleQuote();
@@ -786,5 +786,32 @@ public class QuoteTaxCodeTests : ArgoBooks.Tests.ViewModels.ModalViewModelTestBa
         Assert.Equal(121.00m, invoice.Balance);
         Assert.Equal(20.00m, quote.TaxAmount);
         Assert.Equal(20m, quote.TaxParts[0].Percent);
+    }
+
+    [Fact]
+    public void Convert_AQuoteWhoseTaxWasTyped_KeepsTheTypedTax_WithItsPartsScaledToIt()
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = "Zedland";
+        data.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration { Id = "REG-1", Country = "ZZ", AgencyId = "zz-tax", IsHome = true });
+        var quote = new Quote
+        {
+            Id = "QUO-2027-00001", QuoteNumber = "#QUO-2027-00001", CustomerId = "CUS-001",
+            IssueDate = new DateTime(2027, 6, 15), ValidUntil = new DateTime(2027, 7, 15), OriginalCurrency = "EUR",
+            LineItems = [new() { Description = "Design work", Quantity = 1m, UnitPrice = 100m, TaxCodeId = "ZZ:standard" }],
+            Subtotal = 100m, TaxRate = 19m, TaxAmount = 19m, Total = 119m,
+            TaxParts = [new RecordedTaxPart { AgencyId = "zz-tax", PartId = "zz-vat", Name = "VAT", Percent = 20m, Taxable = 100m, Amount = 19m, ClaimableShare = 1m }],
+            Status = QuoteStatus.Accepted
+        };
+        data.Quotes.Add(quote);
+
+        var invoice = QuoteConversionService.Convert(quote, data, new DateTime(2027, 7, 2), ArgoBooks.Tests.Services.SalesTax.SalesTaxTestRules.Service())!;
+
+        var part = Assert.Single(invoice.TaxParts);
+        Assert.Equal(21m, part.Percent);
+        Assert.Equal(19.00m, part.Amount);
+        Assert.Equal(19.00m, invoice.TaxAmount);
+        Assert.Equal(119.00m, invoice.Total);
+        Assert.Equal(119.00m, invoice.Balance);
     }
 }

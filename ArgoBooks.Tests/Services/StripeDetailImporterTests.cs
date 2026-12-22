@@ -133,16 +133,47 @@ public class StripeDetailImporterTests
     }
 
     [Fact]
-    public void Import_TheFee_GetsThePurchaseCodeWithNoTax()
+    public void Import_TheFee_GetsTheHomeNoTaxCode()
     {
         var data = Registered("Canada", "Ontario", "CA", "ca-cra");
 
         new StripeDetailImporter(SalesTaxTestRules.Service("CA")).ImportCharges(data, [Charge("ch_1", 11300, 330, 1300, 0)]);
 
         var fee = Assert.Single(data.Expenses);
-        Assert.Equal("CA:hst-on", fee.TaxCodeId);
+        Assert.Equal("CA:none", fee.TaxCodeId);
+        Assert.Empty(fee.TaxParts);
         Assert.Equal(0m, fee.TaxAmount);
-        Assert.Equal(0m, TaxPartMath.Tax(fee.TaxParts));
         Assert.Equal(3.30m, fee.Total);
+    }
+
+    [Fact]
+    public void Import_AChargeWhoseTaxStripeWorkedOutAsZero_KeepsItsTaxAtZero_OnTheHomeNoTaxCode()
+    {
+        var data = Registered("Zedland", null, "ZZ", "zz-tax");
+        var july = new DateTimeOffset(new DateTime(2027, 7, 15, 12, 0, 0, DateTimeKind.Local)).ToUnixTimeSeconds();
+
+        new StripeDetailImporter(SalesTaxTestRules.Service()).ImportCharges(data,
+            [new StripeChargeDetail("ch_1", july, 12100, 0, "eur", null, null, "Widget", 0, 0, 0, TaxReported: true)]);
+
+        var rev = Assert.Single(data.Revenues);
+        Assert.Equal("ZZ:none", rev.TaxCodeId);
+        Assert.False(rev.PricesIncludeTax);
+        Assert.Equal(0m, rev.TaxAmount);
+        Assert.Empty(rev.TaxParts);
+        Assert.Equal(121.00m, rev.Total);
+    }
+
+    [Theory]
+    [InlineData("{\"id\":\"ch_1\",\"amount\":12100,\"currency\":\"eur\",\"invoice\":{\"tax\":0}}", true)]
+    [InlineData("{\"id\":\"ch_1\",\"amount\":12100,\"currency\":\"eur\",\"invoice\":{\"tax\":null}}", false)]
+    [InlineData("{\"id\":\"ch_1\",\"amount\":12100,\"currency\":\"eur\"}", false)]
+    public void ParseCharge_TellsATaxOfZeroFromNoTax(string json, bool reported)
+    {
+        using var doc = System.Text.Json.JsonDocument.Parse(json);
+
+        var charge = StripeApiClient.ParseCharge(doc.RootElement);
+
+        Assert.Equal(0, charge.TaxCents);
+        Assert.Equal(reported, charge.TaxReported);
     }
 }

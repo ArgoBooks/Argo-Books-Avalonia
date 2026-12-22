@@ -548,4 +548,30 @@ public class ReceiptTypeConverterTests
         Assert.Equal(7.49m, revenue.TaxAmount);
         Assert.Equal(57.49m, revenue.Total);
     }
+
+    [Fact]
+    public void Switch_AZeroRatedExpense_InACountryWhosePricesIncludeTax_KeepsItsTaxAtZero()
+    {
+        var (data, receipt) = WithExpenseReceipt();
+        data.Settings.Company.Country = "Zedland";
+        data.Settings.Company.SalesTaxRegistrations.Add(new ArgoBooks.Core.Models.SalesTax.TaxRegistration
+        {
+            Id = "REG-1", Country = "ZZ", AgencyId = "zz-tax", IsHome = true
+        });
+        var expense = data.Expenses.Single();
+        expense.Date = new DateTime(2027, 7, 15);
+        expense.Amount = 100m;
+        expense.TaxAmount = 0m;
+        expense.Total = 100m;
+        expense.TaxCodeId = "ZZ:zero";
+        expense.TaxParts = [];
+
+        ReceiptTypeConverter.Switch(data, receipt, ArgoBooks.Tests.Services.SalesTax.SalesTaxTestRules.Service());
+
+        var revenue = Assert.Single(data.Revenues);
+        Assert.Equal(0m, revenue.TaxAmount);
+        Assert.Equal(100m, revenue.Total);
+        Assert.False(revenue.PricesIncludeTax);
+        Assert.Equal(0m, ArgoBooks.Core.Services.SalesTax.TaxPartMath.Tax(revenue.TaxParts));
+    }
 }

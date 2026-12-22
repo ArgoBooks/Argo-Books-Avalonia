@@ -147,7 +147,7 @@ public static class CaptureIngestService
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
-        ScannedTaxMatcher.Apply(data, expense, tx.TaxLines ?? [], rules);
+        ScannedTaxMatcher.Apply(data, expense, tx.TaxLines ?? [], rules, newScan: true);
         expense.OriginalCurrency = companyCurrency;
         UsdConversion.Apply(data, expense, UsdConversion.CachedRate(companyCurrency, expense.Date));
 
@@ -187,7 +187,7 @@ public static class CaptureIngestService
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
-        ScannedTaxMatcher.Apply(data, revenue, tx.TaxLines ?? [], rules);
+        ScannedTaxMatcher.Apply(data, revenue, tx.TaxLines ?? [], rules, newScan: true);
         revenue.OriginalCurrency = companyCurrency;
         UsdConversion.Apply(data, revenue, UsdConversion.CachedRate(companyCurrency, revenue.Date));
 

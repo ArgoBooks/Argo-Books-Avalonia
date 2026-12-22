@@ -1517,6 +1517,7 @@ public class SpreadsheetImportService
     {
         UpdateIdCounters(data);
 
+        var invoiceCodes = SetImportedInvoiceTax(data);
         foreach (var (revenue, isNew, invoiceBefore, amountDerived) in _revenuesNamingAnInvoice)
         {
             if (!data.Revenues.Contains(revenue))
@@ -1558,10 +1559,12 @@ public class SpreadsheetImportService
 
             if (amountDerived)
                 revenue.Amount = DerivedAmount(revenue);
+
+            if (takesLines && !revenue.IsKeptDeposit)
+                TakeInvoiceTax(revenue, invoice, invoiceCodes.GetValueOrDefault(invoice));
         }
         _revenuesNamingAnInvoice.Clear();
 
-        var invoiceCodes = SetImportedInvoiceTax(data);
         foreach (var awaiting in _invoicesAwaitingRevenue)
         {
             if (data.Invoices.Contains(awaiting))
@@ -1570,6 +1573,20 @@ public class SpreadsheetImportService
         _invoicesAwaitingRevenue.Clear();
 
         CarryProductThresholdsToStock(data);
+        _taxCodes = null;
+    }
+
+    /// <summary>Gives a sale made from an invoice the invoice's code and parts, scaled to the sale's own tax when it pays part of the invoice.</summary>
+    private static void TakeInvoiceTax(Revenue revenue, Invoice invoice, string? chosenCode)
+    {
+        var codeId = invoice.LineItems.Select(l => l.TaxCodeId).FirstOrDefault(id => id != null) ?? chosenCode;
+        if (codeId == null || (invoice.TaxParts.Count == 0 && revenue.TaxAmount != 0))
+            return;
+
+        var parts = invoice.TaxParts.Select(p => p.Clone()).ToList();
+        revenue.TaxCodeId = codeId;
+        revenue.TaxParts = TaxPartMath.Tax(parts) == revenue.TaxAmount ? parts : TaxPartMath.ScaleChargedTo(parts, revenue.TaxAmount);
+        revenue.SupplyPlace = invoice.SupplyPlace == null ? null : new SupplyPlace { Country = invoice.SupplyPlace.Country, Region = invoice.SupplyPlace.Region };
     }
 
     /// <summary>Gives a product's new thresholds to its stock records still at the old ones, as editing the product in the app does.</summary>
@@ -2123,6 +2140,7 @@ public class SpreadsheetImportService
                     var invoiceBefore = existing?.InvoiceId;
                     revenue.ImportSource = existing == null ? options?.ImportSource : existing.ImportSource;
                     var liveRevenue = data.Revenues.AddOrUpdate(existing, revenue);
+                    TaxCodesFor(data).Chooser.Remember(liveRevenue);
                     NoteRevenueNamingAnInvoice(liveRevenue, existing == null, invoiceBefore, revenueAmountDerived);
                     return existing != null ? ImportEntityResult.Updated : ImportEntityResult.Inserted;
                 }
@@ -5155,7 +5173,8 @@ Respond with ONLY a JSON array, one entry per product in the same order:
     /// <summary>Gives an imported revenue or expense its tax code and parts (docs/Calculations.md §4); a saved one changes only when the row changes its tax.</summary>
     private void SetImportedTax(CompanyData data, Transaction txn, SavedTax? saved, RowTax row)
     {
-        var named = ImportedTax.KnownCode(new TaxCodeCatalog(data, SalesTaxRules), row.Code, txn.Date, txn is Revenue);
+        var taxCodes = TaxCodesFor(data);
+        var named = ImportedTax.KnownCode(taxCodes.Catalog, row.Code, txn.Date, txn is Revenue);
         if (saved != null)
         {
             var inside = row.Inside ?? saved.Inside;
@@ -5165,15 +5184,17 @@ Respond with ONLY a JSON array, one entry per product in the same order:
                 txn.TaxParts = saved.Parts;
                 txn.SupplyPlace = saved.Place;
                 txn.PricesIncludeTax = saved.Inside;
+                if (txn is Revenue revenue)
+                    taxCodes.Chooser.Remember(revenue);
                 return;
             }
 
-            ImportedTax.Apply(data, txn, SalesTaxRules, named ?? saved.CodeId, inside);
+            ImportedTax.Apply(taxCodes, txn, named ?? saved.CodeId, inside);
             return;
         }
 
         var taxBefore = txn.TaxAmount;
-        ImportedTax.Apply(data, txn, SalesTaxRules, named, row.Inside, row.TaxGiven);
+        ImportedTax.Apply(taxCodes, txn, named, row.Inside, row.TaxGiven);
         if (txn.TaxAmount == taxBefore)
             return;
 
@@ -5181,6 +5202,12 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             txn.LineItems[0].TaxRate = txn.Amount > 0 ? txn.TaxAmount / txn.Amount : 0;
         ApplyTransactionCurrencyCode(txn, string.IsNullOrEmpty(txn.OriginalCurrency) ? CompanyCurrency(data) : txn.OriginalCurrency, data);
     }
+
+    /// <summary>The tax code catalog and chooser the current import shares across its rows.</summary>
+    private ImportTaxContext? _taxCodes;
+
+    private ImportTaxContext TaxCodesFor(CompanyData data) =>
+        _taxCodes is { } shared && ReferenceEquals(shared.Data, data) ? shared : _taxCodes = new ImportTaxContext(data, SalesTaxRules);
 
     /// <summary>Imported invoices with whether each is new and has a tax figure, given their codes by <see cref="SetImportedInvoiceTax"/>.</summary>
     private readonly Dictionary<Invoice, (bool IsNew, bool TaxGiven)> _invoiceTaxes = [];
@@ -5199,7 +5226,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             if (isNew)
             {
                 var taxBefore = invoice.TaxAmount;
-                if (ImportedTax.ApplyToInvoice(data, invoice, SalesTaxRules, taxGiven: taxGiven) is { } code)
+                if (ImportedTax.ApplyToInvoice(TaxCodesFor(data), invoice, taxGiven: taxGiven) is { } code)
                     codes[invoice] = code;
                 if (invoice.TaxAmount != taxBefore)
                     ApplyInvoiceCurrencyCode(invoice, string.IsNullOrEmpty(invoice.OriginalCurrency) ? CompanyCurrency(data) : invoice.OriginalCurrency, data);

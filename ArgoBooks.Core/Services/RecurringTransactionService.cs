@@ -326,14 +326,24 @@ public static class RecurringTransactionService
             : data.Expenses.Any(Matches);
     }
 
-    /// <summary>Works an occurrence's parts out again at its own date's rates; one with no code, or a code that no longer exists, keeps the template's tax.</summary>
-    private static void RecomputeTax(Transaction entry, CompanyData data, SalesTaxRulesService? rules)
+    /// <summary>Works an occurrence's parts out again at its own date's rates; one with no code, or a code that no longer exists, keeps the template's tax, and one whose tax was typed over what its code gave on <paramref name="pricedOn"/> keeps that tax with its parts scaled to it.</summary>
+    private static void RecomputeTax(Transaction entry, DateTime pricedOn, CompanyData data, SalesTaxRulesService? rules)
     {
-        if (new TaxCodeCatalog(data, rules).Resolve(entry.TaxCodeId, entry.Date) is not { } code)
+        var catalog = new TaxCodeCatalog(data, rules);
+        if (catalog.Resolve(entry.TaxCodeId, entry.Date) is not { } code)
             return;
 
         var charged = entry.Amount + entry.ShippingCost + entry.Fee - entry.Discount;
         var parts = TaxPartMath.Compute(code, charged, entry.PricesIncludeTax);
+
+        // A copy follows its code on its own date, unless the tax was typed over what the code gave, as Duplicate does.
+        if (catalog.Resolve(entry.TaxCodeId, pricedOn) is not { } before
+            || TaxPartMath.Tax(TaxPartMath.Compute(before, charged, entry.PricesIncludeTax)) != entry.TaxAmount)
+        {
+            entry.TaxParts = TaxPartMath.ScaleChargedTo(parts, entry.TaxAmount);
+            return;
+        }
+
         var tax = TaxPartMath.Tax(parts);
         var beforeTax = entry.PricesIncludeTax ? charged - tax : charged;
 
@@ -366,6 +376,8 @@ public static class RecurringTransactionService
             entry = expense;
         }
 
+        // The template is priced on its own date, or the schedule's start when it has none.
+        var pricedOn = entry.Date == default ? schedule.StartDate : entry.Date;
         entry.Date = occurrence;
         entry.OccurrenceDate = occurrence;
         entry.RecurringScheduleId = schedule.Id;
@@ -381,7 +393,7 @@ public static class RecurringTransactionService
         entry.CreatedAt = DateTime.UtcNow;
         entry.UpdatedAt = DateTime.UtcNow;
 
-        RecomputeTax(entry, data, rules);
+        RecomputeTax(entry, pricedOn, data, rules);
 
         // The template was priced at the schedule's start date. Each occurrence falls on a
         // different day, so it is priced at its own, or queued, the way a hand-entered one is.

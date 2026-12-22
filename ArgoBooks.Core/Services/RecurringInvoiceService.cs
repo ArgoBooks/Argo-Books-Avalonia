@@ -149,7 +149,7 @@ public static class RecurringInvoiceService
         return generated;
     }
 
-    /// <summary>Clones a schedule's template into a concrete draft invoice for one occurrence, its lines keeping their codes and its tax worked out at the occurrence's rates.</summary>
+    /// <summary>Clones a schedule's template into a concrete draft invoice for one occurrence, its lines keeping their codes and its tax worked out at the occurrence's rates unless the template's tax was typed.</summary>
     public static Invoice CloneInvoiceFrom(RecurringInvoice schedule, DateTime occurrenceDate, CompanyData data, IdGenerator idGenerator,
         SalesTaxRulesService? rules = null)
     {
@@ -182,7 +182,7 @@ public static class RecurringInvoiceService
             line.RevenueRecordId = null;
         }
 
-        InvoiceMath.RecomputeCodedTax(invoice, new TaxCodeCatalog(data, rules));
+        InvoiceMath.RecomputeCodedTax(invoice, new TaxCodeCatalog(data, rules), schedule.Template!.IssueDate);
 
         // Totals stay in sync; with no matching payments this keeps Balance == Total and leaves
         // the lifecycle status (Draft) untouched.

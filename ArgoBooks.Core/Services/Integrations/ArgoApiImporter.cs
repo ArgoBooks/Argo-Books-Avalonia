@@ -52,11 +52,13 @@ public class ArgoApiImporter(SalesTaxRulesService? rules = null)
     }
 
     private TakenIds _taken = null!;
+    private ImportTaxContext _taxCodes = null!;
 
     public void Import(CompanyData data, ArgoApiSyncPreview preview, ArgoApiImportCreation creation)
     {
         _external = preview.ExternalRefs;
         _taken = new TakenIds(data);
+        _taxCodes = new ImportTaxContext(data, rules);
 
         foreach (var c in preview.Categories) ImportCategory(data, c, creation);
         foreach (var c in preview.Customers) ImportCustomer(data, c, creation);
@@ -239,7 +241,7 @@ public class ArgoApiImporter(SalesTaxRulesService? rules = null)
             OriginalCurrency = currency,
             LineItems = BuildLineItems(data, api.LineItems, currency, api.Description, subtotal, tax, subtotal)
         };
-        ImportedTax.Apply(data, expense, rules);
+        ImportedTax.Apply(_taxCodes, expense);
         expense.OriginalCurrency = currency;
         UsdConversion.Apply(data, expense, UsdConversion.CachedRate(currency, expense.Date));
 
@@ -281,7 +283,7 @@ public class ArgoApiImporter(SalesTaxRulesService? rules = null)
             PaymentStatus = RevenuePaymentStatus.Paid,
             LineItems = BuildLineItems(data, api.LineItems, currency, api.Description, subtotal, tax, taxableBase)
         };
-        ImportedTax.Apply(data, revenue, rules);
+        ImportedTax.Apply(_taxCodes, revenue);
         revenue.OriginalCurrency = currency;
         UsdConversion.Apply(data, revenue, UsdConversion.CachedRate(currency, revenue.Date));
 
@@ -306,7 +308,7 @@ public class ArgoApiImporter(SalesTaxRulesService? rules = null)
                 Notes = $"Processing fee for {revenue.Id} (Argo Books API {api.Id})",
                 OriginalCurrency = currency
             };
-            ImportedTax.Apply(data, feeExpense, rules);
+            ImportedTax.Apply(_taxCodes, feeExpense);
             feeExpense.OriginalCurrency = currency;
             UsdConversion.Apply(data, feeExpense, UsdConversion.CachedRate(currency, feeExpense.Date));
             data.Expenses.Add(feeExpense);

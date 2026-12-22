@@ -237,18 +237,17 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
     /// <summary>The code most recently used at the place on or before the date, by one customer or, with null, by any.</summary>
     private string? LastUsedAt(SupplyPlace place, DateTime date, string? customerId)
     {
-        IEnumerable<(DateTime Date, string? CodeId)> sales = data.Revenues
-            .Where(r => (customerId == null || r.CustomerId == customerId) && r.Date.Date <= date.Date && SamePlace(r.SupplyPlace, place))
-            .Select(r => (r.Date, r.TaxCodeId));
-        IEnumerable<(DateTime Date, string? CodeId)> invoices = data.Invoices
-            .Where(i => (customerId == null || i.CustomerId == customerId) && i.IssueDate.Date <= date.Date
-                        && i.Status is not (InvoiceStatus.Draft or InvoiceStatus.Cancelled) && SamePlace(i.SupplyPlace, place))
-            .Select(i => (i.IssueDate, i.LineItems.Select(l => l.TaxCodeId).FirstOrDefault(id => id != null)));
-        return sales.Concat(invoices)
-            .Where(s => FitsAnySale(s.CodeId, date))
-            .OrderBy(s => s.Date)
-            .LastOrDefault().CodeId;
+        _history ??= new SaleHistory(data);
+        return _history.Latest(place, date, customerId).FirstOrDefault(codeId => FitsAnySale(codeId, date));
     }
+
+    private SaleHistory? _history;
+
+    /// <summary>Notes that an import changed a saved sale's place, customer or date, so the next choice finds it where it is now.</summary>
+    public void Remember(Revenue revenue) => _history?.Remember(revenue);
+
+    /// <summary>Notes that an import changed a saved invoice's place, customer or date, so the next choice finds it where it is now.</summary>
+    public void Remember(Invoice invoice) => _history?.Remember(invoice);
 
     // A code tied to one product kind, a no-tax code or one owed to an agency the business has left says nothing about the next sale.
     private bool FitsAnySale(string? codeId, DateTime date)
@@ -377,7 +376,7 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
 
     private static string CodeId(SalesTaxRules file, string id) => $"{file.Country}:{id}";
 
-    private static bool SamePlace(SupplyPlace? saved, SupplyPlace place) =>
+    internal static bool SamePlace(SupplyPlace? saved, SupplyPlace place) =>
         saved != null && SameCountry(saved.Country, place.Country)
                       && string.Equals(RegionCodes.Normalize(saved.Country, saved.Region), place.Region, StringComparison.OrdinalIgnoreCase);
 
