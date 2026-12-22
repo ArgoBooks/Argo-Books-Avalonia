@@ -1,5 +1,7 @@
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.SalesTax;
+using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.SalesTax;
 
 namespace ArgoBooks.Core.Services.Integrations;
@@ -38,20 +40,34 @@ public static class IntegrationTaxCodes
         return TaxCodeChooser.CustomNoTaxId;
     }
 
-    /// <summary>Takes out the codes an import made that no sale, purchase, invoice or quote uses once its records are gone.</summary>
-    public static void RemoveUnused(CompanyData data, IEnumerable<TaxCode> made)
+    /// <summary>Takes out the codes an import or scan made that nothing names once its records are gone, and returns whether it took any out.</summary>
+    public static bool RemoveUnused(CompanyData data, IEnumerable<TaxCode> made)
     {
-        foreach (TaxCode code in made)
+        bool removed = false;
+        foreach (TaxCode code in made.ToList())
         {
-            bool used = data.Revenues.Any(r => r.TaxCodeId == code.Id)
-                        || data.Expenses.Any(e => e.TaxCodeId == code.Id)
-                        || data.Invoices.Any(i => i.LineItems.Any(l => l.TaxCodeId == code.Id))
-                        || data.Quotes.Any(q => q.LineItems.Any(l => l.TaxCodeId == code.Id));
-            if (!used)
+            if (!InUse(data, code.Id))
             {
-                data.TaxCodes.Remove(code);
+                removed |= data.TaxCodes.Remove(code);
             }
         }
+
+        return removed;
+    }
+
+    /// <summary>Whether a sale, purchase, invoice, quote, recurring template or category names the code.</summary>
+    private static bool InUse(CompanyData data, string codeId)
+    {
+        bool Names(Transaction? t) => t != null && (t.TaxCodeId == codeId || t.LineItems.Any(l => l.TaxCodeId == codeId));
+        bool LinesName(IEnumerable<LineItem>? lines) => lines?.Any(l => l.TaxCodeId == codeId) == true;
+
+        return data.Revenues.Any(Names)
+               || data.Expenses.Any(Names)
+               || data.Invoices.Any(i => LinesName(i.LineItems))
+               || data.Quotes.Any(q => LinesName(q.LineItems))
+               || data.RecurringTransactions.Any(r => Names(r.RevenueTemplate) || Names(r.ExpenseTemplate))
+               || data.RecurringInvoices.Any(r => LinesName(r.Template?.LineItems))
+               || data.Categories.Any(c => c.TaxCodeId == codeId);
     }
 
     private static bool SameCountry(string? a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);

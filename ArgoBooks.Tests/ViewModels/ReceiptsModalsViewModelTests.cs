@@ -438,4 +438,31 @@ public class ReceiptsModalsViewModelTests : ModalViewModelTestBase
         Assert.Equal(7.49m, expense.TaxAmount);
         Assert.Equal(57.49m, expense.Total);
     }
+
+    [Fact]
+    public async Task CreateApprovedReceipts_UndoTakesAwayTheNoTaxCodeTheScanMade_RedoPutsItBack()
+    {
+        Company.Settings.Localization.Currency = "CAD";
+        Company.Settings.Company.Country = "Canada";
+        Company.Settings.Company.ProvinceState = "Ontario";
+        Company.Settings.Company.SalesTaxRegistrations.Add(new ArgoBooks.Core.Models.SalesTax.TaxRegistration { Id = "REG-1", Country = "CA", AgencyId = "custom:CA", IsHome = true });
+        Company.TaxCodes.Add(new ArgoBooks.Core.Models.SalesTax.TaxCode
+        {
+            Id = "custom:ca-13", Name = "Sales tax 13%", Treatment = ArgoBooks.Core.Models.SalesTax.TaxTreatment.Standard, Country = "CA", IsDefault = true,
+            Parts = [new ArgoBooks.Core.Models.SalesTax.TaxCodePart { Id = ArgoBooks.Core.Models.SalesTax.TaxCodePart.NewId(), AgencyId = "custom:CA", Name = "Sales tax", Percent = 13m }]
+        });
+        var vm = new ReceiptsModalsViewModel(ArgoBooks.Tests.Services.SalesTax.SalesTaxTestRules.Service());
+        vm.BulkItems.Add(ApprovedExpenseItem(50m));
+        await vm.CreateAllApprovedTransactionsCommand.ExecuteAsync(null);
+        string noTax = ArgoBooks.Core.Services.SalesTax.TaxCodeChooser.CustomNoTaxId;
+        Assert.Equal(noTax, Company.Expenses.Single().TaxCodeId);
+
+        Undo();
+        Assert.DoesNotContain(Company.TaxCodes, c => c.Id == noTax);
+        Assert.Contains(Company.TaxCodes, c => c.Id == "custom:ca-13");
+
+        Redo();
+        Assert.Equal(noTax, Company.Expenses.Single().TaxCodeId);
+        Assert.Contains(Company.TaxCodes, c => c.Id == noTax);
+    }
 }

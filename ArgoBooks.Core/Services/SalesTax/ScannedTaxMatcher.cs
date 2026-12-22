@@ -73,11 +73,11 @@ public static class ScannedTaxMatcher
         return (fallback.Id, TaxPartMath.ScaleChargedTo(computed, TaxPartMath.Round(totalTax)));
     }
 
-    /// <summary>Gives a record made from a receipt the code its printed tax lines name, or else the code its purchase or sale starts with, leaving its tax and total as they are unless it is a new scan with no tax printed or typed; a new scan with a tax of 0 takes the home no-tax code as an import does (docs/Calculations.md §4).</summary>
+    /// <summary>Gives a record made from a receipt the code its printed tax lines name, or else the code its purchase or sale starts with, leaving its tax and total as they are unless it is a new scan with no tax printed or typed; a new scan with a tax of 0 takes the home no-tax code as an import does (docs/Calculations.md §4), and a "No tax" code made for it is listed in <paramref name="newCodes"/>.</summary>
     public static void Apply(CompanyData data, Transaction record, IReadOnlyList<ScannedTaxLine> lines, SalesTaxRulesService? rules = null,
-        bool newScan = false)
+        bool newScan = false, List<TaxCode>? newCodes = null)
     {
-        var tax = new ImportTaxContext(data, rules);
+        var tax = new ImportTaxContext(data, rules, newCodes);
         // A saved record's tax of 0 is a figure, as is a printed tax of 0.00, so only a new scan with no tax lines has none.
         if (newScan && lines.Count == 0 && TaxPartMath.Round(record.TaxAmount) == 0)
         {

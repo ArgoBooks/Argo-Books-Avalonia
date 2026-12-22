@@ -4848,7 +4848,7 @@ public partial class App : Application
                 return false;
             }
 
-            RestoreCompanyDataFromSnapshot(companyData, target);
+            RestoreCompanyDataFromSnapshot(companyData, target, current);
             CompanyManager?.MarkAsChanged();
             _bankMatchingPageViewModel?.Reload();
             Avalonia.Threading.Dispatcher.UIThread.Post(
@@ -4916,10 +4916,27 @@ public partial class App : Application
                || AnyNew("OwnerMoney", data.OwnerMoney.Select(r => r.Id));
     }
 
+    /// <summary>The ids of the tax codes a snapshot holds, or null when there is no snapshot or it holds none.</summary>
+    private static HashSet<string>? TaxCodeIdsIn(string? snapshotJson)
+    {
+        if (snapshotJson == null)
+            return null;
+
+        using var doc = System.Text.Json.JsonDocument.Parse(snapshotJson);
+        if (!doc.RootElement.TryGetProperty("TaxCodes", out var codes) || codes.ValueKind != System.Text.Json.JsonValueKind.Array)
+            return null;
+
+        return codes.EnumerateArray()
+            .Select(c => c.TryGetProperty("id", out var id) ? id.GetString() : null)
+            .OfType<string>()
+            .ToHashSet();
+    }
+
     /// <summary>
-    /// Restores company data collections from a JSON snapshot.
+    /// Restores company data collections from a JSON snapshot. Given the snapshot the company is
+    /// being taken from, only the tax codes that differ between the two change.
     /// </summary>
-    internal static void RestoreCompanyDataFromSnapshot(CompanyData data, string snapshotJson)
+    internal static void RestoreCompanyDataFromSnapshot(CompanyData data, string snapshotJson, string? currentJson = null)
     {
         var options = new System.Text.Json.JsonSerializerOptions
         {
@@ -4970,13 +4987,14 @@ public partial class App : Application
         RestoreList(data.Employees, "Employees");
         RestoreList(data.Assets, "Assets");
         RestoreList(data.OwnerMoney, "OwnerMoney");
-        // An import can make a "No tax" code, which goes with it, while a code the snapshot also holds stays the same object.
+        // Codes are made and deleted without undo steps, so only the codes the import itself made or took away change.
         if (root.TryGetProperty("TaxCodes", out _))
         {
             var codes = Read<Core.Models.SalesTax.TaxCode>("TaxCodes");
-            var kept = codes.Select(c => c.Id).ToHashSet();
-            data.TaxCodes.RemoveAll(c => !kept.Contains(c.Id));
-            data.TaxCodes.AddRange(codes.Where(c => data.TaxCodes.All(live => live.Id != c.Id)).ToList());
+            var wanted = codes.Select(c => c.Id).ToHashSet();
+            var had = TaxCodeIdsIn(currentJson) ?? data.TaxCodes.Select(c => c.Id).ToHashSet();
+            data.TaxCodes.RemoveAll(c => had.Contains(c.Id) && !wanted.Contains(c.Id));
+            data.TaxCodes.AddRange(codes.Where(c => !had.Contains(c.Id) && data.TaxCodes.All(live => live.Id != c.Id)).ToList());
         }
         // An entry the restore leaves as it was stays the same object too: a stock undo reads the
         // rate the queue converted its entry at off the entry it holds (StockChange.OldPendingCost).
