@@ -60,32 +60,16 @@ public class SalesTaxFilingTests
     };
 
     [Theory]
-    [InlineData(SalesTaxFrequency.Monthly, "2024-05-01", "2024-05-31", "2024-06-30")]
-    [InlineData(SalesTaxFrequency.Quarterly, "2024-04-01", "2024-06-30", "2024-07-31")]
-    [InlineData(SalesTaxFrequency.Yearly, "2024-01-01", "2024-12-31", "2025-03-31")]
-    public void Periods_EndOnTheirLastDay_AndAreDueAfter(SalesTaxFrequency frequency, string start, string end, string due)
+    [InlineData(SalesTaxFrequency.Monthly, "2024-05-01", "2024-05-31")]
+    [InlineData(SalesTaxFrequency.Quarterly, "2024-04-01", "2024-06-30")]
+    [InlineData(SalesTaxFrequency.Yearly, "2024-01-01", "2024-12-31")]
+    public void Periods_EndOnTheirLastDay(SalesTaxFrequency frequency, string start, string end)
     {
         var period = SalesTaxPeriods.Containing(new DateTime(2024, 5, 10), frequency);
 
         Assert.Equal(DateTime.Parse(start), period.Start);
         Assert.Equal(DateTime.Parse(end), period.End);
         Assert.Null(period.DueDate);
-        Assert.Equal(DateTime.Parse(due), SalesTaxPeriods.DueDate(period.End, frequency, null));
-    }
-
-    [Theory]
-    [InlineData("Canada", SalesTaxFrequency.Quarterly, "2024-06-30", "2024-07-31")]
-    [InlineData("United States", SalesTaxFrequency.Quarterly, "2024-06-30", "2024-07-20")]
-    [InlineData("United Kingdom", SalesTaxFrequency.Quarterly, "2024-06-30", "2024-08-07")]
-    [InlineData("United Kingdom", SalesTaxFrequency.Yearly, "2024-12-31", "2025-02-28")]
-    [InlineData("Australia", SalesTaxFrequency.Quarterly, "2024-06-30", "2024-07-28")]
-    [InlineData("Australia", SalesTaxFrequency.Quarterly, "2024-12-31", "2025-02-28")]
-    [InlineData("Australia", SalesTaxFrequency.Monthly, "2024-05-31", "2024-06-21")]
-    [InlineData("Australia", SalesTaxFrequency.Yearly, "2024-06-30", "2024-10-31")]
-    [InlineData("Germany", SalesTaxFrequency.Monthly, "2024-05-31", "2024-06-30")]
-    public void Returns_AreDueByTheCountrysUsualDeadline(string country, SalesTaxFrequency frequency, string end, string due)
-    {
-        Assert.Equal(DateTime.Parse(due), SalesTaxPeriods.DueDate(DateTime.Parse(end), frequency, country));
     }
 
     [Fact]
@@ -186,7 +170,6 @@ public class SalesTaxFilingTests
 
         Assert.Equal(new DateTime(2024, 2, 1), quarter.Start);
         Assert.Equal(new DateTime(2024, 4, 30), quarter.End);
-        Assert.Equal(new DateTime(2024, 5, 31), SalesTaxPeriods.DueDate(quarter.End, SalesTaxFrequency.Quarterly, "Canada"));
         Assert.Equal("Feb - Apr 2024", SalesTaxPeriods.NameOf(quarter, SalesTaxFrequency.Quarterly));
 
         var january = SalesTaxPeriods.Containing(new DateTime(2025, 1, 10), SalesTaxFrequency.Quarterly, yearStartMonth: 2);

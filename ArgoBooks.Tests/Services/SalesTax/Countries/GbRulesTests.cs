@@ -496,6 +496,7 @@ public class GbRulesTests
     [InlineData(2027, 6, 30, 2027, 8, 7)]
     [InlineData(2027, 9, 30, 2027, 11, 7)]
     [InlineData(2027, 12, 31, 2028, 2, 7)]
+    [InlineData(2024, 6, 30, 2024, 8, 7)]
     public void DueDates_Quarterly(int py, int pm, int pd, int dy, int dm, int dd)
     {
         Assert.Equal(new DateTime(dy, dm, dd), Due(SalesTaxFrequency.Quarterly, new DateTime(py, pm, pd)));
@@ -513,6 +514,7 @@ public class GbRulesTests
     [Theory(DisplayName = "Notice 732 para 1 and section 3: the annual return is due 2 months after the VAT year ends")]
     [InlineData(2027, 3, 31, 2027, 5, 31)]
     [InlineData(2027, 12, 31, 2028, 2, 29)]
+    [InlineData(2024, 12, 31, 2025, 2, 28)]
     public void DueDates_Yearly(int py, int pm, int pd, int dy, int dm, int dd)
     {
         Assert.Equal(new DateTime(dy, dm, dd), Due(SalesTaxFrequency.Yearly, new DateTime(py, pm, pd)));

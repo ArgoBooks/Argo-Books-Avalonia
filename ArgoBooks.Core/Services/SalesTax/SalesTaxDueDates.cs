@@ -1,4 +1,3 @@
-using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.SalesTax;
 
@@ -45,13 +44,6 @@ public static class SalesTaxDueDates
             return file?.MemberOf is { } bloc ? For(rules.Bloc(bloc), reg.AgencyId, periodEnd, reg.Frequency, businessType, reg.FilingMethodId) : null;
         }
 
-        if (file != null)
-        {
-            return For(file, reg.AgencyId, periodEnd, reg.Frequency, businessType, reg.FilingMethodId);
-        }
-
-        // The United States, the United Kingdom and Australia have no rules files yet, so their usual deadlines stand in until they do.
-        string? country = Countries.Find(reg.Country)?.Name;
-        return country is "United States" or "United Kingdom" or "Australia" ? SalesTaxPeriods.DueDate(periodEnd, reg.Frequency, country) : null;
+        return file != null ? For(file, reg.AgencyId, periodEnd, reg.Frequency, businessType, reg.FilingMethodId) : null;
     }
 }

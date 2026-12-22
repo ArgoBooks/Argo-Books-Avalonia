@@ -54,30 +54,6 @@ public static class SalesTaxPeriods
         return new Period(start, start.AddMonths(months).AddDays(-1), null);
     }
 
-    /// <summary>The usual deadline in the United States, the United Kingdom and Australia, which registrations there use until their rules files are written; anywhere else the end of the next month.</summary>
-    public static DateTime DueDate(DateTime end, SalesTaxFrequency frequency, string? country)
-    {
-        var nextMonth = end.AddDays(1);
-        DateTime EndOfMonth(DateTime month) => new DateTime(month.Year, month.Month, 1).AddMonths(1).AddDays(-1);
-
-        switch (Countries.NormalizeCountryOrKeep(country))
-        {
-            case "United States":
-                return new DateTime(nextMonth.Year, nextMonth.Month, 20);
-            case "United Kingdom":
-                return frequency == SalesTaxFrequency.Yearly ? EndOfMonth(nextMonth.AddMonths(1)) : EndOfMonth(nextMonth).AddDays(7);
-            case "Australia":
-                if (frequency == SalesTaxFrequency.Monthly)
-                    return new DateTime(nextMonth.Year, nextMonth.Month, 21);
-                if (frequency == SalesTaxFrequency.Yearly)
-                    return EndOfMonth(end.AddMonths(4));
-                var dueMonth = end.Month == 12 ? nextMonth.AddMonths(1) : nextMonth;
-                return new DateTime(dueMonth.Year, dueMonth.Month, 28);
-            default:
-                return EndOfMonth(nextMonth.AddMonths(frequency == SalesTaxFrequency.Yearly ? 2 : 0));
-        }
-    }
-
     /// <summary>Every period from the one holding <paramref name="from"/> to the one holding <paramref name="to"/>, newest first.</summary>
     public static List<Period> Between(DateTime from, DateTime to, SalesTaxFrequency frequency, int yearStartMonth = 1)
     {

@@ -273,6 +273,8 @@ public class AuRulesTests
     [InlineData("2026-12-31", "2027-02-28")]
     [InlineData("2027-03-31", "2027-04-28")]
     [InlineData("2027-06-30", "2027-07-28")]
+    [InlineData("2024-06-30", "2024-07-28")]
+    [InlineData("2024-12-31", "2025-02-28")]
     public void DueDates_Quarterly(string periodEnd, string due)
     {
         Assert.Equal(DateTime.Parse(due), Due(SalesTaxFrequency.Quarterly, DateTime.Parse(periodEnd)));
@@ -282,6 +284,7 @@ public class AuRulesTests
     [InlineData("2027-01-31", "2027-02-21")]
     [InlineData("2027-11-30", "2027-12-21")]
     [InlineData("2027-12-31", "2028-01-21")]
+    [InlineData("2024-05-31", "2024-06-21")]
     public void DueDates_Monthly(string periodEnd, string due)
     {
         Assert.Equal(DateTime.Parse(due), Due(SalesTaxFrequency.Monthly, DateTime.Parse(periodEnd)));
@@ -291,6 +294,7 @@ public class AuRulesTests
     public void DueDates_Yearly()
     {
         Assert.Equal(new DateTime(2027, 10, 31), Due(SalesTaxFrequency.Yearly, new DateTime(2027, 6, 30)));
+        Assert.Equal(new DateTime(2024, 10, 31), Due(SalesTaxFrequency.Yearly, new DateTime(2024, 6, 30)));
     }
 
     [Fact(DisplayName = "GST Act s29-40 and ITAA 1997 s328-110: one regular method, cash basis allowed for small businesses")]

@@ -147,6 +147,7 @@ public class UsStatesERulesTests
         Assert.Equal(D(2027, 10, 20), Due("us-tx", SalesTaxFrequency.Quarterly, D(2027, 9, 30)));
         Assert.Equal(D(2028, 1, 20), Due("us-tx", SalesTaxFrequency.Quarterly, D(2027, 12, 31)));
         Assert.Equal(D(2028, 1, 20), Due("us-tx", SalesTaxFrequency.Yearly, D(2027, 12, 31)));
+        Assert.Equal(D(2024, 7, 20), Due("us-tx", SalesTaxFrequency.Quarterly, D(2024, 6, 30)));
     }
 
     // UT sales page: returns are due the last day of the month after the period; quarterly due April 30, July 31, October 31, January 31.
