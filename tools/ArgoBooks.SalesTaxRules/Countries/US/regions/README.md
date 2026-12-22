@@ -23,6 +23,7 @@ Never repeat an id the core file has (`none`, `exempt`, `export`, the `us-ak-ars
 - **Alaska:** no state agency or part. Remote sellers file local tax with the core agency `us-ak-arsstc`; its registration threshold goes in `AK.json` with `agencyId` `us-ak-arsstc` and `region` `AK`.
 - **Local tax filed apart from the state:** the owner's combined code gives the local share its own part owed to the core agency: `us-al-local` (Alabama local tax through ONE SPOT), `us-co-home-rule` (Colorado home-rule cities), `us-la-local` (Louisiana parish collectors). State-administered local tax stays in the owner's code under `us-{st}`.
 - **Louisiana remote sellers** file state and local tax with `us-la-remote`. If LDR's own guidance confirms that, the Louisiana part may name `us-la-remote` as its `agencyId` with `"agencyForHomeRegion": { "LA": "us-la" }`, so a Louisiana business owes LDR.
+- **Use tax:** a buyer owes use tax at the state's rate when the seller does not collect (South Dakota v. Wayfair, slip op. p. 2). By ruling no file carries a use-tax or `ReverseCharge` code, because the rate is the state's plus the buyer's local rate; the owner records it with a combined code of their own.
 - Only the state's own agency carries `region`; the core's local agencies have none, because the app treats the first agency with a state's region as that state's agency.
 
 ## Example

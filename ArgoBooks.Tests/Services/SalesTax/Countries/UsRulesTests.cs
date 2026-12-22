@@ -88,9 +88,9 @@ public class UsRulesTests
     }
 
     [Fact]
-    public void NoReverseCharge()
+    public void UseTax_IsLeftToTheOwnersOwnCodes()
     {
-        // Services bought from abroad carry no reverse charge in a US file; a business customer abroad falls back to the export code.
+        // Wayfair slip op. p.2: a buyer owes use tax at the state's own rate when the seller does not collect, so by ruling the files carry no use-tax code and the owner records it with a combined code.
         Assert.Null(Rules.PlaceOfSupply.ImportedServicesCode);
         Assert.Null(Rules.PlaceOfSupply.BusinessServicesAbroadCode);
         Assert.DoesNotContain(Rules.Codes, c => c.Treatment == TaxTreatment.ReverseCharge);
