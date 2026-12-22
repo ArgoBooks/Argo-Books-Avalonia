@@ -2455,7 +2455,7 @@ public class CompanyManager : IDisposable
         }
     }
 
-    /// <summary>Keeps how far the Stripe and API imports have got as the file has it, because that progress belongs with the imported records, which a settings-only save leaves out.</summary>
+    /// <summary>Keeps how far the Stripe, API and Shopify imports have got as the file has it, because that progress belongs with the imported records, which a settings-only save leaves out.</summary>
     private static void KeepImportProgressAsSaved(Models.Integrations.IntegrationsSettings toWrite, Models.Integrations.IntegrationsSettings saved)
     {
         // Disconnecting starts the import over, and that is saved at once.
@@ -2465,6 +2465,11 @@ public class CompanyManager : IDisposable
         toWrite.ArgoApi.LastSyncTime = saved.ArgoApi.LastSyncTime;
         toWrite.ArgoApi.ImportedBatches = saved.ArgoApi.ImportedBatches;
         toWrite.ArgoApi.UnreleasedBatches = saved.ArgoApi.UnreleasedBatches;
+        if (toWrite.Shopify.Connected)
+            toWrite.Shopify.LastSyncTime = saved.Shopify.LastSyncTime;
+        toWrite.Shopify.ImportedPayouts = saved.Shopify.ImportedPayouts;
+        toWrite.Shopify.ImportedBatches = saved.Shopify.ImportedBatches;
+        toWrite.Shopify.UnreleasedBatches = saved.Shopify.UnreleasedBatches;
     }
 
     /// <summary>Keeps the details Edit Company changes as the file has them, because that edit can be undone and waits for the full save like a record.</summary>

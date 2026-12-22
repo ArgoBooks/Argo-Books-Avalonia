@@ -16,4 +16,8 @@ public class IntegrationsSettings
     /// </summary>
     [JsonPropertyName("argoApi")]
     public ArgoApiIntegrationSettings ArgoApi { get; set; } = new();
+
+    /// <summary>The merchant's Shopify store, paired through the Argo Books app in Shopify.</summary>
+    [JsonPropertyName("shopify")]
+    public ShopifyIntegrationSettings Shopify { get; set; } = new();
 }

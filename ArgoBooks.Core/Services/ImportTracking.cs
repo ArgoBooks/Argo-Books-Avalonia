@@ -13,6 +13,10 @@ public static class ImportTracking
     public const string BankPhoto = "bank-photo";
     public const string BankFile = "bank-file";
     public const string Spreadsheet = "spreadsheet";
+    public const string Shopify = "shopify";
+
+    /// <summary>The note a Shopify sync puts on each record it brings in, which is how the record is known to come from the sync.</summary>
+    public const string ShopifyNote = "Imported from Shopify";
 
     /// <summary>A change long after the import is ordinary bookkeeping, not a correction of how it was read.</summary>
     public static readonly TimeSpan Window = TimeSpan.FromDays(30);
@@ -26,9 +30,9 @@ public static class ImportTracking
             _ => BankFile
         };
 
-    /// <summary>Whether a Stripe or Argo Books API sync brought the record in, which mark it only in its notes.</summary>
+    /// <summary>Whether a Stripe, Shopify or Argo Books API sync brought the record in, which mark it only in its notes.</summary>
     public static bool IsFromSync(Transaction record) =>
-        record.Notes == "Imported from Stripe" || record.Notes.Contains("Imported from the Argo Books API (");
+        record.Notes == "Imported from Stripe" || record.Notes == ShopifyNote || record.Notes.Contains("Imported from the Argo Books API (");
 
     /// <summary>The import a record came from, while a change to it still says something about that import.</summary>
     public static string? SourceOf(Transaction record, DateTime utcNow) =>
