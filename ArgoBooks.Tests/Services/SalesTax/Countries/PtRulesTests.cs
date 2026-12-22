@@ -1,5 +1,8 @@
 using System.Globalization;
+using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Services.SalesTax;
 using Xunit;
@@ -29,6 +32,38 @@ public class PtRulesTests
         int day = exception?.Day ?? rule.Day!.Value;
         return new DateTime(periodEnd.Year, periodEnd.Month, 1).AddMonths(months).AddDays(day - 1);
     }
+
+    private static CompanyData PortugueseCompany()
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = "Portugal";
+        data.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration
+        {
+            Id = Guid.NewGuid().ToString("N"), Country = "PT", AgencyId = "pt-at", IsHome = true
+        });
+        return data;
+    }
+
+    private static TaxCodeChooser Chooser(CompanyData data)
+    {
+        SalesTaxRulesService rules = SalesTaxTestRules.Service("PT");
+        return new TaxCodeChooser(data, new TaxCodeCatalog(data, rules), rules);
+    }
+
+    private static string AddCustomer(CompanyData data, string country, string? state = null, string? taxNumber = null)
+    {
+        var customer = new Customer
+        {
+            Id = "cus-" + (data.Customers.Count + 1),
+            Address = new Address { Country = country, State = state ?? string.Empty },
+            TaxNumber = taxNumber
+        };
+        data.Customers.Add(customer);
+        return customer.Id;
+    }
+
+    private static string? SaleCode(CompanyData data, string customer, bool isService) =>
+        Chooser(data).ForSale(new SaleContext(SaleDate, customer, null, isService)).CodeId;
 
     [Fact]
     public void FileIsAnEuMemberInEuros()
@@ -189,14 +224,80 @@ public class PtRulesTests
         Assert.Equal("IVA - autoliquidação", sale.InvoiceNote); // art. 36 n.13
     }
 
+    [Fact(DisplayName = "Place of supply: goods and services sold at home (CIVA art. 6 n.1 and n.6)")]
+    public void Place_HomeSale()
+    {
+        CompanyData data = PortugueseCompany();
+        string customer = AddCustomer(data, "Portugal", "Lisboa");
+
+        Assert.Equal("PT:standard", SaleCode(data, customer, false));
+        Assert.Equal("PT:standard", SaleCode(data, customer, true));
+    }
+
+    [Fact(DisplayName = "Place of supply: goods to a customer outside the EU are a zero-rated export (CIVA art. 14 n.1 a)")]
+    public void Place_Export()
+    {
+        CompanyData data = PortugueseCompany();
+        string customer = AddCustomer(data, "United States", "Texas");
+
+        Assert.Equal("PT:export", SaleCode(data, customer, false));
+    }
+
+    [Fact(DisplayName = "Place of supply: services to a business abroad are taxed where it is (CIVA art. 6 n.6 a)")]
+    public void Place_BusinessAbroad()
+    {
+        CompanyData data = PortugueseCompany();
+        string customer = AddCustomer(data, "France", "Paris", "FR12345678901");
+
+        Assert.Equal("PT:reverse-charge-sale", SaleCode(data, customer, true));
+    }
+
+    [Fact(DisplayName = "Place of supply: services to a consumer abroad are taxed where the provider is (CIVA art. 6 n.6 b)")]
+    public void Place_ConsumerAbroad()
+    {
+        CompanyData data = PortugueseCompany();
+        string customer = AddCustomer(data, "United States", "Texas");
+
+        Assert.Equal("PT:standard", SaleCode(data, customer, true));
+    }
+
+    [Fact(DisplayName = "Place of supply: goods from the mainland to the Azores or Madeira take that region's rate (CIVA art. 18 n.3, Oficio Circulado 25045)")]
+    public void Place_MainlandToRegion()
+    {
+        CompanyData data = PortugueseCompany();
+        string azores = AddCustomer(data, "Portugal", "Azores");
+        string madeira = AddCustomer(data, "Portugal", "Madeira");
+
+        Assert.Equal("PT:standard-az", SaleCode(data, azores, false));
+        Assert.Equal("PT:standard-ma", SaleCode(data, madeira, false));
+    }
+
+    [Fact(DisplayName = "Place of supply: services to a consumer in a region are taxed at the provider's seat (CIVA art. 6 n.6 b)")]
+    public void Place_ServiceToRegionConsumer()
+    {
+        CompanyData data = PortugueseCompany();
+        string azores = AddCustomer(data, "Portugal", "Azores");
+
+        Assert.Equal("PT:standard", SaleCode(data, azores, true));
+    }
+
+    [Fact(DisplayName = "Place of supply: services bought from abroad are self-assessed (CIVA art. 2 n.1 e)")]
+    public void Place_ImportedServices()
+    {
+        CompanyData data = PortugueseCompany();
+        data.Suppliers.Add(new Supplier { Id = "sup-1", Address = new Address { Country = "United States", State = "California" } });
+
+        Assert.Equal("PT:reverse-charge-purchase", Chooser(data).ForPurchase(new PurchaseContext(SaleDate, "sup-1", null, null, true)).CodeId);
+    }
+
     [Fact]
-    public void PlaceOfSupply()
+    public void PlaceOfSupplyRules()
     {
         PlaceOfSupplyRule place = Rules.PlaceOfSupply;
 
-        Assert.Equal(PlaceOfSupplyRule.Customer, place.Goods); // art. 6 n.1: where the transport starts, or the goods are made available
-        Assert.Equal(PlaceOfSupplyRule.Business, place.Services); // art. 6 n.6: a business customer's seat, a consumer's the provider's seat
-        Assert.Equal(TaxTreatment.ZeroRated, Rules.Code(place.ExportCode)!.Treatment); // art. 14 n.1 a)
+        Assert.Equal(PlaceOfSupplyRule.Customer, place.Goods);
+        Assert.Equal(PlaceOfSupplyRule.Business, place.Services);
+        Assert.Equal("export", place.ExportCode);
         Assert.Equal("reverse-charge-sale", place.BusinessServicesAbroadCode);
         Assert.Equal("reverse-charge-purchase", place.ImportedServicesCode);
     }
