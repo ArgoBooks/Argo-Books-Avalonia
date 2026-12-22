@@ -1410,6 +1410,7 @@ public partial class SettingsModalViewModel : ViewModelBase
 
         LoadStripeIntegrationState();
         LoadShopifyState();
+        LoadSteamIntegrationState();
         LoadArgoApiState();
 
         // Fetch fresh provider status from the server in the background
@@ -1978,6 +1979,162 @@ public partial class SettingsModalViewModel : ViewModelBase
         if (shopify?.Connected == true)
             _ = RefreshShopifyInBackgroundAsync();
     }
+
+    #endregion
+
+    #region Steam data integration
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanConnectSteamIntegration))]
+    private string _steamKeyInput = string.Empty;
+
+    [ObservableProperty]
+    private bool _steamIntegrationConnected;
+
+    [ObservableProperty]
+    private string? _steamIntegrationAccountLabel;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanConnectSteamIntegration))]
+    private bool _isValidatingSteam;
+
+    [ObservableProperty]
+    private string? _steamIntegrationError;
+
+    [ObservableProperty]
+    private bool _isSyncingSteam;
+
+    [ObservableProperty]
+    private string _steamSyncStatus = string.Empty;
+
+    [ObservableProperty]
+    private string? _steamLastSyncedDisplay;
+
+    [ObservableProperty]
+    private DateTime? _steamImportFrom = FirstOfThisYear();
+
+    public bool CanConnectSteamIntegration
+        => !IsValidatingSteam && !string.IsNullOrWhiteSpace(SteamKeyInput);
+
+    private static DateTime FirstOfThisYear() => new(DateTime.Today.Year, 1, 1);
+
+    /// <summary>Testable core: validates the pasted key and, on success, stores it with the first day to import.</summary>
+    public async Task<bool> TryConnectSteamAsync(SteamApiClient client, SteamIntegrationSettings target)
+    {
+        IsValidatingSteam = true;
+        SteamIntegrationError = null;
+        var key = SteamKeyInput.Trim();
+        try
+        {
+            var result = await client.ValidateKeyAsync(key);
+            if (!result.Ok)
+            {
+                SteamIntegrationError = result.ErrorMessage?.Translate();
+                return false;
+            }
+
+            target.ApiKey = key;
+            target.Connected = true;
+            target.AccountLabel = result.AccountLabel;
+            target.ImportFrom = SteamImportFrom;
+
+            SteamIntegrationConnected = true;
+            SteamIntegrationAccountLabel = result.AccountLabel;
+            SteamKeyInput = string.Empty; // don't keep the raw key in the input box
+            return true;
+        }
+        finally
+        {
+            IsValidatingSteam = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task ConnectSteamIntegrationAsync()
+    {
+        if (!CanConnectSteamIntegration) return;
+        var steam = App.CompanyManager?.CompanyData?.Settings.Integrations.Steam;
+        if (steam == null || App.SharedHttpClient == null) return;
+
+        var client = new SteamApiClient(App.SharedHttpClient);
+        if (await TryConnectSteamAsync(client, steam))
+            await SaveIntegrationChangeAsync();
+    }
+
+    /// <summary>Testable core: forgets the key and sync progress but leaves every imported record in the books.</summary>
+    public void DisconnectSteam(CompanyData data)
+    {
+        var steam = data.Settings.Integrations.Steam;
+        steam.ApiKey = null;
+        steam.Connected = false;
+        steam.AccountLabel = null;
+        steam.Highwatermark = null;
+        steam.LastSyncTime = null;
+
+        SteamIntegrationConnected = false;
+        SteamIntegrationAccountLabel = null;
+        SteamIntegrationError = null;
+        SteamLastSyncedDisplay = null;
+    }
+
+    [RelayCommand]
+    private async Task DisconnectSteamIntegration()
+    {
+        var data = App.CompanyManager?.CompanyData;
+        if (data == null) return;
+
+        DisconnectSteam(data);
+        await SaveIntegrationChangeAsync();
+    }
+
+    [RelayCommand]
+    private void OpenSteamGuide()
+    {
+        UrlHelper.SafeOpenUrl(WebsiteUrls.SteamGuide);
+    }
+
+    /// <summary>Loads Steam integration display state from company settings. Call from the settings-load path.</summary>
+    private void LoadSteamIntegrationState()
+    {
+        var steam = App.CompanyManager?.CompanyData?.Settings.Integrations.Steam;
+        SteamIntegrationConnected = steam?.Connected ?? false;
+        SteamIntegrationAccountLabel = steam?.AccountLabel;
+        SteamKeyInput = string.Empty;
+        SteamIntegrationError = null;
+        SteamImportFrom = steam?.ImportFrom ?? FirstOfThisYear();
+        if (steam != null)
+            RefreshSteamLastSynced(steam);
+    }
+
+    [RelayCommand]
+    private async Task SyncSteamIntegrationAsync()
+    {
+        if (IsSyncingSteam) return;
+        var data = App.CompanyManager?.CompanyData;
+        var steam = data?.Settings.Integrations.Steam;
+        if (data == null || steam == null || !steam.Connected || App.SharedHttpClient == null) return;
+
+        IsSyncingSteam = true;
+        try
+        {
+            await IntegrationImportFlow.RunSteamAsync(data, App.SharedHttpClient, new IntegrationImportFlow.Host
+            {
+                SetStatus = v => SteamSyncStatus = v,
+                SetBusy = busy => IsSyncingSteam = busy,
+                // A message box, not a notification: this modal sits over where notifications appear.
+                Inform = App.ShowInfoDialogAsync,
+                AfterChange = () => RefreshSteamLastSynced(steam)
+            });
+        }
+        finally
+        {
+            IsSyncingSteam = false;
+            SteamSyncStatus = string.Empty;
+        }
+    }
+
+    private void RefreshSteamLastSynced(SteamIntegrationSettings steam)
+        => SteamLastSyncedDisplay = steam.LastSyncTime is { } t ? "Last synced {0}".TranslateFormat(t.ToString("MMM d, yyyy h:mm tt")) : null;
 
     #endregion
 

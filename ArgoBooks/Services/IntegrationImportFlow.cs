@@ -253,6 +253,9 @@ public static class IntegrationImportFlow
         }
     }
 
+    public static Task<IntegrationImportResult> RunSteamAsync(CompanyData data, HttpClient http, Host host)
+        => Task.FromResult(new IntegrationImportResult(IntegrationImportOutcome.NothingWaiting));
+
     /// <summary>
     /// "$10.00 in revenue and $4.00 in expenses", leaving out a side with nothing on it, or null when
     /// neither has anything, as when only customers or products were sent.

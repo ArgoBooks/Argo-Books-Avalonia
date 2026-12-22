@@ -1895,6 +1895,138 @@
                                     </ScrollViewer>
                                 </TabItem>
 
+                                <TabItem Header="{loc:Loc 'Steam'}">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" AllowAutoHide="False" Padding="0,14,8,0">
+                                <!-- IsEnabled sits on the inputs below, not here, so the sample
+                                     company keeps a clickable "Full guide" link. -->
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="{loc:Loc 'Steam'}" FontSize="18" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Import your Steam game sales, in-game purchases, refunds and Steam\'s share into your books.'}"
+                                               FontSize="12" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+
+                                    <!-- Not-connected state: key input + guidance -->
+                                    <StackPanel Spacing="8" IsVisible="{Binding !SteamIntegrationConnected}">
+                                        <TextBlock Text="{loc:Loc 'Paste the key from a Steamworks Financial API group. It can only read your sales reports. It cannot change anything in Steamworks.'}"
+                                                   FontSize="12" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+
+                                        <Border Background="{DynamicResource InfoLightBrush}"
+                                                BorderBrush="{DynamicResource InfoBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="8"
+                                                Padding="14,12">
+                                            <StackPanel Spacing="8">
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <PathIcon Data="{x:Static icons:Icons.Help}"
+                                                              Width="16" Height="16"
+                                                              Foreground="{DynamicResource InfoTextBrush}"
+                                                              VerticalAlignment="Center" />
+                                                    <TextBlock Text="{loc:Loc 'How to get this key'}"
+                                                               FontSize="13" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource InfoTextBrush}"
+                                                               VerticalAlignment="Center" />
+                                                </StackPanel>
+                                                <StackPanel Spacing="4">
+                                                    <TextBlock TextWrapping="Wrap" FontSize="12"
+                                                               Foreground="{DynamicResource InfoTextBrush}"
+                                                               Text="{loc:Loc '1. Sign in to Steamworks and open Users &amp; Permissions, then Manage Groups.'}" />
+                                                    <TextBlock TextWrapping="Wrap" FontSize="12"
+                                                               Foreground="{DynamicResource InfoTextBrush}"
+                                                               Text="{loc:Loc '2. Create a new group and choose Financial API Group.'}" />
+                                                    <TextBlock TextWrapping="Wrap" FontSize="12"
+                                                               Foreground="{DynamicResource InfoTextBrush}"
+                                                               Text="{loc:Loc '3. Open the group. Its key is shown on the group\'s page.'}" />
+                                                    <TextBlock TextWrapping="Wrap" FontSize="12"
+                                                               Foreground="{DynamicResource InfoTextBrush}"
+                                                               Text="{loc:Loc '4. Copy the key and paste it below.'}" />
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                                    <TextBlock Text="{loc:Loc 'Full guide: '}" FontSize="12"
+                                                               VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource InfoTextBrush}" />
+                                                    <Button Classes="link" Content="{loc:Loc 'Open the Steam guide'}"
+                                                            FontSize="12" Padding="0" MinHeight="0"
+                                                            Command="{Binding OpenSteamGuideCommand}" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="{loc:Loc 'Bring in sales from'}" FontSize="12"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <CalendarDatePicker SelectedDate="{Binding SteamImportFrom, Mode=TwoWay}"
+                                                                HorizontalAlignment="Left"
+                                                                IsEnabled="{Binding !IsSampleCompany}" />
+                                        </StackPanel>
+
+                                        <TextBox Text="{Binding SteamKeyInput, Mode=TwoWay}"
+                                                 Classes="form-input"
+                                                 PlaceholderText="{loc:Loc 'Steam financial API key'}"
+                                                 TextWrapping="Wrap"
+                                                 AcceptsReturn="False"
+                                                 MinHeight="64" Height="64"
+                                                 VerticalContentAlignment="Top"
+                                                 IsEnabled="{Binding !IsSampleCompany}" />
+
+                                        <TextBlock Text="{Binding SteamIntegrationError}" Foreground="{DynamicResource ErrorBrush}" FontSize="12"
+                                                   TextWrapping="Wrap"
+                                                   IsVisible="{Binding SteamIntegrationError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                                        <!-- No IsSampleCompany check needed: CanConnectSteamIntegration
+                                             requires a key, and the box above is disabled. -->
+                                        <Button Content="{loc:Loc Connect}"
+                                                Classes="primary-button"
+                                                HorizontalAlignment="Left"
+                                                IsEnabled="{Binding CanConnectSteamIntegration}"
+                                                Command="{Binding ConnectSteamIntegrationCommand}"
+                                                Padding="12,6" MinHeight="0" />
+                                    </StackPanel>
+
+                                    <!-- Connected state -->
+                                    <Border Classes="status-panel on"
+                                            IsVisible="{Binding SteamIntegrationConnected}"
+                                            IsEnabled="{Binding !IsSampleCompany}">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" MinHeight="40">
+                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Text="{loc:Loc 'Connected'}" FontSize="12"
+                                                           Foreground="{DynamicResource SuccessBrush}" />
+                                                <TextBlock Text="{Binding SteamIntegrationAccountLabel}" FontSize="13"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           ToolTip.Tip="{Binding SteamIntegrationAccountLabel}"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{Binding SteamLastSyncedDisplay}" FontSize="12"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}"
+                                                           IsVisible="{Binding SteamLastSyncedDisplay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                                    <StackPanel Orientation="Horizontal" Spacing="6"
+                                                                VerticalAlignment="Center"
+                                                                IsVisible="{Binding IsSyncingSteam}">
+                                                        <controls:LoadingSpinner SizePreset="Small"
+                                                                                 IsSpinning="{Binding IsSyncingSteam}"
+                                                                                 SpinnerBrush="{DynamicResource PrimaryBrush}"
+                                                                                 VerticalAlignment="Center" />
+                                                        <TextBlock Text="{Binding SteamSyncStatus}" FontSize="12"
+                                                                   VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                    </StackPanel>
+                                                <Button Classes="primary-button" Content="{loc:Loc 'Sync now'}"
+                                                        Command="{Binding SyncSteamIntegrationCommand}"
+                                                        IsEnabled="{Binding !IsSyncingSteam}"
+                                                        Padding="12,6" MinHeight="0" />
+                                                <Button Classes="danger-outline-button" Content="{loc:Loc Disconnect}"
+                                                        Command="{Binding DisconnectSteamIntegrationCommand}"
+                                                        Padding="12,6" MinHeight="0" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                                    </ScrollViewer>
+                                </TabItem>
+
                                 <TabItem Header="{loc:Loc 'Argo Books API'}">
                                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" AllowAutoHide="False" Padding="0,14,8,0">
                                 <!-- Argo Books API: data pushed in by apps the user has connected -->
