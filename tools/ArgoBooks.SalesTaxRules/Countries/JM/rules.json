@@ -1,1 +1,76 @@
-{ "country": "JM", "name": "Jamaica", "implemented": false }
+{
+  "formatVersion": 1,
+  "country": "JM",
+  "name": "Jamaica",
+  "revision": 1,
+  "currency": "JMD",
+  "checkedOn": "2026-12-21",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "jm-taj",
+      "name": "Tax Administration Jamaica",
+      "currency": "JMD",
+      "frequencies": [ "Monthly" ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "endOfMonth", "months": 1 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "jm-gct",
+      "name": "GCT",
+      "agencyId": "jm-taj",
+      "rates": [ { "from": "2012-06-01", "percent": 16.5 }, { "from": "2020-04-01", "percent": 15 } ],
+      "aliases": [ "General Consumption Tax" ]
+    },
+    { "id": "jm-gct-telephone", "name": "GCT (telephone)", "agencyId": "jm-taj", "rates": [ { "from": "2012-06-01", "percent": 25 } ] },
+    { "id": "jm-gct-tourism", "name": "GCT (tourism)", "agencyId": "jm-taj", "rates": [ { "from": "2012-06-01", "percent": 10 } ] },
+    { "id": "jm-gct-books", "name": "GCT (books)", "agencyId": "jm-taj", "rates": [ { "from": "2012-06-01", "percent": 2 } ] }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "gct", "name": "GCT {rate}", "treatment": "Standard", "parts": [ { "partId": "jm-gct" } ], "isDefault": true },
+    { "id": "telephone", "name": "GCT {rate} (telephone)", "treatment": "Standard", "parts": [ { "partId": "jm-gct-telephone" } ] },
+    { "id": "tourism", "name": "GCT {rate} (tourism)", "treatment": "Reduced", "parts": [ { "partId": "jm-gct-tourism" } ], "productKind": "accommodation" },
+    { "id": "books", "name": "GCT {rate} (books)", "treatment": "Reduced", "parts": [ { "partId": "jm-gct-books" } ], "productKind": "books" },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "exempt-education", "name": "Exempt (education)", "treatment": "Exempt", "productKind": "education" },
+    { "id": "exempt-healthcare", "name": "Exempt (health care)", "treatment": "Exempt", "productKind": "healthcare" },
+    { "id": "exempt-rent", "name": "Exempt (residential rent)", "treatment": "Exempt", "productKind": "residentialRent" },
+    { "id": "exempt-financial", "name": "Exempt (financial services)", "treatment": "Exempt", "productKind": "financialServices" },
+    { "id": "exempt-transport", "name": "Exempt (passenger transport)", "treatment": "Exempt", "productKind": "passengerTransport" },
+    { "id": "reverse-charge-purchase", "name": "GCT {rate} (reverse charge)", "treatment": "ReverseCharge", "parts": [ { "partId": "jm-gct" } ], "forSales": false },
+    { "id": "meals-gct", "name": "GCT {rate} (meals, 50% claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "jm-gct", "claimableShare": 0.5 } ], "purchaseKind": "meals", "forSales": false },
+    { "id": "entertainment-gct", "name": "GCT {rate} (entertainment, 50% claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "jm-gct", "claimableShare": 0.5 } ], "purchaseKind": "entertainment", "forSales": false },
+    { "id": "fuel-gct", "name": "GCT {rate} (motor vehicle expenses, 50% claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "jm-gct", "claimableShare": 0.5 } ], "purchaseKind": "fuel", "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "customer",
+    "exportCode": "export",
+    "businessServicesAbroadCode": "export",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method (cash basis with approval for insurance, professional services, telephone and commercial rental)", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true }
+  ],
+  "thresholds": [
+    { "agencyId": "jm-taj", "amount": 15000000, "currency": "JMD", "basis": "previous12Months", "text": "Register for GCT once taxable and exempt supplies reach JMD 15,000,000 over 12 months." }
+  ],
+  "sources": [
+    { "title": "TAJ General Consumption Tax guide (rates, standard rate history, threshold, input tax credit, accounting bases, imported services, place of supply)", "edition": "Read 2026-12-22", "url": "https://www.jamaicatax.gov.jm/general-consumption-tax1/", "file": "JM/gct-history.txt" },
+    { "title": "TAJ General Consumption Tax forms (Form 4A due date)", "edition": "Read 2026-12-22; Form 4A effective June 2025", "url": "https://www.jamaicatax.gov.jm/general-consumption-tax", "file": "JM/gct.txt" },
+    { "title": "TAJ Quick Guide to GCT", "edition": "July 2020 (amended 03/2021)", "url": "https://www.jamaicatax.gov.jm/documents/10194/21679950/GCT_Quick_Guide_to_GCT_%28Amended%29_032021.pdf/6a23364a-3cbe-ddb4-8de4-e9fb691af3e8", "file": "JM/quick-guide.pdf" },
+    { "title": "TAJ Quick Guide to GCT (2012 edition)", "edition": "2012", "url": "https://www.jamaicatax.gov.jm/documents/10181/531656/Quick+Guide+to+GCT.pdf/dab736a9-a5ea-4591-99f4-99c7f75495c1", "file": "JM/quick-guide-2012.pdf" },
+    { "title": "TAJ Advanced GCT", "edition": "Updated July 2020", "url": "https://www.jamaicatax.gov.jm/documents/10194/24445204/GCT+_ADVANCED_GCT_Document_%28amended%29_032021.pdf/d9bd3526-b29a-a617-5528-27063fddb678", "file": "JM/advanced-gct.pdf" },
+    { "title": "TAJ List of Zero Rated and Exempt Items per the GCT Act", "edition": "12/2020", "url": "https://www.jamaicatax.gov.jm/documents/10194/24445204/GCT_Zero_Rated_and_Exempt_Items_122020_2022.pdf/60eec7d3-a449-a1b3-88ac-6c5d3a7d6cd3", "file": "JM/zero-exempt.pdf" },
+    { "title": "TAJ GCT Form 4A", "edition": "Amended 2025-06-03", "url": "https://www.jamaicatax.gov.jm/documents/10194/18006/GCT+Form+4A+amended+03.06.2025+%28002%29.pdf/b2428c2a-346f-6eeb-0b18-550ec5b60d72", "file": "JM/form4a-2025.pdf" }
+  ]
+}
