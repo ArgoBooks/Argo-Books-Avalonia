@@ -237,13 +237,10 @@ public class ShopifyTaxMapperTests
 
         Assert.Equal(2, result.Parts.Count);
         AssertPart(result.Parts[0], "ca-cra", "ca-gst", 100.00m, 5.00m);
-        Assert.Equal("custom:CA", result.Parts[1].AgencyId);
+        Assert.Equal("ca-sk", result.Parts[1].AgencyId);
         Assert.Equal(6.00m, result.Parts[1].Amount);
-        TaxCode code = Assert.Single(result.NewCodes);
-        Assert.Equal(code.Id, result.CodeId);
-        Assert.Equal("Shopify: GST 5% + PST 6%", code.Name);
-        Assert.Equal("SK", code.Region);
-        Assert.Equal(new[] { "ca-cra", "custom:CA" }, code.Parts.Select(p => p.AgencyId));
+        Assert.Equal("CA:gst-pst-sk", result.CodeId);
+        Assert.Empty(result.NewCodes);
     }
 
     [Fact]
@@ -251,7 +248,7 @@ public class ShopifyTaxMapperTests
     {
         ShopifyTaxResult result = Mapper(Ontario()).Map(Order("CA", "MB", new("GST", 5, 500), new("RST", 7, 700)), Date, null);
 
-        Assert.Equal(new[] { "ca-cra", "custom:CA" }, result.Parts.Select(p => p.AgencyId));
+        Assert.Equal(new[] { "ca-cra", "ca-mb" }, result.Parts.Select(p => p.AgencyId));
         Assert.Equal("ca-gst", result.Parts[0].PartId);
         Assert.DoesNotContain(result.Parts, p => p.PartId == "ca-pst-bc");
     }
@@ -297,9 +294,9 @@ public class ShopifyTaxMapperTests
         ShopifyTaxResult result = Mapper(Ontario()).Map(Order("CA", "NS", new ShopifyTaxLine("HST", 14, 1400)), Date, null);
 
         RecordedTaxPart part = Assert.Single(result.Parts);
-        AssertPart(part, "ca-cra", "ca-hst-on", 100.00m, 14.00m);
+        AssertPart(part, "ca-cra", "ca-hst-ns", 100.00m, 14.00m);
         Assert.Equal(14m, part.Percent);
-        Assert.Equal("NS", Assert.Single(result.NewCodes).Region);
+        Assert.Equal("CA:hst-ns", result.CodeId);
     }
 
     [Fact]
