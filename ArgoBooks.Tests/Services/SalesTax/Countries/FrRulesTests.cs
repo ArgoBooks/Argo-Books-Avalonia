@@ -4,6 +4,7 @@ using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.SalesTax;
+using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.SalesTax;
 using Xunit;
 
@@ -245,6 +246,35 @@ public class FrRulesTests
         Assert.Equal(1m, Share(code.Id));
     }
 
+    [Theory(DisplayName = "Construction subcontracting in France: the main contractor owes and claims the TVA (BOI-TVA-DECLA-10-10-20 § 530-538, § 538 example, 20% by hand)")]
+    // The official example: EUR 40,000 of subcontracted works at 10% gives TVA 4,000.
+    [InlineData("reverse-charge-construction-intermediate", "40000", "10", "4000.00")]
+    // By hand: the same works at 20% give TVA 8,000.
+    [InlineData("reverse-charge-construction", "40000", "20", "8000.00")]
+    public void ReverseCharge_ConstructionSubcontracting(string codeId, string amount, string percent, string tax)
+    {
+        TaxCodeRule code = Code(codeId);
+
+        Assert.Equal(TaxTreatment.ReverseCharge, code.Treatment);
+        Assert.False(code.ForSales);
+        Assert.Null(code.Region);
+        Assert.Contains("construction subcontracting", code.Name);
+        Assert.Equal(decimal.Parse(percent, System.Globalization.CultureInfo.InvariantCulture), Percent(codeId));
+        Assert.Equal(decimal.Parse(tax, System.Globalization.CultureInfo.InvariantCulture),
+            Tax(codeId, decimal.Parse(amount, System.Globalization.CultureInfo.InvariantCulture)));
+        Assert.Equal(1m, Share(codeId));
+    }
+
+    [Fact(DisplayName = "Gas and electricity, waste, emission quotas and telecoms bought in France use the 20% reverse charge (BOI-TVA-DECLA-10-10-20 § 250-520)")]
+    public void ReverseCharge_OtherDomesticSectors()
+    {
+        TaxCodeRule code = Code("reverse-charge-purchase");
+
+        Assert.Equal(TaxTreatment.ReverseCharge, code.Treatment);
+        Assert.Null(code.Region);
+        Assert.Equal(20m, Percent(code.Id));
+    }
+
     [Fact(DisplayName = "A sale the customer self-accounts for says Autoliquidation (BOI-TVA-DECLA-30-20-20-10 § 227)")]
     public void ReverseCharge_SaleNote()
     {
@@ -265,38 +295,46 @@ public class FrRulesTests
         Assert.StartsWith("TVA non applicable", code.InvoiceNote);
     }
 
-    [Fact(DisplayName = "Franchise thresholds EUR 85,000 and 37,500 on the previous calendar year (BOI-TVA-DECLA-40-10-10 § 140)")]
+    [Fact(DisplayName = "One franchise threshold warns at EUR 37,500 and names the 85,000, 41,250 and 93,500 limits (BOI-TVA-DECLA-40-10-10 § 140-160)")]
     public void Thresholds()
     {
-        Assert.Equal(2, Rules.Thresholds.Count);
-        ThresholdRule goods = Rules.Thresholds[0];
-        ThresholdRule services = Rules.Thresholds[1];
+        ThresholdRule threshold = Assert.Single(Rules.Thresholds);
 
-        Assert.Equal(85000m, goods.Amount);
-        Assert.Equal(37500m, services.Amount);
-        Assert.All(Rules.Thresholds, t =>
-        {
-            Assert.Equal("fr-dgfip", t.AgencyId);
-            Assert.Equal("EUR", t.Currency);
-            Assert.Equal(ThresholdRule.CalendarYear, t.Basis);
-            Assert.Null(t.Region);
-        });
-        Assert.Contains("93,500", goods.Text);
-        Assert.Contains("41,250", services.Text);
+        Assert.Equal(37500m, threshold.Amount);
+        Assert.Equal("fr-dgfip", threshold.AgencyId);
+        Assert.Equal("EUR", threshold.Currency);
+        Assert.Equal(ThresholdRule.CalendarYear, threshold.Basis);
+        Assert.Null(threshold.Region);
+        Assert.Contains("37,500", threshold.Text);
+        Assert.Contains("85,000", threshold.Text);
+        Assert.Contains("41,250", threshold.Text);
+        Assert.Contains("93,500", threshold.Text);
     }
 
-    [Theory(DisplayName = "Franchise worked cases (BOI-TVA-DECLA-40-10-10 § 130 example, and two by hand)")]
+    [Theory(DisplayName = "Services franchise worked cases through the unregistered sales list (BOI-TVA-DECLA-40-10-10 § 130 example, § 140, and two by hand)")]
     // The official example: services worth EUR 35,000 in 2025 keep the franchise in 2026.
-    [InlineData(1, "35000", true)]
+    [InlineData("35000", true)]
     // By hand: services of EUR 38,000 last year pass EUR 37,500, so the franchise ends on 1 January.
-    [InlineData(1, "38000", false)]
-    // By hand: sales of goods of EUR 84,000 last year stay under EUR 85,000.
-    [InlineData(0, "84000", true)]
-    public void Franchise_WorkedCases(int threshold, string lastYearSales, bool keepsFranchise)
+    [InlineData("38000", false)]
+    // By hand: a consultant's EUR 40,000 last year also passes EUR 37,500.
+    [InlineData("40000", false)]
+    public void Franchise_ServicesSeller(string lastYearSales, bool keepsFranchise)
     {
         decimal sales = decimal.Parse(lastYearSales, System.Globalization.CultureInfo.InvariantCulture);
+        CompanyData data = UnregisteredParisCompany();
+        data.Revenues.Add(new Revenue
+        {
+            Id = "REV-1", Date = new DateTime(2026, 6, 1), OriginalCurrency = "EUR", Total = sales, TotalUSD = sales,
+            TaxCodeId = "FR:franchise", SupplyPlace = new SupplyPlace { Country = "FR", Region = "Île-de-France" }
+        });
 
-        Assert.Equal(keepsFranchise, sales <= Rules.Thresholds[threshold].Amount);
+        UnregisteredPlace place = Assert.Single(UnregisteredSales.ByPlace(data, 2026, SalesTaxTestRules.Service("FR"), new DateTime(2026, 12, 31)));
+
+        Assert.Equal("FR", place.Country);
+        Assert.Equal(sales, place.Total);
+        Assert.Equal(37500m, place.Threshold);
+        Assert.Contains("85,000", place.ThresholdText);
+        Assert.Equal(keepsFranchise, place.Total <= place.Threshold);
     }
 
     [Fact(DisplayName = "One agency files monthly, quarterly by default from 2027, or yearly for the last CA12 (impots.gouv.fr CA12 page)")]
@@ -426,14 +464,25 @@ public class FrRulesTests
         Assert.Equal("FR:reverse-charge-purchase", choice.CodeId);
     }
 
-    [Fact(DisplayName = "Services are taxed when paid, so cash basis is allowed (BOI-TVA-BASE-20-20)")]
-    public void RegularMethod_CashBasis()
+    [Fact(DisplayName = "Goods are taxed on delivery, so the default method has no cash basis (BOI-TVA-BASE-20-10 § 1)")]
+    public void RegularMethod_NoCashBasis()
     {
-        FilingMethodRule method = Assert.Single(Rules.FilingMethods);
+        FilingMethodRule method = Assert.Single(Rules.FilingMethods, m => m.IsDefault);
+
+        Assert.Equal("regular", method.Id);
+        Assert.Equal(FilingMethodKind.Regular, method.Kind);
+        Assert.False(method.CashBasisAllowed);
+    }
+
+    [Fact(DisplayName = "Services are taxed when paid, so a services-only method allows cash basis (BOI-TVA-BASE-20-20 § 30)")]
+    public void ServicesMethod_CashBasis()
+    {
+        FilingMethodRule method = Assert.Single(Rules.FilingMethods, m => m.CashBasisAllowed);
 
         Assert.Equal(FilingMethodKind.Regular, method.Kind);
-        Assert.True(method.IsDefault);
-        Assert.True(method.CashBasisAllowed);
+        Assert.False(method.IsDefault);
+        Assert.Contains("services only", method.Name);
+        Assert.Contains(method.Id, Assert.Single(Rules.Agencies).FilingMethods);
     }
 
     [Fact(DisplayName = "Consumer prices are shown including tax (service-public.gouv.fr F23175)")]
@@ -465,6 +514,15 @@ public class FrRulesTests
         {
             Id = "reg-fr", Country = "FR", AgencyId = "fr-dgfip", IsHome = true
         });
+        return data;
+    }
+
+    private static CompanyData UnregisteredParisCompany()
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = "France";
+        data.Settings.Company.ProvinceState = "Île-de-France";
+        data.Settings.Localization.Currency = "EUR";
         return data;
     }
 

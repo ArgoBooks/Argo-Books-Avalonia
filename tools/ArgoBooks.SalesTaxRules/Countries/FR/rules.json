@@ -58,7 +58,7 @@
           ]
         }
       ],
-      "filingMethods": [ "regular" ]
+      "filingMethods": [ "regular", "services-cash-basis" ]
     }
   ],
   "parts": [
@@ -97,6 +97,8 @@
     { "id": "intra-eu-supply", "name": "Exempt EU supply of goods", "treatment": "ZeroRated", "parts": [{"partId": "fr-tva-zero"}], "forPurchases": false, "invoiceNote": "Exonération de TVA, article 138 de la directive 2006/112/CE" },
     { "id": "reverse-charge-sale", "name": "Reverse charge (autoliquidation)", "treatment": "ZeroRated", "parts": [{"partId": "fr-tva-zero"}], "forPurchases": false, "invoiceNote": "Autoliquidation" },
     { "id": "reverse-charge-purchase", "name": "Reverse charge TVA {rate}", "treatment": "ReverseCharge", "parts": [{"partId": "fr-tva-normal"}], "forSales": false },
+    { "id": "reverse-charge-construction", "name": "Reverse charge TVA {rate} (construction subcontracting)", "treatment": "ReverseCharge", "parts": [{"partId": "fr-tva-normal"}], "forSales": false },
+    { "id": "reverse-charge-construction-intermediate", "name": "Reverse charge TVA {rate} (construction subcontracting)", "treatment": "ReverseCharge", "parts": [{"partId": "fr-tva-intermediate"}], "forSales": false },
     { "id": "franchise", "name": "No TVA (franchise en base)", "treatment": "OutOfScope", "forPurchases": false, "invoiceNote": "TVA non applicable, article L.233-3 du Code des impositions des biens et des services (CIBS)" },
     { "id": "vehicles", "name": "TVA {rate} (passenger vehicles, not claimable)", "treatment": "PartlyClaimable", "parts": [{"partId": "fr-tva-normal", "claimableShare": 0}], "purchaseKind": "vehicles", "forSales": false },
     { "id": "fuel", "name": "TVA {rate} (fuel, 80% claimable)", "treatment": "PartlyClaimable", "parts": [{"partId": "fr-tva-normal", "claimableShare": 0.8}], "purchaseKind": "fuel", "forSales": false },
@@ -187,11 +189,11 @@
     "servicesToBusinesses": "reverseCharge"
   },
   "filingMethods": [
-    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true }
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": false },
+    { "id": "services-cash-basis", "name": "Regular method, services only (TVA when paid)", "kind": "Regular", "cashBasisAllowed": true }
   ],
   "thresholds": [
-    { "agencyId": "fr-dgfip", "amount": 85000, "currency": "EUR", "basis": "calendarYear", "text": "A business established in France charges TVA from 1 January after a year with sales above EUR 85,000, or from the day this year's sales pass EUR 93,500, and a business established outside the EU charges it from its first sale in France." },
-    { "agencyId": "fr-dgfip", "amount": 37500, "currency": "EUR", "basis": "calendarYear", "text": "For services other than on-site food sales and accommodation, the limits are EUR 37,500 for last year's sales and EUR 41,250 for this year's." }
+    { "agencyId": "fr-dgfip", "amount": 37500, "currency": "EUR", "basis": "calendarYear", "text": "A business established in France charges TVA from 1 January after a year with sales of services above EUR 37,500 or total sales above EUR 85,000 (goods, on-site food and accommodation count only toward EUR 85,000), or from the day this year's pass EUR 41,250 or EUR 93,500, and a business established outside the EU charges it from its first sale in France." }
   ],
   "sources": [
     { "title": "Les régimes d'imposition à la TVA (impots.gouv.fr)", "edition": "modified 2026-05-21", "url": "https://www.impots.gouv.fr/professionnel/les-regimes-dimposition-la-tva", "file": "FR/impots-regimes-tva.html" },
@@ -232,6 +234,7 @@
     { "title": "BOI-TVA-CHAMP-10-10-50-20 Hébergement et locations meublées", "edition": "2025-03-26", "url": "https://bofip.impots.gouv.fr/doctrine/BOI-TVA-CHAMP-10-10-50-20", "file": "FR/bofip-BOI-TVA-CHAMP-10-10-50-20.html" },
     { "title": "BOI-TVA-DECLA-10-10-20 Détermination du redevable (autoliquidation)", "edition": "2026-09-09", "url": "https://bofip.impots.gouv.fr/doctrine/BOI-TVA-DECLA-10-10-20", "file": "FR/bofip-BOI-TVA-DECLA-10-10-20.html" },
     { "title": "BOI-TVA-DECLA-30-20-20-10 Mentions obligatoires sur les factures", "edition": "2013-10-18", "url": "https://bofip.impots.gouv.fr/doctrine/BOI-TVA-DECLA-30-20-20-10", "file": "FR/bofip-BOI-TVA-DECLA-30-20-20-10.html" },
+    { "title": "BOI-TVA-BASE-20-10 Exigibilité - Livraisons de biens", "edition": "2022-12-21", "url": "https://bofip.impots.gouv.fr/doctrine/BOI-TVA-BASE-20-10", "file": "FR/bofip-BOI-TVA-BASE-20-10.html" },
     { "title": "BOI-TVA-BASE-20-20 Exigibilité - Prestations de services", "edition": "2018-11-07", "url": "https://bofip.impots.gouv.fr/doctrine/BOI-TVA-BASE-20-20", "file": "FR/bofip-BOI-TVA-BASE-20-20.html" },
     { "title": "Affichage des prix : règles à respecter (entreprendre.service-public.gouv.fr)", "edition": "checked 2024-07-02", "url": "https://entreprendre.service-public.gouv.fr/vosdroits/F23175", "file": "FR/sp-affichage-prix-F23175.html" }
   ]
