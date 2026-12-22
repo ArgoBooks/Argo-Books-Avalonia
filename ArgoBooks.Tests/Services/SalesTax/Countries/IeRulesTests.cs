@@ -152,17 +152,18 @@ public class IeRulesTests
         Assert.Equal(ForeignSellerRule.ReverseCharge, sellers.ServicesToBusinesses);
     }
 
-    // Revenue "VAT thresholds" and "Registering when acquiring goods or services from abroad".
+    // Revenue "VAT thresholds" (IE/vat-thresholds-principal.txt: 42,500 and 85,000 in a calendar year) and "Registering when acquiring goods or services from abroad".
     [Theory]
-    [InlineData(42500, "services")]
-    [InlineData(85000, "goods")]
-    [InlineData(41000, "acquisitions")]
-    public void Thresholds(int amount, string word)
+    [InlineData(42500, "services", "calendarYear")]
+    [InlineData(85000, "goods", "calendarYear")]
+    [InlineData(41000, "acquisitions", "previous12Months")]
+    public void Thresholds(int amount, string word, string basis)
     {
         ThresholdRule threshold = Assert.Single(Rules.Thresholds, t => t.Amount == amount);
 
         Assert.Equal("EUR", threshold.Currency);
         Assert.Equal("ie-revenue", threshold.AgencyId);
+        Assert.Equal(basis, threshold.Basis);
         Assert.Contains(word, threshold.Text, StringComparison.OrdinalIgnoreCase);
     }
 
