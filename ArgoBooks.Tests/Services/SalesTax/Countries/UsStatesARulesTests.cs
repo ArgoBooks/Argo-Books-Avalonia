@@ -88,6 +88,16 @@ public class UsStatesARulesTests
         Assert.Equal(2.00m, Tax("us-al-groceries", 100.00m, new DateTime(2027, 3, 15)));
     }
 
+    [Fact(DisplayName = "AL: food is 3% from 2023-09-01 (Act 2023-554) and 2% from 2025-09-01 (Act 2025-305); the day before each change keeps the old rate (ALDOR notices; State Sales and Use Tax Rates page)")]
+    public void Alabama_FoodRateHistory()
+    {
+        Assert.Null(Percent("us-al-groceries", new DateTime(2023, 8, 31)));
+        Assert.Equal(3m, Percent("us-al-groceries", new DateTime(2023, 9, 1)));
+        Assert.Equal(3m, Percent("us-al-groceries", new DateTime(2025, 8, 31)));
+        Assert.Equal(2m, Percent("us-al-groceries", new DateTime(2025, 9, 1)));
+        Assert.Equal(3.00m, Tax("us-al-groceries", 100.00m, new DateTime(2024, 6, 15)));
+    }
+
     [Fact(DisplayName = "AL: monthly, quarterly, semiannual and annual all due the 20th after the period (ALDOR Sales Tax page; Due Date Calendar examples April 20, July 20, January 20)")]
     public void Alabama_DueDates()
     {

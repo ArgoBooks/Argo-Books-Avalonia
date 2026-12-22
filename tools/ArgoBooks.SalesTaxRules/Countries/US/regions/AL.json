@@ -62,7 +62,11 @@
       "agencyId": "us-al",
       "rates": [
         {
-          "from": "2026-12-21",
+          "from": "2023-09-01",
+          "percent": 3
+        },
+        {
+          "from": "2025-09-01",
           "percent": 2
         }
       ],
@@ -102,6 +106,24 @@
       "edition": "Read 2026-12-21",
       "url": "https://www.revenue.alabama.gov/sales-use/sales-tax/",
       "file": "US/AL/AL-sales-tax.html"
+    },
+    {
+      "title": "Alabama Department of Revenue: Notice, State Sales and Use Tax Rate Reduced on Food Beginning September 1, 2023",
+      "edition": "Read 2026-12-22",
+      "url": "https://www.revenue.alabama.gov/notice-state-sales-and-use-tax-rate-reduced-on-food-beginning-september-1-2023/",
+      "file": "US/AL/AL-notice-food-2023-09-01.html"
+    },
+    {
+      "title": "Alabama Department of Revenue: Notice, State Sales and Use Tax Rate Reduced on Food Beginning September 1, 2025",
+      "edition": "Read 2026-12-22",
+      "url": "https://www.revenue.alabama.gov/notice-state-sales-and-use-tax-rate-reduced-on-food-beginning-september-1-2025/",
+      "file": "US/AL/AL-notice-food-2025-09-01.html"
+    },
+    {
+      "title": "Alabama Department of Revenue: State Sales and Use Tax Rates",
+      "edition": "Read 2026-12-22",
+      "url": "https://www.revenue.alabama.gov/sales-use/state-sales-use-tax-rates/",
+      "file": "US/AL/AL-state-rates.html"
     },
     {
       "title": "Alabama Department of Revenue: Sales and Use Tax Rates",
