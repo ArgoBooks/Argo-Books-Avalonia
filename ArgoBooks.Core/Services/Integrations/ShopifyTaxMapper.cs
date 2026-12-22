@@ -18,6 +18,7 @@ public class ShopifyTaxMapper(CompanyData data, TaxCodeCatalog catalog, TaxCodeC
 
     private sealed record Charge(decimal Taxable, IReadOnlyList<ShopifyTaxLine> TaxLines);
 
+    /// <summary>The charges with one set of tax lines; a group with no tax lines has no code until one is needed.</summary>
     private sealed class Group(string? codeId, IReadOnlyList<ResolvedPart> paired)
     {
         public string? CodeId { get; } = codeId;
@@ -56,7 +57,7 @@ public class ShopifyTaxMapper(CompanyData data, TaxCodeCatalog catalog, TaxCodeC
             if (!groups.TryGetValue(signature, out Group? group))
             {
                 group = charge.TaxLines.Count == 0
-                    ? new Group(NoTaxCode(choice, date, newCodes), [])
+                    ? new Group(null, [])
                     : TaxedGroup(charge.TaxLines, choice, place, date, newCodes);
                 groups.Add(signature, group);
                 groupOrder.Add(group);
@@ -80,11 +81,14 @@ public class ShopifyTaxMapper(CompanyData data, TaxCodeCatalog catalog, TaxCodeC
             }
         }
 
+        string? noTax = null;
+        string? CodeOf(Group? group) => group?.CodeId ?? (noTax ??= NoTaxCode(choice, date, newCodes));
+
         return new ShopifyTaxResult(
-            largest?.CodeId ?? NoTaxCode(choice, date, newCodes),
+            CodeOf(largest),
             parts,
             place,
-            chargeGroups.Take(order.Lines.Count).Select(g => g.CodeId).ToList(),
+            chargeGroups.Take(order.Lines.Count).Select(CodeOf).ToList(),
             newCodes);
     }
 
@@ -133,6 +137,13 @@ public class ShopifyTaxMapper(CompanyData data, TaxCodeCatalog catalog, TaxCodeC
             return none.Id;
         }
 
+        string home = BlocDistanceSales.HomePlace(data, _rules).Country;
+        if (data.TaxCodes.FirstOrDefault(c => c.Parts.Count == 0 && SameCountry(c.Country, home)
+                                              && (c.Id == TaxCodeChooser.CustomNoTaxId || c.Name == TaxCodeChooser.CustomNoTaxName)) is { } own)
+        {
+            return own.Id;
+        }
+
         if (data.TaxCodes.All(c => c.Id != TaxCodeChooser.CustomNoTaxId))
         {
             var code = new TaxCode
@@ -140,7 +151,7 @@ public class ShopifyTaxMapper(CompanyData data, TaxCodeCatalog catalog, TaxCodeC
                 Id = TaxCodeChooser.CustomNoTaxId,
                 Name = TaxCodeChooser.CustomNoTaxName,
                 Treatment = TaxTreatment.OutOfScope,
-                Country = BlocDistanceSales.HomePlace(data, _rules).Country
+                Country = home
             };
             data.TaxCodes.Add(code);
             newCodes.Add(code);
@@ -149,14 +160,15 @@ public class ShopifyTaxMapper(CompanyData data, TaxCodeCatalog catalog, TaxCodeC
         return TaxCodeChooser.CustomNoTaxId;
     }
 
-    /// <summary>The first code whose parts pair one to one with the tax lines, the chooser's first, or a custom code made for them.</summary>
+    /// <summary>The first code for the place whose parts pair one to one with the tax lines, the chooser's first, or a custom code made for them.</summary>
     private Group TaxedGroup(IReadOnlyList<ShopifyTaxLine> lines, TaxChoice choice, SupplyPlace place, DateTime date, List<TaxCode> newCodes)
     {
-        IEnumerable<ResolvedTaxCode> candidates = new[] { catalog.Resolve(choice.CodeId, date) }
+        List<ResolvedTaxCode> candidates = new[] { catalog.Resolve(choice.CodeId, date) }
             .OfType<ResolvedTaxCode>()
             .Concat(catalog.ForSales(date))
             // Shopify only shows tax it collected, and a reverse-charge part is owed by the buyer instead.
-            .Where(c => c.Treatment != TaxTreatment.ReverseCharge);
+            .Where(c => c.Treatment != TaxTreatment.ReverseCharge && ForPlace(c, place))
+            .ToList();
         foreach (ResolvedTaxCode candidate in candidates)
         {
             if (Pair(candidate, lines) is { } paired)
@@ -165,7 +177,6 @@ public class ShopifyTaxMapper(CompanyData data, TaxCodeCatalog catalog, TaxCodeC
             }
         }
 
-        string agencyId = choice.OwedToAgencyId ?? TaxCodeCatalog.CustomPrefix + place.Country;
         var code = new TaxCode
         {
             Id = TaxCodeCatalog.CustomPrefix + Guid.NewGuid().ToString("N"),
@@ -173,18 +184,46 @@ public class ShopifyTaxMapper(CompanyData data, TaxCodeCatalog catalog, TaxCodeC
             Treatment = TaxTreatment.Standard,
             Country = place.Country,
             Region = place.Region,
-            Parts = lines.Select(l => new TaxCodePart
-            {
-                Id = TaxCodePart.NewId(),
-                AgencyId = agencyId,
-                Name = l.Title,
-                Percent = l.RatePercent,
-                ClaimableShare = 1
-            }).ToList()
+            Parts = CustomParts(lines, candidates, place)
         };
         data.TaxCodes.Add(code);
         newCodes.Add(code);
         return new Group(code.Id, code.Parts.Select(p => new ResolvedPart(p.AgencyId, p.Id, p.Name, p.Percent, p.ClaimableShare)).ToList());
+    }
+
+    /// <summary>A part for each tax line: the place's rules part the line names or charges, keeping its agency, or a new part owed to the place's country.</summary>
+    private List<TaxCodePart> CustomParts(IReadOnlyList<ShopifyTaxLine> lines, IEnumerable<ResolvedTaxCode> candidates, SupplyPlace place)
+    {
+        List<ResolvedPart> available = candidates
+            .Where(c => data.TaxCodes.All(t => t.Id != c.Id))
+            .SelectMany(c => c.Parts)
+            .DistinctBy(p => (p.AgencyId, p.PartId))
+            .ToList();
+        var parts = new List<TaxCodePart>();
+        foreach (ShopifyTaxLine line in lines)
+        {
+            ResolvedPart? part = available
+                .OrderByDescending(p => NamedAs(place.Country, p, line.Title))
+                .FirstOrDefault(p => Matches(place.Country, p, line));
+            if (part != null)
+            {
+                available.Remove(part);
+                parts.Add(new TaxCodePart { Id = part.PartId, AgencyId = part.AgencyId, Name = part.Name, Percent = line.RatePercent, ClaimableShare = part.ClaimableShare });
+            }
+            else
+            {
+                parts.Add(new TaxCodePart
+                {
+                    Id = TaxCodePart.NewId(),
+                    AgencyId = TaxCodeCatalog.CustomPrefix + place.Country,
+                    Name = line.Title,
+                    Percent = line.RatePercent,
+                    ClaimableShare = 1
+                });
+            }
+        }
+
+        return parts;
     }
 
     /// <summary>The code's part for each tax line, preferring a part named like the line over one at the line's rate, or null when they don't pair one to one.</summary>
@@ -206,11 +245,8 @@ public class ShopifyTaxMapper(CompanyData data, TaxCodeCatalog catalog, TaxCodeC
             }
 
             IEnumerable<int> options = Enumerable.Range(0, code.Parts.Count)
-                .Where(p => !used[p])
-                .Select(p => (Part: p, Named: NamedAs(code, code.Parts[p], lines[line].Title)))
-                .Where(o => o.Named || Math.Abs(code.Parts[o.Part].Percent - lines[line].RatePercent) <= RateTolerance)
-                .OrderByDescending(o => o.Named)
-                .Select(o => o.Part);
+                .Where(p => !used[p] && Matches(code.Country, code.Parts[p], lines[line]))
+                .OrderByDescending(p => NamedAs(code.Country, code.Parts[p], lines[line].Title));
             foreach (int part in options)
             {
                 used[part] = true;
@@ -229,18 +265,27 @@ public class ShopifyTaxMapper(CompanyData data, TaxCodeCatalog catalog, TaxCodeC
         return Assign(0) ? paired : null;
     }
 
-    /// <summary>Whether a tax line's title is the part's name or one of the names its rules file lists for it, such as TPS for GST.</summary>
-    private bool NamedAs(ResolvedTaxCode code, ResolvedPart part, string title)
-    {
-        string trimmed = title.Trim();
-        if (string.Equals(part.Name, trimmed, StringComparison.OrdinalIgnoreCase))
-        {
-            return true;
-        }
+    /// <summary>A code for the place's country with no region or the place's own.</summary>
+    private static bool ForPlace(ResolvedTaxCode code, SupplyPlace place) =>
+        SameCountry(code.Country, place.Country)
+        && (string.IsNullOrWhiteSpace(code.Region)
+            || string.Equals(RegionCodes.Normalize(code.Country, code.Region), place.Region, StringComparison.OrdinalIgnoreCase));
 
-        return _rules.For(code.Country)?.Part(part.PartId)?.Aliases
-            .Any(a => string.Equals(a, trimmed, StringComparison.OrdinalIgnoreCase)) == true;
-    }
+    // A line at the part's rate still belongs to another tax when its title names that tax, such as Saskatchewan's PST at BC's rate.
+    private bool Matches(string country, ResolvedPart part, ShopifyTaxLine line) =>
+        NamedAs(country, part, line.Title)
+        || (Math.Abs(part.Percent - line.RatePercent) <= RateTolerance && !NamesOtherPart(country, part, line.Title));
+
+    /// <summary>Whether a tax line's title is the part's name or one of the names its rules file lists for it, such as TPS for GST.</summary>
+    private bool NamedAs(string country, ResolvedPart part, string title) =>
+        IsName(part.Name, title) || _rules.For(country)?.Part(part.PartId)?.Aliases.Any(a => IsName(a, title)) == true;
+
+    private bool NamesOtherPart(string country, ResolvedPart part, string title) =>
+        _rules.For(country)?.Parts.Any(r => r.Id != part.PartId && (IsName(r.Name, title) || r.Aliases.Any(a => IsName(a, title)))) == true;
+
+    private static bool IsName(string name, string title) => string.Equals(name, title.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    private static bool SameCountry(string? a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
     private static string Invariant(FormattableString value) => value.ToString(CultureInfo.InvariantCulture);
 }

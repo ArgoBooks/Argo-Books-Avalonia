@@ -171,7 +171,7 @@ public class ShopifyTaxMapperTests
         Assert.Equal("CA", code.Country);
         Assert.Equal("ON", code.Region);
         TaxCodePart codePart = Assert.Single(code.Parts);
-        Assert.Equal("ca-cra", codePart.AgencyId);
+        Assert.Equal("custom:CA", codePart.AgencyId);
         Assert.Equal(2m, codePart.Percent);
         Assert.Equal(new[] { code }, one.NewCodes);
         Assert.Empty(two.NewCodes);
@@ -179,7 +179,7 @@ public class ShopifyTaxMapperTests
         Assert.Equal(code.Id, two.CodeId);
         Assert.Equal(2.00m, TaxPartMath.Tax(one.Parts));
         Assert.Equal(0.75m, TaxPartMath.Tax(two.Parts));
-        AssertPart(Assert.Single(two.Parts), "ca-cra", codePart.Id, 37.37m, 0.75m);
+        AssertPart(Assert.Single(two.Parts), "custom:CA", codePart.Id, 37.37m, 0.75m);
     }
 
     [Fact]
@@ -217,6 +217,119 @@ public class ShopifyTaxMapperTests
         ShopifyTaxResult result = Map(Ontario(), "included");
 
         AssertPart(Assert.Single(result.Parts), "ca-cra", "ca-hst-on", 100.00m, 13.00m);
+    }
+
+    private static ShopifyOrder Order(string country, string? region, params ShopifyTaxLine[] taxLines) =>
+        Load("ontario") with
+        {
+            Country = country,
+            Region = region,
+            Lines = [new ShopifyLine("Mug", null, 1, 10000, 0, taxLines)],
+            Tax = taxLines.Sum(t => t.Amount)
+        };
+
+    [Fact]
+    public void Saskatchewan_GstPst_PstIsNotOwedToBc()
+    {
+        CompanyData data = BritishColumbia();
+
+        ShopifyTaxResult result = Mapper(data).Map(Order("CA", "SK", new("GST", 5, 500), new("PST", 6, 600)), Date, null);
+
+        Assert.Equal(2, result.Parts.Count);
+        AssertPart(result.Parts[0], "ca-cra", "ca-gst", 100.00m, 5.00m);
+        Assert.Equal("custom:CA", result.Parts[1].AgencyId);
+        Assert.Equal(6.00m, result.Parts[1].Amount);
+        TaxCode code = Assert.Single(result.NewCodes);
+        Assert.Equal(code.Id, result.CodeId);
+        Assert.Equal("Shopify: GST 5% + PST 6%", code.Name);
+        Assert.Equal("SK", code.Region);
+        Assert.Equal(new[] { "ca-cra", "custom:CA" }, code.Parts.Select(p => p.AgencyId));
+    }
+
+    [Fact]
+    public void Manitoba_GstRst_RstIsNotOwedToBc()
+    {
+        ShopifyTaxResult result = Mapper(Ontario()).Map(Order("CA", "MB", new("GST", 5, 500), new("RST", 7, 700)), Date, null);
+
+        Assert.Equal(new[] { "ca-cra", "custom:CA" }, result.Parts.Select(p => p.AgencyId));
+        Assert.Equal("ca-gst", result.Parts[0].PartId);
+        Assert.DoesNotContain(result.Parts, p => p.PartId == "ca-pst-bc");
+    }
+
+    [Fact]
+    public void ForeignStateTax_IsNotOwedToTheCra()
+    {
+        ShopifyTaxResult result = Mapper(Ontario()).Map(Order("US", "WI", new ShopifyTaxLine("WI State Tax", 5, 500)), Date, null);
+
+        RecordedTaxPart part = Assert.Single(result.Parts);
+        Assert.Equal("custom:US", part.AgencyId);
+        Assert.NotEqual("ca-gst", part.PartId);
+        Assert.Equal(5.00m, part.Amount);
+        TaxCode code = Assert.Single(result.NewCodes);
+        Assert.Equal("US", code.Country);
+        Assert.Equal("WI", code.Region);
+    }
+
+    [Fact]
+    public void Bc_GstPstAndLevy_EachPartKeepsItsAgency()
+    {
+        CompanyData data = BritishColumbia();
+        ShopifyTaxMapper mapper = Mapper(data);
+        ShopifyOrder order = Order("CA", "BC", new("GST", 5, 500), new("PST", 7, 700), new("Eco levy", 1, 100));
+
+        ShopifyTaxResult one = mapper.Map(order, Date, null);
+        ShopifyTaxResult two = mapper.Map(order with { Id = "gid://shopify/Order/2020" }, Date, null);
+
+        Assert.Equal(3, one.Parts.Count);
+        AssertPart(one.Parts.Single(p => p.PartId == "ca-gst"), "ca-cra", "ca-gst", 100.00m, 5.00m);
+        AssertPart(one.Parts.Single(p => p.PartId == "ca-pst-bc"), "ca-bc", "ca-pst-bc", 100.00m, 7.00m);
+        Assert.Equal("custom:CA", one.Parts.Single(p => p.Name == "Eco levy").AgencyId);
+        TaxCode code = Assert.Single(one.NewCodes);
+        Assert.Equal(new[] { "custom:CA", "ca-cra", "ca-bc" }, code.Parts.Select(p => p.AgencyId));
+        Assert.Empty(two.NewCodes);
+        Assert.Equal(code.Id, two.CodeId);
+        Assert.Equal(one.Parts.Select(p => (p.AgencyId, p.PartId)), two.Parts.Select(p => (p.AgencyId, p.PartId)));
+    }
+
+    private static CompanyData Egypt(params TaxRegistration[] registrations)
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = "Egypt";
+        data.Settings.Company.SalesTaxRegistrations.AddRange(registrations);
+        return data;
+    }
+
+    [Fact]
+    public void UntaxedShipping_MakesNoNoTaxCode()
+    {
+        CompanyData data = Egypt();
+        ShopifyOrder order = Order("EG", null, new ShopifyTaxLine("VAT", 14, 1400)) with { Shipping = 1000 };
+
+        ShopifyTaxResult result = Mapper(data).Map(order, Date, null);
+
+        TaxCode code = Assert.Single(result.NewCodes);
+        Assert.Equal("Shopify: VAT 14%", code.Name);
+        Assert.Equal(new[] { code }, data.TaxCodes);
+        Assert.Equal(code.Id, result.CodeId);
+    }
+
+    [Fact]
+    public void UntaxedLine_ReusesTheCompanysNoTaxCode()
+    {
+        CompanyData data = Egypt(new TaxRegistration { Id = "reg-1", Country = "EG", AgencyId = "custom:EG", IsHome = true });
+        data.TaxCodes.Add(new TaxCode
+        {
+            Id = "custom:vat", Name = "VAT 14%", Treatment = TaxTreatment.Standard, Country = "EG", IsDefault = true,
+            Parts = [new TaxCodePart { Id = "vat", AgencyId = "custom:EG", Name = "VAT", Percent = 14 }]
+        });
+        data.TaxCodes.Add(new TaxCode { Id = "custom:no-tax-1", Name = "No tax", Treatment = TaxTreatment.OutOfScope, Country = "EG" });
+
+        ShopifyTaxResult result = Mapper(data).Map(Order("EG", null), Date, null);
+
+        Assert.Equal(new string?[] { "custom:no-tax-1" }, result.LineCodeIds);
+        Assert.Equal("custom:no-tax-1", result.CodeId);
+        Assert.Empty(result.NewCodes);
+        Assert.Equal(2, data.TaxCodes.Count);
     }
 
     [Theory]
