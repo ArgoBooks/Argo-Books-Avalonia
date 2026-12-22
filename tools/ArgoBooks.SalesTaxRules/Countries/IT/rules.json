@@ -92,6 +92,7 @@
     "services": "business",
     "exportCode": "export",
     "businessServicesAbroadCode": "eu-business-services",
+    "businessServicesOutsideBlocCode": "non-eu-business-services",
     "importedServicesCode": "reverse-charge-purchase"
   },
   "foreignSellers": {

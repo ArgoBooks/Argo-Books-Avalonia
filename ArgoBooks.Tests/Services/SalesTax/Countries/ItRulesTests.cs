@@ -39,7 +39,7 @@ public class ItRulesTests
         data.Settings.Company.Country = "Italy";
         data.Settings.Localization.Currency = "EUR";
         data.Settings.Company.SalesTaxRegistrations.Add(Home());
-        SalesTaxRulesService rules = SalesTaxTestRules.Service("IT");
+        SalesTaxRulesService rules = SalesTaxTestRules.Service("IT", "DE");
         return (data, new TaxCodeChooser(data, new TaxCodeCatalog(data, rules), rules));
     }
 
@@ -258,7 +258,7 @@ public class ItRulesTests
 
     private static decimal SchemeOwed(string option, string codeId, decimal amount)
     {
-        SalesTaxRulesService rules = SalesTaxTestRules.Service("IT");
+        SalesTaxRulesService rules = SalesTaxTestRules.Service("IT", "DE");
         TaxRegistration reg = SalesTaxSchemesTests.Registration("IT", "it-ade", "forfait-50", option);
         CompanyData data = SalesTaxSchemesTests.Company("Italy", null, "EUR", reg);
         SalesTaxSchemesTests.Sale(data, rules, codeId, amount, SaleDate, "EUR");
@@ -319,6 +319,20 @@ public class ItRulesTests
         string customer = AddCustomer(data, "Germany", "DE123456789");
 
         Assert.Equal("IT:" + Rules.PlaceOfSupply.BusinessServicesAbroadCode, chooser.ForSale(new SaleContext(SaleDate, customer, null, true)).CodeId);
+    }
+
+    // TU IVA art. 72 c.1 b): a service placed outside the EU carries "operazione non soggetta", not "inversione contabile".
+    [Fact]
+    public void PlaceOfSupply_ServiceToBusinessOutsideEu()
+    {
+        (CompanyData data, TaxCodeChooser chooser) = Italian();
+        string us = AddCustomer(data, "United States", "12-3456789");
+        string de = AddCustomer(data, "Germany", "DE123456789");
+
+        Assert.Equal("non-eu-business-services", Rules.PlaceOfSupply.BusinessServicesOutsideBlocCode);
+        Assert.Equal("IT:non-eu-business-services", chooser.ForSale(new SaleContext(SaleDate, us, null, true)).CodeId);
+        Assert.Equal("IT:eu-business-services", chooser.ForSale(new SaleContext(SaleDate, de, null, true)).CodeId);
+        Assert.Equal("operazione non soggetta", Code("non-eu-business-services").InvoiceNote);
     }
 
     [Fact]
