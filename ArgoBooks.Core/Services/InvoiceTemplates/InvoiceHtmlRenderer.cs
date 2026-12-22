@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models;
+using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Services.SalesTax;
@@ -14,8 +15,10 @@ namespace ArgoBooks.Core.Services.InvoiceTemplates;
 /// Renders invoice HTML from templates and data.
 /// Uses a simple mustache-like template syntax.
 /// </summary>
-public partial class InvoiceHtmlRenderer
+public partial class InvoiceHtmlRenderer(SalesTaxRulesService? rules = null)
 {
+    private readonly SalesTaxRulesService _rules = rules ?? SalesTaxRulesService.Shared;
+
     // All money amounts on an invoice are formatted with InvariantCulture so a non-US machine locale can't render a hybrid like "$1.234,56" on a customer-facing document.
     private static string Money(decimal amount, int decimals) =>
         amount.ToString($"N{decimals}", System.Globalization.CultureInfo.InvariantCulture);
@@ -38,6 +41,61 @@ public partial class InvoiceHtmlRenderer
 
     /// <summary>The label a tax part's row is printed with, such as "GST 5%".</summary>
     public static string PartLabel(string name, decimal percent) => $"{name} {TaxCodeNames.Percent(percent)}";
+
+    /// <summary>The note a reverse-charge sale prints when its code carries no wording of its own.</summary>
+    public const string ReverseChargeNote = "Reverse charge: the customer accounts for the tax.";
+
+    /// <summary>The sentence a document whose prices hold the tax prints above the tax they include.</summary>
+    public const string PricesIncludeTaxNote = "Prices include tax.";
+
+    private sealed record TaxWording(IReadOnlyList<string> Notes, string? RegistrationNumbers)
+    {
+        public static readonly TaxWording None = new([], null);
+    }
+
+    // A document with no codes and no parts was never worked out from codes, so it prints only what it always printed.
+    private static bool IsHealed(Invoice invoice, IReadOnlyList<LineItem> taxLines) =>
+        InvoiceMath.HasTaxCodes(taxLines) || invoice.TaxParts.Count > 0;
+
+    private TaxWording WordingFor(Invoice invoice, CompanyData data, IReadOnlyList<LineItem> taxLines)
+    {
+        if (!IsHealed(invoice, taxLines))
+            return TaxWording.None;
+
+        var catalog = new TaxCodeCatalog(data, _rules);
+        var notes = new List<string>();
+        var reverseChargeNoted = false;
+        foreach (var id in taxLines.Select(l => l.TaxCodeId).OfType<string>().Where(id => id.Length > 0).Distinct())
+        {
+            var code = catalog.Resolve(id, invoice.IssueDate);
+            var reverseCharge = IsReverseChargeSale(id, code);
+            reverseChargeNoted |= reverseCharge;
+            var note = code?.InvoiceNote;
+            AddNote(notes, string.IsNullOrWhiteSpace(note) && reverseCharge ? ReverseChargeNote : note);
+        }
+
+        if (!reverseChargeNoted && invoice.TaxParts.Any(p => p.ReverseCharge))
+            AddNote(notes, ReverseChargeNote);
+
+        var numbers = SalesTaxRegistrations.NumberLines(data, _rules);
+        return new TaxWording(notes, numbers.Count > 0 ? string.Join(" \u2022 ", numbers) : null);
+    }
+
+    private static void AddNote(List<string> notes, string? note)
+    {
+        if (!string.IsNullOrWhiteSpace(note) && !notes.Contains(note.Trim()))
+            notes.Add(note.Trim());
+    }
+
+    // Rules files name their reverse-charge sale codes "reverse-charge" and mostly file them as zero-rated, so the id says what the treatment does not.
+    private static bool IsReverseChargeSale(string codeId, ResolvedTaxCode? code) =>
+        code?.Treatment == TaxTreatment.ReverseCharge || codeId.Contains("reverse-charge", StringComparison.OrdinalIgnoreCase);
+
+    // A part at 0% that comes to nothing is a levy not charged at present, so it is left off while another part carries the tax.
+    private static List<RecordedTaxPart> PrintedParts(IReadOnlyList<RecordedTaxPart> charged) =>
+        charged.Any(p => p.Percent != 0 || p.Amount != 0)
+            ? charged.Where(p => p.Percent != 0 || p.Amount != 0).ToList()
+            : charged.ToList();
 
     // "Each" is what a thing is counted in, which is what a bare number already says, so only a real unit is printed.
     private static string UnitLabel(string? unit) =>
@@ -68,6 +126,7 @@ public partial class InvoiceHtmlRenderer
     /// <param name="currencySymbol">Currency symbol to use (defaults to $).</param>
     /// <param name="editable">True when rendering for the in-app editor, which keeps the tax, shipping and discount rows and the on-paper input fields.</param>
     /// <param name="labels">The wording to print around the figures. Defaults to the invoice wording.</param>
+    /// <param name="taxLines">The lines the tax is worked out from, when the editor prints rows a save leaves out. Defaults to every line.</param>
     /// <returns>The rendered HTML string.</returns>
     public string RenderInvoice(
         Invoice invoice,
@@ -75,15 +134,18 @@ public partial class InvoiceHtmlRenderer
         CompanyData companyData,
         string currencySymbol = "$",
         bool editable = false,
-        DocumentLabels? labels = null)
+        DocumentLabels? labels = null,
+        IReadOnlyList<LineItem>? taxLines = null)
     {
         var customer = companyData.GetCustomer(invoice.CustomerId);
         var companySettings = companyData.Settings;
+        taxLines ??= invoice.LineItems;
 
         var html = InvoiceHtmlTemplates.GetTemplate(template.BaseTemplate);
 
         // Build the data context for template rendering
-        var context = BuildContext(invoice, template, customer, companySettings, currencySymbol, lockAspectRatio: true, companyData.Payments, editable, labels);
+        var context = BuildContext(invoice, template, customer, companySettings, currencySymbol, lockAspectRatio: true, companyData.Payments, editable, labels,
+            taxLines, WordingFor(invoice, companyData, taxLines));
 
         html = ProcessTemplate(html, context);
 
@@ -187,10 +249,14 @@ public partial class InvoiceHtmlRenderer
         sb.AppendLine(new string('=', 50));
         sb.AppendLine();
 
+        var wording = WordingFor(invoice, companyData, invoice.LineItems);
+
         // Company info
         sb.AppendLine(companySettings.Company.Name);
         if (!string.IsNullOrWhiteSpace(companySettings.Company.Address))
             sb.AppendLine(companySettings.Company.Address);
+        if (wording.RegistrationNumbers != null)
+            sb.AppendLine(wording.RegistrationNumbers);
         if (!string.IsNullOrWhiteSpace(companySettings.Company.Email))
             sb.AppendLine(companySettings.Company.Email);
         sb.AppendLine();
@@ -226,12 +292,30 @@ public partial class InvoiceHtmlRenderer
 
         sb.AppendLine(new string('-', 50));
 
+        var coded = InvoiceMath.HasTaxCodes(invoice.LineItems);
+        var printedParts = coded ? PrintedParts(invoice.TaxParts.Where(p => !p.ReverseCharge).ToList()) : [];
+        var included = coded && invoice.PricesIncludeTax && printedParts.Count > 0;
+        foreach (var note in wording.Notes)
+            sb.AppendLine(note);
+        if (included)
+        {
+            sb.AppendLine(PricesIncludeTaxNote);
+            foreach (var part in printedParts)
+                sb.AppendLine($"{PartLabel(part)}: {currencySymbol}{Money(NonNegative(part.Amount), decimals)}");
+        }
+        if (wording.Notes.Count > 0 || included)
+            sb.AppendLine(new string('-', 50));
+
         // Totals
         sb.AppendLine($"Subtotal: {currencySymbol}{Money(NonNegative(invoice.Subtotal), decimals)}");
-        if (InvoiceMath.HasTaxCodes(invoice.LineItems))
+        if (coded)
         {
-            foreach (var part in invoice.TaxParts.Where(p => !p.ReverseCharge))
-                sb.AppendLine($"{PartLabel(part)}: {currencySymbol}{Money(NonNegative(part.Amount), decimals)}");
+            // Tax the prices already hold is listed above the totals, since adding it here would not sum to the total.
+            if (!included)
+            {
+                foreach (var part in printedParts)
+                    sb.AppendLine($"{PartLabel(part)}: {currencySymbol}{Money(NonNegative(part.Amount), decimals)}");
+            }
         }
         else if (invoice.TaxRate > 0)
         {
@@ -294,9 +378,12 @@ public partial class InvoiceHtmlRenderer
         bool lockAspectRatio,
         IEnumerable<Payment>? payments,
         bool editable = false,
-        DocumentLabels? labels = null)
+        DocumentLabels? labels = null,
+        IReadOnlyList<LineItem>? taxLines = null,
+        TaxWording? wording = null)
     {
         labels ??= DocumentLabels.Invoice;
+        wording ??= TaxWording.None;
         // The logo the document went out with, which is not always the one on the template today.
         var logo = LogoHistory.LogoFor(invoice.LogoId, companySettings, template);
         // A quote renders as a draft, which is never overdue.
@@ -333,10 +420,16 @@ public partial class InvoiceHtmlRenderer
                                    && !labels.HidePaymentDetails;
 
         // A coded document lists each part it charges; the editor keeps one box for the whole tax, so a typed tax can scale the parts.
-        var coded = InvoiceMath.HasTaxCodes(invoice.LineItems);
+        var coded = InvoiceMath.HasTaxCodes(taxLines ?? invoice.LineItems);
         var chargedParts = coded ? invoice.TaxParts.Where(p => !p.ReverseCharge).ToList() : [];
+        // The editor's script rebuilds the part rows from every part it works out, so only the customer's copy leaves a part out.
+        if (!editable)
+            chargedParts = PrintedParts(chargedParts);
+        // Tax the prices already hold sits under the items, since a row among the totals would read as added to them.
+        var taxIncluded = coded && invoice.PricesIncludeTax && chargedParts.Count > 0;
+        var includedInNote = taxIncluded && !editable;
         var onePartInBox = coded && editable && chargedParts.Count == 1;
-        var taxPartRows = coded && !onePartInBox && (template.ShowTaxBreakdown || editable)
+        var taxPartRows = coded && !onePartInBox && !includedInNote && (template.ShowTaxBreakdown || editable)
             ? chargedParts.Select(p => new Dictionary<string, object?>
             {
                 ["PartLabel"] = PartLabel(p),
@@ -344,6 +437,14 @@ public partial class InvoiceHtmlRenderer
                 ["PartKey"] = TaxPartMath.KeyOf(p)
             }).ToList()
             : [];
+        var includedTaxRows = includedInNote && template.ShowTaxBreakdown
+            ? chargedParts.Select(p => new Dictionary<string, object?>
+            {
+                ["PartLabel"] = PartLabel(p),
+                ["PartAmount"] = $"{currencySymbol}{Money(NonNegative(p.Amount), decimals)}"
+            }).ToList()
+            : [];
+        var taxNotes = wording.Notes.Select(n => new Dictionary<string, object?> { ["NoteText"] = n }).ToList();
         var taxLabel = TaxSystems.InvoiceLabel(TaxSystems.For(companySettings.Company.Country));
         if (onePartInBox)
             taxLabel = PartLabel(chargedParts[0]);
@@ -399,6 +500,7 @@ public partial class InvoiceHtmlRenderer
             ["CompanyCity"] = companySettings.Company.City,
             ["CompanyProvinceState"] = companySettings.Company.ProvinceState,
             ["CompanyCountry"] = companySettings.Company.Country,
+            ["CompanyTaxNumbers"] = wording.RegistrationNumbers,
 
             // Customer info Empty (not "Unknown Customer") when no customer is picked yet, so the editable field on the paper reads as a blank, clickable placeholder rather than a bogus name.
             ["CustomerName"] = customer?.Name ?? string.Empty,
@@ -421,7 +523,12 @@ public partial class InvoiceHtmlRenderer
             ["TaxAmount"] = $"{currencySymbol}{Money(NonNegative(invoice.TaxAmount), decimals)}",
             // The tax row is always shown in the editor so it can be edited, even if the template
             // normally hides the breakdown.
-            ["ShowTaxRow"] = editable || (template.ShowTaxBreakdown && (!coded || chargedParts.Count == 0)),
+            ["ShowTaxRow"] = editable || (template.ShowTaxBreakdown && (!coded || (chargedParts.Count == 0 && invoice.TaxAmount != 0))),
+            ["ShowTaxNotes"] = taxNotes.Count > 0 || taxIncluded,
+            ["TaxNotes"] = taxNotes,
+            ["ShowPricesIncludeTax"] = taxIncluded,
+            ["PricesIncludeTaxNote"] = PricesIncludeTaxNote,
+            ["IncludedTaxRows"] = includedTaxRows,
             ["ShowSecurityDeposit"] = invoice.SecurityDeposit > 0,
             ["SecurityDeposit"] = $"{currencySymbol}{Money(invoice.SecurityDeposit, decimals)}",
             ["ShowShipping"] = invoice.ShippingAmount > 0 || editable,

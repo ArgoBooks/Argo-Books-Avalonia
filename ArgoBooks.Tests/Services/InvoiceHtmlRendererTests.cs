@@ -1,9 +1,14 @@
 using System.Globalization;
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Invoices;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.InvoiceTemplates;
+using ArgoBooks.Core.Services.SalesTax;
+using ArgoBooks.Tests.Services.SalesTax;
 using Xunit;
 
 namespace ArgoBooks.Tests.Services;
@@ -221,4 +226,233 @@ public class InvoiceHtmlRendererTests
     }
 
     #endregion
+}
+
+/// <summary>How a document with tax codes words its tax: a line per part, the notes its codes need, included tax and the business's registration numbers.</summary>
+public class InvoiceTaxWordingRenderTests
+{
+    public static TheoryData<InvoiceTemplateType> Templates =>
+    [
+        InvoiceTemplateType.Professional, InvoiceTemplateType.Modern, InvoiceTemplateType.Classic,
+        InvoiceTemplateType.Elegant, InvoiceTemplateType.Ribbon
+    ];
+
+    private static InvoiceTemplate Template(InvoiceTemplateType type) => type switch
+    {
+        InvoiceTemplateType.Modern => InvoiceTemplateFactory.CreateModernTemplate(),
+        InvoiceTemplateType.Classic => InvoiceTemplateFactory.CreateClassicTemplate(),
+        InvoiceTemplateType.Elegant => InvoiceTemplateFactory.CreateElegantTemplate(),
+        InvoiceTemplateType.Ribbon => InvoiceTemplateFactory.CreateRibbonTemplate(),
+        _ => InvoiceTemplateFactory.CreateProfessionalTemplate()
+    };
+
+    private static readonly Lazy<SalesTaxRulesService> Rules = new(() => SalesTaxTestRules.Service("CA", "GB", "GH"));
+
+    private static InvoiceHtmlRenderer Renderer(SalesTaxRulesService? rules = null) => new(rules ?? Rules.Value);
+
+    private static CompanyData Company(string country, string? province, string agencyId, string? number = null)
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Name = "Maple Works";
+        data.Settings.Company.Address = "1 High Street";
+        data.Settings.Company.Country = country;
+        data.Settings.Company.ProvinceState = province;
+        data.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration
+        {
+            Id = "REG-1", Country = SalesTaxRegistrations.CountryOf(agencyId) ?? "ZZ", AgencyId = agencyId, IsHome = true,
+            Frequency = SalesTaxFrequency.Quarterly, Number = number
+        });
+        return data;
+    }
+
+    private static Invoice Coded(string codeId, decimal price, decimal tax, params RecordedTaxPart[] parts) => new()
+    {
+        Id = "INV-1",
+        InvoiceNumber = "INV-1",
+        IssueDate = new DateTime(2026, 6, 1),
+        DueDate = new DateTime(2026, 7, 1),
+        LineItems = [new LineItem { Description = "Work", Quantity = 1, UnitPrice = price, TaxCodeId = codeId }],
+        Subtotal = price,
+        TaxAmount = tax,
+        TaxParts = [.. parts],
+        Total = price + tax,
+        Balance = price + tax
+    };
+
+    private static RecordedTaxPart Part(string partId, string name, decimal percent, decimal taxable, decimal amount) =>
+        new() { AgencyId = "x", PartId = partId, Name = name, Percent = percent, Taxable = taxable, Amount = amount };
+
+    [Theory]
+    [MemberData(nameof(Templates))]
+    public void AQuebecInvoice_RendersALinePerPart(InvoiceTemplateType type)
+    {
+        var data = Company("Canada", "QC", "ca-rq");
+        var invoice = Coded("CA:gst-qst", 100m, 14.98m,
+            Part("ca-gst", "GST", 5m, 100m, 5.00m), Part("ca-qst", "QST", 9.975m, 100m, 9.98m));
+
+        var html = Renderer().RenderInvoice(invoice, Template(type), data);
+
+        Assert.Contains("GST 5%", html);
+        Assert.Contains("QST 9.975%", html);
+        Assert.Contains("$5.00", html);
+        Assert.Contains("$9.98", html);
+        Assert.DoesNotContain("data-total=\"tax\"", html);
+    }
+
+    [Theory]
+    [MemberData(nameof(Templates))]
+    public void AReverseChargeSale_RendersTheCodesNote_AndNoTaxLine(InvoiceTemplateType type)
+    {
+        var data = Company("Zedland", null, "zz-tax");
+        var invoice = Coded("ZZ:reverse-charge-sale", 100m, 0m);
+        invoice.PricesIncludeTax = true;
+
+        var html = Renderer().RenderInvoice(invoice, Template(type), data);
+
+        Assert.Contains(">Reverse charge<", html);
+        Assert.DoesNotContain("data-total=\"tax\"", html);
+        Assert.DoesNotContain("data-out=\"taxPart\"", html);
+        Assert.DoesNotContain("Prices include tax.", html);
+    }
+
+    [Theory]
+    [MemberData(nameof(Templates))]
+    public void AReverseChargeCodeWithNoNote_RendersTheStandardSentence(InvoiceTemplateType type)
+    {
+        var zz = SalesTaxTestRules.Fixture("ZZ");
+        zz.Code("reverse-charge-sale")!.InvoiceNote = null;
+        var data = Company("Zedland", null, "zz-tax");
+
+        var html = Renderer(SalesTaxTestRules.With(zz)).RenderInvoice(Coded("ZZ:reverse-charge-sale", 100m, 0m), Template(type), data);
+
+        Assert.Contains("Reverse charge: the customer accounts for the tax.", html);
+    }
+
+    [Theory]
+    [MemberData(nameof(Templates))]
+    public void AZeroRatedSaleWithANote_RendersTheNote_AndNoTaxLine(InvoiceTemplateType type)
+    {
+        var zz = SalesTaxTestRules.Fixture("ZZ");
+        zz.Code("zero")!.InvoiceNote = "Zero-rated supply";
+        var data = Company("Zedland", null, "zz-tax");
+
+        var html = Renderer(SalesTaxTestRules.With(zz)).RenderInvoice(Coded("ZZ:zero", 100m, 0m), Template(type), data);
+
+        Assert.Contains("Zero-rated supply", html);
+        Assert.DoesNotContain("data-total=\"tax\"", html);
+    }
+
+    [Theory]
+    [MemberData(nameof(Templates))]
+    public void ATaxIncludedUkInvoice_RendersTheSentence_WithTheTaxPerPart(InvoiceTemplateType type)
+    {
+        var data = Company("United Kingdom", null, "gb-hmrc");
+        var invoice = Coded("GB:standard", 120m, 20m, Part("gb-vat", "VAT", 20m, 100m, 20.00m));
+        invoice.PricesIncludeTax = true;
+        invoice.Total = 120m;
+        invoice.Balance = 120m;
+
+        var html = System.Net.WebUtility.HtmlDecode(Renderer().RenderInvoice(invoice, Template(type), data, "£"));
+
+        Assert.Contains("Prices include tax.", html);
+        Assert.Contains("VAT 20%: £20.00", html);
+        Assert.DoesNotContain("data-out=\"taxPart\"", html);
+        Assert.DoesNotContain("data-total=\"tax\"", html);
+    }
+
+    [Theory]
+    [MemberData(nameof(Templates))]
+    public void TheRegistrationNumbers_AreUnderTheBusinessAddress(InvoiceTemplateType type)
+    {
+        var data = Company("United Kingdom", null, "gb-hmrc", "GB 123 4567 89");
+        var invoice = Coded("GB:standard", 100m, 20m, Part("gb-vat", "VAT", 20m, 100m, 20.00m));
+
+        var html = Renderer().RenderInvoice(invoice, Template(type), data, "£");
+
+        var number = html.IndexOf("HM Revenue and Customs: GB 123 4567 89", StringComparison.Ordinal);
+        Assert.True(number > html.IndexOf("1 High Street", StringComparison.Ordinal), "The number is printed after the address.");
+    }
+
+    [Theory]
+    [MemberData(nameof(Templates))]
+    public void AGhanaSale_LeavesOutTheLevyAtZero_WhileOtherPartsChargeTax(InvoiceTemplateType type)
+    {
+        var data = Company("Ghana", null, "gh-gra");
+        var invoice = Coded("GH:standard", 100m, 20m,
+            Part("gh-vat", "VAT", 15m, 100m, 15.00m), Part("gh-nhil", "NHIL", 2.5m, 100m, 2.50m),
+            Part("gh-getfund", "GETFund Levy", 2.5m, 100m, 2.50m), Part("gh-covid", "COVID-19 Health Recovery Levy", 0m, 100m, 0m));
+
+        var html = Renderer().RenderInvoice(invoice, Template(type), data, "GH₵");
+
+        Assert.Contains("VAT 15%", html);
+        Assert.Contains("NHIL 2.5%", html);
+        Assert.Contains("GETFund Levy 2.5%", html);
+        Assert.DoesNotContain("COVID", html);
+    }
+
+    [Theory]
+    [MemberData(nameof(Templates))]
+    public void AnUnhealedDocument_RendersAsBefore(InvoiceTemplateType type)
+    {
+        var invoice = new Invoice
+        {
+            Id = "INV-1", InvoiceNumber = "INV-1", IssueDate = new DateTime(2026, 6, 1), DueDate = new DateTime(2026, 7, 1),
+            LineItems = [new LineItem { Description = "Work", Quantity = 1, UnitPrice = 100m }],
+            Subtotal = 100m, TaxRate = 13m, TaxAmount = 13m, Total = 113m, Balance = 113m
+        };
+        var registered = Company("Canada", "ON", "ca-cra", "123456789RT0001");
+        var unregistered = Company("Canada", "ON", "ca-cra");
+
+        var html = Renderer().RenderInvoice(invoice, Template(type), registered);
+
+        Assert.Equal(Renderer().RenderInvoice(invoice, Template(type), unregistered), html);
+        Assert.Contains("GST/HST", html);
+        Assert.Contains("(13%)", html);
+        Assert.DoesNotContain("123456789RT0001", html);
+    }
+
+    [Fact]
+    public void TheNumberLines_NameEachAgencyOnce_AndSkipRegistrationsWithNoNumber()
+    {
+        var data = Company("Canada", "QC", "ca-cra", "123456789RT0001");
+        data.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration { Id = "REG-2", Country = "CA", AgencyId = "ca-rq", Number = "1234567890TQ0001" });
+        data.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration { Id = "REG-3", Country = "CA", AgencyId = "ca-bc" });
+
+        Assert.Equal(["Canada Revenue Agency: 123456789RT0001", "Revenu Québec: 1234567890TQ0001"],
+            SalesTaxRegistrations.NumberLines(data, Rules.Value));
+    }
+
+    [Fact]
+    public void APurchaseOrder_RendersWithTheRegistrationNumbers()
+    {
+        var data = Company("United Kingdom", null, "gb-hmrc", "GB 123 4567 89");
+        var order = new ArgoBooks.Core.Models.Inventory.PurchaseOrder
+        {
+            Id = "PO-1", PoNumber = "PO-1", OrderDate = new DateTime(2026, 6, 1), ExpectedDeliveryDate = new DateTime(2026, 6, 8),
+            Subtotal = 10m, Total = 10m, OriginalCurrency = "GBP"
+        };
+
+        var pdf = ArgoBooks.Core.Services.PurchaseOrders.PurchaseOrderPdfRenderer.Render(order, data, Rules.Value);
+
+        Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(pdf, 0, 4));
+    }
+
+    [Fact]
+    public void ThePlainText_CarriesTheNoteTheIncludedTaxAndTheNumber()
+    {
+        var data = Company("United Kingdom", null, "gb-hmrc", "GB 123 4567 89");
+        var invoice = Coded("GB:standard", 120m, 20m, Part("gb-vat", "VAT", 20m, 100m, 20.00m));
+        invoice.PricesIncludeTax = true;
+        invoice.Total = 120m;
+
+        var text = Renderer().RenderPlainText(invoice, InvoiceTemplateFactory.CreateProfessionalTemplate(), data, "£");
+
+        Assert.Contains("Prices include tax.", text);
+        Assert.Contains("VAT 20%: £20.00", text);
+        Assert.Contains("HM Revenue and Customs: GB 123 4567 89", text);
+
+        var reverse = Renderer().RenderPlainText(Coded("ZZ:reverse-charge-sale", 100m, 0m),
+            InvoiceTemplateFactory.CreateProfessionalTemplate(), Company("Zedland", null, "zz-tax"));
+        Assert.Contains("Reverse charge", reverse);
+    }
 }

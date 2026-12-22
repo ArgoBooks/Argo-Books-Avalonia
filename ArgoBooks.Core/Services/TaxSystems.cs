@@ -33,7 +33,7 @@ public static class TaxSystems
         _ => TaxSystem.Tax
     };
 
-    /// <summary>The short name an invoice prints beside its tax line.</summary>
+    /// <summary>The short name an invoice with no tax parts prints beside its tax line; a document with parts names each part instead.</summary>
     public static string InvoiceLabel(TaxSystem system) => system switch
     {
         TaxSystem.VAT => "VAT",

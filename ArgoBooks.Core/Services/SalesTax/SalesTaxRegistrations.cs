@@ -32,6 +32,14 @@ public static class SalesTaxRegistrations
         return (rules ?? SalesTaxRulesService.Shared).For(country)?.Agency(agencyId)?.Name ?? agencyId;
     }
 
+    /// <summary>The business's registration numbers as a document prints them, such as "Canada Revenue Agency: 123456789RT0001", each number once.</summary>
+    public static List<string> NumberLines(CompanyData data, SalesTaxRulesService? rules = null) =>
+        Of(data)
+            .Where(r => !string.IsNullOrWhiteSpace(r.Number))
+            .DistinctBy(r => r.Number!.Trim())
+            .Select(r => $"{AgencyName(data, r.AgencyId, rules)}: {r.Number!.Trim()}")
+            .ToList();
+
     /// <summary>The rules file the registration follows, or null for a country Argo Books hasn't checked.</summary>
     public static SalesTaxRules? RulesOf(TaxRegistration reg, SalesTaxRulesService? rules = null) =>
         (rules ?? SalesTaxRulesService.Shared).For(reg.Country);

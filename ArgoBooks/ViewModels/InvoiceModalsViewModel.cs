@@ -1005,7 +1005,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             template = defaultTemplates.FirstOrDefault(t => t.IsDefault) ?? defaultTemplates.First();
         }
 
-        var renderer = new InvoiceHtmlRenderer();
+        var renderer = new InvoiceHtmlRenderer(TaxRules);
         // Customer-facing surfaces show the invoice in the currency it was
         // issued in, not the user's display currency. See Calculations.md §2.
         var currencySymbol = CurrencyInfo.GetSymbol(invoice.OriginalCurrency);
@@ -1708,7 +1708,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         previewInvoice.Balance = previewInvoice.Total;
 
         // Render HTML using the same renderer as the template designer
-        var renderer = new InvoiceHtmlRenderer();
+        var renderer = new InvoiceHtmlRenderer(TaxRules);
         var companyData = App.CompanyManager?.CompanyData;
         if (companyData != null)
         {

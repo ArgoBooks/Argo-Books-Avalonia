@@ -705,7 +705,8 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
     /// <summary>The parts to save, each a copy the record owns.</summary>
     protected List<RecordedTaxPart> TaxPartsToSave() => [.. TaxParts.Select(p => p.Clone())];
 
-    private List<LineItem> TaxLineItems() =>
+    /// <summary>The lines a save keeps, which are the lines the tax is worked out from.</summary>
+    protected List<LineItem> TaxLineItems() =>
         LineItems.Where(IsSavedLine).Select(l => new LineItem
         {
             Quantity = l.Quantity ?? 0m,

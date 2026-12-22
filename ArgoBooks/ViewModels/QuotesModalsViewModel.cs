@@ -891,14 +891,15 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
         }
 
         var quote = BuildPreviewQuote();
-        var renderer = new InvoiceHtmlRenderer();
+        var renderer = new InvoiceHtmlRenderer(TaxRules);
         // Customer-facing surfaces show the quote in the currency it was priced in, not the user's
         // display currency (Calculations.md §2).
         var html = renderer.RenderInvoice(
             quote.ToRenderableInvoice(), template, companyData,
             CurrencyInfo.GetSymbol(quote.OriginalCurrency),
             editable: !IsEditorPreviewing,
-            DocumentLabels.ForQuote(template.HeaderText) with { TotalTaxLabel = "Total tax".Translate() });
+            DocumentLabels.ForQuote(template.HeaderText) with { TotalTaxLabel = "Total tax".Translate() },
+            TaxLineItems());
         PreviewHtml = IsEditorPreviewing ? html : WithPaperTaxData(html);
     }
 

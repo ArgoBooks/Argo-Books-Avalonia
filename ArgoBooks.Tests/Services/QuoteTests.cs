@@ -709,6 +709,24 @@ public class QuoteTaxCodeTests : ArgoBooks.Tests.ViewModels.ModalViewModelTestBa
     }
 
     [Fact]
+    public void ACodeOnlyOnARowTheSaveDrops_LeavesThePaperOnTheQuotesOwnRate()
+    {
+        var vm = Editor("ON", "ca-cra");
+        vm.OpenEditor();
+        vm.SelectedCustomer = vm.CustomerOptions.First(c => c.Id == "CUS-1");
+        vm.LineItems[0].Description = "Design";
+        vm.LineItems[0].UnitPrice = 100m;
+        vm.LineItems[0].TaxCodeId = null;
+        vm.AddLineFromPaper();
+        vm.TaxRate = 10m;
+        vm.SelectTaxCodeForLine(1, "CA:hst-on");
+
+        Assert.False(vm.HasLineTaxCodes);
+        Assert.Contains("data-total-mode=\"percent\"", vm.PreviewHtml);
+        Assert.DoesNotContain("data-total-mode=\"amount\"", vm.PreviewHtml);
+    }
+
+    [Fact]
     public void TypingATaxOnAHealedQuote_RescalesItsSavedParts()
     {
         var vm = Editor("QC", "ca-rq");
