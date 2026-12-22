@@ -1,1 +1,53 @@
-{ "country": "CL", "name": "Chile", "implemented": false }
+{
+  "formatVersion": 1,
+  "country": "CL",
+  "name": "Chile",
+  "revision": 1,
+  "currency": "CLP",
+  "checkedOn": "2026-12-21",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "cl-sii",
+      "name": "Servicio de Impuestos Internos (SII)",
+      "currency": "CLP",
+      "frequencies": [ "Monthly" ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 12 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "cl-iva",
+      "name": "IVA",
+      "agencyId": "cl-sii",
+      "rates": [ { "from": "2003-10-01", "percent": 19 } ],
+      "aliases": [ "IVA", "VAT" ]
+    }
+  ],
+  "codes": [
+    { "id": "standard", "name": "IVA {rate}", "treatment": "Standard", "parts": [ { "partId": "cl-iva" } ], "isDefault": true },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "export", "name": "Export", "treatment": "ZeroRated" },
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "vehicles", "name": "IVA {rate} (vehicles, no credit)", "treatment": "PartlyClaimable", "parts": [ { "partId": "cl-iva", "claimableShare": 0 } ], "purchaseKind": "vehicles", "forSales": false },
+    { "id": "fuel", "name": "IVA {rate} (fuel, no credit)", "treatment": "PartlyClaimable", "parts": [ { "partId": "cl-iva", "claimableShare": 0 } ], "purchaseKind": "fuel", "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "customer",
+    "exportCode": "export"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true }
+  ],
+  "thresholds": [],
+  "sources": [
+    { "title": "Decreto Ley 825 (IVA law), articles 14, 23 and 64", "edition": "Última versión, read 2026-12-22", "url": "https://www.bcn.cl/leychile/navegar?idNorma=6369", "file": "bcn-leychile-dl-825-art-14-23-64.txt" },
+    { "title": "SII: Declarar IVA, Formulario 29 deadlines", "edition": "read 2026-12-22", "url": "https://www.sii.cl/destacados/iva/iva_vende.html", "file": "sii-iva-vende-f29-plazos.txt" }
+  ]
+}
