@@ -120,7 +120,7 @@ public class TtRulesTests
     public void RateDates()
     {
         PartRateCheck(new DateTime(2027, 1, 1));
-        PartRateCheck(new DateTime(2016, 1, 1));
+        PartRateCheck(new DateTime(2016, 2, 1));
     }
 
     private static void PartRateCheck(DateTime date) => Assert.Equal(12.5m, Rules.Part("tt-vat")!.PercentOn(date));

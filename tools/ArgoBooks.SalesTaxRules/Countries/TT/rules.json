@@ -25,7 +25,7 @@
       "id": "tt-vat",
       "name": "VAT",
       "agencyId": "tt-bir",
-      "rates": [ { "from": "2016-01-01", "percent": 12.5 } ]
+      "rates": [ { "from": "2016-02-01", "percent": 12.5 } ]
     }
   ],
   "codes": [
