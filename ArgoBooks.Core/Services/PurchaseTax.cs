@@ -1,26 +1,78 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.SalesTax;
 
 namespace ArgoBooks.Core.Services;
 
 /// <summary>
-/// How much of the tax on its purchases a company gets back from the government. A null
-/// <see cref="ClaimableRate"/> claims all of it; otherwise at most that share of the purchase's
-/// amount before tax is claimed, so 0 claims none.
+/// How much of the tax on its purchases a company gets back from the government. An expense with tax parts
+/// claims each part owed to an agency the company is registered with under a method that claims purchases.
+/// An expense without parts uses <see cref="ClaimableRate"/>: null claims all of it; otherwise at most that
+/// share of the purchase's amount before tax is claimed, so 0 claims none.
 /// </summary>
-public readonly record struct PurchaseTaxRule(decimal? ClaimableRate)
+public sealed class PurchaseTaxRule : IEquatable<PurchaseTaxRule>
 {
+    public PurchaseTaxRule(decimal? claimableRate)
+        : this(claimableRate, null, null)
+    {
+    }
+
+    internal PurchaseTaxRule(decimal? claimableRate, IReadOnlyList<(TaxRegistration Registration, FilingMethodRule? Method)>? registrations,
+        IReadOnlySet<string>? capitalExpenseIds)
+    {
+        ClaimableRate = claimableRate;
+        Registrations = registrations;
+        CapitalExpenseIds = capitalExpenseIds ?? new HashSet<string>();
+    }
+
+    public decimal? ClaimableRate { get; }
+
+    /// <summary>The company's registrations with the filing method each uses, or null for a rule from the country and province alone.</summary>
+    public IReadOnlyList<(TaxRegistration Registration, FilingMethodRule? Method)>? Registrations { get; }
+
+    /// <summary>The ids of the expenses that bought fixed assets.</summary>
+    public IReadOnlySet<string> CapitalExpenseIds { get; }
+
     /// <summary>All of it, as with GST, HST and VAT.</summary>
     public static PurchaseTaxRule All => new(null);
 
     /// <summary>None of it, as with US sales tax.</summary>
     public static PurchaseTaxRule None => new(0m);
+
+    /// <summary>Whether the expense is read from its tax parts rather than from <see cref="ClaimableRate"/>.</summary>
+    public bool UsesParts(Expense expense) => Registrations != null && expense.TaxParts.Count > 0;
+
+    /// <summary>Whether a part owed to the agency is claimed back on the expense.</summary>
+    public bool Claims(string agencyId, Expense expense)
+    {
+        foreach (var (registration, method) in Registrations ?? [])
+        {
+            if (registration.IsOss || registration.AgencyId != agencyId)
+                continue;
+            if (method == null || method.Kind == FilingMethodKind.Regular
+                || (method.ClaimsCapitalPurchases && CapitalExpenseIds.Contains(expense.Id)))
+                return true;
+        }
+        return false;
+    }
+
+    public bool Equals(PurchaseTaxRule? other) =>
+        other != null
+        && ClaimableRate == other.ClaimableRate
+        && (Registrations == null ? other.Registrations == null : other.Registrations != null && Registrations.SequenceEqual(other.Registrations))
+        && CapitalExpenseIds.SetEquals(other.CapitalExpenseIds);
+
+    public override bool Equals(object? obj) => Equals(obj as PurchaseTaxRule);
+
+    public override int GetHashCode() => HashCode.Combine(ClaimableRate, Registrations?.Count, CapitalExpenseIds.Count);
 }
 
 /// <summary>
-/// The tax a company claims back on its purchases, and so what each purchase really costs it, from
-/// the company's country and province (docs/Calculations.md Rule 1).
+/// The tax a company claims back on its purchases, and so what each purchase really costs it, from each
+/// part's claimable share where the company is registered, or from its country and province for an
+/// expense without tax parts (docs/Calculations.md Rule 1).
 /// </summary>
 public static class PurchaseTax
 {
@@ -32,8 +84,18 @@ public static class PurchaseTax
         "BC", "British Columbia", "SK", "Saskatchewan", "MB", "Manitoba"
     };
 
-    public static PurchaseTaxRule RuleFor(CompanyData? data) =>
-        RuleFor(data?.Settings.Company.Country, data?.Settings.Company.ProvinceState);
+    public static PurchaseTaxRule RuleFor(CompanyData? data, SalesTaxRulesService? rules = null)
+    {
+        var fromPlace = RuleFor(data?.Settings.Company.Country, data?.Settings.Company.ProvinceState);
+        if (data == null)
+            return fromPlace;
+
+        var registrations = SalesTaxRegistrations.Of(data)
+            .Select(r => (r, SalesTaxRegistrations.RulesOf(r, rules)?.FilingMethods.FirstOrDefault(m => m.Id == r.FilingMethodId)))
+            .ToList();
+        var capital = data.Assets.Where(a => !string.IsNullOrEmpty(a.ExpenseId)).Select(a => a.ExpenseId!).ToHashSet();
+        return new PurchaseTaxRule(fromPlace.ClaimableRate, registrations, capital);
+    }
 
     public static PurchaseTaxRule RuleFor(string? country, string? provinceState)
     {
@@ -55,6 +117,8 @@ public static class PurchaseTax
     /// </summary>
     public static decimal Claimable(Expense expense, PurchaseTaxRule rule)
     {
+        if (rule.UsesParts(expense))
+            return expense.TaxParts.Where(p => !p.ReverseCharge && rule.Claims(p.AgencyId, expense)).Sum(p => p.Amount * p.ClaimableShare);
         if (rule.ClaimableRate is not { } rate)
             return expense.TaxAmount;
         var sign = expense.Total < 0 ? -1m : 1m;
@@ -64,15 +128,26 @@ public static class PurchaseTax
     /// <summary>The tax on an expense that is claimed back, in USD.</summary>
     public static decimal ClaimableUSD(Expense expense, PurchaseTaxRule rule)
     {
-        if (rule.ClaimableRate == null)
+        if (rule.ClaimableRate == null && !rule.UsesParts(expense))
             return expense.EffectiveTaxAmountUSD;
         return expense.TaxAmount == 0 ? 0m : expense.EffectiveTaxAmountUSD * Claimable(expense, rule) / expense.TaxAmount;
     }
 
-    /// <summary>What an expense costs the business in its own currency: its total less the tax claimed back.</summary>
-    public static decimal Cost(Expense expense, PurchaseTaxRule rule) => expense.Total - Claimable(expense, rule);
+    /// <summary>What an expense costs the business in its own currency: its total less the tax claimed back, plus any reverse charge it can't claim.</summary>
+    public static decimal Cost(Expense expense, PurchaseTaxRule rule) =>
+        expense.Total - Claimable(expense, rule) + UnclaimedReverseCharge(expense, rule);
 
-    /// <summary>What an expense costs the business in USD: its total less the tax claimed back.</summary>
-    public static decimal CostUSD(Expense expense, PurchaseTaxRule rule) =>
-        expense.EffectiveTotalUSD - ClaimableUSD(expense, rule);
+    /// <summary>What an expense costs the business in USD: its total less the tax claimed back, plus any reverse charge it can't claim.</summary>
+    public static decimal CostUSD(Expense expense, PurchaseTaxRule rule)
+    {
+        var reverseCharge = UnclaimedReverseCharge(expense, rule);
+        var reverseChargeUSD = reverseCharge == 0 || expense.Total == 0 ? 0m : reverseCharge * expense.EffectiveTotalUSD / expense.Total;
+        return expense.EffectiveTotalUSD - ClaimableUSD(expense, rule) + reverseChargeUSD;
+    }
+
+    // A reverse charge is not in the expense's total, so the share of it the business owes but can't claim adds to what the purchase cost.
+    private static decimal UnclaimedReverseCharge(Expense expense, PurchaseTaxRule rule) =>
+        !rule.UsesParts(expense) ? 0m : expense.TaxParts
+            .Where(p => p.ReverseCharge)
+            .Sum(p => p.Amount * (1m - (rule.Claims(p.AgencyId, expense) ? p.ClaimableShare : 0m)));
 }

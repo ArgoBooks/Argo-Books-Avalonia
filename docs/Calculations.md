@@ -29,17 +29,11 @@ Symbols used below: § means "section" (§4 is section 4), and Σ means "the sum
 
 ### Rule 1: Revenue includes tax; profit doesn't.
 
-Sales tax collected from customers is owed to the government, so it is shown as part of revenue but never counted as profit. Tax the business pays on its own purchases is set against that tax when the business can claim it back, and is a cost when it can't. `PurchaseTax.RuleFor` decides which from the company's country and province:
+Sales tax collected from customers is owed to the government, so it is shown as part of revenue but never counted as profit. Tax the business pays on its own purchases is set against that tax when the business can claim it back, and is a cost when it can't. `PurchaseTax.RuleFor` decides which, from each part's claimable share, from the rules file, for agencies the business is registered with. A part owed to an agency the business isn't registered with, such as Quebec's QST on a meal an Ontario business bought in Montreal, is all cost whatever its share, and so is every part under a filing method that doesn't claim purchases, apart from purchases of fixed assets where the method still claims those. A reverse-charge part isn't in the purchase's total, so the share of it that can't be claimed adds to the cost.
 
-| Company | Tax on purchases claimed back |
-|---|---|
-| United States and Puerto Rico | None. The sales tax paid is part of what the purchase cost. |
-| British Columbia, Saskatchewan, Manitoba | The 5% GST only, so at most 5% of the purchase's amount before tax. The provincial sales tax is a cost. |
-| Anywhere else, including the rest of Canada and every VAT or GST country | All of it. |
+A purchase with no tax parts, saved before they existed, is still read from the company's country and province: none is claimed in the United States and Puerto Rico, the 5% GST only (at most 5% of the amount before tax) in British Columbia, Saskatchewan and Manitoba, and all of it anywhere else.
 
 What a purchase cost the business is `PurchaseTax.CostUSD`, its `EffectiveTotalUSD` less `PurchaseTax.ClaimableUSD` (`PurchaseTax.Cost` in its own currency).
-
-A Canadian company needs its province for this, so the create wizard and Edit Company require one. A Canadian company saved before then, with no province, claims all of it. A purchase keeps one tax amount, so in the three provinces above a purchase taxed only by the GST is read correctly, but one charged HST in another province is read as claiming only 5% of its amount.
 
 - **Total Revenue** card and charts, and customer billings, use `EffectiveTotalUSD` (tax included).
 - **Net Profit**, **Profit Margin** and **Profit Over Time** use `EffectiveSubtotalUSD` (tax excluded) for revenue, and what each expense cost the business (`PurchaseTax.CostUSD`).
@@ -50,8 +44,11 @@ A Canadian company needs its province for this, so the create wizard and Edit Co
 Total Revenue  = Σ Revenue.EffectiveTotalUSD − Refunds(full)
 Net Profit     = Σ Revenue.EffectiveSubtotalUSD − Σ OperatingExpenseUSD(expense, rule) − Σ CostOfGoodsSoldUSD(revenue) − Refunds(pre-tax) + Σ asset sale price (§16)
 Profit Margin  = Net Profit / Σ Revenue.EffectiveSubtotalUSD
-Tax Owed       = Σ Revenue.EffectiveTaxAmountUSD − Refunds(tax part) − Σ PurchaseTax.ClaimableUSD(expense, rule)
+Tax Owed       = Σ over registrations SalesTaxReturns.For(registration, period).Owed
+               = Σ over the registration's parts (collected + reverse charge − refunded − claimed back)
 ```
+
+Each registration counts the parts owed to its agency (for a One Stop Shop registration, the parts owed to the other member countries it isn't registered in directly), in the currency it files in. A record in that currency counts as saved; any other converts through its USD amount at its own date, and one still waiting for its rate makes the return Pending (`SalesTaxReturns.For`). Each part is rounded to the cent once, at the end.
 
 The refund terms are defined in §8.
 
@@ -247,6 +244,8 @@ Fallback:     if the refund has neither, or its invoice is all deposit, the whol
 ```
 
 The pre-tax share is taken from the invoice's total less its deposit and tax, not from `Subtotal / Total`, because `Subtotal` leaves out the invoice-wide discount, shipping and fees (§4). Helpers: `RefundAggregator.PreTaxShare`, `PreTaxPortionUSD`, `TaxPortionUSD`, `GetRefundedPreTaxInDateRangeUSD`.
+
+A refund's tax part is split over the sale's tax parts in proportion to their amounts, each share rounded to the cent and the leftover cent on the largest part, so each agency's return takes back its own share (`RefundAggregator.TaxParts`). Half of a \$114.98 Quebec sale hands back \$2.50 GST and \$4.99 QST.
 
 ### Refunds that give back a deposit
 

@@ -2,6 +2,7 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Assets;
 using ArgoBooks.Core.Models.Reports;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
 using Xunit;
@@ -137,6 +138,50 @@ public class PurchaseTaxTests
 
         Assert.Equal(107m, Assert.Single(data.Assets).Cost);
         Assert.Equal(1m, AssetDepreciation.CapitalizedShare(expense, data.Assets, PurchaseTax.RuleFor(data)));
+    }
+
+    #endregion
+
+    #region Tax parts
+
+    private static RecordedTaxPart TaxPart(string agencyId, string partId, decimal amount, decimal claimableShare) =>
+        new() { AgencyId = agencyId, PartId = partId, Name = partId, Amount = amount, ClaimableShare = claimableShare };
+
+    private static CompanyData Registered(string province, string agencyId)
+    {
+        var data = Company("Canada", province);
+        data.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration { Id = "reg-1", Country = "CA", AgencyId = agencyId, IsHome = true });
+        return data;
+    }
+
+    [Fact]
+    public void PartsDecideClaim()
+    {
+        var data = Registered("ON", "ca-cra");
+        var rule = PurchaseTax.RuleFor(data);
+
+        // $100 bought in BC: 5% GST owed to CRA and 7% PST owed to BC.
+        var withParts = Purchase(112m, 12m);
+        withParts.TaxParts = [TaxPart("ca-cra", "ca-gst", 5.00m, 1m), TaxPart("ca-bc", "ca-pst-bc", 7.00m, 0m)];
+        Assert.Equal(5.00m, PurchaseTax.Claimable(withParts, rule));
+        Assert.Equal(107.00m, PurchaseTax.Cost(withParts, rule));
+
+        var withoutParts = Purchase(112m, 12m);
+        Assert.Equal(12m, PurchaseTax.Claimable(withoutParts, rule));
+        Assert.Equal(100m, PurchaseTax.Cost(withoutParts, rule));
+    }
+
+    [Fact]
+    public void PartOwedToAnAgencyNotRegisteredWith_IsACost()
+    {
+        var data = Registered("ON", "ca-cra");
+
+        // A $100 meal in Quebec: 5.00 GST and 9.98 QST, half of each claimable where registered.
+        var meal = Purchase(114.98m, 14.98m);
+        meal.TaxParts = [TaxPart("ca-cra", "ca-gst", 5.00m, 0.5m), TaxPart("ca-rq", "ca-qst", 9.98m, 0.5m)];
+
+        Assert.Equal(2.50m, PurchaseTax.Claimable(meal, PurchaseTax.RuleFor(data)));
+        Assert.Equal(112.48m, PurchaseTax.Cost(meal, PurchaseTax.RuleFor(data)));
     }
 
     #endregion

@@ -1,5 +1,7 @@
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.SalesTax;
 
 namespace ArgoBooks.Core.Services;
 
@@ -134,6 +136,29 @@ public static class RefundAggregator
     /// </summary>
     public static decimal TaxPortionUSD(Payment refund, IReadOnlyDictionary<string, Invoice> invoicesById) =>
         RevenuePortionUSD(refund) - PreTaxPortionUSD(refund, invoicesById);
+
+    /// <summary>The sales tax one refund handed back, positive and in the refund's own currency, worked out as <see cref="TaxPortionUSD"/> is.</summary>
+    public static decimal TaxPortion(Payment refund, IReadOnlyDictionary<string, Invoice> invoicesById)
+    {
+        if (refund.RefundTaxAmount is { } tax && refund.Amount != 0)
+            return Math.Abs(tax);
+
+        return !string.IsNullOrEmpty(refund.InvoiceId)
+               && invoicesById.TryGetValue(refund.InvoiceId, out var invoice)
+               && invoice.Total > 0
+            ? Math.Abs(refund.Amount) * refund.RevenueShare * (1m - PreTaxShare(invoice))
+            : 0m;
+    }
+
+    /// <summary>
+    /// The tax one refund handed back, split over its sale's tax parts in proportion with the leftover cent on the
+    /// largest part, so each agency gets back its own share (docs/Calculations.md §8).
+    /// </summary>
+    public static List<RecordedTaxPart> TaxParts(Payment refund, IReadOnlyList<RecordedTaxPart> saleParts, IReadOnlyDictionary<string, Invoice> invoicesById)
+    {
+        List<RecordedTaxPart> charged = saleParts.Where(p => !p.ReverseCharge && p.Amount != 0).ToList();
+        return charged.Count == 0 ? [] : TaxPartMath.ScaleTo(charged, TaxPortion(refund, invoicesById));
+    }
 
     /// <summary>
     /// Pre-tax USD portion of refunds inside [start, end], for profit math.

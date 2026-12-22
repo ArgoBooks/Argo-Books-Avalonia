@@ -41,6 +41,14 @@ public static class RegionCodes
         };
     }
 
+    /// <summary>The English name of a Canadian province or US state code, or the code itself elsewhere.</summary>
+    public static string NameOf(string? country, string code) => Countries.Find(country)?.Code switch
+    {
+        "CA" => CanadianProvinces.GetValueOrDefault(code, code),
+        "US" => UsStates.Name(code),
+        _ => code
+    };
+
     private static string? CanadianProvince(string value)
     {
         if (CanadianProvinces.ContainsKey(value))

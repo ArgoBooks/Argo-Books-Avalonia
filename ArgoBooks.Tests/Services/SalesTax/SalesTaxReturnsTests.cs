@@ -1,0 +1,244 @@
+using System.Net;
+using System.Reflection;
+using System.Text;
+using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.SalesTax;
+using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.SalesTax;
+using ArgoBooks.Tests.Services.Payroll.Us.Rates;
+using Xunit;
+
+namespace ArgoBooks.Tests.Services.SalesTax;
+
+[Collection("ExchangeRateSingleton")]
+public class SalesTaxReturnsTests
+{
+    private static readonly SalesTaxRulesService Rules = SalesTaxTestRules.Service("CA");
+
+    private static readonly SalesTaxPeriods.Period Q1 = new(new DateTime(2027, 1, 1), new DateTime(2027, 3, 31), new DateTime(2027, 4, 30));
+
+    private static TaxRegistration Registration(string country, string agencyId, bool isHome = true) =>
+        new() { Id = Guid.NewGuid().ToString("N"), Country = country, AgencyId = agencyId, Frequency = SalesTaxFrequency.Quarterly, IsHome = isHome };
+
+    private static CompanyData Company(string country, string? province, string currency, params TaxRegistration[] registrations)
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = country;
+        data.Settings.Company.ProvinceState = province;
+        data.Settings.Localization.Currency = currency;
+        data.Settings.Company.SalesTaxRegistrations.AddRange(registrations);
+        return data;
+    }
+
+    private static List<RecordedTaxPart> Parts(CompanyData data, string codeId, decimal amount, DateTime date) =>
+        TaxPartMath.Compute(new TaxCodeCatalog(data, Rules).Resolve(codeId, date)!, amount, amountIncludesTax: false);
+
+    private static Revenue Sale(CompanyData data, string codeId, decimal amount, DateTime date, string currency = "CAD")
+    {
+        List<RecordedTaxPart> parts = Parts(data, codeId, amount, date);
+        decimal tax = TaxPartMath.Tax(parts);
+        var sale = new Revenue
+        {
+            Id = "REV-" + (data.Revenues.Count + 1), Date = date, OriginalCurrency = currency,
+            Total = amount + tax, TotalUSD = amount + tax, TaxAmount = tax, TaxAmountUSD = tax,
+            TaxCodeId = codeId, TaxParts = parts
+        };
+        data.Revenues.Add(sale);
+        return sale;
+    }
+
+    private static Expense Purchase(CompanyData data, string codeId, decimal amount, DateTime date, string currency = "CAD")
+    {
+        List<RecordedTaxPart> parts = Parts(data, codeId, amount, date);
+        decimal tax = TaxPartMath.Tax(parts);
+        var purchase = new Expense
+        {
+            Id = "EXP-" + (data.Expenses.Count + 1), Date = date, OriginalCurrency = currency,
+            Total = amount + tax, TotalUSD = amount + tax, TaxAmount = tax, TaxAmountUSD = tax,
+            TaxCodeId = codeId, TaxParts = parts
+        };
+        data.Expenses.Add(purchase);
+        return purchase;
+    }
+
+    private static PartAmounts Part(RegistrationAmounts amounts, string partId) =>
+        amounts.Parts.Single(p => p.PartId == partId);
+
+    [Fact]
+    public void OntarioQuarter()
+    {
+        TaxRegistration cra = Registration("CA", "ca-cra");
+        CompanyData data = Company("Canada", "ON", "CAD", cra);
+        Revenue sale = Sale(data, "CA:hst-on", 1000.00m, new DateTime(2027, 1, 15));
+        data.Payments.Add(new Payment
+        {
+            Id = "PAY-1", RevenueId = sale.Id, Date = new DateTime(2027, 2, 10), OriginalCurrency = "CAD",
+            Amount = -113.00m, AmountUSD = -113.00m, IsRefund = true, RefundTaxAmount = 13.00m
+        });
+        Purchase(data, "CA:hst-on", 200.00m, new DateTime(2027, 2, 1));
+        Purchase(data, "CA:meals-hst-on", 100.00m, new DateTime(2027, 3, 1));
+
+        RegistrationAmounts amounts = SalesTaxReturns.For(data, cra, Q1, rules: Rules);
+
+        PartAmounts hst = Part(amounts, "ca-hst-on");
+        Assert.Equal("CAD", amounts.Currency);
+        Assert.Equal(130.00m, hst.Collected);
+        Assert.Equal(13.00m, hst.Refunded);
+        Assert.Equal(32.50m, hst.ClaimedBack);
+        Assert.Equal(84.50m, amounts.Owed);
+        Assert.False(amounts.Pending);
+    }
+
+    [Fact]
+    public void BritishColumbiaQuarter_TwoRegistrations()
+    {
+        TaxRegistration cra = Registration("CA", "ca-cra");
+        TaxRegistration bc = Registration("CA", "ca-bc");
+        CompanyData data = Company("Canada", "BC", "CAD", cra, bc);
+        Sale(data, "CA:gst-pst-bc", 100.00m, new DateTime(2027, 1, 15));
+
+        Assert.Equal(5.00m, SalesTaxReturns.For(data, cra, Q1, rules: Rules).Owed);
+        Assert.Equal(7.00m, SalesTaxReturns.For(data, bc, Q1, rules: Rules).Owed);
+
+        Purchase(data, "CA:gst-pst-bc", 100.00m, new DateTime(2027, 2, 1));
+
+        Assert.Equal(5.00m, Part(SalesTaxReturns.For(data, cra, Q1, rules: Rules), "ca-gst").ClaimedBack);
+        Assert.Equal(0.00m, Part(SalesTaxReturns.For(data, bc, Q1, rules: Rules), "ca-pst-bc").ClaimedBack);
+        Assert.Equal(7.00m, SalesTaxReturns.For(data, bc, Q1, rules: Rules).Owed);
+    }
+
+    [Fact]
+    public void RefundSplitsByParts()
+    {
+        TaxRegistration rq = Registration("CA", "ca-rq");
+        CompanyData data = Company("Canada", "QC", "CAD", rq);
+        var invoice = new Invoice
+        {
+            Id = "INV-1", IssueDate = new DateTime(2027, 1, 15), OriginalCurrency = "CAD", Total = 114.98m, TaxAmount = 14.98m,
+            TaxParts = Parts(data, "CA:gst-qst", 100.00m, new DateTime(2027, 1, 15))
+        };
+        data.Invoices.Add(invoice);
+        data.Payments.Add(new Payment
+        {
+            Id = "PAY-1", InvoiceId = invoice.Id, Date = new DateTime(2027, 2, 10), OriginalCurrency = "CAD",
+            Amount = -57.49m, AmountUSD = -57.49m, IsRefund = true
+        });
+
+        RegistrationAmounts amounts = SalesTaxReturns.For(data, rq, Q1, rules: Rules);
+
+        Assert.Equal(2.50m, Part(amounts, "ca-gst").Refunded);
+        Assert.Equal(4.99m, Part(amounts, "ca-qst").Refunded);
+    }
+
+    [Fact]
+    public void ReverseChargePurchase()
+    {
+        TaxRegistration zz = Registration("ZZ", "zz-tax");
+        CompanyData data = Company("Zedland", null, "EUR", zz);
+        Expense service = Purchase(data, "ZZ:reverse-charge-purchase", 1000.00m, new DateTime(2027, 2, 1), "EUR");
+
+        RegistrationAmounts amounts = SalesTaxReturns.For(data, zz, Q1, rules: Rules);
+
+        Assert.Equal(0m, service.TaxAmount);
+        PartAmounts vat = Part(amounts, "zz-vat");
+        Assert.Equal(200.00m, vat.ReverseCharge);
+        Assert.Equal(200.00m, vat.ClaimedBack);
+        Assert.Equal(0.00m, amounts.Owed);
+        Assert.Equal(1000.00m, PurchaseTax.Cost(service, PurchaseTax.RuleFor(data, Rules)));
+    }
+
+    [Fact]
+    public void ForeignRegistrationCurrency()
+    {
+        // Rates exist only for past dates, so this sale falls in the last quarter of 2026.
+        var date = new DateTime(2026, 11, 16);
+        var q4 = new SalesTaxPeriods.Period(new DateTime(2026, 10, 1), new DateTime(2026, 12, 31), new DateTime(2027, 1, 31));
+        TaxRegistration zz = Registration("ZZ", "zz-tax", isHome: false);
+        CompanyData data = Company("Canada", "ON", "CAD", Registration("CA", "ca-cra"), zz);
+        Sale(data, "ZZ:standard", 1000.00m, date, "EUR");
+
+        RegistrationAmounts inEuros = SalesTaxReturns.For(data, zz, q4, rules: Rules);
+
+        Assert.Equal("EUR", inEuros.Currency);
+        Assert.Equal(200.00m, Part(inEuros, "zz-vat").Collected);
+
+        data.Revenues.Clear();
+        Revenue inDollars = Sale(data, "ZZ:standard", 1571.43m, date);
+        Assert.Equal(314.29m, inDollars.TaxAmount);
+        inDollars.TotalUSD = inDollars.Total * 0.70m;
+        inDollars.TaxAmountUSD = inDollars.TaxAmount * 0.70m;
+
+        ExchangeRateService? prior = SetRates(date);
+        try
+        {
+            RegistrationAmounts converted = SalesTaxReturns.For(data, zz, q4, rules: Rules);
+
+            Assert.Equal(200.00m, Part(converted, "zz-vat").Collected);
+            Assert.False(converted.Pending);
+        }
+        finally
+        {
+            SetInstance(prior);
+        }
+    }
+
+    [Fact]
+    public void PendingRate()
+    {
+        TaxRegistration cra = Registration("CA", "ca-cra");
+        CompanyData data = Company("Canada", "ON", "CAD", cra);
+        Revenue sale = Sale(data, "CA:hst-on", 1000.00m, new DateTime(2027, 1, 15), "USD");
+        sale.IsPendingConversion = true;
+
+        Assert.True(SalesTaxReturns.For(data, cra, Q1, rules: Rules).Pending);
+    }
+
+    [Fact]
+    public void OneStopShop_OwesEachMemberCountrysParts()
+    {
+        TaxRegistration zz = Registration("ZZ", "zz-tax");
+        TaxRegistration oss = new() { Id = "oss", Country = "ZZ", AgencyId = "zz-oss", IsOss = true, Frequency = SalesTaxFrequency.Quarterly };
+        CompanyData data = Company("Zedland", null, "EUR", zz, oss);
+        Sale(data, "ZY:standard", 100.00m, new DateTime(2027, 1, 15), "EUR");
+        Sale(data, "ZZ:standard", 100.00m, new DateTime(2027, 1, 15), "EUR");
+
+        RegistrationAmounts amounts = SalesTaxReturns.For(data, oss, Q1, rules: Rules);
+
+        Assert.Equal("EUR", amounts.Currency);
+        Assert.Equal(25.00m, Part(amounts, "zy-vat").Collected);
+        Assert.Equal(25.00m, amounts.Owed);
+        Assert.Equal(20.00m, SalesTaxReturns.For(data, zz, Q1, rules: Rules).Owed);
+    }
+
+    private static ExchangeRateService? SetRates(DateTime date)
+    {
+        string cache = Path.Combine(Path.GetTempPath(), "argo-rates-" + Guid.NewGuid().ToString("N"));
+        var service = new ExchangeRateService(new UsCachePlatformService(cache), new HttpClient(new TestRatesHandler()));
+        ExchangeRateService? prior = SetInstance(service);
+        Assert.True(service.GetExchangeRateAsync("USD", "EUR", date).GetAwaiter().GetResult() > 0);
+        return prior;
+    }
+
+    private static ExchangeRateService? SetInstance(ExchangeRateService? service)
+    {
+        PropertyInfo prop = typeof(ExchangeRateService).GetProperty(nameof(ExchangeRateService.Instance), BindingFlags.Public | BindingFlags.Static)!;
+        var prior = (ExchangeRateService?)prop.GetValue(null);
+        prop.SetValue(null, service);
+        return prior;
+    }
+
+    // 1 CAD = 0.70 USD and 1 EUR = 1.10 USD, given as units per US dollar.
+    private sealed class TestRatesHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            const string payload = """{ "success": true, "base": "USD", "rates": { "CAD": 1.4285714285714285714285714286, "EUR": 0.9090909090909090909090909091 } }""";
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(payload, Encoding.UTF8, "application/json")
+            });
+        }
+    }
+}

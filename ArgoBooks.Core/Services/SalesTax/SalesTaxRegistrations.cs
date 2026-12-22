@@ -11,11 +11,13 @@ public static class SalesTaxRegistrations
     public static TaxRegistration? ForAgency(CompanyData data, string agencyId) =>
         Of(data).FirstOrDefault(r => r.AgencyId == agencyId);
 
-    /// <summary>The currency the agency is paid in, or the company's own for a custom agency.</summary>
-    public static string CurrencyOf(CompanyData data, TaxRegistration reg, SalesTaxRulesService? rules = null) =>
-        RulesOf(reg, rules)?.Agency(reg.AgencyId)?.Currency is { Length: > 0 } currency
-            ? currency
-            : data.Settings.Localization.Currency;
+    /// <summary>The currency the agency is paid in, the home country's for a One Stop Shop registration, or the company's own for a custom agency.</summary>
+    public static string CurrencyOf(CompanyData data, TaxRegistration reg, SalesTaxRulesService? rules = null)
+    {
+        SalesTaxRules? file = RulesOf(reg, rules);
+        string? currency = reg.IsOss ? file?.Currency : file?.Agency(reg.AgencyId)?.Currency;
+        return string.IsNullOrEmpty(currency) ? data.Settings.Localization.Currency : currency;
+    }
 
     /// <summary>The agency's name from its rules file, or "{Country} tax authority" for a custom agency.</summary>
     public static string AgencyName(CompanyData data, string agencyId, SalesTaxRulesService? rules = null)
@@ -34,8 +36,8 @@ public static class SalesTaxRegistrations
     public static SalesTaxRules? RulesOf(TaxRegistration reg, SalesTaxRulesService? rules = null) =>
         (rules ?? SalesTaxRulesService.Shared).For(reg.Country);
 
-    // Agency ids start with their country's code, such as ca-cra.
-    private static string? CountryOf(string agencyId)
+    /// <summary>The country code an agency id starts with, such as CA for ca-cra, or null for a custom agency.</summary>
+    public static string? CountryOf(string agencyId)
     {
         int dash = agencyId.IndexOf('-');
         return dash > 0 ? agencyId[..dash].ToUpperInvariant() : null;
