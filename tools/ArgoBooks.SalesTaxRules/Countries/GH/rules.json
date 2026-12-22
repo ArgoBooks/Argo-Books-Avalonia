@@ -1,1 +1,69 @@
-{ "country": "GH", "name": "Ghana", "implemented": false }
+{
+  "formatVersion": 1,
+  "country": "GH",
+  "name": "Ghana",
+  "revision": 1,
+  "currency": "GHS",
+  "checkedOn": "2026-12-21",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "gh-gra",
+      "name": "Ghana Revenue Authority",
+      "currency": "GHS",
+      "frequencies": [ "Monthly" ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "endOfMonth", "months": 1 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    { "id": "gh-vat", "name": "VAT", "agencyId": "gh-gra", "rates": [ { "from": "2026-01-01", "percent": 15 } ] },
+    { "id": "gh-nhil", "name": "NHIL", "agencyId": "gh-gra", "rates": [ { "from": "2026-01-01", "percent": 2.5 } ] },
+    { "id": "gh-getfund", "name": "GETFund Levy", "agencyId": "gh-gra", "rates": [ { "from": "2026-01-01", "percent": 2.5 } ], "aliases": [ "GETFund", "GETFL" ] }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "VAT {rate:gh-vat} + NHIL {rate:gh-nhil} + GETFund {rate:gh-getfund}", "treatment": "Standard", "parts": [ { "partId": "gh-vat" }, { "partId": "gh-nhil" }, { "partId": "gh-getfund" } ], "isDefault": true },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "newspapers", "name": "Exempt (newspapers)", "treatment": "Exempt", "productKind": "newspapers", "forPurchases": false },
+    { "id": "medicine", "name": "Exempt (pharmaceuticals)", "treatment": "Exempt", "productKind": "medicine", "forPurchases": false },
+    { "id": "healthcare", "name": "Exempt (medical services)", "treatment": "Exempt", "productKind": "healthcare", "forPurchases": false },
+    { "id": "education", "name": "Exempt (education services)", "treatment": "Exempt", "productKind": "education", "forPurchases": false },
+    { "id": "financial-services", "name": "Exempt (financial services)", "treatment": "Exempt", "productKind": "financialServices", "forPurchases": false },
+    { "id": "residential-rent", "name": "Exempt (dwelling accommodation)", "treatment": "Exempt", "productKind": "residentialRent", "forPurchases": false },
+    { "id": "meals", "name": "VAT and levies {rate} (meals, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "gh-vat", "claimableShare": 0 }, { "partId": "gh-nhil", "claimableShare": 0 }, { "partId": "gh-getfund", "claimableShare": 0 } ], "purchaseKind": "meals", "forSales": false },
+    { "id": "entertainment", "name": "VAT and levies {rate} (entertainment, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "gh-vat", "claimableShare": 0 }, { "partId": "gh-nhil", "claimableShare": 0 }, { "partId": "gh-getfund", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false },
+    { "id": "vehicles", "name": "VAT and levies {rate} (vehicles, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "gh-vat", "claimableShare": 0 }, { "partId": "gh-nhil", "claimableShare": 0 }, { "partId": "gh-getfund", "claimableShare": 0 } ], "purchaseKind": "vehicles", "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "customer",
+    "exportCode": "export"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "notOwed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "notOwed"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true }
+  ],
+  "thresholds": [
+    { "agencyId": "gh-gra", "amount": 750000, "currency": "GHS", "basis": "previous12Months", "text": "Register for VAT once taxable sales of goods or services pass GHS 750,000.00 in 12 months, or are expected to in the next 12." }
+  ],
+  "sources": [
+    { "title": "Value Added Tax Act, 2025 (Act 1151)", "edition": "Assented 2025-12-09", "url": "https://gra.gov.gh/wp-content/uploads/2026/01/VALUE-ADDED-TAX-ACT-2025-ACT-1151.pdf", "file": "GH/GH-VAT-Act-2025-Act-1151.pdf" },
+    { "title": "Value Added Tax (Amendment) Act, 2026 (Act 1177)", "edition": "Assented 2026-08-26", "url": "https://www.taxlawgh.com/s/Value-Added-Tax-Amendment-Act-2026-Act-1177.pdf", "file": "GH/GH-VAT-Amendment-Act-2026-Act-1177.pdf" },
+    { "title": "GRA Guidelines for the Implementation of the Value Added Tax Act, 2025 (Act 1151)", "edition": "2026-01", "url": "https://gra.gov.gh/wp-content/uploads/2026/01/VAT-Guidelines-for-VAT-ACT-1151.pdf", "file": "GH/GH-VAT-Guidelines-Act-1151.pdf" },
+    { "title": "GRA VAT", "edition": "Read 2026-12-21", "url": "https://gra.gov.gh/domestic-tax/tax-types/vat/", "file": "GH/GRA-vat-page.txt" },
+    { "title": "GRA VAT Exemptions", "edition": "Read 2026-12-21", "url": "https://gra.gov.gh/domestic-tax/tax-types/vat-exemptions/", "file": "GH/GRA-vat-exemptions-page.txt" },
+    { "title": "GRA Notice to All VAT Registered Taxpayers", "edition": "2025-12", "url": "https://gra.gov.gh/news/portfolio/notice-to-all-vat-registered-taxpayers/", "file": "GH/GRA-notice-vat-registered-taxpayers.txt" },
+    { "title": "GRA Retail Scheme", "edition": "Read 2026-12-21", "url": "https://gra.gov.gh/domestic-tax/tax-types/retail-scheme/", "file": "GH/GRA-retail-scheme-page.txt" }
+  ]
+}

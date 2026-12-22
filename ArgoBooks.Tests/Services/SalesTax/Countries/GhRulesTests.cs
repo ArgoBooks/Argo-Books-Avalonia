@@ -1,0 +1,202 @@
+using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.SalesTax;
+using ArgoBooks.Core.Services.SalesTax;
+using Xunit;
+
+namespace ArgoBooks.Tests.Services.SalesTax.Countries;
+
+public class GhRulesTests
+{
+    private static readonly DateTime SaleDate = new(2027, 2, 15);
+
+    private static SalesTaxRules Rules => SalesTaxTestRules.Load("GH");
+
+    private static List<(string PartId, string AgencyId, decimal Amount)> Parts(string codeId, decimal amount)
+    {
+        TaxCodeRule code = Rules.Code(codeId) ?? throw new InvalidOperationException($"GH has no code {codeId}.");
+        return code.Parts.Select(p =>
+        {
+            TaxPartRule part = Rules.Part(p.PartId)!;
+            decimal tax = Math.Round(amount * part.PercentOn(SaleDate)!.Value / 100m, 2, MidpointRounding.AwayFromZero);
+            return (part.Id, part.AgencyId, tax);
+        }).ToList();
+    }
+
+    private static DateTime Due(SalesTaxFrequency frequency, DateTime periodEnd) =>
+        SalesTaxDueDates.For(Rules, "gh-gra", periodEnd, frequency)!.Value;
+
+    [Fact(DisplayName = "GRA VAT page: selling price GHS 1,000 gives NHIL 25, GETFund 25, VAT 150")]
+    public void StandardSale_GraPageExample()
+    {
+        var parts = Parts("standard", 1000.00m);
+
+        Assert.Equal(3, parts.Count);
+        Assert.Equal(("gh-vat", "gh-gra", 150.00m), parts.Single(p => p.PartId == "gh-vat"));
+        Assert.Equal(("gh-nhil", "gh-gra", 25.00m), parts.Single(p => p.PartId == "gh-nhil"));
+        Assert.Equal(("gh-getfund", "gh-gra", 25.00m), parts.Single(p => p.PartId == "gh-getfund"));
+        Assert.Equal(200.00m, parts.Sum(p => p.Amount));
+    }
+
+    [Fact(DisplayName = "GRA Guidelines for Act 1151 p.1 to 2, Illustration 1: GHS 100,000 gives levies 5,000 and VAT 15,000")]
+    public void StandardSale_GuidelinesIllustration()
+    {
+        var parts = Parts("standard", 100000.00m);
+
+        Assert.Equal(15000.00m, parts.Single(p => p.PartId == "gh-vat").Amount);
+        Assert.Equal(5000.00m, parts.Single(p => p.PartId == "gh-nhil").Amount + parts.Single(p => p.PartId == "gh-getfund").Amount);
+        Assert.Equal(20000.00m, parts.Sum(p => p.Amount));
+    }
+
+    [Fact(DisplayName = "Hand case from Act 1151 s.3 and GRA VAT page: GHS 19.99 at 15% and 2.5% and 2.5%")]
+    public void StandardSale_RoundsEachPart()
+    {
+        // 19.99 x 15% = 2.9985 and 19.99 x 2.5% = 0.49975, each rounded half up per part.
+        var parts = Parts("standard", 19.99m);
+
+        Assert.Equal(3.00m, parts.Single(p => p.PartId == "gh-vat").Amount);
+        Assert.Equal(0.50m, parts.Single(p => p.PartId == "gh-nhil").Amount);
+        Assert.Equal(0.50m, parts.Single(p => p.PartId == "gh-getfund").Amount);
+    }
+
+    [Fact(DisplayName = "Act 1151 s.3: the VAT rate is 15 percent from 1 January 2026; GRA notice: NHIL and GETFund 2.5 percent each")]
+    public void Rates_StartWithTheNewAct()
+    {
+        foreach ((string id, decimal percent) in new[] { ("gh-vat", 15m), ("gh-nhil", 2.5m), ("gh-getfund", 2.5m) })
+        {
+            TaxPartRule part = Rules.Part(id)!;
+            Assert.Null(part.PercentOn(new DateTime(2025, 12, 31)));
+            Assert.Equal(percent, part.PercentOn(new DateTime(2026, 1, 1)));
+            Assert.Equal(percent, part.PercentOn(new DateTime(2027, 6, 30)));
+        }
+    }
+
+    [Fact(DisplayName = "GRA notice: NHIL and GETFund are input tax deductions, so every part of a standard purchase is claimable")]
+    public void StandardPurchase_ClaimsAllThree()
+    {
+        TaxCodeRule code = Rules.Code("standard")!;
+
+        Assert.All(code.Parts, p => Assert.Equal(1m, p.ClaimableShare ?? Rules.Part(p.PartId)!.ClaimableShare));
+    }
+
+    [Theory(DisplayName = "Act 1151 s.50 p.38 to 39: no input tax on motor vehicles, spare parts, restaurant, meals and hotel expenses")]
+    [InlineData("meals", "meals")]
+    [InlineData("entertainment", "entertainment")]
+    [InlineData("vehicles", "vehicles")]
+    public void RestrictedPurchaseKinds_NothingClaimable(string codeId, string kind)
+    {
+        TaxCodeRule code = Rules.Codes.Single(c => c.PurchaseKind == kind);
+
+        Assert.Equal(codeId, code.Id);
+        Assert.Equal(TaxTreatment.PartlyClaimable, code.Treatment);
+        Assert.Equal(3, code.Parts.Count);
+        Assert.All(code.Parts, p => Assert.Equal(0m, p.ClaimableShare));
+        Assert.False(code.ForSales);
+    }
+
+    [Fact(DisplayName = "Act 1151 s.35 and 36: exempt, zero-rated and export codes carry no tax")]
+    public void ExemptAndZeroRatedCodes()
+    {
+        Assert.Equal(TaxTreatment.Exempt, Rules.Code("exempt")!.Treatment);
+        Assert.Equal(TaxTreatment.ZeroRated, Rules.Code("zero")!.Treatment);
+        TaxCodeRule export = Rules.Code("export")!;
+        Assert.Equal(TaxTreatment.ZeroRated, export.Treatment);
+        Assert.False(export.ForPurchases);
+        Assert.All(new[] { "exempt", "zero", "export", "none" }, id => Assert.Empty(Rules.Code(id)!.Parts));
+    }
+
+    [Theory(DisplayName = "Act 1151 First Schedule p.74 to 77: these supplies are exempt")]
+    [InlineData("newspapers")]
+    [InlineData("medicine")]
+    [InlineData("healthcare")]
+    [InlineData("education")]
+    [InlineData("financialServices")]
+    [InlineData("residentialRent")]
+    public void ExemptProductKinds(string kind)
+    {
+        TaxCodeRule code = Rules.Codes.Single(c => c.ProductKind == kind);
+
+        Assert.Equal(TaxTreatment.Exempt, code.Treatment);
+    }
+
+    [Fact(DisplayName = "Act 1151 s.59(5) p.46: a monthly return is due by the last working day of the next month")]
+    public void DueDates_Monthly()
+    {
+        Assert.Equal(new DateTime(2027, 3, 31), Due(SalesTaxFrequency.Monthly, new DateTime(2027, 2, 28)));
+        Assert.Equal(new DateTime(2027, 4, 30), Due(SalesTaxFrequency.Monthly, new DateTime(2027, 3, 31)));
+        Assert.Equal(new DateTime(2027, 5, 31), Due(SalesTaxFrequency.Monthly, new DateTime(2027, 4, 30)));
+    }
+
+    [Fact(DisplayName = "Act 1151 s.1 definition p.68: the tax period is one calendar month, so monthly is the only frequency")]
+    public void OnlyMonthlyReturns()
+    {
+        TaxAgencyRule agency = Assert.Single(Rules.Agencies);
+
+        Assert.Equal("gh-gra", agency.Id);
+        Assert.Equal([SalesTaxFrequency.Monthly], agency.Frequencies);
+        Assert.Equal(SalesTaxFrequency.Monthly, agency.DefaultFrequency);
+    }
+
+    [Fact(DisplayName = "Act 1177 s.1 p.2: register above GHS 750,000 in 12 months, goods and services")]
+    public void RegistrationThreshold()
+    {
+        ThresholdRule threshold = Assert.Single(Rules.Thresholds);
+
+        Assert.Equal("gh-gra", threshold.AgencyId);
+        Assert.Null(threshold.Region);
+        Assert.Equal(750000m, threshold.Amount);
+        Assert.Equal("GHS", threshold.Currency);
+        Assert.Equal(ThresholdRule.Previous12Months, threshold.Basis);
+    }
+
+    [Fact(DisplayName = "GRA VAT page: the Flat Rate Scheme is abolished and Act 1151 has no cash basis, so only the regular method remains")]
+    public void OnlyTheRegularMethod()
+    {
+        FilingMethodRule method = Assert.Single(Rules.FilingMethods);
+
+        Assert.Equal(FilingMethodKind.Regular, method.Kind);
+        Assert.True(method.IsDefault);
+        Assert.False(method.CashBasisAllowed);
+    }
+
+    [Fact(DisplayName = "Act 1151 s.68 p.52: prices are quoted including the tax")]
+    public void PricesIncludeTax()
+    {
+        Assert.True(Rules.PricesIncludeTax);
+        Assert.Equal("GHS", Rules.Currency);
+    }
+
+    [Fact(DisplayName = "Act 1151 s.41 p.25 and s.42 p.26: goods and listed services are supplied where the customer is")]
+    public void PlaceOfSupply()
+    {
+        PlaceOfSupplyRule place = Rules.PlaceOfSupply;
+
+        Assert.Equal(PlaceOfSupplyRule.Customer, place.Goods);
+        Assert.Equal(PlaceOfSupplyRule.Customer, place.Services);
+        Assert.Equal("export", place.ExportCode);
+        Assert.Equal(TaxTreatment.ZeroRated, Rules.Code(place.ExportCode)!.Treatment);
+    }
+
+    [Fact(DisplayName = "GRA Guidelines p.7: imported services used for taxable supplies are not imports, so there is no reverse-charge code")]
+    public void NoReverseCharge()
+    {
+        Assert.Null(Rules.PlaceOfSupply.ImportedServicesCode);
+        Assert.Null(Rules.PlaceOfSupply.BusinessServicesAbroadCode);
+        Assert.DoesNotContain(Rules.Codes, c => c.Treatment == TaxTreatment.ReverseCharge);
+    }
+
+    [Fact(DisplayName = "Act 1151 s.15 p.12: non-resident digital sellers register, goods pay at import, services to businesses are not the seller's tax")]
+    public void ForeignSellers()
+    {
+        ForeignSellerRule sellers = Rules.ForeignSellers!;
+
+        Assert.Equal(ForeignSellerRule.NotOwed, sellers.GoodsToConsumers);
+        Assert.Equal(ForeignSellerRule.DigitalOnly, sellers.ServicesToConsumers);
+        Assert.Equal(ForeignSellerRule.NotOwed, sellers.ServicesToBusinesses);
+    }
+
+    [Fact]
+    public void ValidatorPasses()
+    {
+        Assert.Empty(SalesTaxRulesValidator.Validate(Rules));
+    }
+}
