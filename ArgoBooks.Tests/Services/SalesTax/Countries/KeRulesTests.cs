@@ -186,6 +186,40 @@ public class KeRulesTests
         Assert.Equal(new DateTime(2028, 1, 20), Due(SalesTaxFrequency.Monthly, new DateTime(2027, 12, 31)));
     }
 
+    [Theory(DisplayName = "VAT Act s.5(2A)-(2B), LN 141/2026: petrol, kerosene and diesel are 8% from 15 April 2026 for 90 days, extended 90 days from 15 July, then 16% again")]
+    [InlineData(2026, 4, 14, 16)]
+    [InlineData(2026, 4, 15, 8)]
+    [InlineData(2026, 7, 14, 8)]
+    [InlineData(2026, 7, 15, 8)]
+    [InlineData(2026, 10, 12, 8)]
+    [InlineData(2026, 10, 13, 16)]
+    [InlineData(2027, 2, 15, 16)]
+    public void FuelRateWindow(int year, int month, int day, int percent)
+    {
+        TaxCodeRule code = Assert.Single(Rules.Codes, c => c.PurchaseKind == "fuel");
+        var date = new DateTime(year, month, day);
+
+        Assert.Equal(TaxTreatment.Standard, code.Treatment);
+        Assert.Equal(percent, Rules.Part(code.Parts.Single().PartId)!.PercentOn(date));
+        Assert.Equal(percent, Tax(code.Id, 100.00m, date));
+        Assert.Equal(1m, Claimable(code.Id, code.Parts.Single().PartId));
+    }
+
+    [Fact(DisplayName = "VAT Act s.5(2A): the standard code stays 16% while the fuel rate is 8% (100.00 of fuel gives 8.00, 100.00 of anything else 16.00)")]
+    public void StandardCodeKeepsSixteenDuringFuelWindow()
+    {
+        var inWindow = new DateTime(2026, 8, 1);
+
+        Assert.Equal(16.00m, Tax("standard", 100.00m, inWindow));
+        Assert.Equal(8.00m, Tax(Assert.Single(Rules.Codes, c => c.PurchaseKind == "fuel").Id, 100.00m, inWindow));
+    }
+
+    [Fact(DisplayName = "No other VAT rate change is announced, so the file is reviewed a year after the check")]
+    public void ReviewDate()
+    {
+        Assert.Equal(new DateTime(2027, 12, 21), Rules.ReviewBy);
+    }
+
     [Fact]
     public void ValidatorPasses()
     {

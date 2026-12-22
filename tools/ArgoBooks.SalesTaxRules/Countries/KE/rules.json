@@ -5,7 +5,7 @@
   "revision": 1,
   "currency": "KES",
   "checkedOn": "2026-12-21",
-  "reviewBy": "2027-01-31",
+  "reviewBy": "2027-12-21",
   "pricesIncludeTax": false,
   "agencies": [
     {
@@ -26,11 +26,22 @@
       "name": "VAT",
       "agencyId": "ke-kra",
       "rates": [ { "from": "2013-09-02", "percent": 16 } ]
+    },
+    {
+      "id": "ke-vat-fuel",
+      "name": "VAT on petrol, kerosene and diesel",
+      "agencyId": "ke-kra",
+      "rates": [
+        { "from": "2013-09-02", "percent": 16 },
+        { "from": "2026-04-15", "percent": 8 },
+        { "from": "2026-10-13", "percent": 16 }
+      ]
     }
   ],
   "codes": [
     { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
     { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "ke-vat" } ], "isDefault": true },
+    { "id": "fuel", "name": "VAT {rate} (petrol, kerosene and diesel)", "treatment": "Standard", "parts": [ { "partId": "ke-vat-fuel" } ], "purchaseKind": "fuel" },
     { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
     { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
     { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
@@ -66,6 +77,8 @@
   "sources": [
     { "title": "Value Added Tax Act, Cap. 476", "edition": "Legislation as at 1 July 2026", "url": "https://www.kra.go.ke/images/publications/Value-Added-Tax-Act-2026.pdf", "file": "KE/Value-Added-Tax-Act-2026.pdf" },
     { "title": "KRA Value Added Tax (VAT) brochure", "edition": "Reviewed October 2024", "url": "https://www.kra.go.ke/images/publications/Value-Added-Tax-VAT-Brochure-151024.pdf", "file": "KE/VAT-Brochure-151024.pdf" },
+    { "title": "Value Added Tax (Amendment of Rate of Tax) Order, 2026 (Legal Notice 69 of 2026)", "edition": "Gazetted 14 April 2026", "url": "https://kenyalaw.org/akn/ke/act/ln/2026/69/eng@2026-04-14", "file": "KE/kenyalaw-ln-69-2026-vat-amendment-of-rate-order.txt" },
+    { "title": "Value Added Tax (Amendment of Rate of Tax) Order, 2026 (Legal Notice 141 of 2026)", "edition": "Effective 15 July 2026", "url": "https://kenyalaw.org/akn/ke/act/ln/2026/141/eng@2025-08-07", "file": "KE/kenyalaw-ln-141-2026-vat-amendment-of-rate-order.txt" },
     { "title": "KRA Value Added Tax FAQ", "edition": "Reviewed 2024", "url": "https://www.kra.go.ke/images/publications/KRA_VAT-FAQ-_reviewed-in-2024.pdf", "file": "KE/KRA_VAT-FAQ-reviewed-in-2024.pdf" }
   ]
 }
