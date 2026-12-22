@@ -1,1 +1,105 @@
-{ "country": "FI", "name": "Finland", "implemented": false }
+{
+  "formatVersion": 1,
+  "country": "FI",
+  "name": "Finland",
+  "memberOf": "EU",
+  "revision": 1,
+  "currency": "EUR",
+  "checkedOn": "2026-12-21",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "fi-vero",
+      "name": "Finnish Tax Administration (Vero Skatt)",
+      "currency": "EUR",
+      "frequencies": [ "Monthly", "Quarterly", "Yearly" ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 2, "day": 12 },
+        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 2, "day": 12 },
+        { "frequency": "Yearly", "rule": "endOfMonth", "months": 2 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "fi-vat",
+      "name": "VAT",
+      "agencyId": "fi-vero",
+      "rates": [ { "from": "2024-09-01", "percent": 25.5 } ],
+      "aliases": [ "ALV", "Moms" ]
+    },
+    {
+      "id": "fi-vat-reduced",
+      "name": "VAT",
+      "agencyId": "fi-vero",
+      "rates": [ { "from": "2025-01-01", "percent": 14 }, { "from": "2026-01-01", "percent": 13.5 } ],
+      "aliases": [ "ALV", "Moms" ]
+    },
+    {
+      "id": "fi-vat-low",
+      "name": "VAT",
+      "agencyId": "fi-vero",
+      "rates": [ { "from": "2025-01-01", "percent": 10 } ],
+      "aliases": [ "ALV", "Moms" ]
+    }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "fi-vat" } ], "isDefault": true },
+    { "id": "reduced", "name": "Reduced VAT {rate}", "treatment": "Reduced", "parts": [ { "partId": "fi-vat-reduced" } ] },
+    { "id": "reduced-groceries", "name": "Groceries VAT {rate}", "treatment": "Reduced", "parts": [ { "partId": "fi-vat-reduced" } ], "productKind": "groceries" },
+    { "id": "reduced-restaurant", "name": "Restaurant meals VAT {rate}", "treatment": "Reduced", "parts": [ { "partId": "fi-vat-reduced" } ], "productKind": "restaurantMeals" },
+    { "id": "reduced-books", "name": "Books VAT {rate}", "treatment": "Reduced", "parts": [ { "partId": "fi-vat-reduced" } ], "productKind": "books" },
+    { "id": "reduced-medicine", "name": "Pharmaceuticals VAT {rate}", "treatment": "Reduced", "parts": [ { "partId": "fi-vat-reduced" } ], "productKind": "medicine" },
+    { "id": "reduced-transport", "name": "Passenger transport VAT {rate}", "treatment": "Reduced", "parts": [ { "partId": "fi-vat-reduced" } ], "productKind": "passengerTransport" },
+    { "id": "reduced-accommodation", "name": "Accommodation VAT {rate}", "treatment": "Reduced", "parts": [ { "partId": "fi-vat-reduced" } ], "productKind": "accommodation" },
+    { "id": "reduced-meals", "name": "Meals VAT {rate}", "treatment": "Reduced", "parts": [ { "partId": "fi-vat-reduced" } ], "purchaseKind": "meals", "forSales": false },
+    { "id": "low-newspapers", "name": "Newspapers and magazines VAT {rate}", "treatment": "Reduced", "parts": [ { "partId": "fi-vat-low" } ], "productKind": "newspapers" },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "export", "name": "Zero-rated export or EU supply", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "exempt-healthcare", "name": "Exempt healthcare", "treatment": "Exempt", "productKind": "healthcare" },
+    { "id": "exempt-financial", "name": "Exempt financial services", "treatment": "Exempt", "productKind": "financialServices" },
+    { "id": "exempt-insurance", "name": "Exempt insurance", "treatment": "Exempt", "productKind": "insurance" },
+    { "id": "entertainment-no-claim", "name": "VAT {rate} (entertainment, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "fi-vat", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false },
+    { "id": "reverse-charge-purchase", "name": "Reverse charge VAT {rate} (services from abroad)", "treatment": "ReverseCharge", "parts": [ { "partId": "fi-vat" } ], "forSales": false },
+    { "id": "reverse-charge-sale", "name": "Reverse charge (services to a business abroad)", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Reverse charge" },
+    { "id": "eu-acquisition", "name": "Reverse charge VAT {rate} (goods from the EU)", "treatment": "ReverseCharge", "parts": [ { "partId": "fi-vat" } ], "forSales": false },
+    { "id": "construction-purchase", "name": "Reverse charge VAT {rate} (construction services)", "treatment": "ReverseCharge", "parts": [ { "partId": "fi-vat" } ], "forSales": false },
+    { "id": "construction-sale", "name": "Reverse charge (construction services)", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Reverse charge: the buyer files and pays the VAT" }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "business",
+    "exportCode": "export",
+    "businessServicesAbroadCode": "reverse-charge-sale",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "owed",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true }
+  ],
+  "thresholds": [
+    { "agencyId": "fi-vero", "amount": 20000, "currency": "EUR", "basis": "calendarYear", "text": "Finland asks sellers to register for VAT once turnover passes EUR 20,000.00 in a calendar year." }
+  ],
+  "sources": [
+    { "title": "Rates of VAT", "edition": "Page last updated 1/1/2026", "url": "https://www.vero.fi/en/businesses-and-corporations/taxes-and-charges/vat/rates-of-vat/", "file": "VAT-rates.txt" },
+    { "title": "The changes to VAT rates", "edition": "read 2026-12-21", "url": "https://www.vero.fi/en/businesses-and-corporations/taxes-and-charges/vat/rates-of-vat/the-changes-to-VAT-rates/", "file": "VAT-rate-changes.txt" },
+    { "title": "The liability for paying VAT and registration for VAT", "edition": "Page last updated 1/19/2026", "url": "https://www.vero.fi/en/businesses-and-corporations/taxes-and-charges/vat/how-to-register-for-vat/", "file": "VAT-register.txt" },
+    { "title": "Instructions for completing VAT returns", "edition": "read 2026-12-21", "url": "https://www.vero.fi/en/businesses-and-corporations/taxes-and-charges/vat/when-to-file-and-pay/", "file": "VAT-when-to-file.txt" },
+    { "title": "How to find the information needed for paying VAT in MyTax", "edition": "read 2026-12-21", "url": "https://www.vero.fi/en/businesses-and-corporations/taxes-and-charges/vat/how-to-find-the-information-needed-for-paying-vat-in-mytax/", "file": "VAT-info.txt" },
+    { "title": "Making changes to the tax period for VAT", "edition": "Page last updated 12/16/2024", "url": "https://www.vero.fi/en/businesses-and-corporations/taxes-and-charges/vat/when-to-file-and-pay/tax-period/", "file": "VAT-tax-period.txt" },
+    { "title": "Deducting the VAT charged on goods and services purchased", "edition": "Page last updated 3/28/2025", "url": "https://www.vero.fi/en/businesses-and-corporations/taxes-and-charges/vat/deducting-vat-on-purchases/", "file": "VAT-deducting.txt" },
+    { "title": "VAT reverse charge in the construction industry", "edition": "read 2026-12-21", "url": "https://www.vero.fi/en/businesses-and-corporations/taxes-and-charges/vat/vat-in-different-lines-of-business/vat-reverse-charge-in-the-construction-sector/", "file": "VAT-construction.txt" },
+    { "title": "VAT for foreign businesses in Finland", "edition": "Page last updated 1/7/2026", "url": "https://www.vero.fi/en/businesses-and-corporations/business-operations/foreign-business-in-finland/VAT/", "file": "Foreign-VAT.txt" },
+    { "title": "VAT relief scheme", "edition": "read 2026-12-21", "url": "https://www.vero.fi/en/businesses-and-corporations/taxes-and-charges/vat/vat-relief-scheme/", "file": "VAT-relief.txt" },
+    { "title": "Price information (Competition and Consumer Authority)", "edition": "read 2026-12-21", "url": "https://www.kkv.fi/en/consumer-affairs/marketing-sales-and-indicating-prices/price-information/", "file": "KKV-price-information.txt" }
+  ]
+}
