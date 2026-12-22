@@ -47,6 +47,16 @@ public class LkRulesTests
         Assert.Equal(18m, part.PercentOn(new DateTime(2024, 1, 1)));
     }
 
+    // Act s2(3)(viii) and the IRD VAT page: 15% from 1 September 2022.
+    [Fact]
+    public void FifteenPercentStarts_OnFirstSeptember2022()
+    {
+        TaxPartRule part = Rules.Part("lk-vat")!;
+
+        Assert.Equal(15m, part.PercentOn(new DateTime(2022, 9, 1)));
+        Assert.Equal(15m, part.PercentOn(new DateTime(2022, 9, 30)));
+    }
+
     [Fact]
     public void StandardCode_IsTheDefaultSaleCode()
     {

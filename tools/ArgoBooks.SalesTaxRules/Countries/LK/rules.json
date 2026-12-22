@@ -27,7 +27,7 @@
       "name": "VAT",
       "agencyId": "lk-ird",
       "rates": [
-        { "from": "2022-10-01", "percent": 15 },
+        { "from": "2022-09-01", "percent": 15 },
         { "from": "2024-01-01", "percent": 18 }
       ]
     }
