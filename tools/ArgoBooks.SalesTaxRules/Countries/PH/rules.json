@@ -1,1 +1,72 @@
-{ "country": "PH", "name": "Philippines", "implemented": false }
+{
+  "formatVersion": 1,
+  "country": "PH",
+  "name": "Philippines",
+  "revision": 1,
+  "currency": "PHP",
+  "checkedOn": "2026-12-21",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": false,
+  "agencies": [
+    {
+      "id": "ph-bir",
+      "name": "Bureau of Internal Revenue",
+      "currency": "PHP",
+      "frequencies": [ "Quarterly" ],
+      "defaultFrequency": "Quarterly",
+      "due": [
+        { "frequency": "Quarterly", "rule": "daysAfterEnd", "months": 0, "days": 25 }
+      ],
+      "filingMethods": [ "regular", "percentage" ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "ph-vat",
+      "name": "VAT",
+      "agencyId": "ph-bir",
+      "rates": [ { "from": "2018-01-01", "percent": 12 } ]
+    }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "vat", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "ph-vat" } ], "isDefault": true },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "exempt", "name": "VAT-exempt", "treatment": "Exempt" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "services-abroad", "name": "Zero-rated services to customers abroad", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "education", "name": "VAT-exempt education", "treatment": "Exempt", "productKind": "education", "forPurchases": false },
+    { "id": "reverse-charge-purchase", "name": "VAT {rate} reverse charge (digital services from abroad)", "treatment": "ReverseCharge", "parts": [ { "partId": "ph-vat" } ], "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "customer",
+    "exportCode": "export",
+    "businessServicesAbroadCode": "services-abroad",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "notOwed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "VAT (regular method)", "kind": "Regular", "isDefault": true },
+    {
+      "id": "percentage",
+      "name": "Percentage tax (not VAT-registered)",
+      "kind": "PercentOfSales",
+      "base": "taxExcluded",
+      "rates": [ { "option": "general", "name": "3% of gross quarterly sales", "from": "2023-07-01", "percent": 3 } ]
+    }
+  ],
+  "thresholds": [
+    { "agencyId": "ph-bir", "amount": 3000000, "currency": "PHP", "basis": "previous12Months", "text": "Register for VAT once gross sales pass PHP 3,000,000 in the last 12 months, or are expected to in the next 12 months." }
+  ],
+  "sources": [
+    { "title": "Republic Act 11976, Ease of Paying Taxes Act", "edition": "2024", "url": "https://lawphil.net/statutes/repacts/ra2024/ra_11976_2024.html", "file": "PH/RA11976-EOPT.html" },
+    { "title": "Republic Act 12023, VAT on Digital Services", "edition": "2024", "url": "https://lawphil.net/statutes/repacts/ra2024/ra_12023_2024.html", "file": "PH/RA12023-digital.html" },
+    { "title": "Republic Act 10963, TRAIN Law", "edition": "2017", "url": "https://lawphil.net/statutes/repacts/ra2017/ra_10963_2017.html", "file": "PH/RA10963-TRAIN.html" },
+    { "title": "Republic Act 9337, VAT reform", "edition": "2005", "url": "https://lawphil.net/statutes/repacts/ra2005/ra_9337_2005.html", "file": "PH/RA9337.html" }
+  ]
+}
