@@ -235,6 +235,20 @@ public class ShopifyImporterTests
     }
 
     [Fact]
+    public void AFeeWithNoTax_GetsThePurchaseCodeWithItsTaxKeptAtZero()
+    {
+        ShopifyOrder order = ShopifyTestData.Order() with { Fees = [new ShopifyFee(390, 0)] };
+
+        Import(ShopifyTestData.Preview([order]));
+
+        var fee = Assert.Single(_data.Expenses);
+        Assert.Equal("CA:hst-on", fee.TaxCodeId);
+        Assert.Equal(0m, fee.TaxAmount);
+        Assert.Equal(0m, TaxPartMath.Tax(fee.TaxParts));
+        Assert.Equal(3.90m, fee.Total);
+    }
+
+    [Fact]
     public void NoFees_NoExpense()
     {
         Import(ShopifyTestData.Preview([ShopifyTestData.Order() with { Fees = null!, FeesUnknown = true }]));

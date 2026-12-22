@@ -4,6 +4,7 @@ using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.SalesTax;
 
 namespace ArgoBooks.Core.Services.Integrations;
 
@@ -19,7 +20,7 @@ namespace ArgoBooks.Core.Services.Integrations;
 /// instead of creating a duplicate. The API id is recorded on the transaction's
 /// reference so a second push of the same object is recognisable.
 /// </summary>
-public class ArgoApiImporter
+public class ArgoApiImporter(SalesTaxRulesService? rules = null)
 {
     private readonly Dictionary<string, string> _customers = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _suppliers = new(StringComparer.Ordinal);
@@ -238,6 +239,7 @@ public class ArgoApiImporter
             OriginalCurrency = currency,
             LineItems = BuildLineItems(data, api.LineItems, currency, api.Description, subtotal, tax, subtotal)
         };
+        ImportedTax.Apply(data, expense, rules);
         expense.OriginalCurrency = currency;
         UsdConversion.Apply(data, expense, UsdConversion.CachedRate(currency, expense.Date));
 
@@ -279,6 +281,7 @@ public class ArgoApiImporter
             PaymentStatus = RevenuePaymentStatus.Paid,
             LineItems = BuildLineItems(data, api.LineItems, currency, api.Description, subtotal, tax, taxableBase)
         };
+        ImportedTax.Apply(data, revenue, rules);
         revenue.OriginalCurrency = currency;
         UsdConversion.Apply(data, revenue, UsdConversion.CachedRate(currency, revenue.Date));
 
@@ -303,6 +306,7 @@ public class ArgoApiImporter
                 Notes = $"Processing fee for {revenue.Id} (Argo Books API {api.Id})",
                 OriginalCurrency = currency
             };
+            ImportedTax.Apply(data, feeExpense, rules);
             feeExpense.OriginalCurrency = currency;
             UsdConversion.Apply(data, feeExpense, UsdConversion.CachedRate(currency, feeExpense.Date));
             data.Expenses.Add(feeExpense);

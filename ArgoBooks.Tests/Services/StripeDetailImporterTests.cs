@@ -1,5 +1,8 @@
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Services.Integrations;
+using ArgoBooks.Core.Services.SalesTax;
+using ArgoBooks.Tests.Services.SalesTax;
 using Xunit;
 
 namespace ArgoBooks.Tests.Services;
@@ -85,5 +88,61 @@ public class StripeDetailImporterTests
         Assert.Equal(["REV-2023-00001", "REV-2023-00003", "REV-2023-00004"],
             data.Revenues.Where(r => r.ReferenceNumber.StartsWith("ch_")).Select(r => r.Id).ToList());
         Assert.Equal(3, data.Expenses.Select(e => e.Id).Distinct().Count());
+    }
+
+    private static CompanyData Registered(string country, string? province, string cc, string agencyId)
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = country;
+        data.Settings.Company.ProvinceState = province;
+        data.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration { Id = "REG-1", Country = cc, AgencyId = agencyId, IsHome = true });
+        return data;
+    }
+
+    [Fact]
+    public void Import_AChargeWithTax_ForAnOntarioCompany_GetsHstOnKeepingStripesTax()
+    {
+        var data = Registered("Canada", "Ontario", "CA", "ca-cra");
+
+        new StripeDetailImporter(SalesTaxTestRules.Service("CA")).ImportCharges(data, [Charge("ch_1", 11300, 0, 1300, 0)]);
+
+        var rev = Assert.Single(data.Revenues);
+        Assert.Equal("CA:hst-on", rev.TaxCodeId);
+        Assert.Equal(13.00m, rev.TaxAmount);
+        Assert.Equal([13.00m], rev.TaxParts.Select(p => p.Amount));
+        Assert.Equal(100.00m, rev.TaxParts[0].Taxable);
+        Assert.Equal(113.00m, rev.Total);
+        Assert.Equal("ON", rev.SupplyPlace?.Region);
+    }
+
+    [Fact]
+    public void Import_AChargeWithNoTax_InACountryWhosePricesIncludeTax_WorksTheTaxOutFromInside()
+    {
+        var data = Registered("Zedland", null, "ZZ", "zz-tax");
+        var july = new DateTimeOffset(new DateTime(2027, 7, 15, 12, 0, 0, DateTimeKind.Local)).ToUnixTimeSeconds();
+
+        new StripeDetailImporter(SalesTaxTestRules.Service()).ImportCharges(data,
+            [new StripeChargeDetail("ch_1", july, 12100, 0, "eur", null, null, "Widget", 0, 0, 0)]);
+
+        var rev = Assert.Single(data.Revenues);
+        Assert.Equal("ZZ:standard", rev.TaxCodeId);
+        Assert.True(rev.PricesIncludeTax);
+        Assert.Equal(21.00m, rev.TaxAmount);
+        Assert.Equal(121.00m, rev.Total);
+        Assert.Equal(21.00m, TaxPartMath.Tax(rev.TaxParts));
+    }
+
+    [Fact]
+    public void Import_TheFee_GetsThePurchaseCodeWithNoTax()
+    {
+        var data = Registered("Canada", "Ontario", "CA", "ca-cra");
+
+        new StripeDetailImporter(SalesTaxTestRules.Service("CA")).ImportCharges(data, [Charge("ch_1", 11300, 330, 1300, 0)]);
+
+        var fee = Assert.Single(data.Expenses);
+        Assert.Equal("CA:hst-on", fee.TaxCodeId);
+        Assert.Equal(0m, fee.TaxAmount);
+        Assert.Equal(0m, TaxPartMath.Tax(fee.TaxParts));
+        Assert.Equal(3.30m, fee.Total);
     }
 }

@@ -303,7 +303,8 @@ public class QuoteTests
         quote.SupplyPlace = new SupplyPlace { Country = "CA", Region = "QC" };
         data.Quotes.Add(quote);
 
-        var invoice = QuoteConversionService.Convert(quote, data)!;
+        // No rules are held, so the codes can't be worked out again and the quote's parts stand.
+        var invoice = QuoteConversionService.Convert(quote, data, rules: ArgoBooks.Tests.Services.SalesTax.SalesTaxTestRules.With())!;
 
         Assert.Equal("CA:gst-qst", invoice.LineItems[0].TaxCodeId);
         Assert.Equal("CA:zero", invoice.LineItems[1].TaxCodeId);
@@ -754,5 +755,36 @@ public class QuoteTaxCodeTests : ArgoBooks.Tests.ViewModels.ModalViewModelTestBa
         Assert.Equal(new[] { 4.35m, 8.66m }, quote.TaxParts.Select(p => p.Amount));
         Assert.Equal(13.01m, quote.TaxAmount);
         Assert.Equal(113.01m, quote.Total);
+    }
+
+    [Fact]
+    public void Convert_WorksTheTaxOutAgainAtTheInvoicesDate()
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = "Zedland";
+        data.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration { Id = "REG-1", Country = "ZZ", AgencyId = "zz-tax", IsHome = true });
+        var quote = new Quote
+        {
+            Id = "QUO-2027-00001", QuoteNumber = "#QUO-2027-00001", CustomerId = "CUS-001",
+            IssueDate = new DateTime(2027, 6, 15), ValidUntil = new DateTime(2027, 7, 15), OriginalCurrency = "EUR",
+            LineItems = [new() { Description = "Design work", Quantity = 1m, UnitPrice = 100m, TaxCodeId = "ZZ:standard" }],
+            Subtotal = 100m, TaxRate = 20m, TaxAmount = 20m, Total = 120m,
+            TaxParts = [new RecordedTaxPart { AgencyId = "zz-tax", PartId = "zz-vat", Name = "VAT", Percent = 20m, Taxable = 100m, Amount = 20m, ClaimableShare = 1m }],
+            Status = QuoteStatus.Accepted
+        };
+        data.Quotes.Add(quote);
+
+        var invoice = QuoteConversionService.Convert(quote, data, new DateTime(2027, 7, 2), ArgoBooks.Tests.Services.SalesTax.SalesTaxTestRules.Service())!;
+
+        Assert.Equal(new DateTime(2027, 7, 2), invoice.IssueDate);
+        Assert.Equal("ZZ:standard", Assert.Single(invoice.LineItems).TaxCodeId);
+        var part = Assert.Single(invoice.TaxParts);
+        Assert.Equal(21m, part.Percent);
+        Assert.Equal(21.00m, part.Amount);
+        Assert.Equal(21.00m, invoice.TaxAmount);
+        Assert.Equal(121.00m, invoice.Total);
+        Assert.Equal(121.00m, invoice.Balance);
+        Assert.Equal(20.00m, quote.TaxAmount);
+        Assert.Equal(20m, quote.TaxParts[0].Percent);
     }
 }

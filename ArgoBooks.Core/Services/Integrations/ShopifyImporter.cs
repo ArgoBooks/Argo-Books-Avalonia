@@ -159,17 +159,8 @@ public class ShopifyImporter(SalesTaxRulesService? rules = null)
         if (amount <= 0 && tax <= 0) return;
 
         var supplierId = ResolveSupplier(data, creation);
-        string? codeId = null;
-        List<RecordedTaxPart> parts = [];
-        if (tax != 0)
-        {
-            var choice = chooser.ForPurchase(new PurchaseContext(date, supplierId, null, null, IsService: true));
-            if (catalog.Resolve(choice.CodeId, date) is { } code)
-            {
-                codeId = code.Id;
-                parts = TaxPartMath.ScaleTo(TaxPartMath.Compute(code, amount, amountIncludesTax: false), tax);
-            }
-        }
+        var choice = chooser.ForPurchase(new PurchaseContext(date, supplierId, null, null, IsService: true));
+        var (codeId, parts) = ScannedTaxMatcher.Match([], [], catalog.Resolve(choice.CodeId, date), tax, amount, _rules);
 
         // Shopify lists a fee's amount and its tax apart, so the expense's total is the two together.
         var expense = new Expense

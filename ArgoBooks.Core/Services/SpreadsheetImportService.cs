@@ -10,11 +10,13 @@ using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Core.Models.Rentals;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.Contractors;
 using ArgoBooks.Core.Services.Payroll;
+using ArgoBooks.Core.Services.SalesTax;
 using ClosedXML.Excel;
 using static ArgoBooks.Core.Services.SpreadsheetRowReader;
 
@@ -185,6 +187,9 @@ public class SpreadsheetImportService
     /// shared singleton when one was not explicitly injected.
     /// </summary>
     private ExchangeRateService? ExchangeRates => _exchangeRateService ?? ExchangeRateService.Instance;
+
+    /// <summary>The rules imported sales, purchases and invoices take their tax codes from; null uses the app's shared rules.</summary>
+    public SalesTaxRulesService? SalesTaxRules { get; init; }
 
     /// <summary>
     /// Per-import context carrying the name-to-id indexes used to resolve references by NAME
@@ -1556,10 +1561,11 @@ public class SpreadsheetImportService
         }
         _revenuesNamingAnInvoice.Clear();
 
+        var invoiceCodes = SetImportedInvoiceTax(data);
         foreach (var awaiting in _invoicesAwaitingRevenue)
         {
             if (data.Invoices.Contains(awaiting))
-                AddAutoRevenueForInvoice(data, awaiting);
+                AddAutoRevenueForInvoice(data, awaiting, invoiceCodes.GetValueOrDefault(awaiting));
         }
         _invoicesAwaitingRevenue.Clear();
 
@@ -1609,7 +1615,7 @@ public class SpreadsheetImportService
     /// rate the gate missed), the Revenue is created pending and enqueued so it converts at the
     /// exact date later, instead of storing the native amount as if it were USD.
     /// </summary>
-    private static void AddAutoRevenueForInvoice(CompanyData data, Invoice invoice)
+    private static void AddAutoRevenueForInvoice(CompanyData data, Invoice invoice, string? chosenCode = null)
     {
         var isPaid = invoice.Status == InvoiceStatus.Paid || invoice.Balance <= 0;
 
@@ -1653,6 +1659,11 @@ public class SpreadsheetImportService
             Amount = invoice.Subtotal,
             TaxRate = invoice.TaxRate,
             TaxAmount = invoice.TaxAmount,
+            // The revenue reports the invoice's tax, so it carries the parts the invoice charged.
+            TaxCodeId = invoice.LineItems.Select(l => l.TaxCodeId).FirstOrDefault(id => id != null) ?? chosenCode,
+            TaxParts = [.. invoice.TaxParts.Select(p => p.Clone())],
+            PricesIncludeTax = invoice.PricesIncludeTax,
+            SupplyPlace = invoice.SupplyPlace == null ? null : new SupplyPlace { Country = invoice.SupplyPlace.Country, Region = invoice.SupplyPlace.Region },
             Fee = InvoiceMath.CustomFee(invoice.Subtotal, invoice.CustomFeeAmount, invoice.CustomFeeIsPercent) + invoice.ShippingAmount,
             Discount = InvoiceMath.Discount(invoice.Subtotal, invoice.DiscountAmount, invoice.DiscountIsPercent),
             // The deposit is held for the customer, not earned, so it stays out of the revenue (docs/Calculations.md §4).
@@ -1680,6 +1691,7 @@ public class SpreadsheetImportService
             Quantity = li.Quantity,
             UnitPrice = li.UnitPrice,
             TaxRate = li.TaxRate,
+            TaxCodeId = li.TaxCodeId,
             Discount = li.Discount
         }).ToList();
 
@@ -2040,7 +2052,9 @@ public class SpreadsheetImportService
                     if (Changes(existing, ["customerId"]))
                         invoice.CustomerId = EnsureCustomerExists(data, invoice.CustomerId, refContext) ?? invoice.CustomerId;
 
-                    _invoicesAwaitingRevenue.Add(data.Invoices.AddOrUpdate(existing, invoice));
+                    var liveInvoice = data.Invoices.AddOrUpdate(existing, invoice);
+                    _invoicesAwaitingRevenue.Add(liveInvoice);
+                    NoteInvoiceTax(liveInvoice, existing == null, given.Contains("taxAmount"));
 
                     return existing != null ? ImportEntityResult.Updated : ImportEntityResult.Inserted;
                 }
@@ -2070,6 +2084,7 @@ public class SpreadsheetImportService
                         expense.SupplierId = EnsureSupplierExists(data, expense.SupplierId, refContext);
 
                     SetImportedLines(data, expense, existing, entityJson, given, isPurchase: true);
+                    SetImportedTax(data, expense, existing == null ? null : SavedTax.Of(existing), RowTaxOf(expense, given));
 
                     expense.ImportSource = existing == null ? options?.ImportSource : existing.ImportSource;
                     data.Expenses.AddOrUpdate(existing, expense);
@@ -2103,6 +2118,7 @@ public class SpreadsheetImportService
                     // Revenue from an invoice takes the invoice's lines instead, once every sheet is in.
                     if (string.IsNullOrEmpty(revenue.InvoiceId))
                         SetImportedLines(data, revenue, existing, entityJson, given, isPurchase: false);
+                    SetImportedTax(data, revenue, existing == null ? null : SavedTax.Of(existing), RowTaxOf(revenue, given));
 
                     var invoiceBefore = existing?.InvoiceId;
                     revenue.ImportSource = existing == null ? options?.ImportSource : existing.ImportSource;
@@ -4040,6 +4056,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
                 options.UpdatedCount++;
 
             _invoicesAwaitingRevenue.Add(invoice);
+            NoteInvoiceTax(invoice, existing == null, headers.Contains("Tax") && SpreadsheetRowReader.GetNullableDecimal(row, headers, "Tax") != null);
         }
     }
 
@@ -4080,6 +4097,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
 
             var purchase = existing ?? new Expense { ImportSource = options?.ImportSource };
             (DateTime Date, string Currency)? costedAt = existing == null ? null : CostedAt(existing);
+            var taxBefore = existing == null ? null : SavedTax.Of(existing);
 
             // Updating an expense changes only what the sheet has columns for; a new one takes every field.
             bool Set(params string[] columns) => existing == null || columns.Any(headers.Contains);
@@ -4126,6 +4144,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
                 ApplyTransactionCurrency(purchase, rowIndex, data, existing?.OriginalCurrency);
 
             SetSingleLine(data, purchase, existing?.LineItems, ColumnLineFields(headers), isPurchase: true, costedAt: costedAt);
+            SetImportedTax(data, purchase, taxBefore, RowTaxOf(row, headers));
 
             if (existing == null)
                 data.Expenses.Add(purchase);
@@ -4842,6 +4861,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
 
             var revenue = existing ?? new Revenue { ImportSource = options?.ImportSource };
             var invoiceBefore = existing?.InvoiceId;
+            var taxBefore = existing == null ? null : SavedTax.Of(existing);
 
             // Updating a revenue changes only what the sheet has columns for; a new one takes every
             // field. Without this an update read a missing Payment Status as Paid.
@@ -4893,6 +4913,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
                 NoteRevenueNamingAnInvoice(revenue, existing == null, invoiceBefore, Set("Quantity", "Unit Price"));
             else
                 SetSingleLine(data, revenue, existing?.LineItems, ColumnLineFields(headers), isPurchase: false);
+            SetImportedTax(data, revenue, taxBefore, RowTaxOf(row, headers));
 
             if (existing == null)
                 data.Revenues.Add(revenue);
@@ -5108,6 +5129,89 @@ Respond with ONLY a JSON array, one entry per product in the same order:
 
         bool Same(string? name) => string.Equals(name?.Trim(), text.Trim(), StringComparison.OrdinalIgnoreCase);
         return Same(line.Description) || Same(data.GetProduct(line.ProductId)?.Name);
+    }
+
+    /// <summary>A saved record's code, parts, place, tax and whether its prices hold the tax, taken before a row changes it.</summary>
+    private sealed record SavedTax(string? CodeId, List<RecordedTaxPart> Parts, SupplyPlace? Place, decimal Tax, bool Inside)
+    {
+        public static SavedTax Of(Transaction txn) => new(txn.TaxCodeId, [.. txn.TaxParts.Select(p => p.Clone())], txn.SupplyPlace, txn.TaxAmount, txn.PricesIncludeTax);
+    }
+
+    /// <summary>What a row says about its tax: the code it names, whether its prices hold the tax, and whether it has a tax figure.</summary>
+    private readonly record struct RowTax(string? Code, bool? Inside, bool TaxGiven);
+
+    private static RowTax RowTaxOf(List<object?> row, List<string> headers) => new(
+        headers.Contains("Tax Code") ? GetNullableString(row, headers, "Tax Code") : null,
+        headers.Contains("Prices Include Tax") && !string.IsNullOrWhiteSpace(GetString(row, headers, "Prices Include Tax"))
+            ? ReadBool(row, headers, "Prices Include Tax")
+            : null,
+        headers.Contains("Tax") && SpreadsheetRowReader.GetNullableDecimal(row, headers, "Tax") != null);
+
+    private static RowTax RowTaxOf(Transaction txn, HashSet<string> given) => new(
+        given.Contains("taxCodeId") ? txn.TaxCodeId : null,
+        given.Contains("pricesIncludeTax") ? txn.PricesIncludeTax : null,
+        given.Contains("taxAmount"));
+
+    /// <summary>Gives an imported revenue or expense its tax code and parts (docs/Calculations.md §4); a saved one changes only when the row changes its tax.</summary>
+    private void SetImportedTax(CompanyData data, Transaction txn, SavedTax? saved, RowTax row)
+    {
+        var named = ImportedTax.KnownCode(new TaxCodeCatalog(data, SalesTaxRules), row.Code, txn.Date, txn is Revenue);
+        if (saved != null)
+        {
+            var inside = row.Inside ?? saved.Inside;
+            if ((named == null || named == saved.CodeId) && txn.TaxAmount == saved.Tax && inside == saved.Inside)
+            {
+                txn.TaxCodeId = saved.CodeId;
+                txn.TaxParts = saved.Parts;
+                txn.SupplyPlace = saved.Place;
+                txn.PricesIncludeTax = saved.Inside;
+                return;
+            }
+
+            ImportedTax.Apply(data, txn, SalesTaxRules, named ?? saved.CodeId, inside);
+            return;
+        }
+
+        var taxBefore = txn.TaxAmount;
+        ImportedTax.Apply(data, txn, SalesTaxRules, named, row.Inside, row.TaxGiven);
+        if (txn.TaxAmount == taxBefore)
+            return;
+
+        if (txn.LineItems.Count == 1)
+            txn.LineItems[0].TaxRate = txn.Amount > 0 ? txn.TaxAmount / txn.Amount : 0;
+        ApplyTransactionCurrencyCode(txn, string.IsNullOrEmpty(txn.OriginalCurrency) ? CompanyCurrency(data) : txn.OriginalCurrency, data);
+    }
+
+    /// <summary>Imported invoices with whether each is new and has a tax figure, given their codes by <see cref="SetImportedInvoiceTax"/>.</summary>
+    private readonly Dictionary<Invoice, (bool IsNew, bool TaxGiven)> _invoiceTaxes = [];
+
+    private void NoteInvoiceTax(Invoice invoice, bool isNew, bool taxGiven) => _invoiceTaxes.TryAdd(invoice, (isNew, taxGiven));
+
+    /// <summary>Gives each new imported invoice its code and parts, scales a saved invoice's parts to a tax the import changed, and returns each new invoice's code.</summary>
+    private Dictionary<Invoice, string> SetImportedInvoiceTax(CompanyData data)
+    {
+        var codes = new Dictionary<Invoice, string>();
+        foreach (var (invoice, (isNew, taxGiven)) in _invoiceTaxes)
+        {
+            if (!data.Invoices.Contains(invoice))
+                continue;
+
+            if (isNew)
+            {
+                var taxBefore = invoice.TaxAmount;
+                if (ImportedTax.ApplyToInvoice(data, invoice, SalesTaxRules, taxGiven: taxGiven) is { } code)
+                    codes[invoice] = code;
+                if (invoice.TaxAmount != taxBefore)
+                    ApplyInvoiceCurrencyCode(invoice, string.IsNullOrEmpty(invoice.OriginalCurrency) ? CompanyCurrency(data) : invoice.OriginalCurrency, data);
+            }
+            else if (invoice.TaxParts.Count > 0 && TaxPartMath.Tax(invoice.TaxParts) != invoice.TaxAmount)
+            {
+                invoice.TaxParts = TaxPartMath.ScaleChargedTo(invoice.TaxParts, invoice.TaxAmount);
+            }
+        }
+
+        _invoiceTaxes.Clear();
+        return codes;
     }
 
     /// <summary>

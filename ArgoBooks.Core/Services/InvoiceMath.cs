@@ -1,5 +1,6 @@
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.SalesTax;
+using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.SalesTax;
 
 namespace ArgoBooks.Core.Services;
@@ -63,6 +64,29 @@ public static class InvoiceMath
         }
 
         return TaxPartMath.ComputeAll(byCode.Values.ToList(), pricesIncludeTax);
+    }
+
+    /// <summary>Works a coded invoice's tax out again at its issue date's rates, as the editor does when the date changes; one with no code, or a code that no longer exists, keeps its tax.</summary>
+    public static void RecomputeCodedTax(Invoice invoice, TaxCodeCatalog catalog)
+    {
+        var lines = invoice.LineItems;
+        if (!HasTaxCodes(lines) || lines.Any(l => !string.IsNullOrEmpty(l.TaxCodeId) && catalog.Resolve(l.TaxCodeId, invoice.IssueDate) == null))
+            return;
+
+        var subtotal = Subtotal(lines);
+        var discount = Discount(subtotal, invoice.DiscountAmount, invoice.DiscountIsPercent);
+        var fee = CustomFee(subtotal, invoice.CustomFeeAmount, invoice.CustomFeeIsPercent);
+        var taxableBase = TaxableBase(subtotal, discount, fee, invoice.ShippingAmount);
+        var parts = TaxParts(lines, discount, fee, invoice.ShippingAmount, id => catalog.Resolve(id, invoice.IssueDate), invoice.PricesIncludeTax);
+        var tax = TaxPartMath.Tax(parts);
+        var beforeTax = invoice.PricesIncludeTax ? taxableBase - tax : taxableBase;
+
+        invoice.Subtotal = subtotal;
+        invoice.TaxParts = parts;
+        invoice.TaxAmount = tax;
+        invoice.TaxIsFixed = false;
+        invoice.TaxRate = beforeTax <= 0 ? 0m : Math.Round(tax / beforeTax * 100m, 3, MidpointRounding.AwayFromZero);
+        invoice.Total = Total(taxableBase, invoice.PricesIncludeTax ? 0m : tax, invoice.SecurityDeposit);
     }
 
     /// <summary>The grand total: taxable base plus tax plus the untaxed security deposit.</summary>

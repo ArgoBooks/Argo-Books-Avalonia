@@ -331,4 +331,55 @@ public class CaptureIngestServiceTests
         Assert.Equal(6.00m, expense.TaxAmount);
         Assert.Equal(56.00m, expense.Total);
     }
+
+    [Fact]
+    public void Ingest_ACaptureWithTaxButNoTaxLines_KeepsItsTax()
+    {
+        var data = NewCompany();
+        data.Settings.Company.Country = "Canada";
+        data.Settings.Company.ProvinceState = "Quebec";
+        data.Settings.Company.SalesTaxRegistrations.Add(new ArgoBooks.Core.Models.SalesTax.TaxRegistration
+        {
+            Id = "REG-1", Country = "CA", AgencyId = "ca-rq", IsHome = true
+        });
+        var tx = NewExpenseDto();
+        tx.Date = new DateTime(2027, 3, 15);
+        tx.Total = 57.00m;
+        tx.Tax = 7.00m;
+        tx.TaxLines = null;
+
+        CaptureIngestService.Ingest(data, tx, ArgoBooks.Tests.Services.SalesTax.SalesTaxTestRules.Service("CA"));
+
+        var expense = Assert.Single(data.Expenses);
+        Assert.Equal("CA:gst-qst", expense.TaxCodeId);
+        Assert.Equal(7.00m, expense.TaxParts.Sum(p => p.Amount));
+        Assert.Equal(7.00m, expense.TaxAmount);
+        Assert.Equal(57.00m, expense.Total);
+    }
+
+    [Fact]
+    public void Ingest_ACaptureWithNoTax_InACountryWhosePricesIncludeTax_WorksTheTaxOutFromInside()
+    {
+        var data = NewCompany();
+        data.Settings.Company.Country = "Zedland";
+        data.Settings.Company.SalesTaxRegistrations.Add(new ArgoBooks.Core.Models.SalesTax.TaxRegistration
+        {
+            Id = "REG-1", Country = "ZZ", AgencyId = "zz-tax", IsHome = true
+        });
+        var tx = NewExpenseDto();
+        tx.Date = new DateTime(2027, 7, 15);
+        tx.Total = 121.00m;
+        tx.Tax = 0m;
+        tx.TaxLines = null;
+        tx.LineItems = [];
+
+        CaptureIngestService.Ingest(data, tx, ArgoBooks.Tests.Services.SalesTax.SalesTaxTestRules.Service());
+
+        var expense = Assert.Single(data.Expenses);
+        Assert.Equal("ZZ:standard", expense.TaxCodeId);
+        Assert.True(expense.PricesIncludeTax);
+        Assert.Equal(21.00m, expense.TaxAmount);
+        Assert.Equal(121.00m, expense.Total);
+        Assert.Equal(21.00m, expense.TaxParts.Sum(p => p.Amount));
+    }
 }

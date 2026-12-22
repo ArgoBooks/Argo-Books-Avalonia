@@ -1,0 +1,194 @@
+using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.SalesTax;
+using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.SalesTax;
+using ArgoBooks.Tests.Services.SalesTax;
+using ClosedXML.Excel;
+using Xunit;
+
+namespace ArgoBooks.Tests.Services;
+
+/// <summary>Imported sales, purchases and invoices get a tax code and parts that keep the imported tax.</summary>
+public class SpreadsheetImportTaxCodeTests : IDisposable
+{
+    private readonly string _path = Path.Combine(Path.GetTempPath(), $"taxcode_import_{Guid.NewGuid():N}.xlsx");
+    private readonly SalesTaxRulesService _rules = SalesTaxTestRules.Service("CA");
+
+    public void Dispose()
+    {
+        if (File.Exists(_path)) File.Delete(_path);
+        GC.SuppressFinalize(this);
+    }
+
+    private static CompanyData Company(string country, string? province, string cc, string agencyId)
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = country;
+        data.Settings.Company.ProvinceState = province;
+        data.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration { Id = Guid.NewGuid().ToString("N"), Country = cc, AgencyId = agencyId, IsHome = true });
+        return data;
+    }
+
+    private static CompanyData Quebec() => Company("Canada", "Quebec", "CA", "ca-rq");
+
+    private static CompanyData Ontario() => Company("Canada", "Ontario", "CA", "ca-cra");
+
+    private static CompanyData Zedland() => Company("Zedland", null, "ZZ", "zz-tax");
+
+    private async Task<ImportOptions> ImportAsync(CompanyData data, string sheet, string[] headers, params object[][] rows)
+    {
+        using (var wb = new XLWorkbook())
+        {
+            var ws = wb.AddWorksheet(sheet);
+            for (int c = 0; c < headers.Length; c++)
+                ws.Cell(1, c + 1).Value = headers[c];
+            for (int r = 0; r < rows.Length; r++)
+                for (int c = 0; c < rows[r].Length; c++)
+                    ws.Cell(r + 2, c + 1).Value = XLCellValue.FromObject(rows[r][c]);
+            wb.SaveAs(_path);
+        }
+
+        var options = new ImportOptions { SkipExistingRecords = false, SkipFiledPeriods = true };
+        await new SpreadsheetImportService { SalesTaxRules = _rules }.ImportFromExcelAsync(_path, data, options);
+        return options;
+    }
+
+    [Fact]
+    public async Task APurchaseRowWithTax_ForAQuebecCompany_GetsGstQst_WithPartsSummingToTheTax()
+    {
+        var data = Quebec();
+
+        await ImportAsync(data, "Purchases", ["ID", "Date", "Product", "Unit Price", "Tax", "Total"],
+            ["PUR-001", new DateTime(2027, 3, 15), "Paper", 100m, 14m, 114m]);
+
+        var purchase = Assert.Single(data.Expenses);
+        Assert.Equal("CA:gst-qst", purchase.TaxCodeId);
+        Assert.Equal(14.00m, TaxPartMath.Tax(purchase.TaxParts));
+        Assert.Equal(2, purchase.TaxParts.Count);
+        Assert.Equal(14.00m, purchase.TaxAmount);
+        Assert.Equal(114.00m, purchase.Total);
+        Assert.Equal("QC", purchase.SupplyPlace?.Region);
+    }
+
+    [Fact]
+    public async Task ATaxCodeColumnNamingAKnownCode_IsUsedInPlaceOfTheChoosersCode()
+    {
+        var data = Ontario();
+
+        await ImportAsync(data, "Sales", ["ID", "Date", "Product", "Unit Price", "Tax", "Total", "Tax Code"],
+            ["SAL-001", new DateTime(2027, 3, 15), "Widget", 100m, 5m, 105m, "CA:gst"],
+            ["SAL-002", new DateTime(2027, 3, 15), "Widget", 100m, 13m, 113m, "not a code"]);
+
+        var named = data.Revenues.Single(r => r.Id == "SAL-001");
+        Assert.Equal("CA:gst", named.TaxCodeId);
+        Assert.Equal([5.00m], named.TaxParts.Select(p => p.Amount));
+        var unknown = data.Revenues.Single(r => r.Id == "SAL-002");
+        Assert.Equal("CA:hst-on", unknown.TaxCodeId);
+        Assert.Equal([13.00m], unknown.TaxParts.Select(p => p.Amount));
+    }
+
+    [Fact]
+    public async Task AnExportedSale_KeepsItsCodeAndPricesIncludeTax_WhenImported()
+    {
+        var source = Ontario();
+        source.Revenues.Add(new Revenue
+        {
+            Id = "SAL-001", Date = new DateTime(2027, 3, 15), Description = "Widget", Quantity = 1, UnitPrice = 105m, Amount = 105m, Subtotal = 105m,
+            TaxAmount = 5m, Total = 105m, TaxCodeId = "CA:gst", PricesIncludeTax = true, OriginalCurrency = "CAD"
+        });
+        await new SpreadsheetExportService { SalesTaxRules = _rules }.ExportToExcelAsync(_path, source, ["Sales"], null, null);
+
+        var target = Ontario();
+        await new SpreadsheetImportService { SalesTaxRules = _rules }
+            .ImportFromExcelAsync(_path, target, new ImportOptions { SkipExistingRecords = false });
+
+        var sale = Assert.Single(target.Revenues);
+        Assert.Equal("CA:gst", sale.TaxCodeId);
+        Assert.True(sale.PricesIncludeTax);
+        Assert.Equal(5.00m, sale.TaxAmount);
+        Assert.Equal(105.00m, sale.Total);
+        Assert.Equal([5.00m], sale.TaxParts.Select(p => p.Amount));
+        Assert.Equal(100.00m, sale.TaxParts[0].Taxable);
+    }
+
+    [Fact]
+    public async Task AZedlandSaleWithNoTaxColumn_InAFileWhosePricesIncludeTax_WorksItsTaxOutFromInsideTheTotal()
+    {
+        var data = Zedland();
+
+        await ImportAsync(data, "Sales", ["ID", "Date", "Product", "Unit Price", "Total"],
+            ["SAL-001", new DateTime(2027, 7, 15), "Widget", 121m, 121m]);
+
+        var sale = Assert.Single(data.Revenues);
+        Assert.Equal("ZZ:standard", sale.TaxCodeId);
+        Assert.True(sale.PricesIncludeTax);
+        Assert.Equal(21.00m, sale.TaxAmount);
+        Assert.Equal(121.00m, sale.Total);
+        Assert.Equal(100.00m, sale.Total - sale.TaxAmount);
+        var part = Assert.Single(sale.TaxParts);
+        Assert.Equal(21.00m, part.Amount);
+        Assert.Equal(100.00m, part.Taxable);
+        Assert.Equal(21m, part.Percent);
+    }
+
+    [Fact]
+    public async Task AnImportedRowInAFiledPeriod_IsStillLeftOut()
+    {
+        var data = Ontario();
+        data.SalesTaxFilings.Add(new SalesTaxFiling
+        {
+            Id = "STX-001", Frequency = SalesTaxFrequency.Monthly, PeriodStart = new DateTime(2027, 1, 1), PeriodEnd = new DateTime(2027, 1, 31),
+            DueDate = new DateTime(2027, 2, 28), Currency = "CAD"
+        });
+
+        var options = await ImportAsync(data, "Sales", ["ID", "Date", "Product", "Unit Price", "Tax", "Total", "Tax Code"],
+            ["SAL-001", new DateTime(2027, 1, 15), "Widget", 100m, 13m, 113m, "CA:hst-on"],
+            ["SAL-002", new DateTime(2027, 2, 15), "Widget", 100m, 13m, 113m, "CA:hst-on"]);
+
+        var kept = Assert.Single(data.Revenues);
+        Assert.Equal("SAL-002", kept.Id);
+        Assert.Equal(1, options.LockedSkippedCount);
+    }
+
+    [Fact]
+    public async Task ReimportingAnExistingSale_LeavesItsCodeAndParts()
+    {
+        var data = Ontario();
+        var saved = new RecordedTaxPart { AgencyId = "ca-cra", PartId = "ca-hst-on", Name = "HST", Percent = 13m, Taxable = 100m, Amount = 13.01m, ClaimableShare = 1m };
+        data.Revenues.Add(new Revenue
+        {
+            Id = "SAL-001", Date = new DateTime(2027, 3, 15), Description = "Widget", Quantity = 1, UnitPrice = 100m, Amount = 100m, Subtotal = 100m,
+            TaxAmount = 13.01m, Total = 113.01m, TaxCodeId = "CA:hst-on", TaxParts = [saved], OriginalCurrency = "CAD",
+            SupplyPlace = new SupplyPlace { Country = "CA", Region = "ON" }
+        });
+
+        await ImportAsync(data, "Sales", ["ID", "Date", "Product", "Unit Price", "Tax", "Total", "Tax Code"],
+            ["SAL-001", new DateTime(2027, 3, 15), "Widget", 100m, 13.01m, 113.01m, "CA:hst-on"]);
+
+        var sale = Assert.Single(data.Revenues);
+        Assert.Equal("CA:hst-on", sale.TaxCodeId);
+        Assert.Equal(13.01m, sale.TaxAmount);
+        Assert.Equal(113.01m, sale.Total);
+        Assert.Equal(13.01m, Assert.Single(sale.TaxParts).Amount);
+    }
+
+    [Fact]
+    public async Task AnImportedInvoice_GivesItsLinesTheChoosersCode_AndItsRevenueTheParts()
+    {
+        var data = Quebec();
+
+        await ImportAsync(data, "Invoices", ["ID", "Invoice #", "Customer ID", "Issue Date", "Subtotal", "Tax", "Total", "Paid", "Status"],
+            ["INV-001", "#INV-001", "", new DateTime(2027, 3, 15), 100m, 14.98m, 114.98m, 114.98m, "Paid"]);
+
+        var invoice = Assert.Single(data.Invoices);
+        Assert.Equal(14.98m, invoice.TaxAmount);
+        Assert.Equal(14.98m, TaxPartMath.Tax(invoice.TaxParts));
+        Assert.Equal(2, invoice.TaxParts.Count);
+        var revenue = Assert.Single(data.Revenues);
+        Assert.Equal("CA:gst-qst", revenue.TaxCodeId);
+        Assert.Equal(invoice.TaxParts.Select(p => p.Amount), revenue.TaxParts.Select(p => p.Amount));
+    }
+}

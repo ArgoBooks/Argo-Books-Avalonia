@@ -1,6 +1,5 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Common;
-using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
 
@@ -74,22 +73,19 @@ public static class ScannedTaxMatcher
         return (fallback.Id, TaxPartMath.ScaleChargedTo(computed, TaxPartMath.Round(totalTax)));
     }
 
-    /// <summary>Gives a record made from a receipt the code its printed tax lines name, or else the code its purchase or sale starts with, leaving its tax and total as they are.</summary>
+    /// <summary>Gives a record made from a receipt the code its printed tax lines name, or else the code its purchase or sale starts with, leaving its tax and total as they are unless it has no tax and its country's prices include tax.</summary>
     public static void Apply(CompanyData data, Transaction record, IReadOnlyList<ScannedTaxLine> lines, SalesTaxRulesService? rules = null)
     {
+        if (TaxPartMath.Round(record.TaxAmount) == 0 && lines.All(l => TaxPartMath.Round(l.Amount) == 0))
+        {
+            ImportedTax.Apply(data, record, rules, taxGiven: false);
+            return;
+        }
+
         SalesTaxRulesService service = rules ?? SalesTaxRulesService.Shared;
         var catalog = new TaxCodeCatalog(data, service);
-        var chooser = new TaxCodeChooser(data, catalog, service);
-        Product? product = record.LineItems.Select(l => l.ProductId).FirstOrDefault(id => !string.IsNullOrEmpty(id)) is { } productId
-            ? data.GetProduct(productId)
-            : null;
-        bool isService = product?.ItemType == "Service";
-        bool sale = record is Revenue;
-
-        TaxChoice choice = record is Revenue revenue
-            ? chooser.ForSale(new SaleContext(record.Date, revenue.CustomerId, product?.Id, isService))
-            : chooser.ForPurchase(new PurchaseContext(record.Date, (record as Expense)?.SupplierId, product?.Id, product?.CategoryId, isService));
-        IReadOnlyList<ResolvedTaxCode> candidates = sale ? catalog.ForSales(record.Date) : catalog.ForPurchases(record.Date);
+        TaxChoice choice = ImportedTax.Choose(data, record, new TaxCodeChooser(data, catalog, service));
+        IReadOnlyList<ResolvedTaxCode> candidates = record is Revenue ? catalog.ForSales(record.Date) : catalog.ForPurchases(record.Date);
 
         var (codeId, parts) = Match(lines, candidates, catalog.Resolve(choice.CodeId, record.Date),
             record.TaxAmount, record.Total - record.TaxAmount, service);
@@ -100,7 +96,7 @@ public static class ScannedTaxMatcher
     }
 
     // A code the lines named for another region is taxed in that region, not where the chooser looked.
-    private static SupplyPlace? PlaceOf(TaxChoice choice, string codeId, ResolvedTaxCode? code)
+    internal static SupplyPlace? PlaceOf(TaxChoice choice, string codeId, ResolvedTaxCode? code)
     {
         if (choice.CodeId == codeId)
         {

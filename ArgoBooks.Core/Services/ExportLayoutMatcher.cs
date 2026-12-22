@@ -28,10 +28,10 @@ public static class ExportLayoutMatcher
     {
         [SpreadsheetSheetType.Invoices] = ["Customer Name"],
         [SpreadsheetSheetType.InvoiceLineItems] = ["Amount"],
-        [SpreadsheetSheetType.Expenses] = ["Supplier Name", "Tax Code", "Prices Include Tax"],
+        [SpreadsheetSheetType.Expenses] = ["Supplier Name"],
         [SpreadsheetSheetType.Inventory] = ["Available"],
         [SpreadsheetSheetType.Payments] = ["Customer Name"],
-        [SpreadsheetSheetType.Revenue] = ["Customer Name", "Tax Code", "Prices Include Tax"],
+        [SpreadsheetSheetType.Revenue] = ["Customer Name"],
         [SpreadsheetSheetType.StockAdjustments] = ["Reference Number", "User ID", "Auto Generated"],
         [SpreadsheetSheetType.PurchaseOrders] = ["Supplier Name"],
         [SpreadsheetSheetType.Employees] = ["Ontario Dependants"],

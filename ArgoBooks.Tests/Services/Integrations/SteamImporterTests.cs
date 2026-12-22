@@ -4,6 +4,7 @@ using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Integrations;
 using ArgoBooks.Core.Services.SalesTax;
+using ArgoBooks.Tests.Services.SalesTax;
 using Xunit;
 
 namespace ArgoBooks.Tests.Services.Integrations;
@@ -251,5 +252,27 @@ public class SteamImporterTests
 
         Assert.Empty(data.TaxCodes);
         Assert.Empty(data.Revenues);
+    }
+
+    [Fact]
+    public async Task Day_InACountryWhosePricesIncludeTax_StillRecordsNoTaxOnTheHomeNoTaxCode()
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = "Zedland";
+        data.Settings.Localization.Currency = "EUR";
+        data.Settings.Company.SalesTaxRegistrations.Add(
+            new ArgoBooks.Core.Models.SalesTax.TaxRegistration { Id = "REG-1", Country = "ZZ", AgencyId = "zz-tax", IsHome = true });
+        var creation = new SteamImportCreation { Pre = data.IdCounters.Clone() };
+
+        new SteamImporter(SalesTaxTestRules.Service()).Import(data, [await DayAsync("2026/12/01")], creation);
+
+        Assert.NotEmpty(data.Revenues);
+        Assert.All(data.Revenues, r =>
+        {
+            Assert.Equal("ZZ:none", r.TaxCodeId);
+            Assert.Equal(0m, r.TaxAmount);
+            Assert.Empty(r.TaxParts);
+            Assert.False(r.PricesIncludeTax);
+        });
     }
 }
