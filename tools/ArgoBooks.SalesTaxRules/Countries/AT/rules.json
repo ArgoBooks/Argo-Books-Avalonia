@@ -1,1 +1,90 @@
-{ "country": "AT", "name": "Austria", "implemented": false }
+{
+  "formatVersion": 1,
+  "country": "AT",
+  "name": "Austria",
+  "memberOf": "EU",
+  "revision": 1,
+  "currency": "EUR",
+  "checkedOn": "2026-12-21",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "at-fa",
+      "name": "Finanzamt Österreich",
+      "currency": "EUR",
+      "frequencies": [ "Monthly", "Quarterly", "Yearly" ],
+      "defaultFrequency": "Quarterly",
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 2, "day": 15 },
+        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 2, "day": 15 },
+        { "frequency": "Yearly", "rule": "dayOfMonth", "months": 6, "day": 30 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    { "id": "at-vat-standard", "name": "VAT", "agencyId": "at-fa", "aliases": [ "USt", "MwSt", "Umsatzsteuer", "Mehrwertsteuer" ], "rates": [ { "from": "2022-01-01", "percent": 20 } ] },
+    { "id": "at-vat-10", "name": "VAT", "agencyId": "at-fa", "aliases": [ "USt", "MwSt", "Umsatzsteuer", "Mehrwertsteuer" ], "rates": [ { "from": "2022-01-01", "percent": 10 } ] },
+    { "id": "at-vat-13", "name": "VAT", "agencyId": "at-fa", "aliases": [ "USt", "MwSt", "Umsatzsteuer", "Mehrwertsteuer" ], "rates": [ { "from": "2022-01-01", "percent": 13 } ] },
+    { "id": "at-vat-staples", "name": "VAT", "agencyId": "at-fa", "aliases": [ "USt", "MwSt", "Umsatzsteuer", "Mehrwertsteuer" ], "rates": [ { "from": "2022-01-01", "percent": 10 }, { "from": "2026-07-01", "percent": 4.9 } ] }
+  ],
+  "codes": [
+    { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "at-vat-standard" } ], "productKind": "standard", "isDefault": true },
+    { "id": "reduced-10", "name": "VAT {rate} (reduced)", "treatment": "Reduced", "parts": [ { "partId": "at-vat-10" } ] },
+    { "id": "groceries-10", "name": "VAT {rate} (food)", "treatment": "Reduced", "parts": [ { "partId": "at-vat-10" } ], "productKind": "groceries" },
+    { "id": "staples", "name": "VAT {rate} (milk, eggs, bread, vegetables and similar staples)", "treatment": "Reduced", "parts": [ { "partId": "at-vat-staples" } ] },
+    { "id": "restaurant-10", "name": "VAT {rate} (restaurant food)", "treatment": "Reduced", "parts": [ { "partId": "at-vat-10" } ], "productKind": "restaurantMeals" },
+    { "id": "books-10", "name": "VAT {rate} (books)", "treatment": "Reduced", "parts": [ { "partId": "at-vat-10" } ], "productKind": "books" },
+    { "id": "newspapers-10", "name": "VAT {rate} (newspapers)", "treatment": "Reduced", "parts": [ { "partId": "at-vat-10" } ], "productKind": "newspapers" },
+    { "id": "medicine-10", "name": "VAT {rate} (medicines)", "treatment": "Reduced", "parts": [ { "partId": "at-vat-10" } ], "productKind": "medicine" },
+    { "id": "accommodation-10", "name": "VAT {rate} (accommodation)", "treatment": "Reduced", "parts": [ { "partId": "at-vat-10" } ], "productKind": "accommodation" },
+    { "id": "transport-10", "name": "VAT {rate} (passenger transport)", "treatment": "Reduced", "parts": [ { "partId": "at-vat-10" } ], "productKind": "passengerTransport" },
+    { "id": "rent-10", "name": "VAT {rate} (rent of homes)", "treatment": "Reduced", "parts": [ { "partId": "at-vat-10" } ], "productKind": "residentialRent" },
+    { "id": "reduced-13", "name": "VAT {rate} (art, culture, sport and plants)", "treatment": "Reduced", "parts": [ { "partId": "at-vat-13" } ] },
+    { "id": "small-business", "name": "Exempt (small business)", "treatment": "Exempt", "invoiceNote": "Steuerbefreit gemäß § 6 Abs. 1 Z 27 UStG (Kleinunternehmer)" },
+    { "id": "exempt-finance", "name": "Exempt (credit and finance)", "treatment": "Exempt", "productKind": "financialServices", "invoiceNote": "Steuerbefreit gemäß § 6 Abs. 1 Z 8 UStG" },
+    { "id": "exempt-insurance", "name": "Exempt (insurance)", "treatment": "Exempt", "productKind": "insurance", "invoiceNote": "Steuerbefreit gemäß § 6 Abs. 1 Z 9 lit. c UStG" },
+    { "id": "exempt-education", "name": "Exempt (education)", "treatment": "Exempt", "productKind": "education", "invoiceNote": "Steuerbefreit gemäß § 6 Abs. 1 Z 11 UStG" },
+    { "id": "exempt-healthcare", "name": "Exempt (medical treatment)", "treatment": "Exempt", "productKind": "healthcare", "invoiceNote": "Steuerbefreit gemäß § 6 Abs. 1 Z 19 UStG" },
+    { "id": "exempt-land", "name": "Exempt (sale of land)", "treatment": "Exempt", "productKind": "land", "invoiceNote": "Steuerbefreit gemäß § 6 Abs. 1 Z 9 lit. a UStG" },
+    { "id": "hygiene-zero", "name": "Zero-rated (contraceptives and monthly hygiene products)", "treatment": "ZeroRated", "invoiceNote": "Steuerfrei gemäß § 6 Abs. 1 Z 5b UStG" },
+    { "id": "zero", "name": "Zero-rated export", "treatment": "ZeroRated", "invoiceNote": "Steuerfreie Ausfuhrlieferung" },
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "reverse-charge-purchase", "name": "Reverse charge {rate} (services from abroad, construction work)", "treatment": "ReverseCharge", "parts": [ { "partId": "at-vat-standard" } ], "forSales": false },
+    { "id": "reverse-charge-sale", "name": "Reverse charge (customer owes the tax)", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Steuerschuldnerschaft des Leistungsempfängers (Reverse Charge)" },
+    { "id": "meals-no-claim", "name": "VAT {rate} (meals, no claim)", "treatment": "PartlyClaimable", "parts": [ { "partId": "at-vat-standard", "claimableShare": 0 } ], "purchaseKind": "meals", "forSales": false },
+    { "id": "meals-advertising", "name": "VAT {rate} (meals for advertising)", "treatment": "Standard", "parts": [ { "partId": "at-vat-standard" } ], "forSales": false },
+    { "id": "entertainment-no-claim", "name": "VAT {rate} (entertainment, no claim)", "treatment": "PartlyClaimable", "parts": [ { "partId": "at-vat-standard", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false },
+    { "id": "vehicles-no-claim", "name": "VAT {rate} (cars and motorcycles, no claim)", "treatment": "PartlyClaimable", "parts": [ { "partId": "at-vat-standard", "claimableShare": 0 } ], "purchaseKind": "vehicles", "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "business",
+    "exportCode": "zero",
+    "businessServicesAbroadCode": "reverse-charge-sale",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true }
+  ],
+  "thresholds": [
+    { "agencyId": "at-fa", "amount": 55000, "currency": "EUR", "basis": "calendarYear", "text": "Austria exempts small businesses from VAT until sales pass EUR 55,000.00 in the previous or the current calendar year." }
+  ],
+  "sources": [
+    { "title": "Umsatzsteuergesetz 1994 (UStG 1994), consolidated", "edition": "BGBl. Nr. 663/1994 zuletzt geändert durch BGBl. I Nr. 62/2026; § 10 and Anlage 3 by BGBl. I Nr. 37/2026, in force 2026-07-01", "url": "https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10004873", "file": "ustg-1994-ris.txt" },
+    { "title": "UStG 1994 § 10 as in force on 2026-06-30", "edition": "Fassung vom 2026-06-30, BGBl. I Nr. 3/2021", "url": "https://data.bka.gv.at/ris/api/v2.6/Bundesrecht?Applikation=BrKons&Gesetzesnummer=10004873&Abschnitt.Typ=Paragraph&Abschnitt.Von=10&Abschnitt.Bis=10&Fassung.FassungVom=2026-06-30", "file": "hist/p10-2026-06-30.txt" },
+    { "title": "USP: Steuersätze und Steuerbefreiungen der Umsatzsteuer", "edition": "Letzte Aktualisierung 1. Juli 2026", "url": "https://www.usp.gv.at/themen/steuern-finanzen/umsatzsteuer-ueberblick/steuersaetze-und-steuerbefreiungen-der-umsatzsteuer.html", "file": "usp-steuersaetze.txt" },
+    { "title": "USP: Umsatzsteuererklärung/Umsatzsteuervoranmeldung", "edition": "Letzte Aktualisierung 1. Januar 2026", "url": "https://www.usp.gv.at/themen/steuern-finanzen/umsatzsteuer-ueberblick/umsatzsteuervoranmeldung-und-umsatzsteuererklaerung.html", "file": "usp-uva-uste.txt" },
+    { "title": "USP: Umsatzsteuervoranmeldung", "edition": "Letzte Aktualisierung 1. Januar 2026", "url": "https://www.usp.gv.at/themen/steuern-finanzen/umsatzsteuer-ueberblick/weitere-informationen-zur-umsatzsteuer/entstehen-der-steuerschuld-und-pflichten/umsatzsteuervoranmeldung.html", "file": "usp-uva.txt" },
+    { "title": "USP: Kleinunternehmen (Regelung seit 1. Jänner 2025)", "edition": "current page", "url": "https://www.usp.gv.at/themen/steuern-finanzen/umsatzsteuer-ueberblick/weitere-informationen-zur-umsatzsteuer/weitere-steuertatbestaende-und-befreiungen/kleinunternehmen.html", "file": "usp-kleinunternehmen.txt" },
+    { "title": "USP: Vorsteuerabzug", "edition": "Letzte Aktualisierung 1. Januar 2026", "url": "https://www.usp.gv.at/themen/steuern-finanzen/umsatzsteuer-ueberblick/vorsteuerabzug.html", "file": "usp-vorsteuerabzug.txt" },
+    { "title": "Umsatzsteuerrichtlinien 2000 (UStR 2000), Rz 1925 to 1928", "edition": "idF GZ BMF-010219/0420-VI/4/2013 vom 29. November 2013", "url": "https://findok.bmf.gv.at/findok/resources/pdf/281a0699-7ba6-420e-be7f-0c14cc943564/19969.10.-1.X.pdf", "file": "ustr-19969.10.pdf" },
+    { "title": "Preisauszeichnungsgesetz § 9", "edition": "BGBl. Nr. 146/1992 zuletzt geändert durch BGBl. I Nr. 43/2026", "url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40278459/NOR40278459.html", "file": "prag-9.txt" }
+  ]
+}
