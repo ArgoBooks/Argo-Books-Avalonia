@@ -1409,6 +1409,7 @@ public partial class SettingsModalViewModel : ViewModelBase
         CompanyEmail = App.CompanyManager?.CompanyData?.Settings.Company.Email;
 
         LoadStripeIntegrationState();
+        LoadShopifyState();
         LoadArgoApiState();
 
         // Fetch fresh provider status from the server in the background
@@ -1760,6 +1761,197 @@ public partial class SettingsModalViewModel : ViewModelBase
 
     private void RefreshStripeLastSynced(StripeIntegrationSettings stripe)
         => StripeLastSyncedDisplay = stripe.LastSyncTime is { } t ? "Last synced {0}".TranslateFormat(t.ToString("MMM d, yyyy h:mm tt")) : null;
+
+    #endregion
+
+    #region Shopify
+
+    [ObservableProperty]
+    private bool _shopifyConnected;
+
+    [ObservableProperty]
+    private string? _shopifyShopName;
+
+    [ObservableProperty]
+    private string? _shopifyLastSyncText;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanConnectShopify))]
+    private string _shopifyCodeInput = string.Empty;
+
+    [ObservableProperty]
+    private string? _shopifyError;
+
+    [ObservableProperty]
+    private string? _shopifyEndedText;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanConnectShopify))]
+    private bool _isConnectingShopify;
+
+    [ObservableProperty]
+    private bool _isSyncingShopify;
+
+    [ObservableProperty]
+    private string _shopifySyncStatus = string.Empty;
+
+    public bool CanConnectShopify
+        => !IsConnectingShopify && ShopifyApiClient.NormalizeCode(ShopifyCodeInput).Length > 0;
+
+    /// <summary>Claims the typed code for this company and stores the connection; on a paid plan the adoption takes up the plan's Premium key.</summary>
+    public async Task<bool> TryConnectShopifyAsync(ShopifyApiClient client, CompanyData data, ShopifyLicenseAdoption? adoption = null)
+    {
+        IsConnectingShopify = true;
+        ShopifyError = null;
+        ShopifyPairResult result;
+        var shopify = data.Settings.Integrations.Shopify;
+        try
+        {
+            // Shopify and the API name the company with one id, so the server sees the same books behind both.
+            var api = data.Settings.Integrations.ArgoApi;
+            var uid = api.CompanyUid ?? shopify.CompanyUid ?? data.Settings.MobileSync.CompanyUid ?? Guid.NewGuid().ToString("N");
+            api.CompanyUid = uid;
+            shopify.CompanyUid = uid;
+
+            result = await client.ClaimCodeAsync(
+                ShopifyCodeInput, uid, data.Settings.Company.Name,
+                LicenseAuthHelper.GetDeviceId() ?? string.Empty, LicenseAuthHelper.GetLicenseKey());
+        }
+        catch (Exception ex) when (ex is ShopifyApiException or HttpRequestException or TaskCanceledException)
+        {
+            ShopifyError = ErrorText.For(ex);
+            return false;
+        }
+        finally
+        {
+            IsConnectingShopify = false;
+        }
+
+        shopify.Connected = true;
+        shopify.ConnectionToken = result.ConnectionToken;
+        shopify.ShopDomain = result.ShopDomain;
+        shopify.ShopName = result.ShopName;
+        shopify.ShopCurrency = result.Currency;
+        shopify.ShopTimezone = result.Timezone;
+        shopify.ImportFrom = result.ImportFrom;
+        shopify.Plan = result.Plan;
+        shopify.EndedReason = null;
+        data.MarkAsModified();
+
+        ShopifyCodeInput = string.Empty;
+        ShowShopifyState(shopify);
+
+        if (adoption != null)
+        {
+            try
+            {
+                await adoption.AdoptAsync(result.LicenseKey);
+            }
+            catch (Exception ex)
+            {
+                App.ErrorLogger?.LogError(ex, ErrorCategory.License, "Adopting the Shopify plan's licence failed");
+            }
+        }
+
+        return true;
+    }
+
+    [RelayCommand]
+    private async Task ConnectShopify()
+    {
+        if (!CanConnectShopify) return;
+        var data = App.CompanyManager?.CompanyData;
+        if (data == null || App.SharedHttpClient == null) return;
+
+        if (!await TryConnectShopifyAsync(new ShopifyApiClient(App.SharedHttpClient), data, ShopifyLicenseAdoption.ForApp()))
+            return;
+
+        await SaveIntegrationChangeAsync();
+        await SyncShopifyCommand.ExecuteAsync(null);
+    }
+
+    /// <summary>Brings in what the store has waiting, through the sync flow the Revenue page shares.</summary>
+    [RelayCommand]
+    private Task SyncShopify() => Task.CompletedTask;
+
+    /// <summary>Ends the connection and forgets its token, keeping imported records and payouts.</summary>
+    public async Task DisconnectShopifyAsync(ShopifySyncService service, CompanyData data)
+    {
+        await service.DisconnectAsync(data);
+        data.MarkAsModified();
+        ShopifyError = null;
+        ShowShopifyState(data.Settings.Integrations.Shopify);
+    }
+
+    [RelayCommand]
+    private async Task DisconnectShopify()
+    {
+        var data = App.CompanyManager?.CompanyData;
+        if (data == null || App.SharedHttpClient == null) return;
+
+        await DisconnectShopifyAsync(new ShopifySyncService(new ShopifyApiClient(App.SharedHttpClient)), data);
+        await SaveIntegrationChangeAsync();
+    }
+
+    /// <summary>Asks the server whether the connection still stands, and ends it here when the answer says it is over; true when it ended.</summary>
+    public async Task<bool> RefreshShopifyAsync(ShopifyApiClient client, CompanyData data)
+    {
+        var shopify = data.Settings.Integrations.Shopify;
+        if (!shopify.Connected || string.IsNullOrWhiteSpace(shopify.ConnectionToken))
+            return false;
+
+        var token = shopify.ConnectionToken;
+        try
+        {
+            await client.CountsAsync(token);
+            return false;
+        }
+        catch (Exception ex) when (ex is ShopifyApiException or HttpRequestException or TaskCanceledException)
+        {
+            // A disconnect or a new pairing made while the answer was on its way is not undone by it.
+            if (shopify.ConnectionToken != token || ShopifyConnectionEnd.TryEnd(data, ex) == null)
+                return false;
+
+            ShowShopifyState(shopify);
+            return true;
+        }
+    }
+
+    private async Task RefreshShopifyInBackgroundAsync()
+    {
+        var data = App.CompanyManager?.CompanyData;
+        if (data == null || App.SharedHttpClient == null) return;
+
+        if (await RefreshShopifyAsync(new ShopifyApiClient(App.SharedHttpClient), data) && App.CompanyManager?.CompanyData == data)
+            await SaveIntegrationChangeAsync();
+    }
+
+    [RelayCommand]
+    private void OpenShopifyAppStore() => UrlHelper.SafeOpenUrl(WebsiteUrls.ShopifyAppStore);
+
+    [RelayCommand]
+    private void OpenShopifyGuide() => UrlHelper.SafeOpenUrl(WebsiteUrls.ShopifyGuide);
+
+    /// <summary>Shows the company's Shopify connection, or why it ended.</summary>
+    public void ShowShopifyState(ShopifyIntegrationSettings? shopify)
+    {
+        ShopifyConnected = shopify?.Connected ?? false;
+        ShopifyShopName = string.IsNullOrWhiteSpace(shopify?.ShopName) ? shopify?.ShopDomain : shopify.ShopName;
+        ShopifyLastSyncText = shopify?.LastSyncTime is { } t ? "Last synced {0}".TranslateFormat(t.ToString("MMM d, yyyy h:mm tt")) : null;
+        ShopifyEndedText = ShopifyConnected ? null : ShopifyConnectionEnd.TextFor(shopify?.EndedReason);
+    }
+
+    /// <summary>Loads the Shopify tab from company settings and checks the connection in the background. Call from the settings-load path.</summary>
+    private void LoadShopifyState()
+    {
+        var shopify = App.CompanyManager?.CompanyData?.Settings.Integrations.Shopify;
+        ShopifyCodeInput = string.Empty;
+        ShopifyError = null;
+        ShowShopifyState(shopify);
+
+        if (shopify?.Connected == true)
+            _ = RefreshShopifyInBackgroundAsync();
+    }
 
     #endregion
 

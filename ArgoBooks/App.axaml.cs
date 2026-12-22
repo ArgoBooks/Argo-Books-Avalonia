@@ -343,6 +343,9 @@ public partial class App : Application
         _appShellViewModel?.AddNotification(title, message, type, onClick);
     }
 
+    /// <summary>Applies a plan change to every screen, as a licence adopted outside the upgrade modal needs.</summary>
+    public static void SetPlanStatus(bool hasPremium) => _appShellViewModel?.SetPlanStatus(hasPremium);
+
     /// <summary>Navigates to the Invoices page and selects its Recurring tab (tab index 3).</summary>
     public static void OpenRecurringInvoicesTab()
     {

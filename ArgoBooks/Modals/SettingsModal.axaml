@@ -1777,6 +1777,124 @@
                                     </ScrollViewer>
                                 </TabItem>
 
+                                <TabItem Header="{loc:Loc 'Shopify'}">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" AllowAutoHide="False" Padding="0,14,8,0">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="{loc:Loc 'Shopify'}" FontSize="18" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Bring your Shopify orders, refunds, fees and payouts into your books.'}"
+                                               FontSize="12" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+
+                                    <TextBlock Text="{Binding ShopifyEndedText}" FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                               IsVisible="{Binding ShopifyEndedText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                                    <!-- Not-connected state: code input + guidance -->
+                                    <StackPanel Spacing="8" IsVisible="{Binding !ShopifyConnected}">
+                                        <Border Background="{DynamicResource InfoLightBrush}"
+                                                BorderBrush="{DynamicResource InfoBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="8"
+                                                Padding="14,12">
+                                            <StackPanel Spacing="8">
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <PathIcon Data="{x:Static icons:Icons.Help}"
+                                                              Width="16" Height="16"
+                                                              Foreground="{DynamicResource InfoTextBrush}"
+                                                              VerticalAlignment="Center" />
+                                                    <TextBlock Text="{loc:Loc 'How to get the code'}"
+                                                               FontSize="13" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource InfoTextBrush}"
+                                                               VerticalAlignment="Center" />
+                                                </StackPanel>
+                                                <StackPanel Spacing="4">
+                                                    <TextBlock TextWrapping="Wrap" FontSize="12"
+                                                               Foreground="{DynamicResource InfoTextBrush}"
+                                                               Text="{loc:Loc '1. Install Argo Books from the Shopify App Store.'}" />
+                                                    <TextBlock TextWrapping="Wrap" FontSize="12"
+                                                               Foreground="{DynamicResource InfoTextBrush}"
+                                                               Text="{loc:Loc '2. Open it in Shopify and copy the code.'}" />
+                                                    <TextBlock TextWrapping="Wrap" FontSize="12"
+                                                               Foreground="{DynamicResource InfoTextBrush}"
+                                                               Text="{loc:Loc '3. Type the code here.'}" />
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                                    <Button Classes="link" Content="{loc:Loc 'Open the Shopify App Store'}"
+                                                            FontSize="12" Padding="0" MinHeight="0"
+                                                            Command="{Binding OpenShopifyAppStoreCommand}" />
+                                                    <Button Classes="link" Content="{loc:Loc 'Open the Shopify guide'}"
+                                                            FontSize="12" Padding="0" MinHeight="0"
+                                                            Command="{Binding OpenShopifyGuideCommand}" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <TextBox Text="{Binding ShopifyCodeInput, Mode=TwoWay}"
+                                                 Classes="form-input"
+                                                 PlaceholderText="K7Q-4PX"
+                                                 AcceptsReturn="False"
+                                                 MaxLength="16"
+                                                 Width="200"
+                                                 HorizontalAlignment="Left"
+                                                 IsEnabled="{Binding !IsSampleCompany}" />
+
+                                        <TextBlock Text="{Binding ShopifyError}" Foreground="{DynamicResource ErrorBrush}" FontSize="12"
+                                                   TextWrapping="Wrap"
+                                                   IsVisible="{Binding ShopifyError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                                        <Button Content="{loc:Loc Connect}"
+                                                Classes="primary-button"
+                                                HorizontalAlignment="Left"
+                                                IsEnabled="{Binding CanConnectShopify}"
+                                                Command="{Binding ConnectShopifyCommand}"
+                                                Padding="12,6" MinHeight="0" />
+                                    </StackPanel>
+
+                                    <!-- Connected state -->
+                                    <Border Classes="status-panel on"
+                                            IsVisible="{Binding ShopifyConnected}"
+                                            IsEnabled="{Binding !IsSampleCompany}">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" MinHeight="40">
+                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Text="{loc:Loc 'Connected'}" FontSize="12"
+                                                           Foreground="{DynamicResource SuccessBrush}" />
+                                                <TextBlock Text="{Binding ShopifyShopName}" FontSize="13"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           ToolTip.Tip="{Binding ShopifyShopName}"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{Binding ShopifyLastSyncText}" FontSize="12"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}"
+                                                           IsVisible="{Binding ShopifyLastSyncText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                                    <StackPanel Orientation="Horizontal" Spacing="6"
+                                                                VerticalAlignment="Center"
+                                                                IsVisible="{Binding IsSyncingShopify}">
+                                                        <controls:LoadingSpinner SizePreset="Small"
+                                                                                 IsSpinning="{Binding IsSyncingShopify}"
+                                                                                 SpinnerBrush="{DynamicResource PrimaryBrush}"
+                                                                                 VerticalAlignment="Center" />
+                                                        <TextBlock Text="{Binding ShopifySyncStatus}" FontSize="12"
+                                                                   VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                    </StackPanel>
+                                                <Button Classes="primary-button" Content="{loc:Loc 'Sync now'}"
+                                                        Command="{Binding SyncShopifyCommand}"
+                                                        IsEnabled="{Binding !IsSyncingShopify}"
+                                                        Padding="12,6" MinHeight="0" />
+                                                <Button Classes="danger-outline-button" Content="{loc:Loc Disconnect}"
+                                                        Command="{Binding DisconnectShopifyCommand}"
+                                                        Padding="12,6" MinHeight="0" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                                    </ScrollViewer>
+                                </TabItem>
+
                                 <TabItem Header="{loc:Loc 'Argo Books API'}">
                                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" AllowAutoHide="False" Padding="0,14,8,0">
                                 <!-- Argo Books API: data pushed in by apps the user has connected -->
