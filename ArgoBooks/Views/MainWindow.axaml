@@ -322,6 +322,12 @@
                                        VerticalAlignment="Stretch"
                                        ZIndex="200" />
 
+            <!-- Shopify preview: above the Settings modal that can start a sync, below the dialogs a failed sync shows. -->
+            <modals:ShopifyImportPreviewModal DataContext="{Binding ShopifyImportPreviewViewModel}"
+                                              HorizontalAlignment="Stretch"
+                                              VerticalAlignment="Stretch"
+                                              ZIndex="240" />
+
             <!-- Confirmation Dialog: questions and notices (errors, the save-blocked prompt). High
                  level, above the welcome screen, wizard and loading overlays, so it can appear over any modal. -->
             <modals:ConfirmationDialog DataContext="{Binding ConfirmationDialogViewModel}"

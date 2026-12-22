@@ -17,6 +17,7 @@ using ArgoBooks.Core.Models.Rentals;
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.Integrations;
 using ArgoBooks.Core.Services.Layout;
 using ArgoBooks.Core.Services.Sync;
 using ArgoBooks.Helpers;
@@ -1525,6 +1526,24 @@ public partial class App : Application
     /// </summary>
     public static ConfirmationDialogViewModel? ConfirmationDialog { get; private set; }
 
+    /// <summary>The Shopify preview, shown over any page or modal before a sync imports anything.</summary>
+    public static ShopifyImportPreviewViewModel? ShopifyImportPreview { get; private set; }
+
+    /// <summary>Sends the books summary to the connected store's Overview after the books change.</summary>
+    public static ShopifySummarySync? ShopifySummary { get; private set; }
+
+    /// <summary>Restarts the wait before the books summary goes to Shopify, on the UI thread where the company is read.</summary>
+    public static void ScheduleShopifySummary()
+    {
+        if (ShopifySummary is not { } summary)
+            return;
+
+        if (Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
+            summary.Schedule();
+        else
+            Avalonia.Threading.Dispatcher.UIThread.Post(summary.Schedule);
+    }
+
     /// <summary>The one recurring schedule editor, shared by the Expenses and Revenue tabs.</summary>
     public static RecurringScheduleEditorViewModel? RecurringScheduleEditor =>
         _appShellViewModel?.RecurringScheduleEditorViewModel;
@@ -1747,6 +1766,8 @@ public partial class App : Application
 
             _mainWindowViewModel = new MainWindowViewModel(SettingsService);
             ConfirmationDialog = new ConfirmationDialogViewModel();
+            ShopifyImportPreview = new ShopifyImportPreviewViewModel();
+            ShopifySummary = new ShopifySummarySync(new ShopifyApiClient(httpClient), () => CompanyManager?.CompanyData, errorLogger);
             UnsavedChangesDialog = new UnsavedChangesDialogViewModel();
             ReceiptViewerModal = new ReceiptViewerModalViewModel();
             PendingConversionService = new PendingConversionService(errorLogger)
@@ -1928,6 +1949,7 @@ public partial class App : Application
 
             // Share ConfirmationDialogViewModel with MainWindow for confirmation dialogs
             _mainWindowViewModel.ConfirmationDialogViewModel = ConfirmationDialog;
+            _mainWindowViewModel.ShopifyImportPreviewViewModel = ShopifyImportPreview;
 
             // Share UnsavedChangesDialogViewModel with MainWindow for unsaved changes dialogs
             _mainWindowViewModel.UnsavedChangesDialogViewModel = UnsavedChangesDialog;

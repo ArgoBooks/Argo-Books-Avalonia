@@ -173,6 +173,10 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty]
     private ConfirmationDialogViewModel? _confirmationDialogViewModel;
 
+    /// <summary>The Shopify preview, here so it shows over the Settings modal as well as the Revenue page.</summary>
+    [ObservableProperty]
+    private ShopifyImportPreviewViewModel? _shopifyImportPreviewViewModel;
+
     /// <summary>
     /// Gets or sets the UnsavedChangesDialogViewModel for showing unsaved changes dialogs.
     /// </summary>

@@ -1872,7 +1872,33 @@ public partial class SettingsModalViewModel : ViewModelBase
 
     /// <summary>Brings in what the store has waiting, through the sync flow the Revenue page shares.</summary>
     [RelayCommand]
-    private Task SyncShopify() => Task.CompletedTask;
+    private async Task SyncShopify()
+    {
+        if (IsSyncingShopify) return;
+        var data = App.CompanyManager?.CompanyData;
+        var shopify = data?.Settings.Integrations.Shopify;
+        if (data == null || shopify is not { Connected: true } || App.SharedHttpClient == null) return;
+
+        IsSyncingShopify = true;
+        ShopifyError = null;
+        try
+        {
+            await IntegrationImportFlow.RunShopifyAsync(data, App.SharedHttpClient, new IntegrationImportFlow.Host
+            {
+                SetStatus = v => ShopifySyncStatus = v,
+                SetBusy = busy => IsSyncingShopify = busy,
+                // A message box, not a notification: this modal sits over where notifications appear.
+                Inform = App.ShowInfoDialogAsync,
+                AfterChange = () => ShowShopifyState(shopify)
+            });
+        }
+        finally
+        {
+            IsSyncingShopify = false;
+            ShopifySyncStatus = string.Empty;
+            ShowShopifyState(shopify);
+        }
+    }
 
     /// <summary>Ends the connection and forgets its token, keeping imported records and payouts.</summary>
     public async Task DisconnectShopifyAsync(ShopifySyncService service, CompanyData data)

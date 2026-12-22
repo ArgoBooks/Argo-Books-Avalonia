@@ -10,7 +10,7 @@ using ArgoBooks.ViewModels;
 
 namespace ArgoBooks.Services;
 
-/// <summary>What happened to a Stripe or Argo Books API sync.</summary>
+/// <summary>What happened to a Stripe, Shopify or Argo Books API sync.</summary>
 public enum IntegrationImportOutcome
 {
     NothingWaiting,
@@ -24,7 +24,7 @@ public enum IntegrationImportOutcome
 public sealed record IntegrationImportResult(IntegrationImportOutcome Outcome, int Waiting = 0, string? Error = null);
 
 /// <summary>
-/// The one preview-and-confirm flow for the Stripe and Argo Books API imports, run from the Revenue
+/// The one preview-and-confirm flow for the Stripe, Shopify and Argo Books API imports, run from the Revenue
 /// page's banners and from Settings. Only how each entry point shows progress and messages, and
 /// what it refreshes afterwards, differs (<see cref="Host"/>).
 /// </summary>
@@ -176,6 +176,83 @@ public static class IntegrationImportFlow
         }
     }
 
+    public static async Task<IntegrationImportResult> RunShopifyAsync(CompanyData data, HttpClient http, Host host)
+    {
+        const string title = "Shopify";
+        host.SetStatus("Checking Shopify for new orders...".Translate());
+        var svc = new ShopifySyncService(new ShopifyApiClient(http));
+        var shopify = data.Settings.Integrations.Shopify;
+        var importing = false;
+        try
+        {
+            var subtitle = ShopifyImportPreviewViewModel.SubtitleFor(shopify, DateTime.Today);
+            var offered = await svc.PreviewAsync(data);
+            await AdoptShopifyPlanAsync(data, offered);
+
+            var preview = offered.WithoutFiledPeriods(data, out var leftOut);
+            if (!preview.HasActivity)
+            {
+                if (preview.HeldForPlan == 0 || leftOut > 0)
+                    return await NothingWaitingAsync(title, host, leftOut);
+
+                await host.Inform(title.Translate(), preview.HeldForPlan == 1
+                    ? "1 order this month waits for a paid plan.".Translate()
+                    : "{0} orders this month wait for a paid plan.".TranslateFormat(preview.HeldForPlan));
+                if (host.AfterQueueChange != null) await host.AfterQueueChange();
+                return new IntegrationImportResult(IntegrationImportOutcome.NothingWaiting);
+            }
+
+            await WarmRatesAsync(data,
+                preview.Sales.Concat(preview.Fees).Concat(preview.RefundAmounts).Concat(ShopifyPreviewRows.PayoutAmounts(preview)), host);
+            var rows = ShopifyPreviewRows.Build(preview, data, leftOut);
+            if (!await ConfirmShopifyAsync(host, rows, subtitle))
+                return new IntegrationImportResult(IntegrationImportOutcome.Cancelled,
+                    preview.Orders.Count + preview.Refunds.Count + preview.Payouts.Count);
+
+            host.SetStatus("Importing...".Translate());
+            importing = true;
+            var creation = await svc.ImportPreviewAsync(data, preview, RateProgress(host));
+            importing = false;
+            using (App.HoldUnsavedMarker())
+            {
+                // A sync that only skipped orders already in the books still holds their claim, so its undo hands the claim back too.
+                if (creation.AnyCreated || creation.BatchId != null)
+                {
+                    var release = Task.CompletedTask;
+                    App.UndoRedoManager.RecordAction(new DelegateAction(
+                        "Import from Shopify".Translate(),
+                        () =>
+                        {
+                            var hold = App.HoldUnsavedMarker();
+                            creation.Undo(data);
+                            Changed(host);
+                            release = ReleaseShopifyAsync(svc, data, creation.BatchId, host, hold);
+                        },
+                        () =>
+                        {
+                            var hold = App.HoldUnsavedMarker();
+                            creation.Redo(data);
+                            Changed(host);
+                            _ = ReclaimShopifyAsync(svc, data, creation, host, hold, release);
+                        }));
+                }
+                Changed(host);
+                await SaveToMatchServerAsync();
+            }
+            App.ScheduleShopifySummary();
+
+            await host.Inform(title.Translate(), Entries(creation.RevenuesCreated, creation.ExpensesCreated) is { } shopifyEntries
+                ? "Imported {0} from Shopify.".TranslateFormat(shopifyEntries)
+                : "Import finished.".Translate());
+            if (host.AfterQueueChange != null) await host.AfterQueueChange();
+            return new IntegrationImportResult(IntegrationImportOutcome.Imported);
+        }
+        catch (Exception ex)
+        {
+            return await ShopifyFailedAsync(data, ex, importing);
+        }
+    }
+
     /// <summary>
     /// "$10.00 in revenue and $4.00 in expenses", leaving out a side with nothing on it, or null when
     /// neither has anything, as when only customers or products were sent.
@@ -255,6 +332,118 @@ public static class IntegrationImportFlow
         return answer;
     }
 
+    private static async Task<bool> ConfirmShopifyAsync(Host host, IReadOnlyList<ShopifyPreviewRow> rows, string subtitle)
+    {
+        // Never import without a review step.
+        if (App.ShopifyImportPreview is not { } preview)
+            return false;
+
+        host.SetStatus(string.Empty);
+        host.SetBusy?.Invoke(false);
+        var import = await preview.ShowAsync(rows, subtitle);
+        host.SetBusy?.Invoke(true);
+        return import;
+    }
+
+    /// <summary>Remembers the store's plan and takes up the Premium key a paid plan carries.</summary>
+    private static async Task AdoptShopifyPlanAsync(CompanyData data, ShopifySyncPreview offered)
+    {
+        var shopify = data.Settings.Integrations.Shopify;
+        if (offered.Plan is { } plan && plan != shopify.Plan)
+        {
+            shopify.Plan = plan;
+            data.MarkAsModified();
+        }
+
+        try
+        {
+            await ShopifyLicenseAdoption.ForApp().AdoptAsync(offered.LicenseKey, offered.Plan);
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, ErrorCategory.License, "Adopting the Shopify plan's licence failed");
+        }
+    }
+
+    /// <summary>Ends a connection the server says is over, saves a claim a rolled-back import left to settle, and tells the user.</summary>
+    private static async Task<IntegrationImportResult> ShopifyFailedAsync(CompanyData data, Exception ex, bool importing)
+    {
+        const string title = "Shopify";
+        var ended = ShopifyConnectionEnd.TryEnd(data, ex);
+        if (ended != null)
+            App.SettingsModalViewModel?.ShowShopifyState(data.Settings.Integrations.Shopify);
+
+        // A claim whose answer was lost is kept in the file, so a crash before the next save can't leave its orders hidden on the server.
+        if (ended != null || importing)
+            await SaveToMatchServerAsync();
+
+        var message = ended ?? (ex as ShopifyApiException)?.Code switch
+        {
+            "SYNC_UNFINISHED" => "The last Shopify sync couldn't be finished with argorobots.com. Please try again in a moment.".Translate(),
+            "RATE_LIMITED" => "Shopify syncs are coming in too quickly. Please try again in a minute.".Translate(),
+            _ => "Sync failed: {0}".TranslateFormat(ErrorText.For(ex))
+        };
+        return await FailedAsync(title, message, ex);
+    }
+
+    private static async Task ReleaseShopifyAsync(ShopifySyncService svc, CompanyData data, string? batchId, Host host, IDisposable hold)
+    {
+        using (hold)
+        {
+            if (batchId != null)
+            {
+                try
+                {
+                    // Not cancellable, since a release given up part way leaves orders claimed that are no longer in the books.
+                    await svc.TryReleaseBatchAsync(data, batchId, CancellationToken.None);
+                }
+                catch (Exception ex)
+                {
+                    App.ErrorLogger?.LogError(ex, ErrorCategory.Api, "Handing an undone Shopify import back failed");
+                }
+                // A release the server missed is kept in the file as owed, so the undo is saved either way.
+                await SaveToMatchServerAsync();
+            }
+        }
+        if (host.AfterQueueChange != null) await host.AfterQueueChange();
+    }
+
+    private static async Task ReclaimShopifyAsync(
+        ShopifySyncService svc, CompanyData data, ShopifyImportCreation creation, Host host, IDisposable hold, Task release)
+    {
+        // Whether the server still holds the claim is known only once the undo's release has finished.
+        await release;
+
+        using (hold)
+        {
+            // An import that only found its orders claimed by another sync owns no batch to claim again.
+            if (creation.BatchId is { } batchId)
+            {
+                bool reclaimed;
+                try
+                {
+                    reclaimed = await svc.TryReclaimBatchAsync(data, creation);
+                }
+                catch (Exception ex)
+                {
+                    App.ErrorLogger?.LogError(ex, ErrorCategory.Api, "Claiming a redone Shopify import again failed");
+                    reclaimed = false;
+                }
+
+                if (!reclaimed)
+                {
+                    // Redo put back the id of a batch the server has released; the next sync offers the orders again and skips those already in the books.
+                    data.Settings.Integrations.Shopify.ImportedBatches.Remove(batchId);
+                    creation.BatchId = null;
+                    App.CompanyManager?.MarkAsChanged();
+                }
+                await SaveToMatchServerAsync();
+            }
+        }
+
+        if (host.AfterQueueChange != null) await host.AfterQueueChange();
+    }
+
     private static void Changed(Host host)
     {
         App.CompanyManager?.MarkAsChanged();
@@ -263,11 +452,13 @@ public static class IntegrationImportFlow
 
     /// <summary>What the confirm says about the items left out for being in a filed period, or nothing when none were.</summary>
     internal static string FiledNote(int leftOut) =>
-        leftOut == 0
-            ? string.Empty
-            : "\n\n" + (leftOut == 1
-                ? "1 item is dated in a filed sales tax return and is left out.".Translate()
-                : "{0} items are dated in a filed sales tax return and are left out.".TranslateFormat(leftOut));
+        leftOut == 0 ? string.Empty : "\n\n" + FiledText(leftOut);
+
+    /// <summary>The sentence about the items left out for being in a filed period.</summary>
+    internal static string FiledText(int leftOut) =>
+        leftOut == 1
+            ? "1 item is dated in a filed sales tax return and is left out.".Translate()
+            : "{0} items are dated in a filed sales tax return and are left out.".TranslateFormat(leftOut);
 
     private static async Task<IntegrationImportResult> NothingWaitingAsync(string title, Host host, int leftOut = 0)
     {
@@ -285,6 +476,8 @@ public static class IntegrationImportFlow
         // A Stripe key the user revoked or limited, or our server turning a request down on purpose, is not a fault in the app.
         var refusal = ex switch
         {
+            ShopifyApiException { Code: "RATE_LIMITED" or "SYNC_UNFINISHED" or "INVALID_CONNECTION" or "SHOP_UNINSTALLED" or "CONNECTION_REPLACED" or "DISCONNECTED" } shopify => shopify.Code,
+            ShopifyApiException => null,
             HttpRequestException { StatusCode: HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden } => "StripeKeyRejected",
             ArgoApiException { Code: "RATE_LIMITED" or "PREMIUM_REQUIRED" or "API_NOT_ENABLED" } argo => argo.Code,
             _ => null,
@@ -328,7 +521,7 @@ public static class IntegrationImportFlow
         }
         catch (Exception ex)
         {
-            App.ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "Save after an Argo Books API import failed");
+            App.ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "Save after an integration import failed");
             App.AddNotification(
                 "Not saved yet".Translate(),
                 "The import is in your books but could not be written to the company file. Use Save to try again.".Translate(),

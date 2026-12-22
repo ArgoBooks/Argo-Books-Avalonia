@@ -287,6 +287,7 @@ public partial class App
 
                     // Here as well as on the Revenue page, so data a connected app sent while the app was closed is announced without visiting it.
                     await ArgoApiPendingNotice.CheckAsync(CompanyManager.CompanyData, SharedHttpClient);
+                    await ShopifyPendingNotice.CheckAsync(CompanyManager.CompanyData, SharedHttpClient);
                 }
                 catch (Exception ex)
                 {
@@ -361,6 +362,8 @@ public partial class App
                 UndoRedoManager.MarkSaved(_saveUndoPoint);
 
                 BackUpAfterSaveIfDue();
+
+                ScheduleShopifySummary();
 
                 // The UI stays usable while a save writes, and an edit made meanwhile that has no undo
                 // entry is not in the file either.

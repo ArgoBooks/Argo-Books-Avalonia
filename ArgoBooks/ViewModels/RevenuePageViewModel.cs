@@ -293,6 +293,7 @@ public RevenuePageViewModel()
             {
                 _ = CheckStripePendingAsync();
                 _ = CheckArgoApiPendingAsync();
+                _ = CheckShopifyPendingAsync();
             });
 
         // Subscribe to revenue modal events to refresh data
@@ -1031,6 +1032,77 @@ public RevenuePageViewModel()
 
     [RelayCommand]
     private void DismissArgoApiBanner() => ArgoApiBannerVisible = false;
+
+    #endregion
+
+    #region Shopify sync banner
+
+    [ObservableProperty]
+    private bool _shopifyBannerVisible;
+
+    [ObservableProperty]
+    private string _shopifyBannerText = string.Empty;
+
+    /// <summary>Checks what the store has waiting and shows the banner when there is any; a store that can't be reached leaves the banner as it was.</summary>
+    private async Task CheckShopifyPendingAsync()
+    {
+        var data = App.CompanyManager?.CompanyData;
+        var counts = await ShopifyPendingNotice.CheckCountsAsync(data, App.SharedHttpClient);
+        if (counts == null)
+        {
+            if (data?.Settings.Integrations.Shopify.Connected != true)
+                ShopifyBannerVisible = false;
+            return;
+        }
+
+        ShopifyBannerText = ArgoBooks.Services.ShopifyBannerText.For(counts.Orders, counts.Refunds, counts.Payouts);
+        ShopifyBannerVisible = counts.Orders + counts.Refunds + counts.Payouts > 0;
+    }
+
+    [ObservableProperty]
+    private bool _isSyncingShopify;
+
+    [ObservableProperty]
+    private string _shopifySyncStatus = string.Empty;
+
+    [RelayCommand]
+    private async Task SyncShopifyFromBannerAsync()
+    {
+        var data = App.CompanyManager?.CompanyData;
+        var shopify = data?.Settings.Integrations.Shopify;
+        if (data == null || shopify is not { Connected: true } || App.SharedHttpClient == null) return;
+
+        IsSyncingShopify = true;
+        try
+        {
+            await IntegrationImportFlow.RunShopifyAsync(data, App.SharedHttpClient, new IntegrationImportFlow.Host
+            {
+                SetStatus = v => ShopifySyncStatus = v,
+                SetBusy = busy => IsSyncingShopify = busy,
+                Inform = Notify,
+                AfterChange = LoadRevenue,
+                AfterQueueChange = RefreshShopifyQueueAsync
+            });
+        }
+        finally
+        {
+            IsSyncingShopify = false;
+            ShopifySyncStatus = string.Empty;
+            // An ended connection is reconnected from Settings, so the banner has nothing more to offer.
+            if (!shopify.Connected)
+                ShopifyBannerVisible = false;
+        }
+    }
+
+    /// <summary>Re-reads what waits, announcing the count again even if it matches the last one, since after an undo it returns to what it was before the import.</summary>
+    private Task RefreshShopifyQueueAsync()
+    {
+        ShopifyPendingNotice.Forget();
+        return CheckShopifyPendingAsync();
+    }
+
+    [RelayCommand]
+    private void DismissShopifyBanner() => ShopifyBannerVisible = false;
 
     #endregion
 }
