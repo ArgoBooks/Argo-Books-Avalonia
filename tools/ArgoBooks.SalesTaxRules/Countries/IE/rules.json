@@ -1,1 +1,107 @@
-{ "country": "IE", "name": "Ireland", "implemented": false }
+{
+  "formatVersion": 1,
+  "country": "IE",
+  "name": "Ireland",
+  "memberOf": "EU",
+  "revision": 1,
+  "currency": "EUR",
+  "checkedOn": "2026-12-21",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "ie-revenue",
+      "name": "Revenue Commissioners",
+      "currency": "EUR",
+      "frequencies": [ "Monthly", "TwoMonthly", "FourMonthly", "HalfYearly" ],
+      "defaultFrequency": "TwoMonthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 23 },
+        { "frequency": "TwoMonthly", "rule": "dayOfMonth", "months": 1, "day": 23 },
+        { "frequency": "FourMonthly", "rule": "dayOfMonth", "months": 1, "day": 23 },
+        { "frequency": "HalfYearly", "rule": "dayOfMonth", "months": 1, "day": 23 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    { "id": "ie-vat-standard", "name": "VAT", "agencyId": "ie-revenue", "rates": [ { "from": "2021-03-01", "percent": 23 } ] },
+    { "id": "ie-vat-reduced", "name": "VAT", "agencyId": "ie-revenue", "rates": [ { "from": "2021-03-01", "percent": 13.5 } ] },
+    { "id": "ie-vat-second-reduced", "name": "VAT", "agencyId": "ie-revenue", "rates": [ { "from": "2021-03-01", "percent": 9 } ] },
+    { "id": "ie-vat-livestock", "name": "VAT", "agencyId": "ie-revenue", "rates": [ { "from": "2021-03-01", "percent": 4.8 } ] },
+    {
+      "id": "ie-vat-restaurant",
+      "name": "VAT",
+      "agencyId": "ie-revenue",
+      "rates": [
+        { "from": "2020-11-01", "percent": 9 },
+        { "from": "2023-09-01", "percent": 13.5 },
+        { "from": "2026-07-01", "percent": 9 }
+      ]
+    }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "ie-vat-standard" } ], "isDefault": true },
+    { "id": "reduced", "name": "VAT {rate} (reduced rate)", "treatment": "Reduced", "parts": [ { "partId": "ie-vat-reduced" } ] },
+    { "id": "second-reduced", "name": "VAT {rate} (second reduced rate)", "treatment": "Reduced", "parts": [ { "partId": "ie-vat-second-reduced" } ] },
+    { "id": "livestock", "name": "VAT {rate} (livestock)", "treatment": "Reduced", "parts": [ { "partId": "ie-vat-livestock" } ] },
+    { "id": "restaurant-meals", "name": "VAT {rate} (restaurant, takeaway and hairdressing)", "treatment": "Reduced", "parts": [ { "partId": "ie-vat-restaurant" } ], "productKind": "restaurantMeals", "forPurchases": false },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "intra-eu-supply", "name": "Zero-rated supply to an EU business", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "groceries", "name": "Zero-rated food and drink", "treatment": "ZeroRated", "productKind": "groceries" },
+    { "id": "books", "name": "Zero-rated books", "treatment": "ZeroRated", "productKind": "books" },
+    { "id": "newspapers", "name": "Zero-rated newspapers", "treatment": "ZeroRated", "productKind": "newspapers" },
+    { "id": "childrens-clothing", "name": "Zero-rated children's clothing and footwear", "treatment": "ZeroRated", "productKind": "childrensClothing" },
+    { "id": "medicine", "name": "Zero-rated medicine", "treatment": "ZeroRated", "productKind": "medicine" },
+    { "id": "meals", "name": "VAT {rate} (food and drink, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "ie-vat-restaurant", "claimableShare": 0 } ], "purchaseKind": "meals", "forSales": false },
+    { "id": "entertainment", "name": "VAT {rate} (entertainment, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "ie-vat-standard", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false },
+    { "id": "reverse-charge-purchase", "name": "Reverse charge {rate}", "treatment": "ReverseCharge", "parts": [ { "partId": "ie-vat-standard" } ], "forSales": false },
+    { "id": "reverse-charge-sale", "name": "Reverse charge (customer accounts for the VAT)", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Reverse charge: the customer accounts for the VAT." },
+    { "id": "construction-reverse-charge-purchase", "name": "Construction reverse charge {rate}", "treatment": "ReverseCharge", "parts": [ { "partId": "ie-vat-reduced" } ], "forSales": false },
+    { "id": "construction-reverse-charge-sale", "name": "Construction reverse charge (principal contractor accounts for the VAT)", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "VAT on this supply to be accounted for by the principal contractor" }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "business",
+    "exportCode": "export",
+    "businessServicesAbroadCode": "reverse-charge-sale",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true }
+  ],
+  "thresholds": [
+    { "agencyId": "ie-revenue", "amount": 42500, "currency": "EUR", "basis": "calendarYear", "text": "Ireland asks sellers of services only to register for VAT once annual turnover passes EUR 42,500." },
+    { "agencyId": "ie-revenue", "amount": 85000, "currency": "EUR", "basis": "calendarYear", "text": "Ireland asks sellers of goods to register for VAT once annual turnover passes EUR 85,000." },
+    { "agencyId": "ie-revenue", "amount": 41000, "currency": "EUR", "basis": "previous12Months", "text": "A business must register for VAT in Ireland once its acquisitions of goods from other EU countries pass EUR 41,000 in 12 months." }
+  ],
+  "sources": [
+    { "title": "Revenue: What are VAT rates?", "edition": "Published 26 May 2026", "url": "https://www.revenue.ie/en/vat/vat-rates/what-are-vat-rates/index.aspx", "file": "IE/vat-rates_what-are-vat-rates.txt" },
+    { "title": "Revenue: Historical VAT rates", "edition": "Published 01 January 2026", "url": "https://www.revenue.ie/en/vat/vat-rates/historical-vat-rates/index.aspx", "file": "IE/vat-rates_historical-vat-rates.txt" },
+    { "title": "Revenue: Standard rate of VAT", "edition": "Published 26 May 2026", "url": "https://www.revenue.ie/en/vat/vat-rates/what-are-vat-rates/standard-rate-vat.aspx", "file": "IE/standard-rate-vat.txt" },
+    { "title": "Revenue: Reduced rate of VAT", "edition": "Published 01 July 2026", "url": "https://www.revenue.ie/en/vat/vat-rates/what-are-vat-rates/reduced-rate-vat.aspx", "file": "IE/reduced-rate-vat.txt" },
+    { "title": "Revenue: Second reduced rate of VAT", "edition": "Published 01 July 2026", "url": "https://www.revenue.ie/en/vat/vat-rates/what-are-vat-rates/second-reduced-rate-vat.aspx", "file": "IE/second-reduced-rate-vat.txt" },
+    { "title": "Revenue: Zero rate of VAT", "edition": "Published 26 May 2026", "url": "https://www.revenue.ie/en/vat/vat-rates/what-are-vat-rates/zero-rate-vat.aspx", "file": "IE/zero-rate-vat.txt" },
+    { "title": "Revenue: Livestock rate of VAT", "edition": "Published 26 May 2026", "url": "https://www.revenue.ie/en/vat/vat-rates/what-are-vat-rates/livestock-rate-vat.aspx", "file": "IE/livestock-rate-vat.txt" },
+    { "title": "Revenue: VAT thresholds", "edition": "Published 27 October 2026", "url": "https://www.revenue.ie/en/vat/vat-registration/who-should-register-for-vat/vat-thresholds.aspx", "file": "IE/vat-thresholds.txt" },
+    { "title": "Revenue: Registering when acquiring goods or services from abroad", "edition": "Published 27 October 2026", "url": "https://www.revenue.ie/en/vat/vat-registration/goods-services-abroad/index.aspx", "file": "IE/goods-services-abroad.txt" },
+    { "title": "Revenue: When VAT becomes payable", "edition": "Published 28 July 2026", "url": "https://www.revenue.ie/en/vat/accounting-for-vat/how-to-account-for-value-added-tax/when-vat-becomes-payable.aspx", "file": "IE/when-vat-payable.txt" },
+    { "title": "Revenue: Who may opt for the moneys received basis?", "edition": "Published 06 October 2026", "url": "https://www.revenue.ie/en/vat/accounting-for-vat/accounting-for-vat-on-moneys-received/who-can-opt-moneys-received-basis.aspx", "file": "IE/who-can-opt-mr.txt" },
+    { "title": "Revenue: Who can reclaim VAT?", "edition": "Published 10 November 2026", "url": "https://www.revenue.ie/en/vat/reclaiming-vat/who-can-reclaim-vat.aspx", "file": "IE/who-can-reclaim.txt" },
+    { "title": "Revenue: Self-accounting for VAT on received services", "edition": "Published 07 July 2026", "url": "https://www.revenue.ie/en/vat/vat-on-services/exceptions-general-place-supply-rules-services/received-services/index.aspx", "file": "IE/received-services.txt" },
+    { "title": "Revenue: General place of supply rules for services", "edition": "Published 10 August 2026", "url": "https://www.revenue.ie/en/vat/vat-on-services/when-is-vat-charged-on-services/general-place-of-supply-rules-for-services.aspx", "file": "IE/general-place-services.txt" },
+    { "title": "Revenue: VAT obligations of Irish traders when supplying services abroad", "edition": "Published 10 August 2026", "url": "https://www.revenue.ie/en/vat/vat-on-services/when-is-vat-charged-on-services/vat-obligations-of-Irish-traders-supplying-services-to-business-customers-abroad.aspx", "file": "IE/irish-traders-services-abroad.txt" },
+    { "title": "Revenue: Non-established traders supplying goods and services in Ireland", "edition": "Published 10 December 2025", "url": "https://www.revenue.ie/en/vat/foreign-suppliers-doing-business-in-ireland/non-established-traders-supplying-goods.aspx", "file": "IE/non-established-goods.txt" },
+    { "title": "Revenue: Exports", "edition": "Published 04 November 2026", "url": "https://www.revenue.ie/en/vat/goods-and-services-to-and-from-abroad/vat-and-exports/index.aspx", "file": "IE/exports.txt" },
+    { "title": "Revenue Tax and Duty Manual: VAT treatment of construction services", "edition": "Downloaded 2026-12-21", "url": "https://www.revenue.ie/en/tax-professionals/tdm/value-added-tax/part11-immovable-goods/construction-services/construction-servcies.pdf", "file": "IE/tdm-construction-services.pdf" },
+    { "title": "CCPC: Pricing and price reductions", "edition": "Read 2026-12-21", "url": "https://www.ccpc.ie/information-for-businesses/selling-goods-and-services/pricing-and-price-reductions", "file": "IE/ccpc-business-pricing.txt" }
+  ]
+}
