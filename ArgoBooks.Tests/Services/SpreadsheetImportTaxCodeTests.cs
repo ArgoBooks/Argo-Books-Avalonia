@@ -287,4 +287,59 @@ public class SpreadsheetImportTaxCodeTests : IDisposable
         Assert.Equal(invoice.TaxParts.Select(p => (p.PartId, p.Amount)), sale.TaxParts.Select(p => (p.PartId, p.Amount)));
         Assert.Equal(5.00m, sale.TaxAmount);
     }
+
+    [Fact]
+    public async Task AnInvoiceRowMovingASavedInvoiceToAnotherCustomer_IsTheLastUsedCodeForThatCustomersLaterSales()
+    {
+        var data = Company("United States", "Texas", "US", "us-tx");
+        foreach (var (id, percent) in new[] { ("custom:tx-dallas", 8.25m), ("custom:tx-austin", 8.25m) })
+            data.TaxCodes.Add(new TaxCode
+            {
+                Id = id, Name = id, Treatment = TaxTreatment.Standard, Country = "US", Region = "TX",
+                Parts = [new TaxCodePart { Id = TaxCodePart.NewId(), AgencyId = "us-tx", Name = "Sales tax", Percent = percent }]
+            });
+        foreach (var id in new[] { "CUS-A", "CUS-B" })
+            data.Customers.Add(new ArgoBooks.Core.Models.Entities.Customer
+            {
+                Id = id, Name = id, Address = new Address { Country = "United States", State = "Texas" }
+            });
+        data.Revenues.Add(new Revenue
+        {
+            Id = "SAL-001", Date = new DateTime(2027, 1, 10), CustomerId = "CUS-B", Amount = 100m, Subtotal = 100m, TaxAmount = 8.25m, Total = 108.25m,
+            TaxCodeId = "custom:tx-dallas", SupplyPlace = new SupplyPlace { Country = "US", Region = "TX" }, OriginalCurrency = "USD"
+        });
+        data.Invoices.Add(new Invoice
+        {
+            Id = "INV-001", InvoiceNumber = "#INV-001", CustomerId = "CUS-A", IssueDate = new DateTime(2027, 2, 5), Status = InvoiceStatus.Sent,
+            Subtotal = 100m, TaxAmount = 8.25m, Total = 108.25m, Balance = 108.25m, OriginalCurrency = "USD",
+            SupplyPlace = new SupplyPlace { Country = "US", Region = "TX" },
+            LineItems = [new LineItem { Description = "Widget", Quantity = 1, UnitPrice = 100m, TaxCodeId = "custom:tx-austin" }]
+        });
+
+        using (var wb = new XLWorkbook())
+        {
+            void Sheet(string name, object[] headers, object[] row)
+            {
+                var ws = wb.AddWorksheet(name);
+                for (int c = 0; c < headers.Length; c++)
+                {
+                    ws.Cell(1, c + 1).Value = XLCellValue.FromObject(headers[c]);
+                    ws.Cell(2, c + 1).Value = XLCellValue.FromObject(row[c]);
+                }
+            }
+
+            object[] saleHeaders = ["ID", "Date", "Customer ID", "Product", "Unit Price", "Tax", "Total"];
+            Sheet("Sales", saleHeaders, ["SAL-002", new DateTime(2027, 1, 20), "CUS-B", "Widget", 100m, 8.25m, 108.25m]);
+            Sheet("Invoices", ["ID", "Customer ID"], ["INV-001", "CUS-B"]);
+            Sheet("Revenue", saleHeaders, ["SAL-003", new DateTime(2027, 3, 10), "CUS-B", "Widget", 100m, 8.25m, 108.25m]);
+            wb.SaveAs(_path);
+        }
+
+        await new SpreadsheetImportService { SalesTaxRules = SalesTaxTestRules.Service("US") }
+            .ImportFromExcelAsync(_path, data, new ImportOptions { SkipExistingRecords = false });
+
+        Assert.Equal("CUS-B", data.Invoices.Single().CustomerId);
+        Assert.Equal("custom:tx-dallas", data.Revenues.Single(r => r.Id == "SAL-002").TaxCodeId);
+        Assert.Equal("custom:tx-austin", data.Revenues.Single(r => r.Id == "SAL-003").TaxCodeId);
+    }
 }

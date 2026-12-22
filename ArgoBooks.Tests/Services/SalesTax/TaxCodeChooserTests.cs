@@ -737,4 +737,25 @@ public class TaxCodeChooserTests
         chooser.Remember(moved);
         Assert.Equal(Austin, chooser.ForSale(sale).CodeId);
     }
+
+    [Fact]
+    public void Sale_UsCompany_AnInvoiceChangedInPlaceDuringAnImport_IsFoundWhereAFullScanFindsIt()
+    {
+        CompanyData data = Texas();
+        string regular = AddCustomer(data, "United States", "Texas");
+        string other = AddCustomer(data, "United States", "Texas");
+        AddUsSale(data, regular, new DateTime(2027, 1, 10), Dallas);
+        AddUsInvoice(data, other, new DateTime(2027, 1, 1), Austin, InvoiceStatus.Sent);
+        TaxCodeChooser chooser = Chooser(data);
+        var sale = new SaleContext(Date, regular, null, false);
+        Assert.Equal(Dallas, chooser.ForSale(sale).CodeId);
+
+        Invoice invoice = data.Invoices[0];
+        invoice.CustomerId = regular;
+        invoice.IssueDate = new DateTime(2027, 2, 5);
+        chooser.Remember(invoice);
+
+        Assert.Equal(Chooser(data).ForSale(sale).CodeId, chooser.ForSale(sale).CodeId);
+        Assert.Equal(Austin, chooser.ForSale(sale).CodeId);
+    }
 }

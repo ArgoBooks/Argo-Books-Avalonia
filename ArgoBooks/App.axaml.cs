@@ -4779,6 +4779,7 @@ public partial class App : Application
             data.Employees,
             data.Assets,
             data.OwnerMoney,
+            data.TaxCodes,
             data.PendingConversions
         };
         return System.Text.Json.JsonSerializer.Serialize(snapshot);
@@ -4969,6 +4970,14 @@ public partial class App : Application
         RestoreList(data.Employees, "Employees");
         RestoreList(data.Assets, "Assets");
         RestoreList(data.OwnerMoney, "OwnerMoney");
+        // An import can make a "No tax" code, which goes with it, while a code the snapshot also holds stays the same object.
+        if (root.TryGetProperty("TaxCodes", out _))
+        {
+            var codes = Read<Core.Models.SalesTax.TaxCode>("TaxCodes");
+            var kept = codes.Select(c => c.Id).ToHashSet();
+            data.TaxCodes.RemoveAll(c => !kept.Contains(c.Id));
+            data.TaxCodes.AddRange(codes.Where(c => data.TaxCodes.All(live => live.Id != c.Id)).ToList());
+        }
         // An entry the restore leaves as it was stays the same object too: a stock undo reads the
         // rate the queue converted its entry at off the entry it holds (StockChange.OldPendingCost).
         var liveEntries = data.PendingConversions

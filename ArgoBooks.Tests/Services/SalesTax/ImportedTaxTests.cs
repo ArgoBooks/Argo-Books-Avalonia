@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
@@ -15,7 +14,7 @@ public class ImportedTaxTests
     private static readonly SalesTaxRulesService Rules = SalesTaxTestRules.Service("US");
 
     /// <summary>Imports the rows one at a time as the importers do, for a Texas company whose customers' last-used code is looked up on every row.</summary>
-    private static TimeSpan TimeUsImport(int rows)
+    private static long SalesReadInUsImport(int rows)
     {
         var data = new CompanyData();
         data.Settings.Company.Country = "United States";
@@ -32,8 +31,6 @@ public class ImportedTaxTests
         }
 
         var taxCodes = new ImportTaxContext(data, Rules);
-        GC.Collect();
-        var watch = Stopwatch.StartNew();
         for (int r = 0; r < rows; r++)
         {
             var sale = new Revenue
@@ -46,20 +43,18 @@ public class ImportedTaxTests
             data.Revenues.Add(sale);
         }
 
-        watch.Stop();
         Assert.All(data.Revenues, s => Assert.Equal("custom:us-tx-8.25", s.TaxCodeId));
-        return watch.Elapsed;
+        return taxCodes.Chooser.SalesRead;
     }
 
     [Fact]
-    public void AUsImportFiveTimesLonger_TakesAboutFiveTimesAsLong()
+    public void AUsImportFiveTimesLonger_ReadsAboutFiveTimesAsManySales()
     {
-        // The first run settles the compiler, and the best of three runs leaves out pauses that have nothing to do with the work.
-        TimeUsImport(5_000);
-        TimeSpan thousand = Enumerable.Range(0, 3).Select(_ => TimeUsImport(1_000)).Min();
-        TimeSpan fiveThousand = Enumerable.Range(0, 3).Select(_ => TimeUsImport(5_000)).Min();
+        long thousand = SalesReadInUsImport(1_000);
+        long fiveThousand = SalesReadInUsImport(5_000);
 
-        // Rescanning every saved sale on each row would take about 25 times as long.
-        Assert.True(fiveThousand < thousand * 10, $"1,000 rows took {thousand}, 5,000 rows took {fiveThousand}.");
+        // Rescanning every saved sale on each row would read about 25 times as many.
+        Assert.True(fiveThousand < thousand * 6, $"1,000 rows read {thousand} sales, 5,000 rows read {fiveThousand}.");
+        Assert.True(fiveThousand < 5_000 * 4, $"5,000 rows read {fiveThousand} sales.");
     }
 }

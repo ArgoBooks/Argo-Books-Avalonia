@@ -73,7 +73,7 @@ public static class ScannedTaxMatcher
         return (fallback.Id, TaxPartMath.ScaleChargedTo(computed, TaxPartMath.Round(totalTax)));
     }
 
-    /// <summary>Gives a record made from a receipt the code its printed tax lines name, or else the code its purchase or sale starts with, leaving its tax and total as they are unless it is a new scan with no tax printed or typed (docs/Calculations.md §4).</summary>
+    /// <summary>Gives a record made from a receipt the code its printed tax lines name, or else the code its purchase or sale starts with, leaving its tax and total as they are unless it is a new scan with no tax printed or typed; a new scan with a tax of 0 takes the home no-tax code as an import does (docs/Calculations.md §4).</summary>
     public static void Apply(CompanyData data, Transaction record, IReadOnlyList<ScannedTaxLine> lines, SalesTaxRulesService? rules = null,
         bool newScan = false)
     {
@@ -81,7 +81,7 @@ public static class ScannedTaxMatcher
         // A saved record's tax of 0 is a figure, as is a printed tax of 0.00, so only a new scan with no tax lines has none.
         if (newScan && lines.Count == 0 && TaxPartMath.Round(record.TaxAmount) == 0)
         {
-            ImportedTax.Set(tax, record, null, null, taxGiven: false, zeroTaxIsNoTax: false);
+            ImportedTax.Set(tax, record, null, null, taxGiven: false, zeroTaxIsNoTax: true);
             return;
         }
 
@@ -90,6 +90,11 @@ public static class ScannedTaxMatcher
 
         var (codeId, parts) = Match(lines, candidates, tax.Catalog.Resolve(choice.CodeId, record.Date),
             record.TaxAmount, record.Total - record.TaxAmount, tax.Rules);
+        if (newScan && ImportedTax.NoTaxCodeFor(tax, tax.Catalog.Resolve(codeId, record.Date), record.TaxAmount, record.Date) is { } noTax)
+        {
+            codeId = noTax;
+            parts = [];
+        }
 
         record.TaxCodeId = codeId;
         record.TaxParts = parts;

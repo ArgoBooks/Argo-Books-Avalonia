@@ -38,5 +38,21 @@ public static class IntegrationTaxCodes
         return TaxCodeChooser.CustomNoTaxId;
     }
 
+    /// <summary>Takes out the codes an import made that no sale, purchase, invoice or quote uses once its records are gone.</summary>
+    public static void RemoveUnused(CompanyData data, IEnumerable<TaxCode> made)
+    {
+        foreach (TaxCode code in made)
+        {
+            bool used = data.Revenues.Any(r => r.TaxCodeId == code.Id)
+                        || data.Expenses.Any(e => e.TaxCodeId == code.Id)
+                        || data.Invoices.Any(i => i.LineItems.Any(l => l.TaxCodeId == code.Id))
+                        || data.Quotes.Any(q => q.LineItems.Any(l => l.TaxCodeId == code.Id));
+            if (!used)
+            {
+                data.TaxCodes.Remove(code);
+            }
+        }
+    }
+
     private static bool SameCountry(string? a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 }

@@ -243,6 +243,9 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
 
     private SaleHistory? _history;
 
+    /// <summary>How many sales and invoices finding last-used codes has read so far.</summary>
+    internal long SalesRead => _history?.Reads ?? 0;
+
     /// <summary>Notes that an import changed a saved sale's place, customer or date, so the next choice finds it where it is now.</summary>
     public void Remember(Revenue revenue) => _history?.Remember(revenue);
 

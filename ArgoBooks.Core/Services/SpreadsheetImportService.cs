@@ -1561,7 +1561,7 @@ public class SpreadsheetImportService
                 revenue.Amount = DerivedAmount(revenue);
 
             if (takesLines && !revenue.IsKeptDeposit)
-                TakeInvoiceTax(revenue, invoice, invoiceCodes.GetValueOrDefault(invoice));
+                TakeInvoiceTax(data, revenue, invoice, invoiceCodes.GetValueOrDefault(invoice));
         }
         _revenuesNamingAnInvoice.Clear();
 
@@ -1577,7 +1577,7 @@ public class SpreadsheetImportService
     }
 
     /// <summary>Gives a sale made from an invoice the invoice's code and parts, scaled to the sale's own tax when it pays part of the invoice.</summary>
-    private static void TakeInvoiceTax(Revenue revenue, Invoice invoice, string? chosenCode)
+    private void TakeInvoiceTax(CompanyData data, Revenue revenue, Invoice invoice, string? chosenCode)
     {
         var codeId = invoice.LineItems.Select(l => l.TaxCodeId).FirstOrDefault(id => id != null) ?? chosenCode;
         if (codeId == null || (invoice.TaxParts.Count == 0 && revenue.TaxAmount != 0))
@@ -1587,6 +1587,7 @@ public class SpreadsheetImportService
         revenue.TaxCodeId = codeId;
         revenue.TaxParts = TaxPartMath.Tax(parts) == revenue.TaxAmount ? parts : TaxPartMath.ScaleChargedTo(parts, revenue.TaxAmount);
         revenue.SupplyPlace = invoice.SupplyPlace == null ? null : new SupplyPlace { Country = invoice.SupplyPlace.Country, Region = invoice.SupplyPlace.Region };
+        TaxCodesFor(data).Chooser.Remember(revenue);
     }
 
     /// <summary>Gives a product's new thresholds to its stock records still at the old ones, as editing the product in the app does.</summary>
@@ -2070,6 +2071,7 @@ public class SpreadsheetImportService
                         invoice.CustomerId = EnsureCustomerExists(data, invoice.CustomerId, refContext) ?? invoice.CustomerId;
 
                     var liveInvoice = data.Invoices.AddOrUpdate(existing, invoice);
+                    TaxCodesFor(data).Chooser.Remember(liveInvoice);
                     _invoicesAwaitingRevenue.Add(liveInvoice);
                     NoteInvoiceTax(liveInvoice, existing == null, given.Contains("taxAmount"));
 
@@ -4073,6 +4075,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             else if (options != null)
                 options.UpdatedCount++;
 
+            TaxCodesFor(data).Chooser.Remember(invoice);
             _invoicesAwaitingRevenue.Add(invoice);
             NoteInvoiceTax(invoice, existing == null, headers.Contains("Tax") && SpreadsheetRowReader.GetNullableDecimal(row, headers, "Tax") != null);
         }

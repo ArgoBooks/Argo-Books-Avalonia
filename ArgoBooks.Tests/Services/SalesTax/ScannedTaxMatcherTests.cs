@@ -212,4 +212,31 @@ public class ScannedTaxMatcherTests
         Assert.Equal(0m, TaxPartMath.Tax(expense.TaxParts));
         Assert.Equal(121.00m, expense.Total);
     }
+
+    [Fact]
+    public void ANewScanPrintingATaxOfZero_GetsTheHomeNoTaxCode_AsAnImportDoes()
+    {
+        var data = Company("ON");
+        var expense = new Expense { Id = "EXP-1", Date = Date, Amount = 100m, Total = 100m };
+
+        ScannedTaxMatcher.Apply(data, expense, [new ScannedTaxLine("HST", 0.00m, null)], Rules, newScan: true);
+
+        Assert.Equal("CA:none", expense.TaxCodeId);
+        Assert.Empty(expense.TaxParts);
+        Assert.Equal(0m, expense.TaxAmount);
+        Assert.Equal(100m, expense.Total);
+    }
+
+    [Fact]
+    public void ANewScanWithNoTaxLines_InACountryWhosePricesLeaveTaxOut_GetsTheHomeNoTaxCode()
+    {
+        var data = Company("ON");
+        var expense = new Expense { Id = "EXP-1", Date = Date, Amount = 100m, Total = 100m };
+
+        ScannedTaxMatcher.Apply(data, expense, [], Rules, newScan: true);
+
+        Assert.Equal("CA:none", expense.TaxCodeId);
+        Assert.Empty(expense.TaxParts);
+        Assert.Equal(0m, expense.TaxAmount);
+    }
 }

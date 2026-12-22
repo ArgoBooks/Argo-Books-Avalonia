@@ -21,6 +21,9 @@ internal sealed class SaleHistory(CompanyData data)
     private int _invoices;
     private long _remembered;
 
+    /// <summary>How many times a sale or invoice has been filed or looked at, the work a lookup costs.</summary>
+    public long Reads { get; private set; }
+
     /// <summary>The codes of the sales and issued invoices at the place on or before the date, by one customer or, with null, by any, newest first.</summary>
     public IEnumerable<string?> Latest(SupplyPlace place, DateTime date, string? customerId)
     {
@@ -36,6 +39,7 @@ internal sealed class SaleHistory(CompanyData data)
 
         for (int i = UpperBound(entries, date.Date.AddDays(1)) - 1; i >= 0; i--)
         {
+            Reads++;
             switch (entries[i].Record)
             {
                 case Revenue r when (customerId == null || r.CustomerId == customerId) && r.Date.Date <= date.Date
@@ -89,6 +93,7 @@ internal sealed class SaleHistory(CompanyData data)
 
     private void Add(object record, long order)
     {
+        Reads++;
         (DateTime date, string? customerId, SupplyPlace? place) = record switch
         {
             Revenue r => (r.Date, r.CustomerId, r.SupplyPlace),

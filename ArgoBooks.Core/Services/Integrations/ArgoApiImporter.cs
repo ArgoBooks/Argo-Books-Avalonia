@@ -58,7 +58,7 @@ public class ArgoApiImporter(SalesTaxRulesService? rules = null)
     {
         _external = preview.ExternalRefs;
         _taken = new TakenIds(data);
-        _taxCodes = new ImportTaxContext(data, rules);
+        _taxCodes = new ImportTaxContext(data, rules, creation.TaxCodes);
 
         foreach (var c in preview.Categories) ImportCategory(data, c, creation);
         foreach (var c in preview.Customers) ImportCustomer(data, c, creation);
