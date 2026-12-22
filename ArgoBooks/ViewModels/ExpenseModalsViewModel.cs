@@ -473,8 +473,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
     {
         var reason = MapToLostDamagedReason(SelectedItemStatusReason ?? "Other");
         var productId = purchase.LineItems.FirstOrDefault()?.ProductId ?? "";
-        // The goods are what was lost, so the tax, shipping and fees paid with them stay out of their value.
-        var valueLost = purchase.Amount;
+        var valueLost = ReturnLossAmounts.LostValue(purchase);
 
         var lostDamaged = new LostDamaged
         {
@@ -516,7 +515,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
             LineItems = modelLineItems,
             Quantity = totalQuantity,
             UnitPrice = averageUnitPrice,
-            Amount = ItemsBeforeTax(),
+            Amount = Subtotal,
             TaxRate = TaxRateToSave(),
             TaxAmount = TaxAmount,
             TaxCodeId = ModalTaxCodeId,
@@ -612,7 +611,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         expense.LineItems = modelLineItems;
         expense.Quantity = totalQuantity;
         expense.UnitPrice = averageUnitPrice;
-        expense.Amount = ItemsBeforeTax(expense.Amount);
+        expense.Amount = Subtotal;
         expense.TaxRate = TaxRateToSave();
         expense.TaxAmount = TaxAmount;
         expense.TaxCodeId = ModalTaxCodeId;

@@ -261,6 +261,8 @@ public static class ReturnRefunds
     {
         var amount = returnRecord.NetRefund;
         var tax = TaxFor(returnRecord, purchase, purchase.Amount, amount);
+        // A credit's amount holds its tax when its purchase's prices do, like every record that includes tax.
+        var creditAmount = purchase.PricesIncludeTax ? amount : amount - tax;
 
         var credit = new Expense
         {
@@ -270,8 +272,8 @@ public static class ReturnRefunds
             Description = $"Refund for {purchase.Id}",
             LineItems = ReturnedLines(returnRecord, purchase),
             Quantity = 1,
-            UnitPrice = -(amount - tax),
-            Amount = -(amount - tax),
+            UnitPrice = -creditAmount,
+            Amount = -creditAmount,
             TaxRate = purchase.TaxRate,
             TaxAmount = -tax,
             TaxCodeId = purchase.TaxCodeId,

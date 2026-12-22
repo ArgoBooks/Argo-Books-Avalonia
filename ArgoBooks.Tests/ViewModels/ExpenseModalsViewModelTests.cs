@@ -684,7 +684,7 @@ public class ExpenseModalsTaxCodeTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public async Task APurchaseWhosePricesHoldTheTax_KeepsTheTaxOutOfItsAmountStockCostAndReturn()
+    public async Task APurchaseWhosePricesHoldTheTax_KeepsTheTaxInItsAmount_AndOutOfItsValueStockCostAndReturn()
     {
         var vm = Window("ON");
         BuyPaper(vm, 226m);
@@ -692,8 +692,13 @@ public class ExpenseModalsTaxCodeTests : ModalViewModelTestBase
         await vm.SaveTransactionCommand.ExecuteAsync(null);
 
         var expense = Assert.Single(Company.Expenses);
-        Assert.Equal((200.00m, 26.00m, 226.00m), (expense.Amount, expense.TaxAmount, expense.Total));
+        Assert.Equal((226.00m, 26.00m, 226.00m), (expense.Amount, expense.TaxAmount, expense.Total));
+        Assert.Equal(200.00m, ReturnLossAmounts.LostValue(expense));
         Assert.Equal(200.00m, CostOfGoodsAggregator.LineCost(expense, expense.LineItems, expense.LineItems[0]));
+        var page = new ExpensesPageViewModel();
+        var row = page.Expenses.Single(e => e.Id == expense.Id);
+        Assert.Equal((200.00m, 200.00m), (row.Amount, row.AmountUSD));
+        page.Cleanup();
 
         var whole = TransactionReturns.AmountsFor(expense, new Dictionary<int, decimal> { [0] = 1 }, shipping: false, fee: false);
         Assert.Equal((200.00m, 26.00m, 226.00m), (whole.Items, whole.Tax, whole.Total));

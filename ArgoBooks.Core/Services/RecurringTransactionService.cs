@@ -295,7 +295,7 @@ public static class RecurringTransactionService
                 if (target.LineItems.Count == 1 && IsTemplateShaped(target.LineItems[0]))
                     target.LineItems[0].UnitPrice = template.Amount;
 
-                target.Total = target.Amount + target.TaxAmount + target.ShippingCost + target.Fee - target.Discount;
+                target.Total = target.Amount + (target.PricesIncludeTax ? 0m : target.TaxAmount) + target.ShippingCost + target.Fee - target.Discount;
                 target.OriginalCurrency = template.OriginalCurrency;
                 target.UpdatedAt = DateTime.UtcNow;
 

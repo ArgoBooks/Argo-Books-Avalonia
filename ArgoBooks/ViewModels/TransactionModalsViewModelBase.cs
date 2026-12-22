@@ -868,13 +868,6 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         return beforeTax > 0 ? Math.Round(TaxAmount / beforeTax * 100m, 3, MidpointRounding.AwayFromZero) : 0m;
     }
 
-    /// <summary>The items before tax, which the record's amount holds; a saved record keeps its own <paramref name="saved"/> figure while its tax is as saved.</summary>
-    protected decimal ItemsBeforeTax(decimal? saved = null)
-    {
-        if (!ModalPricesIncludeTax) return Subtotal;
-        if (saved is { } kept && TaxIsAsSaved) return kept;
-        return Total == 0 ? Subtotal : TaxPartMath.Round(Subtotal * (Total - TaxAmount) / Total);
-    }
 
     /// <summary>The parts to save, each a copy the record owns.</summary>
     protected List<RecordedTaxPart> TaxPartsToSave() => [.. TaxParts.Select(p => p.Clone())];

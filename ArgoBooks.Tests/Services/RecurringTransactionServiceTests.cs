@@ -323,6 +323,24 @@ public class RecurringTransactionServiceTests
     }
 
     [Fact]
+    public void AnEntryWhosePricesHoldTheTax_IsFoundAtTheOldAmount_AndCorrectedWithoutAddingTheTaxAgain()
+    {
+        var (data, schedule) = WithMonthlyRent(new DateTime(2026, 1, 1));
+        RecurringTransactionService.GenerateDue(data, new DateTime(2026, 1, 15));
+        var entry = Assert.Single(data.Expenses);
+        entry.PricesIncludeTax = true;
+        entry.TaxAmount = 230.09m;
+        entry.Total = 2000m;
+
+        var correctable = RecurringTransactionService.FindCorrectableOccurrences(data, schedule, oldAmount: 2000m);
+        EditTemplateAmount(schedule, 2200m);
+        RecurringTransactionService.CorrectOccurrences(data, schedule, correctable);
+
+        Assert.Same(entry, Assert.Single(correctable));
+        Assert.Equal((2200m, 2200m), (entry.Amount, entry.Total));
+    }
+
+    [Fact]
     public void CorrectOccurrences_UpdatesTheLineItemTheEditFormReadsTheSubtotalFrom()
     {
         var (data, schedule) = WithMonthlyRent(new DateTime(2026, 1, 1));

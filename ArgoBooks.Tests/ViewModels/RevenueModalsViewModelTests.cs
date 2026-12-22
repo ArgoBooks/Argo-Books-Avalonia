@@ -266,7 +266,7 @@ public class RevenueModalsTaxCodeTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public async Task ASaleWhosePricesHoldTheTax_SavesItsAmountBeforeTax_AndAReturnGivesBackTheTaxOnce()
+    public async Task ASaleWhosePricesHoldTheTax_SavesItsAmountWithTheTax_AndEveryReaderTakesItOut()
     {
         var vm = Window();
         vm.SelectedCustomer = vm.CustomerOptions.First(c => c.Id == "CUS-ON");
@@ -275,7 +275,14 @@ public class RevenueModalsTaxCodeTests : ModalViewModelTestBase
         await vm.SaveTransactionCommand.ExecuteAsync(null);
 
         var revenue = Assert.Single(Company.Revenues);
-        Assert.Equal((100.00m, 100.00m, 13.00m, 113.00m), (revenue.Amount, revenue.Subtotal, revenue.TaxAmount, revenue.Total));
+        Assert.Equal("CA:hst-on", revenue.TaxCodeId);
+        Assert.Equal((113.00m, 113.00m, 13.00m, 113.00m), (revenue.Amount, revenue.Subtotal, revenue.TaxAmount, revenue.Total));
+        Assert.Equal(100.00m, ReturnLossAmounts.LostValue(revenue));
+        Assert.Equal(113.00m, ReturnLossAmounts.RefundFor(revenue, ReturnRefunds.SaleItems(revenue)));
+        var page = new RevenuePageViewModel();
+        var row = page.Revenue.Single(r => r.Id == revenue.Id);
+        Assert.Equal((100.00m, 100.00m), (row.Amount, row.AmountUSD));
+        page.Cleanup();
 
         var whole = ArgoBooks.Core.Services.TransactionReturns.AmountsFor(revenue, new Dictionary<int, decimal> { [0] = 1 }, shipping: false, fee: false);
         Assert.Equal((100.00m, 13.00m, 113.00m), (whole.Items, whole.Tax, whole.Total));

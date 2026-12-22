@@ -408,8 +408,7 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
     {
         var reason = MapToLostDamagedReason(SelectedItemStatusReason ?? "Other");
         var productId = revenue.LineItems.FirstOrDefault()?.ProductId ?? "";
-        // Use pre-tax subtotal: the actual product value, not tax/shipping/fees
-        var valueLost = revenue.Subtotal > 0 ? revenue.Subtotal : revenue.Amount;
+        var valueLost = ReturnLossAmounts.LostValue(revenue);
 
         var lostDamaged = new LostDamaged
         {
@@ -451,8 +450,8 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
             LineItems = modelLineItems,
             Quantity = totalQuantity,
             UnitPrice = averageUnitPrice,
-            Amount = ItemsBeforeTax(),
-            Subtotal = ItemsBeforeTax(),
+            Amount = Subtotal,
+            Subtotal = Subtotal,
             TaxRate = TaxRateToSave(),
             TaxAmount = TaxAmount,
             TaxCodeId = ModalTaxCodeId,
@@ -541,10 +540,10 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
         revenue.LineItems = modelLineItems;
         revenue.Quantity = totalQuantity;
         revenue.UnitPrice = averageUnitPrice;
-        revenue.Amount = ItemsBeforeTax(revenue.Amount);
+        revenue.Amount = Subtotal;
         // A return or a loss reads Subtotal first, so an edit that left it alone recorded the
         // amount from before the edit.
-        revenue.Subtotal = ItemsBeforeTax(revenue.Subtotal);
+        revenue.Subtotal = Subtotal;
         revenue.TaxRate = TaxRateToSave();
         revenue.TaxAmount = TaxAmount;
         revenue.TaxCodeId = ModalTaxCodeId;
