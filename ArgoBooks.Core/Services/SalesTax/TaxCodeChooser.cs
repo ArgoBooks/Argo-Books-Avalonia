@@ -154,8 +154,9 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
             code = DefaultSalesCode(file, place, date, oss);
         }
 
-        if (code == null && file != null && !viaBloc
-            && catalog.Resolve(OwnerCode(place, date), date) is { Parts.Count: > 0 } owner && Covered(owner, null))
+        // A place the file gives a default code is unregistered when that code isn't covered, so only a place with none takes the owner's code.
+        if (code == null && file != null && !viaBloc && !InRegionOrCountry(file, place, c => c.IsDefault && c.ForSales).Any()
+            && catalog.Resolve(OwnerCodeInRegion(place), date) is { Parts.Count: > 0 } owner && Covered(owner, null))
         {
             code = owner;
         }
@@ -266,6 +267,15 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
         return codes.FirstOrDefault(c => c.IsDefault)?.Id
                ?? LastUsedAt(place, date, null)
                ?? codes.FirstOrDefault()?.Id;
+    }
+
+    /// <summary>The owner's code made for the place's own region: the one marked default, then the first made.</summary>
+    private string? OwnerCodeInRegion(SupplyPlace place)
+    {
+        List<TaxCode> codes = data.TaxCodes
+            .Where(c => c.Parts.Count > 0 && SameCountry(c.Country, place.Country) && SameRegion(RegionCodes.Normalize(c.Country, c.Region), place.Region))
+            .ToList();
+        return (codes.FirstOrDefault(c => c.IsDefault) ?? codes.FirstOrDefault())?.Id;
     }
 
     /// <summary>The home file's no-tax code, or the company's own "No tax" code when Argo Books hasn't checked its country.</summary>

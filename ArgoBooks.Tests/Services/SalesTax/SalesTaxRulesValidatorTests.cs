@@ -100,6 +100,9 @@ public class SalesTaxRulesValidatorTests
         { "two home region defaults", r => { r.Code("standard")!.Within = TaxCodeRule.HomeRegion; r.Code("zero")!.IsDefault = true; r.Code("zero")!.Within = TaxCodeRule.HomeRegion; }, "more than one default sales code" },
         { "territory name in two groups", r => r.PlaceOfSupply.Territories = [["Isle", "Islet"], ["islet"]], "islet" },
         { "outside bloc code missing", r => r.PlaceOfSupply.BusinessServicesOutsideBlocCode = "outside-gone", "outside-gone" },
+        { "outside bloc code without a bloc", r => { r.MemberOf = null; r.PlaceOfSupply.BusinessServicesOutsideBlocCode = "reverse-charge-sale"; }, "not a member of a bloc" },
+        { "territory with no regions", r => r.PlaceOfSupply.Territories = [[]], "territory with no regions" },
+        { "territory name blank", r => r.PlaceOfSupply.Territories = [["Isle", " "]], "empty region name" },
         { "method sales code missing", r => r.FilingMethods.Single(m => m.Id == "flat").DefaultSalesCode = "small-gone", "small-gone" },
     };
 

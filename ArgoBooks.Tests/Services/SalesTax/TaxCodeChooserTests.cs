@@ -514,6 +514,30 @@ public class TaxCodeChooserTests
         Assert.Equal(expected, choice.CodeId);
     }
 
+    [Fact]
+    public void Purchase_WithinHomeRegion_CompanyInAnotherCountry_IsAnotherRegion()
+    {
+        CompanyData data = Company("Yland", "North", Registration("ZZ", "zz-tax"), Registration("ZZ", "zz-federal"));
+        string supplier = AddSupplier(data, "Zedland", "North");
+
+        TaxChoice choice = Chooser(data, SalesTaxTestRules.ZedlandWithHomeRegionCodes(), "ZY", "ZB").ForPurchase(new PurchaseContext(Date, supplier, null, null, false));
+
+        Assert.Equal("ZZ:inter", choice.CodeId);
+    }
+
+    [Theory]
+    [InlineData("", "ZZ:intra")]
+    [InlineData("South", "ZZ:inter")]
+    public void Sale_WithinHomeRegion_CompanyWithNoRegion_BlankMatchesBlank(string region, string expected)
+    {
+        CompanyData data = Company("Zedland", null, Registration("ZZ", "zz-tax"), Registration("ZZ", "zz-federal"));
+        string customer = AddCustomer(data, "Zedland", region);
+
+        TaxChoice choice = Chooser(data, SalesTaxTestRules.ZedlandWithHomeRegionCodes()).ForSale(new SaleContext(Date, customer, null, false));
+
+        Assert.Equal(expected, choice.CodeId);
+    }
+
     private static SalesTaxRules ZedlandWithAnIsle()
     {
         SalesTaxRules zz = SalesTaxTestRules.Fixture("ZZ");
@@ -621,6 +645,21 @@ public class TaxCodeChooserTests
         Assert.Equal("us-ak-arsstc", registered.OwedToAgencyId);
         Assert.Equal("US:none", unregistered.CodeId);
         Assert.True(unregistered.Unregistered);
+    }
+
+    [Fact]
+    public void Sale_OwnerCodeForAnotherRegion_NeverStandsIn()
+    {
+        const string texasCode = "custom:us-tx-8.25";
+        CompanyData data = Company("United States", "Texas", Registration("US", "us-tx"));
+        data.TaxCodes.Add(UsCode(texasCode, "TX", 8.25m, agencyId: "us-tx"));
+        string customer = AddCustomer(data, "United States", "California");
+        AddUsSale(data, customer, new DateTime(2027, 2, 5), texasCode, "CA");
+
+        TaxChoice choice = Chooser(data, SalesTaxTestRules.Load("US")).ForSale(new SaleContext(Date, customer, null, false));
+
+        Assert.Equal("US:none", choice.CodeId);
+        Assert.True(choice.Unregistered);
     }
 
     private const string Dallas = "custom:tx-dallas";
