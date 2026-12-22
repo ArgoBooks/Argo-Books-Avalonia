@@ -72,20 +72,21 @@ public class ClRulesTests
         Assert.Equal("export", Rules.PlaceOfSupply.ExportCode);
     }
 
-    // DL 825 art. 64: pay by the 12th of each month the tax accrued in the month before.
+    // DL 825 art. 64 note and SII F29 page: 20th online, 28th for a return with no movement, 12th when paid at a collecting institution.
     [Theory]
-    [InlineData(2027, 1, 2027, 2, 12)]
-    [InlineData(2027, 6, 2027, 7, 12)]
-    [InlineData(2027, 12, 2028, 1, 12)]
-    public void MonthlyDue_12thOfNextMonth_DL825Art64(int y, int m, int dy, int dm, int dd)
+    [InlineData("regular", 2027, 1, 2027, 2, 20)]
+    [InlineData("regular", 2027, 12, 2028, 1, 20)]
+    [InlineData("no-movement", 2027, 1, 2027, 2, 28)]
+    [InlineData("no-movement", 2027, 6, 2027, 7, 28)]
+    [InlineData("in-person", 2027, 1, 2027, 2, 12)]
+    [InlineData("in-person", 2027, 12, 2028, 1, 12)]
+    public void MonthlyDue_ByFilingMethod_DL825Art64(string method, int y, int m, int dy, int dm, int dd)
     {
         TaxAgencyRule agency = Rules.Agency("cl-sii")!;
         Assert.Equal([SalesTaxFrequency.Monthly], agency.Frequencies);
-        DueRule rule = agency.Due.Single(d => d.Frequency == SalesTaxFrequency.Monthly);
-        Assert.Equal(DueRule.DayOfMonth, rule.Rule);
+        Assert.Equal(["regular", "no-movement", "in-person"], agency.FilingMethods);
         var periodEnd = new DateTime(y, m, DateTime.DaysInMonth(y, m));
-        var month = new DateTime(periodEnd.Year, periodEnd.Month, 1).AddMonths(rule.Months);
-        Assert.Equal(new DateTime(dy, dm, dd), month.AddDays(rule.Day!.Value - 1));
+        Assert.Equal(new DateTime(dy, dm, dd), SalesTaxDueDates.For(Rules, "cl-sii", periodEnd, SalesTaxFrequency.Monthly, null, method));
     }
 
     [Fact]

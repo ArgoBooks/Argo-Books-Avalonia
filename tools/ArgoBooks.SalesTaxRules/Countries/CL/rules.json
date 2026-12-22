@@ -15,9 +15,37 @@
       "frequencies": [ "Monthly" ],
       "defaultFrequency": "Monthly",
       "due": [
-        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 12 }
+        {
+          "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 20,
+          "exceptions": [
+            { "periodEndMonth": 1, "months": 1, "day": 28, "filingMethods": [ "no-movement" ] },
+            { "periodEndMonth": 2, "months": 1, "day": 28, "filingMethods": [ "no-movement" ] },
+            { "periodEndMonth": 3, "months": 1, "day": 28, "filingMethods": [ "no-movement" ] },
+            { "periodEndMonth": 4, "months": 1, "day": 28, "filingMethods": [ "no-movement" ] },
+            { "periodEndMonth": 5, "months": 1, "day": 28, "filingMethods": [ "no-movement" ] },
+            { "periodEndMonth": 6, "months": 1, "day": 28, "filingMethods": [ "no-movement" ] },
+            { "periodEndMonth": 7, "months": 1, "day": 28, "filingMethods": [ "no-movement" ] },
+            { "periodEndMonth": 8, "months": 1, "day": 28, "filingMethods": [ "no-movement" ] },
+            { "periodEndMonth": 9, "months": 1, "day": 28, "filingMethods": [ "no-movement" ] },
+            { "periodEndMonth": 10, "months": 1, "day": 28, "filingMethods": [ "no-movement" ] },
+            { "periodEndMonth": 11, "months": 1, "day": 28, "filingMethods": [ "no-movement" ] },
+            { "periodEndMonth": 12, "months": 1, "day": 28, "filingMethods": [ "no-movement" ] },
+            { "periodEndMonth": 1, "months": 1, "day": 12, "filingMethods": [ "in-person" ] },
+            { "periodEndMonth": 2, "months": 1, "day": 12, "filingMethods": [ "in-person" ] },
+            { "periodEndMonth": 3, "months": 1, "day": 12, "filingMethods": [ "in-person" ] },
+            { "periodEndMonth": 4, "months": 1, "day": 12, "filingMethods": [ "in-person" ] },
+            { "periodEndMonth": 5, "months": 1, "day": 12, "filingMethods": [ "in-person" ] },
+            { "periodEndMonth": 6, "months": 1, "day": 12, "filingMethods": [ "in-person" ] },
+            { "periodEndMonth": 7, "months": 1, "day": 12, "filingMethods": [ "in-person" ] },
+            { "periodEndMonth": 8, "months": 1, "day": 12, "filingMethods": [ "in-person" ] },
+            { "periodEndMonth": 9, "months": 1, "day": 12, "filingMethods": [ "in-person" ] },
+            { "periodEndMonth": 10, "months": 1, "day": 12, "filingMethods": [ "in-person" ] },
+            { "periodEndMonth": 11, "months": 1, "day": 12, "filingMethods": [ "in-person" ] },
+            { "periodEndMonth": 12, "months": 1, "day": 12, "filingMethods": [ "in-person" ] }
+          ]
+        }
       ],
-      "filingMethods": [ "regular" ]
+      "filingMethods": [ "regular", "no-movement", "in-person" ]
     }
   ],
   "parts": [
@@ -43,7 +71,9 @@
     "exportCode": "export"
   },
   "filingMethods": [
-    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true }
+    { "id": "regular", "name": "Online filing and payment", "kind": "Regular", "isDefault": true },
+    { "id": "no-movement", "name": "Return with no movement", "kind": "Regular" },
+    { "id": "in-person", "name": "Paid at a collecting institution", "kind": "Regular" }
   ],
   "thresholds": [],
   "sources": [
