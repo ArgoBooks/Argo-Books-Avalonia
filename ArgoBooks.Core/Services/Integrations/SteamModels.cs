@@ -35,4 +35,4 @@ public record SteamDaySales(
     string? PartnerName);
 
 /// <summary>Result of validating a pasted Steam key.</summary>
-public record SteamValidationResult(bool Ok, string? AccountLabel, string? ErrorMessage);
+public record SteamValidationResult(bool Ok, string? AccountLabel, string? ErrorMessage, int? UnexpectedStatus = null);

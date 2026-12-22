@@ -10,6 +10,10 @@ public class SteamApiClient
     private const string KeyHeader = "x-webapi-key";
     private const int MaxPages = 200;
     private const string GenericLabel = "Steamworks partner";
+    public const string KeyMissingMessage = "Enter your Steam key first.";
+    public const string KeyRejectedMessage = "Steam turned that key down. Copy the key from your Financial API group again, and if the group lists IP addresses, add this computer's.";
+    public const string UnreachableMessage = "Could not reach Steam. Check your internet connection and try again.";
+    public const string UnexpectedStatusMessage = "Steam returned an unexpected error (HTTP {0}).";
     private static readonly TimeSpan[] RetryWaits = [TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(4)];
 
     private readonly HttpClient _http;
@@ -24,7 +28,7 @@ public class SteamApiClient
     public async Task<SteamValidationResult> ValidateKeyAsync(string key, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(key))
-            return new SteamValidationResult(false, null, "Enter your Steam key first.");
+            return new SteamValidationResult(false, null, KeyMissingMessage);
 
         var trimmed = key.Trim();
         try
@@ -36,8 +40,7 @@ public class SteamApiClient
         }
         catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Forbidden)
         {
-            return new SteamValidationResult(false, null,
-                "Steam turned that key down. Copy the key from your Financial API group again, and if the group lists IP addresses, add this computer's.");
+            return new SteamValidationResult(false, null, KeyRejectedMessage);
         }
         catch (HttpRequestException ex) when (ex.StatusCode is { } status)
         {
@@ -135,10 +138,10 @@ public class SteamApiClient
         Uri.EscapeDataString(rawDate).Replace("%2F", "/", StringComparison.OrdinalIgnoreCase);
 
     private static SteamValidationResult Unreachable() =>
-        new(false, null, "Could not reach Steam. Check your internet connection and try again.");
+        new(false, null, UnreachableMessage);
 
     private static SteamValidationResult Unexpected(HttpStatusCode status) =>
-        new(false, null, string.Format(CultureInfo.InvariantCulture, "Steam returned an unexpected error (HTTP {0}).", (int)status));
+        new(false, null, string.Format(CultureInfo.InvariantCulture, UnexpectedStatusMessage, (int)status), (int)status);
 
     private async Task<JsonDocument> GetJsonAsync(string key, string path, CancellationToken ct)
     {

@@ -2011,7 +2011,15 @@ public partial class SettingsModalViewModel : ViewModelBase
     private string? _steamLastSyncedDisplay;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SteamImportFromDate))]
     private DateTime? _steamImportFrom = FirstOfThisYear();
+
+    /// <summary>SteamImportFrom as the app's date field reads and writes it.</summary>
+    public DateTimeOffset? SteamImportFromDate
+    {
+        get => SteamImportFrom is { } date ? new DateTimeOffset(date) : null;
+        set => SteamImportFrom = value?.Date;
+    }
 
     public bool CanConnectSteamIntegration
         => !IsValidatingSteam && !string.IsNullOrWhiteSpace(SteamKeyInput);
@@ -2029,18 +2037,20 @@ public partial class SettingsModalViewModel : ViewModelBase
             var result = await client.ValidateKeyAsync(key);
             if (!result.Ok)
             {
-                SteamIntegrationError = result.ErrorMessage?.Translate();
+                SteamIntegrationError = result.UnexpectedStatus is { } status
+                    ? SteamApiClient.UnexpectedStatusMessage.TranslateFormat(status)
+                    : result.ErrorMessage?.Translate();
                 return false;
             }
 
             target.ApiKey = key;
             target.Connected = true;
             target.AccountLabel = result.AccountLabel;
-            target.ImportFrom = SteamImportFrom;
+            target.ImportFrom = SteamImportFrom ?? FirstOfThisYear();
 
             SteamIntegrationConnected = true;
             SteamIntegrationAccountLabel = result.AccountLabel;
-            SteamKeyInput = string.Empty; // don't keep the raw key in the input box
+            SteamKeyInput = string.Empty; // Only the saved settings keep the raw key.
             return true;
         }
         finally

@@ -1953,12 +1953,15 @@
                                             </StackPanel>
                                         </Border>
 
-                                        <StackPanel Spacing="4">
-                                            <TextBlock Text="{loc:Loc 'Bring in sales from'}" FontSize="12"
+                                        <StackPanel Spacing="6">
+                                            <TextBlock Text="{loc:Loc 'Bring in sales from'}"
+                                                       FontSize="13"
+                                                       FontWeight="Medium"
                                                        Foreground="{DynamicResource TextSecondaryBrush}" />
-                                            <CalendarDatePicker SelectedDate="{Binding SteamImportFrom, Mode=TwoWay}"
-                                                                HorizontalAlignment="Left"
-                                                                IsEnabled="{Binding !IsSampleCompany}" />
+                                            <DatePicker SelectedDate="{Binding SteamImportFromDate, Mode=TwoWay}"
+                                                        Classes="form-datepicker"
+                                                        HorizontalAlignment="Left"
+                                                        IsEnabled="{Binding !IsSampleCompany}" />
                                         </StackPanel>
 
                                         <TextBox Text="{Binding SteamKeyInput, Mode=TwoWay}"

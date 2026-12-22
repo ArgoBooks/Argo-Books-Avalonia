@@ -40,6 +40,24 @@ public class SettingsSteamIntegrationTests
     }
 
     [Fact]
+    public async Task TryConnectSteam_ClearedDate_StoresFirstOfYear()
+    {
+        var vm = new SettingsModalViewModel
+        {
+            SteamKeyInput = "TESTKEY",
+            SteamImportFromDate = null
+        };
+        var target = new SteamIntegrationSettings();
+        var client = SteamFixtures.Client(SteamFixtures.Handler());
+
+        var connected = await vm.TryConnectSteamAsync(client, target);
+
+        Assert.True(connected);
+        Assert.Null(vm.SteamImportFrom);
+        Assert.Equal(new DateTime(DateTime.Today.Year, 1, 1), target.ImportFrom);
+    }
+
+    [Fact]
     public async Task TryConnectSteam_RejectedKey_SetsErrorAndStaysDisconnected()
     {
         var vm = new SettingsModalViewModel
@@ -58,6 +76,21 @@ public class SettingsSteamIntegrationTests
         Assert.False(vm.SteamIntegrationConnected);
         Assert.Equal(ForbiddenMessage, vm.SteamIntegrationError);
         Assert.Equal("BADKEY", vm.SteamKeyInput);
+    }
+
+    [Fact]
+    public async Task TryConnectSteam_OtherStatus_ShowsStatusInMessage()
+    {
+        var vm = new SettingsModalViewModel
+        {
+            SteamKeyInput = "TESTKEY"
+        };
+        var client = SteamFixtures.Client(SteamFixtures.Handler(HttpStatusCode.NotFound));
+
+        var connected = await vm.TryConnectSteamAsync(client, new SteamIntegrationSettings());
+
+        Assert.False(connected);
+        Assert.Equal("Steam returned an unexpected error (HTTP 404).", vm.SteamIntegrationError);
     }
 
     [Fact]
