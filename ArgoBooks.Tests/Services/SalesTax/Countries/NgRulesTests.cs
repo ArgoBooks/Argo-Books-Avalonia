@@ -63,6 +63,16 @@ public class NgRulesTests
         Assert.Equal(7.5m, vat.PercentOn(new DateTime(2026, 1, 1)));
     }
 
+    [Fact]
+    public void DateBeforeTheEarliestSavedSource_HasNoRateRatherThanAGuessedOne()
+    {
+        TaxPartRule vat = Rules.Part("ng-vat")!;
+
+        // No saved official source covers 2020-02-01 to 2025-12-31, so the file gives no rate for it.
+        Assert.Null(vat.PercentOn(new DateTime(2020, 2, 1)));
+        Assert.Null(vat.PercentOn(new DateTime(2025, 6, 30)));
+    }
+
     [Theory]
     [InlineData("zero")]
     [InlineData("export")]
