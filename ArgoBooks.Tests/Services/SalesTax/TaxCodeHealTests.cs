@@ -428,14 +428,14 @@ public class TaxCodeHealTests
         string agency = new TaxCodeCatalog(data, rules).Resolve("CA:gst-pst-bc", Date)!.Parts[0].AgencyId;
         data.TaxCodes.Add(new TaxCode
         {
-            Id = "custom:tax-7", Name = "Tax at 7%", Treatment = TaxTreatment.Standard, Country = "CA",
-            Parts = [new TaxCodePart { Id = "p7", AgencyId = agency, Name = "Tax", Percent = 7m, ClaimableShare = 0m }]
+            Id = "custom:tax-9", Name = "Tax at 9%", Treatment = TaxTreatment.Standard, Country = "CA",
+            Parts = [new TaxCodePart { Id = "p9", AgencyId = agency, Name = "Tax", Percent = 9m, ClaimableShare = 0m }]
         });
-        var purchase = AddPurchase(data, 100m, 7.00m);
+        var purchase = AddPurchase(data, 100m, 9.00m);
 
         var result = TaxCodeHeal.HealIfNeeded(data, rules);
 
-        Assert.Equal("custom:tax-7", purchase.TaxCodeId);
+        Assert.Equal("custom:tax-9", purchase.TaxCodeId);
         Assert.Equal(0m, Assert.Single(purchase.TaxParts).ClaimableShare);
         Assert.Equal(new TaxCodeHealResult(true, 1), result);
     }

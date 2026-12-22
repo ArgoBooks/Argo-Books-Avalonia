@@ -248,12 +248,14 @@ public class CnRulesTests
         Assert.Contains("small-scale", Rules.Agency("cn-sta")!.FilingMethods);
     }
 
-    [Fact(DisplayName = "STA 2026 No. 4 interpretation, case 2: March sales of 100,500 reach the 100,000 threshold, so all of it is taxed, 1,005.00 at 1%")]
-    public void SmallScale_OfficialCase_FullAmountTaxed()
+    [Fact(DisplayName = "STA 2026 No. 4 interpretation case 2, worked by hand: March sales of 100,500 reach the 100,000 threshold, and the 90,500 that is not property rent owes 905.00 at 1% (2026 No. 10 part 3(3)6, regs art. 7)")]
+    public void SmallScale_ThresholdCase_NonRentPartTaxed()
     {
         var march = new DateTime(2026, 3, 31);
+        decimal design = 90000m, consulting = 500m, rent = 10000m;
 
-        Assert.Equal(1005.00m, Round(100500m * SmallScaleRow(march).Percent / 100m));
+        Assert.True(design + consulting + rent >= 100000m);
+        Assert.Equal(905.00m, Round((design + consulting) * SmallScaleRow(march).Percent / 100m));
     }
 
     [Fact(DisplayName = "Announcement 2026 No. 10 part 3(4)3, worked by hand: 101,000.00 with tax is 100,000.00 of sales and 1,000.00 of VAT at 1%")]
