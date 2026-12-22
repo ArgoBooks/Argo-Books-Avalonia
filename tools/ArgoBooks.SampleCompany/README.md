@@ -16,6 +16,10 @@ dotnet run --project tools/ArgoBooks.SampleCompany -- ArgoBooks/Resources/Sample
 
 It exits 1 and prints one error per problem when the workbook has rows the importer can't fix itself, so a broken workbook fails the build and names the row.
 
+## Sales tax
+
+The workbook's Revenue and Expenses sheets name each row's tax code in a Tax Code column, such as `CA:hst-on`. The builder reads Canada's rules from the rules built into `ArgoBooks.Core`, so the sample gets its Canada Revenue Agency registration, a code on every record, and a client lunch that claims back half its tax. A build without those rules leaves the records without codes, and the app gives them codes and the registration the first time the sample opens.
+
 ## What it does not do
 
 It doesn't fetch exchange rates. The sample's dates move up to today each time it opens, so the rates are fetched for the moved dates then, as on any fresh install.

@@ -308,6 +308,31 @@ public class SalesTaxPageTests : ModalViewModelTestBase, IDisposable
         page.Groups.Single(g => g.Registration.Id == reg.Id).Rows.Single(r => r.Period.Start == Q1Start);
 
     [Fact]
+    public async Task TheSampleCompany_ShowsItsRegistration_WithItsPastReturnsFiled()
+    {
+        var sample = await ArgoBooks.Tests.Services.SampleCompanyTaxCodeTests.BuildAsync(Rules);
+        SampleCompanyService.TimeShiftSampleData(sample);
+        SampleCompanyService.FileSampleReturns(sample, DateTime.Today, "CAD", (usd, _) => usd, Rules);
+        App.SetCompanyManagerForTesting(CompanyManager.CreateForTesting(sample));
+
+        var page = Page(DateTime.Today);
+
+        var group = Assert.Single(page.Groups);
+        Assert.Equal(Assert.Single(sample.Settings.Company.SalesTaxRegistrations).Id, group.Registration.Id);
+        Assert.Equal("Canada Revenue Agency", group.AgencyName);
+        Assert.False(page.HasHomeNote);
+        var filed = group.Rows.Where(r => r.IsFiled).ToList();
+        Assert.Equal(sample.SalesTaxFilings.Count, filed.Count);
+        Assert.True(filed.Count >= 2);
+        Assert.All(filed, r =>
+        {
+            Assert.False(r.HasChanged);
+            Assert.False(r.IsLocked);
+        });
+        page.Cleanup();
+    }
+
+    [Fact]
     public void TheBcCompany_ShowsAGroupPerRegistration()
     {
         var (cra, bc) = BcCompany();
