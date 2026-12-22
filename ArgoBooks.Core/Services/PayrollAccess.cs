@@ -1,3 +1,4 @@
+using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Services.Payroll;
 
@@ -20,4 +21,22 @@ public static class PayrollAccess
             _ => false
         };
     }
+
+    /// <summary>The country payroll access goes by: a company with no country that already runs Canadian payroll counts as Canadian, as payroll itself treats it.</summary>
+    public static string? CountryFor(CompanyData? data) => CountryFor(data?.Settings.Company.Country, data);
+
+    /// <summary>The same, with the country taken from settings that may not be saved to the company yet.</summary>
+    public static string? CountryFor(string? country, CompanyData? data)
+    {
+        if (!string.IsNullOrWhiteSpace(country) || data == null)
+            return country;
+
+        bool runsCanadianPayroll = data.Employees.Any(e => e.Us == null)
+                                   || data.PayRuns.Any(r => r.Lines.Any(l => l.Us == null));
+        return runsCanadianPayroll ? "Canada" : country;
+    }
+
+    /// <summary>True for the Canadian payroll plan in a US company, which the full payroll plan would unlock.</summary>
+    public static bool CoversCanadaOnly(PlanTier tier, bool trialActive, string? country) =>
+        tier == PlanTier.PremiumPayrollCanada && !trialActive && CraFormat.IsUnitedStates(country);
 }

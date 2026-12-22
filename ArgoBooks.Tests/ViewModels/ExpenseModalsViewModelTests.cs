@@ -494,6 +494,26 @@ public class ExpenseModalsTaxCodeTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void RemovingTheOpenPurchasesOwnCode_ChoosesItsCodeAgain()
+    {
+        var vm = Window("ON");
+        BuyPaper(vm, 200m);
+        Company.TaxCodes.Add(new ArgoBooks.Core.Models.SalesTax.TaxCode
+        {
+            Id = "custom:shop", Name = "Shop 10%", Treatment = ArgoBooks.Core.Models.SalesTax.TaxTreatment.Standard, Country = "CA",
+            Parts = [new ArgoBooks.Core.Models.SalesTax.TaxCodePart { Id = "p1", AgencyId = "ca-cra", Name = "Tax", Percent = 10m }]
+        });
+        vm.TaxPicker.Refresh();
+        vm.TaxPicker.SelectedOption = vm.TaxPicker.Options.First(o => o.Id == "custom:shop");
+        Assert.Equal("custom:shop", vm.ModalTaxCodeId);
+
+        vm.TaxPicker.RemoveCodeCommand.Execute(null);
+
+        Assert.Equal("CA:hst-on", vm.ModalTaxCodeId);
+        Assert.Equal(26.00m, vm.ModalTaxAmount);
+    }
+
+    [Fact]
     public void AnOntarioMealFromAnOntarioSupplier_FillsTheMealsCode()
     {
         var vm = Window("ON");

@@ -94,7 +94,7 @@
                             IsVisible="{Binding ShowPayrollUpgradePrompt}">
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock Text="{loc:Loc 'Payroll is part of Premium with payroll'}" FontSize="13" FontWeight="SemiBold"
+                                <TextBlock Text="{Binding PayrollUpgradeTitle}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"
                                            Foreground="{DynamicResource TextPrimaryBrush}" />
                                 <TextBlock Text="{loc:Loc 'Work out CPP, EI and tax, produce pay stubs, and record the wages in your books.'}"
                                            FontSize="12" TextWrapping="Wrap" IsVisible="{Binding !IsUnitedStates}"
@@ -267,6 +267,14 @@
                            FontSize="22"
                            FontWeight="Bold"
                            Foreground="{DynamicResource TextPrimaryBrush}"
+                           HorizontalAlignment="Center"
+                           TextAlignment="Center" />
+
+                <TextBlock Text="{Binding PayrollUpgradeTitle}"
+                           IsVisible="{Binding PlanCoversCanadaOnly}"
+                           FontSize="14"
+                           TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
                            HorizontalAlignment="Center"
                            TextAlignment="Center" />
 

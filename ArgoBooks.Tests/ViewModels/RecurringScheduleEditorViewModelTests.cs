@@ -316,4 +316,92 @@ public class RecurringScheduleEditorViewModelTests : ModalViewModelTestBase
 
         Assert.Contains(Company.Expenses, e => e.OccurrenceDate == newStart);
     }
+
+    private RecurringScheduleEditorViewModel QuebecSaleEditor()
+    {
+        Company.Settings.Company.Country = "Canada";
+        Company.Settings.Company.ProvinceState = "QC";
+        Company.Settings.Company.SalesTaxRegistrations.Add(new ArgoBooks.Core.Models.SalesTax.TaxRegistration
+        {
+            Id = "REG-1", Country = "CA", AgencyId = "ca-rq", IsHome = true, Frequency = SalesTaxFrequency.Quarterly
+        });
+        Company.Customers.Add(new Customer
+        {
+            Id = "CUS-QC", Name = "Montreal Co", Address = new ArgoBooks.Core.Models.Common.Address { Country = "Canada", State = "QC" }
+        });
+        var vm = new RecurringScheduleEditorViewModel(ArgoBooks.Tests.Services.SalesTax.SalesTaxTestRules.Service("CA"));
+        vm.ShowNew(CategoryType.Revenue);
+        vm.Amount = "100";
+        vm.StartDate = new DateTimeOffset(DateTime.Today.AddMonths(-1));
+        vm.SelectedCounterparty = vm.CounterpartyOptions.Single(o => o.Id == "CUS-QC");
+        return vm;
+    }
+
+    [Fact]
+    public async Task Save_AMonthlyQuebecSale_GeneratesSalesWithGstAndQstParts()
+    {
+        var vm = QuebecSaleEditor();
+        Assert.Equal("CA:gst-qst", vm.TaxPicker.SelectedOption?.Id);
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        var template = Company.RecurringTransactions.Single().RevenueTemplate!;
+        Assert.Equal("CA:gst-qst", template.TaxCodeId);
+        Assert.Equal(2, Company.Revenues.Count);
+        Assert.All(Company.Revenues, sale =>
+        {
+            Assert.Equal("CA:gst-qst", sale.TaxCodeId);
+            Assert.Equal(new[] { 5.00m, 9.98m }, sale.TaxParts.Select(p => p.Amount));
+            Assert.Equal(14.98m, sale.TaxAmount);
+            Assert.Equal(114.98m, sale.Total);
+        });
+    }
+
+    [Fact]
+    public async Task Save_ACodePickedByHand_IsTheOneTheSalesCarry()
+    {
+        var vm = QuebecSaleEditor();
+        vm.TaxPicker.SelectedOption = vm.TaxPicker.Options.First(o => o.Id == "CA:gst");
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        Assert.All(Company.Revenues, sale =>
+        {
+            Assert.Equal("CA:gst", sale.TaxCodeId);
+            Assert.Equal(5.00m, sale.TaxAmount);
+        });
+    }
+
+    [Fact]
+    public async Task Save_EditingASchedule_KeepsTheTemplatesCode()
+    {
+        var vm = QuebecSaleEditor();
+        vm.TaxPicker.SelectedOption = vm.TaxPicker.Options.First(o => o.Id == "CA:gst");
+        await vm.SaveCommand.ExecuteAsync(null);
+        var schedule = Company.RecurringTransactions.Single();
+
+        vm.ShowEdit(schedule);
+        Assert.Equal("CA:gst", vm.TaxPicker.SelectedOption?.Id);
+        Assert.Equal("100", vm.Amount);
+        vm.EndDate = new DateTimeOffset(DateTime.Today.AddYears(1));
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal("CA:gst", schedule.RevenueTemplate!.TaxCodeId);
+        Assert.Equal(5.00m, schedule.RevenueTemplate.TaxAmount);
+    }
+
+    [Fact]
+    public async Task Save_AnOlderScheduleWithNoCode_StaysWithNoTax()
+    {
+        var schedule = CompletedRent();
+        var vm = new RecurringScheduleEditorViewModel(ArgoBooks.Tests.Services.SalesTax.SalesTaxTestRules.Service("CA"));
+        vm.ShowEdit(schedule);
+        vm.EndDate = new DateTimeOffset(DateTime.Today.AddYears(1));
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        Assert.Null(schedule.ExpenseTemplate!.TaxCodeId);
+        Assert.Equal(0m, schedule.ExpenseTemplate.TaxAmount);
+        Assert.All(Company.Expenses, e => Assert.Equal(0m, e.TaxAmount));
+    }
 }

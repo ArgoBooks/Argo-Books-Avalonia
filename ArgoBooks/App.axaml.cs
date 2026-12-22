@@ -1162,16 +1162,22 @@ public partial class App : Application
     /// <summary>
     /// Raises the PlanStatusChanged event.
     /// </summary>
-    public static void RaisePlanStatusChanged(bool hasPremium, bool hasTrialFeatures, bool hasPayrollFeatures)
+    public static void RaisePlanStatusChanged(bool hasPremium, bool hasTrialFeatures, bool hasPayrollFeatures, bool canadianPayrollOnly = false)
     {
-        PlanStatusChanged?.Invoke(null, new PlanStatusChangedEventArgs(hasPremium, hasTrialFeatures, hasPayrollFeatures));
+        PlanStatusChanged?.Invoke(null, new PlanStatusChangedEventArgs(hasPremium, hasTrialFeatures, hasPayrollFeatures, canadianPayrollOnly));
     }
 
     /// <summary>Whether the plan, or a running trial, unlocks payroll for the open company.</summary>
     public static bool HasPayrollFeatures => PayrollAccess.Allows(
         _appShellViewModel?.SidebarViewModel.Plan ?? PlanTier.Free,
         IsPremiumTrialActive,
-        CompanyManager?.CompanyData?.Settings.Company.Country);
+        PayrollAccess.CountryFor(CompanyManager?.CompanyData));
+
+    /// <summary>Whether the plan is Canadian payroll and the open company is outside Canada.</summary>
+    public static bool PayrollCoversCanadaOnly => PayrollAccess.CoversCanadaOnly(
+        _appShellViewModel?.SidebarViewModel.Plan ?? PlanTier.Free,
+        IsPremiumTrialActive,
+        PayrollAccess.CountryFor(CompanyManager?.CompanyData));
 
     /// <summary>Checks the stored licence online and applies the plan the website now has for it.</summary>
     public static async Task RefreshPlanAsync()
@@ -1265,7 +1271,9 @@ public partial class App : Application
     {
         if (_appShellViewModel?.UpgradeModalViewModel is { } upgrade)
         {
-            upgrade.Notice = "Payroll is part of Premium with payroll.".Translate();
+            upgrade.Notice = PayrollCoversCanadaOnly
+                ? "Your plan covers Canadian payroll. US payroll needs Premium with payroll.".Translate()
+                : "Payroll is part of Premium with payroll.".Translate();
         }
 
         OpenUpgradeModal("payroll");
@@ -6090,6 +6098,7 @@ public partial class App : Application
                 _employeesPageViewModel.UpgradeRequested += (_, _) => OpenPayrollUpgrade();
             }
             _employeesPageViewModel.HasPayroll = HasPayrollFeatures;
+            _employeesPageViewModel.PlanCoversCanadaOnly = PayrollCoversCanadaOnly;
             _employeesPageViewModel.Load();
             return new EmployeesPage { DataContext = _employeesPageViewModel };
         });
@@ -6102,6 +6111,7 @@ public partial class App : Application
                 _payRunsPageViewModel.UpgradeRequested += (_, _) => OpenPayrollUpgrade();
             }
             _payRunsPageViewModel.HasPayroll = HasPayrollFeatures;
+            _payRunsPageViewModel.PlanCoversCanadaOnly = PayrollCoversCanadaOnly;
             _payRunsPageViewModel.Load();
             return new PayRunsPage { DataContext = _payRunsPageViewModel };
         });
@@ -6205,8 +6215,11 @@ public partial class App : Application
 /// <summary>
 /// Event arguments for plan status changes.
 /// </summary>
-public class PlanStatusChangedEventArgs(bool hasPremium, bool hasTrialFeatures, bool hasPayrollFeatures) : EventArgs
+public class PlanStatusChangedEventArgs(bool hasPremium, bool hasTrialFeatures, bool hasPayrollFeatures, bool canadianPayrollOnly = false) : EventArgs
 {
+    /// <summary>A Canadian payroll plan in a company whose country it doesn't cover.</summary>
+    public bool CanadianPayrollOnly { get; } = canadianPayrollOnly;
+
     public bool HasPremium { get; } = hasPremium;
 
     /// <summary>Premium or a running trial: what Insights, payroll, biometric sign-in and the API check. Limits check HasPremium.</summary>

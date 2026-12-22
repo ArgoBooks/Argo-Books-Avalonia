@@ -1,6 +1,7 @@
 ﻿using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.SalesTax;
 
@@ -46,7 +47,8 @@ public sealed class OccurrenceCorrection
 internal sealed class OccurrenceSnapshot
 {
     private readonly Transaction _target;
-    private readonly decimal _quantity, _unitPrice, _amount, _subtotal, _total;
+    private readonly decimal _quantity, _unitPrice, _amount, _subtotal, _total, _taxAmount, _taxRate;
+    private readonly List<RecordedTaxPart> _taxParts;
     private readonly string _originalCurrency;
     private readonly decimal _totalUsd, _unitPriceUsd, _taxAmountUsd, _shippingCostUsd, _discountUsd, _feeUsd;
     private readonly bool _isPendingConversion;
@@ -62,6 +64,9 @@ internal sealed class OccurrenceSnapshot
         _amount = target.Amount;
         _subtotal = target is Revenue revenue ? revenue.Subtotal : 0m;
         _total = target.Total;
+        _taxAmount = target.TaxAmount;
+        _taxRate = target.TaxRate;
+        _taxParts = target.TaxParts.Select(p => p.Clone()).ToList();
         _originalCurrency = target.OriginalCurrency;
         _totalUsd = target.TotalUSD;
         _unitPriceUsd = target.UnitPriceUSD;
@@ -87,6 +92,9 @@ internal sealed class OccurrenceSnapshot
         if (_target is Revenue revenue)
             revenue.Subtotal = _subtotal;
         _target.Total = _total;
+        _target.TaxAmount = _taxAmount;
+        _target.TaxRate = _taxRate;
+        _target.TaxParts = _taxParts.Select(p => p.Clone()).ToList();
         _target.OriginalCurrency = _originalCurrency;
         _target.TotalUSD = _totalUsd;
         _target.UnitPriceUSD = _unitPriceUsd;
@@ -268,23 +276,29 @@ public static class RecurringTransactionService
     }
 
     /// <summary>
-    /// Moves the given entries to the schedule's new amount. Only the amount belongs to the
-    /// schedule: an entry's tax, shipping, discount and fee were added by hand while reviewing it,
-    /// and the template carries none of them, so they are kept and the total rebuilt around them.
+    /// Moves the given entries to the schedule's new amount. The amount and the tax its code works
+    /// out belong to the schedule: a typed tax, shipping, discount and fee were added by hand while
+    /// reviewing it, so they are kept and the total rebuilt around them.
     /// Each entry is then converted at its own date, the way generation does it, rather than taking
     /// the template's single start-date figure, which is also a raw unconverted amount whenever the
     /// schedule was saved without a rate to hand.
     /// </summary>
     public static OccurrenceCorrection CorrectOccurrences(
-        CompanyData data, RecurringTransaction schedule, IReadOnlyList<Transaction> targets, UsdRateSource? rates = null)
+        CompanyData data, RecurringTransaction schedule, IReadOnlyList<Transaction> targets, UsdRateSource? rates = null, SalesTaxRulesService? rules = null)
     {
         var before = targets.Select(t => new OccurrenceSnapshot(data, t)).ToList();
 
         var template = schedule.Template;
+        var catalog = new TaxCodeCatalog(data, rules);
         if (template != null)
         {
             foreach (var target in targets)
             {
+                // A coded tax that was never typed over follows the new amount; a typed one stays as the owner left it.
+                var code = catalog.Resolve(target.TaxCodeId, target.Date);
+                var followsCode = code != null
+                                  && TaxPartMath.Tax(TaxPartMath.Compute(code, ChargedOn(target), target.PricesIncludeTax)) == target.TaxAmount;
+
                 target.Quantity = template.Quantity;
                 target.UnitPrice = template.UnitPrice;
                 target.Amount = template.Amount;
@@ -295,6 +309,16 @@ public static class RecurringTransactionService
                 // old price would put the old amount back the next time the entry was saved.
                 if (target.LineItems.Count == 1 && IsTemplateShaped(target.LineItems[0]))
                     target.LineItems[0].UnitPrice = template.Amount;
+
+                if (followsCode)
+                {
+                    var parts = TaxPartMath.Compute(code!, ChargedOn(target), target.PricesIncludeTax);
+                    var tax = TaxPartMath.Tax(parts);
+                    var beforeTax = target.PricesIncludeTax ? ChargedOn(target) - tax : ChargedOn(target);
+                    target.TaxParts = parts;
+                    target.TaxAmount = tax;
+                    target.TaxRate = beforeTax <= 0 ? 0m : Math.Round(tax / beforeTax * 100m, 3, MidpointRounding.AwayFromZero);
+                }
 
                 target.Total = target.Amount + (target.PricesIncludeTax ? 0m : target.TaxAmount) + target.ShippingCost + target.Fee - target.Discount;
                 target.OriginalCurrency = template.OriginalCurrency;
@@ -307,6 +331,8 @@ public static class RecurringTransactionService
         var after = targets.Select(t => new OccurrenceSnapshot(data, t)).ToList();
         return new OccurrenceCorrection(before, after);
     }
+
+    private static decimal ChargedOn(Transaction entry) => entry.Amount + entry.ShippingCost + entry.Fee - entry.Discount;
 
     /// <summary>The single line a schedule generates: one unit, no discount, no line tax.</summary>
     private static bool IsTemplateShaped(LineItem line) =>

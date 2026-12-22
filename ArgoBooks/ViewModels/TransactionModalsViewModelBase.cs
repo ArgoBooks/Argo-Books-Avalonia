@@ -717,6 +717,13 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         ModalTaxCodeId = codeId;
     }
 
+    private void OnTaxCodeRemoved(string codeId)
+    {
+        if (ModalTaxCodeId != codeId) return;
+        ModalTaxCodeId = null;
+        ChooseTaxCode();
+    }
+
     /// <summary>Opens the add-a-code form, giving the record the new code.</summary>
     [RelayCommand]
     private void AddTaxCode() => TaxPicker.OpenAddForm(code => SelectTaxCode(code.Id));
@@ -978,6 +985,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         _taxRules = rules;
         TaxPicker = new TaxCodePickerViewModel(() => TaxRules, () => TaxDate) { ForPurchases = !IsRevenue };
         TaxPicker.CodeChosen += SelectTaxCode;
+        TaxPicker.CodeRemoved += OnTaxCodeRemoved;
         LoadCounterpartyOptions();
         LoadCategoryOptions();
         LoadProductOptions();

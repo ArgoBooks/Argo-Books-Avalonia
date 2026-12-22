@@ -65,6 +65,28 @@ public class UpgradeModalPlanCardsTests
         Assert.Null(new UpgradeModalViewModel { Plan = PlanTier.PremiumPayroll }.PayrollCardNote);
     }
 
+    [Fact]
+    public void CanadianPayrollInAUsCompany_SaysItCoversCanada_AndOffersAddUsPayroll()
+    {
+        var vm = new UpgradeModalViewModel { Plan = PlanTier.PremiumPayrollCanada, CompanyCountry = "United States" };
+
+        Assert.Equal("Your plan covers Canadian payroll. US payroll needs Premium with payroll.", vm.PayrollCardNote);
+        Assert.True(vm.ShowSelectPayroll);
+        Assert.Equal("Add US payroll", vm.PayrollCtaText);
+        Assert.False(vm.ShowPayrollActive);
+        Assert.False(vm.ShowCancelPayroll);
+    }
+
+    [Fact]
+    public void CanadianPayrollInACanadianCompany_StaysActive()
+    {
+        var vm = new UpgradeModalViewModel { Plan = PlanTier.PremiumPayrollCanada, CompanyCountry = "Canada" };
+
+        Assert.True(vm.ShowPayrollActive);
+        Assert.False(vm.ShowSelectPayroll);
+        Assert.Equal("Your plan includes payroll for Canada.", vm.PayrollCardNote);
+    }
+
     [Theory]
     [InlineData("Canada", "T4s")]
     [InlineData("United States", "W-2s")]

@@ -1282,14 +1282,17 @@ public partial class AppShellViewModel : ViewModelBase
     /// <summary>Tells every screen again whether payroll is unlocked, since the Canadian payroll plan depends on the company's country.</summary>
     public void RefreshPayrollAccess(CompanySettings? settings = null)
     {
-        App.RaisePlanStatusChanged(SidebarViewModel.HasPremium, SidebarViewModel.HasTrialFeatures, HasPayrollFeatures(settings));
+        App.RaisePlanStatusChanged(SidebarViewModel.HasPremium, SidebarViewModel.HasTrialFeatures, HasPayrollFeatures(settings), CoversCanadaOnly(settings));
     }
 
     private bool HasPayrollFeatures(CompanySettings? settings) =>
-        PayrollAccess.Allows(
-            SidebarViewModel.Plan,
-            App.IsPremiumTrialActive,
-            (settings ?? App.CompanyManager?.CompanyData?.Settings)?.Company.Country);
+        PayrollAccess.Allows(SidebarViewModel.Plan, App.IsPremiumTrialActive, PayrollCountry(settings));
+
+    private bool CoversCanadaOnly(CompanySettings? settings) =>
+        PayrollAccess.CoversCanadaOnly(SidebarViewModel.Plan, App.IsPremiumTrialActive, PayrollCountry(settings));
+
+    private static string? PayrollCountry(CompanySettings? settings) =>
+        PayrollAccess.CountryFor((settings ?? App.CompanyManager?.CompanyData?.Settings)?.Company.Country, App.CompanyManager?.CompanyData);
 
     /// <summary>Applies the plan to every screen with the stored licence's tier, or Free.</summary>
     public void SetPlanStatus(bool hasPremium)
@@ -1333,7 +1336,7 @@ public partial class AppShellViewModel : ViewModelBase
         _receiptsModalsViewModel?.InvalidateScanServices();
 
         // Notify lazily-created page ViewModels (e.g., InsightsPageViewModel)
-        App.RaisePlanStatusChanged(hasPremium, hasTrialFeatures, HasPayrollFeatures(null));
+        App.RaisePlanStatusChanged(hasPremium, hasTrialFeatures, HasPayrollFeatures(null), CoversCanadaOnly(null));
     }
 
     /// <summary>

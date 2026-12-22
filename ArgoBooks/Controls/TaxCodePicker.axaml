@@ -10,14 +10,35 @@
              x:DataType="vm:TaxCodePickerViewModel"
              x:Name="Root">
 
-    <controls:SearchableDropdown ItemsSource="{Binding Options}"
-                                 SelectedItem="{Binding SelectedOption, Mode=TwoWay}"
-                                 DisplayMemberPath="Display"
-                                 EnterSelectsBestMatch="True"
-                                 Placeholder="{loc:Loc 'Search tax codes'}"
-                                 EmptyMessage="{loc:Loc 'No tax codes found.'}"
-                                 ShowAddNew="{Binding #Root.AddCodeCommand, Converter={x:Static ObjectConverters.IsNotNull}}"
-                                 AddNewText="{loc:Loc 'Add a code'}"
-                                 AddNewCommand="{Binding #Root.AddCodeCommand}" />
+    <StackPanel Spacing="4">
+        <controls:SearchableDropdown ItemsSource="{Binding Options}"
+                                     SelectedItem="{Binding SelectedOption, Mode=TwoWay}"
+                                     DisplayMemberPath="Display"
+                                     EnterSelectsBestMatch="True"
+                                     Placeholder="{loc:Loc 'Search tax codes'}"
+                                     EmptyMessage="{loc:Loc 'No tax codes found.'}"
+                                     ShowAddNew="{Binding #Root.AddCodeCommand, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                     AddNewText="{loc:Loc 'Add a code'}"
+                                     AddNewCommand="{Binding #Root.AddCodeCommand}" />
+
+        <!-- A code the company made can be the default for its place, and can go while nothing saved uses it. -->
+        <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding CanManageSelected}">
+            <TextBlock Text="{loc:Loc 'Default for this place'}"
+                       FontSize="12"
+                       VerticalAlignment="Center"
+                       Foreground="{DynamicResource TextTertiaryBrush}"
+                       IsVisible="{Binding SelectedIsDefault}" />
+            <Button Classes="link-button" FontSize="12"
+                    Content="{loc:Loc 'Make default'}"
+                    ToolTip.Tip="{loc:Loc 'New sales in this place start with this code'}"
+                    Command="{Binding MakeDefaultCommand}"
+                    IsVisible="{Binding !SelectedIsDefault}" />
+            <Button Classes="link-button" FontSize="12"
+                    Content="{loc:Loc Remove}"
+                    ToolTip.Tip="{loc:Loc 'Remove this code, which nothing saved uses'}"
+                    Command="{Binding RemoveCodeCommand}"
+                    IsVisible="{Binding CanRemoveSelected}" />
+        </StackPanel>
+    </StackPanel>
 
 </UserControl>
