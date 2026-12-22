@@ -1,1 +1,79 @@
-{ "country": "RO", "name": "Romania", "implemented": false }
+{
+  "formatVersion": 1,
+  "country": "RO",
+  "name": "Romania",
+  "memberOf": "EU",
+  "revision": 1,
+  "currency": "RON",
+  "checkedOn": "2026-12-21",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "ro-anaf",
+      "name": "ANAF (Agenția Națională de Administrare Fiscală)",
+      "currency": "RON",
+      "frequencies": [ "Monthly", "Quarterly" ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 25 },
+        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 25 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    { "id": "ro-vat-standard", "name": "VAT", "agencyId": "ro-anaf", "aliases": [ "TVA" ], "rates": [ { "from": "2017-01-01", "percent": 19 }, { "from": "2025-08-01", "percent": 21 } ] },
+    { "id": "ro-vat-reduced", "name": "VAT", "agencyId": "ro-anaf", "aliases": [ "TVA" ], "rates": [ { "from": "2017-01-01", "percent": 9 }, { "from": "2025-08-01", "percent": 11 } ] },
+    { "id": "ro-vat-reduced-books", "name": "VAT", "agencyId": "ro-anaf", "aliases": [ "TVA" ], "rates": [ { "from": "2017-01-01", "percent": 5 }, { "from": "2025-08-01", "percent": 11 } ] }
+  ],
+  "codes": [
+    { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "ro-vat-standard" } ], "productKind": "standard", "isDefault": true },
+    { "id": "alcohol", "name": "VAT {rate} (alcoholic drinks)", "treatment": "Standard", "parts": [ { "partId": "ro-vat-standard" } ], "productKind": "alcohol" },
+    { "id": "reduced", "name": "VAT {rate} (reduced)", "treatment": "Reduced", "parts": [ { "partId": "ro-vat-reduced" } ] },
+    { "id": "groceries", "name": "VAT {rate} (food)", "treatment": "Reduced", "parts": [ { "partId": "ro-vat-reduced" } ], "productKind": "groceries" },
+    { "id": "restaurant", "name": "VAT {rate} (restaurants and catering without alcohol)", "treatment": "Reduced", "parts": [ { "partId": "ro-vat-reduced" } ], "productKind": "restaurantMeals" },
+    { "id": "medicine", "name": "VAT {rate} (medicines)", "treatment": "Reduced", "parts": [ { "partId": "ro-vat-reduced" } ], "productKind": "medicine" },
+    { "id": "accommodation", "name": "VAT {rate} (hotels and camping)", "treatment": "Reduced", "parts": [ { "partId": "ro-vat-reduced" } ], "productKind": "accommodation" },
+    { "id": "books", "name": "VAT {rate} (books)", "treatment": "Reduced", "parts": [ { "partId": "ro-vat-reduced-books" } ], "productKind": "books" },
+    { "id": "newspapers", "name": "VAT {rate} (newspapers and magazines)", "treatment": "Reduced", "parts": [ { "partId": "ro-vat-reduced-books" } ], "productKind": "newspapers" },
+    { "id": "small-business", "name": "Exempt (small enterprise)", "treatment": "Exempt", "invoiceNote": "Scutit de TVA conform art. 310 din Codul fiscal" },
+    { "id": "exempt-healthcare", "name": "Exempt (medical care)", "treatment": "Exempt", "productKind": "healthcare", "invoiceNote": "Scutit de TVA conform art. 292 alin. (1) lit. a) din Codul fiscal" },
+    { "id": "exempt-education", "name": "Exempt (education)", "treatment": "Exempt", "productKind": "education", "invoiceNote": "Scutit de TVA conform art. 292 alin. (1) lit. f) din Codul fiscal" },
+    { "id": "exempt-finance", "name": "Exempt (financial and banking services)", "treatment": "Exempt", "productKind": "financialServices", "invoiceNote": "Scutit de TVA conform art. 292 alin. (2) lit. a) din Codul fiscal" },
+    { "id": "exempt-insurance", "name": "Exempt (insurance)", "treatment": "Exempt", "productKind": "insurance", "invoiceNote": "Scutit de TVA conform art. 292 alin. (2) lit. b) din Codul fiscal" },
+    { "id": "exempt-rent", "name": "Exempt (renting of homes and other property)", "treatment": "Exempt", "productKind": "residentialRent", "invoiceNote": "Scutit de TVA conform art. 292 alin. (2) lit. e) din Codul fiscal" },
+    { "id": "exempt-land", "name": "Exempt (sale of existing buildings and land)", "treatment": "Exempt", "productKind": "land", "invoiceNote": "Scutit de TVA conform art. 292 alin. (2) lit. f) din Codul fiscal" },
+    { "id": "zero", "name": "Zero-rated (exports and supplies to EU businesses)", "treatment": "ZeroRated", "invoiceNote": "Scutit de TVA conform art. 294 din Codul fiscal" },
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "reverse-charge-purchase", "name": "Reverse charge {rate} (services from abroad, scrap, timber, construction and land)", "treatment": "ReverseCharge", "parts": [ { "partId": "ro-vat-standard" } ], "forSales": false },
+    { "id": "reverse-charge-sale", "name": "Reverse charge (customer owes the tax)", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "taxare inversă" },
+    { "id": "vehicles-half", "name": "VAT {rate} (vehicles, half claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "ro-vat-standard", "claimableShare": 0.5 } ], "purchaseKind": "vehicles", "forSales": false },
+    { "id": "fuel-half", "name": "VAT {rate} (vehicle fuel and running costs, half claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "ro-vat-standard", "claimableShare": 0.5 } ], "purchaseKind": "fuel", "forSales": false },
+    { "id": "no-claim-alcohol-tobacco", "name": "VAT {rate} (alcohol and tobacco, no claim)", "treatment": "PartlyClaimable", "parts": [ { "partId": "ro-vat-standard", "claimableShare": 0 } ], "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "business",
+    "exportCode": "zero",
+    "businessServicesAbroadCode": "reverse-charge-sale",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true }
+  ],
+  "thresholds": [
+    { "agencyId": "ro-anaf", "amount": 395000, "currency": "RON", "basis": "calendarYear", "text": "Romania exempts small enterprises from VAT until annual turnover passes RON 395,000.00." }
+  ],
+  "sources": [
+    { "title": "Legea nr. 227/2015 privind Codul fiscal with the methodological norms, Title VII VAT (art. 278, 282, 291, 292, 294, 297, 298, 307, 310, 319, 322, 323, 326, 331)", "edition": "Last updated by Legea nr. 204/2026; norms by HG 602/2025", "url": "https://static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm", "file": "Cod_fiscal_norme_2023.txt" },
+    { "title": "ANAF DGRFP Brasov: changes to the Fiscal Code by Legea nr. 141/2025, Title VII VAT", "edition": "2025-07-28, in force 2025-08-01", "url": "https://static.anaf.ro/static/10/Brasov/Brasov/tva_2025.pdf", "file": "tva_2025.pdf" },
+    { "title": "Your Europe: VAT rules and rates", "edition": "read 2026-12-21", "url": "https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/indexamp_ro.htm", "file": "youreurope-ro.txt" },
+    { "title": "Directive 98/6/EC on consumer protection in the indication of the prices of products offered to consumers, art. 2 (a)", "edition": "OJ L 80, 18.3.1998", "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:31998L0006", "file": "eurlex-directive-98-6-ec-price-indication.txt" }
+  ]
+}
