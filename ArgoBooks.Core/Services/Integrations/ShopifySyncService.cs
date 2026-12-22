@@ -76,7 +76,11 @@ public class ShopifySyncService(ShopifyApiClient client, SalesTaxRulesService? r
 
         var token = shopify.ConnectionToken!;
 
-        await SettlePendingClaimAsync(data, ct);
+        if (!await SettlePendingClaimAsync(data, ct))
+        {
+            ct.ThrowIfCancellationRequested();
+            throw LastSyncUnfinished();
+        }
 
         // Orders an undo took out of the books while offline are still claimed, so they are handed back before the queue is read.
         foreach (var batchId in shopify.UnreleasedBatches.ToList())
@@ -115,6 +119,8 @@ public class ShopifySyncService(ShopifyApiClient client, SalesTaxRulesService? r
         CompanyData data, ShopifySyncPreview preview, IProgress<int>? rateProgress = null, CancellationToken ct = default)
     {
         var shopify = data.Settings.Integrations.Shopify;
+        if (shopify.PendingClaim != null) throw LastSyncUnfinished();
+
         var creation = new ShopifyImportCreation
         {
             PreviousSyncTime = shopify.LastSyncTime,
@@ -217,6 +223,8 @@ public class ShopifySyncService(ShopifyApiClient client, SalesTaxRulesService? r
 
         try
         {
+            if (!await SettlePendingClaimAsync(data, ct)) return false;
+
             var batchId = await ClaimAsync(data, creation, ct);
             if (creation.BatchId != null) shopify.ImportedBatches.Remove(creation.BatchId);
             creation.BatchId = batchId;
@@ -266,6 +274,8 @@ public class ShopifySyncService(ShopifyApiClient client, SalesTaxRulesService? r
     private async Task<string> ClaimAsync(CompanyData data, ShopifyImportCreation creation, CancellationToken ct)
     {
         var shopify = data.Settings.Integrations.Shopify;
+        if (shopify.PendingClaim != null) throw LastSyncUnfinished();
+
         var token = shopify.ConnectionToken!;
         var claim = new ShopifyPendingClaim
         {
@@ -317,31 +327,38 @@ public class ShopifySyncService(ShopifyApiClient client, SalesTaxRulesService? r
         return await sending.WaitAsync(ct);
     }
 
-    /// <summary>Sends a lost claim again under its key, and releases the batch that comes back, since the books it was for were rolled back.</summary>
-    private async Task SettlePendingClaimAsync(CompanyData data, CancellationToken ct)
+    /// <summary>Sends a lost claim again under its key and releases the batch that comes back, since the books it was for were rolled back; false while the claim is still unsettled.</summary>
+    private async Task<bool> SettlePendingClaimAsync(CompanyData data, CancellationToken ct)
     {
         var shopify = data.Settings.Integrations.Shopify;
-        if (shopify.PendingClaim is not { } claim) return;
+        if (shopify.PendingClaim is not { } claim) return true;
 
         string batchId;
         try
         {
             batchId = await SendClaimAsync(shopify.ConnectionToken!, claim, ct);
         }
-        catch (Exception ex) when (!ct.IsCancellationRequested && (MayHaveCommitted(ex) || ex is ShopifyApiException { Code: "RATE_LIMITED" }))
+        catch (ShopifyApiException ex) when (ex.Code is "ALREADY_CLAIMED" or "BATCH_RELEASED" or "NOT_FOUND")
         {
-            return;
-        }
-        catch (ShopifyApiException)
-        {
-            // ALREADY_CLAIMED, BATCH_RELEASED or NOT_FOUND all mean the key holds no batch that is still claimed.
+            // Each of these means the key holds no batch that is still claimed.
             shopify.PendingClaim = null;
-            return;
+            return true;
+        }
+        catch (Exception ex) when (ex is ShopifyApiException or HttpRequestException or OperationCanceledException)
+        {
+            return false;
         }
 
+        // The batch is listed as unreleased first, so a release that fails or is cancelled is tried again on the next sync.
         shopify.PendingClaim = null;
+        if (!shopify.UnreleasedBatches.Contains(batchId)) shopify.UnreleasedBatches.Add(batchId);
         await TryReleaseBatchAsync(data, batchId, ct);
+        return true;
     }
+
+    /// <summary>The refusal shown while a claim from an earlier sync is still unsettled, since a new claim would take its place and hide its orders.</summary>
+    private static ShopifyApiException LastSyncUnfinished() =>
+        new("SYNC_UNFINISHED", "The last Shopify sync couldn't be finished with argorobots.com. Please try again in a moment.");
 
     /// <summary>Whether the server may have committed a claim whose answer this is, because the answer never arrived or could not be read.</summary>
     private static bool MayHaveCommitted(Exception ex) => ex switch

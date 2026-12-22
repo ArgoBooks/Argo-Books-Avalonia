@@ -444,16 +444,102 @@ public class ShopifySyncServiceTests
         Assert.Empty(_server.Releases);
     }
 
-    [Fact]
-    public async Task PendingClaim_StillUnanswered_IsKeptForTheNextSync()
-    {
+    private void SavedClaim(string key = "k1") =>
         _data.Settings.Integrations.Shopify.PendingClaim =
-            new ArgoBooks.Core.Models.Integrations.ShopifyPendingClaim { Key = "k1", OrderIds = ["gid://shopify/Order/1001"] };
+            new ArgoBooks.Core.Models.Integrations.ShopifyPendingClaim { Key = key, OrderIds = ["gid://shopify/Order/7001"] };
+
+    [Fact]
+    public async Task UnsettledClaim_PreviewAndImportRefuse_AndTheClaimIsKept()
+    {
+        ShopifySyncService service = Service();
+        SavedClaim();
         _server.ClaimRefusals.Enqueue((HttpStatusCode.ServiceUnavailable, "http_503"));
+
+        var previewError = await Assert.ThrowsAsync<ShopifyApiException>(() => service.PreviewAsync(_data));
+        var importError = await Assert.ThrowsAsync<ShopifyApiException>(() =>
+            service.ImportPreviewAsync(_data, ShopifyTestData.Preview([ShopifyTestData.Order()])));
+
+        Assert.Equal("SYNC_UNFINISHED", previewError.Code);
+        Assert.Equal("SYNC_UNFINISHED", importError.Code);
+        Assert.Empty(_data.Revenues);
+        Assert.Equal("k1", Assert.Single(_server.Claims).Key);
+        Assert.DoesNotContain(_server.Requests, r => r.Contains("/pending.php"));
+        Assert.Equal("k1", _data.Settings.Integrations.Shopify.PendingClaim?.Key);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.BadRequest, "INVALID_REQUEST")]
+    [InlineData(HttpStatusCode.TooManyRequests, "RATE_LIMITED")]
+    [InlineData(HttpStatusCode.Unauthorized, "UNAUTHORIZED")]
+    public async Task PendingClaim_OtherRefusals_KeepIt(HttpStatusCode status, string code)
+    {
+        SavedClaim();
+        _server.ClaimRefusals.Enqueue((status, code));
+
+        await Assert.ThrowsAsync<ShopifyApiException>(() => Service().PreviewAsync(_data));
+
+        Assert.Equal("k1", _data.Settings.Integrations.Shopify.PendingClaim?.Key);
+    }
+
+    [Fact]
+    public async Task PendingClaim_ServerErrorAsTheUserCancels_IsKept()
+    {
+        SavedClaim();
+        _server.ClaimRefusals.Enqueue((HttpStatusCode.ServiceUnavailable, "http_503"));
+        using var cancel = new CancellationTokenSource();
+        cancel.Cancel();
+
+        await Assert.ThrowsAnyAsync<Exception>(() => Service().PreviewAsync(_data, cancel.Token));
+
+        Assert.Equal("k1", _data.Settings.Integrations.Shopify.PendingClaim?.Key);
+    }
+
+    [Fact]
+    public async Task PendingClaim_NotFound_IsDropped()
+    {
+        SavedClaim();
+        _server.ClaimRefusals.Enqueue((HttpStatusCode.NotFound, "NOT_FOUND"));
 
         await Service().PreviewAsync(_data);
 
+        Assert.Null(_data.Settings.Integrations.Shopify.PendingClaim);
+    }
+
+    [Fact]
+    public async Task UnsettledClaim_RedoRefusesAndKeepsIt()
+    {
+        ShopifySyncService service = Service();
+        ShopifyImportCreation creation = await service.ImportPreviewAsync(_data, ShopifyTestData.Preview([ShopifyTestData.Order()]));
+        creation.Undo(_data);
+        await service.TryReleaseBatchAsync(_data, creation.BatchId!);
+        SavedClaim();
+        _server.ClaimRefusals.Enqueue((HttpStatusCode.ServiceUnavailable, "http_503"));
+
+        creation.Redo(_data);
+        Assert.False(await service.TryReclaimBatchAsync(_data, creation));
+
+        Assert.Equal(new[] { "k1" }, _server.Claims.Skip(1).Select(c => c.Key));
         Assert.Equal("k1", _data.Settings.Integrations.Shopify.PendingClaim?.Key);
+    }
+
+    [Fact]
+    public async Task PendingClaim_RedoSettlesItFirst()
+    {
+        ShopifySyncService service = Service();
+        ShopifyImportCreation creation = await service.ImportPreviewAsync(_data, ShopifyTestData.Preview([ShopifyTestData.Order()]));
+        creation.Undo(_data);
+        await service.TryReleaseBatchAsync(_data, creation.BatchId!);
+        SavedClaim();
+
+        creation.Redo(_data);
+        Assert.True(await service.TryReclaimBatchAsync(_data, creation));
+
+        Assert.Equal("k1", _server.Claims[1].Key);
+        Assert.Equal(new[] { "sib_1", "sib_2" }, _server.Releases);
+        Assert.Equal("sib_3", creation.BatchId);
+        Assert.Null(_data.Settings.Integrations.Shopify.PendingClaim);
+        Assert.Empty(_data.Settings.Integrations.Shopify.UnreleasedBatches);
+        Assert.Equal(new[] { "sib_3" }, _data.Settings.Integrations.Shopify.ImportedBatches);
     }
 
     [Fact]
