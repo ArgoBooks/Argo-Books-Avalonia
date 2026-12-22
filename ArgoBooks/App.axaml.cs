@@ -398,6 +398,50 @@ public partial class App : Application
             await command.ExecuteAsync(null);
     }
 
+    private static readonly CancellationTokenSource AppLinkListening = new();
+
+    /// <summary>Registers the argobooks:// scheme and starts listening for links a second launch forwards.</summary>
+    private void StartAppLinks()
+    {
+        AppLinkRegistration.EnsureRegistered();
+        AppLinkForwarder.Listen(HandleAppLink, AppLinkListening.Token);
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+            desktop.Exit += (_, _) => AppLinkListening.Cancel();
+    }
+
+    /// <summary>Brings the window forward and acts on a link; the Shopify link opens Revenue and runs the same check the page runs on load.</summary>
+    private static void HandleAppLink(AppLink link) =>
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => _ = HandleAppLinkAsync(link));
+
+    private static async Task HandleAppLinkAsync(AppLink link)
+    {
+        try
+        {
+            if (DesktopMainWindow is { } window)
+            {
+                if (window.WindowState == WindowState.Minimized)
+                    window.WindowState = WindowState.Normal;
+                window.Show();
+                window.Activate();
+            }
+
+            if (link.Target != "shopify" || NavigationService == null)
+                return;
+
+            var alreadyThere = NavigationService.CurrentPageName == PageNames.Revenue;
+            if (!await NavigationService.NavigateToAsync(PageNames.Revenue))
+                return;
+
+            // Navigating to the page it is already on does not trigger its on-load check.
+            if (alreadyThere && _revenuePageViewModel != null)
+                await _revenuePageViewModel.CheckShopifyPendingNowAsync();
+        }
+        catch (Exception ex)
+        {
+            ErrorLogger?.LogWarning($"Failed to handle an argobooks link: {ex.Message}", "AppLink");
+        }
+    }
+
     /// <summary>Shows an error notice with an OK button.</summary>
     internal static Task ShowErrorDialogAsync(string title, string message) =>
         ShowNoticeAsync(DialogIcon.Error, title, message);
@@ -1634,6 +1678,7 @@ public partial class App : Application
         {
             _startupArgs = desktop.Args ?? [];
             WireMacFileActivation();
+            StartAppLinks();
             _ = InstallMacApplicationMenuAsync(desktop);
 
             // Initialize error logging first so it's available for all services
@@ -2130,6 +2175,10 @@ public partial class App : Application
             // Open the file the shell handed us (.argo double-click), or the last company
             // after an update restart
             await TryOpenStartupCompanyAsync();
+
+            // A link that started the app is handled once the shell is up.
+            if (_startupArgs.Select(AppLink.Parse).FirstOrDefault(l => l != null) is { } startupLink)
+                HandleAppLink(startupLink);
 
             // Initialize services that depend on settings.
             if (SettingsService != null)
@@ -2740,6 +2789,13 @@ public partial class App : Application
 
         activatable.Activated += (_, e) =>
         {
+            if (e is ProtocolActivatedEventArgs protocol)
+            {
+                if (AppLink.Parse(protocol.Uri.ToString()) is { } macLink)
+                    HandleAppLink(macLink);
+                return;
+            }
+
             if (e is not FileActivatedEventArgs fileArgs)
                 return;
 

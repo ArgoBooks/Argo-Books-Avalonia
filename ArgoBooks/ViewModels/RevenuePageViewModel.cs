@@ -1059,6 +1059,9 @@ public RevenuePageViewModel()
         ShopifyBannerVisible = counts.Orders + counts.Refunds + counts.Payouts > 0;
     }
 
+    /// <summary>Runs the same store check the page runs when it is opened, for a link that lands while the page is already showing.</summary>
+    public Task CheckShopifyPendingNowAsync() => CheckShopifyPendingAsync();
+
     [ObservableProperty]
     private bool _isSyncingShopify;
 
