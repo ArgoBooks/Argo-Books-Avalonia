@@ -1,5 +1,8 @@
 using System.Globalization;
+using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Services.SalesTax;
 using Xunit;
@@ -55,6 +58,55 @@ public class CnRulesTests
         Assert.Equal(13.00m, TaxOn(standard.Id, 100.00m, SaleDate));
         Assert.Equal("cn-sta", OnlyPart(standard.Id).AgencyId);
         Assert.Equal("CNY", Rules.Currency);
+    }
+
+    [Theory(DisplayName = "MOF/STA/GAC 2019 No. 39 parts 1 and 9: 16% became 13% and 10% became 9% from 2019-04-01, unchanged by VAT Law art. 10 from 2026-01-01")]
+    [InlineData("cn-vat-13", "2019-04-01", "13")]
+    [InlineData("cn-vat-13", "2025-12-31", "13")]
+    [InlineData("cn-vat-13", "2026-01-01", "13")]
+    [InlineData("cn-vat-9", "2019-04-01", "9")]
+    [InlineData("cn-vat-9", "2025-12-31", "9")]
+    [InlineData("cn-vat-9", "2026-01-01", "9")]
+    public void ThirteenAndNinePercent_FromApril2019(string partId, string date, string percent)
+    {
+        DateTime day = DateTime.Parse(date, CultureInfo.InvariantCulture);
+
+        Assert.Equal(Percent(percent), Rules.Part(partId)!.PercentOn(day));
+    }
+
+    [Theory(DisplayName = "MOF/STA/GAC 2019 No. 39: on 2019-03-31, the day before, the old 16% and 10% applied, which the file does not carry")]
+    [InlineData("cn-vat-13")]
+    [InlineData("cn-vat-9")]
+    public void ThirteenAndNinePercent_NotBeforeApril2019(string partId)
+    {
+        Assert.Null(Rules.Part(partId)!.PercentOn(new DateTime(2019, 3, 31)));
+    }
+
+    [Theory(DisplayName = "Caishui [2016] No. 36 attachment 1 art. 15(1): services and intangibles at 6% nationwide from 2016-05-01, kept by VAT Law art. 10(3)")]
+    [InlineData("2016-05-01", "6")]
+    [InlineData("2019-04-01", "6")]
+    [InlineData("2025-12-31", "6")]
+    [InlineData("2026-01-01", "6")]
+    public void SixPercent_FromMay2016(string date, string percent)
+    {
+        DateTime day = DateTime.Parse(date, CultureInfo.InvariantCulture);
+
+        Assert.Equal(Percent(percent), Rules.Part("cn-vat-6")!.PercentOn(day));
+    }
+
+    [Fact(DisplayName = "Caishui [2016] No. 36: on 2016-04-30, the day before, many of these services still paid business tax, so the file has no 6% rate")]
+    public void SixPercent_NotBeforeMay2016()
+    {
+        Assert.Null(Rules.Part("cn-vat-6")!.PercentOn(new DateTime(2016, 4, 30)));
+    }
+
+    [Fact(DisplayName = "MOF/STA/GAC 2019 No. 39, worked by hand: a goods sale of 2,000.00 on 2019-04-01 owes 260.00 at 13%, and a transport sale of 2,000.00 owes 180.00 at 9%")]
+    public void FirstDayOf2019Rates_HandCase()
+    {
+        var day = new DateTime(2019, 4, 1);
+
+        Assert.Equal(260.00m, TaxOn("vat-13", 2000.00m, day));
+        Assert.Equal(180.00m, TaxOn("transport-9", 2000.00m, day));
     }
 
     [Fact(DisplayName = "VAT Law art. 29 and 32: one national tax, so a sale to another province uses the same code and agency")]
@@ -232,6 +284,37 @@ public class CnRulesTests
 
         Assert.Equal(Percent(percent), Rules.Part("cn-vat-small")!.PercentOn(day));
         Assert.Equal(Percent(percent), SmallScaleRow(day).Percent);
+    }
+
+    [Fact(DisplayName = "Announcement 2026 No. 10 part 3(3)6 and STA 2026 No. 4 part 4: a small-scale taxpayer invoices its sales at the 1% levy rate, so the method starts sales on the small-scale code")]
+    public void SmallScaleMethod_StartsSalesOnSmallScaleCode()
+    {
+        Assert.Equal("small-scale", SmallScale.DefaultSalesCode);
+        Assert.Null(Rules.FilingMethods.Single(m => m.Id == "regular").DefaultSalesCode);
+    }
+
+    [Theory(DisplayName = "STA 2026 No. 4 part 4: a home sale by a small-scale taxpayer gets the 1% code, by a general taxpayer the 13% code (VAT Law art. 10(1))")]
+    [InlineData("small-scale", "CN:small-scale")]
+    [InlineData("regular", "CN:vat-13")]
+    public void HomeSale_CodeFollowsTheFilingMethod(string method, string expected)
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = "China";
+        data.Settings.Localization.Currency = "CNY";
+        data.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration
+        {
+            Id = "reg-1", Country = "CN", AgencyId = "cn-sta", Frequency = SalesTaxFrequency.Quarterly, IsHome = true, FilingMethodId = method
+        });
+        var customer = new Customer { Id = "cus-1", Address = new Address { Country = "China", State = "" } };
+        data.Customers.Add(customer);
+        SalesTaxRulesService rules = SalesTaxTestRules.Service("CN");
+
+        TaxChoice choice = new TaxCodeChooser(data, new TaxCodeCatalog(data, rules), rules)
+            .ForSale(new SaleContext(SaleDate, customer.Id, null, false));
+
+        Assert.Equal(expected, choice.CodeId);
+        Assert.False(choice.Unregistered);
+        Assert.Equal("cn-sta", choice.OwedToAgencyId);
     }
 
     [Fact(DisplayName = "VAT Law art. 8 and 14: the small-scale simplified method is sales before tax times the levy rate, with no input tax")]

@@ -26,21 +26,21 @@
       "id": "cn-vat-13",
       "name": "VAT",
       "agencyId": "cn-sta",
-      "rates": [ { "from": "2026-01-01", "percent": 13 } ],
+      "rates": [ { "from": "2019-04-01", "percent": 13 } ],
       "aliases": [ "增值税" ]
     },
     {
       "id": "cn-vat-9",
       "name": "VAT",
       "agencyId": "cn-sta",
-      "rates": [ { "from": "2026-01-01", "percent": 9 } ],
+      "rates": [ { "from": "2019-04-01", "percent": 9 } ],
       "aliases": [ "增值税" ]
     },
     {
       "id": "cn-vat-6",
       "name": "VAT",
       "agencyId": "cn-sta",
-      "rates": [ { "from": "2026-01-01", "percent": 6 } ],
+      "rates": [ { "from": "2016-05-01", "percent": 6 } ],
       "aliases": [ "增值税" ]
     },
     {
@@ -105,6 +105,7 @@
       "name": "Small-scale taxpayer simplified method",
       "kind": "PercentOfSales",
       "base": "taxExcluded",
+      "defaultSalesCode": "small-scale",
       "rates": [
         { "option": "general", "name": "Small-scale levy rate", "partId": "cn-vat-small", "from": "2023-01-01", "percent": 1 },
         { "option": "general", "name": "Small-scale levy rate", "partId": "cn-vat-small", "from": "2028-01-01", "percent": 3 }
@@ -123,6 +124,8 @@
     { "title": "STA interpretation of Announcement 2026 No. 4", "edition": "2026-01-30", "url": "https://fgk.chinatax.gov.cn/zcfgk/c100015/c5247429/content.html", "file": "CN/sta-2026-4-interpretation.html" },
     { "title": "Jiangsu Tax Bureau filing guide: VAT small-scale taxpayer returns", "edition": "2025-12-31", "url": "https://jiangsu.chinatax.gov.cn/art/2025/12/31/art_16717_362477.html", "file": "CN/js-small-scale-filing.html" },
     { "title": "MOF and STA Announcement 2023 No. 19 on small-scale taxpayer VAT relief", "edition": "2023-08-01", "url": "https://www.gov.cn/zhengce/zhengceku/202308/content_6896287.htm", "file": "CN/mof-sta-2023-19.html" },
-    { "title": "STA General Office notice on 2026 filing deadlines", "edition": "2025-12-10", "url": "https://fgk.chinatax.gov.cn/zcfgk/c102424/c5245729/content.html", "file": "CN/sta-2026-filing-calendar.html" }
+    { "title": "STA General Office notice on 2026 filing deadlines", "edition": "2025-12-10", "url": "https://fgk.chinatax.gov.cn/zcfgk/c102424/c5245729/content.html", "file": "CN/sta-2026-filing-calendar.html" },
+    { "title": "MOF, STA and GAC Announcement 2019 No. 39 on deepening VAT reform", "edition": "2019-03-20, in force 2019-04-01", "url": "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5202330/content.html", "file": "CN/mof-sta-gac-2019-39.html" },
+    { "title": "MOF and SAT notice Caishui [2016] No. 36 on the nationwide VAT pilot for services, with attachment 1 Implementation Measures", "edition": "2016-03-23, in force 2016-05-01", "url": "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5203752/content.html", "file": "CN/mof-sat-2016-36.html" }
   ]
 }
