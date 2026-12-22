@@ -1,1 +1,69 @@
-{ "country": "TH", "name": "Thailand", "implemented": false }
+{
+  "formatVersion": 1,
+  "country": "TH",
+  "name": "Thailand",
+  "revision": 1,
+  "currency": "THB",
+  "checkedOn": "2026-12-21",
+  "reviewBy": "2027-09-01",
+  "pricesIncludeTax": false,
+  "agencies": [
+    {
+      "id": "th-rd",
+      "name": "Revenue Department",
+      "currency": "THB",
+      "frequencies": [ "Monthly" ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 15 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "th-vat",
+      "name": "VAT",
+      "agencyId": "th-rd",
+      "rates": [ { "from": "2017-10-01", "percent": 7 } ],
+      "aliases": [ "VAT", "ภาษีมูลค่าเพิ่ม" ]
+    }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "th-vat" } ], "isDefault": true },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "newspapers", "name": "Exempt (newspapers and magazines)", "treatment": "Exempt", "productKind": "newspapers" },
+    { "id": "education", "name": "Exempt (education)", "treatment": "Exempt", "productKind": "education" },
+    { "id": "healthcare", "name": "Exempt (medical care)", "treatment": "Exempt", "productKind": "healthcare" },
+    { "id": "residential-rent", "name": "Exempt (rent of property)", "treatment": "Exempt", "productKind": "residentialRent" },
+    { "id": "transport", "name": "Exempt (domestic transport)", "treatment": "Exempt", "productKind": "passengerTransport" },
+    { "id": "entertainment", "name": "VAT {rate} (entertainment, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "th-vat", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false },
+    { "id": "reverse-charge-purchase", "name": "Reverse charge {rate} (VAT 36)", "treatment": "ReverseCharge", "parts": [ { "partId": "th-vat" } ], "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "business",
+    "services": "business",
+    "exportCode": "export",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "notOwed",
+    "servicesToConsumers": "owed",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true }
+  ],
+  "thresholds": [
+    { "agencyId": "th-rd", "amount": 1800000, "currency": "THB", "basis": "calendarYear", "text": "Thailand asks sellers to register for VAT once annual turnover passes THB 1,800,000." }
+  ],
+  "sources": [
+    { "title": "Royal Decree on VAT rate reduction (No. 807) B.E. 2569", "edition": "Royal Gazette 23 August 2026", "url": "https://www.rd.go.th/fileadmin/user_upload/kormor/newlaw/dc807.pdf", "file": "dc807.pdf" },
+    { "title": "Revenue Department: Value Added Tax", "edition": "Last updated 23.11.2020", "url": "https://www.rd.go.th/english/6043.html", "file": "rd-vat-6043.html" },
+    { "title": "Revenue Code sections 80 to 82/18", "edition": "Revenue Department English site", "url": "https://www.rd.go.th/english/37732.html", "file": "rc-37732.html" },
+    { "title": "Revenue Code section 83 onward", "edition": "Revenue Department English site", "url": "https://www.rd.go.th/english/37735.html", "file": "rc-37735.html" }
+  ]
+}
