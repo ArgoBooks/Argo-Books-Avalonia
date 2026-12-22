@@ -1,1 +1,112 @@
-{ "country": "PT", "name": "Portugal", "implemented": false }
+{
+  "formatVersion": 1,
+  "country": "PT",
+  "name": "Portugal",
+  "memberOf": "EU",
+  "revision": 1,
+  "currency": "EUR",
+  "checkedOn": "2026-12-21",
+  "reviewBy": "2027-01-01",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "pt-at",
+      "name": "Autoridade Tributária e Aduaneira",
+      "currency": "EUR",
+      "frequencies": [ "Monthly", "Quarterly" ],
+      "defaultFrequency": "Quarterly",
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 2, "day": 20, "exceptions": [ { "periodEndMonth": 6, "months": 3, "day": 20 } ] },
+        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 2, "day": 20, "exceptions": [ { "periodEndMonth": 6, "months": 3, "day": 20 } ] }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    { "id": "pt-vat-standard", "name": "IVA", "agencyId": "pt-at", "rates": [ { "from": "2011-01-01", "percent": 23 } ], "aliases": [ "IVA" ] },
+    { "id": "pt-vat-intermediate", "name": "IVA", "agencyId": "pt-at", "rates": [ { "from": "2011-01-01", "percent": 13 } ], "aliases": [ "IVA" ] },
+    { "id": "pt-vat-reduced", "name": "IVA", "agencyId": "pt-at", "rates": [ { "from": "2011-01-01", "percent": 6 } ], "aliases": [ "IVA" ] },
+    { "id": "pt-vat-az-standard", "name": "IVA (Azores)", "agencyId": "pt-at", "rates": [ { "from": "2021-07-01", "percent": 16 } ], "aliases": [ "IVA" ] },
+    { "id": "pt-vat-az-intermediate", "name": "IVA (Azores)", "agencyId": "pt-at", "rates": [ { "from": "2021-07-01", "percent": 9 } ], "aliases": [ "IVA" ] },
+    { "id": "pt-vat-az-reduced", "name": "IVA (Azores)", "agencyId": "pt-at", "rates": [ { "from": "2021-07-01", "percent": 4 } ], "aliases": [ "IVA" ] },
+    { "id": "pt-vat-ma-standard", "name": "IVA (Madeira)", "agencyId": "pt-at", "rates": [ { "from": "2012-04-01", "percent": 22 } ], "aliases": [ "IVA" ] },
+    { "id": "pt-vat-ma-intermediate", "name": "IVA (Madeira)", "agencyId": "pt-at", "rates": [ { "from": "2012-04-01", "percent": 12 } ], "aliases": [ "IVA" ] },
+    { "id": "pt-vat-ma-reduced", "name": "IVA (Madeira)", "agencyId": "pt-at", "rates": [ { "from": "2012-04-01", "percent": 5 }, { "from": "2024-10-01", "percent": 4 } ], "aliases": [ "IVA" ] }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "IVA {rate}", "treatment": "Standard", "parts": [ { "partId": "pt-vat-standard" } ], "isDefault": true },
+    { "id": "intermediate", "name": "IVA {rate} (intermediate)", "treatment": "Reduced", "parts": [ { "partId": "pt-vat-intermediate" } ] },
+    { "id": "reduced", "name": "IVA {rate} (reduced)", "treatment": "Reduced", "parts": [ { "partId": "pt-vat-reduced" } ] },
+    { "id": "standard-az", "name": "IVA {rate} (Azores)", "treatment": "Standard", "region": "Azores", "parts": [ { "partId": "pt-vat-az-standard" } ], "isDefault": true },
+    { "id": "intermediate-az", "name": "IVA {rate} (Azores, intermediate)", "treatment": "Reduced", "region": "Azores", "parts": [ { "partId": "pt-vat-az-intermediate" } ] },
+    { "id": "reduced-az", "name": "IVA {rate} (Azores, reduced)", "treatment": "Reduced", "region": "Azores", "parts": [ { "partId": "pt-vat-az-reduced" } ] },
+    { "id": "standard-ma", "name": "IVA {rate} (Madeira)", "treatment": "Standard", "region": "Madeira", "parts": [ { "partId": "pt-vat-ma-standard" } ], "isDefault": true },
+    { "id": "intermediate-ma", "name": "IVA {rate} (Madeira, intermediate)", "treatment": "Reduced", "region": "Madeira", "parts": [ { "partId": "pt-vat-ma-intermediate" } ] },
+    { "id": "reduced-ma", "name": "IVA {rate} (Madeira, reduced)", "treatment": "Reduced", "region": "Madeira", "parts": [ { "partId": "pt-vat-ma-reduced" } ] },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "groceries", "name": "IVA {rate} (groceries)", "treatment": "Reduced", "parts": [ { "partId": "pt-vat-reduced" } ], "productKind": "groceries", "forPurchases": false },
+    { "id": "books", "name": "IVA {rate} (books)", "treatment": "Reduced", "parts": [ { "partId": "pt-vat-reduced" } ], "productKind": "books", "forPurchases": false },
+    { "id": "newspapers", "name": "IVA {rate} (newspapers)", "treatment": "Reduced", "parts": [ { "partId": "pt-vat-reduced" } ], "productKind": "newspapers", "forPurchases": false },
+    { "id": "medicine", "name": "IVA {rate} (medicine)", "treatment": "Reduced", "parts": [ { "partId": "pt-vat-reduced" } ], "productKind": "medicine", "forPurchases": false },
+    { "id": "medical-devices", "name": "IVA {rate} (medical devices)", "treatment": "Reduced", "parts": [ { "partId": "pt-vat-reduced" } ], "productKind": "medicalDevices", "forPurchases": false },
+    { "id": "passenger-transport", "name": "IVA {rate} (passenger transport)", "treatment": "Reduced", "parts": [ { "partId": "pt-vat-reduced" } ], "productKind": "passengerTransport", "forPurchases": false },
+    { "id": "accommodation", "name": "IVA {rate} (hotel accommodation)", "treatment": "Reduced", "parts": [ { "partId": "pt-vat-reduced" } ], "productKind": "accommodation", "forPurchases": false },
+    { "id": "restaurant-meals", "name": "IVA {rate} (restaurant meals)", "treatment": "Reduced", "parts": [ { "partId": "pt-vat-intermediate" } ], "productKind": "restaurantMeals", "forPurchases": false },
+    { "id": "digital-services", "name": "IVA {rate} (digital services)", "treatment": "Standard", "parts": [ { "partId": "pt-vat-standard" } ], "productKind": "digitalServices", "forPurchases": false },
+    { "id": "exempt-healthcare", "name": "Exempt (healthcare)", "treatment": "Exempt", "productKind": "healthcare", "forPurchases": false },
+    { "id": "exempt-education", "name": "Exempt (education)", "treatment": "Exempt", "productKind": "education", "forPurchases": false },
+    { "id": "exempt-financial", "name": "Exempt (financial services)", "treatment": "Exempt", "productKind": "financialServices", "forPurchases": false },
+    { "id": "exempt-insurance", "name": "Exempt (insurance)", "treatment": "Exempt", "productKind": "insurance", "forPurchases": false },
+    { "id": "exempt-rent", "name": "Exempt (residential rent)", "treatment": "Exempt", "productKind": "residentialRent", "forPurchases": false },
+    { "id": "exempt-property", "name": "Exempt (property sale)", "treatment": "Exempt", "productKind": "land", "forPurchases": false },
+    { "id": "reverse-charge-purchase", "name": "Reverse charge {rate}", "treatment": "ReverseCharge", "parts": [ { "partId": "pt-vat-standard" } ], "forSales": false },
+    { "id": "reverse-charge-sale", "name": "Reverse charge", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "IVA - autoliquidação" },
+    { "id": "meals", "name": "IVA {rate} (meals, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "pt-vat-intermediate", "claimableShare": 0 } ], "purchaseKind": "meals", "forSales": false },
+    { "id": "entertainment", "name": "IVA {rate} (entertainment, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "pt-vat-standard", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false },
+    { "id": "vehicles", "name": "IVA {rate} (passenger cars, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "pt-vat-standard", "claimableShare": 0 } ], "purchaseKind": "vehicles", "forSales": false },
+    { "id": "fuel", "name": "IVA {rate} (fuel, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "pt-vat-standard", "claimableShare": 0 } ], "purchaseKind": "fuel", "forSales": false },
+    { "id": "fuel-diesel", "name": "IVA {rate} (diesel and gas, 50% claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "pt-vat-standard", "claimableShare": 0.5 } ], "forSales": false },
+    { "id": "travel", "name": "IVA {rate} (travel and lodging, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "pt-vat-reduced", "claimableShare": 0 } ], "purchaseKind": "travel", "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "business",
+    "exportCode": "export",
+    "businessServicesAbroadCode": "reverse-charge-sale",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "owed",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true }
+  ],
+  "thresholds": [
+    { "agencyId": "pt-at", "amount": 15000, "currency": "EUR", "basis": "calendarYear", "text": "Portugal exempts sellers from IVA while their sales in Portugal in the previous calendar year stay at or under EUR 15,000.00." }
+  ],
+  "sources": [
+    { "title": "CIVA art. 18 Taxas do imposto", "edition": "Lei 12/2022 (n.3), Lei 55-A/2010 (n.1)", "url": "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/civa_rep/pages/iva18.aspx", "file": "civa_art18_current.html" },
+    { "title": "Oficio Circulado 25045 IVA taxas aplicaveis as regioes autonomas", "edition": "2024-12-06", "url": "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/legislacao/instrucoes_administrativas/Documents/Oficio_Circulado_25045_2024.pdf", "file": "Oficio_Circulado_25045_2024.pdf" },
+    { "title": "CIVA art. 18 previous wording (Madeira reduced rate 5%)", "edition": "Lei 14-A/2012", "url": "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/civa_rep/ra/Pages/iva18-3968.aspx", "file": "civa_art18_old_madeira_5pct.html" },
+    { "title": "CIVA art. 18 Azores rates from 2021-07-01", "edition": "2022", "url": "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/civa_rep/ra/Pages/ivara18_062022.aspx", "file": "civa_art18_old_azores_2021.html" },
+    { "title": "Codigo do IVA with Lista I and Lista II", "edition": "Lei 65/2026 of 2026-11-05", "url": "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/cod_download/documents/civa.pdf", "file": "civa_consolidated_2026-11-05.pdf" },
+    { "title": "CIVA art. 21 Exclusoes do direito a deducao", "edition": "Lei 45-A/2024", "url": "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/civa_rep/pages/iva21.aspx", "file": "civa_art21.html" },
+    { "title": "CIVA art. 41 Prazo de entrega da declaracao periodica", "edition": "Lei 65/2026", "url": "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/civa_rep/pages/iva41.aspx", "file": "civa_art41.html" },
+    { "title": "CIVA art. 27 Pagamento do imposto apurado", "edition": "DL 97/2026", "url": "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/civa_rep/pages/iva27.aspx", "file": "civa_art27.html" },
+    { "title": "Oficio Circulado 25069 art. 41 deadlines", "edition": "2025-05-19", "url": "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/legislacao/instrucoes_administrativas/Documents/Oficio_circulado_25069_2025.pdf", "file": "Oficio_circulado_25069_2025.pdf" },
+    { "title": "CIVA art. 53 Isencao", "edition": "DL 35/2025", "url": "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/civa_rep/Pages/artigo-53-o-do-civa.aspx", "file": "civa_art53_page.html" },
+    { "title": "Decreto-Lei 34/2025 IVA de caixa", "edition": "2025-03-24", "url": "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/legislacao/diplomas_legislativos/Documents/Decreto_Lei_34_2025.pdf", "file": "Decreto_Lei_34_2025.pdf" },
+    { "title": "CIVA art. 2 Incidencia subjetiva", "edition": "Lei 65/2026", "url": "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/civa_rep/pages/iva2.aspx", "file": "civa_art2.html" },
+    { "title": "CIVA art. 6 Localizacao das operacoes", "edition": "2026-12", "url": "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/civa_rep/pages/iva6.aspx", "file": "civa_art6.html" },
+    { "title": "CIVA art. 9 Isencoes nas operacoes internas", "edition": "2026-12", "url": "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/civa_rep/pages/iva9.aspx", "file": "civa_art9.html" },
+    { "title": "CIVA art. 14 Isencoes nas exportacoes", "edition": "2026-12", "url": "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/civa_rep/pages/iva14.aspx", "file": "civa_art14.html" },
+    { "title": "Decreto-Lei 138/90 art. 1 Indicacao de precos (consumer price includes all taxes)", "edition": "original text of 1990-04-26", "url": "https://diariodarepublica.pt/dr/detalhe/decreto-lei/138-1990-332222", "file": "dre-decreto-lei-138-1990-art1-precos.txt" },
+    { "title": "ASAE Afixacao de precos", "edition": "read 2026-12-22", "url": "https://www.asae.gov.pt/perguntas-frequentes1/area-economica/precos/afixacao-de-precos.aspx", "file": "asae-faq-afixacao-de-precos.txt" },
+    { "title": "CIVA art. 36 Faturas", "edition": "DL 85/2022", "url": "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/civa_rep/pages/iva36.aspx", "file": "civa_art36.html" }
+  ]
+}
