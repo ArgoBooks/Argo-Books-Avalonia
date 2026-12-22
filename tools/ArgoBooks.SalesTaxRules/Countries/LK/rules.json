@@ -1,1 +1,69 @@
-{ "country": "LK", "name": "Sri Lanka", "implemented": false }
+{
+  "formatVersion": 1,
+  "country": "LK",
+  "name": "Sri Lanka",
+  "revision": 1,
+  "currency": "LKR",
+  "checkedOn": "2026-12-21",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": false,
+  "agencies": [
+    {
+      "id": "lk-ird",
+      "name": "Inland Revenue Department",
+      "currency": "LKR",
+      "frequencies": [ "Monthly", "Quarterly" ],
+      "defaultFrequency": "Quarterly",
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 20 },
+        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 20 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "lk-vat",
+      "name": "VAT",
+      "agencyId": "lk-ird",
+      "rates": [
+        { "from": "2022-10-01", "percent": 15 },
+        { "from": "2024-01-01", "percent": 18 }
+      ]
+    }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "lk-vat" } ], "isDefault": true },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "education", "name": "Exempt education", "treatment": "Exempt", "productKind": "education" },
+    { "id": "healthcare", "name": "Exempt healthcare", "treatment": "Exempt", "productKind": "healthcare" },
+    { "id": "medicine", "name": "Exempt prescription medicine", "treatment": "Exempt", "productKind": "medicine" },
+    { "id": "vehicles", "name": "VAT {rate} (vehicles, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "lk-vat", "claimableShare": 0 } ], "purchaseKind": "vehicles", "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "customer",
+    "exportCode": "export"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "notOwed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "notOwed"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true }
+  ],
+  "thresholds": [
+    { "agencyId": "lk-ird", "amount": 60000000, "currency": "LKR", "basis": "previous12Months", "text": "Register for VAT once taxable supplies pass LKR 60 million in the last 12 months, or LKR 15 million in any quarter." }
+  ],
+  "sources": [
+    { "title": "Consolidated Text of the Value Added Tax Act, No. 14 of 2002", "edition": "Consolidation up to 2025", "url": "https://www.ird.gov.lk/en/publications/Value%20Added%20Tax_Acts/VAT_Act_No_14%5BE%5D_2002_(Consolidation_2025).pdf", "file": "LK/VAT_Act_Consolidation_2025.pdf" },
+    { "title": "Value Added Tax (Amendment) Act, No. 14 of 2026", "edition": "Certified 2026-06-30", "url": "https://www.ird.gov.lk/en/publications/Value%20Added%20Tax_Acts/VAT_Act_No_14-2026_E.PDF", "file": "LK/VAT_Amd_Act_14_2026.pdf" },
+    { "title": "IRD Notice to the Taxpayers SEC/PN/VAT/2026-03", "edition": "2026-07-03", "url": "https://www.ird.gov.lk/ta/Lists/Latest%20News%20and%20Notices/Attachments/783/PN_VAT_2026-03_New_E.pdf", "file": "LK/PN_VAT_2026-03.pdf" },
+    { "title": "IRD Notice to the Taxpayers PN/VAT/2025-01 (Revised)", "edition": "2025-04-17", "url": "https://www.ird.gov.lk/en/Lists/Latest%20News%20%20Notices/Attachments/677/PN_VAT_2025-01_11042025_E.pdf", "file": "LK/PN_VAT_2025-01.pdf" },
+    { "title": "IRD Value Added Tax (VAT)", "edition": "Read 2026-12-22", "url": "https://www.ird.gov.lk/en/type%20of%20taxes/sitepages/value%20added%20tax%20(vat).aspx", "file": "LK/vat_page.html" }
+  ]
+}
