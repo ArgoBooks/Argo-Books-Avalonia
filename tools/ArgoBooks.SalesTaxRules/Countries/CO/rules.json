@@ -66,7 +66,7 @@
       "id": "co-inc", "name": "National consumption tax", "agencyId": "co-dian-inc",
       "rates": [
         { "from": "2013-01-01", "percent": 8 },
-        { "from": "2020-12-31", "percent": 0 },
+        { "from": "2020-05-21", "percent": 0 },
         { "from": "2022-01-01", "percent": 8 }
       ],
       "claimableShare": 0,
@@ -122,6 +122,7 @@
     { "title": "DIAN Oficio 1218 de 2026 (100% withholding on services from abroad)", "edition": "2026", "url": "https://normograma.dian.gov.co/dian/compilacion/docs/oficio_dian_1218_2026.htm", "file": "oficio_dian_1218_2026.htm" },
     { "title": "Ley 1819 de 2016, arts. 184 and 376", "edition": "Diario Oficial 50.101, 29 December 2016", "url": "https://normograma.dian.gov.co/dian/compilacion/docs/ley_1819_2016.htm", "file": "ley_1819_2016.htm" },
     { "title": "Ley 1607 de 2012, arts. 71 and 79", "edition": "Diario Oficial 48.655, 26 December 2012", "url": "https://normograma.dian.gov.co/dian/compilacion/docs/ley_1607_2012.htm", "file": "ley_1607_2012.htm" },
-    { "title": "Ley 2068 de 2020, arts. 47 and 55", "edition": "Diario Oficial 51.544, 31 December 2020", "url": "https://normograma.dian.gov.co/dian/compilacion/docs/ley_2068_2020.htm", "file": "ley_2068_2020.htm" }
+    { "title": "Ley 2068 de 2020, arts. 47 and 55", "edition": "Diario Oficial 51.544, 31 December 2020", "url": "https://normograma.dian.gov.co/dian/compilacion/docs/ley_2068_2020.htm", "file": "ley_2068_2020.htm" },
+    { "title": "Decreto Legislativo 682 de 2020, arts. 9 and 12", "edition": "Diario Oficial 51.321, 21 May 2020", "url": "https://normograma.dian.gov.co/dian/compilacion/docs/decreto_0682_2020.htm", "file": "decreto_0682_2020.htm" }
   ]
 }

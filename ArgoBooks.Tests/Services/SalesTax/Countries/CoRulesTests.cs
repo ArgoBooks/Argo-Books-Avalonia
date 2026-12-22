@@ -185,13 +185,13 @@ public class CoRulesTests
         Assert.Equal(8m, part.PercentOn(new DateTime(2022, 1, 1)));
     }
 
-    [Fact(DisplayName = "Ley 2068 de 2020 arts. 47 and 55 (Diario Oficial 51.544, 31 December 2020): the 0% starts the day the law is published")]
+    [Fact(DisplayName = "Decreto Legislativo 682 de 2020 arts. 9 and 12 (Diario Oficial 51.321, 21 May 2020): the restaurant consumption tax is 0% from the day the decree is published")]
     public void ConsumptionTax_RateChange_2020()
     {
         TaxPartRule part = Rules.Part("co-inc")!;
 
-        Assert.Equal(8m, part.PercentOn(new DateTime(2020, 12, 30)));
-        Assert.Equal(0m, part.PercentOn(new DateTime(2020, 12, 31)));
+        Assert.Equal(8m, part.PercentOn(new DateTime(2020, 5, 20)));
+        Assert.Equal(0m, part.PercentOn(new DateTime(2020, 5, 21)));
     }
 
     [Fact(DisplayName = "Ley 1607 de 2012 art. 71: the national consumption tax starts on 1 January 2013")]
