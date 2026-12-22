@@ -74,27 +74,28 @@ public class SteamSyncService(SteamApiClient client, int parallelDays = 4)
         {
             await Task.WhenAll(dates.Select(async (date, i) =>
             {
+                await gate.WaitAsync(stop.Token);
+                // The next day waits until this one has cancelled or reported, so a failure or cancel stops it from starting.
                 try
                 {
-                    await gate.WaitAsync(stop.Token);
                     try
                     {
                         sales[i] = await client.GetDaySalesAsync(key, date.Raw, stop.Token);
                     }
-                    finally
+                    catch (Exception ex) when (ex is not OperationCanceledException || !stop.IsCancellationRequested)
                     {
-                        gate.Release();
+                        Interlocked.CompareExchange(ref failure, ex, null);
+                        stop.Cancel();
+                        throw;
                     }
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException || !stop.IsCancellationRequested)
-                {
-                    Interlocked.CompareExchange(ref failure, ex, null);
-                    stop.Cancel();
-                    throw;
-                }
 
-                lock (progressLock)
-                    progress?.Report((++done, dates.Count));
+                    lock (progressLock)
+                        progress?.Report((++done, dates.Count));
+                }
+                finally
+                {
+                    gate.Release();
+                }
             }));
         }
         catch
