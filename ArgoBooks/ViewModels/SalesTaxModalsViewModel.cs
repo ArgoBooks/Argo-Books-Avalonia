@@ -179,9 +179,9 @@ public partial class SalesTaxModalsViewModel : ViewModelBase
         PeriodEnd = row.Period.End,
         DueDate = row.Period.DueDate,
         Currency = row.Currency,
-        Collected = Math.Round(row.Amounts.Collected, 2),
-        Refunded = Math.Round(row.Amounts.Refunded, 2),
-        ClaimedBack = Math.Round(row.Amounts.ClaimedBack, 2)
+        Collected = Math.Round(row.Amounts.Collected, 2, MidpointRounding.AwayFromZero),
+        Refunded = Math.Round(row.Amounts.Refunded, 2, MidpointRounding.AwayFromZero),
+        ClaimedBack = Math.Round(row.Amounts.ClaimedBack, 2, MidpointRounding.AwayFromZero)
     };
 
     /// <summary>Takes back a filed return, with undo, so the period is owed again.</summary>

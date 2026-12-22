@@ -125,7 +125,7 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
     {
         // A corrected rules file on the server reaches the owner without a new release of the app.
         if (App.CompanyManager?.CompanyData is { } data)
-            SalesTaxRulesUpdateService.CheckForUpdateOnce(data);
+            SalesTaxRulesUpdateService.CheckForUpdates(data, App.ErrorLogger);
         LoadPeriods();
     }
 
@@ -229,11 +229,7 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
                 decimal Native(decimal amount) => DisplayCurrency.FromNative(amount, filing.Currency, currency, filing.PaidDate.Date) ?? 0m;
                 filed = new SalesTaxRowAmounts(Native(filing.Collected), Native(filing.Refunded), Native(filing.ClaimedBack),
                     Native(filing.Parts.Sum(p => p.ReverseCharge)), Native(filing.Amount));
-                if (filing.Parts.Count > 1)
-                {
-                    filedParts = filing.Parts.Select(p => new SalesTaxPartLine(PartName(reg, p.AgencyId, p.Name), currency, Native(p.Collected),
-                        Native(p.Refunded), Native(p.ClaimedBack), Native(p.ReverseCharge), Native(p.Collected + p.ReverseCharge - p.Refunded - p.ClaimedBack))).ToList();
-                }
+                filedParts = FiledLines(reg, filing, currency, Native);
 
                 // A return filed for several registrations reported their sum, so the books are compared with all of them.
                 var filedFor = SalesTaxPeriods.RegistrationsOf(data, filing) ?? registrations.ToList();
@@ -286,28 +282,77 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
             SchemeOwed = returns.Scheme is { } owedUnder ? owedUnder.Remittance - owedUnder.Credit : null
         };
 
-        // A scheme sets what the sales owe, so a part's own net isn't what it adds to the return.
-        var parts = returns.Parts.Select(p => new SalesTaxPartLine(PartName(reg, p.AgencyId, p.Name), currency, p.Collected, p.Refunded, p.ClaimedBack,
-            p.ReverseCharge, returns.Scheme == null ? p.Net : null)).ToList();
+        var parts = returns.Parts.Select(p => PartLine(reg, currency, p.AgencyId, p.Name, p.Collected, p.Refunded, p.ClaimedBack, p.ReverseCharge,
+            returns.Scheme != null)).ToList();
         if (amounts.SchemeOwed is { } schemeOwed)
-            parts.Add(new SalesTaxPartLine(amounts.SchemeName ?? "Simplified scheme".Translate(), currency, null, null, null, null, schemeOwed));
+            parts.Add(SchemeLine(amounts.SchemeName, currency, schemeOwed));
         if (!loose.IsEmpty)
-            parts.Add(new SalesTaxPartLine("Tax without a tax code".Translate(), currency, loose.Collected, loose.Refunded, loose.ClaimedBack, 0m, loose.Net));
+            parts.Add(WithoutPartsLine(currency, loose.Collected, loose.Refunded, loose.ClaimedBack));
 
         return (amounts, parts.Count > 1 ? parts : [], rateMissing);
     }
 
+    /// <summary>A filed return's lines, which add up to what it owed: its parts, what the scheme set the sales to owe, and tax on records without parts.</summary>
+    private List<SalesTaxPartLine> FiledLines(TaxRegistration reg, SalesTaxFiling filing, string currency, Func<decimal, decimal> native)
+    {
+        if (filing.Parts.Count == 0) return [];
+
+        var scheme = reg.IsOss ? null : _rules.For(reg.Country)?.FilingMethods.FirstOrDefault(m => m.Id == filing.FilingMethodId) is
+            { Kind: not FilingMethodKind.Regular } method ? method : null;
+        var lines = filing.Parts.Select(p => PartLine(reg, currency, p.AgencyId, p.Name, native(p.Collected), native(p.Refunded), native(p.ClaimedBack),
+            native(p.ReverseCharge), scheme != null)).ToList();
+
+        // The return's totals include records without parts, which no part carries.
+        decimal looseCollected = filing.Collected - filing.Parts.Sum(p => p.Collected);
+        decimal looseRefunded = filing.Refunded - filing.Parts.Sum(p => p.Refunded);
+        decimal looseClaimedBack = filing.ClaimedBack - filing.Parts.Sum(p => p.ClaimedBack);
+        decimal looseNet = looseCollected - looseRefunded - looseClaimedBack;
+
+        if (scheme != null)
+        {
+            decimal partsOwed = filing.Parts.Sum(p => p.ReverseCharge - p.ClaimedBack);
+            lines.Add(SchemeLine(scheme.Name, currency, native(filing.Amount - partsOwed - looseNet)));
+        }
+        if (looseCollected != 0 || looseRefunded != 0 || looseClaimedBack != 0)
+            lines.Add(WithoutPartsLine(currency, native(looseCollected), native(looseRefunded), native(looseClaimedBack)));
+
+        return lines.Count > 1 ? lines : [];
+    }
+
+    // A scheme sets what the sales owe, so a part adds only its reverse charge less what it claims back.
+    private SalesTaxPartLine PartLine(TaxRegistration reg, string currency, string agencyId, string name, decimal collected, decimal refunded,
+        decimal claimedBack, decimal reverseCharge, bool underScheme) =>
+        new(PartName(reg, agencyId, name), currency, collected, refunded, claimedBack, reverseCharge,
+            underScheme ? reverseCharge - claimedBack : collected + reverseCharge - refunded - claimedBack);
+
+    private static SalesTaxPartLine SchemeLine(string? schemeName, string currency, decimal owed) =>
+        new(schemeName is { Length: > 0 } ? "Owed on sales under the {0}".TranslateFormat(schemeName) : "Owed on sales under the scheme".Translate(),
+            currency, null, null, null, null, owed);
+
+    private static SalesTaxPartLine WithoutPartsLine(string currency, decimal collected, decimal refunded, decimal claimedBack) =>
+        new("Tax without a tax code".Translate(), currency, collected, refunded, claimedBack, 0m, collected - refunded - claimedBack);
+
     private void UpdateStatistics(CompanyData data, DateTime today)
     {
         var display = CurrencyService.CurrentCurrencyCode;
-        decimal Display(SalesTaxPeriodRow row, decimal amount) =>
-            DisplayCurrency.FromNative(amount, row.Currency, display, row.Period.End) ?? 0m;
+        // A total with an amount whose rate isn't in yet shows as pending rather than leaving that amount out.
+        string Total(IEnumerable<(SalesTaxPeriodRow Row, decimal Amount)> amounts)
+        {
+            decimal total = 0m;
+            foreach (var (row, amount) in amounts)
+            {
+                if (row.IsWaitingForRate || DisplayCurrency.FromNative(amount, row.Currency, display, row.Period.End) is not { } shown)
+                    return CurrencyService.PendingMarker;
+                total += shown;
+            }
+            return CurrencyService.Format(total);
+        }
 
         var rows = _groups.SelectMany(g => g.Rows).ToList();
         var waiting = rows.Where(p => p.Status is "Due" or "Overdue").ToList();
         // A return filed for several registrations shows in each of their groups, but its change is owed once.
         var changed = rows.Where(p => p.HasChanged).DistinctBy(p => p.Filing!.Id).ToList();
-        OwedNow = CurrencyService.Format(waiting.Sum(p => Display(p, p.Amounts.Owed)) + changed.Sum(p => Display(p, p.ChangedBy)));
+        OwedNow = Total(waiting.Select(p => (p, p.Amounts.Owed)).Concat(changed.Select(p => (p, p.ChangedBy))));
         OwedNowDetail = waiting.Count switch
         {
             0 when changed.Count > 0 => "From changes to filed periods".Translate(),
@@ -333,7 +378,7 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
         }
 
         var open = rows.Where(p => p.Status == "Open").ToList();
-        ThisPeriodSoFar = CurrencyService.Format(open.Sum(p => Display(p, p.Amounts.Owed)));
+        ThisPeriodSoFar = Total(open.Select(p => (p, p.Amounts.Owed)));
         var openNames = open.Select(p => p.PeriodName).Distinct().ToList();
         ThisPeriodName = openNames.Count switch
         {
@@ -450,6 +495,8 @@ public sealed class SalesTaxPartLine(string name, string currency, decimal? coll
     public string ClaimedBackFormatted { get; } = Format(currency, claimedBack);
 
     public string ReverseChargeFormatted { get; } = Format(currency, reverseCharge);
+
+    public decimal? Owed { get; } = owed;
 
     public string OwedFormatted { get; } = Format(currency, owed);
 }

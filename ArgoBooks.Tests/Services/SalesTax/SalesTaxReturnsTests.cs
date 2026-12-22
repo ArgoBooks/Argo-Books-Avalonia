@@ -231,8 +231,9 @@ public class SalesTaxReturnsTests
 
         RegistrationAmounts amounts = SalesTaxReturns.For(data, cra, Q1, rules: Rules);
 
-        Assert.Equal(1, amounts.RecordsWithoutParts);
         Assert.Equal(130.00m, amounts.Owed);
+        WithoutPartsAmounts loose = SalesTaxReturns.TaxWithoutParts(data, cra, Q1, SalesTaxReturns.WithoutPartsTaker(data, Rules), (usd, _) => usd, Rules);
+        Assert.Equal(13.00m, loose.Collected);
     }
 
     private static ExchangeRateService? SetRates(DateTime date)

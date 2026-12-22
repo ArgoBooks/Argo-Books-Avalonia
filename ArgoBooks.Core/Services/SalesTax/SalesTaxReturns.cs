@@ -13,9 +13,6 @@ public record PartAmounts(string AgencyId, string PartId, string Name, decimal C
 /// <summary>What one registration owes for a period, in the currency it files in; Kept is tax a simplified scheme lets the business keep.</summary>
 public record RegistrationAmounts(string Currency, IReadOnlyList<PartAmounts> Parts, decimal Owed, decimal Kept, bool Pending)
 {
-    /// <summary>Records in the period that carry tax but no tax parts yet, so the return can say they are left out.</summary>
-    public int RecordsWithoutParts { get; init; }
-
     /// <summary>The scheme's amount and credit on the period's sales, for a registration on a simplified scheme.</summary>
     public SchemeAmounts? Scheme { get; init; }
 }
@@ -86,7 +83,6 @@ public static class SalesTaxReturns
 
         return new RegistrationAmounts(tally.Currency, parts, owed, kept, tally.Pending)
         {
-            RecordsWithoutParts = CountWithoutParts(data, reg, period, rules),
             Scheme = scheme
         };
     }
@@ -161,28 +157,6 @@ public static class SalesTaxReturns
 
         decimal Cents(decimal amount) => toCents ? TaxPartMath.Round(amount) : amount;
         return new WithoutPartsAmounts(Cents(collected), Cents(refunded), Cents(claimed));
-    }
-
-    /// <summary>A record without parts can't be split by agency, so it is counted for the registrations in its place's country, or the home country's when it has no place.</summary>
-    private static int CountWithoutParts(CompanyData data, TaxRegistration reg, SalesTaxPeriods.Period period, SalesTaxRulesService rules)
-    {
-        if (reg.IsOss)
-        {
-            return 0;
-        }
-
-        bool InPeriod(DateTime date) => date.Date >= period.Start && date.Date <= period.End;
-        string? home = rules.For(data.Settings.Company.Country)?.Country ?? Countries.Find(data.Settings.Company.Country)?.Code;
-        bool Ours(SupplyPlace? place) => string.Equals(place is { Country.Length: > 0 } ? place.Country : home, reg.Country, StringComparison.OrdinalIgnoreCase);
-
-        int transactions = data.Revenues.Cast<Transaction>().Concat(data.Expenses)
-            .Count(t => InPeriod(t.Date) && t.TaxAmount != 0 && t.TaxParts.Count == 0 && Ours(t.SupplyPlace));
-
-        IReadOnlyDictionary<string, Invoice> invoices = ProfitCalculator.BuildInvoiceLookup(data.Invoices);
-        int refunds = data.Payments
-            .Where(p => p.IsRefund && InPeriod(p.Date) && RefundAggregator.TaxPortion(p, invoices) != 0)
-            .Count(p => SaleOf(data, p, invoices) is var sale && sale.Parts.Count == 0 && Ours(sale.Place));
-        return transactions + refunds;
     }
 
     /// <summary>A sale's or refund's tax parts as a return counts them on one day; while Unconverted they only say which returns wait for it.</summary>

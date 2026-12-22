@@ -1,5 +1,7 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.SalesTax;
+using ArgoBooks.Core.Models.Telemetry;
+using ArgoBooks.Shared.Telemetry;
 
 namespace ArgoBooks.Core.Services.SalesTax;
 
@@ -28,7 +30,7 @@ public class SalesTaxRulesUpdateService
     }
 
     /// <summary>Checks the server in the background for the company's country, each registration's country and their blocs, skipping any still being checked.</summary>
-    public static void CheckForUpdateOnce(CompanyData data)
+    public static void CheckForUpdates(CompanyData data, IErrorLogger? errorLogger = null)
     {
         List<string> codes = new[] { Countries.Find(data.Settings.Company.Country)?.Code }
             .Concat(SalesTaxRegistrations.Of(data).Select(r => r.Country))
@@ -49,9 +51,9 @@ public class SalesTaxRulesUpdateService
             var blocs = new List<string>();
             foreach (string code in codes)
             {
-                await updater.CheckAsync(code).ConfigureAwait(false);
+                await updater.CheckAsync(code, errorLogger).ConfigureAwait(false);
                 // The bloc is read from the country's file, so it is checked after that file may have changed.
-                if (updater.BlocOf(code) is { } bloc && !blocs.Contains(bloc) && Start(bloc))
+                if (updater.BlocOf(code, errorLogger) is { } bloc && !blocs.Contains(bloc) && Start(bloc))
                 {
                     blocs.Add(bloc);
                 }
@@ -59,20 +61,21 @@ public class SalesTaxRulesUpdateService
 
             foreach (string bloc in blocs)
             {
-                await updater.CheckAsync(bloc).ConfigureAwait(false);
+                await updater.CheckAsync(bloc, errorLogger).ConfigureAwait(false);
             }
         });
     }
 
-    private async Task CheckAsync(string code)
+    private async Task CheckAsync(string code, IErrorLogger? errorLogger)
     {
         try
         {
             await TryUpdateAsync(code).ConfigureAwait(false);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
             // A file that can't be read counts as no update, and the copy already held stays in use.
+            errorLogger?.LogError(ex, ErrorCategory.Parsing, $"Checking the sales tax rules for {code}");
         }
         finally
         {
@@ -80,14 +83,15 @@ public class SalesTaxRulesUpdateService
         }
     }
 
-    private string? BlocOf(string code)
+    private string? BlocOf(string code, IErrorLogger? errorLogger)
     {
         try
         {
             return _rules.For(code)?.MemberOf;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            errorLogger?.LogError(ex, ErrorCategory.Parsing, $"Reading the sales tax rules for {code}");
             return null;
         }
     }

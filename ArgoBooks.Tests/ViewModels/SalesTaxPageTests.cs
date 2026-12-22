@@ -1,10 +1,13 @@
 using System.Net;
+using System.Reflection;
+using System.Text;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Assets;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Services;
@@ -454,7 +457,7 @@ public class SalesTaxPageTests : ModalViewModelTestBase, IDisposable
         Assert.Equal(621.40m, row.Amounts.Owed);
         Assert.Contains("621.40", row.OwedFormatted);
         Assert.Contains("Quick Method", page.Groups[0].Details);
-        Assert.Contains(row.Parts, p => p.Name == "Quick Method");
+        Assert.Contains(row.Parts, p => p.Name == "Owed on sales under the Quick Method");
 
         var modals = new SalesTaxModalsViewModel(Rules);
         modals.OpenFileModal(row);
@@ -470,6 +473,62 @@ public class SalesTaxPageTests : ModalViewModelTestBase, IDisposable
         Assert.True(Q1Of(page, cra).IsFiled);
         Assert.Equal(621.40m, Q1Of(page, cra).Amounts.Owed);
         Assert.False(Q1Of(page, cra).HasChanged);
+        page.Cleanup();
+    }
+
+    [Fact]
+    public void QuebecQuickMethod_LinesAddUpToTheReturn_BeforeAndAfterFiling()
+    {
+        UseNoExchangeRates();
+        TaxRegistration rq = SalesTaxSchemesTests.Registration("CA", "ca-rq", "quick", "services");
+        CompanyData data = SalesTaxSchemesTests.Company("Canada", "QC", "CAD", rq);
+        SalesTaxSchemesTests.Sale(data, Rules, "CA:gst-qst", 10000.00m, new DateTime(2027, 2, 15), "CAD");
+        SalesTaxSchemesTests.Purchase(data, Rules, "CA:gst-qst", 500.00m, new DateTime(2027, 3, 2), "CAD");
+        Use(data);
+        Company.Revenues.Add(new Revenue
+        {
+            Id = "REV-9", Date = new DateTime(2027, 2, 1), OriginalCurrency = "CAD", Subtotal = 100m, Total = 113m, TotalUSD = 113m,
+            TaxAmount = 13m, TaxAmountUSD = 13m
+        });
+
+        var page = Page(new DateTime(2027, 6, 15));
+        var row = Q1Of(page, rq);
+
+        Assert.Equal(4, row.Parts.Count);
+        Assert.Equal(row.Amounts.Owed, row.Parts.Sum(p => p.Owed ?? 0m));
+
+        var modals = new SalesTaxModalsViewModel(Rules);
+        modals.OpenFileModal(row);
+        modals.PaidOn = new DateTimeOffset(new DateTime(2027, 4, 20));
+        modals.ConfirmFileCommand.Execute(null);
+        page.Cleanup();
+
+        page = Page(new DateTime(2027, 6, 15));
+        row = Q1Of(page, rq);
+        Assert.True(row.IsFiled);
+        Assert.Equal(4, row.Parts.Count);
+        Assert.Equal(Assert.Single(Company.SalesTaxFilings).Owed, row.Amounts.Owed);
+        Assert.Equal(row.Amounts.Owed, row.Parts.Sum(p => p.Owed ?? 0m));
+        page.Cleanup();
+    }
+
+    [Fact]
+    public void AMissingRate_ShowsPendingInTheOwedCards()
+    {
+        Use(SalesTaxSchemesTests.Company("Zedland", null, "EUR", Registration("ZZ", "zz-tax")));
+        SalesTaxSchemesTests.Sale(Company, Rules, "ZZ:standard", 1000.00m, new DateTime(2027, 2, 10), "EUR");
+        SalesTaxSchemesTests.Sale(Company, Rules, "ZZ:standard", 1000.00m, new DateTime(2027, 5, 10), "EUR");
+        Company.Settings.Localization.Currency = "CAD";
+
+        // A service that knows no rates, so a euro return can't be shown in Canadian dollars.
+        UseNoExchangeRates();
+        RatesInstance.SetValue(null, new ExchangeRateService(new NoDiskPlatform(), new HttpClient(new NoRatesHandler())));
+
+        var page = Page(new DateTime(2027, 6, 15));
+
+        Assert.Equal("EUR", Q1Of(page, page.Groups[0].Registration).Currency);
+        Assert.Equal(CurrencyService.PendingMarker, page.OwedNow);
+        Assert.Equal(CurrencyService.PendingMarker, page.ThisPeriodSoFar);
         page.Cleanup();
     }
 
@@ -584,9 +643,9 @@ public class SalesTaxPageTests : ModalViewModelTestBase, IDisposable
             BcCompany();
             Company.Settings.Company.SalesTaxRegistrations.Add(Registration("ZZ", "zz-tax", home: false));
 
-            SalesTaxRulesUpdateService.CheckForUpdateOnce(Company);
+            SalesTaxRulesUpdateService.CheckForUpdates(Company);
             var first = SalesTaxRulesUpdateService.LastCheck;
-            SalesTaxRulesUpdateService.CheckForUpdateOnce(Company);
+            SalesTaxRulesUpdateService.CheckForUpdates(Company);
             handler.Hold.SetResult();
             await first;
             await SalesTaxRulesUpdateService.LastCheck;
@@ -617,6 +676,41 @@ public class SalesTaxPageTests : ModalViewModelTestBase, IDisposable
             if (Hold != null) await Hold.Task;
             return new HttpResponseMessage(HttpStatusCode.NotFound);
         }
+    }
+
+    private static readonly PropertyInfo RatesInstance =
+        typeof(ExchangeRateService).GetProperty(nameof(ExchangeRateService.Instance), BindingFlags.Public | BindingFlags.Static)!;
+
+    private sealed class NoRatesHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""{ "success": true, "base": "USD", "rates": {} }""", Encoding.UTF8, "application/json")
+            });
+    }
+
+    private sealed class NoDiskPlatform : IPlatformService
+    {
+        public PlatformType Platform => PlatformType.Linux;
+        public string GetAppDataPath() => Path.GetTempPath();
+        public string GetCachePath() => Path.GetTempPath();
+        public void EnsureDirectoryExists(string path) { }
+        public bool SupportsFileSystem => false;
+        public bool SupportsNativeDialogs => false;
+        public bool SupportsBiometrics => false;
+        public Task<bool> IsBiometricAvailableAsync() => Task.FromResult(false);
+        public Task<string> GetBiometricAvailabilityDetailsAsync() => Task.FromResult("");
+        public Task<bool> AuthenticateWithBiometricAsync(string reason) => Task.FromResult(false);
+        public void StorePasswordForBiometric(string fileId, string password) { }
+        public string? GetPasswordForBiometric(string fileId) => null;
+        public void ClearPasswordForBiometric(string fileId) { }
+        public bool SupportsAutoUpdate => false;
+        public int MaxRecentCompanies => 10;
+        public string NormalizePath(string path) => path;
+        public string CombinePaths(params string[] paths) => Path.Combine(paths);
+        public string GetMachineId() => "test-machine-id";
+        public StringComparer PathComparer => StringComparer.Ordinal;
     }
 
     #endregion
