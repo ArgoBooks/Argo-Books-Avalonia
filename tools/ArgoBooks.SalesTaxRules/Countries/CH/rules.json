@@ -1,1 +1,435 @@
-{ "country": "CH", "name": "Switzerland", "implemented": false }
+{
+  "formatVersion": 1,
+  "country": "CH",
+  "name": "Switzerland",
+  "revision": 1,
+  "currency": "CHF",
+  "checkedOn": "2026-12-21",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "ch-estv",
+      "name": "Federal Tax Administration (ESTV)",
+      "currency": "CHF",
+      "frequencies": [
+        "Monthly",
+        "Quarterly",
+        "HalfYearly",
+        "Yearly"
+      ],
+      "defaultFrequency": "Quarterly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "endOfMonth",
+          "months": 2
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "endOfMonth",
+          "months": 2
+        },
+        {
+          "frequency": "HalfYearly",
+          "rule": "endOfMonth",
+          "months": 2
+        },
+        {
+          "frequency": "Yearly",
+          "rule": "endOfMonth",
+          "months": 2
+        }
+      ],
+      "filingMethods": [
+        "regular",
+        "saldo"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "ch-vat",
+      "name": "VAT",
+      "agencyId": "ch-estv",
+      "aliases": [
+        "MWST",
+        "TVA",
+        "IVA",
+        "MWSt"
+      ],
+      "rates": [
+        {
+          "from": "2011-01-01",
+          "percent": 8
+        },
+        {
+          "from": "2018-01-01",
+          "percent": 7.7
+        },
+        {
+          "from": "2024-01-01",
+          "percent": 8.1
+        }
+      ]
+    },
+    {
+      "id": "ch-vat-reduced",
+      "name": "VAT (reduced rate)",
+      "agencyId": "ch-estv",
+      "rates": [
+        {
+          "from": "2011-01-01",
+          "percent": 2.5
+        },
+        {
+          "from": "2024-01-01",
+          "percent": 2.6
+        }
+      ]
+    },
+    {
+      "id": "ch-vat-accommodation",
+      "name": "VAT (accommodation rate)",
+      "agencyId": "ch-estv",
+      "rates": [
+        {
+          "from": "2011-01-01",
+          "percent": 3.8
+        },
+        {
+          "from": "2018-01-01",
+          "percent": 3.7
+        },
+        {
+          "from": "2024-01-01",
+          "percent": 3.8
+        }
+      ]
+    }
+  ],
+  "codes": [
+    {
+      "id": "none",
+      "name": "No tax",
+      "treatment": "OutOfScope"
+    },
+    {
+      "id": "standard",
+      "name": "VAT {rate}",
+      "treatment": "Standard",
+      "parts": [
+        {
+          "partId": "ch-vat"
+        }
+      ],
+      "isDefault": true
+    },
+    {
+      "id": "reduced",
+      "name": "VAT {rate:ch-vat-reduced} (reduced rate)",
+      "treatment": "Reduced",
+      "parts": [
+        {
+          "partId": "ch-vat-reduced"
+        }
+      ]
+    },
+    {
+      "id": "reduced-groceries",
+      "name": "VAT {rate:ch-vat-reduced} (foodstuffs)",
+      "treatment": "Reduced",
+      "parts": [
+        {
+          "partId": "ch-vat-reduced"
+        }
+      ],
+      "productKind": "groceries"
+    },
+    {
+      "id": "reduced-books",
+      "name": "VAT {rate:ch-vat-reduced} (books)",
+      "treatment": "Reduced",
+      "parts": [
+        {
+          "partId": "ch-vat-reduced"
+        }
+      ],
+      "productKind": "books"
+    },
+    {
+      "id": "reduced-newspapers",
+      "name": "VAT {rate:ch-vat-reduced} (newspapers and magazines)",
+      "treatment": "Reduced",
+      "parts": [
+        {
+          "partId": "ch-vat-reduced"
+        }
+      ],
+      "productKind": "newspapers"
+    },
+    {
+      "id": "reduced-medicine",
+      "name": "VAT {rate:ch-vat-reduced} (medicines)",
+      "treatment": "Reduced",
+      "parts": [
+        {
+          "partId": "ch-vat-reduced"
+        }
+      ],
+      "productKind": "medicine"
+    },
+    {
+      "id": "accommodation",
+      "name": "VAT {rate:ch-vat-accommodation} (accommodation)",
+      "treatment": "Reduced",
+      "parts": [
+        {
+          "partId": "ch-vat-accommodation"
+        }
+      ],
+      "productKind": "accommodation"
+    },
+    {
+      "id": "zero",
+      "name": "Zero-rated",
+      "treatment": "ZeroRated"
+    },
+    {
+      "id": "export",
+      "name": "Zero-rated export",
+      "treatment": "ZeroRated",
+      "forPurchases": false
+    },
+    {
+      "id": "exempt",
+      "name": "Exempt",
+      "treatment": "Exempt"
+    },
+    {
+      "id": "exempt-healthcare",
+      "name": "Exempt (healthcare)",
+      "treatment": "Exempt",
+      "productKind": "healthcare"
+    },
+    {
+      "id": "exempt-education",
+      "name": "Exempt (education)",
+      "treatment": "Exempt",
+      "productKind": "education"
+    },
+    {
+      "id": "exempt-financialservices",
+      "name": "Exempt (financial services)",
+      "treatment": "Exempt",
+      "productKind": "financialServices"
+    },
+    {
+      "id": "exempt-insurance",
+      "name": "Exempt (insurance)",
+      "treatment": "Exempt",
+      "productKind": "insurance"
+    },
+    {
+      "id": "exempt-land",
+      "name": "Exempt (sale or letting of property)",
+      "treatment": "Exempt",
+      "productKind": "land"
+    },
+    {
+      "id": "exempt-residentialrent",
+      "name": "Exempt (residential rent)",
+      "treatment": "Exempt",
+      "productKind": "residentialRent"
+    },
+    {
+      "id": "services-abroad",
+      "name": "Services supplied abroad (outside Swiss VAT)",
+      "treatment": "OutOfScope",
+      "forPurchases": false
+    },
+    {
+      "id": "reverse-charge-purchase",
+      "name": "Reverse charge VAT {rate}",
+      "treatment": "ReverseCharge",
+      "parts": [
+        {
+          "partId": "ch-vat"
+        }
+      ],
+      "forSales": false
+    }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "customer",
+    "exportCode": "export",
+    "businessServicesAbroadCode": "services-abroad",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    {
+      "id": "regular",
+      "name": "Effective method",
+      "kind": "Regular",
+      "isDefault": true,
+      "cashBasisAllowed": true
+    },
+    {
+      "id": "saldo",
+      "name": "Net tax rate method",
+      "kind": "PercentOfSales",
+      "base": "taxIncluded",
+      "rates": [
+        {
+          "option": "rate-0.1",
+          "name": "Net tax rate 0.1%",
+          "from": "2025-01-01",
+          "percent": 0.1
+        },
+        {
+          "option": "rate-0.6",
+          "name": "Net tax rate 0.6%",
+          "from": "2025-01-01",
+          "percent": 0.6
+        },
+        {
+          "option": "rate-1.3",
+          "name": "Net tax rate 1.3%",
+          "from": "2025-01-01",
+          "percent": 1.3
+        },
+        {
+          "option": "rate-2.1",
+          "name": "Net tax rate 2.1%",
+          "from": "2025-01-01",
+          "percent": 2.1
+        },
+        {
+          "option": "rate-3.0",
+          "name": "Net tax rate 3.0%",
+          "from": "2025-01-01",
+          "percent": 3.0
+        },
+        {
+          "option": "rate-3.7",
+          "name": "Net tax rate 3.7%",
+          "from": "2025-01-01",
+          "percent": 3.7
+        },
+        {
+          "option": "rate-4.5",
+          "name": "Net tax rate 4.5%",
+          "from": "2025-01-01",
+          "percent": 4.5
+        },
+        {
+          "option": "rate-5.3",
+          "name": "Net tax rate 5.3%",
+          "from": "2025-01-01",
+          "percent": 5.3
+        },
+        {
+          "option": "rate-6.2",
+          "name": "Net tax rate 6.2%",
+          "from": "2025-01-01",
+          "percent": 6.2
+        },
+        {
+          "option": "rate-6.8",
+          "name": "Net tax rate 6.8%",
+          "from": "2025-01-01",
+          "percent": 6.8
+        }
+      ]
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "ch-estv",
+      "amount": 100000,
+      "currency": "CHF",
+      "basis": "calendarYear",
+      "text": "Businesses register for Swiss VAT once their worldwide turnover from taxable supplies reaches CHF 100,000 a year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "ESTV Grundsaetze der Mehrwertsteuer (rates, registration, periods, net tax rate method, reverse charge)",
+      "edition": "Stand der Gesetzgebung 1 January 2025",
+      "url": "https://www.estv2.admin.ch/stp/ds/d-grundsaetze-der-mehrwertsteuer-de.pdf",
+      "file": "CH/grundsaetze.pdf"
+    },
+    {
+      "title": "ESTV VAT rates in Switzerland",
+      "edition": "Read 2026-12-21",
+      "url": "https://www.estv.admin.ch/estv/en/home/value-added-tax/vat-rates-switzerland.html",
+      "file": "CH/estv-rates-en.html"
+    },
+    {
+      "title": "ESTV Saldosteuersaetze und Pauschalsteuersaetze bei der Mehrwertsteuer",
+      "edition": "Read 2026-12-21",
+      "url": "https://www.estv.admin.ch/de/mwst-saldosteuersaetze-pauschalsteuersaetze",
+      "file": "CH/saldo-pauschal-page.txt"
+    },
+    {
+      "title": "ESTV Saldosteuersaetze ab 1. Januar 2025 (all changes)",
+      "edition": "18 March 2025",
+      "url": "https://www.estv.admin.ch/dam/de/sd-web/WbNBDFahZQYD/mwst-publ-sss-aenderungen-2025-1-de.pdf",
+      "file": "CH/sss-aenderungen-2025.pdf"
+    },
+    {
+      "title": "ESTV Saldosteuersaetze ab 1. Januar 2025",
+      "edition": "Read 2026-12-21",
+      "url": "https://www.estv.admin.ch/estv/de/home/mehrwertsteuer/mwst-abrechnen/mwst-aenderungen-2025/mwst-saldosteuersatzmethode-ab-2025.html",
+      "file": "CH/saldo-2025-page.txt"
+    },
+    {
+      "title": "ESTV Mehrwertsteuer bezahlen",
+      "edition": "Read 2026-12-21",
+      "url": "https://www.estv.admin.ch/de/mwst-bezahlen",
+      "file": "CH/mwst-bezahlen.txt"
+    },
+    {
+      "title": "ESTV Steuerpflicht Bezugsteuer bei der Mehrwertsteuer",
+      "edition": "Read 2026-12-21",
+      "url": "https://www.estv.admin.ch/de/steuerpflicht-bezugsteuer-mwst",
+      "file": "CH/bezugsteuer.txt"
+    },
+    {
+      "title": "ESTV VAT liability, foreign companies",
+      "edition": "Read 2026-12-21",
+      "url": "https://www.estv.admin.ch/en/vat-liability-foreign-companies",
+      "file": "CH/vat-liability-foreign.txt"
+    },
+    {
+      "title": "SECO FAQ zur Preisbekanntgabe (PBV)",
+      "edition": "Read 2026-12-21",
+      "url": "https://www.seco.admin.ch/de/faq-pbv",
+      "file": "CH/seco-faq-pbv.txt"
+    },
+    {
+      "title": "Federal Chancellery open data: results of the 29 November 2026 vote (VAT increase for the AHV rejected)",
+      "edition": "Timestamp 2026-12-01",
+      "url": "https://ogd-static.voteinfo-app.ch/v1/ogd/sd-t-17-02-20261129-eidgAbstimmung.json",
+      "file": "CH/vote.json"
+    },
+    {
+      "title": "Federal Council: message on the accommodation special rate (3.8% limited to end of 2027)",
+      "edition": "15 April 2026",
+      "url": "https://www.estv.admin.ch/de/newnsb/YeHeAeRjBLyDNc7n_u0ZD",
+      "file": "CH/bundesrat-botschaft-sondersatz.txt"
+    },
+    {
+      "title": "Parliament: National Council extends the accommodation rate to 2031",
+      "edition": "28 September 2026",
+      "url": "https://www.parlament.ch/de/services/news/Seiten/2026/20260928165216338194158159026_bsd110.aspx",
+      "file": "CH/parl-sondersatz-2026-09.txt"
+    }
+  ]
+}
