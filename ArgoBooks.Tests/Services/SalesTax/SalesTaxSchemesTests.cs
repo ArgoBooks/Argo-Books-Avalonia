@@ -324,9 +324,9 @@ public class SalesTaxSchemesTests
     }
 
     /// <summary>A copy of ZZ with a 5% reduced code and a scheme at 10% on standard sales and 2% on reduced ones, before tax.</summary>
-    private static SalesTaxRulesService ZzWithSplitScheme(decimal? dominantShare)
+    private static SalesTaxRulesService ZzWithSplitScheme(decimal? dominantShare, bool zeroPart = false)
     {
-        SalesTaxRules zzFile = SalesTaxTestRules.Fixture("ZZ");
+        SalesTaxRules zzFile = zeroPart ? ZzWithZeroPart() : SalesTaxTestRules.Fixture("ZZ");
         var from = new DateTime(2020, 1, 1);
         zzFile.Parts.Add(new TaxPartRule { Id = "zz-reduced", Name = "Reduced VAT", AgencyId = "zz-tax", Rates = [new DatedRate { From = from, Percent = 5m }] });
         zzFile.Codes.Add(new TaxCodeRule { Id = "reduced", Name = "Reduced", Treatment = TaxTreatment.Reduced, Parts = [new CodePartRule { PartId = "zz-reduced" }] });
@@ -423,6 +423,57 @@ public class SalesTaxSchemesTests
 
         // 16.5% of the 600.00 left after the refund.
         Assert.Equal(99.00m, SalesTaxReturns.For(data, zz, Q1, rules: rules).Scheme!.Remittance);
+    }
+
+    [Fact]
+    public void FullRefundOfAnUntaxedSale_LeavesNothingWhenThePoundMoves()
+    {
+        SalesTaxRules zzFile = ZzWithZeroPart();
+        zzFile.Currency = "GBP";
+        zzFile.Agency("zz-tax")!.Currency = "GBP";
+        SalesTaxRulesService rules = ServiceWith(zzFile);
+        TaxRegistration zz = Registration("ZZ", "zz-tax", "flat", "general");
+        CompanyData data = Company("Zedland", null, "GBP", zz);
+        Revenue sale = Sale(data, rules, "ZZ:zero", 1000.00m, new DateTime(2027, 2, 1), "GBP");
+        sale.TotalUSD = 1300.00m;
+        data.Payments.Add(new Payment
+        {
+            Id = "PAY-1", RevenueId = sale.Id, Date = new DateTime(2027, 3, 1), OriginalCurrency = "GBP",
+            Amount = -1000.00m, AmountUSD = -1250.00m, IsRefund = true
+        });
+
+        // The whole sale came back, so nothing is left in the flat-rate base whatever the pound did against the dollar.
+        Assert.Equal(0.00m, SalesTaxReturns.For(data, zz, Q1, rules: rules).Scheme!.Remittance);
+    }
+
+    [Fact]
+    public void RefundOfAnUntaxedSaleWaitingForItsRate_MakesTheReturnPending()
+    {
+        SalesTaxRulesService rules = ServiceWith(ZzWithZeroPart());
+        TaxRegistration zz = Registration("ZZ", "zz-tax", "flat", "general");
+        CompanyData data = Company("Zedland", null, "EUR", zz);
+        Revenue sale = Sale(data, rules, "ZZ:zero", 1000.00m, new DateTime(2027, 2, 1), "EUR");
+        data.Payments.Add(new Payment
+        {
+            Id = "PAY-1", RevenueId = sale.Id, Date = new DateTime(2027, 3, 1), OriginalCurrency = "USD",
+            Amount = -400.00m, AmountUSD = -400.00m, IsRefund = true, IsPendingConversion = true
+        });
+
+        Assert.True(SalesTaxReturns.For(data, zz, Q1, rules: rules).Pending);
+    }
+
+    [Fact]
+    public void DominantShare_LeavesZeroRatedSalesOut()
+    {
+        SalesTaxRulesService rules = ZzWithSplitScheme(dominantShare: 90m, zeroPart: true);
+        TaxRegistration zz = Registration("ZZ", "zz-tax", "split", "general");
+        CompanyData data = Company("Zedland", null, "EUR", zz);
+        Sale(data, rules, "ZZ:standard", 9000.00m, new DateTime(2027, 2, 1), "EUR");
+        Sale(data, rules, "ZZ:reduced", 500.00m, new DateTime(2027, 2, 2), "EUR");
+        Sale(data, rules, "ZZ:zero", 1000.00m, new DateTime(2027, 2, 3), "EUR");
+
+        // 9,000.00 is 94.7% of the 9,500.00 taxed, so the taxed sales owe 10% of 9,500.00 and the zero-rated sale owes nothing.
+        Assert.Equal(950.00m, SalesTaxReturns.For(data, zz, Q1, rules: rules).Scheme!.Remittance);
     }
 
     /// <summary>An invoice with its linked revenue carrying the same parts, as sending an invoice records it.</summary>

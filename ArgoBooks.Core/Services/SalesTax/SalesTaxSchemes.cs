@@ -156,7 +156,8 @@ public static class SalesTaxSchemes
             string? dominant = method.DominantShare is { } share ? DominantPart(group.ToList(), share) : null;
             foreach (Piece piece in group)
             {
-                piece.Row = (dominant == null ? null : RowFor(method, option, region, dominant, piece.Date))
+                // An untaxed sale isn't an eligible supply for the dominant rate, so it keeps its own row.
+                piece.Row = (dominant == null || piece.Percent == 0 ? null : RowFor(method, option, region, dominant, piece.Date))
                             ?? RowFor(method, option, region, piece.PartId, piece.Date);
             }
         }
@@ -166,7 +167,7 @@ public static class SalesTaxSchemes
     private static string? DominantPart(List<Piece> pool, decimal share)
     {
         // GST and HST are one tax at rates set by province, so provinces at one rate count together, as RC4058's 90% rule counts them.
-        var byRate = pool.Where(p => p.Base > 0).GroupBy(p => p.Percent).Select(g => (Parts: g.ToList(), Base: g.Sum(p => p.Base))).ToList();
+        var byRate = pool.Where(p => p.Base > 0 && p.Percent != 0).GroupBy(p => p.Percent).Select(g => (Parts: g.ToList(), Base: g.Sum(p => p.Base))).ToList();
         if (byRate.Count < 2)
         {
             return null;

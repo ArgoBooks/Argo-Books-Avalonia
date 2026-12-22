@@ -300,6 +300,52 @@ public class CashBasisTests
     }
 
     [Fact]
+    public void RefundsGivingBackAFee_NeverTakeTheBaseBelowZero()
+    {
+        SalesTaxRulesService rules = ServiceWith(SalesTaxSchemesTests.ZzWithZeroPart());
+        TaxRegistration zz = Registration("ZZ", "zz-tax");
+        zz.FilingMethodId = "flat";
+        CompanyData data = Company("Zedland", null, "EUR", zz);
+        Invoice invoice = InvoiceWithRevenue(data, rules, "ZZ:zero", 1000.00m, new DateTime(2027, 1, 20), "EUR");
+        Payment paid = Pay(data, invoice, 1030.00m, new DateTime(2027, 2, 1), fee: 30.00m);
+        foreach (DateTime date in new[] { new DateTime(2027, 2, 10), new DateTime(2027, 2, 20) })
+        {
+            data.Payments.Add(new Payment
+            {
+                Id = "PAY-" + (data.Payments.Count + 1), InvoiceId = invoice.Id, Date = date, OriginalCurrency = "EUR",
+                Amount = -515.00m, AmountUSD = -515.00m, IsRefund = true, RefundedFromPaymentId = paid.Id
+            });
+        }
+
+        // The payment and both refunds fall in Q1, and the refunds give back the 30.00 fee, so the base ends at 0.00.
+        Assert.Equal(0.00m, SalesTaxReturns.For(data, zz, Q1, rules: rules).Scheme!.Remittance);
+    }
+
+    [Fact]
+    public void UntaxedPaymentWaitingForItsRate_MakesTheQuarterPending()
+    {
+        SalesTaxRulesService rules = ServiceWith(SalesTaxSchemesTests.ZzWithZeroPart());
+        TaxRegistration zz = Registration("ZZ", "zz-tax");
+        zz.FilingMethodId = "flat";
+        CompanyData data = Company("Zedland", null, "EUR", zz);
+        Invoice invoice = InvoiceWithRevenue(data, rules, "ZZ:zero", 1000.00m, new DateTime(2027, 1, 20), "EUR");
+        invoice.TotalUSD = 1300.00m;
+        var inDollars = new Payment
+        {
+            Id = "PAY-USD", InvoiceId = invoice.Id, Date = new DateTime(2027, 3, 10), OriginalCurrency = "USD",
+            Amount = 1300.00m, AmountUSD = 1300.00m, IsPendingConversion = true
+        };
+        data.Payments.Add(inDollars);
+
+        Assert.True(SalesTaxReturns.For(data, zz, Q1, rules: rules).Pending);
+
+        inDollars.IsPendingConversion = false;
+        RegistrationAmounts q1 = SalesTaxReturns.For(data, zz, Q1, rules: rules);
+        Assert.False(q1.Pending);
+        Assert.Equal(165.00m, q1.Scheme!.Remittance);
+    }
+
+    [Fact]
     public void PaymentsShareOfEachPart_AddUpToTheInvoicesParts()
     {
         // Canada's rules don't offer cash basis, so a copy that does gives a two-part code to split.
