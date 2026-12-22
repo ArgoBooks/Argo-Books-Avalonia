@@ -89,6 +89,11 @@ public class DueException
     [JsonPropertyName("businessTypes")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<string>? BusinessTypes { get; set; }
+
+    /// <summary>The filing method ids the exception is for, such as a composition return due earlier; null means every method.</summary>
+    [JsonPropertyName("filingMethods")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? FilingMethods { get; set; }
 }
 
 /// <summary>The sales above which a business must register.</summary>

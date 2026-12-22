@@ -17,6 +17,16 @@ public class TaxCodeCatalogTests
         return data;
     }
 
+    [Theory]
+    [InlineData("US", 0)]
+    [InlineData("United States", 0)]
+    [InlineData("PR", 0)]
+    [InlineData("CA", 1)]
+    [InlineData("Germany", 1)]
+    [InlineData(null, 1)]
+    public void DefaultClaimableShare(string? country, int expected) =>
+        Assert.Equal((decimal)expected, TaxCodeCatalog.DefaultClaimableShare(country));
+
     [Fact]
     public void Resolve_UsesRateOnDate()
     {

@@ -8,6 +8,25 @@ namespace ArgoBooks.Tests.Services.SalesTax;
 public class RegistrationSuggestionsTests
 {
     [Fact]
+    public void FallbackSkipsOptionalAgencies()
+    {
+        SalesTaxRules zz = SalesTaxTestRules.Fixture("ZZ");
+        zz.Code("standard")!.IsDefault = false;
+        foreach (string id in new[] { "zz-north-local", "zz-north" })
+        {
+            TaxAgencyRule agency = SalesTaxTestRules.Fixture("ZZ").Agency("zz-tax")!;
+            agency.Id = id;
+            agency.Region = "North";
+            agency.Optional = id == "zz-north-local";
+            zz.Agencies.Add(agency);
+        }
+
+        TaxRegistration reg = Assert.Single(RegistrationSuggestions.For("Zedland", "North", SalesTaxTestRules.With(zz)));
+
+        Assert.Equal("zz-north", reg.AgencyId);
+    }
+
+    [Fact]
     public void Ontario_RegistersWithCraAtTheFilesDefaults()
     {
         TaxAgencyRule cra = SalesTaxTestRules.Load("CA").Agency("ca-cra")!;

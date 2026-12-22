@@ -26,6 +26,11 @@ internal static class SalesTaxTestRules
                ?? throw new InvalidOperationException($"The rules for {code} are not ready.");
     });
 
+    /// <summary>A fresh assembly of a country's folder in the repo, so a test can change a real file without touching the shared one.</summary>
+    public static SalesTaxRules Copy(string cc) =>
+        SalesTaxRulesAssembler.Assemble(Path.Combine(RepoRoot(), "tools", "ArgoBooks.SalesTaxRules", "Countries", cc.ToUpperInvariant()))
+        ?? throw new InvalidOperationException($"The rules for {cc} are not ready.");
+
     /// <summary>A rules service holding the named countries' real rules and the three made-up fixtures, with an empty cache.</summary>
     public static SalesTaxRulesService Service(params string[] ccs)
     {

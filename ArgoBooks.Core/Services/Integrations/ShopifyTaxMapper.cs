@@ -227,7 +227,7 @@ public class ShopifyTaxMapper(CompanyData data, TaxCodeCatalog catalog, TaxCodeC
                     AgencyId = TaxCodeCatalog.CustomPrefix + places[0].Country,
                     Name = line.Title,
                     Percent = line.RatePercent,
-                    ClaimableShare = 1
+                    ClaimableShare = TaxCodeCatalog.DefaultClaimableShare(places[0].Country)
                 });
             }
         }

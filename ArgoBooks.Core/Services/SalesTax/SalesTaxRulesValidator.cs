@@ -94,7 +94,7 @@ public static partial class SalesTaxRulesValidator
                 problems.Add($"Country '{rules.Country}' has a bloc section, which only a bloc's file such as EU may have.");
             }
 
-            CheckDue($"The {rules.Country} One Stop Shop", rules.Bloc.OssFrequencies, rules.Bloc.OssDue, problems);
+            CheckDue($"The {rules.Country} One Stop Shop", rules.Bloc.OssFrequencies, rules.Bloc.OssDue, rules, null, problems);
             return;
         }
 
@@ -137,7 +137,7 @@ public static partial class SalesTaxRulesValidator
                 problems.Add($"Agency id '{agency.Id}' does not start with '{prefix}'.");
             }
 
-            CheckDue($"Agency '{agency.Id}'", agency.Frequencies, agency.Due, problems);
+            CheckDue($"Agency '{agency.Id}'", agency.Frequencies, agency.Due, rules, agency.FilingMethods, problems);
 
             foreach (string method in agency.FilingMethods)
             {
@@ -149,7 +149,7 @@ public static partial class SalesTaxRulesValidator
         }
     }
 
-    private static void CheckDue(string owner, List<SalesTaxFrequency> frequencies, List<DueRule> due, List<string> problems)
+    private static void CheckDue(string owner, List<SalesTaxFrequency> frequencies, List<DueRule> due, SalesTaxRules rules, List<string>? agencyMethods, List<string> problems)
     {
         foreach (SalesTaxFrequency frequency in frequencies)
         {
@@ -176,6 +176,18 @@ public static partial class SalesTaxRulesValidator
 
             foreach (DueException exception in rule.Exceptions)
             {
+                foreach (string method in exception.FilingMethods ?? [])
+                {
+                    if (rules.FilingMethods.All(m => m.Id != method))
+                    {
+                        problems.Add($"{owner} has a due exception for filing method '{method}', which the file does not have.");
+                    }
+                    else if (agencyMethods != null && !agencyMethods.Contains(method))
+                    {
+                        problems.Add($"{owner} has a due exception for filing method '{method}', which the agency does not list.");
+                    }
+                }
+
                 if (exception.PeriodEndMonth is not (>= 1 and <= 12))
                 {
                     problems.Add($"{owner} has a due exception for period end month {exception.PeriodEndMonth}, which is not 1 to 12.");

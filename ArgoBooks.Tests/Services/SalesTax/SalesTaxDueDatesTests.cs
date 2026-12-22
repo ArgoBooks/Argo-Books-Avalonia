@@ -42,6 +42,20 @@ public class SalesTaxDueDatesTests
     }
 
     [Fact]
+    public void ExceptionForOneFilingMethod()
+    {
+        SalesTaxRules zz = SalesTaxTestRules.Fixture("ZZ");
+        zz.Agency("zz-tax")!.Due[0].Exceptions.Add(new DueException { PeriodEndMonth = 3, Months = 1, Day = 18, FilingMethods = ["deemed"] });
+
+        Assert.Equal(new DateTime(2027, 4, 18), SalesTaxDueDates.For(zz, "zz-tax", EndOfQ1, SalesTaxFrequency.Quarterly, null, "deemed"));
+        Assert.Equal(new DateTime(2027, 5, 7), SalesTaxDueDates.For(zz, "zz-tax", EndOfQ1, SalesTaxFrequency.Quarterly, null, "regular"));
+        Assert.Equal(new DateTime(2027, 5, 7), SalesTaxDueDates.For(zz, "zz-tax", EndOfQ1, SalesTaxFrequency.Quarterly));
+
+        TaxRegistration reg = new() { Id = "zz", Country = "ZZ", AgencyId = "zz-tax", Frequency = SalesTaxFrequency.Quarterly, FilingMethodId = "deemed", IsHome = true };
+        Assert.Equal(new DateTime(2027, 4, 18), SalesTaxDueDates.For(reg, EndOfQ1, SalesTaxTestRules.With(zz)));
+    }
+
+    [Fact]
     public void Exception_AppliesToItsBusinessTypeOnly()
     {
         SalesTaxRules ca = SalesTaxTestRules.Load("CA");

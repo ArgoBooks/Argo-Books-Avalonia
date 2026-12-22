@@ -68,6 +68,7 @@ public class SalesTaxRulesValidatorTests
         { "due day out of range", r => { r.Agencies[0].Due[0].Rule = DueRule.DayOfMonth; r.Agencies[0].Due[0].Day = 32; }, "32" },
         { "due day missing", r => r.Agencies[0].Due[0].Rule = DueRule.DayOfMonth, "dayOfMonth" },
         { "due exception business type empty", r => r.Agencies[0].Due[0].Exceptions.Add(new DueException { PeriodEndMonth = 12, Months = 4, BusinessTypes = [" "] }), "empty business type" },
+        { "due exception filing method missing", r => r.Agencies[0].Due[0].Exceptions.Add(new DueException { PeriodEndMonth = 3, Months = 1, FilingMethods = ["nope"] }), "nope" },
         { "agency filing method missing", r => r.Agencies[0].FilingMethods.Add("annual"), "annual" },
         { "two default filing methods", r => r.FilingMethods[1].IsDefault = true, "flat" },
         { "no default filing method", r => r.FilingMethods[0].IsDefault = false, "ZZ" },

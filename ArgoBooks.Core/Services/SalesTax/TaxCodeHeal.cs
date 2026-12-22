@@ -174,7 +174,7 @@ public static class TaxCodeHeal
             code.IsDefault && code.ForSales && code.Parts.Count > 0 && code.Within != TaxCodeRule.OtherRegion;
 
         private string UsStateAgency(string state) =>
-            _file?.Agencies.FirstOrDefault(a => SameRegion(a.Region, state))?.Id ?? "us-" + state.ToLowerInvariant();
+            _file?.Agencies.FirstOrDefault(a => !a.Optional && SameRegion(a.Region, state))?.Id ?? "us-" + state.ToLowerInvariant();
 
         private IEnumerable<Job> Jobs()
         {
@@ -405,8 +405,8 @@ public static class TaxCodeHeal
                         AgencyId = _agency,
                         Name = _usState != null ? "Sales tax" : "Tax",
                         Percent = percent,
-                        // US sales tax and the tax of a country that claims none back are a cost of the purchase.
-                        ClaimableShare = _usState != null || _oldPurchaseRule.ClaimableRate == 0m ? 0m : 1m
+                        // A sales tax and the tax of a country that claims none back are a cost of the purchase.
+                        ClaimableShare = TaxCodeCatalog.DefaultClaimableShare(_country) == 0m || _oldPurchaseRule.ClaimableRate == 0m ? 0m : 1m
                     }
                 ]
             });

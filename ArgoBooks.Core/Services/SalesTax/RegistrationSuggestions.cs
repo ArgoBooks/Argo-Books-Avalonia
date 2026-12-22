@@ -30,7 +30,7 @@ public static class RegistrationSuggestions
             .ToList() ?? [];
         if (agencyIds.Count == 0)
         {
-            agencyIds = file.Agencies.Where(a => home != null && Same(a.Region, home)).Select(a => a.Id).ToList();
+            agencyIds = file.Agencies.Where(a => !a.Optional && home != null && Same(a.Region, home)).Select(a => a.Id).ToList();
         }
 
         return agencyIds

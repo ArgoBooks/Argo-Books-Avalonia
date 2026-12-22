@@ -8,7 +8,7 @@ namespace ArgoBooks.Core.Services.SalesTax;
 public static class SalesTaxDueDates
 {
     /// <summary>The due date of a return for a period ending on <paramref name="periodEnd"/>, or null when the country is unchecked or the agency has no rule for the frequency; a bloc's file gives its One Stop Shop rule.</summary>
-    public static DateTime? For(SalesTaxRules? rules, string agencyId, DateTime periodEnd, SalesTaxFrequency frequency, string? businessType = null)
+    public static DateTime? For(SalesTaxRules? rules, string agencyId, DateTime periodEnd, SalesTaxFrequency frequency, string? businessType = null, string? filingMethodId = null)
     {
         List<DueRule>? due = rules?.Bloc != null ? rules.Bloc.OssDue : rules?.Agency(agencyId)?.Due;
         if (due?.FirstOrDefault(d => d.Frequency == frequency) is not { } rule)
@@ -23,7 +23,8 @@ public static class SalesTaxDueDates
         }
 
         DueException? exception = rule.Exceptions.FirstOrDefault(e => e.PeriodEndMonth == end.Month
-            && (e.BusinessTypes == null || (businessType != null && e.BusinessTypes.Contains(businessType, StringComparer.OrdinalIgnoreCase))));
+            && (e.BusinessTypes == null || (businessType != null && e.BusinessTypes.Contains(businessType, StringComparer.OrdinalIgnoreCase)))
+            && (e.FilingMethods == null || (filingMethodId != null && e.FilingMethods.Contains(filingMethodId, StringComparer.OrdinalIgnoreCase))));
         DateTime month = new DateTime(end.Year, end.Month, 1).AddMonths(exception?.Months ?? rule.Months);
         int? day = exception?.Day ?? (rule.Rule == DueRule.DayOfMonth ? rule.Day : null);
         if (day is { } dayOfMonth)
@@ -41,12 +42,12 @@ public static class SalesTaxDueDates
         SalesTaxRules? file = rules.For(reg.Country);
         if (reg.IsOss)
         {
-            return file?.MemberOf is { } bloc ? For(rules.Bloc(bloc), reg.AgencyId, periodEnd, reg.Frequency, businessType) : null;
+            return file?.MemberOf is { } bloc ? For(rules.Bloc(bloc), reg.AgencyId, periodEnd, reg.Frequency, businessType, reg.FilingMethodId) : null;
         }
 
         if (file != null)
         {
-            return For(file, reg.AgencyId, periodEnd, reg.Frequency, businessType);
+            return For(file, reg.AgencyId, periodEnd, reg.Frequency, businessType, reg.FilingMethodId);
         }
 
         // The United States, the United Kingdom and Australia have no rules files yet, so their usual deadlines stand in until they do.

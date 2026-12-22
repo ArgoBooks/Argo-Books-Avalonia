@@ -172,6 +172,22 @@ public class TaxCodeHealTests
     }
 
     [Fact]
+    public void UsStateAgencySkipsOptionalLocalAgencies()
+    {
+        SalesTaxRules us = SalesTaxTestRules.Copy("US");
+        us.Agency("us-al-local")!.Region = "AL";
+        var data = Company("United States", "AL");
+        var sale = AddSale(data, 1000m, 40m);
+
+        TaxCodeHeal.HealIfNeeded(data, SalesTaxTestRules.With(us));
+
+        Assert.Equal("us-al", Assert.Single(data.Settings.Company.SalesTaxRegistrations).AgencyId);
+        TaxCodePart part = Assert.Single(Custom(data, sale.TaxCodeId).Parts);
+        Assert.Equal("us-al", part.AgencyId);
+        Assert.Equal(0m, part.ClaimableShare);
+    }
+
+    [Fact]
     public void UncheckedCountry()
     {
         var data = Company("Egypt", null);
