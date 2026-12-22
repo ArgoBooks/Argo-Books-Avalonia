@@ -1,1 +1,84 @@
-{ "country": "LT", "name": "Lithuania", "implemented": false }
+{
+  "formatVersion": 1,
+  "country": "LT",
+  "name": "Lithuania",
+  "memberOf": "EU",
+  "revision": 1,
+  "currency": "EUR",
+  "checkedOn": "2026-12-21",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "lt-vmi",
+      "name": "Valstybinė mokesčių inspekcija (VMI)",
+      "currency": "EUR",
+      "frequencies": [ "Monthly", "Quarterly", "HalfYearly" ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 25 },
+        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 25 },
+        { "frequency": "HalfYearly", "rule": "dayOfMonth", "months": 1, "day": 25 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    { "id": "lt-vat-standard", "name": "VAT", "agencyId": "lt-vmi", "aliases": [ "PVM", "Pridėtinės vertės mokestis" ], "rates": [ { "from": "2024-01-01", "percent": 21 } ] },
+    { "id": "lt-vat-12", "name": "VAT", "agencyId": "lt-vmi", "aliases": [ "PVM", "Pridėtinės vertės mokestis" ], "rates": [ { "from": "2024-01-01", "percent": 9 }, { "from": "2026-01-01", "percent": 12 } ] },
+    { "id": "lt-vat-books", "name": "VAT", "agencyId": "lt-vmi", "aliases": [ "PVM", "Pridėtinės vertės mokestis" ], "rates": [ { "from": "2024-01-01", "percent": 9 }, { "from": "2026-01-01", "percent": 5 } ] },
+    { "id": "lt-vat-5", "name": "VAT", "agencyId": "lt-vmi", "aliases": [ "PVM", "Pridėtinės vertės mokestis" ], "rates": [ { "from": "2024-01-01", "percent": 5 } ] }
+  ],
+  "codes": [
+    { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "lt-vat-standard" } ], "productKind": "standard", "isDefault": true },
+    { "id": "accommodation-12", "name": "VAT {rate} (accommodation)", "treatment": "Reduced", "parts": [ { "partId": "lt-vat-12" } ], "productKind": "accommodation" },
+    { "id": "transport-12", "name": "VAT {rate} (regular passenger transport)", "treatment": "Reduced", "parts": [ { "partId": "lt-vat-12" } ], "productKind": "passengerTransport" },
+    { "id": "culture-12", "name": "VAT {rate} (art and culture venues and events)", "treatment": "Reduced", "parts": [ { "partId": "lt-vat-12" } ] },
+    { "id": "books", "name": "VAT {rate} (books)", "treatment": "Reduced", "parts": [ { "partId": "lt-vat-books" } ], "productKind": "books" },
+    { "id": "newspapers-5", "name": "VAT {rate} (newspapers and periodicals)", "treatment": "Reduced", "parts": [ { "partId": "lt-vat-5" } ], "productKind": "newspapers" },
+    { "id": "medicine-5", "name": "VAT {rate} (reimbursed and prescription medicines)", "treatment": "Reduced", "parts": [ { "partId": "lt-vat-5" } ], "productKind": "medicine" },
+    { "id": "medical-devices-5", "name": "VAT {rate} (medical aids and disability aids)", "treatment": "Reduced", "parts": [ { "partId": "lt-vat-5" } ], "productKind": "medicalDevices" },
+    { "id": "small-business", "name": "No VAT (small business scheme)", "treatment": "Exempt", "invoiceNote": "PVM neskaičiuojamas, taikoma smulkiojo verslo schema (PVM įstatymo 71 str. 2 d.)" },
+    { "id": "exempt-healthcare", "name": "Exempt (health care)", "treatment": "Exempt", "productKind": "healthcare", "invoiceNote": "PVM neapmokestinama (PVM įstatymo 20 str.)" },
+    { "id": "exempt-education", "name": "Exempt (education and training)", "treatment": "Exempt", "productKind": "education", "invoiceNote": "PVM neapmokestinama (PVM įstatymo 22 str.)" },
+    { "id": "exempt-insurance", "name": "Exempt (insurance)", "treatment": "Exempt", "productKind": "insurance", "invoiceNote": "PVM neapmokestinama (PVM įstatymo 27 str.)" },
+    { "id": "exempt-finance", "name": "Exempt (financial services)", "treatment": "Exempt", "productKind": "financialServices", "invoiceNote": "PVM neapmokestinama (PVM įstatymo 28 str.)" },
+    { "id": "exempt-rent", "name": "Exempt (rent of homes)", "treatment": "Exempt", "productKind": "residentialRent", "invoiceNote": "PVM neapmokestinama (PVM įstatymo 31 str.)" },
+    { "id": "exempt-land", "name": "Exempt (sale of land and old buildings)", "treatment": "Exempt", "productKind": "land", "invoiceNote": "PVM neapmokestinama (PVM įstatymo 32 str.)" },
+    { "id": "zero", "name": "Zero-rated export and supply to another EU country", "treatment": "ZeroRated", "invoiceNote": "0 proc. PVM tarifas (PVM įstatymo 19 str. 5 d., VI skyrius)" },
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "reverse-charge-purchase", "name": "Reverse charge {rate} (services from abroad, construction work)", "treatment": "ReverseCharge", "parts": [ { "partId": "lt-vat-standard" } ], "forSales": false },
+    { "id": "reverse-charge-sale", "name": "Reverse charge (customer owes the tax)", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Atvirkštinis apmokestinimas" },
+    { "id": "meals-half", "name": "VAT {rate} (meals, half claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "lt-vat-standard", "claimableShare": 0.5 } ], "purchaseKind": "meals", "forSales": false },
+    { "id": "entertainment-half", "name": "VAT {rate} (entertainment, half claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "lt-vat-standard", "claimableShare": 0.5 } ], "purchaseKind": "entertainment", "forSales": false },
+    { "id": "vehicles-no-claim", "name": "VAT {rate} (cars, no claim)", "treatment": "PartlyClaimable", "parts": [ { "partId": "lt-vat-standard", "claimableShare": 0 } ], "purchaseKind": "vehicles", "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "business",
+    "exportCode": "zero",
+    "businessServicesAbroadCode": "reverse-charge-sale",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular", "kind": "Regular", "isDefault": true, "cashBasisAllowed": false }
+  ],
+  "thresholds": [
+    { "agencyId": "lt-vmi", "amount": 45000, "currency": "EUR", "basis": "calendarYear", "text": "Lithuania lets a business based there skip VAT registration under the small business scheme while its sales stay at or below EUR 45,000.00 in the previous calendar year." }
+  ],
+  "sources": [
+    { "title": "Lietuvos Respublikos pridėtinės vertės mokesčio įstatymas Nr. IX-751 (Law on VAT)", "edition": "Suvestinė redakcija nuo 2026-07-01 iki 2026-12-31, last amended by XV-984 of 2026-06-04", "url": "https://e-seimas.lrs.lt/portal/legalAct/lt/TAD/TAIS.163423/asr", "file": "pvm-2026-07-01.txt" },
+    { "title": "Law on VAT No. IX-751, announced edition", "edition": "Suvestinė redakcija nuo 2027-01-01 iki 2029-06-30 (XV-1036), no rate or due date differs", "url": "https://e-seimas.lrs.lt/rs/actualedition/TAIS.163423/YaySvIZykw/format/MSO2010_DOCX/", "file": "pvm-2027-01-01.txt" },
+    { "title": "Law on VAT No. IX-751 as in force on 2025-06-28", "edition": "Suvestinė redakcija nuo 2025-06-28 iki 2025-12-31, showing the 9% rate before 2026-01-01", "url": "https://e-seimas.lrs.lt/rs/actualedition/TAIS.163423/ZukPQDlevT/format/MSO2010_DOCX/", "file": "pvm-2025-06-28.txt" },
+    { "title": "Law No. XV-287 amending Article 19 of the Law on VAT", "edition": "Adopted 2025-06-17, in force 2026-01-01", "url": "https://e-seimas.lrs.lt/rs/legalact/TAD/42f5ad304c1011f0a19dcea0bcc863ad/format/MSO2010_DOCX/", "file": "xv287.txt" },
+    { "title": "VMI: Lengvatinis 12 proc. PVM tarifas (19 str.)", "edition": "Current page, relevant from 2026-01-01", "url": "https://www.vmi.lt/evmi/lengvatinis-12-proc.-pvm-tarifas-19-str.-", "file": "vmi-12.txt" },
+    { "title": "VMI: PVM tarifai", "edition": "Current page", "url": "https://www.vmi.lt/evmi/pvm-tarifai", "file": "vmi-pvm-tarifai.txt" },
+    { "title": "VMI: PVM deklaracija FR0600 (84-86 str., 88-89 str., 115-3 str.)", "edition": "Current page", "url": "https://www.vmi.lt/evmi/pvm-deklaracija-fr0600-84-86-str.-88-89-str.-115-3-str.-", "file": "vmi-fr0600.txt" },
+    { "title": "Lietuvos Respublikos vartotojų teisių apsaugos įstatymas Nr. I-657, Article 2(7)", "edition": "Suvestinė redakcija nuo 2026-07-31", "url": "https://e-seimas.lrs.lt/rs/actualedition/TAIS.6020/dGUHCwARDX/format/MSO2010_DOCX/", "file": "vtai.txt" }
+  ]
+}
