@@ -59,12 +59,16 @@ public class CashBasisTests
         return invoice;
     }
 
-    private static void Pay(CompanyData data, Invoice invoice, decimal amount, DateTime date) =>
-        data.Payments.Add(new Payment
+    private static Payment Pay(CompanyData data, Invoice invoice, decimal amount, DateTime date, decimal fee = 0m)
+    {
+        var payment = new Payment
         {
             Id = "PAY-" + (data.Payments.Count + 1), InvoiceId = invoice.Id, Date = date,
-            OriginalCurrency = invoice.OriginalCurrency, Amount = amount, AmountUSD = amount
-        });
+            OriginalCurrency = invoice.OriginalCurrency, Amount = amount, AmountUSD = amount, ProcessingFee = fee
+        };
+        data.Payments.Add(payment);
+        return payment;
+    }
 
     /// <summary>A rules service holding the changed file in place of its own and the made-up fixtures for every other.</summary>
     private static SalesTaxRulesService ServiceWith(SalesTaxRules changed)
@@ -185,6 +189,44 @@ public class CashBasisTests
 
         Assert.Equal(0.00m, Collected(SalesTaxReturns.For(data, zz, Q1, rules: Rules), "zz-vat"));
         Assert.Equal(200.00m, Collected(SalesTaxReturns.For(data, zz, Q2, rules: Rules), "zz-vat"));
+    }
+
+    [Fact]
+    public void DepositReleasedByCreditNote_CountsTheRestOfTheSale()
+    {
+        TaxRegistration zz = Registration("ZZ", "zz-tax");
+        CompanyData data = Company("Zedland", null, "EUR", zz);
+        Invoice invoice = InvoiceWithRevenue(data, Rules, "ZZ:standard", 1000.00m, new DateTime(2027, 1, 20), "EUR", deposit: 300.00m);
+        Pay(data, invoice, 1200.00m, new DateTime(2027, 2, 10));
+        data.Payments.Add(new Payment
+        {
+            Id = "PAY-CREDIT", InvoiceId = invoice.Id, Date = new DateTime(2027, 4, 5), OriginalCurrency = "EUR",
+            Amount = -300.00m, AmountUSD = -300.00m, IsRefund = true, IsCreditNote = true, DepositAmount = 300.00m, RefundTaxAmount = 0m
+        });
+
+        RegistrationAmounts q2 = SalesTaxReturns.For(data, zz, Q2, rules: Rules);
+
+        Assert.Equal(150.00m, Collected(SalesTaxReturns.For(data, zz, Q1, rules: Rules), "zz-vat"));
+        Assert.Equal(50.00m, Collected(q2, "zz-vat"));
+        Assert.Equal(0.00m, q2.Parts.Single(p => p.PartId == "zz-vat").Refunded);
+    }
+
+    [Fact]
+    public void RefundGivingBackTheFee_PaidAgain_CountsTheWholeTax()
+    {
+        TaxRegistration zz = Registration("ZZ", "zz-tax");
+        CompanyData data = Company("Zedland", null, "EUR", zz);
+        Invoice invoice = InvoiceWithRevenue(data, Rules, "ZZ:standard", 1000.00m, new DateTime(2027, 1, 20), "EUR");
+        Payment first = Pay(data, invoice, 1236.00m, new DateTime(2027, 2, 10), fee: 36.00m);
+        data.Payments.Add(new Payment
+        {
+            Id = "PAY-REFUND", InvoiceId = invoice.Id, Date = new DateTime(2027, 5, 1), OriginalCurrency = "EUR",
+            Amount = -1236.00m, AmountUSD = -1236.00m, IsRefund = true, RefundedFromPaymentId = first.Id
+        });
+        Pay(data, invoice, 1236.00m, new DateTime(2027, 8, 1), fee: 36.00m);
+
+        Assert.Equal(200.00m, Collected(SalesTaxReturns.For(data, zz, Q1, rules: Rules), "zz-vat"));
+        Assert.Equal(200.00m, Collected(SalesTaxReturns.For(data, zz, Q3, rules: Rules), "zz-vat"));
     }
 
     [Fact]

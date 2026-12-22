@@ -133,11 +133,11 @@ public static class SalesTaxReturns
         }
     }
 
-    /// <summary>One payment's share of its invoice's tax parts; while Unconverted it, or an earlier payment or refund, can't be put in the invoice's currency yet, so it holds the invoice's parts only to say which returns wait for it.</summary>
+    /// <summary>One payment's or credit note's share of its invoice's tax parts; while Unconverted it, or an earlier record, can't be put in the invoice's currency yet, so it holds the invoice's parts only to say which returns wait for it.</summary>
     private sealed record PaidShare(Payment Payment, IReadOnlyList<RecordedTaxPart> Parts, bool InInvoiceCurrency, bool Unconverted);
 
     /// <summary>The invoice's tax parts shared over its payments in date order, in proportion to what is paid toward the total less the deposit, so the shares add up to the invoice's parts once it is paid.</summary>
-    private static IEnumerable<PaidShare> PaidShares(Invoice invoice, IReadOnlyList<RecordedTaxPart> saleParts, IEnumerable<Payment> payments)
+    private static IEnumerable<PaidShare> PaidShares(Invoice invoice, IReadOnlyList<RecordedTaxPart> saleParts, IEnumerable<Payment> invoicePayments)
     {
         List<RecordedTaxPart> charged = saleParts.Where(p => !p.ReverseCharge && p.Amount != 0).ToList();
         decimal deposit = Math.Max(0m, invoice.SecurityDeposit);
@@ -147,22 +147,23 @@ public static class SalesTaxReturns
             yield break;
         }
 
+        List<Payment> payments = invoicePayments.ToList();
+        Dictionary<string, Payment> byId = payments.Where(p => !p.IsRefund).GroupBy(p => p.Id).ToDictionary(g => g.Key, g => g.First());
+        Dictionary<string, decimal> refundedFrom = new();
         decimal tax = TaxPartMath.Tax(charged);
         decimal net = 0m;
         decimal depositGivenBack = 0m;
         bool waiting = false;
         List<RecordedTaxPart> before = TaxPartMath.ScaleTo(charged, 0m);
-        IEnumerable<Payment> moneyMoved = payments
-            .Where(p => p.IsRefund ? !p.IsCreditNote : p.Amount > 0)
-            .OrderBy(p => p.Date).ThenBy(p => p.CreatedAt).ThenBy(p => p.Id);
-        foreach (Payment payment in moneyMoved)
+        foreach (Payment payment in payments.Where(p => p.IsRefund || p.Amount > 0).OrderBy(p => p.Date).ThenBy(p => p.CreatedAt).ThenBy(p => p.Id))
         {
             bool sameCurrency = SameCurrency(payment.OriginalCurrency, invoice.OriginalCurrency);
+            bool moneyBack = payment.IsRefund && !payment.IsCreditNote;
             // Every later figure on the invoice rests on the amounts before it, so one waiting for its rate holds back the rest.
-            if (waiting || InInvoiceCurrency(invoice, payment, sameCurrency) is not { } amount)
+            if (waiting || ToInvoiceCurrency(invoice, payment, sameCurrency) is not { } rate)
             {
                 waiting = true;
-                if (!payment.IsRefund)
+                if (!moneyBack)
                 {
                     yield return new PaidShare(payment, charged, sameCurrency, Unconverted: true);
                 }
@@ -170,10 +171,28 @@ public static class SalesTaxReturns
                 continue;
             }
 
-            net += amount;
-            if (payment.IsRefund)
+            decimal amount = Math.Abs(payment.Amount);
+            if (!payment.IsRefund)
             {
-                depositGivenBack += -amount * (1m - payment.RevenueShare);
+                net += (amount - payment.ProcessingFee) * rate;
+            }
+            else
+            {
+                // A credit note moves no money, but the deposit it releases stops being held.
+                depositGivenBack += Math.Min(payment.DepositAmount, amount) * rate;
+                if (moneyBack)
+                {
+                    Payment? source = payment.RefundedFromPaymentId is { } id ? byId.GetValueOrDefault(id) : null;
+                    decimal refundedBefore = source == null ? 0m : refundedFrom.GetValueOrDefault(source.Id);
+                    decimal back = (amount - FeeReturned(source, refundedBefore, amount)) * rate;
+                    if (source != null)
+                    {
+                        refundedFrom[source.Id] = refundedBefore + amount;
+                    }
+
+                    // A refund can't give back more of the invoice than was paid toward it, so anything beyond is a fee the customer paid on top.
+                    net -= Math.Min(back, Math.Max(0m, net));
+                }
             }
 
             // The deposit still held is paid before anything else, so it never carries tax.
@@ -188,21 +207,20 @@ public static class SalesTaxReturns
             }).ToList();
             before = through;
 
-            // A refund's tax comes off on its own date with the other refunds, so here it only lowers what later payments start from.
-            if (!payment.IsRefund)
+            // A money refund's tax comes off on its own date with the other refunds, so here it only lowers what later payments start from.
+            if (!moneyBack && (!payment.IsRefund || share.Any(p => p.Amount != 0)))
             {
                 yield return new PaidShare(payment, share, sameCurrency, Unconverted: false);
             }
         }
     }
 
-    /// <summary>A payment toward the invoice, less a processing fee the customer paid on top, or a refund as a negative amount, in the invoice's currency; null while it can't be converted.</summary>
-    private static decimal? InInvoiceCurrency(Invoice invoice, Payment payment, bool sameCurrency)
+    /// <summary>What one unit of the payment's currency is in the invoice's currency, or null while it can't be converted.</summary>
+    private static decimal? ToInvoiceCurrency(Invoice invoice, Payment payment, bool sameCurrency)
     {
-        decimal amount = payment.IsRefund ? -Math.Abs(payment.Amount) : Math.Max(0m, payment.Amount - payment.ProcessingFee);
         if (sameCurrency)
         {
-            return amount;
+            return 1m;
         }
 
         if (payment.IsPendingConversion || invoice.IsPendingConversion || invoice.EffectiveTotalUSD == 0)
@@ -210,7 +228,20 @@ public static class SalesTaxReturns
             return null;
         }
 
-        return amount * UsdPerUnit(payment) * invoice.Total / invoice.EffectiveTotalUSD;
+        return UsdPerUnit(payment) * invoice.Total / invoice.EffectiveTotalUSD;
+    }
+
+    /// <summary>The part of a money refund that gives back its payment's processing fee, which is returned after the rest of the payment.</summary>
+    private static decimal FeeReturned(Payment? source, decimal refundedBefore, decimal refund)
+    {
+        if (source is not { ProcessingFee: > 0 })
+        {
+            return 0m;
+        }
+
+        decimal feeFree = source.Amount - source.ProcessingFee;
+        decimal Beyond(decimal refunded) => Math.Clamp(refunded - feeFree, 0m, source.ProcessingFee);
+        return Beyond(refundedBefore + refund) - Beyond(refundedBefore);
     }
 
     // A missing currency counts as USD, as the invoice's payment totals count it.
