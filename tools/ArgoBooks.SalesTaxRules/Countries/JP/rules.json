@@ -85,6 +85,7 @@
       "name": "Simplified tax (base-period taxable sales up to JPY 50,000,000)",
       "kind": "DeemedPurchaseShare",
       "cashBasisAllowed": true,
+      "claimsReverseCharge": true,
       "base": "tax",
       "rates": [
         { "option": "wholesale", "name": "Type 1: wholesale", "from": "2019-10-01", "percent": 90 },
@@ -112,6 +113,7 @@
       "name": "Special rule for businesses that registered for invoices (owe 20% or 30% of sales tax)",
       "kind": "DeemedPurchaseShare",
       "cashBasisAllowed": true,
+      "claimsReverseCharge": true,
       "base": "tax",
       "rates": [
         { "option": "individual", "name": "Sole proprietor (20% to 2026, 30% in 2027 and 2028)", "from": "2023-10-01", "percent": 80 },

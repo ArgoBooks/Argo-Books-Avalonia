@@ -317,6 +317,27 @@ public class JpRulesTests
     public void SimplifiedTax_FoodAfterTheCut() =>
         Assert.Equal(16000m, SchemeOwed("simplified", "retail", new DateTime(2029, 1, 1), ("JP:food", 1000000m, new DateTime(2029, 5, 15))));
 
+    [Fact(DisplayName = "JP simplified tax, No.6118 注3 and No.6505 by hand: retail, 1,000,000 yen sale (tax 100,000) beside a 100,000 yen reverse-charge purchase owes 20,000, as if the purchase were never made")]
+    public void SimplifiedTax_ReverseChargePurchaseIsIgnored()
+    {
+        SalesTaxRulesService rules = SalesTaxTestRules.Service("JP");
+        TaxRegistration reg = SalesTaxSchemesTests.Registration("JP", "jp-nta", "simplified", "retail");
+        reg.Frequency = SalesTaxFrequency.Yearly;
+        CompanyData data = SalesTaxSchemesTests.Company("Japan", null, "JPY", reg);
+        SalesTaxSchemesTests.Sale(data, rules, "JP:standard", 1000000m, May2027, "JPY");
+        SalesTaxSchemesTests.Purchase(data, rules, "JP:reverse-charge", 100000m, May2027, "JPY");
+
+        var year = new SalesTaxPeriods.Period(new DateTime(2027, 1, 1), new DateTime(2027, 12, 31), null);
+        Assert.Equal(20000m, SalesTaxReturns.For(data, reg, year, rules: rules).Owed);
+    }
+
+    [Fact]
+    public void ReverseChargeIsClaimedUnderBothSchemes()
+    {
+        Assert.True(Rules.FilingMethods.Single(m => m.Id == "simplified").ClaimsReverseCharge);
+        Assert.True(Rules.FilingMethods.Single(m => m.Id == "special").ClaimsReverseCharge);
+    }
+
     [Fact(DisplayName = "JP 20% special rule, 2割特例の概要: a sole proprietor's 2026 sales tax 100,000 yen owes 20,000")]
     public void SpecialRule_SoleProprietor2026() =>
         Assert.Equal(20000m, SchemeOwed("special", "individual", new DateTime(2026, 1, 1), ("JP:standard", 1000000m, new DateTime(2026, 6, 15))));
