@@ -402,6 +402,25 @@ public class TaxCodeHealTests
     }
 
     [Fact]
+    public void BcPurchaseClaimingHalfACent_ItsGstReturnClaimsTheSameCent()
+    {
+        var data = Company("Canada", "BC");
+        var purchase = AddPurchase(data, 23.70m, 2.84m);
+        purchase.OriginalCurrency = "CAD";
+        var rules = Rules();
+        Assert.Equal(1.185m, PurchaseTax.Claimable(purchase, PurchaseTax.RuleFor(data, rules)));
+
+        TaxCodeHeal.HealIfNeeded(data, rules);
+
+        Assert.Equal((1.18m, 1.66m), (Amount(purchase, "ca-gst"), Amount(purchase, "ca-pst-bc")));
+        string gstAgency = purchase.TaxParts.Single(p => p.PartId == "ca-gst").AgencyId;
+        var registration = data.Settings.Company.SalesTaxRegistrations.Single(r => r.AgencyId == gstAgency);
+        var quarter = new SalesTaxPeriods.Period(new DateTime(2026, 1, 1), new DateTime(2026, 3, 31), null);
+        var gst = SalesTaxReturns.For(data, registration, quarter, toCents: true, rules, "CAD").Parts.Single(p => p.PartId == "ca-gst");
+        Assert.Equal(1.19m, gst.ClaimedBack);
+    }
+
+    [Fact]
     public void ClaimWithNoPartThatGivesCredit_KeepsItsSharesAndIsCounted()
     {
         var data = Company("Canada", "BC");

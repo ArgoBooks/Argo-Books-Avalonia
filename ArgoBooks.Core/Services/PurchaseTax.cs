@@ -111,10 +111,8 @@ public static class PurchaseTax
     /// </summary>
     public static decimal Claimable(Expense expense, PurchaseTaxRule rule)
     {
-        // A share such as 5/13 has no exact decimal, so the claim drops what lies beyond twenty places, far below any amount of money.
         if (rule.UsesParts(expense))
-            return Math.Round(expense.TaxParts.Where(p => !p.ReverseCharge && rule.Claims(p.AgencyId, expense)).Sum(p => p.Amount * p.ClaimableShare), 20,
-                MidpointRounding.AwayFromZero);
+            return expense.TaxParts.Where(p => !p.ReverseCharge && rule.Claims(p.AgencyId, expense)).Sum(p => TaxPartMath.Claimed(p.Amount, p.ClaimableShare));
         if (rule.ClaimableRate is not { } rate)
             return expense.TaxAmount;
         var sign = expense.Total < 0 ? -1m : 1m;
@@ -145,5 +143,5 @@ public static class PurchaseTax
     private static decimal UnclaimedReverseCharge(Expense expense, PurchaseTaxRule rule) =>
         !rule.UsesParts(expense) ? 0m : expense.TaxParts
             .Where(p => p.ReverseCharge)
-            .Sum(p => p.Amount * (1m - (rule.Claims(p.AgencyId, expense) ? p.ClaimableShare : 0m)));
+            .Sum(p => p.Amount - (rule.Claims(p.AgencyId, expense) ? TaxPartMath.Claimed(p.Amount, p.ClaimableShare) : 0m));
 }

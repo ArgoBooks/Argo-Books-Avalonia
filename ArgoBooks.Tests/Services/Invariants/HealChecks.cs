@@ -48,14 +48,18 @@ internal static class HealChecks
 
                 using var scope = CompanyScope.Enter(data, company.Rates);
                 var before = Figures(data, rules);
-                Periods(data, rules, before, registered: false);
+                var centsBefore = new Dictionary<string, (decimal Cents, int Terms)>();
+                Periods(data, rules, before, centsBefore, registered: false);
                 TaxCodeHeal.HealIfNeeded(data, rules);
                 var after = Figures(data, rules);
-                Periods(data, rules, after, registered: true);
+                var centsAfter = new Dictionary<string, (decimal Cents, int Terms)>();
+                Periods(data, rules, after, centsAfter, registered: true);
 
                 var place = province == null ? country : $"{country} {province}";
                 failures.AddRange(before.Where(b => Math.Abs(after[b.Key] - b.Value) > Tolerance)
                     .Select(b => $"{place}: {b.Key} was {b.Value} and is {after[b.Key]} after the update"));
+                failures.AddRange(centsBefore.Where(b => Math.Abs(centsAfter[b.Key].Cents - b.Value.Cents) > Allowed(centsAfter[b.Key].Terms))
+                    .Select(b => $"{place}: {b.Key} showed {b.Value.Cents} and shows {centsAfter[b.Key].Cents} after the update"));
                 failures.AddRange(PartsThatDoNotAddUp(data).Select(f => $"{place}: {f}"));
             }
         }
@@ -127,8 +131,12 @@ internal static class HealChecks
         return figures;
     }
 
-    /// <summary>Each quarter's collected, refunded and claimed-back tax, unrounded: before the update every record's own figure, after it what the registrations' returns count from the parts, with refunds of sales that have no parts counted as the reports count them.</summary>
-    private static void Periods(CompanyData data, SalesTaxRulesService rules, Dictionary<string, decimal> figures, bool registered)
+    // A total made of several parts each rounded to the cent can differ from the old total rounded once by up to half a cent a part, so only a total from one part must match to the cent.
+    private static decimal Allowed(int terms) => terms <= 1 ? 0m : Math.Floor(0.005m * (terms + 1) * 100m) / 100m;
+
+    /// <summary>Each quarter's collected, refunded and claimed-back tax, unrounded and as the page shows it in cents: before the update every record's own figure, after it what the registrations' returns count from the parts, with refunds of sales that have no parts counted as the reports count them.</summary>
+    private static void Periods(CompanyData data, SalesTaxRulesService rules, Dictionary<string, decimal> figures,
+        Dictionary<string, (decimal Cents, int Terms)> cents, bool registered)
     {
         var display = data.Settings.Localization.Currency;
         var invoices = ProfitCalculator.BuildInvoiceLookup(data.Invoices);
@@ -154,6 +162,13 @@ internal static class HealChecks
                 collected = parts.Sum(p => p.Collected);
                 refunded = parts.Sum(p => p.Refunded) + RefundTax(refunds.Where(p => SalesTaxReturns.SaleOf(data, p, invoices).Parts.Count == 0));
                 claimed = parts.Sum(p => p.ClaimedBack);
+                var shown = SalesTaxRegistrations.Of(data)
+                    .SelectMany(reg => SalesTaxReturns.For(data, reg, period, toCents: true, rules, display).Parts).ToList();
+                decimal partless = refunded - parts.Sum(p => p.Refunded);
+                cents[$"{period.Start:yyyy-MM} quarter collected"] = (shown.Sum(p => p.Collected), parts.Count(p => p.Collected != 0));
+                cents[$"{period.Start:yyyy-MM} quarter refunded"] = (shown.Sum(p => p.Refunded) + TaxPartMath.Round(partless),
+                    parts.Count(p => p.Refunded != 0) + (partless != 0 ? 1 : 0));
+                cents[$"{period.Start:yyyy-MM} quarter claimed back"] = (shown.Sum(p => p.ClaimedBack), parts.Count(p => p.ClaimedBack != 0));
             }
             else
             {
@@ -161,6 +176,9 @@ internal static class HealChecks
                 refunded = RefundTax(refunds);
                 claimed = data.Expenses.Where(e => InPeriod(e.Date))
                     .Sum(e => Shown(PurchaseTax.Claimable(e, rule), e.OriginalCurrency, PurchaseTax.ClaimableUSD(e, rule), e.Date));
+                cents[$"{period.Start:yyyy-MM} quarter collected"] = (TaxPartMath.Round(collected), 1);
+                cents[$"{period.Start:yyyy-MM} quarter refunded"] = (TaxPartMath.Round(refunded), 1);
+                cents[$"{period.Start:yyyy-MM} quarter claimed back"] = (TaxPartMath.Round(claimed), 1);
             }
 
             figures[$"{period.Start:yyyy-MM} quarter collected"] = collected;

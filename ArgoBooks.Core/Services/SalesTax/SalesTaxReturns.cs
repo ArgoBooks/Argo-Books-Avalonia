@@ -344,7 +344,7 @@ public static class SalesTaxReturns
 
                     if (claims)
                     {
-                        t.ClaimedBack += amount * part.ClaimableShare;
+                        t.ClaimedBack += TaxPartMath.Claimed(amount, part.ClaimableShare);
                     }
                 });
             }

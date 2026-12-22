@@ -72,6 +72,10 @@ public static class TaxPartMath
 
     public static decimal Round(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
 
+    /// <summary>The part of an amount a claimable share claims back.</summary>
+    // A share such as 1.185/1.18 has no exact decimal, so the product drops what lies beyond twenty places, far below any amount of money, and a claim of half a cent still rounds up.
+    public static decimal Claimed(decimal amount, decimal share) => Math.Round(amount * share, 20, MidpointRounding.AwayFromZero);
+
     private static List<RecordedTaxPart> Split(ResolvedTaxCode code, decimal taxable, decimal tax)
     {
         bool reverseCharge = code.Treatment == TaxTreatment.ReverseCharge;
