@@ -244,7 +244,7 @@
     },
     {
       "id": "education",
-      "name": "Exempt education",
+      "name": "Exempt education (eligible body, not a private school)",
       "treatment": "Exempt",
       "parts": [
         {
@@ -925,6 +925,12 @@
       "edition": "Updated 27 July 2026",
       "url": "https://www.gov.uk/government/publications/revenue-and-customs-brief-5-2026-temporary-reduced-rate-of-vat-for-childrens-meals-tickets-and-family-attractions/temporary-reduced-rate-of-vat-for-childrens-meals-tickets-and-family-attractions",
       "file": "GB/govuk-rcb-5-2026.html"
+    },
+    {
+      "title": "HMRC Charging and reclaiming VAT on goods and services related to private school fees",
+      "edition": "Updated 5 February 2026",
+      "url": "https://www.gov.uk/guidance/charging-and-reclaiming-vat-on-goods-and-services-related-to-private-school-fees",
+      "file": "GB/govuk-vat-private-school-fees.html"
     }
   ]
 }

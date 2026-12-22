@@ -147,6 +147,17 @@ public class GbRulesTests
         Assert.Equal("gb-vat-zero", Assert.Single(code.Parts).PartId);
     }
 
+    [Fact(DisplayName = "Charging and reclaiming VAT on private school fees: private-school education is 20% from 1 January 2025, so the exempt education code names eligible bodies only")]
+    public void ExemptEducation_ExcludesPrivateSchools()
+    {
+        TaxCodeRule code = ProductCode("education");
+
+        Assert.Equal("Exempt education (eligible body, not a private school)", code.Name);
+        Assert.Equal(TaxTreatment.Exempt, code.Treatment);
+        Assert.Equal(20.00m, Tax("standard", 100.00m, new DateTime(2025, 1, 1)));
+        Assert.Contains(Rules.Sources, s => s.Url.Contains("vat-on-goods-and-services-related-to-private-school-fees"));
+    }
+
     [Fact(DisplayName = "VAT rates: the zero rate is 0% and the zero-rated and exempt codes carry it")]
     public void ZeroAndExemptCodes()
     {
