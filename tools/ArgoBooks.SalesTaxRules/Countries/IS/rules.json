@@ -1,1 +1,66 @@
-{ "country": "IS", "name": "Iceland", "implemented": false }
+{
+  "formatVersion": 1,
+  "country": "IS",
+  "name": "Iceland",
+  "revision": 1,
+  "currency": "ISK",
+  "checkedOn": "2026-12-21",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "is-rsk",
+      "name": "Skatturinn (Iceland Revenue and Customs)",
+      "currency": "ISK",
+      "frequencies": [ "TwoMonthly", "Monthly" ],
+      "defaultFrequency": "TwoMonthly",
+      "due": [
+        { "frequency": "TwoMonthly", "rule": "dayOfMonth", "months": 2, "day": 5 },
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 2, "day": 5 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    { "id": "is-vat", "name": "VSK", "agencyId": "is-rsk", "rates": [ { "from": "2015-01-01", "percent": 24 } ], "aliases": [ "VAT", "Virðisaukaskattur" ] },
+    { "id": "is-vat-reduced", "name": "VSK", "agencyId": "is-rsk", "rates": [ { "from": "2015-01-01", "percent": 11 } ], "aliases": [ "VAT" ] }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "is-vat" } ], "isDefault": true },
+    { "id": "reduced", "name": "Reduced VAT {rate}", "treatment": "Reduced", "parts": [ { "partId": "is-vat-reduced" } ] },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "groceries", "name": "Reduced VAT {rate} (food)", "treatment": "Reduced", "parts": [ { "partId": "is-vat-reduced" } ], "productKind": "groceries" },
+    { "id": "restaurant-meals", "name": "Reduced VAT {rate} (catering)", "treatment": "Reduced", "parts": [ { "partId": "is-vat-reduced" } ], "productKind": "restaurantMeals" },
+    { "id": "alcohol", "name": "Reduced VAT {rate} (alcohol)", "treatment": "Reduced", "parts": [ { "partId": "is-vat-reduced" } ], "productKind": "alcohol" },
+    { "id": "books", "name": "Reduced VAT {rate} (books)", "treatment": "Reduced", "parts": [ { "partId": "is-vat-reduced" } ], "productKind": "books" },
+    { "id": "newspapers", "name": "Reduced VAT {rate} (newspapers)", "treatment": "Reduced", "parts": [ { "partId": "is-vat-reduced" } ], "productKind": "newspapers" },
+    { "id": "accommodation", "name": "Reduced VAT {rate} (accommodation)", "treatment": "Reduced", "parts": [ { "partId": "is-vat-reduced" } ], "productKind": "accommodation" },
+    { "id": "healthcare", "name": "Exempt (healthcare)", "treatment": "Exempt", "productKind": "healthcare" },
+    { "id": "education", "name": "Exempt (education)", "treatment": "Exempt", "productKind": "education" },
+    { "id": "insurance", "name": "Exempt (insurance)", "treatment": "Exempt", "productKind": "insurance" },
+    { "id": "financial-services", "name": "Exempt (financial services)", "treatment": "Exempt", "productKind": "financialServices" },
+    { "id": "land", "name": "Exempt (real property)", "treatment": "Exempt", "productKind": "land" },
+    { "id": "meals-no-claim", "name": "VAT {rate} (meals, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "is-vat-reduced", "claimableShare": 0 } ], "purchaseKind": "meals", "forSales": false },
+    { "id": "entertainment-no-claim", "name": "VAT {rate} (entertainment, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "is-vat", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false },
+    { "id": "gifts-no-claim", "name": "VAT {rate} (gifts, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "is-vat", "claimableShare": 0 } ], "purchaseKind": "gifts", "forSales": false },
+    { "id": "vehicles-no-claim", "name": "VAT {rate} (cars, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "is-vat", "claimableShare": 0 } ], "purchaseKind": "vehicles", "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "customer",
+    "exportCode": "export"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true }
+  ],
+  "thresholds": [
+    { "agencyId": "is-rsk", "amount": 2000000, "currency": "ISK", "basis": "previous12Months", "text": "Skatturinn lets sellers with taxable sales of ISK 2,000,000 or less in 12 months skip VAT registration." }
+  ],
+  "sources": [
+    { "title": "Lög um virðisaukaskatt nr. 50/1988, articles 4, 14 and 24", "edition": "158a, 1 October 2026", "url": "https://www.althingi.is/lagas/nuna/1988050.html", "file": "IS/althingi-law-50-1988-vat-act-articles-4-14-24.txt" },
+    { "title": "Skatturinn: Value Added Tax (VAT)", "edition": "read 2026-12-22", "url": "https://www.skatturinn.is/english/companies/value-added-tax/", "file": "IS/skatturinn-value-added-tax-page.txt" }
+  ]
+}
