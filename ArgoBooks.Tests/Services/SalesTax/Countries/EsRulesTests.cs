@@ -4,14 +4,19 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.SalesTax;
+using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.SalesTax;
 using Xunit;
 
 namespace ArgoBooks.Tests.Services.SalesTax.Countries;
 
+[Collection("ExchangeRateSingleton")]
 public class EsRulesTests
 {
     private const string Aeat = "es-aeat";
+
+    private static readonly SalesTaxPeriods.Period Q1 = new(new DateTime(2027, 1, 1), new DateTime(2027, 3, 31), new DateTime(2027, 4, 20));
 
     private static readonly DateTime SaleDate = new(2027, 2, 15);
 
@@ -306,7 +311,7 @@ public class EsRulesTests
 
         Assert.Equal(1800.00m, part.Amount);
         Assert.Equal(16800.00m, 15000m + part.Amount);
-        Assert.False(Rules.Code("reagp-agriculture")!.ForSales);
+        Assert.True(Rules.Code("reagp-agriculture")!.ForSales);
     }
 
     [Theory(DisplayName = "Farm compensation by hand from LIVA art. 130.Cinco: 2,000.00 x 10.5%; 333.33 x 12%")]
@@ -321,7 +326,7 @@ public class EsRulesTests
     [Fact(DisplayName = "Cash accounting is offered: LIVA art. 163 decies, turnover up to EUR 2,000,000")]
     public void CashAccounting()
     {
-        FilingMethodRule regular = Assert.Single(Rules.FilingMethods);
+        FilingMethodRule regular = Assert.Single(Rules.FilingMethods, m => m.IsDefault);
 
         Assert.Equal(FilingMethodKind.Regular, regular.Kind);
         Assert.True(regular.IsDefault);
@@ -392,6 +397,194 @@ public class EsRulesTests
         Assert.Equal(10m, Percent("fuel", new DateTime(2026, 3, 22)));
         Assert.Equal(10m, Percent("fuel", new DateTime(2026, 6, 30)));
         Assert.Equal(21m, Percent("fuel", new DateTime(2026, 7, 1)));
+    }
+
+    private static (CompanyData Data, TaxRegistration Reg, SalesTaxRulesService Service) SchemeCompany(string methodId)
+    {
+        SalesTaxRulesService service = SalesTaxTestRules.Service("ES");
+        TaxRegistration reg = SalesTaxSchemesTests.Registration("ES", Aeat, methodId, string.Empty);
+        return (SalesTaxSchemesTests.Company("Spain", "Madrid", "EUR", reg), reg, service);
+    }
+
+    [Theory(DisplayName = "Equivalence surcharge and REAGP methods owe nothing on sales and claim nothing (LIVA art. 154.Dos, art. 129.Uno, art. 130.Uno)")]
+    [InlineData("equivalence-surcharge")]
+    [InlineData("farm-flat-rate")]
+    public void NoReturnMethods(string methodId)
+    {
+        FilingMethodRule method = Assert.Single(Rules.FilingMethods, m => m.Id == methodId);
+        SchemeRateRule rate = Assert.Single(method.Rates);
+
+        Assert.Equal(FilingMethodKind.PercentOfSales, method.Kind);
+        Assert.Equal(FilingMethodRule.Tax, method.Base);
+        Assert.Equal(0m, rate.Percent);
+        // LIVA disposición final tercera: the law and both regimes apply from 1 January 1993.
+        Assert.Equal(new DateTime(1993, 1, 1), rate.From);
+        Assert.False(method.IsDefault);
+        Assert.False(method.ClaimsCapitalPurchases);
+        Assert.Contains(methodId, Assert.Single(Rules.Agencies).FilingMethods);
+    }
+
+    [Fact(DisplayName = "Equivalence surcharge retailer: Manual IVA 2026 p.171 and p.290 (9), buys 24,000 + IVA 5,040 + RE 1,248, claims nothing and owes nothing")]
+    public void EquivalenceSurchargeRetailer_ManualExample()
+    {
+        (CompanyData data, TaxRegistration reg, SalesTaxRulesService service) = SchemeCompany("equivalence-surcharge");
+        Expense stock = SalesTaxSchemesTests.Purchase(data, service, "ES:re", 24000.00m, new DateTime(2027, 2, 1), "EUR");
+
+        PurchaseTaxRule rule = PurchaseTax.RuleFor(data, service);
+        RegistrationAmounts amounts = SalesTaxReturns.For(data, reg, Q1, rules: service);
+
+        Assert.Equal(6288.00m, stock.TaxAmount);
+        Assert.Equal(0m, PurchaseTax.Claimable(stock, rule));
+        Assert.Equal(30288.00m, PurchaseTax.Cost(stock, rule));
+        Assert.Equal(0m, amounts.Parts.Sum(p => p.ClaimedBack));
+        Assert.Equal(0m, amounts.Owed);
+    }
+
+    [Fact(DisplayName = "Equivalence surcharge retailer by hand from LIVA art. 154.Dos and Tres: sells 1,000.00 + 21% = 210.00 IVA, keeps it and owes 0")]
+    public void EquivalenceSurchargeRetailer_StandardSale_ByHand()
+    {
+        (CompanyData data, TaxRegistration reg, SalesTaxRulesService service) = SchemeCompany("equivalence-surcharge");
+        SalesTaxSchemesTests.Sale(data, service, "ES:standard", 1000.00m, SaleDate, "EUR");
+
+        RegistrationAmounts amounts = SalesTaxReturns.For(data, reg, Q1, rules: service);
+
+        Assert.Equal(210.00m, amounts.Parts.Single(p => p.PartId == "es-iva").Collected);
+        Assert.Equal(0m, amounts.Owed);
+        Assert.Equal(210.00m, amounts.Kept);
+        Assert.Equal(0m, Assert.Single(SalesTaxSchemes.PerSale(data, reg, service)).OwedUSD);
+    }
+
+    [Fact(DisplayName = "Equivalence surcharge retailer by hand from LIVA art. 154.Dos: 500.00 food at 10% + 200.00 books at 4% = 58.00 kept; 300.00 bought at 10% + 1.4% claims nothing")]
+    public void EquivalenceSurchargeRetailer_ReducedSales_ByHand()
+    {
+        (CompanyData data, TaxRegistration reg, SalesTaxRulesService service) = SchemeCompany("equivalence-surcharge");
+        SalesTaxSchemesTests.Sale(data, service, "ES:food", 500.00m, SaleDate, "EUR");
+        SalesTaxSchemesTests.Sale(data, service, "ES:books", 200.00m, SaleDate, "EUR");
+        Expense stock = SalesTaxSchemesTests.Purchase(data, service, "ES:re-reduced", 300.00m, new DateTime(2027, 1, 20), "EUR");
+
+        RegistrationAmounts amounts = SalesTaxReturns.For(data, reg, Q1, rules: service);
+
+        // 300.00 x 10% = 30.00 IVA and 300.00 x 1.4% = 4.20 RE, all of it a cost.
+        Assert.Equal(34.20m, PurchaseTax.Cost(stock, PurchaseTax.RuleFor(data, service)) - 300.00m);
+        Assert.Equal(0m, amounts.Parts.Sum(p => p.ClaimedBack));
+        Assert.Equal(0m, amounts.Owed);
+        Assert.Equal(58.00m, amounts.Kept);
+    }
+
+    [Fact(DisplayName = "Equivalence surcharge retailer by hand from LIVA art. 154.Uno: a reverse-charge purchase of 3,000.00 still owes 630.00, with nothing to claim")]
+    public void EquivalenceSurchargeRetailer_ReverseCharge_ByHand()
+    {
+        (CompanyData data, TaxRegistration reg, SalesTaxRulesService service) = SchemeCompany("equivalence-surcharge");
+        SalesTaxSchemesTests.Purchase(data, service, "ES:reverse-charge", 3000.00m, new DateTime(2027, 2, 1), "EUR");
+
+        RegistrationAmounts amounts = SalesTaxReturns.For(data, reg, Q1, rules: service);
+
+        Assert.Equal(630.00m, amounts.Parts.Single(p => p.PartId == "es-iva").ReverseCharge);
+        Assert.Equal(630.00m, amounts.Owed);
+    }
+
+    [Fact(DisplayName = "REAGP farmer: Manual IVA 2026 p.291, sells 15,000 plus 12% = 16,800, keeps the 1,800 and owes nothing")]
+    public void FarmFlatRate_ManualExample()
+    {
+        (CompanyData data, TaxRegistration reg, SalesTaxRulesService service) = SchemeCompany("farm-flat-rate");
+        Revenue sale = SalesTaxSchemesTests.Sale(data, service, "ES:reagp-agriculture", 15000.00m, SaleDate, "EUR");
+
+        RegistrationAmounts amounts = SalesTaxReturns.For(data, reg, Q1, rules: service);
+
+        Assert.Equal(16800.00m, sale.Total);
+        Assert.Equal(0m, amounts.Owed);
+        Assert.Equal(1800.00m, amounts.Kept);
+    }
+
+    [Fact(DisplayName = "REAGP farmer by hand from LIVA art. 130.Uno and Cinco: 2,000.00 of livestock x 10.5% = 210.00 kept; 1,000.00 bought at 21% claims nothing")]
+    public void FarmFlatRate_Livestock_ByHand()
+    {
+        (CompanyData data, TaxRegistration reg, SalesTaxRulesService service) = SchemeCompany("farm-flat-rate");
+        SalesTaxSchemesTests.Sale(data, service, "ES:reagp-livestock", 2000.00m, SaleDate, "EUR");
+        Expense feed = SalesTaxSchemesTests.Purchase(data, service, "ES:standard", 1000.00m, new DateTime(2027, 1, 20), "EUR");
+
+        RegistrationAmounts amounts = SalesTaxReturns.For(data, reg, Q1, rules: service);
+
+        Assert.Equal(0m, PurchaseTax.Claimable(feed, PurchaseTax.RuleFor(data, service)));
+        Assert.Equal(0m, amounts.Owed);
+        Assert.Equal(210.00m, amounts.Kept);
+    }
+
+    [Fact(DisplayName = "REAGP farmer by hand from LIVA art. 130.Cinco.1º: 333.33 of produce x 12% = 40.00 kept, nothing owed")]
+    public void FarmFlatRate_Produce_ByHand()
+    {
+        (CompanyData data, TaxRegistration reg, SalesTaxRulesService service) = SchemeCompany("farm-flat-rate");
+        SalesTaxSchemesTests.Sale(data, service, "ES:reagp-agriculture", 333.33m, SaleDate, "EUR");
+
+        RegistrationAmounts amounts = SalesTaxReturns.For(data, reg, Q1, rules: service);
+
+        Assert.Equal(0m, amounts.Owed);
+        Assert.Equal(40.00m, amounts.Kept);
+    }
+
+    [Theory(DisplayName = "Energy at 10% from 2026-03-22 to 2026-05-31, 21% from 2026-06-01: RDL 7/2026 art. 42, Tipos IVA 2026 note (1), Manual IVA 2026 cap. 1")]
+    [InlineData("electricity")]
+    [InlineData("electricity-vulnerable")]
+    [InlineData("gas-biomass")]
+    public void Energy_RateChange(string codeId)
+    {
+        Assert.Equal(21m, Percent(codeId, new DateTime(2026, 3, 21)));
+        Assert.Equal(10m, Percent(codeId, new DateTime(2026, 3, 22)));
+        Assert.Equal(10m, Percent(codeId, new DateTime(2026, 5, 31)));
+        Assert.Equal(21m, Percent(codeId, new DateTime(2026, 6, 1)));
+        Assert.Equal(21m, Percent(codeId, SaleDate));
+    }
+
+    [Fact(DisplayName = "Electricity for severely vulnerable customers: 10% to 2024-12-31 (Tipos IVA 2024 note (2)), 21% from 2025-01-01 (Tipos IVA 2025 12º)")]
+    public void ElectricityVulnerable_2025RateChange()
+    {
+        Assert.Equal(10m, Percent("electricity-vulnerable", new DateTime(2024, 12, 31)));
+        Assert.Equal(21m, Percent("electricity-vulnerable", new DateTime(2025, 1, 1)));
+        Assert.Equal(21m, Percent("electricity", new DateTime(2025, 1, 1)));
+        // By hand: a 100.00 bill on 2026-04-15 at 10% = 10.00.
+        Assert.Equal(10.00m, Assert.Single(Parts("electricity", 100.00m, new DateTime(2026, 4, 15))).Amount);
+    }
+
+    [Fact(DisplayName = "Butane, kerosene and fuels sold: 10% to 2026-06-30, 21% from 2026-07-01 (Manual IVA 2026 cap. 1, Tipos IVA 2026 note (2))")]
+    public void FuelsSale_RateChange()
+    {
+        Assert.Equal(10m, Percent("fuels", new DateTime(2026, 6, 30)));
+        Assert.Equal(21m, Percent("fuels", new DateTime(2026, 7, 1)));
+        Assert.True(Rules.Code("fuels")!.ForSales);
+    }
+
+    [Fact(DisplayName = "Fermented milk: 10% to 2024-12-21, 4% from 2024-12-22 (Ley 7/2024 final provision 1.Dos, Tipos IVA 2024 note (9))")]
+    public void FermentedMilk_RateChange()
+    {
+        Assert.Equal(10m, Percent("fermented-milk", new DateTime(2024, 12, 21)));
+        Assert.Equal(4m, Percent("fermented-milk", new DateTime(2024, 12, 22)));
+        // By hand: 50.00 of yoghurt at 10% = 5.00, then at 4% = 2.00.
+        Assert.Equal(5.00m, Assert.Single(Parts("fermented-milk", 50.00m, new DateTime(2024, 12, 21))).Amount);
+        Assert.Equal(2.00m, Assert.Single(Parts("fermented-milk", 50.00m, new DateTime(2024, 12, 22))).Amount);
+    }
+
+    [Fact(DisplayName = "Short furnished lets: exempt to 2026-11-30, 10% from 2026-12-01 (RDL 29/2026 art. 7.Uno and Dos, Tipos IVA 2026 note (4))")]
+    public void ShortLet_RateChange()
+    {
+        Assert.Null(Rules.Part("es-iva-short-let")!.PercentOn(new DateTime(2026, 11, 30)));
+        Assert.Equal(10m, Percent("short-let", new DateTime(2026, 12, 1)));
+        // By hand: 400.00 for four nights at 10% = 40.00.
+        Assert.Equal(40.00m, Assert.Single(Parts("short-let", 400.00m, new DateTime(2026, 12, 1))).Amount);
+    }
+
+    [Fact(DisplayName = "Renovation of homes let as a main residence: 21% to 2026-11-30, 10% from 2026-12-01 (RDL 29/2026 art. 7.Tres, Tipos IVA 2026 note (6))")]
+    public void RentalRenovation_RateChange()
+    {
+        // By hand: 2,000.00 of work at 21% = 420.00, then at 10% = 200.00.
+        Assert.Equal(420.00m, Assert.Single(Parts("rental-renovation", 2000.00m, new DateTime(2026, 11, 30))).Amount);
+        Assert.Equal(200.00m, Assert.Single(Parts("rental-renovation", 2000.00m, new DateTime(2026, 12, 1))).Amount);
+    }
+
+    [Fact(DisplayName = "Protected housing with permanent status sold by the developer: 10% to 2026-11-30, 4% from 2026-12-01 (RDL 29/2026 art. 7.Cuatro, Tipos IVA 2026 1.6º and 1.7º)")]
+    public void ProtectedHousing_RateChange()
+    {
+        Assert.Equal(10m, Percent("protected-housing", new DateTime(2026, 11, 30)));
+        Assert.Equal(4m, Percent("protected-housing", new DateTime(2026, 12, 1)));
     }
 
     [Fact(DisplayName = "Rates in force before RDL 20/2012 are not in the file")]
