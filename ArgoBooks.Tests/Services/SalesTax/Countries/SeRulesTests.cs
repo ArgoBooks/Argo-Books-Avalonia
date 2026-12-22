@@ -369,6 +369,16 @@ public class SeRulesTests
         Assert.Equal(DateTime.Parse(due, CultureInfo.InvariantCulture), Due(SalesTaxFrequency.Yearly, DateTime.Parse(yearEnd, CultureInfo.InvariantCulture), "Corporation"));
     }
 
+    [Theory(DisplayName = "Yearly due dates for a partnership, Skatteverket 'Nar ska jag deklarera moms': the 26th of the second month after the period, the 27th in December")]
+    [InlineData("2026-12-31", "2027-02-26")]
+    [InlineData("2027-06-30", "2027-08-26")]
+    [InlineData("2027-10-31", "2027-12-27")]
+    [InlineData("2027-03-31", "2027-05-26")]
+    public void YearlyDueDates_Partnership(string yearEnd, string due)
+    {
+        Assert.Equal(DateTime.Parse(due, CultureInfo.InvariantCulture), Due(SalesTaxFrequency.Yearly, DateTime.Parse(yearEnd, CultureInfo.InvariantCulture), "Partnership"));
+    }
+
     [Fact]
     public void NoSimplifiedScheme()
     {

@@ -58,6 +58,102 @@
           "day": 17,
           "exceptions": [
             {
+              "periodEndMonth": 1,
+              "months": 2,
+              "day": 26,
+              "businessTypes": [
+                "Partnership"
+              ]
+            },
+            {
+              "periodEndMonth": 2,
+              "months": 2,
+              "day": 26,
+              "businessTypes": [
+                "Partnership"
+              ]
+            },
+            {
+              "periodEndMonth": 3,
+              "months": 2,
+              "day": 26,
+              "businessTypes": [
+                "Partnership"
+              ]
+            },
+            {
+              "periodEndMonth": 4,
+              "months": 2,
+              "day": 26,
+              "businessTypes": [
+                "Partnership"
+              ]
+            },
+            {
+              "periodEndMonth": 5,
+              "months": 2,
+              "day": 26,
+              "businessTypes": [
+                "Partnership"
+              ]
+            },
+            {
+              "periodEndMonth": 6,
+              "months": 2,
+              "day": 26,
+              "businessTypes": [
+                "Partnership"
+              ]
+            },
+            {
+              "periodEndMonth": 7,
+              "months": 2,
+              "day": 26,
+              "businessTypes": [
+                "Partnership"
+              ]
+            },
+            {
+              "periodEndMonth": 8,
+              "months": 2,
+              "day": 26,
+              "businessTypes": [
+                "Partnership"
+              ]
+            },
+            {
+              "periodEndMonth": 9,
+              "months": 2,
+              "day": 26,
+              "businessTypes": [
+                "Partnership"
+              ]
+            },
+            {
+              "periodEndMonth": 10,
+              "months": 2,
+              "day": 27,
+              "businessTypes": [
+                "Partnership"
+              ]
+            },
+            {
+              "periodEndMonth": 11,
+              "months": 2,
+              "day": 26,
+              "businessTypes": [
+                "Partnership"
+              ]
+            },
+            {
+              "periodEndMonth": 12,
+              "months": 2,
+              "day": 26,
+              "businessTypes": [
+                "Partnership"
+              ]
+            },
+            {
               "periodEndMonth": 12,
               "months": 5,
               "day": 12,
@@ -524,7 +620,7 @@
   "filingMethods": [
     {
       "id": "regular",
-      "name": "Invoice method (cash method open under SEK 3,000,000 of yearly turnover)",
+      "name": "Invoice method (cash method open under SEK 3,000,000 of yearly turnover). Yearly filing is for turnover up to SEK 1,000,000. With EU trade a company or sole proprietor has other due dates that are not shown here",
       "kind": "Regular",
       "isDefault": true,
       "cashBasisAllowed": true
