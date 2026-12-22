@@ -36,7 +36,7 @@ public class SteamSyncServiceTests
         return data;
     }
 
-    private SteamSyncService Service() => new(SteamFixtures.Client(_handler));
+    private SteamSyncService Service(int parallelDays = 4) => new(SteamFixtures.Client(_handler), parallelDays);
 
     private async Task<SteamImportCreation> SyncAsync()
     {
@@ -230,6 +230,57 @@ public class SteamSyncServiceTests
         Assert.Equal(HttpStatusCode.Forbidden, ex.StatusCode);
         Assert.Equal(counts, Counts());
         Assert.Equal(FirstWatermark, _data.Settings.Integrations.Steam.Highwatermark);
+    }
+
+    [Fact]
+    public async Task DayFails_StopsTheOtherReads()
+    {
+        _handler.Fail = r => r.Method == "GetDetailedSales" && r.Date == "2026/12/01" ? HttpStatusCode.InternalServerError : null;
+
+        var ex = await Assert.ThrowsAsync<HttpRequestException>(() => Service(parallelDays: 1).PreviewAsync(_data));
+
+        Assert.Equal(HttpStatusCode.InternalServerError, ex.StatusCode);
+        Assert.Equal(3, _handler.Requests.Count(r => r.Date == "2026/12/01"));
+        Assert.DoesNotContain(_handler.Requests, r => r.Date == "2026/12/03");
+        Assert.Null(_data.Settings.Integrations.Steam.Highwatermark);
+    }
+
+    [Fact]
+    public async Task CallerCancels_ThrowsCancelled()
+    {
+        using var cancel = new CancellationTokenSource();
+        var progress = new CancelOnReport<(int Done, int Total)>(cancel);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Service(parallelDays: 1).PreviewAsync(_data, progress, cancel.Token));
+
+        Assert.DoesNotContain(_handler.Requests, r => r.Date == "2026/12/03");
+    }
+
+    private sealed class CancelOnReport<T>(CancellationTokenSource cancel) : IProgress<T>
+    {
+        public void Report(T value) => cancel.Cancel();
+    }
+
+    [Fact]
+    public async Task ChangedDaysWithNoMoney_StoreWatermarkSoNothingWaits()
+    {
+        _handler.ChangedDatesFixture = "changed-dates-no-money";
+
+        var preview = await Service().PreviewAsync(_data);
+        var creation = Service().ImportPreview(_data, preview);
+
+        Assert.False(preview.HasActivity);
+        Assert.Equal("1841518130000", _data.Settings.Integrations.Steam.Highwatermark);
+        Assert.Equal("1841518130000", creation.NewHighwatermark);
+        Assert.Empty(_data.Revenues);
+        Assert.Empty(_data.Expenses);
+
+        _handler.ChangedDatesFixture = "changed-dates-none";
+        Assert.Equal(0, await Service().CountWaitingDaysAsync(_data));
+        Assert.Equal("1841518130000", _handler.Requests.Last().Highwatermark);
+
+        creation.Undo(_data);
+        Assert.Null(_data.Settings.Integrations.Steam.Highwatermark);
     }
 
     [Fact]

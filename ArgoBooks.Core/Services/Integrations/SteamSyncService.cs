@@ -1,3 +1,4 @@
+using System.Runtime.ExceptionServices;
 using ArgoBooks.Core.Data;
 
 namespace ArgoBooks.Core.Services.Integrations;
@@ -8,6 +9,12 @@ public record SteamSyncPreview(IReadOnlyList<SteamDay> Days, string? Highwaterma
     private const string Currency = "USD";
 
     public bool HasActivity => Days.Count > 0;
+
+    /// <summary>True when every changed day was read and none was left out for a filed period, so storing the watermark skips nothing.</summary>
+    public bool NothingLeftOut { get; init; }
+
+    /// <summary>Whether importing stores the watermark: always after an import, and with no days when the changed days held no money, so they are not counted as waiting again.</summary>
+    public bool StoresWatermark => Highwatermark != null && (HasActivity || NothingLeftOut);
 
     /// <summary>Each game's sales for its day, in US dollars.</summary>
     public IReadOnlyList<IncomingAmount> Sales => Amounts(g => g.Sales, keepZero: true);
@@ -25,7 +32,13 @@ public record SteamSyncPreview(IReadOnlyList<SteamDay> Days, string? Highwaterma
     {
         var open = Days.Where(d => !FiledPeriodLock.IsLocked(data, d.Date)).ToList();
         leftOut = Days.Count - open.Count;
-        return leftOut == 0 ? this : this with { Days = open, UpdatedDays = open.Count(d => SteamSyncService.HasSteamRecords(data, d.Date)) };
+        // The filed days are asked for again by a later sync, so a preview left with no days keeps the old watermark.
+        return leftOut == 0 ? this : this with
+        {
+            Days = open,
+            UpdatedDays = open.Count(d => SteamSyncService.HasSteamRecords(data, d.Date)),
+            NothingLeftOut = false
+        };
     }
 
     public static SteamSyncPreview Empty() => new([], null, 0);
@@ -52,20 +65,45 @@ public class SteamSyncService(SteamApiClient client, int parallelDays = 4)
 
         var sales = new SteamDaySales[dates.Count];
         using var gate = new SemaphoreSlim(Math.Max(1, parallelDays));
+        // One failed day fails the sync, so the days still waiting are stopped rather than each retried.
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        Exception? failure = null;
         var done = 0;
-        await Task.WhenAll(dates.Select(async (date, i) =>
+        var progressLock = new object();
+        try
         {
-            await gate.WaitAsync(ct);
-            try
+            await Task.WhenAll(dates.Select(async (date, i) =>
             {
-                sales[i] = await client.GetDaySalesAsync(key, date.Raw, ct);
-            }
-            finally
-            {
-                gate.Release();
-            }
-            progress?.Report((Interlocked.Increment(ref done), dates.Count));
-        }));
+                try
+                {
+                    await gate.WaitAsync(stop.Token);
+                    try
+                    {
+                        sales[i] = await client.GetDaySalesAsync(key, date.Raw, stop.Token);
+                    }
+                    finally
+                    {
+                        gate.Release();
+                    }
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException || !stop.IsCancellationRequested)
+                {
+                    Interlocked.CompareExchange(ref failure, ex, null);
+                    stop.Cancel();
+                    throw;
+                }
+
+                lock (progressLock)
+                    progress?.Report((++done, dates.Count));
+            }));
+        }
+        catch
+        {
+            ct.ThrowIfCancellationRequested();
+            if (failure != null)
+                ExceptionDispatchInfo.Capture(failure).Throw();
+            throw;
+        }
 
         var days = new List<SteamDay>();
         var updated = 0;
@@ -78,7 +116,7 @@ public class SteamSyncService(SteamApiClient client, int parallelDays = 4)
             if (inBooks) updated++;
         }
 
-        return new SteamSyncPreview(days, changed.Highwatermark, updated);
+        return new SteamSyncPreview(days, changed.Highwatermark, updated) { NothingLeftOut = true };
     }
 
     /// <summary>How many changed days are waiting, read from one request and not the days' sales.</summary>
@@ -132,7 +170,7 @@ public class SteamSyncService(SteamApiClient client, int parallelDays = 4)
             throw;
         }
 
-        if (preview.HasActivity)
+        if (preview.StoresWatermark)
         {
             steam.Highwatermark = preview.Highwatermark;
             steam.LastSyncTime = DateTime.Now;

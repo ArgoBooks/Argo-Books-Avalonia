@@ -59,8 +59,10 @@ public sealed class SteamFakeHandler : HttpMessageHandler
 
         if (Offline)
             throw new HttpRequestException("No route to host");
-        if (NextStatuses.Count > 0)
-            return Task.FromResult(Status(NextStatuses.Dequeue()));
+        HttpStatusCode? next;
+        lock (NextStatuses) next = NextStatuses.TryDequeue(out var queued) ? queued : null;
+        if (next is { } status)
+            return Task.FromResult(Status(status));
         if (Fail?.Invoke(recorded) is { } failure)
             return Task.FromResult(Status(failure));
 
