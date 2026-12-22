@@ -259,6 +259,15 @@ public class UsStatesERulesTests
         Assert.Contains(count, threshold.Text);
     }
 
+    [Fact]
+    public void Thresholds_WvCollectsOnDollarsOrTransactions()
+    {
+        // WV remote sellers page: register at $100,000 in sales or 200 transactions, so either test alone triggers collection.
+        ThresholdRule threshold = Assert.Single(Rules.Thresholds, t => t.Region == "WV");
+        Assert.Contains("$100,000.00 or reach 200 transactions", threshold.Text);
+        Assert.DoesNotContain("100,000.00 and", threshold.Text);
+    }
+
     [Theory]
     [InlineData("DE")]
     [InlineData("MT")]
