@@ -35,12 +35,13 @@ public class PhRulesTests
         Assert.Equal("PHP", Rules.Currency);
     }
 
-    [Fact(DisplayName = "VAT rate is 12% on 2018-01-01 and unset the day before (RA 10963 s.106, no change since)")]
+    [Fact(DisplayName = "VAT rate is 12% on 2006-01-01 and unset the day before (RA 9337 s.106, restated by RA 10963 and RA 11976)")]
     public void RateDates()
     {
         TaxPartRule part = Rules.Part("ph-vat")!;
 
-        Assert.Null(part.PercentOn(new DateTime(2017, 12, 31)));
+        Assert.Null(part.PercentOn(new DateTime(2005, 12, 31)));
+        Assert.Equal(12m, part.PercentOn(new DateTime(2006, 1, 1)));
         Assert.Equal(12m, part.PercentOn(new DateTime(2018, 1, 1)));
         Assert.Equal(12m, part.PercentOn(new DateTime(2027, 6, 30)));
     }

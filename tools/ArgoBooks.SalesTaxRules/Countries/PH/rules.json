@@ -25,7 +25,7 @@
       "id": "ph-vat",
       "name": "VAT",
       "agencyId": "ph-bir",
-      "rates": [ { "from": "2018-01-01", "percent": 12 } ]
+      "rates": [ { "from": "2006-01-01", "percent": 12 } ]
     }
   ],
   "codes": [
