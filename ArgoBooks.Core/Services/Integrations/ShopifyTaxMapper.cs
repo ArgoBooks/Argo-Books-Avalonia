@@ -132,32 +132,7 @@ public class ShopifyTaxMapper(CompanyData data, TaxCodeCatalog catalog, TaxCodeC
             return chosen.Id;
         }
 
-        if (_rules.For(data.Settings.Company.Country) is { } homeFile && catalog.Resolve($"{homeFile.Country}:none", date) is { } none)
-        {
-            return none.Id;
-        }
-
-        string home = BlocDistanceSales.HomePlace(data, _rules).Country;
-        if (data.TaxCodes.FirstOrDefault(c => c.Parts.Count == 0 && SameCountry(c.Country, home)
-                                              && (c.Id == TaxCodeChooser.CustomNoTaxId || c.Name == TaxCodeChooser.CustomNoTaxName)) is { } own)
-        {
-            return own.Id;
-        }
-
-        if (data.TaxCodes.All(c => c.Id != TaxCodeChooser.CustomNoTaxId))
-        {
-            var code = new TaxCode
-            {
-                Id = TaxCodeChooser.CustomNoTaxId,
-                Name = TaxCodeChooser.CustomNoTaxName,
-                Treatment = TaxTreatment.OutOfScope,
-                Country = home
-            };
-            data.TaxCodes.Add(code);
-            newCodes.Add(code);
-        }
-
-        return TaxCodeChooser.CustomNoTaxId;
+        return IntegrationTaxCodes.HomeNoTax(data, catalog, _rules, date, newCodes);
     }
 
     /// <summary>The first code for the place whose parts pair one to one with the tax lines, the chooser's first, or a custom code made for them.</summary>
