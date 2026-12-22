@@ -291,6 +291,32 @@ public class ShopifyTaxMapperTests
         Assert.Equal(one.Parts.Select(p => (p.AgencyId, p.PartId)), two.Parts.Select(p => (p.AgencyId, p.PartId)));
     }
 
+    [Fact]
+    public void NovaScotia_Hst_IsOwedToTheCra()
+    {
+        ShopifyTaxResult result = Mapper(Ontario()).Map(Order("CA", "NS", new ShopifyTaxLine("HST", 14, 1400)), Date, null);
+
+        RecordedTaxPart part = Assert.Single(result.Parts);
+        AssertPart(part, "ca-cra", "ca-hst-on", 100.00m, 14.00m);
+        Assert.Equal(14m, part.Percent);
+        Assert.Equal("NS", Assert.Single(result.NewCodes).Region);
+    }
+
+    [Fact]
+    public void BlocConsumerUnderTheThreshold_HomeVatIsOwedAtHome()
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = "Zedland";
+        data.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration { Id = "reg-1", Country = "ZZ", AgencyId = "zz-tax", IsHome = true });
+
+        ShopifyTaxResult result = Mapper(data).Map(Order("ZY", null, new ShopifyTaxLine("VAT", 20, 2000)), Date, null);
+
+        Assert.Equal("ZZ:standard", result.CodeId);
+        AssertPart(Assert.Single(result.Parts), "zz-tax", "zz-vat", 100.00m, 20.00m);
+        Assert.Empty(result.NewCodes);
+        Assert.Equal("ZY", result.Place.Country);
+    }
+
     private static CompanyData Egypt(params TaxRegistration[] registrations)
     {
         var data = new CompanyData();
