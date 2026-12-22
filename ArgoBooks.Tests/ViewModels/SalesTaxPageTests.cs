@@ -308,7 +308,7 @@ public class SalesTaxPageTests : ModalViewModelTestBase, IDisposable
         page.Groups.Single(g => g.Registration.Id == reg.Id).Rows.Single(r => r.Period.Start == Q1Start);
 
     [Fact]
-    public async Task TheSampleCompany_ShowsItsRegistration_WithItsPastReturnsFiled()
+    public async Task TheSampleCompany_ShowsEachRegistration_WithItsPastReturnsFiled()
     {
         var sample = await ArgoBooks.Tests.Services.SampleCompanyTaxCodeTests.BuildAsync(Rules);
         SampleCompanyService.TimeShiftSampleData(sample);
@@ -317,13 +317,13 @@ public class SalesTaxPageTests : ModalViewModelTestBase, IDisposable
 
         var page = Page(DateTime.Today);
 
-        var group = Assert.Single(page.Groups);
-        Assert.Equal(Assert.Single(sample.Settings.Company.SalesTaxRegistrations).Id, group.Registration.Id);
-        Assert.Equal("Canada Revenue Agency", group.AgencyName);
+        Assert.Equal(sample.Settings.Company.SalesTaxRegistrations.Select(r => r.Id), page.Groups.Select(g => g.Registration.Id));
+        Assert.Equal(["Canada Revenue Agency", "British Columbia Ministry of Finance"], page.Groups.Select(g => g.AgencyName));
         Assert.False(page.HasHomeNote);
-        var filed = group.Rows.Where(r => r.IsFiled).ToList();
+        var filed = page.Groups.SelectMany(g => g.Rows).Where(r => r.IsFiled).ToList();
         Assert.Equal(sample.SalesTaxFilings.Count, filed.Count);
-        Assert.True(filed.Count >= 2);
+        Assert.True(page.Groups[0].Rows.Count(r => r.IsFiled) >= 2);
+        Assert.Contains(page.Groups[1].Rows, r => r.IsFiled);
         Assert.All(filed, r =>
         {
             Assert.False(r.HasChanged);

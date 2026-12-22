@@ -7,6 +7,7 @@ using ArgoBooks.Core.Models.Mileage;
 using ArgoBooks.Core.Services.Mileage;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Rentals;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.InvoiceTemplates;
 using ArgoBooks.Core.Services.SalesTax;
@@ -39,6 +40,8 @@ public class SampleCompanyService
     /// </summary>
     private const int SamplePayPeriods = 2;
 
+    private const string BcPstAgency = "ca-bc";
+
     /// <summary>
     /// Creates a new SampleCompanyService instance.
     /// </summary>
@@ -55,7 +58,8 @@ public class SampleCompanyService
         string outputPath,
         CancellationToken cancellationToken = default)
     {
-        var rules = _importService.SalesTaxRules ?? SalesTaxRulesService.Shared;
+        var rules = _importService.SalesTaxRules
+                    ?? throw new InvalidOperationException("The sample is built from the importer's sales tax rules, so the importer needs them set.");
         var data = CreateSampleCompanyData(rules);
 
         var validation = await _importService.ValidateImportAsync(workbookPath, data, cancellationToken);
@@ -178,10 +182,7 @@ public class SampleCompanyService
         TaxCodeHeal.HealIfNeeded(data, rules);
     }
 
-    /// <summary>The code the workbook charges every sale under, so the records the sample makes itself are charged the same.</summary>
-    private const string SampleSalesTaxCode = "CA:hst-on";
-
-    /// <summary>Gives an invoice no sale bills the code the sales are charged under, keeping its tax, since the import chose its code from the customer's province.</summary>
+    /// <summary>Gives an invoice no sale bills the code its customer's place takes, keeping its tax, as every sale in the workbook is coded.</summary>
     internal static void ChargeUnbilledInvoicesLikeTheSales(CompanyData data, SalesTaxRulesService rules)
     {
         if (!rules.IsChecked(data.Settings.Company.Country))
@@ -191,7 +192,7 @@ public class SampleCompanyService
         foreach (var invoice in data.Invoices.Where(i => data.Revenues.All(r => r.InvoiceId != i.Id)))
         {
             invoice.LineItems.ForEach(l => l.TaxCodeId = null);
-            ImportedTax.ApplyToInvoice(tax, invoice, SampleSalesTaxCode);
+            ImportedTax.ApplyToInvoice(tax, invoice);
         }
     }
 
@@ -237,7 +238,11 @@ public class SampleCompanyService
         data.Products.Add(product);
 
         const decimal price = 180m;
-        var tax = Math.Round(price * 0.13m, 2, MidpointRounding.AwayFromZero);
+        // The category's kind picks the meals code, as it does for a purchase entered by hand, and with no rules to pick one the lunch carries no tax.
+        ImportTaxContext? context = rules.IsChecked(data.Settings.Company.Country) ? new ImportTaxContext(data, rules) : null;
+        var code = context?.Catalog.Resolve(context.Chooser.ForPurchase(new PurchaseContext(date, restaurant.Id, product.Id, category.Id, IsService: true)).CodeId, date);
+        var rate = code?.Percent ?? 0m;
+        var tax = Math.Round(price * rate / 100m, 2, MidpointRounding.AwayFromZero);
         var currency = data.Settings.Localization.Currency;
         var expense = new Expense
         {
@@ -248,21 +253,20 @@ public class SampleCompanyService
             Quantity = 1,
             UnitPrice = price,
             Amount = price,
-            TaxRate = 13m,
+            TaxRate = rate,
             TaxAmount = tax,
             Total = price + tax,
             PaymentMethod = PaymentMethod.CreditCard,
             OriginalCurrency = currency,
             CreatedAt = date,
             UpdatedAt = date,
-            LineItems = [new LineItem { ProductId = product.Id, Description = product.Name, Quantity = 1, UnitPrice = price, TaxRate = 0.13m }]
+            LineItems = [new LineItem { ProductId = product.Id, Description = product.Name, Quantity = 1, UnitPrice = price, TaxRate = rate / 100m }]
         };
         data.Expenses.Add(expense);
         UsdConversion.Apply(data, expense, UsdConversion.CachedRate(currency, date));
 
-        // The category's kind picks the meals code, as it does for a purchase entered by hand.
-        if (rules.IsChecked(data.Settings.Company.Country))
-            ImportedTax.Apply(data, expense, rules);
+        if (context != null && code != null)
+            ImportedTax.Apply(context, expense, code.Id);
     }
 
     /// <summary>
@@ -294,6 +298,21 @@ public class SampleCompanyService
                 registration.Frequency = SalesTaxFrequency.Quarterly;
                 registration.YearStartMonth = 1;
                 companyData.Settings.Company.SalesTaxRegistrations.Add(registration);
+            }
+
+            // The sample sells goods to a customer in British Columbia, so it also collects BC's PST.
+            if (rules.For(companyData.Settings.Company.Country) is { } file && file.Agency(BcPstAgency) is { } bc)
+            {
+                companyData.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration
+                {
+                    Id = Guid.NewGuid().ToString("N"),
+                    Country = file.Country,
+                    AgencyId = bc.Id,
+                    Frequency = SalesTaxFrequency.Quarterly,
+                    YearStartMonth = 1,
+                    FilingMethodId = bc.FilingMethods.FirstOrDefault() ?? "regular",
+                    IsHome = true
+                });
             }
         }
 
@@ -556,7 +575,7 @@ public class SampleCompanyService
         if (customers.Count == 0 || products.Count == 0) return;
 
         var ids = new IdGenerator(data);
-        var catalog = rules.IsChecked(data.Settings.Company.Country) ? new TaxCodeCatalog(data, rules) : null;
+        var tax = rules.IsChecked(data.Settings.Company.Country) ? new ImportTaxContext(data, rules) : null;
 
         Quote Build(int customerIndex, int[] productIndexes, decimal[] quantities, DateTime issued, int validForDays)
         {
@@ -587,11 +606,15 @@ public class SampleCompanyService
 
             quote.Subtotal = InvoiceMath.Subtotal(quote.LineItems);
             var taxableBase = InvoiceMath.TaxableBase(quote.Subtotal, discount: 0m, customFee: 0m, shipping: 0m);
-            if (catalog?.Resolve(SampleSalesTaxCode, issued) is { } code)
+            if (tax != null)
             {
-                quote.LineItems.ForEach(l => l.TaxCodeId = code.Id);
-                quote.TaxParts = InvoiceMath.TaxParts(quote.LineItems, 0m, 0m, 0m, id => catalog.Resolve(id, issued), pricesIncludeTax: false);
-                quote.TaxRate = code.Percent;
+                foreach (var line in quote.LineItems)
+                {
+                    var product = data.GetProduct(line.ProductId!);
+                    line.TaxCodeId = tax.Chooser.ForSale(new SaleContext(issued, quote.CustomerId, product?.Id, product?.ItemType == "Service")).CodeId;
+                }
+                quote.TaxParts = InvoiceMath.TaxParts(quote.LineItems, 0m, 0m, 0m, id => tax.Catalog.Resolve(id, issued), pricesIncludeTax: false);
+                quote.TaxRate = tax.Catalog.Resolve(quote.LineItems[0].TaxCodeId, issued)?.Percent ?? 0m;
                 quote.TaxAmount = TaxPartMath.Tax(quote.TaxParts);
             }
             else

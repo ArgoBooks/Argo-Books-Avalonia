@@ -227,7 +227,7 @@ public class SampleCompanyReconciliationTests
     }
 
     [Fact]
-    public async Task TaxCodes_ChangeNoTotal_ButTheMealsExpenseClaimingHalfItsTax()
+    public async Task TaxCodes_ChangeNoTotal_ButTheMealsExpense_WhichIsTaxedOnlyUnderTheRules()
     {
         var (data, _) = await Sample.Value;
         var meal = data.Expenses.Single(e => e.TaxCodeId == "CA:meals-hst-on");
@@ -240,14 +240,17 @@ public class SampleCompanyReconciliationTests
         Assert.Equal(Math.Round(Amount(before, "Total Operating Expenses") + unclaimed, 2), Amount(coded, "Total Operating Expenses"));
         Assert.Equal(Math.Round(Amount(before, "NET INCOME") - unclaimed, 2), Amount(coded, "NET INCOME"));
 
+        // Without the rules the lunch has no rate to charge, so only the coded sample pays its tax and claims back half of it.
+        var claimed = meal.TaxAmount - unclaimed;
+
         // A registration counts each sale's own tax, where the company-wide figure counts a sale still waiting for its rate as nothing.
         var waiting = data.Revenues.Where(r => r.IsPendingConversion).Sum(r => r.TaxAmount);
         var payable = Amount(await Report(Sample, Rules, AccountingReportType.BalanceSheet), "GST/HST Payable");
         var payableBefore = Amount(await Report(Uncoded, NoRules, AccountingReportType.BalanceSheet), "GST/HST Payable");
-        Assert.InRange(payable - (payableBefore + unclaimed + waiting), -0.01m, 0.01m);
+        Assert.InRange(payable - (payableBefore - claimed + waiting), -0.01m, 0.01m);
 
         var codedCash = await Report(Sample, Rules, AccountingReportType.CashFlowStatement);
         var cashBefore = await Report(Uncoded, NoRules, AccountingReportType.CashFlowStatement);
-        Assert.Equal(GrandTotal(cashBefore), GrandTotal(codedCash));
+        Assert.Equal(GrandTotal(cashBefore) - meal.TaxAmount, GrandTotal(codedCash));
     }
 }

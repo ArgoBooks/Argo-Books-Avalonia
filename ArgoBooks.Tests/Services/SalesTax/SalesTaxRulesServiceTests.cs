@@ -55,6 +55,14 @@ public class SalesTaxRulesServiceTests : IDisposable
     }
 
     [Fact]
+    public void WithoutDownloads_ANewerCachedCopyIsIgnored()
+    {
+        Cache("ZZ.json.gz", SalesTaxTestRules.Bytes(Zz(5)));
+
+        Assert.Equal(1, new SalesTaxRulesService(new UsCachePlatformService(_cache), [Zz(1)], downloads: false).For("ZZ")?.Revision);
+    }
+
+    [Fact]
     public void CorruptCacheFile_IsSkipped()
     {
         Cache("ZZ.json.gz", [1, 2, 3, 4]);

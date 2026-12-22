@@ -15,6 +15,7 @@ public class SalesTaxRulesService
     private readonly IReadOnlyList<SalesTaxRules> _extra;
     private readonly HashSet<string> _extraCountries;
     private readonly bool _builtIn;
+    private readonly bool _downloads;
 
     // A download is checked on a worker thread while a screen reads rules, so every field below is changed only inside this lock.
     private readonly object _gate = new();
@@ -24,9 +25,11 @@ public class SalesTaxRulesService
 
     /// <param name="extra">Files held as if built into the app; tests pass their made-up countries here.</param>
     /// <param name="builtIn">False to leave out the files built into the app, so a test sees only the files it passes.</param>
-    public SalesTaxRulesService(IPlatformService? platformService = null, IEnumerable<SalesTaxRules>? extra = null, bool builtIn = true)
+    /// <param name="downloads">False to leave out the rules downloaded to the cache, so the result depends only on the app's own files.</param>
+    public SalesTaxRulesService(IPlatformService? platformService = null, IEnumerable<SalesTaxRules>? extra = null, bool builtIn = true, bool downloads = true)
     {
         _builtIn = builtIn;
+        _downloads = downloads;
         IPlatformService platform = platformService ?? PlatformServiceFactory.GetPlatformService();
         CacheDirectory = Path.Combine(platform.GetCachePath(), "SalesTax");
         _extra = extra?.ToList() ?? [];
@@ -35,6 +38,9 @@ public class SalesTaxRulesService
 
     /// <summary>The instance the app shares, so a download made by one screen is seen by the others.</summary>
     public static SalesTaxRulesService Shared => SharedInstance.Value;
+
+    /// <summary>Only the rules built into the app, for output that must come out the same on every machine.</summary>
+    public static SalesTaxRulesService BuiltInOnly() => new(downloads: false);
 
     public string CacheDirectory { get; }
 
@@ -112,7 +118,7 @@ public class SalesTaxRulesService
             _embedded ??= Highest((_builtIn ? AssemblyFiles() : []).Concat(_extra));
 
             var all = new Dictionary<string, SalesTaxRules>(_embedded, StringComparer.OrdinalIgnoreCase);
-            foreach ((string path, SalesTaxRules cached) in CachedFiles())
+            foreach ((string path, SalesTaxRules cached) in _downloads ? CachedFiles() : [])
             {
                 // A cached copy no newer than the one already held adds nothing, so it is passed over before the slow check.
                 if ((!all.TryGetValue(cached.Country, out SalesTaxRules? held) || cached.Revision > held.Revision) && Passes(path, cached))
