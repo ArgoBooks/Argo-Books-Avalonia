@@ -1,0 +1,97 @@
+{
+  "agencies": [
+    {
+      "id": "us-hi",
+      "name": "Hawaii Department of Taxation",
+      "region": "HI",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly",
+        "HalfYearly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "HalfYearly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-hi-state",
+      "name": "Hawaii general excise tax",
+      "agencyId": "us-hi",
+      "rates": [
+        {
+          "from": "2020-01-01",
+          "percent": 4
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "hi",
+      "name": "Hawaii {rate}",
+      "treatment": "Standard",
+      "region": "HI",
+      "parts": [
+        {
+          "partId": "us-hi-state"
+        }
+      ],
+      "isDefault": true
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-hi",
+      "region": "HI",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "Hawaii asks remote sellers to register once sales into Hawaii pass $100,000.00 or 200 transactions in the current or preceding calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Hawaii Department of Taxation: General Excise Tax (GET) Information",
+      "edition": "Read 2026-12-21",
+      "url": "https://tax.hawaii.gov/get/",
+      "file": "US/HI/HI-get.html"
+    },
+    {
+      "title": "Hawaii Department of Taxation: GET FAQ",
+      "edition": "Read 2026-12-21",
+      "url": "https://tax.hawaii.gov/geninfo/get/",
+      "file": "US/HI/HI-get-general-info.html"
+    },
+    {
+      "title": "Tax Facts 37-1: General Excise Tax (GET)",
+      "edition": "Rev. May 2025",
+      "url": "https://files.hawaii.gov/tax/legal/taxfacts/tf2025-37-1.pdf",
+      "file": "US/HI/HI-Tax-Facts-37-1-2025.pdf"
+    }
+  ]
+}

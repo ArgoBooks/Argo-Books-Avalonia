@@ -1,0 +1,92 @@
+{
+  "agencies": [
+    {
+      "id": "us-ks",
+      "name": "Kansas Department of Revenue",
+      "region": "KS",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly",
+        "Yearly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 25
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 25
+        },
+        {
+          "frequency": "Yearly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 25
+        }
+      ],
+      "filingMethods": [
+        "regular",
+        "cash-allowed"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-ks-state",
+      "name": "Kansas retailers' sales tax",
+      "agencyId": "us-ks",
+      "rates": [
+        {
+          "from": "2015-07-01",
+          "percent": 6.5
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "ks",
+      "name": "Kansas {rate}",
+      "treatment": "Standard",
+      "region": "KS",
+      "parts": [
+        {
+          "partId": "us-ks-state"
+        }
+      ],
+      "isDefault": true
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-ks",
+      "region": "KS",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "Kansas asks remote sellers to register once sales into Kansas pass $100,000.00 in the calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Kansas Department of Revenue: Sales Tax",
+      "edition": "Read 2026-12-21",
+      "url": "https://www.ksrevenue.gov/bustaxtypessales.html",
+      "file": "US/KS/KS-bustaxtypessales.html"
+    },
+    {
+      "title": "Kansas Department of Revenue: Pub. KS-1510 Kansas Retailers' Sales and Use Tax",
+      "edition": "Read 2026-12-21",
+      "url": "https://www.ksrevenue.gov/pub1510.html",
+      "file": "US/KS/KS-pub1510.html"
+    }
+  ]
+}

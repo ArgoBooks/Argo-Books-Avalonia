@@ -1,0 +1,91 @@
+{
+  "agencies": [
+    {
+      "id": "us-la",
+      "name": "Louisiana Department of Revenue",
+      "region": "LA",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-la-state",
+      "name": "Louisiana state sales tax",
+      "agencyId": "us-la-remote",
+      "agencyForHomeRegion": {
+        "LA": "us-la"
+      },
+      "rates": [
+        {
+          "from": "2018-07-01",
+          "percent": 4.45
+        },
+        {
+          "from": "2025-01-01",
+          "percent": 5
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "la",
+      "name": "Louisiana {rate}",
+      "treatment": "Standard",
+      "region": "LA",
+      "parts": [
+        {
+          "partId": "us-la-state"
+        }
+      ],
+      "isDefault": true
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-la",
+      "region": "LA",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "Louisiana asks remote sellers to register once sales into Louisiana pass $100,000.00 or 200 transactions in the previous or current calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Louisiana Department of Revenue: General Sales and Use Tax",
+      "edition": "Read 2026-12-21",
+      "url": "https://revenue.louisiana.gov/businesses/general-sales-and-use-taxes/general-sales-use-tax/",
+      "file": "US/LA/LA-general-sales-use-tax.html"
+    },
+    {
+      "title": "Louisiana Department of Revenue: R-1002 Taxable Rate of Transactions for Exemptions and Exclusions",
+      "edition": "Edition 8/25",
+      "url": "https://dam.ldr.la.gov/publications/1002-8-25.pdf",
+      "file": "US/LA/LA-R-1002-8-25.pdf"
+    }
+  ]
+}

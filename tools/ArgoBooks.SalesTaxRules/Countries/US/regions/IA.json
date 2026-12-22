@@ -1,0 +1,89 @@
+{
+  "agencies": [
+    {
+      "id": "us-ia",
+      "name": "Iowa Department of Revenue",
+      "region": "IA",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Yearly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "endOfMonth",
+          "months": 1
+        },
+        {
+          "frequency": "Yearly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 31
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-ia-state",
+      "name": "Iowa sales tax",
+      "agencyId": "us-ia",
+      "rates": [
+        {
+          "from": "2020-01-01",
+          "percent": 6
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "ia",
+      "name": "Iowa {rate}",
+      "treatment": "Standard",
+      "region": "IA",
+      "parts": [
+        {
+          "partId": "us-ia-state"
+        }
+      ],
+      "isDefault": true
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-ia",
+      "region": "IA",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "Iowa asks remote sellers to register once gross revenue from sales into Iowa reaches $100,000.00 in the current or prior calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Iowa Department of Revenue: Sales/Use Tax Guide",
+      "edition": "Read 2026-12-21",
+      "url": "https://revenue.iowa.gov/taxes/tax-guidance/sales-use-excise-tax/sales-use-tax-guide",
+      "file": "US/IA/IA-sales-use-tax-guide.html"
+    },
+    {
+      "title": "Iowa Department of Revenue: Sales and Use Tax Permit, Return Filing and Payment Changes",
+      "edition": "Read 2026-12-21",
+      "url": "https://revenue.iowa.gov/taxes/tax-guidance/sales-use-excise-tax/sales-and-use-tax-permit-return-filing-and-payment-changes",
+      "file": "US/IA/IA-permit-return-filing-changes.html"
+    },
+    {
+      "title": "Iowa Department of Revenue: Remote Sellers and Marketplace Facilitators",
+      "edition": "Read 2026-12-21",
+      "url": "https://revenue.iowa.gov/taxes/tax-guidance/sales-use-excise-tax/remote-sellers-marketplace-facilitators",
+      "file": "US/IA/IA-remote-sellers-marketplace-facilitators.html"
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "agencies": [
+    {
+      "id": "us-id",
+      "name": "Idaho State Tax Commission",
+      "region": "ID",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly",
+        "HalfYearly",
+        "Yearly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "HalfYearly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Yearly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-id-state",
+      "name": "Idaho sales tax",
+      "agencyId": "us-id",
+      "rates": [
+        {
+          "from": "2020-01-01",
+          "percent": 6
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "id",
+      "name": "Idaho {rate}",
+      "treatment": "Standard",
+      "region": "ID",
+      "parts": [
+        {
+          "partId": "us-id-state"
+        }
+      ],
+      "isDefault": true
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-id",
+      "region": "ID",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "Idaho asks remote sellers to register once sales into Idaho pass $100,000.00 in the current or previous calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Idaho State Tax Commission: Online Sellers Guide",
+      "edition": "Read 2026-12-21",
+      "url": "https://tax.idaho.gov/taxes/sales-use/guides-for-certain-groups/online-sellers/online-guide/",
+      "file": "US/ID/ID-online-guide.html"
+    },
+    {
+      "title": "Idaho State Tax Commission: Sales Tax: Filing and Paying",
+      "edition": "Read 2026-12-21",
+      "url": "https://tax.idaho.gov/taxes/sales-use/stfiling/",
+      "file": "US/ID/ID-stfiling.html"
+    },
+    {
+      "title": "Idaho Code 63-3611 Retail sale and sales tax definitions",
+      "edition": "Read 2026-12-21, subsection (h)",
+      "url": "https://legislature.idaho.gov/statutesrules/idstat/Title63/T63CH36/SECT63-3611/",
+      "file": "US/ID/ID-63-3611.html"
+    }
+  ]
+}
