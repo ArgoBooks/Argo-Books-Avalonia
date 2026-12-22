@@ -1258,6 +1258,19 @@ public partial class App : Application
         }
     }
 
+    /// <summary>
+    /// Opens the upgrade window with a line saying payroll needs the payroll plan.
+    /// </summary>
+    public static void OpenPayrollUpgrade()
+    {
+        if (_appShellViewModel?.UpgradeModalViewModel is { } upgrade)
+        {
+            upgrade.Notice = "Payroll is part of Premium with payroll.";
+        }
+
+        OpenUpgradeModal("payroll");
+    }
+
     #endregion
 
     #region Shared Table Column Widths
@@ -6042,7 +6055,12 @@ public partial class App : Application
         // Payroll Section
         navigationService.RegisterPage("Employees", _ =>
         {
-            _employeesPageViewModel ??= new EmployeesPageViewModel();
+            if (_employeesPageViewModel == null)
+            {
+                _employeesPageViewModel = new EmployeesPageViewModel();
+                _employeesPageViewModel.UpgradeRequested += (_, _) => OpenPayrollUpgrade();
+            }
+            _employeesPageViewModel.HasPayroll = HasPayrollFeatures;
             _employeesPageViewModel.Load();
             return new EmployeesPage { DataContext = _employeesPageViewModel };
         });
@@ -6052,9 +6070,9 @@ public partial class App : Application
             if (_payRunsPageViewModel == null)
             {
                 _payRunsPageViewModel = new PayRunsPageViewModel();
-                _payRunsPageViewModel.UpgradeRequested += (_, _) => _appShellViewModel!.UpgradeModalViewModel.OpenCommand.Execute(null);
+                _payRunsPageViewModel.UpgradeRequested += (_, _) => OpenPayrollUpgrade();
             }
-            _payRunsPageViewModel.HasPremium = _appShellViewModel!.SidebarViewModel.HasTrialFeatures;
+            _payRunsPageViewModel.HasPayroll = HasPayrollFeatures;
             _payRunsPageViewModel.Load();
             return new PayRunsPage { DataContext = _payRunsPageViewModel };
         });

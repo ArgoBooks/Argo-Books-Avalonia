@@ -37,7 +37,7 @@ public class UsPayrollRoutingTests : ModalViewModelTestBase
 
         WithShell(shell =>
         {
-            var page = new EmployeesPageViewModel();
+            var page = new EmployeesPageViewModel { HasPayroll = true };
             page.AddEmployeeCommand.Execute(null);
             Assert.True(shell.PayrollModalsViewModel.IsEmployeeModalOpen);
             Assert.False(shell.UsEmployeeModalViewModel.IsOpen);
@@ -60,7 +60,7 @@ public class UsPayrollRoutingTests : ModalViewModelTestBase
 
         WithShell(shell =>
         {
-            var page = new EmployeesPageViewModel();
+            var page = new EmployeesPageViewModel { HasPayroll = true };
             page.AddEmployeeCommand.Execute(null);
             Assert.True(shell.UsEmployeeModalViewModel.IsOpen);
             Assert.False(shell.PayrollModalsViewModel.IsEmployeeModalOpen);
@@ -142,7 +142,7 @@ public class UsPayrollRoutingTests : ModalViewModelTestBase
 
         WithShell(shell =>
         {
-            var page = new EmployeesPageViewModel();
+            var page = new EmployeesPageViewModel { HasPayroll = true };
 
             page.RecordOfEmploymentCommand.Execute(EmployeeDisplayItem.From(employee));
 
@@ -171,7 +171,7 @@ public class UsPayrollRoutingTests : ModalViewModelTestBase
         rates.GetAll();
         return WithShell(shell =>
         {
-            var page = new PayRunsPageViewModel { Rates = rates, HasPremium = true };
+            var page = new PayRunsPageViewModel { Rates = rates, HasPayroll = true };
             page.RunPayrollCommand.Execute(null);
             return (shell.UsPayrollSetupModalViewModel.IsOpen, shell.PayRunModalsViewModel.IsRunModalOpen);
         });

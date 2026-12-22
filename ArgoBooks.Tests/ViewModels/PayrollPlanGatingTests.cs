@@ -1,0 +1,289 @@
+using System.Reflection;
+using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Services;
+using ArgoBooks.ViewModels;
+using Xunit;
+
+namespace ArgoBooks.Tests.ViewModels;
+
+/// <summary>The payroll screens need the payroll plan: without it every action asks to upgrade, while real records stay listed.</summary>
+public class PayrollPlanGatingTests : ModalViewModelTestBase
+{
+    private static readonly FieldInfo AppShellField =
+        typeof(App).GetField("_appShellViewModel", BindingFlags.NonPublic | BindingFlags.Static)!;
+
+    private static readonly PropertyInfo ConfirmationDialogProperty =
+        typeof(App).GetProperty(nameof(App.ConfirmationDialog))!;
+
+    private static readonly DateTime PayDate = new(DateTime.Today.Year, 1, 16);
+
+    private static T WithShell<T>(Func<AppShellViewModel, T> run)
+    {
+        var shell = new AppShellViewModel();
+        AppShellField.SetValue(null, shell);
+        try
+        {
+            return run(shell);
+        }
+        finally
+        {
+            AppShellField.SetValue(null, null);
+        }
+    }
+
+
+    private PayRun AddApprovedRun(string id, DateTime payDate)
+    {
+        var run = new PayRun
+        {
+            Id = id,
+            PayDate = payDate,
+            PeriodStart = payDate.AddDays(-13),
+            PeriodEnd = payDate,
+            Lines =
+            {
+                new PayRunLine
+                {
+                    EmployeeId = "EMP-001", EmployeeName = "Dana Smith", Province = "AB", PayPeriodsPerYear = 26,
+                    BasePay = 2000m, GrossPay = 2000m, CppEmployee = 110.99m, CppEmployer = 110.99m,
+                    EiEmployee = 32.60m, EiEmployer = 45.64m, FederalTax = 180m, ProvincialTax = 70m, NetPay = 1606.41m,
+                },
+            },
+        };
+        Company.PayRuns.Add(run);
+        new PayrollService().ApproveAndRecord(Company, run);
+        return run;
+    }
+
+    private Employee AddEmployee()
+    {
+        var employee = new Employee { Id = "EMP-001", Name = "Dana Smith", Province = "AB" };
+        Company.Employees.Add(employee);
+        return employee;
+    }
+
+    [Fact]
+    public void WithoutPayroll_RunPayrollAsksToUpgrade()
+    {
+        WithShell(shell =>
+        {
+            var page = new PayRunsPageViewModel();
+            int asked = 0;
+            page.UpgradeRequested += (_, _) => asked++;
+
+            page.RunPayrollCommand.Execute(null);
+
+            Assert.Equal(1, asked);
+            Assert.False(shell.PayRunModalsViewModel.IsRunModalOpen);
+            page.Cleanup();
+            return 0;
+        });
+    }
+
+    [Fact]
+    public void WithoutPayroll_RecordRemittanceAsksToUpgrade()
+    {
+        Company.Settings.Company.Country = "Canada";
+        AddApprovedRun("PR-0001", PayDate);
+        int expensesBefore = Company.Expenses.Count;
+
+        WithShell(_ =>
+        {
+            var page = new PayRunsPageViewModel();
+            int asked = 0;
+            page.UpgradeRequested += (_, _) => asked++;
+
+            page.RecordRemittanceCommand.Execute(null);
+
+            Assert.Equal(1, asked);
+            Assert.Equal(expensesBefore, Company.Expenses.Count);
+            page.Cleanup();
+            return 0;
+        });
+    }
+
+    [Theory]
+    [InlineData("Canada")]
+    [InlineData("United States")]
+    public void WithoutPayroll_YearEndAsksToUpgrade(string country)
+    {
+        Company.Settings.Company.Country = country;
+
+        WithShell(shell =>
+        {
+            var page = new PayRunsPageViewModel();
+            int asked = 0;
+            page.UpgradeRequested += (_, _) => asked++;
+
+            page.OpenYearEndCommand.Execute(null);
+
+            Assert.Equal(1, asked);
+            Assert.False(shell.YearEndModalViewModel.IsOpen);
+            Assert.False(shell.UsYearEndModalViewModel.IsOpen);
+            page.Cleanup();
+            return 0;
+        });
+    }
+
+    [Fact]
+    public void WithoutPayroll_UsSetupAsksToUpgrade()
+    {
+        Company.Settings.Company.Country = "United States";
+
+        WithShell(shell =>
+        {
+            var page = new PayRunsPageViewModel();
+            int asked = 0;
+            page.UpgradeRequested += (_, _) => asked++;
+
+            page.OpenPayrollSetupCommand.Execute(null);
+
+            Assert.Equal(1, asked);
+            Assert.False(shell.UsPayrollSetupModalViewModel.IsOpen);
+            page.Cleanup();
+            return 0;
+        });
+    }
+
+    [Fact]
+    public void WithoutPayroll_RealRunsStayListed()
+    {
+        AddApprovedRun("PR-0001", PayDate);
+        AddApprovedRun("PR-0002", PayDate.AddDays(14));
+
+        var page = new PayRunsPageViewModel();
+        try
+        {
+            Assert.Equal(2, page.PayRuns.Count);
+            Assert.False(page.ShowTeaser);
+            Assert.True(page.ShowPayrollUpgradePrompt);
+        }
+        finally
+        {
+            page.Cleanup();
+        }
+    }
+
+    [Fact]
+    public async Task WithoutPayroll_VoidStillWorks()
+    {
+        PayRun run = AddApprovedRun("PR-0001", PayDate);
+        var page = new PayRunsPageViewModel();
+        var priorDialog = ConfirmationDialogProperty.GetValue(null);
+        ConfirmationDialogProperty.SetValue(null, null);
+        try
+        {
+            await page.VoidRunCommand.ExecuteAsync(page.PayRuns.Single(r => r.Id == run.Id));
+
+            Assert.Equal(PayRunStatus.Void, run.Status);
+            Assert.Single(Company.PayRuns, r => r.VoidsPayRunId == run.Id);
+        }
+        finally
+        {
+            ConfirmationDialogProperty.SetValue(null, priorDialog);
+            page.Cleanup();
+        }
+    }
+
+    [Fact]
+    public void WithoutPayroll_AddEmployeeAsksToUpgrade()
+    {
+        WithShell(shell =>
+        {
+            var page = new EmployeesPageViewModel();
+            int asked = 0;
+            page.UpgradeRequested += (_, _) => asked++;
+
+            page.AddEmployeeCommand.Execute(null);
+
+            Assert.Equal(1, asked);
+            Assert.False(shell.PayrollModalsViewModel.IsEmployeeModalOpen);
+            page.Cleanup();
+            return 0;
+        });
+    }
+
+    [Fact]
+    public void WithoutPayroll_EditRoeAndArchiveAskToUpgrade()
+    {
+        Employee employee = AddEmployee();
+
+        WithShell(shell =>
+        {
+            var page = new EmployeesPageViewModel();
+            int asked = 0;
+            page.UpgradeRequested += (_, _) => asked++;
+            var item = page.Employees.Single();
+
+            page.EditEmployeeCommand.Execute(item);
+            page.RecordOfEmploymentCommand.Execute(item);
+            page.ArchiveEmployeeCommand.Execute(item);
+
+            Assert.Equal(3, asked);
+            Assert.False(shell.PayrollModalsViewModel.IsEmployeeModalOpen);
+            Assert.False(shell.PayrollModalsViewModel.Roe.IsOpen);
+            Assert.False(employee.IsArchived);
+            page.Cleanup();
+            return 0;
+        });
+    }
+
+    [Fact]
+    public void WithoutPayroll_EmployeesStayListed()
+    {
+        AddEmployee();
+
+        var page = new EmployeesPageViewModel();
+        try
+        {
+            Assert.Single(page.Employees);
+            Assert.True(page.ShowPayrollUpgradePrompt);
+        }
+        finally
+        {
+            page.Cleanup();
+        }
+    }
+
+    [Fact]
+    public void WithPayroll_AddEmployeeOpensTheForm()
+    {
+        Company.Settings.Company.Country = "Canada";
+
+        WithShell(shell =>
+        {
+            var page = new EmployeesPageViewModel { HasPayroll = true };
+            int asked = 0;
+            page.UpgradeRequested += (_, _) => asked++;
+
+            page.AddEmployeeCommand.Execute(null);
+
+            Assert.Equal(0, asked);
+            Assert.True(shell.PayrollModalsViewModel.IsEmployeeModalOpen);
+            page.Cleanup();
+            return 0;
+        });
+    }
+
+    [Fact]
+    public void PlanChange_UnlocksBothPages()
+    {
+        var employees = new EmployeesPageViewModel();
+        var runs = new PayRunsPageViewModel();
+        try
+        {
+            Assert.False(employees.HasPayroll);
+            Assert.False(runs.HasPayroll);
+
+            App.RaisePlanStatusChanged(true, true, true);
+
+            Assert.True(employees.HasPayroll);
+            Assert.True(runs.HasPayroll);
+        }
+        finally
+        {
+            employees.Cleanup();
+            runs.Cleanup();
+        }
+    }
+}

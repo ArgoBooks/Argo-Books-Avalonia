@@ -49,7 +49,7 @@
                              SearchQuery="{Binding SearchQuery, Mode=TwoWay}"
                              SearchPlaceholder="{loc:Loc 'Search pay runs...'}"
                              ShowFilterButton="False"
-                             ShowAddButton="{Binding HasPremium}"
+                             ShowAddButton="{Binding HasPayroll}"
                              AddCommand="{Binding RunPayrollCommand}"
                              AddButtonText="{loc:Loc 'Run payroll'}"
                              AddButtonTooltip="{loc:Loc 'Run payroll'}"
@@ -94,7 +94,7 @@
                             IsVisible="{Binding ShowPayrollUpgradePrompt}">
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock Text="{loc:Loc 'Payroll is a premium feature'}" FontSize="13" FontWeight="SemiBold"
+                                <TextBlock Text="{loc:Loc 'Payroll is part of Premium with payroll'}" FontSize="13" FontWeight="SemiBold"
                                            Foreground="{DynamicResource TextPrimaryBrush}" />
                                 <TextBlock Text="{loc:Loc 'Work out CPP, EI and tax, produce pay stubs, and record the wages in your books.'}"
                                            FontSize="12" TextWrapping="Wrap" IsVisible="{Binding !IsUnitedStates}"
@@ -320,7 +320,7 @@
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <PathIcon Data="{x:Static icons:Icons.Star}"
                                   Width="16" Height="16" />
-                        <TextBlock Text="{loc:Loc 'Upgrade to Premium'}"
+                        <TextBlock Text="{loc:Loc 'Get Premium with payroll'}"
                                    FontSize="14"
                                    FontWeight="SemiBold" />
                     </StackPanel>

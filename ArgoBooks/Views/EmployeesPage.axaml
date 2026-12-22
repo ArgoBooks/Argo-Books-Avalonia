@@ -44,6 +44,7 @@
                              FilterCommand="{Binding OpenFilterModalCommand}"
                              FilterCount="{Binding ActiveFilterCount}"
                              ClearFiltersCommand="{Binding ClearTableFiltersCommand}"
+                             ShowAddButton="{Binding HasPayroll}"
                              AddCommand="{Binding AddEmployeeCommand}"
                              AddButtonText="{loc:Loc 'Add employee'}"
                              AddButtonTooltip="{loc:Loc 'Add employee'}"
@@ -59,6 +60,30 @@
                              EmptyIcon="{x:Static icons:Icons.Customers}"
                              EmptyTitle="{loc:Loc 'No employees yet'}"
                              EmptyMessage="{Binding EmptyMessage}">
+
+                <table:ArgoTable.InfoBannerContent>
+                    <Border Background="{DynamicResource SurfaceAltBrush}"
+                            Padding="24,14"
+                            BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="0,0,0,1"
+                            IsVisible="{Binding ShowPayrollUpgradePrompt}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Text="{loc:Loc 'Payroll is part of Premium with payroll'}" FontSize="13" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                <TextBlock Text="{loc:Loc 'Work out CPP, EI and tax, produce pay stubs, and record the wages in your books.'}"
+                                           FontSize="12" TextWrapping="Wrap" IsVisible="{Binding !IsUnitedStates}"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBlock Text="{loc:Loc 'Work out federal, state and local taxes, produce pay stubs, and record the wages in your books.'}"
+                                           FontSize="12" TextWrapping="Wrap" IsVisible="{Binding IsUnitedStates}"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Classes="primary-button" VerticalAlignment="Center"
+                                    Content="{loc:Loc Upgrade}"
+                                    Command="{Binding UpgradeCommand}" />
+                        </Grid>
+                    </Border>
+                </table:ArgoTable.InfoBannerContent>
 
                 <table:ArgoTable.HeaderContent>
                     <StackPanel Orientation="Horizontal">

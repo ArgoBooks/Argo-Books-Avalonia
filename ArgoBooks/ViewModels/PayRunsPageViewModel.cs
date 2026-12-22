@@ -97,13 +97,13 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     #region Premium
 
     /// <summary>
-    /// Payroll is premium only. Two CRA rate updates a year with hard deadlines is a recurring
+    /// Payroll needs the payroll plan. Two CRA rate updates a year with hard deadlines is a recurring
     /// maintenance cost, so it sits against recurring revenue.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowTeaser))]
     [NotifyPropertyChangedFor(nameof(ShowPayrollUpgradePrompt))]
-    private bool _hasPremium;
+    private bool _hasPayroll;
 
     /// <summary>
     /// Covers the page with the upgrade card, over sample figures, the way the Insights page
@@ -114,13 +114,13 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     /// produce for the year they did pay, and Year end is deliberately not gated, so their page
     /// has to stay usable. They get the banner below instead.
     /// </summary>
-    public bool ShowTeaser => !HasPremium && _all.Count == 0;
+    public bool ShowTeaser => !HasPayroll && _all.Count == 0;
 
     /// <summary>The quieter prompt for a lapsed subscriber, whose real runs stay reachable.</summary>
-    public bool ShowPayrollUpgradePrompt => !HasPremium && _all.Count > 0;
+    public bool ShowPayrollUpgradePrompt => !HasPayroll && _all.Count > 0;
 
     /// <summary>Swapping the plan swaps the page between the sample figures and the real ones.</summary>
-    partial void OnHasPremiumChanged(bool value) => Load();
+    partial void OnHasPayrollChanged(bool value) => Load();
 
     /// <summary>Raised when the upgrade prompt is clicked, so the shell can open the modal.</summary>
     public event EventHandler? UpgradeRequested;
@@ -164,7 +164,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         App.PlanStatusChanged -= OnPlanStatusChanged;
     }
 
-    private void OnPlanStatusChanged(object? sender, PlanStatusChangedEventArgs e) => HasPremium = e.HasTrialFeatures;
+    private void OnPlanStatusChanged(object? sender, PlanStatusChangedEventArgs e) => HasPayroll = e.HasPayrollFeatures;
 
     private void OnPayRunChanged(object? sender, EventArgs e) => Load();
 
@@ -258,16 +258,30 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     internal Task RatesLoaded { get; private set; } = Task.CompletedTask;
 
     [RelayCommand]
-    private void OpenPayrollSetup() => App.UsPayrollSetupModalViewModel?.Open();
+    private void OpenPayrollSetup()
+    {
+        if (!HasPayroll)
+        {
+            UpgradeRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
+        App.UsPayrollSetupModalViewModel?.Open();
+    }
 
     /// <summary>
-    /// Year end is a modal rather than a nav item because it is used once a year, and it is
-    /// not premium-gated the way running a payroll is: someone who ran payroll while
-    /// subscribed must still be able to produce the T4s for that year.
+    /// Year end is a modal rather than a nav item because it is used once a year, and it needs
+    /// the payroll plan like running a payroll does.
     /// </summary>
     [RelayCommand]
     private void OpenYearEnd()
     {
+        if (!HasPayroll)
+        {
+            UpgradeRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
         if (PayrollCountry.IsUnitedStates(App.CompanyManager?.CompanyData))
         {
             App.UsYearEndModalViewModel?.Open();
@@ -284,6 +298,12 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     [RelayCommand]
     private async Task RecordRemittanceAsync()
     {
+        if (!HasPayroll)
+        {
+            UpgradeRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
         var data = App.CompanyManager?.CompanyData;
         if (data == null)
             return;
@@ -345,7 +365,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     [RelayCommand]
     private async Task RunPayrollAsync()
     {
-        if (!HasPremium)
+        if (!HasPayroll)
         {
             UpgradeRequested?.Invoke(this, EventArgs.Empty);
             return;

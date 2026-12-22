@@ -68,9 +68,30 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
 
     #endregion
 
+    #region Payroll plan
+
+    /// <summary>Employees stay listed without the payroll plan, but adding or changing them needs it.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowPayrollUpgradePrompt))]
+    private bool _hasPayroll;
+
+    public bool ShowPayrollUpgradePrompt => !HasPayroll;
+
+    /// <summary>Raised when something needs the payroll plan, so the shell can open the upgrade window.</summary>
+    public event EventHandler? UpgradeRequested;
+
+    [RelayCommand]
+    private void Upgrade() => UpgradeRequested?.Invoke(this, EventArgs.Empty);
+
+    private void OnPlanStatusChanged(object? sender, PlanStatusChangedEventArgs e) => HasPayroll = e.HasPayrollFeatures;
+
+    #endregion
+
     public EmployeesPageViewModel()
     {
         Load();
+
+        App.PlanStatusChanged += OnPlanStatusChanged;
 
         // The modal lives on the shell rather than on this page, so a save has to tell the list to refresh. Without this a newly added employee only appears after navigating away and back.
         if (App.PayrollModalsViewModel is { } modals)
@@ -84,6 +105,7 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
     public override void Cleanup()
     {
         base.Cleanup();
+        App.PlanStatusChanged -= OnPlanStatusChanged;
         if (App.PayrollModalsViewModel is { } modals)
         {
             modals.EmployeeSaved -= OnEmployeeSaved;
@@ -197,6 +219,12 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
     [RelayCommand]
     private void AddEmployee()
     {
+        if (!HasPayroll)
+        {
+            UpgradeRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
         if (PayrollCountry.IsUnitedStates())
         {
             App.UsEmployeeModalViewModel?.OpenAdd();
@@ -209,6 +237,12 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
     [RelayCommand]
     private void EditEmployee(EmployeeDisplayItem? item)
     {
+        if (!HasPayroll)
+        {
+            UpgradeRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
         if (item == null)
         {
             return;
@@ -240,6 +274,12 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
     [RelayCommand]
     private async Task RecordOfEmploymentAsync(EmployeeDisplayItem? item)
     {
+        if (!HasPayroll)
+        {
+            UpgradeRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
         if (item == null || App.CompanyManager?.CompanyData is not { } data || PayrollCountry.IsUnitedStates(data))
         {
             return;
@@ -263,6 +303,12 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
     [RelayCommand]
     private void ArchiveEmployee(EmployeeDisplayItem? item)
     {
+        if (!HasPayroll)
+        {
+            UpgradeRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
         if (item == null)
         {
             return;

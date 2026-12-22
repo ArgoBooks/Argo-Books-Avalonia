@@ -65,7 +65,7 @@ public class UsRateLoadingScreensTests : ModalViewModelTestBase
     {
         UsCompany(setUp: true);
         using var slow = new SlowUsRates();
-        var page = new PayRunsPageViewModel { Rates = slow.Rates, HasPremium = true };
+        var page = new PayRunsPageViewModel { Rates = slow.Rates, HasPayroll = true };
 
         page.Load();
 
@@ -104,7 +104,7 @@ public class UsRateLoadingScreensTests : ModalViewModelTestBase
         AppShellField.SetValue(null, shell);
         try
         {
-            var page = new PayRunsPageViewModel { Rates = slow.Rates, HasPremium = true };
+            var page = new PayRunsPageViewModel { Rates = slow.Rates, HasPayroll = true };
 
             page.RunPayrollCommand.Execute(null);
 
