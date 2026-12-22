@@ -1,1 +1,82 @@
-{ "country": "LV", "name": "Latvia", "implemented": false }
+{
+  "formatVersion": 1,
+  "country": "LV",
+  "name": "Latvia",
+  "memberOf": "EU",
+  "revision": 1,
+  "currency": "EUR",
+  "checkedOn": "2026-12-21",
+  "reviewBy": "2027-06-30",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "lv-vid",
+      "name": "State Revenue Service (VID)",
+      "currency": "EUR",
+      "frequencies": [ "Monthly", "Quarterly" ],
+      "defaultFrequency": "Quarterly",
+      "due": [
+        { "frequency": "Monthly", "rule": "daysAfterEnd", "months": 0, "days": 20 },
+        { "frequency": "Quarterly", "rule": "daysAfterEnd", "months": 0, "days": 20 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    { "id": "lv-pvn", "name": "VAT", "agencyId": "lv-vid", "rates": [ { "from": "2013-01-01", "percent": 21 } ], "aliases": [ "PVN" ] },
+    { "id": "lv-pvn-12", "name": "VAT (reduced)", "agencyId": "lv-vid", "rates": [ { "from": "2026-01-01", "percent": 12 } ], "aliases": [ "PVN" ] },
+    { "id": "lv-pvn-5", "name": "VAT (reduced)", "agencyId": "lv-vid", "rates": [ { "from": "2026-01-01", "percent": 5 } ], "aliases": [ "PVN" ] },
+    { "id": "lv-pvn-food", "name": "VAT (bread, milk, poultry and eggs)", "agencyId": "lv-vid", "rates": [ { "from": "2026-01-01", "percent": 21 }, { "from": "2026-07-01", "percent": 12 }, { "from": "2027-07-01", "percent": 21 } ], "aliases": [ "PVN" ] }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "lv-pvn" } ], "isDefault": true },
+    { "id": "reduced-12", "name": "VAT {rate} (reduced)", "treatment": "Reduced", "parts": [ { "partId": "lv-pvn-12" } ] },
+    { "id": "reduced-12-medicine", "name": "VAT {rate} (medicines)", "treatment": "Reduced", "parts": [ { "partId": "lv-pvn-12" } ], "productKind": "medicine" },
+    { "id": "reduced-12-medical-devices", "name": "VAT {rate} (medical devices)", "treatment": "Reduced", "parts": [ { "partId": "lv-pvn-12" } ], "productKind": "medicalDevices" },
+    { "id": "reduced-12-transport", "name": "VAT {rate} (passenger transport)", "treatment": "Reduced", "parts": [ { "partId": "lv-pvn-12" } ], "productKind": "passengerTransport" },
+    { "id": "reduced-12-accommodation", "name": "VAT {rate} (accommodation)", "treatment": "Reduced", "parts": [ { "partId": "lv-pvn-12" } ], "productKind": "accommodation" },
+    { "id": "reduced-5-books", "name": "VAT {rate} (books)", "treatment": "Reduced", "parts": [ { "partId": "lv-pvn-5" } ], "productKind": "books" },
+    { "id": "reduced-5-press", "name": "VAT {rate} (newspapers and periodicals)", "treatment": "Reduced", "parts": [ { "partId": "lv-pvn-5" } ], "productKind": "newspapers" },
+    { "id": "food-12", "name": "VAT {rate} (bread, milk, poultry and eggs)", "treatment": "Reduced", "parts": [ { "partId": "lv-pvn-food" } ] },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "eu-supply", "name": "Zero-rated supply to an EU business", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "exempt-financial", "name": "Exempt (financial services)", "treatment": "Exempt", "productKind": "financialServices" },
+    { "id": "exempt-insurance", "name": "Exempt (insurance)", "treatment": "Exempt", "productKind": "insurance" },
+    { "id": "exempt-education", "name": "Exempt (education)", "treatment": "Exempt", "productKind": "education" },
+    { "id": "exempt-healthcare", "name": "Exempt (medical services)", "treatment": "Exempt", "productKind": "healthcare" },
+    { "id": "exempt-residential-rent", "name": "Exempt (residential rent)", "treatment": "Exempt", "productKind": "residentialRent" },
+    { "id": "reverse-charge-purchase", "name": "Reverse charge {rate}", "treatment": "ReverseCharge", "parts": [ { "partId": "lv-pvn" } ], "forSales": false },
+    { "id": "reverse-charge-sale", "name": "Reverse charge", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "nodokļa apgrieztā maksāšana" },
+    { "id": "meals", "name": "VAT {rate} (meals, 40% claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "lv-pvn", "claimableShare": 0.4 } ], "purchaseKind": "meals", "forSales": false },
+    { "id": "entertainment", "name": "VAT {rate} (entertainment, 40% claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "lv-pvn", "claimableShare": 0.4 } ], "purchaseKind": "entertainment", "forSales": false },
+    { "id": "vehicles", "name": "VAT {rate} (passenger car, 50% claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "lv-pvn", "claimableShare": 0.5 } ], "purchaseKind": "vehicles", "forSales": false },
+    { "id": "fuel", "name": "VAT {rate} (car fuel, 50% claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "lv-pvn", "claimableShare": 0.5 } ], "purchaseKind": "fuel", "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "business",
+    "exportCode": "export",
+    "businessServicesAbroadCode": "reverse-charge-sale",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true }
+  ],
+  "thresholds": [
+    { "agencyId": "lv-vid", "amount": 50000, "currency": "EUR", "basis": "calendarYear", "text": "Latvia asks businesses to register for VAT once taxable sales in a calendar year pass EUR 50,000." }
+  ],
+  "sources": [
+    { "title": "Pievienotās vērtības nodokļa likums (Value Added Tax Law), text version with the 03.12.2025 amendments in force from 2026-01-01", "edition": "Read 2026-12-21", "url": "https://likumi.lv/ta/id/253451-pievienotas-vertibas-nodokla-likums", "file": "LV/law-pvn-likums.txt" },
+    { "title": "Ministru kabineta noteikumi Nr. 178 Kārtība, kādā norādāmas preču un pakalpojumu cenas", "edition": "Read 2026-12-21", "url": "https://likumi.lv/ta/id/24543", "file": "LV/mk-noteikumi-178-cenas.txt" },
+    { "title": "VID Reģistrācija PVN maksātāju reģistrā 2025.gadā", "edition": "31.07.2025", "url": "https://www.vid.gov.lv/lv/media/31106/download?attachment=", "file": "LV/vid-pvn-registracija-2025.pdf" },
+    { "title": "VID Informatīvais materiāls Grozījumi Pievienotās vērtības nodokļa likumā", "edition": "02.01.2025", "url": "https://www.vid.gov.lv/lv/media/28176/download", "file": "LV/vid-grozijumi-pvn-likuma-2025-02-01.pdf" }
+  ]
+}
