@@ -40,6 +40,7 @@ public static class ShopifyBooksSummary
     private const int MaxPlaces = 300;
     private const int MaxPayoutIds = 5000;
     private const int MaxText = 255;
+    private const int MaxPayoutIdLength = 100;
 
     public static ShopifySummaryPayload Build(CompanyData data, DateTime today, SalesTaxRulesService rules)
     {
@@ -64,7 +65,9 @@ public static class ShopifyBooksSummary
             })
             .ToList();
 
+        // The Overview warns about every place sent, so only those halfway to their threshold go, as the website's own estimate does.
         var unregistered = UnregisteredSales.ByPlace(data, today.Year, rules, today.Date)
+            .Where(place => place.Threshold is { } threshold && place.Total > 0 && place.Total * 2 >= threshold)
             .Take(MaxPlaces)
             .Select(place =>
             {
@@ -80,7 +83,8 @@ public static class ShopifyBooksSummary
 
         var matched = data.BankImportSessions
             .SelectMany(s => s.Lines)
-            .Where(l => l.MatchStatus == BankLineMatchStatus.Ignored && !string.IsNullOrWhiteSpace(l.ShopifyPayoutId))
+            .Where(l => l.MatchStatus == BankLineMatchStatus.Ignored && !string.IsNullOrWhiteSpace(l.ShopifyPayoutId)
+                        && l.ShopifyPayoutId.Length <= MaxPayoutIdLength)
             .Select(l => l.ShopifyPayoutId!)
             .Distinct(StringComparer.Ordinal)
             .Take(MaxPayoutIds)
@@ -92,8 +96,16 @@ public static class ShopifyBooksSummary
     private static string CurrencyCode(string? currency) =>
         string.IsNullOrWhiteSpace(currency) ? "USD" : currency.Trim().ToUpperInvariant();
 
-    private static string? Text(string? text) =>
-        string.IsNullOrWhiteSpace(text) ? null : text.Length <= MaxText ? text : text[..(MaxText - 1)] + "\u2026";
+    internal static string? Text(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text) || text.Length <= MaxText)
+        {
+            return string.IsNullOrWhiteSpace(text) ? null : text;
+        }
+
+        int cut = char.IsHighSurrogate(text[MaxText - 2]) ? MaxText - 2 : MaxText - 1;
+        return text[..cut] + "\u2026";
+    }
 }
 
 /// <summary>Writes a date as YYYY-MM-DD, the form the website reads.</summary>

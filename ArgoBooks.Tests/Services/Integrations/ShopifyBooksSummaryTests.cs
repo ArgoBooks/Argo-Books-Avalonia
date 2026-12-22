@@ -109,17 +109,39 @@ public class ShopifyBooksSummaryTests
     public void UnregisteredPlacesCarried()
     {
         CompanyData data = Company("ON", Registration("CA", "ca-cra"));
-        Sale(data, "CA:gst", 500.00m, new DateTime(2027, 3, 1), new SupplyPlace { Country = "CA", Region = "QC" });
+        Sale(data, "CA:gst", 15000.00m, new DateTime(2027, 3, 1), new SupplyPlace { Country = "CA", Region = "QC" });
 
         ShopifySummaryPayload summary = ShopifyBooksSummary.Build(data, new DateTime(2027, 6, 15), Rules);
 
         ShopifySummaryPlace place = Assert.Single(summary.Unregistered);
         UnregisteredPlace expected = Assert.Single(UnregisteredSales.ByPlace(data, 2027, Rules, new DateTime(2027, 6, 15)));
         Assert.Equal(expected.Name, place.Name);
-        Assert.Equal(50000, place.Total);
+        Assert.Equal(1500000, place.Total);
         Assert.Equal("CAD", place.Currency);
         Assert.Equal(3000000, place.Threshold);
         Assert.Equal(expected.ThresholdText, place.ThresholdText);
+    }
+
+    [Fact]
+    public void UnregisteredPlaceBelowHalfItsThresholdIsLeftOut()
+    {
+        CompanyData data = Company("ON", Registration("CA", "ca-cra"));
+        Sale(data, "CA:gst", 14999.99m, new DateTime(2027, 3, 1), new SupplyPlace { Country = "CA", Region = "QC" });
+
+        Assert.Single(UnregisteredSales.ByPlace(data, 2027, Rules, new DateTime(2027, 6, 15)));
+        Assert.Empty(ShopifyBooksSummary.Build(data, new DateTime(2027, 6, 15), Rules).Unregistered);
+    }
+
+    [Fact]
+    public void LongTextIsCutWithoutSplittingACharacter()
+    {
+        string plain = new('a', 300);
+        string emoji = new string('a', 253) + "\U0001F600" + new string('a', 50);
+
+        Assert.Equal(new string('a', 254) + "\u2026", ShopifyBooksSummary.Text(plain));
+        Assert.Equal(new string('a', 253) + "\u2026", ShopifyBooksSummary.Text(emoji));
+        Assert.Equal("Short", ShopifyBooksSummary.Text("Short"));
+        Assert.Null(ShopifyBooksSummary.Text("  "));
     }
 
     [Fact]
@@ -142,7 +164,8 @@ public class ShopifyBooksSummaryTests
             Lines =
             [
                 new BankStatementLine { Id = "L4", Amount = 60.00m, MatchStatus = BankLineMatchStatus.Ignored, ShopifyPayoutId = "gid://shopify/ShopifyPaymentsPayout/2" },
-                new BankStatementLine { Id = "L5", Amount = 120.00m, MatchStatus = BankLineMatchStatus.Ignored, ShopifyPayoutId = "gid://shopify/ShopifyPaymentsPayout/1" }
+                new BankStatementLine { Id = "L5", Amount = 120.00m, MatchStatus = BankLineMatchStatus.Ignored, ShopifyPayoutId = "gid://shopify/ShopifyPaymentsPayout/1" },
+                new BankStatementLine { Id = "L6", Amount = 90.00m, MatchStatus = BankLineMatchStatus.Ignored, ShopifyPayoutId = new string('9', 101) }
             ]
         });
 
@@ -156,7 +179,7 @@ public class ShopifyBooksSummaryTests
     {
         CompanyData data = Company("ON", Registration("CA", "ca-cra"));
         Sale(data, "CA:hst-on", 1000.00m, new DateTime(2027, 1, 15));
-        Sale(data, "CA:gst", 500.00m, new DateTime(2027, 1, 20), new SupplyPlace { Country = "CA", Region = "QC" });
+        Sale(data, "CA:gst", 20000.00m, new DateTime(2027, 1, 20), new SupplyPlace { Country = "CA", Region = "QC" });
 
         using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize(ShopifyBooksSummary.Build(data, MidQ1, Rules)));
         JsonElement root = doc.RootElement;
@@ -170,10 +193,10 @@ public class ShopifyBooksSummaryTests
         Assert.Equal("2027-01-01", reg.GetProperty("period_start").GetString());
         Assert.Equal("2027-03-31", reg.GetProperty("period_end").GetString());
         Assert.Equal("2027-04-30", reg.GetProperty("due_date").GetString());
-        Assert.Equal(13000 + 2500, reg.GetProperty("collected").GetInt64());
+        Assert.Equal(13000 + 100000, reg.GetProperty("collected").GetInt64());
         Assert.Equal(0, reg.GetProperty("claim_back").GetInt64());
         JsonElement place = root.GetProperty("unregistered")[0];
-        Assert.Equal(50000, place.GetProperty("total").GetInt64());
+        Assert.Equal(2000000, place.GetProperty("total").GetInt64());
         Assert.Equal("CAD", place.GetProperty("currency").GetString());
         Assert.Equal(3000000, place.GetProperty("threshold").GetInt64());
         Assert.True(place.TryGetProperty("name", out _));
