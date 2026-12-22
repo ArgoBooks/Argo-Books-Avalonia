@@ -119,7 +119,7 @@ public static class SalesTaxSchemes
             }
 
             decimal sign = sale.IsRefund ? -1m : 1m;
-            List<Piece> pieces = parts.Select(p => new Piece(p.PartId, file?.Part(p.PartId)?.AgencyId ?? p.PartId, sale.Date,
+            List<Piece> pieces = parts.Select(p => new Piece(p.PartId, file?.Part(p.PartId)?.AgencyId ?? p.PartId, sale.Date, p.Percent,
                 sign * p.Amount * rate, sign * BaseOf(method, p) * rate)).ToList();
             sales.Add((sale, pieces, rate == 0 ? 0m : sale.UsdPerUnit / rate, false));
         }
@@ -147,23 +147,42 @@ public static class SalesTaxSchemes
         _ => method.Kind == FilingMethodKind.DeemedPurchaseShare ? part.Amount : part.Taxable + part.Amount
     };
 
-    /// <summary>Picks each piece's rate row: the one for its own part, or under CRA RC4058's 90% rule the one for the part that holds 90% or more of its tax's sales in the reporting period.</summary>
+    /// <summary>Picks each piece's rate row: the one for its own part, or under a dominant share such as CRA RC4058's 90% rule the one for the largest part at the rate that holds that share of the pool's sales in the reporting period.</summary>
     private static void ChooseRates(List<Piece> pieces, FilingMethodRule method, TaxRegistration reg, string? region)
     {
         string? option = OptionOf(method, reg);
         foreach (var group in pieces.GroupBy(p => (p.Pool, SalesTaxPeriods.Containing(p.Date, reg.Frequency, yearStartMonth: YearStartMonth(reg)).Start)))
         {
-            // GST and HST are one tax at rates set by province, so they share a pool and the rule chooses between their rows.
-            var byPart = group.Where(p => p.Base > 0).GroupBy(p => p.PartId).Select(g => (PartId: g.Key, Base: g.Sum(p => p.Base))).ToList();
-            decimal total = byPart.Sum(p => p.Base);
-            string? dominant = byPart.Count > 1 && byPart.MaxBy(p => p.Base) is var top && top.Base >= total * 0.9m ? top.PartId : null;
-
+            string? dominant = method.DominantShare is { } share ? DominantPart(group.ToList(), share) : null;
             foreach (Piece piece in group)
             {
                 piece.Row = (dominant == null ? null : RowFor(method, option, region, dominant, piece.Date))
                             ?? RowFor(method, option, region, piece.PartId, piece.Date);
             }
         }
+    }
+
+    /// <summary>The largest part at the rate whose sales reach the share of the pool's sales, or null when no rate does or only one rate is present.</summary>
+    private static string? DominantPart(List<Piece> pool, decimal share)
+    {
+        // GST and HST are one tax at rates set by province, so provinces at one rate count together, as RC4058's 90% rule counts them.
+        var byRate = pool.Where(p => p.Base > 0).GroupBy(p => p.Percent).Select(g => (Parts: g.ToList(), Base: g.Sum(p => p.Base))).ToList();
+        if (byRate.Count < 2)
+        {
+            return null;
+        }
+
+        var top = byRate.MaxBy(r => r.Base);
+        if (top.Base < byRate.Sum(r => r.Base) * share / 100m)
+        {
+            return null;
+        }
+
+        return top.Parts.GroupBy(p => p.PartId)
+            .Select(g => (PartId: g.Key, Base: g.Sum(p => p.Base)))
+            .OrderByDescending(p => p.Base)
+            .ThenBy(p => p.PartId, StringComparer.Ordinal)
+            .First().PartId;
     }
 
     /// <summary>The scheme's amount on a piece; a piece with no rate for its date owes all its tax, as under the regular method.</summary>
@@ -229,11 +248,12 @@ public static class SalesTaxSchemes
         new(date.Month >= yearStartMonth ? date.Year : date.Year - 1, yearStartMonth, 1);
 
     /// <summary>One part of a sale or refund in the registration's currency; Pool groups the parts that are one tax, such as GST and HST, which share a credit limit.</summary>
-    private sealed class Piece(string partId, string pool, DateTime date, decimal tax, decimal @base)
+    private sealed class Piece(string partId, string pool, DateTime date, decimal percent, decimal tax, decimal @base)
     {
         public string PartId { get; } = partId;
         public string Pool { get; } = pool;
         public DateTime Date { get; } = date;
+        public decimal Percent { get; } = percent;
         public decimal Tax { get; } = tax;
         public decimal Base { get; } = @base;
         public SchemeRateRule? Row { get; set; }

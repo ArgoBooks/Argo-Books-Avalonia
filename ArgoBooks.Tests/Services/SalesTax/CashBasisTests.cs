@@ -284,6 +284,22 @@ public class CashBasisTests
     }
 
     [Fact]
+    public void UntaxedSaleCountsInASchemeBaseWhenPaid()
+    {
+        SalesTaxRulesService rules = ServiceWith(SalesTaxSchemesTests.ZzWithZeroPart());
+        TaxRegistration zz = Registration("ZZ", "zz-tax");
+        zz.FilingMethodId = "flat";
+        CompanyData data = Company("Zedland", null, "EUR", zz);
+        Invoice invoice = InvoiceWithRevenue(data, rules, "ZZ:zero", 1000.00m, new DateTime(2027, 1, 20), "EUR");
+        Pay(data, invoice, 400.00m, new DateTime(2027, 2, 10));
+        Pay(data, invoice, 600.00m, new DateTime(2027, 4, 5));
+
+        // 16.5% of what each quarter's payment paid toward the sale.
+        Assert.Equal(66.00m, SalesTaxReturns.For(data, zz, Q1, rules: rules).Scheme!.Remittance);
+        Assert.Equal(99.00m, SalesTaxReturns.For(data, zz, Q2, rules: rules).Scheme!.Remittance);
+    }
+
+    [Fact]
     public void PaymentsShareOfEachPart_AddUpToTheInvoicesParts()
     {
         // Canada's rules don't offer cash basis, so a copy that does gives a two-part code to split.

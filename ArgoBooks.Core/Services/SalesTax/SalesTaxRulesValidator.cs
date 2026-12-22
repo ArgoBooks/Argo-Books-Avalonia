@@ -349,6 +349,24 @@ public static partial class SalesTaxRulesValidator
             {
                 problems.Add($"Filing method '{method.Id}' option '{rate.Option}' has uncapped credit {Number(rate.UncappedCreditPercent!.Value)}%, which is not 0 to 100.");
             }
+
+            if (method.DominantShare is { } share and (<= 50 or > 100))
+            {
+                problems.Add($"Filing method '{method.Id}' has dominant share {Number(share)}%, which is not above 50 and at most 100.");
+            }
+
+            if (method.CapitalPurchaseMinimum is { } minimum)
+            {
+                if (minimum < 0)
+                {
+                    problems.Add($"Filing method '{method.Id}' has capital purchase minimum {Number(minimum)}, which is below 0.");
+                }
+
+                if (!method.ClaimsCapitalPurchases)
+                {
+                    problems.Add($"Filing method '{method.Id}' has capital purchase minimum {Number(minimum)} but does not claim capital purchases.");
+                }
+            }
         }
     }
 

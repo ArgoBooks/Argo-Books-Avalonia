@@ -163,8 +163,9 @@ public static class SalesTaxReturns
         foreach (Payment refund in data.Payments.Where(p => p.IsRefund && !(cashBasis && p.IsCreditNote)))
         {
             (IReadOnlyList<RecordedTaxPart> saleParts, _, string? revenueId) = SaleOf(data, refund, invoices);
-            yield return new CountedSale(revenueId, refund.Date, WithTaxable(RefundAggregator.TaxParts(refund, saleParts, invoices), saleParts),
-                refund.OriginalCurrency, refund.IsPendingConversion, UsdPerUnit(refund), IsRefund: true);
+            List<RecordedTaxPart> parts = WithTaxable(RefundAggregator.TaxParts(refund, saleParts, invoices), saleParts);
+            parts.AddRange(Untaxed(saleParts, RefundShare(data, refund, revenueId, invoices)));
+            yield return new CountedSale(revenueId, refund.Date, parts, refund.OriginalCurrency, refund.IsPendingConversion, UsdPerUnit(refund), IsRefund: true);
         }
     }
 
@@ -191,8 +192,8 @@ public static class SalesTaxReturns
                 (bool waiting, decimal usdPerUnit) = paid.InInvoiceCurrency
                     ? (paid.Payment.IsPendingConversion, UsdPerUnit(paid.Payment))
                     : (invoice.IsPendingConversion, invoice.Total == 0 ? 0m : invoice.EffectiveTotalUSD / invoice.Total);
-                yield return new CountedSale(revenue.Id, paid.Payment.Date, WithTaxable(paid.Parts, parts), invoice.OriginalCurrency, waiting, usdPerUnit,
-                    IsRefund: false);
+                yield return new CountedSale(revenue.Id, paid.Payment.Date, WithTaxable(paid.Parts, parts).Concat(Untaxed(parts, paid.Fraction)).ToList(),
+                    invoice.OriginalCurrency, waiting, usdPerUnit, IsRefund: false);
             }
         }
     }
@@ -207,20 +208,49 @@ public static class SalesTaxReturns
             return scaled;
         }).ToList();
 
+    /// <summary>A sale's 0% parts with their taxable amounts scaled by the fraction of the sale counted, so untaxed sales follow it into a scheme's base.</summary>
+    private static IEnumerable<RecordedTaxPart> Untaxed(IReadOnlyList<RecordedTaxPart> whole, decimal fraction) =>
+        fraction == 0 ? [] : whole.Where(IsUntaxed).Select(p =>
+        {
+            RecordedTaxPart scaled = p.Clone();
+            scaled.Amount = 0m;
+            scaled.Taxable = p.Taxable * fraction;
+            return scaled;
+        }).ToList();
+
+    private static bool IsUntaxed(RecordedTaxPart part) => !part.ReverseCharge && part.Amount == 0 && part.Taxable != 0;
+
+    /// <summary>The share of its sale a refund gave back, from 0 to 1, measured in USD so the refund's and the sale's currencies never mix.</summary>
+    private static decimal RefundShare(CompanyData data, Payment refund, string? revenueId, IReadOnlyDictionary<string, Invoice> invoices)
+    {
+        decimal saleUSD;
+        if (!string.IsNullOrEmpty(refund.InvoiceId) && invoices.GetValueOrDefault(refund.InvoiceId) is { } invoice)
+        {
+            saleUSD = invoice.Total == 0 ? 0m : invoice.EffectiveTotalUSD * (invoice.Total - invoice.SecurityDeposit) / invoice.Total;
+        }
+        else
+        {
+            saleUSD = revenueId == null ? 0m : data.Revenues.FirstOrDefault(r => r.Id == revenueId)?.EffectiveTotalUSD ?? 0m;
+        }
+
+        return saleUSD == 0 ? 0m : Math.Clamp(Math.Abs(refund.EffectiveAmountUSD) * refund.RevenueShare / saleUSD, 0m, 1m);
+    }
+
     /// <summary>True when the registration counts tax when it is paid, which its filing method has to allow.</summary>
     internal static bool UsesCashBasis(TaxRegistration reg, SalesTaxRulesService rules) =>
         reg.CashBasis && SalesTaxRegistrations.RulesOf(reg, rules)?.FilingMethods.FirstOrDefault(m => m.Id == reg.FilingMethodId) is { CashBasisAllowed: true };
 
     /// <summary>One payment's or credit note's share of its invoice's tax parts; while Unconverted it, or an earlier record, can't be put in the invoice's currency yet, so it holds the invoice's parts only to say which returns wait for it.</summary>
-    private sealed record PaidShare(Payment Payment, IReadOnlyList<RecordedTaxPart> Parts, bool InInvoiceCurrency, bool Unconverted);
+    private sealed record PaidShare(Payment Payment, IReadOnlyList<RecordedTaxPart> Parts, bool InInvoiceCurrency, bool Unconverted, decimal Fraction = 0m);
 
     /// <summary>The invoice's tax parts shared over its payments in date order, in proportion to what is paid toward the total less the deposit, so the shares add up to the invoice's parts once it is paid.</summary>
     private static IEnumerable<PaidShare> PaidShares(Invoice invoice, IReadOnlyList<RecordedTaxPart> saleParts, IEnumerable<Payment> invoicePayments)
     {
         List<RecordedTaxPart> charged = saleParts.Where(p => !p.ReverseCharge && p.Amount != 0).ToList();
+        bool anyUntaxed = saleParts.Any(IsUntaxed);
         decimal deposit = Math.Max(0m, invoice.SecurityDeposit);
         decimal owed = invoice.Total - deposit;
-        if (charged.Count == 0 || owed <= 0)
+        if ((charged.Count == 0 && !anyUntaxed) || owed <= 0)
         {
             yield break;
         }
@@ -232,6 +262,7 @@ public static class SalesTaxReturns
         decimal net = 0m;
         decimal depositGivenBack = 0m;
         bool waiting = false;
+        decimal paidBefore = 0m;
         List<RecordedTaxPart> before = TaxPartMath.ScaleTo(charged, 0m);
         foreach (Payment payment in payments.Where(p => p.IsRefund || p.Amount > 0).OrderBy(p => p.Date).ThenBy(p => p.CreatedAt).ThenBy(p => p.Id))
         {
@@ -243,7 +274,7 @@ public static class SalesTaxReturns
                 waiting = true;
                 if (!moneyBack)
                 {
-                    yield return new PaidShare(payment, charged, sameCurrency, Unconverted: true);
+                    yield return new PaidShare(payment, [..charged, ..saleParts.Where(IsUntaxed)], sameCurrency, Unconverted: true);
                 }
 
                 continue;
@@ -284,11 +315,13 @@ public static class SalesTaxReturns
                 return part;
             }).ToList();
             before = through;
+            decimal fraction = (towardSale - paidBefore) / owed;
+            paidBefore = towardSale;
 
             // A money refund's tax comes off on its own date with the other refunds, so here it only lowers what later payments start from.
-            if (!moneyBack && (!payment.IsRefund || share.Any(p => p.Amount != 0)))
+            if (!moneyBack && (!payment.IsRefund || share.Any(p => p.Amount != 0) || fraction != 0))
             {
-                yield return new PaidShare(payment, share, sameCurrency, Unconverted: false);
+                yield return new PaidShare(payment, share, sameCurrency, Unconverted: false, fraction);
             }
         }
     }
@@ -326,14 +359,14 @@ public static class SalesTaxReturns
     private static bool SameCurrency(string a, string b) =>
         string.Equals(string.IsNullOrEmpty(a) ? "USD" : a, string.IsNullOrEmpty(b) ? "USD" : b, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Takes off what purchases counted on a day in the period claim back, which under a simplified scheme is only what capital purchases claim.</summary>
+    /// <summary>Takes off what purchases counted on a day in the period claim back, which under a simplified scheme is only what capital purchases, and reverse charges where the method allows, claim.</summary>
     private static void CountPurchases(CompanyData data, Tally tally, Func<Expense, DateTime?> countedOn, SalesTaxPeriods.Period period, PurchaseTaxRule rule)
     {
         foreach (Expense purchase in data.Expenses.Where(e => countedOn(e) is { } day && InPeriod(day, period)))
         {
             foreach (RecordedTaxPart part in purchase.TaxParts)
             {
-                bool claims = rule.Claims(part.AgencyId, purchase);
+                bool claims = rule.Claims(part.AgencyId, purchase, part.ReverseCharge);
                 tally.Add(part, purchase.Date, purchase.OriginalCurrency, purchase.IsPendingConversion,
                     part.ReverseCharge ? UsdPerUnit(purchase) : TaxUsdPerUnit(purchase), (t, amount) =>
                 {

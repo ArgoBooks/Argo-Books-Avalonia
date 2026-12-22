@@ -58,6 +58,21 @@ public class FilingMethodRule
     /// <summary>True when tax paid on capital purchases is still claimed on top of the scheme.</summary>
     [JsonPropertyName("claimsCapitalPurchases")]
     public bool ClaimsCapitalPurchases { get; set; }
+
+    /// <summary>The smallest total of one capital purchase, tax included and in the registration's currency, whose tax is claimed under <see cref="ClaimsCapitalPurchases"/>.</summary>
+    [JsonPropertyName("capitalPurchaseMinimum")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? CapitalPurchaseMinimum { get; set; }
+
+    /// <summary>True when the scheme still claims reverse-charge tax at its claimable share, as the regular method does.</summary>
+    [JsonPropertyName("claimsReverseCharge")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ClaimsReverseCharge { get; set; }
+
+    /// <summary>A percentage: when one tax rate's sales reach this share of an agency's sales in a period, every sale takes the row of that rate's largest part, as under CRA RC4058's 90% rule. Null gives each sale its own part's row.</summary>
+    [JsonPropertyName("dominantShare")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? DominantShare { get; set; }
 }
 
 /// <summary>A scheme's rate for one kind of business, from a start date.</summary>

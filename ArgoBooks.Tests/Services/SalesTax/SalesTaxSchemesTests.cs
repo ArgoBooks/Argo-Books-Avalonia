@@ -323,6 +323,108 @@ public class SalesTaxSchemesTests
         Assert.Equal(152.80m, kept[new DateTime(2027, 4, 10)]);
     }
 
+    /// <summary>A copy of ZZ with a 5% reduced code and a scheme at 10% on standard sales and 2% on reduced ones, before tax.</summary>
+    private static SalesTaxRulesService ZzWithSplitScheme(decimal? dominantShare)
+    {
+        SalesTaxRules zzFile = SalesTaxTestRules.Fixture("ZZ");
+        var from = new DateTime(2020, 1, 1);
+        zzFile.Parts.Add(new TaxPartRule { Id = "zz-reduced", Name = "Reduced VAT", AgencyId = "zz-tax", Rates = [new DatedRate { From = from, Percent = 5m }] });
+        zzFile.Codes.Add(new TaxCodeRule { Id = "reduced", Name = "Reduced", Treatment = TaxTreatment.Reduced, Parts = [new CodePartRule { PartId = "zz-reduced" }] });
+        zzFile.FilingMethods.Add(new FilingMethodRule
+        {
+            Id = "split", Name = "Split scheme", Kind = FilingMethodKind.PercentOfSales, Base = FilingMethodRule.TaxExcluded, DominantShare = dominantShare,
+            Rates =
+            [
+                new SchemeRateRule { Option = "general", Name = "Standard", PartId = "zz-vat", From = from, Percent = 10m },
+                new SchemeRateRule { Option = "general", Name = "Reduced", PartId = "zz-reduced", From = from, Percent = 2m }
+            ]
+        });
+        zzFile.Agency("zz-tax")!.FilingMethods.Add("split");
+        return ServiceWith(zzFile);
+    }
+
+    private static RegistrationAmounts SplitSchemeQ1(decimal? dominantShare)
+    {
+        SalesTaxRulesService rules = ZzWithSplitScheme(dominantShare);
+        TaxRegistration zz = Registration("ZZ", "zz-tax", "split", "general");
+        CompanyData data = Company("Zedland", null, "EUR", zz);
+        Sale(data, rules, "ZZ:standard", 9500.00m, new DateTime(2027, 2, 1), "EUR");
+        Sale(data, rules, "ZZ:reduced", 500.00m, new DateTime(2027, 2, 2), "EUR");
+        return SalesTaxReturns.For(data, zz, Q1, rules: rules);
+    }
+
+    [Fact]
+    public void WithoutDominantShare_EachPartTakesItsOwnRow() =>
+        Assert.Equal(960.00m, SplitSchemeQ1(dominantShare: null).Scheme!.Remittance);
+
+    [Fact]
+    public void DominantShare_GivesEveryPieceTheDominantRow() =>
+        Assert.Equal(1000.00m, SplitSchemeQ1(dominantShare: 90m).Scheme!.Remittance);
+
+    [Fact]
+    public void QuickMethodSameHstRateClause()
+    {
+        TaxRegistration cra = Registration("CA", "ca-cra", "quick", "services");
+        CompanyData data = Company("Canada", "ON", "CAD", cra);
+        Sale(data, Rules, "CA:hst-nb", 5000.00m, new DateTime(2027, 2, 15), "CAD");
+        Sale(data, Rules, "CA:hst-nl", 5000.00m, new DateTime(2027, 2, 16), "CAD");
+        Sale(data, Rules, "CA:hst-on", 1000.00m, new DateTime(2027, 2, 17), "CAD");
+
+        // 11,500.00 of 12,630.00 is at 15% HST, so every sale takes the New Brunswick HST row: 10.4% of 12,630.00 less 1% of it.
+        RegistrationAmounts amounts = SalesTaxReturns.For(data, cra, Q1, rules: Rules);
+        Assert.Equal(1313.52m, amounts.Scheme!.Remittance);
+        Assert.Equal(126.30m, amounts.Scheme.Credit);
+    }
+
+    [Fact]
+    public void FlatRateClaimsReverseChargeWhenTheMethodSaysSo()
+    {
+        SalesTaxRules zzFile = SalesTaxTestRules.Fixture("ZZ");
+        zzFile.FilingMethods.Single(m => m.Id == "flat").ClaimsReverseCharge = true;
+        SalesTaxRulesService claims = ServiceWith(zzFile);
+
+        TaxRegistration zz = Registration("ZZ", "zz-tax", "flat", "general");
+        CompanyData data = Company("Zedland", null, "EUR", zz);
+        Expense service = Purchase(data, claims, "ZZ:reverse-charge-purchase", 1000.00m, new DateTime(2027, 2, 1), "EUR");
+
+        RegistrationAmounts amounts = SalesTaxReturns.For(data, zz, Q1, rules: claims);
+        PartAmounts vat = amounts.Parts.Single(p => p.PartId == "zz-vat");
+        Assert.Equal(200.00m, vat.ReverseCharge);
+        Assert.Equal(200.00m, vat.ClaimedBack);
+        Assert.Equal(0.00m, amounts.Owed);
+        Assert.Equal(1000.00m, PurchaseTax.Cost(service, PurchaseTax.RuleFor(data, claims)));
+
+        Assert.Equal(200.00m, SalesTaxReturns.For(data, zz, Q1, rules: Rules).Owed);
+        Assert.Equal(1200.00m, PurchaseTax.Cost(service, PurchaseTax.RuleFor(data, Rules)));
+    }
+
+    /// <summary>A copy of ZZ whose zero-rated code carries a 0% part, so untaxed sales count in a scheme's base, and whose flat rate may be counted when paid.</summary>
+    internal static SalesTaxRules ZzWithZeroPart()
+    {
+        SalesTaxRules zzFile = SalesTaxTestRules.Fixture("ZZ");
+        zzFile.Parts.Add(new TaxPartRule { Id = "zz-zero", Name = "Zero-rated", AgencyId = "zz-tax", Rates = [new DatedRate { From = new DateTime(2020, 1, 1), Percent = 0m }] });
+        zzFile.Code("zero")!.Parts.Add(new CodePartRule { PartId = "zz-zero" });
+        zzFile.FilingMethods.Single(m => m.Id == "flat").CashBasisAllowed = true;
+        return zzFile;
+    }
+
+    [Fact]
+    public void RefundOfAnUntaxedSaleLowersTheBase()
+    {
+        SalesTaxRulesService rules = ServiceWith(ZzWithZeroPart());
+        TaxRegistration zz = Registration("ZZ", "zz-tax", "flat", "general");
+        CompanyData data = Company("Zedland", null, "EUR", zz);
+        Revenue sale = Sale(data, rules, "ZZ:zero", 1000.00m, new DateTime(2027, 2, 1), "EUR");
+        data.Payments.Add(new Payment
+        {
+            Id = "PAY-1", RevenueId = sale.Id, Date = new DateTime(2027, 2, 20), OriginalCurrency = "EUR",
+            Amount = -400.00m, AmountUSD = -400.00m, IsRefund = true
+        });
+
+        // 16.5% of the 600.00 left after the refund.
+        Assert.Equal(99.00m, SalesTaxReturns.For(data, zz, Q1, rules: rules).Scheme!.Remittance);
+    }
+
     /// <summary>An invoice with its linked revenue carrying the same parts, as sending an invoice records it.</summary>
     private static Invoice InvoiceWithRevenue(CompanyData data, SalesTaxRulesService rules, string codeId, decimal amount, DateTime date, string currency)
     {
@@ -344,7 +446,7 @@ public class SalesTaxSchemesTests
     }
 
     /// <summary>A rules service holding the changed file in place of its own and the made-up fixtures for every other.</summary>
-    private static SalesTaxRulesService ServiceWith(SalesTaxRules changed)
+    internal static SalesTaxRulesService ServiceWith(SalesTaxRules changed)
     {
         string cache = Path.Combine(Path.GetTempPath(), "argo-sales-tax-" + Guid.NewGuid().ToString("N"));
         IEnumerable<SalesTaxRules> fixtures = new[] { "ZZ", "ZY", "ZB" }.Where(cc => cc != changed.Country).Select(SalesTaxTestRules.Fixture);

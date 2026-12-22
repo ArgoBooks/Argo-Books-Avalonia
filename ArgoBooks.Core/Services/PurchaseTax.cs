@@ -14,7 +14,7 @@ public sealed class PurchaseTaxRule : IEquatable<PurchaseTaxRule>
     {
     }
 
-    internal PurchaseTaxRule(decimal? claimableRate, IReadOnlyList<(TaxRegistration Registration, FilingMethodRule? Method)>? registrations,
+    internal PurchaseTaxRule(decimal? claimableRate, IReadOnlyList<(TaxRegistration Registration, FilingMethodRule? Method, string Currency)>? registrations,
         IReadOnlySet<string>? capitalExpenseIds)
     {
         ClaimableRate = claimableRate;
@@ -24,8 +24,8 @@ public sealed class PurchaseTaxRule : IEquatable<PurchaseTaxRule>
 
     public decimal? ClaimableRate { get; }
 
-    /// <summary>The company's registrations with the filing method each uses, or null for a rule from the country and province alone.</summary>
-    public IReadOnlyList<(TaxRegistration Registration, FilingMethodRule? Method)>? Registrations { get; }
+    /// <summary>The company's registrations with the filing method each uses and the currency it files in, or null for a rule from the country and province alone.</summary>
+    public IReadOnlyList<(TaxRegistration Registration, FilingMethodRule? Method, string Currency)>? Registrations { get; }
 
     /// <summary>The ids of the expenses that bought fixed assets.</summary>
     public IReadOnlySet<string> CapitalExpenseIds { get; }
@@ -39,19 +39,26 @@ public sealed class PurchaseTaxRule : IEquatable<PurchaseTaxRule>
     /// <summary>Whether the expense is read from its tax parts rather than from <see cref="ClaimableRate"/>.</summary>
     public bool UsesParts(Expense expense) => Registrations != null && expense.TaxParts.Count > 0;
 
-    /// <summary>Whether a part owed to the agency is claimed back on the expense.</summary>
-    public bool Claims(string agencyId, Expense expense)
+    /// <summary>Whether a part owed to the agency is claimed back on the expense; reverseCharge says the part is one the business charged itself.</summary>
+    public bool Claims(string agencyId, Expense expense, bool reverseCharge = false)
     {
-        foreach (var (registration, method) in Registrations ?? [])
+        foreach (var (registration, method, currency) in Registrations ?? [])
         {
             if (registration.IsOss || registration.AgencyId != agencyId)
                 continue;
             if (method == null || method.Kind == FilingMethodKind.Regular
-                || (method.ClaimsCapitalPurchases && CapitalExpenseIds.Contains(expense.Id)))
+                || (reverseCharge && method.ClaimsReverseCharge)
+                || (method.ClaimsCapitalPurchases && CapitalExpenseIds.Contains(expense.Id) && ReachesMinimum(expense, method, currency)))
                 return true;
         }
         return false;
     }
+
+    // A purchase whose total can't be converted yet claims nothing, and its return already shows Pending.
+    private static bool ReachesMinimum(Expense expense, FilingMethodRule method, string currency) =>
+        method.CapitalPurchaseMinimum is not { } minimum
+        || SalesTaxReturns.InCurrency(Math.Abs(expense.Total), expense.OriginalCurrency, expense.IsPendingConversion,
+            expense.Total == 0 ? 0 : expense.EffectiveTotalUSD / expense.Total, expense.Date, currency) >= minimum;
 
     public bool Equals(PurchaseTaxRule? other) =>
         other != null
@@ -83,7 +90,8 @@ public static class PurchaseTax
             return fromPlace;
 
         var registrations = SalesTaxRegistrations.Of(data)
-            .Select(r => (r, SalesTaxRegistrations.RulesOf(r, rules)?.FilingMethods.FirstOrDefault(m => m.Id == r.FilingMethodId)))
+            .Select(r => (r, SalesTaxRegistrations.RulesOf(r, rules)?.FilingMethods.FirstOrDefault(m => m.Id == r.FilingMethodId),
+                SalesTaxRegistrations.CurrencyOf(data, r, rules)))
             .ToList();
         var capital = data.Assets.Where(a => !string.IsNullOrEmpty(a.ExpenseId)).Select(a => a.ExpenseId!).ToHashSet();
         if (capitalExpenseId != null)
@@ -143,5 +151,5 @@ public static class PurchaseTax
     private static decimal UnclaimedReverseCharge(Expense expense, PurchaseTaxRule rule) =>
         !rule.UsesParts(expense) ? 0m : expense.TaxParts
             .Where(p => p.ReverseCharge)
-            .Sum(p => p.Amount - (rule.Claims(p.AgencyId, expense) ? TaxPartMath.Claimed(p.Amount, p.ClaimableShare) : 0m));
+            .Sum(p => p.Amount - (rule.Claims(p.AgencyId, expense, reverseCharge: true) ? TaxPartMath.Claimed(p.Amount, p.ClaimableShare) : 0m));
 }

@@ -207,6 +207,7 @@
       "name": "Quick Method",
       "kind": "PercentOfSales",
       "base": "taxIncluded",
+      "dominantShare": 90,
       "rates": [
         { "option": "goods", "name": "Goods for resale (Ontario), sales with GST only", "region": "ON", "partId": "ca-gst", "from": "2010-07-01", "percent": 0, "uncappedCreditPercent": 2.8 },
         { "option": "goods", "name": "Goods for resale (Ontario), sales with Ontario HST", "region": "ON", "partId": "ca-hst-on", "from": "2010-07-01", "percent": 4.4 },
