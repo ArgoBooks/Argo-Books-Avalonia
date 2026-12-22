@@ -562,6 +562,28 @@ public class TaxCodeHealTests
         HealKeepsEveryAmount(data);
     }
 
+    [Fact]
+    public void UsCompanyThatAddsItsStateAfterTheUpdate_TaxesNewSalesForThatState()
+    {
+        var rules = SalesTaxTestRules.Every();
+        var data = Company("United States", null);
+        AddSale(data, 100m, 8.25m);
+        TaxCodeHeal.HealIfNeeded(data, rules);
+        string healed = Assert.Single(data.Revenues).TaxCodeId!;
+
+        data.Settings.Company.ProvinceState = "TX";
+        data.Settings.Company.SalesTaxRegistrations.AddRange(RegistrationSuggestions.For("United States", "TX", rules));
+        var chooser = new TaxCodeChooser(data, new TaxCodeCatalog(data, rules), rules);
+        TaxChoice choice = chooser.ForSale(new SaleContext(new DateTime(2027, 3, 15), null, null, false));
+
+        Assert.NotEqual(healed, choice.CodeId);
+        Assert.StartsWith("US:", choice.CodeId);
+        Assert.Equal("us-tx", choice.OwedToAgencyId);
+        Assert.All(new TaxCodeCatalog(data, rules).Resolve(choice.CodeId, new DateTime(2027, 3, 15))!.Parts,
+            p => Assert.StartsWith("us-tx", p.AgencyId));
+        Assert.Contains(new TaxCodeCatalog(data, rules).ForSales(new DateTime(2027, 3, 15)), c => c.Id == healed);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]

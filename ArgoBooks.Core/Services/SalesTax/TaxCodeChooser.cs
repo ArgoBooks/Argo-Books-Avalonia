@@ -275,7 +275,7 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
     /// <summary>The owner's code for the place: the one marked default, then the one last used there, then the first made.</summary>
     private string? OwnerCode(SupplyPlace place, DateTime date)
     {
-        List<TaxCode> forPlace = data.TaxCodes.Where(c => c.Parts.Count > 0 && SameCountry(c.Country, place.Country)).ToList();
+        List<TaxCode> forPlace = data.TaxCodes.Where(c => c.Parts.Count > 0 && SameCountry(c.Country, place.Country) && !StandIn(c)).ToList();
         List<TaxCode> codes = forPlace.Where(c => SameRegion(RegionCodes.Normalize(c.Country, c.Region), place.Region))
             .Concat(forPlace.Where(c => string.IsNullOrWhiteSpace(c.Region)))
             .ToList();
@@ -288,10 +288,14 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
     private string? OwnerCodeInRegion(SupplyPlace place)
     {
         List<TaxCode> codes = data.TaxCodes
-            .Where(c => c.Parts.Count > 0 && SameCountry(c.Country, place.Country) && SameRegion(RegionCodes.Normalize(c.Country, c.Region), place.Region))
+            .Where(c => c.Parts.Count > 0 && SameCountry(c.Country, place.Country) && SameRegion(RegionCodes.Normalize(c.Country, c.Region), place.Region) && !StandIn(c))
             .ToList();
         return (codes.FirstOrDefault(c => c.IsDefault) ?? codes.FirstOrDefault())?.Id;
     }
+
+    /// <summary>Whether the code is owed to a custom agency in a country Argo Books has rules for, such as one the tax code update made for a US company before it gave its state, so it is never picked for the owner.</summary>
+    private bool StandIn(TaxCode code) =>
+        rules.For(code.Country) != null && code.Parts.Any(p => p.AgencyId.StartsWith(TaxCodeCatalog.CustomPrefix, StringComparison.Ordinal));
 
     /// <summary>The home file's no-tax code, or the company's own "No tax" code when Argo Books hasn't checked its country.</summary>
     private string? NoTaxCode()
