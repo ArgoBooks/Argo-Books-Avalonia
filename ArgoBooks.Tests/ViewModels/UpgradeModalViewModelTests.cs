@@ -52,11 +52,13 @@ public class UpgradeModalViewModelTests
     }
 
     [Theory]
-    [InlineData("United States", "Want unlimited invoicing, bigger monthly limits, and payroll with W-2s? Go Premium.")]
-    [InlineData("Canada", "Want unlimited invoicing, bigger monthly limits, and payroll with T4s? Go Premium.")]
-    [InlineData("France", "Want unlimited invoicing, bigger monthly limits, and forecasts you can act on? Go Premium.")]
-    public void PremiumPitch_NamesThePayrollFormsOfTheCountry(string country, string expected)
+    [InlineData("United States")]
+    [InlineData("Canada")]
+    [InlineData("France")]
+    public void PremiumPitch_NoLongerMentionsPayroll(string country)
     {
-        Assert.Equal(expected, UpgradeModalViewModel.PlanPitchFor(country));
+        Assert.Equal(
+            "Want unlimited invoicing, bigger monthly limits, and forecasts you can act on? Go Premium.",
+            UpgradeModalViewModel.PlanPitchFor(country));
     }
 }

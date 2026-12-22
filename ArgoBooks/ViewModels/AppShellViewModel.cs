@@ -1321,7 +1321,7 @@ public partial class AppShellViewModel : ViewModelBase
         SidebarViewModel.HasTrialFeatures = hasTrialFeatures;
         // Settings only gates biometric sign-in and the API, both of which the trial unlocks.
         SettingsModalViewModel.HasPremium = hasTrialFeatures;
-        UpgradeModalViewModel.HasPremium = hasPremium;
+        UpgradeModalViewModel.Plan = tier;
         HeaderViewModel.HasPremium = hasPremium;
         HeaderViewModel.RefreshTrial();
         App.SchedulePremiumTrialCheck(hasPremium);
