@@ -325,19 +325,21 @@ public class InRulesTests
     }
 
     [Theory(DisplayName = "IGST Act s.13(2) and s.16: goods and services to a business or a consumer abroad are zero-rated exports")]
-    [InlineData(false, null)]
-    [InlineData(true, null)]
-    [InlineData(true, "12-3456789")]
-    [InlineData(false, "12-3456789")]
-    public void PlaceOfSupply_CustomerAbroad(bool isService, string? taxNumber)
+    [InlineData(false, null, true)]
+    [InlineData(true, null, true)]
+    [InlineData(true, "12-3456789", true)]
+    [InlineData(false, "12-3456789", false)]
+    public void PlaceOfSupply_CustomerAbroad(bool isService, string? taxNumber, bool owedInTexas)
     {
         CompanyData data = Company("Maharashtra", Registration("regular"));
         string customer = AddCustomer(data, "United States", "Texas", taxNumber);
+        SalesTaxRulesService rules = SalesTaxTestRules.Every();
 
-        TaxChoice choice = Chooser(data).ForSale(new SaleContext(SaleDate, customer, null, isService));
+        TaxChoice choice = new TaxCodeChooser(data, new TaxCodeCatalog(data, rules), rules).ForSale(new SaleContext(SaleDate, customer, null, isService));
 
         Assert.Equal("IN:export", choice.CodeId);
-        Assert.False(choice.Unregistered);
+        Assert.Equal(owedInTexas, choice.Unregistered);
+        Assert.Equal(owedInTexas ? "US" : "IN", choice.Place.Country);
     }
 
     [Fact(DisplayName = "IGST Act s.12(3)(b): a hotel room booked by a guest from another State is taxed in the hotel's State")]

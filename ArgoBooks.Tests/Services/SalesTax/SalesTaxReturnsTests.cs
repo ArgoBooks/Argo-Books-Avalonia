@@ -267,6 +267,31 @@ public class SalesTaxReturnsTests
         Assert.Equal(13.00m, loose.Collected);
     }
 
+    [Fact]
+    public void AnExportWithoutParts_GoesOnTheHomeReturn_EvenWithARegistrationWhereTheCustomerIs()
+    {
+        TaxRegistration cra = Registration("CA", "ca-cra");
+        TaxRegistration florida = Registration("US", "us-fl", isHome: false);
+        CompanyData data = Company("Canada", "ON", "CAD", cra, florida);
+
+        var taker = SalesTaxReturns.WithoutPartsTaker(data, Rules);
+
+        Assert.Same(cra, taker("CA:export", new SupplyPlace { Country = "US", Region = "FL" }));
+        Assert.Same(florida, taker("custom:US", new SupplyPlace { Country = "US", Region = "FL" }));
+    }
+
+    [Fact]
+    public void AServiceOutsideTheScope_GoesOnTheHomeReturn_EvenWithARegistrationWhereTheCustomerIs()
+    {
+        TaxRegistration hmrc = Registration("GB", "gb-hmrc");
+        TaxRegistration cra = Registration("CA", "ca-cra", isHome: false);
+        CompanyData data = Company("United Kingdom", null, "GBP", hmrc, cra);
+
+        var taker = SalesTaxReturns.WithoutPartsTaker(data, SalesTaxTestRules.Service("GB", "CA"));
+
+        Assert.Same(hmrc, taker("GB:outside-scope-services", new SupplyPlace { Country = "CA", Region = "BC" }));
+    }
+
     private static ExchangeRateService? SetRates(DateTime date)
     {
         string cache = Path.Combine(Path.GetTempPath(), "argo-rates-" + Guid.NewGuid().ToString("N"));

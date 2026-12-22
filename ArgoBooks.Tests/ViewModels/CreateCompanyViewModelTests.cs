@@ -172,6 +172,7 @@ public class CreateCompanyViewModelTests
     {
         _viewModel.CompanyName = "Test Company";
         _viewModel.Country = "United States";
+        _viewModel.ProvinceState = "TX";
 
         Assert.True(_viewModel.IsStep1Valid);
     }
@@ -187,6 +188,20 @@ public class CreateCompanyViewModelTests
         Assert.False(_viewModel.IsStep1Valid);
 
         _viewModel.ProvinceState = "MB";
+        Assert.True(_viewModel.IsStep1Valid);
+    }
+
+    // A US company's state decides which sales tax codes it gets and when its returns are due.
+    [Fact]
+    public void IsStep1Valid_UnitedStatesNeedsAState()
+    {
+        _viewModel.CompanyName = "Test Company";
+        _viewModel.Country = "United States";
+
+        Assert.True(_viewModel.IsProvinceRequired);
+        Assert.False(_viewModel.IsStep1Valid);
+
+        _viewModel.ProvinceState = "TX";
         Assert.True(_viewModel.IsStep1Valid);
     }
 
@@ -365,6 +380,7 @@ public class CreateCompanyViewModelTests
     {
         _viewModel.CompanyName = " Formex ";
         _viewModel.Country = "United States";
+        _viewModel.ProvinceState = "TX";
         CompanyCreatedEventArgs? created = null;
         _viewModel.CompanyCreated += (_, args) => created = args;
 

@@ -19,7 +19,7 @@ internal static class HealChecks
         ("Canada", "AB"), ("Canada", "British Columbia"), ("Canada", "MB"), ("Canada", "NB"), ("Canada", "NL"),
         ("Canada", "NT"), ("Canada", "NS"), ("Canada", "NU"), ("Canada", "Ontario"), ("Canada", "PE"),
         ("Canada", "Quebec"), ("Canada", "SK"), ("Canada", "YT"),
-        ("United States", "TX"), ("United States", "California"),
+        ("United States", "TX"), ("United States", "California"), ("United States", null),
         ("United Kingdom", null), ("Egypt", null)
     ];
 

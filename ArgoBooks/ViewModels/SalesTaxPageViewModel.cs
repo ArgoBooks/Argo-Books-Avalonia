@@ -60,6 +60,10 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
 
     public bool HasHomeNote => HomeNote.Length > 0;
 
+    /// <summary>Shown when the company's country taxes by state and no state is set, so no registration, due date or sale code can be worked out.</summary>
+    [ObservableProperty]
+    private bool _needsState;
+
     /// <summary>Places the business sells to without a registration, for this year so far.</summary>
     public ObservableCollection<SalesTaxUnregisteredRow> UnregisteredPlaces { get; } = [];
 
@@ -135,6 +139,7 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
         UnregisteredPlaces.Clear();
         HasUnregistered = false;
         HomeNote = string.Empty;
+        NeedsState = false;
         var data = App.CompanyManager?.CompanyData;
         if (data == null)
         {
@@ -147,6 +152,7 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
         var homeCountry = data.Settings.Company.Country;
         if (!string.IsNullOrWhiteSpace(homeCountry) && !_rules.IsChecked(homeCountry))
             HomeNote = UncheckedNote(Countries.Find(homeCountry)?.Name ?? homeCountry.Trim());
+        NeedsState = RegistrationSuggestions.MissingRegion(data.Settings.Company, _rules);
 
         var registrations = SalesTaxRegistrations.Of(data);
         if (registrations.Count == 0)
@@ -205,7 +211,7 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
     }
 
     private SalesTaxGroup RegistrationGroup(CompanyData data, TaxRegistration reg, IReadOnlyList<TaxRegistration> registrations,
-        Func<SupplyPlace?, TaxRegistration?> taker, string? homeCode, DateTime today)
+        Func<string?, SupplyPlace?, TaxRegistration?> taker, string? homeCode, DateTime today)
     {
         var currency = SalesTaxRegistrations.CurrencyOf(data, reg, _rules);
         var method = SchemeName(reg);
@@ -258,7 +264,7 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
 
     /// <summary>What the registration's period owes in its books now, part by part, with tax on records that have no parts added to it.</summary>
     private (SalesTaxRowAmounts Amounts, List<SalesTaxPartLine> Parts, bool Missing) Books(CompanyData data, TaxRegistration reg,
-        SalesTaxPeriods.Period period, string currency, Func<SupplyPlace?, TaxRegistration?> taker)
+        SalesTaxPeriods.Period period, string currency, Func<string?, SupplyPlace?, TaxRegistration?> taker)
     {
         var rateMissing = false;
         decimal FromUsd(decimal usd, DateTime date)
@@ -421,6 +427,9 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
         }
         Items.ReplaceAll(items);
     }
+
+    [RelayCommand]
+    private void AddState() => App.OpenEditCompanyModal();
 
     [RelayCommand]
     private void FilePeriod(SalesTaxPeriodRow? row)

@@ -400,11 +400,14 @@ public class DeRulesTests
     public void Place_ConsumerAbroad_Service()
     {
         CompanyData data = German();
+        SalesTaxRulesService every = SalesTaxTestRules.Every();
 
-        TaxChoice choice = Chooser(data).ForSale(new SaleContext(SaleDate, Customer(data, "United States"), null, true));
+        TaxChoice choice = new TaxCodeChooser(data, new TaxCodeCatalog(data, every), every)
+            .ForSale(new SaleContext(SaleDate, Customer(data, "United States"), null, true));
 
         Assert.Equal("DE:standard", choice.CodeId);
-        Assert.Equal("DE", choice.Place.Country);
+        Assert.True(choice.Unregistered);
+        Assert.Equal("US", choice.Place.Country);
     }
 
     // UStG § 3a Abs. 2 and § 14a Abs. 1: a service to a business in another member country is taxed there, with the reverse charge note.

@@ -147,6 +147,25 @@ public class ShopifyTaxMapperTests
     }
 
     [Fact]
+    public void HungarianStore_UsOrderWithHungarianVat_TakesHungarysStandardCode()
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = "Hungary";
+        data.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration { Id = "REG-1", Country = "HU", AgencyId = "hu-nav", IsHome = true });
+        ShopifyOrder texas = Load("texas");
+        ShopifyOrder order = texas with
+        {
+            Currency = "EUR", Tax = 2700, Total = 12700,
+            Lines = [texas.Lines[0] with { TaxLines = [new ShopifyTaxLine("VAT", 27m, 2700)] }]
+        };
+
+        ShopifyTaxResult result = Mapper(data, SalesTaxTestRules.Every()).Map(order, Date, null);
+
+        Assert.Equal("HU:standard", result.CodeId);
+        AssertPart(Assert.Single(result.Parts), "hu-nav", "hu-vat-27", 100.00m, 27.00m);
+    }
+
+    [Fact]
     public void BcNotRegistered_ShopifyChargedGstOnly()
     {
         ShopifyOrder order = Load("alberta") with { Region = "BC" };

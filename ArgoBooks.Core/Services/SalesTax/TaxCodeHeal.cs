@@ -148,6 +148,18 @@ public static class TaxCodeHeal
                     }
                 ];
             }
+            else if (suggested.Count == 0 && RegistrationSuggestions.MissingRegion(company, _rules))
+            {
+                // A US company without a state gets custom codes, so a registration with their agency keeps its tax on the Sales Tax page.
+                suggested =
+                [
+                    new TaxRegistration
+                    {
+                        Id = Guid.NewGuid().ToString("N"), Country = _country, AgencyId = TaxCodeCatalog.CustomPrefix + _country,
+                        Frequency = SalesTaxFrequency.Quarterly, IsHome = true
+                    }
+                ];
+            }
 
             foreach (TaxRegistration reg in suggested)
             {

@@ -222,16 +222,35 @@ public class SalesTaxFilingTests
         var data = Books();
         data.Settings.Company.Country = "United States";
         data.Settings.Company.ProvinceState = "Texas";
+        var rules = SalesTaxRulesService.BuiltInOnly();
         var today = new DateTime(2024, 4, 20);
 
-        Assert.Null(SalesTaxPeriods.ComingDue(data, today));
+        Assert.Null(SalesTaxPeriods.ComingDue(data, today, rules: rules));
 
         data.Settings.Company.SalesTaxFrequency = SalesTaxFrequency.Quarterly;
-        var due = SalesTaxPeriods.ComingDue(data, today);
+        var due = SalesTaxPeriods.ComingDue(data, today, rules: rules);
         Assert.Equal(new DateTime(2024, 4, 20), due!.Value.Row.Period.DueDate);
 
         data.SalesTaxFilings.Add(Filing(today));
-        Assert.Null(SalesTaxPeriods.ComingDue(data, today));
+        Assert.Null(SalesTaxPeriods.ComingDue(data, today, rules: rules));
+    }
+
+    [Fact]
+    public void Reminder_UsCompanyWithoutAState_HasNoDueDate_AndIsAskedForItsState()
+    {
+        var data = Books();
+        data.Settings.Company.Country = "United States";
+        data.Settings.Company.SalesTaxFrequency = SalesTaxFrequency.Quarterly;
+        var rules = SalesTaxRulesService.BuiltInOnly();
+        var today = new DateTime(2024, 4, 20);
+
+        Assert.True(RegistrationSuggestions.MissingRegion(data.Settings.Company, rules));
+        Assert.Null(SalesTaxPeriods.ComingDue(data, today, rules: rules));
+        Assert.All(SalesTaxPeriods.Rows(data, SalesTaxPeriods.CompanyWide(data, SalesTaxFrequency.Quarterly, rules), today, rules),
+            row => Assert.Null(row.Period.DueDate));
+
+        data.Settings.Company.ProvinceState = "TX";
+        Assert.False(RegistrationSuggestions.MissingRegion(data.Settings.Company, rules));
     }
 
     [Fact]

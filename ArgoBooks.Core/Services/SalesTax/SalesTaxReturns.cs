@@ -114,28 +114,31 @@ public static class SalesTaxReturns
         };
     }
 
-    /// <summary>The registration that takes a record with tax but no parts: the first in the record's place's country, or the business's own when it has no place, else the first home registration.</summary>
-    public static Func<SupplyPlace?, TaxRegistration?> WithoutPartsTaker(CompanyData data, SalesTaxRulesService? rules = null)
+    /// <summary>The registration that takes a record without parts, from its code and place: the home one for a code of the home file, else the first in the place's country, or the business's own when it has no place, else the first home registration.</summary>
+    public static Func<string?, SupplyPlace?, TaxRegistration?> WithoutPartsTaker(CompanyData data, SalesTaxRulesService? rules = null)
     {
         string? country = data.Settings.Company.Country;
         string? home = (rules ?? SalesTaxRulesService.Shared).For(country)?.Country ?? Countries.Find(country)?.Code;
         List<TaxRegistration> direct = SalesTaxRegistrations.Of(data).Where(r => !r.IsOss).ToList();
         TaxRegistration? fallback = direct.FirstOrDefault(r => r.IsHome) ?? direct.FirstOrDefault();
-        return place =>
+        TaxRegistration? InCountry(string? code) => direct.FirstOrDefault(r => string.Equals(r.Country, code, StringComparison.OrdinalIgnoreCase));
+        return (codeId, place) =>
         {
-            string? placeCountry = place is { Country.Length: > 0 } ? place.Country : home;
-            return direct.FirstOrDefault(r => string.Equals(r.Country, placeCountry, StringComparison.OrdinalIgnoreCase)) ?? fallback;
+            // A home code with no parts, such as an export or a service outside the scope, is reported at home wherever the customer is.
+            if (home != null && codeId != null && codeId.StartsWith(home + ":", StringComparison.OrdinalIgnoreCase))
+                return InCountry(home) ?? fallback;
+            return InCountry(place is { Country.Length: > 0 } ? place.Country : home) ?? fallback;
         };
     }
 
     /// <summary>The tax collected, refunded and claimed back on records in the period that carry tax but no parts and that the registration takes, each converted from US dollars at its own date by <paramref name="fromUsd"/>.</summary>
     public static WithoutPartsAmounts TaxWithoutParts(CompanyData data, TaxRegistration reg, SalesTaxPeriods.Period period,
-        Func<SupplyPlace?, TaxRegistration?> takerOf, Func<decimal, DateTime, decimal> fromUsd, SalesTaxRulesService? rules = null, bool toCents = true,
+        Func<string?, SupplyPlace?, TaxRegistration?> takerOf, Func<decimal, DateTime, decimal> fromUsd, SalesTaxRulesService? rules = null, bool toCents = true,
         IReadOnlyDictionary<string, Invoice>? invoices = null)
     {
         rules ??= SalesTaxRulesService.Shared;
         invoices ??= ProfitCalculator.BuildInvoiceLookup(data.Invoices);
-        bool Takes(SupplyPlace? place) => ReferenceEquals(takerOf(place), reg);
+        bool Takes(string? codeId, SupplyPlace? place) => ReferenceEquals(takerOf(codeId, place), reg);
         bool InPeriod(DateTime date) => date.Date >= period.Start && date.Date <= period.End;
 
         // On cash basis an invoice with parts already counts through its payments, so its linked sale adds nothing here.
@@ -144,15 +147,16 @@ public static class SalesTaxReturns
             && invoices.TryGetValue(r.InvoiceId, out Invoice? invoice) && invoice.TaxParts.Count > 0;
 
         decimal collected = data.Revenues
-            .Where(r => r.TaxParts.Count == 0 && InPeriod(r.Date) && Takes(r.SupplyPlace) && !CountedByInvoice(r))
+            .Where(r => r.TaxParts.Count == 0 && InPeriod(r.Date) && Takes(r.TaxCodeId, r.SupplyPlace) && !CountedByInvoice(r))
             .Sum(r => fromUsd(r.EffectiveTaxAmountUSD, r.Date));
         List<Payment> refunds = data.Payments
-            .Where(p => p.IsRefund && InPeriod(p.Date) && SaleOf(data, p, invoices) is var sale && sale.Parts.Count == 0 && Takes(sale.Place))
+            .Where(p => p.IsRefund && InPeriod(p.Date) && SaleOf(data, p, invoices) is var sale && sale.Parts.Count == 0
+                        && Takes(data.Revenues.FirstOrDefault(r => r.Id == sale.RevenueId)?.TaxCodeId, sale.Place))
             .ToList();
         decimal refunded = RefundAggregator.GetRefundedTaxInDateRangeDisplay(refunds, invoices, DateTime.MinValue, DateTime.MaxValue, fromUsd);
         PurchaseTaxRule rule = PurchaseTax.RuleFor(data, rules);
         decimal claimed = data.Expenses
-            .Where(e => e.TaxParts.Count == 0 && InPeriod(e.Date) && Takes(e.SupplyPlace))
+            .Where(e => e.TaxParts.Count == 0 && InPeriod(e.Date) && Takes(e.TaxCodeId, e.SupplyPlace))
             .Sum(e => fromUsd(PurchaseTax.ClaimableUSD(e, rule), e.Date));
 
         decimal Cents(decimal amount) => toCents ? TaxPartMath.Round(amount) : amount;

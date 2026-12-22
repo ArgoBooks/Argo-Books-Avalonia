@@ -1,5 +1,6 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.SalesTax;
 
 namespace ArgoBooks.Core.Services.SalesTax;
@@ -39,6 +40,16 @@ public static class RegistrationSuggestions
             .Select(a => Home(file.Country, a.Id, a.DefaultFrequency, a.DefaultYearStartMonth, DefaultMethod(file, a)))
             .ToList();
     }
+
+    /// <summary>Whether the country's rules give sales codes only by region, such as the US by state, so a company there must give its region.</summary>
+    public static bool NeedsRegion(string? country, SalesTaxRulesService rules) =>
+        rules.For(country) is { } file
+        && file.Codes.Any(c => !string.IsNullOrEmpty(c.Region))
+        && !file.Codes.Any(c => c.IsDefault && c.ForSales && string.IsNullOrEmpty(c.Region));
+
+    /// <summary>Whether the company is in such a country without a region the rules know, so nothing can be suggested or dated for it yet.</summary>
+    public static bool MissingRegion(CompanyInfo company, SalesTaxRulesService rules) =>
+        NeedsRegion(company.Country, rules) && For(company.Country, company.ProvinceState, rules).Count == 0;
 
     private static string DefaultMethod(SalesTaxRules file, TaxAgencyRule agency) =>
         file.FilingMethods.FirstOrDefault(m => m.IsDefault && agency.FilingMethods.Contains(m.Id))?.Id

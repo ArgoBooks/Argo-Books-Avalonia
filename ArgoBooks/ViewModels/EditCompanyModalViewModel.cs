@@ -209,8 +209,8 @@ public partial class EditCompanyModalViewModel : ViewModelBase
     public bool CanSave => !string.IsNullOrWhiteSpace(CompanyName) && !string.IsNullOrWhiteSpace(Country)
                            && (!IsProvinceRequired || !string.IsNullOrWhiteSpace(ProvinceState));
 
-    /// <summary>Whether the country needs a province, which decides how much of the tax on purchases is claimed back.</summary>
-    public bool IsProvinceRequired => PurchaseTax.NeedsProvince(Country);
+    /// <summary>Whether the country needs a province or state: Canada's decides the claim on purchases, and a country whose rules tax by state needs it for every sale.</summary>
+    public bool IsProvinceRequired => PurchaseTax.NeedsProvince(Country) || RegistrationSuggestions.NeedsRegion(Country, _rules);
 
     /// <summary>
     /// Default constructor.

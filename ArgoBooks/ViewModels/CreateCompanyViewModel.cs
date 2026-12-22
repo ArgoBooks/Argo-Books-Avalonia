@@ -93,11 +93,11 @@ public partial class CreateCompanyViewModel : ViewModelBase
     [ObservableProperty]
     private string? _country;
 
-    /// <summary>Asked only where it decides how much of the tax on purchases is claimed back.</summary>
+    /// <summary>Asked only where it decides the claim on purchases or, in a country whose rules tax by state, every sale's tax.</summary>
     [ObservableProperty]
     private string? _provinceState;
 
-    public bool IsProvinceRequired => Core.Services.PurchaseTax.NeedsProvince(Country);
+    public bool IsProvinceRequired => Core.Services.PurchaseTax.NeedsProvince(Country) || RegistrationSuggestions.NeedsRegion(Country, _rules);
 
     /// <summary>The registrations the country and province suggest, ticked for the owner to confirm.</summary>
     public ObservableCollection<TaxRegistrationRow> SuggestedRegistrations { get; } = [];

@@ -55,7 +55,7 @@ public class SampleCompanyBuildTests
         var (data, _, _) = await OpenShippedSampleAsync();
         SampleCompanyService.TimeShiftSampleData(data);
         ConvertAtOneToOne(data);
-        Assert.True(SampleCompanyService.FileSampleReturns(data, DateTime.Today, "CAD", (usd, _) => usd, SalesTaxTestRules.Service("CA")));
+        Assert.True(SampleCompanyService.FileSampleReturns(data, DateTime.Today, "CAD", (usd, _) => usd, SalesTaxRulesService.BuiltInOnly()));
 
         var statement = SampleBankStatement.Build(data, DateTime.Today);
         SampleBankStatement.PairTwins(statement.Lines, statement, data);
@@ -195,7 +195,7 @@ public class SampleCompanyBuildTests
         SampleCompanyService.TimeShiftSampleData(data);
         ConvertAtOneToOne(data);
 
-        var rules = SalesTaxTestRules.Service("CA");
+        var rules = SalesTaxRulesService.BuiltInOnly();
         Assert.True(SampleCompanyService.FileSampleReturns(data, DateTime.Today, "CAD", (usd, _) => usd, rules));
 
         var registrations = data.Settings.Company.SalesTaxRegistrations;

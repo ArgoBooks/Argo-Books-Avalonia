@@ -192,7 +192,7 @@ public class EditCompanyModalViewModelTests
     [Fact]
     public void CanSave_WhenCompanyNameAndCountrySet_ReturnsTrue()
     {
-        _viewModel.Open("Test Company", country: "US");
+        _viewModel.Open("Test Company", country: "US", provinceState: "TX");
 
         Assert.True(_viewModel.CanSave);
     }
@@ -223,6 +223,19 @@ public class EditCompanyModalViewModelTests
         Assert.False(_viewModel.CanSave);
 
         _viewModel.ProvinceState = "BC";
+        Assert.True(_viewModel.CanSave);
+    }
+
+    // A US company's state decides which sales tax codes it gets and when its returns are due.
+    [Fact]
+    public void CanSave_UnitedStatesNeedsAState()
+    {
+        _viewModel.Open("Test Company", country: "United States");
+
+        Assert.True(_viewModel.IsProvinceRequired);
+        Assert.False(_viewModel.CanSave);
+
+        _viewModel.ProvinceState = "TX";
         Assert.True(_viewModel.CanSave);
     }
 

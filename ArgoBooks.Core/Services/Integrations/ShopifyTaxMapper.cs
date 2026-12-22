@@ -58,7 +58,7 @@ public class ShopifyTaxMapper(CompanyData data, TaxCodeCatalog catalog, TaxCodeC
             {
                 group = charge.TaxLines.Count == 0
                     ? new Group(null, [])
-                    : TaxedGroup(charge.TaxLines, choice, place, date, newCodes);
+                    : TaxedGroup(charge.TaxLines, choice, place, home, date, newCodes);
                 groups.Add(signature, group);
                 groupOrder.Add(group);
             }
@@ -136,11 +136,16 @@ public class ShopifyTaxMapper(CompanyData data, TaxCodeCatalog catalog, TaxCodeC
     }
 
     /// <summary>The first code for the place whose parts pair one to one with the tax lines, the chooser's first, or a custom code made for them.</summary>
-    private Group TaxedGroup(IReadOnlyList<ShopifyTaxLine> lines, TaxChoice choice, SupplyPlace place, DateTime date, List<TaxCode> newCodes)
+    private Group TaxedGroup(IReadOnlyList<ShopifyTaxLine> lines, TaxChoice choice, SupplyPlace place, SupplyPlace home, DateTime date, List<TaxCode> newCodes)
     {
         ResolvedTaxCode? chosen = catalog.Resolve(choice.CodeId, date);
-        // A taxed choice can keep the sale at home, such as a sale to another bloc member under the distance-sales threshold.
+        // A taxed choice can keep the sale at home, such as a sale under a distance threshold or one abroad where the business isn't registered.
         List<SupplyPlace> places = chosen is { Percent: > 0 } ? [place, choice.Place] : [place];
+        // Home codes are only tried for a sale to another country, since another region of the home country has its own taxes.
+        if (chosen is { Percent: > 0 } && !SameCountry(home.Country, place.Country))
+        {
+            places.Add(home);
+        }
         List<ResolvedTaxCode> codes = new[] { chosen }
             .OfType<ResolvedTaxCode>()
             .Concat(catalog.ForSales(date))

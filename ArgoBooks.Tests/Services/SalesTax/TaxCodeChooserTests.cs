@@ -85,18 +85,6 @@ public class TaxCodeChooserTests
         Assert.Equal("ca-cra", choice.OwedToAgencyId);
     }
 
-    [Fact]
-    public void Sale_OntarioCompany_CustomerInTexas_IsAnExport()
-    {
-        CompanyData data = Ontario();
-        string customer = AddCustomer(data, "United States", "Texas");
-
-        TaxChoice choice = Chooser(data).ForSale(new SaleContext(Date, customer, null, false));
-
-        Assert.Equal("CA:export", choice.CodeId);
-        Assert.False(choice.Unregistered);
-    }
-
     private static TaxChoice SaleWithEveryFile(CompanyData data, string customer, bool isService)
     {
         SalesTaxRulesService rules = SalesTaxTestRules.Every();
@@ -104,7 +92,7 @@ public class TaxCodeChooserTests
     }
 
     [Fact]
-    public void Sale_EveryFile_OntarioGoodsToTexas_NotRegisteredThere_IsAnExportCountedForTexas()
+    public void Sale_OntarioCompany_CustomerInTexas_IsAnExportCountedForTexas()
     {
         CompanyData data = Ontario();
         string customer = AddCustomer(data, "United States", "Texas");

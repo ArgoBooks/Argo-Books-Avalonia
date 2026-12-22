@@ -82,6 +82,34 @@
                         </Grid>
                     </Border>
 
+                    <Border IsVisible="{Binding NeedsState}"
+                            Background="{DynamicResource WarningLightBrush}"
+                            BorderBrush="{DynamicResource WarningBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="14,10">
+                        <Grid ColumnDefinitions="Auto,*,Auto">
+                            <PathIcon Grid.Column="0"
+                                      Data="{x:Static icons:Icons.WarningCircle}"
+                                      Width="16" Height="16"
+                                      Foreground="{DynamicResource WarningBrush}"
+                                      VerticalAlignment="Center"
+                                      Margin="0,0,10,0" />
+                            <TextBlock Grid.Column="1"
+                                       Text="{loc:Loc 'Add your state in Edit Company so Argo Books can work out your sales tax and when each return is due.'}"
+                                       FontSize="13"
+                                       TextWrapping="Wrap"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource WarningTextBrush}" />
+                            <Button Grid.Column="2"
+                                    Classes="secondary-button"
+                                    Margin="12,0,0,0"
+                                    VerticalAlignment="Center"
+                                    Content="{loc:Loc 'Add your state'}"
+                                    Command="{Binding AddStateCommand}" />
+                        </Grid>
+                    </Border>
+
                     <Border IsVisible="{Binding HasUnregistered}"
                             Background="{DynamicResource SurfaceAltBrush}"
                             BorderBrush="{DynamicResource BorderBrush}"

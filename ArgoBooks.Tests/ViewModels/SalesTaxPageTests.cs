@@ -304,6 +304,18 @@ public class SalesTaxPageTests : ModalViewModelTestBase, IDisposable
 
     private static SalesTaxPageViewModel Page(DateTime today) => new(Rules, () => today);
 
+    [Fact]
+    public void UsCompanyWithoutAState_IsAskedForItsState_UntilItHasOne()
+    {
+        Company.Settings.Company.Country = "United States";
+        var rules = SalesTaxRulesService.BuiltInOnly();
+
+        Assert.True(new SalesTaxPageViewModel(rules, () => new DateTime(2027, 6, 15)).NeedsState);
+
+        Company.Settings.Company.ProvinceState = "TX";
+        Assert.False(new SalesTaxPageViewModel(rules, () => new DateTime(2027, 6, 15)).NeedsState);
+    }
+
     private static SalesTaxPeriodRow Q1Of(SalesTaxPageViewModel page, TaxRegistration reg) =>
         page.Groups.Single(g => g.Registration.Id == reg.Id).Rows.Single(r => r.Period.Start == Q1Start);
 

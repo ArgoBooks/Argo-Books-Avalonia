@@ -302,13 +302,15 @@ public class ItRulesTests
     [Fact]
     public void PlaceOfSupply_ServiceToConsumerAbroad()
     {
-        (CompanyData data, TaxCodeChooser chooser) = Italian();
+        (CompanyData data, _) = Italian();
         string customer = AddCustomer(data, "United States");
+        SalesTaxRulesService rules = SalesTaxTestRules.Every();
 
-        TaxChoice choice = chooser.ForSale(new SaleContext(SaleDate, customer, null, true));
+        TaxChoice choice = new TaxCodeChooser(data, new TaxCodeCatalog(data, rules), rules).ForSale(new SaleContext(SaleDate, customer, null, true));
 
         Assert.Equal("IT:standard", choice.CodeId);
-        Assert.Equal("IT", choice.Place.Country);
+        Assert.True(choice.Unregistered);
+        Assert.Equal("US", choice.Place.Country);
     }
 
     // TU IVA art. 17 c.1 a): a service to a business is taxed where the business is, so the invoice carries "inversione contabile".
