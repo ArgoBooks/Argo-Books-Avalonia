@@ -27,7 +27,7 @@
       "name": "VAT",
       "agencyId": "zw-zimra",
       "rates": [
-        { "from": "2025-12-01", "percent": 15 },
+        { "from": "2020-01-01", "percent": 15 },
         { "from": "2026-01-01", "percent": 15.5 }
       ]
     }

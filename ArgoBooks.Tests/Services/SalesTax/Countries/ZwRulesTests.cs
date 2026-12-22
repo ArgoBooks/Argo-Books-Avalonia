@@ -36,6 +36,13 @@ public class ZwRulesTests
         Assert.Equal(300.00m, Tax(2000.00m, new DateTime(2025, 12, 31)));
     }
 
+    [Fact(DisplayName = "Earlier date: 15% in 2024 (ZIMRA Mechanics of VAT, 15% before the 1 January 2026 change; 1,000.00 gives 150.00)")]
+    public void EarlierDate_Is15Percent()
+    {
+        Assert.Equal(15m, Rules.Part("zw-vat")!.PercentOn(new DateTime(2024, 6, 15)));
+        Assert.Equal(150.00m, Tax(1000.00m, new DateTime(2024, 6, 15)));
+    }
+
     [Fact(DisplayName = "Rate change: 15.5% on 1 January 2026 (Public Notice 7 of 2026)")]
     public void RateChange_DayOf()
     {
