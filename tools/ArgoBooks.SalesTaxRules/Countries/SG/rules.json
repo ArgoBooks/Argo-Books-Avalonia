@@ -1,1 +1,83 @@
-{ "country": "SG", "name": "Singapore", "implemented": false }
+{
+  "formatVersion": 1,
+  "country": "SG",
+  "name": "Singapore",
+  "revision": 1,
+  "currency": "SGD",
+  "checkedOn": "2026-12-21",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "sg-iras",
+      "name": "Inland Revenue Authority of Singapore",
+      "currency": "SGD",
+      "frequencies": [ "Monthly", "Quarterly" ],
+      "defaultFrequency": "Quarterly",
+      "due": [
+        { "frequency": "Monthly", "rule": "endOfMonth", "months": 1 },
+        { "frequency": "Quarterly", "rule": "endOfMonth", "months": 1 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "sg-gst",
+      "name": "GST",
+      "agencyId": "sg-iras",
+      "rates": [
+        { "from": "2007-07-01", "percent": 7 },
+        { "from": "2023-01-01", "percent": 8 },
+        { "from": "2024-01-01", "percent": 9 }
+      ]
+    }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "gst", "name": "GST {rate}", "treatment": "Standard", "parts": [ { "partId": "sg-gst" } ], "isDefault": true },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "export", "name": "Zero-rated export of goods", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "international-services", "name": "Zero-rated international services", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "exempt-financial", "name": "Exempt financial services", "treatment": "Exempt", "productKind": "financialServices", "forPurchases": false },
+    { "id": "exempt-residential", "name": "Exempt residential property", "treatment": "Exempt", "productKind": "residentialRent", "forPurchases": false },
+    { "id": "reverse-charge", "name": "Reverse charge GST {rate}", "treatment": "ReverseCharge", "parts": [ { "partId": "sg-gst" } ], "forSales": false },
+    { "id": "motor-car-gst", "name": "GST {rate} (motor car, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "sg-gst", "claimableShare": 0 } ], "purchaseKind": "vehicles", "forSales": false },
+    { "id": "motor-car-fuel-gst", "name": "GST {rate} (motor car running costs, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "sg-gst", "claimableShare": 0 } ], "purchaseKind": "fuel", "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "business",
+    "exportCode": "export",
+    "businessServicesAbroadCode": "international-services",
+    "importedServicesCode": "reverse-charge"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "owed",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true }
+  ],
+  "thresholds": [
+    { "agencyId": "sg-iras", "amount": 1000000, "currency": "SGD", "basis": "previous12Months", "text": "Register for GST once taxable turnover passes S$1,000,000 in a calendar year or is expected to in the next 12 months. Overseas sellers register once global turnover passes S$1,000,000 and sales of remote services and low-value goods to Singapore consumers pass S$100,000 a year." }
+  ],
+  "sources": [
+    { "title": "IRAS Current GST rates", "edition": "Read 2026-12-21", "url": "https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/basics-of-gst/current-gst-rates", "file": "SG/rates.txt" },
+    { "title": "IRAS GST rate change 2024 FAQ for businesses (8% to 9% on 1 Jan 2024)", "edition": "Read 2026-12-21", "url": "https://www.iras.gov.sg/media/docs/default-source/e-tax/frequently-asked-questions-for-businesses-gst-rate-change-2024.pdf", "file": "SG/GST-rate-change-2024-faq.pdf" },
+    { "title": "IRAS e-Tax Guide GST: General Guide for Businesses", "edition": "Seventeenth Edition, 30 Jan 2026", "url": "https://www.iras.gov.sg/docs/default-source/e-tax/etaxguide_gst_gst-general-guide-for-businesses(1).pdf", "file": "SG/GST-general-guide.pdf" },
+    { "title": "IRAS Do I need to register for GST", "edition": "Read 2026-12-21", "url": "https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/gst-registration-deregistration/do-i-need-to-register-for-gst", "file": "SG/register.txt" },
+    { "title": "IRAS GST filing due dates and requests for extension", "edition": "Read 2026-12-21", "url": "https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/filing-gst/gst-filing-due-dates-and-requests-for-extension", "file": "SG/due.txt" },
+    { "title": "IRAS Changing GST accounting periods", "edition": "Read 2026-12-21", "url": "https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/other-services/changing-gst-accounting-periods", "file": "SG/periods.txt" },
+    { "title": "IRAS Cash Accounting Scheme", "edition": "Read 2026-12-21", "url": "https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/general-gst-schemes/cash-accounting-scheme", "file": "SG/cash.txt" },
+    { "title": "IRAS Conditions for claiming input tax", "edition": "Read 2026-12-21", "url": "https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/claiming-gst-(input-tax)/conditions-for-claiming-input-tax", "file": "SG/conditions.txt" },
+    { "title": "IRAS Displaying and quoting prices", "edition": "Read 2026-12-21", "url": "https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/basics-of-gst/invoicing-price-display-and-record-keeping/displaying-and-quoting-prices", "file": "SG/prices.txt" },
+    { "title": "IRAS Supplies exempt from GST", "edition": "Read 2026-12-21", "url": "https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/charging-gst-(output-tax)/when-is-gst-not-charged/supplies-exempt-from-gst", "file": "SG/exempt.txt" },
+    { "title": "IRAS Providing international services", "edition": "Read 2026-12-21", "url": "https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/charging-gst-(output-tax)/when-to-charge-0-gst-(zero-rate)/providing-international-services", "file": "SG/intl.txt" },
+    { "title": "IRAS Exporting of goods", "edition": "Read 2026-12-21", "url": "https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/charging-gst-(output-tax)/when-to-charge-0-gst-(zero-rate)/exporting-of-goods", "file": "SG/export.txt" },
+    { "title": "IRAS Overseas businesses supplying remote services and low-value goods to Singapore", "edition": "Read 2026-12-21", "url": "https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/gst-and-digital-economy/overseas-businesses", "file": "SG/overseas.txt" },
+    { "title": "IRAS e-Tax Guide GST: Taxing imported services by way of reverse charge", "edition": "Tenth Edition, 30 Jan 2026", "url": "https://www.iras.gov.sg/docs/default-source/e-tax/gst-taxing-imported-services-by-way-of-reverse-charge-(2nd-edition).pdf", "file": "SG/GST-reverse-charge.pdf" }
+  ]
+}
