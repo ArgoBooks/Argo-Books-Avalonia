@@ -3,6 +3,7 @@ using System.Text.Json;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
@@ -582,6 +583,30 @@ public class TaxCodeHealTests
         Assert.All(new TaxCodeCatalog(data, rules).Resolve(choice.CodeId, new DateTime(2027, 3, 15))!.Parts,
             p => Assert.StartsWith("us-tx", p.AgencyId));
         Assert.Contains(new TaxCodeCatalog(data, rules).ForSales(new DateTime(2027, 3, 15)), c => c.Id == healed);
+    }
+
+    [Fact]
+    public void UsCustomerSoldToOnAStandInCode_GetsTheStatesCodeOnceTheStateIsSet()
+    {
+        var rules = SalesTaxTestRules.Every();
+        var data = Company("United States", null);
+        AddSale(data, 100m, 8.25m);
+        TaxCodeHeal.HealIfNeeded(data, rules);
+        string healed = Assert.Single(data.Revenues).TaxCodeId!;
+        data.Customers.Add(new Customer { Id = "cus-1", Address = new Address { Country = "United States", State = "Texas" } });
+        var earlier = AddSale(data, 200m, 16.50m, new DateTime(2027, 2, 1));
+        earlier.CustomerId = "cus-1";
+        earlier.SupplyPlace = new SupplyPlace { Country = "US", Region = "TX" };
+        earlier.TaxCodeId = healed;
+
+        data.Settings.Company.ProvinceState = "TX";
+        data.Settings.Company.SalesTaxRegistrations.AddRange(RegistrationSuggestions.For("United States", "TX", rules));
+        var chooser = new TaxCodeChooser(data, new TaxCodeCatalog(data, rules), rules);
+        TaxChoice choice = chooser.ForSale(new SaleContext(new DateTime(2027, 3, 15), "cus-1", null, false));
+
+        Assert.NotEqual(healed, choice.CodeId);
+        Assert.StartsWith("US:", choice.CodeId);
+        Assert.Equal("us-tx", choice.OwedToAgencyId);
     }
 
     [Theory]

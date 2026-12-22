@@ -269,7 +269,8 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
             return false;
         }
 
-        return catalog.Resolve(codeId, date) is { } code && Covered(code, null);
+        return catalog.Resolve(codeId, date) is { } code && Covered(code, null)
+               && !(data.TaxCodes.FirstOrDefault(c => c.Id == codeId) is { } own && StandIn(own));
     }
 
     /// <summary>The owner's code for the place: the one marked default, then the one last used there, then the first made.</summary>
@@ -293,7 +294,7 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
         return (codes.FirstOrDefault(c => c.IsDefault) ?? codes.FirstOrDefault())?.Id;
     }
 
-    /// <summary>Whether the code is owed to a custom agency in a country Argo Books has rules for, such as one the tax code update made for a US company before it gave its state, so it is never picked for the owner.</summary>
+    /// <summary>Whether the code is owed to a custom agency in a country with rules, such as the update's codes for a US company with no state.</summary>
     private bool StandIn(TaxCode code) =>
         rules.For(code.Country) != null && code.Parts.Any(p => p.AgencyId.StartsWith(TaxCodeCatalog.CustomPrefix, StringComparison.Ordinal));
 
