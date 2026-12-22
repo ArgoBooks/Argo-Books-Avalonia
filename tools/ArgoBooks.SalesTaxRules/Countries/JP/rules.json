@@ -1,1 +1,158 @@
-{ "country": "JP", "name": "Japan", "implemented": false }
+{
+  "formatVersion": 1,
+  "country": "JP",
+  "name": "Japan",
+  "revision": 1,
+  "currency": "JPY",
+  "checkedOn": "2026-12-21",
+  "reviewBy": "2027-01-01",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "jp-nta",
+      "name": "National Tax Agency (tax office)",
+      "currency": "JPY",
+      "frequencies": [ "Yearly", "Quarterly", "Monthly" ],
+      "defaultFrequency": "Yearly",
+      "defaultYearStartMonth": 1,
+      "due": [
+        { "frequency": "Yearly", "rule": "endOfMonth", "months": 2, "exceptions": [ { "periodEndMonth": 12, "months": 3, "businessTypes": [ "Sole Proprietorship" ] } ] },
+        { "frequency": "Quarterly", "rule": "endOfMonth", "months": 2, "exceptions": [ { "periodEndMonth": 12, "months": 3, "businessTypes": [ "Sole Proprietorship" ] } ] },
+        { "frequency": "Monthly", "rule": "endOfMonth", "months": 2, "exceptions": [ { "periodEndMonth": 12, "months": 3, "businessTypes": [ "Sole Proprietorship" ] } ] }
+      ],
+      "filingMethods": [ "regular", "simplified", "special" ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "jp-ct",
+      "name": "Consumption tax",
+      "agencyId": "jp-nta",
+      "rates": [ { "from": "2019-10-01", "percent": 10 } ],
+      "aliases": [ "消費税", "10%対象" ]
+    },
+    {
+      "id": "jp-ct-reduced",
+      "name": "Consumption tax (reduced rate)",
+      "agencyId": "jp-nta",
+      "rates": [ { "from": "2019-10-01", "percent": 8 } ],
+      "aliases": [ "消費税", "軽減税率", "8%対象" ]
+    },
+    {
+      "id": "jp-ct-food",
+      "name": "Consumption tax (food)",
+      "agencyId": "jp-nta",
+      "rates": [
+        { "from": "2019-10-01", "percent": 8 },
+        { "from": "2027-04-01", "percent": 1 },
+        { "from": "2029-04-01", "percent": 8 }
+      ],
+      "aliases": [ "消費税", "軽減税率", "8%対象", "1%対象" ]
+    }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "Consumption tax {rate}", "treatment": "Standard", "parts": [ { "partId": "jp-ct" } ], "isDefault": true },
+    { "id": "food", "name": "Consumption tax {rate} (food and drink)", "treatment": "Reduced", "parts": [ { "partId": "jp-ct-food" } ], "productKind": "groceries" },
+    { "id": "newspapers", "name": "Consumption tax {rate} (newspaper subscriptions)", "treatment": "Reduced", "parts": [ { "partId": "jp-ct-reduced" } ], "productKind": "newspapers" },
+    { "id": "reduced-8", "name": "Consumption tax {rate} (reduced rate, including food under contracts made before 2027)", "treatment": "Reduced", "parts": [ { "partId": "jp-ct-reduced" } ] },
+    { "id": "export", "name": "Export (exempt)", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "exempt", "name": "Non-taxable", "treatment": "Exempt" },
+    { "id": "land", "name": "Non-taxable land", "treatment": "Exempt", "productKind": "land" },
+    { "id": "residential-rent", "name": "Non-taxable residential rent", "treatment": "Exempt", "productKind": "residentialRent" },
+    { "id": "financial-services", "name": "Non-taxable interest and financial services", "treatment": "Exempt", "productKind": "financialServices" },
+    { "id": "insurance", "name": "Non-taxable insurance", "treatment": "Exempt", "productKind": "insurance" },
+    { "id": "healthcare", "name": "Non-taxable public health insurance care", "treatment": "Exempt", "productKind": "healthcare" },
+    { "id": "education", "name": "Non-taxable school tuition", "treatment": "Exempt", "productKind": "education" },
+    { "id": "no-invoice", "name": "Consumption tax {rate} (supplier not invoice-registered, 70% claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "jp-ct", "claimableShare": 0.7 } ], "forSales": false },
+    { "id": "no-invoice-food", "name": "Consumption tax {rate} (food, supplier not invoice-registered, 70% claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "jp-ct-food", "claimableShare": 0.7 } ], "forSales": false },
+    { "id": "reverse-charge", "name": "Reverse charge consumption tax {rate} (business digital services from abroad)", "treatment": "ReverseCharge", "parts": [ { "partId": "jp-ct" } ], "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "customer",
+    "exportCode": "export"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "notOwed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "General method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true },
+    {
+      "id": "simplified",
+      "name": "Simplified tax (base-period taxable sales up to JPY 50,000,000)",
+      "kind": "DeemedPurchaseShare",
+      "cashBasisAllowed": true,
+      "base": "tax",
+      "rates": [
+        { "option": "wholesale", "name": "Type 1: wholesale", "from": "2019-10-01", "percent": 90 },
+        { "option": "wholesale", "name": "Type 1: wholesale", "from": "2027-04-01", "percent": 100, "partId": "jp-ct-food" },
+        { "option": "wholesale", "name": "Type 1: wholesale", "from": "2029-04-01", "percent": 90, "partId": "jp-ct-food" },
+        { "option": "retail", "name": "Type 2: retail, and farming, forestry or fishing that sells food", "from": "2019-10-01", "percent": 80 },
+        { "option": "retail", "name": "Type 2: retail, and farming, forestry or fishing that sells food", "from": "2027-04-01", "percent": 100, "partId": "jp-ct-food" },
+        { "option": "retail", "name": "Type 2: retail, and farming, forestry or fishing that sells food", "from": "2029-04-01", "percent": 80, "partId": "jp-ct-food" },
+        { "option": "manufacturing", "name": "Type 3: manufacturing, construction, mining, utilities, and other farming, forestry or fishing", "from": "2019-10-01", "percent": 70 },
+        { "option": "manufacturing", "name": "Type 3: manufacturing, construction, mining, utilities, and other farming, forestry or fishing", "from": "2027-04-01", "percent": 100, "partId": "jp-ct-food" },
+        { "option": "manufacturing", "name": "Type 3: manufacturing, construction, mining, utilities, and other farming, forestry or fishing", "from": "2029-04-01", "percent": 70, "partId": "jp-ct-food" },
+        { "option": "other", "name": "Type 4: other businesses, including restaurants", "from": "2019-10-01", "percent": 60 },
+        { "option": "other", "name": "Type 4: other businesses, including restaurants", "from": "2027-04-01", "percent": 100, "partId": "jp-ct-food" },
+        { "option": "other", "name": "Type 4: other businesses, including restaurants", "from": "2029-04-01", "percent": 60, "partId": "jp-ct-food" },
+        { "option": "services", "name": "Type 5: transport and communications, finance and insurance, and services", "from": "2019-10-01", "percent": 50 },
+        { "option": "services", "name": "Type 5: transport and communications, finance and insurance, and services", "from": "2027-04-01", "percent": 100, "partId": "jp-ct-food" },
+        { "option": "services", "name": "Type 5: transport and communications, finance and insurance, and services", "from": "2029-04-01", "percent": 50, "partId": "jp-ct-food" },
+        { "option": "real-estate", "name": "Type 6: real estate", "from": "2019-10-01", "percent": 40 },
+        { "option": "real-estate", "name": "Type 6: real estate", "from": "2027-04-01", "percent": 100, "partId": "jp-ct-food" },
+        { "option": "real-estate", "name": "Type 6: real estate", "from": "2029-04-01", "percent": 40, "partId": "jp-ct-food" }
+      ]
+    },
+    {
+      "id": "special",
+      "name": "Special rule for businesses that registered for invoices (owe 20% or 30% of sales tax)",
+      "kind": "DeemedPurchaseShare",
+      "cashBasisAllowed": true,
+      "base": "tax",
+      "rates": [
+        { "option": "individual", "name": "Sole proprietor (20% to 2026, 30% in 2027 and 2028)", "from": "2023-10-01", "percent": 80 },
+        { "option": "individual", "name": "Sole proprietor (20% to 2026, 30% in 2027 and 2028)", "from": "2027-01-01", "percent": 70 },
+        { "option": "individual", "name": "Sole proprietor (20% to 2026, 30% in 2027 and 2028)", "from": "2027-04-01", "percent": 100, "partId": "jp-ct-food" },
+        { "option": "individual", "name": "Sole proprietor (20% to 2026, 30% in 2027 and 2028)", "from": "2029-01-01", "percent": 0 },
+        { "option": "corporation", "name": "Company (20%, for periods that include a day up to 2026-09-30)", "from": "2023-10-01", "percent": 80 },
+        { "option": "corporation", "name": "Company (20%, for periods that include a day up to 2026-09-30)", "from": "2027-04-01", "percent": 100, "partId": "jp-ct-food" }
+      ]
+    }
+  ],
+  "thresholds": [
+    { "agencyId": "jp-nta", "amount": 10000000, "currency": "JPY", "basis": "calendarYear", "text": "Japan asks a business to charge consumption tax once its taxable sales two years earlier, or in the first half of last year, passed JPY 10,000,000, or once it registers to issue qualified invoices." }
+  ],
+  "sources": [
+    { "title": "NTA Tax Answer No.6303 消費税および地方消費税の税率 (rates)", "edition": "令和8年4月1日現在法令等", "url": "https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6303.htm", "file": "NTA-taxanswer-6303.txt" },
+    { "title": "NTA Tax Answer No.6102 消費税の軽減税率制度 (reduced rate)", "edition": "令和8年4月1日現在法令等", "url": "https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6102.htm", "file": "NTA-taxanswer-6102.txt" },
+    { "title": "NTA 消費税率引下げ特設サイト (food rate cut, law 令和8年法律第102号)", "edition": "Updated 2026-12-18", "url": "https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/zeiritsuhikisage.htm", "file": "NTA-zeiritsuhikisage.txt" },
+    { "title": "NTA leaflet 飲食料品に係る２年間の消費税率引下げについて (rates and simplified tax worked example)", "edition": "令和8年12月", "url": "https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/pdf/0026008-127_leaflet.pdf", "file": "NTA-hikisage-0026008-127_leaflet.pdf" },
+    { "title": "NTA pamphlet 飲食料品に係る２年間の消費税率引下げについて (rate table, transitional 8%, simplified tax)", "edition": "令和8年12月", "url": "https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/pdf/0026008-127_pamphlet.pdf", "file": "NTA-hikisage-0026008-127_pamphlet.pdf" },
+    { "title": "NTA 飲食料品に係る２年間の消費税率引下げに関するＱ＆Ａ (問3-6, special rules)", "edition": "令和8年9月, 令和8年12月改訂", "url": "https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/pdf/0026008-127_qa.pdf", "file": "NTA-hikisage-0026008-127_qa.pdf" },
+    { "title": "NTA 法令解釈通達: 令和9年4月1日以後に行われる飲食料品の譲渡に適用される消費税率等に関する取扱い", "edition": "令和8年12月18日", "url": "https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/pdf/0026011-135-01.pdf", "file": "NTA-hikisage-0026011-135-01.pdf" },
+    { "title": "NTA 免税事業者が課税事業者となる場合などの実務上の留意点", "edition": "令和8年12月", "url": "https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/pdf/0026011-101.pdf", "file": "NTA-hikisage-0026011-101.pdf" },
+    { "title": "NTA Tax Answer No.6505 簡易課税制度 (simplified tax)", "edition": "令和8年4月1日現在法令等", "url": "https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6505.htm", "file": "NTA-taxanswer-6505.txt" },
+    { "title": "NTA Tax Answer No.6501 納税義務の免除 (registration threshold)", "edition": "令和8年4月1日現在法令等", "url": "https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6501.htm", "file": "NTA-taxanswer-6501.txt" },
+    { "title": "NTA Tax Answer No.6503 基準期間がない法人の納税義務の免除の特例 (new companies)", "edition": "令和8年4月1日現在法令等", "url": "https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6503.htm", "file": "NTA-taxanswer-6503.txt" },
+    { "title": "NTA Tax Answer No.6121 納税義務者 (reverse charge on 特定課税仕入れ)", "edition": "令和8年4月1日現在法令等", "url": "https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6121.htm", "file": "NTA-taxanswer-6121.txt" },
+    { "title": "NTA Tax Answer No.6601 申告と納税 (returns and due dates)", "edition": "令和8年4月1日現在法令等", "url": "https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6601.htm", "file": "NTA-taxanswer-6601.txt" },
+    { "title": "NTA Tax Answer No.6609 中間申告の方法 (interim returns)", "edition": "令和8年4月1日現在法令等", "url": "https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6609.htm", "file": "NTA-taxanswer-6609.txt" },
+    { "title": "NTA Tax Answer No.6201 非課税となる取引 (non-taxable supplies)", "edition": "令和8年4月1日現在法令等", "url": "https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6201.htm", "file": "NTA-taxanswer-6201.txt" },
+    { "title": "NTA Tax Answer No.6551 輸出取引の免税 (export exemption)", "edition": "令和8年10月1日現在法令等", "url": "https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6551.htm", "file": "NTA-taxanswer-6551.txt" },
+    { "title": "NTA Tax Answer No.6118 国境を越えた役務の提供に係る消費税の課税関係 (cross-border digital services)", "edition": "令和8年4月1日現在法令等", "url": "https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6118.htm", "file": "NTA-taxanswer-6118.txt" },
+    { "title": "NTA Tax Answer No.6902 「総額表示」の義務付け (tax-inclusive prices)", "edition": "令和8年4月1日現在法令等", "url": "https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6902.htm", "file": "NTA-taxanswer-6902.txt" },
+    { "title": "NTA Tax Answer No.6141 納税義務の成立の時期 (cash basis)", "edition": "令和8年4月1日現在法令等", "url": "https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6141.htm", "file": "NTA-taxanswer-6141.txt" },
+    { "title": "NTA invoice Q&A 問98-2 現金主義を適用する事業者における仕入税額控除のタイミング", "edition": "Undated PDF, read 2026-12-21", "url": "https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/pdf/qa/98-2.pdf", "file": "NTA-invoice-qa-98-2.pdf" },
+    { "title": "NTA Tax Answer No.6498 適格請求書等保存方式 (invoice system, transitional deduction, special rules)", "edition": "令和8年4月1日現在法令等", "url": "https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6498.htm", "file": "NTA-taxanswer-6498.txt" },
+    { "title": "NTA Tax Answer No.6497 仕入税額控除のために保存する帳簿および請求書等の記載事項", "edition": "令和8年4月1日現在法令等", "url": "https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6497.htm", "file": "NTA-taxanswer-6497.txt" },
+    { "title": "NTA Tax Answer No.6351 納付税額の計算のしかた (working out the tax owed)", "edition": "令和8年4月1日現在法令等", "url": "https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6351.htm", "file": "NTA-taxanswer-6351.txt" },
+    { "title": "NTA 令和8年度税制改正特集 (30% special rule for 2027 and 2028, 70% transitional deduction)", "edition": "Read 2026-12-21", "url": "https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/invoice-review/index.htm", "file": "NTA-invoice-review-r8-index.txt" },
+    { "title": "NTA leaflet インボイス制度に関するお知らせ 令和8年度税制改正特集 (80% to 70%, 50%, 30%, none)", "edition": "令和8年9月", "url": "https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/pdf/0026004-066_01.pdf", "file": "NTA-r8-kaisei-0026004-066_01.pdf" },
+    { "title": "NTA ２割特例の概要 (20% special rule)", "edition": "Read 2026-12-21", "url": "https://www.nta.go.jp/publication/pamph/shohi/kaisei/202304/01.htm", "file": "NTA-2wari-gaiyo-202304.txt" },
+    { "title": "NTA ２割特例 特設ページ", "edition": "Read 2026-12-21", "url": "https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/invoice_2tokurei.htm", "file": "NTA-2tokurei.txt" }
+  ]
+}
