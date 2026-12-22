@@ -1265,7 +1265,7 @@ public partial class App : Application
     {
         if (_appShellViewModel?.UpgradeModalViewModel is { } upgrade)
         {
-            upgrade.Notice = "Payroll is part of Premium with payroll.";
+            upgrade.Notice = "Payroll is part of Premium with payroll.".Translate();
         }
 
         OpenUpgradeModal("payroll");

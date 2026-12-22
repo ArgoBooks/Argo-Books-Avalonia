@@ -106,13 +106,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     private bool _hasPayroll;
 
     /// <summary>
-    /// Covers the page with the upgrade card, over sample figures, the way the Insights page
-    /// does. Showing what a filled-in payroll looks like sells the feature better than any
-    /// description of it, which is why the sample data exists at all.
-    ///
-    /// Only when there are no real pay runs. Someone whose subscription lapsed still has T4s to
-    /// produce for the year they did pay, and Year end is deliberately not gated, so their page
-    /// has to stay usable. They get the banner below instead.
+    /// Covers the page with the upgrade card over sample figures, but only when there are no real pay runs, so someone with past runs keeps a usable list and sees the banner instead.
     /// </summary>
     public bool ShowTeaser => !HasPayroll && _all.Count == 0;
 

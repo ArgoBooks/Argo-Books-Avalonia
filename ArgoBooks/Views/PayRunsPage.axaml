@@ -85,7 +85,7 @@
                     </StackPanel>
                 </table:ArgoTable.ExtraButtonsContent>
 
-                <!-- Only for a lapsed subscriber, who keeps a usable page because their real runs and their T4s are still here. A free user who has never run payroll gets the teaser overlay instead. -->
+                <!-- Only when real pay runs exist, so they stay listed; with none, the teaser overlay shows instead. -->
                 <table:ArgoTable.InfoBannerContent>
                     <Border Background="{DynamicResource SurfaceAltBrush}"
                             Padding="24,14"
