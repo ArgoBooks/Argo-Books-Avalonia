@@ -1,1 +1,930 @@
-{ "country": "GB", "name": "United Kingdom", "implemented": false }
+{
+  "formatVersion": 1,
+  "country": "GB",
+  "name": "United Kingdom",
+  "revision": 1,
+  "currency": "GBP",
+  "checkedOn": "2026-12-21",
+  "reviewBy": "2027-04-01",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "gb-hmrc",
+      "name": "HM Revenue and Customs",
+      "currency": "GBP",
+      "frequencies": [
+        "Monthly",
+        "Quarterly",
+        "Yearly"
+      ],
+      "defaultFrequency": "Quarterly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "endOfMonth",
+          "months": 1,
+          "days": 7
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "endOfMonth",
+          "months": 1,
+          "days": 7
+        },
+        {
+          "frequency": "Yearly",
+          "rule": "endOfMonth",
+          "months": 2
+        }
+      ],
+      "filingMethods": [
+        "regular",
+        "flat"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "gb-vat",
+      "name": "VAT",
+      "agencyId": "gb-hmrc",
+      "rates": [
+        {
+          "from": "2011-01-04",
+          "percent": 20
+        }
+      ]
+    },
+    {
+      "id": "gb-vat-reduced",
+      "name": "VAT",
+      "agencyId": "gb-hmrc",
+      "rates": [
+        {
+          "from": "2011-01-04",
+          "percent": 5
+        }
+      ]
+    },
+    {
+      "id": "gb-vat-esm",
+      "name": "VAT",
+      "agencyId": "gb-hmrc",
+      "rates": [
+        {
+          "from": "2019-10-01",
+          "percent": 5
+        },
+        {
+          "from": "2022-04-01",
+          "percent": 0
+        },
+        {
+          "from": "2027-04-01",
+          "percent": 5
+        }
+      ]
+    },
+    {
+      "id": "gb-vat-zero",
+      "name": "VAT",
+      "agencyId": "gb-hmrc",
+      "rates": [
+        {
+          "from": "2011-01-04",
+          "percent": 0
+        }
+      ]
+    }
+  ],
+  "codes": [
+    {
+      "id": "none",
+      "name": "No tax",
+      "treatment": "OutOfScope"
+    },
+    {
+      "id": "standard",
+      "name": "VAT {rate}",
+      "treatment": "Standard",
+      "parts": [
+        {
+          "partId": "gb-vat"
+        }
+      ],
+      "isDefault": true
+    },
+    {
+      "id": "reduced",
+      "name": "VAT {rate}",
+      "treatment": "Reduced",
+      "parts": [
+        {
+          "partId": "gb-vat-reduced"
+        }
+      ]
+    },
+    {
+      "id": "energy-saving",
+      "name": "VAT {rate} (energy-saving materials installed)",
+      "treatment": "Reduced",
+      "parts": [
+        {
+          "partId": "gb-vat-esm"
+        }
+      ]
+    },
+    {
+      "id": "zero",
+      "name": "Zero-rated",
+      "treatment": "ZeroRated",
+      "parts": [
+        {
+          "partId": "gb-vat-zero"
+        }
+      ]
+    },
+    {
+      "id": "exempt",
+      "name": "Exempt",
+      "treatment": "Exempt",
+      "parts": [
+        {
+          "partId": "gb-vat-zero"
+        }
+      ]
+    },
+    {
+      "id": "export",
+      "name": "Zero-rated export",
+      "treatment": "ZeroRated",
+      "parts": [
+        {
+          "partId": "gb-vat-zero"
+        }
+      ],
+      "forPurchases": false
+    },
+    {
+      "id": "groceries",
+      "name": "Zero-rated food",
+      "treatment": "ZeroRated",
+      "parts": [
+        {
+          "partId": "gb-vat-zero"
+        }
+      ],
+      "productKind": "groceries"
+    },
+    {
+      "id": "books",
+      "name": "Zero-rated books",
+      "treatment": "ZeroRated",
+      "parts": [
+        {
+          "partId": "gb-vat-zero"
+        }
+      ],
+      "productKind": "books"
+    },
+    {
+      "id": "newspapers",
+      "name": "Zero-rated newspapers",
+      "treatment": "ZeroRated",
+      "parts": [
+        {
+          "partId": "gb-vat-zero"
+        }
+      ],
+      "productKind": "newspapers"
+    },
+    {
+      "id": "childrens-clothing",
+      "name": "Zero-rated children's clothes",
+      "treatment": "ZeroRated",
+      "parts": [
+        {
+          "partId": "gb-vat-zero"
+        }
+      ],
+      "productKind": "childrensClothing"
+    },
+    {
+      "id": "passenger-transport",
+      "name": "Zero-rated passenger transport",
+      "treatment": "ZeroRated",
+      "parts": [
+        {
+          "partId": "gb-vat-zero"
+        }
+      ],
+      "productKind": "passengerTransport"
+    },
+    {
+      "id": "financial-services",
+      "name": "Exempt financial services",
+      "treatment": "Exempt",
+      "parts": [
+        {
+          "partId": "gb-vat-zero"
+        }
+      ],
+      "productKind": "financialServices"
+    },
+    {
+      "id": "insurance",
+      "name": "Exempt insurance",
+      "treatment": "Exempt",
+      "parts": [
+        {
+          "partId": "gb-vat-zero"
+        }
+      ],
+      "productKind": "insurance"
+    },
+    {
+      "id": "education",
+      "name": "Exempt education",
+      "treatment": "Exempt",
+      "parts": [
+        {
+          "partId": "gb-vat-zero"
+        }
+      ],
+      "productKind": "education"
+    },
+    {
+      "id": "healthcare",
+      "name": "Exempt health services",
+      "treatment": "Exempt",
+      "parts": [
+        {
+          "partId": "gb-vat-zero"
+        }
+      ],
+      "productKind": "healthcare"
+    },
+    {
+      "id": "residential-rent",
+      "name": "Exempt rent",
+      "treatment": "Exempt",
+      "parts": [
+        {
+          "partId": "gb-vat-zero"
+        }
+      ],
+      "productKind": "residentialRent"
+    },
+    {
+      "id": "land",
+      "name": "Exempt land and buildings",
+      "treatment": "Exempt",
+      "parts": [
+        {
+          "partId": "gb-vat-zero"
+        }
+      ],
+      "productKind": "land"
+    },
+    {
+      "id": "outside-scope-services",
+      "name": "Outside the scope (services to a business abroad)",
+      "treatment": "OutOfScope",
+      "forPurchases": false
+    },
+    {
+      "id": "reverse-charge-purchase",
+      "name": "Reverse charge VAT {rate}",
+      "treatment": "ReverseCharge",
+      "parts": [
+        {
+          "partId": "gb-vat"
+        }
+      ],
+      "forSales": false
+    },
+    {
+      "id": "construction-reverse-charge-sale",
+      "name": "Domestic reverse charge (construction)",
+      "treatment": "OutOfScope",
+      "forPurchases": false,
+      "invoiceNote": "Reverse charge: Customer to pay the VAT to HMRC"
+    },
+    {
+      "id": "construction-reverse-charge-purchase",
+      "name": "Domestic reverse charge VAT {rate} (construction)",
+      "treatment": "ReverseCharge",
+      "parts": [
+        {
+          "partId": "gb-vat"
+        }
+      ],
+      "forSales": false
+    },
+    {
+      "id": "construction-reverse-charge-purchase-reduced",
+      "name": "Domestic reverse charge VAT {rate} (construction)",
+      "treatment": "ReverseCharge",
+      "parts": [
+        {
+          "partId": "gb-vat-reduced"
+        }
+      ],
+      "forSales": false
+    },
+    {
+      "id": "entertainment",
+      "name": "VAT {rate} (business entertainment, not claimable)",
+      "treatment": "PartlyClaimable",
+      "parts": [
+        {
+          "partId": "gb-vat",
+          "claimableShare": 0
+        }
+      ],
+      "purchaseKind": "entertainment",
+      "forSales": false
+    },
+    {
+      "id": "car",
+      "name": "VAT {rate} (car purchase, not claimable)",
+      "treatment": "PartlyClaimable",
+      "parts": [
+        {
+          "partId": "gb-vat",
+          "claimableShare": 0
+        }
+      ],
+      "purchaseKind": "vehicles",
+      "forSales": false
+    },
+    {
+      "id": "car-lease",
+      "name": "VAT {rate} (car lease, 50% claimable)",
+      "treatment": "PartlyClaimable",
+      "parts": [
+        {
+          "partId": "gb-vat",
+          "claimableShare": 0.5
+        }
+      ],
+      "forSales": false
+    }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "business",
+    "exportCode": "export",
+    "businessServicesAbroadCode": "outside-scope-services",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    {
+      "id": "regular",
+      "name": "Standard accounting",
+      "kind": "Regular",
+      "isDefault": true,
+      "cashBasisAllowed": true
+    },
+    {
+      "id": "flat",
+      "name": "Flat Rate Scheme",
+      "kind": "PercentOfSales",
+      "cashBasisAllowed": true,
+      "base": "taxIncluded",
+      "rates": [
+        {
+          "option": "limited-cost-business",
+          "name": "Limited cost business",
+          "from": "2017-04-01",
+          "percent": 16.5
+        },
+        {
+          "option": "accountancy-or-book-keeping",
+          "name": "Accountancy or book-keeping",
+          "from": "2017-04-01",
+          "percent": 14.5
+        },
+        {
+          "option": "advertising",
+          "name": "Advertising",
+          "from": "2017-04-01",
+          "percent": 11
+        },
+        {
+          "option": "agricultural-services",
+          "name": "Agricultural services",
+          "from": "2017-04-01",
+          "percent": 11
+        },
+        {
+          "option": "any-other-activity-not-listed-elsewhere",
+          "name": "Any other activity not listed elsewhere",
+          "from": "2017-04-01",
+          "percent": 12
+        },
+        {
+          "option": "architect-civil-and-structural-engineer-or-surveyor",
+          "name": "Architect, civil and structural engineer or surveyor",
+          "from": "2017-04-01",
+          "percent": 14.5
+        },
+        {
+          "option": "boarding-or-care-of-animals",
+          "name": "Boarding or care of animals",
+          "from": "2017-04-01",
+          "percent": 12
+        },
+        {
+          "option": "business-services-not-listed-elsewhere",
+          "name": "Business services not listed elsewhere",
+          "from": "2017-04-01",
+          "percent": 12
+        },
+        {
+          "option": "catering-services-including-restaurants-and-takeaways",
+          "name": "Catering services including restaurants and takeaways",
+          "from": "2017-04-01",
+          "percent": 12.5
+        },
+        {
+          "option": "catering-services-including-restaurants-and-takeaways",
+          "name": "Catering services including restaurants and takeaways",
+          "from": "2020-07-15",
+          "percent": 4.5
+        },
+        {
+          "option": "catering-services-including-restaurants-and-takeaways",
+          "name": "Catering services including restaurants and takeaways",
+          "from": "2021-10-01",
+          "percent": 8.5
+        },
+        {
+          "option": "catering-services-including-restaurants-and-takeaways",
+          "name": "Catering services including restaurants and takeaways",
+          "from": "2022-04-01",
+          "percent": 12.5
+        },
+        {
+          "option": "computer-and-it-consultancy-or-data-processing",
+          "name": "Computer and IT consultancy or data processing",
+          "from": "2017-04-01",
+          "percent": 14.5
+        },
+        {
+          "option": "computer-repair-services",
+          "name": "Computer repair services",
+          "from": "2017-04-01",
+          "percent": 10.5
+        },
+        {
+          "option": "entertainment-or-journalism",
+          "name": "Entertainment or journalism",
+          "from": "2017-04-01",
+          "percent": 12.5
+        },
+        {
+          "option": "estate-agency-or-property-management-services",
+          "name": "Estate agency or property management services",
+          "from": "2017-04-01",
+          "percent": 12
+        },
+        {
+          "option": "farming-or-agriculture-not-listed-elsewhere",
+          "name": "Farming or agriculture not listed elsewhere",
+          "from": "2017-04-01",
+          "percent": 6.5
+        },
+        {
+          "option": "film-radio-television-or-video-production",
+          "name": "Film, radio, television or video production",
+          "from": "2017-04-01",
+          "percent": 13
+        },
+        {
+          "option": "financial-services",
+          "name": "Financial services",
+          "from": "2017-04-01",
+          "percent": 13.5
+        },
+        {
+          "option": "forestry-or-fishing",
+          "name": "Forestry or fishing",
+          "from": "2017-04-01",
+          "percent": 10.5
+        },
+        {
+          "option": "general-building-or-construction-services",
+          "name": "General building or construction services",
+          "from": "2017-04-01",
+          "percent": 9.5
+        },
+        {
+          "option": "hairdressing-or-other-beauty-treatment-services",
+          "name": "Hairdressing or other beauty treatment services",
+          "from": "2017-04-01",
+          "percent": 13
+        },
+        {
+          "option": "hiring-or-renting-goods",
+          "name": "Hiring or renting goods",
+          "from": "2017-04-01",
+          "percent": 9.5
+        },
+        {
+          "option": "hotel-or-accommodation",
+          "name": "Hotel or accommodation",
+          "from": "2017-04-01",
+          "percent": 10.5
+        },
+        {
+          "option": "hotel-or-accommodation",
+          "name": "Hotel or accommodation",
+          "from": "2020-07-15",
+          "percent": 0
+        },
+        {
+          "option": "hotel-or-accommodation",
+          "name": "Hotel or accommodation",
+          "from": "2021-10-01",
+          "percent": 5.5
+        },
+        {
+          "option": "hotel-or-accommodation",
+          "name": "Hotel or accommodation",
+          "from": "2022-04-01",
+          "percent": 10.5
+        },
+        {
+          "option": "investigation-or-security",
+          "name": "Investigation or security",
+          "from": "2017-04-01",
+          "percent": 12
+        },
+        {
+          "option": "labour-only-building-or-construction-services",
+          "name": "Labour-only building or construction services",
+          "from": "2017-04-01",
+          "percent": 14.5
+        },
+        {
+          "option": "laundry-or-dry-cleaning-services",
+          "name": "Laundry or dry-cleaning services",
+          "from": "2017-04-01",
+          "percent": 12
+        },
+        {
+          "option": "lawyer-or-legal-services",
+          "name": "Lawyer or legal services",
+          "from": "2017-04-01",
+          "percent": 14.5
+        },
+        {
+          "option": "library-archive-museum-or-other-cultural-activity",
+          "name": "Library, archive, museum or other cultural activity",
+          "from": "2017-04-01",
+          "percent": 9.5
+        },
+        {
+          "option": "management-consultancy",
+          "name": "Management consultancy",
+          "from": "2017-04-01",
+          "percent": 14
+        },
+        {
+          "option": "manufacturing-fabricated-metal-products",
+          "name": "Manufacturing fabricated metal products",
+          "from": "2017-04-01",
+          "percent": 10.5
+        },
+        {
+          "option": "manufacturing-food",
+          "name": "Manufacturing food",
+          "from": "2017-04-01",
+          "percent": 9
+        },
+        {
+          "option": "manufacturing-not-listed-elsewhere",
+          "name": "Manufacturing not listed elsewhere",
+          "from": "2017-04-01",
+          "percent": 9.5
+        },
+        {
+          "option": "manufacturing-yarn-textiles-or-clothing",
+          "name": "Manufacturing yarn, textiles or clothing",
+          "from": "2017-04-01",
+          "percent": 9
+        },
+        {
+          "option": "membership-organisation",
+          "name": "Membership organisation",
+          "from": "2017-04-01",
+          "percent": 8
+        },
+        {
+          "option": "mining-or-quarrying",
+          "name": "Mining or quarrying",
+          "from": "2017-04-01",
+          "percent": 10
+        },
+        {
+          "option": "packaging",
+          "name": "Packaging",
+          "from": "2017-04-01",
+          "percent": 9
+        },
+        {
+          "option": "photography",
+          "name": "Photography",
+          "from": "2017-04-01",
+          "percent": 11
+        },
+        {
+          "option": "post-offices",
+          "name": "Post offices",
+          "from": "2017-04-01",
+          "percent": 5
+        },
+        {
+          "option": "printing",
+          "name": "Printing",
+          "from": "2017-04-01",
+          "percent": 8.5
+        },
+        {
+          "option": "publishing",
+          "name": "Publishing",
+          "from": "2017-04-01",
+          "percent": 11
+        },
+        {
+          "option": "pubs",
+          "name": "Pubs",
+          "from": "2017-04-01",
+          "percent": 6.5
+        },
+        {
+          "option": "pubs",
+          "name": "Pubs",
+          "from": "2020-07-15",
+          "percent": 1
+        },
+        {
+          "option": "pubs",
+          "name": "Pubs",
+          "from": "2021-10-01",
+          "percent": 4
+        },
+        {
+          "option": "pubs",
+          "name": "Pubs",
+          "from": "2022-04-01",
+          "percent": 6.5
+        },
+        {
+          "option": "real-estate-activity-not-listed-elsewhere",
+          "name": "Real estate activity not listed elsewhere",
+          "from": "2017-04-01",
+          "percent": 14
+        },
+        {
+          "option": "repairing-personal-or-household-goods",
+          "name": "Repairing personal or household goods",
+          "from": "2017-04-01",
+          "percent": 10
+        },
+        {
+          "option": "repairing-vehicles",
+          "name": "Repairing vehicles",
+          "from": "2017-04-01",
+          "percent": 8.5
+        },
+        {
+          "option": "retailing-food-confectionery-tobacco-newspapers-or-childrens-clothing",
+          "name": "Retailing food, confectionery, tobacco, newspapers or children’s clothing",
+          "from": "2017-04-01",
+          "percent": 4
+        },
+        {
+          "option": "retailing-pharmaceuticals-medical-goods-cosmetics-or-toiletries",
+          "name": "Retailing pharmaceuticals, medical goods, cosmetics or toiletries",
+          "from": "2017-04-01",
+          "percent": 8
+        },
+        {
+          "option": "retailing-not-listed-elsewhere",
+          "name": "Retailing not listed elsewhere",
+          "from": "2017-04-01",
+          "percent": 7.5
+        },
+        {
+          "option": "retailing-vehicles-or-fuel",
+          "name": "Retailing vehicles or fuel",
+          "from": "2017-04-01",
+          "percent": 6.5
+        },
+        {
+          "option": "secretarial-services",
+          "name": "Secretarial services",
+          "from": "2017-04-01",
+          "percent": 13
+        },
+        {
+          "option": "social-work",
+          "name": "Social work",
+          "from": "2017-04-01",
+          "percent": 11
+        },
+        {
+          "option": "sport-or-recreation",
+          "name": "Sport or recreation",
+          "from": "2017-04-01",
+          "percent": 8.5
+        },
+        {
+          "option": "transport-or-storage-including-couriers-freight-removals-and-taxis",
+          "name": "Transport or storage, including couriers, freight, removals and taxis",
+          "from": "2017-04-01",
+          "percent": 10
+        },
+        {
+          "option": "travel-agency",
+          "name": "Travel agency",
+          "from": "2017-04-01",
+          "percent": 10.5
+        },
+        {
+          "option": "veterinary-medicine",
+          "name": "Veterinary medicine",
+          "from": "2017-04-01",
+          "percent": 11
+        },
+        {
+          "option": "wholesaling-agricultural-products",
+          "name": "Wholesaling agricultural products",
+          "from": "2017-04-01",
+          "percent": 8
+        },
+        {
+          "option": "wholesaling-food",
+          "name": "Wholesaling food",
+          "from": "2017-04-01",
+          "percent": 7.5
+        },
+        {
+          "option": "wholesaling-not-listed-elsewhere",
+          "name": "Wholesaling not listed elsewhere",
+          "from": "2017-04-01",
+          "percent": 8.5
+        }
+      ],
+      "firstYearReductionPoints": 1,
+      "claimsCapitalPurchases": true,
+      "capitalPurchaseMinimum": 2000,
+      "claimsReverseCharge": true
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "gb-hmrc",
+      "amount": 90000,
+      "currency": "GBP",
+      "basis": "previous12Months",
+      "text": "Register for VAT once taxable sales in the last 12 months pass £90,000, or when you expect them to pass £90,000 in the next 30 days alone."
+    },
+    {
+      "agencyId": "gb-hmrc",
+      "amount": 0,
+      "currency": "GBP",
+      "basis": "previous12Months",
+      "text": "A business based outside the UK registers for VAT from its first taxable sale in the UK, whatever its turnover."
+    }
+  ],
+  "sources": [
+    {
+      "title": "HMRC VAT rates",
+      "edition": "Read 2026-12-21",
+      "url": "https://www.gov.uk/vat-rates",
+      "file": "GB/govuk-vat-rates.html"
+    },
+    {
+      "title": "HMRC VAT rates on different goods and services",
+      "edition": "Updated 10 July 2026",
+      "url": "https://www.gov.uk/guidance/vat-rates-on-different-goods-and-services",
+      "file": "GB/govuk-vat-rates-on-different-goods-and-services.html"
+    },
+    {
+      "title": "HMRC Energy-saving materials and heating equipment (VAT Notice 708/6)",
+      "edition": "Updated 31 January 2024",
+      "url": "https://www.gov.uk/guidance/vat-on-energy-saving-materials-and-heating-equipment-notice-7086",
+      "file": "GB/govuk-vat-on-energy-saving-materials-and-heating-equipment-notice-7086.html"
+    },
+    {
+      "title": "HMRC internal manual VENSAV2083: VAT rates applying to qualifying energy-saving materials with commencement dates",
+      "edition": "Updated 16 May 2024",
+      "url": "https://www.gov.uk/hmrc-internal-manuals/vat-energy-saving-materials-and-grant-funded-heating-supplies/vensav2083",
+      "file": "GB/govuk-vensav2083.html"
+    },
+    {
+      "title": "HMRC Register for VAT",
+      "edition": "Updated 10 October 2024",
+      "url": "https://www.gov.uk/register-for-vat",
+      "file": "GB/govuk-register-for-vat-print.html"
+    },
+    {
+      "title": "HMRC Who should register for VAT (VAT Notice 700/1)",
+      "edition": "Updated 5 August 2026",
+      "url": "https://www.gov.uk/government/publications/vat-notice-7001-should-i-be-registered-for-vat/vat-notice-7001-should-i-be-registered-for-vat",
+      "file": "GB/govuk-vat-notice-7001.html"
+    },
+    {
+      "title": "HMRC Sending a VAT Return",
+      "edition": "Updated 26 November 2024",
+      "url": "https://www.gov.uk/submit-vat-return",
+      "file": "GB/govuk-submit-vat-return-print.html"
+    },
+    {
+      "title": "HMRC VAT guide (VAT Notice 700)",
+      "edition": "Updated 25 November 2026",
+      "url": "https://www.gov.uk/guidance/vat-guide-notice-700",
+      "file": "GB/govuk-vat-guide-notice-700.html"
+    },
+    {
+      "title": "HMRC Annual accounting Scheme (VAT Notice 732)",
+      "edition": "Updated 22 November 2024",
+      "url": "https://www.gov.uk/guidance/vat-annual-accounting-notice-732",
+      "file": "GB/govuk-vat-annual-accounting-notice-732.html"
+    },
+    {
+      "title": "HMRC Cash Accounting Scheme (VAT Notice 731)",
+      "edition": "Updated 18 December 2023",
+      "url": "https://www.gov.uk/guidance/vat-cash-accounting-scheme-notice-731",
+      "file": "GB/govuk-vat-cash-accounting-scheme-notice-731.html"
+    },
+    {
+      "title": "HMRC VAT Flat Rate Scheme",
+      "edition": "Updated 11 November 2024",
+      "url": "https://www.gov.uk/vat-flat-rate-scheme",
+      "file": "GB/govuk-vat-flat-rate-scheme-print.html"
+    },
+    {
+      "title": "HMRC Flat Rate Scheme for small businesses (VAT Notice 733)",
+      "edition": "Updated 18 December 2025",
+      "url": "https://www.gov.uk/guidance/flat-rate-scheme-for-small-businesses-vat-notice-733--2",
+      "file": "GB/govuk-flat-rate-scheme-for-small-businesses-vat-notice-733--2.html"
+    },
+    {
+      "title": "HMRC Place of supply of services (VAT Notice 741A)",
+      "edition": "Updated 29 September 2022",
+      "url": "https://www.gov.uk/guidance/vat-place-of-supply-of-services-notice-741a",
+      "file": "GB/govuk-vat-place-of-supply-of-services-notice-741a.html"
+    },
+    {
+      "title": "HMRC VAT on goods exported from the UK (VAT Notice 703)",
+      "edition": "Updated 4 March 2026",
+      "url": "https://www.gov.uk/guidance/vat-on-goods-exported-from-the-uk-notice-703",
+      "file": "GB/govuk-vat-on-goods-exported-from-the-uk-notice-703.html"
+    },
+    {
+      "title": "HMRC VAT domestic reverse charge technical guide",
+      "edition": "Updated 18 September 2024",
+      "url": "https://www.gov.uk/guidance/vat-reverse-charge-technical-guide",
+      "file": "GB/govuk-vat-reverse-charge-technical-guide.html"
+    },
+    {
+      "title": "HMRC Domestic reverse charge procedure (VAT Notice 735)",
+      "edition": "Updated 13 March 2026",
+      "url": "https://www.gov.uk/guidance/the-vat-domestic-reverse-charge-procedure-notice-735",
+      "file": "GB/govuk-the-vat-domestic-reverse-charge-procedure-notice-735.html"
+    },
+    {
+      "title": "HMRC Business entertainment (VAT Notice 700/65)",
+      "edition": "Updated 3 June 2026",
+      "url": "https://www.gov.uk/guidance/business-entertainment-and-vat-notice-70065",
+      "file": "GB/govuk-business-entertainment-and-vat-notice-70065.html"
+    },
+    {
+      "title": "HMRC Motoring expenses (VAT Notice 700/64)",
+      "edition": "Updated 19 December 2024",
+      "url": "https://www.gov.uk/guidance/vat-on-motoring-expenses-notice-70064",
+      "file": "GB/govuk-vat-on-motoring-expenses-notice-70064.html"
+    },
+    {
+      "title": "Price Marking Order 2004: government guidance",
+      "edition": "Updated 22 September 2025",
+      "url": "https://www.gov.uk/government/publications/price-marking-order-2004-government-guidance/price-marking-order-2004-government-guidance",
+      "file": "GB/govuk-price-marking-order-2004-guidance.html"
+    },
+    {
+      "title": "HMRC Revenue and Customs Brief 5 (2026): temporary reduced rate for children's meals, tickets and family attractions",
+      "edition": "Updated 27 July 2026",
+      "url": "https://www.gov.uk/government/publications/revenue-and-customs-brief-5-2026-temporary-reduced-rate-of-vat-for-childrens-meals-tickets-and-family-attractions/temporary-reduced-rate-of-vat-for-childrens-meals-tickets-and-family-attractions",
+      "file": "GB/govuk-rcb-5-2026.html"
+    }
+  ]
+}
