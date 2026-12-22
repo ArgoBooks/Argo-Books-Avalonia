@@ -1,1 +1,96 @@
-{ "country": "HR", "name": "Croatia", "implemented": false }
+{
+  "formatVersion": 1,
+  "country": "HR",
+  "name": "Croatia",
+  "memberOf": "EU",
+  "revision": 1,
+  "currency": "EUR",
+  "checkedOn": "2026-12-21",
+  "reviewBy": "2027-03-31",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "hr-pu",
+      "name": "Porezna uprava (Croatian Tax Administration)",
+      "currency": "EUR",
+      "frequencies": [ "Monthly", "Quarterly" ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "endOfMonth", "months": 1 },
+        { "frequency": "Quarterly", "rule": "endOfMonth", "months": 1 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    { "id": "hr-vat-25", "name": "VAT", "agencyId": "hr-pu", "aliases": [ "PDV" ], "rates": [ { "from": "2013-07-01", "percent": 25 } ] },
+    { "id": "hr-vat-13", "name": "VAT", "agencyId": "hr-pu", "aliases": [ "PDV" ], "rates": [ { "from": "2013-07-01", "percent": 13 } ] },
+    { "id": "hr-vat-5", "name": "VAT", "agencyId": "hr-pu", "aliases": [ "PDV" ], "rates": [ { "from": "2013-07-01", "percent": 5 } ] },
+    { "id": "hr-vat-gas", "name": "VAT", "agencyId": "hr-pu", "aliases": [ "PDV" ], "rates": [ { "from": "2022-04-01", "percent": 5 }, { "from": "2027-04-01", "percent": 13 } ] },
+    { "id": "hr-vat-heating", "name": "VAT", "agencyId": "hr-pu", "aliases": [ "PDV" ], "rates": [ { "from": "2022-10-01", "percent": 5 }, { "from": "2027-04-01", "percent": 13 } ] }
+  ],
+  "codes": [
+    { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "hr-vat-25" } ], "productKind": "standard", "isDefault": true },
+    { "id": "accommodation-13", "name": "VAT {rate} (accommodation)", "treatment": "Reduced", "parts": [ { "partId": "hr-vat-13" } ], "productKind": "accommodation" },
+    { "id": "restaurant-13", "name": "VAT {rate} (prepared food and drinks served)", "treatment": "Reduced", "parts": [ { "partId": "hr-vat-13" } ], "productKind": "restaurantMeals" },
+    { "id": "periodicals-13", "name": "VAT {rate} (periodicals)", "treatment": "Reduced", "parts": [ { "partId": "hr-vat-13" } ] },
+    { "id": "reduced-13", "name": "VAT {rate} (water, electricity, waste collection, children's car seats and nappies, menstrual products, urns and coffins)", "treatment": "Reduced", "parts": [ { "partId": "hr-vat-13" } ] },
+    { "id": "books-5", "name": "VAT {rate} (books)", "treatment": "Reduced", "parts": [ { "partId": "hr-vat-5" } ], "productKind": "books" },
+    { "id": "newspapers-daily-5", "name": "VAT {rate} (daily newspapers)", "treatment": "Reduced", "parts": [ { "partId": "hr-vat-5" } ], "productKind": "newspapers" },
+    { "id": "medicine-5", "name": "VAT {rate} (approved medicines)", "treatment": "Reduced", "parts": [ { "partId": "hr-vat-5" } ], "productKind": "medicine" },
+    { "id": "food-5", "name": "VAT {rate} (bread, milk, cooking oil, fresh meat, fish, fruit, vegetables, eggs and other listed foods)", "treatment": "Reduced", "parts": [ { "partId": "hr-vat-5" } ] },
+    { "id": "tickets-5", "name": "VAT {rate} (cinema, concert, sport and cultural event tickets)", "treatment": "Reduced", "parts": [ { "partId": "hr-vat-5" } ] },
+    { "id": "journals-5", "name": "VAT {rate} (scientific journals)", "treatment": "Reduced", "parts": [ { "partId": "hr-vat-5" } ] },
+    { "id": "aids-5", "name": "VAT {rate} (aids for people with disabilities)", "treatment": "Reduced", "parts": [ { "partId": "hr-vat-5" } ] },
+    { "id": "farm-5", "name": "VAT {rate} (seeds, fertiliser, pesticides and animal feed)", "treatment": "Reduced", "parts": [ { "partId": "hr-vat-5" } ] },
+    { "id": "gas", "name": "VAT {rate} (natural gas)", "treatment": "Reduced", "parts": [ { "partId": "hr-vat-gas" } ] },
+    { "id": "heating", "name": "VAT {rate} (district heating, firewood, pellets, briquettes and wood chips)", "treatment": "Reduced", "parts": [ { "partId": "hr-vat-heating" } ] },
+    { "id": "solar", "name": "Zero-rated (solar panels on homes and public buildings)", "treatment": "ZeroRated" },
+    { "id": "small-business", "name": "Exempt (small taxpayer)", "treatment": "Exempt", "invoiceNote": "Oslobođeno plaćanja PDV-a prema članku 90. Zakona o PDV-u (mali porezni obveznik)" },
+    { "id": "exempt-finance", "name": "Exempt (credit, payments and securities)", "treatment": "Exempt", "productKind": "financialServices", "invoiceNote": "Oslobođeno PDV-a prema članku 40. stavku 1. točkama b) do g) Zakona o PDV-u" },
+    { "id": "exempt-insurance", "name": "Exempt (insurance)", "treatment": "Exempt", "productKind": "insurance", "invoiceNote": "Oslobođeno PDV-a prema članku 40. stavku 1. točki a) Zakona o PDV-u" },
+    { "id": "exempt-education", "name": "Exempt (education)", "treatment": "Exempt", "productKind": "education", "invoiceNote": "Oslobođeno PDV-a prema članku 39. stavku 1. točkama i) i j) Zakona o PDV-u" },
+    { "id": "exempt-healthcare", "name": "Exempt (medical care)", "treatment": "Exempt", "productKind": "healthcare", "invoiceNote": "Oslobođeno PDV-a prema članku 39. stavku 1. točkama b) i c) Zakona o PDV-u" },
+    { "id": "exempt-land", "name": "Exempt (land and older buildings)", "treatment": "Exempt", "productKind": "land", "invoiceNote": "Oslobođeno PDV-a prema članku 40. stavku 1. točkama j) i k) Zakona o PDV-u" },
+    { "id": "exempt-rent", "name": "Exempt (rent of homes)", "treatment": "Exempt", "productKind": "residentialRent", "invoiceNote": "Oslobođeno PDV-a prema članku 40. stavku 1. točki l) Zakona o PDV-u" },
+    { "id": "zero", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Oslobođeno PDV-a prema članku 45. stavku 1. Zakona o PDV-u (izvoz)" },
+    { "id": "eu-supply", "name": "Zero-rated supply to another EU country", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Oslobođeno PDV-a prema članku 41. stavku 1. točki a) Zakona o PDV-u (isporuka u drugu državu članicu)" },
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "reverse-charge-purchase", "name": "Reverse charge {rate} (services from abroad, construction work, waste and scrap, rebar)", "treatment": "ReverseCharge", "parts": [ { "partId": "hr-vat-25" } ], "forSales": false },
+    { "id": "reverse-charge-sale", "name": "Reverse charge (customer owes the tax)", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Prijenos porezne obveze (reverse charge)" },
+    { "id": "meals-no-claim", "name": "VAT {rate} (hosting business partners, no claim)", "treatment": "PartlyClaimable", "parts": [ { "partId": "hr-vat-25", "claimableShare": 0 } ], "purchaseKind": "meals", "forSales": false },
+    { "id": "entertainment-no-claim", "name": "VAT {rate} (entertainment, no claim)", "treatment": "PartlyClaimable", "parts": [ { "partId": "hr-vat-25", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false },
+    { "id": "gifts-no-claim", "name": "VAT {rate} (gifts to business partners, no claim)", "treatment": "PartlyClaimable", "parts": [ { "partId": "hr-vat-25", "claimableShare": 0 } ], "purchaseKind": "gifts", "forSales": false },
+    { "id": "vehicles-half", "name": "VAT {rate} (passenger cars, 50% claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "hr-vat-25", "claimableShare": 0.5 } ], "purchaseKind": "vehicles", "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "business",
+    "exportCode": "zero",
+    "businessServicesAbroadCode": "reverse-charge-sale",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true }
+  ],
+  "thresholds": [
+    { "agencyId": "hr-pu", "amount": 60000, "currency": "EUR", "basis": "calendarYear", "text": "Croatia exempts small taxpayers from VAT until sales pass EUR 60,000.00 in the previous or the current calendar year." }
+  ],
+  "sources": [
+    { "title": "Zakon o porezu na dodanu vrijednost (consolidated)", "edition": "NN 73/13 to 48/26, in force from 2026-05-09", "url": "https://www.zakon.hr/z/1455/Zakon-o-porezu-na-dodanu-vrijednost", "file": "HR/zpdv.txt" },
+    { "title": "NN 142/2026 Zakon o izmjenama i dopunama Zakona o porezu na dodanu vrijednost", "edition": "NN 142/2026, in force 2027-01-01", "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/2026_12_142_1787.html", "file": "HR/nn-142-2026.txt" },
+    { "title": "NN 48/2026 Zakon o dopuni Zakona o porezu na dodanu vrijednost", "edition": "NN 48/2026", "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/2026_05_48_578.html", "file": "HR/nn-48-2026.txt" },
+    { "title": "NN 32/2026 Zakon o izmjeni Zakona o porezu na dodanu vrijednost", "edition": "NN 32/2026, in force 2026-03-30", "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/full/2026_03_32_377.html", "file": "HR/nn-32-2026.txt" },
+    { "title": "NN 151/2025 Zakon o izmjenama i dopunama Zakona o porezu na dodanu vrijednost", "edition": "NN 151/2025, in force 2026-01-01", "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/2025_12_151_2262.html", "file": "HR/nn-151-2025.txt" },
+    { "title": "NN 152/2024 Zakon o izmjenama i dopunama Zakona o porezu na dodanu vrijednost", "edition": "NN 152/2024, in force 2025-01-01", "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/2024_12_152_2508.html", "file": "HR/nn-152-2024.txt" },
+    { "title": "NN 113/2022 Zakon o izmjenama i dopunama Zakona o porezu na dodanu vrijednost", "edition": "NN 113/2022", "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/2022_09_113_1660.html", "file": "HR/nn-113-2022.txt" },
+    { "title": "Porezna uprava: Porez na dodanu vrijednost", "edition": "current page, read 2026-12-21", "url": "https://porezna-uprava.gov.hr/hr/pdv-3938/3938", "file": "HR/pu-pdv-3938.txt" },
+    { "title": "Porezna uprava: PDV for freelancers", "edition": "current page, read 2026-12-21", "url": "https://porezna-uprava.gov.hr/hr/3-porez-na-dodanu-vrijednost-pdv/4269", "file": "HR/pu-3-porez-na-dodanu-vrijednost-pdv.txt" },
+    { "title": "Zakon o zaštiti potrošača, Article 4 point 14", "edition": "NN 19/22, 59/23, 59/26, in force 2026-06-17", "url": "https://www.zakon.hr/z/193/Zakon-o-za%C5%A1titi-potro%C5%A1a%C4%8Da", "file": "HR/zzp.txt" }
+  ]
+}
