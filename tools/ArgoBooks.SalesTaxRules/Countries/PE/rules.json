@@ -1,1 +1,87 @@
-{ "country": "PE", "name": "Peru", "implemented": false }
+{
+  "formatVersion": 1,
+  "country": "PE",
+  "name": "Peru",
+  "revision": 1,
+  "currency": "PEN",
+  "checkedOn": "2026-12-21",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "pe-sunat",
+      "name": "SUNAT",
+      "currency": "PEN",
+      "frequencies": [ "Monthly" ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 15 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "pe-igv",
+      "name": "IGV",
+      "agencyId": "pe-sunat",
+      "rates": [
+        { "from": "2011-03-01", "percent": 16 },
+        { "from": "2026-01-01", "percent": 15.5 },
+        { "from": "2027-01-01", "percent": 15 },
+        { "from": "2028-01-01", "percent": 14.5 },
+        { "from": "2029-01-01", "percent": 14 }
+      ]
+    },
+    {
+      "id": "pe-ipm",
+      "name": "IPM",
+      "agencyId": "pe-sunat",
+      "rates": [
+        { "from": "2011-03-01", "percent": 2 },
+        { "from": "2026-01-01", "percent": 2.5 },
+        { "from": "2027-01-01", "percent": 3 },
+        { "from": "2028-01-01", "percent": 3.5 },
+        { "from": "2029-01-01", "percent": 4 }
+      ]
+    },
+    {
+      "id": "pe-igv-mype",
+      "name": "IGV (restaurants, hotels and lodging)",
+      "agencyId": "pe-sunat",
+      "rates": [
+        { "from": "2026-01-01", "percent": 8 },
+        { "from": "2027-01-01", "percent": 12 }
+      ]
+    }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "IGV {rate:pe-igv} + IPM {rate:pe-ipm}", "treatment": "Standard", "parts": [ { "partId": "pe-igv" }, { "partId": "pe-ipm" } ], "isDefault": true },
+    { "id": "mype-hospitality", "name": "IGV {rate:pe-igv-mype} + IPM {rate:pe-ipm} (small restaurants, hotels and lodging)", "treatment": "Reduced", "parts": [ { "partId": "pe-igv-mype" }, { "partId": "pe-ipm" } ], "forPurchases": false },
+    { "id": "exempt", "name": "Exonerated (Appendix I and II)", "treatment": "Exempt" },
+    { "id": "export", "name": "Export (not subject to IGV)", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "reverse-charge-purchase", "name": "IGV {rate:pe-igv} + IPM {rate:pe-ipm} (services from abroad)", "treatment": "ReverseCharge", "parts": [ { "partId": "pe-igv" }, { "partId": "pe-ipm" } ], "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "customer",
+    "exportCode": "export",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular", "kind": "Regular", "isDefault": true }
+  ],
+  "thresholds": [],
+  "sources": [
+    { "title": "SUNAT: 01. Concepto, Tasa y Operaciones Gravadas - IGV", "edition": "2026 (Ley 32387)", "url": "https://orientacion.sunat.gob.pe/3053-concepto-tasa-y-operaciones-gravadas-igv-empresas", "file": "orient-igv-01-tasa.html" },
+    { "title": "SUNAT: 05. Calculo del Impuesto IGV", "edition": "2026", "url": "https://orientacion.sunat.gob.pe/3109-05-calculo-del-impuesto", "file": "orient-igv-05-calculo.html" },
+    { "title": "SUNAT: 10. Reduccion del IGV para MYPE de restaurantes, hoteles y alojamientos turisticos", "edition": "2026", "url": "https://orientacion.sunat.gob.pe/reduccion-del-igv-para-restaurantes-hoteles-y-alojamiento-turisticos-1", "file": "orient-igv-10-mype-restaurantes.html" },
+    { "title": "SUNAT: 02. Operaciones exoneradas o inafectas", "edition": "Appendices valid to 2028-12-31", "url": "https://orientacion.sunat.gob.pe/3054-02-operaciones-exoneradas-o-inafectas-y-renuncia-a-la-exoneracion", "file": "orient-igv-02-exoneradas.html" },
+    { "title": "SUNAT: 06. Credito Fiscal", "edition": "arts 18 and 19 TUO", "url": "https://orientacion.sunat.gob.pe/3111-06-credito-fiscal", "file": "orient-igv-06-credito.html" },
+    { "title": "SUNAT: 11. Exportacion de bienes y servicios", "edition": "2026", "url": "https://orientacion.sunat.gob.pe/11-exportacion-de-bienes-y-servicios", "file": "orient-igv-11-exportacion.html" },
+    { "title": "SUNAT: Cronograma de obligaciones mensuales", "edition": "2026 (RS 281-2022/SUNAT annex I)", "url": "https://www.sunat.gob.pe/orientacion/cronogramas/2026/cObligacionMensual2026.html", "file": "sunat-cronograma-obligaciones-mensuales-2026.html" },
+    { "title": "TUO Ley del IGV e ISC (DS 055-99-EF), art 17", "edition": "SUNAT text", "url": "https://www.sunat.gob.pe/legislacion/igv/ley/capitul5.htm", "file": "igv-capitul5.htm" },
+    { "title": "Reglamento Ley del IGV (DS 29-94-EF), art 6", "edition": "SUNAT text", "url": "https://www.sunat.gob.pe/legislacion/igv/regla/cap5.pdf", "file": "rg_cap5.pdf" }
+  ]
+}
