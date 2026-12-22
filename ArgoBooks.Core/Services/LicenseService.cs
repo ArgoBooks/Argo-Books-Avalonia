@@ -40,6 +40,7 @@ public class LicenseService
         public bool HasPremium { get; init; }
         public string? LicenseKey { get; init; }
         public DateTime ActivationDate { get; init; }
+        public string? Plan { get; init; }
     }
 
     /// <summary>
@@ -83,7 +84,8 @@ public class LicenseService
     /// </summary>
     /// <param name="hasPremium">Whether user has Premium plan.</param>
     /// <param name="licenseKey">The license key that was verified.</param>
-    public async Task SaveLicenseAsync(bool hasPremium, string? licenseKey)
+    /// <param name="plan">The plan string the server returned, stored as given.</param>
+    public async Task SaveLicenseAsync(bool hasPremium, string? licenseKey, string? plan = null)
     {
         var settings = _settingsService.GetSettings();
         if (settings == null)
@@ -93,7 +95,8 @@ public class LicenseService
         {
             HasPremium = hasPremium,
             LicenseKey = licenseKey,
-            ActivationDate = DateTime.UtcNow
+            ActivationDate = DateTime.UtcNow,
+            Plan = plan
         };
 
         var json = JsonSerializer.Serialize(licenseData);
@@ -137,6 +140,43 @@ public class LicenseService
         {
             _errorLogger?.LogError(ex, ErrorCategory.License, "Failed to load license status");
             return false;
+        }
+    }
+
+    /// <summary>
+    /// The plan tier of the stored license. A license saved before plans existed has no plan and
+    /// reads as Canadian payroll, so people who already had Premium keep what they had.
+    /// </summary>
+    public PlanTier LoadPlanTier()
+    {
+        try
+        {
+            var license = ReadLicense();
+            if (license is not { HasPremium: true })
+                return PlanTier.Free;
+
+            return license.Plan == null ? PlanTier.PremiumPayrollCanada : PlanTiers.FromServer(license.Plan);
+        }
+        catch (Exception ex)
+        {
+            _errorLogger?.LogError(ex, ErrorCategory.License, "Failed to load plan tier");
+            return PlanTier.Free;
+        }
+    }
+
+    /// <summary>
+    /// The plan string stored with the license, or null when there is none.
+    /// </summary>
+    public string? GetStoredPlan()
+    {
+        try
+        {
+            return ReadLicense()?.Plan;
+        }
+        catch (Exception ex)
+        {
+            _errorLogger?.LogError(ex, ErrorCategory.License, "Failed to retrieve stored plan");
+            return null;
         }
     }
 
@@ -247,40 +287,7 @@ public class LicenseService
 
             using var response = await HttpClient.PostAsync(LicenseValidateUrl, content, cancellationToken);
             var responseJson = await response.Content.ReadAsStringAsync(cancellationToken);
-            var result = JsonSerializer.Deserialize<LicenseValidateResponse>(responseJson);
-
-            if (result == null)
-            {
-                return new LicenseValidationResult
-                {
-                    Status = LicenseValidationStatus.NetworkError,
-                    Message = "Invalid server response."
-                };
-            }
-
-            if (result.Success)
-            {
-                return new LicenseValidationResult
-                {
-                    Status = LicenseValidationStatus.Valid,
-                    Message = result.Message
-                };
-            }
-
-            var status = result.Status?.ToLowerInvariant() switch
-            {
-                "invalid_key" => LicenseValidationStatus.InvalidKey,
-                "expired" => LicenseValidationStatus.ExpiredSubscription,
-                "wrong_device" => LicenseValidationStatus.WrongDevice,
-                "rate_limited" => LicenseValidationStatus.RateLimited,
-                _ => LicenseValidationStatus.NetworkError
-            };
-
-            return new LicenseValidationResult
-            {
-                Status = status,
-                Message = result.Message
-            };
+            return ReadValidateResponse(responseJson);
         }
         catch (HttpRequestException ex)
         {
@@ -320,6 +327,48 @@ public class LicenseService
         }
     }
 
+    /// <summary>
+    /// Turns the validate endpoint's JSON answer into a result.
+    /// </summary>
+    internal static LicenseValidationResult ReadValidateResponse(string json)
+    {
+        var result = JsonSerializer.Deserialize<LicenseValidateResponse>(json);
+
+        if (result == null)
+        {
+            return new LicenseValidationResult
+            {
+                Status = LicenseValidationStatus.NetworkError,
+                Message = "Invalid server response."
+            };
+        }
+
+        if (result.Success)
+        {
+            return new LicenseValidationResult
+            {
+                Status = LicenseValidationStatus.Valid,
+                Message = result.Message,
+                Plan = result.Plan
+            };
+        }
+
+        var status = result.Status?.ToLowerInvariant() switch
+        {
+            "invalid_key" => LicenseValidationStatus.InvalidKey,
+            "expired" => LicenseValidationStatus.ExpiredSubscription,
+            "wrong_device" => LicenseValidationStatus.WrongDevice,
+            "rate_limited" => LicenseValidationStatus.RateLimited,
+            _ => LicenseValidationStatus.NetworkError
+        };
+
+        return new LicenseValidationResult
+        {
+            Status = status,
+            Message = result.Message
+        };
+    }
+
     private string GetMachineKey() => _machineKey.Value;
 
     /// <summary>
@@ -351,6 +400,9 @@ public class LicenseService
 
         [JsonPropertyName("message")]
         public string? Message { get; init; }
+
+        [JsonPropertyName("plan")]
+        public string? Plan { get; init; }
     }
 }
 
@@ -374,4 +426,5 @@ public class LicenseValidationResult
 {
     public LicenseValidationStatus Status { get; init; }
     public string? Message { get; init; }
+    public string? Plan { get; init; }
 }

@@ -255,7 +255,7 @@ public class LicenseServiceTests
 
     #region Mock Classes
 
-    private class MockEncryptionService : IEncryptionService
+    internal class MockEncryptionService : IEncryptionService
     {
         private readonly Dictionary<string, byte[]> _encryptedData = new();
         public bool ThrowOnDecrypt { get; set; }
@@ -323,7 +323,7 @@ public class LicenseServiceTests
         }
     }
 
-    private class MockGlobalSettingsService : IGlobalSettingsService
+    internal class MockGlobalSettingsService : IGlobalSettingsService
     {
         private GlobalSettings _settings = new();
         public GlobalSettings? SavedSettings { get; private set; }
@@ -355,7 +355,7 @@ public class LicenseServiceTests
         }
     }
 
-    private class MockPlatformService : IPlatformService
+    internal class MockPlatformService : IPlatformService
     {
         public PlatformType Platform => PlatformType.Windows;
         public bool SupportsFileSystem => true;
@@ -387,7 +387,7 @@ public class LicenseServiceTests
         /// </summary>
     }
 
-    private class MockConnectivityService : IConnectivityService
+    internal class MockConnectivityService : IConnectivityService
     {
         public Task<bool> IsInternetAvailableAsync(CancellationToken cancellationToken = default)
             => Task.FromResult(true);

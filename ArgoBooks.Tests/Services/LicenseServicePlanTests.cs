@@ -1,0 +1,66 @@
+using ArgoBooks.Core.Models;
+using ArgoBooks.Core.Services;
+using Xunit;
+
+namespace ArgoBooks.Tests.Services;
+
+public class LicenseServicePlanTests
+{
+    private readonly LicenseServiceTests.MockGlobalSettingsService _settingsService = new();
+    private readonly LicenseService _licenseService;
+
+    public LicenseServicePlanTests()
+    {
+        _licenseService = new LicenseService(new LicenseServiceTests.MockEncryptionService(), _settingsService,
+            new LicenseServiceTests.MockPlatformService(), new LicenseServiceTests.MockConnectivityService());
+    }
+
+    [Fact]
+    public async Task SaveAndLoad_KeepsThePlan()
+    {
+        await _licenseService.SaveLicenseAsync(true, "KEY", "premium_payroll");
+
+        Assert.Equal(PlanTier.PremiumPayroll, _licenseService.LoadPlanTier());
+        Assert.Equal("premium_payroll", _licenseService.GetStoredPlan());
+    }
+
+    [Fact]
+    public async Task LicenseWithoutPlan_ReadsAsCanadianPayroll()
+    {
+        await _licenseService.SaveLicenseAsync(true, "KEY");
+
+        Assert.Equal(PlanTier.PremiumPayrollCanada, _licenseService.LoadPlanTier());
+    }
+
+    [Fact]
+    public async Task NoPremium_IsFree()
+    {
+        await _licenseService.SaveLicenseAsync(false, "KEY", "premium_payroll");
+
+        Assert.Equal(PlanTier.Free, _licenseService.LoadPlanTier());
+    }
+
+    [Fact]
+    public void NoLicense_IsFree()
+    {
+        Assert.Equal(PlanTier.Free, _licenseService.LoadPlanTier());
+    }
+
+    [Fact]
+    public void ValidateAnswer_CarriesPlan()
+    {
+        var result = LicenseService.ReadValidateResponse("{\"success\":true,\"status\":\"valid\",\"plan\":\"premium_payroll_ca\"}");
+
+        Assert.Equal(LicenseValidationStatus.Valid, result.Status);
+        Assert.Equal("premium_payroll_ca", result.Plan);
+    }
+
+    [Fact]
+    public void ValidateAnswer_WithoutPlan_HasNullPlan()
+    {
+        var result = LicenseService.ReadValidateResponse("{\"success\":true,\"status\":\"valid\"}");
+
+        Assert.Equal(LicenseValidationStatus.Valid, result.Status);
+        Assert.Null(result.Plan);
+    }
+}
