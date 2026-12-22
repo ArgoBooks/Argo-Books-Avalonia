@@ -845,6 +845,39 @@ public class CompanyManagerTests : IDisposable
         }
     }
 
+    /// <summary>A connected Steam account's watermark belongs with the imported revenue, which a settings-only save leaves out.</summary>
+    [Fact]
+    public async Task SaveSettingsOnly_KeepsSteamProgressAsSaved()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        try
+        {
+            await _manager.CreateCompanyAsync(path, "Acme");
+            var steam = _manager.CompanyData!.Settings.Integrations.Steam;
+            steam.ApiKey = "STEAMKEY";
+            steam.Connected = true;
+            steam.Highwatermark = "B";
+            steam.LastSyncTime = new DateTime(2026, 12, 1);
+            await _manager.SaveCompanyAsync();
+
+            steam.Highwatermark = "A";
+            steam.LastSyncTime = new DateTime(2026, 12, 20);
+            await _manager.SaveSettingsOnlyAsync();
+            await _manager.CloseCompanyAsync();
+
+            await _manager.OpenCompanyAsync(path);
+            var reopened = _manager.CompanyData!.Settings.Integrations.Steam;
+            Assert.True(reopened.Connected);
+            Assert.Equal("B", reopened.Highwatermark);
+            Assert.Equal(new DateTime(2026, 12, 1), reopened.LastSyncTime);
+        }
+        finally
+        {
+            await _manager.CloseCompanyAsync();
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
     /// <summary>Edit Company can be undone and waits for the full save, so a settings-only save leaves its details as the file has them.</summary>
     [Fact]
     public async Task SaveSettingsOnly_LeavesUnsavedCompanyDetailsOutOfTheFile()

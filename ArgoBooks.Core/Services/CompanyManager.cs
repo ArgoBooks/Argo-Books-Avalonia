@@ -2455,7 +2455,7 @@ public class CompanyManager : IDisposable
         }
     }
 
-    /// <summary>Keeps how far the Stripe, API and Shopify imports have got as the file has it, because that progress belongs with the imported records, which a settings-only save leaves out.</summary>
+    /// <summary>Keeps how far the Stripe, API, Shopify and Steam imports have got as the file has it, because that progress belongs with the imported records, which a settings-only save leaves out.</summary>
     private static void KeepImportProgressAsSaved(Models.Integrations.IntegrationsSettings toWrite, Models.Integrations.IntegrationsSettings saved)
     {
         // Disconnecting starts the import over, and that is saved at once.
@@ -2473,6 +2473,11 @@ public class CompanyManager : IDisposable
             toWrite.Shopify.UnreleasedBatches = saved.Shopify.UnreleasedBatches;
         }
         toWrite.Shopify.ImportedPayouts = saved.Shopify.ImportedPayouts;
+        if (toWrite.Steam.Connected)
+        {
+            toWrite.Steam.Highwatermark = saved.Steam.Highwatermark;
+            toWrite.Steam.LastSyncTime = saved.Steam.LastSyncTime;
+        }
     }
 
     /// <summary>Keeps the details Edit Company changes as the file has them, because that edit can be undone and waits for the full save like a record.</summary>

@@ -25,6 +25,31 @@ public class IntegrationsSettingsTests
     }
 
     [Fact]
+    public void CompanySettings_RoundTrips_SteamIntegration()
+    {
+        var settings = new CompanySettings();
+        var steam = settings.Integrations.Steam;
+        steam.ApiKey = "ABCDEF0123456789";
+        steam.Connected = true;
+        steam.AccountLabel = "Slow Pine Games";
+        steam.Highwatermark = "1841518117865";
+        steam.ImportFrom = new DateTime(2026, 1, 1);
+        steam.LastSyncTime = new DateTime(2026, 12, 21, 9, 30, 0);
+
+        var json = JsonSerializer.Serialize(settings);
+        var restored = JsonSerializer.Deserialize<CompanySettings>(json)!.Integrations.Steam;
+
+        Assert.Contains("\"steam\":{", json);
+        Assert.Contains("\"highwatermark\":\"1841518117865\"", json);
+        Assert.Equal("ABCDEF0123456789", restored.ApiKey);
+        Assert.True(restored.Connected);
+        Assert.Equal("Slow Pine Games", restored.AccountLabel);
+        Assert.Equal("1841518117865", restored.Highwatermark);
+        Assert.Equal(new DateTime(2026, 1, 1), restored.ImportFrom);
+        Assert.Equal(new DateTime(2026, 12, 21, 9, 30, 0), restored.LastSyncTime);
+    }
+
+    [Fact]
     public void Integrations_DefaultsToDisconnectedStripe()
     {
         var settings = new CompanySettings();
