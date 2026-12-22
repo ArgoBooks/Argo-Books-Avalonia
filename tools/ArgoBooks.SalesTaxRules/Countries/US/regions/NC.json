@@ -1,0 +1,89 @@
+{
+  "agencies": [
+    {
+      "id": "us-nc",
+      "name": "North Carolina Department of Revenue",
+      "region": "NC",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "endOfMonth",
+          "months": 1
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-nc-state",
+      "name": "North Carolina general state sales tax",
+      "agencyId": "us-nc",
+      "rates": [
+        {
+          "from": "2024-01-01",
+          "percent": 4.75
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "nc",
+      "name": "North Carolina {rate}",
+      "treatment": "Standard",
+      "region": "NC",
+      "parts": [
+        {
+          "partId": "us-nc-state"
+        }
+      ],
+      "isDefault": true
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-nc",
+      "region": "NC",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "North Carolina asks remote sellers to register once gross sales sourced to North Carolina pass $100,000.00 in the current or previous calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "NCDOR: Sales and Use Tax Rates",
+      "edition": "Current rates effective July 1, 2026; read 2026-12-21",
+      "url": "https://www.ncdor.gov/taxes-forms/sales-and-use-tax/sales-and-use-tax-rates",
+      "file": "US/NC/NC-rates.html"
+    },
+    {
+      "title": "NCDOR: Sales and Use Tax Frequently Asked Questions",
+      "edition": "Read 2026-12-21",
+      "url": "https://www.ncdor.gov/taxes-forms/sales-and-use-tax/sales-and-use-tax-frequently-asked-questions",
+      "file": "US/NC/NC-faq.html"
+    },
+    {
+      "title": "NCDOR: Frequently Asked Questions, Remote Sales",
+      "edition": "Read 2026-12-21",
+      "url": "https://www.ncdor.gov/taxes-forms/sales-and-use-tax/other-sales-and-use-tax-resources/remote-sales/frequently-asked-questions-remote-sales",
+      "file": "US/NC/NC-remote-sales-faq.html"
+    }
+  ]
+}

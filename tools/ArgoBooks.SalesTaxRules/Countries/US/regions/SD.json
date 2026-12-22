@@ -1,0 +1,77 @@
+{
+  "agencies": [
+    {
+      "id": "us-sd",
+      "name": "South Dakota Department of Revenue",
+      "region": "SD",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-sd-state",
+      "name": "South Dakota sales tax",
+      "agencyId": "us-sd",
+      "rates": [
+        {
+          "from": "2024-01-01",
+          "percent": 4.2
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "sd",
+      "name": "South Dakota {rate}",
+      "treatment": "Standard",
+      "region": "SD",
+      "parts": [
+        {
+          "partId": "us-sd-state"
+        }
+      ],
+      "isDefault": true
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-sd",
+      "region": "SD",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "South Dakota asks remote sellers to register once gross revenue from sales into South Dakota passes $100,000.00 in the current or previous calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "South Dakota Department of Revenue: Sales & Use Tax",
+      "edition": "Read 2026-12-21",
+      "url": "https://dor.sd.gov/businesses/taxes/sales-use-tax/",
+      "file": "US/SD/SD-sales-use-tax.html"
+    },
+    {
+      "title": "South Dakota Department of Revenue: Filing and Paying Taxes Online Help",
+      "edition": "Read 2026-12-22 in Chrome",
+      "url": "https://dor.sd.gov/businesses/taxes/sales-use-tax/filing-and-paying-taxes-online-help/",
+      "file": "US/SD/sd-dor-filing-and-paying-taxes-online-help.txt"
+    }
+  ]
+}

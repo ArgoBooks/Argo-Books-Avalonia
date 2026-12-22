@@ -1,0 +1,67 @@
+{
+  "agencies": [
+    {
+      "id": "us-ri",
+      "name": "Rhode Island Division of Taxation",
+      "region": "RI",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "endOfMonth",
+          "months": 1
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-ri-state",
+      "name": "Rhode Island sales tax",
+      "agencyId": "us-ri",
+      "rates": [
+        {
+          "from": "2024-01-01",
+          "percent": 7
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "ri",
+      "name": "Rhode Island {rate}",
+      "treatment": "Standard",
+      "region": "RI",
+      "parts": [
+        {
+          "partId": "us-ri-state"
+        }
+      ],
+      "isDefault": true
+    }
+  ],
+  "sources": [
+    {
+      "title": "Rhode Island Division of Taxation: Sales & Use Tax",
+      "edition": "Read 2026-12-22 in Chrome",
+      "url": "https://tax.ri.gov/tax-sections/sales-excise-taxes/sales-use-tax",
+      "file": "US/RI/ri-taxation-sales-use-tax.txt"
+    }
+  ]
+}

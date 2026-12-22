@@ -1,0 +1,78 @@
+{
+  "agencies": [
+    {
+      "id": "us-oh",
+      "name": "Ohio Department of Taxation",
+      "region": "OH",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "HalfYearly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 23
+        },
+        {
+          "frequency": "HalfYearly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 23
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-oh-state",
+      "name": "Ohio sales tax",
+      "agencyId": "us-oh",
+      "rates": [
+        {
+          "from": "2024-01-01",
+          "percent": 5.75
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "oh",
+      "name": "Ohio {rate}",
+      "treatment": "Standard",
+      "region": "OH",
+      "parts": [
+        {
+          "partId": "us-oh-state"
+        }
+      ],
+      "isDefault": true
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-oh",
+      "region": "OH",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "Ohio asks out-of-state sellers to register once sales to Ohio customers pass $100,000.00 in a year or reach 200 separate sales."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Ohio Department of Taxation: Sales and Use Tax",
+      "edition": "Read 2026-12-22 in Chrome",
+      "url": "https://tax.ohio.gov/business/sales-and-use-tax",
+      "file": "US/OH/oh-taxation-sales-and-use-tax.txt"
+    }
+  ]
+}

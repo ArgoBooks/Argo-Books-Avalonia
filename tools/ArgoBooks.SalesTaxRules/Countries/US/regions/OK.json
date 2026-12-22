@@ -1,0 +1,84 @@
+{
+  "agencies": [
+    {
+      "id": "us-ok",
+      "name": "Oklahoma Tax Commission",
+      "region": "OK",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "HalfYearly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "HalfYearly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-ok-state",
+      "name": "Oklahoma sales tax",
+      "agencyId": "us-ok",
+      "rates": [
+        {
+          "from": "2024-01-01",
+          "percent": 4.5
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "ok",
+      "name": "Oklahoma {rate}",
+      "treatment": "Standard",
+      "region": "OK",
+      "parts": [
+        {
+          "partId": "us-ok-state"
+        }
+      ],
+      "isDefault": true
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-ok",
+      "region": "OK",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "Oklahoma asks remote sellers to register once taxable sales into Oklahoma pass $100,000.00 in the current or previous calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Oklahoma Tax Commission: Sales and Use Tax",
+      "edition": "Read 2026-12-21",
+      "url": "https://oklahoma.gov/tax/businesses/sales-use-tax.html",
+      "file": "US/OK/OK-sales-use-tax.html"
+    },
+    {
+      "title": "Oklahoma Tax Commission Help Center: Businesses",
+      "edition": "Read 2026-12-22 in Chrome",
+      "url": "https://oklahoma.gov/tax/helpcenter/businesses.html",
+      "file": "US/OK/ok-tax-commission-help-center-businesses-faq.txt"
+    }
+  ]
+}

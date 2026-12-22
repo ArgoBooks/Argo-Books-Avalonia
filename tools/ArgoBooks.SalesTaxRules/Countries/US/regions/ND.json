@@ -1,0 +1,76 @@
+{
+  "agencies": [
+    {
+      "id": "us-nd",
+      "name": "North Dakota Office of State Tax Commissioner",
+      "region": "ND",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly"
+      ],
+      "defaultFrequency": "Quarterly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "endOfMonth",
+          "months": 1
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "endOfMonth",
+          "months": 1
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-nd-state",
+      "name": "North Dakota sales tax",
+      "agencyId": "us-nd",
+      "rates": [
+        {
+          "from": "2024-01-01",
+          "percent": 5
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "nd",
+      "name": "North Dakota {rate}",
+      "treatment": "Standard",
+      "region": "ND",
+      "parts": [
+        {
+          "partId": "us-nd-state"
+        }
+      ],
+      "isDefault": true
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-nd",
+      "region": "ND",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "North Dakota asks remote sellers to register once sales into North Dakota pass $100,000.00 in the current or previous calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "North Dakota Century Code chapter 57-39.2, Sales Tax",
+      "edition": "Read 2026-12-22",
+      "url": "https://ndlegis.gov/cencode/t57c39-2.pdf",
+      "file": "US/ND/ND-century-code-57-39-2.pdf"
+    }
+  ]
+}

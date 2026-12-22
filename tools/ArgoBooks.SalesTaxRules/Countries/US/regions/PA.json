@@ -1,0 +1,91 @@
+{
+  "agencies": [
+    {
+      "id": "us-pa",
+      "name": "Pennsylvania Department of Revenue",
+      "region": "PA",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly",
+        "HalfYearly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "HalfYearly",
+          "rule": "dayOfMonth",
+          "months": 2,
+          "day": 20
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-pa-state",
+      "name": "Pennsylvania sales tax",
+      "agencyId": "us-pa",
+      "rates": [
+        {
+          "from": "2024-01-01",
+          "percent": 6
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "pa",
+      "name": "Pennsylvania {rate}",
+      "treatment": "Standard",
+      "region": "PA",
+      "parts": [
+        {
+          "partId": "us-pa-state"
+        }
+      ],
+      "isDefault": true
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-pa",
+      "region": "PA",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "Pennsylvania asks out-of-state sellers to register once gross sales into Pennsylvania pass $100,000.00 in the previous calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Pennsylvania Department of Revenue: Sales, Use and Hotel Occupancy Tax",
+      "edition": "Read 2026-12-21",
+      "url": "https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/sales-use-and-hotel-occupancy-tax",
+      "file": "US/PA/PA-sales-use-hotel.html"
+    },
+    {
+      "title": "Pennsylvania REV-717: Retailer's Information Guide",
+      "edition": "REV-717 (SU) 02-26",
+      "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforbusinesses/sut/documents/rev-717.pdf",
+      "file": "US/PA/PA-rev-717.pdf"
+    }
+  ]
+}
