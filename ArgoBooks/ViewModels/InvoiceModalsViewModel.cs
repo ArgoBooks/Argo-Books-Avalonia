@@ -1643,7 +1643,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     {
         invoice.TaxAmount = TaxAmount;
         invoice.TaxRate = TaxRateToSave(taxableBase, invoice.TaxAmount);
-        invoice.TaxIsFixed = TaxIsFixedToSave();
+        invoice.TaxIsFixed = TaxIsFixedToSave;
         invoice.TaxParts = TaxPartsToSave();
         invoice.PricesIncludeTax = HasLineTaxCodes && PricesIncludeTax;
         invoice.SupplyPlace = SupplyPlaceToSave();

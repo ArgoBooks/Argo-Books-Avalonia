@@ -617,6 +617,54 @@ public class QuoteTaxCodeTests : ArgoBooks.Tests.ViewModels.ModalViewModelTestBa
         Assert.Equal(113.00m, invoice.Total);
     }
 
+    private Quote QuebecQuoteWithTypedTax() => new()
+    {
+        Id = "QUO-1", QuoteNumber = "#QUO-1", CustomerId = "CUS-1", Status = QuoteStatus.Draft,
+        IssueDate = DateTime.Today, ValidUntil = DateTime.Today.AddDays(30), OriginalCurrency = "CAD",
+        LineItems = [new LineItem { Description = "Work", Quantity = 1, UnitPrice = 100.00m, TaxCodeId = "CA:gst-qst" }],
+        Subtotal = 100.00m, TaxRate = 13.01m, TaxAmount = 13.01m, Total = 113.01m,
+        TaxParts =
+        [
+            new RecordedTaxPart { AgencyId = "ca-rq", PartId = "ca-gst", Name = "GST", Percent = 5m, Taxable = 100.00m, Amount = 4.34m },
+            new RecordedTaxPart { AgencyId = "ca-rq", PartId = "ca-qst", Name = "QST", Percent = 9.975m, Taxable = 100.00m, Amount = 8.67m }
+        ]
+    };
+
+    [Fact]
+    public void ABlankRowAddedToASavedQuote_LeavesTheTaxTheEditorShowsAndSaves()
+    {
+        var vm = Editor("QC", "ca-rq");
+        var quote = QuebecQuoteWithTypedTax();
+        Company.Quotes.Add(quote);
+
+        vm.OpenEditorFor(new ArgoBooks.ViewModels.QuoteDisplayItem { Id = "QUO-1" });
+        vm.AddLineFromPaper();
+
+        Assert.Equal(new[] { 4.34m, 8.67m }, vm.TaxParts.Select(p => p.Amount));
+        vm.SaveAsDraftCommand.Execute(null);
+        Assert.Equal(13.01m, quote.TaxAmount);
+        Assert.Equal(new[] { 4.34m, 8.67m }, quote.TaxParts.Select(p => p.Amount));
+        Assert.Equal(113.01m, quote.Total);
+    }
+
+    /// <summary>The paper leaves the blank row out of the tax the same way, so it shows the 13.01 the editor saves.</summary>
+    [ArgoBooks.Tests.ViewModels.NodeFact]
+    public void ABlankRowAddedToASavedQuote_LeavesThePapersTaxAlone()
+    {
+        var vm = Editor("QC", "ca-rq");
+        Company.Quotes.Add(QuebecQuoteWithTypedTax());
+
+        vm.OpenEditorFor(new ArgoBooks.ViewModels.QuoteDisplayItem { Id = "QUO-1" });
+        vm.AddLineFromPaper();
+        vm.LineItems[1].UnitPrice = 50m;
+
+        var paper = ArgoBooks.Tests.ViewModels.PaperScriptRunner.Totals(vm.PaperTaxDataJson, [100.00m, 50.00m], 0m, "fixed", 0m, "fixed", 0m, 0m);
+
+        Assert.Equal(new[] { 4.34m, 8.67m }, paper.Parts.Select(p => p.Amount));
+        Assert.Equal(13.01m, paper.Tax);
+        Assert.Equal(163.01m, paper.Total);
+    }
+
     [Fact]
     public void TypingATaxOnAHealedQuote_RescalesItsSavedParts()
     {

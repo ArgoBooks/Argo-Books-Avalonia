@@ -87,16 +87,25 @@ window.__paperTax = (function() {
         var feeAmt = Math.max(0, feeMode === 'percent' ? subtotal * fee / 100 : fee);
         var base = Math.max(0, subtotal - disc + feeAmt + shipping);
 
+        // Only the rows the document saves are taxed, so the tax and its discount and fee shares come from those rows alone.
+        var kept = data.kept || [];
+        var taxSubtotals = subtotals.filter(function(s, i) { return kept[i] !== false; });
+        var taxLines = (data.lines || []).filter(function(l, i) { return kept[i] !== false; });
+        var taxSubtotal = sum(taxSubtotals);
+        var taxDisc = discMode === 'percent' ? taxSubtotal * discount / 100 : discount;
+        taxDisc = Math.min(Math.max(0, taxDisc), Math.max(0, taxSubtotal));
+        var taxFee = Math.max(0, feeMode === 'percent' ? taxSubtotal * fee / 100 : fee);
+
         // A saved document keeps the parts it was saved with until something they were worked out from changes.
         var saved = data.saved, list, tax;
-        var unchanged = saved && saved.subtotals.length === subtotals.length
-            && saved.subtotals.every(function(s, i) { return same(s, subtotals[i]); })
-            && same(saved.discount, disc) && same(saved.fee, feeAmt) && same(saved.shipping, shipping);
+        var unchanged = saved && saved.subtotals.length === taxSubtotals.length
+            && saved.subtotals.every(function(s, i) { return same(s, taxSubtotals[i]); })
+            && same(saved.discount, taxDisc) && same(saved.fee, taxFee) && same(saved.shipping, shipping);
         if (saved && (data.unresolved || unchanged)) {
             list = saved.parts.map(function(p) { return { key: p.key, rc: p.rc, label: p.label, amount: p.amount, taxable: p.taxable }; });
             tax = saved.tax;
         } else {
-            list = parts(subtotals, data.lines, disc, feeAmt, shipping, data.codes, data.include);
+            list = parts(taxSubtotals, taxLines, taxDisc, taxFee, shipping, data.codes, data.include);
             tax = charged(list);
         }
         if (data.override !== null && data.override !== undefined) {

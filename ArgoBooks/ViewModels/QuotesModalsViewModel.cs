@@ -632,13 +632,13 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
         var discount = InvoiceMath.Discount(quote.Subtotal, DiscountAmount, DiscountIsPercent);
         var fee = InvoiceMath.CustomFee(quote.Subtotal, CustomFeeAmount, CustomFeeIsPercent);
         var taxableBase = InvoiceMath.TaxableBase(quote.Subtotal, discount, fee, ShippingAmount);
-        quote.TaxAmount = DocumentTax(taxableBase, lines);
-        quote.TaxRate = TaxRateToSave(taxableBase, quote.TaxAmount, lines);
-        quote.TaxIsFixed = TaxIsFixedToSave(lines);
-        quote.TaxParts = TaxPartsToSave(lines);
-        quote.PricesIncludeTax = InvoiceMath.HasTaxCodes(lines) && PricesIncludeTax;
-        quote.SupplyPlace = SupplyPlaceToSave(lines);
-        quote.Total = InvoiceMath.Total(taxableBase, TaxAddedToTotal(quote.TaxAmount, lines), securityDeposit: 0m);
+        quote.TaxAmount = DocumentTax(taxableBase);
+        quote.TaxRate = TaxRateToSave(taxableBase, quote.TaxAmount);
+        quote.TaxIsFixed = TaxIsFixedToSave;
+        quote.TaxParts = TaxPartsToSave();
+        quote.PricesIncludeTax = HasLineTaxCodes && PricesIncludeTax;
+        quote.SupplyPlace = SupplyPlaceToSave();
+        quote.Total = InvoiceMath.Total(taxableBase, TaxAddedToTotal(quote.TaxAmount), securityDeposit: 0m);
     }
 
     private sealed record QuoteSnapshot(
@@ -779,6 +779,8 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
     }
 
     protected override void AddBlankLine() => AddLineItem();
+
+    protected override bool IsSavedLine(QuoteLineViewModel line) => !string.IsNullOrWhiteSpace(line.Description);
 
     protected override void RemoveLineAt(int index)
     {

@@ -550,23 +550,23 @@ window.__totalsConfig = __TOTALS_CONFIG__;
             var shown = parts.filter(function(p) { return !p.rc; });
             var outs = Array.prototype.slice.call(document.querySelectorAll('[data-out=""taxPart""]'));
             var taxBox = document.querySelector('[data-total=""tax""]');
-            var taxRow = taxBox ? taxBox.closest('tr') : null;
+            var taxRow = taxBox ? totalsRow(taxBox) : null;
             var wanted = shown.length === 1 ? [] : shown;
             var same = outs.length === wanted.length && wanted.every(function(p, i) { return outs[i].dataset.partKey === p.key; })
-                && (shown.length !== 1 || !shown[0].label || !taxRow || taxRow.cells[0].textContent.indexOf(shown[0].label) === 0);
+                && (shown.length !== 1 || !shown[0].label || !taxRow || taxRow.firstElementChild.textContent.indexOf(shown[0].label) === 0);
             if (!same && taxRow) {
-                outs.forEach(function(o) { var tr = o.closest('tr'); if (tr) tr.remove(); });
+                outs.forEach(function(o) { var row = totalsRow(o); if (row) row.remove(); });
                 wanted.forEach(function(p) {
-                    var tr = taxRow.cloneNode(true);
-                    tr.cells[0].textContent = p.label || '';
+                    var row = taxRow.cloneNode(true);
+                    row.firstElementChild.textContent = p.label || '';
                     var out = document.createElement('span');
                     out.dataset.out = 'taxPart';
                     out.dataset.partKey = p.key;
-                    tr.cells[tr.cells.length - 1].innerHTML = '';
-                    tr.cells[tr.cells.length - 1].appendChild(out);
-                    taxRow.parentNode.insertBefore(tr, taxRow);
+                    row.lastElementChild.innerHTML = '';
+                    row.lastElementChild.appendChild(out);
+                    taxRow.parentNode.insertBefore(row, taxRow);
                 });
-                var labelCell = taxRow.cells[0], rateLabel = labelCell.querySelector('[data-out=""taxRateLabel""]');
+                var labelCell = taxRow.firstElementChild, rateLabel = labelCell.querySelector('[data-out=""taxRateLabel""]');
                 var text = shown.length === 1 ? (shown[0].label || '') : ((((window.__paperTaxData || {}).labels) || {}).totalTax || '');
                 if (shown.length > 0 && text) {
                     labelCell.textContent = text;
@@ -576,6 +576,13 @@ window.__totalsConfig = __TOTALS_CONFIG__;
             shown.forEach(function(p) {
                 document.querySelectorAll('[data-out=""taxPart""]').forEach(function(o) { if (o.dataset.partKey === p.key) o.textContent = money(p.amount); });
             });
+        }
+
+        // A totals row is a table row in most templates and a flex div of label and amount in others, so it is the first ancestor holding both.
+        function totalsRow(el) {
+            var node = el.parentElement;
+            while (node && node.tagName !== 'TR' && node.children.length < 2) node = node.parentElement;
+            return node;
         }
 
         window.__recomputeTotals = function() {
