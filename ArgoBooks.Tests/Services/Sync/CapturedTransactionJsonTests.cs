@@ -154,4 +154,36 @@ public class CapturedTransactionJsonTests
         Assert.Single(tx.LineItems);
         Assert.Equal("Consulting", tx.LineItems[0].Description);
     }
+
+    // The desktop matches the printed tax lines to a tax code, so their names on the wire must not drift.
+    [Fact]
+    public void TaxLines_RoundTripUnderTheirWireNames()
+    {
+        var original = NewTransaction();
+        original.TaxLines = [new ArgoBooks.Core.Services.ScannedTaxLine("GST", 2.50m, 5m), new ArgoBooks.Core.Services.ScannedTaxLine("PST", 1.50m, null)];
+
+        var json = JsonSerializer.Serialize(original);
+
+        using (var doc = JsonDocument.Parse(json))
+        {
+            var first = doc.RootElement.GetProperty("taxLines")[0];
+            Assert.Equal("GST", first.GetProperty("name").GetString());
+            Assert.Equal(2.50m, first.GetProperty("amount").GetDecimal());
+            Assert.Equal(5m, first.GetProperty("percent").GetDecimal());
+            Assert.Equal(JsonValueKind.Null, doc.RootElement.GetProperty("taxLines")[1].GetProperty("percent").ValueKind);
+        }
+
+        var back = JsonSerializer.Deserialize<CapturedTransaction>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        Assert.Equal(original.TaxLines, back!.TaxLines);
+    }
+
+    // An older phone sends no tax lines and an older desktop must read a line-less payload as before.
+    [Fact]
+    public void APayloadWithoutTaxLines_LeavesTheFieldOut_AndReadsBackAsNull()
+    {
+        var json = JsonSerializer.Serialize(NewTransaction());
+
+        Assert.DoesNotContain("\"taxLines\"", json);
+        Assert.Null(JsonSerializer.Deserialize<CapturedTransaction>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!.TaxLines);
+    }
 }

@@ -15,13 +15,13 @@ public static class ScannedTaxMatcher
     // A printed amount is the part's rate on the amount before tax, give or take the receipt's own rounding.
     private const decimal AmountTolerance = 0.02m;
 
-    /// <summary>The code whose parts are named by every scanned line one to one, its parts taking the scanned amounts; otherwise the fallback, the chooser's code, scaled to the total tax. Either way the parts add up to the total tax exactly.</summary>
+    /// <summary>The code whose parts are named by every scanned line one to one, its parts taking the scanned amounts on the amount before tax; otherwise the fallback, the chooser's code, scaled to the total tax. Either way the parts add up to the total tax exactly.</summary>
     public static (string? CodeId, List<RecordedTaxPart> Parts) Match(
         IReadOnlyList<ScannedTaxLine> lines,
         IEnumerable<ResolvedTaxCode> candidates,
         ResolvedTaxCode? fallback,
         decimal totalTax,
-        decimal taxable = 0m,
+        decimal taxable,
         SalesTaxRulesService? rules = null)
     {
         SalesTaxRulesService service = rules ?? SalesTaxRulesService.Shared;
@@ -35,8 +35,9 @@ public static class ScannedTaxMatcher
                 .Select(c => (Code: c, LineOfPart: Pair(c, charged, service)))
                 .Where(m => m.LineOfPart != null)
                 .OrderByDescending(m => PrintedRatesAgreeing(m.Code, m.LineOfPart!, charged))
-                .ThenByDescending(m => m.Code.Id == fallback?.Id)
+                // The receipt's own amounts outrank the chooser's guess, which only breaks ties between codes that fit them equally.
                 .ThenByDescending(m => AmountsFitting(m.Code, m.LineOfPart!, charged, before))
+                .ThenByDescending(m => m.Code.Id == fallback?.Id)
                 .ThenByDescending(m => fallback?.Region != null
                                        && string.Equals(m.Code.Region, fallback.Region, StringComparison.OrdinalIgnoreCase))
                 .ThenByDescending(m => m.Code.Treatment == TaxTreatment.Standard)

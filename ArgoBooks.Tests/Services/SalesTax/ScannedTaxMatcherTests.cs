@@ -14,7 +14,7 @@ public class ScannedTaxMatcherTests
 {
     private static readonly DateTime Date = new(2027, 3, 15);
 
-    private static readonly SalesTaxRulesService Rules = SalesTaxTestRules.Service("CA");
+    private static readonly SalesTaxRulesService Rules = SalesTaxTestRules.Service("CA", "GB");
 
     private static CompanyData Company(string province)
     {
@@ -107,5 +107,54 @@ public class ScannedTaxMatcherTests
         Assert.Equal(57.49m, expense.Total);
         Assert.False(expense.PricesIncludeTax);
         Assert.Equal("QC", expense.SupplyPlace?.Region);
+    }
+
+    [Fact]
+    public void HstPrintedAt15PercentInOntario_GetsA15PercentHstCode_NotTheChoosersOntarioCode()
+    {
+        var (codeId, parts) = Match(Company("ON"), 15.00m, 100.00m, new ScannedTaxLine("HST", 15.00m, null));
+
+        Assert.NotEqual("CA:hst-on", codeId);
+        var part = Assert.Single(parts);
+        Assert.StartsWith("ca-hst-", part.PartId);
+        Assert.Equal(15m, part.Percent);
+        Assert.Equal(15.00m, part.Amount);
+    }
+
+    [Fact]
+    public void VatPrintedAt20Percent_GetsTheStandardCode_WhenTheChooserGaveTheReducedOne()
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = "United Kingdom";
+        data.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration { Id = "REG-1", Country = "GB", AgencyId = "gb-hmrc", IsHome = true });
+        var catalog = new TaxCodeCatalog(data, Rules);
+
+        var (codeId, parts) = ScannedTaxMatcher.Match([new ScannedTaxLine("VAT", 20.00m, null)], catalog.ForPurchases(Date),
+            catalog.Resolve("GB:reduced", Date), 20.00m, 100.00m, Rules);
+
+        Assert.Equal("GB:standard", codeId);
+        Assert.Equal(20.00m, Assert.Single(parts).Amount);
+    }
+
+    [Fact]
+    public void AReceiptNoCodeFits_WhenTheChoosersCodeChargesNothing_KeepsItsTaxWithNoCodeOrParts()
+    {
+        var data = Company("ON");
+        var catalog = new TaxCodeCatalog(data, Rules);
+
+        var (codeId, parts) = ScannedTaxMatcher.Match([new ScannedTaxLine("TAX", 2.60m, null)], catalog.ForPurchases(Date),
+            catalog.Resolve("CA:zero", Date), 2.60m, 20.00m, Rules);
+
+        Assert.Null(codeId);
+        Assert.Empty(parts);
+
+        var expense = new Expense { Id = "EXP-1", Date = Date, Amount = 20.00m, TaxAmount = 2.60m, Total = 22.60m };
+        data.Settings.Company.SalesTaxRegistrations.Clear();
+        ScannedTaxMatcher.Apply(data, expense, [new ScannedTaxLine("TAX", 2.60m, null)], Rules);
+
+        Assert.Null(expense.TaxCodeId);
+        Assert.Empty(expense.TaxParts);
+        Assert.Equal(2.60m, expense.TaxAmount);
+        Assert.Equal(22.60m, expense.Total);
     }
 }

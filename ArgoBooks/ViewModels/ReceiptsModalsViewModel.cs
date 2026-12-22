@@ -36,7 +36,7 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
 
     private readonly SalesTaxRulesService? _taxRules;
 
-    // The tax lines the receipt in the review printed, matched to a tax code when it is saved.
+    // Kept apart from the review's tax box so each printed tax can become its own part when the receipt is saved.
     private List<ScannedTaxLine> _scannedTaxLines = [];
 
     public ReceiptsModalsViewModel() : this(null)
