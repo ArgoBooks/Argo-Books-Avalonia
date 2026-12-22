@@ -1,0 +1,97 @@
+{
+  "agencies": [
+    {
+      "id": "us-ne",
+      "name": "Nebraska Department of Revenue",
+      "region": "NE",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly",
+        "Yearly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Yearly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-ne-state",
+      "name": "Nebraska sales tax",
+      "agencyId": "us-ne",
+      "rates": [
+        {
+          "from": "2020-01-01",
+          "percent": 5.5
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "ne",
+      "name": "Nebraska {rate}",
+      "treatment": "Standard",
+      "region": "NE",
+      "parts": [
+        {
+          "partId": "us-ne-state"
+        }
+      ],
+      "isDefault": true
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-ne",
+      "region": "NE",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "Nebraska asks remote sellers to register once sales into Nebraska pass $100,000.00 or reach 200 separate transactions in the previous or current calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Nebraska Department of Revenue: Nebraska Sales and Use Tax",
+      "edition": "Read 2026-12-22",
+      "url": "https://revenue.nebraska.gov/businesses/sales-and-use-tax",
+      "file": "US/NE/NE-sales-use.html"
+    },
+    {
+      "title": "Nebraska Department of Revenue: Notice for Remote Sellers and Marketplace Facilitators",
+      "edition": "Effective April 1, 2019",
+      "url": "https://revenue.nebraska.gov/businesses/sales-and-use-tax/notice-remote-sellers-and-marketplace-facilitators",
+      "file": "US/NE/ne-dor-notice-remote-sellers-marketplace-facilitators.txt"
+    },
+    {
+      "title": "Nebraska Department of Revenue: Reg-1-010 The Sales and Use Tax Return",
+      "edition": "Read 2026-12-22",
+      "url": "https://revenue.nebraska.gov/about/chapter-1-sales-and-use-tax",
+      "file": "US/NE/ne-dor-reg-1-010-sales-and-use-tax-return.txt"
+    }
+  ]
+}

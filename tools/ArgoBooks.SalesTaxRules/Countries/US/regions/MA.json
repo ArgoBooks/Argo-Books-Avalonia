@@ -1,0 +1,82 @@
+{
+  "agencies": [
+    {
+      "id": "us-ma",
+      "name": "Massachusetts Department of Revenue",
+      "region": "MA",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly",
+        "Yearly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "daysAfterEnd",
+          "days": 30
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "daysAfterEnd",
+          "days": 30
+        },
+        {
+          "frequency": "Yearly",
+          "rule": "daysAfterEnd",
+          "days": 30
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-ma-state",
+      "name": "Massachusetts sales tax",
+      "agencyId": "us-ma",
+      "rates": [
+        {
+          "from": "2020-01-01",
+          "percent": 6.25
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "ma",
+      "name": "Massachusetts {rate}",
+      "treatment": "Standard",
+      "region": "MA",
+      "parts": [
+        {
+          "partId": "us-ma-state"
+        }
+      ],
+      "isDefault": true
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-ma",
+      "region": "MA",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "Massachusetts asks remote sellers to register once sales into Massachusetts pass $100,000.00 in a calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Massachusetts Department of Revenue: Sales and Use Tax",
+      "edition": "Updated May 7, 2026",
+      "url": "https://www.mass.gov/guides/sales-and-use-tax",
+      "file": "US/MA/ma-dor-sales-and-use-tax-guide.txt"
+    }
+  ]
+}

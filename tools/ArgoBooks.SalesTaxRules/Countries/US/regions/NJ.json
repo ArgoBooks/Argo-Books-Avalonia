@@ -1,0 +1,98 @@
+{
+  "agencies": [
+    {
+      "id": "us-nj",
+      "name": "New Jersey Division of Taxation",
+      "region": "NJ",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly"
+      ],
+      "defaultFrequency": "Quarterly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-nj-state",
+      "name": "New Jersey sales tax",
+      "agencyId": "us-nj",
+      "rates": [
+        {
+          "from": "2006-07-15",
+          "percent": 7
+        },
+        {
+          "from": "2017-01-01",
+          "percent": 6.875
+        },
+        {
+          "from": "2018-01-01",
+          "percent": 6.625
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "nj",
+      "name": "New Jersey {rate}",
+      "treatment": "Standard",
+      "region": "NJ",
+      "parts": [
+        {
+          "partId": "us-nj-state"
+        }
+      ],
+      "isDefault": true
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-nj",
+      "region": "NJ",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "New Jersey asks remote sellers to register once sales into New Jersey pass $100,000.00 or reach 200 separate transactions in the current or prior calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "New Jersey Division of Taxation: Rates and Boundaries",
+      "edition": "Updated 04/30/25",
+      "url": "https://www.nj.gov/treasury/taxation/salestax.shtml",
+      "file": "US/NJ/nj-taxation-sales-tax-rates-and-boundaries.txt"
+    },
+    {
+      "title": "New Jersey Division of Taxation: Filing and Remitting Sales and Use Tax",
+      "edition": "Updated 12/01/26",
+      "url": "https://www.nj.gov/treasury/taxation/su_12.shtml",
+      "file": "US/NJ/nj-taxation-filing-and-remitting-sales-use-tax.txt"
+    },
+    {
+      "title": "New Jersey Division of Taxation: Remote Sellers",
+      "edition": "Read 2026-12-22",
+      "url": "https://www.nj.gov/treasury/taxation/remotesellers.shtml",
+      "file": "US/NJ/nj-taxation-remote-sellers.txt"
+    }
+  ]
+}

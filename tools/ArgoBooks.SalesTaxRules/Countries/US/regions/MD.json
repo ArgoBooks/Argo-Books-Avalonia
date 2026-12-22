@@ -1,0 +1,90 @@
+{
+  "agencies": [
+    {
+      "id": "us-md",
+      "name": "Comptroller of Maryland",
+      "region": "MD",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-md-state",
+      "name": "Maryland sales and use tax",
+      "agencyId": "us-md",
+      "rates": [
+        {
+          "from": "2008-01-03",
+          "percent": 6
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "md",
+      "name": "Maryland {rate}",
+      "treatment": "Standard",
+      "region": "MD",
+      "parts": [
+        {
+          "partId": "us-md-state"
+        }
+      ],
+      "isDefault": true
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-md",
+      "region": "MD",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "Maryland asks remote sellers to register once sales into Maryland pass $100,000.00 or reach 200 separate transactions in the current or previous calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Comptroller of Maryland: Sales and Use Tax",
+      "edition": "Read 2026-12-22",
+      "url": "https://www.marylandtaxes.gov/business/sales-use/index.php",
+      "file": "US/MD/md-comptroller-sales-and-use-tax-guidance.txt"
+    },
+    {
+      "title": "Comptroller of Maryland: Filing Deadlines and Due Dates",
+      "edition": "Read 2026-12-22",
+      "url": "https://services.marylandcomptroller.gov/taxes/en/filing-deadlines-and-due-dates?id=kb_article_view&sysparm_article=KB0010037",
+      "file": "US/MD/md-comptroller-filing-deadlines-and-due-dates.txt"
+    },
+    {
+      "title": "Comptroller of Maryland: Sales and Use Tax for Out of State Vendors",
+      "edition": "Updated November 25, 2019",
+      "url": "https://services.marylandcomptroller.gov/taxes/en/sales-and-use-tax-for-out-of-state-vendors?id=kb_article_view&sysparm_article=KB0010169",
+      "file": "US/MD/md-comptroller-out-of-state-vendors.txt"
+    }
+  ]
+}

@@ -1,0 +1,103 @@
+{
+  "agencies": [
+    {
+      "id": "us-mn",
+      "name": "Minnesota Department of Revenue",
+      "region": "MN",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly",
+        "Yearly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Yearly",
+          "rule": "dayOfMonth",
+          "months": 2,
+          "day": 5
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-mn-state",
+      "name": "Minnesota sales tax",
+      "agencyId": "us-mn",
+      "rates": [
+        {
+          "from": "2020-01-01",
+          "percent": 6.875
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "mn",
+      "name": "Minnesota {rate}",
+      "treatment": "Standard",
+      "region": "MN",
+      "parts": [
+        {
+          "partId": "us-mn-state"
+        }
+      ],
+      "isDefault": true
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-mn",
+      "region": "MN",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "previous12Months",
+      "text": "Minnesota asks remote sellers to register once sales into Minnesota pass $100,000.00 or reach 200 retail sales in the prior 12 months."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Minnesota Department of Revenue: Taxes and Rates",
+      "edition": "Updated April 02, 2026",
+      "url": "https://www.revenue.state.mn.us/guide/taxes-and-rates",
+      "file": "US/MN/mn-revenue-guide-taxes-and-rates.txt"
+    },
+    {
+      "title": "Minnesota Department of Revenue: Filing Returns and Recordkeeping",
+      "edition": "Updated December 01, 2026",
+      "url": "https://www.revenue.state.mn.us/guide/filing-information",
+      "file": "US/MN/mn-revenue-guide-filing-information.txt"
+    },
+    {
+      "title": "Minnesota Department of Revenue: Sales Tax Return Filing Due Dates",
+      "edition": "Updated January 14, 2026",
+      "url": "https://www.revenue.state.mn.us/sales-tax-return-filing-due-dates",
+      "file": "US/MN/mn-revenue-sales-tax-return-filing-due-dates.txt"
+    },
+    {
+      "title": "Minnesota Department of Revenue: Sales Tax for Remote Sellers",
+      "edition": "Updated March 13, 2026",
+      "url": "https://www.revenue.state.mn.us/sales-tax-faqs-remote-sellers",
+      "file": "US/MN/mn-revenue-sales-tax-remote-sellers.txt"
+    }
+  ]
+}
