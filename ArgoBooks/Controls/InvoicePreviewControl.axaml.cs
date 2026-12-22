@@ -586,7 +586,15 @@ window.__totalsConfig = __TOTALS_CONFIG__;
         }
 
         window.__recomputeTotals = function() {
-            var subtotal = 0, subtotals = [];
+            var subtotal = 0, subtotals = [], kept = null;
+            var keptData = window.__paperTaxData;
+            // A quote saves only the rows with a description, which the owner types into the paper, so each recompute reads them again.
+            if (keptData && keptData.describedOnly) {
+                kept = [];
+                document.querySelectorAll('[data-field=""description""]').forEach(function(d) {
+                    kept[parseInt(d.dataset.lineIndex, 10)] = (d.textContent || '').trim().length > 0;
+                });
+            }
             document.querySelectorAll('[data-field=""rate""]').forEach(function(rateEl) {
                 var idx = rateEl.dataset.lineIndex;
                 var qtyEl = document.querySelector('[data-field=""quantity""][data-line-index=""' + idx + '""]');
@@ -618,9 +626,9 @@ window.__totalsConfig = __TOTALS_CONFIG__;
                 for (var si = 0; si < taxData.lines.length; si++) if (subtotals[si] === undefined) subtotals[si] = 0;
                 var typedOverride = taxData.override;
                 taxData.override = null;
-                window.__paperBaseTax = window.__paperTax.totals(taxData, subtotals, discount, discMode, fee, feeMode, shipping, deposit).tax;
+                window.__paperBaseTax = window.__paperTax.totals(taxData, subtotals, discount, discMode, fee, feeMode, shipping, deposit, kept).tax;
                 taxData.override = typedOverride;
-                var r = window.__paperTax.totals(taxData, subtotals, discount, discMode, fee, feeMode, shipping, deposit);
+                var r = window.__paperTax.totals(taxData, subtotals, discount, discMode, fee, feeMode, shipping, deposit, kept);
                 taxAmount = r.tax;
                 total = r.total;
                 showTaxParts(r.parts);

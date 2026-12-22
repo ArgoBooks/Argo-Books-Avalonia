@@ -665,6 +665,49 @@ public class QuoteTaxCodeTests : ArgoBooks.Tests.ViewModels.ModalViewModelTestBa
         Assert.Equal(163.01m, paper.Total);
     }
 
+    /// <summary>The paper reads each row's description as it is typed, so a row drawn blank is taxed once it has one, as the editor and the save tax it.</summary>
+    [ArgoBooks.Tests.ViewModels.NodeFact]
+    public void ARowDrawnBlank_IsTaxedOnThePaperOnceItHasADescription()
+    {
+        var vm = Editor("ON", "ca-cra");
+        vm.OpenEditor();
+        vm.SelectedCustomer = vm.CustomerOptions.First(c => c.Id == "CUS-1");
+        var drawn = vm.PaperTaxDataJson;
+        Assert.Contains("\"kept\":[false]", drawn);
+
+        vm.LineItems[0].Description = "Design";
+        vm.LineItems[0].UnitPrice = 100m;
+        var typed = ArgoBooks.Tests.ViewModels.PaperScriptRunner.Totals(drawn, [100.00m], 0m, "fixed", 0m, "fixed", 0m, 0m, [true]);
+        var blank = ArgoBooks.Tests.ViewModels.PaperScriptRunner.Totals(drawn, [100.00m], 0m, "fixed", 0m, "fixed", 0m, 0m, [false]);
+
+        Assert.Equal(13.00m, Assert.Single(vm.TaxParts).Amount);
+        Assert.Equal(13.00m, typed.Tax);
+        Assert.Equal(113.00m, typed.Total);
+        Assert.Equal(0m, blank.Tax);
+    }
+
+    [Fact]
+    public void ACodeOnlyOnARowTheSaveDrops_LeavesTheQuoteOnItsOwnRate()
+    {
+        var vm = Editor("ON", "ca-cra");
+        vm.OpenEditor();
+        vm.SelectedCustomer = vm.CustomerOptions.First(c => c.Id == "CUS-1");
+        vm.LineItems[0].Description = "Design";
+        vm.LineItems[0].UnitPrice = 100m;
+        vm.LineItems[0].TaxCodeId = null;
+        vm.AddLineFromPaper();
+        Assert.Equal("CA:hst-on", vm.LineItems[1].TaxCodeId);
+        vm.TaxRate = 10m;
+
+        Assert.False(vm.HasLineTaxCodes);
+        vm.SaveAsDraftCommand.Execute(null);
+
+        var quote = Assert.Single(Company.Quotes);
+        Assert.Equal(10.00m, quote.TaxAmount);
+        Assert.Empty(quote.TaxParts);
+        Assert.Equal(110.00m, quote.Total);
+    }
+
     [Fact]
     public void TypingATaxOnAHealedQuote_RescalesItsSavedParts()
     {

@@ -451,12 +451,12 @@ internal static class PaperScriptRunner
     public sealed record Result(List<(string Key, decimal Amount, decimal Taxable)> Parts, decimal Tax, decimal Total);
 
     public static Result Totals(string data, IReadOnlyList<decimal> subtotals, decimal discount, string discountMode,
-        decimal fee, string feeMode, decimal shipping, decimal deposit)
+        decimal fee, string feeMode, decimal shipping, decimal deposit, IReadOnlyList<bool>? kept = null)
     {
         string Num(decimal d) => d.ToString(System.Globalization.CultureInfo.InvariantCulture);
         var script = "var window = {};\n" + ArgoBooks.Controls.PaperTaxScript.Source + "\n" +
                      "var data = " + data + ";\n" +
-                     $"var r = window.__paperTax.totals(data, [{string.Join(",", subtotals.Select(Num))}], {Num(discount)}, '{discountMode}', {Num(fee)}, '{feeMode}', {Num(shipping)}, {Num(deposit)});\n" +
+                     $"var r = window.__paperTax.totals(data, [{string.Join(",", subtotals.Select(Num))}], {Num(discount)}, '{discountMode}', {Num(fee)}, '{feeMode}', {Num(shipping)}, {Num(deposit)}, {(kept == null ? "null" : "[" + string.Join(",", kept.Select(k => k ? "true" : "false")) + "]")});\n" +
                      "console.log(JSON.stringify(r));";
         var path = Path.Combine(Path.GetTempPath(), $"argo-paper-tax-{Guid.NewGuid():N}.js");
         File.WriteAllText(path, script);

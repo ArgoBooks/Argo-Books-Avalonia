@@ -547,7 +547,7 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
     protected SupplyPlace? DocumentSupplyPlace { get; set; }
 
     /// <summary>True when any line has a code, so the tax comes from the codes and not the document's own rate.</summary>
-    public bool HasLineTaxCodes => LineItems.Any(l => !string.IsNullOrEmpty(l.TaxCodeId));
+    public bool HasLineTaxCodes => InvoiceMath.HasTaxCodes(TaxLineItems());
 
     /// <summary>The tax per part, each rounded once for the document.</summary>
     public IReadOnlyList<RecordedTaxPart> TaxParts => HasLineTaxCodes ? CodedTax(TaxLineItems()).Parts : [];
@@ -575,8 +575,10 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
 
     private bool TaxIsAsSaved => _taxOverride == null && UsesSavedTax(TaxLineItems());
 
-    /// <summary>True for a line the document saves; the tax is worked out from these lines only, so the editor shows what is stored.</summary>
-    protected virtual bool IsSavedLine(TLine line) => true;
+    /// <summary>True for a document that saves only the lines with a description, such as a quote; the tax is worked out from the saved lines only, so the editor shows what is stored.</summary>
+    protected virtual bool SavesOnlyDescribedLines => false;
+
+    private bool IsSavedLine(TLine line) => !SavesOnlyDescribedLines || !string.IsNullOrWhiteSpace(line.Description);
 
     /// <summary>Raised after anything that changes the tax, so the document can refresh its totals.</summary>
     protected virtual void OnTaxChanged()
@@ -819,6 +821,7 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
             {
                 lines = lineCodes,
                 kept = LineItems.Select(IsSavedLine),
+                describedOnly = SavesOnlyDescribedLines,
                 codes,
                 names,
                 include = PricesIncludeTax,

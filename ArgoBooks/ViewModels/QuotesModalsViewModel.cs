@@ -780,7 +780,7 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
 
     protected override void AddBlankLine() => AddLineItem();
 
-    protected override bool IsSavedLine(QuoteLineViewModel line) => !string.IsNullOrWhiteSpace(line.Description);
+    protected override bool SavesOnlyDescribedLines => true;
 
     protected override void RemoveLineAt(int index)
     {

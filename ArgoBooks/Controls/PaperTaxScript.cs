@@ -80,7 +80,7 @@ window.__paperTax = (function() {
         return list.map(function(p) { return p.rc ? p : { key: p.key, rc: p.rc, label: p.label, amount: amounts[next++], taxable: p.taxable }; });
     }
 
-    function totals(data, subtotals, discount, discMode, fee, feeMode, shipping, deposit) {
+    function totals(data, subtotals, discount, discMode, fee, feeMode, shipping, deposit, liveKept) {
         var subtotal = sum(subtotals);
         var disc = discMode === 'percent' ? subtotal * discount / 100 : discount;
         disc = Math.min(Math.max(0, disc), Math.max(0, subtotal));
@@ -88,7 +88,7 @@ window.__paperTax = (function() {
         var base = Math.max(0, subtotal - disc + feeAmt + shipping);
 
         // Only the rows the document saves are taxed, so the tax and its discount and fee shares come from those rows alone.
-        var kept = data.kept || [];
+        var kept = liveKept || data.kept || [];
         var taxSubtotals = subtotals.filter(function(s, i) { return kept[i] !== false; });
         var taxLines = (data.lines || []).filter(function(l, i) { return kept[i] !== false; });
         var taxSubtotal = sum(taxSubtotals);
