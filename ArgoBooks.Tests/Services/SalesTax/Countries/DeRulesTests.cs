@@ -292,6 +292,20 @@ public class DeRulesTests
         Assert.Equal(105.00m, amounts.Kept);
     }
 
+    // UStG § 23a Abs. 1: each sale takes its own rate even when one rate is 95% of the quarter; by hand, 9,500.00 at 19% plus 500.00 at 7% is 1,805.00 + 35.00 less 7% of 10,000.00 = 1,140.00.
+    [Fact]
+    public void NonProfitFlatRate_NinetyFivePercentMix_UStG23a()
+    {
+        CompanyData data = German("nonprofit", "nonprofit");
+        SalesTaxSchemesTests.Sale(data, Service, "DE:standard", 9500.00m, SaleDate, "EUR");
+        SalesTaxSchemesTests.Sale(data, Service, "DE:reduced", 500.00m, SaleDate.AddDays(1), "EUR");
+
+        RegistrationAmounts amounts = SalesTaxReturns.For(data, data.Settings.Company.SalesTaxRegistrations[0], Q1, rules: Service);
+
+        Assert.Equal(1140.00m, amounts.Owed);
+        Assert.Equal(700.00m, amounts.Kept);
+    }
+
     // UStG § 23a: the scheme's conditions.
     [Fact]
     public void NonProfitFlatRate_Terms()
@@ -330,6 +344,20 @@ public class DeRulesTests
 
         Assert.Equal(22.40m, amounts.Owed);
         Assert.Equal(21.10m, amounts.Kept);
+    }
+
+    // UStG § 24 Abs. 1 Satz 1 Nr. 2 and Satz 3: each sale takes its own row even when produce is 95% of the quarter; by hand, 500.00 of drinks is 95.00 less 7.8% of 500.00 = 56.00, and the 9,500.00 of produce owes nothing.
+    [Fact]
+    public void FarmFlatRate_NinetyFivePercentMix_UStG24()
+    {
+        CompanyData data = German("farm", "farm");
+        SalesTaxSchemesTests.Sale(data, Service, "DE:farm", 9500.00m, SaleDate, "EUR");
+        SalesTaxSchemesTests.Sale(data, Service, "DE:standard", 500.00m, SaleDate.AddDays(1), "EUR");
+
+        RegistrationAmounts amounts = SalesTaxReturns.For(data, data.Settings.Company.SalesTaxRegistrations[0], Q1, rules: Service);
+
+        Assert.Equal(56.00m, amounts.Owed);
+        Assert.Equal(780.00m, amounts.Kept);
     }
 
     // UStG § 3a Abs. 1 and § 12 Abs. 1: a sale to a customer in Germany carries German VAT.
