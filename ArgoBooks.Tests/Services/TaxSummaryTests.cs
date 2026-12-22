@@ -10,11 +10,13 @@ using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Core.Models.Mileage;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Reports;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.TaxReturn;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Mileage;
+using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Core.Services.TaxReturn;
 using ArgoBooks.Tests.Services.SalesTax;
 using Xunit;
@@ -1036,6 +1038,168 @@ public class TaxSummaryTests : IDisposable
         Assert.DoesNotContain(StandardRateNote, summary.Notes);
         Assert.DoesNotContain(FirstYearNote, summary.Notes);
     }
+
+    #region Tax Summary report by agency
+
+    private static readonly SalesTaxRulesService CaRules = SalesTaxTestRules.Service("CA");
+
+    private static readonly ReportFilters Q1 = new() { StartDate = new DateTime(2027, 1, 1), EndDate = new DateTime(2027, 3, 31) };
+
+    private static AccountingTableData Report(CompanyData data, AccountingReportType type, ReportFilters filters, SalesTaxRulesService? rules = null) =>
+        new AccountingReportDataService(data, filters) { SalesTaxRules = rules ?? CaRules }.GetReportData(type);
+
+    /// <summary>The rows under an agency's heading, down to and including its "Owed to" line.</summary>
+    private static List<AccountingRow> Group(AccountingTableData report, string agency)
+    {
+        var start = report.Rows.FindIndex(r => r.RowType == AccountingRowType.SectionHeader && r.Label == agency);
+        Assert.True(start >= 0, $"no group for {agency}; rows were: {string.Join(" | ", report.Rows.Select(r => r.Label))}");
+        var end = report.Rows.FindIndex(start, r => r.RowType == AccountingRowType.SubtotalRow);
+        return report.Rows.GetRange(start, end - start + 1);
+    }
+
+    private static decimal RowAmount(IEnumerable<AccountingRow> rows, string label) =>
+        ParseAmount(rows.Single(r => r.Label == label).Values[0]);
+
+    private static decimal NetOf(AccountingTableData report) =>
+        ParseAmount(report.Rows.Single(r => r.RowType == AccountingRowType.GrandTotalRow).Values[0]);
+
+    [Fact]
+    public void TaxSummaryReport_TheBcCompany_GroupsByAgencyAndPart()
+    {
+        var cra = SalesTaxSchemesTests.Registration("CA", "ca-cra", "regular", "");
+        var bc = SalesTaxSchemesTests.Registration("CA", "ca-bc", "regular", "");
+        var data = SalesTaxSchemesTests.Company("Canada", "BC", "CAD", cra, bc);
+        SalesTaxSchemesTests.Sale(data, CaRules, "CA:gst-pst-bc", 100.00m, new DateTime(2027, 1, 15), "CAD");
+
+        var summary = Report(data, AccountingReportType.TaxSummary, Q1);
+        var balanceSheet = Report(data, AccountingReportType.BalanceSheet, Q1);
+
+        var craRows = Group(summary, "Canada Revenue Agency");
+        Assert.Equal(5.00m, RowAmount(craRows, "GST collected"));
+        Assert.Equal(5.00m, RowAmount(craRows, "Owed to Canada Revenue Agency"));
+        var bcRows = Group(summary, "British Columbia Ministry of Finance");
+        Assert.Equal(7.00m, RowAmount(bcRows, "PST collected"));
+        Assert.Equal(7.00m, RowAmount(bcRows, "Owed to British Columbia Ministry of Finance"));
+        Assert.DoesNotContain(summary.Rows, r => r.Label.Contains('%'));
+
+        var payable = Assert.Single(balanceSheet.Rows, r => r.Label.Contains("Payable") && r.Label.Contains("GST"));
+        Assert.Equal(5.00m + 7.00m, ParseAmount(payable.Values[0]));
+        Assert.Equal(12.00m, NetOf(summary));
+    }
+
+    [Fact]
+    public void TaxSummaryReport_AQuickMethodRegistration_ShowsWhatItOwesAndKeeps()
+    {
+        var (data, _) = SalesTaxSchemesTests.QuickMethodCompany(CaRules);
+
+        var summary = Report(data, AccountingReportType.TaxSummary, Q1);
+
+        var craRows = Group(summary, "Canada Revenue Agency");
+        Assert.Equal(1300.00m, RowAmount(craRows, "HST collected"));
+        Assert.Equal(881.40m, RowAmount(craRows, "Owed on sales under the Quick Method"));
+        Assert.Equal(-418.60m, RowAmount(craRows, "Tax kept under the Quick Method"));
+        Assert.Equal(881.40m, RowAmount(craRows, "Owed to Canada Revenue Agency"));
+        Assert.Equal(881.40m, NetOf(summary));
+    }
+
+    // A company in a country Argo Books hasn't checked keeps today's report, row for row.
+    [Fact]
+    public void TaxSummaryReport_TheEgyptCompany_IsUnchanged()
+    {
+        var egypt = new TaxRegistration { Id = "eg", Country = "EG", AgencyId = "custom:EG", Frequency = SalesTaxFrequency.Quarterly, IsHome = true };
+        var data = SalesTaxSchemesTests.Company("Egypt", null, "USD", egypt);
+        data.Revenues.Add(new Revenue
+        {
+            Id = "REV-1", Date = new DateTime(2027, 2, 10), OriginalCurrency = "USD", Subtotal = 1000m, Total = 1140m, TotalUSD = 1140m,
+            TaxRate = 14m, TaxAmount = 140m, TaxAmountUSD = 140m, TaxCodeId = "custom:tax-14",
+            TaxParts = [new RecordedTaxPart { AgencyId = "custom:EG", PartId = "custom:tax-14", Name = "Tax", Percent = 14m, Taxable = 1000m, Amount = 140m }]
+        });
+        data.Expenses.Add(new Expense
+        {
+            Id = "EXP-1", Date = new DateTime(2027, 3, 1), OriginalCurrency = "USD", Amount = 500m, Total = 570m, TotalUSD = 570m,
+            TaxRate = 14m, TaxAmount = 70m, TaxAmountUSD = 70m, TaxCodeId = "custom:tax-14",
+            TaxParts = [new RecordedTaxPart { AgencyId = "custom:EG", PartId = "custom:tax-14", Name = "Tax", Percent = 14m, Taxable = 500m, Amount = 70m }]
+        });
+
+        var summary = Report(data, AccountingReportType.TaxSummary, Q1);
+
+        Assert.Equal(
+        [
+            "TAX COLLECTED|Amount", "Tax Collected at 14%|$140.00", "Total Tax Collected|$140.00", "|",
+            "TAX PAID|", "Tax Paid at 14%|$70.00", "Total Tax Paid|$70.00", "|",
+            "|", "NET TAX LIABILITY|$70.00"
+        ], summary.Rows.Select(r => $"{r.Label}|{string.Join(",", r.Values)}"));
+    }
+
+    // $0.07 of tax in a $0.57 price that includes it is 14% of $0.50, which 15% also gives to the cent.
+    [Fact]
+    public void TaxSummaryReport_ASaleWithTaxIncluded_IsLabelledFromItsAmountBeforeTax()
+    {
+        var data = new CompanyData();
+        data.Revenues.Add(new Revenue
+        {
+            Id = "REV-2024-00001", Date = new DateTime(2024, 6, 1), OriginalCurrency = "USD",
+            Amount = 100m, TaxRate = 15m, TaxAmount = 15m, TaxAmountUSD = 15m, Total = 115m, TotalUSD = 115m
+        });
+        data.Revenues.Add(new Revenue
+        {
+            Id = "REV-2024-00002", Date = new DateTime(2024, 6, 1), OriginalCurrency = "USD", PricesIncludeTax = true,
+            Amount = 0.57m, TaxRate = 14m, TaxAmount = 0.07m, TaxAmountUSD = 0.07m, Total = 0.57m, TotalUSD = 0.57m,
+            Notes = "Imported from the Argo Books API (rev_1)"
+        });
+
+        var summary = Report(data, AccountingReportType.TaxSummary, new ReportFilters { StartDate = new DateTime(2024, 1, 1), EndDate = new DateTime(2024, 12, 31) });
+
+        var row = Assert.Single(summary.Rows, r => r.Label.Contains('%'));
+        Assert.Contains("15%", row.Label);
+    }
+
+    // 0% of a 1,050.00 GST-only sale less the uncapped 2.8% (29.40) is part of 3F; only the 1% credit (10.50) goes on line 8230.
+    [Fact]
+    public async Task QuickMethod_OntarioGoods_PutsOnlyTheOnePercentCreditOnLine8230()
+    {
+        var cra = SalesTaxSchemesTests.Registration("CA", "ca-cra", "quick", "goods");
+        var data = SalesTaxSchemesTests.Company("Canada", "ON", "CAD", cra);
+        SalesTaxSchemesTests.Sale(data, CaRules, "CA:gst", 1000.00m, new DateTime(Year, 2, 16), "CAD");
+        await UseCadRateAsync(data);
+
+        var summary = TaxSummaryService.Build(data, TaxForm.T2125, Year, CaRules);
+
+        Assert.Equal(10.50m, Amount(summary, "8230"));
+        Assert.Equal(1079.40m, Amount(summary, "8000"));
+        Assert.Contains("$79.40", Line(summary, "8000")!.Detail);
+        Assert.Equal(1089.90m, Amount(summary, "8299"));
+    }
+
+    [Fact]
+    public async Task QuickMethod_Line8230_StopsAtThreeHundred()
+    {
+        var cra = SalesTaxSchemesTests.Registration("CA", "ca-cra", "quick", "services");
+        var data = SalesTaxSchemesTests.Company("Canada", "ON", "CAD", cra);
+        SalesTaxSchemesTests.Sale(data, CaRules, "CA:hst-on", 40000.00m, new DateTime(Year, 2, 15), "CAD");
+        await UseCadRateAsync(data);
+
+        var summary = TaxSummaryService.Build(data, TaxForm.T2125, Year, CaRules);
+
+        Assert.Equal(300.00m, Amount(summary, "8230"));
+    }
+
+    [Fact]
+    public async Task T2125_NamesTheSchemeTheKeptTaxCameFrom()
+    {
+        var zz = SalesTaxSchemesTests.Registration("ZZ", "zz-tax", "flat", "general");
+        var data = SalesTaxSchemesTests.Company("Canada", "ON", "CAD", zz);
+        SalesTaxSchemesTests.Sale(data, CaRules, "ZZ:standard", 12000.00m, new DateTime(Year, 2, 1), "EUR", includesTax: true);
+        await UseCadRateAsync(data);
+
+        var summary = TaxSummaryService.Build(data, TaxForm.T2125, Year, CaRules);
+
+        var detail = Line(summary, "8000")!.Detail;
+        Assert.Contains("under the Flat rate scheme", detail);
+        Assert.DoesNotContain("Quick Method", detail);
+    }
+
+    #endregion
 
     private sealed class FixedRateHandler(decimal rate) : HttpMessageHandler
     {

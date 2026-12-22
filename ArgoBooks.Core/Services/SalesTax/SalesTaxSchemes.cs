@@ -29,7 +29,7 @@ public static class SalesTaxSchemes
             .GroupBy(k => k.Date.Date)
             .ToDictionary(g => g.Key, g => g.Sum(k => k.KeptUSD));
 
-    /// <summary>The tax kept in the range and the part of it the scheme's credits make up, in USD by day, under the name of each scheme the company's registrations use.</summary>
+    /// <summary>The tax kept in the range and the part of it the method's own credit makes up, such as the Quick Method's 1% credit, in USD by day, under the name of each scheme the company's registrations use.</summary>
     internal static Dictionary<string, Dictionary<DateTime, (decimal Kept, decimal Credit)>> KeptByMethodUSD(CompanyData data, DateTime start, DateTime end,
         SalesTaxRulesService? rules = null)
     {
@@ -75,7 +75,7 @@ public static class SalesTaxSchemes
                     continue;
                 }
 
-                yield return (method.Name, entry.Date, entry.Kept * entry.UsdPerUnit, entry.Credit * entry.UsdPerUnit);
+                yield return (method.Name, entry.Date, entry.Kept * entry.UsdPerUnit, entry.MethodCredit * entry.UsdPerUnit);
             }
         }
     }
@@ -87,8 +87,9 @@ public static class SalesTaxSchemes
             ? method
             : null;
 
-    /// <summary>One sale's or refund's scheme amounts in the registration's currency, and what one unit of that currency is in USD.</summary>
-    internal sealed record SchemeEntry(string RevenueId, DateTime Date, decimal Tax, decimal Remittance, decimal Credit, decimal UsdPerUnit, bool Pending)
+    /// <summary>One sale's or refund's scheme amounts in the registration's currency, and what one unit of that currency is in USD; MethodCredit is the part of Credit from the method's own credit percent.</summary>
+    internal sealed record SchemeEntry(string RevenueId, DateTime Date, decimal Tax, decimal Remittance, decimal Credit, decimal UsdPerUnit, bool Pending,
+        decimal MethodCredit = 0m)
     {
         public decimal Owed => Remittance - Credit;
 
@@ -134,7 +135,7 @@ public static class SalesTaxSchemes
         TakeCredits(all, method, reg);
 
         return sales.Select(s => new SchemeEntry(s.Sale.RevenueId ?? string.Empty, s.Sale.Date,
-                s.Pieces.Sum(p => p.Tax), s.Pieces.Sum(p => p.Remittance), s.Pieces.Sum(p => p.Credit), s.UsdPerUnit, s.Pending))
+                s.Pieces.Sum(p => p.Tax), s.Pieces.Sum(p => p.Remittance), s.Pieces.Sum(p => p.Credit), s.UsdPerUnit, s.Pending, s.Pieces.Sum(p => p.MethodCredit)))
             .ToList();
     }
 
@@ -225,7 +226,9 @@ public static class SalesTaxSchemes
             decimal before = counted.GetValueOrDefault(key);
             decimal after = before + piece.Base;
             counted[key] = after;
-            piece.Credit += creditPercent * (Within(after) - Within(before)) / 100m;
+            decimal credit = creditPercent * (Within(after) - Within(before)) / 100m;
+            piece.Credit += credit;
+            piece.MethodCredit += credit;
         }
     }
 
@@ -260,5 +263,6 @@ public static class SalesTaxSchemes
         public SchemeRateRule? Row { get; set; }
         public decimal Remittance { get; set; }
         public decimal Credit { get; set; }
+        public decimal MethodCredit { get; set; }
     }
 }

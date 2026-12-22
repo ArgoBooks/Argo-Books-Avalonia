@@ -956,6 +956,19 @@ public partial class AnalyticsPageViewModel : ChartPageViewModelBase, ICleanupVi
     [ObservableProperty]
     private bool _hasTaxCollectedVsPaidData;
 
+    /// <summary>True when the period's records owe tax to more than one agency, so the collected chart can split by agency.</summary>
+    [ObservableProperty]
+    private bool _hasSeveralTaxAgencies;
+
+    [ObservableProperty]
+    private bool _taxCollectedByAgency;
+
+    partial void OnTaxCollectedByAgencyChanged(bool value)
+    {
+        if (_companyManager?.CompanyData is { } data)
+            LoadTaxCollectedVsPaidChart(data);
+    }
+
     [ObservableProperty]
     private ObservableCollection<ISeries> _taxLiabilityTrendSeries = [];
 
@@ -1867,7 +1880,7 @@ public partial class AnalyticsPageViewModel : ChartPageViewModelBase, ICleanupVi
 
     private void LoadTaxCollectedVsPaidChart(CompanyData data)
     {
-        var (series, dates) = ChartLoaderService.LoadTaxCollectedVsPaidChart(data, StartDate, EndDate);
+        var (series, dates) = ChartLoaderService.LoadTaxCollectedVsPaidChart(data, StartDate, EndDate, TaxCollectedByAgency && HasSeveralTaxAgencies);
         TaxCollectedVsPaidSeries = series;
         TaxCollectedVsPaidXAxes = ChartLoaderService.CreateDateXAxes(dates);
         TaxCollectedVsPaidYAxes = ChartLoaderService.CreateCurrencyYAxes(CurrencyService.CurrentSymbol);
@@ -2265,6 +2278,7 @@ public partial class AnalyticsPageViewModel : ChartPageViewModelBase, ICleanupVi
 
         var revenues = data.Revenues.Where(r => r.Date >= StartDate && r.Date <= EndDate).Where(RevenueAggregator.IsCollected).ToList();
         var expenses = data.Expenses.Where(e => e.IsPaid && e.Date >= StartDate && e.Date <= EndDate).ToList();
+        HasSeveralTaxAgencies = revenues.SelectMany(r => r.TaxParts).Where(p => !p.ReverseCharge && p.Amount != 0).Select(p => p.AgencyId).Distinct().Skip(1).Any();
 
         // EffectiveTaxAmountUSD, not a hand-rolled "USD if we have it, native otherwise". docs/Calculations.md §3 forbids summing native fields into a USD total.
         var grossTaxCollectedUSD = revenues.Sum(r => r.EffectiveTaxAmountUSD);

@@ -172,6 +172,8 @@ public static class TaxSummaryService
 
         private string Money(decimal amount) => CurrencyInfo.FormatAmount(amount, currency);
 
+        private string Methods() => figures.SalesTaxKeptMethods is { Count: > 0 } names ? string.Join(" and ", names) : "simplified scheme";
+
         private static string Percent(decimal percent) => Number(percent) + "%";
 
         private LineWork At(string code) => _lines.TryGetValue(code, out var work) ? work : _lines[code] = new LineWork();
@@ -541,16 +543,16 @@ public static class TaxSummaryService
             var sales = Round(figures.Sales);
             var refunds = Round(figures.Refunds);
             var netSales = sales - refunds;
-            // CRA's T4002 puts the Quick Method's tax collected less its remittance in adjusted gross sales (amount 3F) and its credits on line 8230.
+            // CRA's T4002 puts the tax collected less the remittance in adjusted gross sales (amount 3F) and only the 1% credit on line 8230.
             var credit = Round(figures.SalesTaxKeptCredit);
             var keptOnSales = Round(figures.SalesTaxKept) - credit;
             var adjusted = Set("8000", netSales + keptOnSales, false);
             adjusted.Detail =
                 $"Sales {Money(sales)} (3A), less returns and refunds {Money(refunds)} (3B). Neither amount includes GST/HST, so the GST/HST part of line 3B is {Money(0m)}.";
             if (keptOnSales != 0m)
-                adjusted.Detail += $" Plus {Money(keptOnSales)} of GST/HST collected but not remitted under the Quick Method (3F).";
+                adjusted.Detail += $" Plus {Money(keptOnSales)} of sales tax collected but not remitted under the {Methods()} (3F).";
             if (credit != 0m)
-                Set("8230", credit, false).Detail = "The Quick Method's credits on your GST/HST returns";
+                Set("8230", credit, false).Detail = $"The credit under the {Methods()} on your sales tax returns";
             Set("8299", netSales + keptOnSales + credit, false);
 
             var gross = netSales + keptOnSales + credit;

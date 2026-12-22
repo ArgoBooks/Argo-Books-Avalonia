@@ -316,14 +316,14 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
 
         // LineItem.TaxRate is a fraction (0.08); Transaction.TaxRate is a percentage (8).
         if (!LineAllocation.HasLineTax(txn.LineItems))
-            return [new TaxPart(txn.TaxRate / 100m, txn.Amount - txn.Discount, synced, taxDisplay)];
+            return [new TaxPart(txn.TaxRate / 100m, txn.BeforeTax(txn.Amount - txn.Discount), synced, taxDisplay)];
 
         var linesSubtotal = txn.LineItems.Sum(l => l.Subtotal);
         return LineAllocation.AllocateTax(txn.LineItems, taxDisplay).Shares
             .Where(s => s.AmountUSD != 0)
             .Select(s => new TaxPart(
                 s.Line.TaxRate,
-                linesSubtotal == 0 ? s.Line.Subtotal : s.Line.Subtotal - txn.Discount * s.Line.Subtotal / linesSubtotal,
+                txn.BeforeTax(linesSubtotal == 0 ? s.Line.Subtotal : s.Line.Subtotal - txn.Discount * s.Line.Subtotal / linesSubtotal),
                 synced,
                 s.AmountUSD))
             .ToList();
@@ -793,7 +793,8 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             byCategoryId,
             income.Wages, income.EmployerContributions, income.PayrollPending, income.BadDebts, income.BadDebtsPending,
             income.Depreciation, income.GainOnDisposal, income.AssetsPending, income.NetIncome,
-            CountWaitingForRates(currency) > 0, income.KeptByMethod.Values.Sum(), income.KeptCredit);
+            CountWaitingForRates(currency) > 0, income.KeptByMethod.Values.Sum(), income.KeptCredit,
+            income.KeptByMethod.Where(m => m.Value != 0).Select(m => m.Key).Order().ToList());
     }
 
     /// <summary>How many sales, expenses and refunds in the range can't be valued in <paramref name="currency"/> yet: their own conversion is waiting, or they are dated after today and need a rate from USD.</summary>
@@ -3658,6 +3659,12 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             return data;
         }
 
+        if (SalesTaxRegistrations.Of(companyData).Count > 0 && (SalesTaxRules ?? SalesTaxRulesService.Shared).For(companyData.Settings.Company.Country) != null)
+        {
+            AddTaxSummaryByAgency(data, t);
+            return data;
+        }
+
         // Tax collected from revenue, grouped by tax rate
         // All amounts converted to USD for consistent cross-currency aggregation
         var filteredRevenues = companyData.Revenues
@@ -3960,6 +3967,97 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             IndentLevel = 1,
             RowType = AccountingRowType.DataRow
         };
+    }
+
+    /// <summary>What each agency is owed for the range, part by part, worked out as the Sales Tax page and the Balance Sheet work it out (docs/Calculations.md §10).</summary>
+    private void AddTaxSummaryByAgency(AccountingTableData data, AccountingTerms t)
+    {
+        var rules = SalesTaxRules ?? SalesTaxRulesService.Shared;
+        var period = new SalesTaxPeriods.Period(RangeStart, RangeEnd, null);
+        var withoutParts = SalesTaxReturns.WithoutPartsTaker(companyData!, SalesTaxRules);
+        var total = 0m;
+        var pending = false;
+
+        foreach (var agency in SalesTaxRegistrations.Of(companyData!).OrderByDescending(r => r.IsHome).GroupBy(r => (r.AgencyId, r.IsOss)))
+        {
+            var agencyName = agency.Key.IsOss
+                ? _translationProvider.Translate("One Stop Shop")
+                : SalesTaxRegistrations.AgencyName(companyData!, agency.Key.AgencyId, SalesTaxRules);
+            var parts = new List<PartAmounts>();
+            decimal owed = 0m, schemeOwed = 0m, kept = 0m, untracked = 0m;
+            string? method = null;
+            foreach (var reg in agency)
+            {
+                var amounts = SalesTaxReturns.For(companyData!, reg, period, toCents: false, SalesTaxRules, DisplayCode);
+                var loose = SalesTaxReturns.TaxWithoutParts(companyData!, reg, period, withoutParts, ToDisplay, SalesTaxRules, toCents: false, InvoicesById);
+                pending |= amounts.Pending;
+                parts.AddRange(amounts.Parts);
+                owed += amounts.Owed + loose.Net;
+                untracked += loose.Net;
+                if (amounts.Scheme is { } scheme)
+                {
+                    schemeOwed += scheme.Remittance - scheme.Credit;
+                    kept += amounts.Kept;
+                    method ??= SalesTaxSchemes.MethodOf(reg, rules)?.Name;
+                }
+            }
+
+            data.Rows.Add(new AccountingRow
+            {
+                Label = agencyName,
+                RowType = AccountingRowType.SectionHeader,
+                Values = [data.Rows.Count == 0 ? "Amount" : ""]
+            });
+
+            // Parts of one name, such as HST at each province's rate, are one line on the agency's return.
+            foreach (var part in parts.GroupBy(p => p.Name))
+            {
+                AddLine(_translationProvider.Translate("{0} collected"), part.Key, part.Sum(p => p.Collected), always: true);
+                AddLine(_translationProvider.Translate("{0} refunded"), part.Key, -part.Sum(p => p.Refunded));
+                AddLine(_translationProvider.Translate("{0} claimable"), part.Key, -part.Sum(p => p.ClaimedBack));
+                AddLine(_translationProvider.Translate("{0} reverse charge"), part.Key, part.Sum(p => p.ReverseCharge));
+            }
+
+            AddLine(_translationProvider.Translate("Tax without a tax code"), "", untracked);
+            if (method != null)
+            {
+                AddLine(_translationProvider.Translate("Owed on sales under the {0}"), method, schemeOwed, always: true);
+                AddLine(_translationProvider.Translate("Tax kept under the {0}"), method, -kept, always: true);
+            }
+
+            data.Rows.Add(new AccountingRow
+            {
+                Label = string.Format(_translationProvider.Translate("Owed to {0}"), agencyName),
+                Values = [FormatCurrencyWithSign(owed)],
+                RowType = AccountingRowType.SubtotalRow
+            });
+            data.Rows.Add(new AccountingRow { RowType = AccountingRowType.BlankRow, Values = [""] });
+            total += owed;
+        }
+
+        if (pending)
+            data.Footnote = "Some transactions are waiting for an exchange rate and are not counted until it arrives.";
+
+        data.Rows.Add(new AccountingRow { RowType = AccountingRowType.SeparatorLine, Values = [""] });
+        data.Rows.Add(new AccountingRow
+        {
+            Label = t.NetTaxLabel,
+            Values = [FormatCurrencyWithSign(total)],
+            RowType = AccountingRowType.GrandTotalRow
+        });
+
+        void AddLine(string format, string name, decimal amount, bool always = false)
+        {
+            if (amount == 0m && !always)
+                return;
+            data.Rows.Add(new AccountingRow
+            {
+                Label = string.Format(format, name),
+                Values = [FormatCurrencyWithSign(amount)],
+                IndentLevel = 1,
+                RowType = AccountingRowType.DataRow
+            });
+        }
     }
 
     private void AddEmptyTaxSummary(AccountingTableData data, AccountingTerms t)

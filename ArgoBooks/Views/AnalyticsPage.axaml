@@ -1158,6 +1158,11 @@
                                         IsVisible="{Binding !HasTaxCollectedVsPaidData}"
                                         DefaultMessage="{loc:Loc 'No tax data available'}"
                                         ShowDateRangeMessage="{Binding ShowTaxDateRangeMessage}" />
+                                    <CheckBox Content="{loc:Loc 'By agency'}"
+                                              IsChecked="{Binding TaxCollectedByAgency}"
+                                              IsVisible="{Binding HasSeveralTaxAgencies}"
+                                              HorizontalAlignment="Right"
+                                              VerticalAlignment="Top" />
                                 </Panel>
                             </Border>
 

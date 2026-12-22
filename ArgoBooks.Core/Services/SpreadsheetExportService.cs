@@ -2,7 +2,9 @@ using System.Globalization;
 using System.Text;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.Mileage;
+using ArgoBooks.Core.Services.SalesTax;
 using ClosedXML.Excel;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
@@ -16,6 +18,9 @@ namespace ArgoBooks.Core.Services;
 public class SpreadsheetExportService
 {
     private string? _country;
+
+    /// <summary>The rules that name each agency on the Sales Tax Filings sheet; null uses the app's shared rules.</summary>
+    public SalesTaxRulesService? SalesTaxRules { get; init; }
 
     /// <summary>
     /// Exports selected data to an Excel file.
@@ -426,7 +431,7 @@ public class SpreadsheetExportService
         // The name sits beside the id so a sheet of scanned receipts can be read on its own, without holding it next to the Suppliers sheet to find out who SUP-014 is. Presentation only.
         var supplierNames = NameLookup(data.Suppliers, s => s.Id, s => s.Name);
 
-        var headers = new[] { "ID", "Date", "Supplier ID", "Supplier Name", "Product", "Quantity", "Unit Price", "Tax", "Shipping", "Total", "Reference", "Payment Method", "Due Date", "Paid Date", "Currency", "Purchase Order ID" };
+        var headers = new[] { "ID", "Date", "Supplier ID", "Supplier Name", "Product", "Quantity", "Unit Price", "Tax", "Tax Code", "Prices Include Tax", "Shipping", "Total", "Reference", "Payment Method", "Due Date", "Paid Date", "Currency", "Purchase Order ID" };
         var filtered = data.Expenses.Where(p => IsInDateRange(p.Date, startDate, endDate));
         var rows = filtered.Select(p => new object[]
         {
@@ -438,6 +443,8 @@ public class SpreadsheetExportService
             p.Quantity,
             p.UnitPrice,
             p.TaxAmount,
+            p.TaxCodeId ?? "",
+            p.PricesIncludeTax,
             p.ShippingCost,
             p.Total,
             p.ReferenceNumber,
@@ -557,7 +564,7 @@ public class SpreadsheetExportService
         var customerNames = NameLookup(data.Customers, c => c.Id, c => c.Name);
 
         // The same four columns the expenses sheet was missing, where the invoice id is what ties a revenue to the invoice it was collected on.
-        var headers = new[] { "ID", "Date", "Customer ID", "Customer Name", "Invoice ID", "Product", "Quantity", "Unit Price", "Tax", "Shipping", "Total", "Reference", "Payment Status", "Kept Deposit", "Currency" };
+        var headers = new[] { "ID", "Date", "Customer ID", "Customer Name", "Invoice ID", "Product", "Quantity", "Unit Price", "Tax", "Tax Code", "Prices Include Tax", "Shipping", "Total", "Reference", "Payment Status", "Kept Deposit", "Currency" };
         var filtered = data.Revenues.Where(s => IsInDateRange(s.Date, startDate, endDate));
         var rows = filtered.Select(s => new object[]
         {
@@ -570,6 +577,8 @@ public class SpreadsheetExportService
             s.Quantity,
             s.UnitPrice,
             s.TaxAmount,
+            s.TaxCodeId ?? "",
+            s.PricesIncludeTax,
             s.ShippingCost,
             s.Total,
             s.ReferenceNumber,
@@ -890,14 +899,19 @@ public class SpreadsheetExportService
         return (headers, rows);
     }
 
-    /// <summary>Every sales tax return filed in the range, by the day it was paid, with what it reported and paid.</summary>
-    private static (string[] Headers, List<object[]> Rows) GetSalesTaxFilingsData(CompanyData data, DateTime? startDate, DateTime? endDate)
+    /// <summary>Every sales tax return filed in the range, by the day it was paid, with what it reported and paid and what each part owed, grouped by agency.</summary>
+    private (string[] Headers, List<object[]> Rows) GetSalesTaxFilingsData(CompanyData data, DateTime? startDate, DateTime? endDate)
     {
         var headers = new[]
         {
             "ID", "Period", "Period Start", "Period End", "Due Date", "Paid Date", "Tax Collected", "Tax on Refunds",
-            "Tax Claimed Back", "Amount Paid", "Currency", "Paid By", "Confirmation Number"
+            "Tax Claimed Back", "Amount Paid", "Currency", "Paid By", "Confirmation Number", "Tax Parts"
         };
+
+        string PartsOf(SalesTaxFiling filing) => string.Join("; ", filing.Parts
+            .GroupBy(p => p.AgencyId)
+            .Select(agency => SalesTaxRegistrations.AgencyName(data, agency.Key, SalesTaxRules) + ": "
+                + string.Join(", ", agency.Select(p => $"{p.Name} {(p.Collected + p.ReverseCharge - p.Refunded - p.ClaimedBack).ToString("0.00", CultureInfo.InvariantCulture)}"))));
 
         var rows = data.SalesTaxFilings
             .Where(f => IsInDateRange(f.PaidDate, startDate, endDate))
@@ -916,7 +930,8 @@ public class SpreadsheetExportService
                 f.Amount,
                 f.Currency,
                 f.PaymentMethod,
-                f.ConfirmationNumber
+                f.ConfirmationNumber,
+                PartsOf(f)
             })
             .ToList();
 
