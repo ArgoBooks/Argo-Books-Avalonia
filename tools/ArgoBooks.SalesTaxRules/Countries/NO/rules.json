@@ -1,1 +1,109 @@
-{ "country": "NO", "name": "Norway", "implemented": false }
+{
+  "formatVersion": 1,
+  "country": "NO",
+  "name": "Norway",
+  "revision": 1,
+  "currency": "NOK",
+  "checkedOn": "2026-12-21",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "no-skatteetaten",
+      "name": "Skatteetaten (Norwegian Tax Administration)",
+      "currency": "NOK",
+      "frequencies": [ "TwoMonthly", "Yearly" ],
+      "defaultFrequency": "TwoMonthly",
+      "due": [
+        { "frequency": "TwoMonthly", "rule": "endOfMonth", "months": 1, "days": 10, "exceptions": [ { "periodEndMonth": 6, "months": 2, "day": 31 } ] },
+        { "frequency": "Yearly", "rule": "endOfMonth", "months": 2, "days": 10 }
+      ],
+      "filingMethods": [ "regular" ]
+    },
+    {
+      "id": "no-voec",
+      "name": "Skatteetaten VOEC (foreign sellers to Norwegian consumers)",
+      "currency": "NOK",
+      "frequencies": [ "Quarterly" ],
+      "defaultFrequency": "Quarterly",
+      "due": [
+        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 20 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    { "id": "no-mva-25", "name": "MVA", "agencyId": "no-skatteetaten", "rates": [ { "from": "2025-01-01", "percent": 25 } ], "aliases": [ "Merverdiavgift", "VAT" ] },
+    { "id": "no-mva-15", "name": "MVA", "agencyId": "no-skatteetaten", "rates": [ { "from": "2025-01-01", "percent": 15 } ] },
+    { "id": "no-mva-12", "name": "MVA", "agencyId": "no-skatteetaten", "rates": [ { "from": "2025-01-01", "percent": 12 } ] },
+    { "id": "no-mva-1111", "name": "MVA", "agencyId": "no-skatteetaten", "rates": [ { "from": "2025-01-01", "percent": 11.11 } ] },
+    { "id": "no-mva-water", "name": "MVA", "agencyId": "no-skatteetaten", "rates": [ { "from": "2025-01-01", "percent": 25 }, { "from": "2025-07-01", "percent": 15 } ] }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "MVA {rate}", "treatment": "Standard", "parts": [ { "partId": "no-mva-25" } ], "isDefault": true },
+    { "id": "food", "name": "MVA {rate} (food)", "treatment": "Reduced", "parts": [ { "partId": "no-mva-15" } ], "productKind": "groceries" },
+    { "id": "passenger-transport", "name": "MVA {rate} (passenger transport)", "treatment": "Reduced", "parts": [ { "partId": "no-mva-12" } ], "productKind": "passengerTransport" },
+    { "id": "accommodation", "name": "MVA {rate} (accommodation)", "treatment": "Reduced", "parts": [ { "partId": "no-mva-12" } ], "productKind": "accommodation" },
+    { "id": "reduced-12", "name": "MVA {rate} (cinema, broadcasting, museums, sports, amusement parks)", "treatment": "Reduced", "parts": [ { "partId": "no-mva-12" } ] },
+    { "id": "fish", "name": "MVA {rate} (fish sold through a sales organisation)", "treatment": "Reduced", "parts": [ { "partId": "no-mva-1111" } ] },
+    { "id": "water", "name": "MVA {rate} (water and wastewater)", "treatment": "Reduced", "parts": [ { "partId": "no-mva-water" } ] },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "export-services", "name": "Zero-rated remote services to a recipient abroad", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Zero-rated export of remote services, merverdiavgiftsloven section 6-22." },
+    { "id": "books", "name": "Zero-rated books", "treatment": "ZeroRated", "productKind": "books" },
+    { "id": "newspapers", "name": "Zero-rated newspapers", "treatment": "ZeroRated", "productKind": "newspapers" },
+    { "id": "financial-exempt", "name": "Exempt (financial services)", "treatment": "Exempt", "productKind": "financialServices" },
+    { "id": "insurance-exempt", "name": "Exempt (insurance)", "treatment": "Exempt", "productKind": "insurance" },
+    { "id": "education-exempt", "name": "Exempt (education)", "treatment": "Exempt", "productKind": "education" },
+    { "id": "healthcare-exempt", "name": "Exempt (healthcare)", "treatment": "Exempt", "productKind": "healthcare" },
+    { "id": "rent-exempt", "name": "Exempt (residential rent)", "treatment": "Exempt", "productKind": "residentialRent" },
+    { "id": "land-exempt", "name": "Exempt (land and property)", "treatment": "Exempt", "productKind": "land" },
+    { "id": "reverse-charge-purchase", "name": "Reverse charge {rate}", "treatment": "ReverseCharge", "parts": [ { "partId": "no-mva-25" } ], "forSales": false },
+    { "id": "meals-no", "name": "MVA {rate} (serving, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "no-mva-25", "claimableShare": 0 } ], "purchaseKind": "meals", "forSales": false },
+    { "id": "entertainment-no", "name": "MVA {rate} (representation, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "no-mva-25", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false },
+    { "id": "gifts-no", "name": "MVA {rate} (gifts, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "no-mva-25", "claimableShare": 0 } ], "purchaseKind": "gifts", "forSales": false },
+    { "id": "vehicles-no", "name": "MVA {rate} (passenger car, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "no-mva-25", "claimableShare": 0 } ], "purchaseKind": "vehicles", "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "customer",
+    "exportCode": "export",
+    "businessServicesAbroadCode": "export-services",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "owed",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": false }
+  ],
+  "thresholds": [
+    { "agencyId": "no-skatteetaten", "amount": 50000, "currency": "NOK", "basis": "previous12Months", "text": "Register for Norwegian VAT once taxable sales pass NOK 50,000 in any 12 months." },
+    { "agencyId": "no-voec", "amount": 50000, "currency": "NOK", "basis": "previous12Months", "text": "A seller outside Norway registers in VOEC once sales to Norwegian consumers pass NOK 50,000 in any 12 months." }
+  ],
+  "sources": [
+    { "title": "Skatteetaten: VAT rates (satser for merverdiavgift)", "edition": "Read 2026-12-21, year 2026", "url": "https://www.skatteetaten.no/satser/merverdiavgift/", "file": "NO/NO-skatteetaten-mva-satser.txt" },
+    { "title": "Stortingsvedtak om merverdiavgift for 2027 (FOR-2026-12-14-2926)", "edition": "Adopted 2026-12-14, in force 2027-01-01", "url": "https://lovdata.no/dokument/STV/forskrift/2026-12-14-2926", "file": "NO/NO-stv-merverdiavgift-2027.txt" },
+    { "title": "Stortingsvedtak om merverdiavgift for 2026 (FOR-2025-12-18-2752)", "edition": "2025-12-18", "url": "https://lovdata.no/dokument/STV/forskrift/2025-12-18-2752", "file": "NO/NO-stv-merverdiavgift-2026.txt" },
+    { "title": "Stortingsvedtak om merverdiavgift for 2025 (FOR-2024-12-13-3208)", "edition": "2024-12-13, part II in force 2025-07-01", "url": "https://lovdata.no/dokument/STVO/forskrift/2024-12-13-3208", "file": "NO/NO-stv-merverdiavgift-2025.txt" },
+    { "title": "Skatteetaten: VAT rates for water and wastewater", "edition": "Read 2026-12-21", "url": "https://www.skatteetaten.no/satser/merverdiavgiftssatser-omsetning-og-uttak-av-vann-fra-vannverk-og-avlopstjenester/", "file": "NO/NO-skatteetaten-mva-vann-avlop.txt" },
+    { "title": "Merverdiavgiftsloven chapter 3 (exemptions, section 3-30 remote services)", "edition": "Lovdata, read 2026-12-21", "url": "https://lovdata.no/dokument/NL/lov/2009-06-19-58/KAPITTEL_3", "file": "NO/NO-mval-kap3.txt" },
+    { "title": "Merverdiavgiftsloven chapter 5 (reduced rates, section 5-2 serving at the standard rate)", "edition": "Lovdata, read 2026-12-21", "url": "https://lovdata.no/dokument/NL/lov/2009-06-19-58/KAPITTEL_5", "file": "NO/NO-mval-kap5.txt" },
+    { "title": "Merverdiavgiftsloven chapter 6 (zero-rated: newspapers, books, exports)", "edition": "Lovdata, read 2026-12-21", "url": "https://lovdata.no/dokument/NL/lov/2009-06-19-58/KAPITTEL_6", "file": "NO/NO-mval-kap6.txt" },
+    { "title": "Merverdiavgiftsloven chapter 8 (deduction limits, sections 8-3 and 8-4)", "edition": "Lovdata, read 2026-12-21", "url": "https://lovdata.no/dokument/NL/lov/2009-06-19-58/KAPITTEL_8", "file": "NO/NO-mval-kap8.txt" },
+    { "title": "Merverdiavgiftsloven chapter 11 (section 11-3 import of services)", "edition": "Lovdata, read 2026-12-21", "url": "https://lovdata.no/dokument/NL/lov/2009-06-19-58/KAPITTEL_11", "file": "NO/NO-mval-kap11.txt" },
+    { "title": "Merverdiavgiftsloven chapter 15 (section 15-9 timing, no cash basis)", "edition": "Lovdata, read 2026-12-21", "url": "https://lovdata.no/dokument/NL/lov/2009-06-19-58/KAPITTEL_15", "file": "NO/NO-mval-kap15.txt" },
+    { "title": "Skatteetaten: Register, change or delete in the VAT Register (NOK 50,000, yearly filing)", "edition": "Read 2026-12-21", "url": "https://www.skatteetaten.no/bedrift-og-organisasjon/avgifter/mva/registrere-endre-slette/", "file": "NO/NO-skatteetaten-registrere-endre-slette.txt" },
+    { "title": "Skatteetaten: Pay VAT (every second month, annual term)", "edition": "Read 2026-12-21", "url": "https://www.skatteetaten.no/bedrift-og-organisasjon/avgifter/mva/betale-mva/", "file": "NO/NO-skatteetaten-betale-mva.txt" },
+    { "title": "Skatteforvaltningshandboken 2025: deadlines for VAT returns (skatteforvaltningsforskriften 8-3-10)", "edition": "2025", "url": "https://www.skatteetaten.no/en/rettskilder/type/handboker/skatteforvaltningshandboken/gjeldende/kapittel-8-opplysningsplikt-for-skattepliktige-trekkpliktige-mv/ID-8-3.001/ID-8-3.027/", "file": "NO/NO-skatteforvaltningshandboken-frister-mva.txt" },
+    { "title": "Skatteetaten: Deduction for VAT", "edition": "Read 2026-12-21", "url": "https://www.skatteetaten.no/bedrift-og-organisasjon/avgifter/mva/slik-fungerer-mva/fradrag-for-merverdiavgift/", "file": "NO/NO-skatteetaten-fradrag.txt" },
+    { "title": "Skatteetaten: Difference between zero-rated and exempt", "edition": "Read 2026-12-21", "url": "https://www.skatteetaten.no/bedrift-og-organisasjon/avgifter/mva/slik-fungerer-mva/forskjellen-pa-fritak-og-unntak-fra-merverdiavgift/", "file": "NO/NO-skatteetaten-fritak-unntak.txt" },
+    { "title": "Skatteetaten: VAT on e-commerce (VOEC), registration", "edition": "Read 2026-12-21", "url": "https://www.skatteetaten.no/bedrift-og-organisasjon/avgifter/mva/utland/e-handel-voec/registrere/", "file": "NO/NO-skatteetaten-voec-registrere.txt" },
+    { "title": "Skatteetaten: VOEC VAT return, deadlines", "edition": "Read 2026-12-21", "url": "https://www.skatteetaten.no/bedrift-og-organisasjon/avgifter/mva/utland/e-handel-voec/mva-melding/", "file": "NO/NO-skatteetaten-voec-mva-melding.txt" },
+    { "title": "Forskrift om prisopplysning for varer (FOR-1999-12-06-1256), section 2 a", "edition": "Lovdata, read 2026-12-21", "url": "https://lovdata.no/forskrift/1999-12-06-1256", "file": "NO/NO-forskrift-prisopplysning-varer.txt" }
+  ]
+}
