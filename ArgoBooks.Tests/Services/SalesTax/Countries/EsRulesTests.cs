@@ -619,6 +619,48 @@ public class EsRulesTests
         Assert.Equal("ES:export", Chooser(data).ForSale(new SaleContext(SaleDate, customer, null, false)).CodeId);
     }
 
+    [Theory(DisplayName = "Territories: goods from the Spanish IVA territory to Canarias, Ceuta or Melilla are exports (LIVA art. 3.Dos.1)")]
+    [InlineData("Canarias")]
+    [InlineData("Las Palmas")]
+    [InlineData("Santa Cruz de Tenerife")]
+    [InlineData("Ceuta")]
+    [InlineData("Melilla")]
+    public void Place_MadridToOtherTerritory(string region)
+    {
+        CompanyData data = SpanishCompany();
+        string customer = AddCustomer(data, "Spain", region);
+
+        Assert.Equal("ES:export", Chooser(data).ForSale(new SaleContext(SaleDate, customer, null, false)).CodeId);
+    }
+
+    [Fact(DisplayName = "Territories: goods from Canarias to Madrid are exports (LIVA art. 3.Dos.1)")]
+    public void Place_CanariasToMadrid()
+    {
+        CompanyData data = SpanishCompany();
+        data.Settings.Company.ProvinceState = "Canarias";
+        string customer = AddCustomer(data, "Spain", "Madrid");
+
+        Assert.Equal("ES:export", Chooser(data).ForSale(new SaleContext(SaleDate, customer, null, false)).CodeId);
+    }
+
+    [Fact(DisplayName = "Territories: goods from Madrid to Sevilla stay in the Spanish IVA territory (LIVA art. 3.Uno)")]
+    public void Place_MadridToSevilla()
+    {
+        CompanyData data = SpanishCompany();
+        string customer = AddCustomer(data, "Spain", "Sevilla");
+
+        Assert.Equal("ES:standard", Chooser(data).ForSale(new SaleContext(SaleDate, customer, null, false)).CodeId);
+    }
+
+    [Fact(DisplayName = "Territories: services to Canarias are not made exports (LIVA art. 69, only goods cross a territory)")]
+    public void Place_ServiceToCanarias()
+    {
+        CompanyData data = SpanishCompany();
+        string customer = AddCustomer(data, "Spain", "Canarias");
+
+        Assert.NotEqual("ES:export", Chooser(data).ForSale(new SaleContext(SaleDate, customer, null, true)).CodeId);
+    }
+
     [Fact(DisplayName = "Place of supply: services to a business abroad are taxed where it is (LIVA art. 69.Uno.1º)")]
     public void Place_BusinessAbroad()
     {

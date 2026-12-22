@@ -208,7 +208,8 @@
     "services": "business",
     "exportCode": "export",
     "businessServicesAbroadCode": "reverse-charge-sale",
-    "importedServicesCode": "reverse-charge"
+    "importedServicesCode": "reverse-charge",
+    "territories": [ ["Canarias", "Islas Canarias", "Canary Islands", "Las Palmas", "Santa Cruz de Tenerife"], ["Ceuta"], ["Melilla"] ]
   },
   "foreignSellers": {
     "goodsToConsumers": "owed",
