@@ -1,1 +1,66 @@
-{ "country": "SA", "name": "Saudi Arabia", "implemented": false }
+{
+  "formatVersion": 1,
+  "country": "SA",
+  "name": "Saudi Arabia",
+  "revision": 1,
+  "currency": "SAR",
+  "checkedOn": "2026-12-21",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "sa-zatca",
+      "name": "Zakat, Tax and Customs Authority (ZATCA)",
+      "currency": "SAR",
+      "frequencies": [ "Monthly", "Quarterly" ],
+      "defaultFrequency": "Quarterly",
+      "due": [
+        { "frequency": "Monthly", "rule": "endOfMonth", "months": 1 },
+        { "frequency": "Quarterly", "rule": "endOfMonth", "months": 1 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "sa-vat",
+      "name": "VAT",
+      "agencyId": "sa-zatca",
+      "rates": [
+        { "from": "2018-01-01", "percent": 5 },
+        { "from": "2020-07-01", "percent": 15 }
+      ]
+    }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "sa-vat" } ], "isDefault": true },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "exempt-residential-rent", "name": "Exempt residential lease", "treatment": "Exempt", "productKind": "residentialRent", "forPurchases": false },
+    { "id": "exempt-land", "name": "Exempt real estate sale", "treatment": "Exempt", "productKind": "land", "forPurchases": false },
+    { "id": "exempt-financial", "name": "Exempt financial services", "treatment": "Exempt", "productKind": "financialServices", "forPurchases": false },
+    { "id": "reverse-charge-purchase", "name": "Reverse charge VAT {rate}", "treatment": "ReverseCharge", "parts": [ { "partId": "sa-vat" } ], "forSales": false },
+    { "id": "meals", "name": "VAT {rate} (food and catering, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "sa-vat", "claimableShare": 0 } ], "purchaseKind": "meals", "forSales": false },
+    { "id": "entertainment", "name": "VAT {rate} (entertainment, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "sa-vat", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false },
+    { "id": "vehicles", "name": "VAT {rate} (restricted vehicles, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "sa-vat", "claimableShare": 0 } ], "purchaseKind": "vehicles", "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "customer",
+    "exportCode": "export",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true }
+  ],
+  "thresholds": [
+    { "agencyId": "sa-zatca", "amount": 375000, "currency": "SAR", "basis": "previous12Months", "text": "ZATCA requires a resident seller to register for VAT once taxable supplies pass SAR 375,000 in twelve months." }
+  ],
+  "sources": [
+    { "title": "ZATCA Guideline for Tax Invoicing and Records under VAT Provisions", "edition": "Version 3, May 2026", "url": "https://zatca.gov.sa/en/HelpCenter/guidelines/Documents/Guideline-for-Tax-Invoicing-and-Records-under-VAT-Provisions.pdf", "file": "SA/invoicing-guideline.pdf" },
+    { "title": "ZATCA Guideline for Amendments to the Implementing Regulation of VAT", "edition": "Issue 1, April 2025", "url": "https://zatca.gov.sa/en/HelpCenter/guidelines/Documents/Amendments-to-the-Implementing-Regulation-of-%28VAT%29.PDF", "file": "SA/amendments.pdf" },
+    { "title": "ZATCA Guideline for the Real Estate Sector under VAT Provision", "edition": "Issue 3.0, May 2026", "url": "https://zatca.gov.sa/en/HelpCenter/guidelines/Documents/Guideline-For-the-Real-Estate-Sector-under-VAT-Provision.pdf", "file": "SA/realestate.pdf" }
+  ]
+}
