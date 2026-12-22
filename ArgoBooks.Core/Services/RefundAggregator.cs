@@ -150,10 +150,7 @@ public static class RefundAggregator
             : 0m;
     }
 
-    /// <summary>
-    /// The tax one refund handed back, split over its sale's tax parts in proportion with the leftover cent on the
-    /// largest part, so each agency gets back its own share (docs/Calculations.md §8).
-    /// </summary>
+    /// <summary>The tax one refund handed back, split over its sale's tax parts in proportion with the leftover cent on the largest (docs/Calculations.md §8).</summary>
     public static List<RecordedTaxPart> TaxParts(Payment refund, IReadOnlyList<RecordedTaxPart> saleParts, IReadOnlyDictionary<string, Invoice> invoicesById)
     {
         List<RecordedTaxPart> charged = saleParts.Where(p => !p.ReverseCharge && p.Amount != 0).ToList();

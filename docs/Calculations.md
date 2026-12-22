@@ -31,7 +31,7 @@ Symbols used below: § means "section" (§4 is section 4), and Σ means "the sum
 
 Sales tax collected from customers is owed to the government, so it is shown as part of revenue but never counted as profit. Tax the business pays on its own purchases is set against that tax when the business can claim it back, and is a cost when it can't. `PurchaseTax.RuleFor` decides which, from each part's claimable share, from the rules file, for agencies the business is registered with. A part owed to an agency the business isn't registered with, such as Quebec's QST on a meal an Ontario business bought in Montreal, is all cost whatever its share, and so is every part under a filing method that doesn't claim purchases, apart from purchases of fixed assets where the method still claims those. A reverse-charge part isn't in the purchase's total, so the share of it that can't be claimed adds to the cost.
 
-A purchase with no tax parts, saved before they existed, is still read from the company's country and province: none is claimed in the United States and Puerto Rico, the 5% GST only (at most 5% of the amount before tax) in British Columbia, Saskatchewan and Manitoba, and all of it anywhere else.
+A purchase with no tax parts, saved before they existed, is still read from the company's country and province: none is claimed in the United States and Puerto Rico, the 5% GST only (at most 5% of the amount before tax) in British Columbia, Saskatchewan and Manitoba, and all of it anywhere else. A Canadian company needs its province for this, so the create wizard and Edit Company require one; one saved before then, with no province, claims all of it.
 
 What a purchase cost the business is `PurchaseTax.CostUSD`, its `EffectiveTotalUSD` less `PurchaseTax.ClaimableUSD` (`PurchaseTax.Cost` in its own currency).
 
@@ -48,7 +48,7 @@ Tax Owed       = Σ over registrations SalesTaxReturns.For(registration, period)
                = Σ over the registration's parts (collected + reverse charge − refunded − claimed back)
 ```
 
-Each registration counts the parts owed to its agency (for a One Stop Shop registration, the parts owed to the other member countries it isn't registered in directly), in the currency it files in. A record in that currency counts as saved; any other converts through its USD amount at its own date, and one still waiting for its rate makes the return Pending (`SalesTaxReturns.For`). Each part is rounded to the cent once, at the end.
+Each registration counts the parts owed to its agency (for a One Stop Shop registration, the parts owed to the other member countries it isn't registered in directly), in the currency it files in. A record in that currency counts as saved; any other converts through its USD amount at its own date, and one still waiting for its rate makes the return Pending (`SalesTaxReturns.For`). Each part is rounded to the cent once, at the end. A record that carries tax but no tax parts yet can't be split by agency, so it is left out and counted in `RecordsWithoutParts` for the registrations in its place's country, or the home country's when it has no place.
 
 The refund terms are defined in §8.
 

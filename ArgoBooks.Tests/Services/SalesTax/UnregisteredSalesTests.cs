@@ -2,6 +2,7 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.SalesTax;
+using ArgoBooks.Tests.Services.Payroll.Us.Rates;
 using Xunit;
 
 namespace ArgoBooks.Tests.Services.SalesTax;
@@ -9,6 +10,9 @@ namespace ArgoBooks.Tests.Services.SalesTax;
 public class UnregisteredSalesTests
 {
     private static readonly SalesTaxRulesService Rules = SalesTaxTestRules.Service("CA");
+
+    // Canada's thresholds count the last 12 months, which for 2027 seen at its end is the calendar year.
+    private static readonly DateTime YearEnd = new(2027, 12, 31);
 
     private static TaxRegistration Registration(string country, string agencyId) =>
         new() { Id = Guid.NewGuid().ToString("N"), Country = country, AgencyId = agencyId, IsHome = true };
@@ -23,13 +27,18 @@ public class UnregisteredSalesTests
         return data;
     }
 
-    private static void Sale(CompanyData data, string codeId, decimal amount, string currency, string country, string? region = null) =>
-        data.Revenues.Add(new Revenue
+    private static Revenue Sale(CompanyData data, string codeId, decimal amount, string currency, string country, string? region = null,
+        DateTime? date = null)
+    {
+        var sale = new Revenue
         {
-            Id = "REV-" + (data.Revenues.Count + 1), Date = new DateTime(2027, 3, 1), OriginalCurrency = currency,
+            Id = "REV-" + (data.Revenues.Count + 1), Date = date ?? new DateTime(2027, 3, 1), OriginalCurrency = currency,
             Total = amount, TotalUSD = amount, TaxCodeId = codeId,
             SupplyPlace = new SupplyPlace { Country = country, Region = region }
-        });
+        };
+        data.Revenues.Add(sale);
+        return sale;
+    }
 
     [Fact]
     public void SalesToAMemberCountry_ListedAgainstTheBlocThreshold()
@@ -63,7 +72,7 @@ public class UnregisteredSalesTests
         Sale(data, "CA:gst", 500.00m, "CAD", "CA", "ON");
         Sale(data, "CA:gst-qst", 500.00m, "CAD", "CA", "QC");
 
-        Assert.Empty(UnregisteredSales.ByPlace(data, 2027, Rules));
+        Assert.Empty(UnregisteredSales.ByPlace(data, 2027, Rules, YearEnd));
     }
 
     [Fact]
@@ -72,7 +81,7 @@ public class UnregisteredSalesTests
         CompanyData data = Company("Canada", "QC", "CAD", Registration("CA", "ca-rq"));
         Sale(data, "CA:gst", 500.00m, "CAD", "CA", "BC");
 
-        UnregisteredPlace place = Assert.Single(UnregisteredSales.ByPlace(data, 2027, Rules));
+        UnregisteredPlace place = Assert.Single(UnregisteredSales.ByPlace(data, 2027, Rules, YearEnd));
 
         Assert.Equal("BC", place.Region);
         Assert.Equal("British Columbia", place.Name);
@@ -87,10 +96,102 @@ public class UnregisteredSalesTests
         Sale(data, "CA:gst", 500.00m, "CAD", "CA", "QC");
         Sale(data, "CA:hst-on", 500.00m, "CAD", "CA", "ON");
 
-        UnregisteredPlace place = Assert.Single(UnregisteredSales.ByPlace(data, 2027, Rules));
+        UnregisteredPlace place = Assert.Single(UnregisteredSales.ByPlace(data, 2027, Rules, YearEnd));
 
         Assert.Equal("QC", place.Region);
         Assert.Equal(30000m, place.Threshold);
         Assert.Equal("CAD", place.Currency);
+    }
+
+    [Fact]
+    public void SalesToTwoMemberCountries_CountTogetherAgainstTheBlocThreshold()
+    {
+        SalesTaxRules xland = SalesTaxTestRules.Fixture("ZY");
+        xland.Country = "ZX";
+        xland.Name = "Xland";
+        string cache = Path.Combine(Path.GetTempPath(), "argo-sales-tax-" + Guid.NewGuid().ToString("N"));
+        var rules = new SalesTaxRulesService(new UsCachePlatformService(cache),
+            new[] { "ZZ", "ZY", "ZB" }.Select(SalesTaxTestRules.Fixture).Append(xland));
+        CompanyData data = Company("Zedland", null, "EUR", Registration("ZZ", "zz-tax"));
+        Sale(data, "ZZ:none", 6000.00m, "EUR", "ZY");
+        Sale(data, "ZZ:none", 6000.00m, "EUR", "ZX");
+
+        List<UnregisteredPlace> places = UnregisteredSales.ByPlace(data, 2027, rules);
+
+        Assert.Equal(["ZX", "ZY"], places.Select(p => p.Country).Order());
+        Assert.All(places, p =>
+        {
+            Assert.Equal(12000.00m, p.Total);
+            Assert.Equal(10000m, p.Threshold);
+            Assert.False(string.IsNullOrEmpty(p.ThresholdText));
+        });
+    }
+
+    [Fact]
+    public void UnregisteredOntarioCompany_CanadaCountsSalesInEveryProvince()
+    {
+        CompanyData data = Company("Canada", "ON", "CAD");
+        Sale(data, "CA:none", 20000.00m, "CAD", "CA", "ON");
+        Sale(data, "CA:none", 15000.00m, "CAD", "CA", "QC");
+
+        List<UnregisteredPlace> places = UnregisteredSales.ByPlace(data, 2027, Rules, YearEnd);
+
+        UnregisteredPlace canada = places.Single(p => p.Region == null);
+        Assert.Equal("CA", canada.Country);
+        Assert.Equal(35000.00m, canada.Total);
+        Assert.Equal(30000m, canada.Threshold);
+        Assert.Equal(15000.00m, places.Single(p => p.Region == "QC").Total);
+    }
+
+    [Fact]
+    public void UnregisteredQuebecCompany_NotShownTheOutsideQuebecThreshold()
+    {
+        CompanyData data = Company("Canada", "QC", "CAD");
+        Sale(data, "CA:none", 15000.00m, "CAD", "CA", "QC");
+
+        UnregisteredPlace place = Assert.Single(UnregisteredSales.ByPlace(data, 2027, Rules, YearEnd));
+
+        Assert.Null(place.Region);
+        Assert.DoesNotContain("outside Quebec", place.ThresholdText ?? string.Empty);
+        Assert.Equal(15000.00m, place.Total);
+    }
+
+    [Fact]
+    public void RefundsComeOffTheSales()
+    {
+        CompanyData data = Company("Zedland", null, "EUR", Registration("ZZ", "zz-tax"));
+        Revenue sale = Sale(data, "ZZ:none", 6000.00m, "EUR", "ZY");
+        data.Payments.Add(new Payment
+        {
+            Id = "PAY-1", RevenueId = sale.Id, Date = new DateTime(2027, 4, 1), OriginalCurrency = "EUR",
+            Amount = -1000.00m, AmountUSD = -1000.00m, IsRefund = true
+        });
+
+        Assert.Equal(5000.00m, Assert.Single(UnregisteredSales.ByPlace(data, 2027, Rules)).Total);
+    }
+
+    [Fact]
+    public void SaleWaitingForItsRate_IsPending()
+    {
+        CompanyData data = Company("Zedland", null, "EUR", Registration("ZZ", "zz-tax"));
+        Sale(data, "ZZ:none", 6000.00m, "EUR", "ZY");
+        Sale(data, "ZZ:none", 1000.00m, "CAD", "ZY").IsPendingConversion = true;
+
+        UnregisteredPlace place = Assert.Single(UnregisteredSales.ByPlace(data, 2027, Rules));
+
+        Assert.True(place.Pending);
+        Assert.Equal(6000.00m, place.Total);
+    }
+
+    [Fact]
+    public void Previous12Months_CountsLastYearsSalesInTheWindow()
+    {
+        CompanyData data = Company("Canada", "ON", "CAD");
+        Sale(data, "CA:none", 20000.00m, "CAD", "CA", "ON", new DateTime(2026, 6, 1));
+        Sale(data, "CA:none", 5000.00m, "CAD", "CA", "ON", new DateTime(2026, 2, 1));
+
+        UnregisteredPlace place = Assert.Single(UnregisteredSales.ByPlace(data, 2027, Rules, new DateTime(2027, 3, 1)));
+
+        Assert.Equal(20000.00m, place.Total);
     }
 }

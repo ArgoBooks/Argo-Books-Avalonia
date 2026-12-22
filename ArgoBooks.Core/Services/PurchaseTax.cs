@@ -6,12 +6,7 @@ using ArgoBooks.Core.Services.SalesTax;
 
 namespace ArgoBooks.Core.Services;
 
-/// <summary>
-/// How much of the tax on its purchases a company gets back from the government. An expense with tax parts
-/// claims each part owed to an agency the company is registered with under a method that claims purchases.
-/// An expense without parts uses <see cref="ClaimableRate"/>: null claims all of it; otherwise at most that
-/// share of the purchase's amount before tax is claimed, so 0 claims none.
-/// </summary>
+/// <summary>How much purchase tax a company gets back: by tax part where it is registered, or by <see cref="ClaimableRate"/> (null all, else at most that share of the amount before tax) for an expense without parts.</summary>
 public sealed class PurchaseTaxRule : IEquatable<PurchaseTaxRule>
 {
     public PurchaseTaxRule(decimal? claimableRate)
@@ -84,7 +79,8 @@ public static class PurchaseTax
         "BC", "British Columbia", "SK", "Saskatchewan", "MB", "Manitoba"
     };
 
-    public static PurchaseTaxRule RuleFor(CompanyData? data, SalesTaxRulesService? rules = null)
+    /// <param name="capitalExpenseId">An expense about to buy a fixed asset, counted as capital before its asset exists.</param>
+    public static PurchaseTaxRule RuleFor(CompanyData? data, SalesTaxRulesService? rules = null, string? capitalExpenseId = null)
     {
         var fromPlace = RuleFor(data?.Settings.Company.Country, data?.Settings.Company.ProvinceState);
         if (data == null)
@@ -94,6 +90,8 @@ public static class PurchaseTax
             .Select(r => (r, SalesTaxRegistrations.RulesOf(r, rules)?.FilingMethods.FirstOrDefault(m => m.Id == r.FilingMethodId)))
             .ToList();
         var capital = data.Assets.Where(a => !string.IsNullOrEmpty(a.ExpenseId)).Select(a => a.ExpenseId!).ToHashSet();
+        if (capitalExpenseId != null)
+            capital.Add(capitalExpenseId);
         return new PurchaseTaxRule(fromPlace.ClaimableRate, registrations, capital);
     }
 

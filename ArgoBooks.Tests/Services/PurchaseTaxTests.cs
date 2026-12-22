@@ -5,6 +5,7 @@ using ArgoBooks.Core.Models.Reports;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Tests.Services.SalesTax;
 using Xunit;
 using ArgoBooks.Core.Utilities;
 
@@ -182,6 +183,23 @@ public class PurchaseTaxTests
 
         Assert.Equal(2.50m, PurchaseTax.Claimable(meal, PurchaseTax.RuleFor(data)));
         Assert.Equal(112.48m, PurchaseTax.Cost(meal, PurchaseTax.RuleFor(data)));
+    }
+
+    [Fact]
+    public void QuickMethod_AssetBoughtWithAnExpense_CostsWithoutTheClaimedTax()
+    {
+        var data = Company("Canada", "ON");
+        data.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration
+        {
+            Id = "reg-1", Country = "CA", AgencyId = "ca-cra", FilingMethodId = "quick", IsHome = true
+        });
+        var equipment = Purchase(2260m, 260m);
+        equipment.TaxParts = [TaxPart("ca-cra", "ca-hst-on", 260.00m, 1m)];
+        data.Expenses.Add(equipment);
+
+        ExpenseAssetLink.Apply(data, equipment, null, null, true, AssetType.Equipment, 5m, rules: SalesTaxTestRules.Service("CA"));
+
+        Assert.Equal(2000.00m, Assert.Single(data.Assets).Cost);
     }
 
     #endregion

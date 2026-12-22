@@ -1,145 +1,208 @@
+using System.Globalization;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
 
 namespace ArgoBooks.Core.Services.SalesTax;
 
-/// <summary>A place the business sells to without a registration, with the year's sales there and the threshold for registering.</summary>
-public record UnregisteredPlace(string Country, string? Region, string Name, decimal Total, string Currency, decimal? Threshold, string? ThresholdText);
+/// <summary>A place the business sells to without a registration; Total is the sales counted toward its threshold, and Pending means a counted record waits for its rate.</summary>
+public record UnregisteredPlace(string Country, string? Region, string Name, decimal Total, string Currency, decimal? Threshold, string? ThresholdText,
+    bool Pending = false);
 
 /// <summary>Sales owed to places the business isn't registered in, so the owner can see a registration threshold coming.</summary>
 public static class UnregisteredSales
 {
-    /// <summary>
-    /// Sales dated in the calendar year at each place without a registration, before tax, in the place's threshold
-    /// currency at each sale's date. A place is a region when its country's rules give that region its own threshold.
-    /// </summary>
-    public static List<UnregisteredPlace> ByPlace(CompanyData data, int year, SalesTaxRulesService? rules = null)
+    /// <summary>Each place without a registration, with its sales before tax less refunds over its threshold's period, in the threshold's currency.</summary>
+    public static List<UnregisteredPlace> ByPlace(CompanyData data, int year, SalesTaxRulesService? rules = null, DateTime? today = null)
     {
-        rules ??= SalesTaxRulesService.Shared;
-        SalesTaxRules? home = rules.For(data.Settings.Company.Country);
-        IReadOnlyList<TaxRegistration> registrations = SalesTaxRegistrations.Of(data);
+        var lines = new Lines(data, rules ?? SalesTaxRulesService.Shared, year, (today ?? DateTime.Today).Date);
 
-        var places = new Dictionary<(string Country, string? Region), Place>();
-        foreach (Revenue sale in data.Revenues.Where(r => r.Date.Year == year && r.SupplyPlace is { Country.Length: > 0 }))
+        foreach (Revenue sale in data.Revenues.Where(r => r.SupplyPlace is { Country.Length: > 0 }))
         {
-            string country = sale.SupplyPlace!.Country.ToUpperInvariant();
-            SalesTaxRules? file = rules.For(country);
-            string? region = RegionKey(file, country, sale.SupplyPlace.Region);
-            if (!places.TryGetValue((country, region), out Place? place))
+            decimal usdPerUnit = sale.Total == 0 ? 0m : sale.EffectiveTotalUSD / sale.Total;
+            foreach (Line line in lines.For(sale.SupplyPlace!))
             {
-                place = Describe(data, home, file, rules, registrations, country, region);
-                places[(country, region)] = place;
+                line.Add(sale.Date, sale.Total - sale.TaxAmount, sale.OriginalCurrency, sale.IsPendingConversion, usdPerUnit);
             }
+        }
 
-            if (place.Registered)
+        IReadOnlyDictionary<string, Invoice> invoices = ProfitCalculator.BuildInvoiceLookup(data.Invoices);
+        foreach (Payment refund in data.Payments.Where(p => p.IsRefund && !p.IsBadDebt))
+        {
+            if (SalesTaxReturns.SaleOf(data, refund, invoices).Place is not { Country.Length: > 0 } place)
             {
                 continue;
             }
 
-            if (BeforeTax(sale, place.Currency) is { } amount)
+            decimal beforeTax = Math.Abs(refund.Amount) * refund.RevenueShare - RefundAggregator.TaxPortion(refund, invoices);
+            decimal usdPerUnit = refund.Amount == 0 ? 0m : refund.EffectiveAmountUSD / refund.Amount;
+            foreach (Line line in lines.For(place))
             {
-                place.Total += amount;
+                line.Add(refund.Date, -beforeTax, refund.OriginalCurrency, refund.IsPendingConversion, usdPerUnit);
             }
         }
 
-        return places.Values
-            .Where(p => !p.Registered)
-            .Select(p => new UnregisteredPlace(p.Country, p.Region, p.Name, TaxPartMath.Round(p.Total), p.Currency, p.Threshold?.Amount,
-                string.IsNullOrEmpty(p.Threshold?.Text) ? null : p.Threshold.Text))
+        return lines.All
+            .Where(l => l.Counted && !l.Registered)
+            .Select(l => new UnregisteredPlace(l.Country, l.Region, l.Name, TaxPartMath.Round(l.Sum.Total), l.Currency, l.Threshold, l.ThresholdText,
+                l.Sum.Pending))
             .OrderBy(p => p.Name, StringComparer.CurrentCulture)
             .ToList();
-    }
-
-    // A region is a place of its own only when the rules give it its own threshold, as Quebec and BC have.
-    private static string? RegionKey(SalesTaxRules? file, string country, string? region)
-    {
-        string? code = RegionCodes.Normalize(country, region);
-        return code != null && file?.Thresholds.Any(t => Same(t.Region, code)) == true ? code : null;
-    }
-
-    private static Place Describe(CompanyData data, SalesTaxRules? home, SalesTaxRules? file, SalesTaxRulesService rules,
-        IReadOnlyList<TaxRegistration> registrations, string country, string? region)
-    {
-        string? member = home?.MemberOf;
-        bool inBloc = member != null && file?.MemberOf == member && !Same(home!.Country, country);
-
-        // A seller in another member country registers once its sales across the bloc pass the bloc's threshold.
-        ThresholdRule? threshold = inBloc && rules.Bloc(member!)?.Bloc is { } bloc
-            ? new ThresholdRule { Amount = bloc.DistanceSalesThreshold, Currency = bloc.ThresholdCurrency }
-            : file?.Thresholds.FirstOrDefault(t => region != null ? Same(t.Region, region) : t.Region == null);
-
-        bool registered = (inBloc && registrations.Any(r => r.IsOss))
-                          || (threshold?.AgencyId is { } agencyId
-                              ? Covers(registrations, home, file, data, agencyId)
-                              : registrations.Any(r => !r.IsOss && Same(r.Country, country)));
-
-        string name = region != null
-            ? RegionCodes.NameOf(country, region)
-            : Countries.Find(country)?.Name ?? file?.Name ?? country;
-        string currency = threshold?.Currency is { Length: > 0 } thresholdCurrency
-            ? thresholdCurrency
-            : file?.Currency is { Length: > 0 } fileCurrency ? fileCurrency : data.Settings.Localization.Currency;
-        return new Place(country, region, name, currency, threshold, registered);
-    }
-
-    /// <summary>
-    /// Whether the business files for the threshold's agency, directly or through the agency its home region sends
-    /// those parts to, as a Quebec business files GST with Revenu Québec rather than the CRA.
-    /// </summary>
-    private static bool Covers(IReadOnlyList<TaxRegistration> registrations, SalesTaxRules? home, SalesTaxRules? file, CompanyData data, string agencyId)
-    {
-        if (registrations.Any(r => !r.IsOss && r.AgencyId == agencyId))
-        {
-            return true;
-        }
-
-        if (file == null || home?.Country != file.Country)
-        {
-            return false;
-        }
-
-        string? homeRegion = RegionCodes.Normalize(data.Settings.Company.Country, data.Settings.Company.ProvinceState);
-        return file.Parts
-            .Where(p => p.AgencyId == agencyId)
-            .Select(p => TaxCodeCatalog.AgencyOf(p, homeRegion))
-            .Any(owedTo => registrations.Any(r => !r.IsOss && r.AgencyId == owedTo));
-    }
-
-    /// <summary>The sale before tax in the currency, or null while its rate is missing.</summary>
-    private static decimal? BeforeTax(Revenue sale, string currency)
-    {
-        if (string.Equals(sale.OriginalCurrency, currency, StringComparison.OrdinalIgnoreCase))
-        {
-            return sale.Total - sale.TaxAmount;
-        }
-
-        if (sale.IsPendingConversion)
-        {
-            return null;
-        }
-
-        decimal usd = sale.EffectiveTotalUSD - sale.EffectiveTaxAmountUSD;
-        if (UsdConversion.IsUsd(currency))
-        {
-            return usd;
-        }
-
-        decimal rate = ExchangeRateService.Instance?.GetExchangeRate("USD", currency, sale.Date.Date) ?? -1m;
-        return rate > 0 ? usd * rate : null;
     }
 
     private static bool Same(string? a, string? b) =>
         a != null && b != null && string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
-    private sealed class Place(string country, string? region, string name, string currency, ThresholdRule? threshold, bool registered)
+    /// <summary>The lines a sale's place counts toward, made the first time a place is seen.</summary>
+    private sealed class Lines(CompanyData data, SalesTaxRulesService rules, int year, DateTime today)
+    {
+        private readonly SalesTaxRules? _home = rules.For(data.Settings.Company.Country);
+        private readonly string? _homeRegion = RegionCodes.Normalize(data.Settings.Company.Country, data.Settings.Company.ProvinceState);
+        private readonly IReadOnlyList<TaxRegistration> _registrations = SalesTaxRegistrations.Of(data);
+        private readonly Dictionary<(string Country, string? Region), Line> _lines = new();
+        private Sum? _blocSum;
+
+        public IEnumerable<Line> All => _lines.Values;
+
+        private string? HomeCountry => _home?.Country ?? Countries.Find(data.Settings.Company.Country)?.Code;
+
+        /// <summary>The bloc's line for a member country, otherwise the region's line when it has its own threshold and the country's line, which takes every sale when the country has a threshold.</summary>
+        public IEnumerable<Line> For(SupplyPlace place)
+        {
+            string country = place.Country.ToUpperInvariant();
+            SalesTaxRules? file = rules.For(country);
+            string? member = _home?.MemberOf;
+            if (member != null && file?.MemberOf == member && !Same(_home!.Country, country) && rules.Bloc(member) is { Bloc: { } bloc } blocFile)
+            {
+                yield return Get(country, null, () => BlocLine(country, file, blocFile.Name, bloc));
+                yield break;
+            }
+
+            string? region = RegionCodes.Normalize(country, place.Region);
+            // A region's own threshold is for sellers based outside it, so the business's home region follows the country's rules.
+            bool homeRegion = Same(country, HomeCountry) && Same(region, _homeRegion);
+            ThresholdRule? regional = region == null || homeRegion ? null : file?.Thresholds.FirstOrDefault(t => Same(t.Region, region));
+            ThresholdRule? national = file?.Thresholds.FirstOrDefault(t => t.Region == null);
+
+            if (regional != null)
+            {
+                yield return Get(country, region, () => ThresholdLine(country, region, file, regional));
+            }
+
+            if (national != null || regional == null)
+            {
+                yield return Get(country, null, () => ThresholdLine(country, null, file, national));
+            }
+        }
+
+        private Line Get(string country, string? region, Func<Line> make)
+        {
+            if (!_lines.TryGetValue((country, region), out Line? line))
+            {
+                line = make();
+                _lines[(country, region)] = line;
+            }
+
+            return line;
+        }
+
+        private Line BlocLine(string country, SalesTaxRules? file, string blocName, BlocRules bloc)
+        {
+            string amount = bloc.DistanceSalesThreshold.ToString("N0", CultureInfo.InvariantCulture);
+            string text = $"Once sales to consumers in other {blocName} countries together pass {bloc.ThresholdCurrency} {amount} in a calendar year, "
+                          + "each customer's country's tax is owed.";
+            bool registered = _registrations.Any(r => r.IsOss || Same(r.Country, country));
+            _blocSum ??= new Sum();
+            return new Line(country, null, CountryName(country, file), bloc.ThresholdCurrency, bloc.DistanceSalesThreshold, text,
+                registered, Window(ThresholdRule.CalendarYear), _blocSum);
+        }
+
+        private Line ThresholdLine(string country, string? region, SalesTaxRules? file, ThresholdRule? threshold)
+        {
+            bool registered = threshold?.AgencyId is { } agencyId
+                ? Covers(file, agencyId)
+                : _registrations.Any(r => !r.IsOss && Same(r.Country, country));
+            string name = region != null ? RegionCodes.NameOf(country, region) : CountryName(country, file);
+            string currency = threshold?.Currency is { Length: > 0 } thresholdCurrency
+                ? thresholdCurrency
+                : file?.Currency is { Length: > 0 } fileCurrency ? fileCurrency : data.Settings.Localization.Currency;
+            return new Line(country, region, name, currency, threshold?.Amount, string.IsNullOrEmpty(threshold?.Text) ? null : threshold.Text,
+                registered, Window(threshold?.Basis), new Sum());
+        }
+
+        private static string CountryName(string country, SalesTaxRules? file) => Countries.Find(country)?.Name ?? file?.Name ?? country;
+
+        /// <summary>The 12 months ending on the earlier of today and the year's last day, or the calendar year.</summary>
+        private (DateTime Start, DateTime End) Window(string? basis)
+        {
+            var yearEnd = new DateTime(year, 12, 31);
+            if (basis != ThresholdRule.Previous12Months)
+            {
+                return (new DateTime(year, 1, 1), yearEnd);
+            }
+
+            DateTime end = today < yearEnd ? today : yearEnd;
+            return (end.AddMonths(-12).AddDays(1), end);
+        }
+
+        /// <summary>Whether the business files for the agency, directly or through the agency its home region sends those parts to, as a Quebec business files GST with Revenu Québec.</summary>
+        private bool Covers(SalesTaxRules? file, string agencyId)
+        {
+            if (_registrations.Any(r => !r.IsOss && r.AgencyId == agencyId))
+            {
+                return true;
+            }
+
+            if (file == null || _home?.Country != file.Country)
+            {
+                return false;
+            }
+
+            return file.Parts
+                .Where(p => p.AgencyId == agencyId)
+                .Select(p => TaxCodeCatalog.AgencyOf(p, _homeRegion))
+                .Any(owedTo => _registrations.Any(r => !r.IsOss && r.AgencyId == owedTo));
+        }
+    }
+
+    /// <summary>A running total that the member lines of a bloc share, since its threshold counts them together.</summary>
+    private sealed class Sum
+    {
+        public decimal Total { get; set; }
+        public bool Pending { get; set; }
+    }
+
+    private sealed class Line(string country, string? region, string name, string currency, decimal? threshold, string? thresholdText,
+        bool registered, (DateTime Start, DateTime End) window, Sum sum)
     {
         public string Country { get; } = country;
         public string? Region { get; } = region;
         public string Name { get; } = name;
         public string Currency { get; } = currency;
-        public ThresholdRule? Threshold { get; } = threshold;
+        public decimal? Threshold { get; } = threshold;
+        public string? ThresholdText { get; } = thresholdText;
         public bool Registered { get; } = registered;
-        public decimal Total { get; set; }
+        public Sum Sum { get; } = sum;
+
+        /// <summary>True once a record dated in the window reached this line.</summary>
+        public bool Counted { get; private set; }
+
+        public void Add(DateTime date, decimal amount, string recordCurrency, bool waitingForRate, decimal usdPerUnit)
+        {
+            if (date.Date < window.Start || date.Date > window.End)
+            {
+                return;
+            }
+
+            Counted = true;
+            if (SalesTaxReturns.InCurrency(amount, recordCurrency, waitingForRate, usdPerUnit, date, Currency) is { } converted)
+            {
+                Sum.Total += converted;
+            }
+            else
+            {
+                Sum.Pending = true;
+            }
+        }
     }
 }

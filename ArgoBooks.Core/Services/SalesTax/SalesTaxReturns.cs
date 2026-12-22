@@ -11,15 +11,16 @@ public record PartAmounts(string AgencyId, string PartId, string Name, decimal C
 }
 
 /// <summary>What one registration owes for a period, in the currency it files in; Kept is tax a simplified scheme lets the business keep.</summary>
-public record RegistrationAmounts(string Currency, IReadOnlyList<PartAmounts> Parts, decimal Owed, decimal Kept, bool Pending);
+public record RegistrationAmounts(string Currency, IReadOnlyList<PartAmounts> Parts, decimal Owed, decimal Kept, bool Pending)
+{
+    /// <summary>Records in the period that carry tax but no tax parts yet, so the return can say they are left out.</summary>
+    public int RecordsWithoutParts { get; init; }
+}
 
 /// <summary>What each registration owes for a period, worked out from the tax parts on its records (docs/Calculations.md Rule 1).</summary>
 public static class SalesTaxReturns
 {
-    /// <summary>
-    /// The registration's parts on sales dated in the period, less refunds and credit notes in the period, less what
-    /// purchases in the period claim back, each converted to the registration's currency at the record's date.
-    /// </summary>
+    /// <summary>The registration's parts on sales in the period, less refunds and what purchases claim back, in its currency.</summary>
     public static RegistrationAmounts For(CompanyData data, TaxRegistration reg, SalesTaxPeriods.Period period, bool toCents = true,
         SalesTaxRulesService? rules = null)
     {
@@ -32,7 +33,32 @@ public static class SalesTaxReturns
         List<PartAmounts> parts = tally.Parts
             .Select(p => new PartAmounts(p.AgencyId, p.PartId, p.Name, Cents(p.Collected), Cents(p.Refunded), Cents(p.ClaimedBack), Cents(p.ReverseCharge)))
             .ToList();
-        return new RegistrationAmounts(tally.Currency, parts, parts.Sum(p => p.Net), 0m, tally.Pending);
+        return new RegistrationAmounts(tally.Currency, parts, parts.Sum(p => p.Net), 0m, tally.Pending)
+        {
+            RecordsWithoutParts = CountWithoutParts(data, reg, period, rules)
+        };
+    }
+
+    /// <summary>A record without parts can't be split by agency, so it is counted for the registrations in its place's country, or the home country's when it has no place.</summary>
+    private static int CountWithoutParts(CompanyData data, TaxRegistration reg, SalesTaxPeriods.Period period, SalesTaxRulesService rules)
+    {
+        if (reg.IsOss)
+        {
+            return 0;
+        }
+
+        bool InPeriod(DateTime date) => date.Date >= period.Start && date.Date <= period.End;
+        string? home = rules.For(data.Settings.Company.Country)?.Country ?? Countries.Find(data.Settings.Company.Country)?.Code;
+        bool Ours(SupplyPlace? place) => string.Equals(place is { Country.Length: > 0 } ? place.Country : home, reg.Country, StringComparison.OrdinalIgnoreCase);
+
+        int transactions = data.Revenues.Cast<Transaction>().Concat(data.Expenses)
+            .Count(t => InPeriod(t.Date) && t.TaxAmount != 0 && t.TaxParts.Count == 0 && Ours(t.SupplyPlace));
+
+        IReadOnlyDictionary<string, Invoice> invoices = ProfitCalculator.BuildInvoiceLookup(data.Invoices);
+        int refunds = data.Payments
+            .Where(p => p.IsRefund && InPeriod(p.Date) && RefundAggregator.TaxPortion(p, invoices) != 0)
+            .Count(p => SaleOf(data, p, invoices) is var sale && sale.Parts.Count == 0 && Ours(sale.Place));
+        return transactions + refunds;
     }
 
     private static void OnInvoiceBasis(CompanyData data, TaxRegistration reg, SalesTaxPeriods.Period period, Tally tally)
@@ -52,7 +78,7 @@ public static class SalesTaxReturns
         foreach (Payment refund in data.Payments.Where(p => p.IsRefund && InPeriod(p.Date)))
         {
             decimal usdPerUnit = refund.Amount == 0 ? 0m : refund.EffectiveAmountUSD / refund.Amount;
-            foreach (RecordedTaxPart part in RefundAggregator.TaxParts(refund, SaleParts(data, refund, invoices), invoices))
+            foreach (RecordedTaxPart part in RefundAggregator.TaxParts(refund, SaleOf(data, refund, invoices).Parts, invoices))
             {
                 tally.Add(part, refund.Date, refund.OriginalCurrency, refund.IsPendingConversion, usdPerUnit, (t, amount) => t.Refunded += amount);
             }
@@ -100,20 +126,39 @@ public static class SalesTaxReturns
         };
     }
 
-    /// <summary>The tax parts of the sale a refund gives money back on: its invoice's, or the sale's it was recorded against.</summary>
-    private static IReadOnlyList<RecordedTaxPart> SaleParts(CompanyData data, Payment refund, IReadOnlyDictionary<string, Invoice> invoices)
+    /// <summary>The tax parts and place of the sale a refund gives money back on: its invoice's, or the sale's it was recorded against.</summary>
+    internal static (IReadOnlyList<RecordedTaxPart> Parts, SupplyPlace? Place) SaleOf(CompanyData data, Payment refund, IReadOnlyDictionary<string, Invoice> invoices)
     {
-        if (!string.IsNullOrEmpty(refund.InvoiceId))
-        {
-            if (invoices.TryGetValue(refund.InvoiceId, out Invoice? invoice) && invoice.TaxParts.Count > 0)
-            {
-                return invoice.TaxParts;
-            }
+        Revenue? revenue = !string.IsNullOrEmpty(refund.InvoiceId)
+            ? data.Revenues.FirstOrDefault(r => r.InvoiceId == refund.InvoiceId)
+            : string.IsNullOrEmpty(refund.RevenueId) ? null : data.Revenues.FirstOrDefault(r => r.Id == refund.RevenueId);
+        Invoice? invoice = string.IsNullOrEmpty(refund.InvoiceId) ? null : invoices.GetValueOrDefault(refund.InvoiceId);
 
-            return data.Revenues.FirstOrDefault(r => r.InvoiceId == refund.InvoiceId)?.TaxParts ?? [];
+        IReadOnlyList<RecordedTaxPart> parts = invoice is { TaxParts.Count: > 0 } ? invoice.TaxParts : revenue?.TaxParts ?? [];
+        return (parts, invoice?.SupplyPlace ?? revenue?.SupplyPlace);
+    }
+
+    /// <summary>An amount in the target currency: as saved when the record is in it, otherwise through its USD amount at the record's date, or null while the rate is missing.</summary>
+    internal static decimal? InCurrency(decimal amount, string recordCurrency, bool waitingForRate, decimal usdPerUnit, DateTime date, string currency)
+    {
+        if (string.Equals(recordCurrency, currency, StringComparison.OrdinalIgnoreCase))
+        {
+            return amount;
         }
 
-        return string.IsNullOrEmpty(refund.RevenueId) ? [] : data.Revenues.FirstOrDefault(r => r.Id == refund.RevenueId)?.TaxParts ?? [];
+        if (waitingForRate)
+        {
+            return null;
+        }
+
+        if (UsdConversion.IsUsd(currency))
+        {
+            return amount * usdPerUnit;
+        }
+
+        // The rate itself, not a converted amount, since the conversion helpers round each amount to the cent.
+        decimal rate = ExchangeRateService.Instance?.GetExchangeRate("USD", currency, date.Date) ?? -1m;
+        return rate > 0 ? amount * usdPerUnit * rate : null;
     }
 
     private static decimal UsdPerUnit(Transaction record) => record.Total == 0 ? 0m : record.EffectiveTotalUSD / record.Total;
@@ -129,10 +174,7 @@ public static class SalesTaxReturns
 
         public IEnumerable<PartTotals> Parts => _parts.Values;
 
-        /// <summary>
-        /// Counts a part the registration owes. A record in the registration's currency counts as saved; any other
-        /// converts through its USD amount at the record's date, and one still waiting for its rate makes the return pending.
-        /// </summary>
+        /// <summary>Counts a part the registration owes; one still waiting for its rate makes the return pending.</summary>
         public void Add(RecordedTaxPart part, DateTime date, string recordCurrency, bool waitingForRate, decimal usdPerUnit, Action<PartTotals, decimal> count)
         {
             if (!owes(part))
@@ -140,10 +182,7 @@ public static class SalesTaxReturns
                 return;
             }
 
-            decimal? amount = string.Equals(recordCurrency, Currency, StringComparison.OrdinalIgnoreCase)
-                ? part.Amount
-                : waitingForRate ? null : FromUsd(part.Amount * usdPerUnit, date);
-            if (amount is not { } converted)
+            if (InCurrency(part.Amount, recordCurrency, waitingForRate, usdPerUnit, date, Currency) is not { } converted)
             {
                 Pending = true;
                 return;
@@ -156,18 +195,6 @@ public static class SalesTaxReturns
             }
 
             count(totals, converted);
-        }
-
-        // The rate itself, not a converted amount, since the conversion helpers round each amount to the cent.
-        private decimal? FromUsd(decimal usd, DateTime date)
-        {
-            if (UsdConversion.IsUsd(Currency))
-            {
-                return usd;
-            }
-
-            decimal rate = ExchangeRateService.Instance?.GetExchangeRate("USD", Currency, date.Date) ?? -1m;
-            return rate > 0 ? usd * rate : null;
         }
     }
 

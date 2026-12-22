@@ -212,6 +212,29 @@ public class SalesTaxReturnsTests
         Assert.Equal(20.00m, SalesTaxReturns.For(data, zz, Q1, rules: Rules).Owed);
     }
 
+    [Fact]
+    public void RecordsWithoutParts_AreCountedNotDropped()
+    {
+        TaxRegistration cra = Registration("CA", "ca-cra");
+        CompanyData data = Company("Canada", "ON", "CAD", cra);
+        Sale(data, "CA:hst-on", 1000.00m, new DateTime(2027, 1, 15));
+        data.Revenues.Add(new Revenue
+        {
+            Id = "REV-OLD", Date = new DateTime(2027, 2, 1), OriginalCurrency = "CAD",
+            Total = 113.00m, TotalUSD = 113.00m, TaxAmount = 13.00m, TaxAmountUSD = 13.00m
+        });
+        data.Expenses.Add(new Expense
+        {
+            Id = "EXP-OLD", Date = new DateTime(2027, 2, 1), OriginalCurrency = "CAD",
+            Total = 50.00m, TotalUSD = 50.00m
+        });
+
+        RegistrationAmounts amounts = SalesTaxReturns.For(data, cra, Q1, rules: Rules);
+
+        Assert.Equal(1, amounts.RecordsWithoutParts);
+        Assert.Equal(130.00m, amounts.Owed);
+    }
+
     private static ExchangeRateService? SetRates(DateTime date)
     {
         string cache = Path.Combine(Path.GetTempPath(), "argo-rates-" + Guid.NewGuid().ToString("N"));
