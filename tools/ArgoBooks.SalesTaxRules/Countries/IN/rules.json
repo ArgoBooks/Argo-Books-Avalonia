@@ -1,1 +1,381 @@
-{ "country": "IN", "name": "India", "implemented": false }
+{
+  "formatVersion": 1,
+  "country": "IN",
+  "name": "India",
+  "revision": 1,
+  "currency": "INR",
+  "checkedOn": "2026-12-21",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "in-gst",
+      "name": "GST (CBIC and State tax departments, GST portal)",
+      "currency": "INR",
+      "frequencies": ["Monthly", "Quarterly"],
+      "defaultFrequency": "Monthly",
+      "defaultYearStartMonth": 4,
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 20 },
+        {
+          "frequency": "Quarterly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 22,
+          "exceptions": [
+            { "periodEndMonth": 3, "months": 1, "day": 18, "filingMethods": ["composition"] },
+            { "periodEndMonth": 6, "months": 1, "day": 18, "filingMethods": ["composition"] },
+            { "periodEndMonth": 9, "months": 1, "day": 18, "filingMethods": ["composition"] },
+            { "periodEndMonth": 12, "months": 1, "day": 18, "filingMethods": ["composition"] }
+          ]
+        }
+      ],
+      "filingMethods": ["regular", "composition"]
+    }
+  ],
+  "parts": [
+    { "id": "in-cgst-2.5", "name": "CGST", "agencyId": "in-gst", "rates": [{"from": "2017-07-01", "percent": 2.5}], "aliases": ["Central tax", "Central GST"] },
+    { "id": "in-sgst-2.5", "name": "SGST/UTGST", "agencyId": "in-gst", "rates": [{"from": "2017-07-01", "percent": 2.5}], "aliases": ["SGST", "UTGST", "State tax", "Union territory tax"] },
+    { "id": "in-igst-5", "name": "IGST", "agencyId": "in-gst", "rates": [{"from": "2017-07-01", "percent": 5}], "aliases": ["Integrated tax", "Integrated GST"] },
+    { "id": "in-cgst-9", "name": "CGST", "agencyId": "in-gst", "rates": [{"from": "2017-07-01", "percent": 9}], "aliases": ["Central tax", "Central GST"] },
+    { "id": "in-sgst-9", "name": "SGST/UTGST", "agencyId": "in-gst", "rates": [{"from": "2017-07-01", "percent": 9}], "aliases": ["SGST", "UTGST", "State tax", "Union territory tax"] },
+    { "id": "in-igst-18", "name": "IGST", "agencyId": "in-gst", "rates": [{"from": "2017-07-01", "percent": 18}], "aliases": ["Integrated tax", "Integrated GST"] },
+    { "id": "in-cgst-20", "name": "CGST", "agencyId": "in-gst", "rates": [{"from": "2025-09-22", "percent": 20}], "aliases": ["Central tax", "Central GST"] },
+    { "id": "in-sgst-20", "name": "SGST/UTGST", "agencyId": "in-gst", "rates": [{"from": "2025-09-22", "percent": 20}], "aliases": ["SGST", "UTGST", "State tax", "Union territory tax"] },
+    { "id": "in-igst-40", "name": "IGST", "agencyId": "in-gst", "rates": [{"from": "2025-09-22", "percent": 40}], "aliases": ["Integrated tax", "Integrated GST"] },
+    { "id": "in-cgst-1.5", "name": "CGST", "agencyId": "in-gst", "rates": [{"from": "2017-07-01", "percent": 1.5}], "aliases": ["Central tax", "Central GST"] },
+    { "id": "in-sgst-1.5", "name": "SGST/UTGST", "agencyId": "in-gst", "rates": [{"from": "2017-07-01", "percent": 1.5}], "aliases": ["SGST", "UTGST", "State tax", "Union territory tax"] },
+    { "id": "in-igst-3", "name": "IGST", "agencyId": "in-gst", "rates": [{"from": "2017-07-01", "percent": 3}], "aliases": ["Integrated tax", "Integrated GST"] },
+    { "id": "in-cgst-0.125", "name": "CGST", "agencyId": "in-gst", "rates": [{"from": "2017-07-01", "percent": 0.125}], "aliases": ["Central tax", "Central GST"] },
+    { "id": "in-sgst-0.125", "name": "SGST/UTGST", "agencyId": "in-gst", "rates": [{"from": "2017-07-01", "percent": 0.125}], "aliases": ["SGST", "UTGST", "State tax", "Union territory tax"] },
+    { "id": "in-igst-0.25", "name": "IGST", "agencyId": "in-gst", "rates": [{"from": "2017-07-01", "percent": 0.25}], "aliases": ["Integrated tax", "Integrated GST"] },
+    { "id": "in-cgst-0.75", "name": "CGST", "agencyId": "in-gst", "rates": [{"from": "2025-09-22", "percent": 0.75}], "aliases": ["Central tax", "Central GST"] },
+    { "id": "in-sgst-0.75", "name": "SGST/UTGST", "agencyId": "in-gst", "rates": [{"from": "2025-09-22", "percent": 0.75}], "aliases": ["SGST", "UTGST", "State tax", "Union territory tax"] },
+    { "id": "in-igst-1.5", "name": "IGST", "agencyId": "in-gst", "rates": [{"from": "2025-09-22", "percent": 1.5}], "aliases": ["Integrated tax", "Integrated GST"] },
+    { "id": "in-cgst-hotel", "name": "CGST", "agencyId": "in-gst", "rates": [{"from": "2022-07-18", "percent": 6}, {"from": "2025-09-22", "percent": 2.5}], "aliases": ["Central tax", "Central GST"] },
+    { "id": "in-sgst-hotel", "name": "SGST/UTGST", "agencyId": "in-gst", "rates": [{"from": "2022-07-18", "percent": 6}, {"from": "2025-09-22", "percent": 2.5}], "aliases": ["SGST", "UTGST", "State tax", "Union territory tax"] },
+    { "id": "in-composition", "name": "Composition levy", "agencyId": "in-gst", "rates": [{"from": "2017-07-01", "percent": 0}], "aliases": [] }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "cgst-sgst-5", "name": "CGST {rate:in-cgst-2.5} + SGST {rate:in-sgst-2.5}", "treatment": "Reduced", "within": "homeRegion", "parts": [{"partId": "in-cgst-2.5"}, {"partId": "in-sgst-2.5"}] },
+    { "id": "igst-5", "name": "IGST {rate}", "treatment": "Reduced", "within": "otherRegion", "parts": [{"partId": "in-igst-5"}] },
+    { "id": "cgst-sgst-18", "name": "CGST {rate:in-cgst-9} + SGST {rate:in-sgst-9}", "treatment": "Standard", "within": "homeRegion", "parts": [{"partId": "in-cgst-9"}, {"partId": "in-sgst-9"}], "isDefault": true },
+    { "id": "igst-18", "name": "IGST {rate}", "treatment": "Standard", "within": "otherRegion", "parts": [{"partId": "in-igst-18"}], "isDefault": true },
+    { "id": "cgst-sgst-40", "name": "CGST {rate:in-cgst-20} + SGST {rate:in-sgst-20}", "treatment": "Standard", "within": "homeRegion", "parts": [{"partId": "in-cgst-20"}, {"partId": "in-sgst-20"}] },
+    { "id": "igst-40", "name": "IGST {rate}", "treatment": "Standard", "within": "otherRegion", "parts": [{"partId": "in-igst-40"}] },
+    { "id": "cgst-sgst-3", "name": "CGST {rate:in-cgst-1.5} + SGST {rate:in-sgst-1.5}", "treatment": "Reduced", "within": "homeRegion", "parts": [{"partId": "in-cgst-1.5"}, {"partId": "in-sgst-1.5"}] },
+    { "id": "igst-3", "name": "IGST {rate}", "treatment": "Reduced", "within": "otherRegion", "parts": [{"partId": "in-igst-3"}] },
+    { "id": "cgst-sgst-0.25", "name": "CGST {rate:in-cgst-0.125} + SGST {rate:in-sgst-0.125}", "treatment": "Reduced", "within": "homeRegion", "parts": [{"partId": "in-cgst-0.125"}, {"partId": "in-sgst-0.125"}] },
+    { "id": "igst-0.25", "name": "IGST {rate}", "treatment": "Reduced", "within": "otherRegion", "parts": [{"partId": "in-igst-0.25"}] },
+    { "id": "cgst-sgst-1.5", "name": "CGST {rate:in-cgst-0.75} + SGST {rate:in-sgst-0.75}", "treatment": "Reduced", "within": "homeRegion", "parts": [{"partId": "in-cgst-0.75"}, {"partId": "in-sgst-0.75"}] },
+    { "id": "igst-1.5", "name": "IGST {rate}", "treatment": "Reduced", "within": "otherRegion", "parts": [{"partId": "in-igst-1.5"}] },
+    {
+      "id": "medicine-cgst-sgst",
+      "name": "CGST {rate:in-cgst-2.5} + SGST {rate:in-sgst-2.5} (medicines)",
+      "treatment": "Reduced",
+      "within": "homeRegion",
+      "parts": [{"partId": "in-cgst-2.5"}, {"partId": "in-sgst-2.5"}],
+      "productKind": "medicine"
+    },
+    { "id": "medicine-igst", "name": "IGST {rate} (medicines)", "treatment": "Reduced", "within": "otherRegion", "parts": [{"partId": "in-igst-5"}], "productKind": "medicine" },
+    {
+      "id": "restaurant-cgst-sgst",
+      "name": "CGST {rate:in-cgst-2.5} + SGST {rate:in-sgst-2.5} (restaurant service)",
+      "treatment": "Reduced",
+      "within": "homeRegion",
+      "parts": [{"partId": "in-cgst-2.5"}, {"partId": "in-sgst-2.5"}],
+      "productKind": "restaurantMeals"
+    },
+    { "id": "restaurant-igst", "name": "IGST {rate} (restaurant service)", "treatment": "Reduced", "within": "otherRegion", "parts": [{"partId": "in-igst-5"}], "productKind": "restaurantMeals" },
+    {
+      "id": "hotel-cgst-sgst",
+      "name": "CGST {rate:in-cgst-hotel} + SGST {rate:in-sgst-hotel} (hotel rooms up to ₹7,500 a night)",
+      "treatment": "Reduced",
+      "within": "homeRegion",
+      "parts": [{"partId": "in-cgst-hotel"}, {"partId": "in-sgst-hotel"}],
+      "productKind": "accommodation"
+    },
+    { "id": "books-exempt", "name": "Exempt printed books", "treatment": "Exempt", "productKind": "books" },
+    { "id": "newspapers-exempt", "name": "Exempt newspapers and periodicals", "treatment": "Exempt", "productKind": "newspapers" },
+    { "id": "education-exempt", "name": "Exempt education by an educational institution", "treatment": "Exempt", "productKind": "education" },
+    { "id": "healthcare-exempt", "name": "Exempt health care", "treatment": "Exempt", "productKind": "healthcare" },
+    { "id": "rent-exempt", "name": "Exempt residential rent (not to a registered business)", "treatment": "Exempt", "productKind": "residentialRent" },
+    { "id": "alcohol", "name": "Outside GST (alcoholic liquor)", "treatment": "OutOfScope", "productKind": "alcohol" },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "SUPPLY MEANT FOR EXPORT UNDER BOND OR LETTER OF UNDERTAKING WITHOUT PAYMENT OF INTEGRATED TAX" },
+    {
+      "id": "composition",
+      "name": "Bill of supply (composition dealer)",
+      "treatment": "Standard",
+      "parts": [{"partId": "in-composition"}],
+      "forPurchases": false,
+      "invoiceNote": "composition taxable person, not eligible to collect tax on supplies"
+    },
+    { "id": "reverse-charge-sale", "name": "Tax paid by the buyer (reverse charge)", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Tax is payable on reverse charge basis" },
+    {
+      "id": "meals-cgst-sgst",
+      "name": "CGST {rate:in-cgst-2.5} + SGST {rate:in-sgst-2.5} (food and drink, not claimable)",
+      "treatment": "PartlyClaimable",
+      "within": "homeRegion",
+      "parts": [{"partId": "in-cgst-2.5", "claimableShare": 0}, {"partId": "in-sgst-2.5", "claimableShare": 0}],
+      "purchaseKind": "meals",
+      "forSales": false
+    },
+    {
+      "id": "meals-igst",
+      "name": "IGST {rate} (food and drink, not claimable)",
+      "treatment": "PartlyClaimable",
+      "within": "otherRegion",
+      "parts": [{"partId": "in-igst-5", "claimableShare": 0}],
+      "purchaseKind": "meals",
+      "forSales": false
+    },
+    {
+      "id": "vehicles-cgst-sgst",
+      "name": "CGST {rate:in-cgst-9} + SGST {rate:in-sgst-9} (passenger vehicles, not claimable)",
+      "treatment": "PartlyClaimable",
+      "within": "homeRegion",
+      "parts": [{"partId": "in-cgst-9", "claimableShare": 0}, {"partId": "in-sgst-9", "claimableShare": 0}],
+      "purchaseKind": "vehicles",
+      "forSales": false
+    },
+    {
+      "id": "vehicles-igst",
+      "name": "IGST {rate} (passenger vehicles, not claimable)",
+      "treatment": "PartlyClaimable",
+      "within": "otherRegion",
+      "parts": [{"partId": "in-igst-18", "claimableShare": 0}],
+      "purchaseKind": "vehicles",
+      "forSales": false
+    },
+    {
+      "id": "gifts-cgst-sgst",
+      "name": "CGST {rate:in-cgst-9} + SGST {rate:in-sgst-9} (gifts and free samples, not claimable)",
+      "treatment": "PartlyClaimable",
+      "within": "homeRegion",
+      "parts": [{"partId": "in-cgst-9", "claimableShare": 0}, {"partId": "in-sgst-9", "claimableShare": 0}],
+      "purchaseKind": "gifts",
+      "forSales": false
+    },
+    {
+      "id": "gifts-igst",
+      "name": "IGST {rate} (gifts and free samples, not claimable)",
+      "treatment": "PartlyClaimable",
+      "within": "otherRegion",
+      "parts": [{"partId": "in-igst-18", "claimableShare": 0}],
+      "purchaseKind": "gifts",
+      "forSales": false
+    },
+    { "id": "fuel", "name": "Outside GST (petrol, diesel, natural gas, aviation fuel)", "treatment": "OutOfScope", "purchaseKind": "fuel", "forSales": false },
+    { "id": "import-services-igst-18", "name": "IGST {rate} reverse charge (services from abroad)", "treatment": "ReverseCharge", "parts": [{"partId": "in-igst-18"}], "forSales": false },
+    {
+      "id": "reverse-charge-cgst-sgst",
+      "name": "CGST {rate:in-cgst-9} + SGST {rate:in-sgst-9} (reverse charge)",
+      "treatment": "ReverseCharge",
+      "within": "homeRegion",
+      "parts": [{"partId": "in-cgst-9"}, {"partId": "in-sgst-9"}],
+      "forSales": false
+    },
+    { "id": "reverse-charge-igst", "name": "IGST {rate} (reverse charge)", "treatment": "ReverseCharge", "within": "otherRegion", "parts": [{"partId": "in-igst-18"}], "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "customer",
+    "exportCode": "export",
+    "businessServicesAbroadCode": "export",
+    "importedServicesCode": "import-services-igst-18",
+    "exceptions": [{"productKind": "accommodation", "place": "business"}]
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "notOwed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular GST return (GSTR-3B)", "kind": "Regular", "isDefault": true },
+    {
+      "id": "composition",
+      "name": "Composition levy (CMP-08)",
+      "kind": "PercentOfSales",
+      "base": "taxExcluded",
+      "defaultSalesCode": "composition",
+      "rates": [
+        { "option": "manufacturer", "name": "Manufacturer", "partId": "in-composition", "from": "2020-04-01", "percent": 1 },
+        { "option": "restaurant", "name": "Restaurant", "partId": "in-composition", "from": "2020-04-01", "percent": 5 },
+        { "option": "trader", "name": "Trader and other suppliers of goods", "partId": "in-composition", "from": "2020-04-01", "percent": 1 },
+        { "option": "services", "name": "Services under section 10(2A)", "partId": "in-composition", "from": "2020-04-01", "percent": 6 }
+      ]
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "in-gst",
+      "amount": 2000000,
+      "currency": "INR",
+      "basis": "previous12Months",
+      "text": "Register for GST once turnover in a financial year passes ₹20,00,000, or ₹40,00,000 for sellers of goods only in most States, or ₹10,00,000 in the special category States."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Notification No. 9/2025-Central Tax (Rate): CGST rates on goods",
+      "edition": "17 September 2025, in force 22 September 2025",
+      "url": "https://taxinformation.cbic.gov.in/view-pdf/1010436/ENG/Notifications",
+      "file": "IN/notification-9-2025-CTR-goods-rates.pdf"
+    },
+    { "title": "Corrigendum to Notification No. 9/2025-Central Tax (Rate)", "edition": "18 September 2025", "url": "https://taxinformation.cbic.gov.in/view-pdf/1010467/ENG/Notifications", "file": "IN/corrigendum-9-2025-CTR.pdf" },
+    {
+      "title": "Notification No. 9/2025-Integrated Tax (Rate): IGST rates on goods",
+      "edition": "17 September 2025, in force 22 September 2025",
+      "url": "https://taxinformation.cbic.gov.in/view-pdf/1010431/ENG/Notifications",
+      "file": "IN/notification-9-2025-ITR-goods-rates.pdf"
+    },
+    {
+      "title": "Notification No. 9/2025-Union Territory Tax (Rate): UTGST rates on goods",
+      "edition": "17 September 2025, in force 22 September 2025",
+      "url": "https://taxinformation.cbic.gov.in/view-pdf/1010443/ENG/Notifications",
+      "file": "IN/notification-9-2025-UTR-goods-rates.pdf"
+    },
+    {
+      "title": "Notification No. 19/2025-Central Tax (Rate): tobacco moved to the 40% schedule, the 28% schedule omitted",
+      "edition": "31 December 2025, in force 1 February 2026",
+      "url": "https://taxinformation.cbic.gov.in/view-pdf/1010534/ENG/Notifications",
+      "file": "IN/notification-19-2025-CTR-tobacco.pdf"
+    },
+    {
+      "title": "Notification No. 19/2025-Integrated Tax (Rate)",
+      "edition": "31 December 2025, in force 1 February 2026",
+      "url": "https://taxinformation.cbic.gov.in/view-pdf/1010535/ENG/Notifications",
+      "file": "IN/notification-19-2025-ITR-tobacco.pdf"
+    },
+    {
+      "title": "Notification No. 10/2025-Central Tax (Rate): goods exempt from CGST",
+      "edition": "17 September 2025, in force 22 September 2025",
+      "url": "https://taxinformation.cbic.gov.in/view-pdf/1010437/ENG/Notifications",
+      "file": "IN/notification-10-2025-CTR-goods-exemptions.pdf"
+    },
+    {
+      "title": "Notification No. 1/2017-Central Tax (Rate): CGST rates on goods",
+      "edition": "28 June 2017, in force 1 July 2017",
+      "url": "https://taxinformation.cbic.gov.in/view-pdf/1001010/ENG/Notifications",
+      "file": "IN/notification-1-2017-CTR-goods-rates.pdf"
+    },
+    {
+      "title": "Notification No. 1/2017-Integrated Tax (Rate): IGST rates on goods",
+      "edition": "28 June 2017, in force 1 July 2017",
+      "url": "https://taxinformation.cbic.gov.in/view-pdf/1001202/ENG/Notifications",
+      "file": "IN/notification-1-2017-ITR-goods-rates.pdf"
+    },
+    {
+      "title": "Notification No. 1/2017-Union Territory Tax (Rate): UTGST rates on goods",
+      "edition": "28 June 2017, in force 1 July 2017",
+      "url": "https://taxinformation.cbic.gov.in/view-pdf/1001379/ENG/Notifications",
+      "file": "IN/notification-1-2017-UTR-goods-rates.pdf"
+    },
+    {
+      "title": "Notification No. 20/2019-Central Tax (Rate): hotel and restaurant rates",
+      "edition": "30 September 2019, in force 1 October 2019",
+      "url": "https://taxinformation.cbic.gov.in/view-pdf/1000907/ENG/Notifications",
+      "file": "IN/notification-20-2019-CTR-services.pdf"
+    },
+    {
+      "title": "Notification No. 19/2019-Integrated Tax (Rate): hotel and restaurant rates",
+      "edition": "30 September 2019, in force 1 October 2019",
+      "url": "https://taxinformation.cbic.gov.in/view-pdf/1001095/ENG/Notifications",
+      "file": "IN/notification-19-2019-ITR-services.pdf"
+    },
+    {
+      "title": "Notification No. 3/2022-Central Tax (Rate): hotel rooms up to 7,500 a day",
+      "edition": "13 July 2022, in force 18 July 2022",
+      "url": "https://taxinformation.cbic.gov.in/view-pdf/1009433/ENG/Notifications",
+      "file": "IN/notification-3-2022-CTR-services.pdf"
+    },
+    {
+      "title": "Notification No. 15/2025-Central Tax (Rate): services rates from 22 September 2025",
+      "edition": "17 September 2025",
+      "url": "https://taxinformation.cbic.gov.in/view-pdf/1010453/ENG/Notifications",
+      "file": "IN/notification-15-2025-CTR-services.pdf"
+    },
+    {
+      "title": "Notification No. 6/2026-Central Tax (Rate): services conditions from 1 November 2026",
+      "edition": "27 October 2026",
+      "url": "https://taxinformation.cbic.gov.in/view-pdf/1010783/ENG/Notifications",
+      "file": "IN/notification-6-2026-CTR-services.pdf"
+    },
+    {
+      "title": "Notification No. 12/2017-Central Tax (Rate): services exempt from CGST",
+      "edition": "28 June 2017, in force 1 July 2017",
+      "url": "https://taxinformation.cbic.gov.in/view-pdf/1000996/ENG/Notifications",
+      "file": "IN/notification-12-2017-CTR-services-exemptions.pdf"
+    },
+    {
+      "title": "Notification No. 4/2022-Central Tax (Rate): residential renting to a registered person taxed",
+      "edition": "13 July 2022, in force 18 July 2022",
+      "url": "https://taxinformation.cbic.gov.in/view-pdf/1009434/ENG/Notifications",
+      "file": "IN/notification-4-2022-CTR-services-exemptions.pdf"
+    },
+    {
+      "title": "Notification No. 13/2017-Central Tax (Rate): services under reverse charge",
+      "edition": "28 June 2017",
+      "url": "https://taxinformation.cbic.gov.in/view-pdf/1000994/ENG/Notifications",
+      "file": "IN/notification-13-2017-CTR-reverse-charge.pdf"
+    },
+    {
+      "title": "Notification No. 10/2017-Integrated Tax (Rate): services under reverse charge, including services from abroad",
+      "edition": "28 June 2017",
+      "url": "https://taxinformation.cbic.gov.in/view-pdf/1001188/ENG/Notifications",
+      "file": "IN/notification-10-2017-ITR-reverse-charge.pdf"
+    },
+    {
+      "title": "Notification No. 10/2019-Central Tax: registration exemption up to 40 lakh for goods",
+      "edition": "7 March 2019, in force 1 April 2019",
+      "url": "https://taxinformation.cbic.gov.in/view-pdf/1000705/ENG/Notifications",
+      "file": "IN/notification-10-2019-CT-registration-40-lakh.pdf"
+    },
+    {
+      "title": "Notification No. 14/2019-Central Tax: composition turnover limit",
+      "edition": "7 March 2019",
+      "url": "https://taxinformation.cbic.gov.in/view-pdf/1000701/ENG/Notifications",
+      "file": "IN/notification-14-2019-CT-composition-limit.pdf"
+    },
+    {
+      "title": "CGST Act 2017, sections 9, 10, 12, 17, 22, 24 and 39 (CBIC tax information portal)",
+      "edition": "Active versions, read 2026-12-22",
+      "url": "https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/acts/2017_CGST_act/active/chapter3/section10_v1.00.html",
+      "file": "IN/CBIC-cgst-s10.html"
+    },
+    {
+      "title": "CGST Rules 2017, rules 5, 7, 46, 61 and 62 (CBIC tax information portal)",
+      "edition": "Active versions, read 2026-12-22",
+      "url": "https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/rules/cgst_rules/active/chapter2/rule7_v1.00.html",
+      "file": "IN/CBIC-cgst-rule7.html"
+    },
+    {
+      "title": "IGST Act 2017, sections 5, 7, 8, 10, 12, 13, 14 and 16 (CBIC tax information portal)",
+      "edition": "Active versions, read 2026-12-21 and 2026-12-22",
+      "url": "https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/acts/2017_IGST_Act/active/chapterv/section12_v1.00.html",
+      "file": "IN/CBIC-igst-s12.html"
+    },
+    {
+      "title": "GST Council and CBIC flyer: Composition Levy Scheme",
+      "edition": "Read 2026-12-22",
+      "url": "https://www.gstcouncil.gov.in/sites/default/files/e-version-gst-flyers/composition-levy-scheme.pdf",
+      "file": "IN/gst-flyer-composition-levy.pdf"
+    },
+    { "title": "GST portal user guide: FAQs on Form GST CMP-08", "edition": "Read 2026-12-21", "url": "https://tutorial.gst.gov.in/userguide/returns/FAQs_CMP02.htm", "file": "IN/tutorial-CMP08-FAQ.html" },
+    { "title": "GST portal user guide: FAQs on Form GSTR-3B", "edition": "Read 2026-12-21", "url": "https://tutorial.gst.gov.in/userguide/returns/GSTR3B.htm", "file": "IN/tutorial-GSTR3B-FAQ.html" },
+    {
+      "title": "PIB, Ministry of Finance: FAQs on the GST rate notifications of 17 September 2025",
+      "edition": "Read 2026-12-22",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2168426",
+      "file": "IN/pib-faq-gst-rate-notifications-2025.html"
+    },
+    {
+      "title": "Government of NCT of Delhi, Weights and Measures Department: FAQs (manual 17)",
+      "edition": "Read 2026-12-22",
+      "url": "https://weightnmeasures.delhi.gov.in/sites/default/files/inline-files/w_m_manual_17-faqs.pdf",
+      "file": "IN/delhi-weights-measures-faq.pdf"
+    }
+  ]
+}
