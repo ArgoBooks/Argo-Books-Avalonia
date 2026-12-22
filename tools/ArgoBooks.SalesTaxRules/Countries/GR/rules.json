@@ -3,7 +3,7 @@
   "country": "GR",
   "name": "Greece",
   "memberOf": "EU",
-  "revision": 2,
+  "revision": 3,
   "currency": "EUR",
   "checkedOn": "2026-12-21",
   "reviewBy": "2027-12-21",
@@ -55,6 +55,11 @@
     "exportCode": "export",
     "businessServicesAbroadCode": "reverse-charge-sale",
     "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
   },
   "filingMethods": [
     { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true }

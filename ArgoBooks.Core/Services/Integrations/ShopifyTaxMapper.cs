@@ -141,8 +141,9 @@ public class ShopifyTaxMapper(CompanyData data, TaxCodeCatalog catalog, TaxCodeC
         ResolvedTaxCode? chosen = catalog.Resolve(choice.CodeId, date);
         // A taxed choice can keep the sale at home, such as a sale under a distance threshold or one abroad where the business isn't registered.
         List<SupplyPlace> places = chosen is { Percent: > 0 } ? [place, choice.Place] : [place];
-        // Home codes are tried for a sale to another country that is taxed at home, or whose tax lines name the home taxes, as a store can charge them on an export; another region of the home country has its own taxes.
-        if (!SameCountry(home.Country, place.Country) && (chosen is { Percent: > 0 } || lines.All(l => NamesHomeTax(home.Country, l.Title))))
+        // A store can charge home tax on an export, so home codes are tried abroad when the sale is taxed at home or each line is a home tax at its rate that the destination doesn't name.
+        if (!SameCountry(home.Country, place.Country)
+            && (chosen is { Percent: > 0 } || lines.All(l => IsHomeTax(home.Country, l, date) && !NamesAnyTax(place.Country, l.Title))))
         {
             places.Add(home);
         }
@@ -281,8 +282,12 @@ public class ShopifyTaxMapper(CompanyData data, TaxCodeCatalog catalog, TaxCodeC
     private bool NamesOtherPart(string country, ResolvedPart part, string title) =>
         _rules.For(country)?.Parts.Any(r => r.Id != part.PartId && (IsName(r.Name, title) || r.Aliases.Any(a => IsName(a, title)))) == true;
 
-    private bool NamesHomeTax(string country, string title) =>
-        _rules.For(country)?.Parts.Any(p => IsName(p.Name, title) || p.Aliases.Any(a => IsName(a, title))) == true;
+    private bool IsHomeTax(string country, ShopifyTaxLine line, DateTime date) =>
+        _rules.For(country)?.Parts.Any(p => Named(p, line.Title) && p.PercentOn(date) is { } percent && Math.Abs(percent - line.RatePercent) <= RateTolerance) == true;
+
+    private bool NamesAnyTax(string country, string title) => _rules.For(country)?.Parts.Any(p => Named(p, title)) == true;
+
+    private static bool Named(TaxPartRule part, string title) => IsName(part.Name, title) || part.Aliases.Any(a => IsName(a, title));
 
     private static bool IsName(string name, string title) => string.Equals(name, title.Trim(), StringComparison.OrdinalIgnoreCase);
 

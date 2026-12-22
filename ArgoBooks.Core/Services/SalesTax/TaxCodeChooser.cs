@@ -59,7 +59,7 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
         }
 
         bool sameBloc = homeFile?.MemberOf is { } bloc && rules.MemberOf(destination.Country) == bloc;
-        ForeignSellerRule? foreign = rules.ForeignSellersIn(destination.Country);
+        ForeignSellerRule? foreign = rules.ForeignSellersIn(destination.Country, homeFile?.MemberOf);
 
         // A business buying digital services is supplied where it is under the general rule, so it gets that rule's reverse charge.
         if (exception != null && !(exception.Place == PlaceOfSupplyRule.Customer && toBusiness && ctx.IsService && kind == DigitalServices))

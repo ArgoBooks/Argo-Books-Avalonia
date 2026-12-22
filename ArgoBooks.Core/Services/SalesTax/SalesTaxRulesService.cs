@@ -61,9 +61,15 @@ public class SalesTaxRulesService
     public string? MemberOf(string? country) =>
         For(country) is { } file ? file.MemberOf : BlocListing(country)?.Country;
 
-    /// <summary>How a country taxes sellers based abroad: its own file's rule or, for a bloc member with no file, the bloc's.</summary>
+    /// <summary>How a country taxes sellers based abroad: its own file's rule or, where it gives none, its bloc's.</summary>
     public ForeignSellerRule? ForeignSellersIn(string? country) =>
-        For(country) is { } file ? file.ForeignSellers : BlocListing(country)?.ForeignSellers;
+        For(country)?.ForeignSellers ?? (Bloc(MemberOf(country) ?? string.Empty) ?? BlocListing(country))?.ForeignSellers;
+
+    /// <summary>How a country taxes a seller from <paramref name="sellerBloc"/>: the bloc's own rule when the country is a member, as a member's rule is for sellers outside the bloc, otherwise <see cref="ForeignSellersIn"/>.</summary>
+    public ForeignSellerRule? ForeignSellersIn(string? country, string? sellerBloc) =>
+        sellerBloc != null && MemberOf(country) == sellerBloc && Bloc(sellerBloc)?.ForeignSellers is { } blocRule
+            ? blocRule
+            : ForeignSellersIn(country);
 
     private SalesTaxRules? BlocListing(string? country)
     {

@@ -137,6 +137,12 @@ public static partial class SalesTaxRulesValidator
         CheckFilingMethods(rules, problems);
         CheckForeignSellers(rules.ForeignSellers, problems);
 
+        // A downloaded file is checked on its own, so a member can't count on its bloc's file being there to supply the rule.
+        if (rules.MemberOf != null && rules.ForeignSellers == null)
+        {
+            problems.Add($"{rules.Country} is a member of {rules.MemberOf} but has no foreignSellers rule for sellers abroad.");
+        }
+
         foreach (ThresholdRule threshold in rules.Thresholds)
         {
             if (threshold.AgencyId != null && rules.Agency(threshold.AgencyId) == null)

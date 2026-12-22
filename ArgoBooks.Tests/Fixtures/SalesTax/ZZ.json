@@ -47,6 +47,11 @@
     "businessServicesAbroadCode": "reverse-charge-sale",
     "importedServicesCode": "reverse-charge-purchase"
   },
+  "foreignSellers": {
+    "goodsToConsumers": "notOwed",
+    "servicesToConsumers": "notOwed",
+    "servicesToBusinesses": "reverseCharge"
+  },
   "filingMethods": [
     { "id": "regular", "name": "Regular", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true },
     {

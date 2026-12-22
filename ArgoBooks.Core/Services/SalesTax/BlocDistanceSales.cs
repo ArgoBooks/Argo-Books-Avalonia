@@ -103,7 +103,7 @@ internal static class BlocDistanceSales
         }
 
         string country = rules.For(place.Country)?.Country ?? place.Country.ToUpperInvariant();
-        ForeignSellerRule? foreign = rules.ForeignSellersIn(place.Country);
+        ForeignSellerRule? foreign = rules.ForeignSellersIn(place.Country, member);
 
         // A sale with no lines can't say what it sold, so it counts as goods.
         List<LineItem> lines = sale?.LineItems ?? [];

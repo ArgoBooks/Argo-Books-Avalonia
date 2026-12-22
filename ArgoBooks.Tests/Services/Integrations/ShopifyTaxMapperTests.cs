@@ -283,6 +283,20 @@ public class ShopifyTaxMapperTests
         Assert.DoesNotContain(result.Parts, p => p.PartId == "ca-pst-bc");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AustralianGst_IsNotOwedToTheCra(bool australiaHasRules)
+    {
+        SalesTaxRulesService rules = australiaHasRules ? SalesTaxTestRules.Service("CA", "AU") : SalesTaxTestRules.Service("CA");
+
+        ShopifyTaxResult result = Mapper(Ontario(), rules).Map(Order("AU", null, new ShopifyTaxLine("GST", 10, 1000)), Date, null);
+
+        RecordedTaxPart part = Assert.Single(result.Parts);
+        Assert.NotEqual("ca-gst", part.PartId);
+        Assert.NotEqual("ca-cra", part.AgencyId);
+    }
+
     [Fact]
     public void ForeignStateTax_IsNotOwedToTheCra()
     {

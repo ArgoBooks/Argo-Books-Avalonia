@@ -127,7 +127,7 @@ public static class TaxCodeHeal
             return _changed;
         }
 
-        /// <summary>Gives each recurring template saved with no tax the code of the latest record it made, or the chooser's code when it made none, so its next records carry tax as its past ones did.</summary>
+        /// <summary>Gives each recurring template saved with no tax the code of the latest record it made, or for a sale template that made none the chooser's code, so its next records carry tax as its past ones did.</summary>
         public bool RedoTemplates()
         {
             var chooser = new TaxCodeChooser(_data, _catalog, _rules);
@@ -141,13 +141,11 @@ public static class TaxCodeHeal
                     Redo(revenue, date, latest, () => chooser.ForSale(new SaleContext(date, revenue.CustomerId, product?.Id, product?.ItemType == ServiceItem)));
                 }
 
-                if (schedule.ExpenseTemplate is { } expense && LeftWithoutTax(expense))
+                // A purchase template's amount was copied from a bill and may already hold its tax, so only the records it made can give it a code.
+                if (schedule.ExpenseTemplate is { } expense && LeftWithoutTax(expense)
+                    && Latest(_data.Expenses.Where(e => e.RecurringScheduleId == schedule.Id)) is { } made)
                 {
-                    Transaction? latest = Latest(_data.Expenses.Where(e => e.RecurringScheduleId == schedule.Id));
-                    DateTime date = DateOr(expense.Date, schedule.StartDate);
-                    Product? product = FirstProduct(expense);
-                    Redo(expense, date, latest, () => chooser.ForPurchase(new PurchaseContext(date, expense.SupplierId, product?.Id, product?.CategoryId,
-                        product?.ItemType == ServiceItem)));
+                    Redo(expense, DateOr(expense.Date, schedule.StartDate), made, null);
                 }
             }
 
@@ -167,9 +165,9 @@ public static class TaxCodeHeal
             template.LineItems.Select(l => l.ProductId).OfType<string>().Select(_data.GetProduct).FirstOrDefault(p => p != null);
 
         /// <summary>Prices the template with the code at its own date's rates, as a schedule prices each record it makes; a code with no tax leaves it as it is.</summary>
-        private void Redo(Transaction template, DateTime date, Transaction? latest, Func<TaxChoice> choose)
+        private void Redo(Transaction template, DateTime date, Transaction? latest, Func<TaxChoice>? choose)
         {
-            TaxChoice? choice = latest == null ? choose() : null;
+            TaxChoice? choice = latest == null ? choose?.Invoke() : null;
             string? codeId = latest?.TaxCodeId ?? choice?.CodeId;
             if ((_catalog.Resolve(codeId, date) ?? (latest == null ? null : _catalog.Resolve(codeId, latest.Date))) is not { } code)
             {

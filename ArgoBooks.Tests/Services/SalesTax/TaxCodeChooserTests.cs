@@ -968,4 +968,85 @@ public class TaxCodeChooserTests
         Assert.Equal("DE:none", choice.CodeId);
         Assert.Equal("US", choice.Place.Country);
     }
+    private static readonly SalesTaxRulesService EuropeEast = SalesTaxTestRules.Service("EU", "DE", "GR", "EE");
+
+    [Fact]
+    public void Sale_GermanGoodsToAGreekConsumer_UnderTheThreshold_TakeGermanVat_AndCountTowardIt()
+    {
+        CompanyData data = Company("Germany", null, Registration("DE", "de-fa"));
+        string consumer = AddCustomer(data, "Greece", "");
+
+        TaxChoice choice = SaleWith(EuropeEast, data, consumer, false);
+        AddSale(data, consumer, new DateTime(2027, 2, 1), 3000m, 570m);
+
+        Assert.Equal("DE:standard", choice.CodeId);
+        Assert.False(choice.Unregistered);
+        UnregisteredPlace greece = Assert.Single(UnregisteredSales.ByPlace(data, 2027, EuropeEast, new DateTime(2027, 3, 31)), p => p.Country == "GR");
+        Assert.Equal(3000m, greece.Total);
+    }
+
+    [Fact]
+    public void Sale_GermanDigitalServiceToAGreekConsumer_UnderTheThreshold_TakesGermanVat()
+    {
+        CompanyData data = Company("Germany", null, Registration("DE", "de-fa"));
+        string consumer = AddCustomer(data, "Greece", "");
+
+        TaxChoice choice = SaleWith(EuropeEast, data, consumer, true, AddDigitalProduct(data));
+
+        Assert.Equal("DE:standard", choice.CodeId);
+        Assert.Equal("DE", choice.Place.Country);
+    }
+
+    private static string AddConsulting(CompanyData data)
+    {
+        data.Products.Add(new Product { Id = "prd-consulting", Name = "Consulting", ItemType = "Service" });
+        return "prd-consulting";
+    }
+
+    private static TaxRegistration GermanOss() => Registration("DE", "de-oss", isOss: true);
+
+    [Fact]
+    public void Sale_GermanConsultingToAnEstonianConsumer_OverTheThresholdOnOss_TakesGermanVat()
+    {
+        CompanyData data = Company("Germany", null, Registration("DE", "de-fa"), GermanOss());
+        string consumer = AddCustomer(data, "Estonia", "");
+        AddSale(data, consumer, new DateTime(2027, 2, 1), 12000m, 0m);
+
+        TaxChoice choice = SaleWith(EuropeEast, data, consumer, true, AddConsulting(data));
+
+        Assert.Equal("DE:standard", choice.CodeId);
+        Assert.Equal("DE", choice.Place.Country);
+    }
+
+    [Fact]
+    public void Sale_GermanDigitalServiceToAnEstonianConsumer_OverTheThresholdOnOss_TakesEstonianVat()
+    {
+        TaxRegistration oss = GermanOss();
+        CompanyData data = Company("Germany", null, Registration("DE", "de-fa"), oss);
+        string consumer = AddCustomer(data, "Estonia", "");
+        AddSale(data, consumer, new DateTime(2027, 2, 1), 12000m, 0m);
+
+        TaxChoice choice = SaleWith(EuropeEast, data, consumer, true, AddDigitalProduct(data));
+
+        Assert.Equal("EE:standard", choice.CodeId);
+        Assert.Equal(oss.AgencyId, choice.OwedToAgencyId);
+    }
+
+    [Fact]
+    public void Sale_GermanConsultingToEstonianConsumers_DoesNotCountTowardTheThreshold()
+    {
+        CompanyData data = Company("Germany", null, Registration("DE", "de-fa"));
+        string consumer = AddCustomer(data, "Estonia", "");
+        string consulting = AddConsulting(data);
+        data.Revenues.Add(new Revenue
+        {
+            Id = "rev-consulting", Date = new DateTime(2027, 2, 1), CustomerId = consumer, OriginalCurrency = "EUR", Total = 20000m,
+            LineItems = [new LineItem { ProductId = consulting, Quantity = 1, UnitPrice = 20000m }]
+        });
+
+        TaxChoice goods = SaleWith(EuropeEast, data, consumer, false);
+
+        Assert.Equal("DE:standard", goods.CodeId);
+        Assert.DoesNotContain(UnregisteredSales.ByPlace(data, 2027, EuropeEast, new DateTime(2027, 3, 31)), p => p.Country == "EE" && p.Total != 0);
+    }
 }

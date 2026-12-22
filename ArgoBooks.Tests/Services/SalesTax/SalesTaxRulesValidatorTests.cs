@@ -110,6 +110,7 @@ public class SalesTaxRulesValidatorTests
         { "goods in bloc code missing", r => r.PlaceOfSupply.BusinessGoodsInBlocCode = "eu-gone", "eu-gone" },
         { "goods in bloc code without a bloc", r => { r.MemberOf = null; r.PlaceOfSupply.BusinessGoodsInBlocCode = "zero"; }, "goods to businesses in the bloc" },
         { "cash basis only where cash basis is not allowed", r => r.FilingMethods.Single(m => m.Id == "flat").CashBasisOnly = true, "cash basis only" },
+        { "bloc member without a rule for sellers abroad", r => r.ForeignSellers = null, "sellers abroad" },
     };
 
     [Fact]

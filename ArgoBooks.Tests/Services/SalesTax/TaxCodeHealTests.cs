@@ -360,6 +360,26 @@ public class TaxCodeHealTests
     }
 
     [Fact]
+    public void AnOlderPurchaseScheduleThatGeneratedNothing_KeepsNoTax_AsItsAmountMayHoldTax()
+    {
+        var data = Company("Canada", "ON");
+        data.Suppliers.Add(new Supplier { Id = "SUP-1", Name = "Landlord", Address = new Address { Country = "Canada", State = "ON" } });
+        var start = new DateTime(2026, 1, 1);
+        var schedule = new RecurringTransaction
+        {
+            Id = "REC-2", StartDate = start, NextDate = start, Type = CategoryType.Expense, Frequency = Frequency.Monthly,
+            ExpenseTemplate = new Expense { SupplierId = "SUP-1", Amount = 1130m, Total = 1130m, OriginalCurrency = "CAD" }
+        };
+        data.RecurringTransactions.Add(schedule);
+
+        TaxCodeHeal.HealIfNeeded(data, Rules());
+
+        Assert.Equal("CA:none", schedule.ExpenseTemplate!.TaxCodeId);
+        Assert.Equal(0m, schedule.ExpenseTemplate.TaxAmount);
+        Assert.Equal(1130m, schedule.ExpenseTemplate.Total);
+    }
+
+    [Fact]
     public void AFileHealedBeforeSchedulesWereRedone_RedoesOnlyTheSchedules()
     {
         var (data, schedule) = OntarioRetainer(130m);
