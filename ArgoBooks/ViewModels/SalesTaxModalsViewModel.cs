@@ -146,20 +146,14 @@ public partial class SalesTaxModalsViewModel : ViewModelBase
             ConfirmationNumber = ConfirmationNumber.Trim()
         };
 
-        // Filing a period also saves how often the business files, which turns on the dashboard's reminder.
-        var frequencyBefore = data.Settings.Company.SalesTaxFrequency;
         void Add()
         {
             data.SalesTaxFilings.RestoreRecord(filing);
-            data.Settings.Company.SalesTaxFrequency ??= filing.Frequency;
             Changed(data);
         }
         void Take()
         {
             data.SalesTaxFilings.RemoveRecord(filing);
-            // A frequency chosen on the page since is the business's choice, and stays.
-            if (data.Settings.Company.SalesTaxFrequency == filing.Frequency)
-                data.Settings.Company.SalesTaxFrequency = frequencyBefore;
             Changed(data);
         }
 

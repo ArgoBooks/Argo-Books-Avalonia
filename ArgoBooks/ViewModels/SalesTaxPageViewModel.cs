@@ -5,6 +5,7 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
@@ -46,74 +47,6 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
     #endregion
 
     public SalesTaxTableColumnWidths ColumnWidths => App.SalesTaxColumnWidths;
-
-    #region Filing Frequency
-
-    public ObservableCollection<string> FrequencyOptions { get; } = ["Monthly", "Quarterly", "Yearly"];
-
-    /// <summary>How often the business files, or null until it chooses, while the periods are listed quarterly.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsFrequencyChosen))]
-    private string? _selectedFrequency;
-
-    public bool IsFrequencyChosen => SelectedFrequency != null;
-
-    private bool _loadingFrequency;
-
-    // Choosing how often the business files is saved with the company, and turns on the dashboard's reminder.
-    partial void OnSelectedFrequencyChanged(string? value)
-    {
-        if (_loadingFrequency) return;
-        var data = App.CompanyManager?.CompanyData;
-        if (data != null && Enum.TryParse<SalesTaxFrequency>(value, out var frequency) && data.Settings.Company.SalesTaxFrequency != frequency)
-        {
-            var before = data.Settings.Company.SalesTaxFrequency;
-            RecordSettingChange(data, $"Edit settings 'Sales tax filing: {frequency}'",
-                () => data.Settings.Company.SalesTaxFrequency = before,
-                () => data.Settings.Company.SalesTaxFrequency = frequency);
-        }
-        CurrentPage = 1;
-        LoadPeriods();
-    }
-
-    // The periods, the filed-period lock and the dashboard's reminder all follow these settings, so changing one is a change to the books like any other.
-    private static void RecordSettingChange(CompanyData data, string description, Action undo, Action redo)
-    {
-        redo();
-        data.MarkAsModified();
-        App.UndoRedoManager.RecordAction(new DelegateAction(description,
-            () => { undo(); data.MarkAsModified(); },
-            () => { redo(); data.MarkAsModified(); }));
-    }
-
-    private SalesTaxFrequency Frequency => Enum.TryParse<SalesTaxFrequency>(SelectedFrequency, out var f) ? f : SalesTaxFrequency.Quarterly;
-
-    /// <summary>The months a tax year can start in, which only matters to yearly and quarterly filers.</summary>
-    public ObservableCollection<string> YearStartOptions { get; } =
-        new(Enumerable.Range(1, 12).Select(m => System.Globalization.CultureInfo.InvariantCulture.DateTimeFormat.GetMonthName(m)));
-
-    [ObservableProperty]
-    private string? _selectedYearStart;
-
-    public bool ShowYearStart => Frequency != SalesTaxFrequency.Monthly;
-
-    partial void OnSelectedYearStartChanged(string? value)
-    {
-        if (_loadingFrequency || value == null) return;
-        var data = App.CompanyManager?.CompanyData;
-        var month = YearStartOptions.IndexOf(value) + 1;
-        if (data != null && month > 0 && SalesTaxPeriods.YearStartMonth(data) != month)
-        {
-            var before = data.Settings.Company.SalesTaxYearStartMonth;
-            RecordSettingChange(data, $"Edit settings 'Tax year starts in {value}'",
-                () => data.Settings.Company.SalesTaxYearStartMonth = before,
-                () => data.Settings.Company.SalesTaxYearStartMonth = month);
-        }
-        CurrentPage = 1;
-        LoadPeriods();
-    }
-
-    #endregion
 
     #region Periods
 
@@ -161,15 +94,13 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
             return;
         }
 
-        _loadingFrequency = true;
-        SelectedFrequency = data.Settings.Company.SalesTaxFrequency?.ToString();
-        SelectedYearStart = YearStartOptions[SalesTaxPeriods.YearStartMonth(data) - 1];
-        _loadingFrequency = false;
-        OnPropertyChanged(nameof(ShowYearStart));
-
         var today = DateTime.Today;
-        // The page shows the company's sales tax as one return until it lists each registration.
-        foreach (var row in SalesTaxPeriods.Rows(data, SalesTaxPeriods.CompanyWide(data, Frequency), today))
+        // The page shows the company's sales tax as one return, at the home registration's frequency and tax year, until it lists each registration.
+        var home = SalesTaxRegistrations.Of(data).FirstOrDefault(r => r.IsHome && !r.IsOss);
+        var companyWide = SalesTaxPeriods.CompanyWide(data, home?.Frequency ?? data.Settings.Company.SalesTaxFrequency ?? SalesTaxFrequency.Quarterly);
+        if (home != null)
+            companyWide.YearStartMonth = home.YearStartMonth;
+        foreach (var row in SalesTaxPeriods.Rows(data, companyWide, today))
         {
             // An amount whose rate isn't in yet counts as 0 and marks the period waiting, never as its USD figure.
             var rateMissing = false;

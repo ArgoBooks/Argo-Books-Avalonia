@@ -1,3 +1,4 @@
+using ArgoBooks.Tests.Services.SalesTax;
 using ArgoBooks.ViewModels;
 using Xunit;
 
@@ -370,6 +371,55 @@ public class CreateCompanyViewModelTests
         _viewModel.CreateCompanyCommand.Execute(null);
 
         Assert.Equal("Formex", created?.CompanyName);
+    }
+
+    #endregion
+
+    #region Sales Tax Registrations
+
+    private static CompanyCreatedEventArgs? Create(string country, string province, Action<CreateCompanyViewModel>? confirm = null)
+    {
+        var wizard = new CreateCompanyViewModel(SalesTaxTestRules.Service("CA"));
+        wizard.CompanyName = "Maple Works";
+        wizard.Country = country;
+        wizard.ProvinceState = province;
+        confirm?.Invoke(wizard);
+        CompanyCreatedEventArgs? created = null;
+        wizard.CompanyCreated += (_, args) => created = args;
+
+        wizard.CreateCompanyCommand.Execute(null);
+        return created;
+    }
+
+    [Fact]
+    public void ANewOntarioCompany_SavesOneCraRegistration()
+    {
+        var created = Create("Canada", "ON");
+
+        var reg = Assert.Single(created!.SalesTaxRegistrations);
+        Assert.Equal("ca-cra", reg.AgencyId);
+        Assert.Equal("CA", reg.Country);
+        Assert.True(reg.IsHome);
+    }
+
+    [Fact]
+    public void ABritishColumbiaCompany_SavesTwoRegistrations()
+    {
+        var created = Create("Canada", "BC");
+
+        Assert.Equal(["ca-cra", "ca-bc"], created!.SalesTaxRegistrations.Select(r => r.AgencyId));
+    }
+
+    [Fact]
+    public void TheSuggestionsShowTicked_AndAnUntickedOneIsLeftOut()
+    {
+        var created = Create("Canada", "BC", wizard =>
+        {
+            Assert.All(wizard.SuggestedRegistrations, r => Assert.True(r.IsIncluded));
+            wizard.SuggestedRegistrations.Single(r => r.Registration.AgencyId == "ca-bc").IsIncluded = false;
+        });
+
+        Assert.Equal(["ca-cra"], created!.SalesTaxRegistrations.Select(r => r.AgencyId));
     }
 
     #endregion

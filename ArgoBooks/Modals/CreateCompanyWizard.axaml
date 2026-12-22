@@ -197,6 +197,32 @@
                                 </StackPanel>
                             </Grid>
 
+                            <!-- Sales tax registrations suggested from the country and province, for the owner to confirm -->
+                            <StackPanel Spacing="6" IsVisible="{Binding HasSuggestedRegistrations}">
+                                <TextBlock Text="{loc:Loc 'Sales tax registrations'}"
+                                           FontSize="13"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBlock Text="{loc:Loc 'Businesses here usually register with these agencies. Untick any you are not registered with. You can change them later in Edit Company.'}"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                                <ItemsControl ItemsSource="{Binding SuggestedRegistrations}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="vm:TaxRegistrationRow">
+                                            <CheckBox IsChecked="{Binding IsIncluded, Mode=TwoWay}" Margin="0,2">
+                                                <StackPanel Spacing="2">
+                                                    <TextBlock Text="{Binding AgencyName}" FontWeight="Medium"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    <TextBlock Text="{Binding Details}" FontSize="12" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                </StackPanel>
+                                            </CheckBox>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+
                             <!-- Industry and bank balance today (side by side) -->
                             <StackPanel Spacing="6">
                                 <Grid ColumnDefinitions="*,16,*">

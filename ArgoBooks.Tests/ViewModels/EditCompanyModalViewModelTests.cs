@@ -1,3 +1,6 @@
+using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.SalesTax;
+using ArgoBooks.Tests.Services.SalesTax;
 using ArgoBooks.ViewModels;
 using Xunit;
 
@@ -313,6 +316,94 @@ public class EditCompanyModalViewModelTests
 
         Assert.NotNull(saved);
         Assert.Null(saved!.OpeningBalance);
+    }
+
+    #endregion
+
+    #region Sales Tax Registrations
+
+    private static TaxRegistration Cra() => new()
+    {
+        Id = "cra", Country = "CA", AgencyId = "ca-cra", Frequency = SalesTaxFrequency.Quarterly, IsHome = true
+    };
+
+    private static EditCompanyModalViewModel OpenedInOntario(TaxRegistration[] registrations, string[]? filed = null)
+    {
+        var modal = new EditCompanyModalViewModel(SalesTaxTestRules.Service("CA"));
+        modal.Open("Maple Works", country: "Canada", provinceState: "ON", currencyCode: "CAD",
+            registrations: registrations, filedRegistrationIds: filed ?? []);
+        return modal;
+    }
+
+    [Fact]
+    public void Open_ListsTheRegistrations_WithNoSuggestions()
+    {
+        var modal = OpenedInOntario([Cra()]);
+
+        var row = Assert.Single(modal.Registrations);
+        Assert.Equal("Canada Revenue Agency", row.AgencyName);
+        Assert.Empty(modal.SuggestedRegistrations);
+        Assert.False(modal.HasChanges);
+    }
+
+    [Fact]
+    public async Task SwitchingOntarioToBritishColumbia_SuggestsAddingBc()
+    {
+        var modal = OpenedInOntario([Cra()]);
+        CompanyEditedEventArgs? saved = null;
+        modal.CompanySaved += (_, e) => saved = e;
+
+        modal.ProvinceState = "BC";
+
+        var suggestion = Assert.Single(modal.SuggestedRegistrations);
+        Assert.Equal("ca-bc", suggestion.Registration.AgencyId);
+        Assert.True(suggestion.IsIncluded);
+
+        await modal.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal(["ca-cra", "ca-bc"], saved!.SalesTaxRegistrations.Select(r => r.AgencyId));
+    }
+
+    [Fact]
+    public void ARegistrationWithFilings_CannotBeRemoved()
+    {
+        var modal = OpenedInOntario([Cra()], filed: ["cra"]);
+
+        modal.RemoveRegistrationCommand.Execute(modal.Registrations.Single());
+
+        Assert.Single(modal.Registrations);
+        Assert.Equal("This registration has filed returns. Keep it so they stay on the Sales Tax page.", modal.RegistrationError);
+        Assert.False(modal.HasChanges);
+    }
+
+    [Fact]
+    public async Task ARegistrationWithoutFilings_IsRemoved()
+    {
+        var modal = OpenedInOntario([Cra()]);
+        CompanyEditedEventArgs? saved = null;
+        modal.CompanySaved += (_, e) => saved = e;
+
+        modal.RemoveRegistrationCommand.Execute(modal.Registrations.Single());
+        Assert.Empty(modal.Registrations);
+        Assert.True(modal.HasChanges);
+
+        await modal.SaveCommand.ExecuteAsync(null);
+        Assert.Empty(saved!.SalesTaxRegistrations);
+    }
+
+    [Fact]
+    public void AddingARegistration_ListsItOnceTheModalSaves()
+    {
+        var modal = OpenedInOntario([Cra()]);
+
+        modal.AddRegistrationCommand.Execute(null);
+        Assert.True(modal.RegistrationModal.IsOpen);
+        modal.RegistrationModal.SelectedCountry = modal.RegistrationModal.CountryOptions.Single(c => c.Id == "ZZ");
+        modal.RegistrationModal.SaveCommand.Execute(null);
+
+        Assert.Equal(["ca-cra", "zz-tax"], modal.Registrations.Select(r => r.Registration.AgencyId));
+        Assert.False(modal.Registrations[1].Registration.IsHome);
+        Assert.True(modal.HasChanges);
     }
 
     #endregion

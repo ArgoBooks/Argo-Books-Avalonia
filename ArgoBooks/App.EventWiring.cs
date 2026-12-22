@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
 using ArgoBooks.Helpers;
@@ -634,7 +635,8 @@ public partial class App
                 Name = args.CompanyName,
                 Industry = args.Industry,
                 Country = args.Country,
-                ProvinceState = args.ProvinceState
+                ProvinceState = args.ProvinceState,
+                SalesTaxRegistrations = args.SalesTaxRegistrations
             };
 
             // Keep the loading overlay up across the close-then-open transition inside
@@ -896,6 +898,7 @@ public partial class App
                     var oldProvinceState = settings.Company.ProvinceState;
                     var oldLogoFileName = settings.Company.LogoFileName;
                     var oldOpeningBalance = settings.OpeningBalance;
+                    var oldRegistrations = settings.Company.SalesTaxRegistrations.Select(EditCompanyModalViewModel.Copy).ToList();
 
                     // Save old logo bytes for potential undo restore
                     byte[]? oldLogoBytes = null;
@@ -918,6 +921,9 @@ public partial class App
                     settings.Company.Address = args.Address;
                     settings.Company.ProvinceState = args.ProvinceState;
                     settings.OpeningBalance = args.OpeningBalance;
+                    var newRegistrations = args.SalesTaxRegistrations.Select(EditCompanyModalViewModel.Copy).ToList();
+                    var registrationsChanged = JsonSerializer.Serialize(oldRegistrations) != JsonSerializer.Serialize(newRegistrations);
+                    settings.Company.SalesTaxRegistrations = newRegistrations.Select(EditCompanyModalViewModel.Copy).ToList();
 
                     // Handle logo update if a new one was uploaded
                     if (!string.IsNullOrEmpty(args.LogoPath))
@@ -995,6 +1001,7 @@ public partial class App
                         || oldAddress != newAddress
                         || oldProvinceState != newProvinceState
                         || oldOpeningBalance != newOpeningBalance
+                        || registrationsChanged
                         || oldLogoFileName != newLogoFileName
                         || !(oldLogoBytes ?? []).AsSpan().SequenceEqual(newLogoBytes ?? []);
 
@@ -1018,49 +1025,57 @@ public partial class App
                     Track("Address", oldAddress, newAddress);
                     if (oldOpeningBalance != newOpeningBalance)
                         Track("Opening bank balance", OpeningBalanceInput.Describe(oldOpeningBalance), OpeningBalanceInput.Describe(newOpeningBalance));
+                    if (registrationsChanged)
+                        Track("Sales tax registrations", string.Join(", ", oldRegistrations.Select(r => r.AgencyId)), string.Join(", ", newRegistrations.Select(r => r.AgencyId)));
                     if (changes.Count > 0) EventLogService?.SetPendingChanges(changes);
 
-                    UndoRedoManager.RecordAction(new DelegateAction(
-                        $"Edit company '{newName}'",
-                        () =>
-                        {
-                            // Restore old values
-                            settings.Company.Name = oldName;
-                            settings.Company.BusinessType = oldBusinessType;
-                            settings.Company.Industry = oldIndustry;
-                            settings.Company.Phone = oldPhone;
-                            settings.Company.Email = oldEmail;
-                            settings.Company.Country = oldCountry;
-                            settings.Company.City = oldCity;
-                            settings.Company.Address = oldAddress;
-                            settings.Company.ProvinceState = oldProvinceState;
-                            settings.OpeningBalance = oldOpeningBalance;
+                    void UndoEdit()
+                    {
+                        // Restore old values
+                        settings.Company.Name = oldName;
+                        settings.Company.BusinessType = oldBusinessType;
+                        settings.Company.Industry = oldIndustry;
+                        settings.Company.Phone = oldPhone;
+                        settings.Company.Email = oldEmail;
+                        settings.Company.Country = oldCountry;
+                        settings.Company.City = oldCity;
+                        settings.Company.Address = oldAddress;
+                        settings.Company.ProvinceState = oldProvinceState;
+                        settings.OpeningBalance = oldOpeningBalance;
+                        settings.Company.SalesTaxRegistrations = oldRegistrations.Select(EditCompanyModalViewModel.Copy).ToList();
 
-                            // An earlier edit may have queued a rename of its own, which stays queued.
-                            CompanyManager?.RestorePendingRename(renameBefore);
+                        // An earlier edit may have queued a rename of its own, which stays queued.
+                        CompanyManager?.RestorePendingRename(renameBefore);
 
-                            settings.ChangesMade = true;
-                            CompanyManager?.RestoreCompanyLogo(oldLogoFileName, oldLogoBytes, () => RefreshCompanyUi(oldName));
-                        },
-                        () =>
-                        {
-                            // Re-apply new values
-                            settings.Company.Name = newName;
-                            settings.Company.BusinessType = newBusinessType;
-                            settings.Company.Industry = newIndustry;
-                            settings.Company.Phone = newPhone;
-                            settings.Company.Email = newEmail;
-                            settings.Company.Country = newCountry;
-                            settings.Company.City = newCity;
-                            settings.Company.Address = newAddress;
-                            settings.Company.ProvinceState = newProvinceState;
-                            settings.OpeningBalance = newOpeningBalance;
+                        settings.ChangesMade = true;
+                        CompanyManager?.RestoreCompanyLogo(oldLogoFileName, oldLogoBytes, () => RefreshCompanyUi(oldName));
+                    }
 
-                            CompanyManager?.RestorePendingRename(renameAfter);
+                    void RedoEdit()
+                    {
+                        // Re-apply new values
+                        settings.Company.Name = newName;
+                        settings.Company.BusinessType = newBusinessType;
+                        settings.Company.Industry = newIndustry;
+                        settings.Company.Phone = newPhone;
+                        settings.Company.Email = newEmail;
+                        settings.Company.Country = newCountry;
+                        settings.Company.City = newCity;
+                        settings.Company.Address = newAddress;
+                        settings.Company.ProvinceState = newProvinceState;
+                        settings.OpeningBalance = newOpeningBalance;
+                        settings.Company.SalesTaxRegistrations = newRegistrations.Select(EditCompanyModalViewModel.Copy).ToList();
 
-                            settings.ChangesMade = true;
-                            CompanyManager?.RestoreCompanyLogo(newLogoFileName, newLogoBytes, () => RefreshCompanyUi(newName));
-                        }));
+                        CompanyManager?.RestorePendingRename(renameAfter);
+
+                        settings.ChangesMade = true;
+                        CompanyManager?.RestoreCompanyLogo(newLogoFileName, newLogoBytes, () => RefreshCompanyUi(newName));
+                    }
+
+                    var description = $"Edit company '{newName}'";
+                    UndoRedoManager.RecordAction(registrationsChanged
+                        ? new RegistrationChangeAction(description, UndoEdit, RedoEdit)
+                        : new DelegateAction(description, UndoEdit, RedoEdit));
                 }
             }
             catch (Exception ex)

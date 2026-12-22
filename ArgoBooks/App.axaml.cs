@@ -3449,7 +3449,9 @@ public partial class App : Application
             settings?.Company.Email,
             CompanyManager.CompanyData!.Settings.Localization.Currency,
             contextMessage,
-            CompanyManager.CompanyData.Settings.OpeningBalance);
+            CompanyManager.CompanyData.Settings.OpeningBalance,
+            CompanyManager.CompanyData.Settings.Company.SalesTaxRegistrations,
+            CompanyManager.CompanyData.SalesTaxFilings.SelectMany(f => f.RegistrationIds));
     }
 
     /// <summary>

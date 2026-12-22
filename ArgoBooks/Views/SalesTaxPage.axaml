@@ -57,64 +57,6 @@
                          EmptyTitle="{loc:Loc 'Nothing to file yet'}"
                          EmptyMessage="{loc:Loc 'Sales tax you collect and pay shows here, one row for each period you file.'}">
 
-            <table:ArgoTable.ExtraButtonsContent>
-                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                    <TextBlock Text="{loc:Loc 'I file'}"
-                               FontSize="13"
-                               VerticalAlignment="Center"
-                               Foreground="{DynamicResource TextSecondaryBrush}" />
-                    <ComboBox ItemsSource="{Binding FrequencyOptions}"
-                              SelectedItem="{Binding SelectedFrequency}"
-                              PlaceholderText="{loc:Loc 'Choose...'}"
-                              Classes="form-combobox"
-                              MinWidth="130">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding Converter={StaticResource TranslateConverter}}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                    <TextBlock Text="{loc:Loc 'Tax year starts in'}"
-                               FontSize="13"
-                               Margin="8,0,0,0"
-                               VerticalAlignment="Center"
-                               IsVisible="{Binding ShowYearStart}"
-                               Foreground="{DynamicResource TextSecondaryBrush}" />
-                    <ComboBox ItemsSource="{Binding YearStartOptions}"
-                              SelectedItem="{Binding SelectedYearStart}"
-                              IsVisible="{Binding ShowYearStart}"
-                              Classes="form-combobox"
-                              MinWidth="130">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding Converter={StaticResource TranslateConverter}}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                </StackPanel>
-            </table:ArgoTable.ExtraButtonsContent>
-
-            <table:ArgoTable.InfoBannerContent>
-                <Border IsVisible="{Binding !IsFrequencyChosen}"
-                        Background="{DynamicResource SurfaceAltBrush}"
-                        BorderBrush="{DynamicResource PrimaryBrush}"
-                        BorderThickness="1"
-                        CornerRadius="8"
-                        Padding="14,10"
-                        Margin="0,0,0,4">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <PathIcon Data="{x:Static icons:Icons.Calendar}"
-                                  Width="16" Height="16"
-                                  Foreground="{DynamicResource PrimaryBrush}"
-                                  VerticalAlignment="Center" />
-                        <TextBlock Text="{loc:Loc 'Choose how often you file, and the dashboard will remind you before each return is due. Until then the periods are listed quarterly.'}"
-                                   TextWrapping="Wrap"
-                                   VerticalAlignment="Center"
-                                   Foreground="{DynamicResource TextPrimaryBrush}" />
-                    </StackPanel>
-                </Border>
-            </table:ArgoTable.InfoBannerContent>
-
             <table:ArgoTable.HeaderContent>
                 <StackPanel Orientation="Horizontal">
                     <table:ArgoTableHeader Header="{loc:Loc Period}" ColumnName="Period" SortProperty="Period"

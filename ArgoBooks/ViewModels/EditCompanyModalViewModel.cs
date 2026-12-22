@@ -1,8 +1,12 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
 using ArgoBooks.Controls;
+using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using Avalonia.Media.Imaging;
@@ -191,7 +195,9 @@ public partial class EditCompanyModalViewModel : ViewModelBase
         !StrEq(ProvinceState, _originalProvinceState) ||
         !StrEq(Email, _originalEmail) ||
         !StrEq(SelectedCurrency, _originalCurrency) ||
-        !StrEq(OpeningBalanceText, _originalOpeningBalanceText);
+        !StrEq(OpeningBalanceText, _originalOpeningBalanceText) ||
+        _registrationsEdited ||
+        SuggestedRegistrations.Any(r => r.IsIncluded);
 
     // Treats null and empty as equal: clearing a field that was originally empty (null) leaves a "" behind, which must NOT count as a change.
     private static bool StrEq(string? a, string? b) =>
@@ -209,9 +215,128 @@ public partial class EditCompanyModalViewModel : ViewModelBase
     /// <summary>
     /// Default constructor.
     /// </summary>
-    public EditCompanyModalViewModel()
+    public EditCompanyModalViewModel() : this(null)
     {
     }
+
+    public EditCompanyModalViewModel(SalesTaxRulesService? rules)
+    {
+        _rules = rules ?? SalesTaxRulesService.Shared;
+        RegistrationModal = new TaxRegistrationModalViewModel(_rules);
+        RegistrationModal.Saved += OnRegistrationSaved;
+    }
+
+    #region Sales Tax Registrations
+
+    private readonly SalesTaxRulesService _rules;
+    private HashSet<string> _filedRegistrationIds = [];
+    private bool _registrationsEdited;
+    private TaxRegistrationRow? _editingRow;
+    private bool _opening;
+
+    /// <summary>The agencies the business is registered with, as they will be saved.</summary>
+    public ObservableCollection<TaxRegistrationRow> Registrations { get; } = [];
+
+    /// <summary>Registrations the new country or province most likely needs, ticked for the owner to confirm.</summary>
+    public ObservableCollection<TaxRegistrationRow> SuggestedRegistrations { get; } = [];
+
+    public bool HasRegistrations => Registrations.Count > 0;
+
+    public bool HasSuggestedRegistrations => SuggestedRegistrations.Count > 0;
+
+    public TaxRegistrationModalViewModel RegistrationModal { get; }
+
+    [ObservableProperty]
+    private string? _registrationError;
+
+    [RelayCommand]
+    private void AddRegistration()
+    {
+        RegistrationError = null;
+        _editingRow = null;
+        RegistrationModal.OpenAdd(Country, ProvinceState);
+    }
+
+    [RelayCommand]
+    private void EditRegistration(TaxRegistrationRow? row)
+    {
+        if (row == null) return;
+        RegistrationError = null;
+        _editingRow = row;
+        RegistrationModal.OpenEdit(row.Registration, Country, ProvinceState);
+    }
+
+    [RelayCommand]
+    private void RemoveRegistration(TaxRegistrationRow? row)
+    {
+        if (row == null) return;
+        // Filed returns are listed under their registration, so removing it would leave them with nowhere to show.
+        if (_filedRegistrationIds.Contains(row.Registration.Id))
+        {
+            RegistrationError = "This registration has filed returns. Keep it so they stay on the Sales Tax page.".Translate();
+            return;
+        }
+
+        RegistrationError = null;
+        Registrations.Remove(row);
+        RegistrationsChanged(edited: true);
+    }
+
+    private void OnRegistrationSaved(object? sender, TaxRegistration registration)
+    {
+        var row = new TaxRegistrationRow(registration, _rules);
+        var index = _editingRow == null ? -1 : Registrations.IndexOf(_editingRow);
+        if (index >= 0)
+            Registrations[index] = row;
+        else
+            Registrations.Add(row);
+        _editingRow = null;
+        RegistrationsChanged(edited: true);
+    }
+
+    private void RegistrationsChanged(bool edited)
+    {
+        _registrationsEdited |= edited;
+        OnPropertyChanged(nameof(HasRegistrations));
+        OnPropertyChanged(nameof(HasSuggestedRegistrations));
+        OnPropertyChanged(nameof(HasChanges));
+    }
+
+    /// <summary>Offers the registrations the country and province suggest that the business doesn't already hold, once either differs from what was saved.</summary>
+    private void SuggestRegistrations()
+    {
+        if (_opening) return;
+        foreach (var old in SuggestedRegistrations)
+            old.PropertyChanged -= OnSuggestionChanged;
+        SuggestedRegistrations.Clear();
+
+        string? Code(string? country) => _rules.For(country)?.Country ?? Countries.Find(country)?.Code;
+        var moved = !string.Equals(Code(Country), Code(_originalCountry), StringComparison.OrdinalIgnoreCase)
+                    || !string.Equals(RegionCodes.Normalize(Country, ProvinceState), RegionCodes.Normalize(_originalCountry, _originalProvinceState),
+                        StringComparison.OrdinalIgnoreCase);
+        if (moved)
+        {
+            foreach (var suggestion in RegistrationSuggestions.For(Country, ProvinceState, _rules)
+                         .Where(s => Registrations.All(r => r.Registration.AgencyId != s.AgencyId)))
+            {
+                var row = new TaxRegistrationRow(suggestion, _rules);
+                row.PropertyChanged += OnSuggestionChanged;
+                SuggestedRegistrations.Add(row);
+            }
+        }
+
+        RegistrationsChanged(edited: false);
+    }
+
+    private void OnSuggestionChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) =>
+        OnPropertyChanged(nameof(HasChanges));
+
+    private List<TaxRegistration> RegistrationsToSave() =>
+        Registrations.Select(r => r.Registration)
+            .Concat(SuggestedRegistrations.Where(r => r.IsIncluded).Select(r => r.Registration))
+            .ToList();
+
+    #endregion
 
     /// <summary>
     /// Opens the modal with the current company info.
@@ -229,8 +354,11 @@ public partial class EditCompanyModalViewModel : ViewModelBase
         string? email = null,
         string? currencyCode = null,
         string? contextMessage = null,
-        OpeningBalance? openingBalance = null)
+        OpeningBalance? openingBalance = null,
+        IEnumerable<TaxRegistration>? registrations = null,
+        IEnumerable<string>? filedRegistrationIds = null)
     {
+        _opening = true;
         ContextMessage = contextMessage;
         _originalOpeningBalance = openingBalance;
         OpeningBalanceText = openingBalance?.Amount.ToString("0.00", CultureInfo.InvariantCulture) ?? "";
@@ -316,6 +444,15 @@ public partial class EditCompanyModalViewModel : ViewModelBase
         Address = address;
         ProvinceState = provinceState;
         Email = email ?? "";
+
+        RegistrationError = null;
+        _registrationsEdited = false;
+        _filedRegistrationIds = filedRegistrationIds?.ToHashSet() ?? [];
+        Registrations.Clear();
+        foreach (var registration in registrations ?? [])
+            Registrations.Add(new TaxRegistrationRow(Copy(registration), _rules));
+        _opening = false;
+        SuggestRegistrations();
 
         IsOpen = true;
 
@@ -621,7 +758,8 @@ public partial class EditCompanyModalViewModel : ViewModelBase
             City = City,
             Address = Address,
             ProvinceState = ProvinceState,
-            OpeningBalance = openingBalance
+            OpeningBalance = openingBalance,
+            SalesTaxRegistrations = RegistrationsToSave()
         });
 
         IsOpen = false;
@@ -769,6 +907,11 @@ public partial class EditCompanyModalViewModel : ViewModelBase
         OnPropertyChanged(nameof(HasChanges));
     }
 
+    partial void OnIsOpenChanged(bool value)
+    {
+        if (!value) RegistrationModal.IsOpen = false;
+    }
+
     partial void OnBusinessTypeChanged(string? value) => OnPropertyChanged(nameof(HasChanges));
     partial void OnOpeningBalanceTextChanged(string value) => OnPropertyChanged(nameof(HasChanges));
     partial void OnIndustryChanged(string? value) => OnPropertyChanged(nameof(HasChanges));
@@ -779,6 +922,7 @@ public partial class EditCompanyModalViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsProvinceRequired));
         OnPropertyChanged(nameof(CanSave));
         OnPropertyChanged(nameof(HasChanges));
+        SuggestRegistrations();
     }
     partial void OnCityChanged(string? value) => OnPropertyChanged(nameof(HasChanges));
     partial void OnAddressChanged(string? value) => OnPropertyChanged(nameof(HasChanges));
@@ -786,7 +930,16 @@ public partial class EditCompanyModalViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(CanSave));
         OnPropertyChanged(nameof(HasChanges));
+        SuggestRegistrations();
     }
+
+    /// <summary>A copy, so editing a row never changes the saved registration until the company is saved.</summary>
+    public static TaxRegistration Copy(TaxRegistration r) => new()
+    {
+        Id = r.Id, Country = r.Country, AgencyId = r.AgencyId, Frequency = r.Frequency, YearStartMonth = r.YearStartMonth,
+        FilingMethodId = r.FilingMethodId, CashBasis = r.CashBasis, SchemeOption = r.SchemeOption, SchemeStart = r.SchemeStart,
+        Number = r.Number, IsHome = r.IsHome, IsOss = r.IsOss
+    };
     partial void OnEmailChanged(string value) => OnPropertyChanged(nameof(HasChanges));
     partial void OnSelectedCurrencyChanged(string value) => OnPropertyChanged(nameof(HasChanges));
     partial void OnIsSavingCurrencyChanged(bool value) => OnPropertyChanged(nameof(ShowCurrencyLoading));
@@ -820,4 +973,5 @@ public class CompanyEditedEventArgs : EventArgs
     public string? Address { get; set; }
     public string? ProvinceState { get; set; }
     public OpeningBalance? OpeningBalance { get; set; }
+    public List<TaxRegistration> SalesTaxRegistrations { get; set; } = [];
 }

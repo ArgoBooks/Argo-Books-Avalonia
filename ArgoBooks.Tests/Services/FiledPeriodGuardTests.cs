@@ -1,6 +1,7 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Services;
@@ -201,6 +202,32 @@ public class FiledPeriodGuardTests : IDisposable
         Assert.False(undone);
         Assert.Empty(_messages);
         Assert.Equal(1, _undo.UndoCount);
+    }
+
+    [Fact]
+    public void ARegistrationChange_IsKept_ThoughItMovesWhatAFilingLocks()
+    {
+        var sale = Sale("SAL-1", new DateTime(2026, 2, 10));
+        sale.TaxParts = [new RecordedTaxPart { AgencyId = "ca-cra", PartId = "ca-gst", Amount = 13m, Taxable = 100m }];
+        _data.Revenues.Add(sale);
+        var filing = Q1();
+        filing.RegistrationIds = ["bc"];
+        filing.Owed = 7m;
+        _data.SalesTaxFilings.Add(filing);
+        Guard();
+
+        var registrations = _data.Settings.Company.SalesTaxRegistrations;
+        var bc = new TaxRegistration { Id = "bc", Country = "CA", AgencyId = "ca-bc", IsHome = true };
+        registrations.Add(bc);
+        _undo.RecordAction(new RegistrationChangeAction("add", () => registrations.Remove(bc), () => registrations.Add(bc)));
+
+        Assert.Contains(bc, registrations);
+        Assert.Empty(_messages);
+
+        _undo.Undo();
+        Assert.DoesNotContain(bc, registrations);
+        Assert.Empty(_messages);
+        Assert.True(_undo.CanRedo);
     }
 
     [Fact]

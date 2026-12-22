@@ -270,6 +270,110 @@
                                 </StackPanel>
                             </StackPanel>
                         </Grid>
+
+                        <!-- Sales tax registrations -->
+                        <StackPanel Spacing="10">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="{loc:Loc 'Sales Tax'}"
+                                               FontSize="13"
+                                               FontWeight="Medium"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'The agencies you are registered with, how often you file with each, and how you work out the return.'}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                                </StackPanel>
+                                <Button Grid.Column="1"
+                                        Classes="secondary-button"
+                                        VerticalAlignment="Center"
+                                        Margin="12,0,0,0"
+                                        Command="{Binding AddRegistrationCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <PathIcon Data="{x:Static icons:Icons.Add}" Width="14" Height="14" />
+                                        <TextBlock Text="{loc:Loc 'Add Registration'}" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+
+                            <TextBlock Text="{loc:Loc 'No sales tax registrations yet.'}"
+                                       FontSize="13"
+                                       IsVisible="{Binding !HasRegistrations}"
+                                       Foreground="{DynamicResource TextTertiaryBrush}" />
+
+                            <ItemsControl ItemsSource="{Binding Registrations}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="vm:TaxRegistrationRow">
+                                        <Border Background="{DynamicResource SurfaceAltBrush}"
+                                                BorderBrush="{DynamicResource BorderBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="8"
+                                                Padding="12,10"
+                                                Margin="0,0,0,8">
+                                            <Grid ColumnDefinitions="*,Auto,Auto">
+                                                <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding AgencyName}"
+                                                               FontWeight="Medium"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    <TextBlock Text="{Binding Details}"
+                                                               FontSize="12"
+                                                               TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                </StackPanel>
+                                                <Button Grid.Column="1"
+                                                        Classes="text-button"
+                                                        VerticalAlignment="Center"
+                                                        Command="{Binding $parent[ItemsControl].((vm:EditCompanyModalViewModel)DataContext).EditRegistrationCommand}"
+                                                        CommandParameter="{Binding}">
+                                                    <TextBlock Text="{loc:Loc Edit}" Foreground="{DynamicResource PrimaryBrush}" />
+                                                </Button>
+                                                <Button Grid.Column="2"
+                                                        Classes="text-button"
+                                                        VerticalAlignment="Center"
+                                                        Command="{Binding $parent[ItemsControl].((vm:EditCompanyModalViewModel)DataContext).RemoveRegistrationCommand}"
+                                                        CommandParameter="{Binding}">
+                                                    <TextBlock Text="{loc:Loc Remove}" Foreground="{DynamicResource DangerBrush}" />
+                                                </Button>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <TextBlock Text="{Binding RegistrationError}"
+                                       FontSize="12"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource ErrorBrush}"
+                                       IsVisible="{Binding RegistrationError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                            <!-- Suggested when the country or province changes, for the owner to confirm -->
+                            <Border Background="{DynamicResource InfoLightBrush}"
+                                    CornerRadius="8"
+                                    Padding="12,10"
+                                    IsVisible="{Binding HasSuggestedRegistrations}">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="{loc:Loc 'Your new country or province usually needs these registrations. The ticked ones are added when you save.'}"
+                                               FontSize="13"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource InfoTextBrush}" />
+                                    <ItemsControl ItemsSource="{Binding SuggestedRegistrations}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="vm:TaxRegistrationRow">
+                                                <CheckBox IsChecked="{Binding IsIncluded, Mode=TwoWay}" Margin="0,0,0,4">
+                                                    <StackPanel Spacing="2">
+                                                        <TextBlock Text="{Binding AgencyName}" FontWeight="Medium"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                        <TextBlock Text="{Binding Details}" FontSize="12" TextWrapping="Wrap"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    </StackPanel>
+                                                </CheckBox>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
 
@@ -294,6 +398,9 @@
             </Border>
         </controls:ModalOverlay.ModalContent>
     </controls:ModalOverlay>
+
+    <!-- Opened from the Sales Tax section, so it draws on top of this modal. -->
+    <modals:TaxRegistrationModal DataContext="{Binding RegistrationModal}" />
 
     <!-- Currency Loading Modal (progress bar + cancel) -->
     <modals:CurrencyLoadingModal />

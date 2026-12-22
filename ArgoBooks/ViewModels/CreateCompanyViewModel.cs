@@ -1,5 +1,8 @@
+using System.Collections.ObjectModel;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Telemetry;
+using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using ArgoBooks.Shared.Telemetry;
@@ -15,6 +18,17 @@ namespace ArgoBooks.ViewModels;
 /// </summary>
 public partial class CreateCompanyViewModel : ViewModelBase
 {
+    private readonly SalesTaxRulesService _rules;
+
+    public CreateCompanyViewModel() : this(null)
+    {
+    }
+
+    public CreateCompanyViewModel(SalesTaxRulesService? rules)
+    {
+        _rules = rules ?? SalesTaxRulesService.Shared;
+    }
+
     #region Wizard State
 
     [ObservableProperty]
@@ -84,6 +98,19 @@ public partial class CreateCompanyViewModel : ViewModelBase
     private string? _provinceState;
 
     public bool IsProvinceRequired => Core.Services.PurchaseTax.NeedsProvince(Country);
+
+    /// <summary>The registrations the country and province suggest, ticked for the owner to confirm.</summary>
+    public ObservableCollection<TaxRegistrationRow> SuggestedRegistrations { get; } = [];
+
+    public bool HasSuggestedRegistrations => SuggestedRegistrations.Count > 0;
+
+    private void SuggestRegistrations()
+    {
+        SuggestedRegistrations.Clear();
+        foreach (var registration in RegistrationSuggestions.For(Country, IsProvinceRequired ? ProvinceState : null, _rules))
+            SuggestedRegistrations.Add(new TaxRegistrationRow(registration, _rules));
+        OnPropertyChanged(nameof(HasSuggestedRegistrations));
+    }
 
     #endregion
 
@@ -323,7 +350,8 @@ public partial class CreateCompanyViewModel : ViewModelBase
             DefaultCurrency = CurrencyInfo.ParseCodeFromDisplayString(SelectedCurrency),
             Password = EnablePassword ? Password : null,
             LogoPath = LogoPath,
-            OpeningBalance = openingBalance
+            OpeningBalance = openingBalance,
+            SalesTaxRegistrations = SuggestedRegistrations.Where(r => r.IsIncluded).Select(r => r.Registration).ToList()
         };
 
         CompanyCreated?.Invoke(this, args);
@@ -448,12 +476,14 @@ public partial class CreateCompanyViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsProvinceRequired));
         OnPropertyChanged(nameof(IsStep1Valid));
         OnPropertyChanged(nameof(CanCreate));
+        SuggestRegistrations();
     }
 
     partial void OnProvinceStateChanged(string? value)
     {
         OnPropertyChanged(nameof(IsStep1Valid));
         OnPropertyChanged(nameof(CanCreate));
+        SuggestRegistrations();
     }
 
     partial void OnEnablePasswordChanged(bool value)
@@ -479,4 +509,5 @@ public class CompanyCreatedEventArgs : EventArgs
     public string? Password { get; init; }
     public string? LogoPath { get; init; }
     public Core.Models.OpeningBalance? OpeningBalance { get; init; }
+    public List<TaxRegistration> SalesTaxRegistrations { get; init; } = [];
 }

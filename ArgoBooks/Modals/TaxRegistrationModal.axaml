@@ -1,0 +1,188 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="600"
+             x:Class="ArgoBooks.Modals.TaxRegistrationModal"
+             x:DataType="vm:TaxRegistrationModalViewModel">
+
+    <Design.DataContext>
+        <vm:TaxRegistrationModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}"
+                               ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="560" MaxHeight="680">
+                    <Grid RowDefinitions="Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0"
+                                              Title="{Binding Title}"
+                                              Subtitle="{loc:Loc 'An agency you are registered with for sales tax, and how you file there'}"
+                                              CloseCommand="{Binding CloseCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24,16" Spacing="16">
+
+                                <!-- Country and agency -->
+                                <Grid ColumnDefinitions="*,16,*">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Classes="field-label">
+                                            <Run Text="{loc:Loc Country}" /><Run Text=" *" Foreground="{DynamicResource ErrorBrush}" />
+                                        </TextBlock>
+                                        <ComboBox ItemsSource="{Binding CountryOptions}"
+                                                  SelectedItem="{Binding SelectedCountry}"
+                                                  Classes="form-combobox"
+                                                  HorizontalAlignment="Stretch">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:RegistrationChoice">
+                                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6">
+                                        <TextBlock Classes="field-label">
+                                            <Run Text="{loc:Loc Agency}" /><Run Text=" *" Foreground="{DynamicResource ErrorBrush}" />
+                                        </TextBlock>
+                                        <ComboBox ItemsSource="{Binding AgencyOptions}"
+                                                  SelectedItem="{Binding SelectedAgency}"
+                                                  Classes="form-combobox"
+                                                  HorizontalAlignment="Stretch">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:RegistrationChoice">
+                                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- Frequency and tax year start -->
+                                <Grid ColumnDefinitions="*,16,*">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'How often you file'}" />
+                                        <ComboBox ItemsSource="{Binding FrequencyOptions}"
+                                                  SelectedItem="{Binding SelectedFrequency}"
+                                                  Classes="form-combobox"
+                                                  HorizontalAlignment="Stretch">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:RegistrationChoice">
+                                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Tax year starts in'}" />
+                                        <ComboBox ItemsSource="{Binding YearStartOptions}"
+                                                  SelectedItem="{Binding SelectedYearStart}"
+                                                  Classes="form-combobox"
+                                                  HorizontalAlignment="Stretch">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:RegistrationChoice">
+                                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- Filing method and, for a scheme, its rate -->
+                                <Grid ColumnDefinitions="*,16,*">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Filing method'}" />
+                                        <ComboBox ItemsSource="{Binding FilingMethodOptions}"
+                                                  SelectedItem="{Binding SelectedFilingMethod}"
+                                                  Classes="form-combobox"
+                                                  HorizontalAlignment="Stretch">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:RegistrationChoice">
+                                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding HasSchemeOptions}">
+                                        <TextBlock Classes="field-label">
+                                            <Run Text="{loc:Loc 'Scheme rate'}" /><Run Text=" *" Foreground="{DynamicResource ErrorBrush}" />
+                                        </TextBlock>
+                                        <ComboBox ItemsSource="{Binding SchemeOptions}"
+                                                  SelectedItem="{Binding SelectedSchemeOption}"
+                                                  PlaceholderText="{loc:Loc 'Choose...'}"
+                                                  Classes="form-combobox"
+                                                  HorizontalAlignment="Stretch">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:RegistrationChoice">
+                                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- The day the business joined a scheme with a first-year reduction -->
+                                <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding ShowSchemeStart}">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Date you joined the scheme'}" />
+                                        <DatePicker SelectedDate="{Binding SchemeStart}"
+                                                    Classes="form-datepicker"
+                                                    MinWidth="0"
+                                                    HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <StackPanel Spacing="4" IsVisible="{Binding ShowCashBasis}">
+                                    <CheckBox IsChecked="{Binding CashBasis}"
+                                              Content="{loc:Loc 'Count tax when it is paid (cash basis)'}" />
+                                    <TextBlock Text="{loc:Loc 'Tax counts in the period a sale is paid for or a bill is paid, rather than when it is invoiced.'}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Margin="28,0,0,0"
+                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                                </StackPanel>
+
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="field-label" Text="{loc:Loc 'Registration number'}" />
+                                    <TextBox Classes="form-input"
+                                             Text="{Binding Number, Mode=TwoWay}"
+                                             PlaceholderText="{loc:Loc 'Optional'}"
+                                             MaxLength="50" />
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <Grid ColumnDefinitions="*,Auto,Auto">
+                                <Button Grid.Column="1"
+                                        Classes="secondary-button"
+                                        Command="{Binding CloseCommand}"
+                                        Margin="0,0,8,0">
+                                    <TextBlock Text="{loc:Loc Cancel}" />
+                                </Button>
+                                <Button Grid.Column="2"
+                                        Classes="primary-button"
+                                        Command="{Binding SaveCommand}"
+                                        IsEnabled="{Binding CanSave}">
+                                    <TextBlock Text="{loc:Loc Save}" />
+                                </Button>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

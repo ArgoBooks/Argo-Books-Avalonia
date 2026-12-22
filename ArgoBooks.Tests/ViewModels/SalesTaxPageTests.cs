@@ -1,5 +1,6 @@
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.ViewModels;
 using Xunit;
@@ -40,12 +41,11 @@ public class SalesTaxPageTests : ModalViewModelTestBase
         var filing = Assert.Single(Company.SalesTaxFilings);
         Assert.Equal(13m, filing.Amount);
         Assert.Equal("ABC-123", filing.ConfirmationNumber);
-        Assert.Equal(SalesTaxFrequency.Quarterly, Company.Settings.Company.SalesTaxFrequency);
+        Assert.Null(Company.Settings.Company.SalesTaxFrequency);
         Assert.False(modals.IsFileModalOpen);
 
         Undo();
         Assert.Empty(Company.SalesTaxFilings);
-        Assert.Null(Company.Settings.Company.SalesTaxFrequency);
 
         Redo();
         Assert.Single(Company.SalesTaxFilings);
@@ -92,40 +92,19 @@ public class SalesTaxPageTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public void ChoosingTheShownFrequency_SavesIt_AndUndoTakesItBack()
+    public void ThePeriods_FollowTheHomeRegistrationsFrequencyAndTaxYear()
     {
         Sale();
+        Company.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration
+        {
+            Id = "r1", Country = "CA", AgencyId = "ca-cra", Frequency = SalesTaxFrequency.Yearly, YearStartMonth = 4, IsHome = true
+        });
+
         var page = new SalesTaxPageViewModel();
-        Assert.Null(page.SelectedFrequency);
-        Assert.False(page.IsFrequencyChosen);
 
-        page.SelectedFrequency = "Quarterly";
-        Assert.Equal(SalesTaxFrequency.Quarterly, Company.Settings.Company.SalesTaxFrequency);
-
-        Undo();
-        Assert.Null(Company.Settings.Company.SalesTaxFrequency);
-
-        Redo();
-        Assert.Equal(SalesTaxFrequency.Quarterly, Company.Settings.Company.SalesTaxFrequency);
-        page.Cleanup();
-    }
-
-    [Fact]
-    public void ChangingTheTaxYearStart_CanBeUndoneAndRedone()
-    {
-        Sale();
-        var page = new SalesTaxPageViewModel();
-        page.SelectedFrequency = "Yearly";
-
-        page.SelectedYearStart = "April";
-        Assert.Equal(4, Company.Settings.Company.SalesTaxYearStartMonth);
-
-        Undo();
-        Assert.Null(Company.Settings.Company.SalesTaxYearStartMonth);
-        Assert.Equal(SalesTaxFrequency.Yearly, Company.Settings.Company.SalesTaxFrequency);
-
-        Redo();
-        Assert.Equal(4, Company.Settings.Company.SalesTaxYearStartMonth);
+        Assert.NotEmpty(page.Periods);
+        Assert.All(page.Periods, p => Assert.Equal(SalesTaxFrequency.Yearly, p.Frequency));
+        Assert.All(page.Periods, p => Assert.Equal(4, p.Period.Start.Month));
         page.Cleanup();
     }
 
@@ -143,26 +122,6 @@ public class SalesTaxPageTests : ModalViewModelTestBase
 
         Assert.DoesNotContain(page.Periods, p => p.Status is "Due" or "Overdue");
         Assert.Contains(page.Periods, p => p.Status == "Nothing to pay" && p.CanFile);
-        page.Cleanup();
-    }
-
-    [Fact]
-    public void AFrequencyChosenAfterFiling_IsUndoneBeforeTheFiling()
-    {
-        Sale();
-        var page = new SalesTaxPageViewModel();
-        var modals = new SalesTaxModalsViewModel();
-        modals.OpenFileModal(Waiting(page));
-        modals.ConfirmFileCommand.Execute(null);
-
-        page.SelectedFrequency = "Monthly";
-        Undo();
-
-        Assert.Equal(SalesTaxFrequency.Quarterly, Company.Settings.Company.SalesTaxFrequency);
-        Assert.Single(Company.SalesTaxFilings);
-
-        Undo();
-        Assert.Empty(Company.SalesTaxFilings);
         page.Cleanup();
     }
 

@@ -766,6 +766,9 @@ public class CompanyManager : IDisposable
                 StarterCategories.AddTo(CompanyData, companyInfo.Industry);
             }
 
+            // A new company has no records to give codes, and its registrations are the ones the owner confirmed, so the update never adds any back.
+            CompanyData.Settings.TaxCodesHealedVersion = TaxCodesHealVersion;
+
             if (string.IsNullOrEmpty(CompanyData.Settings.Company.Name))
                 CompanyData.Settings.Company.Name = companyName;
 
