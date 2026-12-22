@@ -43,6 +43,7 @@
     { "id": "insurance", "name": "Exempt (insurance)", "treatment": "Exempt", "productKind": "insurance" },
     { "id": "financial-services", "name": "Exempt (financial services)", "treatment": "Exempt", "productKind": "financialServices" },
     { "id": "land", "name": "Exempt (real property)", "treatment": "Exempt", "productKind": "land" },
+    { "id": "reverse-charge-purchase", "name": "Reverse charge {rate} (electronic services from abroad)", "treatment": "ReverseCharge", "parts": [ { "partId": "is-vat" } ], "forSales": false },
     { "id": "meals-no-claim", "name": "VAT {rate} (meals, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "is-vat-reduced", "claimableShare": 0 } ], "purchaseKind": "meals", "forSales": false },
     { "id": "entertainment-no-claim", "name": "VAT {rate} (entertainment, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "is-vat", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false },
     { "id": "gifts-no-claim", "name": "VAT {rate} (gifts, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "is-vat", "claimableShare": 0 } ], "purchaseKind": "gifts", "forSales": false },
@@ -51,13 +52,15 @@
   "placeOfSupply": {
     "goods": "customer",
     "services": "customer",
-    "exportCode": "export"
+    "exportCode": "export",
+    "importedServicesCode": "reverse-charge-purchase"
   },
   "filingMethods": [
     { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true }
   ],
   "thresholds": [
-    { "agencyId": "is-rsk", "amount": 2000000, "currency": "ISK", "basis": "previous12Months", "text": "Skatturinn lets sellers with taxable sales of ISK 2,000,000 or less in 12 months skip VAT registration." }
+    { "agencyId": "is-rsk", "amount": 2000000, "currency": "ISK", "basis": "previous12Months", "text": "Skatturinn lets sellers with taxable sales of ISK 2,000,000 or less in 12 months skip VAT registration." },
+    { "agencyId": "is-rsk", "amount": 2000000, "currency": "ISK", "basis": "previous12Months", "text": "Foreign companies selling electronically supplied services to consumers in Iceland register once their sales there pass ISK 2,000,000 in any twelve months." }
   ],
   "sources": [
     { "title": "Lög um virðisaukaskatt nr. 50/1988, articles 4, 14 and 24", "edition": "158a, 1 October 2026", "url": "https://www.althingi.is/lagas/nuna/1988050.html", "file": "IS/althingi-law-50-1988-vat-act-articles-4-14-24.txt" },

@@ -115,13 +115,28 @@ public class IsRulesTests
         Assert.Contains(SalesTaxFrequency.Monthly, agency.Frequencies);
     }
 
-    [Fact(DisplayName = "Registration threshold ISK 2,000,000 over 12 months (Act 50/1988 art. 4 item 3)")]
+    [Fact(DisplayName = "Registration thresholds ISK 2,000,000 over 12 months, residents and foreign e-service sellers (Act 50/1988 art. 4 item 3, Skatturinn VAT page)")]
     public void Threshold()
     {
-        ThresholdRule t = Assert.Single(Rules.Thresholds);
-        Assert.Equal(2000000m, t.Amount);
-        Assert.Equal("ISK", t.Currency);
-        Assert.Equal(ThresholdRule.Previous12Months, t.Basis);
+        Assert.Equal(2, Rules.Thresholds.Count);
+        foreach (ThresholdRule t in Rules.Thresholds)
+        {
+            Assert.Equal(2000000m, t.Amount);
+            Assert.Equal("ISK", t.Currency);
+            Assert.Equal(ThresholdRule.Previous12Months, t.Basis);
+        }
+        Assert.Contains(Rules.Thresholds, t => t.Text.Contains("Foreign"));
+    }
+
+    // Skatturinn VAT page: a registered business buyer accounts for the VAT on electronic services from abroad as input tax. By hand: 10,000 x 24% = 2,400.
+    [Fact(DisplayName = "Electronic services bought from abroad: reverse charge at 24% (Skatturinn VAT page, electronic services)")]
+    public void ImportedServicesReverseCharge()
+    {
+        TaxCodeRule code = Rules.Code("reverse-charge-purchase")!;
+        Assert.Equal(TaxTreatment.ReverseCharge, code.Treatment);
+        Assert.False(code.ForSales);
+        Assert.Equal(2400.00m, Tax("reverse-charge-purchase", 10000m));
+        Assert.Equal("reverse-charge-purchase", Rules.PlaceOfSupply.ImportedServicesCode);
     }
 
     [Fact]
