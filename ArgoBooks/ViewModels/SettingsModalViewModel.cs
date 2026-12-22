@@ -2047,6 +2047,7 @@ public partial class SettingsModalViewModel : ViewModelBase
             target.Connected = true;
             target.AccountLabel = result.AccountLabel;
             target.ImportFrom = SteamImportFrom ?? FirstOfThisYear();
+            SteamPendingCheck.Resume();
 
             SteamIntegrationConnected = true;
             SteamIntegrationAccountLabel = result.AccountLabel;

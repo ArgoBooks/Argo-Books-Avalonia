@@ -10,7 +10,7 @@ using ArgoBooks.ViewModels;
 
 namespace ArgoBooks.Services;
 
-/// <summary>What happened to a Stripe, Shopify or Argo Books API sync.</summary>
+/// <summary>What happened to a Stripe, Shopify, Steam or Argo Books API sync.</summary>
 public enum IntegrationImportOutcome
 {
     NothingWaiting,
@@ -24,7 +24,7 @@ public enum IntegrationImportOutcome
 public sealed record IntegrationImportResult(IntegrationImportOutcome Outcome, int Waiting = 0, string? Error = null);
 
 /// <summary>
-/// The one preview-and-confirm flow for the Stripe, Shopify and Argo Books API imports, run from the Revenue
+/// The one preview-and-confirm flow for the Stripe, Shopify, Steam and Argo Books API imports, run from the Revenue
 /// page's banners and from Settings. Only how each entry point shows progress and messages, and
 /// what it refreshes afterwards, differs (<see cref="Host"/>).
 /// </summary>
@@ -253,8 +253,88 @@ public static class IntegrationImportFlow
         }
     }
 
-    public static Task<IntegrationImportResult> RunSteamAsync(CompanyData data, HttpClient http, Host host)
-        => Task.FromResult(new IntegrationImportResult(IntegrationImportOutcome.NothingWaiting));
+    public static async Task<IntegrationImportResult> RunSteamAsync(CompanyData data, HttpClient http, Host host)
+    {
+        const string title = "Steam";
+        host.SetStatus("Checking Steam for new sales...".Translate());
+        SteamPendingCheck.Resume();
+        try
+        {
+            var svc = new SteamSyncService(new SteamApiClient(http));
+            var reading = new Progress<(int Done, int Total)>(p =>
+                host.SetStatus("Reading Steam sales... {0} of {1} days".TranslateFormat(p.Done, p.Total)));
+            var preview = (await svc.PreviewAsync(data, reading)).WithoutFiledPeriods(data, out var leftOut);
+            if (!preview.HasActivity)
+            {
+                // Changed days with no money still move the watermark, or the banner keeps counting them as waiting.
+                if (preview.StoresWatermark)
+                {
+                    svc.ImportPreview(data, preview);
+                    Changed(host);
+                }
+                return await NothingWaitingAsync(title, host, leftOut);
+            }
+
+            await WarmRatesAsync(data, preview.Sales.Concat(preview.Fees).Concat(preview.Refunds), host);
+            var steamTax = preview.SteamTax != 0
+                ? Total(preview.Days.Select(d => new IncomingAmount(d.Games.Sum(g => g.SteamTax), "USD", d.Date)))
+                : null;
+            var confirmed = await ConfirmAsync(host, new ConfirmationDialogOptions
+            {
+                Title = "Import from Steam".Translate(),
+                Message = SteamQuestion(
+                        Amounts(preview.Sales, preview.Fees, costsAreFees: true),
+                        preview.Refunds.Count > 0 ? Total(preview.Refunds) : null,
+                        preview.UpdatedDays,
+                        steamTax)
+                    + FiledNote(leftOut),
+                PrimaryButtonText = "Import".Translate(),
+                CancelButtonText = "Cancel".Translate()
+            });
+            if (confirmed != ConfirmationResult.Primary)
+                return new IntegrationImportResult(IntegrationImportOutcome.Cancelled, preview.Days.Count);
+
+            host.SetStatus("Importing...".Translate());
+            var creation = await svc.ImportPreviewAsync(data, preview, RateProgress(host));
+            if (creation.AnyCreated)
+                App.UndoRedoManager.RecordAction(new DelegateAction(
+                    "Import from Steam".Translate(),
+                    () => { creation.Undo(data); Changed(host); },
+                    () => { creation.Redo(data); Changed(host); }));
+            Changed(host);
+
+            await host.Inform(title.Translate(), Entries(creation.RevenuesCreated, creation.ExpensesCreated) is { } steamEntries
+                ? "Imported {0} from Steam.".TranslateFormat(steamEntries)
+                : "Import finished.".Translate());
+            if (host.AfterQueueChange != null) await host.AfterQueueChange();
+            return new IntegrationImportResult(IntegrationImportOutcome.Imported);
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Forbidden)
+        {
+            SteamPendingCheck.Refused(data);
+            return await FailedAsync(title, "Sync failed: {0}".TranslateFormat(SteamApiClient.KeyRejectedMessage.Translate()), ex);
+        }
+        catch (Exception ex)
+        {
+            return await FailedAsync(title, "Sync failed: {0}".TranslateFormat(ErrorText.For(ex)), ex);
+        }
+    }
+
+    internal static string SteamQuestion(string? amounts, string? refunds, int updatedDays, string? steamTax)
+    {
+        var question = amounts != null
+            ? "Import your Steam sales: {0}?".TranslateFormat(amounts)
+            : "Import your Steam sales?".Translate();
+        if (refunds != null)
+            question += "\n\n" + "Refunds to record: {0}".TranslateFormat(refunds);
+        if (updatedDays == 1)
+            question += "\n\n" + "1 day already in your books is updated with Steam's latest figures.".Translate();
+        else if (updatedDays > 1)
+            question += "\n\n" + "{0} days already in your books are updated with Steam's latest figures.".TranslateFormat(updatedDays);
+        if (steamTax != null)
+            question += "\n\n" + "Steam collected {0} in sales tax and VAT and pays it to the tax offices itself, so it is not added to your sales.".TranslateFormat(steamTax);
+        return question;
+    }
 
     /// <summary>
     /// "$10.00 in revenue and $4.00 in expenses", leaving out a side with nothing on it, or null when
@@ -476,11 +556,12 @@ public static class IntegrationImportFlow
 
     private static async Task<IntegrationImportResult> FailedAsync(string title, string message, Exception ex)
     {
-        // A Stripe key the user revoked or limited, or our server turning a request down on purpose, is not a fault in the app.
+        // A Stripe or Steam key the user revoked or limited, or our server turning a request down on purpose, is not a fault in the app.
         var refusal = ex switch
         {
             ShopifyApiException { Code: "RATE_LIMITED" or "SYNC_UNFINISHED" or "INVALID_CONNECTION" or "SHOP_UNINSTALLED" or "CONNECTION_REPLACED" or "DISCONNECTED" } shopify => shopify.Code,
             ShopifyApiException => null,
+            HttpRequestException { StatusCode: HttpStatusCode.Forbidden } when title == "Steam" => "SteamKeyRejected",
             HttpRequestException { StatusCode: HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden } => "StripeKeyRejected",
             ArgoApiException { Code: "RATE_LIMITED" or "PREMIUM_REQUIRED" or "API_NOT_ENABLED" } argo => argo.Code,
             _ => null,
