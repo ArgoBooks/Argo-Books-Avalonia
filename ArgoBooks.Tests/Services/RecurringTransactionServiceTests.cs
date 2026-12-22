@@ -635,4 +635,77 @@ public class RecurringTransactionServiceTests
         Assert.Equal(19.00m, sale.TaxAmount);
         Assert.Equal(119.00m, sale.Total);
     }
+
+    private static CompanyData Quebec()
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = "Canada";
+        data.Settings.Company.ProvinceState = "QC";
+        data.Settings.Company.SalesTaxRegistrations.Add(new ArgoBooks.Core.Models.SalesTax.TaxRegistration { Id = "REG-1", Country = "CA", AgencyId = "ca-rq", IsHome = true });
+        return data;
+    }
+
+    [Fact]
+    public void GenerateDue_AnOlderTemplateWithNoCode_GeneratesAsBefore_WithNoTaxInvented()
+    {
+        var data = Quebec();
+        data.RecurringTransactions.Add(new RecurringTransaction
+        {
+            Id = "REC-TXN-00001", Type = CategoryType.Revenue, Frequency = Frequency.Monthly,
+            StartDate = new DateTime(2027, 6, 1), NextDate = new DateTime(2027, 6, 1),
+            RevenueTemplate = new Revenue
+            {
+                Description = "Retainer", Quantity = 1, UnitPrice = 100m, Amount = 100m, Subtotal = 100m, Total = 100m,
+                CustomerId = "CUS-1", OriginalCurrency = "CAD"
+            }
+        });
+
+        var generated = RecurringTransactionService.GenerateDue(data, new DateTime(2027, 7, 1), rules: ArgoBooks.Tests.Services.SalesTax.SalesTaxTestRules.Service("CA"));
+
+        Assert.Equal(2, generated.Count);
+        Assert.All(generated, sale =>
+        {
+            Assert.Null(sale.TaxCodeId);
+            Assert.Empty(sale.TaxParts);
+            Assert.Equal(0m, sale.TaxAmount);
+            Assert.Equal(100m, sale.Total);
+        });
+    }
+
+    [Fact]
+    public void CorrectOccurrences_ACodedEntry_WorksItsTaxOutAgainAtTheNewAmount()
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = "Zedland";
+        data.Settings.Company.SalesTaxRegistrations.Add(new ArgoBooks.Core.Models.SalesTax.TaxRegistration { Id = "REG-1", Country = "ZZ", AgencyId = "zz-tax", IsHome = true });
+        var schedule = new RecurringTransaction
+        {
+            Id = "REC-TXN-00001", Type = CategoryType.Revenue, Frequency = Frequency.Monthly,
+            StartDate = new DateTime(2027, 6, 1), NextDate = new DateTime(2027, 7, 1),
+            RevenueTemplate = new Revenue
+            {
+                Description = "Support plan", Date = new DateTime(2027, 6, 1), Quantity = 1, UnitPrice = 100m, Amount = 100m, Subtotal = 100m,
+                TaxAmount = 20m, TaxRate = 20m, Total = 120m, TaxCodeId = "ZZ:standard", OriginalCurrency = "EUR",
+                LineItems = [new LineItem { Description = "Support plan", Quantity = 1, UnitPrice = 100m }],
+                TaxParts = [new() { AgencyId = "zz-tax", PartId = "zz-vat", Name = "VAT", Percent = 20m, Taxable = 100m, Amount = 20m, ClaimableShare = 1m }]
+            }
+        };
+        data.RecurringTransactions.Add(schedule);
+        var rules = ArgoBooks.Tests.Services.SalesTax.SalesTaxTestRules.Service();
+        var sale = Assert.Single(RecurringTransactionService.GenerateDue(data, new DateTime(2027, 7, 1), rules: rules));
+        Assert.Equal(21.00m, sale.TaxAmount);
+
+        var template = schedule.RevenueTemplate!;
+        template.Amount = template.Subtotal = template.UnitPrice = 200m;
+        var correction = RecurringTransactionService.CorrectOccurrences(data, schedule, [sale], rules: rules);
+
+        Assert.Equal(200m, sale.Amount);
+        Assert.Equal(42.00m, sale.TaxAmount);
+        Assert.Equal(42.00m, Assert.Single(sale.TaxParts).Amount);
+        Assert.Equal(242.00m, sale.Total);
+
+        correction.Revert(data);
+        Assert.Equal(21.00m, sale.TaxAmount);
+        Assert.Equal(21.00m, Assert.Single(sale.TaxParts).Amount);
+    }
 }
