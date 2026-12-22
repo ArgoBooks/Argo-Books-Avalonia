@@ -1,0 +1,96 @@
+{
+  "agencies": [
+    {
+      "id": "us-va",
+      "name": "Virginia Tax",
+      "region": "VA",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-va-state",
+      "name": "Virginia state sales and use tax",
+      "agencyId": "us-va",
+      "rates": [
+        {
+          "from": "2013-07-01",
+          "percent": 4.3
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "va",
+      "name": "Virginia {rate}",
+      "treatment": "Standard",
+      "region": "VA",
+      "parts": [
+        {
+          "partId": "us-va-state"
+        }
+      ],
+      "isDefault": true
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-va",
+      "region": "VA",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "Virginia asks remote sellers to register once sales into Virginia pass $100,000.00 or reach 200 transactions in the current or previous calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Virginia Tax: Retail Sales and Use Tax",
+      "edition": "Read 2026-12-22",
+      "url": "https://www.tax.virginia.gov/retail-sales-and-use-tax",
+      "file": "US/VA/va-sut.html"
+    },
+    {
+      "title": "Virginia Tax: Remote Sellers, Marketplace Facilitators, and Economic Nexus",
+      "edition": "Read 2026-12-22",
+      "url": "https://www.tax.virginia.gov/remote-sellers-marketplace-facilitators-economic-nexus",
+      "file": "US/VA/va-nexus.html"
+    },
+    {
+      "title": "Virginia Tax: Public Document 13-175",
+      "edition": "Read 2026-12-22 (rate note effective July 1, 2013)",
+      "url": "https://www.tax.virginia.gov/laws-rules-decisions/rulings-tax-commissioner/13-175",
+      "file": "US/VA/va-tax-ruling-13-175-state-rate-4.3-from-2013-07-01.txt"
+    },
+    {
+      "title": "Virginia Tax: Sales Tax Increase in Pittsylvania County Beginning July 1, 2023",
+      "edition": "Published April 21, 2023",
+      "url": "https://www.tax.virginia.gov/news/sales-tax-increase-pittsylvania-county-beginning-july-1-2023",
+      "file": "US/VA/va-tax-news-pittsylvania-2023-state-4.3.txt"
+    }
+  ]
+}

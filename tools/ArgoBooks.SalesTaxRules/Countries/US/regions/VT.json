@@ -1,0 +1,85 @@
+{
+  "agencies": [
+    {
+      "id": "us-vt",
+      "name": "Vermont Department of Taxes",
+      "region": "VT",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly",
+        "Yearly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 25
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 25
+        },
+        {
+          "frequency": "Yearly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 25
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-vt-state",
+      "name": "Vermont sales and use tax",
+      "agencyId": "us-vt",
+      "rates": [
+        {
+          "from": "2020-01-01",
+          "percent": 6
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "vt",
+      "name": "Vermont {rate}",
+      "treatment": "Standard",
+      "region": "VT",
+      "parts": [
+        {
+          "partId": "us-vt-state"
+        }
+      ],
+      "isDefault": true
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-vt",
+      "region": "VT",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "previous12Months",
+      "text": "Vermont asks remote sellers to register once sales into Vermont reach $100,000.00 or 200 transactions in any preceding twelve months."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Vermont Department of Taxes: Sales and Use Tax",
+      "edition": "Read 2026-12-22",
+      "url": "https://tax.vermont.gov/business/sales-and-use-tax",
+      "file": "US/VT/vt-rates.html"
+    }
+  ]
+}

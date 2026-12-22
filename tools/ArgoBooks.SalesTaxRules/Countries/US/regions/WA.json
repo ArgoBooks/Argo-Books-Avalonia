@@ -1,0 +1,103 @@
+{
+  "agencies": [
+    {
+      "id": "us-wa",
+      "name": "Washington State Department of Revenue",
+      "region": "WA",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly",
+        "Yearly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 25
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "endOfMonth",
+          "months": 1
+        },
+        {
+          "frequency": "Yearly",
+          "rule": "dayOfMonth",
+          "months": 4,
+          "day": 15
+        }
+      ],
+      "filingMethods": [
+        "regular",
+        "cash-allowed"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-wa-state",
+      "name": "Washington state retail sales tax",
+      "agencyId": "us-wa",
+      "rates": [
+        {
+          "from": "2020-01-01",
+          "percent": 6.5
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "wa",
+      "name": "Washington {rate}",
+      "treatment": "Standard",
+      "region": "WA",
+      "parts": [
+        {
+          "partId": "us-wa-state"
+        }
+      ],
+      "isDefault": true
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-wa",
+      "region": "WA",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "Washington asks remote sellers to register once sales into Washington pass $100,000.00 in the current or prior year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Washington Department of Revenue: Retail sales tax",
+      "edition": "Read 2026-12-22",
+      "url": "https://dor.wa.gov/taxes-rates/retail-sales-tax",
+      "file": "US/WA/wa-retail.html"
+    },
+    {
+      "title": "Washington Department of Revenue: Filing frequencies & due dates",
+      "edition": "Read 2026-12-22",
+      "url": "https://dor.wa.gov/file-pay-taxes/filing-frequencies-due-dates",
+      "file": "US/WA/wa-filing-frequencies-due-dates.html"
+    },
+    {
+      "title": "Washington Department of Revenue: Remote sellers",
+      "edition": "Read 2026-12-22",
+      "url": "https://dor.wa.gov/taxes-rates/retail-sales-tax/marketplace-fairness-leveling-playing-field/remote-sellers",
+      "file": "US/WA/wa-remote-seller.html"
+    },
+    {
+      "title": "WAC 458-20-199 Accounting methods",
+      "edition": "WSR 96-12-024, effective 6/30/96",
+      "url": "https://app.leg.wa.gov/wac/default.aspx?cite=458-20-199",
+      "file": "US/WA/wa-wac-458-20-199.html"
+    }
+  ]
+}

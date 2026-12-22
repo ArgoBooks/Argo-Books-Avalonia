@@ -1,0 +1,88 @@
+{
+  "agencies": [
+    {
+      "id": "us-ut",
+      "name": "Utah State Tax Commission",
+      "region": "UT",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "endOfMonth",
+          "months": 1
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "endOfMonth",
+          "months": 1
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-ut-state",
+      "name": "Utah state sales and use tax",
+      "agencyId": "us-ut",
+      "rates": [
+        {
+          "from": "2020-01-01",
+          "percent": 4.85
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "ut",
+      "name": "Utah {rate}",
+      "treatment": "Standard",
+      "region": "UT",
+      "parts": [
+        {
+          "partId": "us-ut-state"
+        }
+      ],
+      "isDefault": true
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-ut",
+      "region": "UT",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "Utah asks remote sellers to register once sales into Utah pass $100,000.00 in the current or previous calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Utah Code 59-12-103 Sales and use tax base, rates, effective dates, use of sales and use tax revenue",
+      "edition": "Effective 7/1/2026, amended by Chapter 295, 2026 General Session",
+      "url": "https://le.utah.gov/xcode/Title59/Chapter12/C59-12-S103_2026050620260701.html",
+      "file": "US/UT/ut-code-59-12-103.html"
+    },
+    {
+      "title": "Utah State Tax Commission: Sales & Use Tax",
+      "edition": "Read 2026-12-22",
+      "url": "https://tax.utah.gov/sales/",
+      "file": "US/UT/ut-tax-sales-and-use-tax.txt"
+    },
+    {
+      "title": "Utah State Tax Commission: Out-of-State (Remote) Sellers",
+      "edition": "Read 2026-12-22",
+      "url": "https://tax.utah.gov/sales/remote-sellers/",
+      "file": "US/UT/ut-tax-out-of-state-remote-sellers.txt"
+    }
+  ]
+}

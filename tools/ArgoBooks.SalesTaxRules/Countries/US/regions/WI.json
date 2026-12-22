@@ -1,0 +1,82 @@
+{
+  "agencies": [
+    {
+      "id": "us-wi",
+      "name": "Wisconsin Department of Revenue",
+      "region": "WI",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly",
+        "Yearly"
+      ],
+      "defaultFrequency": "Quarterly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "endOfMonth",
+          "months": 1
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "endOfMonth",
+          "months": 1
+        },
+        {
+          "frequency": "Yearly",
+          "rule": "endOfMonth",
+          "months": 1
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-wi-state",
+      "name": "Wisconsin state sales and use tax",
+      "agencyId": "us-wi",
+      "rates": [
+        {
+          "from": "2020-01-01",
+          "percent": 5
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "wi",
+      "name": "Wisconsin {rate}",
+      "treatment": "Standard",
+      "region": "WI",
+      "parts": [
+        {
+          "partId": "us-wi-state"
+        }
+      ],
+      "isDefault": true
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-wi",
+      "region": "WI",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "Wisconsin asks remote sellers to register once sales into Wisconsin pass $100,000.00 in the current or previous calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Wisconsin Sales and Use Tax Information, Publication 201",
+      "edition": "(10/26)",
+      "url": "https://www.revenue.wi.gov/DOR%20Publications/pb201.pdf",
+      "file": "US/WI/wi-pub-201.pdf"
+    }
+  ]
+}
