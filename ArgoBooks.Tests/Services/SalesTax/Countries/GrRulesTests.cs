@@ -44,7 +44,7 @@ public class GrRulesTests
     [Fact]
     public void IslandRates_17_9And4Percent_AadeBasicVatRates()
     {
-        // Leros, Lesvos, Kos, Samos and Chios: the three rates cut by 30%
+        // The islands the AADE page lists: the three rates cut by 30%; code names omit island names
         Assert.Equal(17.00m, Tax("gr-vat-island", 100.00m, new DateTime(2027, 2, 15)));
         Assert.Equal(9.00m, Tax("gr-vat-13-island", 100.00m, new DateTime(2027, 2, 15)));
         Assert.Equal(10.00m, Tax("gr-vat-6-island", 250.00m, new DateTime(2027, 2, 15)));
