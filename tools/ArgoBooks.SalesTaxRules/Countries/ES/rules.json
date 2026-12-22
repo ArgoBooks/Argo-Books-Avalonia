@@ -1,1 +1,167 @@
-{ "country": "ES", "name": "Spain", "implemented": false }
+{
+  "formatVersion": 1,
+  "country": "ES",
+  "name": "Spain",
+  "memberOf": "EU",
+  "revision": 1,
+  "currency": "EUR",
+  "checkedOn": "2026-12-21",
+  "reviewBy": "2027-01-01",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "es-aeat",
+      "name": "Agencia Estatal de Administración Tributaria",
+      "currency": "EUR",
+      "frequencies": [ "Monthly", "Quarterly", "Yearly" ],
+      "defaultFrequency": "Quarterly",
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 30, "exceptions": [ { "periodEndMonth": 1, "months": 1, "day": 31 } ] },
+        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 20, "exceptions": [ { "periodEndMonth": 12, "months": 1, "day": 30 } ] },
+        { "frequency": "Yearly", "rule": "dayOfMonth", "months": 1, "day": 30 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    { "id": "es-iva", "name": "IVA", "agencyId": "es-aeat", "rates": [ { "from": "2012-09-01", "percent": 21 } ], "aliases": [ "VAT" ] },
+    { "id": "es-iva-reduced", "name": "IVA", "agencyId": "es-aeat", "rates": [ { "from": "2012-09-01", "percent": 10 } ], "aliases": [ "VAT" ] },
+    { "id": "es-iva-super-reduced", "name": "IVA", "agencyId": "es-aeat", "rates": [ { "from": "2012-09-01", "percent": 4 } ], "aliases": [ "VAT" ] },
+    {
+      "id": "es-iva-basic-food",
+      "name": "IVA",
+      "agencyId": "es-aeat",
+      "rates": [
+        { "from": "2024-07-01", "percent": 0 },
+        { "from": "2024-10-01", "percent": 2 },
+        { "from": "2025-01-01", "percent": 4 }
+      ],
+      "aliases": [ "VAT" ]
+    },
+    {
+      "id": "es-iva-oils-pasta",
+      "name": "IVA",
+      "agencyId": "es-aeat",
+      "rates": [
+        { "from": "2024-07-01", "percent": 5 },
+        { "from": "2024-10-01", "percent": 7.5 },
+        { "from": "2025-01-01", "percent": 10 }
+      ],
+      "aliases": [ "VAT" ]
+    },
+    {
+      "id": "es-iva-fuel",
+      "name": "IVA",
+      "agencyId": "es-aeat",
+      "rates": [
+        { "from": "2012-09-01", "percent": 21 },
+        { "from": "2026-03-22", "percent": 10 },
+        { "from": "2026-07-01", "percent": 21 }
+      ],
+      "aliases": [ "VAT" ]
+    },
+    { "id": "es-re", "name": "Recargo de equivalencia", "agencyId": "es-aeat", "rates": [ { "from": "2012-09-01", "percent": 5.2 } ], "claimableShare": 0, "aliases": [ "RE" ] },
+    { "id": "es-re-reduced", "name": "Recargo de equivalencia", "agencyId": "es-aeat", "rates": [ { "from": "2012-09-01", "percent": 1.4 } ], "claimableShare": 0, "aliases": [ "RE" ] },
+    { "id": "es-re-super-reduced", "name": "Recargo de equivalencia", "agencyId": "es-aeat", "rates": [ { "from": "2012-09-01", "percent": 0.5 } ], "claimableShare": 0, "aliases": [ "RE" ] },
+    { "id": "es-re-tobacco", "name": "Recargo de equivalencia", "agencyId": "es-aeat", "rates": [ { "from": "2012-09-01", "percent": 1.75 } ], "claimableShare": 0, "aliases": [ "RE" ] },
+    {
+      "id": "es-re-basic-food",
+      "name": "Recargo de equivalencia",
+      "agencyId": "es-aeat",
+      "rates": [
+        { "from": "2024-07-01", "percent": 0 },
+        { "from": "2024-10-01", "percent": 0.26 },
+        { "from": "2025-01-01", "percent": 0.5 }
+      ],
+      "claimableShare": 0,
+      "aliases": [ "RE" ]
+    },
+    {
+      "id": "es-re-oils-pasta",
+      "name": "Recargo de equivalencia",
+      "agencyId": "es-aeat",
+      "rates": [
+        { "from": "2024-07-01", "percent": 0.62 },
+        { "from": "2024-10-01", "percent": 1 },
+        { "from": "2025-01-01", "percent": 1.4 }
+      ],
+      "claimableShare": 0,
+      "aliases": [ "RE" ]
+    },
+    { "id": "es-reagp-agriculture", "name": "REAGP compensation", "agencyId": "es-aeat", "rates": [ { "from": "2012-09-01", "percent": 12 } ], "aliases": [ "Compensación REAGP" ] },
+    { "id": "es-reagp-livestock", "name": "REAGP compensation", "agencyId": "es-aeat", "rates": [ { "from": "2012-09-01", "percent": 10.5 } ], "aliases": [ "Compensación REAGP" ] }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "IVA {rate}", "treatment": "Standard", "parts": [ { "partId": "es-iva" } ], "isDefault": true },
+    { "id": "reduced", "name": "IVA {rate}", "treatment": "Reduced", "parts": [ { "partId": "es-iva-reduced" } ] },
+    { "id": "food", "name": "IVA {rate} (food)", "treatment": "Reduced", "parts": [ { "partId": "es-iva-reduced" } ], "productKind": "groceries" },
+    { "id": "restaurant", "name": "IVA {rate} (restaurants)", "treatment": "Reduced", "parts": [ { "partId": "es-iva-reduced" } ], "productKind": "restaurantMeals" },
+    { "id": "accommodation", "name": "IVA {rate} (hotels and lodging)", "treatment": "Reduced", "parts": [ { "partId": "es-iva-reduced" } ], "productKind": "accommodation" },
+    { "id": "passenger-transport", "name": "IVA {rate} (passenger transport)", "treatment": "Reduced", "parts": [ { "partId": "es-iva-reduced" } ], "productKind": "passengerTransport" },
+    { "id": "super-reduced", "name": "IVA {rate}", "treatment": "Reduced", "parts": [ { "partId": "es-iva-super-reduced" } ] },
+    { "id": "basic-food", "name": "IVA {rate} (bread, milk, cheese, eggs, fruit, vegetables, olive oil)", "treatment": "Reduced", "parts": [ { "partId": "es-iva-basic-food" } ] },
+    { "id": "oils-pasta", "name": "IVA {rate} (seed oils and pasta)", "treatment": "Reduced", "parts": [ { "partId": "es-iva-oils-pasta" } ] },
+    { "id": "books", "name": "IVA {rate} (books)", "treatment": "Reduced", "parts": [ { "partId": "es-iva-super-reduced" } ], "productKind": "books" },
+    { "id": "newspapers", "name": "IVA {rate} (newspapers and magazines)", "treatment": "Reduced", "parts": [ { "partId": "es-iva-super-reduced" } ], "productKind": "newspapers" },
+    { "id": "medicine", "name": "IVA {rate} (medicines)", "treatment": "Reduced", "parts": [ { "partId": "es-iva-super-reduced" } ], "productKind": "medicine" },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt", "invoiceNote": "Operación exenta del IVA" },
+    { "id": "exempt-financial", "name": "Exempt (financial services)", "treatment": "Exempt", "productKind": "financialServices", "invoiceNote": "Operación exenta del IVA" },
+    { "id": "exempt-insurance", "name": "Exempt (insurance)", "treatment": "Exempt", "productKind": "insurance", "invoiceNote": "Operación exenta del IVA" },
+    { "id": "exempt-education", "name": "Exempt (education)", "treatment": "Exempt", "productKind": "education", "invoiceNote": "Operación exenta del IVA" },
+    { "id": "exempt-healthcare", "name": "Exempt (health care)", "treatment": "Exempt", "productKind": "healthcare", "invoiceNote": "Operación exenta del IVA" },
+    { "id": "exempt-residential-rent", "name": "Exempt (home rental)", "treatment": "Exempt", "productKind": "residentialRent", "invoiceNote": "Operación exenta del IVA" },
+    { "id": "exempt-land", "name": "Exempt (land that is not building land)", "treatment": "Exempt", "productKind": "land", "invoiceNote": "Operación exenta del IVA" },
+    { "id": "export", "name": "Exempt export or EU business sale", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Operación exenta del IVA" },
+    { "id": "reverse-charge-sale", "name": "Reverse charge (no IVA charged)", "treatment": "OutOfScope", "forPurchases": false, "invoiceNote": "Inversión del sujeto pasivo" },
+    { "id": "reverse-charge", "name": "IVA {rate} reverse charge", "treatment": "ReverseCharge", "parts": [ { "partId": "es-iva" } ], "forSales": false },
+    { "id": "re", "name": "IVA {rate:es-iva} + RE {rate:es-re}", "treatment": "Standard", "parts": [ { "partId": "es-iva", "claimableShare": 0 }, { "partId": "es-re" } ] },
+    { "id": "re-reduced", "name": "IVA {rate:es-iva-reduced} + RE {rate:es-re-reduced}", "treatment": "Reduced", "parts": [ { "partId": "es-iva-reduced", "claimableShare": 0 }, { "partId": "es-re-reduced" } ] },
+    { "id": "re-super-reduced", "name": "IVA {rate:es-iva-super-reduced} + RE {rate:es-re-super-reduced}", "treatment": "Reduced", "parts": [ { "partId": "es-iva-super-reduced", "claimableShare": 0 }, { "partId": "es-re-super-reduced" } ] },
+    { "id": "re-basic-food", "name": "IVA {rate:es-iva-basic-food} + RE {rate:es-re-basic-food} (basic food)", "treatment": "Reduced", "parts": [ { "partId": "es-iva-basic-food", "claimableShare": 0 }, { "partId": "es-re-basic-food" } ] },
+    { "id": "re-oils-pasta", "name": "IVA {rate:es-iva-oils-pasta} + RE {rate:es-re-oils-pasta} (seed oils and pasta)", "treatment": "Reduced", "parts": [ { "partId": "es-iva-oils-pasta", "claimableShare": 0 }, { "partId": "es-re-oils-pasta" } ] },
+    { "id": "re-tobacco", "name": "IVA {rate:es-iva} + RE {rate:es-re-tobacco} (tobacco)", "treatment": "Standard", "parts": [ { "partId": "es-iva", "claimableShare": 0 }, { "partId": "es-re-tobacco" } ] },
+    { "id": "vehicles", "name": "IVA {rate} (cars, 50% claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "es-iva", "claimableShare": 0.5 } ], "purchaseKind": "vehicles", "forSales": false },
+    { "id": "fuel", "name": "IVA {rate} (car fuel, 50% claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "es-iva-fuel", "claimableShare": 0.5 } ], "purchaseKind": "fuel", "forSales": false },
+    { "id": "entertainment", "name": "IVA {rate} (entertainment, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "es-iva", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false },
+    { "id": "gifts", "name": "IVA {rate} (gifts, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "es-iva", "claimableShare": 0 } ], "purchaseKind": "gifts", "forSales": false },
+    { "id": "meals", "name": "IVA {rate} (meals)", "treatment": "Reduced", "parts": [ { "partId": "es-iva-reduced" } ], "purchaseKind": "meals", "forSales": false },
+    { "id": "travel", "name": "IVA {rate} (travel)", "treatment": "Reduced", "parts": [ { "partId": "es-iva-reduced" } ], "purchaseKind": "travel", "forSales": false },
+    { "id": "reagp-agriculture", "name": "REAGP compensation {rate} (farm and forest produce)", "treatment": "Standard", "parts": [ { "partId": "es-reagp-agriculture" } ], "forSales": false },
+    { "id": "reagp-livestock", "name": "REAGP compensation {rate} (livestock and fishing)", "treatment": "Standard", "parts": [ { "partId": "es-reagp-livestock" } ], "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "business",
+    "exportCode": "export",
+    "businessServicesAbroadCode": "reverse-charge-sale",
+    "importedServicesCode": "reverse-charge"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true }
+  ],
+  "thresholds": [
+    { "agencyId": "es-aeat", "amount": 0, "currency": "EUR", "basis": "calendarYear", "text": "Spain has no sales threshold: a business registers with the Agencia Tributaria before its first sale that owes Spanish IVA." }
+  ],
+  "sources": [
+    { "title": "Ley 37/1992 del Impuesto sobre el Valor Añadido (consolidated)", "edition": "Updated 2026-11-25", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740", "file": "ES/liva-consolidado.html" },
+    { "title": "Real Decreto 1624/1992, Reglamento del IVA (consolidated)", "edition": "Updated 2026-11-25", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1992-28925", "file": "ES/riva-consolidado.html" },
+    { "title": "Real Decreto-ley 20/2012 (rates from 1 September 2012)", "edition": "Updated 2022-12-28", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2012-9364", "file": "ES/BOE-A-2012-9364.html" },
+    { "title": "Real Decreto-ley 4/2024 (food rates July 2024 to January 2025)", "edition": "Updated 2025-01-29", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2024-12944", "file": "ES/BOE-A-2024-12944.html" },
+    { "title": "Real Decreto-ley 7/2026, art. 42 (energy and fuel rates from 22 March 2026)", "edition": "Updated 2026-11-21", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2026-6544", "file": "ES/BOE-A-2026-6544.html" },
+    { "title": "Real Decreto-ley 29/2026, art. 7 (short furnished lets from 1 December 2026)", "edition": "Updated 2026-11-13", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2026-20823", "file": "ES/BOE-A-2026-20823.html" },
+    { "title": "Real Decreto-ley 43/2026, art. 3 (annual return regime from 1 January 2027)", "edition": "Read 2026-12-21", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2026-24701", "file": "ES/BOE-A-2026-24701.html" },
+    { "title": "Real Decreto 1619/2012, Reglamento de facturación (art. 6.1)", "edition": "Updated 2026-03-31", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696", "file": "ES/rd-1619-2012-facturacion.html" },
+    { "title": "Real Decreto Legislativo 1/2007, consumer protection law (art. 20.1.c)", "edition": "Updated 2026-11-25", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2007-20555", "file": "ES/trlgdcu-consumidores.html" },
+    { "title": "AEAT Tipos impositivos en el IVA 2026", "edition": "2026-10-08", "url": "https://sede.agenciatributaria.gob.es/static_files/Sede/Tema/IVA/IVA_reperc/Tipos_IVA_2026.pdf", "file": "ES/aeat-Tipos_IVA_2026.pdf" },
+    { "title": "AEAT Tipos impositivos en el IVA 2024", "edition": "2024", "url": "https://sede.agenciatributaria.gob.es/static_files/Sede/Tema/IVA/IVA_reperc/Tipos_IVA_2024.pdf", "file": "ES/aeat-Tipos_IVA_2024.pdf" },
+    { "title": "AEAT Manual práctico IVA 2026", "edition": "2026-09-30", "url": "https://sede.agenciatributaria.gob.es/static_files/Sede/Biblioteca/Manual/Practicos/IVA/Manual_IVA_2026.pdf", "file": "ES/aeat-Manual_IVA_2026.pdf" },
+    { "title": "AEAT Manual práctico IVA 2026, Plazos de presentación", "edition": "Updated 2026-09-30", "url": "https://sede.agenciatributaria.gob.es/Sede/ayuda/manuales-videos-folletos/manuales-practicos/manual-iva-2026/capitulo-08-gestion-iva/autoliquidaciones-iva/plazos-presentacion.html", "file": "ES/aeat-manual-iva-2026-plazos-presentacion.html" },
+    { "title": "AEAT Manual práctico IVA 2026, Novedades: tipos impositivos", "edition": "Updated 2026-09-30", "url": "https://sede.agenciatributaria.gob.es/Sede/ayuda/manuales-videos-folletos/manuales-practicos/manual-iva-2026/capitulo-01-novedades-destacar-2026/tipos-impositivos.html", "file": "ES/aeat-manual-iva-2026-novedades-tipos.html" }
+  ]
+}
