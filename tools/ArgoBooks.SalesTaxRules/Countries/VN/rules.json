@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "country": "VN",
   "name": "Vietnam",
-  "revision": 1,
+  "revision": 2,
   "currency": "VND",
   "checkedOn": "2026-12-21",
   "reviewBy": "2027-01-01",
@@ -26,7 +26,7 @@
       "id": "vn-vat",
       "name": "VAT",
       "agencyId": "vn-gdt",
-      "rates": [ { "from": "2025-07-01", "percent": 8 }, { "from": "2027-01-01", "percent": 10 } ],
+      "rates": [ { "from": "2024-01-01", "percent": 8 }, { "from": "2027-01-01", "percent": 10 } ],
       "aliases": [ "GTGT", "Thuế giá trị gia tăng" ]
     },
     {
@@ -91,6 +91,9 @@
   "sources": [
     { "title": "Consolidated Law on Value-Added Tax 48/2024/QH15 (VBHN 2026)", "edition": "2026 consolidated text", "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/02/12-vbhn-vpqh.pdf", "file": "VN/vbhn-vat-law-2026.pdf" },
     { "title": "Law on Value-Added Tax 48/2024/QH15", "edition": "26 Nov 2024", "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/01/luat48.pdf", "file": "VN/law-48-2024-vat.pdf" },
-    { "title": "Law on Tax Administration 38/2019/QH15, Article 44", "edition": "13 Jun 2019", "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2019/07/38.signed.pdf", "file": "VN/tax-administration-law-38-2019.pdf" }
+    { "title": "Law on Tax Administration 38/2019/QH15, Article 44", "edition": "13 Jun 2019", "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2019/07/38.signed.pdf", "file": "VN/tax-administration-law-38-2019.pdf" },
+    { "title": "Decree 94/2023/ND-CP: VAT 8% from 1 Jan 2024 to 30 Jun 2024", "edition": "Signed PDF, read 2026-12-22", "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2024/01/94-cp.signed.pdf", "file": "VN/decree-94-2023.pdf" },
+    { "title": "Decree 72/2024/ND-CP: VAT 8% from 1 Jul 2024 to 31 Dec 2024", "edition": "Signed PDF, read 2026-12-22", "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2024/7/72-cp.signed.pdf", "file": "VN/decree-72-2024.pdf" },
+    { "title": "Decree 180/2024/ND-CP: VAT 8% from 1 Jan 2025 to 30 Jun 2025", "edition": "Signed PDF, read 2026-12-22", "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/01/180nd.signed.pdf", "file": "VN/decree-180-2024.pdf" }
   ]
 }

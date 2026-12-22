@@ -43,7 +43,7 @@
       "agencyId": "us-co",
       "rates": [
         {
-          "from": "2026-05-01",
+          "from": "2001-01-01",
           "percent": 2.9
         }
       ],
@@ -75,6 +75,12 @@
     }
   ],
   "sources": [
+    {
+      "title": "Colorado Legislative Council Staff: Sales and Use Taxes (state rate history, 2.9 percent since 2001)",
+      "edition": "Read 2026-12-22",
+      "url": "https://content.leg.colorado.gov/agencies/legislative-council-staff/sales-and-use-taxes%C2%A0",
+      "file": "US/CO/CO-leg-council-sales-and-use-taxes.txt"
+    },
     {
       "title": "Colorado Sales Tax Guide",
       "edition": "Revised May 2026",

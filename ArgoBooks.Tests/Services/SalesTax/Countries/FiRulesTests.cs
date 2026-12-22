@@ -33,6 +33,15 @@ public class FiRulesTests
         Assert.Equal(25.5m, Rules.Part("fi-vat")!.PercentOn(new DateTime(2024, 9, 1)));
     }
 
+    [Fact(DisplayName = "Standard rate is 24% from 1 Jan 2013 until 31 Aug 2024 (Finlex law 706/2012, 84 §)")]
+    public void StandardRateBefore25Point5()
+    {
+        TaxPartRule vat = Rules.Part("fi-vat")!;
+
+        Assert.Equal(24m, vat.PercentOn(new DateTime(2013, 1, 1)));
+        Assert.Equal(24m, vat.PercentOn(new DateTime(2024, 8, 31)));
+    }
+
     [Fact(DisplayName = "Reduced 14% to 13.5% on 1 Jan 2026: day before and day of (vero.fi rates-of-vat)")]
     public void ReducedRateChange()
     {

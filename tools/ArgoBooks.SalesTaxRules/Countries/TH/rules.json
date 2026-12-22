@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "country": "TH",
   "name": "Thailand",
-  "revision": 1,
+  "revision": 2,
   "currency": "THB",
   "checkedOn": "2026-12-21",
   "reviewBy": "2027-09-01",
@@ -44,7 +44,7 @@
     { "id": "reverse-charge-purchase", "name": "Reverse charge {rate} (VAT 36)", "treatment": "ReverseCharge", "parts": [ { "partId": "th-vat" } ], "forSales": false }
   ],
   "placeOfSupply": {
-    "goods": "business",
+    "goods": "customer",
     "services": "business",
     "exportCode": "export",
     "importedServicesCode": "reverse-charge-purchase"

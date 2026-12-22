@@ -69,6 +69,22 @@ public class UsStatesARulesTests
         Assert.Equal([$"us-{st}-state"], code.Parts.Select(p => p.PartId));
     }
 
+    [Theory(DisplayName = "State rates reach back to when the saved sources date them (ALDOR food tax notice 2023, A.R.S. 42-5010 and 42-5010.01, Colorado Legislative Council rate history, D.C. Law 22-168, Florida Tax Handbook 2025)")]
+    [InlineData("us-al-state", 2023, 7, 25, "4")]
+    [InlineData("us-az-state", 2021, 7, 1, "5.6")]
+    [InlineData("us-co-state", 2001, 1, 1, "2.9")]
+    [InlineData("us-dc-state", 2018, 10, 1, "6")]
+    [InlineData("us-fl-state", 1988, 1, 1, "6")]
+    public void StateRates_ReachBackToTheirStart(string partId, int year, int month, int day, string percent)
+    {
+        decimal expected = decimal.Parse(percent, System.Globalization.CultureInfo.InvariantCulture);
+        var start = new DateTime(year, month, day);
+
+        Assert.Null(Percent(partId, start.AddDays(-1)));
+        Assert.Equal(expected, Percent(partId, start));
+        Assert.Equal(expected, Percent(partId, new DateTime(2026, 6, 30)));
+    }
+
     // ---- Alabama ----
 
     [Fact(DisplayName = "AL: 100.00 at 4% = 4.00 and 1,234.56 = 49.38 (ALDOR Sales and Use Tax Rates page: sales tax general 4.000%)")]
@@ -142,7 +158,7 @@ public class UsStatesARulesTests
     {
         Assert.Equal(5.60m, Tax("us-az-state", 100.00m, new DateTime(2027, 3, 15)));
         Assert.Equal(112.00m, Tax("us-az-state", 2000.00m, new DateTime(2027, 1, 1)));
-        Assert.Null(Percent("us-az-state", new DateTime(2026, 12, 31)));
+        Assert.Equal(5.6m, Percent("us-az-state", new DateTime(2026, 12, 31)));
     }
 
     [Fact(DisplayName = "AZ: monthly over $8,000, quarterly $2,000 to $8,000, annual under $2,000, due the 20th (A.R.S. 42-5014(A), (B); ADOR TPT Filing Frequency)")]

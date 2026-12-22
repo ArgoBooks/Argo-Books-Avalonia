@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "country": "NO",
   "name": "Norway",
-  "revision": 1,
+  "revision": 2,
   "currency": "NOK",
   "checkedOn": "2026-12-21",
   "reviewBy": "2027-12-21",
@@ -33,9 +33,9 @@
     }
   ],
   "parts": [
-    { "id": "no-mva-25", "name": "MVA", "agencyId": "no-skatteetaten", "rates": [ { "from": "2025-01-01", "percent": 25 } ], "aliases": [ "Merverdiavgift", "VAT" ] },
-    { "id": "no-mva-15", "name": "MVA", "agencyId": "no-skatteetaten", "rates": [ { "from": "2025-01-01", "percent": 15 } ] },
-    { "id": "no-mva-12", "name": "MVA", "agencyId": "no-skatteetaten", "rates": [ { "from": "2025-01-01", "percent": 12 } ] },
+    { "id": "no-mva-25", "name": "MVA", "agencyId": "no-skatteetaten", "rates": [ { "from": "2007-01-01", "percent": 25 } ], "aliases": [ "Merverdiavgift", "VAT" ] },
+    { "id": "no-mva-15", "name": "MVA", "agencyId": "no-skatteetaten", "rates": [ { "from": "2012-01-01", "percent": 15 } ] },
+    { "id": "no-mva-12", "name": "MVA", "agencyId": "no-skatteetaten", "rates": [ { "from": "2018-01-01", "percent": 12 } ] },
     { "id": "no-mva-1111", "name": "MVA", "agencyId": "no-skatteetaten", "rates": [ { "from": "2025-01-01", "percent": 11.11 } ] },
     { "id": "no-mva-water", "name": "MVA", "agencyId": "no-skatteetaten", "rates": [ { "from": "2025-01-01", "percent": 25 }, { "from": "2025-07-01", "percent": 15 } ] }
   ],
@@ -87,6 +87,10 @@
   ],
   "sources": [
     { "title": "Skatteetaten: VAT rates (satser for merverdiavgift)", "edition": "Read 2026-12-21, year 2026", "url": "https://www.skatteetaten.no/satser/merverdiavgift/", "file": "NO/NO-skatteetaten-mva-satser.txt" },
+    { "title": "Skatteetaten: VAT rates for 2007 (standard 25%, food 14%)", "edition": "Read 2026-12-22, year 2007", "url": "https://www.skatteetaten.no/satser/merverdiavgift/?year=2007", "file": "NO/NO-skatteetaten-mva-satser-2007.txt" },
+    { "title": "Skatteetaten: VAT rates for 2012 (food 15%)", "edition": "Read 2026-12-22, year 2012", "url": "https://www.skatteetaten.no/satser/merverdiavgift/?year=2012", "file": "NO/NO-skatteetaten-mva-satser-2012.txt" },
+    { "title": "Skatteetaten: VAT rates for 2017 (low rate 10%)", "edition": "Read 2026-12-22, year 2017", "url": "https://www.skatteetaten.no/satser/merverdiavgift/?year=2017", "file": "NO/NO-skatteetaten-mva-satser-2017.txt" },
+    { "title": "Skatteetaten: VAT rates for 2018 (low rate 12%)", "edition": "Read 2026-12-22, year 2018", "url": "https://www.skatteetaten.no/satser/merverdiavgift/?year=2018", "file": "NO/NO-skatteetaten-mva-satser-2018.txt" },
     { "title": "Stortingsvedtak om merverdiavgift for 2027 (FOR-2026-12-14-2926)", "edition": "Adopted 2026-12-14, in force 2027-01-01", "url": "https://lovdata.no/dokument/STV/forskrift/2026-12-14-2926", "file": "NO/NO-stv-merverdiavgift-2027.txt" },
     { "title": "Stortingsvedtak om merverdiavgift for 2026 (FOR-2025-12-18-2752)", "edition": "2025-12-18", "url": "https://lovdata.no/dokument/STV/forskrift/2025-12-18-2752", "file": "NO/NO-stv-merverdiavgift-2026.txt" },
     { "title": "Stortingsvedtak om merverdiavgift for 2025 (FOR-2024-12-13-3208)", "edition": "2024-12-13, part II in force 2025-07-01", "url": "https://lovdata.no/dokument/STVO/forskrift/2024-12-13-3208", "file": "NO/NO-stv-merverdiavgift-2025.txt" },

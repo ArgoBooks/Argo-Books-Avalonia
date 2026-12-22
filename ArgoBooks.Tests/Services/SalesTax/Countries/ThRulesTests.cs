@@ -112,15 +112,23 @@ public class ThRulesTests
         Assert.Equal(7.00m, Tax(100.00m, new DateTime(2027, 3, 1)));
     }
 
-    [Fact(DisplayName = "Revenue Code section 80/1(1) and (2): exports and services used abroad are zero-rated, and goods and services are taxed where the business supplies them")]
+    [Fact(DisplayName = "Revenue Code section 80/1(1) and (2): exports and services used abroad are zero-rated, so goods follow the customer and services are taxed where the business supplies them")]
     public void PlaceOfSupply()
     {
         PlaceOfSupplyRule place = Rules.PlaceOfSupply;
 
-        Assert.Equal(PlaceOfSupplyRule.Business, place.Goods);
+        Assert.Equal(PlaceOfSupplyRule.Customer, place.Goods);
         Assert.Equal(PlaceOfSupplyRule.Business, place.Services);
         Assert.Equal(TaxTreatment.ZeroRated, Rules.Code(place.ExportCode)!.Treatment);
         Assert.Equal(TaxTreatment.ZeroRated, Rules.Code(place.BusinessServicesAbroadCode ?? place.ExportCode)!.Treatment);
+    }
+
+    [Fact(DisplayName = "Revenue Code section 80/1(1): goods sold to a consumer abroad take the zero-rated export code")]
+    public void PlaceOfSupply_ExportOfGoodsToConsumer()
+    {
+        TaxChoice choice = SalesTaxTestRules.SaleTo("TH", "United States", new DateTime(2027, 2, 15));
+
+        Assert.Equal("TH:export", choice.CodeId);
     }
 
     [Fact(DisplayName = "Revenue Code sections 82/13 and 83/6: foreign services used in Thailand owe Thai VAT, and a business buyer remits it")]

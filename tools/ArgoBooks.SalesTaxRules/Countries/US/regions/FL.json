@@ -50,7 +50,7 @@
       "agencyId": "us-fl",
       "rates": [
         {
-          "from": "2026-12-21",
+          "from": "1988-01-01",
           "percent": 6
         }
       ],
@@ -82,6 +82,12 @@
     }
   ],
   "sources": [
+    {
+      "title": "Florida Revenue Estimating Conference: 2025 Florida Tax Handbook, Sales and Use Tax (6 percent from January 1, 1988)",
+      "edition": "2025 edition, read 2026-12-22",
+      "url": "https://edr.state.fl.us/Content/revenues/reports/tax-handbook/taxhandbook2025.pdf",
+      "file": "US/FL/FL-tax-handbook-2025.pdf"
+    },
     {
       "title": "Florida Department of Revenue: Sales and Use Tax",
       "edition": "Read 2026-12-21",

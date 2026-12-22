@@ -55,22 +55,23 @@ public class NgRulesTests
     }
 
     [Fact]
-    public void RateChange_StartsOnTheActsCommencementDate()
+    public void RateStaysAtSevenAndAHalfAcrossTheNewAct()
     {
         TaxPartRule vat = Rules.Part("ng-vat")!;
 
-        Assert.Null(vat.PercentOn(new DateTime(2025, 12, 31)));
+        Assert.Equal(7.5m, vat.PercentOn(new DateTime(2025, 12, 31)));
         Assert.Equal(7.5m, vat.PercentOn(new DateTime(2026, 1, 1)));
     }
 
+    // Finance Act 2019 s.34 raises VAT from 5% to 7.5%, and the Act commences on 13 January 2020.
     [Fact]
-    public void DateBeforeTheEarliestSavedSource_HasNoRateRatherThanAGuessedOne()
+    public void RateStartsOnTheFinanceAct2019Commencement()
     {
         TaxPartRule vat = Rules.Part("ng-vat")!;
 
-        // No saved official source covers 2020-02-01 to 2025-12-31, so the file gives no rate for it.
-        Assert.Null(vat.PercentOn(new DateTime(2020, 2, 1)));
-        Assert.Null(vat.PercentOn(new DateTime(2025, 6, 30)));
+        Assert.Null(vat.PercentOn(new DateTime(2020, 1, 12)));
+        Assert.Equal(7.5m, vat.PercentOn(new DateTime(2020, 1, 13)));
+        Assert.Equal(7.5m, vat.PercentOn(new DateTime(2025, 6, 30)));
     }
 
     [Theory]

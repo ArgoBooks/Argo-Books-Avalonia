@@ -44,7 +44,7 @@
       "agencyId": "us-dc",
       "rates": [
         {
-          "from": "2026-12-21",
+          "from": "2018-10-01",
           "percent": 6
         },
         {
@@ -80,6 +80,12 @@
     }
   ],
   "sources": [
+    {
+      "title": "D.C. Law 22-168, Fiscal Year 2019 Budget Support Act of 2018 (Sec. 6004: 6 percent; Sec. 9001: applies as of October 1, 2018)",
+      "edition": "Read 2026-12-22",
+      "url": "https://code.dccouncil.gov/us/dc/council/laws/22-168",
+      "file": "US/DC/DC-law-22-168-fy2019-budget-support-act.html"
+    },
     {
       "title": "D.C. Code 47-2002 Imposition of tax",
       "edition": "Read 2026-12-22",

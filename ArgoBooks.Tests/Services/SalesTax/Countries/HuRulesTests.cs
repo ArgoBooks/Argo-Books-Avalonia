@@ -268,13 +268,21 @@ public class HuRulesTests
     {
         PlaceOfSupplyRule place = Rules.PlaceOfSupply;
 
-        Assert.Equal(PlaceOfSupplyRule.Business, place.Goods);
+        Assert.Equal(PlaceOfSupplyRule.Customer, place.Goods);
         Assert.Equal(PlaceOfSupplyRule.Business, place.Services);
         Assert.Equal("export", place.ExportCode);
         Assert.Equal(TaxTreatment.ZeroRated, Code("export").Treatment);
         Assert.False(Code("export").ForPurchases);
         Assert.Equal(TaxTreatment.ZeroRated, Code("eu-supply").Treatment);
         Assert.False(Code("eu-supply").ForPurchases);
+    }
+
+    [Fact(DisplayName = "Goods sold to a consumer outside the EU take the zero-rated export code (Áfa tv. 98. §)")]
+    public void PlaceOfSupply_ExportOfGoodsToConsumer()
+    {
+        TaxChoice choice = SalesTaxTestRules.SaleTo("HU", "United States", SaleDate);
+
+        Assert.Equal("HU:export", choice.CodeId);
     }
 
     [Fact(DisplayName = "Foreign sellers: Áfa tv. 12/B. §, 45/A. § and 140. §")]

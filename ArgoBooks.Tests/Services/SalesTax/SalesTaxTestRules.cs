@@ -1,5 +1,8 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
+using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Tests.Services.Payroll.Us.Rates;
@@ -87,6 +90,26 @@ internal static class SalesTaxTestRules
     };
 
     public static byte[] Bytes(SalesTaxRules rules) => SalesTaxRulesFile.Write(rules);
+
+    /// <summary>The choice for a sale by a business at home in cc, registered with its first agency, to a customer in customerCountry.</summary>
+    public static TaxChoice SaleTo(string cc, string customerCountry, DateTime date, bool isService = false)
+    {
+        SalesTaxRules home = Load(cc);
+        var data = new CompanyData();
+        data.Settings.Company.Country = home.Name;
+        data.Settings.Localization.Currency = home.Currency;
+        data.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration { Id = "home", Country = cc, AgencyId = home.Agencies[0].Id, IsHome = true });
+        data.Customers.Add(new Customer { Id = "cus-1", Address = new Address { Country = customerCountry } });
+        SalesTaxRulesService rules = Service(cc);
+        return new TaxCodeChooser(data, new TaxCodeCatalog(data, rules), rules).ForSale(new SaleContext(date, "cus-1", null, isService));
+    }
+
+    /// <summary>The code of every country folder in the repo whose rules are ready.</summary>
+    public static IEnumerable<string> ReadyCountries() =>
+        Directory.GetDirectories(Path.Combine(RepoRoot(), "tools", "ArgoBooks.SalesTaxRules", "Countries"))
+            .Where(folder => SalesTaxRulesAssembler.Status(folder).State == "ready")
+            .Select(folder => Path.GetFileName(folder))
+            .Order(StringComparer.Ordinal);
 
     private static string RepoRoot()
     {

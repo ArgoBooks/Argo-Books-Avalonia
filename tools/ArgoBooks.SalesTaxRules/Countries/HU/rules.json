@@ -3,7 +3,7 @@
   "country": "HU",
   "name": "Hungary",
   "memberOf": "EU",
-  "revision": 1,
+  "revision": 2,
   "currency": "HUF",
   "checkedOn": "2026-12-21",
   "reviewBy": "2027-12-21",
@@ -62,7 +62,7 @@
     { "id": "car-purchase", "name": "VAT {rate} (passenger car, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "hu-vat-27", "claimableShare": 0 } ], "forSales": false }
   ],
   "placeOfSupply": {
-    "goods": "business",
+    "goods": "customer",
     "services": "business",
     "exportCode": "export",
     "businessServicesAbroadCode": "services-abroad",

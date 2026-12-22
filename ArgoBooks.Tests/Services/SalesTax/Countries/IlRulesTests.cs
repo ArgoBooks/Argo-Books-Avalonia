@@ -40,15 +40,37 @@ public class IlRulesTests
         Assert.Equal(37.90m, Tax("standard", 210.55m, SaleDate));
     }
 
-    // Knesset press release 12 March 2024: 18% instead of 17% effective 1 January 2025, so nothing is rated before it.
+    // Knesset press release 12 March 2024: 18% instead of 17% effective 1 January 2025.
     [Fact]
     public void RateStartsOn1January2025()
     {
         TaxPartRule vat = Rules.Part("il-vat")!;
 
-        Assert.Null(vat.PercentOn(new DateTime(2024, 12, 31)));
         Assert.Equal(18m, vat.PercentOn(new DateTime(2025, 1, 1)));
         Assert.Equal(18m, vat.PercentOn(new DateTime(2027, 12, 31)));
+    }
+
+    // NII circular 2032 and the consolidated VAT rate order: 17% from 1 October 2015 until 31 December 2024.
+    [Fact]
+    public void Rate17PercentFrom1October2015()
+    {
+        TaxPartRule vat = Rules.Part("il-vat")!;
+
+        Assert.Null(vat.PercentOn(new DateTime(2015, 9, 30)));
+        Assert.Equal(17m, vat.PercentOn(new DateTime(2015, 10, 1)));
+        Assert.Equal(17m, vat.PercentOn(new DateTime(2024, 12, 31)));
+    }
+
+    // VAT Law 1975 s.30(a)(1): exported goods are taxed at zero, so an export is zero-rated and never "No tax".
+    [Fact]
+    public void ExportOfGoods_ZeroRated()
+    {
+        TaxCodeRule export = Rules.Code(Rules.PlaceOfSupply.ExportCode)!;
+
+        Assert.Equal("il-export", export.Id);
+        Assert.Equal(TaxTreatment.ZeroRated, export.Treatment);
+        Assert.False(export.ForPurchases);
+        Assert.Equal("IL:il-export", SalesTaxTestRules.SaleTo("IL", "United States", SaleDate).CodeId);
     }
 
     [Fact]

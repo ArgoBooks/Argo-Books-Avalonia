@@ -78,6 +78,16 @@ public class NoRulesTests
         Assert.Equal(15.00m, Tax("water", 100.00m, SaleDate));
     }
 
+    [Theory(DisplayName = "Rates reach back to the year each started (Skatteetaten rate tables for 2007, 2012, 2017 and 2018)")]
+    [InlineData("standard", 2007, 25)]
+    [InlineData("food", 2012, 15)]
+    [InlineData("reduced-12", 2018, 12)]
+    public void RatesReachBackToTheirStart(string code, int year, int percent)
+    {
+        Assert.Equal((decimal)percent, Tax(code, 100.00m, new DateTime(year, 1, 1)));
+        Assert.Equal((decimal)percent, Tax(code, 100.00m, new DateTime(2024, 12, 31)));
+    }
+
     [Fact(DisplayName = "The other rates are the same in 2025, 2026 and 2027 (the three Stortingsvedtak)")]
     public void RatesDoNotChangeAtNewYear()
     {

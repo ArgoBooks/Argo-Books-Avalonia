@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "country": "NG",
   "name": "Nigeria",
-  "revision": 1,
+  "revision": 2,
   "currency": "NGN",
   "checkedOn": "2026-12-21",
   "reviewBy": "2027-12-21",
@@ -25,7 +25,7 @@
       "id": "ng-vat",
       "name": "VAT",
       "agencyId": "ng-nrs",
-      "rates": [ { "from": "2026-01-01", "percent": 7.5 } ]
+      "rates": [ { "from": "2020-01-13", "percent": 7.5 } ]
     }
   ],
   "codes": [
@@ -63,6 +63,7 @@
   "sources": [
     { "title": "Nigeria Tax Act, 2025 (Chapter Six VAT, ss. 143-157; Part IV ss. 185-188; interpretation, small company, p. A 513)", "edition": "2025 No. 7, commenced 1 January 2026", "url": "https://nass.gov.ng/documents/download/11249", "file": "NG/Nigeria-Tax-Act-2025.pdf" },
     { "title": "Nigeria Tax Administration Act, 2025 (s. 6 non-resident registration, s. 22 VAT returns, small business definition)", "edition": "2025 No. 5", "url": "https://www.nrs.gov.ng/uploads/NIGERIA_TAX_ADMINISTRATION_ACT_2025_8c945071a7.pdf", "file": "NG/Nigeria-Tax-Administration-Act-2025.pdf" },
+    { "title": "Finance Act, 2019 (Act No. 1 of 2020), s. 34: VAT 5% raised to 7.5%; commencement 13 January 2020", "edition": "Official Gazette 2020 No. 1", "url": "https://ngfrepository.org.ng:8443/bitstream/123456789/958/1/finance-act-2019-official-gazette.pdf", "file": "NG/NG-Finance-Act-2019-gazette.pdf" },
     { "title": "NRS Information Circular 2026/18 Guidelines on the Withholding of Value Added Tax", "edition": "Published 2026-06-29", "url": "https://www.nrs.gov.ng/uploads/GUIDELINES_ON_THE_WITHHOLDING_OF_VAT_30_05_26_4601d747cf.pdf", "file": "NG/NRS-VAT-withholding-guidelines-2026-05-30.pdf" }
   ]
 }

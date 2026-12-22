@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "country": "IL",
   "name": "Israel",
-  "revision": 1,
+  "revision": 2,
   "currency": "ILS",
   "checkedOn": "2026-12-21",
   "reviewBy": "2027-12-21",
@@ -26,17 +26,18 @@
       "id": "il-vat",
       "name": "VAT",
       "agencyId": "il-ita",
-      "rates": [ { "from": "2025-01-01", "percent": 18 } ]
+      "rates": [ { "from": "2015-10-01", "percent": 17 }, { "from": "2025-01-01", "percent": 18 } ]
     }
   ],
   "codes": [
     { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
-    { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "il-vat" } ], "isDefault": true }
+    { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "il-vat" } ], "isDefault": true },
+    { "id": "il-export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false }
   ],
   "placeOfSupply": {
     "goods": "customer",
     "services": "customer",
-    "exportCode": "none"
+    "exportCode": "il-export"
   },
   "filingMethods": [
     { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true }
@@ -48,6 +49,9 @@
     { "title": "VAT amounts and rates", "edition": "Updated 19.08.2026", "url": "https://www.gov.il/en/pages/vat-rate-amount-new", "file": "IL/govil-vat-amounts-and-rates.txt" },
     { "title": "Determining the Reporting and Payment Dates, Periodic VAT Reports, Tax Year 2026", "edition": "Published 15.10.2025, updated 19.10.2025", "url": "https://www.gov.il/en/pages/pa151025-2", "file": "IL/govil-reporting-and-payment-dates-2026.txt" },
     { "title": "Knesset Plenum approves order raising VAT rate from 17% to 18%, beginning in 2025", "edition": "12 March 2024", "url": "https://main.knesset.gov.il/EN/News/PressReleases/Pages/press12324w.aspx", "file": "IL/knesset-vat-rate-17-to-18-from-2025-01-01.txt" },
-    { "title": "Value added tax (VAT)", "edition": "Page of 02.03.2026", "url": "https://www.gov.il/en/departments/topics/value_added_tax/govil-landing-page", "file": "IL/govil-vat-topic-landing.txt" }
+    { "title": "Value added tax (VAT)", "edition": "Page of 02.03.2026", "url": "https://www.gov.il/en/departments/topics/value_added_tax/govil-landing-page", "file": "IL/govil-vat-topic-landing.txt" },
+    { "title": "Value Added Tax Law, 1975 (consolidated Hebrew text), section 30(a)(1): exported goods at the zero rate", "edition": "PDF of 2026-07-16", "url": "https://www.btl.gov.il/Laws1/00_0022_000000.pdf", "file": "IL/btl-vat-law-1975.pdf" },
+    { "title": "VAT Order (rate of tax on a transaction and on the import of goods), 2005, consolidated: 17%, and 18% from 1.1.2025", "edition": "PDF of 2024-03-11", "url": "https://www.btl.gov.il/Laws1/03_0022_000228.pdf", "file": "IL/btl-vat-rate-order-2005-consolidated.pdf" },
+    { "title": "National Insurance Institute circular 2032: VAT rate reduced to 17% from 1 October 2015", "edition": "06.10.2015", "url": "https://www.btl.gov.il/benefits/HozrimGimlaot/Hozrim/%d7%97%d7%95%d7%96%d7%a8%202032-%20%d7%94%d7%95%d7%a8%d7%93%d7%aa%20%d7%a9%d7%99%d7%a2%d7%95%d7%a8%20%d7%94%d7%9e%d7%a2%d7%9e%20%d7%9c%2017%20%d7%90%d7%97%d7%95%d7%96%20%d7%94%d7%97%d7%9c%20%d7%9e%d7%99%d7%95%d7%9d%2001.10.2015.pdf", "file": "IL/btl-circular-2032-vat-17-from-2015-10-01.pdf" }
   ]
 }

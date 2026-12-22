@@ -11,18 +11,18 @@ public class GhRulesTests
 
     private static SalesTaxRules Rules => SalesTaxTestRules.Load("GH");
 
-    private static List<(string PartId, string AgencyId, decimal Amount)> Parts(string codeId, decimal amount)
+    private static List<(string PartId, string AgencyId, decimal Amount)> Parts(string codeId, decimal amount) => Parts(codeId, amount, SaleDate);
+
+    private static List<(string PartId, string AgencyId, decimal Amount)> Parts(string codeId, decimal amount, DateTime date)
     {
         TaxCodeRule code = Rules.Code(codeId) ?? throw new InvalidOperationException($"GH has no code {codeId}.");
         return code.Parts.Select(p =>
         {
             TaxPartRule part = Rules.Part(p.PartId)!;
-            decimal tax = Math.Round(amount * part.PercentOn(SaleDate)!.Value / 100m, 2, MidpointRounding.AwayFromZero);
+            decimal tax = Math.Round(amount * part.PercentOn(date)!.Value / 100m, 2, MidpointRounding.AwayFromZero);
             return (part.Id, part.AgencyId, tax);
         }).ToList();
     }
-
-    private static FilingMethodRule FlatRate => Rules.FilingMethods.Single(m => m.Id == "flat-rate");
 
     private static DateTime Due(SalesTaxFrequency frequency, DateTime periodEnd) =>
         SalesTaxDueDates.For(Rules, "gh-gra", periodEnd, frequency)!.Value;
@@ -67,10 +67,31 @@ public class GhRulesTests
         foreach ((string id, decimal percent) in new[] { ("gh-vat", 15m), ("gh-nhil", 2.5m), ("gh-getfund", 2.5m) })
         {
             TaxPartRule part = Rules.Part(id)!;
-            Assert.Null(part.PercentOn(new DateTime(2025, 12, 31)));
             Assert.Equal(percent, part.PercentOn(new DateTime(2026, 1, 1)));
             Assert.Equal(percent, part.PercentOn(new DateTime(2027, 6, 30)));
         }
+    }
+
+    [Fact(DisplayName = "GRA amendments page (Act 1087): VAT 15 percent from 1 January 2023, charged on the price plus the 6 percent of levies, so 15.9 percent of the price")]
+    public void Rates_BeforeTheNewAct()
+    {
+        Assert.Null(Rules.Part("gh-vat")!.PercentOn(new DateTime(2022, 12, 31)));
+        foreach ((string id, decimal percent) in new[] { ("gh-vat", 15.9m), ("gh-nhil", 2.5m), ("gh-getfund", 2.5m) })
+        {
+            TaxPartRule part = Rules.Part(id)!;
+            Assert.Equal(percent, part.PercentOn(new DateTime(2023, 1, 1)));
+            Assert.Equal(percent, part.PercentOn(new DateTime(2025, 12, 31)));
+        }
+    }
+
+    [Fact(DisplayName = "GRA VAT page, computation before reforms: a GHS 1,000 selling price carried levies of 60 and VAT of 159, 1,219 in all")]
+    public void StandardSale_GraPageExampleBeforeReforms()
+    {
+        var parts = Parts("standard", 1000.00m, new DateTime(2025, 12, 31));
+
+        Assert.Equal(159.00m, parts.Single(p => p.PartId == "gh-vat").Amount);
+        Assert.Equal(60.00m, parts.Where(p => p.PartId != "gh-vat").Sum(p => p.Amount));
+        Assert.Equal(219.00m, parts.Sum(p => p.Amount));
     }
 
     [Fact(DisplayName = "GRA notice: NHIL and GETFund are input tax deductions, so every part of a standard purchase is claimable")]
@@ -158,7 +179,7 @@ public class GhRulesTests
 
         Assert.True(method.IsDefault);
         Assert.False(method.CashBasisAllowed);
-        Assert.Equal(2, Rules.FilingMethods.Count);
+        Assert.Single(Rules.FilingMethods);
     }
 
     [Theory(DisplayName = "GRA Act 1068 notice (1 May 2021) and Act 1151 notice (abolished from 1 January 2026): the COVID-19 Health Recovery Levy is 1 percent from 2021-05-01 to 2025-12-31")]
@@ -191,29 +212,14 @@ public class GhRulesTests
         Assert.Equal("gh-gra", Rules.Part("gh-covid")!.AgencyId);
     }
 
-    [Theory(DisplayName = "GRA notice (VFRS abolished from 1 January 2026) and the 2022 tax-laws page: the 3 percent flat rate is in the file from 2023-01-01 to 2025-12-31")]
-    [InlineData(2022, 12, 31, null)]
-    [InlineData(2023, 1, 1, 3)]
-    [InlineData(2025, 12, 31, 3)]
-    [InlineData(2026, 1, 1, 0)]
-    public void FlatRate_ThreePercentUntilTheAbolition(int year, int month, int day, int? percent)
+    [Fact(DisplayName = "GRA VAT page and notice: the VAT Flat Rate Scheme is eliminated from 1 January 2026, so a registration left on it files by the regular method")]
+    public void FlatRateScheme_IsNotOffered()
     {
-        DateTime date = new(year, month, day);
-        SchemeRateRule? row = FlatRate.Rates.Where(r => r.From <= date).MaxBy(r => r.From);
+        Assert.DoesNotContain(Rules.FilingMethods, m => m.Id == "flat-rate");
+        Assert.DoesNotContain("flat-rate", Rules.Agency("gh-gra")!.FilingMethods);
+        var reg = new TaxRegistration { Id = "gh", Country = "GH", AgencyId = "gh-gra", IsHome = true, FilingMethodId = "flat-rate" };
 
-        Assert.Equal(percent.HasValue ? (decimal)percent.Value : (decimal?)null, row?.Percent);
-    }
-
-    [Fact(DisplayName = "GRA VAT page menu 'VAT - Flat Rate (3%)': the scheme is a percent of sales, not default, with no cash basis")]
-    public void FlatRate_IsAPercentOfSalesMethod()
-    {
-        Assert.Equal(FilingMethodKind.PercentOfSales, FlatRate.Kind);
-        Assert.False(FlatRate.IsDefault);
-        Assert.False(FlatRate.CashBasisAllowed);
-        Assert.Equal(FilingMethodRule.TaxIncluded, FlatRate.Base);
-        Assert.Contains("flat-rate", Rules.Agency("gh-gra")!.FilingMethods);
-        // 3% of GHS 1,000 of gross sales on 2025-12-31 is 30.
-        Assert.Equal(30.00m, 1000m * FlatRate.Rates.Where(r => r.From <= new DateTime(2025, 12, 31)).MaxBy(r => r.From)!.Percent / 100m);
+        Assert.Null(SalesTaxSchemes.MethodOf(reg, SalesTaxTestRules.Service("GH")));
     }
 
     [Fact(DisplayName = "Act 1151 s.68 p.52: prices are quoted including the tax")]
@@ -223,15 +229,23 @@ public class GhRulesTests
         Assert.Equal("GHS", Rules.Currency);
     }
 
-    [Fact(DisplayName = "Act 1151 s.41 p.25 and s.42 p.26: goods and services are supplied at the supplier's place unless a listed service is used by the recipient")]
+    [Fact(DisplayName = "Act 1151 s.41 p.25: goods sent abroad are exports, zero-rated, so goods follow the customer; s.42 p.26: services are supplied at the supplier's place unless a listed service is used by the recipient")]
     public void PlaceOfSupply()
     {
         PlaceOfSupplyRule place = Rules.PlaceOfSupply;
 
-        Assert.Equal(PlaceOfSupplyRule.Business, place.Goods);
+        Assert.Equal(PlaceOfSupplyRule.Customer, place.Goods);
         Assert.Equal(PlaceOfSupplyRule.Business, place.Services);
         Assert.Equal("export", place.ExportCode);
         Assert.Equal(TaxTreatment.ZeroRated, Rules.Code(place.ExportCode)!.Treatment);
+    }
+
+    [Fact(DisplayName = "Act 1151 s.35 and 36: goods exported to a customer abroad take the zero-rated export code")]
+    public void PlaceOfSupply_ExportOfGoods()
+    {
+        TaxChoice choice = SalesTaxTestRules.SaleTo("GH", "United States", SaleDate);
+
+        Assert.Equal("GH:export", choice.CodeId);
     }
 
     [Fact(DisplayName = "GRA Guidelines p.7: imported services used for taxable supplies are not imports, so there is no reverse-charge code")]

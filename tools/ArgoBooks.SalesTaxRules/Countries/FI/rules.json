@@ -3,7 +3,7 @@
   "country": "FI",
   "name": "Finland",
   "memberOf": "EU",
-  "revision": 1,
+  "revision": 2,
   "currency": "EUR",
   "checkedOn": "2026-12-21",
   "reviewBy": "2027-12-21",
@@ -28,7 +28,7 @@
       "id": "fi-vat",
       "name": "VAT",
       "agencyId": "fi-vero",
-      "rates": [ { "from": "2024-09-01", "percent": 25.5 } ],
+      "rates": [ { "from": "2013-01-01", "percent": 24 }, { "from": "2024-09-01", "percent": 25.5 } ],
       "aliases": [ "ALV", "Moms" ]
     },
     {
@@ -91,6 +91,7 @@
   ],
   "sources": [
     { "title": "Rates of VAT", "edition": "Page last updated 1/1/2026", "url": "https://www.vero.fi/en/businesses-and-corporations/taxes-and-charges/vat/rates-of-vat/", "file": "VAT-rates.txt" },
+    { "title": "Laki arvonlisäverolain muuttamisesta 706/2012 (general rate 24% from 1 January 2013)", "edition": "Published 7.12.2012", "url": "https://finlex.fi/api/media/statute/111682/mainPdf/main.pdf", "file": "FI-laki-706-2012-arvonlisaverolain-muuttamisesta.pdf" },
     { "title": "The changes to VAT rates", "edition": "read 2026-12-21", "url": "https://www.vero.fi/en/businesses-and-corporations/taxes-and-charges/vat/rates-of-vat/the-changes-to-VAT-rates/", "file": "VAT-rate-changes.txt" },
     { "title": "The liability for paying VAT and registration for VAT", "edition": "Page last updated 1/19/2026", "url": "https://www.vero.fi/en/businesses-and-corporations/taxes-and-charges/vat/how-to-register-for-vat/", "file": "VAT-register.txt" },
     { "title": "Instructions for completing VAT returns", "edition": "read 2026-12-21", "url": "https://www.vero.fi/en/businesses-and-corporations/taxes-and-charges/vat/when-to-file-and-pay/", "file": "VAT-when-to-file.txt" },
