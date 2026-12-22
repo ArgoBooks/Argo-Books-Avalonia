@@ -35,13 +35,28 @@ public class PkRulesTests
         Assert.Equal(2, Rules.Code("standard-further")!.Parts.Count);
     }
 
-    [Fact(DisplayName = "Rate is 18% on and after its first dated rate, 4% further tax likewise (s.3, footnotes 142 and 148)")]
+    // The Act prints no start date for 18%; 2023-02-23 is the date of the earliest saved edition showing it (old.txt, s.3(1) footnote 146).
+    [Fact(DisplayName = "Sales tax is 18% from 2023-02-23, the earliest provable day, and 4% further tax in 2027 (s.3, footnotes 142 and 148)")]
     public void RateHistory()
     {
         Assert.Equal(18m, Rules.Part("pk-sales-tax")!.PercentOn(new DateTime(2023, 2, 23)));
         Assert.Equal(18m, Rules.Part("pk-sales-tax")!.PercentOn(new DateTime(2026, 12, 21)));
         Assert.Equal(4m, Rules.Part("pk-further-tax")!.PercentOn(SaleDate));
     }
+
+    [Fact(DisplayName = "Further tax is 3% the day before 2023-07-01 and 4% on the day (s.3(1A) printed three in the 23 Feb 2023 edition; footnote 148 raised it to four by Finance Act 2023)")]
+    public void FurtherTaxRateChange()
+    {
+        Assert.Equal(3m, Rules.Part("pk-further-tax")!.PercentOn(new DateTime(2023, 6, 30)));
+        Assert.Equal(4m, Rules.Part("pk-further-tax")!.PercentOn(new DateTime(2023, 7, 1)));
+        Assert.Equal(180.00m + 30.00m, Tax("standard-further", 1000.00m, new DateTime(2023, 6, 30)));
+        Assert.Equal(180.00m + 40.00m, Tax("standard-further", 1000.00m, new DateTime(2023, 7, 1)));
+    }
+
+    // Retailers outside Tier-1 pay 5% (bill up to Rs 20,000) or 7.5% (above) through the electricity supplier, s.3(9) p.29; the supplier collects it, so no sales code carries it.
+    [Fact(DisplayName = "Electricity-bill retailer tax (s.3(9)) and Third and Eighth Schedule rates are not sale codes: only 18% and further tax parts exist")]
+    public void NoElectricityBillOrScheduleRates() =>
+        Assert.Equal(new[] { "pk-further-tax", "pk-sales-tax" }, Rules.Parts.Select(p => p.Id).OrderBy(i => i).ToArray());
 
     [Theory(DisplayName = "Zero-rated and exempt codes carry no tax (s.4 p.34, s.13)")]
     [InlineData("zero", TaxTreatment.ZeroRated)]

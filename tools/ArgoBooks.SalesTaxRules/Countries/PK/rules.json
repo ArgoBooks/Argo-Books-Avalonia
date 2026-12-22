@@ -32,7 +32,7 @@
       "id": "pk-further-tax",
       "name": "Further tax",
       "agencyId": "pk-fbr",
-      "rates": [ { "from": "2023-02-23", "percent": 4 } ]
+      "rates": [ { "from": "2023-02-23", "percent": 3 }, { "from": "2023-07-01", "percent": 4 } ]
     }
   ],
   "codes": [
