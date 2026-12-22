@@ -1845,7 +1845,7 @@ public partial class SettingsModalViewModel : ViewModelBase
         {
             try
             {
-                await adoption.AdoptAsync(result.LicenseKey);
+                await adoption.AdoptAsync(result.LicenseKey, result.Plan);
             }
             catch (Exception ex)
             {

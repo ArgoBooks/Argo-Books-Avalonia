@@ -320,6 +320,10 @@ public partial class UpgradeModalViewModel : ViewModelBase
     {
         IsOpen = true;
 
+        // A plan bought or changed on the website since the last check shows here without a restart.
+        if (HasPremium)
+            _ = App.RefreshPlanAsync();
+
         // Fetch plans on first open, or retry if a previous attempt failed
         if (!_hasFetchedPlans || IsOffline || HasLoadError)
         {
@@ -617,7 +621,7 @@ public partial class UpgradeModalViewModel : ViewModelBase
                 {
                     try
                     {
-                        await App.LicenseService.SaveLicenseAsync(hasPremium, key);
+                        await App.LicenseService.SaveLicenseAsync(hasPremium, key, response.Plan);
                     }
                     catch (Exception ex)
                     {
@@ -858,6 +862,9 @@ public partial class UpgradeModalViewModel : ViewModelBase
 
         [JsonPropertyName("duration_months")]
         public int DurationMonths { get; init; }
+
+        [JsonPropertyName("plan")]
+        public string? Plan { get; init; }
 
         /// <summary>
         /// True when the server holds no contact address for this key, which is the case for a

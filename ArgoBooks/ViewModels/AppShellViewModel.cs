@@ -1275,18 +1275,48 @@ public partial class AppShellViewModel : ViewModelBase
             showInventory: visible.Inventory,
             showRentals: visible.Rentals,
             showPayroll: visible.Payroll);
+
+        RefreshPayrollAccess(settings);
+    }
+
+    /// <summary>Tells every screen again whether payroll is unlocked, since the Canadian payroll plan depends on the company's country.</summary>
+    public void RefreshPayrollAccess(CompanySettings? settings = null)
+    {
+        App.RaisePlanStatusChanged(SidebarViewModel.HasPremium, SidebarViewModel.HasTrialFeatures, HasPayrollFeatures(settings));
+    }
+
+    private bool HasPayrollFeatures(CompanySettings? settings) =>
+        PayrollAccess.Allows(
+            SidebarViewModel.Plan,
+            App.IsPremiumTrialActive,
+            (settings ?? App.CompanyManager?.CompanyData?.Settings)?.Company.Country);
+
+    /// <summary>Applies the plan to every screen with the stored licence's tier, or Free.</summary>
+    public void SetPlanStatus(bool hasPremium)
+    {
+        if (!hasPremium)
+        {
+            SetPlanStatus(PlanTier.Free);
+            return;
+        }
+
+        // A key that was verified but could not be saved still gives Premium for this session.
+        var stored = App.LicenseService?.LoadPlanTier() ?? PlanTier.Free;
+        SetPlanStatus(stored == PlanTier.Free ? PlanTier.Premium : stored);
     }
 
     /// <summary>
     /// Applies the plan to every screen, showing or hiding premium features. The single entry point
-    /// for a plan change, whether it comes from a licence loaded at startup, an online revalidation
-    /// that failed, or a key entered in the upgrade modal.
+    /// for a plan change, whether it comes from a licence loaded at startup, an online revalidation,
+    /// or a key entered in the upgrade modal.
     /// </summary>
-    public void SetPlanStatus(bool hasPremium)
+    public void SetPlanStatus(PlanTier tier)
     {
+        var hasPremium = tier != PlanTier.Free;
         var hasTrialFeatures = hasPremium || App.IsPremiumTrialActive;
 
         // SidebarViewModel.HasPremium is the current plan: screens built later read it back from here.
+        SidebarViewModel.Plan = tier;
         SidebarViewModel.HasPremium = hasPremium;
         SidebarViewModel.HasTrialFeatures = hasTrialFeatures;
         // Settings only gates biometric sign-in and the API, both of which the trial unlocks.
@@ -1303,7 +1333,7 @@ public partial class AppShellViewModel : ViewModelBase
         _receiptsModalsViewModel?.InvalidateScanServices();
 
         // Notify lazily-created page ViewModels (e.g., InsightsPageViewModel)
-        App.RaisePlanStatusChanged(hasPremium, hasTrialFeatures);
+        App.RaisePlanStatusChanged(hasPremium, hasTrialFeatures, HasPayrollFeatures(null));
     }
 
     /// <summary>

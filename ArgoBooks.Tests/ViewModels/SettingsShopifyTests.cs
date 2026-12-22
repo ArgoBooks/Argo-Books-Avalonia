@@ -1,9 +1,12 @@
 using System.Net;
 using System.Text;
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Integrations;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Integrations;
+using ArgoBooks.Services;
 using ArgoBooks.ViewModels;
 using Xunit;
 
@@ -82,6 +85,35 @@ public class SettingsShopifyTests
         Assert.Equal(string.Empty, vm.ShopifyCodeInput);
         Assert.Null(vm.ShopifyError);
         Assert.False(vm.IsConnectingShopify);
+    }
+
+    [Fact]
+    public async Task Connect_HandsKeyAndPlanToAdoption()
+    {
+        _server.Answers["/pair-claim.php"] = (HttpStatusCode.OK, $$"""
+            {"success":true,"connection_token":"{{Token}}","shop":{"domain":"maple.myshopify.com","name":"Maple Goods"},
+             "plan":"premium-payroll","license_key":"SHOP-KEY-1234"}
+            """);
+        string? savedKey = null, savedPlan = null;
+        PlanTier? applied = null;
+        var adoption = new ShopifyLicenseAdoption(
+            () => null,
+            () => PlanTier.Free,
+            () => Task.FromResult(LicenseValidationStatus.InvalidKey),
+            (key, plan) =>
+            {
+                savedKey = key;
+                savedPlan = plan;
+                return Task.CompletedTask;
+            },
+            (tier, _) => applied = tier);
+        var vm = new SettingsModalViewModel { ShopifyCodeInput = "k7q-4px" };
+
+        Assert.True(await vm.TryConnectShopifyAsync(Client(), _data, adoption));
+
+        Assert.Equal("SHOP-KEY-1234", savedKey);
+        Assert.Equal("premium_payroll", savedPlan);
+        Assert.Equal(PlanTier.PremiumPayroll, applied);
     }
 
     [Fact]

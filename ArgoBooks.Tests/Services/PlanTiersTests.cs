@@ -11,6 +11,8 @@ public class PlanTiersTests
     [InlineData("premium_payroll", PlanTier.PremiumPayroll)]
     [InlineData("premium-payroll", PlanTier.PremiumPayroll)]
     [InlineData("premium_payroll_ca", PlanTier.PremiumPayrollCanada)]
+    [InlineData("unknown_plan", PlanTier.Premium)]
+    // Callers never save the Shopify "free" handle, since it comes with no licence key.
     [InlineData("free", PlanTier.Premium)]
     [InlineData(null, PlanTier.Premium)]
     public void FromServer_MapsEveryPlan(string? plan, PlanTier expected)

@@ -346,6 +346,9 @@ public partial class App : Application
     /// <summary>Applies a plan change to every screen, as a licence adopted outside the upgrade modal needs.</summary>
     public static void SetPlanStatus(bool hasPremium) => _appShellViewModel?.SetPlanStatus(hasPremium);
 
+    /// <summary>Applies a plan tier to every screen.</summary>
+    public static void SetPlanStatus(PlanTier tier) => _appShellViewModel?.SetPlanStatus(tier);
+
     /// <summary>Navigates to the Invoices page and selects its Recurring tab (tab index 3).</summary>
     public static void OpenRecurringInvoicesTab()
     {
@@ -1114,9 +1117,41 @@ public partial class App : Application
     /// <summary>
     /// Raises the PlanStatusChanged event.
     /// </summary>
-    public static void RaisePlanStatusChanged(bool hasPremium, bool hasTrialFeatures)
+    public static void RaisePlanStatusChanged(bool hasPremium, bool hasTrialFeatures, bool hasPayrollFeatures)
     {
-        PlanStatusChanged?.Invoke(null, new PlanStatusChangedEventArgs(hasPremium, hasTrialFeatures));
+        PlanStatusChanged?.Invoke(null, new PlanStatusChangedEventArgs(hasPremium, hasTrialFeatures, hasPayrollFeatures));
+    }
+
+    /// <summary>Whether the plan, or a running trial, unlocks payroll for the open company.</summary>
+    public static bool HasPayrollFeatures => PayrollAccess.Allows(
+        _appShellViewModel?.SidebarViewModel.Plan ?? PlanTier.Free,
+        IsPremiumTrialActive,
+        CompanyManager?.CompanyData?.Settings.Company.Country);
+
+    /// <summary>Checks the stored licence online and applies the plan the website now has for it.</summary>
+    public static async Task RefreshPlanAsync()
+    {
+        try
+        {
+            if (LicenseService is not { } licenseService || !licenseService.LoadLicense())
+                return;
+
+            await ApplyValidatedPlanAsync(licenseService, await licenseService.ValidateLicenseOnlineAsync());
+        }
+        catch (Exception ex)
+        {
+            ErrorLogger?.LogError(ex, ErrorCategory.License, "Plan refresh failed");
+        }
+    }
+
+    /// <summary>Stores and applies the plan from a passed licence check when it differs from the stored one.</summary>
+    private static async Task ApplyValidatedPlanAsync(LicenseService licenseService, LicenseValidationResult result)
+    {
+        if (LicensePlanSync.PlanToStore(licenseService.GetStoredPlan(), result) is not { } plan)
+            return;
+
+        await licenseService.SaveLicenseAsync(true, licenseService.GetLicenseKey(), plan);
+        await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => SetPlanStatus(PlanTiers.FromServer(plan)));
     }
 
     /// <summary>Whether this computer's Premium trial is running, from the end date last read from the website.</summary>
@@ -2218,7 +2253,7 @@ public partial class App : Application
                 var hasPremium = await licenseLoad;
                 if (hasPremium)
                 {
-                    _appShellViewModel.SetPlanStatus(hasPremium);
+                    _appShellViewModel.SetPlanStatus(LicenseService.LoadPlanTier());
 
                     // Validate license online in the background
                     _ = ValidateLicenseOnStartupAsync();
@@ -2383,7 +2418,7 @@ public partial class App : Application
         settings.PremiumTrialEndShown = true;
         await settingsService.SaveGlobalSettingsAsync();
 
-        shell.UpgradeModalViewModel.Notice = "Your Premium trial has ended. Insights, payroll, fingerprint and face sign-in, and the API are part of Premium.".Translate();
+        shell.UpgradeModalViewModel.Notice = "Your Premium trial has ended. Insights, fingerprint and face sign-in, and the API are part of Premium, and payroll is part of Premium with payroll.".Translate();
         OpenUpgradeModal("trial-ended");
     }
 
@@ -2403,7 +2438,7 @@ public partial class App : Application
             switch (result.Status)
             {
                 case LicenseValidationStatus.Valid:
-                    // License is valid, nothing to do
+                    await ApplyValidatedPlanAsync(LicenseService, result);
                     return;
 
                 case LicenseValidationStatus.NetworkError:
@@ -6045,10 +6080,13 @@ public partial class App : Application
 /// <summary>
 /// Event arguments for plan status changes.
 /// </summary>
-public class PlanStatusChangedEventArgs(bool hasPremium, bool hasTrialFeatures) : EventArgs
+public class PlanStatusChangedEventArgs(bool hasPremium, bool hasTrialFeatures, bool hasPayrollFeatures) : EventArgs
 {
     public bool HasPremium { get; } = hasPremium;
 
     /// <summary>Premium or a running trial: what Insights, payroll, biometric sign-in and the API check. Limits check HasPremium.</summary>
     public bool HasTrialFeatures { get; } = hasTrialFeatures;
+
+    /// <summary>A payroll plan that covers the open company's country, or a running trial.</summary>
+    public bool HasPayrollFeatures { get; } = hasPayrollFeatures;
 }
