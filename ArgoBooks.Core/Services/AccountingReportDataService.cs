@@ -2573,8 +2573,12 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         Func<SupplyPlace?, TaxRegistration?> takerOf, bool toCents)
     {
         bool InPeriod(DateTime date) => date.Date >= period.Start && date.Date <= period.End;
+        // On cash basis an invoice with parts already counts through its payments, so its linked sale adds nothing here.
+        var cashBasis = SalesTaxReturns.UsesCashBasis(reg, SalesTaxRules ?? SalesTaxRulesService.Shared);
+        bool CountedByInvoice(Revenue r) => cashBasis && !string.IsNullOrEmpty(r.InvoiceId)
+            && InvoicesById.TryGetValue(r.InvoiceId, out var invoice) && invoice.TaxParts.Count > 0;
         var collected = companyData!.Revenues
-            .Where(r => r.TaxParts.Count == 0 && InPeriod(r.Date) && takerOf(r.SupplyPlace) == reg)
+            .Where(r => r.TaxParts.Count == 0 && InPeriod(r.Date) && takerOf(r.SupplyPlace) == reg && !CountedByInvoice(r))
             .Sum(r => ToDisplay(r.EffectiveTaxAmountUSD, r.Date));
         var refunds = companyData.Payments
             .Where(p => p.IsRefund && InPeriod(p.Date)

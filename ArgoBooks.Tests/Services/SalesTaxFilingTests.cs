@@ -460,6 +460,46 @@ public class SalesTaxFilingRegistrationTests
     }
 
     [Fact]
+    public void LegacyFiling_LeavesALaterRegistrationUnfiled()
+    {
+        var (data, cra, bc) = BcCompany();
+        var legacy = File(data, cra, Q1, "STX-001");
+        legacy.RegistrationIds = [cra.Id, bc.Id];
+        legacy.Parts = [];
+        legacy.Owed = null;
+        var later = Registration("ZZ", "zz-tax");
+        data.Settings.Company.SalesTaxRegistrations.Add(later);
+
+        Assert.Same(legacy, SalesTaxPeriods.Rows(data, cra, new DateTime(2027, 8, 15), Rules).Single(r => r.Period.Start == Q1.Start).Filing);
+        Assert.Null(SalesTaxPeriods.Rows(data, later, new DateTime(2027, 8, 15), Rules).Single(r => r.Period.Start == Q1.Start).Filing);
+    }
+
+    [Fact]
+    public void CashBasisPayable_CountsAnInvoiceOnceWhenItsSaleHasNoParts()
+    {
+        TaxRegistration zz = new() { Id = "zz", Country = "ZZ", AgencyId = "zz-tax", Frequency = SalesTaxFrequency.Quarterly, IsHome = true, CashBasis = true };
+        CompanyData data = SalesTaxSchemesTests.Company("Zedland", null, "USD", zz);
+        var issued = new DateTime(2027, 1, 20);
+        var parts = TaxPartMath.Compute(new TaxCodeCatalog(data, Rules).Resolve("ZZ:standard", issued)!, 1000m, amountIncludesTax: false);
+        data.Invoices.Add(new Invoice
+        {
+            Id = "INV-1", IssueDate = issued, DueDate = issued.AddDays(30), OriginalCurrency = "USD", Subtotal = 1000m, TaxAmount = 200m,
+            Total = 1200m, TotalUSD = 1200m, TaxParts = parts
+        });
+        data.Revenues.Add(new Revenue
+        {
+            Id = "REV-1", Date = issued, OriginalCurrency = "USD", InvoiceId = "INV-1", Subtotal = 1000m, Total = 1200m, TotalUSD = 1200m,
+            TaxAmount = 200m, TaxAmountUSD = 200m, PaymentStatus = RevenuePaymentStatus.Paid
+        });
+        data.Payments.Add(new Payment
+        {
+            Id = "PAY-1", InvoiceId = "INV-1", Date = new DateTime(2027, 2, 10), OriginalCurrency = "USD", Amount = 1200m, AmountUSD = 1200m
+        });
+
+        Assert.Equal(200m, Amount(Report(data, AccountingReportType.SalesTaxLiability, new DateTime(2027, 3, 31)), "TOTAL", 5));
+    }
+
+    [Fact]
     public void QuickMethodBalanceSheetBalances()
     {
         (CompanyData data, _) = SalesTaxSchemesTests.QuickMethodCompany(Rules);

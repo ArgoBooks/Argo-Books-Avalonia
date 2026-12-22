@@ -24,7 +24,8 @@ public static class FiledPeriodLock
     private static Locker LockerOf(CompanyData data, SalesTaxFiling filing, SalesTaxRulesService? rules)
     {
         rules ??= SalesTaxRulesService.Shared;
-        if (SalesTaxPeriods.RegistrationsOf(data, filing) is not { } registrations)
+        // A return with no parts and no owed figure reported every record's tax as one figure, whichever registrations it names.
+        if (filing.Parts.Count == 0 && filing.Owed == null || SalesTaxPeriods.RegistrationsOf(data, filing) is not { } registrations)
             return new Locker(filing, _ => true, false);
 
         var owedTo = registrations.Select(r => SalesTaxReturns.OwedTo(data, r, rules)).ToList();

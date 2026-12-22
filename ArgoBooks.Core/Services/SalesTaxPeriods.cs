@@ -111,10 +111,6 @@ public static class SalesTaxPeriods
     /// <summary>The registrations a return was filed for, or null for a return filed as one company-wide figure, which counts for every registration.</summary>
     public static List<TaxRegistration>? RegistrationsOf(CompanyData data, SalesTaxFiling filing)
     {
-        // A return with no parts and no owed figure reported every record's tax as one figure, whichever registrations it names.
-        if (filing.Parts.Count == 0 && filing.Owed == null)
-            return null;
-
         // A return naming no registration the company still has counts as company-wide, so removing a registration never opens its filed periods.
         var named = SalesTaxRegistrations.Of(data).Where(r => filing.RegistrationIds.Contains(r.Id)).ToList();
         return named.Count > 0 ? named : null;
