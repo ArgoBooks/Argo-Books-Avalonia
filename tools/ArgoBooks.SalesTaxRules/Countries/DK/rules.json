@@ -21,7 +21,7 @@
           "rule": "dayOfMonth",
           "months": 1,
           "day": 25,
-          "exceptions": [ { "periodEndMonth": 6, "months": 2, "day": 17 } ]
+          "exceptions": [ { "periodEndMonth": 6, "months": 2, "day": 18 } ]
         },
         { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 3, "day": 1 },
         { "frequency": "HalfYearly", "rule": "dayOfMonth", "months": 3, "day": 1 }

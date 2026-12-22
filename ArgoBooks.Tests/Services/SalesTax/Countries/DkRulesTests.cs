@@ -330,10 +330,10 @@ public class DkRulesTests
     public void MonthlyDueDates(string periodEnd, string due) =>
         Assert.Equal(DateTime.Parse(due, CultureInfo.InvariantCulture), Due(SalesTaxFrequency.Monthly, DateTime.Parse(periodEnd, CultureInfo.InvariantCulture)));
 
-    [Fact(DisplayName = "June return, momsloven par 57 stk 2: 1 month and 17 days after the period, so 17 August 2027")]
-    public void MonthlyDueDate_JuneIs17August()
+    [Fact(DisplayName = "June return is due 18 August 2027 (skat.dk 2027/28 deadline table)")]
+    public void MonthlyDueDate_JuneIs18August()
     {
-        Assert.Equal(new DateTime(2027, 8, 17), Due(SalesTaxFrequency.Monthly, new DateTime(2027, 6, 30)));
+        Assert.Equal(new DateTime(2027, 8, 18), Due(SalesTaxFrequency.Monthly, new DateTime(2027, 6, 30)));
     }
 
     [Fact]
