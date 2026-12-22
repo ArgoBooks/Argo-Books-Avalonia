@@ -4,7 +4,7 @@
   "name": "Ghana",
   "revision": 1,
   "currency": "GHS",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-22",
   "reviewBy": "2027-12-21",
   "pricesIncludeTax": true,
   "agencies": [
@@ -17,17 +17,18 @@
       "due": [
         { "frequency": "Monthly", "rule": "endOfMonth", "months": 1 }
       ],
-      "filingMethods": [ "regular" ]
+      "filingMethods": [ "regular", "flat-rate" ]
     }
   ],
   "parts": [
+    { "id": "gh-covid", "name": "COVID-19 Health Recovery Levy", "agencyId": "gh-gra", "rates": [ { "from": "2021-05-01", "percent": 1 }, { "from": "2026-01-01", "percent": 0 } ], "aliases": [ "COVID-19 Levy", "CHRL" ] },
     { "id": "gh-vat", "name": "VAT", "agencyId": "gh-gra", "rates": [ { "from": "2026-01-01", "percent": 15 } ] },
     { "id": "gh-nhil", "name": "NHIL", "agencyId": "gh-gra", "rates": [ { "from": "2026-01-01", "percent": 2.5 } ] },
     { "id": "gh-getfund", "name": "GETFund Levy", "agencyId": "gh-gra", "rates": [ { "from": "2026-01-01", "percent": 2.5 } ], "aliases": [ "GETFund", "GETFL" ] }
   ],
   "codes": [
     { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
-    { "id": "standard", "name": "VAT {rate:gh-vat} + NHIL {rate:gh-nhil} + GETFund {rate:gh-getfund}", "treatment": "Standard", "parts": [ { "partId": "gh-vat" }, { "partId": "gh-nhil" }, { "partId": "gh-getfund" } ], "isDefault": true },
+    { "id": "standard", "name": "VAT {rate:gh-vat} + NHIL {rate:gh-nhil} + GETFund {rate:gh-getfund}", "treatment": "Standard", "parts": [ { "partId": "gh-vat" }, { "partId": "gh-nhil" }, { "partId": "gh-getfund" }, { "partId": "gh-covid" } ], "isDefault": true },
     { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
     { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
     { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
@@ -52,7 +53,17 @@
     "servicesToBusinesses": "notOwed"
   },
   "filingMethods": [
-    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true }
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true },
+    {
+      "id": "flat-rate",
+      "name": "VAT Flat Rate Scheme (abolished 2026-01-01)",
+      "kind": "PercentOfSales",
+      "base": "taxIncluded",
+      "rates": [
+        { "option": "flat-rate", "name": "Flat rate", "from": "2023-01-01", "percent": 3 },
+        { "option": "flat-rate", "name": "Flat rate", "from": "2026-01-01", "percent": 0 }
+      ]
+    }
   ],
   "thresholds": [
     { "agencyId": "gh-gra", "amount": 750000, "currency": "GHS", "basis": "previous12Months", "text": "Register for VAT once taxable sales of goods or services pass GHS 750,000.00 in 12 months, or are expected to in the next 12." }
@@ -61,6 +72,8 @@
     { "title": "Value Added Tax Act, 2025 (Act 1151)", "edition": "Assented 2025-12-09", "url": "https://gra.gov.gh/wp-content/uploads/2026/01/VALUE-ADDED-TAX-ACT-2025-ACT-1151.pdf", "file": "GH/GH-VAT-Act-2025-Act-1151.pdf" },
     { "title": "Value Added Tax (Amendment) Act, 2026 (Act 1177)", "edition": "Assented 2026-08-26", "url": "https://www.taxlawgh.com/s/Value-Added-Tax-Amendment-Act-2026-Act-1177.pdf", "file": "GH/GH-VAT-Amendment-Act-2026-Act-1177.pdf" },
     { "title": "GRA Guidelines for the Implementation of the Value Added Tax Act, 2025 (Act 1151)", "edition": "2026-01", "url": "https://gra.gov.gh/wp-content/uploads/2026/01/VAT-Guidelines-for-VAT-ACT-1151.pdf", "file": "GH/GH-VAT-Guidelines-Act-1151.pdf" },
+    { "title": "GRA New Tax Policies And Amendments (Act 1068 effective 1 May 2021)", "edition": "Read 2026-12-22", "url": "https://gra.gov.gh/implementation-of-new-tax-policies-in-the-2021-budget-statement-and-economic-policy/", "file": "GH/gra-new-tax-policies-2021-covid-levy-effective-1-may-2021.txt" },
+    { "title": "GRA Amendments of Tax Laws (Act 1087, VAT 12.5% to 15% from 1 January 2023)", "edition": "Read 2026-12-22", "url": "https://gra.gov.gh/amendments-of-tax-laws/", "file": "GH/gra-amendments-of-tax-laws-2022-act-1087.txt" },
     { "title": "GRA VAT", "edition": "Read 2026-12-21", "url": "https://gra.gov.gh/domestic-tax/tax-types/vat/", "file": "GH/GRA-vat-page.txt" },
     { "title": "GRA VAT Exemptions", "edition": "Read 2026-12-21", "url": "https://gra.gov.gh/domestic-tax/tax-types/vat-exemptions/", "file": "GH/GRA-vat-exemptions-page.txt" },
     { "title": "GRA Notice to All VAT Registered Taxpayers", "edition": "2025-12", "url": "https://gra.gov.gh/news/portfolio/notice-to-all-vat-registered-taxpayers/", "file": "GH/GRA-notice-vat-registered-taxpayers.txt" },

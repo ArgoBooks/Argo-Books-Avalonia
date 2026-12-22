@@ -22,6 +22,8 @@ public class GhRulesTests
         }).ToList();
     }
 
+    private static FilingMethodRule FlatRate => Rules.FilingMethods.Single(m => m.Id == "flat-rate");
+
     private static DateTime Due(SalesTaxFrequency frequency, DateTime periodEnd) =>
         SalesTaxDueDates.For(Rules, "gh-gra", periodEnd, frequency)!.Value;
 
@@ -30,7 +32,8 @@ public class GhRulesTests
     {
         var parts = Parts("standard", 1000.00m);
 
-        Assert.Equal(3, parts.Count);
+        Assert.Equal(4, parts.Count);
+        Assert.Equal(("gh-covid", "gh-gra", 0.00m), parts.Single(p => p.PartId == "gh-covid"));
         Assert.Equal(("gh-vat", "gh-gra", 150.00m), parts.Single(p => p.PartId == "gh-vat"));
         Assert.Equal(("gh-nhil", "gh-gra", 25.00m), parts.Single(p => p.PartId == "gh-nhil"));
         Assert.Equal(("gh-getfund", "gh-gra", 25.00m), parts.Single(p => p.PartId == "gh-getfund"));
@@ -148,14 +151,69 @@ public class GhRulesTests
         Assert.Equal(ThresholdRule.Previous12Months, threshold.Basis);
     }
 
-    [Fact(DisplayName = "GRA VAT page: the Flat Rate Scheme is abolished and Act 1151 has no cash basis, so only the regular method remains")]
-    public void OnlyTheRegularMethod()
+    [Fact(DisplayName = "Act 1151 has no cash basis: the regular method is the default and the only one with no scheme rate")]
+    public void RegularMethodIsTheDefault()
     {
-        FilingMethodRule method = Assert.Single(Rules.FilingMethods);
+        FilingMethodRule method = Rules.FilingMethods.Single(m => m.Kind == FilingMethodKind.Regular);
 
-        Assert.Equal(FilingMethodKind.Regular, method.Kind);
         Assert.True(method.IsDefault);
         Assert.False(method.CashBasisAllowed);
+        Assert.Equal(2, Rules.FilingMethods.Count);
+    }
+
+    [Theory(DisplayName = "GRA Act 1068 notice (1 May 2021) and Act 1151 notice (abolished from 1 January 2026): the COVID-19 Health Recovery Levy is 1 percent from 2021-05-01 to 2025-12-31")]
+    [InlineData(2021, 4, 30, null)]
+    [InlineData(2021, 5, 1, 1)]
+    [InlineData(2025, 12, 31, 1)]
+    [InlineData(2026, 1, 1, 0)]
+    [InlineData(2027, 6, 30, 0)]
+    public void CovidLevy_RunsFromMay2021ToTheEndOf2025(int year, int month, int day, int? percent)
+    {
+        decimal? actual = Rules.Part("gh-covid")!.PercentOn(new DateTime(year, month, day));
+
+        Assert.Equal(percent.HasValue ? (decimal)percent.Value : (decimal?)null, actual);
+    }
+
+    [Fact(DisplayName = "GRA VAT page before-reform example: a GHS 1,000 selling price carried a COVID-19 levy of 10 on 2025-12-31")]
+    public void CovidLevy_GraPageExampleAmount()
+    {
+        decimal levy = Math.Round(1000m * Rules.Part("gh-covid")!.PercentOn(new DateTime(2025, 12, 31))!.Value / 100m, 2, MidpointRounding.AwayFromZero);
+
+        Assert.Equal(10.00m, levy);
+    }
+
+    [Fact(DisplayName = "GRA notice: the COVID-19 levy is on the standard code, claimable like the other parts, and owes nothing from 2026")]
+    public void CovidLevy_SitsOnTheStandardCode()
+    {
+        TaxCodeRule code = Rules.Code("standard")!;
+
+        Assert.Contains(code.Parts, p => p.PartId == "gh-covid");
+        Assert.Equal("gh-gra", Rules.Part("gh-covid")!.AgencyId);
+    }
+
+    [Theory(DisplayName = "GRA notice (VFRS abolished from 1 January 2026) and the 2022 tax-laws page: the 3 percent flat rate is in the file from 2023-01-01 to 2025-12-31")]
+    [InlineData(2022, 12, 31, null)]
+    [InlineData(2023, 1, 1, 3)]
+    [InlineData(2025, 12, 31, 3)]
+    [InlineData(2026, 1, 1, 0)]
+    public void FlatRate_ThreePercentUntilTheAbolition(int year, int month, int day, int? percent)
+    {
+        DateTime date = new(year, month, day);
+        SchemeRateRule? row = FlatRate.Rates.Where(r => r.From <= date).MaxBy(r => r.From);
+
+        Assert.Equal(percent.HasValue ? (decimal)percent.Value : (decimal?)null, row?.Percent);
+    }
+
+    [Fact(DisplayName = "GRA VAT page menu 'VAT - Flat Rate (3%)': the scheme is a percent of sales, not default, with no cash basis")]
+    public void FlatRate_IsAPercentOfSalesMethod()
+    {
+        Assert.Equal(FilingMethodKind.PercentOfSales, FlatRate.Kind);
+        Assert.False(FlatRate.IsDefault);
+        Assert.False(FlatRate.CashBasisAllowed);
+        Assert.Equal(FilingMethodRule.TaxIncluded, FlatRate.Base);
+        Assert.Contains("flat-rate", Rules.Agency("gh-gra")!.FilingMethods);
+        // 3% of GHS 1,000 of gross sales on 2025-12-31 is 30.
+        Assert.Equal(30.00m, 1000m * FlatRate.Rates.Where(r => r.From <= new DateTime(2025, 12, 31)).MaxBy(r => r.From)!.Percent / 100m);
     }
 
     [Fact(DisplayName = "Act 1151 s.68 p.52: prices are quoted including the tax")]
