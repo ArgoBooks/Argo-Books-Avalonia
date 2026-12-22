@@ -16,6 +16,7 @@ using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Mileage;
 using ArgoBooks.Core.Services.TaxReturn;
+using ArgoBooks.Tests.Services.SalesTax;
 using Xunit;
 
 namespace ArgoBooks.Tests.Services;
@@ -269,6 +270,25 @@ public class TaxSummaryTests : IDisposable
         Assert.Equal(200m, Amount(summary, "8518"));
         Assert.Contains(summary.Notes, n => n.Contains("couldn't be worked out separately") && n.Contains("stock records"));
         Assert.True(summary.CanDownload);
+    }
+
+    [Fact]
+    public async Task QuickMethod_KeptTaxIsIncome()
+    {
+        var rules = SalesTaxTestRules.Service("CA");
+        var cra = SalesTaxSchemesTests.Registration("CA", "ca-cra", "quick", "services");
+        var data = SalesTaxSchemesTests.Company("Canada", "ON", "CAD", cra);
+        SalesTaxSchemesTests.Sale(data, rules, "CA:hst-on", 10000.00m, new DateTime(Year, 2, 15), "CAD");
+        await UseCadRateAsync(data);
+
+        var summary = TaxSummaryService.Build(data, TaxForm.T2125, Year, rules);
+
+        // 1,300.00 collected less the 994.40 remittance is adjusted gross sales (3F); the 113.00 credit is other income.
+        Assert.Equal(10305.60m, Amount(summary, "8000"));
+        Assert.Contains("$305.60", Line(summary, "8000")!.Detail);
+        Assert.Equal(113.00m, Amount(summary, "8230"));
+        Assert.Equal(10418.60m, Amount(summary, "8299"));
+        Assert.Equal(10418.60m, Amount(summary, "9369"));
     }
 
     [Fact]

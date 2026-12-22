@@ -9,6 +9,7 @@ using ArgoBooks.Core.Models.Reports;
 using ArgoBooks.Core.Models.TaxReturn;
 using ArgoBooks.Core.Services.Mileage;
 using ArgoBooks.Core.Services.Payroll;
+using ArgoBooks.Core.Services.SalesTax;
 
 namespace ArgoBooks.Core.Services.TaxReturn;
 
@@ -19,7 +20,7 @@ public static class TaxSummaryService
     private const decimal SimplifiedRate = 5m;
     private const decimal SimplifiedMaxSquareFeet = 300m;
 
-    private static readonly string[] T2125Income = ["8000", "8299"];
+    private static readonly string[] T2125Income = ["8000", "8230", "8299"];
     private static readonly string[] T2125CostOfGoods = ["8300", "8320", "8340", "8360", "8450", "8500", "8518", "8519"];
     private static readonly string[] ScheduleCIncome = ["C1", "C2", "C3", "C4", "C5", "C6", "C7"];
     private static readonly string[] ScheduleCCostOfGoods = ["C35", "C36", "C37", "C38", "C39", "C41", "C42"];
@@ -78,11 +79,14 @@ public static class TaxSummaryService
     private static string? StoredLine(CompanyData data, TaxForm form, string categoryId) =>
         data.TaxCategoryLines.FirstOrDefault(l => l.Form == form && l.CategoryId == categoryId && !string.IsNullOrEmpty(l.Line))?.Line;
 
-    public static TaxSummary Build(CompanyData data, TaxForm form, int year)
+    public static TaxSummary Build(CompanyData data, TaxForm form, int year, SalesTaxRulesService? rules = null)
     {
         var currency = form == TaxForm.T2125 ? "CAD" : "USD";
         var inputs = InputsFor(data, year);
-        var service = new AccountingReportDataService(data, new ReportFilters { StartDate = new DateTime(year, 1, 1), EndDate = new DateTime(year, 12, 31) });
+        var service = new AccountingReportDataService(data, new ReportFilters { StartDate = new DateTime(year, 1, 1), EndDate = new DateTime(year, 12, 31) })
+        {
+            SalesTaxRules = rules
+        };
         var figures = service.IncomeStatementFiguresIn(currency);
         var mileage = MileageLog.For(data, year);
         if (figures.NeedsRates)
@@ -537,14 +541,22 @@ public static class TaxSummaryService
             var sales = Round(figures.Sales);
             var refunds = Round(figures.Refunds);
             var netSales = sales - refunds;
-            Set("8000", netSales, false).Detail =
+            // CRA's T4002 puts the Quick Method's tax collected less its remittance in adjusted gross sales (amount 3F) and its credits on line 8230.
+            var credit = Round(figures.SalesTaxKeptCredit);
+            var keptOnSales = Round(figures.SalesTaxKept) - credit;
+            var adjusted = Set("8000", netSales + keptOnSales, false);
+            adjusted.Detail =
                 $"Sales {Money(sales)} (3A), less returns and refunds {Money(refunds)} (3B). Neither amount includes GST/HST, so the GST/HST part of line 3B is {Money(0m)}.";
-            Set("8299", netSales, false);
+            if (keptOnSales != 0m)
+                adjusted.Detail += $" Plus {Money(keptOnSales)} of GST/HST collected but not remitted under the Quick Method (3F).";
+            if (credit != 0m)
+                Set("8230", credit, false).Detail = "The Quick Method's credits on your GST/HST returns";
+            Set("8299", netSales + keptOnSales + credit, false);
 
-            var gross = netSales;
+            var gross = netSales + keptOnSales + credit;
             if (costShown)
             {
-                gross = netSales - cost;
+                gross -= cost;
                 Set("8519", gross, costPending);
             }
 
@@ -578,9 +590,13 @@ public static class TaxSummaryService
             var costOfGoods = costShown ? cost : 0m;
             var pending = costShown && costPending;
             var gross = sales - refunds - costOfGoods;
+            var kept = Round(figures.SalesTaxKept);
             Set("C4", costOfGoods, pending);
             Set("C5", gross, pending);
-            Set("C6", 0m, false);
+            var other = Set("C6", kept, false);
+            if (kept != 0m)
+                other.Detail = "Sales tax kept under a simplified scheme";
+            gross += kept;
             Set("C7", gross, pending);
 
             var (expenses, expensesPending) = Expenses();

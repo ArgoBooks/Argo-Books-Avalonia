@@ -747,7 +747,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         Dictionary<string, decimal> RevenueByCategory, decimal Refunds, decimal CostOfGoods,
         Dictionary<string, decimal> ExpenseByCategory, decimal Wages, decimal EmployerContributions,
         decimal Depreciation, decimal GainOnDisposal, bool AssetsPending, bool PayrollPending, bool CostPending,
-        decimal BadDebts, bool BadDebtsPending, decimal PayRunMileage, Dictionary<string, decimal> KeptByMethod)
+        decimal BadDebts, bool BadDebtsPending, decimal PayRunMileage, Dictionary<string, decimal> KeptByMethod, decimal KeptCredit)
     {
         public decimal TotalRevenue => RevenueByCategory.Values.Sum() - Refunds + KeptByMethod.Values.Sum();
         public decimal TotalExpenses => ExpenseByCategory.Values.Sum() + Wages + EmployerContributions + Depreciation + BadDebts;
@@ -792,7 +792,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             byCategoryId,
             income.Wages, income.EmployerContributions, income.PayrollPending, income.BadDebts, income.BadDebtsPending,
             income.Depreciation, income.GainOnDisposal, income.AssetsPending, income.NetIncome,
-            CountWaitingForRates(currency) > 0);
+            CountWaitingForRates(currency) > 0, income.KeptByMethod.Values.Sum(), income.KeptCredit);
     }
 
     /// <summary>How many sales, expenses and refunds in the range can't be valued in <paramref name="currency"/> yet: their own conversion is waiting, or they are dated after today and need a rate from USD.</summary>
@@ -843,6 +843,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         }
 
         var (depreciation, gainOnDisposal, assetsPending) = AssetFiguresInRange();
+        var kept = SalesTaxSchemes.KeptByMethodUSD(companyData, RangeStart, RangeEnd, SalesTaxRules);
 
         var byCategory = GroupExpensesByCategory(expenses);
         if (payRunMileage != 0m)
@@ -860,8 +861,8 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             // A sale waiting for its stock's cost counts none yet, so the figures that subtract cost of goods sold aren't known (Calculations.md §14).
             CostOfGoodsAggregator.IsCostOfGoodsPending(revenues), badDebts,
             RefundAggregator.AnyBadDebtWaiting(companyData.Payments, RangeStart, RangeEnd), payRunMileage,
-            SalesTaxSchemes.KeptByMethodUSD(companyData, RangeStart, RangeEnd, SalesTaxRules)
-                .ToDictionary(m => m.Key, m => m.Value.Sum(day => ToDisplay(day.Value, day.Key))));
+            kept.ToDictionary(m => m.Key, m => m.Value.Sum(day => ToDisplay(day.Value.Kept, day.Key))),
+            kept.Values.Sum(days => days.Sum(day => ToDisplay(day.Value.Credit, day.Key))));
     }
 
     private void AddEmptyIncomeStatement(AccountingTableData data, AccountingTerms t)

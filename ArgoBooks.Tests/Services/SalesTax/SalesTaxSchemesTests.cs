@@ -5,6 +5,7 @@ using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.SalesTax;
+using ArgoBooks.Tests.Services.Payroll.Us.Rates;
 using Xunit;
 
 namespace ArgoBooks.Tests.Services.SalesTax;
@@ -239,5 +240,114 @@ public class SalesTaxSchemesTests
         Assert.Equal(0m, amounts.Kept);
         Assert.Empty(SalesTaxSchemes.PerSale(data, cra, Rules));
         Assert.Empty(SalesTaxSchemes.KeptByDayUSD(data, Q1.Start, Q1.End, Rules));
+    }
+
+    [Fact]
+    public void UnpaidSaleKeptLeftOutOfProfit()
+    {
+        (CompanyData data, _) = QuickMethodCompany(Rules);
+        data.Revenues[0].PaymentStatus = RevenuePaymentStatus.Unpaid;
+
+        Assert.Equal(0m, ProfitCalculator.CalculateNetProfitUSD(data, Q1.Start, Q1.End, Rules));
+        Assert.Empty(SalesTaxSchemes.KeptByDayUSD(data, Q1.Start, Q1.End, Rules, collectedOnly: true));
+        Assert.Equal(418.60m, SalesTaxSchemes.KeptByDayUSD(data, Q1.Start, Q1.End, Rules).Values.Sum());
+    }
+
+    [Fact]
+    public void QuickMethodRefundGivesBackItsCredit()
+    {
+        (CompanyData data, TaxRegistration cra) = QuickMethodCompany(Rules);
+        data.Payments.Add(new Payment
+        {
+            Id = "PAY-1", RevenueId = data.Revenues[0].Id, Date = new DateTime(2027, 5, 1), OriginalCurrency = "CAD",
+            Amount = -5650.00m, AmountUSD = -5650.00m, IsRefund = true, RefundTaxAmount = 650.00m
+        });
+
+        // Half the sale comes back: 8.8% of 5,650.00 and its 1% credit are taken back, so 209.30 of the 650.00 refunded was kept.
+        RegistrationAmounts amounts = SalesTaxReturns.For(data, cra, Q2, rules: Rules);
+        Assert.Equal(-497.20m, amounts.Scheme!.Remittance);
+        Assert.Equal(-56.50m, amounts.Scheme.Credit);
+        Assert.Equal(-440.70m, amounts.Owed);
+        Assert.Equal(-209.30m, amounts.Kept);
+    }
+
+    [Fact]
+    public void CreditRoomResetsEachTaxYear()
+    {
+        TaxRegistration cra = Registration("CA", "ca-cra", "quick", "services");
+        CompanyData data = Company("Canada", "ON", "CAD", cra);
+        Sale(data, Rules, "CA:hst-on", 30000.00m, new DateTime(2027, 2, 15), "CAD");
+        Sale(data, Rules, "CA:hst-on", 10000.00m, new DateTime(2027, 11, 15), "CAD");
+        Sale(data, Rules, "CA:hst-on", 10000.00m, new DateTime(2028, 2, 15), "CAD");
+
+        Assert.Equal(300.00m, SalesTaxReturns.For(data, cra, Q1, rules: Rules).Scheme!.Credit);
+        var q4 = new SalesTaxPeriods.Period(new DateTime(2027, 10, 1), new DateTime(2027, 12, 31), new DateTime(2028, 1, 31));
+        Assert.Equal(0m, SalesTaxReturns.For(data, cra, q4, rules: Rules).Scheme!.Credit);
+        var nextQ1 = new SalesTaxPeriods.Period(new DateTime(2028, 1, 1), new DateTime(2028, 3, 31), new DateTime(2028, 4, 30));
+        Assert.Equal(113.00m, SalesTaxReturns.For(data, cra, nextQ1, rules: Rules).Scheme!.Credit);
+    }
+
+    [Fact]
+    public void FlatRateOnCashBasisCountsEachPaymentsShare()
+    {
+        // A copy of ZZ at 13% VAT and an 8.8% flat rate that may be counted when paid, so the figures match a 10,000.00 + 1,300.00 invoice.
+        SalesTaxRules zzFile = SalesTaxTestRules.Fixture("ZZ");
+        zzFile.Part("zz-vat")!.Rates.ForEach(r => r.Percent = 13m);
+        FilingMethodRule flat = zzFile.FilingMethods.Single(m => m.Id == "flat");
+        flat.CashBasisAllowed = true;
+        flat.Rates.ForEach(r => r.Percent = 8.8m);
+        SalesTaxRulesService rules = ServiceWith(zzFile);
+
+        TaxRegistration zz = Registration("ZZ", "zz-tax", "flat", "general");
+        zz.CashBasis = true;
+        CompanyData data = Company("Zedland", null, "EUR", zz);
+        Invoice invoice = InvoiceWithRevenue(data, rules, "ZZ:standard", 10000.00m, new DateTime(2027, 1, 20), "EUR");
+        Assert.Equal(11300.00m, invoice.Total);
+        data.Payments.Add(new Payment
+        {
+            Id = "PAY-1", InvoiceId = invoice.Id, Date = new DateTime(2027, 4, 10), OriginalCurrency = "EUR", Amount = 5650.00m, AmountUSD = 5650.00m
+        });
+
+        RegistrationAmounts q1 = SalesTaxReturns.For(data, zz, Q1, rules: rules);
+        Assert.Equal(0m, q1.Owed);
+        Assert.Equal(0m, q1.Kept);
+
+        // Half paid: the base is 5,000.00 + 650.00 = 5,650.00, so 8.8% of it is owed and the rest of the 650.00 is kept.
+        RegistrationAmounts q2 = SalesTaxReturns.For(data, zz, Q2, rules: rules);
+        Assert.Equal(497.20m, q2.Scheme!.Remittance);
+        Assert.Equal(497.20m, q2.Owed);
+        Assert.Equal(152.80m, q2.Kept);
+
+        Dictionary<DateTime, decimal> kept = SalesTaxSchemes.KeptByDayUSD(data, Q1.Start, Q2.End, rules);
+        Assert.Equal(new DateTime(2027, 4, 10), Assert.Single(kept).Key);
+        Assert.Equal(152.80m, kept[new DateTime(2027, 4, 10)]);
+    }
+
+    /// <summary>An invoice with its linked revenue carrying the same parts, as sending an invoice records it.</summary>
+    private static Invoice InvoiceWithRevenue(CompanyData data, SalesTaxRulesService rules, string codeId, decimal amount, DateTime date, string currency)
+    {
+        List<RecordedTaxPart> parts = TaxPartMath.Compute(new TaxCodeCatalog(data, rules).Resolve(codeId, date)!, amount, amountIncludesTax: false);
+        decimal tax = TaxPartMath.Tax(parts);
+        var invoice = new Invoice
+        {
+            Id = "INV-" + (data.Invoices.Count + 1), IssueDate = date, DueDate = date.AddDays(30), OriginalCurrency = currency,
+            Subtotal = amount, TaxAmount = tax, Total = amount + tax, TotalUSD = amount + tax, TaxParts = parts
+        };
+        data.Invoices.Add(invoice);
+        data.Revenues.Add(new Revenue
+        {
+            Id = "REV-" + (data.Revenues.Count + 1), Date = date, OriginalCurrency = currency, InvoiceId = invoice.Id,
+            Total = amount + tax, TotalUSD = amount + tax, TaxAmount = tax, TaxAmountUSD = tax,
+            TaxCodeId = codeId, TaxParts = parts.Select(p => p.Clone()).ToList()
+        });
+        return invoice;
+    }
+
+    /// <summary>A rules service holding the changed file in place of its own and the made-up fixtures for every other.</summary>
+    private static SalesTaxRulesService ServiceWith(SalesTaxRules changed)
+    {
+        string cache = Path.Combine(Path.GetTempPath(), "argo-sales-tax-" + Guid.NewGuid().ToString("N"));
+        IEnumerable<SalesTaxRules> fixtures = new[] { "ZZ", "ZY", "ZB" }.Where(cc => cc != changed.Country).Select(SalesTaxTestRules.Fixture);
+        return new SalesTaxRulesService(new UsCachePlatformService(cache), fixtures.Prepend(changed));
     }
 }

@@ -29,8 +29,8 @@ public static class SalesTaxSchemes
             .GroupBy(k => k.Date.Date)
             .ToDictionary(g => g.Key, g => g.Sum(k => k.KeptUSD));
 
-    /// <summary>The tax kept in the range, in USD by day, under the name of each scheme the company's registrations use.</summary>
-    internal static Dictionary<string, Dictionary<DateTime, decimal>> KeptByMethodUSD(CompanyData data, DateTime start, DateTime end,
+    /// <summary>The tax kept in the range and the part of it the scheme's credits make up, in USD by day, under the name of each scheme the company's registrations use.</summary>
+    internal static Dictionary<string, Dictionary<DateTime, (decimal Kept, decimal Credit)>> KeptByMethodUSD(CompanyData data, DateTime start, DateTime end,
         SalesTaxRulesService? rules = null)
     {
         rules ??= SalesTaxRulesService.Shared;
@@ -38,17 +38,18 @@ public static class SalesTaxSchemes
             .Select(reg => MethodOf(reg, rules)?.Name)
             .OfType<string>()
             .Distinct()
-            .ToDictionary(name => name, _ => new Dictionary<DateTime, decimal>());
-        foreach ((string method, DateTime date, decimal keptUSD) in Kept(data, start, end, rules, collectedOnly: false))
+            .ToDictionary(name => name, _ => new Dictionary<DateTime, (decimal Kept, decimal Credit)>());
+        foreach ((string method, DateTime date, decimal keptUSD, decimal creditUSD) in Kept(data, start, end, rules, collectedOnly: false))
         {
-            Dictionary<DateTime, decimal> days = byMethod[method];
-            days[date.Date] = days.GetValueOrDefault(date.Date) + keptUSD;
+            Dictionary<DateTime, (decimal Kept, decimal Credit)> days = byMethod[method];
+            (decimal kept, decimal credit) = days.GetValueOrDefault(date.Date);
+            days[date.Date] = (kept + keptUSD, credit + creditUSD);
         }
 
         return byMethod;
     }
 
-    private static IEnumerable<(string Method, DateTime Date, decimal KeptUSD)> Kept(CompanyData data, DateTime start, DateTime end,
+    private static IEnumerable<(string Method, DateTime Date, decimal KeptUSD, decimal CreditUSD)> Kept(CompanyData data, DateTime start, DateTime end,
         SalesTaxRulesService? rules, bool collectedOnly)
     {
         rules ??= SalesTaxRulesService.Shared;
@@ -74,7 +75,7 @@ public static class SalesTaxSchemes
                     continue;
                 }
 
-                yield return (method.Name, entry.Date, entry.Kept * entry.UsdPerUnit);
+                yield return (method.Name, entry.Date, entry.Kept * entry.UsdPerUnit, entry.Credit * entry.UsdPerUnit);
             }
         }
     }

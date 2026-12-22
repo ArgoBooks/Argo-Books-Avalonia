@@ -38,6 +38,7 @@ public static class TaxLines
         Line("3A", "Gross sales, commissions, or fees (include GST/HST collected or collectible)", TaxLineKind.Income),
         Line("3B", "GST/HST, provincial sales tax, returns, allowances, discounts, and GST/HST adjustments (included in amount 3A)", TaxLineKind.Income),
         Line("8000", "Adjusted gross sales (amount 3G) or adjusted professional fees (amount 3N)", TaxLineKind.Total),
+        Line("8230", "Other income", TaxLineKind.Income),
         Line("8299", "Gross business or professional income", TaxLineKind.Total),
         Line("8300", "Opening inventory (include raw materials, goods in process, and finished goods)", TaxLineKind.Purchases),
         Line("8320", "Purchases during the year (net of returns, allowances, and discounts)", TaxLineKind.Purchases, true),
