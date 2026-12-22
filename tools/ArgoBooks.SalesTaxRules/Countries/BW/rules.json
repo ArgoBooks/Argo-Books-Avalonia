@@ -1,1 +1,71 @@
-{ "country": "BW", "name": "Botswana", "implemented": false }
+{
+  "formatVersion": 1,
+  "country": "BW",
+  "name": "Botswana",
+  "revision": 1,
+  "currency": "BWP",
+  "checkedOn": "2026-12-21",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "bw-burs",
+      "name": "Botswana Unified Revenue Service",
+      "currency": "BWP",
+      "frequencies": [ "Monthly", "TwoMonthly" ],
+      "defaultFrequency": "TwoMonthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "daysAfterEnd", "months": 0, "days": 28 },
+        { "frequency": "TwoMonthly", "rule": "daysAfterEnd", "months": 0, "days": 28 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "bw-vat",
+      "name": "VAT",
+      "agencyId": "bw-burs",
+      "rates": [ { "from": "2021-04-01", "percent": 14 } ]
+    }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "bw-vat" } ], "isDefault": true },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "exempt-financial", "name": "Exempt (financial services)", "treatment": "Exempt", "productKind": "financialServices" },
+    { "id": "exempt-education", "name": "Exempt (education)", "treatment": "Exempt", "productKind": "education" },
+    { "id": "exempt-public-transport", "name": "Exempt (public transport)", "treatment": "Exempt", "productKind": "passengerTransport" },
+    { "id": "exempt-residential-rent", "name": "Exempt (residential rent)", "treatment": "Exempt", "productKind": "residentialRent" },
+    { "id": "reverse-charge-purchase", "name": "Reverse charge {rate}", "treatment": "ReverseCharge", "parts": [ { "partId": "bw-vat" } ], "forSales": false },
+    { "id": "vehicles-no-credit", "name": "VAT {rate} (passenger vehicle, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "bw-vat", "claimableShare": 0 } ], "purchaseKind": "vehicles", "forSales": false },
+    { "id": "entertainment-no-credit", "name": "VAT {rate} (entertainment, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "bw-vat", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false },
+    { "id": "meals-no-credit", "name": "VAT {rate} (meals, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "bw-vat", "claimableShare": 0 } ], "purchaseKind": "meals", "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "customer",
+    "exportCode": "export",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "notOwed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true }
+  ],
+  "thresholds": [
+    { "agencyId": "bw-burs", "amount": 1000000, "currency": "BWP", "basis": "previous12Months", "text": "BURS asks sellers to register for VAT once taxable sales pass P1,000,000.00 in 12 months, or are expected to in the next 12." },
+    { "agencyId": "bw-burs", "amount": 500000, "currency": "BWP", "basis": "previous12Months", "text": "A seller outside Botswana registers for VAT once its remote services to customers in Botswana pass P500,000.00 in 12 months, or are expected to in the next 12." }
+  ],
+  "sources": [
+    { "title": "Value Added Tax Act, 2026 (Act No. 15 of 2026), Botswana Government Extraordinary Gazette, Supplement A, 1 July 2026", "edition": "Assent 29 June 2026, commenced 1 July 2026", "url": "https://www.burs.org.bw/index.php/tax/tax-laws-2026?download=958%3Avalue-added-tax-act-2026", "file": "BW/VAT-Act-2026.pdf" },
+    { "title": "BURS Public Notice: Zero-rated foodstuffs under the VAT Act, 2026", "edition": "9 July 2026", "url": "https://www.burs.org.bw/images/Zero-Rated%20FoodStuff-%20Under%20Vat%20Act%20of%202026.pdf", "file": "BW/ZeroRated-Foodstuff-2026.pdf" },
+    { "title": "BURS Newsletter, VAT questions and answers (14% rate from 1 April 2021)", "edition": "August 2021", "url": "https://www.burs.org.bw/index.php/tax/tax-downloads?download=801%3Aburs-tax-table", "file": "BW/BURS-newsletter-Aug2021.pdf" },
+    { "title": "BURS Value Added Tax page", "edition": "Read 2026-12-21", "url": "https://burs.org.bw/index.php/tax/value-added-tax", "file": "BW/BURS-vat-page.txt" }
+  ]
+}
