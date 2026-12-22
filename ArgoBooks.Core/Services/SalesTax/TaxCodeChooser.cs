@@ -26,8 +26,6 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
     public const string CustomNoTaxName = "No tax";
 
     private const string UnitedStates = "US";
-    private const string DigitalServices = "digitalServices";
-    private const string ServiceItem = "Service";
 
     private SalesTaxRules? HomeFile => rules.For(data.Settings.Company.Country);
 
@@ -66,7 +64,7 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
                 : AtHome(homeFile?.PlaceOfSupply.BusinessServicesAbroadCode ?? homeFile?.PlaceOfSupply.ExportCode, home, ctx.Date);
         }
 
-        if (!toBusiness && Taxes(foreign, ctx.IsService, kind))
+        if (!toBusiness && BlocDistanceSales.Taxes(foreign, ctx.IsService, kind))
         {
             if (homeFile?.MemberOf is { } member && destinationFile?.MemberOf == member)
             {
@@ -273,116 +271,25 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
         }
 
         string currency = bloc.ThresholdCurrency;
-        decimal current = ConsumerSalesInBloc(new DateTime(ctx.Date.Year, 1, 1), ctx.Date.Date, member, currency, home);
+        decimal current = BlocDistanceSales.Between(data, rules, new DateTime(ctx.Date.Year, 1, 1), ctx.Date.Date, member, currency, home).Sum(s => s.Amount);
         if (ctx.AmountBeforeTax is { } amount)
         {
             current += DisplayCurrency.FromNative(amount, data.Settings.Localization.Currency, currency, ctx.Date) ?? amount;
         }
 
-        decimal preceding = ConsumerSalesInBloc(new DateTime(ctx.Date.Year - 1, 1, 1), new DateTime(ctx.Date.Year - 1, 12, 31), member, currency, home);
+        decimal preceding = BlocDistanceSales.Between(data, rules, new DateTime(ctx.Date.Year - 1, 1, 1), new DateTime(ctx.Date.Year - 1, 12, 31), member, currency, home)
+            .Sum(s => s.Amount);
         return current > bloc.DistanceSalesThreshold || preceding > bloc.DistanceSalesThreshold;
     }
-
-    /// <summary>Sales before tax, less refunds, of what other member countries tax for a seller abroad, to consumers there, dated between the two days.</summary>
-    private decimal ConsumerSalesInBloc(DateTime start, DateTime end, string member, string currency, SupplyPlace home)
-    {
-        decimal total = 0;
-        foreach (Revenue sale in data.Revenues.Where(r => r.Date.Date >= start && r.Date.Date <= end))
-        {
-            if (DistanceShare(sale, sale.CustomerId, member, home) is { } share)
-            {
-                total += share * (string.Equals(sale.OriginalCurrency, currency, StringComparison.OrdinalIgnoreCase)
-                    ? sale.Total - sale.TaxAmount
-                    : DisplayCurrency.FromUSD(sale.EffectiveSubtotalUSD, currency, sale.Date));
-            }
-        }
-
-        IReadOnlyDictionary<string, Invoice> invoices = ProfitCalculator.BuildInvoiceLookup(data.Invoices);
-        foreach (Payment refund in data.Payments.Where(p => p.IsRefund && !p.IsBadDebt && p.Date.Date >= start && p.Date.Date <= end))
-        {
-            Revenue? sale = data.Revenues.FirstOrDefault(r => r.Id == refund.RevenueId)
-                            ?? (string.IsNullOrEmpty(refund.InvoiceId) ? null : data.Revenues.FirstOrDefault(r => r.InvoiceId == refund.InvoiceId));
-            string? customerId = string.IsNullOrEmpty(refund.CustomerId) ? sale?.CustomerId : refund.CustomerId;
-            if (DistanceShare(sale, customerId, member, home) is { } share)
-            {
-                decimal preTaxUsd = RefundAggregator.PreTaxPortionUSD(refund, invoices);
-                total -= share * (string.Equals(refund.OriginalCurrency, currency, StringComparison.OrdinalIgnoreCase) && refund.EffectiveAmountUSD != 0
-                    ? preTaxUsd / Math.Abs(refund.EffectiveAmountUSD) * Math.Abs(refund.Amount)
-                    : DisplayCurrency.FromUSD(preTaxUsd, currency, refund.Date));
-            }
-        }
-
-        return total;
-    }
-
-    /// <summary>The share of a sale the threshold counts, by line subtotal, or null when the sale is not to a consumer in another member country.</summary>
-    private decimal? DistanceShare(Revenue? sale, string? customerId, string member, SupplyPlace home)
-    {
-        Customer? customer = customerId is { } id ? data.GetCustomer(id) : null;
-        if (!string.IsNullOrWhiteSpace(customer?.TaxNumber))
-        {
-            return null;
-        }
-
-        SupplyPlace? place = PlaceOf(customer?.Address, home) ?? sale?.SupplyPlace;
-        if (place == null || SameCountry(place.Country, home.Country) || rules.For(place.Country) is not { } file || file.MemberOf != member)
-        {
-            return null;
-        }
-
-        // A sale with no lines can't say what it sold, so it counts as goods.
-        List<LineItem> lines = sale?.LineItems ?? [];
-        decimal all = lines.Sum(l => l.Subtotal);
-        if (all == 0)
-        {
-            return Taxes(file.ForeignSellers, false, null) ? 1 : 0;
-        }
-
-        decimal counted = lines.Where(l => TaxedForSellerAbroad(l, file.ForeignSellers)).Sum(l => l.Subtotal);
-        return counted / all;
-    }
-
-    private bool TaxedForSellerAbroad(LineItem line, ForeignSellerRule? foreign)
-    {
-        Product? product = line.ProductId is { } productId ? data.GetProduct(productId) : null;
-        return Taxes(foreign, product?.ItemType == ServiceItem, product?.TaxKind);
-    }
-
-    private static bool Taxes(ForeignSellerRule? foreign, bool isService, string? kind) =>
-        isService
-            ? foreign?.ServicesToConsumers == ForeignSellerRule.Owed
-              || (foreign?.ServicesToConsumers == ForeignSellerRule.DigitalOnly && kind == DigitalServices)
-            : foreign?.GoodsToConsumers == ForeignSellerRule.Owed;
 
     private static string PlaceRule(SalesTaxRules? homeFile, bool isService) =>
         homeFile == null
             ? PlaceOfSupplyRule.Customer
             : isService ? homeFile.PlaceOfSupply.Services : homeFile.PlaceOfSupply.Goods;
 
-    private SupplyPlace HomePlace()
-    {
-        string? country = data.Settings.Company.Country;
-        string code = HomeFile?.Country ?? Countries.Find(country)?.Code ?? country?.Trim().ToUpperInvariant() ?? string.Empty;
-        return new SupplyPlace { Country = code, Region = RegionCodes.Normalize(country, data.Settings.Company.ProvinceState) };
-    }
+    private SupplyPlace HomePlace() => BlocDistanceSales.HomePlace(data, rules);
 
-    // A customer in the home country with no region given is most likely local, so the business's own region stands in.
-    private SupplyPlace? PlaceOf(Address? address, SupplyPlace home)
-    {
-        if (address == null || string.IsNullOrWhiteSpace(address.Country))
-        {
-            return null;
-        }
-
-        string country = rules.For(address.Country)?.Country ?? Countries.Find(address.Country)?.Code ?? address.Country.Trim().ToUpperInvariant();
-        string? region = RegionCodes.Normalize(country, address.State);
-        if (region == null && SameCountry(country, home.Country))
-        {
-            region = home.Region;
-        }
-
-        return new SupplyPlace { Country = country, Region = region };
-    }
+    private SupplyPlace? PlaceOf(Address? address, SupplyPlace home) => BlocDistanceSales.PlaceOf(address, home, rules);
 
     private static IEnumerable<TaxCodeRule> InRegionOrCountry(SalesTaxRules file, SupplyPlace place, Func<TaxCodeRule, bool> match) =>
         file.Codes.Where(c => match(c) && SameRegion(c.Region, place.Region))

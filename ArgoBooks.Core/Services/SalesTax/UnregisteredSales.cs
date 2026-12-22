@@ -42,6 +42,7 @@ public static class UnregisteredSales
             }
         }
 
+        lines.AddBloc();
         return lines.All
             .Where(l => l.Counted && !l.Registered)
             .Select(l => new UnregisteredPlace(l.Country, l.Region, l.Name, TaxPartMath.Round(l.Sum.Total), l.Currency, l.Threshold, l.ThresholdText,
@@ -60,21 +61,19 @@ public static class UnregisteredSales
         private readonly string? _homeRegion = RegionCodes.Normalize(data.Settings.Company.Country, data.Settings.Company.ProvinceState);
         private readonly IReadOnlyList<TaxRegistration> _registrations = SalesTaxRegistrations.Of(data);
         private readonly Dictionary<(string Country, string? Region), Line> _lines = new();
-        private Sum? _blocSum;
 
         public IEnumerable<Line> All => _lines.Values;
 
         private string? HomeCountry => _home?.Country ?? Countries.Find(data.Settings.Company.Country)?.Code;
 
-        /// <summary>The bloc's line for a member country, otherwise the region's line when it has its own threshold and the country's line, which takes every sale when the country has a threshold.</summary>
+        /// <summary>The region's line when it has its own threshold, and the country's line, which takes every sale when the country has a threshold; none for another member of the business's bloc.</summary>
         public IEnumerable<Line> For(SupplyPlace place)
         {
             string country = place.Country.ToUpperInvariant();
             SalesTaxRules? file = rules.For(country);
             string? member = _home?.MemberOf;
-            if (member != null && file?.MemberOf == member && !Same(_home!.Country, country) && rules.Bloc(member) is { Bloc: { } bloc } blocFile)
+            if (member != null && file?.MemberOf == member && !Same(_home!.Country, country) && rules.Bloc(member)?.Bloc != null)
             {
-                yield return Get(country, null, () => BlocLine(country, file, blocFile.Name, bloc));
                 yield break;
             }
 
@@ -106,15 +105,40 @@ public static class UnregisteredSales
             return line;
         }
 
-        private Line BlocLine(string country, SalesTaxRules? file, string blocName, BlocRules bloc)
+        /// <summary>A line for each member country with distance sales, all carrying the bloc's total as the code chooser counts it.</summary>
+        public void AddBloc()
+        {
+            if (_home?.MemberOf is not { } member || rules.Bloc(member) is not { Bloc: { } bloc } blocFile)
+            {
+                return;
+            }
+
+            SupplyPlace home = BlocDistanceSales.HomePlace(data, rules);
+            List<DistanceSale> current = BlocDistanceSales.Between(data, rules, new DateTime(year, 1, 1), new DateTime(year, 12, 31), member,
+                bloc.ThresholdCurrency, home);
+            List<DistanceSale> preceding = BlocDistanceSales.Between(data, rules, new DateTime(year - 1, 1, 1), new DateTime(year - 1, 12, 31), member,
+                bloc.ThresholdCurrency, home);
+
+            // Passing the threshold in either year means the customer's country's tax is owed, so the line shows the larger year.
+            var sum = new Sum
+            {
+                Total = Math.Max(current.Sum(s => s.Amount), preceding.Sum(s => s.Amount)),
+                Pending = current.Concat(preceding).Any(s => s.Pending)
+            };
+            foreach (string country in current.Concat(preceding).Select(s => s.Country.ToUpperInvariant()).Distinct())
+            {
+                Get(country, null, () => BlocLine(country, blocFile.Name, bloc, sum)).MarkCounted();
+            }
+        }
+
+        private Line BlocLine(string country, string blocName, BlocRules bloc, Sum sum)
         {
             string amount = bloc.DistanceSalesThreshold.ToString("N0", CultureInfo.InvariantCulture);
-            string text = $"Once sales to consumers in other {blocName} countries together pass {bloc.ThresholdCurrency} {amount} in a calendar year, "
+            string text = $"Once sales to consumers in other {blocName} countries together pass {bloc.ThresholdCurrency} {amount} in this or the last calendar year, "
                           + "each customer's country's tax is owed.";
             bool registered = _registrations.Any(r => r.IsOss || Same(r.Country, country));
-            _blocSum ??= new Sum();
-            return new Line(country, null, CountryName(country, file), bloc.ThresholdCurrency, bloc.DistanceSalesThreshold, text,
-                registered, Window(ThresholdRule.CalendarYear), _blocSum);
+            return new Line(country, null, CountryName(country, rules.For(country)), bloc.ThresholdCurrency, bloc.DistanceSalesThreshold, text,
+                registered, Window(ThresholdRule.CalendarYear), sum);
         }
 
         private Line ThresholdLine(string country, string? region, SalesTaxRules? file, ThresholdRule? threshold)
@@ -165,7 +189,7 @@ public static class UnregisteredSales
         }
     }
 
-    /// <summary>A running total that the member lines of a bloc share, since its threshold counts them together.</summary>
+    /// <summary>A line's running total, which the member lines of a bloc share, since its threshold counts them together.</summary>
     private sealed class Sum
     {
         public decimal Total { get; set; }
@@ -186,6 +210,8 @@ public static class UnregisteredSales
 
         /// <summary>True once a record dated in the window reached this line.</summary>
         public bool Counted { get; private set; }
+
+        public void MarkCounted() => Counted = true;
 
         public void Add(DateTime date, decimal amount, string recordCurrency, bool waitingForRate, decimal usdPerUnit)
         {

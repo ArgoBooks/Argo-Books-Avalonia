@@ -64,11 +64,7 @@ public sealed class PurchaseTaxRule : IEquatable<PurchaseTaxRule>
     public override int GetHashCode() => HashCode.Combine(ClaimableRate, Registrations?.Count, CapitalExpenseIds.Count);
 }
 
-/// <summary>
-/// The tax a company claims back on its purchases, and so what each purchase really costs it, from each
-/// part's claimable share where the company is registered, or from its country and province for an
-/// expense without tax parts (docs/Calculations.md Rule 1).
-/// </summary>
+/// <summary>The tax a company claims back on its purchases and so what each costs it, by tax part, or by country and province without parts (docs/Calculations.md Rule 1).</summary>
 public static class PurchaseTax
 {
     // In these provinces only the 5% GST on a purchase is claimed back; the provincial sales tax is a cost.

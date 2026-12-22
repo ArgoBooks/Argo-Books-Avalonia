@@ -1,4 +1,6 @@
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.SalesTax;
@@ -193,5 +195,31 @@ public class UnregisteredSalesTests
         UnregisteredPlace place = Assert.Single(UnregisteredSales.ByPlace(data, 2027, Rules, new DateTime(2027, 3, 1)));
 
         Assert.Equal(20000.00m, place.Total);
+    }
+
+    [Fact]
+    public void BlocThreshold_PassedLastYear_StillShowsAsPassed()
+    {
+        CompanyData data = Company("Zedland", null, "EUR", Registration("ZZ", "zz-tax"));
+        Sale(data, "ZZ:none", 15000.00m, "EUR", "ZY", date: new DateTime(2026, 6, 1));
+        Sale(data, "ZZ:none", 3000.00m, "EUR", "ZY");
+
+        UnregisteredPlace place = Assert.Single(UnregisteredSales.ByPlace(data, 2027, Rules));
+
+        Assert.Equal(15000.00m, place.Total);
+        Assert.Equal(10000m, place.Threshold);
+    }
+
+    [Fact]
+    public void BlocThreshold_LeavesOutSalesToBusinesses()
+    {
+        CompanyData data = Company("Zedland", null, "EUR", Registration("ZZ", "zz-tax"));
+        data.Customers.Add(new Customer { Id = "cus-1", TaxNumber = "ZY123", Address = new Address { Country = "ZY" } });
+        Sale(data, "ZZ:reverse-charge-sale", 8000.00m, "EUR", "ZY").CustomerId = "cus-1";
+        Sale(data, "ZZ:none", 3000.00m, "EUR", "ZY");
+
+        UnregisteredPlace place = Assert.Single(UnregisteredSales.ByPlace(data, 2027, Rules));
+
+        Assert.Equal(3000.00m, place.Total);
     }
 }
