@@ -1,9 +1,11 @@
 using System.Collections.ObjectModel;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using ArgoBooks.Shared.Telemetry;
@@ -13,10 +15,21 @@ using CommunityToolkit.Mvvm.Input;
 namespace ArgoBooks.ViewModels;
 
 /// <summary>
-/// ViewModel for the Sales Tax modals: filing a period's return with its payment, and taking a filing back.
+/// ViewModel for the Sales Tax modals: filing a registration's period with its payment, and taking a filing back.
 /// </summary>
 public partial class SalesTaxModalsViewModel : ViewModelBase
 {
+    private readonly SalesTaxRulesService _rules;
+
+    public SalesTaxModalsViewModel() : this(null)
+    {
+    }
+
+    public SalesTaxModalsViewModel(SalesTaxRulesService? rules)
+    {
+        _rules = rules ?? SalesTaxRulesService.Shared;
+    }
+
     /// <summary>Raised when a return is filed or taken back, or that is undone or redone.</summary>
     public event EventHandler? FilingChanged;
 
@@ -31,17 +44,8 @@ public partial class SalesTaxModalsViewModel : ViewModelBase
     [ObservableProperty]
     private string _fileSubtitle = string.Empty;
 
-    [ObservableProperty]
-    private string _collectedText = string.Empty;
-
-    [ObservableProperty]
-    private string _refundedText = string.Empty;
-
-    [ObservableProperty]
-    private bool _hasRefunds;
-
-    [ObservableProperty]
-    private string _claimedBackText = string.Empty;
+    /// <summary>How the period's owed figure is made up, one line per amount.</summary>
+    public ObservableCollection<SalesTaxFileLine> Lines { get; } = [];
 
     [ObservableProperty]
     private string _netLabel = string.Empty;
@@ -79,12 +83,24 @@ public partial class SalesTaxModalsViewModel : ViewModelBase
     {
         _filing = row;
         var amounts = row.Amounts;
-        FileTitle = "File {0}".TranslateFormat(row.PeriodName);
-        FileSubtitle = "{0}, due {1}".TranslateFormat(row.DatesText, row.DueFormatted);
-        CollectedText = CurrencyService.Format(amounts.Collected);
-        HasRefunds = amounts.Refunded != 0;
-        RefundedText = $"-{CurrencyService.Format(amounts.Refunded)}";
-        ClaimedBackText = $"-{CurrencyService.Format(amounts.ClaimedBack)}";
+        var currency = CurrencyInfo.GetByCode(row.Currency);
+        FileTitle = "File {0}".TranslateFormat(row.FullName);
+        FileSubtitle = row.Period.DueDate == null ? row.DatesText : "{0}, due {1}".TranslateFormat(row.DatesText, row.DueFormatted);
+
+        Lines.Clear();
+        if (amounts.SchemeOwed is { } schemeOwed)
+        {
+            Lines.Add(new SalesTaxFileLine("Owed on sales under the {0}".TranslateFormat(amounts.SchemeName ?? string.Empty), currency.Format(schemeOwed)));
+        }
+        else
+        {
+            Lines.Add(new SalesTaxFileLine("Tax collected on sales".Translate(), currency.Format(amounts.Collected)));
+            if (amounts.Refunded != 0)
+                Lines.Add(new SalesTaxFileLine("Less tax on refunds".Translate(), $"-{currency.Format(amounts.Refunded)}"));
+        }
+        if (amounts.ReverseCharge != 0)
+            Lines.Add(new SalesTaxFileLine("Plus tax you account for under the reverse charge".Translate(), currency.Format(amounts.ReverseCharge)));
+        Lines.Add(new SalesTaxFileLine("Less tax paid on purchases".Translate(), $"-{currency.Format(amounts.ClaimedBack)}"));
 
         if (row.IsRefundDue)
         {
@@ -100,7 +116,7 @@ public partial class SalesTaxModalsViewModel : ViewModelBase
             PaidOnLabel = "Paid on".Translate();
             FileNote = "This takes the amount off what you owe. It isn't counted as a business expense, since the tax was never your money.".Translate();
         }
-        NetText = CurrencyService.Format(Math.Abs(amounts.Net));
+        NetText = currency.Format(Math.Abs(amounts.Owed));
 
         PaidOn = DateTimeOffset.Now;
         PaidOnError = string.Empty;
@@ -130,21 +146,11 @@ public partial class SalesTaxModalsViewModel : ViewModelBase
             return;
         }
 
-        var filing = new SalesTaxFiling
-        {
-            Id = new IdGenerator(data).NextSalesTaxFilingId(),
-            Frequency = row.Frequency,
-            PeriodStart = row.Period.Start,
-            PeriodEnd = row.Period.End,
-            DueDate = row.Period.DueDate,
-            PaidDate = paidOn,
-            Currency = CurrencyService.CurrentCurrencyCode,
-            Collected = Math.Round(row.Amounts.Collected, 2),
-            Refunded = Math.Round(row.Amounts.Refunded, 2),
-            ClaimedBack = Math.Round(row.Amounts.ClaimedBack, 2),
-            PaymentMethod = PaidFrom,
-            ConfirmationNumber = ConfirmationNumber.Trim()
-        };
+        var filing = row.IsCompanyWide ? CompanyWideFiling(row) : SalesTaxReturns.NewFiling(data, row.Registration, row.Period, _rules);
+        filing.Id = new IdGenerator(data).NextSalesTaxFilingId();
+        filing.PaidDate = paidOn;
+        filing.PaymentMethod = PaidFrom;
+        filing.ConfirmationNumber = ConfirmationNumber.Trim();
 
         void Add()
         {
@@ -158,12 +164,25 @@ public partial class SalesTaxModalsViewModel : ViewModelBase
         }
 
         Add();
-        App.UndoRedoManager.RecordAction(new DelegateAction($"File sales tax for {row.PeriodName}", Take, Add));
+        App.UndoRedoManager.RecordAction(new DelegateAction($"File sales tax for {row.FullName}", Take, Add));
         _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.SalesTaxFiled,
             $"{filing.Frequency.ToString().ToLowerInvariant()}:{(filing.Amount < 0 ? "refund" : "paid")}");
         App.CompanyManager?.MarkAsChanged();
         CloseFileModal();
     }
+
+    /// <summary>A company with no registrations files one return for all its sales tax, as the page shows it in the display currency.</summary>
+    private static SalesTaxFiling CompanyWideFiling(SalesTaxPeriodRow row) => new()
+    {
+        Frequency = row.Frequency,
+        PeriodStart = row.Period.Start,
+        PeriodEnd = row.Period.End,
+        DueDate = row.Period.DueDate,
+        Currency = row.Currency,
+        Collected = Math.Round(row.Amounts.Collected, 2),
+        Refunded = Math.Round(row.Amounts.Refunded, 2),
+        ClaimedBack = Math.Round(row.Amounts.ClaimedBack, 2)
+    };
 
     /// <summary>Takes back a filed return, with undo, so the period is owed again.</summary>
     public void RemoveFiling(SalesTaxFiling filing)
@@ -232,3 +251,6 @@ public partial class SalesTaxModalsViewModel : ViewModelBase
         FilingChanged?.Invoke(this, EventArgs.Empty);
     }
 }
+
+/// <summary>One amount on the filing form, with what it is.</summary>
+public sealed record SalesTaxFileLine(string Label, string Amount);

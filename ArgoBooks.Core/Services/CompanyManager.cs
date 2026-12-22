@@ -953,6 +953,8 @@ public class CompanyManager : IDisposable
             ReactivateArchivedCustomers(CompanyData);
             AssignTaxCodePartIds(CompanyData);
             SalesTax.TaxCodeHeal.HealIfNeeded(CompanyData, SalesTax.SalesTaxRulesService.Shared);
+            // A corrected rules file on the server reaches the owner without a new release of the app.
+            SalesTax.SalesTaxRulesUpdateService.CheckForUpdateOnce(CompanyData);
 
             // Not marked as a change, so opening a file never asks to save it; the next open gives the same trips the same car.
             MileageLog.AssignCarless(CompanyData);

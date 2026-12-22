@@ -20,6 +20,14 @@ public record RegistrationAmounts(string Currency, IReadOnlyList<PartAmounts> Pa
     public SchemeAmounts? Scheme { get; init; }
 }
 
+/// <summary>Tax on records in a period that carry tax but no tax parts yet, which one registration takes so no amount drops out of a return.</summary>
+public record WithoutPartsAmounts(decimal Collected, decimal Refunded, decimal ClaimedBack)
+{
+    public decimal Net => Collected - Refunded - ClaimedBack;
+
+    public bool IsEmpty => Collected == 0 && Refunded == 0 && ClaimedBack == 0;
+}
+
 /// <summary>A simplified scheme's amount on a period's sales less refunds, and the credit taken off it; what is owed is the amount less the credit.</summary>
 public record SchemeAmounts(decimal Remittance, decimal Credit);
 
@@ -83,10 +91,12 @@ public static class SalesTaxReturns
         };
     }
 
-    /// <summary>A return for the registration's period with what it owes per part, in the currency it files in; the caller sets its id and payment.</summary>
+    /// <summary>A return for the registration's period with what it owes per part, and the tax on records without parts that it takes, in the currency it files in; the caller sets its id and payment.</summary>
     public static SalesTaxFiling NewFiling(CompanyData data, TaxRegistration reg, SalesTaxPeriods.Period period, SalesTaxRulesService? rules = null)
     {
         RegistrationAmounts amounts = For(data, reg, period, rules: rules);
+        WithoutPartsAmounts loose = TaxWithoutParts(data, reg, period, WithoutPartsTaker(data, rules),
+            (usd, date) => DisplayCurrency.FromUSD(usd, amounts.Currency, date), rules);
         return new SalesTaxFiling
         {
             Frequency = reg.Frequency,
@@ -101,11 +111,56 @@ public static class SalesTaxReturns
                 AgencyId = p.AgencyId, PartId = p.PartId, Name = p.Name,
                 Collected = p.Collected, Refunded = p.Refunded, ClaimedBack = p.ClaimedBack, ReverseCharge = p.ReverseCharge
             }).ToList(),
-            Collected = amounts.Parts.Sum(p => p.Collected),
-            Refunded = amounts.Parts.Sum(p => p.Refunded),
-            ClaimedBack = amounts.Parts.Sum(p => p.ClaimedBack),
-            Owed = amounts.Owed
+            Collected = amounts.Parts.Sum(p => p.Collected) + loose.Collected,
+            Refunded = amounts.Parts.Sum(p => p.Refunded) + loose.Refunded,
+            ClaimedBack = amounts.Parts.Sum(p => p.ClaimedBack) + loose.ClaimedBack,
+            Owed = amounts.Owed + loose.Net
         };
+    }
+
+    /// <summary>The registration that takes a record with tax but no parts: the first in the record's place's country, or the business's own when it has no place, else the first home registration.</summary>
+    public static Func<SupplyPlace?, TaxRegistration?> WithoutPartsTaker(CompanyData data, SalesTaxRulesService? rules = null)
+    {
+        string? country = data.Settings.Company.Country;
+        string? home = (rules ?? SalesTaxRulesService.Shared).For(country)?.Country ?? Countries.Find(country)?.Code;
+        List<TaxRegistration> direct = SalesTaxRegistrations.Of(data).Where(r => !r.IsOss).ToList();
+        TaxRegistration? fallback = direct.FirstOrDefault(r => r.IsHome) ?? direct.FirstOrDefault();
+        return place =>
+        {
+            string? placeCountry = place is { Country.Length: > 0 } ? place.Country : home;
+            return direct.FirstOrDefault(r => string.Equals(r.Country, placeCountry, StringComparison.OrdinalIgnoreCase)) ?? fallback;
+        };
+    }
+
+    /// <summary>The tax collected, refunded and claimed back on records in the period that carry tax but no parts and that the registration takes, each converted from US dollars at its own date by <paramref name="fromUsd"/>.</summary>
+    public static WithoutPartsAmounts TaxWithoutParts(CompanyData data, TaxRegistration reg, SalesTaxPeriods.Period period,
+        Func<SupplyPlace?, TaxRegistration?> takerOf, Func<decimal, DateTime, decimal> fromUsd, SalesTaxRulesService? rules = null, bool toCents = true,
+        IReadOnlyDictionary<string, Invoice>? invoices = null)
+    {
+        rules ??= SalesTaxRulesService.Shared;
+        invoices ??= ProfitCalculator.BuildInvoiceLookup(data.Invoices);
+        bool Takes(SupplyPlace? place) => ReferenceEquals(takerOf(place), reg);
+        bool InPeriod(DateTime date) => date.Date >= period.Start && date.Date <= period.End;
+
+        // On cash basis an invoice with parts already counts through its payments, so its linked sale adds nothing here.
+        bool cashBasis = UsesCashBasis(reg, rules);
+        bool CountedByInvoice(Revenue r) => cashBasis && !string.IsNullOrEmpty(r.InvoiceId)
+            && invoices.TryGetValue(r.InvoiceId, out Invoice? invoice) && invoice.TaxParts.Count > 0;
+
+        decimal collected = data.Revenues
+            .Where(r => r.TaxParts.Count == 0 && InPeriod(r.Date) && Takes(r.SupplyPlace) && !CountedByInvoice(r))
+            .Sum(r => fromUsd(r.EffectiveTaxAmountUSD, r.Date));
+        List<Payment> refunds = data.Payments
+            .Where(p => p.IsRefund && InPeriod(p.Date) && SaleOf(data, p, invoices) is var sale && sale.Parts.Count == 0 && Takes(sale.Place))
+            .ToList();
+        decimal refunded = RefundAggregator.GetRefundedTaxInDateRangeDisplay(refunds, invoices, DateTime.MinValue, DateTime.MaxValue, fromUsd);
+        PurchaseTaxRule rule = PurchaseTax.RuleFor(data, rules);
+        decimal claimed = data.Expenses
+            .Where(e => e.TaxParts.Count == 0 && InPeriod(e.Date) && Takes(e.SupplyPlace))
+            .Sum(e => fromUsd(PurchaseTax.ClaimableUSD(e, rule), e.Date));
+
+        decimal Cents(decimal amount) => toCents ? TaxPartMath.Round(amount) : amount;
+        return new WithoutPartsAmounts(Cents(collected), Cents(refunded), Cents(claimed));
     }
 
     /// <summary>A record without parts can't be split by agency, so it is counted for the registrations in its place's country, or the home country's when it has no place.</summary>

@@ -8,7 +8,13 @@ public class SalesTaxRulesUpdateService
 {
     private static readonly string UrlTemplate = ApiConfig.BaseUrl + "/resources/downloads/sales-tax/{0}.json.gz";
 
-    private static readonly HashSet<string> CheckedThisRun = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly HashSet<string> Running = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Makes the updater each check uses; a test gives one with a fake server.</summary>
+    internal static Func<SalesTaxRulesUpdateService> Updater { get; set; } = () => new SalesTaxRulesUpdateService(SalesTaxRulesService.Shared);
+
+    /// <summary>The most recent check, so a test can wait for it.</summary>
+    internal static Task LastCheck { get; private set; } = Task.CompletedTask;
 
     private readonly SalesTaxRulesService _rules;
     private readonly HttpClient _http;
@@ -21,26 +27,69 @@ public class SalesTaxRulesUpdateService
             : new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(30) };
     }
 
-    /// <summary>Checks the server in the background for the company's country and its bloc, each at most once per run of the app.</summary>
+    /// <summary>Checks the server in the background for the company's country, each registration's country and their blocs, skipping any still being checked.</summary>
     public static void CheckForUpdateOnce(CompanyData data)
     {
-        if (Countries.Find(data.Settings.Company.Country)?.Code is not { } code || !FirstCheckThisRun(code))
+        List<string> codes = new[] { Countries.Find(data.Settings.Company.Country)?.Code }
+            .Concat(SalesTaxRegistrations.Of(data).Select(r => r.Country))
+            .Where(c => !string.IsNullOrWhiteSpace(c))
+            .Select(c => c!.Trim().ToUpperInvariant())
+            .Distinct()
+            .Where(Start)
+            .ToList();
+        if (codes.Count == 0)
         {
             return;
         }
 
+        SalesTaxRulesUpdateService updater = Updater();
         // Reading the rules checks every cached file, so it runs off the caller's thread, which is usually the screen's.
-        _ = Task.Run(async () =>
+        LastCheck = Task.Run(async () =>
         {
-            var updater = new SalesTaxRulesUpdateService(SalesTaxRulesService.Shared);
-            await updater.TryUpdateAsync(code).ConfigureAwait(false);
-
-            // The bloc is read from the country's file, so it is checked after that file may have changed.
-            if (SalesTaxRulesService.Shared.For(code)?.MemberOf is { } bloc && FirstCheckThisRun(bloc))
+            var blocs = new List<string>();
+            foreach (string code in codes)
             {
-                await updater.TryUpdateAsync(bloc).ConfigureAwait(false);
+                await updater.CheckAsync(code).ConfigureAwait(false);
+                // The bloc is read from the country's file, so it is checked after that file may have changed.
+                if (updater.BlocOf(code) is { } bloc && !blocs.Contains(bloc) && Start(bloc))
+                {
+                    blocs.Add(bloc);
+                }
+            }
+
+            foreach (string bloc in blocs)
+            {
+                await updater.CheckAsync(bloc).ConfigureAwait(false);
             }
         });
+    }
+
+    private async Task CheckAsync(string code)
+    {
+        try
+        {
+            await TryUpdateAsync(code).ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+            // A file that can't be read counts as no update, and the copy already held stays in use.
+        }
+        finally
+        {
+            Finish(code);
+        }
+    }
+
+    private string? BlocOf(string code)
+    {
+        try
+        {
+            return _rules.For(code)?.MemberOf;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     /// <returns>True only when the cache now holds this country's file because of this call.</returns>
@@ -73,11 +122,19 @@ public class SalesTaxRulesUpdateService
         return await Task.Run(() => Accept(code, bytes)).ConfigureAwait(false);
     }
 
-    private static bool FirstCheckThisRun(string code)
+    private static bool Start(string code)
     {
-        lock (CheckedThisRun)
+        lock (Running)
         {
-            return CheckedThisRun.Add(code);
+            return Running.Add(code);
+        }
+    }
+
+    private static void Finish(string code)
+    {
+        lock (Running)
+        {
+            Running.Remove(code);
         }
     }
 

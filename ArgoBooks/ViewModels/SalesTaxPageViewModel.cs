@@ -3,6 +3,8 @@ using ArgoBooks.Controls;
 using ArgoBooks.Controls.ColumnWidths;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.SalesTax;
@@ -16,11 +18,14 @@ using CommunityToolkit.Mvvm.Input;
 namespace ArgoBooks.ViewModels;
 
 /// <summary>
-/// ViewModel for the Sales Tax page, which lists each filing period with what it owes, and the returns
-/// filed for them (docs/Calculations.md §17).
+/// ViewModel for the Sales Tax page, which lists each registration's filing periods with what they owe,
+/// and the returns filed for them (docs/Calculations.md §17).
 /// </summary>
 public partial class SalesTaxPageViewModel : SortablePageViewModelBase
 {
+    private readonly SalesTaxRulesService _rules;
+    private readonly Func<DateTime> _today;
+
     #region Statistics
 
     [ObservableProperty]
@@ -46,26 +51,58 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
 
     #endregion
 
+    #region Notes
+
+    /// <summary>Shown above the list when Argo Books has no rules file for the company's own country.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasHomeNote))]
+    private string _homeNote = string.Empty;
+
+    public bool HasHomeNote => HomeNote.Length > 0;
+
+    /// <summary>Places the business sells to without a registration, for this year so far.</summary>
+    public ObservableCollection<SalesTaxUnregisteredRow> UnregisteredPlaces { get; } = [];
+
+    [ObservableProperty]
+    private bool _hasUnregistered;
+
+    public string UnregisteredTitle => "Sales owed to countries you aren't registered in".Translate();
+
+    #endregion
+
     public SalesTaxTableColumnWidths ColumnWidths => App.SalesTaxColumnWidths;
 
     #region Periods
 
-    private readonly List<SalesTaxPeriodRow> _allPeriods = [];
+    private readonly List<SalesTaxGroup> _groups = [];
 
+    /// <summary>One group per registration, in the order the page shows them, each with all its periods.</summary>
+    public IReadOnlyList<SalesTaxGroup> Groups => _groups;
+
+    /// <summary>The periods on the current page of the list.</summary>
     public BatchObservableCollection<SalesTaxPeriodRow> Periods { get; } = [];
+
+    /// <summary>What the list shows: each group's heading followed by its periods on the current page.</summary>
+    public BatchObservableCollection<object> Items { get; } = [];
 
     #endregion
 
     protected override void OnSortOrPageChanged() => ShowPage();
 
-    public SalesTaxPageViewModel()
+    public SalesTaxPageViewModel() : this(null, null)
     {
+    }
+
+    public SalesTaxPageViewModel(SalesTaxRulesService? rules, Func<DateTime>? today = null)
+    {
+        _rules = rules ?? SalesTaxRulesService.Shared;
+        _today = today ?? (() => DateTime.Today);
         SortColumn = "Period";
         SortDirection = SortDirection.Descending;
-        LoadPeriods();
+        Opened();
 
         // Statuses move on with the date and with changes made on other pages, so it reloads each time it is opened.
-        EnableDeferredUndoRefresh(p => p == PageNames.SalesTax, LoadPeriods, onNavigatedHere: LoadPeriods);
+        EnableDeferredUndoRefresh(p => p == PageNames.SalesTax, LoadPeriods, onNavigatedHere: Opened);
 
         if (App.SalesTaxModalsViewModel != null)
             App.SalesTaxModalsViewModel.FilingChanged += OnFilingChanged;
@@ -84,23 +121,64 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
 
     private void OnFilingChanged(object? sender, EventArgs e) => LoadPeriods();
 
+    private void Opened()
+    {
+        // A corrected rules file on the server reaches the owner without a new release of the app.
+        if (App.CompanyManager?.CompanyData is { } data)
+            SalesTaxRulesUpdateService.CheckForUpdateOnce(data);
+        LoadPeriods();
+    }
+
     private void LoadPeriods()
     {
-        _allPeriods.Clear();
+        _groups.Clear();
+        UnregisteredPlaces.Clear();
+        HasUnregistered = false;
+        HomeNote = string.Empty;
         var data = App.CompanyManager?.CompanyData;
         if (data == null)
         {
             Periods.Clear();
+            Items.Clear();
             return;
         }
 
-        var today = DateTime.Today;
-        // The page shows the company's sales tax as one return, at the home registration's frequency and tax year, until it lists each registration.
-        var home = SalesTaxRegistrations.Of(data).FirstOrDefault(r => r.IsHome && !r.IsOss);
-        var companyWide = SalesTaxPeriods.CompanyWide(data, home?.Frequency ?? data.Settings.Company.SalesTaxFrequency ?? SalesTaxFrequency.Quarterly);
-        if (home != null)
-            companyWide.YearStartMonth = home.YearStartMonth;
-        foreach (var row in SalesTaxPeriods.Rows(data, companyWide, today))
+        var today = _today();
+        var homeCountry = data.Settings.Company.Country;
+        if (!string.IsNullOrWhiteSpace(homeCountry) && !_rules.IsChecked(homeCountry))
+            HomeNote = UncheckedNote(Countries.Find(homeCountry)?.Name ?? homeCountry.Trim());
+
+        var registrations = SalesTaxRegistrations.Of(data);
+        if (registrations.Count == 0)
+        {
+            _groups.Add(CompanyWideGroup(data, today));
+        }
+        else
+        {
+            var taker = SalesTaxReturns.WithoutPartsTaker(data, _rules);
+            var homeCode = _rules.For(homeCountry)?.Country ?? Countries.Find(homeCountry)?.Code;
+            foreach (var reg in registrations.Where(r => r.IsHome).Concat(registrations.Where(r => !r.IsHome)))
+                _groups.Add(RegistrationGroup(data, reg, registrations, taker, homeCode, today));
+        }
+
+        foreach (var place in UnregisteredSales.ByPlace(data, today.Year, _rules, today))
+            UnregisteredPlaces.Add(new SalesTaxUnregisteredRow(place));
+        HasUnregistered = UnregisteredPlaces.Count > 0;
+
+        UpdateStatistics(data, today);
+        ShowPage();
+    }
+
+    private static string UncheckedNote(string country) =>
+        "Argo Books hasn't checked {0}'s rules. Confirm this amount before you file.".TranslateFormat(country);
+
+    /// <summary>The company's sales tax as one return, for a company with no registrations, counted and shown in the display currency as before registrations existed.</summary>
+    private SalesTaxGroup CompanyWideGroup(CompanyData data, DateTime today)
+    {
+        var standIn = SalesTaxPeriods.CompanyWide(data, data.Settings.Company.SalesTaxFrequency ?? SalesTaxFrequency.Quarterly, _rules);
+        var group = new SalesTaxGroup(standIn, string.Empty, string.Empty, string.Empty, showHeader: false);
+        var currency = CurrencyService.CurrentCurrencyCode;
+        foreach (var row in SalesTaxPeriods.Rows(data, standIn, today, _rules))
         {
             // An amount whose rate isn't in yet counts as 0 and marks the period waiting, never as its USD figure.
             var rateMissing = false;
@@ -110,20 +188,126 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
                 rateMissing |= usd != 0;
                 return 0m;
             }
-            var now = SalesTaxPeriods.For(data, row.Period, ToDisplay);
-            var waiting = rateMissing || row.Pending;
-            _allPeriods.Add(new SalesTaxPeriodRow(row, now, today, waiting));
-        }
+            var books = SalesTaxPeriods.For(data, row.Period, ToDisplay);
+            var now = new SalesTaxRowAmounts(books.Collected, books.Refunded, books.ClaimedBack, 0m, books.Net);
 
-        UpdateStatistics(today);
-        ShowPage();
+            SalesTaxRowAmounts? filed = null;
+            if (row.Filing is { } filing)
+            {
+                decimal Display(decimal amount) => DisplayCurrency.FromNative(amount, filing.Currency, currency, filing.PaidDate.Date) ?? 0m;
+                filed = new SalesTaxRowAmounts(Display(filing.Collected), Display(filing.Refunded), Display(filing.ClaimedBack), 0m,
+                    Display(filing.Collected) - Display(filing.Refunded) - Display(filing.ClaimedBack));
+            }
+
+            group.Rows.Add(new SalesTaxPeriodRow(group, row, currency, now, [], filed, [], now.Owed, today, rateMissing || row.Pending, string.Empty));
+        }
+        return group;
     }
 
-    private void UpdateStatistics(DateTime today)
+    private SalesTaxGroup RegistrationGroup(CompanyData data, TaxRegistration reg, IReadOnlyList<TaxRegistration> registrations,
+        Func<SupplyPlace?, TaxRegistration?> taker, string? homeCode, DateTime today)
     {
-        var waiting = _allPeriods.Where(p => p.Status is "Due" or "Overdue").ToList();
-        var changed = _allPeriods.Where(p => p.HasChanged).ToList();
-        OwedNow = CurrencyService.Format(waiting.Sum(p => p.Amounts.Net) + changed.Sum(p => p.ChangedBy));
+        var currency = SalesTaxRegistrations.CurrencyOf(data, reg, _rules);
+        var method = SchemeName(reg);
+        var details = string.Join(" · ", method ?? "Regular method".Translate(), TaxRegistrationText.Frequency(reg.Frequency), currency);
+        // The note above the list already covers the home country, so a group repeats it only for another country.
+        var note = !_rules.IsChecked(reg.Country) && !string.Equals(reg.Country, homeCode, StringComparison.OrdinalIgnoreCase)
+            ? UncheckedNote(TaxRegistrationText.CountryName(reg.Country, _rules))
+            : string.Empty;
+        var group = new SalesTaxGroup(reg, TaxRegistrationText.AgencyName(reg, _rules), details, note, showHeader: true);
+
+        foreach (var row in SalesTaxPeriods.Rows(data, reg, today, _rules))
+        {
+            var (now, nowParts, missing) = Books(data, reg, row.Period, currency, taker);
+            SalesTaxRowAmounts? filed = null;
+            List<SalesTaxPartLine> filedParts = [];
+            var nowForFiling = now.Owed;
+            var sharedWith = string.Empty;
+
+            if (row.Filing is { } filing)
+            {
+                decimal Native(decimal amount) => DisplayCurrency.FromNative(amount, filing.Currency, currency, filing.PaidDate.Date) ?? 0m;
+                filed = new SalesTaxRowAmounts(Native(filing.Collected), Native(filing.Refunded), Native(filing.ClaimedBack),
+                    Native(filing.Parts.Sum(p => p.ReverseCharge)), Native(filing.Amount));
+                if (filing.Parts.Count > 1)
+                {
+                    filedParts = filing.Parts.Select(p => new SalesTaxPartLine(PartName(reg, p.AgencyId, p.Name), currency, Native(p.Collected),
+                        Native(p.Refunded), Native(p.ClaimedBack), Native(p.ReverseCharge), Native(p.Collected + p.ReverseCharge - p.Refunded - p.ClaimedBack))).ToList();
+                }
+
+                // A return filed for several registrations reported their sum, so the books are compared with all of them.
+                var filedFor = SalesTaxPeriods.RegistrationsOf(data, filing) ?? registrations.ToList();
+                if (filedFor.Count > 1)
+                {
+                    nowForFiling = filedFor.Sum(r => ReferenceEquals(r, reg) ? now.Owed : Books(data, r, row.Period, currency, taker).Amounts.Owed);
+                    sharedWith = "Filed as one return with {0}".TranslateFormat(string.Join(", ",
+                        filedFor.Where(r => !ReferenceEquals(r, reg)).Select(r => TaxRegistrationText.AgencyName(r, _rules))));
+                }
+            }
+
+            group.Rows.Add(new SalesTaxPeriodRow(group, row, currency, now, nowParts, filed, filedParts, nowForFiling, today,
+                missing || row.Pending, sharedWith));
+        }
+        return group;
+    }
+
+    /// <summary>The filing method's name for a registration on a simplified scheme, or null on the regular method.</summary>
+    private string? SchemeName(TaxRegistration reg) =>
+        reg.IsOss ? null : _rules.For(reg.Country)?.FilingMethods.FirstOrDefault(m => m.Id == reg.FilingMethodId)?.Name;
+
+    private string PartName(TaxRegistration reg, string agencyId, string name) =>
+        reg.IsOss && SalesTaxRegistrations.CountryOf(agencyId) is { } country
+            ? $"{TaxRegistrationText.CountryName(country, _rules)} {name}"
+            : name;
+
+    /// <summary>What the registration's period owes in its books now, part by part, with tax on records that have no parts added to it.</summary>
+    private (SalesTaxRowAmounts Amounts, List<SalesTaxPartLine> Parts, bool Missing) Books(CompanyData data, TaxRegistration reg,
+        SalesTaxPeriods.Period period, string currency, Func<SupplyPlace?, TaxRegistration?> taker)
+    {
+        var rateMissing = false;
+        decimal FromUsd(decimal usd, DateTime date)
+        {
+            if (UsdConversion.IsUsd(currency) || ExchangeRateService.Instance is not { } rates) return usd;
+            if (rates.TryConvertFromUSD(usd, currency, date, out var amount)) return amount;
+            rateMissing |= usd != 0;
+            return 0m;
+        }
+
+        var returns = SalesTaxReturns.For(data, reg, period, rules: _rules, currency: currency);
+        var loose = SalesTaxReturns.TaxWithoutParts(data, reg, period, taker, FromUsd, _rules);
+        var amounts = new SalesTaxRowAmounts(
+            returns.Parts.Sum(p => p.Collected) + loose.Collected,
+            returns.Parts.Sum(p => p.Refunded) + loose.Refunded,
+            returns.Parts.Sum(p => p.ClaimedBack) + loose.ClaimedBack,
+            returns.Parts.Sum(p => p.ReverseCharge),
+            returns.Owed + loose.Net)
+        {
+            SchemeName = returns.Scheme != null ? SchemeName(reg) : null,
+            SchemeOwed = returns.Scheme is { } owedUnder ? owedUnder.Remittance - owedUnder.Credit : null
+        };
+
+        // A scheme sets what the sales owe, so a part's own net isn't what it adds to the return.
+        var parts = returns.Parts.Select(p => new SalesTaxPartLine(PartName(reg, p.AgencyId, p.Name), currency, p.Collected, p.Refunded, p.ClaimedBack,
+            p.ReverseCharge, returns.Scheme == null ? p.Net : null)).ToList();
+        if (amounts.SchemeOwed is { } schemeOwed)
+            parts.Add(new SalesTaxPartLine(amounts.SchemeName ?? "Simplified scheme".Translate(), currency, null, null, null, null, schemeOwed));
+        if (!loose.IsEmpty)
+            parts.Add(new SalesTaxPartLine("Tax without a tax code".Translate(), currency, loose.Collected, loose.Refunded, loose.ClaimedBack, 0m, loose.Net));
+
+        return (amounts, parts.Count > 1 ? parts : [], rateMissing);
+    }
+
+    private void UpdateStatistics(CompanyData data, DateTime today)
+    {
+        var display = CurrencyService.CurrentCurrencyCode;
+        decimal Display(SalesTaxPeriodRow row, decimal amount) =>
+            DisplayCurrency.FromNative(amount, row.Currency, display, row.Period.End) ?? 0m;
+
+        var rows = _groups.SelectMany(g => g.Rows).ToList();
+        var waiting = rows.Where(p => p.Status is "Due" or "Overdue").ToList();
+        // A return filed for several registrations shows in each of their groups, but its change is owed once.
+        var changed = rows.Where(p => p.HasChanged).DistinctBy(p => p.Filing!.Id).ToList();
+        OwedNow = CurrencyService.Format(waiting.Sum(p => Display(p, p.Amounts.Owed)) + changed.Sum(p => Display(p, p.ChangedBy)));
         OwedNowDetail = waiting.Count switch
         {
             0 when changed.Count > 0 => "From changes to filed periods".Translate(),
@@ -132,15 +316,15 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
             _ => "{0} periods to file".TranslateFormat(waiting.Count)
         };
 
-        var next = waiting.OrderBy(p => p.Period.DueDate).FirstOrDefault()
-                   ?? _allPeriods.FirstOrDefault(p => p.Status == "Open");
+        var next = waiting.Where(p => p.Period.DueDate != null).OrderBy(p => p.Period.DueDate).FirstOrDefault()
+                   ?? rows.Where(p => p.Status == "Open" && p.Period.DueDate != null).OrderBy(p => p.Period.DueDate).FirstOrDefault();
         if (next?.Period.DueDate is { } nextDue)
         {
             NextDue = DateFormatService.Format(nextDue);
             var days = (nextDue - today).Days;
             NextDueDetail = days < 0
                 ? "Overdue by {0} days".TranslateFormat(-days)
-                : days == 0 ? "Due today".Translate() : "In {0} days, for {1}".TranslateFormat(days, next.PeriodName);
+                : days == 0 ? "Due today".Translate() : "In {0} days, for {1}".TranslateFormat(days, next.FullName);
         }
         else
         {
@@ -148,32 +332,49 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
             NextDueDetail = string.Empty;
         }
 
-        var open = _allPeriods.FirstOrDefault(p => p.Status == "Open");
-        ThisPeriodSoFar = CurrencyService.Format(open?.Amounts.Net ?? 0m);
-        ThisPeriodName = open?.PeriodName ?? string.Empty;
+        var open = rows.Where(p => p.Status == "Open").ToList();
+        ThisPeriodSoFar = CurrencyService.Format(open.Sum(p => Display(p, p.Amounts.Owed)));
+        var openNames = open.Select(p => p.PeriodName).Distinct().ToList();
+        ThisPeriodName = openNames.Count switch
+        {
+            0 => string.Empty,
+            1 => openNames[0],
+            _ => "{0} open periods".TranslateFormat(open.Count)
+        };
 
-        PaidThisYear = CurrencyService.Format(_allPeriods
-            .Where(p => p.Filing is { } filing && filing.PaidDate.Year == today.Year)
-            .Sum(p => p.Amounts.Net));
+        PaidThisYear = CurrencyService.Format(data.SalesTaxFilings
+            .Where(f => f.PaidDate.Year == today.Year)
+            .Sum(f => DisplayCurrency.FromNative(f.Amount, f.Currency, display, f.PaidDate.Date) ?? 0m));
     }
 
     private void ShowPage()
     {
-        var sorted = _allPeriods.ApplySort(
-            SortColumn,
-            SortDirection,
-            new Dictionary<string, Func<SalesTaxPeriodRow, object?>>
-            {
-                ["Period"] = p => p.Period.Start,
-                ["Collected"] = p => p.Amounts.Collected - p.Amounts.Refunded,
-                ["ClaimedBack"] = p => p.Amounts.ClaimedBack,
-                ["Net"] = p => p.Amounts.Net,
-                ["Due"] = p => p.Period.DueDate,
-                ["Status"] = p => p.Status
-            },
-            p => p.Period.Start);
+        var keys = new Dictionary<string, Func<SalesTaxPeriodRow, object?>>
+        {
+            ["Period"] = p => p.Period.Start,
+            ["Collected"] = p => p.Amounts.Collected,
+            ["Refunded"] = p => p.Amounts.Refunded,
+            ["ClaimedBack"] = p => p.Amounts.ClaimedBack,
+            ["ReverseCharge"] = p => p.Amounts.ReverseCharge,
+            ["Net"] = p => p.Amounts.Owed,
+            ["Due"] = p => p.Period.DueDate,
+            ["Status"] = p => p.Status
+        };
+        // Sorting reorders the periods within each registration, so a group's periods stay together under its heading.
+        var sorted = _groups.SelectMany(g => g.Rows.ApplySort(SortColumn, SortDirection, keys, p => p.Period.Start)).ToList();
+        var shown = Paginate(sorted, "period");
+        Periods.ReplaceAll(shown);
 
-        Periods.ReplaceAll(Paginate(sorted, "period"));
+        var items = new List<object>();
+        SalesTaxGroup? last = null;
+        foreach (var row in shown)
+        {
+            if (row.Group != last && row.Group.ShowHeader)
+                items.Add(row.Group);
+            last = row.Group;
+            items.Add(row);
+        }
+        Items.ReplaceAll(items);
     }
 
     [RelayCommand]
@@ -205,37 +406,115 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
     }
 }
 
+/// <summary>What a period shows on the Sales Tax page, in the currency its registration files in. A negative owed figure is a refund due.</summary>
+public sealed record SalesTaxRowAmounts(decimal Collected, decimal Refunded, decimal ClaimedBack, decimal ReverseCharge, decimal Owed)
+{
+    /// <summary>The simplified scheme the sales owe under, for a registration on one.</summary>
+    public string? SchemeName { get; init; }
+
+    /// <summary>What the scheme sets the period's sales to owe, less its credit.</summary>
+    public decimal? SchemeOwed { get; init; }
+}
+
+/// <summary>One registration's heading on the Sales Tax page: the agency, its filing method and currency, and a note when Argo Books hasn't checked its country.</summary>
+public sealed class SalesTaxGroup(TaxRegistration registration, string agencyName, string details, string note, bool showHeader)
+{
+    public TaxRegistration Registration { get; } = registration;
+
+    public string AgencyName { get; } = agencyName;
+
+    public string Details { get; } = details;
+
+    public string Note { get; } = note;
+
+    public bool HasNote => Note.Length > 0;
+
+    /// <summary>False for the one company-wide return of a company with no registrations, which needs no heading.</summary>
+    public bool ShowHeader { get; } = showHeader;
+
+    public List<SalesTaxPeriodRow> Rows { get; } = [];
+}
+
+/// <summary>One tax part's line under a period, or the line for a scheme or for records without a tax code; a blank amount doesn't apply to it.</summary>
+public sealed class SalesTaxPartLine(string name, string currency, decimal? collected, decimal? refunded, decimal? claimedBack, decimal? reverseCharge, decimal? owed)
+{
+    private static string Format(string currency, decimal? amount) =>
+        amount is { } value ? CurrencyInfo.GetByCode(currency).Format(value) : string.Empty;
+
+    public string Name { get; } = name;
+
+    public string CollectedFormatted { get; } = Format(currency, collected);
+
+    public string RefundedFormatted { get; } = Format(currency, refunded);
+
+    public string ClaimedBackFormatted { get; } = Format(currency, claimedBack);
+
+    public string ReverseChargeFormatted { get; } = Format(currency, reverseCharge);
+
+    public string OwedFormatted { get; } = Format(currency, owed);
+}
+
+/// <summary>A place the business sells to without a registration, with its sales toward the threshold.</summary>
+public sealed class SalesTaxUnregisteredRow(UnregisteredPlace place)
+{
+    public string Country { get; } = place.Country;
+
+    public string Name { get; } = place.Name;
+
+    public string TotalText { get; } = place.Pending
+        ? CurrencyService.PendingMarker
+        : CurrencyInfo.GetByCode(place.Currency).Format(place.Total);
+
+    public string ThresholdText { get; } = place.ThresholdText ?? string.Empty;
+
+    public bool HasThreshold => ThresholdText.Length > 0;
+}
+
 /// <summary>
 /// One filing period on the Sales Tax page. A filed period shows what its return reported, and how much
 /// the books for it have changed since, which the next return has to put right.
 /// </summary>
 public class SalesTaxPeriodRow
 {
-    public SalesTaxPeriodRow(SalesTaxPeriods.Row row, SalesTaxPeriods.Amounts now, DateTime today, bool waitingForRate = false)
+    public SalesTaxPeriodRow(SalesTaxGroup group, SalesTaxPeriods.Row row, string currency, SalesTaxRowAmounts now, IReadOnlyList<SalesTaxPartLine> nowParts,
+        SalesTaxRowAmounts? filed, IReadOnlyList<SalesTaxPartLine> filedParts, decimal nowForFiling, DateTime today, bool waitingForRate, string sharedWith)
     {
+        Group = group;
         Period = row.Period;
         Frequency = row.Frequency;
         Filing = row.Filing;
+        Currency = currency;
         Now = now;
         IsWaitingForRate = waitingForRate;
+        SharedWith = sharedWith;
+        _nowForFiling = nowForFiling;
 
-        if (Filing is { } filing)
+        if (filed != null)
         {
-            var code = CurrencyService.CurrentCurrencyCode;
-            decimal Display(decimal amount) => DisplayCurrency.FromNative(amount, filing.Currency, code, filing.PaidDate.Date) ?? 0m;
-            Amounts = new SalesTaxPeriods.Amounts(Display(filing.Collected), Display(filing.Refunded), Display(filing.ClaimedBack));
+            Amounts = filed;
+            Parts = filedParts;
             Status = "Filed";
         }
         else
         {
             // A period with nothing to pay can still have a nil return recorded, but it isn't chased as overdue.
             Amounts = now;
+            Parts = nowParts;
             Status = Period.End >= today ? "Open"
-                : now.Net == 0 && !waitingForRate ? "Nothing to pay"
+                : now.Owed == 0 && !waitingForRate ? "Nothing to pay"
                 : Period.DueDate < today ? "Overdue"
                 : "Due";
         }
     }
+
+    private readonly decimal _nowForFiling;
+
+    public SalesTaxGroup Group { get; }
+
+    public TaxRegistration Registration => Group.Registration;
+
+    /// <summary>True for the company-wide return of a company with no registrations.</summary>
+    public bool IsCompanyWide => string.IsNullOrEmpty(Registration.Id);
 
     /// <summary>Whether something in the period is waiting for its exchange rate, so what it owes isn't known yet.</summary>
     public bool IsWaitingForRate { get; }
@@ -246,39 +525,61 @@ public class SalesTaxPeriodRow
 
     public SalesTaxFiling? Filing { get; }
 
+    /// <summary>The currency the row's amounts are in: the one its registration files in.</summary>
+    public string Currency { get; }
+
     /// <summary>What the period's books show now.</summary>
-    public SalesTaxPeriods.Amounts Now { get; }
+    public SalesTaxRowAmounts Now { get; }
 
     /// <summary>What the row shows: the return as filed, or the books as they are for a period not filed yet.</summary>
-    public SalesTaxPeriods.Amounts Amounts { get; }
+    public SalesTaxRowAmounts Amounts { get; }
+
+    /// <summary>Each tax part's amounts when the period has more than one line to show.</summary>
+    public IReadOnlyList<SalesTaxPartLine> Parts { get; }
+
+    public bool HasParts => Parts.Count > 0;
 
     public string Status { get; }
 
+    /// <summary>The other registrations a return filed for several of them covered, or empty.</summary>
+    public string SharedWith { get; }
+
+    public bool IsShared => SharedWith.Length > 0;
+
+    private string Format(decimal amount) => CurrencyInfo.GetByCode(Currency).Format(amount);
+
     /// <summary>How much more the filed period owes than its return paid, from sales or purchases changed since.</summary>
-    public decimal ChangedBy => Filing == null || IsWaitingForRate ? 0m : Math.Round(Now.Net - Amounts.Net, 2);
+    public decimal ChangedBy => Filing == null || IsWaitingForRate ? 0m : Math.Round(_nowForFiling - Amounts.Owed, 2);
 
     public bool HasChanged => ChangedBy != 0;
 
     public string ChangedHint => ChangedBy > 0
-        ? "The books for this period now owe {0} more than this return paid. Add it to your next return.".TranslateFormat(CurrencyService.Format(ChangedBy))
-        : "The books for this period now owe {0} less than this return paid. Take it off your next return.".TranslateFormat(CurrencyService.Format(-ChangedBy));
+        ? "The books for this period now owe {0} more than this return paid. Add it to your next return.".TranslateFormat(Format(ChangedBy))
+        : "The books for this period now owe {0} less than this return paid. Take it off your next return.".TranslateFormat(Format(-ChangedBy));
 
     public string PeriodName => SalesTaxPeriods.NameOf(Period, Frequency);
 
+    /// <summary>The period with its agency, as the statistics and the filing form name it.</summary>
+    public string FullName => Group.ShowHeader ? $"{Group.AgencyName} {PeriodName}" : PeriodName;
+
     public string DatesText => $"{DateFormatService.Format(Period.Start)} - {DateFormatService.Format(Period.End)}";
 
-    public string CollectedFormatted => CurrencyService.Format(Amounts.Collected - Amounts.Refunded);
+    public string CollectedFormatted => Format(Amounts.Collected);
 
-    public string ClaimedBackFormatted => CurrencyService.Format(Amounts.ClaimedBack);
+    public string RefundedFormatted => Format(Amounts.Refunded);
 
-    public string NetFormatted => IsWaitingForRate && Filing == null ? CurrencyService.PendingMarker : CurrencyService.Format(Math.Abs(Amounts.Net));
+    public string ClaimedBackFormatted => Format(Amounts.ClaimedBack);
+
+    public string ReverseChargeFormatted => Format(Amounts.ReverseCharge);
+
+    public string OwedFormatted => IsWaitingForRate && Filing == null ? CurrencyService.PendingMarker : Format(Math.Abs(Amounts.Owed));
 
     public string WaitingHint => IsWaitingForRate && Filing == null
         ? "Some of this period's amounts are waiting for their exchange rate, so it can be filed once they convert.".Translate()
         : string.Empty;
 
     /// <summary>A period whose purchases carried more tax than its sales is owed a refund, or was refunded once filed.</summary>
-    public bool IsRefundDue => Amounts.Net < 0;
+    public bool IsRefundDue => Amounts.Owed < 0;
 
     public string RefundLabel => Filing == null ? "Refund due".Translate() : "Refunded".Translate();
 
