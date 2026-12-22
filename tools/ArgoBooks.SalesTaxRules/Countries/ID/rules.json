@@ -1,1 +1,11 @@
-{ "country": "ID", "name": "Indonesia", "implemented": false }
+{
+  "country": "ID",
+  "name": "Indonesia",
+  "dropped": true,
+  "reason": "The saved sources give the 12% rate with the 11/12 other-value base and the IDR 4.8 billion PKP threshold, but no current VAT return or payment due date: UU 28/2007 is the 2007 amending law (SPT Masa within 20 days, payment set by the Minister within 15 days), later amendments and the Minister's due date were not available, so no due date can be stated.",
+  "sources": [
+    { "title": "PMK 131 Tahun 2024 (VAT rate 12%, other value 11/12), Pasal 2 to 6", "edition": "in force 2025-01-01, read 2026-12-22", "url": "https://peraturan.bpk.go.id/Details/311485/pmk-no-131-tahun-2024", "file": "ID/bpk-pmk-131-2024-tarif-ppn-12-nilai-lain-11-12.txt" },
+    { "title": "PMK 197/PMK.03/2013 (small business limit IDR 4,800,000,000)", "edition": "in force 2014-01-01, read 2026-12-22", "url": "https://peraturan.bpk.go.id/Details/150339/pmk-no-197pmk032013", "file": "ID/bpk-pmk-197-2013-batasan-pengusaha-kecil-4-8-miliar.txt" },
+    { "title": "UU 28/2007 (KUP), Pasal 3 ayat 3 and Pasal 9", "edition": "2007 amending law, read 2026-12-22", "url": "https://peraturan.bpk.go.id/Read/29510/UU%20Nomor%2028%20Tahun%202007.pdf", "file": "ID/bpk-uu-28-2007-kup-pasal-3-ayat-3-dan-pasal-9.txt" }
+  ]
+}
