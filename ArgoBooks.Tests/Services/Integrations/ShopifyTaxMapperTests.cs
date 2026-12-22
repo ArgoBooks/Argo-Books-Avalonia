@@ -28,9 +28,9 @@ public class ShopifyTaxMapperTests
 
     private static CompanyData BritishColumbia() => Company("British Columbia", "ca-cra", "ca-bc");
 
-    private static ShopifyTaxMapper Mapper(CompanyData data)
+    private static ShopifyTaxMapper Mapper(CompanyData data, SalesTaxRulesService? rules = null)
     {
-        SalesTaxRulesService rules = SalesTaxTestRules.Service("CA");
+        rules ??= SalesTaxTestRules.Service("CA");
         var catalog = new TaxCodeCatalog(data, rules);
         return new ShopifyTaxMapper(data, catalog, new TaxCodeChooser(data, catalog, rules), rules);
     }
@@ -130,6 +130,17 @@ public class ShopifyTaxMapperTests
 
         Assert.Equal("CA:export", result.CodeId);
         Assert.DoesNotContain(result.Parts, p => p.Amount != 0);
+        Assert.Equal(new string?[] { "CA:export" }, result.LineCodeIds);
+        Assert.Equal("US", result.Place.Country);
+        Assert.Equal("TX", result.Place.Region);
+    }
+
+    [Fact]
+    public void Texas_NoTax_Export_WithEveryFile()
+    {
+        ShopifyTaxResult result = Mapper(Ontario(), SalesTaxTestRules.Every()).Map(Load("texas"), Date, null);
+
+        Assert.Equal("CA:export", result.CodeId);
         Assert.Equal(new string?[] { "CA:export" }, result.LineCodeIds);
         Assert.Equal("US", result.Place.Country);
         Assert.Equal("TX", result.Place.Region);

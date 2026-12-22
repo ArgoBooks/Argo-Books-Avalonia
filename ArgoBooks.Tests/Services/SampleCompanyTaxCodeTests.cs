@@ -15,7 +15,7 @@ namespace ArgoBooks.Tests.Services;
 /// <summary>The sample company's sales tax: its registrations, a code and parts on every record, and the returns it files for each registration.</summary>
 public class SampleCompanyTaxCodeTests
 {
-    private static readonly SalesTaxRulesService Rules = SalesTaxTestRules.Service("CA");
+    private static readonly SalesTaxRulesService Rules = SalesTaxTestRules.Every();
 
     private static readonly Lazy<Task<CompanyData>> Sample = new(() => BuildAsync(Rules));
 
@@ -173,8 +173,7 @@ public class SampleCompanyTaxCodeTests
     [Fact]
     public async Task TheMayNeedToRegisterList_NamesOnlyThePlacesOfCustomersWhoArentBusinesses()
     {
-        // Every country the sample's customers are in, so the list is the one the app shows once their rules are built in.
-        var rules = SalesTaxTestRules.Service("CA", "GB", "IE", "FR", "DE", "ES", "IT", "NL", "CH", "AU", "NZ", "US", "EU");
+        var rules = SalesTaxTestRules.Every();
         var data = await BuildAsync(rules);
         SampleCompanyService.TimeShiftSampleData(data);
 

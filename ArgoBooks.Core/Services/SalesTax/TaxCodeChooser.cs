@@ -65,16 +65,14 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
         ForeignSellerRule? foreign = destinationFile?.ForeignSellers;
         if (toBusiness && ctx.IsService)
         {
-            if (foreign?.ServicesToBusinesses == ForeignSellerRule.Owed)
-            {
-                return OwedAt(destination, ctx.Date, customer, kind, viaBloc: false);
-            }
-
             PlaceOfSupplyRule? homeRule = homeFile?.PlaceOfSupply;
             bool sameBloc = homeFile?.MemberOf is { } bloc && destinationFile?.MemberOf == bloc;
-            return AtHome(!sameBloc && homeRule?.BusinessServicesOutsideBlocCode is { } outside
+            TaxChoice atHome = AtHome(!sameBloc && homeRule?.BusinessServicesOutsideBlocCode is { } outside
                 ? outside
                 : homeRule?.BusinessServicesAbroadCode ?? homeRule?.ExportCode, home, ctx.Date);
+            return foreign?.ServicesToBusinesses == ForeignSellerRule.Owed
+                ? OwedAbroad(destination, ctx.Date, customer, kind, atHome)
+                : atHome;
         }
 
         if (!toBusiness && BlocDistanceSales.Taxes(foreign, ctx.IsService, kind))
@@ -86,12 +84,23 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
                     : OwedAt(home, ctx.Date, customer, kind, viaBloc: false);
             }
 
-            return OwedAt(destination, ctx.Date, customer, kind, viaBloc: false);
+            return OwedAbroad(destination, ctx.Date, customer, kind, HomeTreatment(homeFile, placeRule, home, ctx.Date, customer, kind));
         }
 
-        return placeRule == PlaceOfSupplyRule.Business
-            ? OwedAt(home, ctx.Date, customer, kind, viaBloc: false)
-            : AtHome(homeFile?.PlaceOfSupply.ExportCode, home, ctx.Date);
+        return HomeTreatment(homeFile, placeRule, home, ctx.Date, customer, kind);
+    }
+
+    /// <summary>A sale abroad as the home country treats it: taxed at home where the seller's place decides, otherwise an export.</summary>
+    private TaxChoice HomeTreatment(SalesTaxRules? homeFile, string placeRule, SupplyPlace home, DateTime date, Customer? customer, string? kind) =>
+        placeRule == PlaceOfSupplyRule.Business
+            ? OwedAt(home, date, customer, kind, viaBloc: false)
+            : AtHome(homeFile?.PlaceOfSupply.ExportCode, home, date);
+
+    /// <summary>A sale the destination taxes: its code where the business is registered there, else <paramref name="atHome"/> placed there and marked unregistered so the may-need-to-register list counts it.</summary>
+    private TaxChoice OwedAbroad(SupplyPlace destination, DateTime date, Customer? customer, string? kind, TaxChoice atHome)
+    {
+        TaxChoice owed = OwedAt(destination, date, customer, kind, viaBloc: false);
+        return owed.Unregistered ? atHome with { Place = destination, Unregistered = true } : owed;
     }
 
     public TaxChoice ForPurchase(PurchaseContext ctx)

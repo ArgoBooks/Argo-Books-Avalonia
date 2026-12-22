@@ -97,6 +97,79 @@ public class TaxCodeChooserTests
         Assert.False(choice.Unregistered);
     }
 
+    private static TaxChoice SaleWithEveryFile(CompanyData data, string customer, bool isService)
+    {
+        SalesTaxRulesService rules = SalesTaxTestRules.Every();
+        return new TaxCodeChooser(data, new TaxCodeCatalog(data, rules), rules).ForSale(new SaleContext(Date, customer, null, isService));
+    }
+
+    [Fact]
+    public void Sale_EveryFile_OntarioGoodsToTexas_NotRegisteredThere_IsAnExportCountedForTexas()
+    {
+        CompanyData data = Ontario();
+        string customer = AddCustomer(data, "United States", "Texas");
+
+        TaxChoice choice = SaleWithEveryFile(data, customer, isService: false);
+
+        Assert.Equal("CA:export", choice.CodeId);
+        Assert.True(choice.Unregistered);
+        Assert.Equal("US", choice.Place.Country);
+        Assert.Equal("TX", choice.Place.Region);
+    }
+
+    [Fact]
+    public void Sale_EveryFile_OntarioGoodsToTexas_RegisteredInTexas_TakesTexasCode()
+    {
+        CompanyData data = Company("Canada", "Ontario", Registration("CA", "ca-cra"), Registration("US", "us-tx"));
+        string customer = AddCustomer(data, "United States", "Texas");
+
+        TaxChoice choice = SaleWithEveryFile(data, customer, isService: false);
+
+        Assert.Equal("US:tx", choice.CodeId);
+        Assert.False(choice.Unregistered);
+        Assert.Equal("us-tx", choice.OwedToAgencyId);
+    }
+
+    [Fact]
+    public void Sale_EveryFile_UkServicesToAUsConsumer_TakeUkVat()
+    {
+        CompanyData data = Company("United Kingdom", null, Registration("GB", "gb-hmrc"));
+        string customer = AddCustomer(data, "United States", "Texas");
+
+        TaxChoice choice = SaleWithEveryFile(data, customer, isService: true);
+
+        Assert.Equal("GB:standard", choice.CodeId);
+        Assert.True(choice.Unregistered);
+        Assert.Equal("gb-hmrc", choice.OwedToAgencyId);
+        Assert.Equal("US", choice.Place.Country);
+    }
+
+    [Fact]
+    public void Sale_EveryFile_UkServicesToAUsBusiness_AreOutsideTheScope()
+    {
+        CompanyData data = Company("United Kingdom", null, Registration("GB", "gb-hmrc"));
+        string customer = AddCustomer(data, "United States", "Texas", "12-3456789");
+
+        TaxChoice choice = SaleWithEveryFile(data, customer, isService: true);
+
+        Assert.Equal("GB:outside-scope-services", choice.CodeId);
+        Assert.True(choice.Unregistered);
+    }
+
+    [Theory]
+    [InlineData(false, "DE:export")]
+    [InlineData(true, "DE:standard")]
+    public void Sale_EveryFile_GermanSaleToAUsConsumer_KeepsTheGermanTreatment(bool isService, string expected)
+    {
+        CompanyData data = Company("Germany", null, Registration("DE", "de-fa"));
+        string customer = AddCustomer(data, "United States", "Texas");
+
+        TaxChoice choice = SaleWithEveryFile(data, customer, isService);
+
+        Assert.Equal(expected, choice.CodeId);
+        Assert.True(choice.Unregistered);
+    }
+
     [Fact]
     public void Sale_PlaceGiven_TakesThePlaceOverTheCustomersAddress()
     {
