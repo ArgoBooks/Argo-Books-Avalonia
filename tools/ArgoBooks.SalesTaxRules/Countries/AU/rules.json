@@ -1,1 +1,77 @@
-{ "country": "AU", "name": "Australia", "implemented": false }
+{
+  "formatVersion": 1,
+  "country": "AU",
+  "name": "Australia",
+  "revision": 1,
+  "currency": "AUD",
+  "checkedOn": "2026-12-21",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "au-ato",
+      "name": "Australian Taxation Office",
+      "currency": "AUD",
+      "frequencies": [ "Monthly", "Quarterly", "Yearly" ],
+      "defaultFrequency": "Quarterly",
+      "defaultYearStartMonth": 7,
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 21 },
+        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 28, "exceptions": [ { "periodEndMonth": 12, "months": 2, "day": 28 } ] },
+        { "frequency": "Yearly", "rule": "endOfMonth", "months": 4 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "au-gst",
+      "name": "GST",
+      "agencyId": "au-ato",
+      "rates": [ { "from": "2000-07-01", "percent": 10 } ]
+    }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "gst", "name": "GST {rate}", "treatment": "Standard", "parts": [ { "partId": "au-gst" } ], "isDefault": true },
+    { "id": "gst-free", "name": "GST-free", "treatment": "ZeroRated" },
+    { "id": "input-taxed", "name": "Input taxed", "treatment": "Exempt" },
+    { "id": "export", "name": "GST-free export", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "groceries", "name": "GST-free food", "treatment": "ZeroRated", "productKind": "groceries" },
+    { "id": "health", "name": "GST-free health service", "treatment": "ZeroRated", "productKind": "healthcare" },
+    { "id": "education", "name": "GST-free education course", "treatment": "ZeroRated", "productKind": "education" },
+    { "id": "financial", "name": "Input taxed financial supply", "treatment": "Exempt", "productKind": "financialServices" },
+    { "id": "residential-rent", "name": "Input taxed residential rent", "treatment": "Exempt", "productKind": "residentialRent" },
+    { "id": "meals-gst", "name": "GST {rate} (business meals, no GST credit)", "treatment": "PartlyClaimable", "parts": [ { "partId": "au-gst", "claimableShare": 0 } ], "purchaseKind": "meals", "forSales": false },
+    { "id": "entertainment-gst", "name": "GST {rate} (entertainment, no GST credit)", "treatment": "PartlyClaimable", "parts": [ { "partId": "au-gst", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false },
+    { "id": "imported-services", "name": "Services from abroad (no GST)", "treatment": "OutOfScope", "forSales": false },
+    { "id": "reverse-charge", "name": "Reverse charge {rate}", "treatment": "ReverseCharge", "parts": [ { "partId": "au-gst" } ], "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "customer",
+    "exportCode": "export",
+    "importedServicesCode": "imported-services",
+    "exceptions": [ { "productKind": "land", "place": "business" } ]
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "owed",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true }
+  ],
+  "thresholds": [
+    { "agencyId": "au-ato", "amount": 75000, "currency": "AUD", "basis": "previous12Months", "text": "Register for GST once your GST turnover reaches A$75,000 over this month and the 11 months before it, or is likely to over this month and the next 11 (A$150,000 for a non-profit body)." }
+  ],
+  "sources": [
+    { "title": "A New Tax System (Goods and Services Tax) Act 1999, Volume 1", "edition": "Compilation No. 96, 1 January 2026", "url": "https://www.legislation.gov.au/C2004A00446/2026-01-01/2026-01-01/text/original/pdf/1", "file": "AU/GST-Act-1999-compilation-2026-01-01-vol1.pdf" },
+    { "title": "A New Tax System (Goods and Services Tax) Act 1999, Volume 2", "edition": "Compilation No. 96, 1 January 2026", "url": "https://www.legislation.gov.au/C2004A00446/2026-01-01/2026-01-01/text/original/pdf/2", "file": "AU/GST-Act-1999-compilation-2026-01-01-vol2.pdf" },
+    { "title": "A New Tax System (Goods and Services Tax) Regulations 2019", "edition": "Compilation No. 6, 4 December 2026", "url": "https://www.legislation.gov.au/F2019L00417/2026-12-04/2026-12-04/text/original/pdf", "file": "AU/GST-Regulations-2019-compilation-2026-12-04.pdf" },
+    { "title": "Income Tax Assessment Act 1997, Volume 1 (Division 32 entertainment expenses)", "edition": "Compilation No. 269, 1 December 2026", "url": "https://www.legislation.gov.au/C2004A05138/2026-12-01/2026-12-01/text/original/pdf/1", "file": "AU/ITAA-1997-compilation-269-vol1.pdf" },
+    { "title": "Income Tax Assessment Act 1997, Volume 7 (section 328-110 small business entity)", "edition": "Compilation No. 269, 1 December 2026", "url": "https://www.legislation.gov.au/C2004A05138/2026-12-01/2026-12-01/text/original/pdf/7", "file": "AU/ITAA-1997-compilation-269-vol7.pdf" },
+    { "title": "Taxation Laws (Requirement to Lodge a Return for the 2026 Year) Instrument 2026", "edition": "As made, registered 22 May 2026", "url": "https://www.legislation.gov.au/F2026L00618/asmade/2026-05-22/text/original/pdf", "file": "AU/Lodge-a-return-2026-year-instrument-F2026L00618.pdf" },
+    { "title": "Competition and Consumer Act 2010, Volume 4 (Australian Consumer Law section 48, single price)", "edition": "Compilation No. 168, 27 October 2026", "url": "https://www.legislation.gov.au/C2004A00109/2026-10-27/2026-10-27/text/original/pdf/4", "file": "AU/Competition-and-Consumer-Act-2010-compilation-168-vol4.pdf" }
+  ]
+}
