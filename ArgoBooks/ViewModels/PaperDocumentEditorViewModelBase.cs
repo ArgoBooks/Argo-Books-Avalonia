@@ -72,6 +72,7 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
         _taxRules = rules;
         TaxPicker = new TaxCodePickerViewModel(() => TaxRules, () => TaxDate);
         TaxPicker.CodeChosen += SetAllLinesTaxCode;
+        TaxPicker.CodeRemoved += OnTaxCodeRemoved;
     }
 
     [ObservableProperty]
@@ -626,6 +627,16 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
         foreach (var line in LineItems)
             line.TaxCodeId = codeId;
         DocumentSupplyPlace = LineItems.Count == 0 ? null : PlaceOfPickedCode(LineItems[0], codeId);
+        _taxOverride = null;
+        OnTaxChanged();
+        RegeneratePaper();
+    }
+
+    private void OnTaxCodeRemoved(string codeId)
+    {
+        if (LineItems.All(l => l.TaxCodeId != codeId)) return;
+        foreach (var line in LineItems.Where(l => l.TaxCodeId == codeId))
+            ChooseTaxCode(line);
         _taxOverride = null;
         OnTaxChanged();
         RegeneratePaper();

@@ -2,7 +2,9 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.SalesTax;
+using ArgoBooks.Core.Services.Integrations;
 using ArgoBooks.Core.Services.SalesTax;
+using ArgoBooks.Services;
 using ArgoBooks.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -154,6 +156,7 @@ public partial class TaxCodePickerViewModel : ViewModelBase
 
     partial void OnSelectedOptionChanged(TaxCodeOption? value)
     {
+        NotifyManage();
         if (!_showingCommon && value != null)
             CodeChosen?.Invoke(value.Id);
     }
@@ -166,6 +169,78 @@ public partial class TaxCodePickerViewModel : ViewModelBase
             ? new SupplyPlace { Country = code.Country, Region = RegionCodes.Normalize(code.Country, region) ?? region }
             : null;
     }
+
+    /// <summary>Raised with the id of a code the owner removed, so a record holding it can choose again.</summary>
+    public event Action<string>? CodeRemoved;
+
+    private TaxCode? SelectedOwnCode =>
+        SelectedOption is { } option && Data is { } data ? data.TaxCodes.FirstOrDefault(c => c.Id == option.Id) : null;
+
+    /// <summary>True when the picked code is one the company made, which the owner can mark as the default or remove.</summary>
+    public bool CanManageSelected => SelectedOwnCode != null;
+
+    public bool SelectedIsDefault => SelectedOwnCode?.IsDefault == true;
+
+    /// <summary>Only a code nothing saved names can go, so no record loses the code its tax was worked out with.</summary>
+    public bool CanRemoveSelected => SelectedOwnCode is { } code && Data is { } data && !IntegrationTaxCodes.InUse(data, code.Id);
+
+    private void NotifyManage()
+    {
+        OnPropertyChanged(nameof(CanManageSelected));
+        OnPropertyChanged(nameof(SelectedIsDefault));
+        OnPropertyChanged(nameof(CanRemoveSelected));
+    }
+
+    /// <summary>Marks the picked code as the one new sales at its place start with, taking the mark off any other code there.</summary>
+    [RelayCommand]
+    private void MakeDefault()
+    {
+        if (Data is not { } data || SelectedOwnCode is not { } code || code.IsDefault) return;
+
+        List<TaxCode> before = data.TaxCodes.Where(c => c.IsDefault && SamePlace(c, code)).ToList();
+        void Apply()
+        {
+            foreach (TaxCode other in before) other.IsDefault = false;
+            code.IsDefault = true;
+            NotifyManage();
+        }
+
+        Apply();
+        App.UndoRedoManager.RecordAction(new DelegateAction($"Make {code.Name} the default tax code", () =>
+        {
+            code.IsDefault = false;
+            foreach (TaxCode other in before) other.IsDefault = true;
+            NotifyManage();
+        }, Apply));
+        App.CompanyManager?.MarkAsChanged();
+    }
+
+    /// <summary>Takes out the picked code when nothing saved names it.</summary>
+    [RelayCommand]
+    private void RemoveCode()
+    {
+        if (Data is not { } data || SelectedOwnCode is not { } code || IntegrationTaxCodes.InUse(data, code.Id)) return;
+
+        int index = data.TaxCodes.IndexOf(code);
+        void Apply()
+        {
+            data.TaxCodes.Remove(code);
+            Refresh();
+            CodeRemoved?.Invoke(code.Id);
+        }
+
+        Apply();
+        App.UndoRedoManager.RecordAction(new DelegateAction($"Remove tax code {code.Name}", () =>
+        {
+            data.TaxCodes.Insert(Math.Min(index, data.TaxCodes.Count), code);
+            Refresh();
+        }, Apply));
+        App.CompanyManager?.MarkAsChanged();
+    }
+
+    private static bool SamePlace(TaxCode a, TaxCode b) =>
+        string.Equals(a.Country, b.Country, StringComparison.OrdinalIgnoreCase)
+        && string.Equals(RegionCodes.Normalize(a.Country, a.Region) ?? string.Empty, RegionCodes.Normalize(b.Country, b.Region) ?? string.Empty, StringComparison.OrdinalIgnoreCase);
 
     public static string TreatmentText(TaxTreatment treatment) => treatment switch
     {

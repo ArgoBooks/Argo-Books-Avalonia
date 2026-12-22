@@ -189,6 +189,10 @@ public partial class CategoryModalsViewModel : ViewModelBase
     {
         TaxPicker = new TaxCodePickerViewModel { ForPurchases = true };
         TaxPicker.CodeChosen += id => ModalTaxCodeId = id;
+        TaxPicker.CodeRemoved += id =>
+        {
+            if (ModalTaxCodeId == id) ModalTaxCodeId = null;
+        };
     }
 
     partial void OnModalPurchaseKindChanged(TaxKindOption? value)
