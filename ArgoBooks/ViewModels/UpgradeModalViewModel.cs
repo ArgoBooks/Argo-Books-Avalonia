@@ -197,6 +197,12 @@ public partial class UpgradeModalViewModel : ViewModelBase
     [ObservableProperty]
     private PlanTier _plan = PlanTier.Free;
 
+    /// <summary>The open company's country as payroll access reads it, which decides whether a Canadian payroll plan covers it.</summary>
+    [ObservableProperty]
+    private string? _companyCountry;
+
+    private bool CanadaOnlyHere => PayrollAccess.CoversCanadaOnly(Plan, false, CompanyCountry);
+
     public bool HasPremium => Plan != PlanTier.Free;
 
     private bool HasPayroll => Plan is PlanTier.PremiumPayroll or PlanTier.PremiumPayrollCanada;
@@ -213,17 +219,21 @@ public partial class UpgradeModalViewModel : ViewModelBase
 
     public bool ShowCancelPremium => Plan == PlanTier.Premium;
 
-    public bool ShowPayrollActive => HasPayroll;
+    public bool ShowPayrollActive => HasPayroll && !CanadaOnlyHere;
 
-    public bool ShowCancelPayroll => HasPayroll;
+    public bool ShowCancelPayroll => HasPayroll && !CanadaOnlyHere;
 
-    public bool ShowSelectPayroll => Plan is PlanTier.Free or PlanTier.Premium;
+    public bool ShowSelectPayroll => Plan is PlanTier.Free or PlanTier.Premium || CanadaOnlyHere;
 
-    public string PayrollCtaText => Plan == PlanTier.Premium ? "Add payroll".Translate() : "Buy now".Translate();
+    public string PayrollCtaText => CanadaOnlyHere
+        ? "Add US payroll".Translate()
+        : Plan == PlanTier.Premium ? "Add payroll".Translate() : "Buy now".Translate();
 
-    public string? PayrollCardNote => Plan == PlanTier.PremiumPayrollCanada
-        ? "Your plan includes payroll for Canada.".Translate()
-        : null;
+    public string? PayrollCardNote => CanadaOnlyHere
+        ? "Your plan covers Canadian payroll. US payroll needs Premium with payroll.".Translate()
+        : Plan == PlanTier.PremiumPayrollCanada
+            ? "Your plan includes payroll for Canada.".Translate()
+            : null;
 
     /// <summary>Three cards need the wider window, and two fit the narrower one.</summary>
     public double ModalWidth => ShowFreeCard ? 1120 : 780;
@@ -241,6 +251,8 @@ public partial class UpgradeModalViewModel : ViewModelBase
             ? "Run payroll yourself, right in your books, with T4s ready at year end. One price, no per-employee fees.".Translate()
             : "Run Canadian or US payroll yourself, right in your books. One price, no per-employee fees.".Translate();
     }
+
+    partial void OnCompanyCountryChanged(string? value) => OnPlanChanged(Plan);
 
     partial void OnPlanChanged(PlanTier value)
     {
@@ -376,6 +388,7 @@ public partial class UpgradeModalViewModel : ViewModelBase
     [RelayCommand]
     private void Open()
     {
+        CompanyCountry = PayrollAccess.CountryFor(App.CompanyManager?.CompanyData);
         IsOpen = true;
 
         // A plan bought or changed on the website since the last check shows here without a restart.
@@ -550,7 +563,7 @@ public partial class UpgradeModalViewModel : ViewModelBase
     private void SelectPayroll()
     {
         // Someone already on Premium changes plan on their subscription page rather than buying again.
-        UrlHelper.SafeOpenUrl(Plan == PlanTier.Premium
+        UrlHelper.SafeOpenUrl(Plan == PlanTier.Premium || CanadaOnlyHere
             ? CancelSubscriptionUrl
             : $"{WebsiteUrls.Pricing}?source=app-{SafeSource()}&plan=premium_payroll#premium-payroll");
         Close();

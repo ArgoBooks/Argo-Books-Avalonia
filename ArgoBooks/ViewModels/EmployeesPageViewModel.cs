@@ -80,10 +80,23 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
     /// <summary>Raised when something needs the payroll plan, so the shell can open the upgrade window.</summary>
     public event EventHandler? UpgradeRequested;
 
+    /// <summary>True for the Canadian payroll plan in a company outside Canada, which needs its own message rather than the general one.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PayrollUpgradeTitle))]
+    private bool _planCoversCanadaOnly;
+
+    public string PayrollUpgradeTitle => PlanCoversCanadaOnly
+        ? "Your plan covers Canadian payroll. US payroll needs Premium with payroll.".Translate()
+        : "Payroll is part of Premium with payroll".Translate();
+
     [RelayCommand]
     private void Upgrade() => UpgradeRequested?.Invoke(this, EventArgs.Empty);
 
-    private void OnPlanStatusChanged(object? sender, PlanStatusChangedEventArgs e) => HasPayroll = e.HasPayrollFeatures;
+    private void OnPlanStatusChanged(object? sender, PlanStatusChangedEventArgs e)
+    {
+        PlanCoversCanadaOnly = e.CanadianPayrollOnly;
+        HasPayroll = e.HasPayrollFeatures;
+    }
 
     #endregion
 
@@ -209,6 +222,7 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
     protected override void OnLanguageChanged(object? sender, LanguageChangedEventArgs e)
     {
         RefreshCountryText();
+        OnPropertyChanged(nameof(PayrollUpgradeTitle));
         base.OnLanguageChanged(sender, e);
     }
 

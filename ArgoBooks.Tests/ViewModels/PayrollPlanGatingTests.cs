@@ -286,4 +286,28 @@ public class PayrollPlanGatingTests : ModalViewModelTestBase
             runs.Cleanup();
         }
     }
+
+    [Fact]
+    public void CanadianPayrollInAUsCompany_BothPagesSayThePlanCoversCanada()
+    {
+        var employees = new EmployeesPageViewModel();
+        var runs = new PayRunsPageViewModel();
+        try
+        {
+            App.RaisePlanStatusChanged(true, true, false, canadianPayrollOnly: true);
+
+            const string message = "Your plan covers Canadian payroll. US payroll needs Premium with payroll.";
+            Assert.Equal(message, employees.PayrollUpgradeTitle);
+            Assert.Equal(message, runs.PayrollUpgradeTitle);
+
+            App.RaisePlanStatusChanged(false, false, false);
+
+            Assert.Equal("Payroll is part of Premium with payroll", runs.PayrollUpgradeTitle);
+        }
+        finally
+        {
+            employees.Cleanup();
+            runs.Cleanup();
+        }
+    }
 }
