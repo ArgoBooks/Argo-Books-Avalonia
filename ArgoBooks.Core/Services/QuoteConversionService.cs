@@ -1,6 +1,7 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
 
 namespace ArgoBooks.Core.Services;
@@ -33,6 +34,9 @@ public static class QuoteConversionService
             TaxRate = quote.TaxRate,
             TaxAmount = quote.TaxAmount,
             TaxIsFixed = quote.TaxIsFixed,
+            TaxParts = [.. quote.TaxParts.Select(p => p.Clone())],
+            PricesIncludeTax = quote.PricesIncludeTax,
+            SupplyPlace = quote.SupplyPlace == null ? null : new SupplyPlace { Country = quote.SupplyPlace.Country, Region = quote.SupplyPlace.Region },
             CustomFeeLabel = quote.CustomFeeLabel,
             CustomFeeAmount = quote.CustomFeeAmount,
             CustomFeeIsPercent = quote.CustomFeeIsPercent,
@@ -94,6 +98,7 @@ public static class QuoteConversionService
         UnitPrice = source.UnitPrice,
         Unit = source.Unit,
         TaxRate = source.TaxRate,
+        TaxCodeId = source.TaxCodeId,
         Discount = source.Discount
     };
 }

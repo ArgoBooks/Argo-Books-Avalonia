@@ -122,6 +122,12 @@ public static class InvoiceHtmlTemplates
                                     <td style="padding: 8px 0; font-size: 14px; color: {{TextColor}};">Subtotal</td>
                                     <td style="padding: 8px 0; font-size: 14px; color: {{TextColor}}; text-align: right;"><span data-out="subtotal">{{Subtotal}}</span></td>
                                 </tr>
+                                {{#TaxPartRows}}
+                                <tr>
+                                    <td style="padding: 8px 0; font-size: 14px; color: {{TextColor}};">{{PartLabel}}</td>
+                                    <td style="padding: 8px 0; font-size: 14px; color: {{TextColor}}; text-align: right;"><span data-out="taxPart" data-part-key="{{PartKey}}">{{PartAmount}}</span></td>
+                                </tr>
+                                {{/TaxPartRows}}
                                 {{#ShowTaxRow}}
                                 <tr>
                                     <td style="padding: 8px 0; font-size: 14px; color: {{TextColor}};">{{TaxLabel}}<span data-out="taxRateLabel">{{TaxRateLabel}}</span></td>
@@ -351,6 +357,12 @@ public static class InvoiceHtmlTemplates
                                                 <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}};">Subtotal</td>
                                                 <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}}; text-align: right;"><span data-out="subtotal">{{Subtotal}}</span></td>
                                             </tr>
+                                            {{#TaxPartRows}}
+                                            <tr>
+                                                <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}};">{{PartLabel}}</td>
+                                                <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}}; text-align: right;"><span data-out="taxPart" data-part-key="{{PartKey}}">{{PartAmount}}</span></td>
+                                            </tr>
+                                            {{/TaxPartRows}}
                                             {{#ShowTaxRow}}
                                             <tr>
                                                 <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}};">{{TaxLabel}}<span data-out="taxRateLabel">{{TaxRateLabel}}</span></td>
@@ -561,6 +573,12 @@ public static class InvoiceHtmlTemplates
                                                 <td style="padding: 10px 15px; font-size: 13px; color: {{TextColor}}; border-bottom: 1px solid {{SecondaryColor}};">Subtotal</td>
                                                 <td style="padding: 10px 15px; font-size: 13px; color: {{TextColor}}; text-align: right; border-bottom: 1px solid {{SecondaryColor}};"><span data-out="subtotal">{{Subtotal}}</span></td>
                                             </tr>
+                                            {{#TaxPartRows}}
+                                            <tr>
+                                                <td style="padding: 10px 15px; font-size: 13px; color: {{TextColor}}; border-bottom: 1px solid {{SecondaryColor}};">{{PartLabel}}</td>
+                                                <td style="padding: 10px 15px; font-size: 13px; color: {{TextColor}}; text-align: right; border-bottom: 1px solid {{SecondaryColor}};"><span data-out="taxPart" data-part-key="{{PartKey}}">{{PartAmount}}</span></td>
+                                            </tr>
+                                            {{/TaxPartRows}}
                                             {{#ShowTaxRow}}
                                             <tr>
                                                 <td style="padding: 10px 15px; font-size: 13px; color: {{TextColor}}; border-bottom: 1px solid {{SecondaryColor}};">{{TaxLabel}}<span data-out="taxRateLabel">{{TaxRateLabel}}</span></td>
@@ -772,6 +790,12 @@ public static class InvoiceHtmlTemplates
                                                 <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}};">Subtotal</td>
                                                 <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}}; text-align: right;"><span data-out="subtotal">{{Subtotal}}</span></td>
                                             </tr>
+                                            {{#TaxPartRows}}
+                                            <tr>
+                                                <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}};">{{PartLabel}}</td>
+                                                <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}}; text-align: right;"><span data-out="taxPart" data-part-key="{{PartKey}}">{{PartAmount}}</span></td>
+                                            </tr>
+                                            {{/TaxPartRows}}
                                             {{#ShowTaxRow}}
                                             <tr>
                                                 <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}};">{{TaxLabel}}<span data-out="taxRateLabel">{{TaxRateLabel}}</span></td>
@@ -1025,6 +1049,12 @@ public static class InvoiceHtmlTemplates
                         <span>Subtotal</span>
                         <span><span data-out="subtotal">{{Subtotal}}</span></span>
                     </div>
+                    {{#TaxPartRows}}
+                    <div style="display: flex; justify-content: space-between; padding: 10px 0; font-size: 14px; color: {{TextColor}};">
+                        <span>{{PartLabel}}</span>
+                        <span><span data-out="taxPart" data-part-key="{{PartKey}}">{{PartAmount}}</span></span>
+                    </div>
+                    {{/TaxPartRows}}
                     {{#ShowTaxRow}}
                     <div style="display: flex; justify-content: space-between; padding: 10px 0; font-size: 14px; color: {{TextColor}};">
                         <span>{{TaxLabel}}<span data-out="taxRateLabel">{{TaxRateLabel}}</span></span>

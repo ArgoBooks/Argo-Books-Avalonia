@@ -9,8 +9,10 @@ using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Models.Portal;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.InvoiceTemplates;
+using ArgoBooks.Core.Services.SalesTax;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ArgoBooks.Core.Models.Telemetry;
@@ -441,11 +443,11 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
               DiscountAmount > 0 ||
               LineItems.Any(i => !string.IsNullOrWhiteSpace(i.Description) || i.SelectedProduct != null || (i.UnitPrice ?? 0) > 0);
 
-    private sealed record LineState(string? ProductId, string Description, decimal? Quantity, decimal? UnitPrice);
+    private sealed record LineState(string? ProductId, string Description, decimal? Quantity, decimal? UnitPrice, string? TaxCodeId);
 
     private sealed record EditState(
         string? CustomerId, DateTimeOffset? IssueDate, DateTimeOffset? DueDate, string Status, string Notes,
-        decimal TaxRate, bool TaxIsFixed, decimal SecurityDeposit, decimal ShippingAmount,
+        decimal TaxRate, bool TaxIsFixed, decimal TaxAmount, bool PricesIncludeTax, decimal SecurityDeposit, decimal ShippingAmount,
         decimal CustomFeeAmount, bool CustomFeeIsPercent, decimal DiscountAmount, bool DiscountIsPercent,
         string CustomFeeLabel, string Currency, string? TemplateId,
         bool PassProcessingFee, bool ShowCompanyAddress, bool ShowCompanyPhone, bool ShowDueDateProminent,
@@ -456,12 +458,12 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
 
     private EditState Capture() => new(
         SelectedCustomer?.Id, ModalIssueDate, ModalDueDate, ModalStatus, ModalNotes,
-        TaxRate, TaxIsFixed, SecurityDeposit, ShippingAmount,
+        TaxRate, TaxIsFixed, TaxAmount, PricesIncludeTax, SecurityDeposit, ShippingAmount,
         CustomFeeAmount, CustomFeeIsPercent, DiscountAmount, DiscountIsPercent,
         CustomFeeLabel ?? string.Empty, SelectedCurrencyCode, SelectedTemplate?.Id,
         OptPassProcessingFee, OptShowCompanyAddress, OptShowCompanyPhone, OptShowDueDateProminent,
         new Helpers.EquatableArray<LineState>(LineItems.Select(li =>
-            new LineState(li.SelectedProduct?.Id, li.Description, li.Quantity, li.UnitPrice))));
+            new LineState(li.SelectedProduct?.Id, li.Description, li.Quantity, li.UnitPrice, li.TaxCodeId))));
 
     /// <summary>
     /// Returns true if any changes have been made in the Edit modal compared to original values.
@@ -501,8 +503,16 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     public decimal CustomFeeCalculated => InvoiceMath.CustomFee(Subtotal, CustomFeeAmount, CustomFeeIsPercent);
     public decimal DiscountCalculated => InvoiceMath.Discount(Subtotal, DiscountAmount, DiscountIsPercent);
     public decimal TaxableBase => InvoiceMath.TaxableBase(Subtotal, DiscountCalculated, CustomFeeCalculated, ShippingAmount);
-    public decimal TaxAmount => InvoiceMath.Tax(TaxableBase, TaxRate, TaxIsFixed);
-    public decimal Total => InvoiceMath.Total(TaxableBase, TaxAmount, SecurityDeposit);
+    public decimal TaxAmount => DocumentTax(TaxableBase);
+    public decimal Total => InvoiceMath.Total(TaxableBase, TaxAddedToTotal(TaxAmount), SecurityDeposit);
+
+    protected override DateTime TaxDate => (ModalIssueDate ?? DateTimeOffset.Now).Date;
+
+    protected override void OnTaxChanged()
+    {
+        base.OnTaxChanged();
+        UpdateTotals();
+    }
 
     // Format using the invoice's selected currency so modal totals match the picker.
     private CurrencyInfo InvoiceCurrencyInfo => CurrencyInfo.GetByCode(SelectedCurrencyCode);
@@ -545,6 +555,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     partial void OnModalIssueDateChanged(DateTimeOffset? value)
     {
         RefreshModalIssueDateError();
+        UpdateTotals();
         RegeneratePaper();
     }
 
@@ -618,8 +629,10 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             InvoiceCurrencyCode = SelectedCurrencyCode
         };
         item.PropertyChanged += OnLineItemPropertyChanged;
+        if (!IsLoadingDocument)
+            ChooseTaxCode(item);
         LineItems.Add(item);
-        UpdateTotals();
+        OnTaxChanged();
     }
 
     [RelayCommand]
@@ -629,7 +642,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         {
             item.PropertyChanged -= OnLineItemPropertyChanged;
             LineItems.Remove(item);
-            UpdateTotals();
+            OnTaxChanged();
         }
     }
 
@@ -720,7 +733,11 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     [ObservableProperty]
     private bool _isPortalReady = true;
 
-    public InvoiceModalsViewModel()
+    public InvoiceModalsViewModel() : this(null)
+    {
+    }
+
+    public InvoiceModalsViewModel(SalesTaxRulesService? rules) : base(rules)
     {
         LoadCustomerOptions();
         LoadProductOptions();
@@ -800,6 +817,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         LoadProductOptions();
         LoadTemplateOptions();
         ResetForm();
+        StartNewDocumentTax();
         IsEditMode = false;
         AllowPreview = true;
         ModalTitle = "Create Invoice";
@@ -889,7 +907,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
 
         SecurityDeposit = rental.Status == RentalStatus.Returned || rental.HasInvoices ? 0 : rental.SecurityDeposit;
 
-        UpdateTotals();
+        OnTaxChanged();
         // Setting the customer drew the paper while it still held the blank placeholder line.
         RegeneratePaper();
     }
@@ -906,6 +924,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             InvoiceCurrencyCode = SelectedCurrencyCode
         };
         line.PropertyChanged += OnLineItemPropertyChanged;
+        ChooseTaxCode(line);
         LineItems.Add(line);
     }
 
@@ -926,7 +945,8 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         // Mark as from revenue so revenue-derived fields are read-only
         IsFromRevenue = true;
 
-        // Pre-select the customer
+        // The revenue already charged its tax, so its code and parts carry over as they are.
+        IsLoadingDocument = true;
         SelectedCustomer = CustomerOptions.FirstOrDefault(c => c.Id == revenue.CustomerId);
 
         // Replace the default line item with revenue line items, unsubscribe the
@@ -944,6 +964,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 Quantity = li.Quantity,
                 UnitPrice = li.UnitPrice,
                 RevenueRecordId = revenue.Id,
+                TaxCodeId = li.TaxCodeId ?? revenue.TaxCodeId,
                 InvoiceCurrencyCode = SelectedCurrencyCode
             };
             lineItem.PropertyChanged += OnLineItemPropertyChanged;
@@ -951,6 +972,8 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         }
 
         TaxRate = revenue.TaxRate;
+        LoadSavedTax(revenue.TaxParts, revenue.TaxAmount, revenue.PricesIncludeTax, revenue.SupplyPlace);
+        IsLoadingDocument = false;
 
         UpdateTotals();
         // Setting the customer drew the paper while it still held the blank placeholder line.
@@ -1093,6 +1116,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     {
         // Reset to a clean baseline: stale external-source flags, leftover line-item subscriptions and validation state all go.
         ResetForm();
+        IsLoadingDocument = true;
 
         IsEditMode = true;
         AllowPreview = true; // Show Preview button like create mode
@@ -1148,6 +1172,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 // dropping them here is what made saving an imported invoice erase them.
                 Discount = lineItem.Discount,
                 TaxRate = lineItem.TaxRate,
+                TaxCodeId = lineItem.TaxCodeId,
                 InvoiceCurrencyCode = SelectedCurrencyCode
             };
             // The unit the line was written with wins over the product's current one, which is the
@@ -1165,6 +1190,8 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             AddLineItem();
         }
 
+        LoadSavedTax(invoice.TaxParts, invoice.TaxAmount, invoice.PricesIncludeTax, invoice.SupplyPlace);
+        IsLoadingDocument = false;
         UpdateTotals();
         HasCustomerError = false;
         ValidationMessage = string.Empty;
@@ -1611,6 +1638,18 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     [ObservableProperty]
     private string _previewHtml = string.Empty;
 
+    /// <summary>Writes the form's tax onto the invoice: the parts each line's code charges, or the invoice's own rate when no line has a code.</summary>
+    private void ApplyTaxTo(Invoice invoice, decimal taxableBase)
+    {
+        invoice.TaxAmount = TaxAmount;
+        invoice.TaxRate = TaxRateToSave(taxableBase, invoice.TaxAmount);
+        invoice.TaxIsFixed = TaxIsFixedToSave;
+        invoice.TaxParts = TaxPartsToSave();
+        invoice.PricesIncludeTax = HasLineTaxCodes && PricesIncludeTax;
+        invoice.SupplyPlace = SupplyPlaceToSave();
+        invoice.Total = InvoiceMath.Total(taxableBase, TaxAddedToTotal(invoice.TaxAmount), invoice.SecurityDeposit);
+    }
+
     private void GeneratePreviewHtml()
     {
         var template = SelectedTemplate;
@@ -1648,8 +1687,11 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 UnitPrice = li.UnitPrice ?? 0,
                 Unit = li.Unit,
                 Discount = li.Discount,
-                TaxRate = li.TaxRate
-            }).ToList()
+                TaxRate = li.TaxRate,
+                TaxCodeId = string.IsNullOrEmpty(li.TaxCodeId) ? null : li.TaxCodeId
+            }).ToList(),
+            TaxParts = TaxPartsToSave(),
+            PricesIncludeTax = PricesIncludeTax
         };
 
         ApplyOptionsTo(previewInvoice);
@@ -1661,8 +1703,8 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         // Tax applies to the subtotal AFTER discount and the taxable fee plus shipping (docs/Calculations.md §4).
         var previewTaxableBase = InvoiceMath.TaxableBase(
             previewInvoice.Subtotal, DiscountCalculated, CustomFeeCalculated, ShippingAmount);
-        previewInvoice.TaxAmount = InvoiceMath.Tax(previewTaxableBase, TaxRate, TaxIsFixed);
-        previewInvoice.Total = InvoiceMath.Total(previewTaxableBase, previewInvoice.TaxAmount, SecurityDeposit);
+        previewInvoice.TaxAmount = TaxAmount;
+        previewInvoice.Total = InvoiceMath.Total(previewTaxableBase, TaxAddedToTotal(previewInvoice.TaxAmount), SecurityDeposit);
         previewInvoice.Balance = previewInvoice.Total;
 
         // Render HTML using the same renderer as the template designer
@@ -1674,8 +1716,9 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             var currencySymbol = CurrencyInfo.GetSymbol(SelectedCurrencyCode);
             // Preview mode renders non-editable so zero-value shipping/discount rows drop
             // out and the paper matches what the customer receives.
-            PreviewHtml = renderer.RenderInvoice(
+            var html = renderer.RenderInvoice(
                 previewInvoice, template, companyData, currencySymbol, editable: !IsEditorPreviewing);
+            PreviewHtml = IsEditorPreviewing ? html : WithPaperTaxData(html);
         }
         else
         {
@@ -1874,6 +1917,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 // Carried through as on a new invoice. An imported draft's lines can hold a
                 // discount, and dropping it here billed more than the total the user confirmed.
                 TaxRate = i.TaxRate,
+                TaxCodeId = string.IsNullOrEmpty(i.TaxCodeId) ? null : i.TaxCodeId,
                 Discount = i.Discount
             }).ToList();
         }
@@ -1925,6 +1969,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
 
                     // Written back rather than zeroed. Both are zero on anything this form created; an imported line can carry them, and hard-coding zero here silently discarded whatever the sheet supplied.
                     TaxRate = i.TaxRate,
+                    TaxCodeId = string.IsNullOrEmpty(i.TaxCodeId) ? null : i.TaxCodeId,
                     Discount = i.Discount
                 }).ToList()
             };
@@ -1939,8 +1984,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         var discCalc = InvoiceMath.Discount(invoice.Subtotal, invoice.DiscountAmount, invoice.DiscountIsPercent);
         // Tax applies to the subtotal AFTER discount and the taxable fee plus shipping (docs/Calculations.md §4).
         var taxableBase = InvoiceMath.TaxableBase(invoice.Subtotal, discCalc, feeCalc, invoice.ShippingAmount);
-        invoice.TaxAmount = InvoiceMath.Tax(taxableBase, invoice.TaxRate, invoice.TaxIsFixed);
-        invoice.Total = InvoiceMath.Total(taxableBase, invoice.TaxAmount, invoice.SecurityDeposit);
+        ApplyTaxTo(invoice, taxableBase);
 
         // Set currency fields for multi-currency support
         invoice.OriginalCurrency = SelectedCurrencyCode;
@@ -2402,6 +2446,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
 
             // Carried through, as on the send path. Zero on anything created here.
             TaxRate = i.TaxRate,
+            TaxCodeId = string.IsNullOrEmpty(i.TaxCodeId) ? null : i.TaxCodeId,
             Discount = i.Discount
         }).ToList();
 
@@ -2457,8 +2502,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
 
         // Compute and store invoice-level totals (Subtotal / TaxAmount / Total). Payment-derived fields are set by InvoiceTotalsService below, see docs/Calculations.md §5.
         invoice.Subtotal = Subtotal;
-        invoice.TaxAmount = TaxAmount;
-        invoice.Total = Total;
+        ApplyTaxTo(invoice, TaxableBase);
 
         // Set currency fields for multi-currency support
         invoice.OriginalCurrency = SelectedCurrencyCode;
@@ -2585,6 +2629,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     private sealed record DraftState(
         string CustomerId, DateTime IssueDate, DateTime DueDate, List<LineItem> LineItems,
         decimal Subtotal, decimal TaxRate, bool TaxIsFixed, decimal TaxAmount, decimal Total,
+        List<RecordedTaxPart> TaxParts, bool PricesIncludeTax, SupplyPlace? SupplyPlace,
         decimal SecurityDeposit, decimal ShippingAmount,
         string CustomFeeLabel, decimal CustomFeeAmount, bool CustomFeeIsPercent,
         decimal DiscountAmount, bool DiscountIsPercent, string Notes, string TemplateId,
@@ -2597,6 +2642,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         public static DraftState Of(Invoice i, CompanyData companyData) => new(
             i.CustomerId, i.IssueDate, i.DueDate, [.. i.LineItems],
             i.Subtotal, i.TaxRate, i.TaxIsFixed, i.TaxAmount, i.Total,
+            [.. i.TaxParts], i.PricesIncludeTax, i.SupplyPlace,
             i.SecurityDeposit, i.ShippingAmount,
             i.CustomFeeLabel, i.CustomFeeAmount, i.CustomFeeIsPercent,
             i.DiscountAmount, i.DiscountIsPercent, i.Notes, i.TemplateId,
@@ -2618,6 +2664,9 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             i.TaxIsFixed = TaxIsFixed;
             i.TaxAmount = TaxAmount;
             i.Total = Total;
+            i.TaxParts = [.. TaxParts];
+            i.PricesIncludeTax = PricesIncludeTax;
+            i.SupplyPlace = SupplyPlace;
             i.SecurityDeposit = SecurityDeposit;
             i.ShippingAmount = ShippingAmount;
             i.CustomFeeLabel = CustomFeeLabel;
@@ -2765,8 +2814,14 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 Quantity = li.Quantity,
                 UnitPrice = li.UnitPrice,
                 TaxRate = li.TaxRate,
+                TaxCodeId = li.TaxCodeId,
                 Discount = li.Discount
             }).ToList(),
+            // The revenue reports the invoice's tax, so it carries the parts the invoice charged.
+            TaxCodeId = invoice.LineItems.Select(l => l.TaxCodeId).FirstOrDefault(id => id != null),
+            TaxParts = [.. invoice.TaxParts.Select(p => p.Clone())],
+            PricesIncludeTax = invoice.PricesIncludeTax,
+            SupplyPlace = invoice.SupplyPlace == null ? null : new SupplyPlace { Country = invoice.SupplyPlace.Country, Region = invoice.SupplyPlace.Region },
             Quantity = totalQuantity,
             UnitPrice = totalQuantity > 0 ? Math.Round(invoice.Subtotal / totalQuantity, 2, MidpointRounding.AwayFromZero) : 0,
             Subtotal = invoice.Subtotal,
@@ -2843,6 +2898,8 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         ModalNotes = string.Empty;
         TaxRate = 0;
         TaxIsFixed = false;
+        ClearSavedTax();
+        IsLoadingDocument = false;
         // Per-invoice option toggles reset to on; OpenCreateModal's template selection then syncs them.
         OptPassProcessingFee = true;
         OptShowCompanyAddress = true;
@@ -2928,6 +2985,11 @@ public partial class LineItemDisplayModel : ObservableObject, IPaperLine
 
     [ObservableProperty]
     private decimal _taxRate;
+
+    [ObservableProperty]
+    private string? _taxCodeId;
+
+    public string? LineProductId => SelectedProduct?.Id;
 
     /// <summary>
     /// ISO code of the parent invoice's currency. Set by the parent ViewModel so AmountFormatted

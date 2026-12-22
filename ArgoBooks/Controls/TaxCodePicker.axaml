@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="300" d:DesignHeight="40"
+             x:Class="ArgoBooks.Controls.TaxCodePicker"
+             x:DataType="vm:TaxCodePickerViewModel"
+             x:Name="Root">
+
+    <controls:SearchableDropdown ItemsSource="{Binding Options}"
+                                 SelectedItem="{Binding SelectedOption, Mode=TwoWay}"
+                                 DisplayMemberPath="Display"
+                                 EnterSelectsBestMatch="True"
+                                 Placeholder="{loc:Loc 'Search tax codes'}"
+                                 EmptyMessage="{loc:Loc 'No tax codes found.'}"
+                                 ShowAddNew="{Binding #Root.AddCodeCommand, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                 AddNewText="{loc:Loc 'Add a code'}"
+                                 AddNewCommand="{Binding #Root.AddCodeCommand}" />
+
+</UserControl>

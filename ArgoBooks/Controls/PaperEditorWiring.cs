@@ -34,6 +34,8 @@ internal static class PaperEditorWiring
         paper.CreateCustomerRequested += (_, _) => Run(ed => ed.CreateCustomerFromPaper());
         paper.DateEdited += (_, e) => Run(ed => ed.SetDateFromPaper(e.Field, e.Value));
         paper.DeleteLogoRequested += (_, _) => Run(ed => ed.DeleteLogoFromPaper());
+        paper.TaxCodePicked += (_, e) => Run(ed => ed.SelectTaxCodeForLine(e.Index, e.CodeId));
+        paper.CreateTaxCodeRequested += (_, index) => Run(ed => ed.CreateTaxCodeForLine(index));
         paper.PickLogoRequested += async (_, _) =>
         {
             if (Editor() is not { } editor) return;

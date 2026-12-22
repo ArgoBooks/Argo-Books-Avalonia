@@ -4,6 +4,8 @@ using System.Text.RegularExpressions;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Invoices;
+using ArgoBooks.Core.Models.SalesTax;
+using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
 
 namespace ArgoBooks.Core.Services.InvoiceTemplates;
@@ -31,6 +33,8 @@ public partial class InvoiceHtmlRenderer
     // comma decimal separator from the machine locale would be read as a whole number.
     private static string Raw(decimal value) =>
         value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+    private static string PartLabel(RecordedTaxPart part) => $"{part.Name} {TaxCodeNames.Percent(part.Percent)}";
 
     // "Each" is what a thing is counted in, which is what a bare number already says, so only a real unit is printed.
     private static string UnitLabel(string? unit) =>
@@ -221,7 +225,12 @@ public partial class InvoiceHtmlRenderer
 
         // Totals
         sb.AppendLine($"Subtotal: {currencySymbol}{Money(NonNegative(invoice.Subtotal), decimals)}");
-        if (invoice.TaxRate > 0)
+        if (InvoiceMath.HasTaxCodes(invoice.LineItems))
+        {
+            foreach (var part in invoice.TaxParts.Where(p => !p.ReverseCharge))
+                sb.AppendLine($"{PartLabel(part)}: {currencySymbol}{Money(NonNegative(part.Amount), decimals)}");
+        }
+        else if (invoice.TaxRate > 0)
         {
             var taxLabel = TaxSystems.InvoiceLabel(TaxSystems.For(companySettings.Company.Country));
             // A fixed tax stores a dollar amount in TaxRate, so only a percent tax gets a "(x%)" suffix.
@@ -320,6 +329,24 @@ public partial class InvoiceHtmlRenderer
         var showProcessingFeeRow = (displayProcessingFee > 0 || (editable && feesActive))
                                    && !labels.HidePaymentDetails;
 
+        // A coded document lists each part it charges; the editor keeps one box for the whole tax, so a typed tax can scale the parts.
+        var coded = InvoiceMath.HasTaxCodes(invoice.LineItems);
+        var chargedParts = coded ? invoice.TaxParts.Where(p => !p.ReverseCharge).ToList() : [];
+        var onePartInBox = coded && editable && chargedParts.Count == 1;
+        var taxPartRows = coded && !onePartInBox && (template.ShowTaxBreakdown || editable)
+            ? chargedParts.Select(p => new Dictionary<string, object?>
+            {
+                ["PartLabel"] = PartLabel(p),
+                ["PartAmount"] = $"{currencySymbol}{Money(NonNegative(p.Amount), decimals)}",
+                ["PartKey"] = TaxPartMath.KeyOf(p)
+            }).ToList()
+            : [];
+        var taxLabel = TaxSystems.InvoiceLabel(TaxSystems.For(companySettings.Company.Country));
+        if (onePartInBox)
+            taxLabel = PartLabel(chargedParts[0]);
+        else if (coded && editable && chargedParts.Count > 1)
+            taxLabel = "Total tax";
+
         var context = new Dictionary<string, object?>
         {
             // Document wording. Invoice by default, so the templates read as they always did.
@@ -384,13 +411,14 @@ public partial class InvoiceHtmlRenderer
             // Financial
             ["Subtotal"] = $"{currencySymbol}{Money(NonNegative(invoice.Subtotal), decimals)}",
             ["TaxRate"] = Raw(invoice.TaxRate),
-            ["TaxLabel"] = TaxSystems.InvoiceLabel(TaxSystems.For(companySettings.Company.Country)),
-            // The "(13%)" suffix on the tax label only makes sense in percent mode.
-            ["TaxRateLabel"] = invoice.TaxIsFixed ? "" : $" ({Raw(invoice.TaxRate)}%)",
+            ["TaxLabel"] = taxLabel,
+            // The "(13%)" suffix on the tax label only makes sense in percent mode, and a coded document names each part's rate instead.
+            ["TaxRateLabel"] = invoice.TaxIsFixed || coded ? "" : $" ({Raw(invoice.TaxRate)}%)",
+            ["TaxPartRows"] = taxPartRows,
             ["TaxAmount"] = $"{currencySymbol}{Money(NonNegative(invoice.TaxAmount), decimals)}",
             // The tax row is always shown in the editor so it can be edited, even if the template
             // normally hides the breakdown.
-            ["ShowTaxRow"] = template.ShowTaxBreakdown || editable,
+            ["ShowTaxRow"] = editable || (template.ShowTaxBreakdown && (!coded || chargedParts.Count == 0)),
             ["ShowSecurityDeposit"] = invoice.SecurityDeposit > 0,
             ["SecurityDeposit"] = $"{currencySymbol}{Money(invoice.SecurityDeposit, decimals)}",
             ["ShowShipping"] = invoice.ShippingAmount > 0 || editable,
@@ -406,8 +434,8 @@ public partial class InvoiceHtmlRenderer
             // input + %/fixed swap from these; the customer view just shows the computed amounts above).
             ["Editable"] = editable,
             ["CurrencySymbol"] = currencySymbol,
-            ["TaxRateRaw"] = Raw(invoice.TaxRate),
-            ["TaxModeRaw"] = invoice.TaxIsFixed ? "fixed" : "percent",
+            ["TaxRateRaw"] = coded ? Raw(invoice.TaxAmount) : Raw(invoice.TaxRate),
+            ["TaxModeRaw"] = coded ? "amount" : invoice.TaxIsFixed ? "fixed" : "percent",
             ["ShippingRaw"] = Raw(invoice.ShippingAmount),
             ["CustomFeeRaw"] = Raw(invoice.CustomFeeAmount),
             ["FeeModeRaw"] = invoice.CustomFeeIsPercent ? "percent" : "fixed",

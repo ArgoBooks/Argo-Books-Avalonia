@@ -50,6 +50,14 @@ public static class TaxPartMath
         }).ToList();
     }
 
+    /// <summary>The charged parts scaled to a tax typed by hand, with reverse-charge parts left as they are because the typed tax never holds them.</summary>
+    public static List<RecordedTaxPart> ScaleChargedTo(IReadOnlyList<RecordedTaxPart> parts, decimal tax)
+    {
+        List<RecordedTaxPart> charged = ScaleTo(parts.Where(p => !p.ReverseCharge).ToList(), tax);
+        int next = 0;
+        return parts.Select(p => p.ReverseCharge ? p.Clone() : charged[next++]).ToList();
+    }
+
     /// <summary>The parts with any fraction of a cent the tax holds beyond them added to the largest charged part, so they add up to it exactly.</summary>
     public static List<RecordedTaxPart> KeepFraction(List<RecordedTaxPart> parts, decimal tax)
     {
@@ -69,6 +77,20 @@ public static class TaxPartMath
     /// <summary>The tax a record charges, leaving out reverse-charge parts the buyer owes itself.</summary>
     public static decimal Tax(IEnumerable<RecordedTaxPart> parts) =>
         parts.Where(p => !p.ReverseCharge).Sum(p => p.Amount);
+
+    /// <summary>Names a part the same way wherever it is listed, so a part on the paper can be found again by its key.</summary>
+    public static string KeyOf(RecordedTaxPart part) =>
+        Key(part.AgencyId, part.PartId, part.Name, part.Percent, part.ClaimableShare, part.ReverseCharge);
+
+    /// <summary>The key a part of a code is listed under once charged.</summary>
+    public static string KeyOf(ResolvedPart part, bool reverseCharge) =>
+        Key(part.AgencyId, part.PartId, part.Name, part.Percent, part.ClaimableShare, reverseCharge);
+
+    private static string Key(string agencyId, string partId, string name, decimal percent, decimal share, bool reverseCharge) =>
+        string.Join("|", agencyId, partId, name,
+            percent.ToString("0.############", System.Globalization.CultureInfo.InvariantCulture),
+            share.ToString("0.############", System.Globalization.CultureInfo.InvariantCulture),
+            reverseCharge ? "rc" : "");
 
     public static decimal Round(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
 

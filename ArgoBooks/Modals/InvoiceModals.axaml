@@ -8,6 +8,7 @@
              xmlns:local="using:ArgoBooks.Converters"
              xmlns:icons="using:ArgoBooks"
              xmlns:loc="using:ArgoBooks.Localization"
+             xmlns:modals="using:ArgoBooks.Modals"
              mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="800"
              x:Class="ArgoBooks.Modals.InvoiceModals"
              x:DataType="vm:InvoiceModalsViewModel">
@@ -196,6 +197,23 @@
                                                 <CheckBox IsChecked="{Binding OptShowCompanyAddress}" Content="{loc:Loc 'Show company address'}" />
                                                 <CheckBox IsChecked="{Binding OptShowCompanyPhone}" Content="{loc:Loc 'Show company phone'}" />
                                                 <CheckBox IsChecked="{Binding OptShowDueDateProminent}" Content="{loc:Loc 'Show prominent due date'}" />
+                                            </StackPanel>
+
+                                            <!-- Tax: each line takes a code on the paper; this sets every line at once. -->
+                                            <StackPanel Spacing="8" IsVisible="{Binding !IsEditorPreviewing}">
+                                                <TextBlock Text="{loc:Loc 'TAX CODE FOR ALL LINES'}" Classes="sidebar-label" Margin="0" />
+                                                <controls:TaxCodePicker DataContext="{Binding TaxPicker}"
+                                                                        AddCodeCommand="{Binding $parent[UserControl].((vm:InvoiceModalsViewModel)DataContext).AddTaxCodeForAllLinesCommand}" />
+                                                <CheckBox IsChecked="{Binding PricesIncludeTax}" Content="{loc:Loc 'Prices include tax'}" />
+                                                <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="8,6"
+                                                        IsVisible="{Binding TaxCodeWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                                    <Grid ColumnDefinitions="Auto,6,*">
+                                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Warning}" Width="12" Height="12" VerticalAlignment="Top" Margin="0,2,0,0"
+                                                                  Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                                        <TextBlock Grid.Column="2" Text="{Binding TaxCodeWarning}" FontSize="12" TextWrapping="Wrap"
+                                                                   Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                                    </Grid>
+                                                </Border>
                                             </StackPanel>
 
                                             <!-- Tax, shipping, discount and fees are edited directly in the totals
@@ -642,6 +660,9 @@
                 </Border>
             </controls:ModalOverlay.ModalContent>
         </controls:ModalOverlay>
+
+        <!-- The add-a-code form, opened from a line's tax picker or the sidebar; at the root so it covers the whole window. -->
+        <modals:TaxCodeFormModal DataContext="{Binding TaxPicker}" />
     </Panel>
 
 </UserControl>

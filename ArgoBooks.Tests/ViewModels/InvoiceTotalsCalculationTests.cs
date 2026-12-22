@@ -122,3 +122,280 @@ public class InvoiceTotalsCalculationTests
 
     #endregion
 }
+
+/// <summary>Tax codes on the invoice editor's lines: the chooser fills them, the totals list each part, and a typed tax scales the parts (docs/Calculations.md §4).</summary>
+public class InvoiceTaxCodeTests : ModalViewModelTestBase
+{
+    private ArgoBooks.Core.Services.SalesTax.SalesTaxRulesService Rules { get; } =
+        ArgoBooks.Tests.Services.SalesTax.SalesTaxTestRules.Service("CA");
+
+    private InvoiceModalsViewModel Editor(string province, string agencyId)
+    {
+        Company.Settings.Company.Country = "Canada";
+        Company.Settings.Company.ProvinceState = province;
+        Company.Settings.Company.SalesTaxRegistrations.Add(new ArgoBooks.Core.Models.SalesTax.TaxRegistration
+        {
+            Id = "REG-1", Country = "CA", AgencyId = agencyId, IsHome = true,
+            Frequency = ArgoBooks.Core.Enums.SalesTaxFrequency.Quarterly
+        });
+        Company.Customers.Add(new ArgoBooks.Core.Models.Entities.Customer
+        {
+            Id = "CUS-ON", Name = "Toronto Co", Address = new ArgoBooks.Core.Models.Common.Address { Country = "Canada", State = "ON" }
+        });
+        Company.Customers.Add(new ArgoBooks.Core.Models.Entities.Customer
+        {
+            Id = "CUS-AB", Name = "Calgary Co", Address = new ArgoBooks.Core.Models.Common.Address { Country = "Canada", State = "AB" }
+        });
+        Company.Customers.Add(new ArgoBooks.Core.Models.Entities.Customer
+        {
+            Id = "CUS-QC", Name = "Montreal Co", Address = new ArgoBooks.Core.Models.Common.Address { Country = "Canada", State = "QC" }
+        });
+        var vm = new InvoiceModalsViewModel(Rules);
+        vm.OpenCreateModal();
+        return vm;
+    }
+
+    private static void Price(InvoiceModalsViewModel vm, int index, decimal price)
+    {
+        vm.LineItems[index].Quantity = 1;
+        vm.LineItems[index].UnitPrice = price;
+    }
+
+    [Fact]
+    public void OntarioTwoLineInvoice_ShowsHst11_70AndTotal146_70()
+    {
+        var vm = Editor("ON", "ca-cra");
+        vm.SelectedCustomer = vm.CustomerOptions.First(c => c.Id == "CUS-ON");
+        Price(vm, 0, 100.00m);
+        vm.AddLineFromPaper();
+        Price(vm, 1, 50.00m);
+        vm.SelectTaxCodeForLine(1, "CA:zero");
+        vm.DiscountIsPercent = true;
+        vm.DiscountAmount = 10m;
+
+        Assert.Equal("CA:hst-on", vm.LineItems[0].TaxCodeId);
+        Assert.Equal("CA:zero", vm.LineItems[1].TaxCodeId);
+        var hst = Assert.Single(vm.TaxParts);
+        Assert.Equal("ca-hst-on", hst.PartId);
+        Assert.Equal(11.70m, hst.Amount);
+        Assert.Equal(11.70m, vm.TaxAmount);
+        Assert.Equal(146.70m, vm.Total);
+    }
+
+    [Fact]
+    public void ChangingTheCustomerToAlberta_ChangesTheLinesToGst()
+    {
+        var vm = Editor("ON", "ca-cra");
+        vm.SelectedCustomer = vm.CustomerOptions.First(c => c.Id == "CUS-ON");
+        vm.AddLineFromPaper();
+        Assert.All(vm.LineItems, l => Assert.Equal("CA:hst-on", l.TaxCodeId));
+
+        vm.SelectedCustomer = vm.CustomerOptions.First(c => c.Id == "CUS-AB");
+
+        Assert.All(vm.LineItems, l => Assert.Equal("CA:gst", l.TaxCodeId));
+    }
+
+    [Fact]
+    public async Task HandTypedTaxOnAQuebecInvoice_KeepsGstQstAndScalesItsParts()
+    {
+        var vm = Editor("QC", "ca-rq");
+        vm.SelectedCustomer = vm.CustomerOptions.First(c => c.Id == "CUS-QC");
+        Price(vm, 0, 100.00m);
+        Assert.Equal(new[] { 5.00m, 9.98m }, vm.TaxParts.Select(p => p.Amount));
+
+        vm.ApplyPaperEdit("taxAmountValue", null, "13.01");
+
+        Assert.Equal("CA:gst-qst", vm.LineItems[0].TaxCodeId);
+        Assert.Equal(new[] { 4.34m, 8.67m }, vm.TaxParts.Select(p => p.Amount));
+        Assert.Equal(13.01m, vm.TaxAmount);
+        Assert.Equal(113.01m, vm.Total);
+
+        await vm.SaveAsDraftCommand.ExecuteAsync(null);
+
+        var invoice = Assert.Single(Company.Invoices);
+        Assert.Equal("CA:gst-qst", Assert.Single(invoice.LineItems).TaxCodeId);
+        Assert.Equal(new[] { 4.34m, 8.67m }, invoice.TaxParts.Select(p => p.Amount));
+        Assert.Equal(13.01m, invoice.TaxAmount);
+        Assert.Equal(113.01m, invoice.Total);
+    }
+
+    /// <summary>A record the update gave parts to keeps them until its tax is edited, and a typed tax scales those saved parts.</summary>
+    private ArgoBooks.Core.Models.Transactions.Invoice HealedQuebecDraft() => new()
+    {
+        Id = "INV-1", InvoiceNumber = "INV-1", CustomerId = "CUS-QC", Status = ArgoBooks.Core.Enums.InvoiceStatus.Draft,
+        IssueDate = DateTime.Today, DueDate = DateTime.Today.AddDays(30), OriginalCurrency = "CAD",
+        LineItems = [new ArgoBooks.Core.Models.Common.LineItem { Description = "Work", Quantity = 1, UnitPrice = 100.00m, TaxCodeId = "CA:gst-qst" }],
+        Subtotal = 100.00m, TaxRate = 15m, TaxAmount = 15.00m, Total = 115.00m, Balance = 115.00m,
+        TaxParts =
+        [
+            new ArgoBooks.Core.Models.SalesTax.RecordedTaxPart { AgencyId = "ca-rq", PartId = "ca-gst", Name = "GST", Percent = 5m, Taxable = 100.00m, Amount = 5.01m },
+            new ArgoBooks.Core.Models.SalesTax.RecordedTaxPart { AgencyId = "ca-rq", PartId = "ca-qst", Name = "QST", Percent = 9.975m, Taxable = 100.00m, Amount = 9.99m }
+        ]
+    };
+
+    [Fact]
+    public async Task ReEditingAHealedInvoice_KeepsItsSavedParts()
+    {
+        var vm = Editor("QC", "ca-rq");
+        var draft = HealedQuebecDraft();
+        Company.Invoices.Add(draft);
+
+        vm.ContinueDraftInvoice(new InvoiceDisplayItem { Id = "INV-1" });
+        Assert.Equal(new[] { 5.01m, 9.99m }, vm.TaxParts.Select(p => p.Amount));
+        Assert.Equal(15.00m, vm.TaxAmount);
+        vm.ModalNotes = "Thanks";
+        await vm.SaveAsDraftCommand.ExecuteAsync(null);
+
+        Assert.Equal(new[] { 5.01m, 9.99m }, draft.TaxParts.Select(p => p.Amount));
+        Assert.Equal(15.00m, draft.TaxAmount);
+        Assert.Equal(115.00m, draft.Total);
+    }
+
+    [Fact]
+    public async Task TypingATaxOnAHealedInvoice_RescalesItsSavedParts()
+    {
+        var vm = Editor("QC", "ca-rq");
+        var draft = HealedQuebecDraft();
+        Company.Invoices.Add(draft);
+
+        vm.ContinueDraftInvoice(new InvoiceDisplayItem { Id = "INV-1" });
+        vm.ApplyPaperEdit("taxAmountValue", null, "13.01");
+
+        // 13.01 x 5.01 / 15.00 = 4.3453 and 13.01 x 9.99 / 15.00 = 8.6647.
+        Assert.Equal(new[] { 4.35m, 8.66m }, vm.TaxParts.Select(p => p.Amount));
+        await vm.SaveAsDraftCommand.ExecuteAsync(null);
+
+        Assert.Equal("CA:gst-qst", Assert.Single(draft.LineItems).TaxCodeId);
+        Assert.Equal(new[] { 4.35m, 8.66m }, draft.TaxParts.Select(p => p.Amount));
+        Assert.Equal(13.01m, draft.TaxAmount);
+        Assert.Equal(113.01m, draft.Total);
+    }
+
+    [Fact]
+    public void ACodeThatNoLongerResolves_WarnsAndKeepsTheSavedTax()
+    {
+        var vm = Editor("ON", "ca-cra");
+        Company.Invoices.Add(new ArgoBooks.Core.Models.Transactions.Invoice
+        {
+            Id = "INV-1", InvoiceNumber = "INV-1", CustomerId = "CUS-ON", Status = ArgoBooks.Core.Enums.InvoiceStatus.Draft,
+            IssueDate = DateTime.Today, DueDate = DateTime.Today.AddDays(30), OriginalCurrency = "CAD",
+            LineItems = [new ArgoBooks.Core.Models.Common.LineItem { Description = "Work", Quantity = 1, UnitPrice = 100.00m, TaxCodeId = "custom:gone" }],
+            Subtotal = 100.00m, TaxAmount = 7.00m, Total = 107.00m, Balance = 107.00m,
+            TaxParts = [new ArgoBooks.Core.Models.SalesTax.RecordedTaxPart { AgencyId = "ca-cra", PartId = "old", Name = "Tax", Percent = 7m, Taxable = 100.00m, Amount = 7.00m }]
+        });
+
+        vm.ContinueDraftInvoice(new InvoiceDisplayItem { Id = "INV-1" });
+        vm.LineItems[0].Quantity = 2;
+
+        Assert.NotNull(vm.TaxCodeWarning);
+        Assert.Equal(7.00m, vm.TaxAmount);
+    }
+
+    [Fact]
+    public void AZedlandInvoice_StartsWithPricesIncludingTax()
+    {
+        Company.Settings.Company.Country = "ZZ";
+        var vm = new InvoiceModalsViewModel(Rules);
+
+        vm.OpenCreateModal();
+
+        Assert.True(vm.PricesIncludeTax);
+    }
+
+    public static TheoryData<string, string> PaperInvoices() => new()
+    {
+        { "ON", "hst-on,zero|100.00,50.00|10|percent|0|fixed|0|false" },
+        { "ON", "hst-on,hst-on,zero|19.99,0.35,12.40|3.33|fixed|7.5|percent|20.00|false" },
+        { "BC", "gst,gst-pst-bc|10.01,10.01|0|fixed|0|fixed|0|true" },
+        { "QC", "gst-qst|100.00|0|fixed|0|fixed|0|true" },
+        { "QC", "gst-qst,qst,gst|33.33,66.67,0.01|12.5|percent|3|percent|7.35|false" },
+    };
+
+    /// <summary>The script inside the editable paper works each part out the way InvoiceMath does, so the figures typed into the paper match the ones saved.</summary>
+    [Theory]
+    [MemberData(nameof(PaperInvoices))]
+    public void ThePapersFigures_EqualInvoiceMath(string province, string invoice)
+    {
+        var agency = province == "QC" ? "ca-rq" : "ca-cra";
+        var vm = Editor(province, agency);
+        var f = invoice.Split('|');
+        var codes = f[0].Split(',');
+        var prices = f[1].Split(',').Select(p => decimal.Parse(p, System.Globalization.CultureInfo.InvariantCulture)).ToList();
+        for (var i = 0; i < codes.Length; i++)
+        {
+            if (i > 0) vm.AddLineFromPaper();
+            Price(vm, i, prices[i]);
+            vm.SelectTaxCodeForLine(i, "CA:" + codes[i]);
+        }
+        vm.DiscountIsPercent = f[3] == "percent";
+        vm.DiscountAmount = decimal.Parse(f[2], System.Globalization.CultureInfo.InvariantCulture);
+        vm.CustomFeeIsPercent = f[5] == "percent";
+        vm.CustomFeeAmount = decimal.Parse(f[4], System.Globalization.CultureInfo.InvariantCulture);
+        vm.ShippingAmount = decimal.Parse(f[6], System.Globalization.CultureInfo.InvariantCulture);
+        vm.PricesIncludeTax = f[7] == "true";
+
+        var paper = PaperScriptRunner.Totals(vm.PaperTaxDataJson, prices, vm.DiscountAmount, f[3], vm.CustomFeeAmount, f[5], vm.ShippingAmount, 0m);
+
+        Assert.Equal(vm.TaxParts.Select(p => (ArgoBooks.Controls.PaperTaxScript.PartKey(p), p.Amount, p.Taxable)), paper.Parts);
+        Assert.Equal(vm.TaxAmount, paper.Tax);
+        Assert.Equal(Math.Round(vm.Total, 2, MidpointRounding.AwayFromZero), paper.Total);
+    }
+
+    [Fact]
+    public void ThePapersTypedTax_ScalesThePartsAsTaxPartMathDoes()
+    {
+        var vm = Editor("QC", "ca-rq");
+        Price(vm, 0, 100.00m);
+        vm.ApplyPaperEdit("taxAmountValue", null, "13.01");
+
+        var paper = PaperScriptRunner.Totals(vm.PaperTaxDataJson, [100.00m], 0m, "fixed", 0m, "fixed", 0m, 0m);
+
+        Assert.Equal(new[] { 4.34m, 8.67m }, paper.Parts.Select(p => p.Amount));
+        Assert.Equal(13.01m, paper.Tax);
+        Assert.Equal(113.01m, paper.Total);
+    }
+}
+
+/// <summary>Runs the editable paper's tax script under Node.js, the way the paper's web view runs it.</summary>
+internal static class PaperScriptRunner
+{
+    public sealed record Result(List<(string Key, decimal Amount, decimal Taxable)> Parts, decimal Tax, decimal Total);
+
+    public static Result Totals(string data, IReadOnlyList<decimal> subtotals, decimal discount, string discountMode,
+        decimal fee, string feeMode, decimal shipping, decimal deposit)
+    {
+        string Num(decimal d) => d.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var script = "var window = {};\n" + ArgoBooks.Controls.PaperTaxScript.Source + "\n" +
+                     "var data = " + data + ";\n" +
+                     $"var r = window.__paperTax.totals(data, [{string.Join(",", subtotals.Select(Num))}], {Num(discount)}, '{discountMode}', {Num(fee)}, '{feeMode}', {Num(shipping)}, {Num(deposit)});\n" +
+                     "console.log(JSON.stringify(r));";
+        var path = Path.Combine(Path.GetTempPath(), $"argo-paper-tax-{Guid.NewGuid():N}.js");
+        File.WriteAllText(path, script);
+        try
+        {
+            using var node = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("node", $"\"{path}\"")
+            {
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false
+            }) ?? throw new InvalidOperationException("Node.js is needed to run the paper's script.");
+            var output = node.StandardOutput.ReadToEnd();
+            var error = node.StandardError.ReadToEnd();
+            node.WaitForExit();
+            Assert.True(node.ExitCode == 0, error);
+
+            using var json = System.Text.Json.JsonDocument.Parse(output);
+            var root = json.RootElement;
+            var parts = root.GetProperty("parts").EnumerateArray()
+                .Select(p => (p.GetProperty("key").GetString()!, Money(p.GetProperty("amount")), Money(p.GetProperty("taxable"))))
+                .ToList();
+            return new Result(parts, Money(root.GetProperty("tax")), Money(root.GetProperty("total")));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    private static decimal Money(System.Text.Json.JsonElement e) => Math.Round(e.GetDecimal(), 2, MidpointRounding.AwayFromZero);
+}
