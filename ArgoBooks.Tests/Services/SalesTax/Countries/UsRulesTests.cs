@@ -63,7 +63,7 @@ public class UsRulesTests
         Assert.Equal("USD", Rules.Currency);
         Assert.False(Rules.PricesIncludeTax);
         Assert.Equal(new DateTime(2026, 12, 21), Rules.CheckedOn);
-        Assert.Equal(new DateTime(2027, 12, 21), Rules.ReviewBy);
+        Assert.Equal(new DateTime(2027, 6, 1), Rules.ReviewBy);
     }
 
     [Fact]

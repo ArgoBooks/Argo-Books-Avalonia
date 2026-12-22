@@ -71,10 +71,19 @@ public class UsStatesDRulesTests
     // No state in the group changed its rate in the last two years or announced a change: each page names one rate.
     [Theory]
     [InlineData("ny"), InlineData("nc"), InlineData("nd"), InlineData("oh"), InlineData("ok")]
-    [InlineData("pa"), InlineData("ri"), InlineData("sc"), InlineData("sd"), InlineData("tn")]
+    [InlineData("pa"), InlineData("ri"), InlineData("sc"), InlineData("tn")]
     public void StateRate_HasNoDatedChange(string st)
     {
         Assert.Single(Rules.Part($"us-{st}-state")!.Rates);
+    }
+
+    [Theory]
+    [InlineData("2027-06-30", "4.2")]
+    [InlineData("2027-07-01", "4.5")]
+    public void SouthDakota_RateReturnsTo4Point5OnJuly2027(string date, string percent)
+    {
+        // SD DOR 2023 Legislative Updates: HB1137 repeals the rate reduction effective June 30, 2027.
+        Assert.Equal(D(percent), Rules.Part("us-sd-state")!.PercentOn(DateTime.Parse(date)));
     }
 
     [Fact]

@@ -31,6 +31,10 @@
         {
           "from": "2024-01-01",
           "percent": 4.2
+        },
+        {
+          "from": "2027-07-01",
+          "percent": 4.5
         }
       ],
       "claimableShare": 0
@@ -72,6 +76,12 @@
       "edition": "Read 2026-12-22 in Chrome",
       "url": "https://dor.sd.gov/businesses/taxes/sales-use-tax/filing-and-paying-taxes-online-help/",
       "file": "US/SD/sd-dor-filing-and-paying-taxes-online-help.txt"
+    },
+    {
+      "title": "South Dakota Department of Revenue: 2023 Legislative Updates",
+      "edition": "Read 2026-12-22",
+      "url": "https://dor.sd.gov/businesses/taxes/sales-use-tax/2023-legislative-updates/",
+      "file": "US/SD/SD-2023-legislative-updates.html"
     }
   ]
 }
