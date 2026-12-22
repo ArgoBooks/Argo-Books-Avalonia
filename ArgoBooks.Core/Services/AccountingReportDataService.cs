@@ -6,6 +6,7 @@ using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Reports;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.Payroll.Us.Engine;
+using ArgoBooks.Core.Services.SalesTax;
 
 namespace ArgoBooks.Core.Services;
 
@@ -55,7 +56,10 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
     /// <summary>Every expense a pay run recorded, which the Income Statement counts from the pay runs instead.</summary>
     private HashSet<string> PayrollExpenseIds => _payrollExpenseIds ??= PayrollBooks.ExpenseIds(companyData!);
 
-    private PurchaseTaxRule Rule => _purchaseTaxRule ??= PurchaseTax.RuleFor(companyData);
+    private PurchaseTaxRule Rule => _purchaseTaxRule ??= PurchaseTax.RuleFor(companyData, SalesTaxRules);
+
+    /// <summary>The sales tax rules the report reads, or null for the app's shared copy.</summary>
+    public SalesTaxRulesService? SalesTaxRules { get; init; }
 
     private Dictionary<string, decimal>? _capitalizedShares;
 
@@ -540,6 +544,17 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             });
         }
 
+        foreach (var method in columns.SelectMany(c => c.Figures.KeptByMethod.Keys).Distinct().Order())
+        {
+            data.Rows.Add(new AccountingRow
+            {
+                Label = $"{_translationProvider.Translate("Sales tax kept under")} {method}",
+                Values = Cells(i => i.KeptByMethod.GetValueOrDefault(method), signed: false),
+                IndentLevel = 1,
+                RowType = AccountingRowType.DataRow
+            });
+        }
+
         data.Rows.Add(new AccountingRow
         {
             Label = t.TotalRevenue,
@@ -718,7 +733,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
 
     /// <summary>The Income Statement's figures for another date range, in this report's currency.</summary>
     private IncomeFigures IncomeBetween(DateTime start, DateTime end) =>
-        new AccountingReportDataService(companyData, new ReportFilters { StartDate = start, EndDate = end }) { _displayCode = DisplayCode }.IncomeInRange();
+        new AccountingReportDataService(companyData, new ReportFilters { StartDate = start, EndDate = end }) { _displayCode = DisplayCode, SalesTaxRules = SalesTaxRules }.IncomeInRange();
 
     private DateTime FirstRecordDate(DateTime fallback)
     {
@@ -732,9 +747,9 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         Dictionary<string, decimal> RevenueByCategory, decimal Refunds, decimal CostOfGoods,
         Dictionary<string, decimal> ExpenseByCategory, decimal Wages, decimal EmployerContributions,
         decimal Depreciation, decimal GainOnDisposal, bool AssetsPending, bool PayrollPending, bool CostPending,
-        decimal BadDebts, bool BadDebtsPending, decimal PayRunMileage)
+        decimal BadDebts, bool BadDebtsPending, decimal PayRunMileage, Dictionary<string, decimal> KeptByMethod)
     {
-        public decimal TotalRevenue => RevenueByCategory.Values.Sum() - Refunds;
+        public decimal TotalRevenue => RevenueByCategory.Values.Sum() - Refunds + KeptByMethod.Values.Sum();
         public decimal TotalExpenses => ExpenseByCategory.Values.Sum() + Wages + EmployerContributions + Depreciation + BadDebts;
         public decimal NetIncome => TotalRevenue - CostOfGoods - TotalExpenses + GainOnDisposal;
     }
@@ -764,7 +779,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         if (DisplayCurrency.Resolve(currency, DisplayCurrency.RangeDates(companyData, RangeStart, RangeEnd)) != currency)
             return new IncomeStatementFigures(currency, true, 0, 0, 0, false, empty, 0, 0, false, 0, false, 0, 0, false, 0, false);
 
-        var service = new AccountingReportDataService(companyData, filters) { _displayCode = currency };
+        var service = new AccountingReportDataService(companyData, filters) { _displayCode = currency, SalesTaxRules = SalesTaxRules };
         var income = service.IncomeInRange();
         var byCategoryId = service.GroupExpensesByCategory(service.IncomeExpenses(), service.GetCategoryIdForProduct, "");
         if (income.PayRunMileage != 0m)
@@ -844,7 +859,9 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             assetsPending, payrollPending,
             // A sale waiting for its stock's cost counts none yet, so the figures that subtract cost of goods sold aren't known (Calculations.md §14).
             CostOfGoodsAggregator.IsCostOfGoodsPending(revenues), badDebts,
-            RefundAggregator.AnyBadDebtWaiting(companyData.Payments, RangeStart, RangeEnd), payRunMileage);
+            RefundAggregator.AnyBadDebtWaiting(companyData.Payments, RangeStart, RangeEnd), payRunMileage,
+            SalesTaxSchemes.KeptByMethodUSD(companyData, RangeStart, RangeEnd, SalesTaxRules)
+                .ToDictionary(m => m.Key, m => m.Value.Sum(day => ToDisplay(day.Value, day.Key))));
     }
 
     private void AddEmptyIncomeStatement(AccountingTableData data, AccountingTerms t)
@@ -1295,7 +1312,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         var (loans, loansPending) = LoanBalances.OwedAt(companyData, RangeEnd, DisplayCode);
 
         // Retained earnings are the profit to date, as the Income Statement counts it from the first record to the end date.
-        var earnings = new AccountingReportDataService(companyData, new ReportFilters { EndDate = filters.EndDate }).IncomeInRange();
+        var earnings = new AccountingReportDataService(companyData, new ReportFilters { EndDate = filters.EndDate }) { SalesTaxRules = SalesTaxRules }.IncomeInRange();
         var retainedEarnings = earnings.NetIncome;
         var earningsPending = earnings.AssetsPending || earnings.PayrollPending || earnings.CostPending || earnings.BadDebtsPending;
 

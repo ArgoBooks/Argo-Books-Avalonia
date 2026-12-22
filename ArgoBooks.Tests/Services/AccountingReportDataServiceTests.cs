@@ -6,6 +6,7 @@ using ArgoBooks.Core.Models.Reports;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Tests.Services.SalesTax;
 using Xunit;
 
 namespace ArgoBooks.Tests.Services;
@@ -88,6 +89,34 @@ public class AccountingReportDataServiceTests
         var totalRevenue = result.Rows.Find(r => r.Label == "Total Revenue");
         Assert.NotNull(totalRevenue);
         Assert.Contains("100", totalRevenue.Values[0]);
+    }
+
+    [Fact]
+    public void IncomeStatementShowsKeptLine()
+    {
+        var rules = SalesTaxTestRules.Service("CA");
+        var (data, _) = SalesTaxSchemesTests.QuickMethodCompany(rules, "USD");
+
+        AccountingTableData Statement(DateTime start, DateTime end) =>
+            new AccountingReportDataService(data, new ReportFilters { StartDate = start, EndDate = end }) { SalesTaxRules = rules }
+                .GetReportData(AccountingReportType.IncomeStatement);
+
+        var q1 = Statement(new DateTime(2027, 1, 1), new DateTime(2027, 3, 31));
+        Assert.Equal("$418.60", q1.Rows.Single(r => r.Label == "Sales tax kept under Quick Method").Values[0]);
+        Assert.Contains("10,418.60", q1.Rows.Single(r => r.RowType == AccountingRowType.GrandTotalRow).Values[0]);
+
+        var q2 = Statement(new DateTime(2027, 4, 1), new DateTime(2027, 6, 30));
+        Assert.Equal("$0.00", q2.Rows.Single(r => r.Label == "Sales tax kept under Quick Method").Values[0]);
+    }
+
+    [Fact]
+    public void NetProfitIncludesKept()
+    {
+        var rules = SalesTaxTestRules.Service("CA");
+        var (data, _) = SalesTaxSchemesTests.QuickMethodCompany(rules, "USD");
+
+        Assert.Equal(10418.60m, ProfitCalculator.CalculateNetProfitUSD(data, new DateTime(2027, 1, 1), new DateTime(2027, 3, 31), rules));
+        Assert.Equal(0m, ProfitCalculator.CalculateNetProfitUSD(data, new DateTime(2027, 4, 1), new DateTime(2027, 6, 30), rules));
     }
 
     #endregion

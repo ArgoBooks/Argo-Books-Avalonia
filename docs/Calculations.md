@@ -42,13 +42,31 @@ What a purchase cost the business is `PurchaseTax.CostUSD`, its `EffectiveTotalU
 
 ```
 Total Revenue  = Σ Revenue.EffectiveTotalUSD − Refunds(full)
-Net Profit     = Σ Revenue.EffectiveSubtotalUSD − Σ OperatingExpenseUSD(expense, rule) − Σ CostOfGoodsSoldUSD(revenue) − Refunds(pre-tax) + Σ asset sale price (§16)
+Net Profit     = Σ Revenue.EffectiveSubtotalUSD − Σ OperatingExpenseUSD(expense, rule) − Σ CostOfGoodsSoldUSD(revenue) − Refunds(pre-tax) + Σ asset sale price (§16) + Σ tax kept under a simplified scheme
 Profit Margin  = Net Profit / Σ Revenue.EffectiveSubtotalUSD
 Tax Owed       = Σ over registrations SalesTaxReturns.For(registration, period).Owed
                = Σ over the registration's parts (collected + reverse charge − refunded − claimed back)
 ```
 
 Each registration counts the parts owed to its agency (for a One Stop Shop registration, the parts owed to the other member countries it isn't registered in directly), in the currency it files in. A record in that currency counts as saved; any other converts through its USD amount at its own date, and one still waiting for its rate makes the return Pending (`SalesTaxReturns.For`). Each part is rounded to the cent once, at the end. A record that carries tax but no tax parts yet can't be split by agency, so it is left out and counted in `RecordsWithoutParts` for the registrations in its place's country, or the home country's when it has no place.
+
+**Simplified schemes.** Under a simplified scheme (Canada's Quick Method, a flat rate VAT scheme, a deemed purchases scheme), what the sales owe is set by the scheme, not by the tax charged, and purchase tax is a cost, except that under the Quick Method tax on purchases that bought fixed assets is still claimed (§16). The tax collected but not owed is the business's to keep, and it is income: the Income Statement shows it on its own line and Net Profit adds it (`SalesTaxSchemes.KeptByDayUSD`). `SalesTaxSchemes.PerSale` works it out sale by sale, on the dates the registration's basis counts each sale (on cash basis, each payment's share), in the registration's currency:
+
+```
+Percent of sales (Quick Method, flat rate):
+  amount  = rate × base, where the base is the sale plus that part's tax
+            (rate less the first-year reduction for sales within a year of the scheme's start)
+  credit  = credit % × the base, on the tax year's bases in date order until they reach the credit limit,
+            plus any uncapped credit % × the base
+  owed    = amount − credit
+Deemed purchase share:
+  owed    = the sale's tax × (100 − deemed share) / 100
+kept      = the sale's tax − owed
+Owed      = Σ owed over the period's sales, less refunds (worked out the same way, below zero)
+            + reverse charge − tax claimed on capital purchases
+```
+
+The rate row is picked by the scheme option the business chose, its province, and the sale's tax part, so a Quebec business has separate GST and QST rates on one return, each on the sale plus that part's tax, and the QST credit has its own limit (CA\$31,421). GST and HST are one tax at different rates, so they share the CA\$30,000 credit limit, and under CRA's 90% rule, when 90% or more of a reporting period's GST and HST sales (by base) are at one of the two rates, every sale in that period uses that rate's row. With 10,000.00 + 1,300.00 HST of services sold by an Ontario business in a quarter: 8.8% of 11,300.00 is 994.40, less a 113.00 credit, so it owes 881.40 and keeps 418.60; equipment bought for 2,000.00 + 260.00 HST then takes 260.00 off, so it pays 621.40. A sale with no scheme rate for its date owes all its tax. Profit counts the tax kept on a sale once the sale is paid, as it counts the sale (Rule 2); the Income Statement counts it for every sale in the range (§10).
 
 The refund terms are defined in §8.
 
@@ -286,7 +304,7 @@ Expenses count money as it leaves, so the dashboard, Analytics and the Cash Flow
 
 `AccountingReportDataService` builds the formal reports (Income Statement, Balance Sheet, Cash Flow, General Ledger, and similar), and `ReportTableDataService` fills the transaction tables in the Report Builder. Both deliberately follow accounting conventions instead of the dashboard rules:
 
-- The Income Statement, General Ledger and Report Builder revenue tables show revenue without tax (`EffectiveSubtotalUSD`), because the Balance Sheet shows tax separately as Sales Tax Payable. Their expense amounts are what each expense cost the business (`PurchaseTax.CostUSD`, Rule 1), so tax claimed back comes off Sales Tax Payable instead and tax that can't be claimed is an expense. Cash figures and Sales by Product (§13) include tax (`EffectiveTotalUSD`).
+- The Income Statement, General Ledger and Report Builder revenue tables show revenue without tax (`EffectiveSubtotalUSD`), because the Balance Sheet shows tax separately as Sales Tax Payable. Their expense amounts are what each expense cost the business (`PurchaseTax.CostUSD`, Rule 1), so tax claimed back comes off Sales Tax Payable instead and tax that can't be claimed is an expense. Cash figures and Sales by Product (§13) include tax (`EffectiveTotalUSD`). For a business registered under a simplified scheme, the Income Statement adds a "Sales tax kept under {scheme name}" line under revenue, such as "Sales tax kept under Quick Method", which counts in Total Revenue and Net Income: the tax its sales and refunds in the range keep (Rule 1), at each one's own date. It shows even when the range kept nothing.
 - The Tax Summary and the Balance Sheet set only the tax claimed back against the tax collected. Where none is claimed back, the Tax Summary leaves out its tax paid section.
 - They count all revenue in the date range, paid or not. Accountants call this the accrual basis.
 - Cash (on the Cash Flow Statement and the Balance Sheet's Cash line) includes tax: paid revenue that has no invoice, plus every payment (refunds count as negative), minus every expense on the day its money left, which for a bill is its `PaidDate` (`ExpenseAggregator.SumCashPaidDisplay`, §9). Money the owner put in adds to it and money the owner took out comes off it (§18). Money borrowed adds to it and the principal of a loan payment comes off it, while the interest is already an expense (§19).
@@ -588,7 +606,7 @@ A fixed asset is something the business keeps for years: land, a building, a veh
 
 ### Cost
 
-- **Bought with an expense** (`FixedAsset.ExpenseId`): what the expense cost the business, `PurchaseTax.Cost` (its total less the tax claimed back, Rule 1), so shipping, fees and any tax not claimed back are part of the cost, in the expense's currency. A cost already saved stays as it is when the company's country or province changes. When the expense changes, an asset that took all of it follows its new amount and one given a smaller cost keeps its own (`ExpenseAssetLink`). Both move to the expense's new currency, and one given a smaller cost keeps its amount in it, since a new currency usually corrects a wrong label. Deleting the expense deletes the assets it bought, and undoing the delete puts them back.
+- **Bought with an expense** (`FixedAsset.ExpenseId`): what the expense cost the business, `PurchaseTax.Cost` (its total less the tax claimed back, Rule 1), so shipping, fees and any tax not claimed back are part of the cost, in the expense's currency. Under the Quick Method the GST/HST on a purchase that buys a fixed asset is still claimed, so it isn't part of the asset's cost: equipment bought for 2,000.00 + 260.00 HST costs 2,000.00, while an ordinary purchase of 500.00 + 65.00 costs 565.00 (Rule 1). A cost already saved stays as it is when the company's country or province changes. When the expense changes, an asset that took all of it follows its new amount and one given a smaller cost keeps its own (`ExpenseAssetLink`). Both move to the expense's new currency, and one given a smaller cost keeps its amount in it, since a new currency usually corrects a wrong label. Deleting the expense deletes the assets it bought, and undoing the delete puts them back.
 - **Owned before the books started:** it can carry `PriorDepreciation`, the depreciation claimed in earlier books up to `TrackedFrom` (1 January of the year it was added). These books depreciate it from that date.
 
 ### Depreciation
