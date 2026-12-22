@@ -112,6 +112,21 @@
                                 </ComboBox>
                             </StackPanel>
 
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="{loc:Loc 'Tax type'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <ComboBox ItemsSource="{Binding ProductKindOptions}"
+                                          SelectedItem="{Binding ModalTaxKind, Mode=TwoWay}"
+                                          PlaceholderText="{loc:Loc 'Standard'}"
+                                          Classes="form-combobox"
+                                          HorizontalAlignment="Stretch">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:TaxKindOption">
+                                            <TextBlock Text="{Binding Name}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
+
                             <CheckBox IsChecked="{Binding ModalTrackInventory, Mode=TwoWay}"
                                      Content="{loc:Loc 'Track Inventory'}"
                                      IsVisible="{Binding ShowTrackInventoryOption}"

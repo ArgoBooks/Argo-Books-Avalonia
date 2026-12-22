@@ -214,3 +214,54 @@ public class RevenueModalsViewModelTests : ModalViewModelTestBase
         Assert.Equal(100m, revenue.LineItems.Single().Discount);
     }
 }
+
+/// <summary>The revenue window's tax code, chosen from the customer and product as on an invoice line.</summary>
+public class RevenueModalsTaxCodeTests : ModalViewModelTestBase
+{
+    private ArgoBooks.Core.Services.SalesTax.SalesTaxRulesService Rules { get; } =
+        ArgoBooks.Tests.Services.SalesTax.SalesTaxTestRules.Service("CA");
+
+    private RevenueModalsViewModel Window()
+    {
+        Company.Settings.Localization.Currency = "USD";
+        Company.Settings.Company.Country = "Canada";
+        Company.Settings.Company.ProvinceState = "ON";
+        Company.Settings.Company.SalesTaxRegistrations.Add(new ArgoBooks.Core.Models.SalesTax.TaxRegistration
+        {
+            Id = "REG-1", Country = "CA", AgencyId = "ca-cra", IsHome = true,
+            Frequency = ArgoBooks.Core.Enums.SalesTaxFrequency.Quarterly
+        });
+        Company.Customers.Add(new Customer { Id = "CUS-ON", Name = "Toronto Co", Address = new Address { Country = "Canada", State = "ON" } });
+        Company.Customers.Add(new Customer { Id = "CUS-AB", Name = "Calgary Co", Address = new Address { Country = "Canada", State = "AB" } });
+        Company.Products.Add(new Product { Id = "P1", Name = "Design", UnitPrice = 100m });
+        var vm = new RevenueModalsViewModel(Rules);
+        vm.OpenAddModal();
+        var line = vm.LineItems.First();
+        line.SelectedProduct = vm.ProductOptions.First(p => p.Id == "P1");
+        line.Quantity = 1;
+        line.UnitPrice = 100m;
+        return vm;
+    }
+
+    [Fact]
+    public async Task ASaleToAnAlbertaCustomer_TakesGst_AndSavesItsParts()
+    {
+        var vm = Window();
+        vm.SelectedCustomer = vm.CustomerOptions.First(c => c.Id == "CUS-ON");
+        Assert.Equal("CA:hst-on", vm.ModalTaxCodeId);
+        Assert.Equal(13.00m, vm.ModalTaxAmount);
+
+        vm.SelectedCustomer = vm.CustomerOptions.First(c => c.Id == "CUS-AB");
+
+        Assert.Equal("CA:gst", vm.ModalTaxCodeId);
+        Assert.Equal(5.00m, vm.ModalTaxAmount);
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+
+        var revenue = Assert.Single(Company.Revenues);
+        Assert.Equal("CA:gst", revenue.TaxCodeId);
+        Assert.Equal(5.00m, Assert.Single(revenue.TaxParts).Amount);
+        Assert.Equal(5.00m, revenue.TaxAmount);
+        Assert.Equal(105.00m, revenue.Total);
+        Assert.Equal("AB", revenue.SupplyPlace?.Region);
+    }
+}

@@ -17,6 +17,53 @@ public sealed record TaxCodeOption(string Id, string Name, string Treatment)
     public override string ToString() => Display;
 }
 
+/// <summary>A purchase kind or product kind from SalesTaxKinds, with the name the owner reads.</summary>
+public sealed record TaxKindOption(string Id, string Name)
+{
+    public override string ToString() => Name;
+
+    /// <summary>The kinds of purchase a category can be, which pick its partly claimable codes.</summary>
+    public static IReadOnlyList<TaxKindOption> PurchaseKinds() =>
+        SalesTaxKinds.PurchaseKinds.Select(id => new TaxKindOption(id, id switch
+        {
+            "general" => "General".Translate(),
+            "meals" => "Meals".Translate(),
+            "entertainment" => "Entertainment".Translate(),
+            "vehicles" => "Vehicles".Translate(),
+            "fuel" => "Fuel".Translate(),
+            "travel" => "Travel".Translate(),
+            "gifts" => "Gifts".Translate(),
+            "phone" => "Phone".Translate(),
+            "capital" => "Equipment and other capital purchases".Translate(),
+            _ => id
+        })).ToList();
+
+    /// <summary>The kinds of product, which can give a product a rate other than the standard one.</summary>
+    public static IReadOnlyList<TaxKindOption> ProductKinds() =>
+        SalesTaxKinds.ProductKinds.Select(id => new TaxKindOption(id, id switch
+        {
+            "standard" => "Standard".Translate(),
+            "groceries" => "Groceries".Translate(),
+            "restaurantMeals" => "Restaurant meals".Translate(),
+            "alcohol" => "Alcohol".Translate(),
+            "books" => "Books".Translate(),
+            "newspapers" => "Newspapers".Translate(),
+            "childrensClothing" => "Children's clothing".Translate(),
+            "medicine" => "Medicine".Translate(),
+            "medicalDevices" => "Medical devices".Translate(),
+            "digitalServices" => "Digital services".Translate(),
+            "passengerTransport" => "Passenger transport".Translate(),
+            "accommodation" => "Accommodation".Translate(),
+            "financialServices" => "Financial services".Translate(),
+            "insurance" => "Insurance".Translate(),
+            "education" => "Education".Translate(),
+            "healthcare" => "Healthcare".Translate(),
+            "residentialRent" => "Residential rent".Translate(),
+            "land" => "Land".Translate(),
+            _ => id
+        })).ToList();
+}
+
 /// <summary>One tax in the add-a-code form, with the rates as typed.</summary>
 public partial class TaxCodePartRow : ObservableObject
 {
@@ -105,6 +152,15 @@ public partial class TaxCodePickerViewModel : ViewModelBase
     {
         if (!_showingCommon && value != null)
             CodeChosen?.Invoke(value.Id);
+    }
+
+    /// <summary>The place a hand-picked code applies to: where the chooser would use it for this record, else the region the code belongs to, else no place.</summary>
+    public static SupplyPlace? PlaceOfPickedCode(TaxChoice? choice, string codeId, ResolvedTaxCode? code)
+    {
+        if (choice != null && choice.CodeId == codeId) return choice.Place;
+        return code is { Region: { Length: > 0 } region }
+            ? new SupplyPlace { Country = code.Country, Region = RegionCodes.Normalize(code.Country, region) ?? region }
+            : null;
     }
 
     public static string TreatmentText(TaxTreatment treatment) => treatment switch

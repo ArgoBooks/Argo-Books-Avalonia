@@ -55,6 +55,29 @@
                                     </StackPanel>
                                 </Button>
                             </StackPanel>
+                            <!-- Purchases in this category start with the code its kind gives, such as half-claimable meals, unless a code is picked here. -->
+                            <StackPanel Spacing="16" IsVisible="{Binding ShowsTaxTreatment}">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="{loc:Loc 'Tax treatment'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <ComboBox ItemsSource="{Binding PurchaseKindOptions}" SelectedItem="{Binding ModalPurchaseKind, Mode=TwoWay}"
+                                              PlaceholderText="{loc:Loc 'General'}" Classes="form-combobox" HorizontalAlignment="Stretch">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:TaxKindOption">
+                                                <TextBlock Text="{Binding Name}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                </StackPanel>
+                                <StackPanel Spacing="6">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Grid.Column="0" Text="{loc:Loc 'Tax code (optional)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <Button Grid.Column="1" Classes="link-button" Content="{loc:Loc 'Clear'}" Command="{Binding ClearTaxCodeCommand}"
+                                                IsVisible="{Binding ModalTaxCodeId, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </Grid>
+                                    <controls:TaxCodePicker DataContext="{Binding TaxPicker}"
+                                                            AddCodeCommand="{Binding $parent[UserControl].((vm:CategoryModalsViewModel)DataContext).AddTaxCodeCommand}" />
+                                </StackPanel>
+                            </StackPanel>
                         </StackPanel>
                     </ScrollViewer>
                     <Border Classes="modal-footer" Grid.Row="2">
@@ -108,5 +131,8 @@
 
         <!-- Emoji Picker Modal -->
         <modals:EmojiPickerModal DataContext="{Binding EmojiPicker}" />
+
+        <!-- The add-a-code form, opened from the category's tax code picker. -->
+        <modals:TaxCodeFormModal DataContext="{Binding TaxPicker}" />
     </Panel>
 </UserControl>

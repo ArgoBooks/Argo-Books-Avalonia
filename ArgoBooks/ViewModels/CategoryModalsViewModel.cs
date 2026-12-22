@@ -6,6 +6,7 @@ using ArgoBooks.Localization;
 using System.Collections.ObjectModel;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Shared.Telemetry;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -84,17 +85,38 @@ public partial class CategoryModalsViewModel : ViewModelBase
     [ObservableProperty]
     private string? _modalCategoryNameError;
 
+    /// <summary>True for an expense category, whose tax treatment picks the codes its purchases start with.</summary>
+    public bool ShowsTaxTreatment => _isExpensesTab;
+
+    /// <summary>The kinds of purchase a category can be.</summary>
+    public IReadOnlyList<TaxKindOption> PurchaseKindOptions { get; } = TaxKindOption.PurchaseKinds();
+
+    /// <summary>The category's purchase kind, guessed from its name until one is picked.</summary>
+    [ObservableProperty]
+    private TaxKindOption? _modalPurchaseKind;
+
+    /// <summary>A code the category's purchases start with in that code's country, or null to go by the kind.</summary>
+    [ObservableProperty]
+    private string? _modalTaxCodeId;
+
+    /// <summary>The purchase codes offered for the category, with a way to add one.</summary>
+    public TaxCodePickerViewModel TaxPicker { get; }
+
+    // True once the kind is the owner's own, so a new name no longer guesses it.
+    private bool _kindPickedByHand;
+    private bool _guessingKind;
+
     private Category? _editingCategory;
     private CategoryDisplayItem? _addingSubCategoryParent;
     private CategoryDisplayItem? _movingCategory;
     private bool _isExpensesTab = true;
 
-    private sealed record EditState(string Name, string Description, string Icon);
+    private sealed record EditState(string Name, string Description, string Icon, string? PurchaseKind, string? TaxCodeId);
 
     // The form as the edit modal opened, for change detection.
     private EditState? _original;
 
-    private EditState Capture() => new(ModalCategoryName, ModalDescription, ModalSelectedIcon);
+    private EditState Capture() => new(ModalCategoryName, ModalDescription, ModalSelectedIcon, ModalPurchaseKind?.Id, ModalTaxCodeId);
 
     /// <summary>
     /// Returns true if any data has been entered in the Add modal.
@@ -102,7 +124,9 @@ public partial class CategoryModalsViewModel : ViewModelBase
     public bool HasAddModalEnteredData =>
         !string.IsNullOrWhiteSpace(ModalCategoryName) ||
         !string.IsNullOrWhiteSpace(ModalDescription) ||
-        ModalSelectedIcon != "📦";
+        ModalSelectedIcon != "📦" ||
+        _kindPickedByHand ||
+        ModalTaxCodeId != null;
 
     /// <summary>
     /// Returns true if any changes have been made in the Edit modal.
@@ -161,6 +185,34 @@ public partial class CategoryModalsViewModel : ViewModelBase
 
     #endregion
 
+    public CategoryModalsViewModel()
+    {
+        TaxPicker = new TaxCodePickerViewModel { ForPurchases = true };
+        TaxPicker.CodeChosen += id => ModalTaxCodeId = id;
+    }
+
+    partial void OnModalPurchaseKindChanged(TaxKindOption? value)
+    {
+        if (!_guessingKind) _kindPickedByHand = true;
+    }
+
+    partial void OnModalTaxCodeIdChanged(string? value) => TaxPicker.ShowCommon(value);
+
+    private void GuessKind(string name)
+    {
+        _guessingKind = true;
+        var kind = SalesTaxKinds.GuessPurchaseKind(name);
+        ModalPurchaseKind = PurchaseKindOptions.FirstOrDefault(o => o.Id == kind);
+        _guessingKind = false;
+    }
+
+    /// <summary>Opens the add-a-code form, giving the category the new code.</summary>
+    [RelayCommand]
+    private void AddTaxCode() => TaxPicker.OpenAddForm(code => ModalTaxCodeId = code.Id);
+
+    [RelayCommand]
+    private void ClearTaxCode() => ModalTaxCodeId = null;
+
     /// <summary>
     /// Opens the emoji picker modal.
     /// </summary>
@@ -191,6 +243,7 @@ public partial class CategoryModalsViewModel : ViewModelBase
     public void OpenAddModal(bool isExpensesTab)
     {
         _isExpensesTab = isExpensesTab;
+        OnPropertyChanged(nameof(ShowsTaxTreatment));
         OpenAddModal();
     }
 
@@ -198,6 +251,7 @@ public partial class CategoryModalsViewModel : ViewModelBase
     {
         if (parent == null) return;
         _isExpensesTab = isExpensesTab;
+        OnPropertyChanged(nameof(ShowsTaxTreatment));
         _editingCategory = null;
         ClearModalFields();
         _addingSubCategoryParent = parent;
@@ -249,7 +303,9 @@ public partial class CategoryModalsViewModel : ViewModelBase
             ParentId = parentId,
             Description = string.IsNullOrWhiteSpace(ModalDescription) ? null : ModalDescription.Trim(),
             Color = AppColors.CategoryDefault,
-            Icon = ModalSelectedIcon
+            Icon = ModalSelectedIcon,
+            PurchaseKind = ShowsTaxTreatment ? ModalPurchaseKind?.Id : null,
+            TaxCodeId = ShowsTaxTreatment ? ModalTaxCodeId : null
         };
 
         companyData.Categories.Add(newCategory);
@@ -276,15 +332,25 @@ public partial class CategoryModalsViewModel : ViewModelBase
     {
         if (item == null) return;
         _isExpensesTab = isExpensesTab;
+        OnPropertyChanged(nameof(ShowsTaxTreatment));
 
         var companyData = App.CompanyManager?.CompanyData;
         var category = companyData?.GetCategory(item.Id);
         if (category == null) return;
 
         _editingCategory = category;
+        _kindPickedByHand = false;
         ModalCategoryName = category.Name;
         ModalDescription = category.Description ?? string.Empty;
         ModalSelectedIcon = category.Icon;
+        if (category.PurchaseKind != null)
+            ModalPurchaseKind = PurchaseKindOptions.FirstOrDefault(o => o.Id == category.PurchaseKind);
+        else
+            GuessKind(category.Name);
+        _kindPickedByHand = category.PurchaseKind != null;
+        TaxPicker.Refresh();
+        ModalTaxCodeId = category.TaxCodeId;
+        TaxPicker.ShowCommon(ModalTaxCodeId);
 
         _original = Capture();
 
@@ -323,15 +389,22 @@ public partial class CategoryModalsViewModel : ViewModelBase
         var oldName = _editingCategory.Name;
         var oldDescription = _editingCategory.Description;
         var oldIcon = _editingCategory.Icon;
+        var oldKind = _editingCategory.PurchaseKind;
+        var oldCode = _editingCategory.TaxCodeId;
 
         var newName = ModalCategoryName.Trim();
         var newDescription = string.IsNullOrWhiteSpace(ModalDescription) ? null : ModalDescription.Trim();
         var newIcon = ModalSelectedIcon;
+        // A kind still guessed from the name is left unsaved, so it keeps following the name.
+        var newKind = ShowsTaxTreatment && _kindPickedByHand ? ModalPurchaseKind?.Id : oldKind;
+        var newCode = ShowsTaxTreatment ? ModalTaxCodeId : oldCode;
 
         // Check if anything actually changed
         var hasChanges = oldName != newName ||
                          oldDescription != newDescription ||
-                         oldIcon != newIcon;
+                         oldIcon != newIcon ||
+                         oldKind != newKind ||
+                         oldCode != newCode;
 
         // If nothing changed, just close the modal without recording an action
         if (!hasChanges)
@@ -345,16 +418,30 @@ public partial class CategoryModalsViewModel : ViewModelBase
         if (oldName != newName) changes["Name"] = new FieldChange { OldValue = oldName, NewValue = newName };
         if (oldDescription != newDescription) changes["Description"] = new FieldChange { OldValue = oldDescription ?? "", NewValue = newDescription ?? "" };
         if (oldIcon != newIcon) changes["Icon"] = new FieldChange { OldValue = oldIcon, NewValue = newIcon };
+        if (oldKind != newKind) changes["Tax Treatment"] = new FieldChange { OldValue = oldKind ?? "", NewValue = newKind ?? "" };
+        if (oldCode != newCode) changes["Tax Code"] = new FieldChange { OldValue = oldCode ?? "", NewValue = newCode ?? "" };
         if (changes.Count > 0) App.EventLogService?.SetPendingChanges(changes);
         categoryToEdit.Name = newName;
         categoryToEdit.Description = newDescription;
         categoryToEdit.Icon = newIcon;
+        categoryToEdit.PurchaseKind = newKind;
+        categoryToEdit.TaxCodeId = newCode;
         companyData.MarkAsModified();
 
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Edit category '{newName}'",
-            () => { categoryToEdit.Name = oldName; categoryToEdit.Description = oldDescription; categoryToEdit.Icon = oldIcon; companyData.MarkAsModified(); CategorySaved?.Invoke(this, EventArgs.Empty); },
-            () => { categoryToEdit.Name = newName; categoryToEdit.Description = newDescription; categoryToEdit.Icon = newIcon; companyData.MarkAsModified(); CategorySaved?.Invoke(this, EventArgs.Empty); }));
+            () =>
+            {
+                categoryToEdit.Name = oldName; categoryToEdit.Description = oldDescription; categoryToEdit.Icon = oldIcon;
+                categoryToEdit.PurchaseKind = oldKind; categoryToEdit.TaxCodeId = oldCode;
+                companyData.MarkAsModified(); CategorySaved?.Invoke(this, EventArgs.Empty);
+            },
+            () =>
+            {
+                categoryToEdit.Name = newName; categoryToEdit.Description = newDescription; categoryToEdit.Icon = newIcon;
+                categoryToEdit.PurchaseKind = newKind; categoryToEdit.TaxCodeId = newCode;
+                companyData.MarkAsModified(); CategorySaved?.Invoke(this, EventArgs.Empty);
+            }));
 
         CategorySaved?.Invoke(this, EventArgs.Empty);
         CloseEditModal();
@@ -578,6 +665,9 @@ public partial class CategoryModalsViewModel : ViewModelBase
         {
             ModalCategoryNameError = null;
         }
+
+        if (!_kindPickedByHand)
+            GuessKind(value);
     }
 
     #endregion
@@ -586,6 +676,9 @@ public partial class CategoryModalsViewModel : ViewModelBase
 
     private void ClearModalFields()
     {
+        _kindPickedByHand = false;
+        ModalTaxCodeId = null;
+        TaxPicker.Refresh();
         ModalCategoryName = string.Empty;
         ModalDescription = string.Empty;
         ModalSelectedIcon = "📦";

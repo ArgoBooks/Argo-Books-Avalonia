@@ -648,14 +648,8 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
             .ForSale(new SaleContext(TaxDate, customerId, product?.Id, product?.ItemType == "Service"));
     }
 
-    /// <summary>The place a hand-picked code applies to: where the chooser would use it for this sale, else the region the code belongs to, else no place.</summary>
-    private SupplyPlace? PlaceOfPickedCode(TLine line, string codeId)
-    {
-        if (ChoiceFor(line) is { } choice && choice.CodeId == codeId) return choice.Place;
-        return Catalog()?.Resolve(codeId, TaxDate) is { Region: { Length: > 0 } region } code
-            ? new SupplyPlace { Country = code.Country, Region = RegionCodes.Normalize(code.Country, region) ?? region }
-            : null;
-    }
+    private SupplyPlace? PlaceOfPickedCode(TLine line, string codeId) =>
+        TaxCodePickerViewModel.PlaceOfPickedCode(ChoiceFor(line), codeId, Catalog()?.Resolve(codeId, TaxDate));
 
     /// <summary>Chooses every line's code again, as a new customer can move the sale to another place.</summary>
     protected void ChooseTaxCodes()

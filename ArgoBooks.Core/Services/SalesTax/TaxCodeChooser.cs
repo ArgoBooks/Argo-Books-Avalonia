@@ -113,7 +113,7 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
             return new TaxChoice(CodeId(homeFile, "none"), place, null, false);
         }
 
-        if (category?.PurchaseKind is { } purchaseKind && rules.For(place.Country) is { } placeFile
+        if (PurchaseKindOf(category) is { } purchaseKind && rules.For(place.Country) is { } placeFile
             && InRegionOrCountry(placeFile, place, c => c.ForPurchases && c.PurchaseKind == purchaseKind)
                 .Select(c => catalog.Resolve(CodeId(placeFile, c), ctx.Date)).FirstOrDefault(c => c != null) is { } kindCode)
         {
@@ -141,6 +141,10 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
 
         return new TaxChoice(NoTaxCode(), place, null, false);
     }
+
+    // A category saved before kinds existed has none, so its name stands in until the owner picks one.
+    private static string? PurchaseKindOf(Category? category) =>
+        category == null ? null : category.PurchaseKind ?? SalesTaxKinds.GuessPurchaseKind(category.Name);
 
     /// <summary>A sale owed at a place: its default code where the business is registered, or no tax where it isn't.</summary>
     private TaxChoice OwedAt(SupplyPlace place, DateTime date, Customer? customer, string? kind, bool viaBloc)

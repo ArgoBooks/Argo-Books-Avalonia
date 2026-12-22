@@ -111,6 +111,11 @@
                             </StackPanel>
 
                             <StackPanel Spacing="6">
+                                <TextBlock Text="{loc:Loc 'Tax number (VAT, GST or similar)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBox Text="{Binding ModalTaxNumber, Mode=TwoWay}" Classes="form-input" PlaceholderText="{loc:Loc 'For business customers'}" MaxLength="50" />
+                            </StackPanel>
+
+                            <StackPanel Spacing="6">
                                 <TextBlock Text="{loc:Loc 'Email'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                                 <TextBox Text="{Binding ModalEmail, Mode=TwoWay}" Classes="form-input" PlaceholderText="{loc:Loc 'Enter email address'}" MaxLength="254" />
                                 <TextBlock TextWrapping="Wrap" Text="{Binding ModalEmailError}" FontSize="12" Foreground="{DynamicResource ErrorBrush}"

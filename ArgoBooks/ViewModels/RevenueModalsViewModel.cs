@@ -8,6 +8,7 @@ using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.SalesTax;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ArgoBooks.Core.Models.Telemetry;
@@ -20,7 +21,11 @@ namespace ArgoBooks.ViewModels;
 /// </summary>
 public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<RevenueDisplayItem, RevenueLineItem>
 {
-    public RevenueModalsViewModel()
+    public RevenueModalsViewModel() : this(null)
+    {
+    }
+
+    public RevenueModalsViewModel(SalesTaxRulesService? rules) : base(rules)
     {
         StatusFilterOptions.Insert(2, "Unpaid");
         StatusFilterOptions.Insert(3, "Partially Refunded");
@@ -448,8 +453,12 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
             UnitPrice = averageUnitPrice,
             Amount = Subtotal,
             Subtotal = Subtotal,
-            TaxRate = Subtotal > 0 ? (TaxAmount / Subtotal) * 100 : 0,
+            TaxRate = TaxRateToSave(),
             TaxAmount = TaxAmount,
+            TaxCodeId = ModalTaxCodeId,
+            TaxParts = TaxPartsToSave(),
+            PricesIncludeTax = ModalPricesIncludeTax,
+            SupplyPlace = SupplyPlaceToSave(),
             ShippingCost = ModalShipping,
             Discount = ModalDiscount,
             Fee = ModalFee,
@@ -536,8 +545,12 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
         // A return or a loss reads Subtotal first, so an edit that left it alone recorded the
         // amount from before the edit.
         revenue.Subtotal = Subtotal;
-        revenue.TaxRate = Subtotal > 0 ? (TaxAmount / Subtotal) * 100 : 0;
+        revenue.TaxRate = TaxRateToSave();
         revenue.TaxAmount = TaxAmount;
+        revenue.TaxCodeId = ModalTaxCodeId;
+        revenue.TaxParts = TaxPartsToSave();
+        revenue.PricesIncludeTax = ModalPricesIncludeTax;
+        revenue.SupplyPlace = SupplyPlaceToSave();
         revenue.ShippingCost = ModalShipping;
         revenue.Discount = ModalDiscount;
         revenue.Fee = ModalFee;

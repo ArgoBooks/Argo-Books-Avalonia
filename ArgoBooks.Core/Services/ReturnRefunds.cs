@@ -1,8 +1,10 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.SalesTax;
 
 namespace ArgoBooks.Core.Services;
 
@@ -272,6 +274,10 @@ public static class ReturnRefunds
             Amount = -(amount - tax),
             TaxRate = purchase.TaxRate,
             TaxAmount = -tax,
+            TaxCodeId = purchase.TaxCodeId,
+            TaxParts = CreditParts(purchase, tax, amount - tax),
+            PricesIncludeTax = purchase.PricesIncludeTax,
+            SupplyPlace = purchase.SupplyPlace is { } place ? new SupplyPlace { Country = place.Country, Region = place.Region } : null,
             Total = -amount,
             PaymentMethod = purchase.PaymentMethod,
             Notes = $"Supplier credit for return {returnRecord.Id}.",
@@ -283,6 +289,23 @@ public static class ReturnRefunds
         UsdConversion.SetAmounts(credit, UsdConversion.CachedRate(credit.OriginalCurrency, credit.Date));
         Follow(credit, purchase);
         return credit;
+    }
+
+    /// <summary>The purchase's parts given back by a credit, below zero: the credit's tax split over the charged parts, and the rest by the share of the amount before tax returned.</summary>
+    private static List<RecordedTaxPart> CreditParts(Expense purchase, decimal tax, decimal beforeTax)
+    {
+        var purchaseBeforeTax = purchase.Total - purchase.TaxAmount;
+        var share = purchaseBeforeTax == 0 ? 0m : beforeTax / purchaseBeforeTax;
+        var charged = TaxPartMath.KeepFraction(TaxPartMath.ScaleTo(purchase.TaxParts.Where(p => !p.ReverseCharge).ToList(), -tax), -tax);
+        var next = 0;
+        return purchase.TaxParts.Select(p =>
+        {
+            var part = p.ReverseCharge ? p.Clone() : charged[next++];
+            if (p.ReverseCharge)
+                part.Amount = -TaxPartMath.Round(p.Amount * share);
+            part.Taxable = -TaxPartMath.Round(p.Taxable * share);
+            return part;
+        }).ToList();
     }
 
     /// <summary>

@@ -92,4 +92,70 @@ public class CategoryModalsViewModelTests : ModalViewModelTestBase
         Assert.Null(parent.ParentId);
         Assert.NotNull(vm.MoveError);
     }
+
+    [Fact]
+    public void ANewExpenseCategory_TakesTheKindItsNameSuggests_AndTheCodePicked()
+    {
+        var vm = new CategoryModalsViewModel();
+        vm.OpenAddModal(isExpensesTab: true);
+        vm.ModalCategoryName = "Client meals";
+
+        Assert.True(vm.ShowsTaxTreatment);
+        Assert.Equal("meals", vm.ModalPurchaseKind?.Id);
+
+        vm.ModalTaxCodeId = "CA:meals-hst-on";
+        vm.SaveNewCategory();
+
+        var category = Assert.Single(Company.Categories);
+        Assert.Equal("meals", category.PurchaseKind);
+        Assert.Equal("CA:meals-hst-on", category.TaxCodeId);
+    }
+
+    [Fact]
+    public void AKindPickedByHand_StaysWhenTheNameChanges()
+    {
+        var vm = new CategoryModalsViewModel();
+        vm.OpenAddModal(isExpensesTab: true);
+        vm.ModalPurchaseKind = vm.PurchaseKindOptions.First(o => o.Id == "phone");
+        vm.ModalCategoryName = "Meals";
+
+        Assert.Equal("phone", vm.ModalPurchaseKind?.Id);
+    }
+
+    [Fact]
+    public void EditingAnOldCategory_ShowsTheGuessedKind_AndAnUntouchedSaveKeepsItsOwn()
+    {
+        var category = new Category { Id = "CAT-PUR-001", Name = "Fuel", Type = CategoryType.Expense };
+        Company.Categories.Add(category);
+        var vm = new CategoryModalsViewModel();
+
+        vm.OpenEditModal(new CategoryDisplayItem { Id = category.Id, Name = category.Name }, isExpensesTab: true);
+        Assert.Equal("fuel", vm.ModalPurchaseKind?.Id);
+        Assert.False(vm.HasEditModalChanges);
+        vm.SaveEditedCategory();
+        Assert.Null(category.PurchaseKind);
+
+        vm.OpenEditModal(new CategoryDisplayItem { Id = category.Id, Name = category.Name }, isExpensesTab: true);
+        vm.ModalPurchaseKind = vm.PurchaseKindOptions.First(o => o.Id == "vehicles");
+        vm.ModalTaxCodeId = "CA:gst";
+        vm.SaveEditedCategory();
+        Assert.Equal("vehicles", category.PurchaseKind);
+        Assert.Equal("CA:gst", category.TaxCodeId);
+
+        Undo();
+        Assert.Null(category.PurchaseKind);
+        Assert.Null(category.TaxCodeId);
+    }
+
+    [Fact]
+    public void ARevenueCategory_HasNoTaxTreatment()
+    {
+        var vm = new CategoryModalsViewModel();
+        vm.OpenAddModal(isExpensesTab: false);
+        vm.ModalCategoryName = "Meals";
+        vm.SaveNewCategory();
+
+        Assert.False(vm.ShowsTaxTreatment);
+        Assert.Null(Assert.Single(Company.Categories).PurchaseKind);
+    }
 }
