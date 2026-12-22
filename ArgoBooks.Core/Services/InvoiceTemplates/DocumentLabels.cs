@@ -38,6 +38,9 @@ public sealed record DocumentLabels
     /// </summary>
     public bool HidePaymentDetails { get; init; }
 
+    /// <summary>The editor's label on the one box that holds a tax made of several parts.</summary>
+    public string TotalTaxLabel { get; init; } = "Total tax";
+
     /// <summary>
     /// The quote wording, with the header taking the casing the template already uses for its own
     /// heading, so "INVOICE" becomes "QUOTE" and "Invoice" becomes "Quote".

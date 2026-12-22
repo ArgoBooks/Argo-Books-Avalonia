@@ -555,7 +555,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     partial void OnModalIssueDateChanged(DateTimeOffset? value)
     {
         RefreshModalIssueDateError();
-        UpdateTotals();
+        OnTaxDateChanged();
         RegeneratePaper();
     }
 
@@ -1643,7 +1643,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     {
         invoice.TaxAmount = TaxAmount;
         invoice.TaxRate = TaxRateToSave(taxableBase, invoice.TaxAmount);
-        invoice.TaxIsFixed = TaxIsFixedToSave;
+        invoice.TaxIsFixed = TaxIsFixedToSave();
         invoice.TaxParts = TaxPartsToSave();
         invoice.PricesIncludeTax = HasLineTaxCodes && PricesIncludeTax;
         invoice.SupplyPlace = SupplyPlaceToSave();
@@ -1717,7 +1717,8 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             // Preview mode renders non-editable so zero-value shipping/discount rows drop
             // out and the paper matches what the customer receives.
             var html = renderer.RenderInvoice(
-                previewInvoice, template, companyData, currencySymbol, editable: !IsEditorPreviewing);
+                previewInvoice, template, companyData, currencySymbol, editable: !IsEditorPreviewing,
+                DocumentLabels.Invoice with { TotalTaxLabel = "Total tax".Translate() });
             PreviewHtml = IsEditorPreviewing ? html : WithPaperTaxData(html);
         }
         else

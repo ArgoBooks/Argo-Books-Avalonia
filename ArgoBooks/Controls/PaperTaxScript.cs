@@ -41,7 +41,7 @@ window.__paperTax = (function() {
             code.parts.forEach(function(p) {
                 var row = { charge: charge, inside: inside, key: p.key, tax: amounts[id] * p.percent / divisor };
                 rows.push(row);
-                if (!(p.key in byKey)) { byKey[p.key] = { key: p.key, rc: rc, total: 0, rows: [] }; groups.push(byKey[p.key]); }
+                if (!(p.key in byKey)) { byKey[p.key] = { key: p.key, rc: rc, label: p.label, total: 0, rows: [] }; groups.push(byKey[p.key]); }
                 byKey[p.key].total += row.tax;
                 byKey[p.key].rows.push(row);
             });
@@ -60,7 +60,7 @@ window.__paperTax = (function() {
         return groups.map(function(g) {
             var taxable = 0;
             g.rows.forEach(function(r) { taxable += net[r.charge]; });
-            return { key: g.key, rc: g.rc, amount: round(g.total), taxable: round(taxable) };
+            return { key: g.key, rc: g.rc, label: g.label, amount: round(g.total), taxable: round(taxable) };
         });
     }
 
@@ -77,7 +77,7 @@ window.__paperTax = (function() {
     function scaleTo(list, total) {
         var amounts = shares(list.filter(function(p) { return !p.rc; }).map(function(p) { return p.amount; }), total);
         var next = 0;
-        return list.map(function(p) { return p.rc ? p : { key: p.key, rc: p.rc, amount: amounts[next++], taxable: p.taxable }; });
+        return list.map(function(p) { return p.rc ? p : { key: p.key, rc: p.rc, label: p.label, amount: amounts[next++], taxable: p.taxable }; });
     }
 
     function totals(data, subtotals, discount, discMode, fee, feeMode, shipping, deposit) {
@@ -93,7 +93,7 @@ window.__paperTax = (function() {
             && saved.subtotals.every(function(s, i) { return same(s, subtotals[i]); })
             && same(saved.discount, disc) && same(saved.fee, feeAmt) && same(saved.shipping, shipping);
         if (saved && (data.unresolved || unchanged)) {
-            list = saved.parts.map(function(p) { return { key: p.key, rc: p.rc, amount: p.amount, taxable: p.taxable }; });
+            list = saved.parts.map(function(p) { return { key: p.key, rc: p.rc, label: p.label, amount: p.amount, taxable: p.taxable }; });
             tax = saved.tax;
         } else {
             list = parts(subtotals, data.lines, disc, feeAmt, shipping, data.codes, data.include);

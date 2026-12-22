@@ -59,6 +59,10 @@ public partial class TaxCodePickerViewModel : ViewModelBase
     [ObservableProperty]
     private TaxCodeOption? _selectedOption;
 
+    /// <summary>True on purchase records, where the list holds the codes for purchases instead of sales.</summary>
+    [ObservableProperty]
+    private bool _forPurchases;
+
     [ObservableProperty]
     private bool _isFormOpen;
 
@@ -74,14 +78,17 @@ public partial class TaxCodePickerViewModel : ViewModelBase
 
     private static CompanyData? Data => App.CompanyManager?.CompanyData;
 
-    /// <summary>Fills the list with the codes for sales on the document's date.</summary>
+    partial void OnForPurchasesChanged(bool value) => Refresh();
+
+    /// <summary>Fills the list with the codes for sales, or for purchases, on the document's date.</summary>
     public void Refresh()
     {
         string? selected = SelectedOption?.Id;
         Options.Clear();
         if (Data is not { } data) return;
 
-        foreach (ResolvedTaxCode code in new TaxCodeCatalog(data, _rules()).ForSales(_date()))
+        var catalog = new TaxCodeCatalog(data, _rules());
+        foreach (ResolvedTaxCode code in ForPurchases ? catalog.ForPurchases(_date()) : catalog.ForSales(_date()))
             Options.Add(new TaxCodeOption(code.Id, code.Name, TreatmentText(code.Treatment)));
         ShowCommon(selected);
     }
@@ -93,10 +100,6 @@ public partial class TaxCodePickerViewModel : ViewModelBase
         SelectedOption = codeId == null ? null : Options.FirstOrDefault(o => o.Id == codeId);
         _showingCommon = false;
     }
-
-    /// <summary>The name of a code on the date, or null when the company has no code with that id.</summary>
-    public string? NameOf(string? codeId) =>
-        Data is { } data ? new TaxCodeCatalog(data, _rules()).Resolve(codeId, _date())?.Name : null;
 
     partial void OnSelectedOptionChanged(TaxCodeOption? value)
     {
@@ -131,9 +134,17 @@ public partial class TaxCodePickerViewModel : ViewModelBase
         FormName = string.Empty;
         FormError = null;
         FormParts.Clear();
-        FormParts.Add(NewRow(AgencyOptions[0], start.Name, start.Percent));
+        FormParts.Add(NewRow(AgencyOptions[0], ShownPartName(start.Name), start.Percent));
         IsFormOpen = true;
     }
+
+    // The starting names are English defaults, so the form shows them in the owner's language.
+    private static string ShownPartName(string name) => name switch
+    {
+        "Sales tax" => "Sales tax".Translate(),
+        "Tax" => "Tax".Translate(),
+        _ => name
+    };
 
     private TaxCodePartRow NewRow(RegistrationChoice? agency, string name, decimal? percent)
     {
@@ -148,7 +159,7 @@ public partial class TaxCodePickerViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void AddPart() => FormParts.Add(NewRow(AgencyOptions.FirstOrDefault(), "Tax", null));
+    private void AddPart() => FormParts.Add(NewRow(AgencyOptions.FirstOrDefault(), "Tax".Translate(), null));
 
     [RelayCommand]
     private void RemovePart(TaxCodePartRow? row)

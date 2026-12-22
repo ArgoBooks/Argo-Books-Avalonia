@@ -572,4 +572,78 @@ public class QuoteTaxCodeTests : ArgoBooks.Tests.ViewModels.ModalViewModelTestBa
         Assert.Equal(13.00m, Assert.Single(quote.TaxParts).Amount);
         Assert.Equal(113.00m, quote.Total);
     }
+
+    private ArgoBooks.ViewModels.QuotesModalsViewModel Editor(string province, string agencyId)
+    {
+        Company.Settings.Company.Country = "Canada";
+        Company.Settings.Company.ProvinceState = province;
+        Company.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration
+        {
+            Id = "REG-1", Country = "CA", AgencyId = agencyId, IsHome = true, Frequency = SalesTaxFrequency.Quarterly
+        });
+        Company.Customers.Add(new ArgoBooks.Core.Models.Entities.Customer { Id = "CUS-1", Name = "Acme", Address = new Address { Country = "Canada", State = province } });
+        return new ArgoBooks.ViewModels.QuotesModalsViewModel(ArgoBooks.Tests.Services.SalesTax.SalesTaxTestRules.Service("CA"));
+    }
+
+    [Fact]
+    public void ARowWithNoDescription_IsNotTaxed_AndTheInvoiceKeepsTheQuotesFigures()
+    {
+        var vm = Editor("ON", "ca-cra");
+        vm.OpenEditor();
+        vm.SelectedCustomer = vm.CustomerOptions.First(c => c.Id == "CUS-1");
+        vm.LineItems[0].Description = "Design";
+        vm.LineItems[0].UnitPrice = 100m;
+        vm.AddLineFromPaper();
+        vm.LineItems[1].UnitPrice = 50m;
+        Assert.Equal("CA:hst-on", vm.LineItems[1].TaxCodeId);
+
+        vm.SaveAsDraftCommand.Execute(null);
+
+        var quote = Assert.Single(Company.Quotes);
+        Assert.Single(quote.LineItems);
+        Assert.Equal(100.00m, quote.Subtotal);
+        Assert.Equal(13.00m, quote.TaxAmount);
+        var part = Assert.Single(quote.TaxParts);
+        Assert.Equal(13.00m, part.Amount);
+        Assert.Equal(100.00m, part.Taxable);
+        Assert.Equal(113.00m, quote.Total);
+
+        var invoice = QuoteConversionService.Convert(quote, Company)!;
+
+        Assert.Equal(100.00m, invoice.Subtotal);
+        Assert.Equal(13.00m, invoice.TaxAmount);
+        Assert.Equal(13.00m, Assert.Single(invoice.TaxParts).Amount);
+        Assert.Equal(100.00m, invoice.TaxParts[0].Taxable);
+        Assert.Equal(113.00m, invoice.Total);
+    }
+
+    [Fact]
+    public void TypingATaxOnAHealedQuote_RescalesItsSavedParts()
+    {
+        var vm = Editor("QC", "ca-rq");
+        var quote = new Quote
+        {
+            Id = "QUO-1", QuoteNumber = "#QUO-1", CustomerId = "CUS-1", Status = QuoteStatus.Draft,
+            IssueDate = DateTime.Today, ValidUntil = DateTime.Today.AddDays(30), OriginalCurrency = "CAD",
+            LineItems = [new LineItem { Description = "Work", Quantity = 1, UnitPrice = 100.00m, TaxCodeId = "CA:gst-qst" }],
+            Subtotal = 100.00m, TaxRate = 15m, TaxAmount = 15.00m, Total = 115.00m,
+            TaxParts =
+            [
+                new RecordedTaxPart { AgencyId = "ca-rq", PartId = "ca-gst", Name = "GST", Percent = 5m, Taxable = 100.00m, Amount = 5.01m },
+                new RecordedTaxPart { AgencyId = "ca-rq", PartId = "ca-qst", Name = "QST", Percent = 9.975m, Taxable = 100.00m, Amount = 9.99m }
+            ]
+        };
+        Company.Quotes.Add(quote);
+
+        vm.OpenEditorFor(new ArgoBooks.ViewModels.QuoteDisplayItem { Id = "QUO-1" });
+        Assert.Equal(new[] { 5.01m, 9.99m }, vm.TaxParts.Select(p => p.Amount));
+        vm.ApplyPaperEdit("taxAmountValue", null, "13.01");
+        vm.SaveAsDraftCommand.Execute(null);
+
+        // 13.01 x 5.01 / 15.00 = 4.3453 and 13.01 x 9.99 / 15.00 = 8.6647.
+        Assert.Equal("CA:gst-qst", Assert.Single(quote.LineItems).TaxCodeId);
+        Assert.Equal(new[] { 4.35m, 8.66m }, quote.TaxParts.Select(p => p.Amount));
+        Assert.Equal(13.01m, quote.TaxAmount);
+        Assert.Equal(113.01m, quote.Total);
+    }
 }

@@ -545,6 +545,39 @@ window.__totalsConfig = __TOTALS_CONFIG__;
             return el ? (el.dataset.totalMode || '') : '';
         }
 
+        // The rows were printed from the parts the paper opened with, so when the parts change they are built again from the tax row.
+        function showTaxParts(parts) {
+            var shown = parts.filter(function(p) { return !p.rc; });
+            var outs = Array.prototype.slice.call(document.querySelectorAll('[data-out=""taxPart""]'));
+            var taxBox = document.querySelector('[data-total=""tax""]');
+            var taxRow = taxBox ? taxBox.closest('tr') : null;
+            var wanted = shown.length === 1 ? [] : shown;
+            var same = outs.length === wanted.length && wanted.every(function(p, i) { return outs[i].dataset.partKey === p.key; })
+                && (shown.length !== 1 || !shown[0].label || !taxRow || taxRow.cells[0].textContent.indexOf(shown[0].label) === 0);
+            if (!same && taxRow) {
+                outs.forEach(function(o) { var tr = o.closest('tr'); if (tr) tr.remove(); });
+                wanted.forEach(function(p) {
+                    var tr = taxRow.cloneNode(true);
+                    tr.cells[0].textContent = p.label || '';
+                    var out = document.createElement('span');
+                    out.dataset.out = 'taxPart';
+                    out.dataset.partKey = p.key;
+                    tr.cells[tr.cells.length - 1].innerHTML = '';
+                    tr.cells[tr.cells.length - 1].appendChild(out);
+                    taxRow.parentNode.insertBefore(tr, taxRow);
+                });
+                var labelCell = taxRow.cells[0], rateLabel = labelCell.querySelector('[data-out=""taxRateLabel""]');
+                var text = shown.length === 1 ? (shown[0].label || '') : ((((window.__paperTaxData || {}).labels) || {}).totalTax || '');
+                if (shown.length > 0 && text) {
+                    labelCell.textContent = text;
+                    if (rateLabel) labelCell.appendChild(rateLabel);
+                }
+            }
+            shown.forEach(function(p) {
+                document.querySelectorAll('[data-out=""taxPart""]').forEach(function(o) { if (o.dataset.partKey === p.key) o.textContent = money(p.amount); });
+            });
+        }
+
         window.__recomputeTotals = function() {
             var subtotal = 0, subtotals = [];
             document.querySelectorAll('[data-field=""rate""]').forEach(function(rateEl) {
@@ -583,9 +616,7 @@ window.__totalsConfig = __TOTALS_CONFIG__;
                 var r = window.__paperTax.totals(taxData, subtotals, discount, discMode, fee, feeMode, shipping, deposit);
                 taxAmount = r.tax;
                 total = r.total;
-                r.parts.forEach(function(p) {
-                    document.querySelectorAll('[data-out=""taxPart""]').forEach(function(o) { if (o.dataset.partKey === p.key) o.textContent = money(p.amount); });
-                });
+                showTaxParts(r.parts);
                 var taxIn = document.querySelector('[data-total=""tax""] [data-total-input]');
                 if (taxIn && document.activeElement !== taxIn) taxIn.textContent = r.tax === 0 ? '' : String(parseFloat(r.tax.toFixed(dec)));
             }

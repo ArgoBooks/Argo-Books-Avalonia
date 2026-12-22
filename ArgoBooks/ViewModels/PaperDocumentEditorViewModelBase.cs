@@ -264,7 +264,7 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
                 var typedTax = string.IsNullOrWhiteSpace(value) ? 0m : TryParsePaperNumber(value, out var amount) ? RoundTyped(amount, isMoney: true) : (decimal?)null;
                 if (typedTax is { } typed && HasLineTaxCodes)
                 {
-                    decimal? taxOverride = typed == RoundTyped(CodedTax(applyOverride: false).Tax, isMoney: true) ? null : typed;
+                    decimal? taxOverride = typed == RoundTyped(CodedTax(TaxLineItems(), applyOverride: false).Tax, isMoney: true) ? null : typed;
                     if (taxOverride != _taxOverride)
                     {
                         _taxOverride = taxOverride;
@@ -550,30 +550,39 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
     public bool HasLineTaxCodes => LineItems.Any(l => !string.IsNullOrEmpty(l.TaxCodeId));
 
     /// <summary>The tax per part, each rounded once for the document.</summary>
-    public IReadOnlyList<RecordedTaxPart> TaxParts => HasLineTaxCodes ? CodedTax().Parts : [];
+    public IReadOnlyList<RecordedTaxPart> TaxParts => HasLineTaxCodes ? CodedTax(TaxLineItems()).Parts : [];
 
-    /// <summary>The tax a document charges: from its codes, or from its own rate when no line has one.</summary>
-    protected decimal DocumentTax(decimal taxableBase) =>
-        HasLineTaxCodes ? CodedTax().Tax : InvoiceMath.Tax(taxableBase, TaxRate, TaxIsFixed);
+    /// <summary>The tax a document charges: from its codes, or from its own rate when no line has one. Lines given are the ones a save keeps; without them every line in the editor counts.</summary>
+    protected decimal DocumentTax(decimal taxableBase, IReadOnlyList<LineItem>? lines = null)
+    {
+        var taxLines = lines ?? TaxLineItems();
+        return InvoiceMath.HasTaxCodes(taxLines) ? CodedTax(taxLines).Tax : InvoiceMath.Tax(taxableBase, TaxRate, TaxIsFixed);
+    }
 
     /// <summary>The tax the codes charge, or zero for a document whose lines have none.</summary>
-    protected decimal CodedTaxAmount => HasLineTaxCodes ? CodedTax().Tax : 0m;
+    protected decimal CodedTaxAmount => HasLineTaxCodes ? CodedTax(TaxLineItems()).Tax : 0m;
 
     /// <summary>The tax added on top of the prices, which is none when the prices already hold it.</summary>
-    protected decimal TaxAddedToTotal(decimal tax) => HasLineTaxCodes && PricesIncludeTax ? 0m : tax;
+    protected decimal TaxAddedToTotal(decimal tax, IReadOnlyList<LineItem>? lines = null) =>
+        InvoiceMath.HasTaxCodes(lines ?? TaxLineItems()) && PricesIncludeTax ? 0m : tax;
 
     /// <summary>The rate a document stores for the places that read one figure: a coded document's tax over its amount before tax, to three places, unless its tax is still as saved.</summary>
-    protected decimal TaxRateToSave(decimal taxableBase, decimal tax)
+    protected decimal TaxRateToSave(decimal taxableBase, decimal tax, IReadOnlyList<LineItem>? lines = null)
     {
-        if (!HasLineTaxCodes || TaxIsAsSaved) return TaxRate;
+        var taxLines = lines ?? TaxLineItems();
+        if (!InvoiceMath.HasTaxCodes(taxLines) || TaxIsAsSaved(taxLines)) return TaxRate;
         decimal beforeTax = PricesIncludeTax ? taxableBase - tax : taxableBase;
         return beforeTax <= 0 ? 0m : Math.Round(tax / beforeTax * 100m, 3, MidpointRounding.AwayFromZero);
     }
 
     /// <summary>A coded document's rate is a percent once worked out again, so it is fixed only while its tax is as saved.</summary>
-    protected bool TaxIsFixedToSave => (!HasLineTaxCodes || TaxIsAsSaved) && TaxIsFixed;
+    protected bool TaxIsFixedToSave(IReadOnlyList<LineItem>? lines = null)
+    {
+        var taxLines = lines ?? TaxLineItems();
+        return (!InvoiceMath.HasTaxCodes(taxLines) || TaxIsAsSaved(taxLines)) && TaxIsFixed;
+    }
 
-    private bool TaxIsAsSaved => _taxOverride == null && UsesSavedTax(TaxLineItems());
+    private bool TaxIsAsSaved(IReadOnlyList<LineItem> lines) => _taxOverride == null && UsesSavedTax(lines);
 
     /// <summary>Raised after anything that changes the tax, so the document can refresh its totals.</summary>
     protected virtual void OnTaxChanged()
@@ -592,6 +601,7 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
     {
         if (index < 0 || index >= LineItems.Count) return;
         LineItems[index].TaxCodeId = codeId;
+        DocumentSupplyPlace = PlaceOfPickedCode(LineItems[index], codeId);
         _taxOverride = null;
         OnTaxChanged();
         RegeneratePaper();
@@ -619,6 +629,7 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
     {
         foreach (var line in LineItems)
             line.TaxCodeId = codeId;
+        DocumentSupplyPlace = LineItems.Count == 0 ? null : PlaceOfPickedCode(LineItems[0], codeId);
         _taxOverride = null;
         OnTaxChanged();
         RegeneratePaper();
@@ -627,13 +638,27 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
     /// <summary>Gives a line the code its sale starts with, from where the customer is and what the product is.</summary>
     protected void ChooseTaxCode(TLine line)
     {
-        if (App.CompanyManager?.CompanyData is not { } data) return;
-        var product = line.LineProductId is { Length: > 0 } productId ? data.GetProduct(productId) : null;
-        var customerId = string.IsNullOrEmpty(SelectedCustomer?.Id) ? null : SelectedCustomer!.Id;
-        var choice = new TaxCodeChooser(data, new TaxCodeCatalog(data, TaxRules), TaxRules)
-            .ForSale(new SaleContext(TaxDate, customerId, product?.Id, product?.ItemType == "Service"));
+        if (ChoiceFor(line) is not { } choice) return;
         line.TaxCodeId = choice.CodeId;
         DocumentSupplyPlace = choice.Place;
+    }
+
+    private TaxChoice? ChoiceFor(TLine line)
+    {
+        if (App.CompanyManager?.CompanyData is not { } data) return null;
+        var product = line.LineProductId is { Length: > 0 } productId ? data.GetProduct(productId) : null;
+        var customerId = string.IsNullOrEmpty(SelectedCustomer?.Id) ? null : SelectedCustomer!.Id;
+        return new TaxCodeChooser(data, new TaxCodeCatalog(data, TaxRules), TaxRules)
+            .ForSale(new SaleContext(TaxDate, customerId, product?.Id, product?.ItemType == "Service"));
+    }
+
+    /// <summary>The place a hand-picked code applies to: where the chooser would use it for this sale, else the region the code belongs to, else no place.</summary>
+    private SupplyPlace? PlaceOfPickedCode(TLine line, string codeId)
+    {
+        if (ChoiceFor(line) is { } choice && choice.CodeId == codeId) return choice.Place;
+        return Catalog()?.Resolve(codeId, TaxDate) is { Region: { Length: > 0 } region } code
+            ? new SupplyPlace { Country = code.Country, Region = RegionCodes.Normalize(code.Country, region) ?? region }
+            : null;
     }
 
     /// <summary>Chooses every line's code again, as a new customer can move the sale to another place.</summary>
@@ -642,6 +667,13 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
         foreach (var line in LineItems)
             ChooseTaxCode(line);
         _taxOverride = null;
+        OnTaxChanged();
+    }
+
+    /// <summary>Lists the codes and works the rates out again for a new date, since a rate can change on a date.</summary>
+    protected void OnTaxDateChanged()
+    {
+        TaxPicker.Refresh();
         OnTaxChanged();
     }
 
@@ -677,11 +709,15 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
     }
 
     /// <summary>A copy of a place, for a record that keeps its own.</summary>
-    protected SupplyPlace? SupplyPlaceToSave() =>
-        HasLineTaxCodes && DocumentSupplyPlace is { } place ? new SupplyPlace { Country = place.Country, Region = place.Region } : null;
+    protected SupplyPlace? SupplyPlaceToSave(IReadOnlyList<LineItem>? lines = null) =>
+        InvoiceMath.HasTaxCodes(lines ?? TaxLineItems()) && DocumentSupplyPlace is { } place ? new SupplyPlace { Country = place.Country, Region = place.Region } : null;
 
     /// <summary>The parts to save, each a copy the record owns.</summary>
-    protected List<RecordedTaxPart> TaxPartsToSave() => [.. TaxParts.Select(p => p.Clone())];
+    protected List<RecordedTaxPart> TaxPartsToSave(IReadOnlyList<LineItem>? lines = null)
+    {
+        var taxLines = lines ?? TaxLineItems();
+        return InvoiceMath.HasTaxCodes(taxLines) ? [.. CodedTax(taxLines).Parts.Select(p => p.Clone())] : [];
+    }
 
     private List<LineItem> TaxLineItems() =>
         LineItems.Select(l => new LineItem
@@ -722,9 +758,8 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
     private bool UsesSavedTax(IReadOnlyList<LineItem> lines) =>
         _savedTaxParts != null && (TaxInputs(lines) == _savedTaxInputs || AnyCodeUnresolved(lines));
 
-    private (List<RecordedTaxPart> Parts, decimal Tax) CodedTax(bool applyOverride = true)
+    private (List<RecordedTaxPart> Parts, decimal Tax) CodedTax(IReadOnlyList<LineItem> lines, bool applyOverride = true)
     {
-        var lines = TaxLineItems();
         List<RecordedTaxPart> parts;
         decimal tax;
         if (UsesSavedTax(lines))
@@ -769,7 +804,7 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
                 {
                     rc = reverseCharge,
                     percent = code.Percent,
-                    parts = code.Parts.Select(p => new { key = TaxPartMath.KeyOf(p, reverseCharge), percent = p.Percent })
+                    parts = code.Parts.Select(p => new { key = TaxPartMath.KeyOf(p, reverseCharge), percent = p.Percent, label = InvoiceHtmlRenderer.PartLabel(p.Name, p.Percent) })
                 };
                 names[id] = code.Name;
             }
@@ -785,7 +820,7 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
                     fee,
                     shipping = ShippingAmount,
                     tax = _savedTax,
-                    parts = _savedTaxParts!.Select(p => new { key = TaxPartMath.KeyOf(p), rc = p.ReverseCharge, amount = p.Amount, taxable = p.Taxable })
+                    parts = _savedTaxParts!.Select(p => new { key = TaxPartMath.KeyOf(p), rc = p.ReverseCharge, amount = p.Amount, taxable = p.Taxable, label = InvoiceHtmlRenderer.PartLabel(p.Name, p.Percent) })
                 };
             }
 
@@ -805,7 +840,8 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
                     noCodes = "No tax codes found.".Translate(),
                     choose = "Choose a tax code".Translate(),
                     unknown = "Code no longer available".Translate(),
-                    tip = "Tax code for this line".Translate()
+                    tip = "Tax code for this line".Translate(),
+                    totalTax = "Total tax".Translate()
                 }
             });
         }

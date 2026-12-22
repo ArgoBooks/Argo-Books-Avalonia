@@ -34,7 +34,10 @@ public partial class InvoiceHtmlRenderer
     private static string Raw(decimal value) =>
         value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 
-    private static string PartLabel(RecordedTaxPart part) => $"{part.Name} {TaxCodeNames.Percent(part.Percent)}";
+    private static string PartLabel(RecordedTaxPart part) => PartLabel(part.Name, part.Percent);
+
+    /// <summary>The label a tax part's row is printed with, such as "GST 5%".</summary>
+    public static string PartLabel(string name, decimal percent) => $"{name} {TaxCodeNames.Percent(percent)}";
 
     // "Each" is what a thing is counted in, which is what a bare number already says, so only a real unit is printed.
     private static string UnitLabel(string? unit) =>
@@ -345,7 +348,7 @@ public partial class InvoiceHtmlRenderer
         if (onePartInBox)
             taxLabel = PartLabel(chargedParts[0]);
         else if (coded && editable && chargedParts.Count > 1)
-            taxLabel = "Total tax";
+            taxLabel = labels.TotalTaxLabel;
 
         var context = new Dictionary<string, object?>
         {

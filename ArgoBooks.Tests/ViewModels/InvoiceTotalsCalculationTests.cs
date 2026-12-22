@@ -292,6 +292,70 @@ public class InvoiceTaxCodeTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public async Task ACodeThatNoLongerResolves_KeepsItsSavedPartsThroughASave()
+    {
+        var vm = Editor("ON", "ca-cra");
+        var draft = new ArgoBooks.Core.Models.Transactions.Invoice
+        {
+            Id = "INV-1", InvoiceNumber = "INV-1", CustomerId = "CUS-ON", Status = ArgoBooks.Core.Enums.InvoiceStatus.Draft,
+            IssueDate = DateTime.Today, DueDate = DateTime.Today.AddDays(30), OriginalCurrency = "CAD",
+            LineItems = [new ArgoBooks.Core.Models.Common.LineItem { Description = "Work", Quantity = 1, UnitPrice = 100.00m, TaxCodeId = "custom:gone" }],
+            Subtotal = 100.00m, TaxAmount = 7.00m, Total = 107.00m, Balance = 107.00m,
+            TaxParts = [new ArgoBooks.Core.Models.SalesTax.RecordedTaxPart { AgencyId = "ca-cra", PartId = "old", Name = "Tax", Percent = 7m, Taxable = 100.00m, Amount = 7.00m }]
+        };
+        Company.Invoices.Add(draft);
+
+        vm.ContinueDraftInvoice(new InvoiceDisplayItem { Id = "INV-1" });
+        vm.LineItems[0].Quantity = 2;
+        await vm.SaveAsDraftCommand.ExecuteAsync(null);
+
+        Assert.Equal("custom:gone", Assert.Single(draft.LineItems).TaxCodeId);
+        var part = Assert.Single(draft.TaxParts);
+        Assert.Equal(("old", 7.00m, 100.00m), (part.PartId, part.Amount, part.Taxable));
+        Assert.Equal(7.00m, draft.TaxAmount);
+        Assert.Equal(207.00m, draft.Total);
+    }
+
+    /// <summary>A code picked by hand moves the sale to the place that code applies to, the way the chooser would place it, or to no place when the code fits none.</summary>
+    [Theory]
+    [InlineData("CUS-ON", "CA:gst-qst", "QC")]
+    [InlineData("CUS-AB", "CA:gst", "AB")]
+    [InlineData("CUS-ON", "CA:gst", null)]
+    [InlineData("CUS-ON", "CA:zero", null)]
+    public async Task AHandPickedCode_SetsThePlaceItAppliesTo(string customerId, string codeId, string? region)
+    {
+        var vm = Editor("ON", "ca-cra");
+        vm.SelectedCustomer = vm.CustomerOptions.First(c => c.Id == customerId);
+        Price(vm, 0, 100.00m);
+        vm.LineItems[0].Description = "Work";
+
+        vm.SelectTaxCodeForLine(0, codeId);
+        await vm.SaveAsDraftCommand.ExecuteAsync(null);
+
+        var invoice = Assert.Single(Company.Invoices);
+        Assert.Equal(region, invoice.SupplyPlace?.Region);
+        if (region != null) Assert.Equal("CA", invoice.SupplyPlace!.Country);
+    }
+
+    [Fact]
+    public void ChangingTheIssueDate_RefreshesThePickerAndTheLineRates()
+    {
+        var vm = Editor("NS", "ca-cra");
+        vm.ModalIssueDate = new DateTimeOffset(new DateTime(2025, 5, 1));
+        Price(vm, 0, 100.00m);
+        vm.SelectTaxCodeForLine(0, "CA:hst-ns");
+        Assert.Equal(14.00m, vm.TaxAmount);
+        Assert.Contains(vm.TaxPicker.Options, o => o.Id == "CA:hst-ns" && o.Name.Contains("14%"));
+
+        vm.ModalIssueDate = new DateTimeOffset(new DateTime(2025, 3, 1));
+
+        Assert.Equal(15.00m, vm.TaxAmount);
+        Assert.Equal(15.00m, Assert.Single(vm.TaxParts).Amount);
+        Assert.Contains(vm.TaxPicker.Options, o => o.Id == "CA:hst-ns" && o.Name.Contains("15%"));
+        Assert.Contains("15%", vm.PaperTaxDataJson);
+    }
+
+    [Fact]
     public void AZedlandInvoice_StartsWithPricesIncludingTax()
     {
         Company.Settings.Company.Country = "ZZ";
@@ -312,7 +376,7 @@ public class InvoiceTaxCodeTests : ModalViewModelTestBase
     };
 
     /// <summary>The script inside the editable paper works each part out the way InvoiceMath does, so the figures typed into the paper match the ones saved.</summary>
-    [Theory]
+    [NodeTheory]
     [MemberData(nameof(PaperInvoices))]
     public void ThePapersFigures_EqualInvoiceMath(string province, string invoice)
     {
@@ -341,7 +405,7 @@ public class InvoiceTaxCodeTests : ModalViewModelTestBase
         Assert.Equal(Math.Round(vm.Total, 2, MidpointRounding.AwayFromZero), paper.Total);
     }
 
-    [Fact]
+    [NodeFact]
     public void ThePapersTypedTax_ScalesThePartsAsTaxPartMathDoes()
     {
         var vm = Editor("QC", "ca-rq");
@@ -356,9 +420,34 @@ public class InvoiceTaxCodeTests : ModalViewModelTestBase
     }
 }
 
+/// <summary>A test that runs the paper's script under Node.js, skipped with the reason when Node.js is not installed.</summary>
+public sealed class NodeFactAttribute : FactAttribute
+{
+    public NodeFactAttribute()
+    {
+        if (!PaperScriptRunner.NodeInstalled) Skip = PaperScriptRunner.NoNodeReason;
+    }
+}
+
+/// <summary>A theory that runs the paper's script under Node.js, skipped with the reason when Node.js is not installed.</summary>
+public sealed class NodeTheoryAttribute : TheoryAttribute
+{
+    public NodeTheoryAttribute()
+    {
+        if (!PaperScriptRunner.NodeInstalled) Skip = PaperScriptRunner.NoNodeReason;
+    }
+}
+
 /// <summary>Runs the editable paper's tax script under Node.js, the way the paper's web view runs it.</summary>
 internal static class PaperScriptRunner
 {
+    public const string NoNodeReason = "Node.js is not on PATH, and this test runs the paper's tax script under it.";
+
+    /// <summary>True when a node executable is on PATH.</summary>
+    public static bool NodeInstalled { get; } = (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
+        .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
+        .Any(dir => File.Exists(Path.Combine(dir.Trim('"'), OperatingSystem.IsWindows() ? "node.exe" : "node")));
+
     public sealed record Result(List<(string Key, decimal Amount, decimal Taxable)> Parts, decimal Tax, decimal Total);
 
     public static Result Totals(string data, IReadOnlyList<decimal> subtotals, decimal discount, string discountMode,
