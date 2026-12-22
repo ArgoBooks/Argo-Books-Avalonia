@@ -36,10 +36,10 @@ internal static class ShopifyTestData
     }
 
     /// <summary>Two mugs at 50.00 with 10.00 shipping, all at HST 13%: 124.30, with a Shopify Payments fee of 3.90 and 0.51 tax.</summary>
-    public static ShopifyOrder Order(string name = "#1001", string customer = "Jane Doe", string processedOn = "2027-03-15") =>
+    public static ShopifyOrder Order(string name = "#1001", string customer = "Jane Doe", string processedOn = "2027-03-15", string? id = null) =>
         Load("ontario") with
         {
-            Id = "gid://shopify/Order/" + name.TrimStart('#'),
+            Id = id ?? "gid://shopify/Order/" + name.TrimStart('#'),
             Name = name,
             CustomerName = customer,
             ProcessedOn = processedOn,
@@ -105,6 +105,7 @@ public class ShopifyImporterTests
         Assert.False(revenue.PricesIncludeTax);
         Assert.Equal("shopify", revenue.ImportSource);
         Assert.Equal("Imported from Shopify", revenue.Notes);
+        Assert.Equal("gid://shopify/Order/1001", revenue.ShopifyOrderId);
         Assert.True(ImportTracking.IsFromSync(revenue));
         Assert.Equal(RevenuePaymentStatus.Paid, revenue.PaymentStatus);
 
@@ -141,7 +142,7 @@ public class ShopifyImporterTests
     }
 
     [Fact]
-    public void TaxIncludedOrder_KeepsPricesIncludeTax()
+    public void TaxIncludedOrder_KeepsTheTaxInsideItsPrices()
     {
         Import(ShopifyTestData.Preview([ShopifyTestData.Load("included")]));
 
@@ -150,6 +151,67 @@ public class ShopifyImporterTests
         Assert.Equal(113.00m, revenue.Subtotal);
         Assert.Equal(13.00m, revenue.TaxAmount);
         Assert.Equal(113.00m, revenue.Total);
+        Assert.Equal(revenue.Total, revenue.Subtotal - revenue.Discount + revenue.ShippingCost);
+        var line = Assert.Single(revenue.LineItems);
+        Assert.Equal(113.00m, line.Subtotal);
+        Assert.Equal(13.00m, line.TaxAmount);
+    }
+
+    [Fact]
+    public void TaxExcludedOrder_LineTaxIsShopifys()
+    {
+        Import(ShopifyTestData.Preview([ShopifyTestData.Order()]));
+
+        var revenue = Assert.Single(_data.Revenues);
+        Assert.Equal(13.00m, revenue.LineItems[0].TaxAmount);
+        Assert.Equal(revenue.Total, revenue.Subtotal - revenue.Discount + revenue.ShippingCost + revenue.TaxAmount);
+    }
+
+    [Fact]
+    public void LineAndShippingDiscounts_TotalsMatchShopify()
+    {
+        ShopifyOrder order = ShopifyTestData.Load("free-shipping");
+
+        Import(ShopifyTestData.Preview([order]));
+
+        var revenue = Assert.Single(_data.Revenues);
+        Assert.Equal(10.00m, revenue.LineItems[0].Discount);
+        Assert.Equal(90.00m, revenue.LineItems[0].Subtotal);
+        Assert.Equal(90.00m, revenue.Subtotal);
+        Assert.Equal(10.00m, revenue.Discount);
+        Assert.Equal(10.00m, revenue.ShippingCost);
+        Assert.Equal(11.70m, revenue.TaxAmount);
+        Assert.Equal(101.70m, revenue.Total);
+        Assert.Equal(revenue.Total, revenue.Subtotal - revenue.Discount + revenue.ShippingCost + revenue.TaxAmount);
+    }
+
+    [Fact]
+    public void Variants_AreSeparateProducts()
+    {
+        ShopifyLine shirt = ShopifyTestData.Order().Lines[0] with { Title = "T-shirt", Quantity = 1, Sku = null };
+        ShopifyOrder order = ShopifyTestData.Order() with
+        {
+            Lines = [shirt with { VariantTitle = "S" }, shirt with { VariantTitle = "M" }, shirt with { VariantTitle = "L" }, shirt with { VariantTitle = "M" }]
+        };
+
+        Import(ShopifyTestData.Preview([order]));
+
+        Assert.Equal(new[] { "T-shirt - L", "T-shirt - M", "T-shirt - S" }, _data.Products.Select(p => p.Name).Order());
+        var lines = Assert.Single(_data.Revenues).LineItems;
+        Assert.Equal(lines[1].ProductId, lines[3].ProductId);
+        Assert.NotEqual(lines[0].ProductId, lines[1].ProductId);
+        Assert.Equal("T-shirt - S", lines[0].Description);
+    }
+
+    [Fact]
+    public void DefaultVariant_KeepsTheProductTitle()
+    {
+        ShopifyOrder order = ShopifyTestData.Order();
+        order = order with { Lines = [order.Lines[0] with { VariantTitle = "Default Title" }] };
+
+        Import(ShopifyTestData.Preview([order]));
+
+        Assert.Equal("Mug", Assert.Single(_data.Products).Name);
     }
 
     [Fact]
@@ -213,12 +275,46 @@ public class ShopifyImporterTests
     }
 
     [Fact]
-    public void Refund_WithNoOrderInTheBooks_IsLeftPending()
+    public void Refund_OnADeletedSale_IsClaimedWithoutAReturn()
     {
-        ShopifyImportCreation creation = Import(ShopifyTestData.Preview(refunds: [ShopifyTestData.Refund(ShopifyTestData.Order())]));
+        ShopifyOrder order = ShopifyTestData.Order();
+        Import(ShopifyTestData.Preview([order]));
+        _data.Revenues.Clear();
+
+        ShopifyImportCreation creation = Import(ShopifyTestData.Preview(refunds: [ShopifyTestData.Refund(order)]));
 
         Assert.Empty(_data.Returns);
-        Assert.Empty(creation.ClaimedRefundIds);
+        Assert.Equal(new[] { "gid://shopify/Refund/1" }, creation.ClaimedRefundIds);
+        Assert.False(creation.AnyCreated);
+    }
+
+    [Fact]
+    public void SameNameFromAnotherStore_IsImportedAndRefundsFindTheirOwnSale()
+    {
+        ShopifyOrder first = ShopifyTestData.Order("#1001");
+        ShopifyOrder other = ShopifyTestData.Order("#1001", id: "gid://shopify/Order/9001");
+        Import(ShopifyTestData.Preview([first]));
+
+        ShopifyImportCreation creation = Import(ShopifyTestData.Preview([other], [ShopifyTestData.Refund(other)]));
+
+        Assert.Equal(2, _data.Revenues.Count);
+        Assert.Empty(creation.SkippedOrderIds);
+        var sale = _data.Revenues.Single(r => r.ShopifyOrderId == other.Id);
+        Assert.Equal(sale.Id, Assert.Single(_data.Returns).OriginalTransactionId);
+    }
+
+    [Fact]
+    public void ShopifySaleWithNoIdStored_IsStillFoundByName()
+    {
+        ShopifyOrder order = ShopifyTestData.Order();
+        Import(ShopifyTestData.Preview([order]));
+        _data.Revenues[0].ShopifyOrderId = null;
+
+        ShopifyImportCreation again = Import(ShopifyTestData.Preview([order], [ShopifyTestData.Refund(order)]));
+
+        Assert.Single(_data.Revenues);
+        Assert.Equal(new[] { order.Id }, again.SkippedOrderIds);
+        Assert.Equal(_data.Revenues[0].Id, Assert.Single(_data.Returns).OriginalTransactionId);
     }
 
     [Fact]

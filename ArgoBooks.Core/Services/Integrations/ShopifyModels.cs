@@ -15,7 +15,8 @@ public record ShopifyLine(
     [property: JsonPropertyName("quantity")] int Quantity,
     [property: JsonPropertyName("unit_price")] long UnitPrice,
     [property: JsonPropertyName("discount")] long Discount,
-    [property: JsonPropertyName("tax_lines")] IReadOnlyList<ShopifyTaxLine> TaxLines);
+    [property: JsonPropertyName("tax_lines")] IReadOnlyList<ShopifyTaxLine> TaxLines,
+    [property: JsonPropertyName("variant_title")] string? VariantTitle = null);
 
 /// <summary>A payment processing fee and the tax charged on it.</summary>
 public record ShopifyFee(

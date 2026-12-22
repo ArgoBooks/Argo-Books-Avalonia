@@ -50,6 +50,11 @@ public class ShopifyIntegrationSettings
     [JsonPropertyName("unreleasedBatches")]
     public List<string> UnreleasedBatches { get; set; } = new();
 
+    /// <summary>A claim whose answer never came back, sent again under its key on the next sync so the batch it may have made is released.</summary>
+    [JsonPropertyName("pendingClaim")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ShopifyPendingClaim? PendingClaim { get; set; }
+
     /// <summary>The store's app plan handle as the server last reported it: free, premium or premium-payroll.</summary>
     [JsonPropertyName("plan")]
     public string? Plan { get; set; }

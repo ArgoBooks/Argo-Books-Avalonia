@@ -52,10 +52,11 @@ public class ShopifyImporter(SalesTaxRulesService? rules = null)
         if (creation.AnyCreated) data.MarkAsModified();
     }
 
-    /// <summary>The sale an earlier Shopify sync made for the order with this name, such as #1001.</summary>
-    public static Revenue? RevenueFor(CompanyData data, string orderName) =>
-        data.Revenues.FirstOrDefault(r => r.ReferenceNumber == orderName
-                                          && (r.ImportSource == ImportTracking.Shopify || r.Notes == ImportTracking.ShopifyNote));
+    /// <summary>The sale a Shopify sync made for the order, by its gid, or by its name, such as #1001, on a Shopify sale that has no gid stored.</summary>
+    public static Revenue? RevenueFor(CompanyData data, string orderId, string orderName) =>
+        data.Revenues.FirstOrDefault(r => r.ShopifyOrderId == orderId)
+        ?? data.Revenues.FirstOrDefault(r => r.ShopifyOrderId == null && r.ReferenceNumber == orderName
+                                             && (r.ImportSource == ImportTracking.Shopify || r.Notes == ImportTracking.ShopifyNote));
 
     /// <summary>Shopify's yyyy-MM-dd in the store's time zone, or today when the server sent something else.</summary>
     internal static DateTime ParseDate(string? value) =>
@@ -66,7 +67,7 @@ public class ShopifyImporter(SalesTaxRulesService? rules = null)
         ShopifyImportCreation creation)
     {
         creation.ClaimedOrderIds.Add(order.Id);
-        if (RevenueFor(data, order.Name) != null)
+        if (RevenueFor(data, order.Id, order.Name) != null)
         {
             creation.SkippedOrderIds.Add(order.Id);
             return;
@@ -83,14 +84,15 @@ public class ShopifyImporter(SalesTaxRulesService? rules = null)
         var lines = order.Lines.Select((line, i) => new LineItem
         {
             ProductId = ResolveProduct(data, line, currency, creation),
-            Description = line.Title,
+            Description = ProductName(line),
             Quantity = line.Quantity,
             UnitPrice = Money(line.UnitPrice),
             Discount = Money(line.Discount),
             TaxCodeId = i < tax.LineCodeIds.Count ? tax.LineCodeIds[i] : null,
-            TaxRate = LineTaxRate(line, order.TaxesIncluded)
+            TaxRate = LineTaxRate(line)
         }).ToList();
 
+        // Prices that include tax keep it inside the subtotal and the total adds none on top, as docs/Calculations.md §4 has it.
         var subtotal = Money(order.Subtotal);
         var taxAmount = Money(order.Tax);
         var shipping = Money(order.Shipping);
@@ -120,6 +122,7 @@ public class ShopifyImporter(SalesTaxRulesService? rules = null)
             PricesIncludeTax = order.TaxesIncluded,
             Total = Money(order.Total),
             ReferenceNumber = order.Name,
+            ShopifyOrderId = order.Id,
             Notes = ImportTracking.ShopifyNote,
             ImportSource = ImportTracking.Shopify,
             OriginalCurrency = currency,
@@ -132,14 +135,19 @@ public class ShopifyImporter(SalesTaxRulesService? rules = null)
         ImportFees(data, order, date, currency, catalog, chooser, creation);
     }
 
-    /// <summary>The line's tax as a fraction of its price before tax, which is how a line item states its rate.</summary>
-    private static decimal LineTaxRate(ShopifyLine line, bool taxesIncluded)
+    /// <summary>The line's tax as a fraction of its own subtotal, so the line item's tax is what Shopify charged whether or not its price holds the tax.</summary>
+    private static decimal LineTaxRate(ShopifyLine line)
     {
-        long gross = line.UnitPrice * line.Quantity - line.Discount;
+        long subtotal = line.UnitPrice * line.Quantity - line.Discount;
         long tax = (line.TaxLines ?? []).Sum(t => t.Amount);
-        long net = taxesIncluded ? gross - tax : gross;
-        return net > 0 ? (decimal)tax / net : 0m;
+        return subtotal > 0 ? (decimal)tax / subtotal : 0m;
     }
+
+    /// <summary>The product title with its variant, such as "T-shirt - M", since each variant is its own product.</summary>
+    private static string ProductName(ShopifyLine line) =>
+        string.IsNullOrWhiteSpace(line.VariantTitle) || line.VariantTitle == "Default Title"
+            ? line.Title
+            : $"{line.Title} - {line.VariantTitle.Trim()}";
 
     private void ImportFees(
         CompanyData data, ShopifyOrder order, DateTime date, string currency, TaxCodeCatalog catalog, TaxCodeChooser chooser,
@@ -197,8 +205,12 @@ public class ShopifyImporter(SalesTaxRulesService? rules = null)
             return;
         }
 
-        // A refund whose sale is not in the books stays pending, so it lands once its order does.
-        if (RevenueFor(data, refund.OrderName) is not { } revenue) return;
+        // The server sends a refund without its order only once the order is imported, so a missing sale was deleted and the refund is claimed to stop it coming back.
+        if (RevenueFor(data, refund.OrderId, refund.OrderName) is not { } revenue)
+        {
+            creation.ClaimedRefundIds.Add(refund.Id);
+            return;
+        }
 
         var currency = ImportLookup.NormalizeCurrency(refund.Currency, revenue.OriginalCurrency);
         var ret = new Return
@@ -261,7 +273,7 @@ public class ShopifyImporter(SalesTaxRulesService? rules = null)
         return _supplierId = supplier.Id;
     }
 
-    /// <summary>The product the line sold, by SKU and then by title, or a new one under "Shopify sales".</summary>
+    /// <summary>The product the line sold, by SKU and then by title with its variant, or a new one under "Shopify sales".</summary>
     private string ResolveProduct(CompanyData data, ShopifyLine line, string currency, ShopifyImportCreation creation)
     {
         var sku = line.Sku?.Trim();
@@ -269,12 +281,13 @@ public class ShopifyImporter(SalesTaxRulesService? rules = null)
             && data.Products.FirstOrDefault(p => string.Equals(p.Sku, sku, StringComparison.OrdinalIgnoreCase)) is { } bySku)
             return bySku.Id;
 
-        if (ImportLookup.FindProduct(data, line.Title, CategoryType.Revenue) is { } byTitle) return byTitle.Id;
+        var name = ProductName(line);
+        if (ImportLookup.FindProduct(data, name, CategoryType.Revenue) is { } byName) return byName.Id;
 
         var product = new Product
         {
             Id = new IdGenerator(data).NextProductId(_taken.Products),
-            Name = line.Title,
+            Name = name,
             Sku = sku ?? string.Empty,
             CategoryId = ResolveSalesCategory(data, creation),
             Type = CategoryType.Revenue,

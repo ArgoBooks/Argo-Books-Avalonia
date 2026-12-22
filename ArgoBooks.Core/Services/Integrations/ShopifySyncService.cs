@@ -1,4 +1,5 @@
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.Integrations;
 using ArgoBooks.Core.Services.SalesTax;
 
 namespace ArgoBooks.Core.Services.Integrations;
@@ -61,6 +62,9 @@ public class ShopifySyncService(ShopifyApiClient client, SalesTaxRulesService? r
 
     private static readonly TimeSpan LongestRetryWait = TimeSpan.FromSeconds(30);
 
+    /// <summary>How long one claim may take, since the user's cancel never stops a claim the server may commit anyway.</summary>
+    private static readonly TimeSpan ClaimTimeout = TimeSpan.FromSeconds(60);
+
     /// <summary>Waits between claim attempts; tests replace it so they don't sleep.</summary>
     internal Func<TimeSpan, CancellationToken, Task> Delay { get; init; } = Task.Delay;
 
@@ -71,6 +75,8 @@ public class ShopifySyncService(ShopifyApiClient client, SalesTaxRulesService? r
             return ShopifySyncPreview.Empty();
 
         var token = shopify.ConnectionToken!;
+
+        await SettlePendingClaimAsync(data, ct);
 
         // Orders an undo took out of the books while offline are still claimed, so they are handed back before the queue is read.
         foreach (var batchId in shopify.UnreleasedBatches.ToList())
@@ -147,7 +153,7 @@ public class ShopifySyncService(ShopifyApiClient client, SalesTaxRulesService? r
         {
             try
             {
-                creation.BatchId = await ClaimAsync(shopify.ConnectionToken!, creation, ct);
+                creation.BatchId = await ClaimAsync(data, creation, ct);
             }
             catch (ShopifyApiException ex) when (ex.Code == "ALREADY_CLAIMED" && creation.EveryOrderWasInTheBooks && creation.Returns.Count == 0)
             {
@@ -211,14 +217,14 @@ public class ShopifySyncService(ShopifyApiClient client, SalesTaxRulesService? r
 
         try
         {
-            var batchId = await ClaimAsync(shopify.ConnectionToken!, creation, ct);
+            var batchId = await ClaimAsync(data, creation, ct);
             if (creation.BatchId != null) shopify.ImportedBatches.Remove(creation.BatchId);
             creation.BatchId = batchId;
             if (!shopify.ImportedBatches.Contains(batchId)) shopify.ImportedBatches.Add(batchId);
             data.MarkAsModified();
             return true;
         }
-        catch (Exception ex) when (ex is ShopifyApiException or HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
+        catch (Exception ex) when (ex is ShopifyApiException or HttpRequestException or OperationCanceledException)
         {
             return false;
         }
@@ -252,43 +258,110 @@ public class ShopifySyncService(ShopifyApiClient client, SalesTaxRulesService? r
         shopify.LastSyncTime = null;
         shopify.ImportedBatches.Clear();
         shopify.UnreleasedBatches.Clear();
+        shopify.PendingClaim = null;
         shopify.EndedReason = reason;
     }
 
-    /// <summary>Claims what the import took, asking again under the same key when the answer is lost so the server replays its batch.</summary>
-    private async Task<string> ClaimAsync(string token, ShopifyImportCreation creation, CancellationToken ct)
+    /// <summary>Claims what the import took, asking again under the same key when the answer is lost so the server replays its batch; a claim still unanswered at the end stays in PendingClaim.</summary>
+    private async Task<string> ClaimAsync(CompanyData data, ShopifyImportCreation creation, CancellationToken ct)
     {
-        var key = NewClaimKey();
+        var shopify = data.Settings.Integrations.Shopify;
+        var token = shopify.ConnectionToken!;
+        var claim = new ShopifyPendingClaim
+        {
+            Key = NewClaimKey(),
+            OrderIds = [.. creation.ClaimedOrderIds],
+            RefundIds = [.. creation.ClaimedRefundIds],
+            PayoutIds = [.. creation.ClaimedPayoutIds]
+        };
+        shopify.PendingClaim = claim;
+        bool lostOne = false;
+
         for (int attempt = 1; ; attempt++)
         {
             try
             {
-                return await client.ClaimAsync(
-                    token, creation.ClaimedOrderIds, creation.ClaimedRefundIds, creation.ClaimedPayoutIds, key, ct);
+                var batchId = await SendClaimAsync(token, claim, ct);
+                shopify.PendingClaim = null;
+                return batchId;
             }
             catch (ShopifyApiException ex) when (attempt < ClaimAttempts && ex.Code == "BATCH_RELEASED")
             {
-                key = NewClaimKey();
+                claim.Key = NewClaimKey();
+                lostOne = false;
             }
             catch (Exception ex) when (attempt < ClaimAttempts && RetryWait(ex, attempt, ct) is { } wait)
             {
+                lostOne |= MayHaveCommitted(ex);
                 await Delay(wait, ct);
+            }
+            // A refusal clears the claim unless an earlier lost answer may have committed it, which only these two codes rule out.
+            catch (Exception ex) when (!MayHaveCommitted(ex) && (!lostOne || ex is ShopifyApiException { Code: "ALREADY_CLAIMED" or "BATCH_RELEASED" }))
+            {
+                shopify.PendingClaim = null;
+                throw;
             }
         }
     }
 
-    /// <summary>How long to wait before asking again with the same key, or null when the answer was a real refusal.</summary>
+    /// <summary>Sends a claim the user's cancel stops waiting for but never aborts, so a claim the server commits can still be settled under its key.</summary>
+    private async Task<string> SendClaimAsync(string token, ShopifyPendingClaim claim, CancellationToken ct)
+    {
+        var timeout = new CancellationTokenSource(ClaimTimeout);
+        var sending = client.ClaimAsync(token, claim.OrderIds, claim.RefundIds, claim.PayoutIds, claim.Key, timeout.Token);
+        _ = sending.ContinueWith(t =>
+        {
+            _ = t.Exception;
+            timeout.Dispose();
+        }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+        return await sending.WaitAsync(ct);
+    }
+
+    /// <summary>Sends a lost claim again under its key, and releases the batch that comes back, since the books it was for were rolled back.</summary>
+    private async Task SettlePendingClaimAsync(CompanyData data, CancellationToken ct)
+    {
+        var shopify = data.Settings.Integrations.Shopify;
+        if (shopify.PendingClaim is not { } claim) return;
+
+        string batchId;
+        try
+        {
+            batchId = await SendClaimAsync(shopify.ConnectionToken!, claim, ct);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested && (MayHaveCommitted(ex) || ex is ShopifyApiException { Code: "RATE_LIMITED" }))
+        {
+            return;
+        }
+        catch (ShopifyApiException)
+        {
+            // ALREADY_CLAIMED, BATCH_RELEASED or NOT_FOUND all mean the key holds no batch that is still claimed.
+            shopify.PendingClaim = null;
+            return;
+        }
+
+        shopify.PendingClaim = null;
+        await TryReleaseBatchAsync(data, batchId, ct);
+    }
+
+    /// <summary>Whether the server may have committed a claim whose answer this is, because the answer never arrived or could not be read.</summary>
+    private static bool MayHaveCommitted(Exception ex) => ex switch
+    {
+        HttpRequestException or OperationCanceledException => true,
+        ShopifyApiException { Code: "INVALID_RESPONSE" } => true,
+        ShopifyApiException { Status: { } status } => (int)status >= 500,
+        _ => false
+    };
+
+    /// <summary>How long to wait before asking again with the same key, or null when the answer was a real refusal or the user cancelled.</summary>
     private static TimeSpan? RetryWait(Exception ex, int attempt, CancellationToken ct)
     {
+        if (ct.IsCancellationRequested) return null;
         var backoff = TimeSpan.FromSeconds(attempt * 2);
         return ex switch
         {
-            HttpRequestException => backoff,
-            TaskCanceledException when !ct.IsCancellationRequested => backoff,
             ShopifyApiException { Code: "RATE_LIMITED" } limited =>
                 limited.RetryAfter is { } after && after <= LongestRetryWait ? after : null,
-            ShopifyApiException { Code: "INVALID_RESPONSE" } => backoff,
-            ShopifyApiException { Status: { } status } when (int)status >= 500 => backoff,
+            _ when MayHaveCommitted(ex) => backoff,
             _ => null
         };
     }

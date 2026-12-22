@@ -29,6 +29,19 @@ public class ShopifySyncServiceTests
         /// <summary>The answer to each claim in turn, as a status and an errorCode; a success when none is left.</summary>
         public readonly Queue<(HttpStatusCode Status, string Code)> ClaimRefusals = new();
 
+        /// <summary>Claims that commit but whose answer is a 502, as when the connection drops on the way back.</summary>
+        public int LostAnswers;
+
+        /// <summary>When set, the next claim commits and then waits for it before answering.</summary>
+        public TaskCompletionSource? HoldClaim;
+
+        public readonly TaskCompletionSource ClaimArrived = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        /// <summary>Each committed key's batch, so a repeated key gets the same batch back, as the server keeps every key.</summary>
+        public readonly Dictionary<string, string> Committed = [];
+
+        public readonly HashSet<string> ReleasedBatches = [];
+
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             string path = request.RequestUri!.PathAndQuery;
@@ -42,21 +55,45 @@ public class ShopifySyncServiceTests
             {
                 using var doc = JsonDocument.Parse(body);
                 List<string> Ids(string name) => doc.RootElement.GetProperty(name).EnumerateArray().Select(e => e.GetString()!).ToList();
-                Claims.Add(new Claim(Ids("order_ids"), Ids("refund_ids"), Ids("payout_ids"), doc.RootElement.GetProperty("idempotency_key").GetString()!));
-                if (ClaimRefusals.TryDequeue(out var refusal))
-                    return Json(refusal.Status, $"{{\"success\":false,\"message\":\"Refused.\",\"errorCode\":\"{refusal.Code}\"}}");
-                return Json(HttpStatusCode.OK, $"{{\"success\":true,\"batch_id\":\"sib_{Claims.Count}\"}}");
+                string key = doc.RootElement.GetProperty("idempotency_key").GetString()!;
+                Claims.Add(new Claim(Ids("order_ids"), Ids("refund_ids"), Ids("payout_ids"), key));
+                if (Committed.TryGetValue(key, out var replayed) && ReleasedBatches.Contains(replayed))
+                    return Refusal(HttpStatusCode.Conflict, "BATCH_RELEASED");
+                if (replayed == null && ClaimRefusals.TryDequeue(out var refusal))
+                    return Refusal(refusal.Status, refusal.Code);
+
+                string batchId = replayed ?? $"sib_{Claims.Count}";
+                Committed[key] = batchId;
+                ClaimArrived.TrySetResult();
+                if (LostAnswers > 0)
+                {
+                    LostAnswers--;
+                    return Refusal(HttpStatusCode.BadGateway, "http_502");
+                }
+                if (HoldClaim is { } hold)
+                {
+                    HoldClaim = null;
+                    await hold.Task;
+                }
+                return Batch(batchId);
             }
 
             if (path.Contains("/release.php"))
             {
                 using var doc = JsonDocument.Parse(body);
                 Releases.Add(doc.RootElement.GetProperty("batch_id").GetString()!);
+                ReleasedBatches.Add(Releases[^1]);
                 return Json(HttpStatusCode.OK, "{\"success\":true}");
             }
 
             return Json(HttpStatusCode.OK, "{\"success\":true}");
         }
+
+        private static HttpResponseMessage Batch(string batchId) =>
+            Json(HttpStatusCode.OK, $"{{\"success\":true,\"batch_id\":\"{batchId}\"}}");
+
+        private static HttpResponseMessage Refusal(HttpStatusCode status, string code) =>
+            Json(status, $"{{\"success\":false,\"message\":\"Refused.\",\"errorCode\":\"{code}\"}}");
 
         private static HttpResponseMessage Json(HttpStatusCode status, string body) =>
             new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
@@ -339,6 +376,118 @@ public class ShopifySyncServiceTests
     }
 
     [Fact]
+    public async Task ThreeLostAnswers_RollBack_AndTheNextPreviewReleasesTheClaim()
+    {
+        ShopifySyncService service = Service();
+        ShopifyOrder order = ShopifyTestData.Order();
+        var before = Counts();
+        _server.LostAnswers = 3;
+
+        await Assert.ThrowsAsync<ShopifyApiException>(() => service.ImportPreviewAsync(_data, ShopifyTestData.Preview([order])));
+
+        Assert.Equal(3, _server.Claims.Count);
+        Assert.Single(_server.Claims.Select(c => c.Key).Distinct());
+        Assert.Equal(before, Counts());
+        var pending = _data.Settings.Integrations.Shopify.PendingClaim;
+        Assert.NotNull(pending);
+        Assert.Equal(_server.Claims[0].Key, pending.Key);
+        Assert.Equal(new[] { order.Id }, pending.OrderIds);
+
+        _server.Pages.Enqueue(Page(orders: [order]));
+        ShopifySyncPreview preview = await service.PreviewAsync(_data);
+
+        Assert.Equal(_server.Claims[0].Key, _server.Claims[3].Key);
+        Assert.Equal(new[] { "sib_1" }, _server.Releases);
+        Assert.Null(_data.Settings.Integrations.Shopify.PendingClaim);
+        Assert.Empty(_data.Settings.Integrations.Shopify.UnreleasedBatches);
+        Assert.Equal(order.Id, Assert.Single(preview.Orders).Id);
+    }
+
+    [Fact]
+    public async Task CancelDuringClaim_RollsBack_AndTheNextPreviewReleasesTheClaim()
+    {
+        ShopifySyncService service = Service();
+        ShopifyOrder order = ShopifyTestData.Order();
+        var hold = new TaskCompletionSource();
+        _server.HoldClaim = hold;
+        using var cancel = new CancellationTokenSource();
+
+        Task<ShopifyImportCreation> import = service.ImportPreviewAsync(_data, ShopifyTestData.Preview([order]), ct: cancel.Token);
+        await _server.ClaimArrived.Task;
+        cancel.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => import);
+        Assert.Empty(_data.Revenues);
+        Assert.Empty(_data.Customers);
+        Assert.Equal(_server.Claims[0].Key, _data.Settings.Integrations.Shopify.PendingClaim?.Key);
+
+        _server.Pages.Enqueue(Page(orders: [order]));
+        ShopifySyncPreview preview = await service.PreviewAsync(_data);
+        hold.SetResult();
+
+        Assert.Equal(_server.Claims[0].Key, _server.Claims[1].Key);
+        Assert.Equal(new[] { "sib_1" }, _server.Releases);
+        Assert.Null(_data.Settings.Integrations.Shopify.PendingClaim);
+        Assert.Equal(order.Id, Assert.Single(preview.Orders).Id);
+    }
+
+    [Fact]
+    public async Task PendingClaim_RefusedOnTheNextPreview_IsDropped()
+    {
+        _data.Settings.Integrations.Shopify.PendingClaim =
+            new ArgoBooks.Core.Models.Integrations.ShopifyPendingClaim { Key = "k1", OrderIds = ["gid://shopify/Order/1001"] };
+        _server.ClaimRefusals.Enqueue((HttpStatusCode.Conflict, "ALREADY_CLAIMED"));
+
+        await Service().PreviewAsync(_data);
+
+        Assert.Null(_data.Settings.Integrations.Shopify.PendingClaim);
+        Assert.Empty(_server.Releases);
+    }
+
+    [Fact]
+    public async Task PendingClaim_StillUnanswered_IsKeptForTheNextSync()
+    {
+        _data.Settings.Integrations.Shopify.PendingClaim =
+            new ArgoBooks.Core.Models.Integrations.ShopifyPendingClaim { Key = "k1", OrderIds = ["gid://shopify/Order/1001"] };
+        _server.ClaimRefusals.Enqueue((HttpStatusCode.ServiceUnavailable, "http_503"));
+
+        await Service().PreviewAsync(_data);
+
+        Assert.Equal("k1", _data.Settings.Integrations.Shopify.PendingClaim?.Key);
+    }
+
+    [Fact]
+    public async Task RateLimitedWithALongWait_RollsBackAndForgetsTheClaim()
+    {
+        _server.ClaimRefusals.Enqueue((HttpStatusCode.TooManyRequests, "RATE_LIMITED"));
+
+        var ex = await Assert.ThrowsAsync<ShopifyApiException>(() =>
+            Service().ImportPreviewAsync(_data, ShopifyTestData.Preview([ShopifyTestData.Order()])));
+
+        Assert.Equal("RATE_LIMITED", ex.Code);
+        Assert.Single(_server.Claims);
+        Assert.Empty(_data.Revenues);
+        Assert.Null(_data.Settings.Integrations.Shopify.PendingClaim);
+    }
+
+    [Fact]
+    public async Task AnotherStoreAfterDisconnect_SameOrderNameIsImported()
+    {
+        ShopifySyncService service = Service();
+        await service.ImportPreviewAsync(_data, ShopifyTestData.Preview([ShopifyTestData.Order("#1001")]));
+
+        ShopifySyncService.Disconnect(_data);
+        _data.Settings.Integrations.Shopify.Connected = true;
+        _data.Settings.Integrations.Shopify.ConnectionToken = Token + "2";
+        ShopifyOrder other = ShopifyTestData.Order("#1001", id: "gid://shopify/Order/9001");
+        await service.ImportPreviewAsync(_data, ShopifyTestData.Preview([other], [ShopifyTestData.Refund(other)]));
+
+        Assert.Equal(2, _data.Revenues.Count(r => r.ReferenceNumber == "#1001"));
+        var second = Assert.Single(_data.Revenues, r => r.ShopifyOrderId == other.Id);
+        Assert.Equal(second.Id, Assert.Single(_data.Returns).OriginalTransactionId);
+    }
+
+    [Fact]
     public void Disconnect_ClearsTheConnectionAndKeepsPayouts()
     {
         var shopify = _data.Settings.Integrations.Shopify;
@@ -346,6 +495,7 @@ public class ShopifySyncServiceTests
         shopify.ImportedBatches.Add("sib_1");
         shopify.UnreleasedBatches.Add("sib_0");
         shopify.ImportedPayouts.Add(new ArgoBooks.Core.Models.Integrations.ShopifyPayoutRecord { PayoutId = "p1", AmountCents = 100 });
+        shopify.PendingClaim = new ArgoBooks.Core.Models.Integrations.ShopifyPendingClaim { Key = "k", OrderIds = ["o"] };
 
         ShopifySyncService.Disconnect(_data);
 
@@ -355,7 +505,45 @@ public class ShopifySyncServiceTests
         Assert.Empty(shopify.ImportedBatches);
         Assert.Empty(shopify.UnreleasedBatches);
         Assert.Single(shopify.ImportedPayouts);
+        Assert.Null(shopify.PendingClaim);
         Assert.Equal("disconnected", shopify.EndedReason);
+    }
+
+    [Fact]
+    public async Task PendingClaim_SettingsOnlySave_WritesIt()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"argo-shopify-{Guid.NewGuid():N}.argo");
+        var footer = new FooterService();
+        using var manager = new CompanyManager(
+            new FileService(new CompressionService(), footer), new GlobalSettingsService(new TestPlatformService()), footer);
+        try
+        {
+            await manager.CreateCompanyAsync(path, "Maple Books");
+            var shopify = manager.CompanyData!.Settings.Integrations.Shopify;
+            shopify.Connected = true;
+            shopify.ConnectionToken = Token;
+            await manager.SaveCompanyAsync();
+
+            shopify.PendingClaim = new ArgoBooks.Core.Models.Integrations.ShopifyPendingClaim
+            {
+                Key = "k1", OrderIds = ["gid://shopify/Order/1001"], RefundIds = ["gid://shopify/Refund/1"], PayoutIds = ["p1"]
+            };
+            await manager.SaveSettingsOnlyAsync();
+            await manager.CloseCompanyAsync();
+
+            await manager.OpenCompanyAsync(path);
+            var pending = manager.CompanyData!.Settings.Integrations.Shopify.PendingClaim;
+            Assert.NotNull(pending);
+            Assert.Equal("k1", pending.Key);
+            Assert.Equal(new[] { "gid://shopify/Order/1001" }, pending.OrderIds);
+            Assert.Equal(new[] { "gid://shopify/Refund/1" }, pending.RefundIds);
+            Assert.Equal(new[] { "p1" }, pending.PayoutIds);
+        }
+        finally
+        {
+            await manager.CloseCompanyAsync();
+            if (File.Exists(path)) File.Delete(path);
+        }
     }
 
     [Fact]
