@@ -31,4 +31,8 @@ public class PairedCompanyRecord
     /// </summary>
     [JsonPropertyName("syncKeyBase64")]
     public string SyncKeyBase64 { get; set; } = string.Empty;
+
+    // The server's id for this phone, which the computer lists it under; null for a phone paired before it was kept.
+    [JsonPropertyName("deviceId")]
+    public string? DeviceId { get; set; }
 }
