@@ -17,7 +17,7 @@ public enum HomeState { NotPaired, FirstSync, Ready }
 public sealed partial class HomeViewModel : BooksViewModel
 {
     internal const string PeriodPreference = "home.period";
-    internal const string StaleDismissedPreference = "home.stale_dismissed";
+    internal const string StaleDismissedPreference = SyncNotices.StaleDismissedKey;
 
     private string _periodKey;
     private bool _copyNoticeDismissed;

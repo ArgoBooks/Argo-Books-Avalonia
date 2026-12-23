@@ -15,7 +15,7 @@ public enum TransactionListState { List, FirstSync, NothingYet, Filtered, NoResu
 /// <summary>The Transactions tab: everything in the books plus what this phone added, searched and filtered on the phone.</summary>
 public sealed partial class TransactionsViewModel : BooksViewModel
 {
-    internal const string StaleDismissedKey = "transactions.stale-dismissed-on";
+    internal const string StaleDismissedKey = SyncNotices.StaleDismissedKey;
 
     private readonly TransactionsHost _host;
     private readonly IClock? _clock;

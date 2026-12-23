@@ -28,6 +28,9 @@ public sealed record SyncNotice(SyncNoticeKind Kind, string Text, PillKind Tone,
 /// <summary>Turns the engine's SyncStatus into banners, showing SyncStatus.Problem word for word.</summary>
 public static class SyncNotices
 {
+    /// <summary>The day the stale banner was closed, shared so closing it on one tab closes it on all of them.</summary>
+    public const string StaleDismissedKey = "sync.stale_dismissed_day";
+
     /// <summary>The most important notice for a status, or null when there is nothing to say.</summary>
     public static SyncNotice? For(SyncStatus status, DateTime? nowUtc = null) => All(status, nowUtc).FirstOrDefault();
 

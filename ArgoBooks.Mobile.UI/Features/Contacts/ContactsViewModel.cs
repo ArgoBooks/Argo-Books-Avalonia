@@ -16,7 +16,7 @@ public sealed record ContactsNotice(string Text, PillKind Tone, Geometry Icon, s
 /// <summary>What every contacts screen shares: the sync banner, opening routes, the phone's launcher and today's date.</summary>
 public abstract partial class ContactsViewModel : BooksViewModel
 {
-    internal const string StaleDismissedKey = "sync.stale_dismissed_day";
+    internal const string StaleDismissedKey = SyncNotices.StaleDismissedKey;
 
     private readonly IExternalLauncher? _launcher;
 

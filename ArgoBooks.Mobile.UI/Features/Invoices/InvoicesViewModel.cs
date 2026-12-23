@@ -71,7 +71,7 @@ public sealed record SummaryFigure(string Label, decimal Amount, string Detail, 
 /// <summary>The Invoices tab: who owes what, filtered and searched, with invoices made on this phone on top until the books have them.</summary>
 public sealed partial class InvoicesViewModel : BooksViewModel
 {
-    private const string StaleDismissedKey = "invoices.stale_dismissed";
+    private const string StaleDismissedKey = SyncNotices.StaleDismissedKey;
     private static readonly Thickness FirstHeaderPadding = new(4, 4, 4, 8);
     private static readonly Thickness HeaderPadding = new(4, 20, 4, 8);
 
