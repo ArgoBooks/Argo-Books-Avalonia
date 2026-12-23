@@ -132,7 +132,7 @@ internal sealed partial class OpStore(string opsDirectory, LocalVault vault, str
 
             record.Folder = target;
             AtomicFile.Write(Path.Combine(incoming, RecordFile), Seal(record));
-            System.IO.Directory.Move(incoming, target);
+            MoveIntoPlace(incoming, target);
         }
         catch
         {
@@ -295,6 +295,23 @@ internal sealed partial class OpStore(string opsDirectory, LocalVault vault, str
     private byte[] Seal(OpRecord record) => vault.Seal(SyncJson.Serialize(record), Purpose(record.Id));
 
     private string Purpose(string id) => "op|" + companyUid + "|" + id;
+
+    // A virus scanner or indexer can hold a just-written file open for a moment, which refuses the rename until it lets go.
+    private static void MoveIntoPlace(string source, string target)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                System.IO.Directory.Move(source, target);
+                return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && attempt < 10 && !System.IO.Directory.Exists(target))
+            {
+                Thread.Sleep(50 * attempt);
+            }
+        }
+    }
 
     private static void TryDeleteDirectory(string dir)
     {
