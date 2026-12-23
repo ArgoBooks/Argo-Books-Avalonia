@@ -35,7 +35,9 @@ public static class UsStatePrograms
             bool smallEmployer = program.EmployerExemptUnder is { } exemptUnder && companyEmployeeCount < exemptUnder;
             decimal employerRate = program.EmployerRateByCompany && Lookup(account?.ProgramEmployerRates, program.Code) is { } assigned
                 ? assigned
-                : program.EmployerRate;
+                : program.ReducedRateUnder is { } reducedUnder && companyEmployeeCount < reducedUnder && program.ReducedRate is { } reduced
+                    ? reduced
+                    : program.EmployerRate;
 
             decimal employee;
             decimal employer;

@@ -196,6 +196,15 @@ public class UsProgramRates
     [JsonPropertyName("employerExemptUnder")]
     public int? EmployerExemptUnder { get; set; }
 
+    // A company with fewer employees than this owes ReducedRate instead of EmployerRate, as Delaware's 10 to 24 owe parental leave only; null when every size owes the same.
+    [JsonPropertyName("reducedRateUnder")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? ReducedRateUnder { get; set; }
+
+    [JsonPropertyName("reducedRate")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? ReducedRate { get; set; }
+
     // The largest part of the cost, as a fraction, the employer may take from employees' wages when the owner chooses the split in the setup row's ProgramEmployeeShares; null when the split is fixed.
     [JsonPropertyName("employeeMaxShare")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

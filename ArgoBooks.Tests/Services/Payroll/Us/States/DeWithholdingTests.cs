@@ -205,6 +205,8 @@ public class DeWithholdingTests
         UsProgramRates program = Assert.Single(de.Programs);
         Assert.Equal("paid-leave", program.Code);
         Assert.Equal(0.008m, program.EmployerRate);
+        Assert.Equal(25, program.ReducedRateUnder);
+        Assert.Equal(0.0032m, program.ReducedRate);
         Assert.Equal(184500m, program.WageBase);
         Assert.Empty(de.Reciprocity);
         Assert.Equal(20, de.NewHire.Days);
@@ -237,7 +239,7 @@ public class DeWithholdingTests
         data.Employees.Add(employee);
         UsYearToDate ytd = UsYearToDate.For(data, employee, UsEngineTestData.PayDate, null);
 
-        UsPayResult result = Run(12, ytd, employee);
+        UsPayResult result = Run(25, ytd, employee);
 
         UsTaxLine state = Assert.Single(result.Taxes, t => t.Code == "state:DE");
         Assert.Equal(150.65m, state.Employee);
