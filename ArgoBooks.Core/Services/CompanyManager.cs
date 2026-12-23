@@ -1467,6 +1467,7 @@ public class CompanyManager : IDisposable
             // Save data to temp directory. The flag goes up first, because a write that stops part way, on a full disk say, leaves files the company's file does not match.
             var companyDir = GetCompanyDirectory(_currentTempDirectory);
             _workingFolderAheadOfFile = true;
+            CountSaveForPhone(CompanyData!);
             await _fileService.SaveCompanyDataAsync(companyDir, CompanyData!, cancellationToken);
 
             // Apply pending rename before saving so the file is saved at the new path.
@@ -1591,10 +1592,15 @@ public class CompanyManager : IDisposable
 
             // The new file is a company of its own, so its backups must not pass for the original's.
             var originalCreatedAt = CompanyData.Settings.CreatedAt;
+            var mobileSync = CompanyData.Settings.MobileSync;
+            var originalLineageId = mobileSync.LineageId;
             if (CurrentFilePath == null || !ArgoBooks.Core.Platform.PlatformServiceFactory.GetPlatformService().PathComparer
                     .Equals(Path.GetFullPath(CurrentFilePath), Path.GetFullPath(newFilePath)))
             {
                 CompanyData.Settings.CreatedAt = DateTime.UtcNow;
+                // The old file keeps the old line of saves, so the phone never takes one file's revisions for the other's.
+                if (originalLineageId != null)
+                    mobileSync.LineageId = Guid.NewGuid().ToString("N");
             }
 
             var moved = false;
@@ -1603,6 +1609,7 @@ public class CompanyManager : IDisposable
                 // Save data to temp directory
                 var companyDir = GetCompanyDirectory(_currentTempDirectory);
                 _workingFolderAheadOfFile = true;
+                CountSaveForPhone(CompanyData!);
                 await _fileService.SaveCompanyDataAsync(companyDir, CompanyData!, cancellationToken);
 
                 // The file lock is let go while the new file is written, and taken again in the finally below.
@@ -1634,6 +1641,7 @@ public class CompanyManager : IDisposable
                 // The company stays in its old file, so it keeps the name that file has.
                 CompanyData!.Settings.Company.Name = originalName;
                 CompanyData.Settings.CreatedAt = originalCreatedAt;
+                mobileSync.LineageId = originalLineageId;
                 throw;
             }
 
@@ -2438,6 +2446,7 @@ public class CompanyManager : IDisposable
 
             var companyDir = GetCompanyDirectory(_currentTempDirectory);
             _workingFolderAheadOfFile = true;
+            CountSaveForPhone(CompanyData);
             await _fileService.SaveCompanyDataAsync(companyDir, CompanyData, cancellationToken);
 
             // Repackage the .argo file so changes persist across restarts
@@ -2458,6 +2467,15 @@ public class CompanyManager : IDisposable
         {
             _saveLock.Release();
         }
+    }
+
+    /// <summary>Counts a save of a company set up for the phone, so the phone and the desktop can tell an older copy of the file from the newest one.</summary>
+    private static void CountSaveForPhone(CompanyData data)
+    {
+        // A company with sync turned off still counts its saves, so turning sync back on can't make an older copy look current.
+        var mobileSync = data.Settings.MobileSync;
+        if (!string.IsNullOrEmpty(mobileSync.CompanyUid))
+            mobileSync.SyncRevision++;
     }
 
     /// <summary>Keeps how far the Stripe, API, Shopify and Steam imports have got as the file has it, because that progress belongs with the imported records, which a settings-only save leaves out.</summary>

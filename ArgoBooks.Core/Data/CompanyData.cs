@@ -274,6 +274,10 @@ public class CompanyData
     [JsonPropertyName("ingestedScanUids")]
     public List<string> IngestedScanUids { get; set; } = [];
 
+    /// <summary>What this file has done with the ops its phones sent (phoneSync.json).</summary>
+    [JsonPropertyName("phoneSync")]
+    public PhoneSyncState PhoneSync { get; set; } = new();
+
     #endregion
 
     #region Invoice Templates
