@@ -41,5 +41,11 @@
     <TextBlock Classes="caption semibold secondary" Text="Banners" Margin="0,14,0,0" />
     <m:Banner Text="Your computer last sent updates on Fri, Dec 18." Icon="{x:Static m:Icons.Schedule}" CanDismiss="True" />
     <m:Banner Kind="Info" Text="2 receipts waiting to send" Icon="{x:Static m:Icons.CloudUpload}" ActionText="Send now" />
+
+    <TextBlock Classes="caption semibold secondary" Text="Brand" Margin="0,14,0,0" />
+    <StackPanel Orientation="Horizontal" Spacing="24">
+      <m:BooksMark Width="48" Height="48" />
+      <m:Wordmark Height="28" VerticalAlignment="Center" />
+    </StackPanel>
   </StackPanel>
 </m:DetailPage>

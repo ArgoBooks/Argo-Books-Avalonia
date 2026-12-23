@@ -2,13 +2,15 @@
 
 The Argo Books companion app for Android: pair with the desktop app over an end-to-end-encrypted channel, view your books (dashboard, data, analytics) read-only, and capture receipts with the camera. Built with Avalonia (not native Android / not MAUI), sharing code with the desktop app through `ArgoBooks.Shared`.
 
-- **Project type:** Avalonia 12 Android head (`net11.0-android`).
-- **References:** `ArgoBooks.Shared` only (never `ArgoBooks.Core`, which pulls in desktop-only deps).
+Every screen lives in `ArgoBooks.Mobile.UI`. This project is only the Android head: the activity, the Android versions of the phone services in `Services/`, the manifest and the resources (launcher icon, splash).
+
+- **Project type:** Avalonia 12 Android head (`net10.0-android`).
+- **References:** `ArgoBooks.Mobile.UI` and `ArgoBooks.Shared` (never `ArgoBooks.Core`, which pulls in desktop-only deps).
 - **App id:** `com.argorobots.argobooks`.
 
 ## Prerequisites
 
-- **.NET 11 SDK** with the Android workload (`dotnet workload install android`).
+- **.NET 10 SDK** with the Android workload (`dotnet workload install android`).
 - **JDK 21** (the Android build needs it). Installed at `C:\Program Files\Microsoft\jdk-21.x-hotspot`.
 - **Android SDK** at `%LOCALAPPDATA%\Android\Sdk` (installed by Android Studio or the workload).
 - **A Play-enabled emulator or a physical device.** ML Kit (the receipt scanner) and the biometric lock both need Google Play services, so use a `google_apis_playstore` emulator image or a real phone. The `Pixel_9a` AVD on this machine is already Play-enabled.
@@ -36,7 +38,7 @@ Wait for the home screen. Confirm it is connected:
 **From the CLI (repo root):**
 
 ```
-dotnet build ArgoBooks.Mobile/ArgoBooks.Mobile.csproj -c Debug -f net11.0-android -t:Run
+dotnet build ArgoBooks.Mobile/ArgoBooks.Mobile.csproj -c Debug -f net10.0-android -t:Run
 ```
 
 `-t:Run` builds, installs, and launches on the running emulator. The first build is slow (it pulls down dependencies); later builds are fast.
@@ -63,7 +65,7 @@ A PID means it is running. No output means it is not.
 
 ## Environment (which server it talks to)
 
-The server base URL is chosen by build config in `Services/MobileApiConfig.cs`:
+The server base URL is chosen by build config in `ArgoBooks.Shared/Services/ApiConfig.cs`:
 
 - **Debug build -> `https://dev.argorobots.com`** (sandbox).
 - **Release build -> `https://argorobots.com`** (production).
