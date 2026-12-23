@@ -1,0 +1,124 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:m="https://argorobots.com/mobile">
+  <Styles.Resources>
+    <!-- The shared KPI tile with a slot for its content in place of the sparkline, so "Who owes you" can show what it owes by age. -->
+    <ControlTheme x:Key="HomeKpiTile" TargetType="m:KpiTile">
+      <Setter Property="ClipToBounds" Value="False" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+      <Setter Property="RenderTransform" Value="none" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.1" />
+        </Transitions>
+      </Setter>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="16" BoxShadow="{DynamicResource ShadowCard}" MinHeight="112">
+            <Panel>
+              <DockPanel Margin="16,14,16,12">
+                <m:Sparkline DockPanel.Dock="Bottom" Values="{TemplateBinding Trend}" DotBrush="{TemplateBinding TrendBrush}" Height="32" Margin="0,8,0,0"
+                             IsVisible="{TemplateBinding Trend, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <ContentPresenter DockPanel.Dock="Bottom" Content="{TemplateBinding Content}" Height="32" Margin="0,8,0,0"
+                                  HorizontalContentAlignment="Stretch" VerticalContentAlignment="Bottom"
+                                  IsVisible="{TemplateBinding Content, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="caption semibold secondary" Text="{TemplateBinding Label}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+                  <m:MoneyText Classes="kpi-value" Amount="{TemplateBinding Amount}" Format="Headline" MaxLines="1"
+                               IsVisible="{TemplateBinding Amount, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  <TextBlock Classes="kpi-value" Text="{TemplateBinding Value}" MaxLines="1"
+                             IsVisible="{TemplateBinding Amount, Converter={x:Static ObjectConverters.IsNull}}" />
+                  <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{TemplateBinding DeltaText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <PathIcon Name="PART_DeltaIcon" Data="{TemplateBinding DeltaIcon}" Width="14" Height="14" VerticalAlignment="Center"
+                              Foreground="{DynamicResource TextSecondaryBrush}"
+                              IsVisible="{TemplateBinding DeltaIcon, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <TextBlock Name="PART_DeltaText" Classes="caption secondary" Text="{TemplateBinding DeltaText}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                  <m:StatusPill Text="{TemplateBinding PillText}" Kind="{TemplateBinding PillKind}" Margin="0,4,0,0"
+                                IsVisible="{TemplateBinding PillText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+              </DockPanel>
+              <Border Name="PART_Overlay" Background="{DynamicResource PressedOverlayBrush}" CornerRadius="16" IsVisible="False" />
+            </Panel>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:good /template/ TextBlock#PART_DeltaText">
+        <Setter Property="Foreground" Value="{DynamicResource MoneyInTextBrush}" />
+      </Style>
+      <Style Selector="^:good /template/ PathIcon#PART_DeltaIcon">
+        <Setter Property="Foreground" Value="{DynamicResource MoneyInTextBrush}" />
+      </Style>
+      <Style Selector="^:notgood /template/ TextBlock#PART_DeltaText">
+        <Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" />
+      </Style>
+      <Style Selector="^:notgood /template/ PathIcon#PART_DeltaIcon">
+        <Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" />
+      </Style>
+      <Style Selector="^:pressed">
+        <Setter Property="RenderTransform" Value="scale(0.98)" />
+      </Style>
+      <Style Selector="^:pressed /template/ Border#PART_Overlay">
+        <Setter Property="IsVisible" Value="True" />
+      </Style>
+    </ControlTheme>
+  </Styles.Resources>
+
+  <!-- The hero's change line: green when the news is good, amber when it is not, grey when steady; never red. -->
+  <Style Selector="TextBlock.delta">
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+  </Style>
+  <Style Selector="PathIcon.delta">
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+  </Style>
+  <Style Selector="TextBlock.delta.good">
+    <Setter Property="Foreground" Value="{DynamicResource MoneyInTextBrush}" />
+  </Style>
+  <Style Selector="PathIcon.delta.good">
+    <Setter Property="Foreground" Value="{DynamicResource MoneyInTextBrush}" />
+  </Style>
+  <Style Selector="TextBlock.delta.notgood">
+    <Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" />
+  </Style>
+  <Style Selector="PathIcon.delta.notgood">
+    <Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" />
+  </Style>
+
+  <!-- A small tonal action that sits under an amount in a row, such as "Remind". -->
+  <Style Selector="Button.mini">
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="Height" Value="32" />
+    <Setter Property="Padding" Value="14,0" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="CornerRadius" Value="16" />
+  </Style>
+
+  <!-- The icon square at the start of a "Needs a look" line, coloured by what it is about. -->
+  <Style Selector="Border.look-tile">
+    <Setter Property="Width" Value="40" />
+    <Setter Property="Height" Value="40" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+  </Style>
+  <Style Selector="Border.look-tile > PathIcon">
+    <Setter Property="Width" Value="22" />
+    <Setter Property="Height" Value="22" />
+    <Setter Property="Foreground" Value="{DynamicResource OnPrimarySoftBrush}" />
+  </Style>
+  <Style Selector="Border.look-tile.critical">
+    <Setter Property="Background" Value="{DynamicResource CriticalBgBrush}" />
+  </Style>
+  <Style Selector="Border.look-tile.critical > PathIcon">
+    <Setter Property="Foreground" Value="{DynamicResource CriticalFgBrush}" />
+  </Style>
+  <Style Selector="Border.look-tile.warning">
+    <Setter Property="Background" Value="{DynamicResource WarningBgBrush}" />
+  </Style>
+  <Style Selector="Border.look-tile.warning > PathIcon">
+    <Setter Property="Foreground" Value="{DynamicResource WarningFgBrush}" />
+  </Style>
+
+</Styles>
