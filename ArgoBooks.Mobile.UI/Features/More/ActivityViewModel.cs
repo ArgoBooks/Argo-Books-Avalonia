@@ -13,6 +13,8 @@ namespace ArgoBooks.Mobile.UI.Features.More;
 
 public enum ActivityGroup { NeedsALook, Waiting, Booked }
 
+public enum ConnectionState { Offline, Online, Checking, Sending }
+
 /// <summary>One thing made on this phone as the activity list shows it.</summary>
 public sealed record ActivityItem(PendingItem Item, ActivityGroup Group, string Subtitle, string? ValueText, string? Message)
 {
@@ -111,7 +113,16 @@ public sealed partial class ActivityViewModel : BooksViewModel
     public partial string ConnectionText { get; private set; } = string.Empty;
 
     [ObservableProperty]
-    public partial Geometry ConnectionIcon { get; private set; } = Icons.CloudDone;
+    [NotifyPropertyChangedFor(nameof(ConnectionIcon))]
+    public partial ConnectionState Connection { get; private set; }
+
+    public Geometry ConnectionIcon => Connection switch
+    {
+        ConnectionState.Checking => Icons.Sync,
+        ConnectionState.Sending => Icons.CloudUpload,
+        ConnectionState.Online => Icons.CloudDone,
+        _ => Icons.CloudOff
+    };
 
     [ObservableProperty]
     public partial bool IsOnline { get; private set; }
@@ -228,12 +239,12 @@ public sealed partial class ActivityViewModel : BooksViewModel
         HasBooks = Books is not null;
         IsOnline = status.Online;
         IsBusy = status.Refreshing || status.Sending;
-        (ConnectionText, ConnectionIcon) = status switch
+        (ConnectionText, Connection) = status switch
         {
-            { Refreshing: true } => ("Checking for updates", Icons.Sync),
-            { Sending: true } => ("Sending", Icons.CloudUpload),
-            { Online: true } => ("You're online", Icons.CloudDone),
-            _ => ("You're offline", Icons.CloudOff)
+            { Refreshing: true } => ("Checking for updates", ConnectionState.Checking),
+            { Sending: true } => ("Sending", ConnectionState.Sending),
+            { Online: true } => ("You're online", ConnectionState.Online),
+            _ => ("You're offline", ConnectionState.Offline)
         };
 
         BooksText = status.BooksUpdatedAt is { } updated ? Ago(updated, now)
