@@ -25,20 +25,32 @@ public class SyncService : IPhoneSyncTransport
     /// <summary>The most ids queue/ack takes in one call.</summary>
     public const int MaxAckIds = 500;
 
-    private static readonly string Base = $"{ApiConfig.BaseUrl}/api/sync";
+    private readonly string _base;
     private readonly HttpClient _http;
 
-    public SyncService(HttpClient? http = null) => _http = http ?? new HttpClient();
+    public SyncService(HttpClient? http = null) : this(http, ApiConfig.BaseUrl)
+    {
+    }
+
+    /// <summary>Talks to the sync server at <paramref name="baseUrl"/>, such as a local server in the end-to-end tests.</summary>
+    internal SyncService(HttpClient? http, string baseUrl)
+    {
+        _http = http ?? new HttpClient();
+        _base = baseUrl.TrimEnd('/') + "/api/sync";
+    }
 
     /// <summary>The owner secret for a company uid, or for the open company when the uid is empty; null sends the license or device identity only.</summary>
     public Func<string, string?>? OwnerSecretFor { get; set; }
 
+    /// <summary>Adds the license or device identity to a request; the end-to-end tests give each desktop one of its own.</summary>
+    internal Action<HttpRequestMessage> AddLegacyIdentity { get; set; } = LicenseAuthHelper.AddAuthHeaders;
+
     private async Task<JsonElement> PostAsync(string path, object body, string? companyUid, CancellationToken ct)
     {
-        using var req = new HttpRequestMessage(HttpMethod.Post, Base + path)
+        using var req = new HttpRequestMessage(HttpMethod.Post, _base + path)
         { Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json") };
         // The license or device identity goes too, because the server finds the company's older rows by it and moves them to the owner secret.
-        LicenseAuthHelper.AddAuthHeaders(req);
+        AddLegacyIdentity(req);
         if (OwnerSecretFor?.Invoke(companyUid ?? string.Empty) is { Length: > 0 } secret)
             req.Headers.TryAddWithoutValidation(OwnerHeader, secret);
 
