@@ -29,29 +29,3 @@ public sealed class AddChoiceSheet : StackPanel, ISheetPage
     }
 }
 
-/// <summary>A confirmation: one sentence on what happens, then the action and Cancel.</summary>
-public sealed class ConfirmSheet : StackPanel, ISheetPage
-{
-    public ConfirmSheet(ConfirmSheetModel model)
-    {
-        SheetOptions = new SheetOptions { Title = model.Title, IsTask = true };
-        Spacing = 12;
-        Children.Add(new TextBlock { Text = model.Message, TextWrapping = TextWrapping.Wrap, Classes = { "body", "secondary" }, Margin = new Thickness(0, 0, 0, 8) });
-        var confirm = new Button
-        {
-            Content = model.ConfirmText,
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            Theme = Resource(model.IsDestructive ? "DestructiveButton" : "PrimaryButton")
-        };
-        confirm.Click += (_, _) => MobileApp.Sheets.Close(true);
-        var cancel = new Button { Content = model.CancelText, HorizontalAlignment = HorizontalAlignment.Stretch, Theme = Resource("OutlineButton") };
-        cancel.Click += (_, _) => MobileApp.Sheets.Close(false);
-        Children.Add(confirm);
-        Children.Add(cancel);
-    }
-
-    public SheetOptions SheetOptions { get; }
-
-    private static ControlTheme? Resource(string key) =>
-        Application.Current?.TryFindResource(key, out var value) == true ? value as ControlTheme : null;
-}

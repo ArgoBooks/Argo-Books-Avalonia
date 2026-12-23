@@ -9,7 +9,6 @@ public sealed record ChoiceOption(string Key, string Label, string? Detail = nul
 
 public sealed record ChoiceSheetModel(string Title, IReadOnlyList<ChoiceOption> Options);
 
-public sealed record ConfirmSheetModel(string Title, string Message, string ConfirmText, bool IsDestructive = true, string CancelText = "Cancel");
 
 /// <summary>A chip in the filters sheet; checking it picks it within its group.</summary>
 public sealed partial class FilterChipOption : ObservableObject

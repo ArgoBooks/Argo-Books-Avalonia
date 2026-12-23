@@ -1,3 +1,4 @@
+using ArgoBooks.Mobile.UI.Controls;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Mobile.UI.Features.Transactions;
 using ArgoBooks.Mobile.UI.Platform;
@@ -149,7 +150,7 @@ internal sealed class RecordingHost : TransactionsHost
 
     public bool ConfirmAnswer { get; set; } = true;
 
-    public List<ConfirmSheetModel> Confirms { get; } = [];
+    public List<ConfirmRequest> Confirms { get; } = [];
 
     public string? AddAnswer { get; set; }
 
@@ -171,7 +172,7 @@ internal sealed class RecordingHost : TransactionsHost
 
     public override void Snackbar(string text, Geometry? icon = null) => Snackbars.Add(text);
 
-    public override Task<bool> ConfirmAsync(ConfirmSheetModel model)
+    public override Task<bool> ConfirmAsync(ConfirmRequest model)
     {
         Confirms.Add(model);
         return Task.FromResult(ConfirmAnswer);

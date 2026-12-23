@@ -266,33 +266,6 @@ public sealed class DistanceSheet : StackPanel
     }
 }
 
-/// <summary>A confirmation that states the outcome, one sentence of consequence, then the action and a way back.</summary>
-public sealed class ConfirmSheet : StackPanel
-{
-    public ConfirmSheet(string message, string confirmText, string cancelText, bool destructive)
-    {
-        Spacing = 12;
-        Children.Add(new TextBlock { Text = message, Classes = { "callout", "secondary" }, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
-        var confirm = new Button { Content = confirmText, HorizontalAlignment = HorizontalAlignment.Stretch };
-        confirm.Bind(ThemeProperty, this.GetResourceObservable(destructive ? "DestructiveButton" : "PrimaryButton"));
-        confirm.Click += (_, _) => MobileApp.Sheets.Close(true);
-        var cancel = new Button { Content = cancelText, HorizontalAlignment = HorizontalAlignment.Stretch };
-        cancel.Bind(ThemeProperty, this.GetResourceObservable("OutlineButton"));
-        cancel.Click += (_, _) => MobileApp.Sheets.Close(false);
-        Children.Add(confirm);
-        Children.Add(cancel);
-    }
-
-    public static async Task<bool> AskAsync(string title, string message, string confirmText, string cancelText, bool destructive = true)
-    {
-        if (!MobileApp.HasRoot)
-            return true;
-        var answer = await MobileApp.Sheets.ShowAsync(new ConfirmSheet(message, confirmText, cancelText, destructive),
-            new SheetOptions { Title = title, IsTask = true });
-        return answer is true;
-    }
-}
-
 /// <summary>The period every insights screen remembers, so moving between reports keeps the same one.</summary>
 internal static class PeriodMemory
 {

@@ -1,3 +1,4 @@
+using ArgoBooks.Mobile.UI.Controls;
 using System.Globalization;
 using ArgoBooks.Mobile.UI.Formatting;
 using ArgoBooks.Mobile.UI.ViewModels;
@@ -239,7 +240,9 @@ public sealed partial class NewTripViewModel : InsightsViewModel
     [RelayCommand]
     private async Task CloseAsync()
     {
-        if (IsDirty && !await ConfirmSheet.AskAsync("Discard this trip?", "What you entered here won't be kept.", "Discard", "Keep editing"))
+        // Without the app around it (tests, the renderer) there is nobody to ask, so the trip is let go.
+        if (IsDirty && MobileApp.HasRoot
+            && !await ConfirmSheet.AskAsync(new ConfirmRequest("Discard this trip?", "What you entered here won't be kept.", "Discard") { CancelText = "Keep editing" }))
             return;
         _changed = false;
         if (MobileApp.HasRoot)

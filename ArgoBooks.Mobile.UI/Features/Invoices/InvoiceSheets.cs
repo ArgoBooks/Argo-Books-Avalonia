@@ -349,8 +349,3 @@ public sealed partial class DatePickerViewModel : ObservableObject
 /// <summary>One choice in the option sheet.</summary>
 public sealed record OptionRow(string Label, bool IsSelected, ICommand Command);
 
-/// <summary>A short message with a confirm and a cancel button.</summary>
-public sealed record ConfirmModel(string Message, string ConfirmText, bool Destructive, ICommand Confirm, ICommand Cancel)
-{
-    public bool IsPrimary => !Destructive;
-}

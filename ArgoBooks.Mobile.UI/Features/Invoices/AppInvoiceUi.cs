@@ -1,3 +1,4 @@
+using ArgoBooks.Mobile.UI.Controls;
 using ArgoBooks.Mobile.UI.Formatting;
 using ArgoBooks.Mobile.UI.Shell;
 using ArgoBooks.Shared.Sync.V2;
@@ -54,9 +55,7 @@ public sealed class AppInvoiceUi : IInvoiceUi
 
     public async Task<bool> ConfirmAsync(string title, string message, string confirmText, bool destructive)
     {
-        var model = new ConfirmModel(message, confirmText, destructive,
-            new RelayCommand(() => MobileApp.Sheets.Close(true)), new RelayCommand(() => MobileApp.Sheets.Close(false)));
-        return await MobileApp.Sheets.ShowAsync(new ConfirmSheet { DataContext = model }, new SheetOptions { Title = title, IsTask = true }) is true;
+        return await ConfirmSheet.AskAsync(new ConfirmRequest(title, message, confirmText, destructive));
     }
 
     public Task DialAsync(string number) => MobileApp.Launcher.DialAsync(number);

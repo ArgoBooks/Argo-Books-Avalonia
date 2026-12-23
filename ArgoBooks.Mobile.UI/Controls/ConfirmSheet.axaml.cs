@@ -3,7 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 
-namespace ArgoBooks.Mobile.UI.Features.More;
+namespace ArgoBooks.Mobile.UI.Controls;
 
 public enum ConfirmChoice { Cancel, Confirm, Extra }
 
@@ -37,6 +37,9 @@ public partial class ConfirmSheet : StackPanel
         var result = await MobileApp.Sheets.ShowAsync(new ConfirmSheet(request), Options(request));
         return result is ConfirmChoice choice ? choice : ConfirmChoice.Cancel;
     }
+
+    /// <summary>True when the user took the action; false when they cancelled or closed the sheet.</summary>
+    public static async Task<bool> AskAsync(ConfirmRequest request) => await ShowAsync(request) == ConfirmChoice.Confirm;
 
     public static SheetOptions Options(ConfirmRequest request) => new() { Title = request.Title, IsTask = true };
 

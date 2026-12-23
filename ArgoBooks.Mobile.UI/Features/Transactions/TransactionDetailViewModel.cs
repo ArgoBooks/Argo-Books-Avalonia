@@ -245,7 +245,7 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
             ? "It hasn't reached your computer, so this removes it from this phone for good."
             : "This removes it from this phone. Anything your computer already has stays in your books.";
         var title = item.State == PendingState.Draft ? "Discard this receipt?" : $"Discard this {kind}?";
-        if (!await _host.ConfirmAsync(new ConfirmSheetModel(title, message, "Discard")))
+        if (!await _host.ConfirmAsync(new ConfirmRequest(title, message, "Discard")))
             return;
         _busy = true;
         try

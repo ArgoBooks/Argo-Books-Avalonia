@@ -1,3 +1,4 @@
+using ArgoBooks.Mobile.UI.Controls;
 using Avalonia.Media;
 
 namespace ArgoBooks.Mobile.UI.Features.Transactions;
@@ -53,13 +54,8 @@ public class TransactionsHost
     }
 
     /// <summary>Asks before something can't be undone; true when the user agreed.</summary>
-    public virtual async Task<bool> ConfirmAsync(ConfirmSheetModel model)
-    {
-        if (!MobileApp.HasRoot)
-            return false;
-        var sheet = new ConfirmSheet(model);
-        return await MobileApp.Sheets.ShowAsync(sheet, sheet.SheetOptions) is true;
-    }
+    public virtual async Task<bool> ConfirmAsync(ConfirmRequest request) =>
+        MobileApp.HasRoot && await ConfirmSheet.AskAsync(request);
 
     /// <summary>The All tab's add button: asks expense or revenue and returns the route to open, or null.</summary>
     public virtual async Task<string?> ChooseAddAsync()

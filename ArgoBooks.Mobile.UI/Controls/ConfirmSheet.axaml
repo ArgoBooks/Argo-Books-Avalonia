@@ -1,9 +1,9 @@
 <StackPanel xmlns="https://github.com/avaloniaui"
             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
             xmlns:m="https://argorobots.com/mobile"
-            xmlns:more="using:ArgoBooks.Mobile.UI.Features.More"
-            x:Class="ArgoBooks.Mobile.UI.Features.More.ConfirmSheet"
-            x:DataType="more:ConfirmRequest"
+            xmlns:ctl="using:ArgoBooks.Mobile.UI.Controls"
+            x:Class="ArgoBooks.Mobile.UI.Controls.ConfirmSheet"
+            x:DataType="ctl:ConfirmRequest"
             Spacing="16">
   <TextBlock Classes="body secondary" Text="{Binding Message}" TextWrapping="Wrap" />
   <Border Background="{DynamicResource WarningBgBrush}" CornerRadius="12" Padding="12"
