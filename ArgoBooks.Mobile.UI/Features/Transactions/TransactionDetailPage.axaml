@@ -110,7 +110,7 @@
                 </Border>
                 <Border Grid.Row="1" Classes="step-line" Classes.done="{Binding IsDone}" MinHeight="12" Margin="0,4"
                         IsVisible="{Binding ShowLine}" />
-                <StackPanel Grid.Column="1" Grid.RowSpan="2" Spacing="2" Margin="0,2,0,16">
+                <StackPanel Grid.Column="1" Grid.RowSpan="2" Spacing="2" Margin="{Binding TextMargin}">
                   <TextBlock Classes="body" Classes.medium="{Binding !IsUpcoming}" Classes.tertiary="{Binding IsUpcoming}" Text="{Binding Text}" />
                   <TextBlock Classes="caption secondary" Text="{Binding Detail}" TextWrapping="Wrap" IsVisible="{Binding HasDetail}" />
                 </StackPanel>
@@ -204,7 +204,7 @@
                     HorizontalContentAlignment="Stretch" Command="{Binding OpenPhotoCommand}" CommandParameter="{Binding FirstPhoto}"
                     IsVisible="{Binding FirstPhotoIsImage}">
               <local:ReceiptImage Source="{Binding FirstPhoto.Path, FallbackValue={x:Null}}" MaxImageHeight="280" CornerRadius="12"
-                                  Placeholder="{DynamicResource FillSubtleBrush}" />
+                                  Placeholder="{DynamicResource FillSubtleBrush}" Outline="{DynamicResource DividerBrush}" />
             </Button>
             <Button Theme="{StaticResource PlainButton}" Padding="12" CornerRadius="12" HorizontalAlignment="Stretch"
                     HorizontalContentAlignment="Stretch" Background="{DynamicResource FillSubtleBrush}"

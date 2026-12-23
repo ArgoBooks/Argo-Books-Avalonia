@@ -62,6 +62,16 @@ internal static class TransactionsScreens
             AddValleyHardware(ctx);
             return ctx.Shell(Routes.Transactions, nav => nav.Open(Routes.Transaction(ValleyId)));
         }, "Expense scanned on this phone: lines, two taxes, photo");
+        ScreenCatalog.Register("transaction-detail-expense-end", ctx =>
+        {
+            AddValleyHardware(ctx);
+            return ctx.Shell(Routes.Transactions, nav => ScrollToEnd(nav, Routes.Transaction(ValleyId)));
+        }, "The same expense scrolled to its receipt");
+        ScreenCatalog.Register("transaction-detail-pending-needs-a-look-end", ctx =>
+        {
+            AddPhoneItems(ctx);
+            return ctx.Shell(Routes.Transactions, nav => ScrollToEnd(nav, Routes.Pending(LakesideId)));
+        }, "The same phone expense scrolled to its photo");
         ScreenCatalog.Register("transaction-detail-revenue", ctx =>
         {
             SetFreshStatus(ctx);
@@ -130,6 +140,13 @@ internal static class TransactionsScreens
             if (then is not null && nav.CurrentPage is TransactionsPage page)
                 then(page.Model);
         });
+    }
+
+    private static void ScrollToEnd(Navigator nav, string route)
+    {
+        nav.Open(route);
+        if (nav.CurrentPage is TransactionDetailPage page)
+            page.LayoutUpdated += (_, _) => page.ScrollViewer?.ScrollToEnd();
     }
 
     private static void SetFreshStatus(ScreenContext ctx) => ctx.Books.SetStatus(Status(ctx, ctx.Now.UtcDateTime.AddMinutes(-2)));

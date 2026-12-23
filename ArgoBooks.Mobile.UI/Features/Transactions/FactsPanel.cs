@@ -62,23 +62,35 @@ public sealed class FactsPanel : Panel
         var twoColumns = half >= MinColumnWidth;
         var visible = Children.Where(c => c.IsVisible).ToList();
 
-        var i = 0;
-        while (i < visible.Count)
+        // A short fact may pair with one of the next two when the one right after it is too long to sit beside it.
+        var placed = new bool[visible.Count];
+        for (var i = 0; i < visible.Count; i++)
         {
+            if (placed[i])
+                continue;
+            placed[i] = true;
             var first = visible[i];
-            var second = i + 1 < visible.Count ? visible[i + 1] : null;
-            if (twoColumns && second is not null && FitsHalf(first, half) && FitsHalf(second, half))
+            var partner = -1;
+            if (twoColumns && FitsHalf(first, half))
             {
+                for (var j = i + 1; j < visible.Count && j <= i + 2 && partner < 0; j++)
+                {
+                    if (!placed[j] && FitsHalf(visible[j], half))
+                        partner = j;
+                }
+            }
+            if (partner >= 0)
+            {
+                placed[partner] = true;
+                var second = visible[partner];
                 first.Measure(new Size(half, double.PositiveInfinity));
                 second.Measure(new Size(half, double.PositiveInfinity));
                 _rows.Add((first, second, Math.Max(first.DesiredSize.Height, second.DesiredSize.Height)));
-                i += 2;
             }
             else
             {
                 first.Measure(new Size(width, double.PositiveInfinity));
                 _rows.Add((first, null, first.DesiredSize.Height));
-                i++;
             }
         }
         foreach (var hidden in Children.Where(c => !c.IsVisible))

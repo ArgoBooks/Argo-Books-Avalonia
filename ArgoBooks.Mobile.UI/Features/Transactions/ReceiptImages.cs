@@ -57,13 +57,17 @@ public sealed class ReceiptImage : Control
     public static readonly StyledProperty<int> DecodeWidthProperty =
         AvaloniaProperty.Register<ReceiptImage, int>(nameof(DecodeWidth), 960);
 
+    /// <summary>A hairline round the photo, so a white scan doesn't melt into a white card.</summary>
+    public static readonly StyledProperty<IBrush?> OutlineProperty =
+        AvaloniaProperty.Register<ReceiptImage, IBrush?>(nameof(Outline));
+
     private Bitmap? _bitmap;
     private int _loads;
 
     static ReceiptImage()
     {
         AffectsMeasure<ReceiptImage>(MaxImageHeightProperty);
-        AffectsRender<ReceiptImage>(CornerRadiusProperty, PlaceholderProperty);
+        AffectsRender<ReceiptImage>(CornerRadiusProperty, PlaceholderProperty, OutlineProperty);
     }
 
     public string? Source
@@ -94,6 +98,12 @@ public sealed class ReceiptImage : Control
     {
         get => GetValue(DecodeWidthProperty);
         set => SetValue(DecodeWidthProperty, value);
+    }
+
+    public IBrush? Outline
+    {
+        get => GetValue(OutlineProperty);
+        set => SetValue(OutlineProperty, value);
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -140,6 +150,8 @@ public sealed class ReceiptImage : Control
                 context.DrawImage(bitmap, new Rect(0, 0, bitmap.Size.Width, shown), new Rect(0, 0, bounds.Width, shown * scale));
             }
         }
+        if (Outline is { } outline)
+            context.DrawRectangle(null, new Pen(outline, 1), new RoundedRect(bounds.Deflate(0.5), CornerRadius));
     }
 
     private async void Load()

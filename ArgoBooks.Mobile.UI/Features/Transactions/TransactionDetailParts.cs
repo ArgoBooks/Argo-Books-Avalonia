@@ -79,6 +79,8 @@ public sealed class DetailStep
 
     public bool ShowLine => !IsLast;
 
+    public Avalonia.Thickness TextMargin => IsLast ? new(0, 2, 0, 0) : new(0, 2, 0, 16);
+
     public bool HasDetail => !string.IsNullOrEmpty(Detail);
 
     public Geometry? Icon => State switch
@@ -137,6 +139,6 @@ public static class DetailText
     {
         "AI Scanned" => "Scanned on your computer",
         "Mobile" => "Scanned on a phone",
-        _ => "Added on your computer"
+        _ => "On your computer"
     };
 }

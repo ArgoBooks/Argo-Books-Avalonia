@@ -378,7 +378,9 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
         {
             Receipt = ReceiptState.None;
             ReceiptTitle = "No receipt";
-            ReceiptMessage = isRevenue ? "Keep proof of this sale with it." : "Keep the receipt with this expense for tax time.";
+            ReceiptMessage = isRefund ? "Keep the refund slip with it for tax time."
+                : isRevenue ? "Keep a copy of the sale with it."
+                : "Keep the receipt with this expense for tax time.";
             CanAttach = true;
         }
         QuietNote = "Edit this on your computer.";
@@ -416,7 +418,7 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
         if (t.PaidDate is { } paid && paid != t.Date)
             facts.Add(Fact("Paid on", DetailText.Date(paid)));
         facts.Add(Fact("Reference", t.Id));
-        facts.Add(Fact("Added", CreatedFrom(books, t, source)));
+        facts.Add(Fact("Created", CreatedFrom(books, t, source)));
         return facts;
     }
 
@@ -425,7 +427,7 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
         if (source is not null)
             return TransactionRows.SourceText(source.Source);
         if (!string.IsNullOrEmpty(t.PhoneUid))
-            return "Added on a phone";
+            return "On a phone";
         var receipt = books.Lists.Receipts.FirstOrDefault(r => t.ReceiptIds.Contains(r.Id) || r.TransactionId == t.Id);
         return DetailText.ReceiptSource(receipt?.Source);
     }
@@ -461,8 +463,8 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
         }
         var parts = t.TaxParts.Where(p => p.Amount != 0).ToList();
         var hasExtras = parts.Count > 0 || t.Tax != 0 || t.Shipping != 0 || t.Discount != 0 || t.Fee != 0;
-        if (lines.Count == 0 && !hasExtras)
-            return (lines, sums);
+        if (!hasExtras && (lines.Count == 0 || IsJustTheTotal(t.Lines.Select(l => (l.Quantity, l.Amount)), t.Total)))
+            return ([], sums);
         if (hasExtras && t.Subtotal != 0)
             sums.Add(new DetailSum { Label = "Subtotal", Amount = t.Subtotal, Currency = currency });
         if (t.Discount != 0)
@@ -497,7 +499,7 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
         Direction = isRevenue ? MoneyDirection.In : item.Kind == PhoneOpKinds.PaymentRecord ? MoneyDirection.In : MoneyDirection.Out;
         Amount = item.Amount ?? data?.Total;
         var (kind, icon, busy) = StatusPill.StyleFor(item.State);
-        PillText = item.StatusLabel;
+        PillText = TransactionRows.ShortStatus(item);
         PillKind = kind;
         PillIcon = icon;
         PillBusy = busy;
@@ -530,7 +532,7 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
                 target is null ? null : Routes.Transaction(target.Id)));
         }
         if (isTransaction || isDraft)
-            facts.Add(Fact("Added", TransactionRows.SourceText(item.Source)));
+            facts.Add(Fact("Created", TransactionRows.SourceText(item.Source)));
         Facts = facts;
 
         if (data is not null)
@@ -621,8 +623,8 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
         var sums = new List<DetailSum>();
         var taxes = data.TaxLines.Where(t => t.Amount != 0).ToList();
         var hasTax = taxes.Count > 0 || data.Tax != 0;
-        if (lines.Count == 0 && !hasTax)
-            return (lines, sums);
+        if (!hasTax && (lines.Count == 0 || IsJustTheTotal(data.Lines.Select(l => (l.Quantity, l.Quantity * l.UnitPrice)), data.Total)))
+            return ([], sums);
         if (hasTax && data.Subtotal != 0)
             sums.Add(new DetailSum { Label = "Subtotal", Amount = data.Subtotal });
         if (taxes.Count > 0)
@@ -786,6 +788,13 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
         OnPropertyChanged(nameof(PrimarySpan));
         OnPropertyChanged(nameof(HasNotes));
         OnPropertyChanged(nameof(HasQuietNote));
+    }
+
+    /// <summary>One item at the full price says nothing the header doesn't, so the items card stays away.</summary>
+    private static bool IsJustTheTotal(IEnumerable<(decimal Quantity, decimal Amount)> lines, decimal total)
+    {
+        var list = lines.ToList();
+        return list.Count == 1 && list[0].Quantity == 1 && list[0].Amount == total;
     }
 
     private static string? FirstText(params string?[] values) =>
