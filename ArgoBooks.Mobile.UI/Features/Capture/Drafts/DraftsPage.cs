@@ -34,7 +34,7 @@ public sealed class DraftsPage : DetailPage
             ItemsPanel = new FuncTemplate<Panel?>(() => new VirtualizingStackPanel()),
             ItemTemplate = new FuncDataTemplate<DraftRow>((row, _) => Row(row), supportsRecycling: false)
         };
-        var card = new Border { Margin = new Thickness(16, 0, 16, 24), Padding = new Thickness(0, 4), Child = items };
+        var card = new Border { Margin = new Thickness(16, 0, 16, 24), Padding = new Thickness(0, 4), Child = items, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top };
         card.Classes.Add("card");
 
         var dock = new DockPanel();

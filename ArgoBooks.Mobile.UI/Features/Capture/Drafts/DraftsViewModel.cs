@@ -105,6 +105,19 @@ public sealed partial class DraftsViewModel : BooksViewModel
         var records = await _store.LoadAllAsync(books.CompanyUid);
         if (version != _version)
             return;
+        Apply(records);
+        if (!_pruned)
+        {
+            _pruned = true;
+            var live = drafts.Select(d => d.Id).ToHashSet(StringComparer.Ordinal);
+            foreach (var orphan in records.Keys.Where(id => !live.Contains(id) && books.FindPending(id) is null).ToList())
+                await _store.DeleteAsync(books.CompanyUid, orphan);
+        }
+    }
+
+    /// <summary>Shows each draft's read or edits on its row.</summary>
+    internal void Apply(IReadOnlyDictionary<string, CaptureRecord> records)
+    {
         var currency = Snapshot is { } snapshot ? CurrencyInfo.From(snapshot.Company.Currency) : null;
         foreach (var row in Rows)
         {
@@ -123,13 +136,6 @@ public sealed partial class DraftsViewModel : BooksViewModel
                 row.Subtitle = DateText.Day(day);
             if (total is > 0)
                 row.AmountText = Money.Format(total.Value, currency: currency);
-        }
-        if (!_pruned)
-        {
-            _pruned = true;
-            var live = drafts.Select(d => d.Id).ToHashSet(StringComparer.Ordinal);
-            foreach (var orphan in records.Keys.Where(id => !live.Contains(id) && books.FindPending(id) is null).ToList())
-                await _store.DeleteAsync(books.CompanyUid, orphan);
         }
     }
 

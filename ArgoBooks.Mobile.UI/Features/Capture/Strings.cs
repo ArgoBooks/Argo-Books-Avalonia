@@ -91,6 +91,8 @@ public static class Strings
     public const string SeenText = "Open what you added then, or add this copy as a new item.";
     public const string PhotoIsSafe = "The photo is saved on this phone.";
     public const string TheseAre = "These files are";
+    public const string SeparateHint = "Each file is read and added as its own receipt.";
+    public const string PagesHint = "The files are read together as one long receipt.";
     public const string ChooseAnotherFile = "Choose another file";
     public const string Close = "Close";
     public const string ReceiptPhoto = "Receipt photo";
@@ -123,7 +125,11 @@ public static class Strings
     public static string ForeignCurrency(string code, string companyCode, string day) =>
         $"This receipt is in {code}. Your computer converts it to {companyCode} at the rate for {day}.";
 
-    public static string FromLast(string supplier) => $"From your last {supplier} receipt";
+    public static string FromLast(IReadOnlyList<string> fields, string name, bool expense)
+    {
+        var list = fields.Count == 1 ? fields[0] : string.Join(", ", fields.Take(fields.Count - 1)) + " and " + fields[^1];
+        return char.ToUpperInvariant(list[0]) + list[1..] + (expense ? $" as on your last {name} receipt." : $" as on your last sale to {name}.");
+    }
 
     public static string SeveralQuestion(int pages) => $"You scanned {pages} pages";
     public static string OneReceipt(int pages) => $"One receipt, {pages} pages";

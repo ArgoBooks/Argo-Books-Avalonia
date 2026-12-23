@@ -20,6 +20,7 @@ public sealed class CaptureFlowPage : DetailPage
     private readonly Button _discard;
     private TransactionEditorViewModel? _editor;
     private Button? _save;
+    private ScrollViewer? _formScroll;
 
     public CaptureFlowPage(CaptureFlowViewModel model)
     {
@@ -106,7 +107,7 @@ public sealed class CaptureFlowPage : DetailPage
 
     private Control ReviewBody(TransactionEditorViewModel editor)
     {
-        var grid = new Grid { RowDefinitions = new RowDefinitions("38*,62*") };
+        var grid = new Grid { RowDefinitions = new RowDefinitions("44*,56*") };
         var photos = new ReceiptPhotos
         {
             Files = _model.Files,
@@ -117,7 +118,7 @@ public sealed class CaptureFlowPage : DetailPage
         grid.Children.Add(photos);
 
         var form = new TransactionEditorView { DataContext = editor };
-        var scroll = new ScrollViewer
+        var scroll = _formScroll = new ScrollViewer
         {
             Content = form,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
@@ -235,7 +236,8 @@ public sealed class CaptureFlowPage : DetailPage
             default:
                 stack.Children.Add(Head(_model.ProblemIcon, _model.ProblemTitle ?? string.Empty, null));
                 stack.Children.Add(Text(_model.ProblemText ?? string.Empty, "callout secondary"));
-                stack.Children.Add(Text(Strings.PhotoIsSafe, "caption tertiary"));
+                if (_model.Stage != CaptureStage.Offline)
+                    stack.Children.Add(Text(Strings.PhotoIsSafe, "caption tertiary"));
                 break;
         }
         if (_model.ReadsLeftText is { } left && _model.Stage is CaptureStage.Reading)
@@ -270,12 +272,16 @@ public sealed class CaptureFlowPage : DetailPage
             var group = new StackPanel { Spacing = 8 };
             group.Children.Add(Text(Strings.TheseAre, "caption semibold secondary"));
             var modes = new SegmentedControl { Items = _model.ImportModes, SelectedIndex = _model.ImportModeIndex };
+            var hint = Text(ImportHint(), "caption secondary");
             modes.PropertyChanged += (_, e) =>
             {
-                if (e.Property == SegmentedControl.SelectedIndexProperty)
-                    _model.ImportModeIndex = modes.SelectedIndex;
+                if (e.Property != SegmentedControl.SelectedIndexProperty)
+                    return;
+                _model.ImportModeIndex = modes.SelectedIndex;
+                hint.Text = ImportHint();
             };
             group.Children.Add(modes);
+            group.Children.Add(hint);
             stack.Children.Add(group);
         }
 
@@ -287,6 +293,8 @@ public sealed class CaptureFlowPage : DetailPage
 
         return new ScrollViewer { Content = stack, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden };
     }
+
+    private string ImportHint() => _model.ImportModeIndex == 1 ? Strings.PagesHint : Strings.SeparateHint;
 
     private static Control Thumbnail(string file)
     {
@@ -372,6 +380,21 @@ public sealed class CaptureFlowPage : DetailPage
 
     private static Control Buttons((string Text, ICommand Command) first, params (string Text, ICommand Command, string Theme)[] rest) =>
         Buttons([(first.Text, first.Command, "PrimaryButton"), .. rest]);
+
+    /// <summary>For the renderer: scrolls the form down once it has been laid out, to show its lower fields.</summary>
+    internal void ScrollFormForPreview(double offset)
+    {
+        if (_formScroll is not { } scroll)
+            return;
+        void Once(object? sender, EventArgs e)
+        {
+            if (scroll.Extent.Height <= 0)
+                return;
+            scroll.LayoutUpdated -= Once;
+            scroll.Offset = new Vector(0, Math.Min(offset, Math.Max(0, scroll.Extent.Height - scroll.Viewport.Height)));
+        }
+        scroll.LayoutUpdated += Once;
+    }
 
     private static void Run(ICommand command)
     {

@@ -50,9 +50,10 @@ public sealed class CaptureSheets : ICaptureSheets
                 items.Add(new PickItem(readName is not null ? "Matched on the receipt" : "Chosen", IsHeader: true));
                 items.Add(new PickItem(known.Name, Detail(known), known.Name, Selected: true, Value: known));
             }
-            if (hits.Count > 0)
+            if (hits.Count > (text.Length == 0 && current is { IsNew: false } ? 1 : 0))
                 items.Add(new PickItem(text.Length > 0 ? "Matches" : expense ? "All suppliers" : "All customers", IsHeader: true));
-            items.AddRange(hits.Select(c => new PickItem(c.Name, Detail(c), c.Name, Selected: c.Id == current?.Id, Value: c)));
+            var pinned = text.Length == 0 && current is { IsNew: false } ? current.Id : null;
+            items.AddRange(hits.Where(c => pinned is null || c.Id != pinned).Select(c => new PickItem(c.Name, Detail(c), c.Name, Selected: c.Id == current?.Id, Value: c)));
             return items;
         }, expense ? "No suppliers yet. Type a name to add one." : "No customers yet. Type a name to add one.");
         list.Picked += (_, value) => MobileApp.Sheets.Close(value);
@@ -291,9 +292,9 @@ public sealed class CaptureSheets : ICaptureSheets
     internal static StackPanel Tips()
     {
         var panel = new StackPanel { Spacing = 0 };
-        panel.Children.Add(SheetKit.Row("Use a dark background", "White paper stands out and the edges are found", Icons.Palette));
-        panel.Children.Add(SheetKit.Row("Keep all four corners in view", "Nothing gets cut off the top or bottom", Icons.DocumentScanner));
-        panel.Children.Add(SheetKit.Row("Flatten folds and creases", "Long receipts read better in two parts", Icons.ReceiptLong));
+        panel.Children.Add(SheetKit.Row("Use a dark background", "The paper's edges are easier to find", Icons.Palette));
+        panel.Children.Add(SheetKit.Row("Keep all four corners in view", "Nothing gets cut off", Icons.DocumentScanner));
+        panel.Children.Add(SheetKit.Row("Long receipt? Scan it in parts", "The parts are read as one receipt", Icons.ReceiptLong));
         var start = SheetKit.Primary("Start scanning", () => MobileApp.Sheets.Close(true));
         start.Margin = new Thickness(0, 16, 0, 0);
         panel.Children.Add(start);

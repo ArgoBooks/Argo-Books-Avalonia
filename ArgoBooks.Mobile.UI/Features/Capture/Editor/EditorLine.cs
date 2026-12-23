@@ -52,7 +52,7 @@ public sealed partial class EditorLine : ObservableObject
     /// <summary>"2 × $3.95" when more than one, otherwise nothing.</summary>
     public string? Detail => Quantity == 1 ? null : $"{Quantity.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)} \u00d7 {Money.Format(UnitPrice, currency: _currency)}";
 
-    public bool IsUnsure => Confidence < ReceiptChecks.MoneyThreshold;
+    public bool IsUnsure => Confidence > 0 && Confidence < ReceiptChecks.NameThreshold;
 
     public ReadLine ToRead() => new() { Description = Description, Quantity = Quantity, UnitPrice = UnitPrice, Total = Total, Confidence = Confidence };
 }

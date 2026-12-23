@@ -798,4 +798,10 @@ public sealed partial class CaptureFlowViewModel : BooksViewModel, IBackAware
     }
 
     internal Task OpenReviewForPreviewAsync() => OpenReviewAsync();
+
+    internal void ShowStageForPreview(CaptureStage stage)
+    {
+        _started = true;
+        Stage = stage;
+    }
 }

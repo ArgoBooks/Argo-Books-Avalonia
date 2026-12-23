@@ -52,7 +52,7 @@
 
     <!-- One line that says whether the read is ready to add, and jumps to the first field that needs a look. -->
     <Button Classes="summary" Theme="{StaticResource PlainButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-            IsVisible="{Binding IsReview}" Command="{Binding JumpToFirstCheckCommand}">
+            IsVisible="{Binding ShowSummary}" Command="{Binding JumpToFirstCheckCommand}">
       <Panel>
         <Border CornerRadius="12" Background="{DynamicResource SuccessBgBrush}" Padding="12,0" Height="48" IsVisible="{Binding SummaryIsReady}">
           <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
@@ -110,7 +110,7 @@
     </Button>
 
     <ed:MarkedField Name="CounterpartyField" Label="{Binding CounterpartyLabel}" State="{Binding CounterpartyState}" Helper="{Binding CounterpartyHelper}">
-      <m:PickerField Text="{Binding CounterpartyText}" Placeholder="{Binding CounterpartyPlaceholder}" Icon="{x:Static m:Icons.Store}"
+      <m:PickerField Text="{Binding CounterpartyText}" Placeholder="{Binding CounterpartyPlaceholder}" Icon="{Binding CounterpartyIcon}"
                      Command="{Binding PickCounterpartyCommand}" />
     </ed:MarkedField>
 
@@ -153,17 +153,18 @@
     <ed:MarkedField Name="ItemsField" Label="{x:Static cap:Strings.Items}" State="{Binding ItemsState}" IsVisible="{Binding HasLines}">
       <m:ListCard>
         <StackPanel>
-          <m:ListRow Classes="compact" Title="{Binding ItemsHeader}" ValueText="{Binding ItemsSumText}" ShowLeading="False"
-                     Command="{Binding ToggleLinesCommand}">
-            <m:ListRow.TrailingContent>
-              <Panel>
+          <Button Theme="{StaticResource PlainButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Command="{Binding ToggleLinesCommand}">
+            <Grid ColumnDefinitions="*,Auto,Auto" Margin="16,0" MinHeight="52">
+              <TextBlock Classes="body" Text="{Binding ItemsHeader}" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Classes="amount" Text="{Binding ItemsSumText}" VerticalAlignment="Center" Margin="12,0,8,0" />
+              <Panel Grid.Column="2" VerticalAlignment="Center">
                 <PathIcon Data="{x:Static m:Icons.ExpandMore}" Width="20" Height="20" Foreground="{DynamicResource TextTertiaryBrush}" IsVisible="{Binding !LinesExpanded}" />
                 <PathIcon Data="{x:Static m:Icons.ExpandLess}" Width="20" Height="20" Foreground="{DynamicResource TextTertiaryBrush}" IsVisible="{Binding LinesExpanded}" />
               </Panel>
-            </m:ListRow.TrailingContent>
-          </m:ListRow>
+            </Grid>
+          </Button>
           <StackPanel IsVisible="{Binding LinesExpanded}">
-            <Border Classes="row-divider" />
+            <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="16,0" />
             <ItemsControl ItemsSource="{Binding Lines}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="ed:EditorLine">
