@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:ArgoBooks.Mobile.UI.Features.Transactions"
+             x:Class="ArgoBooks.Mobile.UI.Features.Transactions.ChoiceSheet"
+             x:DataType="local:ChoiceSheetModel">
+  <ItemsControl ItemsSource="{Binding Options}" Margin="-16,0">
+    <ItemsControl.ItemTemplate>
+      <DataTemplate x:DataType="local:ChoiceOption">
+        <Button Theme="{StaticResource PlainButton}" Padding="16,0" MinHeight="52" HorizontalAlignment="Stretch"
+                Click="OnPicked">
+          <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+            <Panel Width="20" Height="20" VerticalAlignment="Center">
+              <Ellipse Stroke="{DynamicResource BorderStrongBrush}" StrokeThickness="2" IsVisible="{Binding !IsSelected}" />
+              <Ellipse Stroke="{DynamicResource PrimaryBrush}" StrokeThickness="2" IsVisible="{Binding IsSelected}" />
+              <Ellipse Width="10" Height="10" Fill="{DynamicResource PrimaryBrush}" IsVisible="{Binding IsSelected}" />
+            </Panel>
+            <TextBlock Grid.Column="1" Classes="body" Text="{Binding Label}" Margin="16,0,12,0" VerticalAlignment="Center"
+                       MaxLines="1" TextTrimming="CharacterEllipsis" />
+            <TextBlock Grid.Column="2" Classes="callout secondary tnum" Text="{Binding Detail}" VerticalAlignment="Center"
+                       IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </Grid>
+        </Button>
+      </DataTemplate>
+    </ItemsControl.ItemTemplate>
+  </ItemsControl>
+</UserControl>
