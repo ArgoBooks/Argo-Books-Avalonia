@@ -82,6 +82,93 @@ internal static class MoreScreens
                 _ = ConfirmSheet.ShowAsync(CompanyRemoval.Confirmation(ctx.Books, isCurrent: true));
             });
         }, "Removing the phone with nothing waiting");
+        ScreenCatalog.Register("activity", ctx =>
+        {
+            Fresh(ctx);
+            ctx.Books.SetPending([.. MoreSamples.Waiting(ctx), .. MoreSamples.Sent(ctx), .. MoreSamples.Booked(ctx)]);
+            return ctx.Shell(Routes.More, nav => nav.Open(MoreRoutes.Activity));
+        }, "Sync and activity: online, freshness, items waiting and items in the books");
+
+        ScreenCatalog.Register("activity-needs-a-look", ctx =>
+        {
+            Fresh(ctx);
+            ctx.Books.SetPending([.. MoreSamples.NeedALook(ctx), .. MoreSamples.Waiting(ctx).Take(1)]);
+            return ctx.Shell(Routes.More, nav => nav.Open(MoreRoutes.Activity));
+        }, "Items that need a look, with their messages and Edit, Retry and Discard");
+
+        ScreenCatalog.Register("activity-older-copy", ctx =>
+        {
+            var now = ctx.Now.UtcDateTime;
+            ctx.Books.SetStatus(new SyncStatus
+            {
+                Online = true, LastRefreshAt = now, BooksUpdatedAt = now.AddMinutes(-20), ComputerLastSeenAt = now.AddMinutes(-2),
+                OlderCopy = true, OlderCopyGeneratedAt = now.AddDays(-9), AsOf = now
+            });
+            ctx.Books.SetPending(MoreSamples.Booked(ctx).Take(2).ToList());
+            return ctx.Shell(Routes.More, nav => nav.Open(MoreRoutes.Activity));
+        }, "The computer sent an older copy of the books: use it or keep the newer one");
+
+        ScreenCatalog.Register("activity-offline", ctx =>
+        {
+            Fresh(ctx, minutesAgo: 95, online: false);
+            ctx.Books.SetPending(MoreSamples.Waiting(ctx));
+            return ctx.Shell(Routes.More, nav => nav.Open(MoreRoutes.Activity));
+        }, "Sync and activity with no connection and two items waiting to send");
+
+        ScreenCatalog.Register("activity-revoked", ctx =>
+        {
+            var now = ctx.Now.UtcDateTime;
+            ctx.Books.SetStatus(new SyncStatus
+            {
+                Online = true, Revoked = true, BooksUpdatedAt = now.AddDays(-2), ComputerLastSeenAt = now.AddDays(-2), LastRefreshAt = now, AsOf = now
+            });
+            ctx.Books.SetPending(MoreSamples.Waiting(ctx));
+            return ctx.Shell(Routes.More, nav => nav.Open(MoreRoutes.Activity));
+        }, "The computer disconnected this phone; items wait until it pairs again");
+
+        ScreenCatalog.Register("activity-empty", ctx =>
+        {
+            Fresh(ctx);
+            return ctx.Shell(Routes.More, nav => nav.Open(MoreRoutes.Activity));
+        }, "Sync and activity with nothing made on this phone");
+
+        ScreenCatalog.Register("sheet-discard", ctx =>
+        {
+            Fresh(ctx);
+            ctx.Books.SetPending(MoreSamples.NeedALook(ctx));
+            return ctx.Shell(Routes.More, nav =>
+            {
+                nav.Open(MoreRoutes.Activity);
+                _ = ConfirmSheet.ShowAsync(new ConfirmRequest("Discard this payment?", "It's removed from this phone and never reaches your computer.", "Discard"));
+            });
+        }, "Confirming a discard");
+
+        ScreenCatalog.Register("companies", ctx =>
+        {
+            Fresh(ctx);
+            ctx.Books.SetPending(MoreSamples.Waiting(ctx));
+            var second = Company(ctx, "uid-maple", "Maple Street Bakery");
+            second.SetStatus(new SyncStatus { Online = true, BooksUpdatedAt = ctx.Now.UtcDateTime.AddHours(-3), AsOf = ctx.Now.UtcDateTime });
+            var third = Company(ctx, "uid-north", "Northside Rentals");
+            third.SetStatus(new SyncStatus { Online = true, Revoked = true, BooksUpdatedAt = ctx.Now.UtcDateTime.AddDays(-12), AsOf = ctx.Now.UtcDateTime });
+            return ctx.Shell(Routes.More, nav => nav.Open(MoreRoutes.Companies));
+        }, "Three paired companies: the current one, one fresh from 3 hours ago, one disconnected");
+
+        ScreenCatalog.Register("sheet-company-actions", ctx =>
+        {
+            Fresh(ctx);
+            Company(ctx, "uid-maple", "Maple Street Bakery");
+            return ctx.Shell(Routes.More, nav =>
+            {
+                nav.Open(MoreRoutes.Companies);
+                _ = ActionSheet.ShowAsync("Maple Street Bakery",
+                    [new SheetAction("Switch to this company", Icons.SwapVert), new SheetAction("Remove from this phone", Icons.Logout, "Your computer keeps everything")]);
+            });
+        }, "The actions for a company that isn't the current one");
+
+        ScreenCatalog.Register("about", ctx => ctx.Shell(Routes.More, nav => nav.Open(MoreRoutes.About)), "About Argo Books: version and links");
+
+        ScreenCatalog.Register("privacy", ctx => ctx.Shell(Routes.More, nav => nav.Open(MoreRoutes.Privacy)), "How the phone keeps the books private");
     }
 
     /// <summary>Books fresh from the computer 4 minutes ago, on the renderer's fixed clock.</summary>
@@ -99,6 +186,14 @@ internal static class MoreScreens
             ServerQueueCount = 0,
             AsOf = now
         });
+    }
+
+    /// <summary>Adds another paired company with no books yet, keeping the sample one current.</summary>
+    private static FakeBooks Company(ScreenContext ctx, string uid, string name)
+    {
+        var books = new FakeBooks(null, uid, name);
+        ctx.Hub.Add(books);
+        return books;
     }
 
     /// <summary>Records AI receipt reads this month in the fresh fake secure store.</summary>

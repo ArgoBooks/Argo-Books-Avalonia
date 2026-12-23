@@ -24,6 +24,8 @@ public static class PendingRoutes
         ArgumentNullException.ThrowIfNull(item);
         if (!item.CanEdit)
             return null;
+        if (item.State == PendingState.Draft)
+            return Open(item);
         var edit = "edit=" + Uri.EscapeDataString(item.Id);
         return item.Kind switch
         {

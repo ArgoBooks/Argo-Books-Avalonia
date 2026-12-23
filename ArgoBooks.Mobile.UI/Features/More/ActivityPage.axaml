@@ -1,0 +1,164 @@
+<m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:m="https://argorobots.com/mobile"
+              xmlns:more="using:ArgoBooks.Mobile.UI.Features.More"
+              x:Class="ArgoBooks.Mobile.UI.Features.More.ActivityPage"
+              x:DataType="more:ActivityViewModel"
+              Title="Sync and activity">
+  <m:DetailPage.Styles>
+    <Style Selector="TextBlock.group">
+      <Setter Property="Margin" Value="4,24,4,8" />
+    </Style>
+    <Style Selector="Border.status-tile">
+      <Setter Property="Background" Value="{DynamicResource FillSubtleBrush}" />
+    </Style>
+    <Style Selector="Border.status-tile PathIcon">
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    </Style>
+    <Style Selector="Border.status-tile.online">
+      <Setter Property="Background" Value="{DynamicResource SuccessBgBrush}" />
+    </Style>
+    <Style Selector="Border.status-tile.online PathIcon">
+      <Setter Property="Foreground" Value="{DynamicResource SuccessFgBrush}" />
+    </Style>
+    <Style Selector="Button.discard">
+      <Setter Property="Foreground" Value="{DynamicResource CriticalTextBrush}" />
+    </Style>
+    <Style Selector="Grid.fact">
+      <Setter Property="MinHeight" Value="32" />
+    </Style>
+  </m:DetailPage.Styles>
+
+  <StackPanel Margin="16,0,16,0">
+    <ItemsControl ItemsSource="{Binding Notices}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <StackPanel Spacing="8" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="more:ActivityNotice">
+          <m:Banner Text="{Binding Notice.Text}" Icon="{Binding Notice.Icon}" Kind="{Binding Notice.Tone}"
+                    ActionText="{Binding Notice.ActionText}" Command="{Binding Action}" CanDismiss="{Binding Notice.CanDismiss}"
+                    Dismissed="OnNoticeDismissed" />
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <m:EmptyState Icon="{x:Static m:Icons.Link}" Title="No company on this phone"
+                  Message="Pair this phone with Argo Books on your computer, and what you add here shows up on this screen."
+                  ActionText="Pair with your computer" Command="{Binding PairCommand}" Margin="0,32,0,8"
+                  IsVisible="{Binding !HasBooks}" />
+
+    <m:ListCard Margin="0,12,0,0" IsVisible="{Binding HasBooks}">
+      <StackPanel Margin="16" Spacing="12">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+          <Border Width="40" Height="40" CornerRadius="12" Classes.online="{Binding IsOnline}" Classes="status-tile">
+            <PathIcon Data="{Binding ConnectionIcon}" Width="20" Height="20" />
+          </Border>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+            <TextBlock Classes="title3" Text="{Binding ConnectionText}" />
+            <TextBlock Classes="callout secondary" Text="{Binding CompanyName}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </Grid>
+        <Border Classes="row-divider" Margin="0" />
+        <StackPanel Spacing="4">
+          <Grid Classes="fact" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <TextBlock Classes="callout secondary" Text="Books from your computer" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <TextBlock Grid.Column="1" Classes="callout medium tnum" Text="{Binding BooksText}" VerticalAlignment="Center" />
+          </Grid>
+          <Grid Classes="fact" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <TextBlock Classes="callout secondary" Text="Computer last seen" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <TextBlock Grid.Column="1" Classes="callout medium tnum" Text="{Binding ComputerText}" VerticalAlignment="Center" />
+          </Grid>
+          <Grid Classes="fact" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <TextBlock Classes="callout secondary" Text="Waiting to send" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <TextBlock Grid.Column="1" Classes="callout medium tnum" Text="{Binding WaitingToSendText}" VerticalAlignment="Center" />
+          </Grid>
+          <Grid Classes="fact" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <TextBlock Classes="callout secondary" Text="Waiting for your computer" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <TextBlock Grid.Column="1" Classes="callout medium tnum" Text="{Binding WaitingForComputerText}" VerticalAlignment="Center" />
+          </Grid>
+        </StackPanel>
+        <Button Theme="{StaticResource TonalButton}" Content="Check for updates" HorizontalAlignment="Stretch"
+                Command="{Binding RefreshCommand}" m:ButtonAssist.IsBusy="{Binding IsBusy}" m:ButtonAssist.Icon="{x:Static m:Icons.Refresh}" />
+      </StackPanel>
+    </m:ListCard>
+
+    <m:ListCard Margin="0,12,0,0" IsVisible="{Binding ShowOlderCopy}">
+      <StackPanel Margin="16" Spacing="12">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+          <Border Width="40" Height="40" CornerRadius="12" Background="{DynamicResource WarningBgBrush}" VerticalAlignment="Top">
+            <PathIcon Data="{x:Static m:Icons.History}" Width="20" Height="20" Foreground="{DynamicResource WarningFgBrush}" />
+          </Border>
+          <StackPanel Grid.Column="1" Spacing="4">
+            <TextBlock Classes="body-strong" Text="An older copy of your books arrived" TextWrapping="Wrap" />
+            <TextBlock Classes="callout secondary" Text="{Binding OlderCopyText}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Grid>
+        <StackPanel Spacing="8">
+          <Button Theme="{StaticResource TonalButton}" Content="Use this copy" HorizontalAlignment="Stretch"
+                  Command="{Binding UseOlderCopyCommand}" />
+          <Button Theme="{StaticResource OutlineButton}" Content="Keep the newer one" HorizontalAlignment="Stretch"
+                  Command="{Binding KeepNewerCopyCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </m:ListCard>
+
+    <ItemsControl ItemsSource="{Binding Sections}" IsVisible="{Binding HasBooks}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="more:ActivitySection">
+          <StackPanel>
+            <TextBlock Classes="group caption semibold secondary" Text="{Binding Title}" />
+            <m:ListCard>
+              <ItemsControl ItemsSource="{Binding Items}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <VirtualizingStackPanel />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="more:ActivityItem">
+                    <StackPanel>
+                      <Border Classes="row-divider" IsVisible="{Binding ShowDivider}" />
+                      <m:ListRow Title="{Binding Title}" Subtitle="{Binding Subtitle}" Icon="{Binding Icon}" IconTint="{Binding Tint}"
+                                 PillText="{Binding PillText}" PillKind="{Binding PillKind}" PillIcon="{Binding PillIcon}" PillBusy="{Binding PillBusy}"
+                                 Amount="{Binding Amount}" ValueText="{Binding ValueText}"
+                                 Command="{Binding $parent[ItemsControl;1].((more:ActivityViewModel)DataContext).OpenItemCommand}"
+                                 CommandParameter="{Binding}" />
+                      <StackPanel Margin="16,0,16,16" Spacing="8" IsVisible="{Binding ShowDetail}">
+                        <TextBlock Classes="callout secondary" Text="{Binding Message}" TextWrapping="Wrap" IsVisible="{Binding HasMessage}" />
+                        <WrapPanel ItemSpacing="8" LineSpacing="8" IsVisible="{Binding ShowActions}">
+                          <Button Theme="{StaticResource TonalButton}" Classes="small" Content="{Binding EditText}" IsVisible="{Binding CanEdit}"
+                                  Command="{Binding $parent[ItemsControl;1].((more:ActivityViewModel)DataContext).EditItemCommand}"
+                                  CommandParameter="{Binding}" />
+                          <Button Theme="{StaticResource TextButton}" Content="Retry" IsVisible="{Binding CanRetry}"
+                                  Command="{Binding $parent[ItemsControl;1].((more:ActivityViewModel)DataContext).RetryItemCommand}"
+                                  CommandParameter="{Binding}" />
+                          <Button Theme="{StaticResource TextButton}" Classes="discard" Content="Discard" IsVisible="{Binding CanDiscard}"
+                                  Command="{Binding $parent[ItemsControl;1].((more:ActivityViewModel)DataContext).DiscardItemCommand}"
+                                  CommandParameter="{Binding}" />
+                        </WrapPanel>
+                      </StackPanel>
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </m:ListCard>
+          </StackPanel>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <m:EmptyState Icon="{x:Static m:Icons.Outbox}" Title="Nothing waiting"
+                  Message="Expenses, trips and invoices you add on this phone show here until they're in your books."
+                  Margin="0,32,0,8">
+      <m:EmptyState.IsVisible>
+        <MultiBinding Converter="{x:Static BoolConverters.And}">
+          <Binding Path="HasBooks" />
+          <Binding Path="IsEmpty" />
+        </MultiBinding>
+      </m:EmptyState.IsVisible>
+    </m:EmptyState>
+  </StackPanel>
+</m:DetailPage>

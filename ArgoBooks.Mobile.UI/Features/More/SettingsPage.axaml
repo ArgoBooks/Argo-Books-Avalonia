@@ -74,7 +74,7 @@
     <TextBlock Classes="group caption semibold secondary" Text="Sending" />
     <m:ListCard>
       <StackPanel>
-        <m:ListRow Title="Send photos on mobile data" Subtitle="Off: photos wait for Wi-Fi"
+        <m:ListRow Title="Photos on mobile data" Subtitle="Off: photos wait for Wi-Fi"
                    Icon="{x:Static m:Icons.SignalCellular}" Command="{Binding TogglePhotosOnMobileDataCommand}">
           <m:ListRow.TrailingContent>
             <ToggleButton Theme="{StaticResource SettingSwitch}" IsChecked="{Binding PhotosOnMobileData, Mode=OneWay}" IsHitTestVisible="False" />
