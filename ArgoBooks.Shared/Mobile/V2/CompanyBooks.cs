@@ -251,6 +251,24 @@ internal sealed class CompanyBooks : IBooks
         });
     }
 
+    public Task KeepNewerCopyAsync() => Task.Run(async () =>
+    {
+        if (_closed)
+            return;
+        await LoadAsync().ConfigureAwait(false);
+        await MutateAsync(() =>
+        {
+            if (_closed || _state.OlderCopy == null)
+                return;
+            _cache.DeleteOlder();
+            _state.OlderCopy = null;
+            // The computer still offers the same older copy, so it is remembered as one not to take again.
+            if (_state.KnownCopy == KnownCopy.SetAside)
+                MarkKnownUnusableLocked(_state.KnownUpdatedAt, _credentials);
+            SaveStateLocked();
+        }).ConfigureAwait(false);
+    });
+
     public Task AcceptOlderCopyAsync() => Task.Run(async () =>
     {
         if (_closed)
@@ -775,9 +793,10 @@ internal sealed class CompanyBooks : IBooks
     private SendJob? StartNextSendLocked(HashSet<string> tried, bool forced, DateTime now)
     {
         var kinds = _kinds;
+        var holdPhotos = _engine.HoldPhotos();
         var next = _records.Values
             .Where(r => r.State == PendingState.Ready && !r.Unreadable && r.Op != null && !tried.Contains(r.Id) && kinds.Contains(r.Kind)
-                && (forced || r.WaitUntil is not { } wait || wait <= now))
+                && (forced || r.WaitUntil is not { } wait || wait <= now) && (!holdPhotos || r.Attachments.Count == 0))
             .OrderBy(r => r.CreatedAt)
             .ThenBy(r => r.Id, StringComparer.Ordinal)
             .FirstOrDefault();

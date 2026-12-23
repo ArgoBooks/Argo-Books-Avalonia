@@ -162,6 +162,9 @@ public sealed partial class SettingsViewModel : BooksViewModel
     {
         _settings.SendPhotosOnMobileData = !PhotosOnMobileData;
         PhotosOnMobileData = _settings.SendPhotosOnMobileData;
+        // Photos held back on mobile data can go as soon as they are allowed.
+        if (PhotosOnMobileData && MobileApp.HasPlatform && MobileApp.Connectivity.IsOnline)
+            MobileApp.Hub?.OnConnectivityChanged(true);
     }
 
     [RelayCommand]

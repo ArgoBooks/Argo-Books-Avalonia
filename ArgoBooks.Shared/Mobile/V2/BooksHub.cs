@@ -205,7 +205,10 @@ public sealed partial class BooksHub : IBooksHub, IDisposable
         var store = _options.SecureStore;
         _vault = await LocalVault.OpenAsync(store).ConfigureAwait(false);
         var installId = await InstallIdAsync(store).ConfigureAwait(false);
-        _engine = new EngineContext(_options.Time, _options.AppVersion, installId, _options.RefreshInterval);
+        _engine = new EngineContext(_options.Time, _options.AppVersion, installId, _options.RefreshInterval)
+        {
+            HoldPhotos = _options.HoldPhotos ?? (() => false)
+        };
         if (Random != null)
             _engine = _engine with { Random = Random };
 

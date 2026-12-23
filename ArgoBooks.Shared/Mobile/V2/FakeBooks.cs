@@ -185,6 +185,19 @@ public sealed class FakeBooks : IBooks
         return true;
     }
 
+    public int NewerCopiesKept { get; private set; }
+
+    public Task KeepNewerCopyAsync()
+    {
+        lock (_gate)
+        {
+            NewerCopiesKept++;
+            _status = Copy(_status, DateTime.UtcNow, olderCopy: false);
+        }
+        RaiseChanged();
+        return Task.CompletedTask;
+    }
+
     public Task AcceptOlderCopyAsync()
     {
         lock (_gate)

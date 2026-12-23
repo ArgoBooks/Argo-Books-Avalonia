@@ -323,11 +323,13 @@ internal sealed class EngineHarness : IAsyncDisposable
 
     public string OpFolder(string id) => Path.Combine(Folder, "ops", id);
 
+    public bool HoldPhotos { get; set; }
+
     public CompanyBooks Open()
     {
         var books = new CompanyBooks(Folder, LocalVault.FromKey(VaultKey),
             new CompanyCredentials(Uid, "Company A", Server.DeviceToken, SyncKey, "7"), Server,
-            new EngineContext(Time, "1.0.0", "install-1", TimeSpan.FromSeconds(60)) { Random = () => 0.5 });
+            new EngineContext(Time, "1.0.0", "install-1", TimeSpan.FromSeconds(60)) { Random = () => 0.5, HoldPhotos = () => HoldPhotos });
         lock (_opened)
             _opened.Add(books);
         return books;

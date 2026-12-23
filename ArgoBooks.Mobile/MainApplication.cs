@@ -8,6 +8,7 @@ using Android.Runtime;
 using ArgoBooks.Mobile.Background;
 using ArgoBooks.Mobile.Services;
 using ArgoBooks.Mobile.UI;
+using ArgoBooks.Mobile.UI.Features.More;
 using ArgoBooks.Mobile.Widgets;
 using ArgoBooks.Shared.Mobile.V2;
 using Avalonia;
@@ -55,6 +56,7 @@ public class MainApplication : AvaloniaAndroidApplication<MobileApp>, AndroidX.W
             DataDirectory = DataPath,
             SecureStore = platform.SecureStore,
             AppVersion = platform.AppInfo.VersionName,
+            HoldPhotos = () => platform.Connectivity.IsMetered && !PhoneSettings.PhotosAllowedOnMobileData,
         });
         MobileApp.Hub = hub;
         platform.Connectivity.Changed += (_, _) => hub.OnConnectivityChanged(platform.Connectivity.IsOnline);

@@ -67,6 +67,25 @@ public class SyncEngineTests
     }
 
     [Fact]
+    public async Task Photos_wait_while_held_and_items_without_photos_still_go()
+    {
+        await using var h = new EngineHarness();
+        var books = await SyncedAsync(h);
+        h.HoldPhotos = true;
+
+        var withPhoto = await SaveExpenseAsync(books, 12.50m, h.Photo());
+        var plain = await SaveExpenseAsync(books, 8m);
+        await books.RefreshAsync();
+
+        Assert.Equal(PendingState.Ready, StateOf(books, withPhoto));
+        Assert.Equal(PendingState.Sent, StateOf(books, plain));
+
+        h.HoldPhotos = false;
+        await books.RefreshAsync();
+        Assert.Equal(PendingState.Sent, StateOf(books, withPhoto));
+    }
+
+    [Fact]
     public async Task One_revoked_answer_is_not_revocation_and_two_apart_are()
     {
         await using var h = new EngineHarness();
@@ -207,6 +226,31 @@ public class SyncEngineTests
         h.Server.Publish(Books.Make(2, results: [Books.Result(op.OpId, PhoneOpStatus.Booked, h.Time.Now)], phoneUids: [op.OpId]));
         await restarted.RefreshAsync();
         Assert.Equal(PendingState.Booked, StateOf(restarted, op.OpId));
+    }
+
+    [Fact]
+    public async Task Keeping_the_newer_books_drops_the_older_copy_and_it_is_not_offered_again()
+    {
+        await using var h = new EngineHarness();
+        var books = await SyncedAsync(h, Books.Make(5));
+        h.Server.Publish(Books.Make(3));
+        await books.RefreshAsync();
+        Assert.True(books.Status.OlderCopy);
+
+        await books.KeepNewerCopyAsync();
+        Assert.False(books.Status.OlderCopy);
+        Assert.Equal(5, books.Snapshot!.Revision);
+
+        await books.RefreshAsync();
+        books = await h.RestartAsync(books);
+        await books.RefreshAsync();
+        Assert.False(books.Status.OlderCopy);
+        Assert.Equal(5, books.Snapshot!.Revision);
+        Assert.Equal(h.Server.UpdatedAt, h.Server.KnownSent[^1]);
+
+        h.Server.Publish(Books.Make(6));
+        await books.RefreshAsync();
+        Assert.Equal(6, books.Snapshot!.Revision);
     }
 
     [Fact]

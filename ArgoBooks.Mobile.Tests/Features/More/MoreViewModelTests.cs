@@ -182,7 +182,7 @@ public class ActivityViewModelTests
     }
 
     private ActivityViewModel Model() =>
-        new(new FakeBooksHub(_books), new FixedClock(Now), _preferences, _ => Task.FromResult(_answer), (route, _) => _opened.Add(route));
+        new(new FakeBooksHub(_books), new FixedClock(Now), _ => Task.FromResult(_answer), (route, _) => _opened.Add(route));
 
     [Fact]
     public void GroupsItemsByWhatTheyNeed()
@@ -255,20 +255,18 @@ public class ActivityViewModelTests
     }
 
     [Fact]
-    public void KeepingTheNewerCopyHidesTheCardUntilAnotherOlderCopyArrives()
+    public async Task KeepingTheNewerCopyGoesThroughTheEngine()
     {
-        var built = Now.UtcDateTime.AddDays(-9);
-        _books.SetStatus(new SyncStatus { Online = true, OlderCopy = true, OlderCopyGeneratedAt = built });
+        _books.SetStatus(new SyncStatus { Online = true, OlderCopy = true, OlderCopyGeneratedAt = Now.UtcDateTime.AddDays(-9) });
         var model = Model();
         Assert.True(model.ShowOlderCopy);
         Assert.DoesNotContain(model.Notices, n => n.Notice.Kind == SyncNoticeKind.OlderCopy);
 
-        model.KeepNewerCopyCommand.Execute(null);
-        Assert.False(model.ShowOlderCopy);
-        Assert.False(Model().ShowOlderCopy);
+        await model.KeepNewerCopyCommand.ExecuteAsync(null);
 
-        _books.SetStatus(new SyncStatus { Online = true, OlderCopy = true, OlderCopyGeneratedAt = built.AddDays(1) });
-        Assert.True(model.ShowOlderCopy);
+        Assert.Equal(1, _books.NewerCopiesKept);
+        Assert.False(_books.Status.OlderCopy);
+        Assert.False(model.ShowOlderCopy);
     }
 
     [Fact]

@@ -30,6 +30,9 @@ public sealed class PhoneEngineOptions
 
     public TimeProvider Time { get; init; } = TimeProvider.System;
 
+    // True while items with photos should wait, such as on mobile data when the person has turned photos off there.
+    public Func<bool>? HoldPhotos { get; init; }
+
     // How often the books are checked while the app is in front.
     public TimeSpan RefreshInterval { get; init; } = TimeSpan.FromSeconds(60);
 }

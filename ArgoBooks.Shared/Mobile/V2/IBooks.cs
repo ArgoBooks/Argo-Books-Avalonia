@@ -55,6 +55,9 @@ public interface IBooks
     // Shows the older copy of the books the computer sent in place of the newer one.
     Task AcceptOlderCopyAsync();
 
+    // Keeps the books shown and drops the older copy, so that copy isn't offered again.
+    Task KeepNewerCopyAsync();
+
     // Hides the notice that the books now come from a different copy of the file.
     Task DismissNoticeAsync();
 }

@@ -7,6 +7,8 @@ internal sealed record EngineContext(TimeProvider Time, string AppVersion, strin
 {
     // Lets tests pin the jitter; production takes a fresh random number each time.
     public Func<double> Random { get; init; } = () => System.Random.Shared.NextDouble();
+
+    public Func<bool> HoldPhotos { get; init; } = () => false;
 }
 
 // One company's pairing as the engine uses it.

@@ -76,18 +76,14 @@ public sealed record ActivitySection(ActivityGroup Group, string Title, IReadOnl
 /// <summary>Sync and activity: whether the phone is online, how fresh the books are, and every item made on this phone with what to do about it.</summary>
 public sealed partial class ActivityViewModel : BooksViewModel
 {
-    public const string OlderCopyKeptKeyPrefix = "activity.older_copy_kept.";
-
     private readonly IClock _clock;
-    private readonly IPreferences _preferences;
     private readonly Func<ConfirmRequest, Task<ConfirmChoice>> _confirm;
     private readonly Action<string, object?> _open;
 
-    public ActivityViewModel(IBooksHub? hub = null, IClock? clock = null, IPreferences? preferences = null,
+    public ActivityViewModel(IBooksHub? hub = null, IClock? clock = null,
         Func<ConfirmRequest, Task<ConfirmChoice>>? confirm = null, Action<string, object?>? open = null) : base(hub)
     {
         _clock = clock ?? MobileApp.Clock;
-        _preferences = preferences ?? MobileApp.Preferences;
         _confirm = confirm ?? ConfirmSheet.ShowAsync;
         _open = open ?? ((route, parameter) => MobileApp.Navigator.Open(route, parameter));
         Build();
@@ -188,14 +184,12 @@ public sealed partial class ActivityViewModel : BooksViewModel
             await books.AcceptOlderCopyAsync();
     }
 
-    /// <summary>Hides the older-copy card until the computer sends a different older copy.</summary>
+    /// <summary>Drops the older copy, so the books stay as they are and that copy isn't offered again.</summary>
     [RelayCommand]
-    private void KeepNewerCopy()
+    private async Task KeepNewerCopyAsync()
     {
-        if (Books is not { } books)
-            return;
-        _preferences.SetString(OlderCopyKeptKeyPrefix + books.CompanyUid, OlderCopyStamp(Status));
-        Build();
+        if (Books is { } books)
+            await books.KeepNewerCopyAsync();
     }
 
     public async Task NoticeActionAsync(SyncNotice notice)
@@ -243,8 +237,7 @@ public sealed partial class ActivityViewModel : BooksViewModel
         WaitingToSendText = Count(pending.Count(p => p.State is PendingState.Ready or PendingState.Sending));
         WaitingForComputerText = Count(pending.Count(p => p.State == PendingState.Sent));
 
-        ShowOlderCopy = status.OlderCopy && Books is { } books
-            && _preferences.GetString(OlderCopyKeptKeyPrefix + books.CompanyUid) != OlderCopyStamp(status);
+        ShowOlderCopy = status.OlderCopy;
         OlderCopyText = OlderCopyWords(status, DateOnly.FromDateTime(now.LocalDateTime));
         Notices = SyncNotices.All(status, now.UtcDateTime)
             .Where(n => n.Kind != SyncNoticeKind.OlderCopy)
@@ -339,9 +332,6 @@ public sealed partial class ActivityViewModel : BooksViewModel
             return null;
         }
     }
-
-    private static string OlderCopyStamp(SyncStatus status) =>
-        (status.OlderCopyGeneratedAt ?? DateTime.MinValue).Ticks.ToString(CultureInfo.InvariantCulture);
 
     private static string Ago(DateTime utc, DateTimeOffset now) =>
         RelativeTime.Format(new DateTimeOffset(DateTime.SpecifyKind(utc, DateTimeKind.Utc)), now);
