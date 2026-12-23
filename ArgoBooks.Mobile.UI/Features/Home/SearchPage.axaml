@@ -26,7 +26,7 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.DataTemplates>
               <DataTemplate DataType="home:SearchHeaderRow">
-                <Grid ColumnDefinitions="*,Auto" Margin="20,16,8,8" MinHeight="20">
+                <Grid ColumnDefinitions="*,Auto" Margin="16,16,4,8" MinHeight="20">
                   <TextBlock Classes="caption semibold secondary" Text="{Binding Title}" VerticalAlignment="Bottom" />
                   <Button Grid.Column="1" Theme="{StaticResource TextButton}" Content="Clear" MinHeight="32" Height="32" Margin="0,-8,0,-4"
                           VerticalAlignment="Bottom" IsVisible="{Binding CanClear}"

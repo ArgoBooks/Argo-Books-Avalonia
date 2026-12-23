@@ -20,8 +20,8 @@ public partial class HomePage : TabPage, INavigationAware
         DataContextChanged += (_, _) => Watch(DataContext as HomeViewModel);
     }
 
-    /// <summary>Where "Needs a look" starts, less the compact bar, for renders that scroll to it.</summary>
-    public double NeedsLookTop => OffsetOf("NeedsLookSection");
+    /// <summary>Where the waiting-to-send strip starts, less the compact bar, for renders that scroll to it.</summary>
+    public double OutboxTop => OffsetOf("OutboxStrip");
 
     /// <summary>Where the cash flow card starts, less the compact bar.</summary>
     public double CashFlowTop => OffsetOf("CashFlowSection");

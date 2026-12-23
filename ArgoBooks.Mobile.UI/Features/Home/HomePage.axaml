@@ -146,7 +146,7 @@
       </Grid>
 
       <!-- What waits to leave this phone. -->
-      <Button Theme="{StaticResource CardButton}" Padding="16,12,12,12" Command="{Binding OpenRouteCommand}" CommandParameter="activity"
+      <Button x:Name="OutboxStrip" Theme="{StaticResource CardButton}" Padding="16,12,12,12" Command="{Binding OpenRouteCommand}" CommandParameter="activity"
               IsVisible="{Binding Outbox, Converter={x:Static ObjectConverters.IsNotNull}}">
         <Grid ColumnDefinitions="Auto,*,Auto">
           <m:IconTile Icon="{x:Static m:Icons.Outbox}" Size="40" Tint="-1" VerticalAlignment="Center" />
@@ -155,7 +155,7 @@
             <TextBlock Classes="callout secondary" Text="{Binding Outbox.Detail, FallbackValue=''}" TextWrapping="Wrap"
                        IsVisible="{Binding Outbox.Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}" />
           </StackPanel>
-          <Button Grid.Column="2" Theme="{StaticResource TonalButton}" Classes="small" Content="{x:Static home:HomeText.SendNow}" VerticalAlignment="Center"
+          <Button Grid.Column="2" Theme="{StaticResource TonalButton}" Classes="mini" Content="{x:Static home:HomeText.SendNow}" VerticalAlignment="Center"
                   Command="{Binding RefreshCommand}" m:ButtonAssist.IsBusy="{Binding Outbox.IsSending, FallbackValue=False}"
                   IsVisible="{Binding Outbox.ShowSend, FallbackValue=False}" />
           <PathIcon Grid.Column="2" Data="{x:Static m:Icons.ChevronRight}" Width="20" Height="20" Foreground="{DynamicResource TextTertiaryBrush}"
@@ -179,7 +179,7 @@
                         <PathIcon Data="{Binding Kind, Converter={x:Static home:HomeIconConverter.Instance}}" />
                       </Border>
                       <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Spacing="1">
-                        <TextBlock Classes="body-strong" Text="{Binding Title}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="body-strong" Text="{Binding Title}" MaxLines="2" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" />
                         <TextBlock Classes="callout secondary" Text="{Binding Subtitle}" MaxLines="2" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
                                    IsVisible="{Binding Subtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                       </StackPanel>

@@ -70,7 +70,7 @@ internal static class HomeModule
             ctx.Books.SetSnapshot(books);
             ctx.Books.WithSamplePending();
             ctx.Books.SetStatus(Fresh(ctx));
-            return ctx.Shell(Routes.Home, _ => ScrollHome(page => page.NeedsLookTop));
+            return ctx.Shell(Routes.Home, _ => ScrollHome(page => page.OutboxTop));
         }, "Home with waiting items, drafts, items that need a look, overdue invoices and sales tax due");
 
         ScreenCatalog.Register("home-hidden-amounts", ctx =>
@@ -84,7 +84,14 @@ internal static class HomeModule
         {
             ctx.Books.SetStatus(Fresh(ctx));
             return ctx.Shell(Routes.Home, _ => ScrollHome(page => page.CashFlowTop));
-        }, "Home scrolled to cash flow, top spending, recent activity and quick actions");
+        }, "Home scrolled to cash flow and top spending");
+
+        ScreenCatalog.Register("home-bottom", ctx =>
+        {
+            ctx.Books.WithSamplePending();
+            ctx.Books.SetStatus(Fresh(ctx));
+            return ctx.Shell(Routes.Home, _ => ScrollHome(_ => double.MaxValue));
+        }, "Home scrolled to the end: recent activity with waiting items, and quick actions");
 
         ScreenCatalog.Register("home-empty", ctx =>
         {
