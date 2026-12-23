@@ -353,7 +353,6 @@ public sealed partial class RangeSheetModel : ObservableObject
         {
             var date = first.AddDays(i);
             var inMonth = date.Month == Month.Month && date.Year == Month.Year;
-            var column = i % 7;
             var inRange = range is { } band && band.From != band.To && band.Contains(date);
             days.Add(new CalendarDay
             {
@@ -363,8 +362,8 @@ public sealed partial class RangeSheetModel : ObservableObject
                 IsStart = range is { } s && date == s.From,
                 IsEnd = range is { } e && date == e.To,
                 IsBetween = inRange && range is { } b && date != b.From && date != b.To,
-                BandLeft = inMonth && inRange && range is { } l && date != l.From && column > 0,
-                BandRight = inMonth && inRange && range is { } rr && date != rr.To && column < 6
+                BandLeft = inMonth && inRange && range is { } l && date != l.From,
+                BandRight = inMonth && inRange && range is { } rr && date != rr.To
             });
         }
         Days = days;

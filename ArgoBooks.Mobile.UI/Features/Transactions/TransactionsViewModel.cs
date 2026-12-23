@@ -447,7 +447,7 @@ public sealed partial class TransactionsViewModel : BooksViewModel
             State = TransactionListState.Filtered;
             EmptyIcon = Icons.FilterList;
             EmptyTitle = "Nothing matches these filters";
-            EmptyMessage = null;
+            EmptyMessage = filter.Period == PeriodChoice.AllTime ? "Try another category or payment method." : "Try a longer period, or another category.";
             ClearActionText = "Clear filters";
         }
         else
