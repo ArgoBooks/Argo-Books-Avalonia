@@ -1594,6 +1594,7 @@ public class CompanyManager : IDisposable
             var originalCreatedAt = CompanyData.Settings.CreatedAt;
             var mobileSync = CompanyData.Settings.MobileSync;
             var originalLineageId = mobileSync.LineageId;
+            var originalReceive = mobileSync.ReceiveOnThisCopy;
             if (CurrentFilePath == null || !ArgoBooks.Core.Platform.PlatformServiceFactory.GetPlatformService().PathComparer
                     .Equals(Path.GetFullPath(CurrentFilePath), Path.GetFullPath(newFilePath)))
             {
@@ -1601,6 +1602,9 @@ public class CompanyManager : IDisposable
                 // The old file keeps the old line of saves, so the phone never takes one file's revisions for the other's.
                 if (originalLineageId != null)
                     mobileSync.LineageId = Guid.NewGuid().ToString("N");
+                // The original file goes on booking what the phone sends, so the copy never takes an item meant for it.
+                if (!string.IsNullOrEmpty(mobileSync.CompanyUid))
+                    mobileSync.ReceiveOnThisCopy = false;
             }
 
             var moved = false;
@@ -1642,6 +1646,7 @@ public class CompanyManager : IDisposable
                 CompanyData!.Settings.Company.Name = originalName;
                 CompanyData.Settings.CreatedAt = originalCreatedAt;
                 mobileSync.LineageId = originalLineageId;
+                mobileSync.ReceiveOnThisCopy = originalReceive;
                 throw;
             }
 
