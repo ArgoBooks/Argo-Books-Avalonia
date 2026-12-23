@@ -288,64 +288,6 @@ public sealed partial class LineEditorViewModel : ObservableObject
     private void Remove() => _done(new LineEditResult(null, true));
 }
 
-/// <summary>One day in the date sheet's month grid.</summary>
-public sealed record CalendarDay(DateOnly Date, string Text, bool InMonth, bool IsSelected, bool IsToday, bool IsEnabled, ICommand Command);
-
-/// <summary>The date sheet: a month at a time, Sunday first, with later days shut when only past days make sense.</summary>
-public sealed partial class DatePickerViewModel : ObservableObject
-{
-    private readonly Action<DateOnly> _pick;
-    private readonly DateOnly? _latest;
-    private readonly DateOnly _today;
-
-    public DatePickerViewModel(DateOnly selected, DateOnly? latest, DateOnly today, Action<DateOnly> pick)
-    {
-        Selected = selected;
-        _latest = latest;
-        _today = today;
-        _pick = pick;
-        Month = new DateOnly(selected.Year, selected.Month, 1);
-    }
-
-    public DateOnly Selected { get; }
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(MonthText), nameof(Days), nameof(CanGoForward))]
-    public partial DateOnly Month { get; private set; }
-
-    public string MonthText => DateText.Month(Month);
-
-    public IReadOnlyList<string> WeekDays { get; } = ["S", "M", "T", "W", "T", "F", "S"];
-
-    public bool CanGoForward => _latest is not { } latest || Month.AddMonths(1) <= latest;
-
-    public IReadOnlyList<CalendarDay> Days
-    {
-        get
-        {
-            var start = Month.AddDays(-(int)Month.DayOfWeek);
-            return Enumerable.Range(0, 42)
-                .Select(i => start.AddDays(i))
-                .Select(d => new CalendarDay(d, d.Day.ToString(System.Globalization.CultureInfo.CurrentCulture), d.Month == Month.Month, d == Selected,
-                    d == _today, _latest is not { } latest || d <= latest, new RelayCommand(() => _pick(d))))
-                .ToList();
-        }
-    }
-
-    [RelayCommand]
-    private void Previous() => Month = Month.AddMonths(-1);
-
-    [RelayCommand]
-    private void Next()
-    {
-        if (CanGoForward)
-            Month = Month.AddMonths(1);
-    }
-
-    [RelayCommand]
-    private void Today() => _pick(_today);
-}
-
 /// <summary>One choice in the option sheet.</summary>
 public sealed record OptionRow(string Label, bool IsSelected, ICommand Command);
 

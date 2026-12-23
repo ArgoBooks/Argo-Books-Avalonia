@@ -39,8 +39,7 @@ public sealed class AppInvoiceUi : IInvoiceUi
 
     public async Task<DateOnly?> PickDateAsync(string title, DateOnly selected, DateOnly? latest = null)
     {
-        var sheet = new DatePickerSheet { DataContext = new DatePickerViewModel(selected, latest, DateText.Today, d => MobileApp.Sheets.Close(d)) };
-        return await MobileApp.Sheets.ShowAsync(sheet, new SheetOptions { Title = title }) is DateOnly picked ? picked : null;
+        return await DateSheet.PickAsync(title, selected, DateText.Today, latest);
     }
 
     public async Task<string?> PickOptionAsync(string title, IReadOnlyList<SnapChoice> options, string? selected)
