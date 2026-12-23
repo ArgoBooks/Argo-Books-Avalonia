@@ -25,15 +25,16 @@ public static class ShopifyPreviewRows
     {
         var display = data.Settings.Localization.Currency;
         var rows = new List<ShopifyPreviewRow>();
+        var sold = preview.Sold;
 
-        int orders = preview.Orders.Count;
+        int orders = sold.Count;
         if (orders > 0)
         {
             rows.Add(new ShopifyPreviewRow(
                 orders == 1 ? "1 order → Revenue".Translate() : "{0} orders → Revenue".TranslateFormat(orders),
                 Total(preview.Sales, display), false));
 
-            foreach (var group in TaxGroups(preview.Orders, data, rules ?? SalesTaxRulesService.Shared))
+            foreach (var group in TaxGroups(sold, data, rules ?? SalesTaxRulesService.Shared))
                 rows.Add(new ShopifyPreviewRow(
                     group.Orders == 1
                         ? "{0}, on 1 order".TranslateFormat(group.Name)
@@ -61,6 +62,17 @@ public static class ShopifyPreviewRows
                 Total(PayoutAmounts(preview), display), false));
         }
 
+        int giftCards = preview.Orders.Count(o => o.Lines?.Any(l => l.IsGiftCard) == true);
+        if (giftCards > 0)
+            rows.Add(new ShopifyPreviewRow(
+                giftCards == 1
+                    ? "Gift cards sold on 1 order count as sales when they are spent.".Translate()
+                    : "Gift cards sold on {0} orders count as sales when they are spent.".TranslateFormat(giftCards),
+                string.Empty, false));
+
+        if (FeesLeftOutText(preview) is { } feesLeftOut)
+            rows.Add(new ShopifyPreviewRow(feesLeftOut, string.Empty, false));
+
         if (preview.HeldForPlan > 0)
             rows.Add(new ShopifyPreviewRow(
                 preview.HeldForPlan == 1
@@ -73,6 +85,15 @@ public static class ShopifyPreviewRows
 
         return rows;
     }
+
+    /// <summary>The sentence about the orders whose Shopify fees came in another currency and stay out of the books, or null when there are none.</summary>
+    internal static string? FeesLeftOutText(ShopifySyncPreview preview) =>
+        preview.Orders.Count(o => o.FeesUnknown) switch
+        {
+            0 => null,
+            1 => "Shopify fees on 1 order are in another currency and are left out.".Translate(),
+            var n => "Shopify fees on {0} orders are in another currency and are left out.".TranslateFormat(n)
+        };
 
     /// <summary>Each payout's net, in its own currency, on the day it was issued.</summary>
     public static IReadOnlyList<IncomingAmount> PayoutAmounts(ShopifySyncPreview preview) =>

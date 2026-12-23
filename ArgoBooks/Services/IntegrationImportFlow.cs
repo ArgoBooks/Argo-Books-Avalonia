@@ -185,7 +185,7 @@ public static class IntegrationImportFlow
         var importing = false;
         try
         {
-            var subtitle = ShopifyImportPreviewViewModel.SubtitleFor(shopify, DateTime.Today);
+            var subtitle = ShopifyImportPreviewViewModel.SubtitleFor(shopify);
             var offered = await svc.PreviewAsync(data);
             await AdoptShopifyPlanAsync(data, offered);
 
@@ -241,9 +241,10 @@ public static class IntegrationImportFlow
             }
             App.ScheduleShopifySummary();
 
-            await host.Inform(title.Translate(), Entries(creation.RevenuesCreated, creation.ExpensesCreated) is { } shopifyEntries
+            await host.Inform(title.Translate(), (Entries(creation.RevenuesCreated, creation.ExpensesCreated) is { } shopifyEntries
                 ? "Imported {0} from Shopify.".TranslateFormat(shopifyEntries)
-                : "Import finished.".Translate());
+                : "Import finished.".Translate())
+                + (ShopifyPreviewRows.FeesLeftOutText(preview) is { } feesLeftOut ? "\n\n" + feesLeftOut : string.Empty));
             if (host.AfterQueueChange != null) await host.AfterQueueChange();
             return new IntegrationImportResult(IntegrationImportOutcome.Imported);
         }

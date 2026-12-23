@@ -15,8 +15,11 @@ public record ShopifySyncPreview(
 {
     public bool HasActivity => Orders.Count > 0 || Refunds.Count > 0 || Payouts.Count > 0;
 
-    /// <summary>Each order's total, in its own currency, on the day the import dates it.</summary>
-    public IReadOnlyList<IncomingAmount> Sales => Orders.Select(o => Incoming(o.Total, o.Currency, o.ProcessedOn)).ToList();
+    /// <summary>The orders as the import books them, without the gift cards they sold and without the orders that sold only gift cards.</summary>
+    public IReadOnlyList<ShopifyOrder> Sold => Orders.Select(o => o.WithoutGiftCards()).OfType<ShopifyOrder>().ToList();
+
+    /// <summary>Each booked order's total, in its own currency, on the day the import dates it.</summary>
+    public IReadOnlyList<IncomingAmount> Sales => Sold.Select(o => Incoming(o.Total, o.Currency, o.ProcessedOn)).ToList();
 
     /// <summary>Each order's Shopify Payments fees with their tax, as the import records them.</summary>
     public IReadOnlyList<IncomingAmount> Fees => Orders
@@ -185,8 +188,12 @@ public class ShopifySyncService(ShopifyApiClient client, SalesTaxRulesService? r
     public async Task<bool> TryReleaseBatchAsync(CompanyData data, string batchId, CancellationToken ct = default)
     {
         var shopify = data.Settings.Integrations.Shopify;
+        // The server releases a batch for any connection to the same store, so a batch undone while disconnected waits for a reconnect.
         if (string.IsNullOrWhiteSpace(shopify.ConnectionToken))
+        {
+            if (!shopify.UnreleasedBatches.Contains(batchId)) shopify.UnreleasedBatches.Add(batchId);
             return false;
+        }
 
         try
         {
@@ -257,7 +264,7 @@ public class ShopifySyncService(ShopifyApiClient client, SalesTaxRulesService? r
         Disconnect(data);
     }
 
-    /// <summary>Forgets the connection's token, last sync and batches, and keeps the payouts so their deposits stay ignored in the bank.</summary>
+    /// <summary>Forgets the connection's token, last sync and claimed batches, and keeps the payouts so their deposits stay ignored in the bank and the batches an undo still owes the server so a reconnect releases them.</summary>
     public static void Disconnect(CompanyData data, string reason = "disconnected")
     {
         var shopify = data.Settings.Integrations.Shopify;
@@ -265,7 +272,6 @@ public class ShopifySyncService(ShopifyApiClient client, SalesTaxRulesService? r
         shopify.ConnectionToken = null;
         shopify.LastSyncTime = null;
         shopify.ImportedBatches.Clear();
-        shopify.UnreleasedBatches.Clear();
         shopify.PendingClaim = null;
         shopify.EndedReason = reason;
     }
