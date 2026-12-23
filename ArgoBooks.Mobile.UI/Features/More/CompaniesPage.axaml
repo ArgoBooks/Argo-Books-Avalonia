@@ -3,7 +3,7 @@
               xmlns:m="https://argorobots.com/mobile"
               xmlns:more="using:ArgoBooks.Mobile.UI.Features.More"
               x:Class="ArgoBooks.Mobile.UI.Features.More.CompaniesPage"
-              x:DataType="more:CompaniesViewModel"
+              x:DataType="more:CompaniesViewModel" RefreshCommand="{Binding RefreshCommand}"
               Title="Companies">
   <StackPanel Margin="16,8,16,0" Spacing="12">
     <m:ListCard IsVisible="{Binding HasCompanies}">

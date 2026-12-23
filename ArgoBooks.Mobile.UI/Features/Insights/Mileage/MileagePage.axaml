@@ -4,8 +4,10 @@
               xmlns:local="using:ArgoBooks.Mobile.UI.Features.Insights"
               x:Class="ArgoBooks.Mobile.UI.Features.Insights.MileagePage"
               x:DataType="local:MileageViewModel"
-              Title="Mileage" ScrollContent="False">
-  <Panel>
+              Title="Mileage" ScrollContent="False" RefreshCommand="{Binding RefreshCommand}">
+  <m:DetailPage.Fab>
+    <m:ExtendedFab Icon="{x:Static m:Icons.Add}" Text="Log a trip" Command="{Binding LogTripCommand}" IsVisible="{Binding CanLog}" />
+  </m:DetailPage.Fab>
     <DockPanel>
       <StackPanel DockPanel.Dock="Top" Margin="16,4,16,0" Spacing="12">
         <m:Banner Text="{Binding NoticeText}" Kind="{Binding NoticeKind}" Icon="{Binding NoticeIcon}" ActionText="{Binding NoticeAction}"
@@ -80,9 +82,4 @@
         </ItemsControl.DataTemplates>
       </ItemsControl>
     </DockPanel>
-
-    <m:SafeAreaDecorator Edges="Bottom" Extra="0,0,16,16" HorizontalAlignment="Right" VerticalAlignment="Bottom" IsVisible="{Binding CanLog}">
-      <m:ExtendedFab Name="Fab" Icon="{x:Static m:Icons.Add}" Text="Log a trip" Command="{Binding LogTripCommand}" />
-    </m:SafeAreaDecorator>
-  </Panel>
 </m:DetailPage>

@@ -135,12 +135,18 @@ public class TabPage : ContentControl, IScrollToTop
         _lastOffset = offset;
     }
 
-    private async void OnRefreshRequested(object? sender, RefreshRequestedEventArgs e)
+    private void OnRefreshRequested(object? sender, RefreshRequestedEventArgs e) => PullToRefresh.Run(RefreshCommand, e);
+}
+
+/// <summary>Runs a page's refresh command for a pull, keeping the spinner until an async command finishes.</summary>
+internal static class PullToRefresh
+{
+    public static async void Run(ICommand? refresh, RefreshRequestedEventArgs e)
     {
         var deferral = e.GetDeferral();
         try
         {
-            switch (RefreshCommand)
+            switch (refresh)
             {
                 case CommunityToolkit.Mvvm.Input.IAsyncRelayCommand asyncCommand:
                     await asyncCommand.ExecuteAsync(null);
@@ -157,7 +163,7 @@ public class TabPage : ContentControl, IScrollToTop
     }
 }
 
-/// <summary>A pushed page: 56 dp bar with back (or close for full-screen flows), title and actions; scrolling content; an optional sticky footer.</summary>
+/// <summary>A pushed page: 56 dp bar with back (or close for full-screen flows), title and actions; scrolling content; an optional sticky footer, FAB and pull to refresh.</summary>
 public class DetailPage : ContentControl
 {
     public static readonly StyledProperty<string?> TitleProperty =
@@ -181,7 +187,17 @@ public class DetailPage : ContentControl
     public static readonly StyledProperty<bool> ScrollContentProperty =
         AvaloniaProperty.Register<DetailPage, bool>(nameof(ScrollContent), true);
 
+    /// <summary>An ExtendedFab over the bottom right, folding to a circle while scrolling down; not for pages with a Footer.</summary>
+    public static readonly StyledProperty<object?> FabProperty =
+        AvaloniaProperty.Register<DetailPage, object?>(nameof(Fab));
+
+    /// <summary>Runs on pull to refresh; awaited when it is an async command. Pull to refresh is off while it is empty.</summary>
+    public static readonly StyledProperty<ICommand?> RefreshCommandProperty =
+        AvaloniaProperty.Register<DetailPage, ICommand?>(nameof(RefreshCommand));
+
     private ScrollViewer? _scroll;
+    private RefreshContainer? _refresh;
+    private double _lastOffset;
 
     // Feature pages subclass DetailPage in XAML, so they all share its template.
     protected override Type StyleKeyOverride => typeof(DetailPage);
@@ -222,6 +238,18 @@ public class DetailPage : ContentControl
         set => SetValue(ScrollContentProperty, value);
     }
 
+    public object? Fab
+    {
+        get => GetValue(FabProperty);
+        set => SetValue(FabProperty, value);
+    }
+
+    public ICommand? RefreshCommand
+    {
+        get => GetValue(RefreshCommandProperty);
+        set => SetValue(RefreshCommandProperty, value);
+    }
+
     public ScrollViewer? ScrollViewer => _scroll;
 
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
@@ -229,9 +257,15 @@ public class DetailPage : ContentControl
         base.OnApplyTemplate(e);
         if (_scroll is not null)
             _scroll.ScrollChanged -= OnScrollChanged;
+        if (_refresh is not null)
+            _refresh.RefreshRequested -= OnRefreshRequested;
         _scroll = e.NameScope.Find<ScrollViewer>("PART_Scroll");
+        _refresh = e.NameScope.Find<RefreshContainer>("PART_Refresh");
         if (_scroll is not null)
             _scroll.ScrollChanged += OnScrollChanged;
+        if (_refresh is not null)
+            _refresh.RefreshRequested += OnRefreshRequested;
+        UpdateRefresh();
         if (e.NameScope.Find<Button>("PART_Back") is { } back)
             back.Click += (_, _) =>
             {
@@ -248,6 +282,7 @@ public class DetailPage : ContentControl
         PseudoClasses.Set(":close", ShowClose);
         PseudoClasses.Set(":noscroll", !ScrollContent);
         PseudoClasses.Set(":has-footer", Footer is not null);
+        PseudoClasses.Set(":has-fab", Fab is not null);
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -259,11 +294,39 @@ public class DetailPage : ContentControl
             PseudoClasses.Set(":noscroll", !ScrollContent);
         else if (change.Property == FooterProperty)
             PseudoClasses.Set(":has-footer", Footer is not null);
+        else if (change.Property == FabProperty)
+            PseudoClasses.Set(":has-fab", Fab is not null);
+        else if (change.Property == RefreshCommandProperty)
+            UpdateRefresh();
+    }
+
+    // A page with nothing to refresh hides the pull spinner, since the container has no switch of its own.
+    private void UpdateRefresh()
+    {
+        if (_refresh is null)
+            return;
+        _refresh.Visualizer ??= new RefreshVisualizer();
+        _refresh.Visualizer.IsVisible = RefreshCommand is not null;
     }
 
     private void OnScrollChanged(object? sender, ScrollChangedEventArgs e)
     {
-        if (_scroll is not null)
-            PseudoClasses.Set(":scrolled", _scroll.Offset.Y > 1);
+        if (_scroll is null)
+            return;
+        var offset = _scroll.Offset.Y;
+        PseudoClasses.Set(":scrolled", offset > 1);
+        if (Fab is ExtendedFab fab && Math.Abs(offset - _lastOffset) > 4)
+            fab.IsExtended = offset < _lastOffset || offset <= 0;
+        _lastOffset = offset;
+    }
+
+    private void OnRefreshRequested(object? sender, RefreshRequestedEventArgs e)
+    {
+        if (RefreshCommand is null)
+        {
+            e.GetDeferral().Complete();
+            return;
+        }
+        PullToRefresh.Run(RefreshCommand, e);
     }
 }

@@ -3,7 +3,7 @@
               xmlns:m="https://argorobots.com/mobile"
               xmlns:local="using:ArgoBooks.Mobile.UI.Features.Insights"
               x:Class="ArgoBooks.Mobile.UI.Features.Insights.EmployeesPage"
-              x:DataType="local:EmployeesViewModel"
+              x:DataType="local:EmployeesViewModel" RefreshCommand="{Binding RefreshCommand}"
               Title="Employees">
   <StackPanel Margin="16,4,16,0" Spacing="12">
     <m:Banner Text="{Binding NoticeText}" Kind="{Binding NoticeKind}" Icon="{Binding NoticeIcon}" ActionText="{Binding NoticeAction}"

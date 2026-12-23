@@ -3,7 +3,7 @@
               xmlns:m="https://argorobots.com/mobile"
               xmlns:local="using:ArgoBooks.Mobile.UI.Features.Invoices"
               x:Class="ArgoBooks.Mobile.UI.Features.Invoices.InvoiceDetailPage"
-              x:DataType="local:InvoiceDetailViewModel"
+              x:DataType="local:InvoiceDetailViewModel" RefreshCommand="{Binding RefreshCommand}"
               Title="{Binding Title}">
   <m:DetailPage.Resources>
     <ResourceDictionary>

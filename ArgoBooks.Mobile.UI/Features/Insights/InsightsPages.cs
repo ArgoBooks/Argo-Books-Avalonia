@@ -65,7 +65,7 @@ public partial class MileagePage : DetailPage
     {
         if (Math.Abs(offset - _lastOffset) <= 4)
             return;
-        if (this.FindControl<ExtendedFab>("Fab") is { } fab)
+        if (Fab is ExtendedFab fab)
             fab.IsExtended = offset < _lastOffset || offset <= 0;
         _lastOffset = offset;
     }

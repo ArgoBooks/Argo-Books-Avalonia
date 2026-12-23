@@ -3,7 +3,7 @@
               xmlns:m="https://argorobots.com/mobile"
               xmlns:local="using:ArgoBooks.Mobile.UI.Features.Insights"
               x:Class="ArgoBooks.Mobile.UI.Features.Insights.ReceivablesPage"
-              x:DataType="local:ReceivablesViewModel"
+              x:DataType="local:ReceivablesViewModel" RefreshCommand="{Binding RefreshCommand}"
               Title="Who owes you">
   <StackPanel Margin="16,4,16,0" Spacing="12">
     <m:Banner Text="{Binding NoticeText}" Kind="{Binding NoticeKind}" Icon="{Binding NoticeIcon}" ActionText="{Binding NoticeAction}"

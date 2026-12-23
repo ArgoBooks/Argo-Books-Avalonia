@@ -3,7 +3,7 @@
               xmlns:m="https://argorobots.com/mobile"
               xmlns:local="using:ArgoBooks.Mobile.UI.Features.Transactions"
               x:Class="ArgoBooks.Mobile.UI.Features.Transactions.TransactionDetailPage"
-              x:DataType="local:TransactionDetailViewModel"
+              x:DataType="local:TransactionDetailViewModel" RefreshCommand="{Binding RefreshCommand}"
               Title="{Binding PageTitle}">
   <m:DetailPage.Styles>
     <Style Selector="TextBlock.section">

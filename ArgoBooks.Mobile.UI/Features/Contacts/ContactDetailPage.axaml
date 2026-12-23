@@ -3,7 +3,7 @@
               xmlns:m="https://argorobots.com/mobile"
               xmlns:local="using:ArgoBooks.Mobile.UI.Features.Contacts"
               x:Class="ArgoBooks.Mobile.UI.Features.Contacts.ContactDetailPage"
-              x:DataType="local:ContactDetailViewModel"
+              x:DataType="local:ContactDetailViewModel" RefreshCommand="{Binding RefreshCommand}"
               Title="{Binding Title}">
   <m:DetailPage.Resources>
     <ResourceDictionary>
