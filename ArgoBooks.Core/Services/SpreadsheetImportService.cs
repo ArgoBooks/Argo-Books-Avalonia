@@ -2287,6 +2287,7 @@ public class SpreadsheetImportService
                                         ?? data.Invoices.FirstOrDefault(i => i.InvoiceNumber == lineInvoiceId);
                     if (parentInvoice != null)
                     {
+                        invoiceLineItem.TaxCodeId = ImportedTax.KnownCode(TaxCodesFor(data).Catalog, invoiceLineItem.TaxCodeId, parentInvoice.IssueDate, sale: true);
                         parentInvoice.LineItems.Add(invoiceLineItem);
                         return ImportEntityResult.Inserted;
                     }
@@ -4037,6 +4038,8 @@ Respond with ONLY a JSON array, one entry per product in the same order:
                 invoice.Subtotal = GetDecimal(row, headers, "Subtotal");
             if (Set("Tax"))
                 invoice.TaxAmount = GetDecimal(row, headers, "Tax");
+            if (headers.Contains("Prices Include Tax") && !string.IsNullOrWhiteSpace(GetString(row, headers, "Prices Include Tax")))
+                invoice.PricesIncludeTax = ReadBool(row, headers, "Prices Include Tax");
             if (Set("Total"))
                 invoice.Total = total;
             // An open invoices report gives only what is still owed, so that stands as the invoice's total, and an invoice someone owes has been sent.
@@ -5231,7 +5234,9 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             if (isNew)
             {
                 var taxBefore = invoice.TaxAmount;
-                if (ImportedTax.ApplyToInvoice(TaxCodesFor(data), invoice, taxGiven: taxGiven) is { } code)
+                // Lines that all name one code are taxed under it, so the invoice's parts follow that code rather than the chooser's.
+                var lineCodes = invoice.LineItems.Select(l => l.TaxCodeId).Where(c => !string.IsNullOrEmpty(c)).Distinct().ToList();
+                if (ImportedTax.ApplyToInvoice(TaxCodesFor(data), invoice, lineCodes.Count == 1 ? lineCodes[0] : null, taxGiven: taxGiven) is { } code)
                     codes[invoice] = code;
                 if (invoice.TaxAmount != taxBefore)
                     ApplyInvoiceCurrencyCode(invoice, string.IsNullOrEmpty(invoice.OriginalCurrency) ? CompanyCurrency(data) : invoice.OriginalCurrency, data);
@@ -5792,6 +5797,8 @@ Respond with ONLY a JSON array, one entry per product in the same order:
     private void ImportInvoiceLineItems(CompanyData data, List<string> headers, List<List<object?>> rows, ImportOptions? options = null)
     {
         var lineItemsByInvoice = new Dictionary<string, List<LineItem>>(StringComparer.Ordinal);
+        var codeText = new Dictionary<LineItem, string?>(ReferenceEqualityComparer.Instance);
+        bool codesGiven = headers.Contains("Tax Code");
 
         foreach (var row in rows)
         {
@@ -5807,6 +5814,8 @@ Respond with ONLY a JSON array, one entry per product in the same order:
                 TaxRate = GetDecimal(row, headers, "Tax Rate"),
                 Discount = GetDecimal(row, headers, "Discount")
             };
+            if (codesGiven)
+                codeText[lineItem] = GetNullableString(row, headers, "Tax Code");
 
             if (!lineItemsByInvoice.ContainsKey(invoiceId))
                 lineItemsByInvoice[invoiceId] = [];
@@ -5831,6 +5840,14 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             }
 
             bool hadLineItems = invoice.LineItems.Count > 0;
+            // A line's code decides the invoice's tax parts, so a sheet without a code column keeps the codes the replaced lines had.
+            for (int i = 0; i < lineItems.Count; i++)
+            {
+                var line = lineItems[i];
+                line.TaxCodeId = codesGiven
+                    ? ImportedTax.KnownCode(TaxCodesFor(data).Catalog, codeText[line], invoice.IssueDate, sale: true)
+                    : SameLine(invoice.LineItems, i, line)?.TaxCodeId;
+            }
             invoice.LineItems = lineItems;
 
             // The invoice's own totals are NOT recalculated from these lines.
@@ -5841,6 +5858,14 @@ Respond with ONLY a JSON array, one entry per product in the same order:
                 else options.InsertedCount += lineItems.Count;
             }
         }
+    }
+
+    /// <summary>The saved line a re-imported line replaces: the one at the same place, unless that one is for another product, else one for the same product.</summary>
+    private static LineItem? SameLine(List<LineItem> saved, int index, LineItem line)
+    {
+        if (index < saved.Count && (string.IsNullOrEmpty(line.ProductId) || string.IsNullOrEmpty(saved[index].ProductId) || saved[index].ProductId == line.ProductId))
+            return saved[index];
+        return string.IsNullOrEmpty(line.ProductId) ? null : saved.FirstOrDefault(l => l.ProductId == line.ProductId);
     }
 
     private void ImportPurchaseOrderLineItems(CompanyData data, List<string> headers, List<List<object?>> rows, ImportOptions? options = null)

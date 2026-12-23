@@ -376,7 +376,7 @@ public class SpreadsheetExportService
         var customerNames = NameLookup(data.Customers, c => c.Id, c => c.Name);
 
         // ID and Invoice # are two different values: INV-2026-00001 and #INV-2026-00001.
-        var headers = new[] { "ID", "Invoice #", "Customer ID", "Customer Name", "Issue Date", "Due Date", "Subtotal", "Tax", "Total", "Paid", "Balance", "Status", "Currency" };
+        var headers = new[] { "ID", "Invoice #", "Customer ID", "Customer Name", "Issue Date", "Due Date", "Subtotal", "Tax", "Prices Include Tax", "Total", "Paid", "Balance", "Status", "Currency" };
         var filtered = data.Invoices.Where(i => IsInDateRange(i.IssueDate, startDate, endDate));
         var rows = filtered.Select(i => new object[]
         {
@@ -388,6 +388,7 @@ public class SpreadsheetExportService
             i.DueDate,
             i.Subtotal,
             i.TaxAmount,
+            i.PricesIncludeTax,
             i.Total,
             i.AmountPaid,
             i.Balance,
@@ -406,7 +407,7 @@ public class SpreadsheetExportService
     /// </summary>
     private (string[] Headers, List<object[]> Rows) GetInvoiceLineItemsData(CompanyData data, DateTime? startDate, DateTime? endDate)
     {
-        var headers = new[] { "Invoice ID", "Product ID", "Description", "Quantity", "Unit Price", "Tax Rate", "Discount", "Amount" };
+        var headers = new[] { "Invoice ID", "Product ID", "Description", "Quantity", "Unit Price", "Tax Rate", "Tax Code", "Discount", "Amount" };
         var filtered = data.Invoices.Where(i => IsInDateRange(i.IssueDate, startDate, endDate));
         var rows = filtered
             .SelectMany(i => i.LineItems.Select(li => new object[]
@@ -417,6 +418,7 @@ public class SpreadsheetExportService
                 li.Quantity,
                 li.UnitPrice,
                 li.TaxRate,
+                li.TaxCodeId ?? "",
                 li.Discount,
 
                 // Derived on the model rather than stored, so it is printed for reading and not
