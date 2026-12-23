@@ -86,6 +86,19 @@ public static class Strings
     public const string DraftsEmptyText = "Receipts you save for later wait here until you add them.";
     public const string ScanReceipt = "Scan a receipt";
     public const string NotReadYet = "Not read yet";
+    public const string AttachTo = "Attach to";
+    public const string AttachMissing = "That item isn't on this phone yet. The receipt stays here until it is.";
+    public const string SeenText = "Open what you added then, or add this copy as a new item.";
+    public const string PhotoIsSafe = "The photo is saved on this phone.";
+    public const string TheseAre = "These files are";
+    public const string ChooseAnotherFile = "Choose another file";
+    public const string Close = "Close";
+    public const string ReceiptPhoto = "Receipt photo";
+    public const string NotRead = "Couldn't read it";
+    public const string OldestFirst = "Oldest first";
+
+    public static string SavedOn(string day) => "Saved " + (day is "Today" or "Yesterday" ? day.ToLowerInvariant() : day);
+
     public const string KeptForLater = "Kept in Receipts to finish.";
     public const string DiscardedReceipt = "Receipt discarded.";
 

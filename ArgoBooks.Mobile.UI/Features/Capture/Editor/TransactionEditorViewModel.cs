@@ -370,6 +370,19 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
         Source = Source
     };
 
+    /// <summary>Ties a form being typed to a draft that holds its photo, so the photo and the typing are kept together.</summary>
+    public void AdoptDraft(PendingItem draft, CaptureRecord record)
+    {
+        ItemId = draft.Id;
+        Record = record;
+        SetPhotos(draft.Attachments);
+        Recompute();
+        SchedulePersist();
+    }
+
+    /// <summary>True once the user has typed anything worth asking about before leaving.</summary>
+    public bool HasInput => Total > 0 || Counterparty is not null || Lines.Count > 0 || !string.IsNullOrWhiteSpace(NoteText) || Photos.Count > 0;
+
     public void SetPhotos(IEnumerable<string> files)
     {
         Photos.Clear();
