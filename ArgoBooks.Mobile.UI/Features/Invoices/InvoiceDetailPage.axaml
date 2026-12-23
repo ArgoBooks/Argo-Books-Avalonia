@@ -1,0 +1,245 @@
+<m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:m="https://argorobots.com/mobile"
+              xmlns:local="using:ArgoBooks.Mobile.UI.Features.Invoices"
+              x:Class="ArgoBooks.Mobile.UI.Features.Invoices.InvoiceDetailPage"
+              x:DataType="local:InvoiceDetailViewModel"
+              Title="{Binding Title}">
+  <m:DetailPage.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://ArgoBooks.Mobile.UI/Features/Invoices/InvoiceTheme.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </m:DetailPage.Resources>
+
+  <m:DetailPage.Footer>
+    <Panel x:Name="FooterPanel">
+      <StackPanel Spacing="8" IsVisible="{Binding ShowOpenActions}">
+        <Button Theme="{StaticResource PrimaryButton}" Content="Record a payment" HorizontalAlignment="Stretch"
+                m:ButtonAssist.Icon="{x:Static m:Icons.Payments}" Command="{Binding RecordPaymentCommand}" IsVisible="{Binding CanRecordPayment}" />
+        <Grid ColumnDefinitions="*,Auto,Auto">
+          <Button Theme="{StaticResource OutlineButton}" Content="Send a reminder" HorizontalAlignment="Stretch"
+                  m:ButtonAssist.Icon="{x:Static m:Icons.Email}" Command="{Binding RemindCommand}" IsVisible="{Binding CanRemind}" />
+          <TextBlock Classes="caption secondary" Text="{Binding RemindNote}" TextWrapping="Wrap" VerticalAlignment="Center"
+                     IsVisible="{Binding RemindNote, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <Button Grid.Column="1" Theme="{StaticResource OutlineButton}" Width="52" Padding="0" Margin="8,0,0,0" Command="{Binding CallCommand}"
+                  ToolTip.Tip="Call" IsVisible="{Binding ShowContactIcons}" IsEnabled="{Binding CanCall}">
+            <PathIcon Theme="{StaticResource GridIcon}" Data="{x:Static m:Icons.Call}" Width="20" Height="20" />
+          </Button>
+          <Button Grid.Column="2" Theme="{StaticResource OutlineButton}" Width="52" Padding="0" Margin="8,0,0,0" Command="{Binding EmailCommand}"
+                  ToolTip.Tip="Email" IsVisible="{Binding ShowContactIcons}" IsEnabled="{Binding CanEmail}">
+            <PathIcon Theme="{StaticResource GridIcon}" Data="{x:Static m:Icons.Email}" Width="20" Height="20" />
+          </Button>
+        </Grid>
+      </StackPanel>
+
+      <Grid ColumnDefinitions="*,8,*" IsVisible="{Binding ShowContactActions}">
+        <Button Theme="{StaticResource OutlineButton}" Content="Call" HorizontalAlignment="Stretch" m:ButtonAssist.Icon="{x:Static m:Icons.Call}"
+                Command="{Binding CallCommand}" IsEnabled="{Binding CanCall}" />
+        <Button Grid.Column="2" Theme="{StaticResource OutlineButton}" Content="Email" HorizontalAlignment="Stretch"
+                m:ButtonAssist.Icon="{x:Static m:Icons.Email}" Command="{Binding EmailCommand}" IsEnabled="{Binding CanEmail}" />
+      </Grid>
+
+      <StackPanel Spacing="8" IsVisible="{Binding ShowPendingActions}">
+        <Button Theme="{StaticResource PrimaryButton}" Content="Edit invoice" HorizontalAlignment="Stretch" m:ButtonAssist.Icon="{x:Static m:Icons.Edit}"
+                Command="{Binding EditPendingCommand}" IsVisible="{Binding CanEditPending}" />
+        <Button Theme="{StaticResource PrimaryButton}" Content="Try again" HorizontalAlignment="Stretch" m:ButtonAssist.Icon="{x:Static m:Icons.Refresh}"
+                Command="{Binding RetryPendingCommand}" IsVisible="{Binding CanRetryPending}" />
+        <Button Theme="{StaticResource OutlineButton}" Content="Remove" HorizontalAlignment="Stretch" m:ButtonAssist.Icon="{x:Static m:Icons.DeleteOutline}"
+                Command="{Binding RemovePendingCommand}" IsVisible="{Binding CanRemovePending}" />
+      </StackPanel>
+    </Panel>
+  </m:DetailPage.Footer>
+
+  <Panel>
+    <m:EmptyState Margin="16,72,16,0" Icon="{x:Static m:Icons.ReceiptLong}" Title="{Binding EmptyTitle}" Message="{Binding EmptyMessage}"
+                  IsVisible="{Binding ShowEmpty}" />
+
+    <StackPanel Margin="16,4,16,0" Spacing="16" IsVisible="{Binding HasContent}">
+      <m:Banner Text="{Binding AttentionText}" Kind="{Binding AttentionKind}" Icon="{x:Static m:Icons.WarningOutline}" CanDismiss="False"
+                ActionText="{Binding AttentionActionText}" Command="{Binding AttentionActionCommand}" IsVisible="{Binding HasAttention}" />
+
+      <!-- Who it is for, what it comes to and where it stands. -->
+      <Border Classes="card" Padding="16">
+        <StackPanel Spacing="16">
+          <Button Theme="{StaticResource PlainButton}" Command="{Binding OpenCustomerCommand}" HorizontalAlignment="Stretch" Margin="-8" Padding="8">
+            <Grid ColumnDefinitions="Auto,*">
+              <m:Avatar DisplayName="{Binding CustomerName}" Size="48" VerticalAlignment="Center" Margin="0,0,12,0" />
+              <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                <TextBlock Classes="title3" Text="{Binding CustomerName}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                <TextBlock Classes="callout secondary" Text="{Binding HeaderLine}" TextWrapping="Wrap" />
+              </StackPanel>
+            </Grid>
+          </Button>
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="2">
+              <TextBlock Classes="caption secondary" Text="{Binding AmountCaption}" />
+              <m:MoneyText Classes="kpi-value" Amount="{Binding HeaderAmount}" Currency="{Binding Currency}" />
+            </StackPanel>
+            <m:StatusPill Grid.Column="1" Text="{Binding Pill.Text}" Kind="{Binding Pill.Kind}" Icon="{Binding Pill.Icon}" IsBusy="{Binding Pill.Busy}"
+                          VerticalAlignment="Bottom" Margin="12,0,0,4" IsVisible="{Binding Pill, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <!-- Dates and money at a glance, two to a row when the phone is wide enough. -->
+      <Border Classes="card" Padding="16">
+        <local:FactsGrid MinColumnWidth="120" DividerBrush="{DynamicResource DividerBrush}">
+          <StackPanel Spacing="2">
+            <TextBlock Classes="caption secondary" Text="Issued" />
+            <TextBlock Classes="body" Text="{Binding IssuedText}" />
+          </StackPanel>
+          <StackPanel Spacing="2">
+            <TextBlock Classes="caption secondary" Text="Due" />
+            <TextBlock Classes="body" Text="{Binding DueText}" />
+          </StackPanel>
+          <StackPanel Spacing="2">
+            <TextBlock Classes="caption secondary" Text="Terms" />
+            <TextBlock Classes="body" Text="{Binding TermsText}" />
+          </StackPanel>
+          <StackPanel Spacing="2" IsVisible="{Binding SentText, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <TextBlock Classes="caption secondary" Text="Sent" />
+            <TextBlock Classes="body" Text="{Binding SentText}" />
+          </StackPanel>
+          <StackPanel Spacing="2" IsVisible="{Binding SendToText, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <TextBlock Classes="caption secondary" Text="Email to" />
+            <TextBlock Classes="body" Text="{Binding SendToText}" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+          <StackPanel Spacing="2" IsVisible="{Binding BilledInText, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <TextBlock Classes="caption secondary" Text="Billed as" />
+            <TextBlock Classes="body tnum" Text="{Binding BilledInText}" />
+          </StackPanel>
+          <StackPanel Spacing="2" IsVisible="{Binding PaidSoFar, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <TextBlock Classes="caption secondary" Text="Paid so far" />
+            <m:MoneyText Classes="body tnum" Amount="{Binding PaidSoFar}" Currency="{Binding Currency}" />
+          </StackPanel>
+          <StackPanel Spacing="2" IsVisible="{Binding Balance, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <TextBlock Classes="caption secondary" Text="Left to pay" />
+            <m:MoneyText Classes="body-strong tnum" Amount="{Binding Balance}" Currency="{Binding Currency}" />
+          </StackPanel>
+        </local:FactsGrid>
+      </Border>
+
+      <StackPanel Spacing="8">
+        <m:SectionHeader Title="Items" />
+        <Border Classes="card" Padding="0">
+          <StackPanel>
+            <TextBlock Classes="callout secondary" Text="{Binding LinesNote}" TextWrapping="Wrap" Margin="16,12"
+                       IsVisible="{Binding LinesNote, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <ItemsControl ItemsSource="{Binding Lines}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="local:InvoiceLineItem">
+                  <StackPanel>
+                    <Grid ColumnDefinitions="*,Auto" Margin="16,12">
+                      <StackPanel Spacing="2">
+                        <TextBlock Classes="body-strong" Text="{Binding Title}" TextWrapping="Wrap" />
+                        <TextBlock Classes="callout secondary tnum" Text="{Binding Detail}" />
+                      </StackPanel>
+                      <m:MoneyText Grid.Column="1" Classes="body tnum" Amount="{Binding Amount}" Currency="{Binding Currency}" Margin="12,0,0,0" />
+                    </Grid>
+                    <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="16,0" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <ItemsControl ItemsSource="{Binding Totals}" Margin="16,12,16,0">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="local:InvoiceTotalItem">
+                  <Panel>
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,8" IsVisible="{Binding !IsTotal}">
+                      <TextBlock Classes="callout secondary" Text="{Binding Label}" />
+                      <m:MoneyText Grid.Column="1" Classes="callout secondary tnum" Amount="{Binding Amount}" Currency="{Binding Currency}"
+                                   Format="{Binding Style}" Direction="{Binding Direction}" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0" IsVisible="{Binding IsTotal}">
+                      <TextBlock Classes="body-strong" Text="{Binding Label}" VerticalAlignment="Center" />
+                      <m:MoneyText Grid.Column="1" Classes="title3 tnum" Amount="{Binding Amount}" Currency="{Binding Currency}" />
+                    </Grid>
+                  </Panel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Classes="caption tertiary" Text="{Binding TotalsNote}" TextWrapping="Wrap" Margin="16,4,16,0"
+                       IsVisible="{Binding TotalsNote, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <Border Height="12" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <StackPanel Spacing="8" IsVisible="{Binding HasPayments}">
+        <m:SectionHeader Title="Payments" />
+        <Border Classes="card" Padding="0">
+          <Border CornerRadius="16" ClipToBounds="True">
+            <ItemsControl ItemsSource="{Binding Payments}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="local:InvoicePaymentItem">
+                  <StackPanel>
+                    <Button Theme="{StaticResource PlainButton}" Command="{Binding Command}" IsHitTestVisible="{Binding IsTappable}"
+                            HorizontalAlignment="Stretch">
+                      <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto" Margin="16,12">
+                        <m:IconTile Grid.RowSpan="3" Icon="{x:Static m:Icons.Payments}" Size="40" Tint="2" VerticalAlignment="Top" Margin="0,0,12,0" />
+                        <TextBlock Grid.Column="1" Classes="body-strong" Text="{Binding Title}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+                        <m:MoneyText Grid.Column="2" Classes="amount" Amount="{Binding Amount}" Currency="{Binding Currency}" Format="Signed"
+                                     Direction="{Binding Direction}" Margin="12,0,0,0" HorizontalAlignment="Right" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Classes="callout secondary" Text="{Binding Subtitle}"
+                                   MaxLines="2" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" />
+                        <StackPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Spacing="4"
+                                    IsVisible="{Binding Pill, Converter={x:Static ObjectConverters.IsNotNull}}" Margin="0,4,0,0">
+                          <m:StatusPill Text="{Binding Pill.Text}" Kind="{Binding Pill.Kind}" Icon="{Binding Pill.Icon}" IsBusy="{Binding Pill.Busy}"
+                                        HorizontalAlignment="Left" />
+                          <TextBlock Classes="caption secondary" Text="{Binding Note}" TextWrapping="Wrap"
+                                     IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        </StackPanel>
+                      </Grid>
+                    </Button>
+                    <Border Classes="row-divider" IsVisible="{Binding !IsLast}" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Border>
+        </Border>
+      </StackPanel>
+
+      <StackPanel Spacing="8" IsVisible="{Binding HasHistory}">
+        <m:SectionHeader Title="History" />
+        <Border Classes="card" Padding="16,16,16,4">
+          <ItemsControl ItemsSource="{Binding History}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="local:InvoiceHistoryItem">
+                <Grid ColumnDefinitions="Auto,*">
+                  <Panel Width="12" Margin="0,0,12,0">
+                    <Ellipse Width="10" Height="10" Fill="{DynamicResource PrimaryBrush}" VerticalAlignment="Top" Margin="0,6,0,0" />
+                    <Rectangle Width="2" Fill="{DynamicResource DividerBrush}" Margin="0,20,0,0" IsVisible="{Binding !IsLast}" />
+                  </Panel>
+                  <StackPanel Grid.Column="1" Spacing="2" Margin="0,0,0,12">
+                    <TextBlock Classes="body-strong" Text="{Binding Title}" TextWrapping="Wrap" />
+                    <TextBlock Classes="callout secondary" Text="{Binding Detail}" TextWrapping="Wrap"
+                               IsVisible="{Binding Detail, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <TextBlock Classes="caption tertiary" Text="{Binding When}" />
+                    <m:StatusPill Text="{Binding Pill.Text}" Kind="{Binding Pill.Kind}" Icon="{Binding Pill.Icon}" IsBusy="{Binding Pill.Busy}"
+                                  HorizontalAlignment="Left" Margin="0,4,0,0" IsVisible="{Binding Pill, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Border>
+      </StackPanel>
+
+      <StackPanel Spacing="8" IsVisible="{Binding Notes, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <m:SectionHeader Title="Notes" />
+        <Border Classes="card" Padding="16">
+          <TextBlock Classes="body" Text="{Binding Notes}" TextWrapping="Wrap" />
+        </Border>
+      </StackPanel>
+
+      <StackPanel Orientation="Horizontal" Spacing="8" Margin="4,0,4,8" HorizontalAlignment="Center"
+                  IsVisible="{Binding ClosingNote, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <PathIcon Theme="{StaticResource GridIcon}" Data="{x:Static m:Icons.Lock}" Width="16" Height="16" Foreground="{DynamicResource TextTertiaryBrush}" />
+        <TextBlock Classes="caption tertiary" Text="{Binding ClosingNote}" VerticalAlignment="Center" />
+      </StackPanel>
+    </StackPanel>
+  </Panel>
+</m:DetailPage>
