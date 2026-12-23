@@ -83,7 +83,8 @@ internal sealed partial class OpStore(string opsDirectory, LocalVault vault, str
             return [];
 
         var records = new List<OpRecord>();
-        foreach (var dir in System.IO.Directory.EnumerateDirectories(opsDirectory))
+        // Listed up front, since recovering a save renames a folder into this directory while it is being read.
+        foreach (var dir in System.IO.Directory.GetDirectories(opsDirectory))
         {
             var name = Path.GetFileName(dir);
             if (name.StartsWith(TrashPrefix, StringComparison.Ordinal))

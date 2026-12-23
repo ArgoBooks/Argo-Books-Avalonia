@@ -68,7 +68,7 @@ internal static class AtomicFile
     {
         if (!Directory.Exists(directory))
             return;
-        foreach (var file in Directory.EnumerateFiles(directory, "*" + TempMarker + "*"))
+        foreach (var file in Directory.GetFiles(directory, "*" + TempMarker + "*"))
             TryDelete(file);
     }
 

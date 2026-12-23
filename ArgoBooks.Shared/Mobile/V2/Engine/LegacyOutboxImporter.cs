@@ -249,7 +249,7 @@ internal static class LegacyOutboxImporter
     {
         if (!Directory.Exists(legacyDirectory))
             return;
-        foreach (var file in Directory.EnumerateFiles(legacyDirectory, "snapshot-*.json"))
+        foreach (var file in Directory.GetFiles(legacyDirectory, "snapshot-*.json"))
             AtomicFile.TryDelete(file);
     }
 }

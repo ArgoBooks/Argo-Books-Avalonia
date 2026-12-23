@@ -52,6 +52,7 @@ internal sealed class CompanyBooks : IBooks
     private bool _sendingNow;
     private DateTime? _lastFetchAt;
     private volatile bool _closed;
+    private volatile bool _removed;
 
     private volatile PhoneSnapshot? _snapshot;
     private volatile IReadOnlyList<PendingItem> _pending = [];
@@ -206,8 +207,9 @@ internal sealed class CompanyBooks : IBooks
 
             await LoadAsync(ct).ConfigureAwait(false);
             var id = await MutateAsync(() => SaveLocked(stored, attachmentFiles, embedded)).ConfigureAwait(false);
+            var saved = FindPending(id)!;
             _ = RequestRun(RunRequest.SendNow);
-            return FindPending(id)!;
+            return saved;
         }, CancellationToken.None);
     }
 
@@ -256,7 +258,7 @@ internal sealed class CompanyBooks : IBooks
         await LoadAsync().ConfigureAwait(false);
         await MutateAsync(() =>
         {
-            if (_state.OlderCopy == null)
+            if (_closed || _state.OlderCopy == null)
                 return;
 
             CachedBooks? older;
@@ -318,9 +320,11 @@ internal sealed class CompanyBooks : IBooks
     // The phone lost its connection; regaining it is handled by the run the hub starts.
     internal void ReportOffline() => _ = Task.Run(() => MutateAsync(() => { _online = false; }));
 
-    // Stops new runs and waits a little for the one going, so its files can be removed.
-    internal async Task CloseAsync()
+    // Stops new runs and waits a little for the one going; a company being removed writes nothing more, so its folder stays gone.
+    internal async Task CloseAsync(bool removing = false)
     {
+        if (removing)
+            _removed = true;
         _closed = true;
         await _lifetime.CancelAsync().ConfigureAwait(false);
         try
@@ -330,6 +334,10 @@ internal sealed class CompanyBooks : IBooks
         catch (TimeoutException)
         {
         }
+
+        // Lets a change already holding the lock finish before the caller removes the files.
+        await _lock.WaitAsync().ConfigureAwait(false);
+        _lock.Release();
     }
 
     // Waits for the current and any queued run, for tests and the background runner.
@@ -340,6 +348,8 @@ internal sealed class CompanyBooks : IBooks
         await _lock.WaitAsync().ConfigureAwait(false);
         try
         {
+            if (_removed)
+                return;
             Directory.CreateDirectory(Folder);
             AtomicFile.DeleteTemps(Folder);
             var now = Now;
@@ -1200,7 +1210,7 @@ internal sealed class CompanyBooks : IBooks
     // Keeps the item in memory when its write can't happen; the next change or the next books write it again.
     private void PersistLocked(OpRecord record)
     {
-        if (record.Unreadable)
+        if (record.Unreadable || _removed)
             return;
         var state = record.State;
         try
@@ -1221,6 +1231,8 @@ internal sealed class CompanyBooks : IBooks
 
     private void SaveStateLocked()
     {
+        if (_removed)
+            return;
         try
         {
             Directory.CreateDirectory(Folder);
@@ -1231,8 +1243,10 @@ internal sealed class CompanyBooks : IBooks
         }
     }
 
-    private static bool TrySaveLocked(Action save)
+    private bool TrySaveLocked(Action save)
     {
+        if (_removed)
+            return false;
         try
         {
             save();

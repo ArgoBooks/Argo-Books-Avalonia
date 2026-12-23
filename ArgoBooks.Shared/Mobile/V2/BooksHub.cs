@@ -26,6 +26,7 @@ public sealed partial class BooksHub : IBooksHub, IDisposable
     private readonly object _timerSync = new();
 
     private Task? _init;
+    private Task _startup = Task.CompletedTask;
     private LocalVault? _vault;
     private EngineContext? _engine;
     private ITimer? _timer;
@@ -120,11 +121,10 @@ public sealed partial class BooksHub : IBooksHub, IDisposable
         ArgumentException.ThrowIfNullOrWhiteSpace(companyUid);
         await InitializeAsync(ct).ConfigureAwait(false);
 
-        CompanyBooks? company;
         await _gate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            company = _companies.FirstOrDefault(c => c.CompanyUid == companyUid);
+            var company = _companies.FirstOrDefault(c => c.CompanyUid == companyUid);
             await _pairings.RemoveAsync(companyUid).ConfigureAwait(false);
             if (company != null)
                 _companies = _companies.Where(c => !ReferenceEquals(c, company)).ToList();
@@ -134,17 +134,19 @@ public sealed partial class BooksHub : IBooksHub, IDisposable
                 if (_current != null)
                     await _pairings.SetActiveAsync(_current.CompanyUid).ConfigureAwait(false);
             }
+
+            RaiseChanged();
+
+            // Done before letting go, so pairing the same company again can't start in a folder that is being deleted.
+            if (company != null)
+            {
+                await company.CloseAsync(removing: true).ConfigureAwait(false);
+                await Task.Run(() => DeleteFolder(company.Folder), CancellationToken.None).ConfigureAwait(false);
+            }
         }
         finally
         {
             _gate.Release();
-        }
-
-        RaiseChanged();
-        if (company != null)
-        {
-            await company.CloseAsync().ConfigureAwait(false);
-            await Task.Run(() => DeleteFolder(company.Folder), CancellationToken.None).ConfigureAwait(false);
         }
     }
 
@@ -187,9 +189,10 @@ public sealed partial class BooksHub : IBooksHub, IDisposable
             _ = company.CloseAsync();
     }
 
-    // Waits until no company has a run going or queued, for tests and the background runner.
+    // Waits until the start-up refreshes have begun and no company has a run going or queued, for tests and the background runner.
     internal async Task WhenIdleAsync()
     {
+        await _startup.ConfigureAwait(false);
         foreach (var company in _companies)
             await company.WhenIdleAsync().ConfigureAwait(false);
     }
@@ -235,7 +238,7 @@ public sealed partial class BooksHub : IBooksHub, IDisposable
         RaiseChanged();
 
         // The cache is on screen by now, so the refreshes start behind it.
-        _ = Task.Run(async () =>
+        _startup = Task.Run(async () =>
         {
             foreach (var company in companies)
             {
@@ -258,7 +261,6 @@ public sealed partial class BooksHub : IBooksHub, IDisposable
     private async Task AdoptAsync(PairedCompanyRecord record)
     {
         CompanyBooks company;
-        var added = false;
         await _gate.WaitAsync().ConfigureAwait(false);
         try
         {
@@ -272,9 +274,11 @@ public sealed partial class BooksHub : IBooksHub, IDisposable
             }
             else
             {
+                // Pending scans the previous app kept for this company come back with it, before anything can read its folder.
+                var all = await _pairings.GetAllAsync().ConfigureAwait(false);
+                await Task.Run(() => ImportLegacy(all, record.CompanyUid)).ConfigureAwait(false);
                 company = NewCompany(record);
                 _companies = [.. _companies, company];
-                added = true;
             }
 
             _current = company;
@@ -282,13 +286,6 @@ public sealed partial class BooksHub : IBooksHub, IDisposable
         finally
         {
             _gate.Release();
-        }
-
-        // Pending scans the previous app kept for this company come back with it.
-        if (added)
-        {
-            var all = await _pairings.GetAllAsync().ConfigureAwait(false);
-            ImportLegacy(all, record.CompanyUid);
         }
 
         RaiseChanged();
