@@ -140,7 +140,7 @@ public class PendingRoutesTests
     {
         var op = Op(PhoneOpKinds.PaymentRecord, new PaymentRecordData { InvoiceId = "inv-7", Amount = 10m }, "p-1");
         var item = Item("p-1", PendingState.Rejected, PhoneOpKinds.PaymentRecord, op);
-        Assert.Equal(Routes.Invoice("inv-7") + "?action=payment&edit=p-1", PendingRoutes.Edit(item));
+        Assert.Equal(Routes.Invoice("inv-7") + "/payment?edit=p-1", PendingRoutes.Edit(item));
     }
 
     [Fact]

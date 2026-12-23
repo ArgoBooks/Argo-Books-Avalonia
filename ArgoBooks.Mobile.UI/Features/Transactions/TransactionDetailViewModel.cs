@@ -1,5 +1,6 @@
 using ArgoBooks.Mobile.UI.Controls;
 using ArgoBooks.Mobile.UI.Formatting;
+using ArgoBooks.Mobile.UI.Features.More;
 using ArgoBooks.Mobile.UI.Navigation;
 using ArgoBooks.Mobile.UI.Platform;
 using ArgoBooks.Mobile.UI.ViewModels;
@@ -531,6 +532,7 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
             facts.Add(Fact("For", target is null ? attach.TransactionId : TransactionRows.TitleOf(target),
                 target is null ? null : Routes.Transaction(target.Id)));
         }
+        facts.AddRange(OtherKindFacts(books, item));
         if (isTransaction || isDraft)
             facts.Add(Fact("Created", TransactionRows.SourceText(item.Source)));
         Facts = facts;
@@ -552,9 +554,9 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
             ReceiptMessage = item.CanEdit && isTransaction ? "You can add a photo when you edit it." : null;
         }
 
-        var editRoute = isTransaction || isDraft
+        var editRoute = isDraft
             ? $"{Routes.NewTransaction}?kind={(isRevenue ? "revenue" : "expense")}&prefill={Uri.EscapeDataString(item.Id)}"
-            : null;
+            : PendingRoutes.Edit(item);
         switch (item.State)
         {
             case PendingState.Draft when editRoute is not null:
@@ -577,13 +579,55 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
                 PrimaryText = "Send again";
                 _primaryRetries = true;
                 break;
-            case PendingState.Booked when item.Result?.RecordId is { } recordId && item.Kind != PhoneOpKinds.ReceiptAttach:
+            case PendingState.Booked when PendingRoutes.Open(item) is { } booked && booked != Routes.Pending(item.Id):
                 PrimaryText = "Open in your books";
-                _primaryRoute = Routes.Transaction(recordId);
+                _primaryRoute = booked;
                 break;
         }
         CanDiscard = item.CanDiscard && item.State != PendingState.Booked;
         SetState(TransactionDetailState.Record);
+    }
+
+    /// <summary>What a trip, invoice, payment or reminder made on this phone says, beyond its title and amount.</summary>
+    private IEnumerable<DetailFact> OtherKindFacts(PhoneSnapshot? books, PendingItem item)
+    {
+        switch (item.Kind)
+        {
+            case PhoneOpKinds.TripAdd when TransactionEntries.Read<TripAddData>(item.Op) is { } trip:
+                if (!string.IsNullOrWhiteSpace(trip.WhereTo))
+                    yield return Fact("Where to", trip.WhereTo.Trim());
+                if (!string.IsNullOrWhiteSpace(trip.Purpose))
+                    yield return Fact("Purpose", trip.Purpose.Trim());
+                if (trip.Distance > 0)
+                    yield return Fact("Distance", trip.Distance.ToString("0.#", System.Globalization.CultureInfo.CurrentCulture));
+                break;
+            case PhoneOpKinds.InvoiceCreate when TransactionEntries.Read<InvoiceCreateData>(item.Op) is { } invoice:
+                var customer = invoice.NewCustomer?.Name ?? books?.Lists.Customers.FirstOrDefault(c => c.Id == invoice.CustomerId)?.Name;
+                if (!string.IsNullOrWhiteSpace(customer))
+                    yield return Fact("Customer", customer.Trim(), invoice.NewCustomer is null && books?.Lists.Customers.Any(c => c.Id == invoice.CustomerId) == true ? Routes.Customer(invoice.CustomerId!) : null);
+                if (invoice.DueDate != default)
+                    yield return Fact("Due", DetailText.Date(invoice.DueDate));
+                if (invoice.Send && !string.IsNullOrWhiteSpace(invoice.SendTo))
+                    yield return Fact("Send to", invoice.SendTo.Trim());
+                break;
+            case PhoneOpKinds.PaymentRecord when TransactionEntries.Read<PaymentRecordData>(item.Op) is { } payment:
+                yield return InvoiceFact(books, payment.InvoiceId);
+                yield return Fact("Payment method", TransactionEntries.LabelFor(TransactionEntries.PaymentLabels(books), payment.PaymentMethod));
+                if (!string.IsNullOrWhiteSpace(payment.Reference))
+                    yield return Fact("Reference", payment.Reference.Trim());
+                break;
+            case PhoneOpKinds.InvoiceRemind when TransactionEntries.Read<InvoiceRemindData>(item.Op) is { } reminder:
+                yield return InvoiceFact(books, reminder.InvoiceId);
+                if (!string.IsNullOrWhiteSpace(reminder.SendTo))
+                    yield return Fact("Send to", reminder.SendTo.Trim());
+                break;
+        }
+    }
+
+    private DetailFact InvoiceFact(PhoneSnapshot? books, string invoiceId)
+    {
+        var invoice = books?.Lists.Invoices.FirstOrDefault(i => i.Id == invoiceId);
+        return Fact("Invoice", invoice is null ? invoiceId : $"{invoice.Number} \u00b7 {invoice.CustomerName}", invoice is null ? null : Routes.Invoice(invoice.Id));
     }
 
     private static string? PhoneSubtitle(PendingItem item, TransactionAddData? data, string title)

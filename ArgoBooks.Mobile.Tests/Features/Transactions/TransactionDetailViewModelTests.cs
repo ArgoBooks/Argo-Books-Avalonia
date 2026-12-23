@@ -172,7 +172,32 @@ public class TransactionDetailViewModelTests
         Assert.Equal("Edit and send again", model.PrimaryText);
         Assert.True(model.CanDiscard);
         model.PrimaryCommand.Execute(null);
-        Assert.Equal("transaction/new?kind=expense&prefill=phone-1", Assert.Single(host.Opened));
+        Assert.Equal("transaction/new?kind=expense&edit=phone-1", Assert.Single(host.Opened));
+    }
+
+    [Fact]
+    public void ABookedPaymentShowsItsInvoiceAndOpensIt()
+    {
+        var (model, host, _) = Open("pay-1", pending: true, setUp: books =>
+        {
+            var op = books.CreateOp(PhoneOpKinds.PaymentRecord, new PaymentRecordData { InvoiceId = "INV-1", Date = new DateOnly(2026, 12, 20), Amount = 50m, Reference = "E-transfer 88" });
+            op.OpId = "pay-1";
+            var at = new DateTime(2026, 12, 23, 8, 0, 0, DateTimeKind.Utc);
+            books.SetPending([new PendingItem
+            {
+                Id = "pay-1", CompanyUid = books.CompanyUid, Kind = PhoneOpKinds.PaymentRecord, State = PendingState.Booked,
+                CreatedAt = at, UpdatedAt = at, SentAt = at, Op = op, Title = "Payment on #INV-2025-001", Amount = 50m,
+                Result = new PhoneOpResult { RecordId = "PAY-9", RecordKind = "payment" }
+            }]);
+        });
+
+        var invoice = model.Facts.Single(f => f.Label == "Invoice");
+        Assert.Equal("#INV-2025-001 \u00b7 Nicole Garcia", invoice.Value);
+        Assert.Equal(Routes.Invoice("INV-1"), invoice.Route);
+        Assert.Equal("E-transfer 88", model.Facts.Single(f => f.Label == "Reference").Value);
+        Assert.Equal("Open in your books", model.PrimaryText);
+        model.PrimaryCommand.Execute(null);
+        Assert.Equal(Routes.Invoice("INV-1"), Assert.Single(host.Opened));
     }
 
     [Fact]

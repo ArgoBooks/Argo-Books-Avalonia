@@ -33,7 +33,7 @@ public static class PendingRoutes
             PhoneOpKinds.RevenueAdd => Routes.NewTransaction + "?kind=revenue&" + edit,
             PhoneOpKinds.TripAdd => Routes.NewTrip + "?" + edit,
             PhoneOpKinds.InvoiceCreate => Routes.NewInvoice + "?" + edit,
-            PhoneOpKinds.PaymentRecord when InvoiceOf(item) is { } invoice => Routes.Invoice(invoice) + "?action=payment&" + edit,
+            PhoneOpKinds.PaymentRecord when InvoiceOf(item) is { } invoice => Routes.Invoice(invoice) + "/payment?" + edit,
             _ => null
         };
     }
