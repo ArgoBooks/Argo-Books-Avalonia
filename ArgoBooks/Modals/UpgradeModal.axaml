@@ -21,6 +21,7 @@
             <controls:ModalOverlay.ModalContent>
                 <Border Classes="modal-card"
                     Width="{Binding ModalWidth}"
+                    MaxWidth="{Binding $parent[controls:ModalOverlay].AvailableWidth}"
                     MaxHeight="860">
 
                 <Grid RowDefinitions="Auto,*,Auto">
@@ -123,9 +124,10 @@
 
                                 <!-- Cards row. Top margin leaves room for the Premium card's
                                      "Recommended" flag, which rides above its top edge. -->
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="16" Margin="0,10,0,0">
+                                <!-- Equal columns let the cards narrow together in a window too small for them at full width. -->
+                                <UniformGrid Rows="1" ColumnSpacing="16" HorizontalAlignment="Center" Margin="0,10,0,0">
                                 <!-- Free Plan -->
-                                <Border Classes="plan-card" Width="340" IsVisible="{Binding ShowFreeCard}">
+                                <Border Classes="plan-card" MaxWidth="340" IsVisible="{Binding ShowFreeCard}">
                                     <StackPanel>
                                         <!-- Plan name: chip + "Plan" -->
                                         <StackPanel Orientation="Horizontal" Spacing="8">
@@ -186,7 +188,7 @@
                                 </Border>
 
                                 <!-- Premium Plan -->
-                                <Panel Width="340" IsVisible="{Binding ShowPremiumCard}">
+                                <Panel MaxWidth="340" IsVisible="{Binding ShowPremiumCard}">
                                     <Border Classes="plan-card plan-card-premium">
                                     <StackPanel>
                                         <!-- Plan name: chip + "Plan" -->
@@ -287,7 +289,7 @@
                                 </Panel>
 
                                 <!-- Premium with payroll Plan -->
-                                <Border Classes="plan-card plan-card-premium" Width="340">
+                                <Border Classes="plan-card plan-card-premium" MaxWidth="340">
                                     <StackPanel>
                                         <!-- Plan name: chip + "with payroll" -->
                                         <Grid ColumnDefinitions="Auto,*,Auto">
@@ -378,7 +380,7 @@
                                         </ItemsControl>
                                     </StackPanel>
                                 </Border>
-                                </StackPanel>
+                                </UniformGrid>
                             </StackPanel>
                         </Panel>
                     </ScrollViewer>
@@ -842,6 +844,7 @@
         </Style>
         <Style Selector="Border.feature-item TextBlock">
             <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         </Style>
 
