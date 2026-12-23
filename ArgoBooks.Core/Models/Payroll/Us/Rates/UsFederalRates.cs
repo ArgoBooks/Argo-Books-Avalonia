@@ -28,6 +28,10 @@ public class UsFederalRates
     [JsonPropertyName("holidays")]
     public List<DateTime> Holidays { get; set; } = [];
 
+    // Legal holidays only the IRS deposit rules observe, such as DC Emancipation Day, kept apart so state due dates don't roll past them.
+    [JsonPropertyName("irsHolidays")]
+    public List<DateTime> IrsHolidays { get; set; } = [];
+
     [JsonPropertyName("rothCatchUpWageThreshold")]
     public decimal RothCatchUpWageThreshold { get; set; }
 

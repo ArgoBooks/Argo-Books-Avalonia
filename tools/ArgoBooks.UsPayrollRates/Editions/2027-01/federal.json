@@ -129,6 +129,7 @@
     "2027-12-24",
     "2027-12-31"
   ],
+  "irsHolidays": ["2026-04-16", "2027-04-16"],
   "rothCatchUpWageThreshold": 155000,
   "sources": [
     { "title": "IRS Publication 15-T, Federal Income Tax Withholding Methods (for use in 2027)", "edition": "2027", "url": "https://www.irs.gov/pub/irs-pdf/p15t.pdf" },
