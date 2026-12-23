@@ -50,6 +50,12 @@ Return JSON only (no markdown code blocks), with this exact format:
   ""currencyCode"": ""USD"",
   ""paymentMethod"": ""Credit Card"",
   ""confidence"": 0.95,
+  ""fieldConfidence"": {""supplierName"": 0.95, ""transactionDate"": 0.95, ""totalAmount"": 0.95, ""taxes"": 0.95},
+  ""receiptNumber"": ""Receipt or invoice number"",
+  ""cardLast4"": ""Last 4 card digits"",
+  ""supplierTaxNumber"": ""Supplier tax registration number"",
+  ""imageProblems"": [],
+  ""orientation"": 0,
   ""lineItems"": [
     {""description"": ""Product Name"", ""quantity"": 1, ""unitPrice"": 0.00, ""totalPrice"": 0.00, ""confidence"": 0.9}
   ]
@@ -72,7 +78,11 @@ Rules:
 13. SUPPLIER - This is often the largest and boldest text on the receipt, and usually at the very top.
 14. SPATIAL ALIGNMENT: Grocery receipts use a two-column layout: product name on the LEFT, its price on the RIGHT of the SAME row. Match each product name to the price that is horizontally aligned with it, NOT the price on the row above or below. Characters on the same printed line share the same vertical position even if there is a large horizontal gap between the name and the price. If a line has only a name with no price on its right, it is likely a description or category header, do not assign it a price from an adjacent row. IMPORTANT: The receipt photo may be tilted or at an angle. Mentally straighten the image first, then read each row. Two items at the same vertical position on a tilted receipt will appear at slightly different heights in the photo, follow the angle of the printed text lines, not strict horizontal.
 15. CROSS-CHECK: After extracting all items, count the number of distinct price values visible on the right side of the receipt and compare to the number of line items you extracted. If you have fewer line items than prices, you missed an item, re-scan. Every price on the receipt must be accounted for as either a line item, a tax, a discount, or a total/subtotal.
-16. DIGIT ACCURACY: Pay close attention to easily confused digits: 3↔8, 5↔6, 1↔7, 0↔6, swapped digits. When uncertain, look at the digit shape carefully before committing to a value.";
+16. DIGIT ACCURACY: Pay close attention to easily confused digits: 3↔8, 5↔6, 1↔7, 0↔6, swapped digits. When uncertain, look at the digit shape carefully before committing to a value.
+17. FIELD CONFIDENCE: In ""fieldConfidence"", rate supplierName, transactionDate, totalAmount and taxes separately from 0.0 to 1.0, as strictly as rule 5.
+18. EXTRA DETAILS: ""receiptNumber"" is the receipt, invoice or transaction number as printed. ""cardLast4"" is the last 4 digits of the card that paid. ""supplierTaxNumber"" is the supplier's own tax registration number as printed (such as a GST/HST number like 12345 6789 RT0001, a QST number, or a VAT number). Use null for any of these the receipt does not show.
+19. IMAGE PROBLEMS: ""imageProblems"" lists each of ""blurry"", ""cut_off"", ""faint"", ""glare"" and ""several_receipts"" that applies to the picture, or is empty.
+20. ORIENTATION: ""orientation"" is how many degrees the picture must turn clockwise for its text to read upright: 0, 90, 180 or 270.";
 
     /// <inheritdoc />
     public bool IsConfigured => apiAuth?.IsConfigured ?? false;
@@ -518,6 +528,8 @@ If nothing was missed, return: {{""missingItems"": []}}";
             if (root.TryGetProperty("paymentMethod", out var paymentMethod) && paymentMethod.ValueKind != JsonValueKind.Null)
                 result.PaymentMethod = paymentMethod.GetString();
 
+            ReadExtras(root, result);
+
             if (root.TryGetProperty("lineItems", out var lineItems) && lineItems.ValueKind == JsonValueKind.Array)
             {
                 foreach (var item in lineItems.EnumerateArray())
@@ -547,6 +559,57 @@ If nothing was missed, return: {{""missingItems"": []}}";
         {
             return ReceiptScanResult.Failed("Failed to process the scan result.", UnreadableReplyCode);
         }
+    }
+
+    // Optional details for the phone; a reply without them leaves these empty.
+    private static void ReadExtras(JsonElement root, ReceiptScanResult result)
+    {
+        if (root.TryGetProperty("fieldConfidence", out var fields) && fields.ValueKind == JsonValueKind.Object)
+        {
+            result.SupplierConfidence = Fraction(fields, "supplierName");
+            result.DateConfidence = Fraction(fields, "transactionDate");
+            result.TotalConfidence = Fraction(fields, "totalAmount");
+            result.TaxConfidence = Fraction(fields, "taxes");
+            result.HasExtras = true;
+        }
+
+        result.ReceiptNumber = Text(root, "receiptNumber", result);
+        result.CardLast4 = Text(root, "cardLast4", result);
+        result.SupplierTaxNumber = Text(root, "supplierTaxNumber", result);
+
+        if (root.TryGetProperty("imageProblems", out var problems) && problems.ValueKind == JsonValueKind.Array)
+        {
+            result.HasExtras = true;
+            foreach (var problem in problems.EnumerateArray())
+            {
+                if (problem.ValueKind == JsonValueKind.String && problem.GetString()?.Trim() is { Length: > 0 } name)
+                    result.ImageProblems.Add(name.ToLowerInvariant());
+            }
+        }
+
+        if (root.TryGetProperty("orientation", out var turn) && turn.ValueKind == JsonValueKind.Number && turn.TryGetInt32(out var degrees))
+        {
+            result.HasExtras = true;
+            var upright = ((degrees % 360) + 360) % 360;
+            result.Orientation = upright is 0 or 90 or 180 or 270 ? upright : null;
+        }
+    }
+
+    private static double? Fraction(JsonElement parent, string name) =>
+        parent.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number ? Math.Clamp(value.GetDouble(), 0, 1) : null;
+
+    private static string? Text(JsonElement root, string name, ReceiptScanResult result)
+    {
+        if (!root.TryGetProperty(name, out var value))
+            return null;
+        result.HasExtras = true;
+        var text = value.ValueKind switch
+        {
+            JsonValueKind.String => value.GetString()?.Trim(),
+            JsonValueKind.Number => value.GetRawText(),
+            _ => null
+        };
+        return string.IsNullOrEmpty(text) || text.Equals("null", StringComparison.OrdinalIgnoreCase) ? null : text;
     }
 
     // A rate sometimes comes back as text such as "5%", which still names the rate.
