@@ -2499,6 +2499,15 @@ public class CompanyManager : IDisposable
         company.Address = saved.Company.Address;
         company.ProvinceState = saved.Company.ProvinceState;
         company.LogoFileName = saved.Company.LogoFileName;
+        company.SalesTaxRegistrations = saved.Company.SalesTaxRegistrations;
+        company.UsPayroll = saved.Company.UsPayroll;
+        company.Ein = saved.Company.Ein;
+        company.PayrollAccountNumber = saved.Company.PayrollAccountNumber;
+        company.PayrollContactName = saved.Company.PayrollContactName;
+        company.PayrollContactPhone = saved.Company.PayrollContactPhone;
+        company.PayrollContactEmail = saved.Company.PayrollContactEmail;
+        company.QuebecIdentificationNumber = saved.Company.QuebecIdentificationNumber;
+        company.RemitterType = saved.Company.RemitterType;
         toWrite.OpeningBalance = saved.OpeningBalance;
     }
 
