@@ -1,0 +1,56 @@
+<m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:m="https://argorobots.com/mobile"
+              xmlns:local="using:ArgoBooks.Mobile.UI.Features.Insights"
+              x:Class="ArgoBooks.Mobile.UI.Features.Insights.ReportsPage"
+              x:DataType="local:ReportsViewModel"
+              Title="Reports">
+  <StackPanel Margin="16,4,16,0" Spacing="12">
+    <m:Banner Text="{Binding NoticeText}" Kind="{Binding NoticeKind}" Icon="{Binding NoticeIcon}" ActionText="{Binding NoticeAction}"
+              Command="{Binding NoticeActionCommand}" IsVisible="{Binding NoticeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <m:EmptyState Icon="{x:Static m:Icons.Schedule}" Title="Your books are on their way"
+                  Message="Keep Argo Books open on your computer for a moment." Margin="0,64,0,0" IsVisible="{Binding IsWaiting}" />
+
+    <StackPanel Spacing="12" IsVisible="{Binding HasBooks}">
+      <ItemsControl ItemsSource="{Binding Tiles}" Margin="-6,0">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <UniformGrid Columns="2" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="local:ReportTile">
+            <m:KpiTile Label="{Binding Name}" Amount="{Binding Amount}" Value="{Binding Value}" DeltaText="{Binding Caption}"
+                       PillText="{Binding PillText}" PillKind="{Binding PillKind}" Margin="6,0,6,12"
+                       Command="{Binding $parent[ItemsControl].((local:ReportsViewModel)DataContext).OpenTileCommand}" CommandParameter="{Binding}" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <StackPanel Spacing="8" IsVisible="{Binding SalesTax, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <m:SectionHeader Title="Sales tax" ActionText="See all" Command="{Binding OpenSalesTaxCommand}" />
+        <m:ListCard>
+          <m:ListRow Title="{Binding SalesTax.Agency}" Subtitle="{Binding SalesTax.Current.Label}" Icon="{x:Static m:Icons.Tax}"
+                     Amount="{Binding SalesTax.Current.OweAmount}" Direction="{Binding SalesTax.Current.OweDirection}"
+                     PillText="{Binding SalesTax.Current.PillText}" PillKind="{Binding SalesTax.Current.PillKind}"
+                     PillIcon="{Binding SalesTax.Current.PillIcon}" ShowChevron="True" Command="{Binding OpenSalesTaxCommand}" />
+        </m:ListCard>
+      </StackPanel>
+
+      <StackPanel Spacing="8" IsVisible="{Binding ShowRecords}">
+        <m:SectionHeader Title="Mileage and payroll" Margin="0,8,0,0" />
+        <m:ListCard>
+          <StackPanel>
+            <m:ListRow Title="Mileage" Subtitle="Distance this year" Icon="{x:Static m:Icons.DirectionsCar}" IconTint="4"
+                       ValueText="{Binding MileageText}" ShowChevron="True" Command="{Binding OpenMileageCommand}"
+                       IsVisible="{Binding ShowMileage}" />
+            <Border Classes="row-divider" IsVisible="{Binding ShowRecordsDivider}" />
+            <m:ListRow Title="Payroll" Subtitle="{Binding PayrollMeta}" Icon="{x:Static m:Icons.Payroll}" IconTint="1"
+                       Amount="{Binding PayrollAmount}" ShowChevron="True" Command="{Binding OpenPayrollCommand}"
+                       IsVisible="{Binding ShowPayroll}" />
+          </StackPanel>
+        </m:ListCard>
+      </StackPanel>
+    </StackPanel>
+  </StackPanel>
+</m:DetailPage>

@@ -1,0 +1,95 @@
+<m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:m="https://argorobots.com/mobile"
+              xmlns:local="using:ArgoBooks.Mobile.UI.Features.Insights"
+              x:Class="ArgoBooks.Mobile.UI.Features.Insights.ReportTablePage"
+              x:DataType="local:ReportTableViewModel"
+              Title="{Binding Title}">
+  <StackPanel Margin="16,4,16,0" Spacing="12">
+    <m:Banner Text="{Binding NoticeText}" Kind="{Binding NoticeKind}" Icon="{Binding NoticeIcon}" ActionText="{Binding NoticeAction}"
+              Command="{Binding NoticeActionCommand}" IsVisible="{Binding NoticeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+    <m:EmptyState Icon="{x:Static m:Icons.Schedule}" Title="Your books are on their way"
+                  Message="Keep Argo Books open on your computer for a moment." Margin="0,64,0,0" IsVisible="{Binding IsWaiting}" />
+    <m:EmptyState Icon="{x:Static m:Icons.Assessment}" Title="No report yet"
+                  Message="Your computer sends this report with your books. Open Argo Books on your computer to bring it up to date."
+                  Margin="0,64,0,0" IsVisible="{Binding ShowNoReport}" />
+
+    <StackPanel Spacing="12" IsVisible="{Binding HasReport}">
+      <Grid ColumnDefinitions="Auto,*">
+        <Button Theme="{StaticResource ValueChip}" Content="{Binding PeriodText}" Command="{Binding PickPeriodCommand}" />
+        <TextBlock Grid.Column="1" Classes="caption secondary" Text="{Binding RangeText}" VerticalAlignment="Center" Margin="12,0,0,0"
+                   TextTrimming="CharacterEllipsis" MaxLines="1" />
+      </Grid>
+
+      <m:Banner Text="{Binding CurrencyNote}" Kind="Info" Icon="{x:Static m:Icons.InfoOutline}"
+                IsVisible="{Binding CurrencyNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+      <Border Classes="card">
+        <StackPanel Spacing="2">
+          <TextBlock Classes="callout medium secondary" Text="{Binding HeroLabel}" />
+          <local:FigureText Classes="display" Figure="{Binding HeroText}" />
+          <ItemsControl ItemsSource="{Binding Facts}" Margin="0,12,0,0">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <UniformGrid Columns="2" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="local:ReportFact">
+                <StackPanel Spacing="2" Margin="0,0,12,4">
+                  <TextBlock Classes="caption secondary" Text="{Binding Label}" TextWrapping="Wrap" />
+                  <local:FigureText Classes="callout semibold tnum" Figure="{Binding Amount}" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <ItemsControl ItemsSource="{Binding Sections}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Spacing="12" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.DataTemplates>
+          <DataTemplate x:DataType="local:ReportHeading">
+            <TextBlock Classes="caption semibold secondary" Text="{Binding Label}" Margin="{Binding Margin}" />
+          </DataTemplate>
+          <DataTemplate x:DataType="local:ReportAmount">
+            <StackPanel>
+              <Border Classes="hairline" IsVisible="{Binding HasRuleAbove}" Margin="0,4,0,0" />
+              <Grid ColumnDefinitions="*,Auto" Margin="{Binding Margin}">
+                <TextBlock Classes="callout" Classes.semibold="{Binding IsStrong}" Text="{Binding Label}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                <local:FigureText Grid.Column="1" Classes="callout tnum" Classes.semibold="{Binding IsStrong}" Classes.tertiary="{Binding IsPending}"
+                                  Figure="{Binding Amount}" Margin="16,0,0,0" VerticalAlignment="Center" />
+              </Grid>
+            </StackPanel>
+          </DataTemplate>
+          <DataTemplate x:DataType="local:ReportSection">
+            <Border Classes="card" Padding="16,14,16,10">
+              <StackPanel>
+                <TextBlock Classes="title3" Text="{Binding Title}" Margin="0,0,0,6" IsVisible="{Binding HasTitle}" />
+                <ItemsControl ItemsSource="{Binding Lines}" />
+                <StackPanel IsVisible="{Binding HasGrand}">
+                  <Border Classes="hairline" Margin="0,4,0,0" IsVisible="{Binding HasLines}" />
+                  <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,4">
+                    <TextBlock Classes="title3" Text="{Binding Grand.Label}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    <local:FigureText Grid.Column="1" Classes="title3 tnum" Figure="{Binding Grand.Amount}" Margin="16,0,0,0" VerticalAlignment="Center" />
+                  </Grid>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.DataTemplates>
+      </ItemsControl>
+
+      <Grid ColumnDefinitions="Auto,*" Margin="4,4,4,0" IsVisible="{Binding Footnote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <PathIcon Data="{x:Static m:Icons.InfoOutline}" Width="16" Height="16" Foreground="{DynamicResource TextTertiaryBrush}"
+                  VerticalAlignment="Top" Margin="0,1,8,0" />
+        <TextBlock Grid.Column="1" Classes="caption tertiary" Text="{Binding Footnote}" TextWrapping="Wrap" />
+      </Grid>
+    </StackPanel>
+  </StackPanel>
+</m:DetailPage>
