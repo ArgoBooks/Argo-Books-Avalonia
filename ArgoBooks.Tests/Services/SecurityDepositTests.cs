@@ -4,7 +4,6 @@ using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Portal;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
-using ArgoBooks.ViewModels;
 using Xunit;
 
 namespace ArgoBooks.Tests.Services;
@@ -39,7 +38,7 @@ public class SecurityDepositTests
         invoice.OriginalCurrency = "EUR";
         invoice.TotalUSD = 770m;
 
-        InvoiceModalsViewModel.CreateRevenueFromInvoice(invoice, data);
+        InvoiceSendService.CreateRevenueFromInvoice(invoice, data);
 
         var revenue = Assert.Single(data.Revenues);
         Assert.Equal((500m, 550m, 0m), (revenue.Total, revenue.TotalUSD, revenue.Fee));

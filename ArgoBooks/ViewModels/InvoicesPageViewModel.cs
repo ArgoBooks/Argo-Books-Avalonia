@@ -1416,18 +1416,7 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
             "Cancel".Translate());
         if (!confirmed) return;
 
-        // Same layout the customer was originally sent, matching the view and
-        // publish paths, rather than whatever template is default today.
-        InvoiceTemplate? template = (!string.IsNullOrEmpty(invoice.TemplateId)
-                ? companyData.InvoiceTemplates.FirstOrDefault(t => t.Id == invoice.TemplateId)
-                : null)
-            ?? companyData.InvoiceTemplates.FirstOrDefault(t => t.IsDefault);
-        if (template == null)
-        {
-            List<InvoiceTemplate> defaults = InvoiceTemplateFactory.CreateDefaultTemplates();
-            template = defaults.FirstOrDefault(t => t.IsDefault) ?? defaults.FirstOrDefault();
-        }
-        if (template == null) return;
+        InvoiceTemplate template = InvoiceTemplateFactory.TemplateOf(invoice, companyData);
 
         string currencySymbol = CurrencyInfo.GetSymbol(invoice.OriginalCurrency);
         string failure = string.Empty;
@@ -1436,32 +1425,13 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
         {
             // Mirrors the original send: the portal delivers the email when it is
             // configured, otherwise the desktop sends it directly.
-            if (PortalSettings.IsConfigured && App.PaymentPortalService is { } portalService)
+            var sender = new InvoiceSendService(App.PaymentPortalService, freePlanSends: null);
+            if (sender.CanPublish)
             {
-                PortalPublishResponse response = await portalService.PublishInvoiceAsync(
-                    invoice, companyData, template, currencySymbol);
-                if (!response.Success)
-                {
-                    failure = string.IsNullOrEmpty(response.Message)
-                        ? "The payment portal rejected the request."
-                        : response.Message;
-                }
-                else if (!response.EmailSent)
-                {
-                    failure = "The payment portal could not send the email. Please try again.";
-                }
-
-                // A resend can be an invoice's first publish, and only an invoice marked published has its payments pushed to the portal.
-                if (response.Success && !invoice.History.Any(h => h.Action == "Published to Portal"))
-                {
-                    invoice.History.Add(new InvoiceHistoryEntry
-                    {
-                        Action = "Published to Portal",
-                        Details = "Invoice published to online payment portal",
-                        Timestamp = DateTime.UtcNow
-                    });
+                ResendResult resend = await sender.RepublishAsync(invoice, companyData, template);
+                failure = resend.Failure ?? string.Empty;
+                if (resend.MarkedPublished)
                     App.CompanyManager?.MarkChangedWithoutUndo();
-                }
             }
             else
             {
@@ -1485,12 +1455,7 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
             return;
         }
 
-        invoice.History.Add(new InvoiceHistoryEntry
-        {
-            Action = "Resent",
-            Details = $"Invoice re-sent to {customerEmail}",
-            Timestamp = DateTime.UtcNow
-        });
+        InvoiceSendService.RecordResent(invoice, customerEmail);
         App.CompanyManager?.MarkChangedWithoutUndo();
 
         LoadInvoices();
