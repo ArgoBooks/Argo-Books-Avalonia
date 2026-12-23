@@ -91,7 +91,7 @@ public sealed class SnapCompany
 
     [JsonPropertyName("phone")] public string? Phone { get; set; }
 
-    /// <summary>The street address on one line.</summary>
+    /// <summary>The address on one line: street, city, province or state, and postal code.</summary>
     [JsonPropertyName("address")] public string? Address { get; set; }
 
     [JsonPropertyName("country")] public string? Country { get; set; }
@@ -255,7 +255,7 @@ public sealed class SnapPeriodTotals
     [JsonPropertyName("netProfit")] public decimal NetProfit { get; set; }
 }
 
-/// <summary>Percent changes as the dashboard cards show them (12.5 is up 12.5%), each null where the card shows none.</summary>
+/// <summary>The dashboard cards' percent changes, unrounded (12.5 is up 12.5%; the cards show one decimal place), each null where the card shows none.</summary>
 public sealed class SnapPeriodChange
 {
     [JsonPropertyName("revenue")] public double? Revenue { get; set; }
@@ -297,7 +297,7 @@ public sealed class SnapReceivables
     [JsonPropertyName("aging")] public SnapAging Aging { get; set; } = new();
 }
 
-/// <summary>What is owed by how long past its due date, from the desktop's Accounts Receivable Aging report as of today.</summary>
+/// <summary>What the outstanding invoices owe by how long past their due date, in the Accounts Receivable Aging report's buckets, as of today.</summary>
 public sealed class SnapAging
 {
     [JsonPropertyName("current")] public decimal Current { get; set; }
@@ -315,6 +315,7 @@ public sealed class SnapAging
     [JsonPropertyName("pending")] public bool Pending { get; set; }
 }
 
+/// <summary>Unpaid bills, as the Expenses page's Bills to pay card counts them: credits for returns come off, and a bill returned in full owes nothing.</summary>
 public sealed class SnapPayables
 {
     [JsonPropertyName("outstanding")] public decimal Outstanding { get; set; }
@@ -730,7 +731,7 @@ public sealed class SnapPayment
 
     [JsonPropertyName("date")] public DateOnly Date { get; set; }
 
-    /// <summary>Below zero for a refund.</summary>
+    /// <summary>Below zero for a refund, credit note or write-off.</summary>
     [JsonPropertyName("amount")] public decimal Amount { get; set; }
 
     [JsonPropertyName("paymentMethod")] public string PaymentMethod { get; set; } = string.Empty;
@@ -741,8 +742,10 @@ public sealed class SnapPayment
 
     [JsonPropertyName("notes")] public string? Notes { get; set; }
 
+    /// <summary>Also true for credit notes and write-offs, so a phone reads <see cref="IsBadDebt"/> first, then <see cref="IsCreditNote"/>.</summary>
     [JsonPropertyName("isRefund")] public bool IsRefund { get; set; }
 
+    /// <summary>Goods returned on account rather than money given back; also true for a write-off.</summary>
     [JsonPropertyName("isCreditNote")] public bool IsCreditNote { get; set; }
 
     /// <summary>A written-off amount rather than money received.</summary>
@@ -1108,12 +1111,14 @@ public sealed class SnapReceipt
     [JsonPropertyName("source")] public string Source { get; set; } = string.Empty;
 
     [JsonPropertyName("createdAt")] public DateTime CreatedAt { get; set; }
+
+    [JsonPropertyName("phoneUid")] public string? PhoneUid { get; set; }
 }
 
 /// <summary>A record recently added to the books.</summary>
 public sealed class SnapActivity
 {
-    /// <summary>When it was added, in UTC.</summary>
+    /// <summary>When it was added, in UTC; a time after <see cref="PhoneSnapshot.GeneratedAt"/> comes from a clock that ran ahead and shows as then.</summary>
     [JsonPropertyName("at")] public DateTime At { get; set; }
 
     /// <summary>One of <see cref="PhoneRecordKinds"/>.</summary>
