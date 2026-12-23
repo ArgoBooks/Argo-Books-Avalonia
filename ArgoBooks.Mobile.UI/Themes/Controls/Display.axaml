@@ -564,9 +564,11 @@
     <Setter Property="Template">
       <ControlTemplate>
         <StackPanel Spacing="0">
-          <Grid ColumnDefinitions="*,Auto">
-            <TextBlock Classes="callout medium" Text="{TemplateBinding Label}" MaxLines="1" TextTrimming="CharacterEllipsis" />
-            <ctl:MoneyText Grid.Column="1" Classes="callout semibold" Amount="{TemplateBinding Amount}" Margin="12,0,0,0" />
+          <Grid ColumnDefinitions="*,Auto,Auto">
+            <TextBlock Classes="callout medium" Text="{TemplateBinding Label}" MaxLines="1" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+            <ctl:StatusPill Grid.Column="1" Text="{TemplateBinding PillText}" Kind="{TemplateBinding PillKind}" Margin="8,0,0,0" VerticalAlignment="Center"
+                            IsVisible="{TemplateBinding PillText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <ctl:MoneyText Grid.Column="2" Classes="callout semibold" Amount="{TemplateBinding Amount}" Margin="12,0,0,0" VerticalAlignment="Center" />
           </Grid>
           <charts:MeterBar Fraction="{TemplateBinding Fraction}" Fill="{TemplateBinding Fill}" Height="6" Margin="0,6,0,4" />
           <TextBlock Classes="caption tertiary" Text="{TemplateBinding ShareText}"

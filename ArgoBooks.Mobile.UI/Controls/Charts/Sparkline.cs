@@ -114,9 +114,19 @@ public class MeterBar : Control
     }
 }
 
-/// <summary>One line of a meter list: name and amount, the meter, then the share ("32% of spending").</summary>
+/// <summary>One line of a meter list: name, an optional pill and the amount, the meter, then the share ("32% of spending").</summary>
 public class MeterRow : Avalonia.Controls.Primitives.TemplatedControl
 {
+    public static readonly StyledProperty<string?> PillTextProperty =
+        AvaloniaProperty.Register<MeterRow, string?>(nameof(PillText));
+
+    public static readonly StyledProperty<PillKind> PillKindProperty =
+        AvaloniaProperty.Register<MeterRow, PillKind>(nameof(PillKind), PillKind.Critical);
+
+    /// <summary>A token brush key for the bar, such as Aging3Brush, looked up again when the theme changes.</summary>
+    public static readonly StyledProperty<string?> FillKeyProperty =
+        AvaloniaProperty.Register<MeterRow, string?>(nameof(FillKey));
+
     public static readonly StyledProperty<string?> LabelProperty =
         AvaloniaProperty.Register<MeterRow, string?>(nameof(Label));
 
@@ -161,5 +171,42 @@ public class MeterRow : Avalonia.Controls.Primitives.TemplatedControl
     {
         get => GetValue(FillProperty);
         set => SetValue(FillProperty, value);
+    }
+
+    public string? PillText
+    {
+        get => GetValue(PillTextProperty);
+        set => SetValue(PillTextProperty, value);
+    }
+
+    public PillKind PillKind
+    {
+        get => GetValue(PillKindProperty);
+        set => SetValue(PillKindProperty, value);
+    }
+
+    public string? FillKey
+    {
+        get => GetValue(FillKeyProperty);
+        set => SetValue(FillKeyProperty, value);
+    }
+
+    public MeterRow()
+    {
+        ActualThemeVariantChanged += (_, _) => ApplyFillKey();
+        AttachedToVisualTree += (_, _) => ApplyFillKey();
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == FillKeyProperty)
+            ApplyFillKey();
+    }
+
+    private void ApplyFillKey()
+    {
+        if (FillKey is { Length: > 0 } key)
+            Fill = ThemeBrushes.Get(this, key);
     }
 }

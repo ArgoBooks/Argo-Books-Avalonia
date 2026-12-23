@@ -14,6 +14,11 @@ namespace ArgoBooks.Mobile.UI.Features.Insights;
 public sealed record AgingMeter(string Label, decimal Amount, double Fraction, string? ShareText, bool IsOverdue, int Shade)
 {
     public bool HasShare => !string.IsNullOrEmpty(ShareText);
+
+    public string? PillText => IsOverdue ? "Overdue" : null;
+
+    /// <summary>The first age group lightest and the oldest darkest, all one hue.</summary>
+    public string FillKey => "Aging" + Math.Clamp(Shade, 0, 4) + "Brush";
 }
 
 /// <summary>An open invoice under its age group.</summary>
@@ -144,32 +149,4 @@ public sealed partial class ReceivablesViewModel : InsightsViewModel
         }
         return new ReceivableRow(invoice.Id, invoice.CustomerName, subtitle, invoice.Balance, null, null);
     }
-}
-
-/// <summary>A meter bar shaded by age: the first age group lightest and the oldest darkest, all one hue.</summary>
-public sealed class AgingMeterBar : MeterBar
-{
-    public static readonly StyledProperty<int> ShadeProperty =
-        AvaloniaProperty.Register<AgingMeterBar, int>(nameof(Shade));
-
-    public AgingMeterBar()
-    {
-        ActualThemeVariantChanged += (_, _) => UpdateFill();
-        AttachedToVisualTree += (_, _) => UpdateFill();
-    }
-
-    public int Shade
-    {
-        get => GetValue(ShadeProperty);
-        set => SetValue(ShadeProperty, value);
-    }
-
-    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-    {
-        base.OnPropertyChanged(change);
-        if (change.Property == ShadeProperty)
-            UpdateFill();
-    }
-
-    private void UpdateFill() => Fill = ArgoBooks.Mobile.UI.Controls.ThemeBrushes.Get(this, "Aging" + Math.Clamp(Shade, 0, 4) + "Brush");
 }

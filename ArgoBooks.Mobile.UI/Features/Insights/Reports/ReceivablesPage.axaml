@@ -41,16 +41,8 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="local:AgingMeter">
-                <StackPanel>
-                  <Grid ColumnDefinitions="Auto,*,Auto">
-                    <TextBlock Classes="callout medium" Text="{Binding Label}" VerticalAlignment="Center" />
-                    <m:StatusPill Grid.Column="1" Text="Overdue" Kind="Critical" HorizontalAlignment="Left" Margin="8,0,0,0" VerticalAlignment="Center"
-                                  IsVisible="{Binding IsOverdue}" />
-                    <m:MoneyText Grid.Column="2" Classes="callout semibold" Amount="{Binding Amount}" Margin="12,0,0,0" VerticalAlignment="Center" />
-                  </Grid>
-                  <local:AgingMeterBar Fraction="{Binding Fraction}" Shade="{Binding Shade}" Height="6" Margin="0,6,0,4" />
-                  <TextBlock Classes="caption tertiary" Text="{Binding ShareText}" IsVisible="{Binding HasShare}" />
-                </StackPanel>
+                <m:MeterRow Label="{Binding Label}" Amount="{Binding Amount}" Fraction="{Binding Fraction}" ShareText="{Binding ShareText}"
+                            PillText="{Binding PillText}" FillKey="{Binding FillKey}" />
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
