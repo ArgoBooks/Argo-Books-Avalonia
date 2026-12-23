@@ -20,7 +20,7 @@ namespace ArgoBooks.Mobile;
 #else
 [Application]
 #endif
-public class MainApplication : AvaloniaAndroidApplication<MobileApp>
+public class MainApplication : AvaloniaAndroidApplication<MobileApp>, AndroidX.Work.Configuration.IProvider
 {
     private static readonly TimeSpan KeepCopiedFilesFor = TimeSpan.FromDays(7);
 
@@ -36,6 +36,8 @@ public class MainApplication : AvaloniaAndroidApplication<MobileApp>
     public string DataPath { get; private set; } = string.Empty;
 
     public SendScheduler? Sending { get; private set; }
+
+    public AndroidX.Work.Configuration WorkManagerConfiguration => new AndroidX.Work.Configuration.Builder().Build();
 
     public override void OnCreate()
     {
