@@ -127,9 +127,9 @@ public sealed partial class NewInvoiceViewModel : BooksViewModel, IBackAware
 
     public bool HasLines => Lines.Count > 0;
 
-    public string IssueText => DateText.Day(IssueDate);
+    public string IssueText => DateText.Field(IssueDate);
 
-    public string DueText => DateText.Day(DueDate);
+    public string DueText => DateText.Field(DueDate);
 
     public int TermsDays => DueDate.DayNumber - IssueDate.DayNumber;
 

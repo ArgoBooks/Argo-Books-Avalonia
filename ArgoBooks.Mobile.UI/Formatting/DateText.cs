@@ -37,6 +37,21 @@ public static class DateText
             : date.ToString(pattern + (DayFirst ? " yyyy" : ", yyyy"), En);
     }
 
+    /// <summary>For a half-width date field: "Today", "Tomorrow", "22 Jan", with the year only when the date is more than ten months away.</summary>
+    public static string Field(DateOnly date, DateOnly? today = null)
+    {
+        var now = today ?? Today;
+        if (date == now)
+            return "Today";
+        if (date == now.AddDays(-1))
+            return "Yesterday";
+        if (date == now.AddDays(1))
+            return "Tomorrow";
+        return Math.Abs(date.DayNumber - now.DayNumber) <= 300
+            ? date.ToString(DayFirst ? "d MMM" : "MMM d", En)
+            : date.ToString(DayFirst ? "d MMM yyyy" : "MMM d, yyyy", En);
+    }
+
     /// <summary>"Monday 21 December 2026" for detail screens.</summary>
     public static string Long(DateOnly date) =>
         date.ToString(DayFirst ? "dddd d MMMM yyyy" : "dddd, MMMM d, yyyy", En);

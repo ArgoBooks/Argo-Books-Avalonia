@@ -39,7 +39,8 @@
   </m:DetailPage.Styles>
 
   <m:DetailPage.Footer>
-    <Grid x:Name="FooterBar" ColumnDefinitions="*,*" ColumnSpacing="12">
+    <!-- Discard takes only its own width so a long primary label fits on a narrow phone. -->
+    <Grid x:Name="FooterBar" ColumnDefinitions="Auto,*" ColumnSpacing="12">
       <Button Theme="{StaticResource OutlineButton}" Content="Discard" Command="{Binding DiscardCommand}" HorizontalAlignment="Stretch"
               IsVisible="{Binding CanDiscard}" Grid.ColumnSpan="{Binding DiscardSpan}" />
       <Button Theme="{StaticResource PrimaryButton}" Content="{Binding PrimaryText}" Command="{Binding PrimaryCommand}" HorizontalAlignment="Stretch"
@@ -238,10 +239,10 @@
         </StackPanel>
       </Border>
 
-      <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" Margin="0,8,0,8" IsVisible="{Binding HasQuietNote}">
-        <PathIcon Data="{x:Static m:Icons.Lock}" Width="16" Height="16" Foreground="{DynamicResource TextTertiaryBrush}" />
-        <TextBlock Classes="caption tertiary" Text="{Binding QuietNote}" VerticalAlignment="Center" />
-      </StackPanel>
+      <DockPanel HorizontalAlignment="Center" Margin="0,8,0,8" IsVisible="{Binding HasQuietNote}">
+        <PathIcon DockPanel.Dock="Left" Data="{x:Static m:Icons.Lock}" Width="16" Height="16" Margin="0,0,6,0" VerticalAlignment="Top" Foreground="{DynamicResource TextTertiaryBrush}" />
+        <TextBlock Classes="caption tertiary" Text="{Binding QuietNote}" VerticalAlignment="Center" TextWrapping="Wrap" />
+      </DockPanel>
     </StackPanel>
   </Panel>
 </m:DetailPage>
