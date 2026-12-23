@@ -1,11 +1,13 @@
 using System;
+using System.IO;
+using Android.Content;
 using ArgoBooks.Mobile.UI.Platform;
 using DeviceInfo = Microsoft.Maui.Devices.DeviceInfo;
 using MauiAppInfo = Microsoft.Maui.ApplicationModel.AppInfo;
 
 namespace ArgoBooks.Mobile.Services;
 
-public sealed class AndroidAppInfo(IPreferences preferences) : IAppInfo
+public sealed class AndroidAppInfo(Context context, IPreferences preferences) : IAppInfo
 {
     private const string InstallIdKey = "app.install_id";
 
@@ -13,7 +15,7 @@ public sealed class AndroidAppInfo(IPreferences preferences) : IAppInfo
 
     public string BuildNumber => MauiAppInfo.Current.BuildString;
 
-    public string InstallId { get; } = LoadInstallId(preferences);
+    public string InstallId { get; } = LoadInstallId(context, preferences);
 
     public string DeviceName => DeviceInfo.Current.Name;
 
@@ -21,13 +23,23 @@ public sealed class AndroidAppInfo(IPreferences preferences) : IAppInfo
 
     public string OsVersion => DeviceInfo.Current.VersionString;
 
-    private static string LoadInstallId(IPreferences preferences)
+    // Kept in the folder Android never backs up, so a phone restored from a backup gets an id of its own.
+    private static string LoadInstallId(Context context, IPreferences preferences)
     {
-        if (preferences.GetString(InstallIdKey) is { Length: > 0 } existing)
-            return existing;
-        var id = Guid.NewGuid().ToString("N");
-        preferences.SetString(InstallIdKey, id);
-        return id;
+        var file = Path.Combine(context.NoBackupFilesDir!.AbsolutePath, "install_id");
+        try
+        {
+            if (File.Exists(file) && File.ReadAllText(file).Trim() is { Length: > 0 } saved)
+                return saved;
+            var id = preferences.GetString(InstallIdKey) is { Length: > 0 } earlier ? earlier : Guid.NewGuid().ToString("N");
+            File.WriteAllText(file, id);
+            preferences.Remove(InstallIdKey);
+            return id;
+        }
+        catch (IOException)
+        {
+            return Guid.NewGuid().ToString("N");
+        }
     }
 }
 

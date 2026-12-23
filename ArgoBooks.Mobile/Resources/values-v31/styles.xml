@@ -17,4 +17,8 @@
          parent ="MyTheme.NoActionBar">
     <item name="android:windowIsTranslucent">true</item>
   </style>
+  <!-- The share screen only copies the files and hands them to the app, so it shows nothing of its own. -->
+  <style name="MyTheme.Share" parent="@android:style/Theme.Translucent.NoTitleBar">
+    <item name="android:windowAnimationStyle">@null</item>
+  </style>
 </resources>
