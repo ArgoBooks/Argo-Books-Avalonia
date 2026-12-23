@@ -3,6 +3,7 @@ using ArgoBooks.Mobile.UI.Features.Capture.Model;
 using ArgoBooks.Mobile.UI.Features.Capture.Reading;
 using ArgoBooks.Mobile.UI.Features.Capture.Sheets;
 using ArgoBooks.Mobile.UI.Formatting;
+using ArgoBooks.Mobile.UI.Features.More;
 using ArgoBooks.Mobile.UI.Navigation;
 using ArgoBooks.Mobile.UI.Platform;
 using ArgoBooks.Mobile.UI.ViewModels;
@@ -23,6 +24,9 @@ public sealed record ScanStart(string? AttachTo = null, string? AttachKind = nul
 public sealed record ImportStart(IReadOnlyList<string>? Files = null) : CaptureStart;
 
 public sealed record SharedStart : CaptureStart;
+
+/// <summary>Scans that finished while Android had closed the app, saved as drafts when it starts again.</summary>
+public sealed record RecoveredStart(IReadOnlyList<ScanResult> Scans) : CaptureStart;
 
 public sealed record DraftStart(string DraftId) : CaptureStart;
 
@@ -199,7 +203,7 @@ public sealed partial class CaptureFlowViewModel : BooksViewModel, IBackAware
                 if (files is null)
                 {
                     Stage = CaptureStage.Starting;
-                    var picked = await _deps.Picker.PickAsync(new PickRequest(PickKind.PhotosOrPdf, AllowMultiple: true));
+                    var picked = await AppLock.WhileAway(() => _deps.Picker.PickAsync(new PickRequest(PickKind.PhotosOrPdf, AllowMultiple: true)));
                     files = picked.Select(p => p.Path).ToList();
                 }
                 if (files.Count == 0)
@@ -219,6 +223,9 @@ public sealed partial class CaptureFlowViewModel : BooksViewModel, IBackAware
                     return;
                 }
                 await IntakeAsync(shared, askFirst: true);
+                break;
+            case RecoveredStart recovered:
+                await RecoverAsync(recovered.Scans);
                 break;
             case DraftStart draft:
                 _queue = [draft.DraftId];
@@ -242,7 +249,7 @@ public sealed partial class CaptureFlowViewModel : BooksViewModel, IBackAware
             await _deps.Sheets.ShowTipsAsync();
         }
         Stage = CaptureStage.Starting;
-        var result = await _deps.Scanner.ScanAsync(new ScanOptions(MaxPages: scan.AttachTo is null ? MaxPages : 10, AllowGalleryImport: true));
+        var result = await AppLock.WhileAway(() => _deps.Scanner.ScanAsync(new ScanOptions(MaxPages: scan.AttachTo is null ? MaxPages : 10, AllowGalleryImport: true)));
         var pages = Pages(result);
         if (result.Outcome is ScanOutcome.Unavailable or ScanOutcome.Failed && pages.Count == 0)
         {
@@ -280,6 +287,28 @@ public sealed partial class CaptureFlowViewModel : BooksViewModel, IBackAware
             var left = await _deps.Allowance.RemainingAsync(Snapshot);
             if (await _deps.Sheets.AskSeveralAsync(pages.Count, left) == SeveralChoice.Several)
                 _queue = await SplitAsync(draft, record);
+        }
+        _index = 0;
+        await ShowCurrentAsync();
+        Prefetch();
+    }
+
+    private async Task RecoverAsync(IReadOnlyList<ScanResult> scans)
+    {
+        _source = PhoneOpSources.Scan;
+        if (Books is not { } books)
+            return;
+        _queue = [];
+        foreach (var pages in scans.Select(Pages).Where(p => p.Count > 0))
+        {
+            var draft = await books.SaveDraftAsync(pages, PhoneOpKinds.ExpenseAdd, PhoneOpSources.Scan);
+            await _deps.Store.SaveAsync(await NewRecordAsync(draft, hashFiles: false));
+            _queue.Add(draft.Id);
+        }
+        if (_queue.Count == 0)
+        {
+            _deps.Nav.Close();
+            return;
         }
         _index = 0;
         await ShowCurrentAsync();
@@ -596,7 +625,7 @@ public sealed partial class CaptureFlowViewModel : BooksViewModel, IBackAware
             return;
         if (Editor is { } editor)
             await editor.PersistNowAsync();
-        var result = await _deps.Scanner.ScanAsync(new ScanOptions(MaxPages: 10, AllowGalleryImport: true));
+        var result = await AppLock.WhileAway(() => _deps.Scanner.ScanAsync(new ScanOptions(MaxPages: 10, AllowGalleryImport: true)));
         var pages = Pages(result);
         if (pages.Count == 0)
             return;
@@ -669,7 +698,7 @@ public sealed partial class CaptureFlowViewModel : BooksViewModel, IBackAware
     [RelayCommand]
     private async Task ImportInsteadAsync()
     {
-        var picked = await _deps.Picker.PickAsync(new PickRequest(PickKind.PhotosOrPdf, AllowMultiple: true));
+        var picked = await AppLock.WhileAway(() => _deps.Picker.PickAsync(new PickRequest(PickKind.PhotosOrPdf, AllowMultiple: true)));
         if (picked.Count == 0)
             return;
         _source = PhoneOpSources.Scan;

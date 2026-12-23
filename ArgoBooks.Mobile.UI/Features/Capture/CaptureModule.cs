@@ -4,6 +4,7 @@ using ArgoBooks.Mobile.UI.Features.Capture.Editor;
 using ArgoBooks.Mobile.UI.Features.Capture.Flow;
 using ArgoBooks.Mobile.UI.Features.Capture.Photos;
 using ArgoBooks.Mobile.UI.Navigation;
+using ArgoBooks.Mobile.UI.Platform;
 using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Sync.V2;
 using Avalonia.Controls;
@@ -28,6 +29,8 @@ internal static class CaptureModule
     {
         Routes.Register(Routes.Scan, r =>
         {
+            if (r.GetParameter<IReadOnlyList<ScanResult>>() is { } recovered)
+                return Flow(new RecoveredStart(recovered));
             var attachTo = r.Get("attachTo");
             var revenue = string.Equals(r.Get("kind"), "revenue", StringComparison.OrdinalIgnoreCase);
             return Flow(new ScanStart(attachTo, attachTo is null ? null : revenue ? "revenue" : "expense", Revenue: attachTo is null && revenue));

@@ -39,9 +39,18 @@ public class MainActivity : AvaloniaMainActivity
 #if !DEBUG
         Window?.SetFlags(WindowManagerFlags.Secure, WindowManagerFlags.Secure);
 #endif
+        MobileApp.LeaveRequested += OnLeaveRequested;
         if (savedInstanceState is null)
             OpenLink(Intent);
     }
+
+    protected override void OnDestroy()
+    {
+        MobileApp.LeaveRequested -= OnLeaveRequested;
+        base.OnDestroy();
+    }
+
+    private void OnLeaveRequested(object? sender, EventArgs e) => MoveTaskToBack(true);
 
     protected override void OnNewIntent(Intent? intent)
     {

@@ -179,7 +179,7 @@ public sealed class AppRoot : Panel
 
     private void OnBackRequested(object? sender, RoutedEventArgs e)
     {
-        if (Navigator.Back())
+        if (Navigator.Back() || MobileApp.RequestLeave())
             e.Handled = true;
     }
 }

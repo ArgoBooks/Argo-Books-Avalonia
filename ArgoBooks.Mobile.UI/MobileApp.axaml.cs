@@ -1,3 +1,4 @@
+using ArgoBooks.Mobile.UI.Features.More;
 using ArgoBooks.Mobile.UI.Navigation;
 using ArgoBooks.Mobile.UI.Platform;
 using ArgoBooks.Mobile.UI.Shell;
@@ -73,6 +74,17 @@ public partial class MobileApp : Application
     public static event EventHandler? Backgrounded;
 
     public static bool IsInForeground { get; private set; } = true;
+
+    /// <summary>Raised when back has nothing left to close, so the platform sends the app away.</summary>
+    public static event EventHandler? LeaveRequested;
+
+    internal static bool RequestLeave()
+    {
+        if (LeaveRequested is not { } leave)
+            return false;
+        leave(null, EventArgs.Empty);
+        return true;
+    }
 
     public static void UsePlatform(PlatformServices services)
     {
@@ -157,6 +169,12 @@ public partial class MobileApp : Application
         }
 
         if (hub.Companies.Count == 0)
+        {
             root.Navigator.ShowRoot(Routes.Onboarding);
+            return;
+        }
+        AppLock.Start();
+        if (HasPlatform && DocumentScanner.TakeRecoveredScans() is { Count: > 0 } recovered)
+            root.Navigator.Open(Routes.Scan, recovered);
     }
 }

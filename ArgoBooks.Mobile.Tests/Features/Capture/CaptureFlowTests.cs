@@ -80,6 +80,20 @@ public class CaptureFlowTests
     }
 
     [Fact]
+    public async Task ScansFinishedWhileTheAppWasClosedBecomeDraftsWithoutTheScanner()
+    {
+        _reader.Next.Enqueue(Read());
+        var flow = Flow(new RecoveredStart([new ScanResult(ScanOutcome.Scanned, [CaptureSample.Photo()]), new ScanResult(ScanOutcome.Scanned, [CaptureSample.Photo()])]));
+
+        await flow.StartAsync();
+
+        Assert.Equal(2, _books.Pending.Count);
+        Assert.All(_books.Pending, p => Assert.Equal(PendingState.Draft, p.State));
+        Assert.Equal(CaptureStage.Review, flow.Stage);
+        Assert.Equal(0, _sheets.TipsShown);
+    }
+
+    [Fact]
     public async Task TipsShowOnlyBeforeTheFirstScan()
     {
         await Flow(new ScanStart()).StartAsync();
