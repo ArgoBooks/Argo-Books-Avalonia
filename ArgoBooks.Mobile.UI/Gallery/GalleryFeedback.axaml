@@ -1,0 +1,40 @@
+<m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:m="https://argorobots.com/mobile"
+              x:Class="ArgoBooks.Mobile.UI.Gallery.GalleryFeedback"
+              Title="Empty, loading and money">
+  <StackPanel Margin="16,4,16,0" Spacing="12">
+    <Border Classes="card" Padding="16,24">
+      <m:EmptyState Icon="{x:Static m:Icons.ReceiptLong}" Title="No expenses this month"
+                    Message="Scan a receipt or type one in, and it shows here." ActionText="Scan a receipt" />
+    </Border>
+
+    <TextBlock Classes="caption semibold secondary" Text="Loading" />
+    <m:ListCard>
+      <StackPanel>
+        <m:SkeletonRow />
+        <m:SkeletonRow />
+      </StackPanel>
+    </m:ListCard>
+    <Grid ColumnDefinitions="*,12,*">
+      <m:SkeletonBlock Height="112" CornerRadius="16" />
+      <m:SkeletonBlock Grid.Column="2" Height="112" CornerRadius="16" />
+    </Grid>
+
+    <TextBlock Classes="caption semibold secondary" Text="Money" />
+    <Border Classes="card">
+      <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto" x:Name="MoneyGrid">
+        <TextBlock Classes="callout secondary" Text="Exact" Margin="0,4" VerticalAlignment="Center" />
+        <m:MoneyText Grid.Column="1" Classes="amount" Amount="1234.56" HorizontalAlignment="Right" Margin="0,4" />
+        <TextBlock Grid.Row="1" Classes="callout secondary" Text="Money in" Margin="0,4" VerticalAlignment="Center" />
+        <m:MoneyText Grid.Row="1" Grid.Column="1" Classes="amount" Amount="1250" Format="Signed" Direction="In" HorizontalAlignment="Right" Margin="0,4" />
+        <TextBlock Grid.Row="2" Classes="callout secondary" Text="Negative" Margin="0,4" VerticalAlignment="Center" />
+        <m:MoneyText Grid.Row="2" Grid.Column="1" Classes="amount" Amount="-84.2" HorizontalAlignment="Right" Margin="0,4" />
+        <TextBlock Grid.Row="3" Classes="callout secondary" Text="Headline" Margin="0,4" VerticalAlignment="Center" />
+        <m:MoneyText Grid.Row="3" Grid.Column="1" Classes="kpi-value" Amount="12940.55" Format="Headline" HorizontalAlignment="Right" Margin="0,4" />
+        <TextBlock Grid.Row="4" Classes="callout secondary" Text="Compact" Margin="0,4" VerticalAlignment="Center" />
+        <m:MoneyText Grid.Row="4" Grid.Column="1" Classes="kpi-value" Amount="1284000" Format="Headline" HorizontalAlignment="Right" Margin="0,4" />
+      </Grid>
+    </Border>
+  </StackPanel>
+</m:DetailPage>

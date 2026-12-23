@@ -1,0 +1,113 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:ui="using:ArgoBooks.Mobile.UI"
+                    xmlns:ctl="using:ArgoBooks.Mobile.UI.Controls">
+
+  <ControlTheme x:Key="{x:Type ctl:FormField}" TargetType="ctl:FormField">
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <StackPanel Spacing="0">
+          <TextBlock Classes="caption semibold secondary" Text="{TemplateBinding Label}" Margin="0,0,0,6"
+                     IsVisible="{TemplateBinding Label, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                            HorizontalContentAlignment="Stretch" />
+          <TextBlock Name="PART_Helper" Classes="caption secondary" Text="{TemplateBinding HelperText}" Margin="0,6,0,0" TextWrapping="Wrap" IsVisible="False" />
+          <StackPanel Name="PART_Message" Orientation="Horizontal" Spacing="6" Margin="0,6,0,0" IsVisible="False">
+            <PathIcon Data="{x:Static ui:Icons.ErrorOutline}" Width="16" Height="16" Foreground="{DynamicResource CriticalTextBrush}" VerticalAlignment="Top" Margin="0,1,0,0" />
+            <TextBlock Classes="caption critical" Text="{TemplateBinding Message}" TextWrapping="Wrap" />
+          </StackPanel>
+        </StackPanel>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:helper /template/ TextBlock#PART_Helper">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^:invalid /template/ TextBlock#PART_Helper">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="^:invalid /template/ StackPanel#PART_Message">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ctl:PickerField}" TargetType="ctl:PickerField">
+    <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="MinHeight" Value="48" />
+    <Setter Property="Padding" Value="14,0,10,0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}" MinHeight="{TemplateBinding MinHeight}">
+          <Panel>
+            <Grid ColumnDefinitions="Auto,*,Auto" Margin="{TemplateBinding Padding}">
+              <PathIcon Name="PART_Icon" Data="{TemplateBinding Icon}" Width="20" Height="20" Margin="0,0,10,0" IsVisible="False"
+                        Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
+              <TextBlock Name="PART_Text" Grid.Column="1" Classes="body" Text="{TemplateBinding Text}" VerticalAlignment="Center" MaxLines="1" TextTrimming="CharacterEllipsis" />
+              <TextBlock Name="PART_Placeholder" Grid.Column="1" Classes="body tertiary" Text="{TemplateBinding Placeholder}" VerticalAlignment="Center"
+                         MaxLines="1" TextTrimming="CharacterEllipsis" IsVisible="False" />
+              <PathIcon Grid.Column="2" Data="{x:Static ui:Icons.ExpandMore}" Width="20" Height="20" Margin="8,0,0,0"
+                        Foreground="{DynamicResource TextTertiaryBrush}" VerticalAlignment="Center" />
+            </Grid>
+            <Border Name="PART_Overlay" CornerRadius="{TemplateBinding CornerRadius}" Background="{DynamicResource PressedOverlayBrush}" IsVisible="False" />
+          </Panel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:empty /template/ TextBlock#PART_Placeholder">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^:has-icon /template/ PathIcon#PART_Icon">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^:invalid">
+      <Setter Property="BorderBrush" Value="{DynamicResource CriticalTextBrush}" />
+    </Style>
+    <Style Selector="^:pressed /template/ Border#PART_Overlay">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ctl:SegmentedControl}" TargetType="ctl:SegmentedControl">
+    <Setter Property="Height" Value="40" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{DynamicResource FillSubtleBrush}" CornerRadius="12" Padding="3">
+          <Panel>
+            <Border Name="PART_Thumb" HorizontalAlignment="Left" CornerRadius="9"
+                    Background="{DynamicResource SegmentThumbBrush}" BoxShadow="{DynamicResource ShadowThumb}" />
+            <UniformGrid Name="PART_Segments" Rows="1" />
+          </Panel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ctl:AmountPad}" TargetType="ctl:AmountPad">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <DockPanel>
+          <Grid Name="PART_Keys" DockPanel.Dock="Bottom" ColumnDefinitions="*,*,*" RowDefinitions="64,64,64,64" Margin="8,8,8,0"
+                IsVisible="{TemplateBinding ShowKeypad}" />
+          <StackPanel VerticalAlignment="Center" Spacing="4" Margin="16,8">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="4">
+              <TextBlock Name="PART_Symbol" Text="{TemplateBinding CurrencySymbol}" FontSize="26" LineHeight="52" FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Top" Margin="0,4,0,0" />
+              <TextBlock Name="PART_Amount" Classes="amount-entry" Text="{TemplateBinding DisplayText}" />
+            </StackPanel>
+            <TextBlock Classes="callout secondary" Text="{TemplateBinding Caption}" HorizontalAlignment="Center" TextAlignment="Center"
+                       IsVisible="{TemplateBinding Caption, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </DockPanel>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:empty /template/ TextBlock#PART_Amount">
+      <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+    </Style>
+  </ControlTheme>
+</ResourceDictionary>
