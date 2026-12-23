@@ -106,6 +106,24 @@ public class SalesTaxRulesUpdateServiceTests : IDisposable
         Assert.False(rules.IsChecked("Egypt"));
     }
 
+    // A country gone from the server and from the app has been dropped, so a copy downloaded earlier is deleted; one the app still holds keeps its download.
+    [Fact]
+    public async Task NotFound_DeletesTheCachedCopyOnlyOfACountryTheAppNoLongerHolds()
+    {
+        SalesTaxRulesService rules = Rules(Zz(1));
+        Directory.CreateDirectory(rules.CacheDirectory);
+        string dropped = Path.Combine(rules.CacheDirectory, "ZY.json.gz");
+        string held = Path.Combine(rules.CacheDirectory, "ZZ.json.gz");
+        File.WriteAllBytes(dropped, SalesTaxTestRules.Bytes(SalesTaxTestRules.Fixture("ZY")));
+        File.WriteAllBytes(held, SalesTaxTestRules.Bytes(Zz(2)));
+
+        Assert.False(await new SalesTaxRulesUpdateService(rules, new StubHandler(HttpStatusCode.NotFound, [])).TryUpdateAsync("ZY"));
+        Assert.False(await new SalesTaxRulesUpdateService(rules, new StubHandler(HttpStatusCode.NotFound, [])).TryUpdateAsync("ZZ"));
+
+        Assert.False(File.Exists(dropped));
+        Assert.True(File.Exists(held));
+    }
+
     [Fact]
     public async Task ABlocFileUpdatesLikeACountry()
     {

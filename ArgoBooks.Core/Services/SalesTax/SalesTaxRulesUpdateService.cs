@@ -110,6 +110,12 @@ public class SalesTaxRulesUpdateService
         try
         {
             using HttpResponseMessage response = await _http.GetAsync(string.Format(UrlTemplate, code), cancellationToken);
+            if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            {
+                await Task.Run(() => ForgetDropped(code), cancellationToken).ConfigureAwait(false);
+                return false;
+            }
+
             if (!response.IsSuccessStatusCode)
             {
                 return false;
@@ -124,6 +130,33 @@ public class SalesTaxRulesUpdateService
         }
 
         return await Task.Run(() => Accept(code, bytes)).ConfigureAwait(false);
+    }
+
+    // A country taken off the server and out of the app has been dropped, so a copy downloaded before then stops being used.
+    private void ForgetDropped(string code)
+    {
+        if (_rules.HasBuiltIn(code))
+        {
+            return;
+        }
+
+        string cached = Path.Combine(_rules.CacheDirectory, code + ".json.gz");
+        try
+        {
+            if (!File.Exists(cached))
+            {
+                return;
+            }
+
+            File.Delete(cached);
+        }
+        catch (Exception)
+        {
+            // A file that can't be removed now is tried again at the next check.
+            return;
+        }
+
+        _rules.Invalidate();
     }
 
     private static bool Start(string code)

@@ -96,6 +96,16 @@ public class SalesTaxRulesService
     /// <summary>The file held under a code, country or bloc.</summary>
     internal SalesTaxRules? Held(string code) => LoadAll().GetValueOrDefault(code);
 
+    /// <summary>Whether the app holds its own copy of the code, built in or passed in as extra.</summary>
+    internal bool HasBuiltIn(string code)
+    {
+        lock (_gate)
+        {
+            _embedded ??= Highest((_builtIn ? AssemblyFiles() : []).Concat(_extra));
+            return _embedded.ContainsKey(code);
+        }
+    }
+
     /// <summary>Takes up a download that was checked before it was written, so the next read doesn't check it again.</summary>
     internal void Accepted(string path)
     {
