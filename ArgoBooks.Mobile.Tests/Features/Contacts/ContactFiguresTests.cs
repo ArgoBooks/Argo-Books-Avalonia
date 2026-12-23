@@ -1,9 +1,12 @@
 using ArgoBooks.Mobile.UI.Features.Contacts;
 using ArgoBooks.Shared.Sync.V2;
 using Xunit;
+using ArgoBooks.Mobile.Tests.UI;
 
 namespace ArgoBooks.Mobile.Tests.Features.Contacts;
 
+[Collection(PhoneUi.Name)]
+[FreshPhoneUi]
 public class ContactFiguresTests
 {
     [Fact]

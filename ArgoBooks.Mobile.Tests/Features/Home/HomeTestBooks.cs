@@ -8,10 +8,6 @@ using Xunit;
 
 namespace ArgoBooks.Mobile.Tests.Features.Home;
 
-// Home reads the shared display settings, the clock and preferences, so its tests run one at a time.
-[CollectionDefinition("Home", DisableParallelization = true)]
-public sealed class HomeCollection;
-
 /// <summary>Small books built in code for the Home tests: a Canadian bakery on 23 December 2026.</summary>
 internal static class HomeTestBooks
 {
@@ -28,6 +24,8 @@ internal static class HomeTestBooks
         MobileApp.UsePlatform(FakePlatform.Create());
         MobileApp.Clock = new FixedClock(Now);
         DisplaySettings.Current.HideAmounts = false;
+        // The shell does this for the company shown.
+        DisplaySettings.Current.ApplyCompany(Make().Company);
     }
 
     public static PhoneSnapshot Make()

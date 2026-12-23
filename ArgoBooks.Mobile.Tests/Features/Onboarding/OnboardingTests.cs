@@ -6,9 +6,12 @@ using ArgoBooks.Mobile.UI.Platform.Fakes;
 using ArgoBooks.Shared.Mobile;
 using ArgoBooks.Shared.Mobile.V2;
 using Xunit;
+using ArgoBooks.Mobile.Tests.UI;
 
 namespace ArgoBooks.Mobile.Tests.Features.Onboarding;
 
+[Collection(PhoneUi.Name)]
+[FreshPhoneUi]
 public class OnboardingViewModelTests
 {
     [Fact]
@@ -38,6 +41,8 @@ public class OnboardingViewModelTests
     }
 }
 
+[Collection(PhoneUi.Name)]
+[FreshPhoneUi]
 public class PairingViewModelTests
 {
     private readonly FakeBooksHub _hub = new();
@@ -135,6 +140,8 @@ public class PairingViewModelTests
     }
 }
 
+[Collection(PhoneUi.Name)]
+[FreshPhoneUi]
 public class LockViewModelTests
 {
     private readonly FakeBiometricUnlock _biometrics = new();

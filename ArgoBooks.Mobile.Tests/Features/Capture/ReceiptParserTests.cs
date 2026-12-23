@@ -1,8 +1,11 @@
 using ArgoBooks.Core.Services;
 using Xunit;
+using ArgoBooks.Mobile.Tests.UI;
 
 namespace ArgoBooks.Mobile.Tests.Features.Capture;
 
+[Collection(PhoneUi.Name)]
+[FreshPhoneUi]
 public class ReceiptParserTests
 {
     private const string Plain = """

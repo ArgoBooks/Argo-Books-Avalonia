@@ -3,10 +3,12 @@ using ArgoBooks.Mobile.UI.Navigation;
 using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Sync.V2;
 using Xunit;
+using ArgoBooks.Mobile.Tests.UI;
 
 namespace ArgoBooks.Mobile.Tests.Features.Invoices;
 
-[Collection("Invoices")]
+[Collection(PhoneUi.Name)]
+[FreshPhoneUi]
 public class InvoicesViewModelTests
 {
     public InvoicesViewModelTests() => InvoiceTestBooks.UseTestApp();

@@ -6,9 +6,12 @@ using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Sync.V2;
 using Xunit;
 using static ArgoBooks.Mobile.Tests.Features.More.MoreTestData;
+using ArgoBooks.Mobile.Tests.UI;
 
 namespace ArgoBooks.Mobile.Tests.Features.More;
 
+[Collection(PhoneUi.Name)]
+[FreshPhoneUi]
 public class PhoneSettingsTests
 {
     [Fact]
@@ -39,6 +42,8 @@ public class PhoneSettingsTests
     public void NamesEachLockTime(int seconds, string text) => Assert.Equal(text, PhoneSettings.LockAfterText(seconds));
 }
 
+[Collection(PhoneUi.Name)]
+[FreshPhoneUi]
 public class AppLockTests
 {
     private DateTime _now = Now.UtcDateTime;
@@ -98,6 +103,8 @@ public class AppLockTests
     }
 }
 
+[Collection(PhoneUi.Name)]
+[FreshPhoneUi]
 public class PendingRoutesTests
 {
     [Fact]
@@ -140,6 +147,8 @@ public class PendingRoutesTests
     public void HasNoEditorForSentItems() => Assert.Null(PendingRoutes.Edit(Item("s-1", PendingState.Sent)));
 }
 
+[Collection(PhoneUi.Name)]
+[FreshPhoneUi]
 public class CompanyRemovalTests
 {
     [Fact]

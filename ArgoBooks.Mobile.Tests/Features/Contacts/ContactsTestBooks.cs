@@ -14,7 +14,7 @@ internal static class ContactsTestBooks
     public static void UseTestThreadAndClock()
     {
         UiThread.Post = action => action();
-        StubRenderPlatform.Ensure();
+        ArgoBooks.Mobile.Tests.UI.HeadlessAvalonia.Ensure();
         MobileApp.Clock = new FixedClock(new DateTimeOffset(2026, 12, 23, 12, 0, 0, TimeSpan.Zero));
     }
 

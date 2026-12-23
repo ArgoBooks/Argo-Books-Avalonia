@@ -6,10 +6,12 @@ using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Sync.V2;
 using Xunit;
 using static ArgoBooks.Mobile.Tests.Features.Home.HomeTestBooks;
+using ArgoBooks.Mobile.Tests.UI;
 
 namespace ArgoBooks.Mobile.Tests.Features.Home;
 
-[Collection("Home")]
+[Collection(PhoneUi.Name)]
+[FreshPhoneUi]
 public class HomeViewModelTests
 {
     public HomeViewModelTests() => UseTestApp();
@@ -161,7 +163,8 @@ public class HomeViewModelTests
     }
 }
 
-[Collection("Home")]
+[Collection(PhoneUi.Name)]
+[FreshPhoneUi]
 public class SearchViewModelTests
 {
     public SearchViewModelTests() => UseTestApp();

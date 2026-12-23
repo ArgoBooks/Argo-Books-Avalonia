@@ -9,10 +9,6 @@ using Xunit;
 
 namespace ArgoBooks.Mobile.Tests.Features.Invoices;
 
-/// <summary>The invoice tests change the app's clock and UI thread, so they run one at a time.</summary>
-[CollectionDefinition("Invoices", DisableParallelization = true)]
-public sealed class InvoicesCollection;
-
 /// <summary>A small company on 23 Dec 2026: one overdue, one part paid, one due later, one paid, one draft.</summary>
 public static class InvoiceTestBooks
 {
@@ -20,7 +16,7 @@ public static class InvoiceTestBooks
 
     public static void UseTestApp()
     {
-        StubRenderPlatform.Ensure();
+        ArgoBooks.Mobile.Tests.UI.HeadlessAvalonia.Ensure();
         UiThread.Post = action => action();
         MobileApp.Clock = new FixedClock(new DateTimeOffset(2026, 12, 23, 9, 41, 0, TimeSpan.Zero));
     }

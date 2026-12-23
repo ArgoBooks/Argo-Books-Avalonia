@@ -5,6 +5,8 @@ using Xunit;
 
 namespace ArgoBooks.Mobile.Tests.UI;
 
+[Collection(PhoneUi.Name)]
+[FreshPhoneUi]
 public class BooksViewModelTests
 {
     public BooksViewModelTests()

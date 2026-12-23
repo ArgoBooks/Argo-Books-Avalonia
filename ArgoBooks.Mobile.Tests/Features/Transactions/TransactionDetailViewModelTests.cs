@@ -6,9 +6,12 @@ using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Sync.V2;
 using Xunit;
 using static ArgoBooks.Mobile.Tests.Features.Transactions.TransactionsTestData;
+using ArgoBooks.Mobile.Tests.UI;
 
 namespace ArgoBooks.Mobile.Tests.Features.Transactions;
 
+[Collection(PhoneUi.Name)]
+[FreshPhoneUi]
 public class TransactionDetailViewModelTests
 {
     public TransactionDetailViewModelTests()

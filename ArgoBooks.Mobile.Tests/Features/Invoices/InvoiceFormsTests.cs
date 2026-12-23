@@ -3,10 +3,12 @@ using ArgoBooks.Mobile.UI.Navigation;
 using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Sync.V2;
 using Xunit;
+using ArgoBooks.Mobile.Tests.UI;
 
 namespace ArgoBooks.Mobile.Tests.Features.Invoices;
 
-[Collection("Invoices")]
+[Collection(PhoneUi.Name)]
+[FreshPhoneUi]
 public class InvoiceDetailTests
 {
     public InvoiceDetailTests() => InvoiceTestBooks.UseTestApp();
@@ -110,7 +112,8 @@ public class InvoiceDetailTests
     }
 }
 
-[Collection("Invoices")]
+[Collection(PhoneUi.Name)]
+[FreshPhoneUi]
 public class RecordPaymentTests
 {
     public RecordPaymentTests() => InvoiceTestBooks.UseTestApp();
@@ -185,7 +188,8 @@ public class RecordPaymentTests
     }
 }
 
-[Collection("Invoices")]
+[Collection(PhoneUi.Name)]
+[FreshPhoneUi]
 public class SendReminderTests
 {
     public SendReminderTests() => InvoiceTestBooks.UseTestApp();
@@ -229,7 +233,8 @@ public class SendReminderTests
     }
 }
 
-[Collection("Invoices")]
+[Collection(PhoneUi.Name)]
+[FreshPhoneUi]
 public class NewInvoiceTests
 {
     public NewInvoiceTests() => InvoiceTestBooks.UseTestApp();

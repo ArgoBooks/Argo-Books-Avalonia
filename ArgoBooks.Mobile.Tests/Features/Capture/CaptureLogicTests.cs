@@ -5,9 +5,12 @@ using ArgoBooks.Mobile.UI.Features.Capture.Reading;
 using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Sync.V2;
 using Xunit;
+using ArgoBooks.Mobile.Tests.UI;
 
 namespace ArgoBooks.Mobile.Tests.Features.Capture;
 
+[Collection(PhoneUi.Name)]
+[FreshPhoneUi]
 public class CaptureLogicTests
 {
     private static string Money(decimal amount) => "$" + amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);

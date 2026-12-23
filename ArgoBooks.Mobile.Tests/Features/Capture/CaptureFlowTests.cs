@@ -8,9 +8,12 @@ using ArgoBooks.Mobile.UI.Platform.Fakes;
 using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Sync.V2;
 using Xunit;
+using ArgoBooks.Mobile.Tests.UI;
 
 namespace ArgoBooks.Mobile.Tests.Features.Capture;
 
+[Collection(PhoneUi.Name)]
+[FreshPhoneUi]
 public class CaptureFlowTests
 {
     private readonly FakeBooks _books = CaptureSample.Books();

@@ -5,9 +5,12 @@ using ArgoBooks.Mobile.UI.ViewModels;
 using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Sync.V2;
 using Xunit;
+using ArgoBooks.Mobile.Tests.UI;
 
 namespace ArgoBooks.Mobile.Tests.Features.Insights;
 
+[Collection(PhoneUi.Name)]
+[FreshPhoneUi]
 public class InsightsTests
 {
     private static readonly DateOnly Today = new(2026, 12, 23);
