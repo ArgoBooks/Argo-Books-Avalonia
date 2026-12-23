@@ -288,6 +288,3 @@ public sealed partial class LineEditorViewModel : ObservableObject
     private void Remove() => _done(new LineEditResult(null, true));
 }
 
-/// <summary>One choice in the option sheet.</summary>
-public sealed record OptionRow(string Label, bool IsSelected, ICommand Command);
-

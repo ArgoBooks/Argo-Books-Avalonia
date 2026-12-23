@@ -2,7 +2,6 @@ using ArgoBooks.Mobile.UI.Controls;
 using ArgoBooks.Mobile.UI.Formatting;
 using ArgoBooks.Mobile.UI.Shell;
 using ArgoBooks.Shared.Sync.V2;
-using CommunityToolkit.Mvvm.Input;
 
 namespace ArgoBooks.Mobile.UI.Features.Invoices;
 
@@ -42,14 +41,11 @@ public sealed class AppInvoiceUi : IInvoiceUi
         return await DateSheet.PickAsync(title, selected, DateText.Today, latest);
     }
 
-    public async Task<string?> PickOptionAsync(string title, IReadOnlyList<SnapChoice> options, string? selected)
+    public Task<string?> PickOptionAsync(string title, IReadOnlyList<SnapChoice> options, string? selected)
     {
-        var rows = options
-            .Select(o => new OptionRow(InvoiceLook.SentenceCase(o.Label.Length > 0 ? o.Label : o.Value),
-                string.Equals(o.Value, selected, StringComparison.OrdinalIgnoreCase),
-                new RelayCommand(() => MobileApp.Sheets.Close(o.Value))))
-            .ToList();
-        return await MobileApp.Sheets.ShowAsync(new OptionSheet { ItemsSource = rows }, new SheetOptions { Title = title }) as string;
+        var choices = options.Select(o => new Choice(o.Value, InvoiceLook.SentenceCase(o.Label.Length > 0 ? o.Label : o.Value))).ToList();
+        var current = options.FirstOrDefault(o => string.Equals(o.Value, selected, StringComparison.OrdinalIgnoreCase))?.Value ?? selected;
+        return ChoiceSheet.PickAsync(title, choices, current);
     }
 
     public async Task<bool> ConfirmAsync(string title, string message, string confirmText, bool destructive)
