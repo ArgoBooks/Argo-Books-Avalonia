@@ -235,11 +235,11 @@
         </Border>
       </StackPanel>
 
-      <StackPanel Orientation="Horizontal" Spacing="8" Margin="4,0,4,8" HorizontalAlignment="Center"
-                  IsVisible="{Binding ClosingNote, Converter={x:Static ObjectConverters.IsNotNull}}">
-        <PathIcon Theme="{StaticResource GridIcon}" Data="{x:Static m:Icons.Lock}" Width="16" Height="16" Foreground="{DynamicResource TextTertiaryBrush}" />
-        <TextBlock Classes="caption tertiary" Text="{Binding ClosingNote}" VerticalAlignment="Center" />
-      </StackPanel>
+      <DockPanel Margin="4,0,4,8" HorizontalAlignment="Center"
+                 IsVisible="{Binding ClosingNote, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <PathIcon DockPanel.Dock="Left" Theme="{StaticResource GridIcon}" Data="{x:Static m:Icons.Lock}" Width="16" Height="16" Margin="0,0,8,0" VerticalAlignment="Top" Foreground="{DynamicResource TextTertiaryBrush}" />
+        <TextBlock Classes="caption tertiary" Text="{Binding ClosingNote}" VerticalAlignment="Center" TextWrapping="Wrap" />
+      </DockPanel>
     </StackPanel>
   </Panel>
 </m:DetailPage>

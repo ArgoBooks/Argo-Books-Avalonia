@@ -13,10 +13,10 @@
           <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
                             HorizontalContentAlignment="Stretch" />
           <TextBlock Name="PART_Helper" Classes="caption secondary" Text="{TemplateBinding HelperText}" Margin="0,6,0,0" TextWrapping="Wrap" IsVisible="False" />
-          <StackPanel Name="PART_Message" Orientation="Horizontal" Spacing="6" Margin="0,6,0,0" IsVisible="False">
-            <PathIcon Data="{x:Static ui:Icons.ErrorOutline}" Width="16" Height="16" Foreground="{DynamicResource CriticalTextBrush}" VerticalAlignment="Top" Margin="0,1,0,0" />
+          <DockPanel Name="PART_Message" Margin="0,6,0,0" IsVisible="False">
+            <PathIcon DockPanel.Dock="Left" Data="{x:Static ui:Icons.ErrorOutline}" Width="16" Height="16" Foreground="{DynamicResource CriticalTextBrush}" VerticalAlignment="Top" Margin="0,1,6,0" />
             <TextBlock Classes="caption critical" Text="{TemplateBinding Message}" TextWrapping="Wrap" />
-          </StackPanel>
+          </DockPanel>
         </StackPanel>
       </ControlTemplate>
     </Setter>
@@ -26,7 +26,7 @@
     <Style Selector="^:invalid /template/ TextBlock#PART_Helper">
       <Setter Property="IsVisible" Value="False" />
     </Style>
-    <Style Selector="^:invalid /template/ StackPanel#PART_Message">
+    <Style Selector="^:invalid /template/ DockPanel#PART_Message">
       <Setter Property="IsVisible" Value="True" />
     </Style>
   </ControlTheme>

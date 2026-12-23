@@ -46,9 +46,9 @@
       </m:ListCard>
     </StackPanel>
 
-    <StackPanel Orientation="Horizontal" Spacing="6" Margin="4,4,4,0" IsVisible="{Binding !ShowEmpty}">
-      <PathIcon Data="{x:Static m:Icons.Lock}" Width="16" Height="16" Foreground="{DynamicResource TextTertiaryBrush}" VerticalAlignment="Center" />
+    <DockPanel Margin="4,4,4,0" IsVisible="{Binding !ShowEmpty}">
+      <PathIcon DockPanel.Dock="Left" Data="{x:Static m:Icons.Lock}" Width="16" Height="16" Margin="0,0,6,0" Foreground="{DynamicResource TextTertiaryBrush}" VerticalAlignment="Top" />
       <TextBlock Classes="caption tertiary" Text="Pay rates and personal details stay on your computer." VerticalAlignment="Center" TextWrapping="Wrap" />
-    </StackPanel>
+    </DockPanel>
   </StackPanel>
 </m:DetailPage>
