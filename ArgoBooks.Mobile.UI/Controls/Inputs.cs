@@ -140,6 +140,10 @@ public class AmountPad : TemplatedControl
     public static readonly StyledProperty<string?> CaptionProperty =
         AvaloniaProperty.Register<AmountPad, string?>(nameof(Caption));
 
+    /// <summary>A unit after the number, such as "km" for a distance; set CurrencySymbol empty with it.</summary>
+    public static readonly StyledProperty<string?> SuffixProperty =
+        AvaloniaProperty.Register<AmountPad, string?>(nameof(Suffix));
+
     public static readonly StyledProperty<string> DisplayTextProperty =
         AvaloniaProperty.Register<AmountPad, string>(nameof(DisplayText), "0");
 
@@ -167,6 +171,12 @@ public class AmountPad : TemplatedControl
     {
         get => GetValue(CurrencySymbolProperty);
         set => SetValue(CurrencySymbolProperty, value);
+    }
+
+    public string? Suffix
+    {
+        get => GetValue(SuffixProperty);
+        set => SetValue(SuffixProperty, value);
     }
 
     public string? Caption

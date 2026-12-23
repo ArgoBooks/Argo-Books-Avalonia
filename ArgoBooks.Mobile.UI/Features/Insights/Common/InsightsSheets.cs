@@ -245,6 +245,7 @@ public sealed class DistanceSheet : StackPanel
         {
             DecimalPlaces = 1,
             CurrencySymbol = string.Empty,
+            Suffix = InsightsFormat.UnitShort(unit),
             Caption = "Distance in " + InsightsFormat.UnitLong(unit),
             Value = value,
             Margin = new Thickness(-8, 0)

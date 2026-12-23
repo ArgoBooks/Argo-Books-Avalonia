@@ -97,8 +97,12 @@
           <StackPanel VerticalAlignment="Center" Spacing="4" Margin="16,8">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="4">
               <TextBlock Name="PART_Symbol" Text="{TemplateBinding CurrencySymbol}" FontSize="26" LineHeight="52" FontWeight="SemiBold"
-                         Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Top" Margin="0,4,0,0" />
+                         Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Top" Margin="0,4,0,0"
+                         IsVisible="{TemplateBinding CurrencySymbol, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               <TextBlock Name="PART_Amount" Classes="amount-entry" Text="{TemplateBinding DisplayText}" />
+              <TextBlock Name="PART_Suffix" Text="{TemplateBinding Suffix}" FontSize="26" LineHeight="52" FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Top" Margin="2,4,0,0"
+                         IsVisible="{TemplateBinding Suffix, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             </StackPanel>
             <TextBlock Classes="callout secondary" Text="{TemplateBinding Caption}" HorizontalAlignment="Center" TextAlignment="Center"
                        IsVisible="{TemplateBinding Caption, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
