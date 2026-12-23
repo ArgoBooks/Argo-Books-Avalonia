@@ -7,6 +7,7 @@
     </PropertyGroup>
     <ItemGroup>
         <InternalsVisibleTo Include="ArgoBooks.Tests" />
+        <InternalsVisibleTo Include="ArgoBooks.Mobile.Tests" />
     </ItemGroup>
 
     <ItemGroup>
