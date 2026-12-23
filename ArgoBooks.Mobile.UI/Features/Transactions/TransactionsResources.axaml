@@ -1,0 +1,103 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:m="https://argorobots.com/mobile">
+
+  <!-- The photo viewer is black in both themes, like every phone's gallery; the tokens have no colour for that. -->
+  <SolidColorBrush x:Key="TxViewerBackgroundBrush" Color="#000000" />
+  <SolidColorBrush x:Key="TxViewerForegroundBrush" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="TxViewerSecondaryBrush" Color="#B3FFFFFF" />
+  <SolidColorBrush x:Key="TxViewerPressedBrush" Color="#33FFFFFF" />
+  <LinearGradientBrush x:Key="TxViewerTopShadeBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="#99000000" />
+    <GradientStop Offset="1" Color="#00000000" />
+  </LinearGradientBrush>
+
+  <!-- The chip that opens every filter at once: a leading tune icon and, once filters are set, their count. -->
+  <ControlTheme x:Key="TxFiltersChip" TargetType="Button">
+    <Setter Property="Height" Value="36" />
+    <Setter Property="Padding" Value="12,0,14,0" />
+    <Setter Property="CornerRadius" Value="18" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}">
+          <Panel>
+            <StackPanel Orientation="Horizontal" Spacing="6" Margin="{TemplateBinding Padding}" VerticalAlignment="Center">
+              <PathIcon Width="18" Height="18" Data="{x:Static m:Icons.Tune}" Foreground="{TemplateBinding Foreground}" />
+              <ContentPresenter Content="{TemplateBinding Content}" VerticalAlignment="Center" />
+            </StackPanel>
+            <Border Name="PART_Overlay" CornerRadius="{TemplateBinding CornerRadius}"
+                    Background="{DynamicResource PressedOverlayBrush}" IsVisible="False" />
+          </Panel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^.selected">
+      <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource OnPrimarySoftBrush}" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="13,0,15,0" />
+    </Style>
+    <Style Selector="^:pressed /template/ Border#PART_Overlay">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+  </ControlTheme>
+
+  <!-- A filter that came with the link, such as one supplier: shown as set, and a tap takes it off. -->
+  <ControlTheme x:Key="TxRemovableChip" TargetType="Button">
+    <Setter Property="Height" Value="36" />
+    <Setter Property="Padding" Value="14,0,10,0" />
+    <Setter Property="CornerRadius" Value="18" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource OnPrimarySoftBrush}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
+          <Panel>
+            <StackPanel Orientation="Horizontal" Spacing="4" Margin="{TemplateBinding Padding}" VerticalAlignment="Center">
+              <ContentPresenter Content="{TemplateBinding Content}" VerticalAlignment="Center" />
+              <PathIcon Width="16" Height="16" Data="{x:Static m:Icons.Close}" Foreground="{TemplateBinding Foreground}" />
+            </StackPanel>
+            <Border Name="PART_Overlay" CornerRadius="{TemplateBinding CornerRadius}"
+                    Background="{DynamicResource PressedOverlayBrush}" IsVisible="False" />
+          </Panel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pressed /template/ Border#PART_Overlay">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+  </ControlTheme>
+
+  <!-- Icon buttons on the black viewer: white icons and a light press ring. -->
+  <ControlTheme x:Key="TxViewerIconButton" TargetType="Button">
+    <Setter Property="Width" Value="48" />
+    <Setter Property="Height" Value="48" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource TxViewerForegroundBrush}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel Background="Transparent">
+          <Border Name="PART_Overlay" Width="40" Height="40" CornerRadius="20"
+                  Background="{StaticResource TxViewerPressedBrush}" IsVisible="False" />
+          <PathIcon Width="24" Height="24" Foreground="{TemplateBinding Foreground}"
+                    Data="{Binding $parent[Button].(m:ButtonAssist.Icon)}" />
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pressed /template/ Border#PART_Overlay">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Opacity" Value="0.35" />
+    </Style>
+  </ControlTheme>
+</ResourceDictionary>

@@ -1,0 +1,104 @@
+<m:TabPage xmlns="https://github.com/avaloniaui"
+           xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+           xmlns:m="https://argorobots.com/mobile"
+           xmlns:local="using:ArgoBooks.Mobile.UI.Features.Transactions"
+           x:Class="ArgoBooks.Mobile.UI.Features.Transactions.TransactionsPage"
+           x:DataType="local:TransactionsViewModel"
+           Title="Transactions"
+           RefreshCommand="{Binding RefreshCommand}">
+  <m:TabPage.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://ArgoBooks.Mobile.UI/Features/Transactions/TransactionsResources.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </m:TabPage.Resources>
+
+  <m:TabPage.HeaderTrailing>
+    <m:SyncChip Status="{Binding Status}" Command="{Binding RefreshCommand}" Margin="0,0,8,0" />
+  </m:TabPage.HeaderTrailing>
+
+  <m:TabPage.HeaderContent>
+    <StackPanel Spacing="12">
+      <Border Margin="16,0" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <m:Banner x:Name="NoticeBanner" Text="{Binding Notice.Text, FallbackValue={x:Null}}" Kind="{Binding Notice.Tone, FallbackValue=Warning}"
+                  Icon="{Binding Notice.Icon, FallbackValue={x:Null}}" ActionText="{Binding Notice.ActionText, FallbackValue={x:Null}}"
+                  CanDismiss="{Binding Notice.CanDismiss, FallbackValue=False}" Command="{Binding NoticeActionCommand}" />
+      </Border>
+      <m:SegmentedControl Items="{Binding Segments}" SelectedIndex="{Binding SegmentIndex}" Margin="16,0" />
+      <TextBox Classes="search" PlaceholderText="Search transactions" Text="{Binding SearchText}" Margin="16,0" />
+      <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+        <StackPanel Orientation="Horizontal" Spacing="8" Margin="16,0">
+          <Button Theme="{StaticResource TxFiltersChip}" Content="{Binding FiltersText}" Classes.selected="{Binding FiltersSet}"
+                  Command="{Binding OpenFiltersCommand}" />
+          <Button Theme="{StaticResource TxRemovableChip}" Content="{Binding CounterpartyText}" Command="{Binding ClearCounterpartyCommand}"
+                  IsVisible="{Binding CounterpartyText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <Button Theme="{StaticResource ValueChip}" Content="{Binding PeriodText}" Classes.selected="{Binding PeriodSet}"
+                  Command="{Binding ChoosePeriodCommand}" />
+          <Button Theme="{StaticResource ValueChip}" Content="{Binding CategoryText}" Classes.selected="{Binding CategorySet}"
+                  Command="{Binding ChooseCategoryCommand}" />
+          <Button Theme="{StaticResource ValueChip}" Content="{Binding MethodText}" Classes.selected="{Binding MethodSet}"
+                  Command="{Binding ChooseMethodCommand}" />
+          <ToggleButton Theme="{StaticResource FilterChip}" Content="{Binding ReceiptChipText}" IsChecked="{Binding ReceiptChipChecked}" />
+          <Button Theme="{StaticResource TextButton}" Content="Clear" Command="{Binding ClearFiltersCommand}" IsVisible="{Binding ShowClear}"
+                  MinHeight="36" Padding="8,0" FontSize="14" />
+        </StackPanel>
+      </ScrollViewer>
+      <TextBlock Classes="callout secondary" Text="{Binding Summary}" Margin="20,0" TextWrapping="Wrap"
+                 IsVisible="{Binding Summary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    </StackPanel>
+  </m:TabPage.HeaderContent>
+
+  <m:TabPage.Fab>
+    <m:ExtendedFab Icon="{x:Static m:Icons.Add}" Text="{Binding FabText}" Command="{Binding AddCommand}" />
+  </m:TabPage.Fab>
+
+  <Panel>
+    <StackPanel IsVisible="{Binding ShowList}">
+      <!-- Each day is one item, so the list keeps only the days on screen and the cards keep their shadow whole. -->
+      <ItemsControl ItemsSource="{Binding Days}" Margin="16,0">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <VirtualizingStackPanel />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="local:TransactionDay">
+            <StackPanel>
+              <m:DateHeader Text="{Binding Title}" TrailingText="{Binding TotalText}" Padding="{Binding HeaderPadding}" />
+              <m:ListCard>
+                <ItemsControl ItemsSource="{Binding Rows}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="local:TransactionRow">
+                      <StackPanel>
+                        <m:ListRow Title="{Binding Title}" Subtitle="{Binding Subtitle}" LeadingName="{Binding LeadingName}"
+                                   Icon="{Binding Icon}" Amount="{Binding Amount}" Direction="{Binding Direction}"
+                                   ValueText="{Binding ValueText}" Meta="{Binding Meta}" HasReceipt="{Binding HasReceipt}"
+                                   PillText="{Binding PillText}" PillKind="{Binding PillKind}" PillIcon="{Binding PillIcon}"
+                                   PillBusy="{Binding PillBusy}" Command="{Binding Open}" CommandParameter="{Binding}" />
+                        <Border Classes="row-divider" IsVisible="{Binding ShowDivider}" />
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </m:ListCard>
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" Margin="32,24,32,0"
+                  IsVisible="{Binding HistoryNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <PathIcon Data="{x:Static m:Icons.Computer}" Width="16" Height="16" Foreground="{DynamicResource TextTertiaryBrush}" VerticalAlignment="Top" Margin="0,1,0,0" />
+        <TextBlock Classes="caption tertiary" Text="{Binding HistoryNote}" TextWrapping="Wrap" MaxWidth="300" />
+      </StackPanel>
+    </StackPanel>
+
+    <StackPanel IsVisible="{Binding ShowEmpty}" Margin="16,48,16,0" HorizontalAlignment="Center">
+      <m:EmptyState Icon="{Binding EmptyIcon}" Title="{Binding EmptyTitle}" Message="{Binding EmptyMessage}"
+                    ActionText="{Binding EmptyActionText}" Command="{Binding EmptyActionCommand}" />
+      <Button Theme="{StaticResource TextButton}" Content="{Binding ClearActionText}" Command="{Binding ClearActionCommand}"
+              HorizontalAlignment="Center" Margin="0,8,0,0"
+              IsVisible="{Binding ClearActionText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    </StackPanel>
+  </Panel>
+</m:TabPage>
