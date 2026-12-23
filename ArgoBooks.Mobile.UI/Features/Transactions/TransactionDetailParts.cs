@@ -1,3 +1,4 @@
+using ArgoBooks.Mobile.UI.Controls;
 using System.Globalization;
 using System.Windows.Input;
 using ArgoBooks.Mobile.UI.Formatting;
@@ -12,7 +13,7 @@ public enum ReceiptState { None, OnComputer, OnPhone }
 public enum StepState { Done, Current, Attention, Upcoming }
 
 /// <summary>One label-and-value pair in the facts card; a fact with a route opens it when tapped.</summary>
-public sealed class DetailFact
+public sealed class DetailFact : IWideFact
 {
     public required string Label { get; init; }
 

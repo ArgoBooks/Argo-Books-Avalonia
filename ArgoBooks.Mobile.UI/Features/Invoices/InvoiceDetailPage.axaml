@@ -85,7 +85,7 @@
 
       <!-- Dates and money at a glance, two to a row when the phone is wide enough. -->
       <Border Classes="card" Padding="16">
-        <local:FactsGrid MinColumnWidth="120" DividerBrush="{DynamicResource DividerBrush}">
+        <m:FactsPanel MinColumnWidth="120" DividerBrush="{DynamicResource DividerBrush}">
           <StackPanel Spacing="2">
             <TextBlock Classes="caption secondary" Text="Issued" />
             <TextBlock Classes="body" Text="{Binding IssuedText}" />
@@ -118,7 +118,7 @@
             <TextBlock Classes="caption secondary" Text="Left to pay" />
             <m:MoneyText Classes="body-strong tnum" Amount="{Binding Balance}" Currency="{Binding Currency}" />
           </StackPanel>
-        </local:FactsGrid>
+        </m:FactsPanel>
       </Border>
 
       <StackPanel Spacing="8">

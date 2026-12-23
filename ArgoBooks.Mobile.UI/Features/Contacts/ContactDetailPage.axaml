@@ -80,8 +80,24 @@
 
             <StackPanel Spacing="8" IsVisible="{Binding HasFacts}">
               <m:SectionHeader Title="{x:Static local:ContactsText.SectionDetails}" Margin="4,0" />
-              <Border Classes="card" Padding="16,4">
-                <local:FactsGrid Facts="{Binding Facts}" />
+              <Border Classes="card" Padding="16">
+                <ItemsControl ItemsSource="{Binding Facts}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <m:FactsPanel DividerBrush="{DynamicResource DividerBrush}" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="local:Fact">
+                      <StackPanel Spacing="2">
+                        <TextBlock Classes="caption secondary" Text="{Binding Label}" />
+                        <TextBlock Classes="body" Text="{Binding Value}" TextWrapping="Wrap" />
+                        <TextBlock Classes="caption tertiary" Text="{Binding Note}" TextWrapping="Wrap"
+                                   IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
               </Border>
             </StackPanel>
 

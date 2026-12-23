@@ -126,7 +126,7 @@
         <ItemsControl ItemsSource="{Binding Facts}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
-              <local:FactsPanel DividerBrush="{DynamicResource DividerBrush}" />
+              <m:FactsPanel DividerBrush="{DynamicResource DividerBrush}" />
             </ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
@@ -151,7 +151,6 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
-          <local:FactsDividers />
         </Panel>
       </Border>
 
