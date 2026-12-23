@@ -273,7 +273,7 @@ public static class TransactionRows
             Icon = isDraft ? Icons.DocumentScanner : named ? null : KindIcon(entry.IsRevenue),
             Amount = entry.Amount,
             Direction = entry.IsRevenue ? MoneyDirection.In : MoneyDirection.Out,
-            PillText = ShortStatus(item),
+            PillText = PendingText.Short(item),
             PillKind = kind,
             PillIcon = icon,
             PillBusy = busy
@@ -341,19 +341,6 @@ public static class TransactionRows
         DisplaySettings.Current.HideAmounts
             ? Money.HiddenText
             : (amount < 0 ? Money.MinusSign : string.Empty) + Money.Number(Math.Abs(amount), 2) + "\u00A0" + currency.ToUpperInvariant();
-
-    /// <summary>The status in a word or two for a row, where a long pill would squeeze the name; the detail page gives the full words.</summary>
-    public static string ShortStatus(PendingItem item) => item.State switch
-    {
-        PendingState.Draft => "To review",
-        PendingState.Ready when item.WaitingForComputerUpdate => "Needs an update",
-        PendingState.Ready => "Not sent yet",
-        PendingState.Sending => "Sending",
-        PendingState.Sent when item.StillWaiting => "Still waiting",
-        PendingState.Sent => "Sent",
-        PendingState.Booked => "Added",
-        _ => "Needs a look"
-    };
 
     public static string SourceText(string? source) => source switch
     {

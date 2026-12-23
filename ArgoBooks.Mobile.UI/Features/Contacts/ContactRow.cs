@@ -53,11 +53,11 @@ public sealed class ContactRow
 
     public ICommand? Open { get; internal set; }
 
-    /// <summary>Puts the engine's own words and colours on a row for an item made on this phone.</summary>
+    /// <summary>Puts the short list words and the engine's colours on a row for an item made on this phone.</summary>
     public static (string Text, PillKind Kind, Geometry? Icon, bool Busy) PendingPill(PendingItem item)
     {
         var (kind, icon, busy) = StatusPill.StyleFor(item.State);
-        return (item.StatusLabel, kind, icon, busy);
+        return (PendingText.Short(item), kind, icon, busy);
     }
 }
 

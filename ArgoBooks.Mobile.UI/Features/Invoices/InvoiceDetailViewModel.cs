@@ -545,7 +545,7 @@ public sealed partial class InvoiceDetailViewModel : BooksViewModel
             parts.Add("From this phone");
             var command = item.CanEdit ? new RelayCommand(() => _ui.Open(InvoiceRoutes.Payment(invoice.Id, item.Id))) : null;
             rows.Insert(0, new InvoicePaymentItem(title, string.Join(" \u00B7 ", parts), InvoiceLook.PaymentAmount(item) ?? 0m, original,
-                MoneyDirection.None, PillLook.For(item), item.State is PendingState.Rejected or PendingState.Held ? item.Error ?? item.Result?.Message : null, command));
+                MoneyDirection.None, PillLook.ForRow(item), item.State is PendingState.Rejected or PendingState.Held ? item.Error ?? item.Result?.Message : null, command));
         }
         if (rows.Count > 0)
             rows[^1].IsLast = true;
@@ -571,7 +571,7 @@ public sealed partial class InvoiceDetailViewModel : BooksViewModel
                 continue;
             var to = Clean(reminder.Op?.DataAs<InvoiceRemindData>().SendTo);
             entries.Add((reminder.CreatedAt, new InvoiceHistoryItem("Reminder from this phone", to is null ? null : "To " + to, string.Empty,
-                reminder.State == PendingState.Booked ? null : PillLook.For(reminder))));
+                reminder.State == PendingState.Booked ? null : PillLook.ForRow(reminder))));
         }
         var items = entries
             .OrderByDescending(e => e.At)

@@ -499,7 +499,7 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
         Direction = isRevenue ? MoneyDirection.In : item.Kind == PhoneOpKinds.PaymentRecord ? MoneyDirection.In : MoneyDirection.Out;
         Amount = item.Amount ?? data?.Total;
         var (kind, icon, busy) = StatusPill.StyleFor(item.State);
-        PillText = TransactionRows.ShortStatus(item);
+        PillText = PendingText.Short(item);
         PillKind = kind;
         PillIcon = icon;
         PillBusy = busy;

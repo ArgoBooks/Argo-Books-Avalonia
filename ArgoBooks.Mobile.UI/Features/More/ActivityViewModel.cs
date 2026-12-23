@@ -22,19 +22,7 @@ public sealed record ActivityItem(PendingItem Item, ActivityGroup Group, string 
 
     public string Title => Item.Title;
 
-    /// <summary>A short pill, since the group heading already says where the item is.</summary>
-    public string PillText => Item.State switch
-    {
-        PendingState.Draft => "To review",
-        PendingState.Ready when Item.WaitingForComputerUpdate => "Needs update",
-        PendingState.Ready => "Waiting",
-        PendingState.Sending => "Sending",
-        PendingState.Sent when Item.StillWaiting => "Still waiting",
-        PendingState.Sent => "Sent",
-        PendingState.Booked => "Added",
-        PendingState.Held => "On hold",
-        _ => "Not added"
-    };
+    public string PillText => PendingText.Short(Item);
 
     public PillKind PillKind => Item.State == PendingState.Sent && Item.StillWaiting ? PillKind.Warning : StatusPill.StyleFor(Item.State).Kind;
 

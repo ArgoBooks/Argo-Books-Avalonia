@@ -57,7 +57,7 @@ public class ListRow : Button
     public static readonly StyledProperty<bool> PillBusyProperty =
         AvaloniaProperty.Register<ListRow, bool>(nameof(PillBusy));
 
-    /// <summary>Shows a phone-made item's state pill (Waiting to send, In your books).</summary>
+    /// <summary>Shows a phone-made item's state pill in the short list words (Waiting, Added); StatusPill keeps the long ones.</summary>
     public static readonly StyledProperty<PendingItem?> PendingProperty =
         AvaloniaProperty.Register<ListRow, PendingItem?>(nameof(Pending));
 
@@ -193,7 +193,7 @@ public class ListRow : Button
         if (change.Property == PendingProperty && Pending is { } item)
         {
             var (kind, icon, busy) = StatusPill.StyleFor(item.State);
-            PillText = item.StatusLabel;
+            PillText = PendingText.Short(item);
             PillKind = kind;
             PillIcon = icon;
             PillBusy = busy;

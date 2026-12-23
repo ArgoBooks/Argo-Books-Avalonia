@@ -16,6 +16,9 @@ public sealed record PillLook(string Text, PillKind Kind, Geometry? Icon = null,
         var (kind, icon, busy) = StatusPill.StyleFor(item.State);
         return new PillLook(item.StatusLabel, kind, icon, busy);
     }
+
+    /// <summary>The same pill in the short words a list row has room for.</summary>
+    public static PillLook ForRow(PendingItem item) => For(item) with { Text = PendingText.Short(item) };
 }
 
 /// <summary>How invoices read on the phone: status pills, due words, terms, payment names and currencies.</summary>

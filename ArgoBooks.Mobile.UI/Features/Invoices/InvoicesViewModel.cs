@@ -502,7 +502,7 @@ public sealed partial class InvoicesViewModel : BooksViewModel
             Subtitle = subtitle,
             Amount = item.Amount,
             Currency = DisplaySettings.Current.Currency,
-            Pill = PillLook.For(item),
+            Pill = PillLook.ForRow(item),
             PillBelow = true,
             IsFromPhone = true,
             OpenCommand = new RelayCommand(() => _ui.Open(Routes.Invoice(item.Id)))
