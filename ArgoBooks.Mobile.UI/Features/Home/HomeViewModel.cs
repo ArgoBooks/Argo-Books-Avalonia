@@ -242,8 +242,6 @@ public sealed partial class HomeViewModel : BooksViewModel
         try
         {
             var books = Snapshot;
-            if (books is not null)
-                DisplaySettings.Current.ApplyCompany(books.Company);
             var currency = DisplaySettings.Current.Currency;
 
             Title = string.IsNullOrWhiteSpace(CompanyName) ? "Argo Books" : CompanyName;

@@ -148,16 +148,22 @@ public sealed class AppRoot : Panel
         WatchBooks();
     }
 
-    /// <summary>Follows MobileApp.Hub and its current company, so the Scan button counts what waits to send.</summary>
+    /// <summary>Follows MobileApp.Hub and its current company, so the Scan button counts what waits to send and amounts use the company's currency.</summary>
     internal void WatchBooks()
     {
         _books?.Dispose();
-        _books = _attached && MobileApp.Hub is { } hub ? new BooksObserver(UpdateWaitingCount, hub) : null;
-        UpdateWaitingCount();
+        _books = _attached && MobileApp.Hub is { } hub ? new BooksObserver(OnBooksChanged, hub) : null;
+        OnBooksChanged();
     }
 
-    private void UpdateWaitingCount() =>
-        Shell.WaitingCount = _books?.Books?.Pending.Count(p => p.State is PendingState.Ready or PendingState.Sending) ?? 0;
+    private void OnBooksChanged()
+    {
+        var books = _books?.Books;
+        // Every screen writes money and dates the way the company shown does, so switching company switches them.
+        if (books?.Snapshot?.Company is { } company)
+            DisplaySettings.Current.ApplyCompany(company);
+        Shell.WaitingCount = books?.Pending.Count(p => p.State is PendingState.Ready or PendingState.Sending) ?? 0;
+    }
 
     private void OnSafeAreaChanged(object? sender, SafeAreaChangedArgs e)
     {
