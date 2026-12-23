@@ -89,14 +89,20 @@ public static class InvoiceMath
         }
 
         var tax = TaxPartMath.Tax(parts);
-        var beforeTax = invoice.PricesIncludeTax ? taxableBase - tax : taxableBase;
 
         invoice.Subtotal = subtotal;
         invoice.TaxParts = parts;
         invoice.TaxAmount = tax;
         invoice.TaxIsFixed = false;
-        invoice.TaxRate = beforeTax <= 0 ? 0m : Math.Round(tax / beforeTax * 100m, 3, MidpointRounding.AwayFromZero);
+        invoice.TaxRate = CodedTaxRate(taxableBase, tax, invoice.PricesIncludeTax);
         invoice.Total = Total(taxableBase, invoice.PricesIncludeTax ? 0m : tax, invoice.SecurityDeposit);
+    }
+
+    /// <summary>The one rate a coded document stores for the places that read a single figure: its tax over its amount before tax, as a percent to three places.</summary>
+    public static decimal CodedTaxRate(decimal taxableBase, decimal tax, bool pricesIncludeTax)
+    {
+        var beforeTax = pricesIncludeTax ? taxableBase - tax : taxableBase;
+        return beforeTax <= 0 ? 0m : Math.Round(tax / beforeTax * 100m, 3, MidpointRounding.AwayFromZero);
     }
 
     /// <summary>The grand total: taxable base plus tax plus the untaxed security deposit.</summary>

@@ -35,6 +35,14 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
 
     public bool PricesIncludeTaxByDefault() => HomeFile?.PricesIncludeTax ?? false;
 
+    /// <summary>The code a line of a new invoice or quote starts with, from where the customer is and what the product is.</summary>
+    public static TaxChoice ForSaleLine(CompanyData data, SalesTaxRulesService rules, DateTime date, string? customerId, string? productId)
+    {
+        Product? product = productId is { Length: > 0 } ? data.GetProduct(productId) : null;
+        return new TaxCodeChooser(data, new TaxCodeCatalog(data, rules), rules)
+            .ForSale(new SaleContext(date, string.IsNullOrEmpty(customerId) ? null : customerId, product?.Id, product?.ItemType == "Service"));
+    }
+
     public TaxChoice ForSale(SaleContext ctx)
     {
         SalesTaxRules? homeFile = HomeFile;

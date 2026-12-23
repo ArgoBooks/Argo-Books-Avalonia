@@ -1619,6 +1619,13 @@ public partial class App : Application
                 () => CompanyManager?.CompanyData,
                 errorLogger);
             InvoiceUsageService = new UsageLimitService(UsageLimit.InvoiceSends, LicenseService, ErrorLogger);
+            PhoneInvoiceHandler = new PhoneInvoiceHandler(
+                () => new InvoiceSendService(
+                    PaymentPortalService,
+                    _appShellViewModel?.SidebarViewModel.HasPremium == true ? null : InvoiceUsageService,
+                    TelemetryManager,
+                    PaymentProviderService.UpdateFromPaymentMethods),
+                telemetry: TelemetryManager);
 
             // Initialize mobile-sync service (shares the same long-lived HttpClient)
             SyncService = new SyncService(httpClient);

@@ -1,4 +1,6 @@
+using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Invoices;
+using ArgoBooks.Core.Models.Transactions;
 
 namespace ArgoBooks.Core.Services.InvoiceTemplates;
 
@@ -7,6 +9,38 @@ namespace ArgoBooks.Core.Services.InvoiceTemplates;
 /// </summary>
 public static class InvoiceTemplateFactory
 {
+    /// <summary>Adds each built-in template the company is missing; they are the same every time, so adding them leaves nothing to save.</summary>
+    public static void EnsureDefaults(CompanyData data)
+    {
+        foreach (var template in CreateDefaultTemplates())
+        {
+            if (data.InvoiceTemplates.All(t => t.Id != template.Id))
+                data.InvoiceTemplates.Add(template);
+        }
+    }
+
+    /// <summary>The template a new invoice starts with: the one marked default, else the first by name.</summary>
+    public static InvoiceTemplate? DefaultFor(CompanyData data)
+    {
+        EnsureDefaults(data);
+        var byName = data.InvoiceTemplates.OrderBy(t => t.Name).ToList();
+        return byName.FirstOrDefault(t => t.IsDefault) ?? byName.FirstOrDefault();
+    }
+
+    /// <summary>The template an invoice is sent again with: the one the customer first received, else the company's default, else a built-in one.</summary>
+    public static InvoiceTemplate TemplateOf(Invoice invoice, CompanyData data)
+    {
+        var template = (!string.IsNullOrEmpty(invoice.TemplateId)
+                ? data.InvoiceTemplates.FirstOrDefault(t => t.Id == invoice.TemplateId)
+                : null)
+            ?? data.InvoiceTemplates.FirstOrDefault(t => t.IsDefault);
+        if (template != null)
+            return template;
+
+        var defaults = CreateDefaultTemplates();
+        return defaults.FirstOrDefault(t => t.IsDefault) ?? defaults.First();
+    }
+
     /// <summary>
     /// Creates the default set of invoice templates.
     /// </summary>
