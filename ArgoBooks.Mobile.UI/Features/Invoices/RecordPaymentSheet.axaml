@@ -1,0 +1,33 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="https://argorobots.com/mobile"
+             xmlns:local="using:ArgoBooks.Mobile.UI.Features.Invoices"
+             x:Class="ArgoBooks.Mobile.UI.Features.Invoices.RecordPaymentSheet"
+             x:DataType="local:RecordPaymentViewModel">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Bottom" Spacing="4" Margin="0,16,0,0">
+      <Button Theme="{StaticResource PrimaryButton}" Content="{Binding SaveText}" HorizontalAlignment="Stretch" Command="{Binding SaveCommand}"
+              IsEnabled="{Binding CanSave}" m:ButtonAssist.IsBusy="{Binding IsSaving}" />
+      <Button Theme="{StaticResource TextButton}" Content="Remove payment" HorizontalAlignment="Center" Command="{Binding RemoveCommand}"
+              IsVisible="{Binding IsEdit}" />
+    </StackPanel>
+    <StackPanel Spacing="12">
+      <TextBlock Classes="callout secondary" Text="{Binding ContextLine}" TextWrapping="Wrap"
+                 IsVisible="{Binding ContextLine, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      <m:AmountPad Value="{Binding Amount, Mode=TwoWay}" DecimalPlaces="{Binding Currency.DecimalPlaces}" CurrencySymbol="{Binding Currency.Symbol}" />
+      <TextBlock Classes="callout critical" Text="{Binding Message}" TextWrapping="Wrap" TextAlignment="Center"
+                 IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      <Grid ColumnDefinitions="*,12,*">
+        <m:FormField Label="Date">
+          <m:PickerField Text="{Binding DateText}" Icon="{x:Static m:Icons.Calendar}" Command="{Binding PickDateCommand}" />
+        </m:FormField>
+        <m:FormField Grid.Column="2" Label="Method">
+          <m:PickerField Text="{Binding MethodText}" Icon="{x:Static m:Icons.Payments}" Command="{Binding PickMethodCommand}" />
+        </m:FormField>
+      </Grid>
+      <m:FormField Label="Reference (optional)">
+        <TextBox Text="{Binding Reference}" PlaceholderText="Cheque or transfer number" MaxLength="100" />
+      </m:FormField>
+    </StackPanel>
+  </DockPanel>
+</UserControl>

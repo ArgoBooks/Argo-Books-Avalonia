@@ -1,0 +1,63 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:inv="using:ArgoBooks.Mobile.UI.Features.Invoices">
+
+  <!-- Each row draws its slice of the card and of its shadow; the shadow only reaches past the card's outer edges, so the slices join without seams. -->
+  <ControlTheme x:Key="{x:Type inv:CardSegment}" TargetType="inv:CardSegment">
+    <Setter Property="ClipToBounds" Value="False" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border Name="PART_ShadowClip" ClipToBounds="True" Margin="-12,0" Padding="12,0">
+            <Border Name="PART_Card" Background="{DynamicResource SurfaceBrush}" BoxShadow="{DynamicResource ShadowCard}" Margin="0,-24" />
+          </Border>
+          <Border Name="PART_Clip" ClipToBounds="True">
+            <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                              HorizontalContentAlignment="Stretch" />
+          </Border>
+          <Border Name="PART_Divider" Classes="row-divider" VerticalAlignment="Bottom" />
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:first /template/ Border#PART_ShadowClip">
+      <Setter Property="Margin" Value="-12,-12,-12,0" />
+      <Setter Property="Padding" Value="12,12,12,0" />
+    </Style>
+    <Style Selector="^:first /template/ Border#PART_Card">
+      <Setter Property="Margin" Value="0,0,0,-24" />
+      <Setter Property="CornerRadius" Value="16,16,0,0" />
+    </Style>
+    <Style Selector="^:first /template/ Border#PART_Clip">
+      <Setter Property="CornerRadius" Value="16,16,0,0" />
+    </Style>
+    <Style Selector="^:last /template/ Border#PART_ShadowClip">
+      <Setter Property="Margin" Value="-12,0,-12,-12" />
+      <Setter Property="Padding" Value="12,0,12,12" />
+    </Style>
+    <Style Selector="^:last /template/ Border#PART_Card">
+      <Setter Property="Margin" Value="0,-24,0,0" />
+      <Setter Property="CornerRadius" Value="0,0,16,16" />
+    </Style>
+    <Style Selector="^:last /template/ Border#PART_Clip">
+      <Setter Property="CornerRadius" Value="0,0,16,16" />
+    </Style>
+    <Style Selector="^:last /template/ Border#PART_Divider">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="^:single /template/ Border#PART_ShadowClip">
+      <Setter Property="Margin" Value="-12" />
+      <Setter Property="Padding" Value="12" />
+    </Style>
+    <Style Selector="^:single /template/ Border#PART_Card">
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="CornerRadius" Value="16" />
+    </Style>
+    <Style Selector="^:single /template/ Border#PART_Clip">
+      <Setter Property="CornerRadius" Value="16" />
+    </Style>
+    <Style Selector="^:single /template/ Border#PART_Divider">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+  </ControlTheme>
+</ResourceDictionary>

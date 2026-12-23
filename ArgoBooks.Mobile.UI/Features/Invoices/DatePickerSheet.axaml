@@ -1,0 +1,63 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="https://argorobots.com/mobile"
+             xmlns:local="using:ArgoBooks.Mobile.UI.Features.Invoices"
+             x:Class="ArgoBooks.Mobile.UI.Features.Invoices.DatePickerSheet"
+             x:DataType="local:DatePickerViewModel">
+  <UserControl.Styles>
+    <Style Selector="Border.day">
+      <Setter Property="Width" Value="40" />
+      <Setter Property="Height" Value="40" />
+      <Setter Property="CornerRadius" Value="20" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.day.today">
+      <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+    </Style>
+    <Style Selector="Border.day.selected">
+      <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+    </Style>
+  </UserControl.Styles>
+  <StackPanel Spacing="8">
+    <Grid ColumnDefinitions="Auto,*,Auto">
+      <Button Theme="{StaticResource IconButton}" m:ButtonAssist.Icon="{x:Static m:Icons.ArrowBack}" Command="{Binding PreviousCommand}" ToolTip.Tip="Previous month" />
+      <TextBlock Grid.Column="1" Classes="body-strong" Text="{Binding MonthText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+      <Button Grid.Column="2" Theme="{StaticResource IconButton}" m:ButtonAssist.Icon="{x:Static m:Icons.ArrowForward}" Command="{Binding NextCommand}"
+              IsEnabled="{Binding CanGoForward}" ToolTip.Tip="Next month" />
+    </Grid>
+    <ItemsControl ItemsSource="{Binding WeekDays}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <UniformGrid Columns="7" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="x:String">
+          <TextBlock Classes="caption tertiary" Text="{Binding}" HorizontalAlignment="Center" />
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <ItemsControl ItemsSource="{Binding Days}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <UniformGrid Columns="7" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate DataType="local:CalendarDay">
+          <Button Theme="{StaticResource PlainButton}" Command="{Binding Command}" IsEnabled="{Binding IsEnabled}" Height="44"
+                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+            <Border Classes="day" Classes.today="{Binding IsToday}" Classes.selected="{Binding IsSelected}">
+              <TextBlock Classes="body tnum" Classes.on-primary="{Binding IsSelected}" Classes.tertiary="{Binding !InMonth}"
+                         Classes.disabled="{Binding !IsEnabled}" Text="{Binding Text}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+          </Button>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <Button Theme="{StaticResource TextButton}" Content="Today" HorizontalAlignment="Left" Command="{Binding TodayCommand}" />
+  </StackPanel>
+</UserControl>
