@@ -6,6 +6,7 @@
              xmlns:controls="using:ArgoBooks.Controls"
              xmlns:loc="using:ArgoBooks.Localization"
              xmlns:behaviors="using:ArgoBooks.Behaviors"
+             xmlns:conv="using:ArgoBooks.Converters"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="700"
              x:Class="ArgoBooks.Modals.UsEmployeeModal"
              x:DataType="vm:UsEmployeeModalViewModel">
@@ -19,7 +20,7 @@
             <StackPanel Spacing="2">
                 <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" Content="{Binding Text}" />
                 <TextBlock Text="{Binding ChangedNote}" FontSize="12" TextWrapping="Wrap" Margin="28,0,0,4"
-                           Foreground="{DynamicResource WarningTextBrush}"
+                           Foreground="{DynamicResource WarningNoticeTextBrush}"
                            IsVisible="{Binding IsChanged}" />
             </StackPanel>
         </DataTemplate>
@@ -144,7 +145,13 @@
                                                        Foreground="{DynamicResource TextSecondaryBrush}" />
                                             <ComboBox ItemsSource="{Binding Frequencies}"
                                                       SelectedItem="{Binding PayFrequency, Mode=TwoWay}"
-                                                      Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                                      Classes="form-combobox" HorizontalAlignment="Stretch">
+                                                <ComboBox.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding Converter={x:Static conv:PayFrequencyNameConverter.Instance}}" />
+                                                    </DataTemplate>
+                                                </ComboBox.ItemTemplate>
+                                            </ComboBox>
                                         </StackPanel>
                                     </Grid>
 
@@ -390,7 +397,7 @@
                                     <ContentControl Content="{Binding HomeStateForm}" ContentTemplate="{StaticResource CertificateTemplate}"
                                                     IsVisible="{Binding HomeStateForm, Converter={x:Static ObjectConverters.IsNotNull}}" />
                                     <ItemsControl ItemsSource="{Binding LocalForms}" ItemTemplate="{StaticResource CertificateTemplate}"
-                                                  IsVisible="{Binding LocalForms.Count, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter=0}">
+                                                  IsVisible="{Binding LocalForms.Count, Converter={x:Static conv:IntConverters.IsPositive}}">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate>
                                                 <StackPanel Spacing="18" />
@@ -552,7 +559,7 @@
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
                                     </StackPanel>
-                                    <StackPanel Spacing="8" IsVisible="{Binding EarlierDeductionRows.Count, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter=0}">
+                                    <StackPanel Spacing="8" IsVisible="{Binding EarlierDeductionRows.Count, Converter={x:Static conv:IntConverters.IsPositive}}">
                                         <TextBlock Text="{loc:Loc 'Taken from each paycheck'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                                         <ItemsControl ItemsSource="{Binding EarlierDeductionRows}">
                                             <ItemsControl.ItemTemplate>

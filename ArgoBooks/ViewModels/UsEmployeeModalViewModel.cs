@@ -597,7 +597,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     [ObservableProperty]
     private string _endDateError = string.Empty;
 
-    public string PayRateHint => IsSalaried ? "Annual salary before deductions." : "Rate per hour.";
+    public string PayRateHint => IsSalaried ? "Annual salary before deductions.".Translate() : "Rate per hour.".Translate();
 
     partial void OnIsSalariedChanged(bool value) => OnPropertyChanged(nameof(PayRateHint));
 
@@ -1059,14 +1059,14 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     public void OpenAdd()
     {
         _editing = null;
-        ModalTitle = "Add employee";
+        ModalTitle = "Add employee".Translate();
         Open(FillNew);
     }
 
     public void OpenEdit(Employee employee)
     {
         _editing = employee;
-        ModalTitle = "Edit employee";
+        ModalTitle = "Edit employee".Translate();
         Open(() => Load(employee));
     }
 
@@ -1263,8 +1263,8 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     #region Tax forms, deductions and sick leave
 
     internal const string AmountError = "Enter an amount of 0 or more.";
-    internal const string WholeNumberError = "Enter a whole number of 0 or more.";
-    internal const string PercentError = "A percent cannot be more than 100.";
+    public const string WholeNumberError = "Enter a whole number of 0 or more.";
+    public const string PercentError = "A percent cannot be more than 100.";
 
     public IReadOnlyList<string> W4Versions { get; } = ["2020 or later".Translate(), "Before 2020".Translate()];
 
@@ -1776,9 +1776,9 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
             }
             else if (!TryAmount(rate, out decimal value) || value <= 0m)
             {
-                SickLeaveError = (SickByPeriod
-                    ? "Enter how many hours they earn each pay period."
-                    : "Enter how many hours worked earn 1 hour.").Translate();
+                SickLeaveError = SickByPeriod
+                    ? "Enter how many hours they earn each pay period.".Translate()
+                    : "Enter how many hours worked earn 1 hour.".Translate();
             }
         }
     }
@@ -2182,17 +2182,17 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
 
         decimal rate = Parse(PayRate);
 
-        NameError = string.IsNullOrWhiteSpace(Name) ? "Enter a name." : string.Empty;
-        PayRateError = rate <= 0 ? "Enter a pay rate." : string.Empty;
-        WorkStateError = WorkState.Trim().Length == 0 ? "Choose the state where they work." : string.Empty;
+        NameError = string.IsNullOrWhiteSpace(Name) ? "Enter a name.".Translate() : string.Empty;
+        PayRateError = rate <= 0 ? "Enter a pay rate.".Translate() : string.Empty;
+        WorkStateError = WorkState.Trim().Length == 0 ? "Choose the state where they work.".Translate() : string.Empty;
         EndDateError = StartDate is { } start && EndDate is { } end && end < start
-            ? "The end date cannot be before the start date."
+            ? "The end date cannot be before the start date.".Translate()
             : string.Empty;
 
         // Checked but not required, so someone can be paid before their number arrives.
         string digits = new(Ssn.Where(char.IsAsciiDigit).ToArray());
         SsnError = Ssn.Trim().Length > 0 && digits.Length != 9
-            ? "A Social Security number is 9 digits."
+            ? "A Social Security number is 9 digits.".Translate()
             : string.Empty;
 
         ValidateTaxTabs();

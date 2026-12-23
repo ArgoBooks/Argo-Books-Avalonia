@@ -182,6 +182,8 @@ public partial class PayrollModalsViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(ShowOntarioDependants));
         OnPropertyChanged(nameof(ShowEarlierQpip));
+        OnPropertyChanged(nameof(EarlierPensionLabel));
+        OnPropertyChanged(nameof(EarlierPension2Label));
     }
 
     #endregion
@@ -190,6 +192,11 @@ public partial class PayrollModalsViewModel : ViewModelBase
 
     /// <summary>Only Quebec runs its own parental insurance plan.</summary>
     public bool ShowEarlierQpip => string.Equals(Province, "QC", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Quebec's pension plan is the QPP, so a Quebec employee's old payroll reports show these amounts under that name.</summary>
+    public string EarlierPensionLabel => ShowEarlierQpip ? "QPP".Translate() : "CPP".Translate();
+
+    public string EarlierPension2Label => ShowEarlierQpip ? "QPP2".Translate() : "CPP2".Translate();
 
     [ObservableProperty]
     private DateTimeOffset? _earlierPaidUpTo;
@@ -352,7 +359,7 @@ public partial class PayrollModalsViewModel : ViewModelBase
     public void OpenAddEmployeeModal()
     {
         _editing = null;
-        ModalTitle = "Add employee";
+        ModalTitle = "Add employee".Translate();
         Clear();
         RefreshSupportedProvinces();
         _employeeSnapshot = EmployeeFormSnapshot();
@@ -362,7 +369,7 @@ public partial class PayrollModalsViewModel : ViewModelBase
     public void OpenEditEmployeeModal(Employee employee)
     {
         _editing = employee;
-        ModalTitle = "Edit employee";
+        ModalTitle = "Edit employee".Translate();
         RefreshSupportedProvinces();
 
         Name = employee.Name;
