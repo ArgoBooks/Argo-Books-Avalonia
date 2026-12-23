@@ -197,6 +197,20 @@ public class UsPayrollRateUpdateServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task ARevisionThatDropsALocalAreaOfAnEditionOnlyDownloadedIsRefused()
+    {
+        UsPayrollRateService rates = Rates();
+        UsPayrollRateTable first = UsRateTestData.Table(revision: 1);
+        first.LocalAreas.Add(new UsLocalAreaRates { Id = "PA-020101", State = "PA", Name = "Pittsburgh", CollectorId = "PA-PHILA" });
+        Assert.True(await Updater(rates, HttpStatusCode.OK, UsRateTestData.Bytes(first)).TryUpdateAsync("2099-01"));
+
+        bool updated = await Updater(rates, HttpStatusCode.OK, UsRateTestData.Bytes(UsRateTestData.Table(revision: 2))).TryUpdateAsync("2099-01");
+
+        Assert.False(updated);
+        Assert.Equal(1, rates.GetForDate(Spring)?.Revision);
+    }
+
+    [Fact]
     public async Task NoNetworkLeavesTheEmbeddedEditionInUse()
     {
         UsPayrollRateService rates = Rates(UsRateTestData.Table());
