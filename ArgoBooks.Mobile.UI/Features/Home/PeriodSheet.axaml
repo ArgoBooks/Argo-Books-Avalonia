@@ -1,0 +1,28 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="https://argorobots.com/mobile"
+             xmlns:home="using:ArgoBooks.Mobile.UI.Features.Home"
+             x:Class="ArgoBooks.Mobile.UI.Features.Home.PeriodSheet"
+             x:DataType="home:PeriodSheetViewModel">
+  <ItemsControl ItemsSource="{Binding Rows}" Margin="-16,0">
+    <ItemsControl.ItemTemplate>
+      <DataTemplate x:DataType="home:PeriodRow">
+        <Button Theme="{StaticResource PlainButton}" Padding="16,10" MinHeight="64" HorizontalAlignment="Stretch"
+                Command="{Binding $parent[home:PeriodSheet].((home:PeriodSheetViewModel)DataContext).PickCommand}" CommandParameter="{Binding Key}">
+          <Grid ColumnDefinitions="*,Auto,36">
+            <StackPanel VerticalAlignment="Center" Spacing="1">
+              <TextBlock Classes="body-strong" Text="{Binding Title}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+              <TextBlock Classes="callout secondary" Text="{Binding Range}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Right" Spacing="1">
+              <m:MoneyText Classes="amount" Amount="{Binding NetProfit}" Format="Headline" HorizontalAlignment="Right" />
+              <TextBlock Classes="caption tertiary" Text="{Binding ProfitWord}" HorizontalAlignment="Right" />
+            </StackPanel>
+            <PathIcon Grid.Column="2" Data="{x:Static m:Icons.Check}" Width="24" Height="24" HorizontalAlignment="Right" VerticalAlignment="Center"
+                      Foreground="{DynamicResource PrimaryTextBrush}" IsVisible="{Binding IsSelected}" />
+          </Grid>
+        </Button>
+      </DataTemplate>
+    </ItemsControl.ItemTemplate>
+  </ItemsControl>
+</UserControl>

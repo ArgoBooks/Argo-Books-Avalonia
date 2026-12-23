@@ -1,0 +1,97 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="https://argorobots.com/mobile"
+             xmlns:home="using:ArgoBooks.Mobile.UI.Features.Home"
+             x:Class="ArgoBooks.Mobile.UI.Features.Home.SearchPage"
+             x:DataType="home:SearchViewModel"
+             Background="{DynamicResource PageBackgroundBrush}">
+  <DockPanel>
+    <m:SafeAreaDecorator DockPanel.Dock="Top" Edges="Top">
+      <Grid ColumnDefinitions="*,Auto" Margin="16,8,4,8">
+        <TextBox x:Name="Box" Classes="search" Text="{Binding Query}" PlaceholderText="Names, amounts, invoice numbers"
+                 AutomationProperties.Name="Search your books" />
+        <Button Grid.Column="1" Theme="{StaticResource TextButton}" Content="Cancel" Margin="4,0,0,0" Command="{Binding CancelCommand}" />
+      </Grid>
+    </m:SafeAreaDecorator>
+
+    <Panel>
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <DockPanel>
+          <m:SafeAreaDecorator DockPanel.Dock="Bottom" Edges="Bottom" Extra="0,0,0,16" />
+          <ItemsControl ItemsSource="{Binding Rows}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <VirtualizingStackPanel />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.DataTemplates>
+              <DataTemplate DataType="home:SearchHeaderRow">
+                <Grid ColumnDefinitions="*,Auto" Margin="20,16,8,8" MinHeight="20">
+                  <TextBlock Classes="caption semibold secondary" Text="{Binding Title}" VerticalAlignment="Bottom" />
+                  <Button Grid.Column="1" Theme="{StaticResource TextButton}" Content="Clear" MinHeight="32" Height="32" Margin="0,-8,0,-4"
+                          VerticalAlignment="Bottom" IsVisible="{Binding CanClear}"
+                          Command="{Binding $parent[home:SearchPage].((home:SearchViewModel)DataContext).ClearRecentCommand}" />
+                </Grid>
+              </DataTemplate>
+
+              <DataTemplate DataType="home:SearchResultRow">
+                <StackPanel Margin="16,0">
+                  <Border Background="{DynamicResource SurfaceBrush}" IsVisible="{Binding ShowDivider}">
+                    <Border Classes="row-divider" />
+                  </Border>
+                  <m:ListRow Background="{DynamicResource SurfaceBrush}" CornerRadius="{Binding Corners}"
+                             Title="{Binding Hit.Title}" Subtitle="{Binding Hit.Subtitle}" LeadingName="{Binding Hit.Title}"
+                             Icon="{Binding Hit, Converter={x:Static home:SearchIconConverter.Instance}}"
+                             IconTint="{Binding Hit, Converter={x:Static home:SearchIconConverter.Tint}}"
+                             Amount="{Binding Hit.Amount}" Direction="{Binding Hit.Direction}" ValueText="{Binding Hit.ValueText}" Meta="{Binding Hit.Meta}"
+                             HasReceipt="{Binding Hit.HasReceipt}" PillText="{Binding Hit.PillText}" PillKind="{Binding Hit.PillKind}" Pending="{Binding Hit.Pending}"
+                             Command="{Binding $parent[home:SearchPage].((home:SearchViewModel)DataContext).OpenCommand}" CommandParameter="{Binding}" />
+                </StackPanel>
+              </DataTemplate>
+
+              <DataTemplate DataType="home:SearchMoreRow">
+                <StackPanel Margin="16,0">
+                  <Border Background="{DynamicResource SurfaceBrush}">
+                    <Border Classes="hairline" Margin="16,0,0,0" />
+                  </Border>
+                  <Button Theme="{StaticResource PlainButton}" Background="{DynamicResource SurfaceBrush}" CornerRadius="{Binding Corners}"
+                          Padding="16,0,12,0" MinHeight="52" HorizontalAlignment="Stretch" VerticalContentAlignment="Center"
+                          Command="{Binding $parent[home:SearchPage].((home:SearchViewModel)DataContext).SeeAllCommand}" CommandParameter="{Binding}">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Classes="callout medium brand" Text="{Binding Text}" VerticalAlignment="Center" />
+                      <PathIcon Grid.Column="1" Data="{x:Static m:Icons.ExpandMore}" Width="20" Height="20" VerticalAlignment="Center"
+                                Foreground="{DynamicResource PrimaryTextBrush}" />
+                    </Grid>
+                  </Button>
+                </StackPanel>
+              </DataTemplate>
+
+              <DataTemplate DataType="home:RecentSearchRow">
+                <StackPanel Margin="16,0">
+                  <Border Background="{DynamicResource SurfaceBrush}" IsVisible="{Binding ShowDivider}">
+                    <Border Classes="hairline" Margin="52,0,0,0" />
+                  </Border>
+                  <Button Theme="{StaticResource PlainButton}" Background="{DynamicResource SurfaceBrush}" CornerRadius="{Binding Corners}"
+                          Padding="16,0" MinHeight="52" HorizontalAlignment="Stretch" VerticalContentAlignment="Center"
+                          Command="{Binding $parent[home:SearchPage].((home:SearchViewModel)DataContext).UseRecentCommand}" CommandParameter="{Binding Text}">
+                    <Grid ColumnDefinitions="Auto,*">
+                      <PathIcon Data="{x:Static m:Icons.History}" Width="20" Height="20" VerticalAlignment="Center" Foreground="{DynamicResource TextTertiaryBrush}" />
+                      <TextBlock Grid.Column="1" Classes="body" Text="{Binding Text}" Margin="16,0,0,0" VerticalAlignment="Center"
+                                 MaxLines="1" TextTrimming="CharacterEllipsis" />
+                    </Grid>
+                  </Button>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.DataTemplates>
+          </ItemsControl>
+        </DockPanel>
+      </ScrollViewer>
+
+      <m:EmptyState Margin="16,48,16,0" VerticalAlignment="Top" IsVisible="{Binding ShowHint}" Icon="{x:Static m:Icons.Search}"
+                    Title="Search your books"
+                    Message="Customers, suppliers, products, invoices, transactions, quotes and trips. Try a name, an invoice number or an amount." />
+      <m:EmptyState Margin="16,48,16,0" VerticalAlignment="Top" IsVisible="{Binding ShowNothingFound}" Icon="{x:Static m:Icons.Search}"
+                    Title="{Binding NothingFoundTitle}" Message="Try a name, an invoice number or an amount, such as 84.20." />
+    </Panel>
+  </DockPanel>
+</UserControl>

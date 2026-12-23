@@ -1,0 +1,301 @@
+<m:TabPage xmlns="https://github.com/avaloniaui"
+           xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+           xmlns:m="https://argorobots.com/mobile"
+           xmlns:home="using:ArgoBooks.Mobile.UI.Features.Home"
+           x:Class="ArgoBooks.Mobile.UI.Features.Home.HomePage"
+           x:DataType="home:HomeViewModel"
+           Title="{Binding Title}"
+           TitleCommand="{Binding OpenCompaniesCommand}"
+           RefreshCommand="{Binding RefreshCommand}">
+  <m:TabPage.Styles>
+    <StyleInclude Source="avares://ArgoBooks.Mobile.UI/Features/Home/HomeStyles.axaml" />
+  </m:TabPage.Styles>
+
+  <m:TabPage.HeaderTrailing>
+    <StackPanel Orientation="Horizontal" Spacing="0">
+      <Button Theme="{StaticResource IconButton}" m:ButtonAssist.Icon="{x:Static m:Icons.Search}" Command="{Binding OpenSearchCommand}"
+              AutomationProperties.Name="Search your books" />
+      <Button Theme="{StaticResource PlainButton}" Width="48" Height="48" CornerRadius="24" Command="{Binding OpenMoreCommand}"
+              AutomationProperties.Name="More">
+        <m:Avatar Size="32" CornerRadius="10" DisplayName="{Binding Title}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+      </Button>
+    </StackPanel>
+  </m:TabPage.HeaderTrailing>
+
+  <m:TabPage.HeaderContent>
+    <StackPanel Margin="16,-8,16,0" Spacing="4">
+      <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding !ShowNotPaired}">
+        <m:SyncChip Status="{Binding Status}" Command="{Binding RefreshCommand}" />
+        <TextBlock Classes="caption tertiary" Text="{Binding OfflineNote}" VerticalAlignment="Center" MaxLines="1" TextTrimming="CharacterEllipsis"
+                   IsVisible="{Binding OfflineNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      </StackPanel>
+      <Panel x:Name="NoticeHost" Margin="0,4,0,4" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    </StackPanel>
+  </m:TabPage.HeaderContent>
+
+  <Panel>
+    <!-- Before pairing: one calm next step. -->
+    <m:EmptyState Margin="16,64,16,0" VerticalAlignment="Top" IsVisible="{Binding ShowNotPaired}"
+                  Icon="{x:Static m:Icons.Computer}" Title="{x:Static home:HomeText.NotPairedTitle}"
+                  Message="{x:Static home:HomeText.NotPairedMessage}" ActionText="{x:Static home:HomeText.NotPairedAction}"
+                  Command="{Binding PairCommand}" />
+
+    <!-- The first copy of the books is on its way: shapes of what is coming, no more than a screen of them. -->
+    <StackPanel Margin="16,8,16,0" Spacing="12" IsVisible="{Binding ShowSkeleton}">
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <m:SkeletonBlock Width="132" Height="12" HorizontalAlignment="Left" CornerRadius="6" />
+          <m:SkeletonBlock Width="180" Height="36" HorizontalAlignment="Left" CornerRadius="8" />
+          <m:SkeletonBlock Width="148" Height="12" HorizontalAlignment="Left" CornerRadius="6" />
+        </StackPanel>
+      </Border>
+      <Grid ColumnDefinitions="*,12,*" RowDefinitions="Auto,12,Auto">
+        <Border Classes="card" MinHeight="112">
+          <StackPanel Spacing="10">
+            <m:SkeletonBlock Width="72" Height="10" HorizontalAlignment="Left" CornerRadius="5" />
+            <m:SkeletonBlock Width="104" Height="24" HorizontalAlignment="Left" CornerRadius="6" />
+            <m:SkeletonBlock Height="32" CornerRadius="6" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="2" Classes="card" MinHeight="112">
+          <StackPanel Spacing="10">
+            <m:SkeletonBlock Width="72" Height="10" HorizontalAlignment="Left" CornerRadius="5" />
+            <m:SkeletonBlock Width="104" Height="24" HorizontalAlignment="Left" CornerRadius="6" />
+            <m:SkeletonBlock Height="32" CornerRadius="6" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Row="2" Classes="card" MinHeight="112">
+          <StackPanel Spacing="10">
+            <m:SkeletonBlock Width="72" Height="10" HorizontalAlignment="Left" CornerRadius="5" />
+            <m:SkeletonBlock Width="104" Height="24" HorizontalAlignment="Left" CornerRadius="6" />
+            <m:SkeletonBlock Height="32" CornerRadius="6" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Row="2" Grid.Column="2" Classes="card" MinHeight="112">
+          <StackPanel Spacing="10">
+            <m:SkeletonBlock Width="72" Height="10" HorizontalAlignment="Left" CornerRadius="5" />
+            <m:SkeletonBlock Width="104" Height="24" HorizontalAlignment="Left" CornerRadius="6" />
+            <m:SkeletonBlock Height="32" CornerRadius="6" />
+          </StackPanel>
+        </Border>
+      </Grid>
+      <m:ListCard>
+        <StackPanel>
+          <m:SkeletonRow />
+          <Border Classes="row-divider" />
+          <m:SkeletonRow />
+          <Border Classes="row-divider" />
+          <m:SkeletonRow />
+        </StackPanel>
+      </m:ListCard>
+    </StackPanel>
+
+    <StackPanel x:Name="Body" Margin="16,8,16,0" Spacing="12" IsVisible="{Binding ShowContent}">
+      <!-- Hero: profit for the chosen period. -->
+      <Border Classes="card" Padding="16,8,12,16">
+        <StackPanel Spacing="0">
+          <Grid ColumnDefinitions="Auto,*,Auto" MinHeight="44">
+            <StackPanel Orientation="Horizontal" Spacing="0" VerticalAlignment="Center">
+              <TextBlock Classes="callout medium secondary" Text="{Binding Hero.Label, FallbackValue=''}" VerticalAlignment="Center" />
+              <Button Theme="{StaticResource PlainButton}" Width="40" Height="40" CornerRadius="20" Margin="2,0,0,0"
+                      Command="{Binding ToggleHideAmountsCommand}" AutomationProperties.Name="Hide or show amounts">
+                <Panel>
+                  <PathIcon Data="{x:Static m:Icons.Visibility}" Width="20" Height="20" Foreground="{DynamicResource TextSecondaryBrush}"
+                            IsVisible="{Binding !AmountsHidden}" />
+                  <PathIcon Data="{x:Static m:Icons.VisibilityOff}" Width="20" Height="20" Foreground="{DynamicResource TextSecondaryBrush}"
+                            IsVisible="{Binding AmountsHidden}" />
+                </Panel>
+              </Button>
+            </StackPanel>
+            <Button Grid.Column="2" Theme="{StaticResource ValueChip}" Content="{Binding PeriodName}" Command="{Binding OpenPeriodCommand}"
+                    VerticalAlignment="Center" AutomationProperties.Name="Choose a period" />
+          </Grid>
+          <m:MoneyText Classes="display" Amount="{Binding Hero.Amount, FallbackValue={x:Null}}" Format="Headline" Margin="0,4,0,0" MaxLines="1" />
+          <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,6,0,0" IsVisible="{Binding Hero.Delta, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
+            <PathIcon Classes="delta" Classes.good="{Binding Hero.Delta.Tone, Converter={x:Static home:HomeConverters.IsGood}, FallbackValue=False}"
+                      Classes.notgood="{Binding Hero.Delta.Tone, Converter={x:Static home:HomeConverters.IsNotGood}, FallbackValue=False}"
+                      Data="{Binding Hero.Delta.Up, Converter={x:Static home:HomeIconConverter.Instance}, FallbackValue={x:Null}}" Width="16" Height="16"
+                      VerticalAlignment="Center" IsVisible="{Binding Hero.Delta.Up, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}" />
+            <TextBlock Classes="callout delta" Classes.good="{Binding Hero.Delta.Tone, Converter={x:Static home:HomeConverters.IsGood}, FallbackValue=False}"
+                       Classes.notgood="{Binding Hero.Delta.Tone, Converter={x:Static home:HomeConverters.IsNotGood}, FallbackValue=False}"
+                       Text="{Binding Hero.Delta.Text, FallbackValue=''}" VerticalAlignment="Center" MaxLines="1" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+          <TextBlock Classes="caption tertiary" Text="{x:Static home:HomeText.RatesPending}" Margin="0,6,0,0" TextWrapping="Wrap"
+                     IsVisible="{Binding Hero.RatesPending, FallbackValue=False}" />
+        </StackPanel>
+      </Border>
+
+      <!-- Money in, money out, who owes you and margin, two by two. -->
+      <Grid ColumnDefinitions="*,12,*" RowDefinitions="Auto,12,Auto">
+        <m:KpiTile Label="Money in" Amount="{Binding MoneyIn.Amount, FallbackValue={x:Null}}" TrendBrush="{DynamicResource ChartMoneyInBrush}"
+                   Trend="{Binding MoneyIn.Trend, FallbackValue={x:Null}}" DeltaText="{Binding MoneyIn.Delta.Text, FallbackValue={x:Null}}"
+                   DeltaTone="{Binding MoneyIn.Delta.Tone, FallbackValue=Neutral}" DeltaUp="{Binding MoneyIn.Delta.Up, FallbackValue={x:Null}}"
+                   Command="{Binding OpenRouteCommand}" CommandParameter="transactions?segment=in" />
+        <m:KpiTile Grid.Column="2" Label="Money out" Amount="{Binding MoneyOut.Amount, FallbackValue={x:Null}}" TrendBrush="{DynamicResource ChartMoneyOutBrush}"
+                   Trend="{Binding MoneyOut.Trend, FallbackValue={x:Null}}" DeltaText="{Binding MoneyOut.Delta.Text, FallbackValue={x:Null}}"
+                   DeltaTone="{Binding MoneyOut.Delta.Tone, FallbackValue=Neutral}" DeltaUp="{Binding MoneyOut.Delta.Up, FallbackValue={x:Null}}"
+                   Command="{Binding OpenRouteCommand}" CommandParameter="transactions?segment=out" />
+        <m:KpiTile Grid.Row="2" Theme="{StaticResource HomeKpiTile}" Label="Who owes you" Amount="{Binding Owed.Amount, FallbackValue={x:Null}}"
+                   DeltaText="{Binding Owed.Delta.Text, FallbackValue={x:Null}}" PillText="{Binding Owed.PillText, FallbackValue={x:Null}}" PillKind="Critical"
+                   Command="{Binding OpenRouteCommand}" CommandParameter="invoices?filter=outstanding">
+          <home:AgingStrip Amounts="{Binding OwedByAge}" VerticalAlignment="Center" />
+        </m:KpiTile>
+        <m:KpiTile Grid.Row="2" Grid.Column="2" Label="Profit margin" Value="{Binding Margin.Value, FallbackValue={x:Null}}" TrendBrush="{DynamicResource ChartProfitBrush}"
+                   Trend="{Binding Margin.Trend, FallbackValue={x:Null}}" DeltaText="{Binding Margin.Delta.Text, FallbackValue={x:Null}}"
+                   Command="{Binding OpenRouteCommand}" CommandParameter="reports/profit-loss" />
+      </Grid>
+
+      <!-- What waits to leave this phone. -->
+      <Button Theme="{StaticResource CardButton}" Padding="16,12,12,12" Command="{Binding OpenRouteCommand}" CommandParameter="activity"
+              IsVisible="{Binding Outbox, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <m:IconTile Icon="{x:Static m:Icons.Outbox}" Size="40" Tint="-1" VerticalAlignment="Center" />
+          <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center" Spacing="1">
+            <TextBlock Classes="body-strong" Text="{Binding Outbox.Title, FallbackValue=''}" TextWrapping="Wrap" />
+            <TextBlock Classes="callout secondary" Text="{Binding Outbox.Detail, FallbackValue=''}" TextWrapping="Wrap"
+                       IsVisible="{Binding Outbox.Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}" />
+          </StackPanel>
+          <Button Grid.Column="2" Theme="{StaticResource TonalButton}" Classes="small" Content="{x:Static home:HomeText.SendNow}" VerticalAlignment="Center"
+                  Command="{Binding RefreshCommand}" m:ButtonAssist.IsBusy="{Binding Outbox.IsSending, FallbackValue=False}"
+                  IsVisible="{Binding Outbox.ShowSend, FallbackValue=False}" />
+          <PathIcon Grid.Column="2" Data="{x:Static m:Icons.ChevronRight}" Width="20" Height="20" Foreground="{DynamicResource TextTertiaryBrush}"
+                    VerticalAlignment="Center" IsVisible="{Binding Outbox.WaitingForComputer, FallbackValue=False}" />
+        </Grid>
+      </Button>
+
+      <!-- Needs a look: only the lines that apply, hidden when nothing does. -->
+      <StackPanel x:Name="NeedsLookSection" Spacing="8" Margin="0,12,0,0" IsVisible="{Binding HasNeedsLook}">
+        <m:SectionHeader Title="{x:Static home:HomeText.NeedsALook}" />
+        <m:ListCard>
+          <ItemsControl ItemsSource="{Binding NeedsLook}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="home:NeedsLookItem">
+                <StackPanel>
+                  <Border Classes="row-divider" IsVisible="{Binding ShowDivider}" />
+                  <Button Theme="{StaticResource PlainButton}" Padding="16,12" MinHeight="64" HorizontalAlignment="Stretch"
+                          Command="{Binding $parent[home:HomePage].((home:HomeViewModel)DataContext).OpenRouteCommand}" CommandParameter="{Binding Route}">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                      <Border Classes="look-tile" Classes.critical="{Binding IsCritical}" Classes.warning="{Binding IsWarning}" VerticalAlignment="Center">
+                        <PathIcon Data="{Binding Kind, Converter={x:Static home:HomeIconConverter.Instance}}" />
+                      </Border>
+                      <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Spacing="1">
+                        <TextBlock Classes="body-strong" Text="{Binding Title}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="callout secondary" Text="{Binding Subtitle}" MaxLines="2" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                                   IsVisible="{Binding Subtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Right" Spacing="6">
+                        <m:MoneyText Classes="amount" Amount="{Binding Amount}" HorizontalAlignment="Right"
+                                     IsVisible="{Binding Amount, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        <TextBlock Classes="amount" Text="{Binding AmountText}" HorizontalAlignment="Right"
+                                   IsVisible="{Binding AmountText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Classes="caption tertiary" Text="{Binding Meta}" HorizontalAlignment="Right"
+                                   IsVisible="{Binding Meta, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <Button Theme="{StaticResource TonalButton}" Classes="mini" Content="{Binding ActionText}" HorizontalAlignment="Right"
+                                Command="{Binding $parent[home:HomePage].((home:HomeViewModel)DataContext).OpenRouteCommand}" CommandParameter="{Binding Route}"
+                                IsVisible="{Binding ActionText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <PathIcon Data="{x:Static m:Icons.ChevronRight}" Width="20" Height="20" Margin="0,0,-4,0" Foreground="{DynamicResource TextTertiaryBrush}"
+                                  IsVisible="{Binding ShowChevron}" />
+                      </StackPanel>
+                    </Grid>
+                  </Button>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </m:ListCard>
+      </StackPanel>
+
+      <!-- Cash flow for the six months up to the end of the period; tap a month for its figures. -->
+      <Border x:Name="CashFlowSection" Classes="card" Margin="0,12,0,0" IsVisible="{Binding HasCashFlow}">
+        <StackPanel Spacing="12">
+          <m:SectionHeader Title="{x:Static home:HomeText.CashFlow}" ActionText="{x:Static home:HomeText.SeeAll}"
+                           Command="{Binding OpenRouteCommand}" CommandParameter="reports/cash-flow" />
+          <m:CashFlowChart Points="{Binding CashFlow}" SelectedIndex="{Binding CashFlowSelection}" />
+        </StackPanel>
+      </Border>
+
+      <!-- Where the money went in the period. -->
+      <Border Classes="card" IsVisible="{Binding Spending, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <StackPanel Spacing="12">
+          <StackPanel Spacing="0">
+            <m:SectionHeader Title="{x:Static home:HomeText.TopSpending}" ActionText="{x:Static home:HomeText.SeeAll}"
+                             Command="{Binding OpenRouteCommand}" CommandParameter="reports/spending" />
+            <StackPanel Orientation="Horizontal" IsVisible="{Binding HasSpending}">
+              <TextBlock Classes="caption secondary" Text="{Binding PeriodName}" />
+              <TextBlock Classes="caption secondary" Text=" · " />
+              <m:MoneyText Classes="caption secondary tnum" Amount="{Binding Spending.Total, FallbackValue={x:Null}}" />
+              <TextBlock Classes="caption secondary" Text=" before tax" />
+            </StackPanel>
+          </StackPanel>
+          <ItemsControl ItemsSource="{Binding Spending.Items, FallbackValue={x:Null}}" IsVisible="{Binding HasSpending}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="14" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="home:SpendingItem">
+                <m:MeterRow Label="{Binding Name}" Amount="{Binding Amount}" Fraction="{Binding Fraction}" ShareText="{Binding ShareText}"
+                            Fill="{DynamicResource ChartProfitBrush}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="callout secondary" Text="{x:Static home:HomeText.NoSpending}" IsVisible="{Binding !HasSpending}" />
+          <TextBlock Classes="caption tertiary" Text="{x:Static home:HomeText.RatesPending}" TextWrapping="Wrap"
+                     IsVisible="{Binding Spending.RatesPending, FallbackValue=False}" />
+        </StackPanel>
+      </Border>
+
+      <!-- The last eight things that happened. -->
+      <StackPanel Spacing="8" Margin="0,12,0,0">
+        <m:SectionHeader Title="{x:Static home:HomeText.RecentActivity}" ActionText="{x:Static home:HomeText.SeeAll}"
+                         Command="{Binding OpenRouteCommand}" CommandParameter="transactions" />
+        <m:ListCard IsVisible="{Binding HasRecent}">
+          <ItemsControl ItemsSource="{Binding Recent}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="home:ActivityItem">
+                <StackPanel>
+                  <Border Classes="row-divider" IsVisible="{Binding ShowDivider}" />
+                  <m:ListRow Title="{Binding Title}" Subtitle="{Binding Subtitle}" LeadingName="{Binding LeadingName}"
+                             Amount="{Binding Amount}" Direction="{Binding Direction}" ValueText="{Binding AmountText}" Meta="{Binding Meta}"
+                             HasReceipt="{Binding HasReceipt}" PillText="{Binding PillText}" PillKind="{Binding PillKind}" Pending="{Binding Pending}"
+                             Command="{Binding $parent[home:HomePage].((home:HomeViewModel)DataContext).OpenRouteCommand}" CommandParameter="{Binding Route}" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </m:ListCard>
+        <Border Classes="card" IsVisible="{Binding !HasRecent}">
+          <TextBlock Classes="callout secondary" Text="{x:Static home:HomeText.NothingYet}" TextWrapping="Wrap" />
+        </Border>
+      </StackPanel>
+
+      <!-- The same shortcuts as a long press on Scan. -->
+      <StackPanel Spacing="8" Margin="0,12,0,0">
+        <m:SectionHeader Title="{x:Static home:HomeText.QuickActions}" />
+        <Border Classes="card" Padding="4,12">
+          <ItemsControl ItemsSource="{Binding QuickActions}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <UniformGrid Columns="4" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="home:QuickAction">
+                <Button Theme="{StaticResource PlainButton}" CornerRadius="12" Padding="2,4" HorizontalAlignment="Stretch"
+                        Command="{Binding $parent[home:HomePage].((home:HomeViewModel)DataContext).OpenRouteCommand}" CommandParameter="{Binding Route}">
+                  <StackPanel Spacing="6" HorizontalAlignment="Center">
+                    <m:IconTile Icon="{Binding Key, Converter={x:Static home:HomeIconConverter.Instance}}" Size="48" IconSize="24" IsRound="True"
+                                Tint="{Binding Key, Converter={x:Static home:QuickActionTintConverter.Instance}}" HorizontalAlignment="Center" />
+                    <TextBlock Classes="caption medium" Text="{Binding Text}" TextAlignment="Center" HorizontalAlignment="Center"
+                               TextWrapping="Wrap" MaxLines="2" />
+                  </StackPanel>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Border>
+      </StackPanel>
+    </StackPanel>
+  </Panel>
+</m:TabPage>
