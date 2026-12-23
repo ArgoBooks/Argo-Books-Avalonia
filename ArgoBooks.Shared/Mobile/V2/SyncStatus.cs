@@ -47,6 +47,9 @@ public sealed class SyncStatus
     // The computer removed this phone from the company; unsent items stay visible and pairing again sends them.
     public bool Revoked { get; init; }
 
+    // The computer's books use a sync key this phone doesn't have; pairing again fixes it and unsent items wait until then.
+    public bool NeedsPairing { get; init; }
+
     // The books need a newer version of Argo Books on this phone; the last copy it could read stays shown.
     public bool AppNeedsUpdate { get; init; }
 

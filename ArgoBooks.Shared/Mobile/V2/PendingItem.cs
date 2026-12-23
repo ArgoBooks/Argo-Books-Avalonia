@@ -111,7 +111,8 @@ public sealed class PendingItem
     public bool CanEdit => State is PendingState.Draft or PendingState.Ready or PendingState.Rejected or PendingState.Held;
 
     public bool CanDiscard => State is PendingState.Draft or PendingState.Ready or PendingState.Rejected
-        or PendingState.Held or PendingState.Booked;
+        or PendingState.Held or PendingState.Booked
+        || (State == PendingState.Sent && StillWaiting);
 
     public bool CanRetry => State is PendingState.Ready or PendingState.Rejected or PendingState.Held
         || (State == PendingState.Sent && StillWaiting);
