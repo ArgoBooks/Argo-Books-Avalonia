@@ -9,7 +9,7 @@ namespace ArgoBooks.Core.Services.Payroll.Us.Engine;
 /// <param name="YearToDate">What the employee was already paid and charged this calendar year, without this pay.</param>
 /// <param name="CompanyEmployeeCount">The company's employee count, which some state programs exempt small employers by.</param>
 /// <param name="PriorYearSocialSecurityWages">Last year's Social Security wages from this company, which decide whether a pre-tax catch-up is allowed.</param>
-/// <param name="PeriodRegularPay">The employee's latest regular pay for this period or the one before, which a bonus on its own check is added to; null when there is none.</param>
+/// <param name="PeriodRegularPay">The employee's latest regular pay for this period or the one before, paid in the same calendar year, which a bonus on its own check is added to; null when there is none.</param>
 public record UsPayInput(
     Employee Employee,
     UsPayAmounts Amounts,
