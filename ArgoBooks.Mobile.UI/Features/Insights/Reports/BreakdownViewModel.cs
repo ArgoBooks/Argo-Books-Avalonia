@@ -1,3 +1,4 @@
+using ArgoBooks.Mobile.UI.Controls;
 using System.Globalization;
 using ArgoBooks.Mobile.UI.Formatting;
 using ArgoBooks.Mobile.UI.Navigation;

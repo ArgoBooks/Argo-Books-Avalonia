@@ -1,3 +1,4 @@
+using ArgoBooks.Mobile.UI.Controls;
 using ArgoBooks.Mobile.UI.Formatting;
 using ArgoBooks.Mobile.UI.Navigation;
 using ArgoBooks.Mobile.UI.Platform;
@@ -142,7 +143,7 @@ public sealed partial class SettingsViewModel : BooksViewModel
             return;
         var choices = PhoneSettings.LockAfterChoices;
         var current = Math.Max(0, IndexOf(choices, LockAfterSeconds));
-        var picked = await ChoiceSheet.ShowAsync("Lock after", choices.Select(PhoneSettings.LockAfterText).ToList(), current);
+        var picked = await ChoiceSheet.PickIndexAsync("Lock after", choices.Select(PhoneSettings.LockAfterText).ToList(), current);
         if (picked is { } index && index >= 0 && index < choices.Count)
             SetLockAfter(choices[index]);
     }

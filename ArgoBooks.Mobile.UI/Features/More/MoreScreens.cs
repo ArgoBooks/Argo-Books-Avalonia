@@ -59,7 +59,7 @@ internal static class MoreScreens
             return ctx.Shell(Routes.More, nav =>
             {
                 nav.Open(Routes.Settings);
-                _ = ChoiceSheet.ShowAsync("Lock after", PhoneSettings.LockAfterChoices.Select(PhoneSettings.LockAfterText).ToList(), 1);
+                _ = ChoiceSheet.PickIndexAsync("Lock after", PhoneSettings.LockAfterChoices.Select(PhoneSettings.LockAfterText).ToList(), 1);
             });
         }, "The Lock after choices");
 

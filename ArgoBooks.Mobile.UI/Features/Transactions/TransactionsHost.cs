@@ -31,8 +31,9 @@ public class TransactionsHost
     {
         if (!MobileApp.HasRoot)
             return null;
-        var sheet = new ChoiceSheet(model);
-        return await MobileApp.Sheets.ShowAsync(sheet, sheet.SheetOptions) as ChoiceOption;
+        var choices = model.Options.Select(o => new Choice(o.Key, o.Label, Detail: o.Detail)).ToList();
+        var picked = await ChoiceSheet.PickAsync(model.Title, choices, model.Options.FirstOrDefault(o => o.IsSelected)?.Key);
+        return picked is null ? null : model.Options.FirstOrDefault(o => o.Key == picked);
     }
 
     /// <summary>Shows every filter in one sheet and returns the filter to apply, or null when it was closed.</summary>
