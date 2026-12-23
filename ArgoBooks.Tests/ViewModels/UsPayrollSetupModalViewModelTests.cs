@@ -156,6 +156,35 @@ public class UsPayrollSetupModalViewModelTests : ModalViewModelTestBase
         Assert.Null(Company.Settings.Company.UsPayroll);
     }
 
+    [Fact]
+    public void ACommaDecimalPointIsReadAsADecimalPoint()
+    {
+        // A computer set to a comma-decimal region types 2,7 for 2.7%, which must not become 27%.
+        var vm = Opened();
+        var row = Row(vm, "NJ");
+        row.UnemploymentRate = "2,7";
+        row.Programs.Single(p => p.Code == "FLI").Amount = "0,60";
+        row.Programs.Single(p => p.Code == "TDI").Rate = "0,5";
+
+        vm.SaveCommand.Execute(null);
+
+        Assert.Equal(0.027m, Saved("NJ").UnemploymentRate);
+        Assert.Equal(0.60m, Saved("NJ").ProgramAmounts["FLI"]);
+        Assert.Equal(0.005m, Saved("NJ").ProgramEmployerRates["TDI"]);
+    }
+
+    [Fact]
+    public void ACommaDecimalEmployeesPartIsReadAsADecimalPoint()
+    {
+        var vm = OpenedWith(UsTestPayroll.Rates(UsTestPayroll.Edition("2026-07", Vermont())),
+            new Employee { Id = "EMP-001", Name = "Dana Smith", Province = "VT" });
+        Row(vm, "VT").Programs.Single().Share = "0,8";
+
+        vm.SaveCommand.Execute(null);
+
+        Assert.Equal(0.008m, Saved("VT").ProgramEmployeeShares["CCC"]);
+    }
+
     private UsPayrollSetupModalViewModel OpenedWith(UsPayrollRateService rates, params Employee[] employees)
     {
         Company.Settings.Company.Country = "United States";

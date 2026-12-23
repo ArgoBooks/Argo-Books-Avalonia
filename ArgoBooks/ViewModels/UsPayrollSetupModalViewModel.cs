@@ -10,6 +10,7 @@ using ArgoBooks.Core.Services.Payroll.Us.Local;
 using ArgoBooks.Core.Services.Payroll.Us.Rates;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
+using ArgoBooks.Utilities;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -111,7 +112,7 @@ public partial class UsProgramSetupRow : ObservableObject
             return true;
         }
 
-        if (!UsStateAccountRow.TryParse(text, out decimal value) || value < 0m)
+        if (!Behaviors.CurrencyInputBehavior.TryParse(text, out decimal value) || value < 0m)
         {
             return false;
         }
@@ -233,10 +234,6 @@ public partial class UsStateAccountRow : ObservableObject
     /// <summary>The rate as a fraction, or null when empty; false when the text is not a percent from 0 to 100.</summary>
     public bool TryGetRate(out decimal? rate) => TryGetPercent(UnemploymentRate, out rate);
 
-    internal static bool TryParse(string text, out decimal value) =>
-        decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out value)
-        || decimal.TryParse(text, NumberStyles.Number, CultureInfo.CurrentCulture, out value);
-
     /// <summary>A percent such as 2.7 as a fraction, or null when empty; false when the text is not a percent from 0 to 100.</summary>
     internal static bool TryGetPercent(string? percentText, out decimal? rate)
     {
@@ -247,7 +244,7 @@ public partial class UsStateAccountRow : ObservableObject
             return true;
         }
 
-        if (!TryParse(text, out decimal percent) || percent < 0m || percent > 100m)
+        if (!NumberCulture.TryParsePercent(text, out decimal percent) || percent < 0m || percent > 100m)
         {
             return false;
         }
