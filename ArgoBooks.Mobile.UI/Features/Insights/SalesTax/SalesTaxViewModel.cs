@@ -18,13 +18,13 @@ public sealed partial class SalesTaxPeriod : ObservableObject
         Currency = InsightsFormat.CurrencyFor(row.Currency, company);
         Label = row.PeriodLabel;
         RangeText = InsightsFormat.Range(row.PeriodStart, row.PeriodEnd, today);
-        (PillText, PillKind, PillIcon) = row.Status switch
+        (PillText, PillKind) = row.Status switch
         {
-            SnapSalesTaxStatus.Overdue => ("Overdue", PillKind.Critical, Icons.WarningOutline),
-            SnapSalesTaxStatus.Due => ("Due soon", PillKind.Warning, (Geometry?)null),
-            SnapSalesTaxStatus.Filed => ("Filed", PillKind.Success, null),
-            SnapSalesTaxStatus.NothingToPay => ("Nothing to pay", PillKind.Neutral, null),
-            _ => ("In progress", PillKind.Neutral, null)
+            SnapSalesTaxStatus.Overdue => ("Overdue", PillKind.Critical),
+            SnapSalesTaxStatus.Due => ("Due soon", PillKind.Warning),
+            SnapSalesTaxStatus.Filed => ("Filed", PillKind.Success),
+            SnapSalesTaxStatus.NothingToPay => ("Nothing to pay", PillKind.Neutral),
+            _ => ("In progress", PillKind.Neutral)
         };
         DueText = row.Filed || row.Status == SnapSalesTaxStatus.Filed
             ? row.FiledOn is { } filed ? "Filed " + InsightsFormat.DateWithYear(filed) : "Filed"
@@ -61,7 +61,7 @@ public sealed partial class SalesTaxPeriod : ObservableObject
 
     public PillKind PillKind { get; }
 
-    public Geometry? PillIcon { get; }
+    public Geometry? PillIcon => Row.Status == SnapSalesTaxStatus.Overdue ? Icons.WarningOutline : null;
 
     /// <summary>"Filed Oct 25, 2026", "Due in 5 days · Due Jan 31, 2027" or "Was due Jan 31, 2026 · 12 days overdue".</summary>
     public string? DueText { get; }
