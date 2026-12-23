@@ -37,7 +37,7 @@ public class TaxRegistration
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? SchemeOption { get; set; }
 
-    /// <summary>The day the business started on its simplified scheme, which first-year reductions count from.</summary>
+    /// <summary>The day the business registered for VAT, which a scheme's first-year reduction counts from (HMRC VAT Notice 733 §4.7).</summary>
     [JsonPropertyName("schemeStart")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DateTime? SchemeStart { get; set; }

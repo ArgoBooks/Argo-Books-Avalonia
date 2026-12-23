@@ -98,7 +98,8 @@ public static class ScannedTaxMatcher
 
         record.TaxCodeId = codeId;
         record.TaxParts = parts;
-        record.SupplyPlace = codeId == null ? null : PlaceOf(choice, codeId, tax.Catalog.Resolve(codeId, record.Date));
+        // A record left with no code keeps the chooser's place, so tax paid abroad is never claimed at home.
+        record.SupplyPlace = codeId == null ? choice.Place : PlaceOf(choice, codeId, tax.Catalog.Resolve(codeId, record.Date));
     }
 
     // A code the lines named for another region is taxed in that region, not where the chooser looked.

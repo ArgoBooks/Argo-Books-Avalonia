@@ -85,7 +85,8 @@ public static class ImportedTax
 
         record.TaxCodeId = chosenId;
         record.TaxParts = parts;
-        record.SupplyPlace = chosenId == null ? null : ScannedTaxMatcher.PlaceOf(choice, chosenId, tax.Catalog.Resolve(chosenId, date));
+        // A record left with no code keeps the chooser's place, so tax paid abroad is never claimed at home.
+        record.SupplyPlace = chosenId == null ? choice.Place : ScannedTaxMatcher.PlaceOf(choice, chosenId, tax.Catalog.Resolve(chosenId, date));
         if (record is Revenue revenue)
         {
             tax.Chooser.Remember(revenue);

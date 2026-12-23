@@ -135,10 +135,10 @@
                                     </StackPanel>
                                 </Grid>
 
-                                <!-- The day the business joined a scheme with a first-year reduction -->
+                                <!-- A scheme's first-year reduction runs for a year from the VAT registration date (VAT Notice 733 §4.7) -->
                                 <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding ShowSchemeStart}">
                                     <StackPanel Grid.Column="0" Spacing="6">
-                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Date you joined the scheme'}" />
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Date you registered for VAT'}" />
                                         <DatePicker SelectedDate="{Binding SchemeStart}"
                                                     Classes="form-datepicker"
                                                     MinWidth="0"

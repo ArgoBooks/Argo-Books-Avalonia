@@ -232,6 +232,15 @@ public static class SalesTaxSchemes
         }
     }
 
+    /// <summary>Whether the scheme has a rate for the registration's option in the region on the date; on a date it has none for, the registration files as under the regular method.</summary>
+    internal static bool HasRateOn(FilingMethodRule method, TaxRegistration reg, string? region, DateTime date)
+    {
+        string? option = OptionOf(method, reg);
+        return method.Rates.Any(r => string.Equals(r.Option, option, StringComparison.OrdinalIgnoreCase)
+                                     && (r.Region == null || string.Equals(r.Region, region, StringComparison.OrdinalIgnoreCase))
+                                     && r.From.Date <= date.Date);
+    }
+
     private static SchemeRateRule? RowFor(FilingMethodRule method, string? option, string? region, string partId, DateTime date) =>
         method.Rates
             .Where(r => string.Equals(r.Option, option, StringComparison.OrdinalIgnoreCase)
