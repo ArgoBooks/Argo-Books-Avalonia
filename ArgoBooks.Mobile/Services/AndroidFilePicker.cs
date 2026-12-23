@@ -1,86 +1,123 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Android.App;
+using Android.Content;
+using Android.OS.Ext;
 using ArgoBooks.Mobile.UI.Platform;
-using DevicePlatform = Microsoft.Maui.Devices.DevicePlatform;
-using FilePickerFileType = Microsoft.Maui.Storage.FilePickerFileType;
-using FileResult = Microsoft.Maui.Storage.FileResult;
-using MauiFilePicker = Microsoft.Maui.Storage.FilePicker;
-using PickOptions = Microsoft.Maui.Storage.PickOptions;
+using MauiPlatform = Microsoft.Maui.ApplicationModel.Platform;
 
 namespace ArgoBooks.Mobile.Services;
 
-/// <summary>Android's file chooser for photos and PDFs; each pick is copied into app storage because the links it returns expire.</summary>
-public sealed class AndroidFilePicker(IAppStorage storage) : IFilePicker
+/// <summary>Android's photo picker for photos and its document picker for PDFs and images; each pick is copied into app storage because the links expire.</summary>
+public sealed class AndroidFilePicker(IAppStorage storage, SharedFileInbox inbox) : IFilePicker
 {
-    private static readonly FilePickerFileType Photos = new(new Dictionary<DevicePlatform, IEnumerable<string>>
-    {
-        [DevicePlatform.Android] = ["image/*"],
-    });
+    public const int PhotosRequestCode = 4211;
+    public const int FilesRequestCode = 4212;
 
-    private static readonly FilePickerFileType PhotosOrPdf = new(new Dictionary<DevicePlatform, IEnumerable<string>>
-    {
-        [DevicePlatform.Android] = ["image/*", "application/pdf"],
-    });
+    private const string PickImagesAction = "android.provider.action.PICK_IMAGES";
+    private const string PickImagesMaxExtra = "android.provider.extra.PICK_IMAGES_MAX";
+    private const int MostPhotos = 25;
+
+    private TaskCompletionSource<IReadOnlyList<PickedFile>>? _pending;
+
+    /// <summary>Raised when files picked before Android restarted the app arrive with no screen waiting; they go to the shared-files inbox.</summary>
+    public event EventHandler? RecoveredToInbox;
 
     public async Task<IReadOnlyList<PickedFile>> PickAsync(PickRequest request, CancellationToken ct = default)
     {
-        var options = new PickOptions { FileTypes = request.Kind == PickKind.Photos ? Photos : PhotosOrPdf };
-        var picked = new List<FileResult>();
+        if (MauiPlatform.CurrentActivity is not { } activity)
+            return [];
+        _pending?.TrySetResult([]);
+
+        Intent intent;
+        int requestCode;
+        if (request.Kind == PickKind.Photos && PhotoPickerAvailable)
+        {
+            intent = new Intent(PickImagesAction);
+            if (request.AllowMultiple)
+                intent.PutExtra(PickImagesMaxExtra, MostPhotos);
+            requestCode = PhotosRequestCode;
+        }
+        else
+        {
+            string[] types = request.Kind == PickKind.Photos ? ["image/*"] : ["application/pdf", "image/*"];
+            intent = new Intent(Intent.ActionOpenDocument)
+                .AddCategory(Intent.CategoryOpenable)
+                .SetType(types.Length == 1 ? types[0] : "*/*")
+                .PutExtra(Intent.ExtraMimeTypes, types)
+                .PutExtra(Intent.ExtraAllowMultiple, request.AllowMultiple);
+            requestCode = FilesRequestCode;
+        }
+
+        var pending = new TaskCompletionSource<IReadOnlyList<PickedFile>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _pending = pending;
+        using var registration = ct.Register(() => pending.TrySetResult([]));
         try
         {
-            if (request.AllowMultiple)
-            {
-                foreach (var result in await MauiFilePicker.Default.PickMultipleAsync(options) ?? [])
-                {
-                    if (result is not null)
-                        picked.Add(result);
-                }
-            }
-            else if (await MauiFilePicker.Default.PickAsync(options) is { } single)
-            {
-                picked.Add(single);
-            }
+            activity.StartActivityForResult(intent, requestCode);
         }
-        catch (Exception ex) when (ex is Java.Lang.Exception or InvalidOperationException or NotSupportedException or UnauthorizedAccessException)
+        catch (ActivityNotFoundException)
         {
+            _pending = null;
             return [];
         }
-
-        var folder = Path.Combine(storage.DataPath, "picked", Guid.NewGuid().ToString("N"));
-        var files = new List<PickedFile>();
-        foreach (var result in picked)
-        {
-            ct.ThrowIfCancellationRequested();
-            var name = Path.GetFileName(result.FileName);
-            var path = Path.Combine(folder, $"{files.Count + 1}-{name}");
-            try
-            {
-                Directory.CreateDirectory(folder);
-                await using var input = await result.OpenReadAsync();
-                await using var output = File.Create(path);
-                await input.CopyToAsync(output, ct);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Java.Lang.Exception)
-            {
-                // A file that can't be read or stored is left out; the others still arrive.
-                continue;
-            }
-
-            var mime = string.IsNullOrEmpty(result.ContentType) ? GuessMime(name) : result.ContentType;
-            files.Add(new PickedFile(path, name, mime, new FileInfo(path).Length));
-        }
-        return files;
+        return await pending.Task;
     }
 
-    private static string GuessMime(string name) => Path.GetExtension(name).ToLowerInvariant() switch
+    /// <summary>Called from MainActivity.OnActivityResult; false for results meant for anything else.</summary>
+    public bool HandleActivityResult(int requestCode, Result resultCode, Intent? data)
     {
-        ".pdf" => "application/pdf",
-        ".png" => "image/png",
-        ".webp" => "image/webp",
-        ".heic" => "image/heic",
-        _ => "image/jpeg",
-    };
+        if (requestCode is not (PhotosRequestCode or FilesRequestCode))
+            return false;
+        var pending = _pending;
+        _pending = null;
+        var uris = resultCode == Result.Ok ? Links(data) : [];
+        if (uris.Count == 0)
+        {
+            pending?.TrySetResult([]);
+            return true;
+        }
+
+        var resolver = Application.Context.ContentResolver!;
+        // Copied off the screen thread while this screen still holds the right to read the links.
+        _ = Task.Run(() =>
+        {
+            var folder = IncomingFiles.NewBatchFolder(storage.DataPath, "picked");
+            var files = IncomingFiles.CopyAll(resolver, uris, folder);
+            if (pending is not null)
+            {
+                pending.TrySetResult(files.Select(f => new PickedFile(f.Path, f.FileName, f.MimeType, f.Length)).ToList());
+                return;
+            }
+            if (files.Count == 0)
+                return;
+            inbox.Add(files.Select(f => new SharedFile(f.Path, f.FileName, f.MimeType, DateTimeOffset.Now)));
+            RecoveredToInbox?.Invoke(this, EventArgs.Empty);
+        });
+        return true;
+    }
+
+    // The photo picker is part of Android 13, and reaches Android 11 and 12 through system updates.
+    private static bool PhotoPickerAvailable =>
+        OperatingSystem.IsAndroidVersionAtLeast(33)
+        || (OperatingSystem.IsAndroidVersionAtLeast(30) && SdkExtensions.GetExtensionVersion(30) >= 2);
+
+    private static List<Android.Net.Uri> Links(Intent? data)
+    {
+        var links = new List<Android.Net.Uri>();
+        if (data?.ClipData is { } clip)
+        {
+            for (var i = 0; i < clip.ItemCount; i++)
+            {
+                if (clip.GetItemAt(i)?.Uri is { } uri)
+                    links.Add(uri);
+            }
+        }
+        if (links.Count == 0 && data?.Data is { } single)
+            links.Add(single);
+        return links;
+    }
 }

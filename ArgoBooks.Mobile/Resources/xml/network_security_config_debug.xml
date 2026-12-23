@@ -1,0 +1,6 @@
+<!-- Debug builds may reach a test server on this computer, which the emulator sees as 10.0.2.2, without HTTPS. -->
+<network-security-config>
+  <domain-config cleartextTrafficPermitted="true">
+    <domain includeSubdomains="false">10.0.2.2</domain>
+  </domain-config>
+</network-security-config>

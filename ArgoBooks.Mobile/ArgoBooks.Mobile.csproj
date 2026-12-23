@@ -2,7 +2,8 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0-android</TargetFramework>
-    <SupportedOSPlatformVersion>23</SupportedOSPlatformVersion>
+    <!-- Android 7.0, the oldest Android that background sending (WorkManager) runs on. -->
+    <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
@@ -11,6 +12,8 @@
     <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
+    <!-- The APK carries its own assemblies, so installing it with adb gives a working app without the build's fast deployment. -->
+    <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
   </PropertyGroup>
 
   <ItemGroup>
@@ -20,12 +23,17 @@
     <PackageReference Include="Xamarin.AndroidX.Core.SplashScreen" />
     <PackageReference Include="Xamarin.AndroidX.Core.Core.Ktx" />
     <PackageReference Include="Microsoft.Maui.Essentials" VersionOverride="10.0.130" />
-    <PackageReference Include="Net.Google.MLKit.DocumentScanner" />
-    <PackageReference Include="Xamarin.Google.MLKit.BarcodeScanning" />
+    <PackageReference Include="Xamarin.GooglePlayServices.MLKit.DocumentScanner" />
     <PackageReference Include="Xamarin.GooglePlayServices.Code.Scanner" />
     <PackageReference Include="Xamarin.AndroidX.Lifecycle.ViewModelSavedState.Android" />
     <PackageReference Include="Xamarin.AndroidX.Lifecycle.Common.Jvm" />
     <PackageReference Include="Xamarin.AndroidX.Biometric" />
+    <PackageReference Include="Xamarin.AndroidX.Work.Runtime" />
+  </ItemGroup>
+
+  <!-- Release builds talk only to the real server over HTTPS, so the test-server exception stays out of them. -->
+  <ItemGroup Condition="'$(Configuration)' != 'Debug'">
+    <AndroidResource Remove="Resources\xml\network_security_config_debug.xml" />
   </ItemGroup>
 
   <ItemGroup>

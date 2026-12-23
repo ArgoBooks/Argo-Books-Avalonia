@@ -16,15 +16,16 @@
     <PackageVersion Include="Avalonia.Android" Version="12.2.2" />
     <PackageVersion Include="Xamarin.AndroidX.Core.SplashScreen" Version="1.2.0.3" />
     <!-- Moves in lockstep with Xamarin.AndroidX.Core, or both .aar's ship the same generated Kotlin class and D8/R8 fails at dex time with a duplicate class. -->
-    <PackageVersion Include="Xamarin.AndroidX.Core.Core.Ktx" Version="1.19.0.1" />
+    <PackageVersion Include="Xamarin.AndroidX.Core.Core.Ktx" Version="1.19.1" />
     <!-- SecureStorage and Preferences for the Android head. -->
     <PackageVersion Include="Microsoft.Maui.Essentials" Version="11.0.10" />
-    <PackageVersion Include="Net.Google.MLKit.DocumentScanner" Version="16.1.0" />
     <!-- Plain Android bindings, so they coexist with Avalonia: a binding that needs Microsoft.Maui.dll cannot. -->
-    <PackageVersion Include="Xamarin.Google.MLKit.BarcodeScanning" Version="117.3.0.8" />
+    <PackageVersion Include="Xamarin.GooglePlayServices.MLKit.DocumentScanner" Version="116.0.0.5" />
     <PackageVersion Include="Xamarin.GooglePlayServices.Code.Scanner" Version="116.1.0.16" />
     <PackageVersion Include="Xamarin.AndroidX.Biometric" Version="1.1.0.33" />
-    <!-- Forced onto the newer line because the doc scanner holds Common.Jvm below 2.10.1 while Xamarin.AndroidX.Core needs 2.11.0.1, which is an NU1107 conflict. -->
+    <!-- Moves with Xamarin.AndroidX.Core, like Core.Ktx above. -->
+    <PackageVersion Include="Xamarin.AndroidX.Work.Runtime" Version="2.12.0" />
+    <!-- Forced onto the line Xamarin.AndroidX.Core needs, because some Play services bindings still ask for an older one (an NU1107 conflict). -->
     <PackageVersion Include="Xamarin.AndroidX.Lifecycle.ViewModelSavedState.Android" Version="2.11.0.1" />
     <PackageVersion Include="Xamarin.AndroidX.Lifecycle.Common.Jvm" Version="2.11.0.1" />
 

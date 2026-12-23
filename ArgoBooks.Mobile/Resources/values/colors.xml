@@ -2,4 +2,12 @@
 <resources>
   <color name="splash_background">#FFFFFF</color>
   <color name="ic_launcher_background">#FFFFFF</color>
+  <color name="widget_surface">#FFFFFF</color>
+  <color name="widget_text_primary">#0F172A</color>
+  <color name="widget_text_secondary">#475569</color>
+  <color name="widget_text_tertiary">#5E6E82</color>
+  <color name="widget_money_in">#047857</color>
+  <color name="widget_tile_bg">#DBEAFE</color>
+  <color name="widget_tile_fg">#1E40AF</color>
+  <color name="widget_divider">#E2E8F0</color>
 </resources>

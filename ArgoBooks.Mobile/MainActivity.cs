@@ -12,16 +12,27 @@ using MauiPlatform = Microsoft.Maui.ApplicationModel.Platform;
 namespace ArgoBooks.Mobile;
 
 [Activity(
+    Name = "com.argorobots.argobooks.MainActivity",
     Label = "Argo Books",
     Theme = "@style/MyTheme.NoActionBar",
     Icon = "@mipmap/ic_launcher",
     RoundIcon = "@mipmap/ic_launcher_round",
     MainLauncher = true,
-    ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.UiMode)]
+    Exported = true,
+    LaunchMode = LaunchMode.SingleTop,
+    ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.UiMode
+        | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize)]
+[MetaData("android.app.shortcuts", Resource = "@xml/shortcuts")]
 public class MainActivity : AvaloniaMainActivity
 {
+    private bool _insetsResent;
+
+    /// <summary>True while the app is on screen, which background sending checks before it tells the engine the app is away.</summary>
+    public static bool IsInFront { get; private set; }
+
     protected override void OnCreate(Bundle? savedInstanceState)
     {
+        ((MainApplication)Application!).StartAvalonia();
         base.OnCreate(savedInstanceState);
 
         // Keeps the books out of the recents thumbnail and screenshots; Debug builds allow screenshots for development.
@@ -48,19 +59,34 @@ public class MainActivity : AvaloniaMainActivity
     protected override void OnPause()
     {
         base.OnPause();
+        IsInFront = false;
         MobileApp.NotifyBackgrounded();
+        MainApplication.Current?.Sending?.OnAppHidden();
     }
 
     protected override void OnResume()
     {
         base.OnResume();
+        IsInFront = true;
         MobileApp.NotifyForegrounded();
+    }
+
+    public override void OnWindowFocusChanged(bool hasFocus)
+    {
+        base.OnWindowFocusChanged(hasFocus);
+        if (!hasFocus || _insetsResent)
+            return;
+        _insetsResent = true;
+        // Avalonia first measures the status and gesture bars before it knows the screen density, so they are sent again once the screen is drawn.
+        Window?.DecorView.RequestApplyInsets();
     }
 
     protected override void OnActivityResult(int requestCode, Result resultCode, Intent? data)
     {
         base.OnActivityResult(requestCode, resultCode, data);
-        AndroidPlatform.DocumentScanner?.HandleActivityResult(requestCode, resultCode, data);
+        if (AndroidPlatform.DocumentScanner?.HandleActivityResult(requestCode, resultCode, data) == true)
+            return;
+        AndroidPlatform.FilePicker?.HandleActivityResult(requestCode, resultCode, data);
     }
 
     private static void OpenLink(Intent? intent)
