@@ -1,0 +1,118 @@
+namespace ArgoBooks.Mobile.UI.Features.Capture;
+
+/// <summary>The words of the capture screens, in one place so the flow reads the same everywhere.</summary>
+public static class Strings
+{
+    public const string AddExpense = "Add expense";
+    public const string AddRevenue = "Add revenue";
+    public const string EditExpense = "Edit expense";
+    public const string EditRevenue = "Edit revenue";
+    public const string ReviewReceipt = "Check receipt";
+    public const string AttachReceipt = "Attach receipt";
+    public const string Drafts = "Receipts to finish";
+    public const string AddToBooks = "Add to books";
+    public const string SaveChanges = "Save changes";
+    public const string FinishLater = "Finish later";
+    public const string TypeItIn = "Type it in";
+    public const string ScanAgain = "Scan again";
+    public const string ScanAnother = "Scan another";
+    public const string TryAgain = "Try again";
+    public const string ReadNow = "Read now";
+
+    public const string Expense = "Expense";
+    public const string Revenue = "Revenue";
+    public const string Supplier = "Supplier";
+    public const string Customer = "Customer";
+    public const string Date = "Date";
+    public const string Total = "Total";
+    public const string TotalCaption = "Total including tax";
+    public const string Tax = "Tax";
+    public const string PaymentMethod = "Paid with";
+    public const string ReceivedBy = "Received by";
+    public const string Category = "Category";
+    public const string Items = "Items";
+    public const string Notes = "Notes";
+    public const string NotesPlaceholder = "Anything your accountant should know";
+    public const string AddSupplier = "Add supplier";
+    public const string AddCustomer = "Add customer";
+    public const string ChooseCategory = "Choose a category";
+    public const string CategoryHelper = "Without one, your computer files it under its usual category.";
+    public const string NoTax = "No tax";
+    public const string OtherTaxAmount = "Other amount";
+    public const string AsOnReceipt = "As on the receipt";
+
+    public const string Ready = "Ready to add";
+    public const string Check = "Check";
+    public const string Needed = "Needed";
+    public const string NewTag = "New";
+
+    public const string Reading = "Reading your receipt";
+    public const string ReadingHint = "Usually done in a few seconds. It's saved, so you can leave.";
+    public const string Saving = "Saving your receipt";
+    public const string OfflineTitle = "Saved on your phone";
+    public const string OfflineText = "There's no signal right now. It reads once you're back online, or you can type it in now.";
+    public const string LimitTitle = "This month's free reads are used up";
+    public const string LimitText = "Your photo is saved. Type in the details and it goes to your computer with the photo.";
+    public const string NotAReceiptTitle = "This one is hard to read";
+    public const string NotAReceiptText = "It may not be a receipt, or the picture is unclear. Scan it again, or type in the details.";
+    public const string SlowTitle = "Reading is taking longer than usual";
+    public const string SlowText = "Your photo is saved. Try again in a moment, or type in the details.";
+    public const string UnavailableTitle = "The scanner isn't available";
+    public const string UnavailableText = "This phone can't run Google's scanner. You can still import a photo or a PDF.";
+    public const string ImportPhoto = "Import a photo or PDF";
+    public const string LockedPdf = "This PDF has a password. Open it, save a copy without one, and share that.";
+    public const string NothingShared = "There's nothing waiting to add.";
+
+    public const string SmallScan = "This scan came out small. Long receipts read better in two parts.";
+    public const string LongReceiptHint = "Long receipt? Scan the top, tap Add another part, then scan the rest.";
+    public const string AddAnotherPart = "Add another part";
+    public const string GstNumberNote = "To claim the GST/HST on this, the receipt needs the supplier's GST/HST number. You can ask the store for a full receipt.";
+    public const string NotADuplicate = "Not a duplicate";
+    public const string DiscardThisOne = "Discard this one";
+    public const string Attach = "Attach";
+    public const string AddAsNew = "Add as new";
+    public const string Open = "Open";
+    public const string AddAnyway = "Add anyway";
+
+    public const string DiscardTitle = "Discard this receipt?";
+    public const string DiscardText = "The photo is removed from this phone. This can't be undone.";
+    public const string Discard = "Discard";
+    public const string KeepIt = "Keep it";
+    public const string LeaveTitle = "Leave without adding it?";
+    public const string LeaveText = "What you typed won't be kept.";
+    public const string KeepEditing = "Keep editing";
+
+    public const string DraftsEmptyTitle = "No receipts to finish";
+    public const string DraftsEmptyText = "Receipts you save for later wait here until you add them.";
+    public const string ScanReceipt = "Scan a receipt";
+    public const string NotReadYet = "Not read yet";
+    public const string KeptForLater = "Kept in Receipts to finish.";
+    public const string DiscardedReceipt = "Receipt discarded.";
+
+    public static string Saved(bool expense) => (expense ? "Expense" : "Revenue") + " saved. It goes to your computer next.";
+
+    public const string Attached = "Receipt attached. It goes to your computer next.";
+
+    public static string ThingsToCheck(int count) => count == 1 ? "1 thing to check" : $"{count} things to check";
+
+    public static string FreeReadsLeft(int left) => left == 1 ? "1 free read left this month" : $"{left} free reads left this month";
+
+    public static string QueuePosition(int index, int count) => $"Receipt {index} of {count}";
+
+    public static string AddedBefore(string day) => $"You added this file on {day}.";
+
+    public static string PossibleDuplicate(string label, string amount, string day) => $"Possible duplicate of {label}, {amount}, {day}.";
+
+    public static string LooksLike(string amount, string? counterparty, string day) => counterparty is { Length: > 0 }
+        ? $"This looks like the {amount} {counterparty} expense from {day}. Attach the receipt to it?"
+        : $"This looks like the {amount} expense from {day}. Attach the receipt to it?";
+
+    public static string ForeignCurrency(string code, string companyCode, string day) =>
+        $"This receipt is in {code}. Your computer converts it to {companyCode} at the rate for {day}.";
+
+    public static string FromLast(string supplier) => $"From your last {supplier} receipt";
+
+    public static string SeveralQuestion(int pages) => $"You scanned {pages} pages";
+    public static string OneReceipt(int pages) => $"One receipt, {pages} pages";
+    public static string SeveralReceipts(int pages) => $"{pages} separate receipts";
+}
