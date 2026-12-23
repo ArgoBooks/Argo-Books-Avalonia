@@ -86,7 +86,7 @@ public sealed class PhoneLine
     [JsonPropertyName("unitPrice")] public decimal UnitPrice { get; set; }
 }
 
-/// <summary>A photo or document sent with an op, already downsized by the phone (long edge 2000 px, JPEG quality about 80).</summary>
+/// <summary>A photo or document sent with an op, already downsized by the phone (at most 1700 px on the short side and 4 megapixels, JPEG quality 85).</summary>
 public sealed class PhoneReceiptFile
 {
     [JsonPropertyName("fileName")] public string FileName { get; set; } = string.Empty;
