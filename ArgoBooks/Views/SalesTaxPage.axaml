@@ -229,7 +229,7 @@
                                         <TextBlock Text="{Binding Note}"
                                                    FontSize="12"
                                                    TextWrapping="Wrap"
-                                                   Foreground="{DynamicResource WarningTextBrush}" />
+                                                   Foreground="{DynamicResource WarningNoticeTextBrush}" />
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
