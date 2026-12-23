@@ -1,0 +1,177 @@
+<m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:m="https://argorobots.com/mobile"
+              xmlns:local="using:ArgoBooks.Mobile.UI.Features.Contacts"
+              x:Class="ArgoBooks.Mobile.UI.Features.Contacts.ContactDetailPage"
+              x:DataType="local:ContactDetailViewModel"
+              Title="{Binding Title}">
+  <m:DetailPage.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://ArgoBooks.Mobile.UI/Features/Contacts/ContactsResources.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </m:DetailPage.Resources>
+
+  <StackPanel Spacing="16" Margin="16,4,16,0">
+    <local:NoticeHost Notice="{Binding Notice}" ActionCommand="{Binding NoticeActionCommand}" DismissCommand="{Binding DismissNoticeCommand}" />
+
+    <ContentControl Content="{Binding Content}" IsVisible="{Binding IsFound}" HorizontalContentAlignment="Stretch">
+      <ContentControl.ContentTemplate>
+        <DataTemplate x:DataType="local:DetailContent">
+          <StackPanel Spacing="24">
+            <!-- Header block: who or what this is, then the one figure that matters most. -->
+            <StackPanel Spacing="16" Margin="0,8,0,0">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                <m:Avatar Size="56" DisplayName="{Binding AvatarName}" IsVisible="{Binding UsesAvatar}" VerticalAlignment="Center" />
+                <m:IconTile Size="56" IconSize="28" Icon="{Binding Icon}" Tint="{Binding IconTint}" IsVisible="{Binding UsesIcon}" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Classes="title2" Text="{Binding Name}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Classes="callout secondary" Text="{Binding Subtitle}" IsVisible="{Binding HasSubtitle}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </Grid>
+
+              <StackPanel Spacing="4">
+                <TextBlock Classes="caption secondary" Text="{Binding HeroLabel}" IsVisible="{Binding HasHeroLabel}" />
+                <WrapPanel Orientation="Horizontal">
+                  <m:MoneyText Classes="display" Amount="{Binding HeroAmount}" Direction="{Binding HeroDirection}" Format="Exact"
+                               IsVisible="{Binding HasHeroAmount}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                  <TextBlock Classes="display" Text="{Binding HeroText}" IsVisible="{Binding HasHeroText}" TextWrapping="Wrap"
+                             VerticalAlignment="Center" Margin="0,0,12,0" />
+                  <m:StatusPill Text="{Binding PillText}" Kind="{Binding PillKind}" Icon="{Binding PillIcon}" IsVisible="{Binding HasPill}"
+                                VerticalAlignment="Center" Margin="0,4" />
+                </WrapPanel>
+                <TextBlock Classes="callout secondary" Text="{Binding HeroNote}" IsVisible="{Binding HasHeroNote}" TextWrapping="Wrap" />
+              </StackPanel>
+
+              <Button Theme="{StaticResource PrimaryButton}" Content="{Binding ActionText}" m:ButtonAssist.Icon="{Binding ActionIcon}"
+                      Command="{Binding ActionCommand}" IsVisible="{Binding HasAction}" HorizontalAlignment="Stretch" />
+            </StackPanel>
+
+            <StackPanel Spacing="8" IsVisible="{Binding HasContact}">
+              <m:SectionHeader Title="{x:Static local:ContactsText.SectionContact}" Margin="4,0" />
+              <m:ListCard>
+                <ItemsControl ItemsSource="{Binding ContactLines}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="local:ContactLine">
+                      <StackPanel>
+                        <Border Classes="row-divider" IsVisible="{Binding ShowDivider}" />
+                        <Grid ColumnDefinitions="*,Auto">
+                          <Button Theme="{StaticResource PlainButton}" Command="{Binding Command}" IsHitTestVisible="{Binding HasCommand}"
+                                  Padding="16,10" MinHeight="64">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                              <m:IconTile Size="40" Icon="{Binding Icon}" IsRound="True" VerticalAlignment="Center" />
+                              <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Classes="body" Text="{Binding Text}" TextWrapping="Wrap" />
+                                <TextBlock Classes="caption secondary" Text="{Binding Label}" />
+                              </StackPanel>
+                            </Grid>
+                          </Button>
+                          <Button Grid.Column="1" Theme="{StaticResource IconButton}" m:ButtonAssist.Icon="{Binding SecondIcon}"
+                                  Command="{Binding SecondCommand}" IsVisible="{Binding HasSecond}"
+                                  ToolTip.Tip="{Binding SecondLabel}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        </Grid>
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </m:ListCard>
+            </StackPanel>
+
+            <StackPanel Spacing="8" IsVisible="{Binding HasFacts}">
+              <m:SectionHeader Title="{x:Static local:ContactsText.SectionDetails}" Margin="4,0" />
+              <Border Classes="card" Padding="16,4">
+                <local:FactsGrid Facts="{Binding Facts}" />
+              </Border>
+            </StackPanel>
+
+            <StackPanel Spacing="8" IsVisible="{Binding HasItems}">
+              <m:SectionHeader Title="{x:Static local:ContactsText.SectionItems}" Margin="4,0" />
+              <Border Classes="card">
+                <StackPanel Spacing="12">
+                  <ItemsControl ItemsSource="{Binding Items}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <StackPanel Spacing="12" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="local:ItemLine">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                          <StackPanel Spacing="2">
+                            <TextBlock Classes="body" Text="{Binding Title}" TextWrapping="Wrap" />
+                            <TextBlock Classes="caption secondary" Text="{Binding Detail}" TextWrapping="Wrap" />
+                          </StackPanel>
+                          <TextBlock Grid.Column="1" Classes="body tnum" Text="{Binding Amount}" VerticalAlignment="Top" />
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <Border Classes="hairline" />
+                  <ItemsControl ItemsSource="{Binding Totals}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <StackPanel Spacing="8" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="local:TotalLine">
+                        <Panel>
+                          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding !IsTotal}">
+                            <TextBlock Classes="callout secondary" Text="{Binding Label}" TextWrapping="Wrap" />
+                            <TextBlock Grid.Column="1" Classes="callout secondary tnum" Text="{Binding Amount}" />
+                          </Grid>
+                          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding IsTotal}" Margin="0,4,0,0">
+                            <TextBlock Classes="title3" Text="{Binding Label}" />
+                            <TextBlock Grid.Column="1" Classes="title3 tnum" Text="{Binding Amount}" />
+                          </Grid>
+                        </Panel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <TextBlock Classes="caption tertiary" Text="{Binding ItemsNote}" IsVisible="{Binding HasItemsNote}" TextWrapping="Wrap" />
+                </StackPanel>
+              </Border>
+            </StackPanel>
+
+            <ItemsControl ItemsSource="{Binding Sections}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Spacing="24" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="local:DetailSection">
+                  <StackPanel Spacing="8">
+                    <m:SectionHeader Title="{Binding Title}" Margin="4,0" />
+                    <m:ListCard>
+                      <ItemsControl ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource ContactRowTemplate}" />
+                    </m:ListCard>
+                    <TextBlock Classes="caption tertiary" Text="{Binding Footer}" IsVisible="{Binding HasFooter}" Margin="4,0" TextWrapping="Wrap" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <StackPanel Spacing="8" IsVisible="{Binding HasNotes}">
+              <m:SectionHeader Title="{Binding NotesTitle}" Margin="4,0" />
+              <Border Classes="card">
+                <TextBlock Classes="body" Text="{Binding Notes}" TextWrapping="Wrap" />
+              </Border>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,0,0,8">
+              <PathIcon Data="{x:Static m:Icons.Lock}" Width="14" Height="14" Foreground="{DynamicResource TextTertiaryBrush}" VerticalAlignment="Center" />
+              <TextBlock Classes="caption tertiary" Text="{x:Static local:ContactsText.EditOnComputer}" VerticalAlignment="Center" />
+            </StackPanel>
+          </StackPanel>
+        </DataTemplate>
+      </ContentControl.ContentTemplate>
+    </ContentControl>
+
+    <m:EmptyState IsVisible="{Binding IsMissing}" Icon="{Binding MissingIcon}" Title="{Binding MissingTitle}" Message="{Binding MissingMessage}"
+                  Margin="8,96,8,0" />
+    <m:EmptyState IsVisible="{Binding IsWaiting}" Icon="{x:Static m:Icons.Schedule}" Title="{x:Static local:ContactsText.FirstSyncTitle}"
+                  Message="{x:Static local:ContactsText.FirstSyncMessage}" Margin="8,96,8,0" />
+  </StackPanel>
+</m:DetailPage>
