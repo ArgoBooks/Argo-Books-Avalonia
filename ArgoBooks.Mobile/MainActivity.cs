@@ -12,16 +12,21 @@ using MauiPlatform = Microsoft.Maui.ApplicationModel.Platform;
 namespace ArgoBooks.Mobile;
 
 [Activity(
+    Name = "com.argorobots.argobooks.MainActivity",
     Label = "Argo Books",
     Theme = "@style/MyTheme.NoActionBar",
     Icon = "@mipmap/ic_launcher",
     RoundIcon = "@mipmap/ic_launcher_round",
     MainLauncher = true,
-    ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.UiMode)]
+    Exported = true,
+    LaunchMode = LaunchMode.SingleTop,
+    ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.UiMode
+        | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize)]
 public class MainActivity : AvaloniaMainActivity
 {
     protected override void OnCreate(Bundle? savedInstanceState)
     {
+        ((MainApplication)Application!).StartAvalonia();
         base.OnCreate(savedInstanceState);
 
         // Keeps the books out of the recents thumbnail and screenshots; Debug builds allow screenshots for development.
