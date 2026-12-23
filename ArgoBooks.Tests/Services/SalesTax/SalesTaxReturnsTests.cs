@@ -267,6 +267,41 @@ public class SalesTaxReturnsTests
         Assert.Equal(13.00m, loose.Collected);
     }
 
+    // CRA RC4058: the Quick Method gives no input tax credit on ordinary purchases, with or without parts.
+    [Fact]
+    public void APurchaseWithoutParts_UnderTheQuickMethod_ClaimsNothing()
+    {
+        TaxRegistration cra = SalesTaxSchemesTests.Registration("CA", "ca-cra", "quick", "services");
+        CompanyData data = Company("Canada", "ON", "CAD", cra);
+        data.Expenses.Add(new Expense
+        {
+            Id = "EXP-OLD", Date = new DateTime(2027, 2, 1), OriginalCurrency = "CAD",
+            Total = 113.00m, TotalUSD = 113.00m, TaxAmount = 13.00m, TaxAmountUSD = 13.00m
+        });
+
+        WithoutPartsAmounts loose = SalesTaxReturns.TaxWithoutParts(data, cra, Q1, SalesTaxReturns.WithoutPartsTaker(data, Rules), (usd, _) => usd, Rules);
+
+        Assert.Equal(0m, loose.ClaimedBack);
+        Assert.Equal(113.00m, PurchaseTax.Cost(data.Expenses[0], PurchaseTax.RuleFor(data, Rules)));
+    }
+
+    [Fact]
+    public void ASaleWithoutPartsWaitingForItsRate_MakesTheReturnPending()
+    {
+        TaxRegistration cra = Registration("CA", "ca-cra");
+        CompanyData data = Company("Canada", "ON", "CAD", cra);
+        data.Revenues.Add(new Revenue
+        {
+            Id = "REV-EUR", Date = new DateTime(2027, 2, 1), OriginalCurrency = "EUR",
+            Total = 113.00m, TaxAmount = 13.00m, IsPendingConversion = true
+        });
+
+        WithoutPartsAmounts loose = SalesTaxReturns.TaxWithoutParts(data, cra, Q1, SalesTaxReturns.WithoutPartsTaker(data, Rules), (usd, _) => usd, Rules);
+
+        Assert.True(loose.Pending);
+        Assert.Equal(0m, loose.Collected);
+    }
+
     [Fact]
     public void AnExportWithoutParts_GoesOnTheHomeReturn_EvenWithARegistrationWhereTheCustomerIs()
     {

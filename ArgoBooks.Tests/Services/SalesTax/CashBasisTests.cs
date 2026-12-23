@@ -122,6 +122,36 @@ public class CashBasisTests
         Assert.Equal(0.00m, q2.Owed);
     }
 
+    // Records without parts follow the registration's basis as records with parts do: a sale once paid, a bill on the day it is paid.
+    [Fact]
+    public void RecordsWithoutParts_CountWhenPaid()
+    {
+        TaxRegistration zz = Registration("ZZ", "zz-tax");
+        CompanyData data = Company("Zedland", null, "EUR", zz);
+        data.Revenues.Add(new Revenue
+        {
+            Id = "REV-1", Date = new DateTime(2027, 2, 1), OriginalCurrency = "EUR", Total = 120.00m, TotalUSD = 120.00m,
+            TaxAmount = 20.00m, TaxAmountUSD = 20.00m, PaymentStatus = RevenuePaymentStatus.Unpaid
+        });
+        data.Revenues.Add(new Revenue
+        {
+            Id = "REV-2", Date = new DateTime(2027, 2, 2), OriginalCurrency = "EUR", Total = 60.00m, TotalUSD = 60.00m,
+            TaxAmount = 10.00m, TaxAmountUSD = 10.00m, PaymentStatus = RevenuePaymentStatus.Paid
+        });
+        data.Expenses.Add(new Expense
+        {
+            Id = "EXP-1", Date = new DateTime(2027, 3, 1), DueDate = new DateTime(2027, 3, 31), PaidDate = new DateTime(2027, 4, 2),
+            OriginalCurrency = "EUR", Total = 36.00m, TotalUSD = 36.00m, TaxAmount = 6.00m, TaxAmountUSD = 6.00m
+        });
+        var taker = SalesTaxReturns.WithoutPartsTaker(data, Rules);
+
+        WithoutPartsAmounts q1 = SalesTaxReturns.TaxWithoutParts(data, zz, Q1, taker, (usd, _) => usd, Rules);
+        WithoutPartsAmounts q2 = SalesTaxReturns.TaxWithoutParts(data, zz, Q2, taker, (usd, _) => usd, Rules);
+
+        Assert.Equal((10.00m, 0m), (q1.Collected, q1.ClaimedBack));
+        Assert.Equal((0m, 6.00m), (q2.Collected, q2.ClaimedBack));
+    }
+
     [Fact]
     public void UnpaidSaleWithNoInvoice_CountsInNoPeriod()
     {
