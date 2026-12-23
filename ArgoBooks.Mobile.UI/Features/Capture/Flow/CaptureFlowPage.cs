@@ -236,7 +236,7 @@ public sealed class CaptureFlowPage : DetailPage
             default:
                 stack.Children.Add(Head(_model.ProblemIcon, _model.ProblemTitle ?? string.Empty, null));
                 stack.Children.Add(Text(_model.ProblemText ?? string.Empty, "callout secondary"));
-                if (_model.Stage != CaptureStage.Offline)
+                if (_model.Stage is not (CaptureStage.Offline or CaptureStage.LimitReached))
                     stack.Children.Add(Text(Strings.PhotoIsSafe, "caption tertiary"));
                 break;
         }
@@ -317,7 +317,8 @@ public sealed class CaptureFlowPage : DetailPage
             tile.Child = pdf;
             return tile;
         }
-        var image = new Image { Stretch = Stretch.UniformToFill, Source = PhotoLoader.Cached(file, 300) };
+        // The whole page shows, so the tile tells one receipt from another at a glance.
+        var image = new Image { Stretch = Stretch.Uniform, Margin = new Thickness(6), Source = PhotoLoader.Cached(file, 300) };
         if (image.Source is null)
         {
             _ = PhotoLoader.LoadAsync(file, 300).ContinueWith(t =>
