@@ -87,6 +87,9 @@ public partial class App : Application
     /// </summary>
     public static SyncService? SyncService { get; private set; }
 
+    /// <summary>Creates and emails the invoices the phone asks for, for the loop that applies the phone's changes.</summary>
+    public static IPhoneInvoiceHandler? PhoneInvoiceHandler { get; set; }
+
     /// <summary>
     /// Client for the portal refund + email-verification + email-change endpoints.
     /// Created once at startup; reads the active per-company API key on each call.
@@ -1810,6 +1813,13 @@ public partial class App : Application
                 () => CompanyManager?.CompanyData,
                 errorLogger);
             InvoiceUsageService = new UsageLimitService(UsageLimit.InvoiceSends, LicenseService, ErrorLogger);
+            PhoneInvoiceHandler = new PhoneInvoiceHandler(
+                () => new InvoiceSendService(
+                    PaymentPortalService,
+                    _appShellViewModel?.SidebarViewModel.HasPremium == true ? null : InvoiceUsageService,
+                    TelemetryManager,
+                    PaymentProviderService.UpdateFromPaymentMethods),
+                telemetry: TelemetryManager);
 
             // Initialize mobile-sync service (shares the same long-lived HttpClient)
             SyncService = new SyncService(httpClient);
