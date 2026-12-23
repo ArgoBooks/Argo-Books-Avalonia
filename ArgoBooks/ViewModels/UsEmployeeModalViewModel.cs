@@ -846,6 +846,20 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
             return;
         }
 
+        // An employee has one Ohio city or JEDD and one Pennsylvania earned income tax area on each side, so a new pick replaces the old one and its local services tax.
+        if (OnePerSide(option.Area.Family) is { } group)
+        {
+            ObservableCollection<UsLocalAreaChoice> side = home ? HomeAreaChoices : WorkAreaChoices;
+            foreach (UsLocalAreaChoice old in side.Where(c => c.IsSelected && OnePerSide(c.Area.Family) == group && !SameId(c.Area.Id, option.Area.Id)).ToList())
+            {
+                old.IsSelected = false;
+                foreach (UsLocalAreaChoice services in side.Where(c => c.IsSelected && SameId(c.Area.Id, old.Area.Id + "-LST")).ToList())
+                {
+                    services.IsSelected = false;
+                }
+            }
+        }
+
         Tick(home, option.Area);
 
         // Pennsylvania's local services tax is charged where they work, under its own id beside the area's earned income tax, as the ZIP lists show.
@@ -860,6 +874,13 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         // The dropdown writes the picked name back into its box after this runs, so the box is cleared once it has finished.
         Dispatcher.UIThread.Post(() => ClearListPick(home));
     }
+
+    private static string? OnePerSide(string family) => family switch
+    {
+        "oh-municipal" => "oh-municipal",
+        "pa-eit" or "pa-philadelphia" => "pa-eit",
+        _ => null,
+    };
 
     private void Tick(bool home, UsLocalArea area)
     {
