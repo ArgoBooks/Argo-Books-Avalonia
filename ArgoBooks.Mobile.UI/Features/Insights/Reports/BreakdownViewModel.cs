@@ -191,6 +191,10 @@ public sealed partial class BreakdownViewModel : InsightsViewModel
             l.Route)).ToList();
     }
 
+    /// <summary>The expenses behind one spending row: that category in the same period.</summary>
+    public static string CategoryRoute(string category, string period) =>
+        $"{Routes.Transactions}?segment=out&category={Uri.EscapeDataString(category)}&period={Uri.EscapeDataString(period)}";
+
     private static string Share(decimal amount, decimal total, string ofWhat)
     {
         if (total <= 0)
@@ -231,7 +235,7 @@ public sealed partial class BreakdownViewModel : InsightsViewModel
         if (Kind == BreakdownKind.Spending)
         {
             var figures = books.Figures.TopExpenseCategories.First(c => c.PeriodKey == key);
-            parts = figures.Categories.Select(c => (c.Name, c.Amount, (string?)null)).ToList();
+            parts = figures.Categories.Select(c => (c.Name, c.Amount, (string?)CategoryRoute(c.Name, key))).ToList();
             total = figures.Total;
             HeroLabel = "Spending " + phrase;
             HeroCaption = "Before tax, as your income statement counts it";

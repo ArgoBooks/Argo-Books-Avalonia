@@ -44,9 +44,11 @@ public sealed partial class DraftsViewModel : BooksViewModel
     private readonly ICaptureNav _nav;
     private int _version;
     private bool _pruned;
+    private string? _openId;
 
-    public DraftsViewModel(IBooksHub? hub = null, CaptureStore? store = null, ICaptureSheets? sheets = null, ICaptureNav? nav = null) : base(hub)
+    public DraftsViewModel(IBooksHub? hub = null, CaptureStore? store = null, ICaptureSheets? sheets = null, ICaptureNav? nav = null, string? openId = null) : base(hub)
     {
+        _openId = openId;
         _store = store ?? CaptureStore.ForApp();
         _sheets = sheets ?? Sheets.CaptureSheets.Instance;
         _nav = nav ?? AppCaptureNav.Instance;
@@ -60,6 +62,16 @@ public sealed partial class DraftsViewModel : BooksViewModel
     public string CountText => Rows.Count == 1 ? "1 receipt" : $"{Rows.Count} receipts";
 
     protected override void OnBooksChanged() => Load();
+
+    /// <summary>Opened with open={id}, the list shows and that receipt opens on top of it, once.</summary>
+    public override void OnNavigatedTo(RouteRequest request)
+    {
+        if (_openId is not { } id)
+            return;
+        _openId = null;
+        if (Rows.Any(r => r.Id == id))
+            UiThread.Post(() => _nav.Open(CaptureRoutes.Draft(id)));
+    }
 
     private void Load()
     {

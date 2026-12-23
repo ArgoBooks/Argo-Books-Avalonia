@@ -44,7 +44,7 @@ internal static class InsightsModule
     {
         if (request.GetParameter<PendingItem>() is { } item)
             return item;
-        return request.Get("pending") is { Length: > 0 } id ? MobileApp.Hub?.Current?.FindPending(id) : null;
+        return (request.Get("edit") ?? request.Get("pending")) is { Length: > 0 } id ? MobileApp.Hub?.Current?.FindPending(id) : null;
     }
 
     private static void RegisterScreens()

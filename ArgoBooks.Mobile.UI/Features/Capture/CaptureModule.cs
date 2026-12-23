@@ -38,20 +38,20 @@ internal static class CaptureModule
         Routes.Register(Routes.Import, r => Flow(new ImportStart(r.GetParameter<IReadOnlyList<string>>())), RouteKind.FullScreen);
         Routes.Register(Routes.SharedFiles, _ => Flow(new SharedStart()), RouteKind.FullScreen);
         Routes.Register(CaptureRoutes.DraftPattern, r => Flow(new DraftStart(r.Get("id") ?? string.Empty)), RouteKind.FullScreen);
-        Routes.Register(Routes.Drafts, _ => new DraftsPage(new DraftsViewModel(MobileApp.Hub)));
+        Routes.Register(Routes.Drafts, r => new DraftsPage(new DraftsViewModel(MobileApp.Hub, openId: r.Get("open"))));
         Routes.Register(PhotoViewerPage.Route, PhotoViewerPage.Create, RouteKind.FullScreen);
         Routes.Register(Routes.NewTransaction, NewTransaction, RouteKind.FullScreen);
     }
 
     private static Control Flow(CaptureStart start) => new CaptureFlowPage(new CaptureFlowViewModel(start, CaptureDeps.ForApp(), MobileApp.Hub));
 
-    /// <summary>Add expense or revenue; with prefill set to an item still on this phone, opens that item instead.</summary>
+    /// <summary>Add expense or revenue; with edit (or prefill) set to an item still on this phone, opens that item instead.</summary>
     private static Control NewTransaction(RouteRequest r)
     {
         var expense = !string.Equals(r.Get("kind"), "revenue", StringComparison.OrdinalIgnoreCase);
         var deps = CaptureDeps.ForApp();
         var editor = new TransactionEditorViewModel(MobileApp.Hub, deps.Sheets, deps.Nav, deps.Store);
-        if (r.Get("prefill") is { } id && editor.Books?.FindPending(id) is { } item)
+        if ((r.Get("edit") ?? r.Get("prefill")) is { } id && editor.Books?.FindPending(id) is { } item)
         {
             if (item.State == PendingState.Draft && item.Attachments.Count > 0)
             {
