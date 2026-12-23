@@ -1,0 +1,45 @@
+<m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:m="https://argorobots.com/mobile"
+              x:Class="ArgoBooks.Mobile.UI.Gallery.GalleryStatus"
+              Title="Status">
+  <StackPanel Margin="16,4,16,0" Spacing="10">
+    <TextBlock Classes="caption semibold secondary" Text="Status pills" />
+    <WrapPanel Orientation="Horizontal">
+      <m:StatusPill Text="Draft" Kind="Neutral" Margin="0,0,8,8" />
+      <m:StatusPill Text="Paid" Kind="Success" Icon="{x:Static m:Icons.Check}" Margin="0,0,8,8" />
+      <m:StatusPill Text="Sent" Kind="Info" Margin="0,0,8,8" />
+      <m:StatusPill Text="Due soon" Kind="Warning" Margin="0,0,8,8" />
+      <m:StatusPill Text="Overdue" Kind="Critical" Icon="{x:Static m:Icons.WarningOutline}" Margin="0,0,8,8" />
+      <m:StatusPill Text="Partly paid" Kind="Partial" Margin="0,0,8,8" />
+    </WrapPanel>
+
+    <TextBlock Classes="caption semibold secondary" Text="Items made on this phone" Margin="0,14,0,0" />
+    <WrapPanel x:Name="PendingPills" Orientation="Horizontal" />
+
+    <TextBlock Classes="caption semibold secondary" Text="Avatars and icon tiles" Margin="0,14,0,0" />
+    <StackPanel Orientation="Horizontal" Spacing="8">
+      <m:Avatar Initials="NT" Tint="0" />
+      <m:Avatar Initials="RB" Tint="1" />
+      <m:Avatar Initials="OI" Tint="2" />
+      <m:Avatar Initials="BH" Tint="3" />
+      <m:Avatar Initials="CW" Tint="4" />
+      <m:Avatar Initials="S" Tint="5" />
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" Spacing="8">
+      <m:IconTile Icon="{x:Static m:Icons.Receipt}" />
+      <m:IconTile Icon="{x:Static m:Icons.Payments}" Tint="1" />
+      <m:IconTile Icon="{x:Static m:Icons.Group}" Tint="2" />
+      <m:IconTile Icon="{x:Static m:Icons.Business}" Tint="3" />
+      <m:IconTile Icon="{x:Static m:Icons.DirectionsCar}" Tint="4" />
+      <m:IconTile Icon="{x:Static m:Icons.Settings}" Tint="5" />
+    </StackPanel>
+
+    <TextBlock Classes="caption semibold secondary" Text="Sync chip" Margin="0,14,0,0" />
+    <WrapPanel x:Name="SyncChips" Orientation="Horizontal" Margin="0,-6,0,0" />
+
+    <TextBlock Classes="caption semibold secondary" Text="Banners" Margin="0,14,0,0" />
+    <m:Banner Text="Your computer last sent updates on Fri, Dec 18." Icon="{x:Static m:Icons.Schedule}" CanDismiss="True" />
+    <m:Banner Kind="Info" Text="2 receipts waiting to send" Icon="{x:Static m:Icons.CloudUpload}" ActionText="Send now" />
+  </StackPanel>
+</m:DetailPage>

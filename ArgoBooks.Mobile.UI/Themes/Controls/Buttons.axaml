@@ -1,0 +1,340 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:ctl="using:ArgoBooks.Mobile.UI.Controls">
+
+  <!-- Icons keep their place on the 24 grid instead of stretching to their own bounds, so every icon reads the same size. -->
+  <ControlTheme x:Key="GridIcon" TargetType="PathIcon">
+    <Setter Property="Width" Value="24" />
+    <Setter Property="Height" Value="24" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Viewbox Stretch="Uniform">
+          <Canvas Width="24" Height="24">
+            <Path Fill="{TemplateBinding Foreground}" Data="{TemplateBinding Data}" />
+          </Canvas>
+        </Viewbox>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+  <ControlTheme x:Key="{x:Type PathIcon}" TargetType="PathIcon" BasedOn="{StaticResource GridIcon}" />
+
+  <ControlTheme x:Key="ArgoButtonBase" TargetType="Button">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="MinHeight" Value="52" />
+    <Setter Property="Padding" Value="20,0" />
+    <Setter Property="FontSize" Value="16" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="RenderTransform" Value="none" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.1" />
+      </Transitions>
+    </Setter>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="PART_Root"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}">
+          <Panel>
+            <Border Name="PART_Overlay" CornerRadius="{TemplateBinding CornerRadius}" Background="{DynamicResource PressedOverlayBrush}" IsVisible="False" />
+            <StackPanel Name="PART_Label" Orientation="Horizontal" Spacing="8"
+                        Margin="{TemplateBinding Padding}"
+                        HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                        VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
+              <PathIcon Name="PART_Icon" Width="20" Height="20" IsVisible="False" VerticalAlignment="Center"
+                        Foreground="{TemplateBinding Foreground}"
+                        Data="{Binding $parent[Button].(ctl:ButtonAssist.Icon)}" />
+              <ContentPresenter Name="PART_ContentPresenter"
+                                Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}"
+                                VerticalAlignment="Center" />
+            </StackPanel>
+            <ctl:Spinner Name="PART_Spinner" Width="20" Height="20" IsVisible="False"
+                         HorizontalAlignment="Center" VerticalAlignment="Center"
+                         Foreground="{TemplateBinding Foreground}" />
+          </Panel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^.has-icon /template/ PathIcon#PART_Icon">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^.busy /template/ StackPanel#PART_Label">
+      <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="^.busy /template/ ctl|Spinner#PART_Spinner">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^:pressed">
+      <Setter Property="RenderTransform" Value="scale(0.98)" />
+    </Style>
+    <Style Selector="^:pressed /template/ Border#PART_Overlay">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^.small">
+      <Setter Property="MinHeight" Value="44" />
+      <Setter Property="Padding" Value="16,0" />
+    </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Background" Value="{DynamicResource FillSubtleBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextDisabledBrush}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource ArgoButtonBase}">
+    <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextOnPrimaryBrush}" />
+    <Style Selector="^:pressed">
+      <Setter Property="Background" Value="{DynamicResource PrimaryPressedBrush}" />
+    </Style>
+    <Style Selector="^:pressed /template/ Border#PART_Overlay">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="TonalButton" TargetType="Button" BasedOn="{StaticResource ArgoButtonBase}">
+    <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource OnPrimarySoftBrush}" />
+  </ControlTheme>
+
+  <ControlTheme x:Key="OutlineButton" TargetType="Button" BasedOn="{StaticResource ArgoButtonBase}">
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </ControlTheme>
+
+  <ControlTheme x:Key="TextButton" TargetType="Button" BasedOn="{StaticResource ArgoButtonBase}">
+    <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+    <Setter Property="MinHeight" Value="44" />
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="FontSize" Value="15" />
+    <Style Selector="^:disabled">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="DestructiveButton" TargetType="Button" BasedOn="{StaticResource ArgoButtonBase}">
+    <Setter Property="Background" Value="{DynamicResource CriticalFillBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextOnPrimaryBrush}" />
+    <Style Selector="^:pressed">
+      <Setter Property="Background" Value="{DynamicResource CriticalFillPressedBrush}" />
+    </Style>
+    <Style Selector="^:pressed /template/ Border#PART_Overlay">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="SnackbarActionButton" TargetType="Button" BasedOn="{StaticResource ArgoButtonBase}">
+    <Setter Property="Foreground" Value="{DynamicResource InversePrimaryBrush}" />
+    <Setter Property="MinHeight" Value="40" />
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="FontSize" Value="14" />
+  </ControlTheme>
+
+  <!-- 48 dp touch target, 24 dp icon, 40 dp round press highlight. -->
+  <ControlTheme x:Key="IconButton" TargetType="Button">
+    <Setter Property="Width" Value="48" />
+    <Setter Property="Height" Value="48" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel Background="Transparent">
+          <Border Name="PART_Overlay" Width="40" Height="40" CornerRadius="20"
+                  Background="{DynamicResource PressedOverlayBrush}" IsVisible="False" />
+          <PathIcon Width="24" Height="24" Foreground="{TemplateBinding Foreground}"
+                    Data="{Binding $parent[Button].(ctl:ButtonAssist.Icon)}" />
+          <ContentPresenter Content="{TemplateBinding Content}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pressed /template/ Border#PART_Overlay">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Foreground" Value="{DynamicResource TextDisabledBrush}" />
+    </Style>
+  </ControlTheme>
+
+  <!-- A bare tappable area with the press highlight, for rows, cards and segments that draw their own content. -->
+  <ControlTheme x:Key="PlainButton" TargetType="Button">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
+          <Panel>
+            <ContentPresenter Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              Padding="{TemplateBinding Padding}"
+                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+            <Border Name="PART_Overlay" CornerRadius="{TemplateBinding CornerRadius}"
+                    Background="{DynamicResource PressedOverlayBrush}" IsVisible="False" />
+          </Panel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pressed /template/ Border#PART_Overlay">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+  </ControlTheme>
+
+  <!-- A whole card that opens something. -->
+  <ControlTheme x:Key="CardButton" TargetType="Button">
+    <!-- Templated controls clip to their bounds by default, which would cut the shadow off. -->
+    <Setter Property="ClipToBounds" Value="False" />
+    <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="CornerRadius" Value="16" />
+    <Setter Property="Padding" Value="16" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    <Setter Property="RenderTransform" Value="none" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.1" />
+      </Transitions>
+    </Setter>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}"
+                BoxShadow="{DynamicResource ShadowCard}">
+          <Panel>
+            <ContentPresenter Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              Padding="{TemplateBinding Padding}"
+                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+            <Border Name="PART_Overlay" CornerRadius="{TemplateBinding CornerRadius}"
+                    Background="{DynamicResource PressedOverlayBrush}" IsVisible="False" />
+          </Panel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pressed">
+      <Setter Property="RenderTransform" Value="scale(0.98)" />
+    </Style>
+    <Style Selector="^:pressed /template/ Border#PART_Overlay">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="TitleButton" TargetType="Button" BasedOn="{StaticResource PlainButton}">
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </ControlTheme>
+
+  <ControlTheme x:Key="KeypadKey" TargetType="Button">
+    <Setter Property="Height" Value="64" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="FontSize" Value="22" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel Background="Transparent">
+          <Border Name="PART_Overlay" Width="64" Height="64" CornerRadius="32"
+                  Background="{DynamicResource PressedOverlayBrush}" IsVisible="False" />
+          <ContentPresenter Content="{TemplateBinding Content}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pressed /template/ Border#PART_Overlay">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+  </ControlTheme>
+
+  <!-- Filter chip: a ToggleButton (or RadioButton for one-of-many) that turns soft blue with a check when on. -->
+  <ControlTheme x:Key="FilterChip" TargetType="ToggleButton">
+    <Setter Property="Height" Value="36" />
+    <Setter Property="Padding" Value="14,0" />
+    <Setter Property="CornerRadius" Value="18" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}">
+          <Panel>
+            <StackPanel Orientation="Horizontal" Spacing="6" Margin="{TemplateBinding Padding}" VerticalAlignment="Center">
+              <PathIcon Name="PART_Check" Width="16" Height="16" IsVisible="False" Foreground="{TemplateBinding Foreground}"
+                        Data="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
+              <ContentPresenter Content="{TemplateBinding Content}" VerticalAlignment="Center" />
+            </StackPanel>
+            <Border Name="PART_Overlay" CornerRadius="{TemplateBinding CornerRadius}"
+                    Background="{DynamicResource PressedOverlayBrush}" IsVisible="False" />
+          </Panel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:checked">
+      <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource OnPrimarySoftBrush}" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="12,0,14,0" />
+    </Style>
+    <Style Selector="^:checked /template/ PathIcon#PART_Check">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^:pressed /template/ Border#PART_Overlay">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+  </ControlTheme>
+
+  <!-- Value chip: shows a chosen value and opens a picker sheet ("This month"). -->
+  <ControlTheme x:Key="ValueChip" TargetType="Button">
+    <Setter Property="Height" Value="36" />
+    <Setter Property="Padding" Value="14,0,10,0" />
+    <Setter Property="CornerRadius" Value="18" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}">
+          <Panel>
+            <StackPanel Orientation="Horizontal" Spacing="4" Margin="{TemplateBinding Padding}" VerticalAlignment="Center">
+              <ContentPresenter Content="{TemplateBinding Content}" VerticalAlignment="Center" />
+              <PathIcon Width="16" Height="16" Foreground="{DynamicResource TextSecondaryBrush}"
+                        Data="M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z" />
+            </StackPanel>
+            <Border Name="PART_Overlay" CornerRadius="{TemplateBinding CornerRadius}"
+                    Background="{DynamicResource PressedOverlayBrush}" IsVisible="False" />
+          </Panel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^.selected">
+      <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource OnPrimarySoftBrush}" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="^:pressed /template/ Border#PART_Overlay">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+  </ControlTheme>
+</ResourceDictionary>

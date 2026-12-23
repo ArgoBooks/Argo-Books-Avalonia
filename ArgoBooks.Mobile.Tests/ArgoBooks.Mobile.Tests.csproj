@@ -23,5 +23,6 @@
 
     <ItemGroup>
         <ProjectReference Include="..\ArgoBooks.Shared\ArgoBooks.Shared.csproj" />
+        <ProjectReference Include="..\ArgoBooks.Mobile.UI\ArgoBooks.Mobile.UI.csproj" />
     </ItemGroup>
 </Project>

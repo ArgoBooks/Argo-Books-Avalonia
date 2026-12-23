@@ -1,0 +1,56 @@
+<m:TabPage xmlns="https://github.com/avaloniaui"
+           xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+           xmlns:m="https://argorobots.com/mobile"
+           x:Class="ArgoBooks.Mobile.UI.Gallery.GalleryTabPage"
+           Title="Transactions">
+  <m:TabPage.HeaderTrailing>
+    <m:SyncChip x:Name="Sync" Margin="0,0,8,0" />
+  </m:TabPage.HeaderTrailing>
+  <m:TabPage.HeaderContent>
+    <StackPanel Spacing="12" Margin="0,0,0,8">
+      <TextBox Classes="search" PlaceholderText="Search transactions" Margin="16,0" />
+      <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+        <StackPanel Orientation="Horizontal" Spacing="8" Margin="16,0">
+          <ToggleButton Theme="{StaticResource FilterChip}" Content="All" IsChecked="True" />
+          <ToggleButton Theme="{StaticResource FilterChip}" Content="Money in" />
+          <ToggleButton Theme="{StaticResource FilterChip}" Content="Money out" />
+          <Button Theme="{StaticResource ValueChip}" Content="This month" />
+        </StackPanel>
+      </ScrollViewer>
+    </StackPanel>
+  </m:TabPage.HeaderContent>
+  <m:TabPage.Fab>
+    <m:ExtendedFab Icon="{x:Static m:Icons.Add}" Text="Add expense" />
+  </m:TabPage.Fab>
+
+  <StackPanel Margin="16,0">
+    <TextBlock Classes="callout secondary" Text="$4,210.50 across 38 expenses" Margin="4,4,4,0" />
+    <m:DateHeader Text="Today" TrailingText="−$126.38" Padding="4,16,4,8" />
+    <m:ListCard>
+      <StackPanel>
+        <m:ListRow Title="Staples" Subtitle="Office supplies" HasReceipt="True" Amount="84.20" Direction="Out" />
+        <Border Classes="row-divider" />
+        <m:ListRow Title="Home Depot" Subtitle="Repairs" HasReceipt="True" Amount="42.18" Direction="Out"
+                   PillText="Waiting to send" PillKind="Warning" PillIcon="{x:Static m:Icons.Schedule}" />
+      </StackPanel>
+    </m:ListCard>
+    <m:DateHeader Text="Yesterday" TrailingText="+$1,231.60" Padding="4,20,4,8" />
+    <m:ListCard>
+      <StackPanel>
+        <m:ListRow Title="Northwind Traders" Subtitle="Invoice INV-1042" Amount="1250" Direction="In" />
+        <Border Classes="row-divider" />
+        <m:ListRow Title="Tim Hortons" Subtitle="Meals" HasReceipt="True" Amount="18.40" Direction="Out" />
+      </StackPanel>
+    </m:ListCard>
+    <m:DateHeader Text="Fri, Dec 18" TrailingText="−$3,260.00" Padding="4,20,4,8" />
+    <m:ListCard>
+      <StackPanel>
+        <m:ListRow Title="Maple Property Group" Subtitle="Rent" Amount="2400" Direction="Out" />
+        <Border Classes="row-divider" />
+        <m:ListRow Title="Jordan Lee" Subtitle="Contractors" Amount="764" Direction="Out" />
+        <Border Classes="row-divider" />
+        <m:ListRow Title="Petro-Canada" Subtitle="Fuel" HasReceipt="True" Amount="96" Direction="Out" />
+      </StackPanel>
+    </m:ListCard>
+  </StackPanel>
+</m:TabPage>

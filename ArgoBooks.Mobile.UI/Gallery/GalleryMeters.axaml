@@ -1,0 +1,24 @@
+<m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:m="https://argorobots.com/mobile"
+              x:Class="ArgoBooks.Mobile.UI.Gallery.GalleryMeters"
+              Title="Spending and receivables">
+  <StackPanel Margin="16,4,16,0" Spacing="12">
+    <Border Classes="card">
+      <StackPanel Spacing="12">
+        <m:SectionHeader Title="Top spending" ActionText="See all" />
+        <StackPanel x:Name="Meters" Spacing="14" />
+      </StackPanel>
+    </Border>
+    <Border Classes="card">
+      <StackPanel Spacing="8">
+        <m:SectionHeader Title="Who owes you" ActionText="See all" />
+        <Grid ColumnDefinitions="*,Auto">
+          <m:MoneyText Classes="kpi-value" Amount="6240" Format="Headline" />
+          <m:StatusPill Grid.Column="1" Text="2 overdue" Kind="Critical" Icon="{x:Static m:Icons.WarningOutline}" />
+        </Grid>
+        <m:AgingBar x:Name="Aging" />
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</m:DetailPage>
