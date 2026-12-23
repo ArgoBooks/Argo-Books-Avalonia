@@ -171,7 +171,27 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
 
     public bool CounterpartyIsNew => Counterparty is { IsNew: true };
 
-    public string? CounterpartyHelper => CounterpartyIsNew ? (IsExpense ? "New supplier. Your computer adds it." : "New customer. Your computer adds it.") : null;
+    public string? CounterpartyHelper => CounterpartyIsNew ? (IsExpense ? "New supplier. Your computer adds it." : "New customer. Your computer adds it.") : MemoryText;
+
+    public Avalonia.Media.Geometry CounterpartyIcon => IsExpense ? Icons.Store : Icons.Person;
+
+    /// <summary>One line naming the fields filled in from this counterparty's last transaction.</summary>
+    public string? MemoryText
+    {
+        get
+        {
+            if (Counterparty is not { } c)
+                return null;
+            var fields = new List<string>();
+            if (_categoryFromDefaults)
+                fields.Add("category");
+            if (_taxFromDefaults)
+                fields.Add("tax");
+            if (_paymentFromDefaults)
+                fields.Add(IsExpense ? "payment" : "how it was paid");
+            return fields.Count == 0 ? null : Strings.FromLast(fields, c.Name, IsExpense);
+        }
+    }
 
     public string TotalText => Total > 0 ? Money.Format(Total, currency: EntryCurrency) : Money.Format(0, currency: EntryCurrency);
 
@@ -181,17 +201,13 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
 
     public string? CategoryText => Category?.Display;
 
-    public string? CategoryHelper => _categoryFromDefaults && Counterparty is { } c
-        ? (IsExpense ? Strings.FromLast(c.Name) : $"From your last sale to {c.Name}")
-        : Category is null ? Strings.CategoryHelper : null;
+    public string? CategoryHelper => Category is null ? Strings.CategoryHelper : null;
 
     public string PaymentLabel => IsExpense ? Strings.PaymentMethod : Strings.ReceivedBy;
 
     public string PaymentText => PaymentMethods.LabelFor(Snapshot, PaymentMethod);
 
-    public string? PaymentHelper => _paymentFromDefaults && Counterparty is { } c
-        ? (IsExpense ? Strings.FromLast(c.Name) : $"From your last sale to {c.Name}")
-        : Read?.CardLast4 is { Length: > 0 } last4 && PaymentMethod is "CreditCard" or "DebitCard" ? $"Card ending {last4}" : null;
+    public string? PaymentHelper => Read?.CardLast4 is { Length: > 0 } last4 && PaymentMethod is "CreditCard" or "DebitCard" ? $"Card ending {last4}" : null;
 
     public string TaxText => TaxOption?.Kind switch
     {
@@ -203,9 +219,7 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
         _ => Tax > 0 ? Money.Format(Tax, currency: EntryCurrency) : Strings.NoTax
     };
 
-    public string? TaxHelper => _taxFromDefaults && Counterparty is { } c
-        ? (IsExpense ? Strings.FromLast(c.Name) : $"From your last sale to {c.Name}")
-        : null;
+    public string? TaxHelper => null;
 
     public bool HasLines => Lines.Count > 0;
 
@@ -226,6 +240,9 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
         : null;
 
     public bool ShowDuplicate => Duplicate is not null;
+
+    /// <summary>The duplicate or attach notice takes the summary's place, so the top of the form asks one thing at a time.</summary>
+    public bool ShowSummary => IsReview && !ShowDuplicate && !ShowAttach;
 
     public string? AttachText => AttachTarget is { } t
         ? Strings.LooksLike(Money.Format(t.Total, currency: CompanyCurrency), t.CounterpartyName, DateText.Short(t.Date))
@@ -427,7 +444,7 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
     private async Task PickCategoryAsync()
     {
         var suggested = Counterparty?.Defaults?.ProductId is { } id ? CategoryChoices.Find(Snapshot, id) : null;
-        var note = suggested is null || Counterparty is null ? null : IsExpense ? Strings.FromLast(Counterparty.Name) : $"From your last sale to {Counterparty.Name}";
+        var note = suggested is null || Counterparty is null ? null : (IsExpense ? $"Your last {Counterparty.Name} receipt" : $"Your last sale to {Counterparty.Name}");
         if (await _sheets.PickCategoryAsync(Snapshot, IsExpense, Category, suggested, note) is { } picked)
         {
             Category = picked;
@@ -632,12 +649,14 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
         OnPropertyChanged(nameof(DuplicateText));
         OnPropertyChanged(nameof(ShowDuplicate));
         OnPropertyChanged(nameof(ShowAttach));
+        OnPropertyChanged(nameof(ShowSummary));
     }
 
     partial void OnAttachTargetChanged(SnapTransaction? value)
     {
         OnPropertyChanged(nameof(AttachText));
         OnPropertyChanged(nameof(ShowAttach));
+        OnPropertyChanged(nameof(ShowSummary));
     }
 
     partial void OnQueueTextChanged(string? value) => OnPropertyChanged(nameof(Title));
@@ -850,6 +869,9 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
         AttachTarget = IsReview && !dismissedAttach && Photos.Count > 0 && Books?.Supports(PhoneOpKinds.ReceiptAttach) != false
             ? DuplicateFinder.FindAttachTarget(Snapshot, Pending, candidate)
             : null;
+        // A booked expense still waiting for its receipt is the place for this one, not a duplicate of it.
+        if (AttachTarget is { } target && Duplicate?.TransactionId == target.Id)
+            Duplicate = null;
 
         foreach (var name in DerivedNames)
             OnPropertyChanged(name);
@@ -860,7 +882,7 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
         nameof(IsExpense), nameof(IsReview), nameof(IsManual), nameof(HasPhotos), nameof(Title), nameof(SaveText), nameof(EntryCurrency), nameof(IsForeign),
         nameof(CounterpartyLabel), nameof(CounterpartyPlaceholder), nameof(CounterpartyText), nameof(CounterpartyIsNew), nameof(CounterpartyHelper), nameof(TotalText), nameof(HasTotal),
         nameof(DateDisplay), nameof(CategoryText), nameof(CategoryHelper), nameof(PaymentLabel), nameof(PaymentText), nameof(PaymentHelper), nameof(TaxText), nameof(TaxHelper),
-        nameof(HasLines), nameof(ItemsHeader), nameof(ItemsSumText), nameof(UnsureItems), nameof(Notes), nameof(CheckCount), nameof(SummaryIsReady),
+        nameof(MemoryText), nameof(CounterpartyIcon), nameof(HasLines), nameof(ItemsHeader), nameof(ItemsSumText), nameof(UnsureItems), nameof(Notes), nameof(CheckCount), nameof(SummaryIsReady),
         nameof(SummaryText), nameof(DuplicateText), nameof(ShowDuplicate), nameof(AttachText), nameof(ShowAttach), nameof(ShowGstNote), nameof(ForeignText),
         nameof(ShowSmallScan), nameof(CanSave), nameof(FirstMarkedField)
     ];
