@@ -954,6 +954,12 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         foreach (var item in LineItems)
             item.PropertyChanged -= OnLineItemPropertyChanged;
         LineItems.Clear();
+
+        // An invoice with no codes adds its tax on top, so an uncoded sale is billed at its prices before tax with its tax as a fixed amount.
+        var coded = revenue.LineItems.Any(li => !string.IsNullOrEmpty(li.TaxCodeId ?? revenue.TaxCodeId));
+        decimal Price(decimal amount) => coded ? amount : revenue.BeforeTax(amount);
+        decimal Money(decimal amount) => coded ? amount : decimal.Round(revenue.BeforeTax(amount), MoneyDecimals, MidpointRounding.AwayFromZero);
+
         foreach (var li in revenue.LineItems)
         {
             var matchedProduct = ProductOptions.FirstOrDefault(p => p.Id == li.ProductId);
@@ -962,7 +968,8 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 SelectedProduct = matchedProduct,
                 Description = li.Description,
                 Quantity = li.Quantity,
-                UnitPrice = li.UnitPrice,
+                UnitPrice = Price(li.UnitPrice),
+                Discount = Price(li.Discount),
                 RevenueRecordId = revenue.Id,
                 TaxCodeId = li.TaxCodeId ?? revenue.TaxCodeId,
                 InvoiceCurrencyCode = SelectedCurrencyCode
@@ -971,8 +978,16 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             LineItems.Add(lineItem);
         }
 
-        TaxRate = revenue.TaxRate;
-        LoadSavedTax(revenue.TaxParts, revenue.TaxAmount, revenue.PricesIncludeTax, revenue.SupplyPlace);
+        // The tax was worked out on the lines with the sale's shipping, fee and discount, so the invoice carries them too.
+        ShippingAmount = Money(revenue.ShippingCost);
+        DiscountAmount = Money(revenue.Discount);
+        DiscountIsPercent = false;
+        CustomFeeAmount = Money(revenue.Fee);
+        CustomFeeIsPercent = false;
+        TaxIsFixed = !coded;
+        // Each line is rounded on its own, so the fixed tax takes the rounding cent and the invoice bills the revenue's own Total.
+        TaxRate = coded ? revenue.TaxRate : revenue.PricesIncludeTax ? revenue.Total - TaxableBase : revenue.TaxAmount;
+        LoadSavedTax(revenue.TaxParts, revenue.TaxAmount, coded && revenue.PricesIncludeTax, revenue.SupplyPlace);
         IsLoadingDocument = false;
 
         UpdateTotals();
