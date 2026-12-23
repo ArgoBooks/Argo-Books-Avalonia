@@ -117,6 +117,32 @@ public class MoLocalTaxTests
     }
 
     [Fact]
+    public void ThePayrollExpenseTaxIsOnPayBeforeDeferralsAndCafeteriaPlans()
+    {
+        // 2,000.00 gross with a 200.00 401(k) and a 100.00 Section 125 deduction. RSMo 92.113 leaves both out of the earnings tax:
+        // 1,700.00 x 1% = 17.00. St. Louis lists both as taxable for the payroll expense tax: 2,000.00 x 0.5% = 10.00.
+        UsPayrollRateTable rates = Edition(State("MO"));
+        rates.LocalAreas.AddRange(Rates.LocalAreas);
+        rates.Collectors.AddRange(Rates.Collectors);
+        Employee employee = Employee("MO", us: new UsEmployee
+        {
+            WorkLocalAreaIds = ["MO-STL"],
+            Deductions =
+            [
+                new UsDeduction { Kind = UsDeductionKind.Traditional401k, Amount = 200m },
+                new UsDeduction { Kind = UsDeductionKind.Section125Health, Amount = 100m },
+            ],
+        });
+        var engine = new UsPayrollEngine(new FakeStates(new FakeStateWithholding("MO", 0.03m)), new FakeLocals(new MoLocalTax()));
+
+        UsTaxLine line = Assert.Single(engine.Calculate(Input(employee, rates, 2000m)).Taxes, t => t.Code == "local:MO-STL");
+
+        Assert.Equal(1700m, line.TaxableWages);
+        Assert.Equal(17.00m, line.Employee);
+        Assert.Equal(10.00m, line.Employer);
+    }
+
+    [Fact]
     public void ZipAndCensusLookupsFindTheCityAreas()
     {
         // Census place relationship file: ZCTA 64106 overlaps Kansas City (place 2938000), ZCTA 63101 overlaps St. Louis (place 2965000).

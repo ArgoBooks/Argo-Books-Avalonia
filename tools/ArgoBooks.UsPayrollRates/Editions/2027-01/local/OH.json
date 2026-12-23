@@ -17,7 +17,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -77,7 +77,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -113,7 +113,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -133,7 +133,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -169,7 +169,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -221,7 +221,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -293,7 +293,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.010
+        "creditLimit": 0.005
       }
     },
     {
@@ -313,7 +313,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -333,7 +333,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -421,7 +421,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -457,7 +457,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -493,7 +493,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -573,7 +573,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -613,7 +613,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -633,7 +633,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -653,7 +653,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -689,7 +689,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -709,7 +709,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -749,7 +749,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -769,7 +769,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -789,7 +789,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -825,7 +825,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -845,7 +845,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.010
+        "creditLimit": 0.005
       }
     },
     {
@@ -865,7 +865,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -885,7 +885,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -925,7 +925,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.750,
-        "creditLimit": 0.010
+        "creditLimit": 0.0075
       }
     },
     {
@@ -945,7 +945,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -985,7 +985,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.650,
-        "creditLimit": 0.025
+        "creditLimit": 0.01625
       }
     },
     {
@@ -1005,7 +1005,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -1025,7 +1025,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -1045,7 +1045,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -1065,7 +1065,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -1133,7 +1133,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -1169,7 +1169,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -1205,7 +1205,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -1241,7 +1241,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.020
+        "creditLimit": 0.01
       }
     },
     {
@@ -1261,7 +1261,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -1281,7 +1281,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.010
+        "creditLimit": 0.005
       }
     },
     {
@@ -1317,7 +1317,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -1337,7 +1337,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -1357,7 +1357,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.750,
-        "creditLimit": 0.020
+        "creditLimit": 0.015
       }
     },
     {
@@ -1485,7 +1485,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.010
+        "creditLimit": 0.005
       }
     },
     {
@@ -1521,7 +1521,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -1561,7 +1561,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.010
+        "creditLimit": 0.005
       }
     },
     {
@@ -1597,7 +1597,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -1617,7 +1617,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -1637,7 +1637,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -1673,7 +1673,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -1713,7 +1713,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -1733,7 +1733,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -1785,7 +1785,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -1837,7 +1837,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.250,
-        "creditLimit": 0.0075
+        "creditLimit": 0.001875
       }
     },
     {
@@ -1877,7 +1877,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -1897,7 +1897,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.010
+        "creditLimit": 0.005
       }
     },
     {
@@ -1953,7 +1953,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -1989,7 +1989,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.750,
-        "creditLimit": 0.0185
+        "creditLimit": 0.013875
       }
     },
     {
@@ -2009,7 +2009,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.020
+        "creditLimit": 0.01
       }
     },
     {
@@ -2029,7 +2029,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -2133,7 +2133,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -2209,7 +2209,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.010
+        "creditLimit": 0.005
       }
     },
     {
@@ -2229,7 +2229,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -2265,7 +2265,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.750,
-        "creditLimit": 0.010
+        "creditLimit": 0.0075
       }
     },
     {
@@ -2353,7 +2353,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -2373,7 +2373,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -2409,7 +2409,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -2497,7 +2497,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -2517,7 +2517,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -2573,7 +2573,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -2649,7 +2649,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -2669,7 +2669,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -2737,7 +2737,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -2789,7 +2789,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -2809,7 +2809,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -2861,7 +2861,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -2881,7 +2881,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.010
+        "creditLimit": 0.005
       }
     },
     {
@@ -2917,7 +2917,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.010
+        "creditLimit": 0.005
       }
     },
     {
@@ -2953,7 +2953,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -2973,7 +2973,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -3009,7 +3009,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -3069,7 +3069,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -3129,7 +3129,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -3149,7 +3149,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -3189,7 +3189,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -3261,7 +3261,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -3329,7 +3329,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -3349,7 +3349,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.750,
-        "creditLimit": 0.0125
+        "creditLimit": 0.009375
       }
     },
     {
@@ -3385,7 +3385,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.015
+        "creditLimit": 0.0075
       }
     },
     {
@@ -3405,7 +3405,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -3425,7 +3425,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -3461,7 +3461,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -3497,7 +3497,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -3549,7 +3549,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -3585,7 +3585,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -3621,7 +3621,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.010
+        "creditLimit": 0.005
       }
     },
     {
@@ -3661,7 +3661,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -3701,7 +3701,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -3721,7 +3721,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -3773,7 +3773,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -3809,7 +3809,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.010
+        "creditLimit": 0.005
       }
     },
     {
@@ -3901,7 +3901,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.600,
-        "creditLimit": 0.015
+        "creditLimit": 0.009
       }
     },
     {
@@ -3921,7 +3921,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -3941,7 +3941,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -3961,7 +3961,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -3997,7 +3997,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -4017,7 +4017,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -4169,7 +4169,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -4189,7 +4189,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -4249,7 +4249,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.010
+        "creditLimit": 0.005
       }
     },
     {
@@ -4301,7 +4301,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -4321,7 +4321,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -4341,7 +4341,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -4361,7 +4361,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -4397,7 +4397,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -4417,7 +4417,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -4437,7 +4437,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -4457,7 +4457,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -4477,7 +4477,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -4513,7 +4513,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.010
+        "creditLimit": 0.005
       }
     },
     {
@@ -4565,7 +4565,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -4601,7 +4601,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -4733,7 +4733,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -4753,7 +4753,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -4805,7 +4805,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -4841,7 +4841,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -4861,7 +4861,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -4897,7 +4897,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -4969,7 +4969,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.010
+        "creditLimit": 0.005
       }
     },
     {
@@ -5005,7 +5005,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -5025,7 +5025,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -5045,7 +5045,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -5133,7 +5133,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -5169,7 +5169,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -5229,7 +5229,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -5317,7 +5317,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -5353,7 +5353,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -5373,7 +5373,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.010
+        "creditLimit": 0.005
       }
     },
     {
@@ -5445,7 +5445,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.010
+        "creditLimit": 0.005
       }
     },
     {
@@ -5481,7 +5481,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -5537,7 +5537,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -5577,7 +5577,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -5617,7 +5617,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -5717,7 +5717,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.600,
-        "creditLimit": 0.020
+        "creditLimit": 0.012
       }
     },
     {
@@ -5737,7 +5737,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -5757,7 +5757,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -5793,7 +5793,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.020
+        "creditLimit": 0.01
       }
     },
     {
@@ -5813,7 +5813,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -5833,7 +5833,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -5885,7 +5885,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -5957,7 +5957,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -5977,7 +5977,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.010
+        "creditLimit": 0.005
       }
     },
     {
@@ -5997,7 +5997,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.010
+        "creditLimit": 0.005
       }
     },
     {
@@ -6033,7 +6033,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -6053,7 +6053,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -6149,7 +6149,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -6233,7 +6233,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -6317,7 +6317,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -6357,7 +6357,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -6377,7 +6377,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.250,
-        "creditLimit": 0.0075
+        "creditLimit": 0.001875
       }
     },
     {
@@ -6397,7 +6397,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -6417,7 +6417,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -6457,7 +6457,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.010
+        "creditLimit": 0.005
       }
     },
     {
@@ -6493,7 +6493,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -6529,7 +6529,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -6549,7 +6549,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -6605,7 +6605,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -6625,7 +6625,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -6645,7 +6645,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -6665,7 +6665,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -6705,7 +6705,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -6741,7 +6741,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -6761,7 +6761,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -6781,7 +6781,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -6821,7 +6821,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -6841,7 +6841,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -6913,7 +6913,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.750,
-        "creditLimit": 0.010
+        "creditLimit": 0.0075
       }
     },
     {
@@ -6933,7 +6933,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -6989,7 +6989,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -7009,7 +7009,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -7077,7 +7077,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -7149,7 +7149,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -7185,7 +7185,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -7225,7 +7225,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.700,
-        "creditLimit": 0.015
+        "creditLimit": 0.0105
       }
     },
     {
@@ -7245,7 +7245,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -7301,7 +7301,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -7337,7 +7337,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -7357,7 +7357,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.010
+        "creditLimit": 0.005
       }
     },
     {
@@ -7413,7 +7413,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.750,
-        "creditLimit": 0.010
+        "creditLimit": 0.0075
       }
     },
     {
@@ -7453,7 +7453,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -7493,7 +7493,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -7529,7 +7529,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -7549,7 +7549,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -7661,7 +7661,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.010
+        "creditLimit": 0.005
       }
     },
     {
@@ -7701,7 +7701,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -7721,7 +7721,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -7761,7 +7761,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.010
+        "creditLimit": 0.005
       }
     },
     {
@@ -7781,7 +7781,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -7801,7 +7801,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -7861,7 +7861,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -7881,7 +7881,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -7901,7 +7901,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -7937,7 +7937,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -7957,7 +7957,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -7977,7 +7977,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -8017,7 +8017,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.100,
-        "creditLimit": 0.010
+        "creditLimit": 0.001
       }
     },
     {
@@ -8037,7 +8037,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -8169,7 +8169,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -8189,7 +8189,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -8301,7 +8301,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.010
+        "creditLimit": 0.005
       }
     },
     {
@@ -8337,7 +8337,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.015
+        "creditLimit": 0.0075
       }
     },
     {
@@ -8373,7 +8373,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.600,
-        "creditLimit": 0.015
+        "creditLimit": 0.009
       }
     },
     {
@@ -8409,7 +8409,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -8465,7 +8465,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -8485,7 +8485,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -8505,7 +8505,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.015
+        "creditLimit": 0.0075
       }
     },
     {
@@ -8525,7 +8525,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -8545,7 +8545,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -8565,7 +8565,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -8585,7 +8585,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -8637,7 +8637,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -8657,7 +8657,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -8677,7 +8677,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -8717,7 +8717,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -8737,7 +8737,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -8757,7 +8757,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -8777,7 +8777,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.010
+        "creditLimit": 0.005
       }
     },
     {
@@ -8797,7 +8797,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -8885,7 +8885,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -8921,7 +8921,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -8977,7 +8977,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -8997,7 +8997,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -9033,7 +9033,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -9053,7 +9053,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -9121,7 +9121,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -9141,7 +9141,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.010
+        "creditLimit": 0.005
       }
     },
     {
@@ -9161,7 +9161,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -9217,7 +9217,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -9293,7 +9293,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -9313,7 +9313,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -9333,7 +9333,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -9353,7 +9353,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -9373,7 +9373,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -9393,7 +9393,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -9557,7 +9557,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -9613,7 +9613,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.750,
-        "creditLimit": 0.010
+        "creditLimit": 0.0075
       }
     },
     {
@@ -9633,7 +9633,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.015
+        "creditLimit": 0.0075
       }
     },
     {
@@ -9669,7 +9669,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.0075
+        "creditLimit": 0.00375
       }
     },
     {
@@ -9705,7 +9705,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -9741,7 +9741,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -9781,7 +9781,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -9801,7 +9801,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -9821,7 +9821,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -9857,7 +9857,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -9897,7 +9897,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -9917,7 +9917,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.010
+        "creditLimit": 0.005
       }
     },
     {
@@ -9973,7 +9973,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -9993,7 +9993,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.010
+        "creditLimit": 0.005
       }
     },
     {
@@ -10097,7 +10097,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -10117,7 +10117,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -10157,7 +10157,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -10217,7 +10217,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -10257,7 +10257,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -10277,7 +10277,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.010
+        "creditLimit": 0.005
       }
     },
     {
@@ -10337,7 +10337,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -10409,7 +10409,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -10429,7 +10429,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.024
+        "creditLimit": 0.012
       }
     },
     {
@@ -10449,7 +10449,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -10489,7 +10489,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -10541,7 +10541,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -10561,7 +10561,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -10581,7 +10581,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.750,
-        "creditLimit": 0.020
+        "creditLimit": 0.015
       }
     },
     {
@@ -10653,7 +10653,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.0075
+        "creditLimit": 0.00375
       }
     },
     {
@@ -10673,7 +10673,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -10693,7 +10693,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.010
+        "creditLimit": 0.005
       }
     },
     {
@@ -10713,7 +10713,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.010
+        "creditLimit": 0.005
       }
     },
     {
@@ -10785,7 +10785,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -10821,7 +10821,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -10857,7 +10857,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -10893,7 +10893,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -10913,7 +10913,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -10933,7 +10933,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -10973,7 +10973,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -11045,7 +11045,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -11065,7 +11065,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -11105,7 +11105,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -11125,7 +11125,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -11181,7 +11181,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -11201,7 +11201,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -11257,7 +11257,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -11325,7 +11325,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -11361,7 +11361,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -11381,7 +11381,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -11469,7 +11469,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.026
+        "creditLimit": 0.013
       }
     },
     {
@@ -11489,7 +11489,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -11525,7 +11525,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -11613,7 +11613,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -11633,7 +11633,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -11653,7 +11653,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -11693,7 +11693,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -11713,7 +11713,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.015
+        "creditLimit": 0.0075
       }
     },
     {
@@ -11769,7 +11769,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -11897,7 +11897,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -11953,7 +11953,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -11973,7 +11973,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -12065,7 +12065,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -12101,7 +12101,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -12121,7 +12121,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -12141,7 +12141,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.020
+        "creditLimit": 0.02
       }
     },
     {
@@ -12181,7 +12181,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.875,
-        "creditLimit": 0.020
+        "creditLimit": 0.0175
       }
     },
     {
@@ -12201,7 +12201,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -12273,7 +12273,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -12333,7 +12333,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 1.000,
-        "creditLimit": 0.010
+        "creditLimit": 0.01
       }
     },
     {
@@ -12353,7 +12353,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.000,
-        "creditLimit": 0.000
+        "creditLimit": 0
       }
     },
     {
@@ -12461,7 +12461,7 @@
       "replacedBy": null,
       "parameters": {
         "creditFactor": 0.500,
-        "creditLimit": 0.015
+        "creditLimit": 0.0075
       }
     },
     {

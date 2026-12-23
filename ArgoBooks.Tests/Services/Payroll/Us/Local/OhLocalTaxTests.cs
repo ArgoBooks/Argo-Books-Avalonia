@@ -76,6 +76,19 @@ public class OhLocalTaxTests
     }
 
     [Fact]
+    public void APartialCreditHomeCityCapsTheCreditAtFactorTimesItsCreditRate()
+    {
+        // Home Germantown 1.5%, RITA credit 60% of up to 1.5% (CCA lists 60% / 0.90%): credit min(50.00 x 60%, 2,000 x 0.9%) = 18.00, so 30.00 - 18.00 = 12.00.
+        Assert.Equal(12.00m, Line(Run(["OH-29932"], ["OH-21000"], 2000m), "OH-29932").Employee);
+
+        // Home Cleveland Heights 2.25%, RITA credit 50% of up to 1%: credit min(25.00, 10.00) = 10.00, so 45.00 - 10.00 = 35.00.
+        Assert.Equal(35.00m, Line(Run(["OH-16014"], ["OH-16000"], 2000m), "OH-16014").Employee);
+
+        // Home Bratenahl 2%, RITA credit 50% of up to 2%: credit min(25.00, 20.00) = 20.00, so 40.00 - 20.00 = 20.00.
+        Assert.Equal(20.00m, Line(Run(["OH-08336"], ["OH-16000"], 2000m), "OH-08336").Employee);
+    }
+
+    [Fact]
     public void WorkAndHomeInTheSameCityIsOneLine()
     {
         var lines = Run(["OH-16000"], ["OH-16000"], 2000m);
@@ -124,6 +137,21 @@ public class OhLocalTaxTests
     public void ATraditionalDistrictWithNoExemptionsTaxesAllWages()
     {
         Assert.Equal(10.00m, Line(Run(["OH-0203"], [], 2000m), "OH-0203").Employee);
+    }
+
+    [Theory]
+    [InlineData("OH", false)]
+    [InlineData("IN", true)]
+    public void ABlankExemptionCountUsesTheIt4(string workState, bool onHomeForm)
+    {
+        // IT 4: 1 + 1 + 1 = 3 exemptions. Bluffton EVSD 0.50% traditional: 2,000 - 650 x 3 / 26 (75.00) = 1,925 x 0.5% = 9.63.
+        var it4 = new UsStateForm { Fields = { ["yourExemption"] = "1", ["spouseExemption"] = "1", ["dependents"] = "1" } };
+        var us = new UsEmployee { StateForm = onHomeForm ? new UsStateForm() : it4, HomeStateForm = onHomeForm ? it4 : null };
+        UsPayrollRateTable rates = Edition();
+        IReadOnlyList<UsTaxLine> lines = Tax.Calculate(new UsLocalTaxInput(rates, UsEngineTestData.Employee(workState, "OH", us),
+            [Area("OH-0203")], [], 2000m, 0m, 26, PayDate, 0m, 2000m, new UsYearToDate(), new UsStateForm(), null));
+
+        Assert.Equal(9.63m, Line(lines, "OH-0203").Employee);
     }
 
     [Fact]

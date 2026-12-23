@@ -3,6 +3,7 @@ using ArgoBooks.Core.Models.Payroll.Us.Rates;
 using ArgoBooks.Core.Services.Payroll.Us;
 using ArgoBooks.Core.Services.Payroll.Us.Engine;
 using ArgoBooks.Core.Services.Payroll.Us.Local;
+using ArgoBooks.Core.Services.Payroll.Us.States;
 using ArgoBooks.Tests.Services.Payroll.Us.Engine;
 using Xunit;
 using static ArgoBooks.Tests.Services.Payroll.Us.Engine.UsEngineTestData;
@@ -17,9 +18,10 @@ public class MiLocalTaxTests
 
     private static UsLocalAreaRates Area(string id) => Rates.Area(id) ?? throw new InvalidOperationException($"{id} is missing from the 2026-07 edition.");
 
-    private static UsStateForm Form(decimal exemptions, decimal? workPercent = null)
+    private static UsStateForm Form(decimal exemptions, decimal? workPercent = null, bool dw4 = true)
     {
         var form = new UsStateForm();
+        form.Fields["dw4"] = dw4 ? "true" : "false";
         form.Fields["exemptions"] = exemptions.ToString(System.Globalization.CultureInfo.InvariantCulture);
         if (workPercent != null)
         {
@@ -91,15 +93,35 @@ public class MiLocalTaxTests
     }
 
     [Fact]
-    public void Detroit_ResidentWorkingInAnotherTaxCity_RateIsLoweredByThatCitysNonresidentRate()
+    public void Detroit_ResidentWorkingInAnotherTaxCity_IsChargedLessThatCitysTax()
     {
-        // Resident rate 2.4% less Lansing's 0.5% = 1.9%. Biweekly 2,000, 2 exemptions x 23.08 = 46.16: 1,953.84 x 0.019 = 37.12296 = 37.12.
-        // Lansing charges its 0.5% non-resident rate on the same 1,953.84: 9.7692 = 9.77.
+        // Biweekly 2,000, 2 exemptions x 23.08 = 46.16: Lansing charges its 0.5% non-resident rate on 1,953.84 = 9.7692 = 9.77.
+        // Detroit 2.4% on 1,953.84 = 46.89216 = 46.89, less Lansing's 9.77 = 37.12.
         IReadOnlyList<UsTaxLine> lines = Run(["MI-DETROIT"], ["MI-LANSING"], 2000m, 26, Form(2));
 
         Assert.Equal(2, lines.Count);
         Assert.Equal(37.12m, Line(lines, "MI-DETROIT").Employee);
         Assert.Equal(9.77m, Line(lines, "MI-LANSING").Employee);
+    }
+
+    [Fact]
+    public void Detroit_ResidentWorkingUnderAQuarterInAnotherCity_PaysTheFullDetroitRate()
+    {
+        // 20% in Grand Rapids is under the 25% rule, so Grand Rapids withholds nothing and Detroit takes 2.4% of 2,000 - 23.08 = 1,976.92: 47.44608 = 47.45.
+        IReadOnlyList<UsTaxLine> lines = Run(["MI-DETROIT"], ["MI-GRANDRAPIDS"], 2000m, 26, Form(1, 20m));
+
+        Assert.Equal(47.45m, Assert.Single(lines).Employee);
+        Assert.Equal("local:MI-DETROIT", lines[0].Code);
+    }
+
+    [Fact]
+    public void Detroit_SavedFormWithoutTheCertificate_TaxesANonresidentAtTheResidentRateWithNoExemptions()
+    {
+        // DW-4 not on file: 2,000 x 2.4% = 48.00, ignoring the 2 exemptions and the 60% share entered.
+        UsTaxLine line = Line(Run([], ["MI-DETROIT"], 2000m, 26, Form(2, 60m, dw4: false)), "MI-DETROIT");
+
+        Assert.Equal(48.00m, line.Employee);
+        Assert.Equal(2000m, line.TaxableWages);
     }
 
     [Fact]
@@ -190,6 +212,7 @@ public class MiLocalTaxTests
     [Fact]
     public void FormFields_AskForExemptionsAndTheShareOfPayEarnedInTheCity()
     {
+        Assert.Equal(UsStateFormFieldKind.Toggle, Assert.Single(Tax.FormFields, f => f.Key == "dw4").Kind);
         Assert.Contains(Tax.FormFields, f => f.Key == "exemptions");
         Assert.Contains(Tax.FormFields, f => f.Key == "workPercent");
         Assert.True(Tax.IsImplemented);
@@ -239,7 +262,7 @@ public class MiLocalTaxTests
     [Fact]
     public void Engine_DetroitResidentWorkingInLansing_ChargesBothCities()
     {
-        // 2,000 biweekly, 2 exemptions: Detroit 1.9% on 1,953.84 = 37.12; Lansing 0.5% on 1,953.84 = 9.77 (same figures as the hand case above).
+        // 2,000 biweekly, 2 exemptions: Detroit 46.89 less Lansing's 9.77 = 37.12; Lansing 0.5% on 1,953.84 = 9.77 (same figures as the hand case above).
         UsPayrollRateTable edition = Edition(State("MI"));
         edition.LocalAreas.AddRange(Rates.LocalAreas);
         edition.Collectors.AddRange(Rates.Collectors);

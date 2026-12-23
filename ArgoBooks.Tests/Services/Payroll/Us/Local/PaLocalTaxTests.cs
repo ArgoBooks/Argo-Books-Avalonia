@@ -4,6 +4,7 @@ using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Models.Payroll.Us.Rates;
 using ArgoBooks.Core.Services.Payroll.Us.Engine;
 using ArgoBooks.Core.Services.Payroll.Us.Local;
+using ArgoBooks.Core.Services.Payroll.Us.States;
 using ArgoBooks.Tests.Services.Payroll.Us.Engine;
 using Xunit;
 
@@ -20,6 +21,19 @@ public class PaLocalTaxTests
     // Pittsburgh City / Pittsburgh SD: 1% + 2% resident, 1% non-resident.
     private static UsLocalAreaRates Pittsburgh => Eit("PA-700102", "Pittsburgh", 0.03m, 0.01m);
 
+    // Philadelphia City 510101: 3.735% resident, 3.425% non-resident, outside Act 32.
+    private static UsLocalAreaRates Philadelphia => new()
+    {
+        Id = "PA-510101", State = "PA", Name = "Philadelphia", Kind = "eit", Family = "pa-philadelphia",
+        ResidentRate = 0.03735m, NonresidentRate = 0.03425m, CollectorId = "PA-CITYOFPHILADELPHIA",
+    };
+
+    // Chester City / Chester-Upland SD: 3.75% resident.
+    private static UsLocalAreaRates Chester => Eit("PA-230201", "Chester", 0.0375m, 0.01m);
+
+    // Bensalem Twp / Bensalem Township SD: an Act 32 work location with its own collector.
+    private static UsLocalAreaRates Bensalem => Eit("PA-090101", "Bensalem", 0.01m, 0.01m);
+
     private static UsLocalAreaRates Eit(string id, string name, decimal resident, decimal nonresident) => new()
     {
         Id = id, State = "PA", Name = name, Kind = "eit", Family = "pa-eit",
@@ -33,7 +47,7 @@ public class PaLocalTaxTests
     };
 
     private static IReadOnlyList<UsTaxLine> Run(UsLocalAreaRates[] home, UsLocalAreaRates[] work, decimal wages,
-        decimal supplemental = 0m, int periods = 26, UsYearToDate? ytd = null)
+        decimal supplemental = 0m, int periods = 26, UsYearToDate? ytd = null, UsStateForm? form = null, DateTime? payDate = null)
     {
         var rates = new UsPayrollRateTable();
         foreach (UsLocalAreaRates a in home.Concat(work))
@@ -42,7 +56,14 @@ public class PaLocalTaxTests
         }
 
         return Tax.Calculate(new UsLocalTaxInput(rates, new Employee(), home, work, wages, supplemental, periods,
-            new DateTime(2026, 7, 15), 0m, wages + supplemental, ytd ?? new UsYearToDate(), null, null));
+            payDate ?? new DateTime(2026, 7, 15), 0m, wages + supplemental, ytd ?? new UsYearToDate(), form, null));
+    }
+
+    private static UsStateForm LstCertificate()
+    {
+        var form = new UsStateForm();
+        form.Fields["lstExempt"] = "true";
+        return form;
     }
 
     [Fact]
@@ -88,22 +109,44 @@ public class PaLocalTaxTests
     {
         // The employer's quarterly return lists each employee's resident PSD code (column 15), whichever rate wins.
         UsTaxLine residentRate = Assert.Single(Run([Pittsburgh], [Abbottstown], 2000m));
-        UsTaxLine nonresidentRate = Assert.Single(Run([Abbottstown], [Eit("PA-510101", "Philadelphia", 0.03735m, 0.03425m)], 2000m));
+        UsTaxLine nonresidentRate = Assert.Single(Run([Abbottstown], [Eit("PA-999901", "High Rate Boro", 0.02m, 0.02m)], 2000m));
 
         Assert.Equal("local:PA-700102", residentRate.Code);
         Assert.Equal("Pittsburgh", residentRate.Name);
         Assert.Equal("local:PA-010201", nonresidentRate.Code);
         Assert.Equal("Abbottstown", nonresidentRate.Name);
-        Assert.Equal("local:PA-COL-PA-510101", nonresidentRate.AgencyId);
+        Assert.Equal("local:PA-COL-PA-999901", nonresidentRate.AgencyId);
     }
 
     [Fact]
     public void HigherNonResidentRateWins()
     {
-        // Lives in Abbottstown (1.5%), works where non-residents pay 3.425%: 2,000 x 3.425% = 68.50.
-        UsLocalAreaRates work = Eit("PA-510101", "Philadelphia", 0.03735m, 0.03425m);
+        // Lives in Abbottstown (1.5%), works where non-residents pay 2%: 2,000 x 2% = 40.00.
+        UsLocalAreaRates work = Eit("PA-999901", "High Rate Boro", 0.02m, 0.02m);
 
-        Assert.Equal(68.50m, Assert.Single(Run([Abbottstown], [work], 2000m)).Employee);
+        Assert.Equal(40.00m, Assert.Single(Run([Abbottstown], [work], 2000m)).Employee);
+    }
+
+    [Fact]
+    public void ANonResidentWorkingInPhiladelphiaPaysItsNonResidentRateToPhiladelphia()
+    {
+        // Lives in Chester (3.75%), works in Philadelphia: Act 32 doesn't apply, so 2,000 x 3.425% = 68.50 to Philadelphia under its PSD.
+        UsTaxLine line = Assert.Single(Run([Chester], [Philadelphia], 2000m));
+
+        Assert.Equal(68.50m, line.Employee);
+        Assert.Equal("local:PA-510101", line.Code);
+        Assert.Equal("local:PA-CITYOFPHILADELPHIA", line.AgencyId);
+    }
+
+    [Fact]
+    public void APhiladelphiaResidentWorkingElsewherePaysTheResidentRateToPhiladelphia()
+    {
+        // Lives in Philadelphia, works in Bensalem: 2,000 x 3.735% = 74.70 to Philadelphia, and no Bensalem earned income tax.
+        UsTaxLine line = Assert.Single(Run([Philadelphia], [Bensalem], 2000m));
+
+        Assert.Equal(74.70m, line.Employee);
+        Assert.Equal("local:PA-510101", line.Code);
+        Assert.Equal("local:PA-CITYOFPHILADELPHIA", line.AgencyId);
     }
 
     [Fact]
@@ -120,9 +163,7 @@ public class PaLocalTaxTests
     public void RoundsToTheCent()
     {
         // 1,234.56 x 3.735% = 46.110816 -> 46.11
-        UsLocalAreaRates philadelphia = Eit("PA-510101", "Philadelphia", 0.03735m, 0.03425m);
-
-        Assert.Equal(46.11m, Assert.Single(Run([philadelphia], [], 1234.56m)).Employee);
+        Assert.Equal(46.11m, Assert.Single(Run([Philadelphia], [], 1234.56m)).Employee);
     }
 
     [Fact]
@@ -153,11 +194,31 @@ public class PaLocalTaxTests
     }
 
     [Fact]
-    public void LowPayUnderTheExemptionPaysNoLst()
+    public void LowPayWithoutAnExemptionCertificateStillPaysTheLst()
     {
-        // 400 x 26 = 10,400 is under 12,000.
-        Assert.Empty(Run([], [Lst("PA-A-LST", 52m, 12000m)], 400m));
+        // DCED: the exemption works through the employee's certificate, so 400 x 26 = 10,400 a year still pays 52 / 26 = 2.00.
+        Assert.Equal(2.00m, Assert.Single(Run([], [Lst("PA-A-LST", 52m, 12000m)], 400m)).Employee);
     }
+
+    [Fact]
+    public void AnExemptionCertificateHoldsTheLstUntilPayFromThisEmployerReachesTheLimit()
+    {
+        UsLocalAreaRates lst = Lst("PA-A-LST", 52m, 12000m);
+
+        // 11,500 earlier plus 300 is under 12,000.
+        Assert.Empty(Run([], [lst], 300m, periods: 52, ytd: new UsYearToDate { Gross = 11500m }, form: LstCertificate()));
+
+        // 11,800 earlier plus 300 reaches it on Wednesday July 15, the 28th week of 2026 (196 days x 52 / 365 = 27.9): 28 x 1.00 at once.
+        Assert.Equal(28.00m, Assert.Single(Run([], [lst], 300m, periods: 52, ytd: new UsYearToDate { Gross = 11800m }, form: LstCertificate())).Employee);
+
+        // The next week takes the usual 1.00.
+        var after = new UsYearToDate { Gross = 12100m, Employee = new Dictionary<string, decimal> { ["local:PA-A-LST"] = 28m } };
+        Assert.Equal(1.00m, Assert.Single(Run([], [lst], 300m, periods: 52, ytd: after, form: LstCertificate(), payDate: new DateTime(2026, 7, 22))).Employee);
+    }
+
+    [Fact]
+    public void FormFields_OfferTheLstExemptionCertificate() =>
+        Assert.Equal(UsStateFormFieldKind.Toggle, Assert.Single(Tax.FormFields, f => f.Key == "lstExempt").Kind);
 
     [Fact]
     public void LstOfTenDollarsOrLessIsTakenInFullOnTheYearsFirstPay()
@@ -283,5 +344,27 @@ public class PaLocalTaxTests
         Assert.Equal(0.03425m, edition.Area("PA-510101")!.NonresidentRate);
         // Pittsburgh City / Pittsburgh SD 700102 is unchanged at 1% + 2%.
         Assert.Equal(0.03m, edition.Area("PA-700102")!.ResidentRate);
+    }
+
+    [Theory]
+    [InlineData("2026-07")]
+    [InlineData("2027-01")]
+    public void PhiladelphiaIsDepositedMonthlyOrQuarterlyWhileAct32CollectorsStayQuarterly(string fileId)
+    {
+        // Philadelphia's monthly filers pay by the 15th of the next month and quarterly filers by the end of the month after the quarter; Act 32 collectors take the 30th.
+        UsPayrollRateTable edition = ArgoBooks.Tests.Services.Payroll.Us.UsTestEditions.Load(fileId);
+
+        UsCollector philadelphia = edition.Collectors.Single(c => c.Id == "PA-CITYOFPHILADELPHIA");
+        Assert.Equal(2, philadelphia.Deposits.Count);
+        Assert.Equal(UsDepositFrequency.Monthly, philadelphia.Deposits[0].Frequency);
+        Assert.Equal("dayOfNextMonth", philadelphia.Deposits[0].Due.Rule);
+        Assert.Equal(15, philadelphia.Deposits[0].Due.Day);
+        Assert.Equal(UsDepositFrequency.Quarterly, philadelphia.Deposits[1].Frequency);
+        Assert.Equal("lastDayOfMonthAfterQuarter", philadelphia.Deposits[1].Due.Rule);
+
+        UsDepositOption latrobe = Assert.Single(edition.Collectors.Single(c => c.Id == "PA-CITYOFLATROBE").Deposits);
+        Assert.Equal(UsDepositFrequency.Quarterly, latrobe.Frequency);
+        Assert.Equal("dayOfMonthAfterQuarter", latrobe.Due.Rule);
+        Assert.Equal(30, latrobe.Due.Day);
     }
 }

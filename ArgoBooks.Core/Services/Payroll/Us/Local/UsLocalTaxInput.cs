@@ -17,6 +17,7 @@ namespace ArgoBooks.Core.Services.Payroll.Us.Local;
 /// <param name="Form">The employee's local certificate for this state from <c>UsEmployee.LocalForms</c>, or null when they have none.</param>
 /// <param name="Setup">The company's payroll setup, for rules that depend on the company having an account with a collector.</param>
 /// <param name="Reciprocity">True when the home state withholds instead of the work state under a reciprocity agreement.</param>
+/// <param name="GrossWages">This period's regular and supplemental pay before any pre-tax deduction, for taxes on total compensation such as St. Louis' payroll expense tax; null when unknown, which falls back to the local wages.</param>
 public record UsLocalTaxInput(
     UsPayrollRateTable Rates,
     Employee Employee,
@@ -31,4 +32,5 @@ public record UsLocalTaxInput(
     UsYearToDate YearToDate,
     UsStateForm? Form,
     UsPayrollSetup? Setup,
-    bool Reciprocity = false);
+    bool Reciprocity = false,
+    decimal? GrossWages = null);

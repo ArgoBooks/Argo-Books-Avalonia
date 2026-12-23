@@ -22,6 +22,9 @@ public sealed class MoLocalTax : IUsLocalTax
             return [];
         }
 
+        // St. Louis lists deferred compensation and cafeteria plans as taxable for the payroll expense tax, while the earnings tax excludes them (RSMo 92.113).
+        decimal compensation = input.GrossWages ?? wages;
+
         // Both cities require withholding for work done in the city; a resident working elsewhere files the city return alone.
         var lines = new List<UsTaxLine>();
         foreach (UsLocalAreaRates area in input.WorkAreas.DistinctBy(a => a.Id, StringComparer.OrdinalIgnoreCase))
@@ -34,7 +37,7 @@ public sealed class MoLocalTax : IUsLocalTax
                 AgencyId = UsTaxCodes.LocalAgency(area.CollectorId),
                 AgencyName = AgencyName(input.Rates, area),
                 Employee = Round(wages * area.NonresidentRate),
-                Employer = Round(wages * PayrollExpenseRate(area)),
+                Employer = Round(compensation * PayrollExpenseRate(area)),
                 TaxableWages = wages,
             });
         }
