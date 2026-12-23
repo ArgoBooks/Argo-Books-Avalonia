@@ -73,6 +73,13 @@ public sealed class AppLock
         return new Resumer(this);
     }
 
+    /// <summary>Runs work that opens another app's screen, such as the scanner or a file picker, with the lock held off.</summary>
+    public static async Task<T> WhileAway<T>(Func<Task<T>> work)
+    {
+        using (Current?.Suspend())
+            return await work();
+    }
+
     private sealed class Resumer(AppLock owner) : IDisposable
     {
         private int _done;

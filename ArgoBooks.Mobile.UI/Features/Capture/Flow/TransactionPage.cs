@@ -3,6 +3,7 @@ using ArgoBooks.Mobile.UI.Controls;
 using ArgoBooks.Mobile.UI.Features.Capture.Editor;
 using ArgoBooks.Mobile.UI.Features.Capture.Model;
 using ArgoBooks.Mobile.UI.Features.Capture.Photos;
+using ArgoBooks.Mobile.UI.Features.More;
 using ArgoBooks.Mobile.UI.Navigation;
 using ArgoBooks.Mobile.UI.Platform;
 using ArgoBooks.Shared.Mobile.V2;
@@ -86,11 +87,11 @@ public sealed class TransactionPage : DetailPage, IBackAware, INavigationAware
         List<string> files;
         if (deps.Scanner.IsAvailable)
         {
-            var result = await deps.Scanner.ScanAsync(new ScanOptions(MaxPages: 10, AllowGalleryImport: true));
+            var result = await AppLock.WhileAway(() => deps.Scanner.ScanAsync(new ScanOptions(MaxPages: 10, AllowGalleryImport: true)));
             files = result.Outcome != ScanOutcome.Scanned ? [] : result.PageFiles.Count > 0 ? result.PageFiles.ToList() : result.PdfFile is { } pdf ? [pdf] : [];
         }
         else
-            files = (await deps.Picker.PickAsync(new PickRequest(PickKind.PhotosOrPdf, AllowMultiple: false))).Select(p => p.Path).ToList();
+            files = (await AppLock.WhileAway(() => deps.Picker.PickAsync(new PickRequest(PickKind.PhotosOrPdf, AllowMultiple: false)))).Select(p => p.Path).ToList();
         if (files.Count == 0)
             return;
 
