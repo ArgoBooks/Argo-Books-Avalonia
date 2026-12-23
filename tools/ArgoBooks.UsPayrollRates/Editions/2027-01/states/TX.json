@@ -37,6 +37,7 @@
   "reciprocity": [],
   "residentCredit": false,
   "sources": [
+    {"title": "The TWC 2027 tax rates could not be opened when checked; the 9,000 base in Labor Code section 201.082 and the 2026 rates are repeated", "edition": "checked 2026-12-23", "url": "https://www.twc.texas.gov/programs/unemployment-tax/tax-rates"},
     { "title": "Texas Labor Code section 201.082, exceptions to wages (taxable wage base of $9,000)", "edition": "2026", "url": "https://statutes.capitol.texas.gov/Docs/LA/htm/LA.201.htm" },
     { "title": "Texas Labor Code section 204.006, initial contribution rate (greater of the industry rate less 0.1 percent or 2.6 percent)", "edition": "2026", "url": "https://statutes.capitol.texas.gov/Docs/LA/htm/LA.204.htm" },
     { "title": "Texas Labor Code section 204.121, employment and training investment assessment (0.1 percent of wages)", "edition": "2026", "url": "https://statutes.capitol.texas.gov/Docs/LA/htm/LA.204.htm" },

@@ -29,10 +29,12 @@
   },
   "withholding": {
     "rate": 0.0425,
-    "personalExemption": 5900,
+    "personalExemption": 6100,
     "supplementalRate": 0.0425
   },
   "sources": [
+    {"title": "Michigan Treasury, Withholding Tax Information by Calendar Year (2027 withholding rate 4.25%, personal exemption 6,100; Form 446 is discontinued for 2027)", "edition": "checked 2026-12-23", "url": "https://www.michigan.gov/taxes/business-taxes/withholding/calendar-year-tax-information"},
+    {"title": "The UIA's 2027 unemployment figures could not be opened when checked; the 9,000 base and 2.7% new employer rate are repeated", "edition": "checked 2026-12-23", "url": "https://www.michigan.gov/leo/bureaus-agencies/uia/tools/employer-help-center/submit-reports-and-payments"},
     { "title": "Form 446, 2026 Michigan Income Tax Withholding Guide", "edition": "Rev. 02-26", "url": "https://www.michigan.gov/taxes/-/media/Project/Websites/taxes/Forms/SUW/TY2026/446_Withholding-Guide_2026.pdf" },
     { "title": "MI-W4 Employee's Michigan Withholding Exemption Certificate", "edition": "Rev. 12-20", "url": "https://www.michigan.gov/taxes/-/media/Project/Websites/taxes/Forms/All-Years/MIW4.pdf" },
     { "title": "DOL Significant Provisions of State UI Laws (wage base 9,000, new employer rate 2.70%)", "edition": "July 2026", "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf" },

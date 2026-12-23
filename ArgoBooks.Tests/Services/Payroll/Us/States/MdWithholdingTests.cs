@@ -278,4 +278,34 @@ public class MdWithholdingTests
         Assert.Equal(82.94m, Assert.Single(result.Taxes, t => t.Code == "state:MD").Employee);
         Assert.DoesNotContain(result.Taxes, t => t.Code == "state:VA");
     }
+
+    [Fact]
+    public void Edition2027_UsesTheMw507StandardDeductionOf3500()
+    {
+        // 2027 MW507: standard deduction 3,500, biweekly 134.61; 2,000 - 134.61 - 123.08 = 1,742.31 x 4.75% = 82.76.
+        UsStateRates md = UsTestEditions.Load("2027-01").States["MD"][0];
+        var payDate = new DateTime(2027, 1, 15);
+        Assert.Equal(82.76m, Md.Withhold(new UsStateWithholdingInput(md, 2000m, 0m, 26, payDate, Form("single", 1), new UsW4(), 0m, 0m, 0m, 0m, true, "MD")));
+    }
+
+    [Theory]
+    [InlineData(15, 9.00)]
+    [InlineData(14, 0)]
+    public void Edition2027_ChargesFamliAtHalfOfPointNinePercentEach_WithNoEmployerShareUnder15(int employees, double employer)
+    {
+        // FAMLI from January 1, 2027: 0.9% split 0.45% each; 2,000 x 0.45% = 9.00, and under 15 employees only the employee share is owed.
+        UsPayrollRateTable rates = UsTestEditions.Load("2027-01");
+        UsProgramRates famli = Assert.Single(rates.States["MD"][0].Programs);
+        Assert.Equal("famli:MD", famli.Agency.Id);
+        Assert.Equal(192300m, famli.WageBase);
+
+        var engine = new UsPayrollEngine(new FakeStates(new MdWithholding()), new FakeLocals());
+        UsPayResult result = engine.Calculate(Input(Employee("MD", us: new UsEmployee { StateForm = Form("single", 1) }), rates, 2000m,
+            employeeCount: employees) with { PayDate = new DateTime(2027, 1, 15) });
+
+        UsTaxLine line = Assert.Single(result.Taxes, t => t.Code == "program:MD:famli");
+        Assert.Equal(9.00m, line.Employee);
+        Assert.Equal((decimal)employer, line.Employer);
+        Assert.Equal("famli:MD", line.AgencyId);
+    }
 }

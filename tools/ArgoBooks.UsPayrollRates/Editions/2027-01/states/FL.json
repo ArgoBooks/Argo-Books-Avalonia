@@ -20,6 +20,7 @@
   "reciprocity": [],
   "residentCredit": false,
   "sources": [
+    {"title": "No 2027 reemployment tax rates are published yet (the Department of Revenue's rate page gives 2026 rates and the 2.7% initial rate); the 2026 figures are repeated", "edition": "checked 2026-12-23", "url": "https://floridarevenue.com/taxes/taxesfees/Pages/rt_rate.aspx"},
     { "title": "Florida Department of Revenue, Florida Reemployment Tax", "edition": "2026", "url": "https://floridarevenue.com/taxes/taxesfees/Pages/reemployment.aspx" },
     { "title": "Florida Department of Revenue, Reemployment Tax Rate Information (2026 rates)", "edition": "2026", "url": "https://floridarevenue.com/taxes/taxesfees/Pages/rt_rate.aspx" },
     { "title": "Florida Department of Revenue, New Hire Reporting Center", "edition": "2026", "url": "https://servicesforemployers.floridarevenue.com/Pages/home.aspx" },

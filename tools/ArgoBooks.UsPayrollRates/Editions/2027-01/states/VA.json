@@ -17,7 +17,7 @@
   "unemployment": { "wageBase": 8000, "newEmployerRate": 0.025, "employeeRate": 0, "employeeWageBase": 0, "due": { "rule": "lastDayOfMonthAfterQuarter" } },
   "programs": [],
   "reciprocity": ["DC", "KY", "MD", "PA", "WV"],
-  "residentCredit": false,
+  "residentCredit": true,
   "withholding": {
     "standardDeduction": 9200,
     "personalExemption": 930,

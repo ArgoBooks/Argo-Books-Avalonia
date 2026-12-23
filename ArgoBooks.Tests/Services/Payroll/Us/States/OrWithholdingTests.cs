@@ -224,15 +224,19 @@ public class OrWithholdingTests
     }
 
     [Fact]
-    public void Rates2027_UnemploymentAndPaidLeaveFromTheOedPage_WithholdingUnchangedFrom2026()
+    public void Rates2027_UnemploymentAndPaidLeaveFromTheOedPage_WithholdingFromThe2027Formulas()
     {
-        // Oregon Employment Department 2027 page: wage base 58,600, new employer 2.1%, Paid Leave to 192,300; the DOR page lists no new withholding tables.
+        // Oregon Employment Department 2027 page: wage base 58,600, new employer 2.1%, Paid Leave to 192,300; withholding from formulas 150-206-436 (Rev. 12-09-26).
         UsStateRates r = UsTestEditions.Load("2027-01").StateFor("OR", new DateTime(2027, 1, 15))!;
         Assert.Equal(58600m, r.Unemployment.WageBase);
         Assert.Equal(0.021m, r.Unemployment.NewEmployerRate);
         Assert.Equal(192300m, Assert.Single(r.Programs, p => p.Code == "paid-leave").WageBase);
         Assert.False(r.CarriedForward);
-        Assert.Equal(263m, r.Withholding.GetProperty("creditPerAllowance").GetDecimal());
+        Assert.Equal(272m, r.Withholding.GetProperty("creditPerAllowance").GetDecimal());
+
+        // Annual 25,000 with 1,000 federal, single: BASE 25,000 - 1,000 - 3,000 = 21,000; 971 + (21,000 - 11,750) x 0.0875 = 1,780.375 -> 1,780.
+        DateTime payDate = new(2027, 1, 15);
+        Assert.Equal(1780m, Or.Withhold(new UsStateWithholdingInput(r, 25000m, 0m, 1, payDate, Form(), new UsW4(), 1000m, 1000m, 0m, 0m, true, "OR")));
     }
 
     [Fact]

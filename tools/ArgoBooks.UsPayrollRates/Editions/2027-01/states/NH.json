@@ -20,6 +20,7 @@
   "reciprocity": [],
   "residentCredit": false,
   "sources": [
+    {"title": "No 2027 Fund Balance Reduction is published yet (the NHES tax rate chart runs through 2026 Q4); the 2026 Q4 rates and the 14,000 base are repeated", "edition": "checked 2026-12-23", "url": "https://www.nhes.nh.gov/employers/employer-claims-taxes/tax-rate-chart"},
     { "title": "New Hampshire Employment Security, Employer Claims & Taxes (new employer rate 2.7% on the first $14,000, less the Fund Balance Reduction; NHES Web Tax & New Hire Reporting System)", "edition": "2026", "url": "https://www.nhes.nh.gov/employers/employer-claims-taxes" },
     { "title": "New Hampshire Employment Security, Tax Rate Chart (1.00% Fund Balance Reduction for 2026 Q3 and Q4)", "edition": "2026", "url": "https://www.nhes.nh.gov/employers/employer-claims-taxes/tax-rate-chart" },
     { "title": "New Hampshire Employment Security, Tax Rate FAQs", "edition": "2026", "url": "https://www.nhes.nh.gov/employers/employer-claims-taxes/tax-rate-faqs" },

@@ -4,6 +4,7 @@
   "hasIncomeTax": true,
   "implemented": true,
   "usesFederalW4": false,
+  "carriedForward": true,
   "withholdingAgency": { "id": "state:HI", "name": "Hawaii Department of Taxation" },
   "unemploymentAgency": { "id": "sui:HI", "name": "Hawaii Department of Labor and Industrial Relations" },
   "newHire": { "url": "https://ag.hawaii.gov/csea/employer-information/", "days": 20 },
@@ -58,6 +59,7 @@
       ]
   },
   "sources": [
+    { "title": "No 2027 Booklet A withholding tables and no 2027 DLIR unemployment wage base are published yet (the Department of Taxation's payroll update page and the DLIR rate page list 2026 only); the 2026 withholding tables and unemployment figures are repeated", "edition": "checked 2026-12-23", "url": "https://tax.hawaii.gov/payrollupdate/" },
     { "title": "Hawaii Booklet A, Employer's Tax Guide (Rev. 2025), Appendix Parts 1 and 2 (tables effective January 1, 2026)", "edition": "2026", "url": "https://files.hawaii.gov/tax/news/pubs/25BkltA.pdf" },
     { "title": "Form HW-4, Employee's Withholding Allowance and Status Certificate (Rev. 2022)", "edition": "2022", "url": "https://files.hawaii.gov/tax/forms/2022/hw4_i.pdf" },
     { "title": "Hawaii Department of Taxation, Introduction to Employer Requirements for Withholding State Income Tax (Rev. June 2026)", "edition": "2026", "url": "https://files.hawaii.gov/tax/legal/brochures/WH_brochure-26.pdf" },

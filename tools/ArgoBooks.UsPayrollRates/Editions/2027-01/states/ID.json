@@ -49,7 +49,7 @@
     }
   ],
   "unemployment": {
-    "wageBase": 58300,
+    "wageBase": 61500,
     "newEmployerRate": 0.01,
     "employeeRate": 0,
     "employeeWageBase": 0,
@@ -101,6 +101,8 @@
     ]
   },
   "sources": [
+    {"title": "Idaho Department of Labor, Unemployment Tax Rates (2027 taxable wage base 61,500, standard rate 1.000%)", "edition": "checked 2026-12-23", "url": "https://www.labor.idaho.gov/Businesses/Unemployment-Tax-Rates"},
+    {"title": "No 2027 Idaho withholding tables are published yet (the Tax Commission's EPB00744 is dated 07-23-2026); the 2026 tables are repeated", "edition": "checked 2026-12-23", "url": "https://tax.idaho.gov/taxes/income-tax/withholding/computing/"},
     {
       "title": "Idaho State Tax Commission, Table for Percentage Computation Method of Withholding (EPB00744)",
       "edition": "2026-07-23",

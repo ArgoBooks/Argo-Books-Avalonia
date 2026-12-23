@@ -3,7 +3,7 @@
   "name": "North Carolina",
   "hasIncomeTax": true,
   "implemented": true,
-  "carriedForward": true,
+  "carriedForward": false,
   "withholdingAgency": { "id": "nc-dor", "name": "North Carolina Department of Revenue" },
   "unemploymentAgency": { "id": "nc-des", "name": "North Carolina Division of Employment Security" },
   "newHire": { "url": "https://ncnewhires.ncdhhs.gov/", "days": 20 },
@@ -23,8 +23,8 @@
   "reciprocity": [],
   "residentCredit": false,
   "withholding": {
-    "rate": 0.0409,
-    "supplementalRate": 0.0409,
+    "rate": 0.0359,
+    "supplementalRate": 0.0359,
     "annualAllowance": 2500,
     "annualStandardDeductionSingle": 12750,
     "annualStandardDeductionHead": 19125,
@@ -36,7 +36,7 @@
     ]
   },
   "sources": [
-    { "title": "NC-30 Income Tax Withholding Tables and Instructions for Employers (percentage and annualized methods, sections 12, 14 to 16, 27)", "edition": "2026 (Web 11-25)", "url": "https://www.ncdor.gov/income-tax-withholding-tables-and-instructions-employers/open" },
+    { "title": "NC-30 Income Tax Withholding Tables and Instructions for Employers (percentage and annualized methods at .0359 from the 3.49% rate of Session Law 2026-41, sections 12, 14 to 16, 27)", "edition": "2027 (Web 12-26)", "url": "https://www.ncdor.gov/income-tax-withholding-tables-and-instructions-employers/open" },
     { "title": "NC-4 Employee's Withholding Allowance Certificate", "edition": "Web 10-23", "url": "https://www.ncdor.gov/tax-forms/nc-4-employees-withholding-allowance-certificate/open" },
     { "title": "NC-4EZ Employee's Withholding Allowance Certificate", "edition": "Web 11-19", "url": "https://www.ncdor.gov/documents/files/employees-withholding-allowance-certificate-nc-4ez/open" },
     { "title": "North Carolina New Hire Directory, reporting within 20 days of hire", "edition": "current", "url": "https://ncnewhires.ncdhhs.gov/law" },

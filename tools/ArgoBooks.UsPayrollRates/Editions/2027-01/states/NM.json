@@ -4,7 +4,7 @@
   "hasIncomeTax": true,
   "implemented": true,
   "usesFederalW4": true,
-  "carriedForward": false,
+  "carriedForward": true,
   "withholdingAgency": { "id": "state:NM", "name": "New Mexico Taxation and Revenue Department" },
   "unemploymentAgency": { "id": "sui:NM", "name": "New Mexico Department of Workforce Solutions" },
   "newHire": { "url": "https://nmnewhire.stellarware.com/", "days": 20 },
@@ -15,7 +15,7 @@
   "unemployment": { "wageBase": 34800, "newEmployerRate": 0.01, "employeeRate": 0, "employeeWageBase": 0, "due": { "rule": "lastDayOfMonthAfterQuarter" } },
   "programs": [],
   "reciprocity": [],
-  "residentCredit": false,
+  "residentCredit": true,
   "deductionTaxability": {},
   "withholding": {
     "supplementalRate": 0.059,
@@ -289,6 +289,7 @@
     }
   },
   "sources": [
+    { "title": "No 2027 unemployment wage base is published by NM DWS yet; the 2026 base of 34,800 and the new employer rate are repeated", "edition": "checked 2026-12-23", "url": "https://www.dws.nm.gov/Unemployment/Unemployment-for-a-Business/Unemployment-Insurance-Tax-Information/How-UI-Tax-Rates-Are-Calculated" },
     { "title": "FYI-104 New Mexico Withholding Tax, effective January 1, 2027", "edition": "Effective 1/1/2027", "url": "https://www.tax.newmexico.gov/all-nm-taxes/current-historic-tax-rates-overview/withholding-tax-rates/" },
     { "title": "TRD-41414 Wage Withholding Tax Return instructions (filing periods and due dates)", "edition": "07/01/2026", "url": "https://realfile.tax.newmexico.gov/trd-41414ins.pdf" },
     { "title": "NM Department of Workforce Solutions, How UI Tax Rates Are Calculated (taxable wage base, new employer rate)", "edition": "2026", "url": "https://www.dws.nm.gov/Unemployment/Unemployment-for-a-Business/Unemployment-Insurance-Tax-Information/How-UI-Tax-Rates-Are-Calculated" },

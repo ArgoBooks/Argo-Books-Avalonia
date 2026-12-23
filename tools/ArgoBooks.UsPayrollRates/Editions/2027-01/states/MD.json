@@ -57,7 +57,20 @@
       "rule": "lastDayOfMonthAfterQuarter"
     }
   },
-  "programs": [],
+  "programs": [
+    {
+      "code": "famli",
+      "name": "Maryland FAMLI",
+      "agency": {
+        "id": "famli:MD",
+        "name": "Maryland Department of Labor, FAMLI Division"
+      },
+      "employeeRate": 0.0045,
+      "employerRate": 0.0045,
+      "wageBase": 192300,
+      "employerExemptUnder": 15
+    }
+  ],
   "reciprocity": [
     "DC",
     "PA",
@@ -71,7 +84,7 @@
     "defaultExemptions": 1,
     "annual": {
       "exemption": 3200,
-      "standardDeduction": 3400,
+      "standardDeduction": 3500,
       "minimumWages": 5000
     },
     "single": [
@@ -139,54 +152,57 @@
         "periodsPerYear": 52,
         "divisor": 52,
         "exemption": 61.54,
-        "standardDeduction": 65.38,
+        "standardDeduction": 67.30,
         "minimumWages": 96
       },
       {
         "periodsPerYear": 26,
         "divisor": 26,
         "exemption": 123.08,
-        "standardDeduction": 130.76,
+        "standardDeduction": 134.61,
         "minimumWages": 192
       },
       {
         "periodsPerYear": 24,
         "divisor": 24,
         "exemption": 133.33,
-        "standardDeduction": 141.66,
+        "standardDeduction": 145.83,
         "minimumWages": 208
       },
       {
         "periodsPerYear": 12,
         "divisor": 12,
         "exemption": 266.67,
-        "standardDeduction": 283.33,
+        "standardDeduction": 291.66,
         "minimumWages": 417
       },
       {
         "periodsPerYear": 4,
         "divisor": 4,
         "exemption": 800,
-        "standardDeduction": 850,
+        "standardDeduction": 875,
         "minimumWages": 1250
       },
       {
         "periodsPerYear": 1,
         "divisor": 1,
         "exemption": 3200,
-        "standardDeduction": 3400,
+        "standardDeduction": 3500,
         "minimumWages": 5000
       },
       {
         "periodsPerYear": 365,
         "divisor": 364,
         "exemption": 8.77,
-        "standardDeduction": 9.31,
+        "standardDeduction": 9.58,
         "minimumWages": 13.7
       }
     ]
   },
   "sources": [
+    {"title": "Form MW507 Employee's Maryland Withholding Exemption Certificate 2027 (standard deduction 3,500, exemption 3,200)", "edition": "COM/RAD-036 11/26", "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/forms/2027/mw507.pdf"},
+    {"title": "Maryland FAMLI, Make contributions (from January 1, 2027: 0.9% of wages up to the Social Security wage base, 0.45% each from employer and employee; employers with fewer than 15 employees owe only the employee share; due the last day of the month after each quarter)", "edition": "checked 2026-12-23", "url": "https://paidleave.maryland.gov/employers/make-contributions/"},
+    {"title": "No 2027 Maryland Employer Withholding Guide is published yet; the 2026 brackets, minimum wages and bonus rate and the 8,500 unemployment base are repeated, with the per-period standard deduction worked from the 2027 MW507's 3,500 the way the 2026 guide truncates it", "edition": "checked 2026-12-23", "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/withholding/2026/withholding-guide.pdf"},
     {
       "title": "Maryland Employer Withholding Guide 2026 (percentage method, standard deduction and exemption allowances, state rate brackets, minimum wages, bonus rate, due dates)",
       "edition": "Revised December 2025",

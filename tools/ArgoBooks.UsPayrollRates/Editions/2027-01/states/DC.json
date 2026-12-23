@@ -99,6 +99,7 @@
     ]
   },
   "sources": [
+    {"title": "No 2027 FR-230 or 2027 paid family leave rate is published yet (the OTR withholding forms page lists 2026 returns, and the Office of Paid Family Leave lists 0.75% through 2026 Q4 only); the 2026 figures are repeated", "edition": "checked 2026-12-23", "url": "https://otr.cfo.dc.gov/page/withholding-tax-forms"},
     { "title": "FR-230 Income Tax Withholding Instructions and Tables (percentage of wages paid method, Tables on pages 9-11)", "edition": "2018 (Rev. 11/17)", "url": "https://otr.cfo.dc.gov/sites/default/files/dc/sites/otr/publication/attachments/2018%20FR-230_12.13.17.pdf" },
     { "title": "D-4 DC Withholding Allowance Certificate", "edition": "2018 (Rev. 10/2017)", "url": "https://otr.cfo.dc.gov/sites/default/files/dc/sites/otr/publication/attachments/2018%20D-4.pdf" },
     { "title": "OTR withholding tax forms page (D-4 under review; deposit and filing due dates)", "edition": "2026", "url": "https://otr.cfo.dc.gov/page/withholding-tax-forms" },

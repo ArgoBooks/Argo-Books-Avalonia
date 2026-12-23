@@ -4,7 +4,6 @@
   "hasIncomeTax": true,
   "implemented": true,
   "usesFederalW4": false,
-  "carriedForward": true,
   "withholdingAgency": {
     "id": "state:KS",
     "name": "Kansas Department of Revenue"
@@ -49,7 +48,7 @@
     }
   ],
   "unemployment": {
-    "wageBase": 15100,
+    "wageBase": 15700,
     "newEmployerRate": 0.0175,
     "employeeRate": 0,
     "employeeWageBase": 0,
@@ -167,6 +166,8 @@
     }
   },
   "sources": [
+    {"title": "Kansas Department of Labor, Employer Services, Employer Tax Rates (rate year 2027: taxable wage base 15,700, new employer rate 1.75%)", "edition": "checked 2026-12-23", "url": "https://www.dol.ks.gov/employers/employer-services"},
+    {"title": "Notice 26-11, Decreases of income and privilege tax rates contingent on revenue (no rate reduction for tax year 2027, so the KW-100 rates for wages paid on and after July 1, 2024 continue)", "edition": "October 15, 2026", "url": "https://www.ksrevenue.gov/taxnotices/notice26-11.pdf"},
     {
       "title": "KW-100 Kansas Withholding Tax Guide, tables for wages paid on and after July 1, 2024",
       "edition": "Rev. 10-24",

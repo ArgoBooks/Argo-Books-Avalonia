@@ -176,11 +176,13 @@ public class KsWithholdingTests
     }
 
     [Fact]
-    public void Formula_2027IsCarriedForward()
+    public void Edition2027_HoldsKdols2027WageBaseAndTheUnchangedRates()
     {
+        // KDOL's rate year 2027 column gives base 15,700 and new employer 1.75%; Notice 26-11 makes no 2027 rate cut, so the KW-100 rates stand.
         UsStateRates rates = Rates("2027-01");
-        Assert.True(rates.CarriedForward);
-        Assert.Equal(15100m, rates.Unemployment.WageBase);
+        Assert.False(rates.CarriedForward);
+        Assert.Equal(15700m, rates.Unemployment.WageBase);
+        Assert.Equal(0.0175m, rates.Unemployment.NewEmployerRate);
     }
 
     [Fact]
@@ -205,10 +207,6 @@ public class KsWithholdingTests
         Assert.Equal(20, rates.NewHire.Days);
         Assert.Contains(rates.Sources, x => x.Url == rates.NewHire.Url);
     }
-
-    [Fact]
-    public void Edition2027_StaysCarriedForward_BecauseKansasHasPublishedNoNew2027Figures() =>
-        Assert.True(Rates("2027-01").CarriedForward);
 
     [Fact]
     public void Engine_KansasEmployee_ShowsStateAndUnemploymentCrossingTheWageBase()

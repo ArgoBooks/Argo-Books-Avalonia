@@ -21,7 +21,7 @@
   },
   "programs": [],
   "reciprocity": ["IL", "IN", "KY", "MI"],
-  "residentCredit": false,
+  "residentCredit": true,
   "withholding": {
     "exemptionAmount": 400,
     "single": { "deductionBase": 6702, "phaseOutStart": 17780, "phaseOutRate": 0.12, "noDeductionFrom": 73630 },
