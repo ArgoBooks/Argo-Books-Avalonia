@@ -201,7 +201,7 @@ public class MdWithholdingTests
     public void FormFields_FollowTheMw507()
     {
         Assert.Equal(
-            [UsStateForm.FilingStatusKey, UsStateForm.AllowancesKey, "line4", "line5", "line8"],
+            [UsStateForm.FilingStatusKey, UsStateForm.AllowancesKey, "line4", "line5", "line6", "line7", "line8"],
             Md.FormFields.Select(f => f.Key).ToArray());
         UsStateFormField status = Md.FormFields[0];
         Assert.Equal(UsStateFormFieldKind.Choice, status.Kind);

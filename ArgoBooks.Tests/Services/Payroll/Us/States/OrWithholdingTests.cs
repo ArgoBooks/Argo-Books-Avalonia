@@ -35,7 +35,7 @@ public class OrWithholdingTests
     public void IsImplementedAndDrawsTheOrW4()
     {
         Assert.True(Or.IsImplemented);
-        Assert.Equal(["filingStatus", "allowances"], Or.FormFields.Select(f => f.Key).ToArray());
+        Assert.Equal(["filingStatus", "allowances", "noCertificate"], Or.FormFields.Select(f => f.Key).ToArray());
         Assert.Equal(["single", "married", "marriedHigherSingle"], Or.FormFields[0].Options!.Select(o => o.Key).ToArray());
     }
 
@@ -201,6 +201,17 @@ public class OrWithholdingTests
         decimal tax = Or.Withhold(new UsStateWithholdingInput(Rates(), 350m, 5000m, 12, Date, Form("single", 0), new UsW4(),
             0m, 0m, 0m, 0m, true, "OR"));
         Assert.Equal(420m, tax);
+    }
+
+    [Fact]
+    public void NoOrW4OnFile_WithholdsEightPercentOfWages()
+    {
+        // 150-206-436, HB 2119: 8% of wages until the employee files an OR-W-4; 2,000 x 8% = 160.00, where the formula with 150 of federal tax gives about 140.
+        var form = Form();
+        form.Fields["noCertificate"] = "true";
+        decimal tax = Or.Withhold(new UsStateWithholdingInput(Rates(), 2000m, 0m, 26, Date, form, new UsW4(),
+            150m, 150m, 0m, 0m, true, "OR"));
+        Assert.Equal(160.00m, tax);
     }
 
     [Fact]

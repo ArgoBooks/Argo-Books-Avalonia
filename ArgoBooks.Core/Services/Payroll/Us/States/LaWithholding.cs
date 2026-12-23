@@ -21,7 +21,8 @@ public sealed class LaWithholding : IUsStateWithholding
             new UsStateFormOption("2", "2: Married filing jointly, qualifying surviving spouse, or head of household"),
         ], Help: "Block A of Form L-4"),
         new UsStateFormField(DecreaseKey, "Additional or reduced withholding each pay", UsStateFormFieldKind.Money,
-            Help: "Line 7 of Form L-4, as written on the certificate: a positive amount adds to the tax, a negative amount reduces it"),
+            Help: "Line 7 of Form L-4, as written on the certificate: a positive amount adds to the tax, a negative amount reduces it",
+            AllowNegative: true),
     ];
 
     public decimal Withhold(UsStateWithholdingInput input)

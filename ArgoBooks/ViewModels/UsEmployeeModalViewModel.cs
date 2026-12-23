@@ -136,7 +136,7 @@ public partial class UsFormFieldRow : ObservableObject
             case UsStateFormFieldKind.Count:
                 return UsEmployeeModalViewModel.TryWhole(Text, out _) ? string.Empty : UsEmployeeModalViewModel.WholeNumberError;
             case UsStateFormFieldKind.Money:
-                return UsEmployeeModalViewModel.TryAmount(Text, out _) ? string.Empty : UsEmployeeModalViewModel.AmountError;
+                return TryMoney(out _) ? string.Empty : UsEmployeeModalViewModel.AmountError;
             case UsStateFormFieldKind.Percent:
                 if (!UsEmployeeModalViewModel.TryAmount(Text, out decimal percent))
                 {
@@ -169,12 +169,21 @@ public partial class UsFormFieldRow : ObservableObject
                 UsEmployeeModalViewModel.TryWhole(Text, out int whole);
                 Save(form, blank ? string.Empty : whole.ToString(CultureInfo.InvariantCulture));
                 break;
+            case UsStateFormFieldKind.Money:
+                TryMoney(out decimal money);
+                Save(form, blank ? string.Empty : UsEmployeeModalViewModel.Invariant(money));
+                break;
             default:
                 UsEmployeeModalViewModel.TryAmount(Text, out decimal amount);
                 Save(form, blank ? string.Empty : UsEmployeeModalViewModel.Invariant(amount));
                 break;
         }
     }
+
+    // A box the certificate fills with a decrease takes a negative amount; every other amount is 0 or more.
+    private bool TryMoney(out decimal amount) => _field.AllowNegative
+        ? UsEmployeeModalViewModel.TrySignedAmount(Text, out amount)
+        : UsEmployeeModalViewModel.TryAmount(Text, out amount);
 
     // A blank answer is left out of the form, so the state's own rule for an unanswered box applies instead of a zero.
     private void Save(UsStateForm form, string value)
@@ -1671,6 +1680,12 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         value = 0m;
         return string.IsNullOrWhiteSpace(text)
             || (Behaviors.CurrencyInputBehavior.TryParse(text, out value) && value >= 0m);
+    }
+
+    internal static bool TrySignedAmount(string text, out decimal value)
+    {
+        value = 0m;
+        return string.IsNullOrWhiteSpace(text) || Behaviors.CurrencyInputBehavior.TryParse(text, out value);
     }
 
     internal static bool TryWhole(string text, out int value)
