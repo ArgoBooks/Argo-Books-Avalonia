@@ -86,4 +86,16 @@ public class SalesTaxRulesAssemblerTests : IDisposable
         Assert.Equal("QQ", Assert.Single(index.Dropped).Code);
         Assert.Equal(new DateTime(2027, 7, 1), index.GeneratedOn);
     }
+
+    // Ghana's levies before the 2026 reform are parts of their own at 0% now, so the page lists each levy once at today's rate.
+    [Fact]
+    public void IndexBuilder_ListsATaxSplitByDateOnce()
+    {
+        SalesTaxIndex index = SalesTaxIndexBuilder.Build([SalesTaxTestRules.Load("GH")], [], new DateTime(2027, 7, 1));
+
+        SalesTaxIndexEntry entry = Assert.Single(index.Countries);
+        Assert.Equal(["COVID-19 Health Recovery Levy 0%", "VAT 15%", "NHIL 2.5%", "GETFund Levy 2.5%"], entry.Parts);
+        Assert.DoesNotContain(entry.PartlyClaimable, name => name.StartsWith("VAT 15% + NHIL", StringComparison.Ordinal));
+        Assert.Equal(3, entry.PartlyClaimable.Count);
+    }
 }

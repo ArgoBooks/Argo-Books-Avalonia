@@ -2,10 +2,10 @@
   "formatVersion": 1,
   "country": "GH",
   "name": "Ghana",
-  "revision": 2,
+  "revision": 3,
   "currency": "GHS",
-  "checkedOn": "2026-12-22",
-  "reviewBy": "2027-12-21",
+  "checkedOn": "2026-12-23",
+  "reviewBy": "2027-12-22",
   "pricesIncludeTax": true,
   "agencies": [
     {
@@ -21,14 +21,16 @@
     }
   ],
   "parts": [
-    { "id": "gh-covid", "name": "COVID-19 Health Recovery Levy", "agencyId": "gh-gra", "rates": [ { "from": "2021-05-01", "percent": 1 }, { "from": "2026-01-01", "percent": 0 } ], "aliases": [ "COVID-19 Levy", "CHRL" ] },
+    { "id": "gh-covid", "name": "COVID-19 Health Recovery Levy", "agencyId": "gh-gra", "rates": [ { "from": "2021-05-01", "percent": 1 }, { "from": "2026-01-01", "percent": 0 } ], "claimableShare": 0, "aliases": [ "COVID-19 Levy", "CHRL" ] },
     { "id": "gh-vat", "name": "VAT", "agencyId": "gh-gra", "rates": [ { "from": "2023-01-01", "percent": 15.9 }, { "from": "2026-01-01", "percent": 15 } ] },
-    { "id": "gh-nhil", "name": "NHIL", "agencyId": "gh-gra", "rates": [ { "from": "2023-01-01", "percent": 2.5 } ] },
-    { "id": "gh-getfund", "name": "GETFund Levy", "agencyId": "gh-gra", "rates": [ { "from": "2023-01-01", "percent": 2.5 } ], "aliases": [ "GETFund", "GETFL" ] }
+    { "id": "gh-nhil", "name": "NHIL", "agencyId": "gh-gra", "rates": [ { "from": "2023-01-01", "percent": 0 }, { "from": "2026-01-01", "percent": 2.5 } ] },
+    { "id": "gh-getfund", "name": "GETFund Levy", "agencyId": "gh-gra", "rates": [ { "from": "2023-01-01", "percent": 0 }, { "from": "2026-01-01", "percent": 2.5 } ], "aliases": [ "GETFund", "GETFL" ] },
+    { "id": "gh-nhil-2023", "name": "NHIL", "agencyId": "gh-gra", "rates": [ { "from": "2023-01-01", "percent": 2.5 }, { "from": "2026-01-01", "percent": 0 } ], "claimableShare": 0 },
+    { "id": "gh-getfund-2023", "name": "GETFund Levy", "agencyId": "gh-gra", "rates": [ { "from": "2023-01-01", "percent": 2.5 }, { "from": "2026-01-01", "percent": 0 } ], "claimableShare": 0, "aliases": [ "GETFund", "GETFL" ] }
   ],
   "codes": [
     { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
-    { "id": "standard", "name": "VAT {rate:gh-vat} + NHIL {rate:gh-nhil} + GETFund {rate:gh-getfund}", "treatment": "Standard", "parts": [ { "partId": "gh-vat" }, { "partId": "gh-nhil" }, { "partId": "gh-getfund" }, { "partId": "gh-covid" } ], "isDefault": true },
+    { "id": "standard", "name": "VAT {rate:gh-vat} + NHIL 2.5% + GETFund 2.5%", "treatment": "Standard", "parts": [ { "partId": "gh-vat" }, { "partId": "gh-nhil" }, { "partId": "gh-getfund" }, { "partId": "gh-nhil-2023" }, { "partId": "gh-getfund-2023" }, { "partId": "gh-covid" } ], "isDefault": true },
     { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
     { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
     { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
@@ -38,9 +40,9 @@
     { "id": "education", "name": "Exempt (education services)", "treatment": "Exempt", "productKind": "education", "forPurchases": false },
     { "id": "financial-services", "name": "Exempt (financial services)", "treatment": "Exempt", "productKind": "financialServices", "forPurchases": false },
     { "id": "residential-rent", "name": "Exempt (dwelling accommodation)", "treatment": "Exempt", "productKind": "residentialRent", "forPurchases": false },
-    { "id": "meals", "name": "VAT and levies {rate} (meals, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "gh-vat", "claimableShare": 0 }, { "partId": "gh-nhil", "claimableShare": 0 }, { "partId": "gh-getfund", "claimableShare": 0 } ], "purchaseKind": "meals", "forSales": false },
-    { "id": "entertainment", "name": "VAT and levies {rate} (entertainment, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "gh-vat", "claimableShare": 0 }, { "partId": "gh-nhil", "claimableShare": 0 }, { "partId": "gh-getfund", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false },
-    { "id": "vehicles", "name": "VAT and levies {rate} (vehicles, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "gh-vat", "claimableShare": 0 }, { "partId": "gh-nhil", "claimableShare": 0 }, { "partId": "gh-getfund", "claimableShare": 0 } ], "purchaseKind": "vehicles", "forSales": false }
+    { "id": "meals", "name": "VAT and levies {rate} (meals, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "gh-vat", "claimableShare": 0 }, { "partId": "gh-nhil", "claimableShare": 0 }, { "partId": "gh-getfund", "claimableShare": 0 }, { "partId": "gh-nhil-2023", "claimableShare": 0 }, { "partId": "gh-getfund-2023", "claimableShare": 0 }, { "partId": "gh-covid", "claimableShare": 0 } ], "purchaseKind": "meals", "forSales": false },
+    { "id": "entertainment", "name": "VAT and levies {rate} (entertainment, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "gh-vat", "claimableShare": 0 }, { "partId": "gh-nhil", "claimableShare": 0 }, { "partId": "gh-getfund", "claimableShare": 0 }, { "partId": "gh-nhil-2023", "claimableShare": 0 }, { "partId": "gh-getfund-2023", "claimableShare": 0 }, { "partId": "gh-covid", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false },
+    { "id": "vehicles", "name": "VAT and levies {rate} (vehicles, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "gh-vat", "claimableShare": 0 }, { "partId": "gh-nhil", "claimableShare": 0 }, { "partId": "gh-getfund", "claimableShare": 0 }, { "partId": "gh-nhil-2023", "claimableShare": 0 }, { "partId": "gh-getfund-2023", "claimableShare": 0 }, { "partId": "gh-covid", "claimableShare": 0 } ], "purchaseKind": "vehicles", "forSales": false }
   ],
   "placeOfSupply": {
     "goods": "customer",
