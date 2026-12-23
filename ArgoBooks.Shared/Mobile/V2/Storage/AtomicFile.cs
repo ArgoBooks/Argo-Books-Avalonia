@@ -20,7 +20,7 @@ internal static class AtomicFile
             }
 
             BeforeReplace.Value?.Invoke(path);
-            File.Move(temp, path, overwrite: true);
+            MoveFile(temp, path);
         }
         catch
         {
@@ -42,7 +42,7 @@ internal static class AtomicFile
             }
 
             BeforeReplace.Value?.Invoke(destination);
-            File.Move(temp, destination, overwrite: true);
+            MoveFile(temp, destination);
         }
         catch
         {
@@ -50,6 +50,11 @@ internal static class AtomicFile
             throw;
         }
     }
+
+    // Replaces the destination if it is there.
+    public static void MoveFile(string source, string destination) => Retry(() => File.Move(source, destination, overwrite: true));
+
+    public static void MoveDirectory(string source, string destination) => Retry(() => Directory.Move(source, destination));
 
     public static byte[]? ReadOrNull(string path)
     {
@@ -84,6 +89,29 @@ internal static class AtomicFile
         {
         }
     }
+
+    // Virus scanners and the search indexer on Windows open a file just written for a moment, which blocks renaming it or its folder.
+    private static void Retry(Action move)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                move();
+                return;
+            }
+            catch (Exception ex) when (attempt < RetryDelaysMs.Length && IsBrieflyBlocked(ex))
+            {
+                Thread.Sleep(RetryDelaysMs[attempt]);
+            }
+        }
+    }
+
+    private static readonly int[] RetryDelaysMs = [10, 25, 50, 100, 200, 400, 500, 500];
+
+    // Access denied, sharing violation and lock violation; a destination that already exists is not retried.
+    private static bool IsBrieflyBlocked(Exception ex) =>
+        ex is UnauthorizedAccessException || (ex is IOException && (ex.HResult & 0xFFFF) is 5 or 32 or 33);
 
     private static string TempPathFor(string path) => path + TempMarker + Guid.NewGuid().ToString("N")[..8];
 }

@@ -132,7 +132,7 @@ internal sealed partial class OpStore(string opsDirectory, LocalVault vault, str
 
             record.Folder = target;
             AtomicFile.Write(Path.Combine(incoming, RecordFile), Seal(record));
-            System.IO.Directory.Move(incoming, target);
+            AtomicFile.MoveDirectory(incoming, target);
         }
         catch
         {
@@ -158,7 +158,7 @@ internal sealed partial class OpStore(string opsDirectory, LocalVault vault, str
         if (!System.IO.Directory.Exists(folder))
             return;
         var trash = Path.Combine(opsDirectory, TrashPrefix + id + "-" + Guid.NewGuid().ToString("N")[..6]);
-        System.IO.Directory.Move(folder, trash);
+        AtomicFile.MoveDirectory(folder, trash);
         TryDeleteDirectory(trash);
     }
 
@@ -279,7 +279,7 @@ internal sealed partial class OpStore(string opsDirectory, LocalVault vault, str
             AtomicFile.Write(Path.Combine(dir, RecordFile), Seal(record));
         }
 
-        System.IO.Directory.Move(dir, target);
+        AtomicFile.MoveDirectory(dir, target);
         record.Folder = target;
         return record;
     }

@@ -97,8 +97,8 @@ internal sealed class SnapshotCache(string directory, LocalVault vault, string c
 
             AtomicFile.BeforeReplace.Value?.Invoke(CurrentPath);
             if (File.Exists(CurrentPath))
-                File.Move(CurrentPath, PreviousPath, overwrite: true);
-            File.Move(temp, CurrentPath, overwrite: true);
+                AtomicFile.MoveFile(CurrentPath, PreviousPath);
+            AtomicFile.MoveFile(temp, CurrentPath);
         }
         catch
         {
@@ -117,8 +117,8 @@ internal sealed class SnapshotCache(string directory, LocalVault vault, string c
     public void PromoteOlder()
     {
         if (File.Exists(CurrentPath))
-            File.Move(CurrentPath, PreviousPath, overwrite: true);
-        File.Move(OlderPath, CurrentPath, overwrite: true);
+            AtomicFile.MoveFile(CurrentPath, PreviousPath);
+        AtomicFile.MoveFile(OlderPath, CurrentPath);
     }
 
     public void DeleteOlder() => AtomicFile.TryDelete(OlderPath);
