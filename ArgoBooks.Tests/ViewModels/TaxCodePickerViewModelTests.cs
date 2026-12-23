@@ -145,4 +145,25 @@ public class TaxCodePickerViewModelTests : ModalViewModelTestBase
         Assert.False(picker.ShowMakeDefault);
         Assert.False(picker.ShowIsDefault);
     }
+
+    [Theory]
+    [InlineData("5,5", "5.5")]
+    [InlineData("8.875", "8.875")]
+    [InlineData("19,6", "19.6")]
+    [InlineData("13%", "13")]
+    [InlineData(" 7,25 % ", "7.25")]
+    public void TypedRate_TakesALoneCommaOrPointAsTheDecimalPoint(string typed, string expected)
+    {
+        Assert.True(TaxCodePickerViewModel.TryPercent(typed, out decimal percent));
+        Assert.Equal(decimal.Parse(expected, System.Globalization.CultureInfo.InvariantCulture), percent);
+    }
+
+    [Theory]
+    [InlineData("1,2,3")]
+    [InlineData("1.234,5")]
+    [InlineData("101")]
+    [InlineData("-5")]
+    [InlineData("")]
+    public void TypedRate_ThatIsNotOnePercent_IsRefused(string typed) =>
+        Assert.False(TaxCodePickerViewModel.TryPercent(typed, out _));
 }

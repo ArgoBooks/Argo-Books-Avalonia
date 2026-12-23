@@ -358,7 +358,13 @@ public partial class TaxCodePickerViewModel : ViewModelBase
         onSaved?.Invoke(code);
     }
 
-    private static bool TryPercent(string text, out decimal value) =>
-        decimal.TryParse(text.Trim().TrimEnd('%').Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out value)
-        && value is >= 0 and <= 100;
+    /// <summary>Reads a typed rate such as "5.5", "5,5" or "5.5%", taking a lone "." or "," as the decimal point, since a percent never needs a thousands separator.</summary>
+    internal static bool TryPercent(string text, out decimal value)
+    {
+        value = 0m;
+        string typed = text.Trim().TrimEnd('%').Trim();
+        return typed.Count(c => c is '.' or ',') <= 1
+               && decimal.TryParse(typed.Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out value)
+               && value is >= 0 and <= 100;
+    }
 }
