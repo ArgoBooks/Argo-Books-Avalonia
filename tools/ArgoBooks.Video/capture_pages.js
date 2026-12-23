@@ -252,6 +252,57 @@ const PAGES = {
       faq_closed: { text: "closed to new customers" },
     },
   },
+  // The Wave review video.
+  wave_pricing: {
+    url: "https://www.waveapps.com/pricing",
+    clicks: [{ role: "button", name: "Accept All Cookies" }, { mouse: "a.plan-tier-tab.starter" }],
+    targets: {
+      starter: { text: "STARTER", near: "Just starting your business" },
+      starter_price: { text: "$0", exact: true, near: "Just starting your business" },
+      starter_unlimited: { text: "Create unlimited estimates, invoices, bills, and bookkeeping records" },
+      pro: { text: "Want to look more polished" },
+      pro_price: { text: "CAD/month" },
+      pro_bank: { text: "Auto-import bank transactions", near: "Everything in Starter" },
+      receipts_addon: { text: "$11/month OR $96/year" },
+      receipts_row: { text: "Digitally capture unlimited receipts", near: "ADD-ON" },
+      fees: { text: "2.9% + $0.60 per credit card transaction" },
+      payroll_row: { text: "Run payroll" },
+      payroll_price: { text: "from $25/month" },
+      support_row: { text: "Access live-person chat and email support" },
+    },
+  },
+  wave_home: {
+    url: "https://www.waveapps.com/",
+    clicks: [{ role: "button", name: "Accept All Cookies" }],
+    opens: ["Is Wave's software something I need to install?"],
+    targets: {
+      install_q: { text: "Is Wave's software something I need to install?" },
+      web_based: { text: "web-based, so you just need an Internet connection" },
+      no_install: { text: "no installation is necessary" },
+    },
+  },
+  wave_about: {
+    url: "https://www.waveapps.com/about-us",
+    clicks: [],
+    targets: {
+      us_ca: { text: "US and Canada" },
+      hr_block: { text: "BACKED BY H&R BLOCK" },
+    },
+  },
+  // The home page animates sections as it scrolls, so its full-page shot does not line up with the DOM's
+  // coordinates. This one opens the install question and captures just the window around it instead.
+  wave_faq: {
+    url: "https://www.waveapps.com/",
+    clip: true,
+    show: "Is Wave's software something I need to install?",
+    clicks: [],
+    opens: ["Is Wave's software something I need to install?"],
+    targets: {
+      install_q: { text: "Is Wave's software something I need to install?" },
+      web_based: { text: "web-based, so you just need an Internet connection" },
+      no_install: { text: "no installation is necessary" },
+    },
+  },
 };
 
 async function boxOf(page, target) {
@@ -336,21 +387,30 @@ async function boxOf(page, target) {
       await q.click().catch((e) => console.log(`${name}: could not open "${question}": ${e.message.split("\n")[0]}`));
       await page.waitForTimeout(900);
     }
-    // Scrolling through once makes lazy images and counters load before the full-page shot.
+    // Scrolling through once makes lazy images and counters load before the full-page shot. A clip page instead
+    // scrolls to the line named by `show` and captures only the window, for pages whose full-page shot misaligns.
     const height = await page.evaluate(() => document.body.scrollHeight);
-    for (let y = 0; y < height; y += 700) {
-      await page.evaluate((top) => window.scrollTo(0, top), y);
-      await page.waitForTimeout(200);
+    if (spec.clip) {
+      const shown = page.getByText(spec.show, { exact: true }).first();
+      await shown.scrollIntoViewIfNeeded().catch(() => {});
+      await page.evaluate(() => scrollBy(0, -160));
+      await page.waitForTimeout(1200);
+    } else {
+      for (let y = 0; y < height; y += 700) {
+        await page.evaluate((top) => window.scrollTo(0, top), y);
+        await page.waitForTimeout(200);
+      }
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.waitForTimeout(1500);
     }
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.waitForTimeout(1500);
+    const [sx, sy] = spec.clip ? await page.evaluate(() => [scrollX, scrollY]) : [0, 0];
     const boxes = {};
     for (const [key, target] of Object.entries(spec.targets)) {
       const box = await boxOf(page, target);
-      if (box) boxes[key] = box.map((v) => Math.round(v * 2));
+      if (box) boxes[key] = [box[0] - sx, box[1] - sy, box[2], box[3]].map((v) => Math.round(v * 2));
       else console.log(`${name}: did not find ${key} (${target.text})`);
     }
-    await page.screenshot({ path: path.join(out, `${name}.png`), fullPage: true });
+    await page.screenshot({ path: path.join(out, `${name}.png`), fullPage: !spec.clip });
     fs.writeFileSync(path.join(out, `${name}.json`), JSON.stringify({ url: page.url(), boxes }, null, 1));
     fs.writeFileSync(path.join(out, `${name}.txt`), await page.evaluate(() => document.body.innerText));
     console.log(`${name}: ${Object.keys(boxes).length}/${Object.keys(spec.targets).length} found, page ${height}px tall`);
