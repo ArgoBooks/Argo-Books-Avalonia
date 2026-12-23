@@ -91,7 +91,7 @@ public partial class App : Application
     public static IPhoneInvoiceHandler PhoneInvoiceHandler { get; set; } = new HeldPhoneInvoiceHandler();
 
     /// <summary>Builds the snapshot the phone reads; while it is null, nothing is uploaded.</summary>
-    public static IPhoneSnapshotSource? PhoneSnapshotSource { get; set; }
+    public static IPhoneSnapshotSource? PhoneSnapshotSource { get; set; } = new AppPhoneSnapshotSource();
 
     /// <summary>
     /// Client for the portal refund + email-verification + email-change endpoints.

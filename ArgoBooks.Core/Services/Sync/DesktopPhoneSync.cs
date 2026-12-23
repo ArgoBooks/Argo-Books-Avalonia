@@ -165,7 +165,7 @@ public sealed class DesktopPhoneSync(
         if (Changed(run, data))
             return;
 
-        var newerRevision = await NewerSaveOnServerAsync(data, companyUid, syncKey, ct);
+        var (newerRevision, unreadableOnServer) = await PeekServerSnapshotAsync(data, companyUid, syncKey, ct);
         if (Changed(run, data))
             return;
         if (newerRevision != null)
@@ -220,7 +220,8 @@ public sealed class DesktopPhoneSync(
         if (Changed(run, data))
             return;
 
-        await UploadAsync(run, data, companyUid, syncKey, force: saved, ct);
+        // A phone sends nothing until it reads a snapshot, so one the server lost or can't give a phone on sync v2 is replaced at once.
+        await UploadAsync(run, data, companyUid, syncKey, force: saved || unreadableOnServer, ct);
         if (run.Errors.Count == 0)
             sync.LastSyncTime = DateTime.UtcNow;
     }
@@ -281,12 +282,13 @@ public sealed class DesktopPhoneSync(
 
     #region Old-copy guard
 
-    /// <summary>The revision of a newer save of this same file that the phone last synced with, or null when this copy is current.</summary>
-    private async Task<long?> NewerSaveOnServerAsync(CompanyData data, string companyUid, string syncKey, CancellationToken ct)
+    /// <summary>The revision of a newer save of this same file that the phone last synced with, and whether the server holds no snapshot a phone on sync v2 can read.</summary>
+    private async Task<(long? NewerRevision, bool Unreadable)> PeekServerSnapshotAsync(CompanyData data, string companyUid, string syncKey,
+        CancellationToken ct)
     {
         var sync = data.Settings.MobileSync;
         if (string.IsNullOrEmpty(sync.LineageId))
-            return null;
+            return (null, false);
 
         // The server's snapshot is asked about by the time it was last seen, so one that hasn't changed isn't downloaded again every run.
         var known = _serverSnapshot.TryGetValue(companyUid, out var seen) ? seen : default((string UpdatedAt, string? Lineage, long Revision)?);
@@ -298,22 +300,25 @@ public sealed class DesktopPhoneSync(
         catch (SyncRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
         {
             // A server without peek can't say which copy the phone saw, so the run goes ahead without the check.
-            return null;
+            return (null, false);
         }
 
         if (peek.Unchanged && known is { } same)
-            return Newer(same.Lineage, same.Revision);
+            return Seen(same.Lineage, same.Revision);
 
         _serverSnapshot.Remove(companyUid);
-        if (!peek.Found || peek.Unchanged || string.IsNullOrEmpty(peek.Ciphertext))
-            return null;
+        if (!peek.Found)
+            return (null, true);
+        if (peek.Unchanged || string.IsNullOrEmpty(peek.Ciphertext))
+            return (null, false);
 
         var stamp = await Task.Run(() => ReadStamp(peek.Ciphertext, syncKey, companyUid), ct);
         if (peek.UpdatedAt != null)
             _serverSnapshot[companyUid] = (peek.UpdatedAt, stamp?.Lineage, stamp?.Revision ?? 0);
-        return stamp is { } s ? Newer(s.Lineage, s.Revision) : null;
+        return Seen(stamp?.Lineage, stamp?.Revision ?? 0);
 
-        long? Newer(string? lineage, long revision) => lineage == sync.LineageId && revision > sync.SyncRevision ? revision : null;
+        (long? NewerRevision, bool Unreadable) Seen(string? lineage, long revision) =>
+            (lineage == sync.LineageId && revision > sync.SyncRevision ? (long?)revision : null, lineage == null);
     }
 
     private static (string Lineage, long Revision)? ReadStamp(string ciphertext, string syncKey, string companyUid)
@@ -466,6 +471,10 @@ public sealed class DesktopPhoneSync(
         string hash;
         try
         {
+            // The snapshot lists the receipts, which are read in the background after the company opens.
+            await host.EnsureReceiptsLoadedAsync();
+            if (!host.IsCurrent(data) || data.ChangesMade)
+                return;
             snapshot = source.Build(data, new PhoneSnapshotRequest(companyUid, sync.LineageId, sync.SyncRevision, OpKinds()));
             hash = source.ContentHash(snapshot);
         }

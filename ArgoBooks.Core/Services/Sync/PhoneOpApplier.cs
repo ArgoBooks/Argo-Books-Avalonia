@@ -372,10 +372,21 @@ public sealed class PhoneOpApplier
     {
         var batch = new PhoneApplyBatch();
         var phoneIds = PhoneIdIndex();
+        // The phone sends a held op again under the same id once the user edits it, so only the newest copy of an op is booked.
+        var newest = new Dictionary<string, OpenedPhoneItem>(StringComparer.Ordinal);
+        foreach (var item in items.Where(CanStandIn))
+            newest[item.OpId!] = item;
+
         foreach (var item in items)
         {
             var applied = new AppliedPhoneItem { ServerId = item.ServerId, IsRetry = item.Held != null, OpId = item.OpId, Kind = item.Kind };
             batch.Items.Add(applied);
+            if (CanStandIn(item) && !ReferenceEquals(newest[item.OpId!], item))
+            {
+                applied.Outcome = PhoneItemOutcome.Duplicate;
+                continue;
+            }
+
             try
             {
                 ApplyItem(batch, applied, item, phoneIds);
@@ -398,7 +409,7 @@ public sealed class PhoneOpApplier
             return;
         }
 
-        if (item.Held == null && IsAlreadyHeld(item))
+        if (item.Held == null && !TakeHeldPlace(batch, item))
         {
             applied.Outcome = PhoneItemOutcome.Duplicate;
             return;
@@ -406,7 +417,11 @@ public sealed class PhoneOpApplier
 
         if (item.FailureCode != null)
         {
-            Hold(batch, applied, item, item.FailureCode, item.FailureMessage);
+            // Holding a copy of an op already booked would show the phone a held result in place of the booked one.
+            if (item.OpId != null && _data.PhoneSync.AppliedOpIds.Contains(item.OpId))
+                Duplicate(batch, applied, item);
+            else
+                Hold(batch, applied, item, item.FailureCode, item.FailureMessage);
             return;
         }
 
@@ -419,7 +434,7 @@ public sealed class PhoneOpApplier
         var op = item.Op!;
         if (_data.PhoneSync.AppliedOpIds.Contains(op.OpId))
         {
-            Duplicate(batch, applied, item);
+            AlreadyBooked(batch, applied, item, op.OpId, phoneIds.GetValueOrDefault(op.OpId));
             return;
         }
 
@@ -432,7 +447,14 @@ public sealed class PhoneOpApplier
                 return;
             }
 
-            Heal(batch, applied, item, existing);
+            AlreadyBooked(batch, applied, item, op.OpId, existing);
+            return;
+        }
+
+        // A scan the phone sent on sync v1 keeps its scan id as its op id once the phone moves it to sync v2.
+        if (_data.IngestedScanUids.Contains(op.OpId))
+        {
+            AlreadyBooked(batch, applied, item, op.OpId, null);
             return;
         }
 
@@ -462,8 +484,26 @@ public sealed class PhoneOpApplier
         }
     }
 
-    private bool IsAlreadyHeld(OpenedPhoneItem item) =>
-        _data.PhoneSync.Held.Any(h => h.ServerId == item.ServerId || (item.OpId != null && h.OpId == item.OpId));
+    /// <summary>Whether a pulled item is booked rather than counted as a copy of a held one; an edited copy of a held op takes its place.</summary>
+    private bool TakeHeldPlace(PhoneApplyBatch batch, OpenedPhoneItem item)
+    {
+        var held = _data.PhoneSync.Held;
+        // The same queue item comes back when the server never heard that it was held.
+        if (held.Any(h => h.ServerId == item.ServerId && h.Ciphertext == item.Ciphertext))
+            return false;
+        if (item.OpId == null || !held.Any(h => h.OpId == item.OpId))
+            return true;
+        if (!CanStandIn(item))
+            return false;
+
+        held.RemoveAll(h => h.OpId == item.OpId);
+        batch.Changed = true;
+        return true;
+    }
+
+    // Only a copy that opened with this company's key may take the place of another copy of the same op.
+    private static bool CanStandIn(OpenedPhoneItem item) =>
+        item.OpId != null && (item.Op != null || item.Capture != null) && item.FailureCode != PhoneOpCodes.DecryptFailed;
 
     #endregion
 
@@ -476,9 +516,7 @@ public sealed class PhoneOpApplier
         if (scanUid != null && (_data.PhoneSync.AppliedOpIds.Contains(scanUid) || phoneIds.ContainsKey(scanUid)
                                 || _data.IngestedScanUids.Contains(scanUid)))
         {
-            if (_data.PhoneSync.AppliedOpIds.Add(scanUid))
-                batch.Changed = true;
-            Duplicate(batch, applied, item);
+            AlreadyBooked(batch, applied, item, scanUid, phoneIds.GetValueOrDefault(scanUid));
             return;
         }
 
@@ -507,7 +545,10 @@ public sealed class PhoneOpApplier
 
         if (id == null)
         {
-            Duplicate(batch, applied, item);
+            if (scanUid != null)
+                AlreadyBooked(batch, applied, item, scanUid, null);
+            else
+                Duplicate(batch, applied, item);
             return;
         }
 
@@ -1283,16 +1324,20 @@ public sealed class PhoneOpApplier
             batch.Changed = true;
     }
 
-    /// <summary>Marks an op booked whose record is already in the books, such as one saved by a run that stopped before noting the op.</summary>
-    private void Heal(PhoneApplyBatch batch, AppliedPhoneItem applied, OpenedPhoneItem item, PhoneRecordRef existing)
+    /// <summary>Counts an op as booked that is already in the books, such as one a stopped run saved before noting it, so the phone hears it was booked.</summary>
+    private void AlreadyBooked(PhoneApplyBatch batch, AppliedPhoneItem applied, OpenedPhoneItem item, string opId, PhoneRecordRef? record)
     {
-        var opId = item.Op!.OpId;
-        _data.PhoneSync.AppliedOpIds.Add(opId);
+        if (_data.PhoneSync.AppliedOpIds.Add(opId))
+            batch.Changed = true;
         if (!_data.PhoneSync.RecentResults.Any(r => r.OpId == opId && r.Status == PhoneOpStatus.Booked))
-            _data.PhoneSync.AddResult(BookedResult(opId, existing), _utcNow());
-        RemoveHeld(item);
-        batch.Changed = true;
-        applied.Outcome = PhoneItemOutcome.Duplicate;
+        {
+            _data.PhoneSync.AddResult(record == null
+                ? new PhoneOpResult { OpId = opId, Status = PhoneOpStatus.Booked, At = _utcNow() }
+                : BookedResult(opId, record), _utcNow());
+            batch.Changed = true;
+        }
+
+        Duplicate(batch, applied, item);
     }
 
     private PhoneOpResult BookedResult(string opId, PhoneRecordRef record) => new()

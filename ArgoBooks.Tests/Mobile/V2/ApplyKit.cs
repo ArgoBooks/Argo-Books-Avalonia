@@ -85,12 +85,20 @@ internal sealed class FakeSyncTransport : IPhoneSyncTransport
     /// <summary>The most items one pull gives.</summary>
     public int BatchSize { get; set; } = 200;
 
-    public SnapshotPeek Peek { get; set; } = new(false, false, null, null);
+    /// <summary>What peek answers, or null to answer from the last snapshot uploaded, as the server does.</summary>
+    public SnapshotPeek? Peek { get; set; }
 
     public Task<SnapshotPeek> PeekSnapshotAsync(string companyUid, string? knownUpdatedAt, CancellationToken ct)
     {
         Calls.Add("peek");
-        return Task.FromResult(Peek);
+        if (Peek != null)
+            return Task.FromResult(Peek);
+        if (Uploads.Count == 0)
+            return Task.FromResult(new SnapshotPeek(false, false, null, null));
+        var updatedAt = UpdatedAt(Uploads.Count);
+        return Task.FromResult(knownUpdatedAt == updatedAt
+            ? new SnapshotPeek(true, true, null, updatedAt)
+            : new SnapshotPeek(true, false, Uploads[^1], updatedAt));
     }
 
     public Task<QueueBatch> PullBatchAsync(string companyUid, long afterId, CancellationToken ct)
@@ -113,10 +121,12 @@ internal sealed class FakeSyncTransport : IPhoneSyncTransport
     {
         Calls.Add("upload");
         Uploads.Add(ciphertext);
-        return Task.FromResult<string?>($"2026-12-01T12:00:{Uploads.Count:00}Z");
+        return Task.FromResult<string?>(UpdatedAt(Uploads.Count));
     }
 
     public void Push(long id, string ciphertext) => Queue.Add(new QueueItem { Id = id, Ciphertext = ciphertext });
+
+    private static string UpdatedAt(int uploads) => $"2026-12-01T12:00:{uploads:00}Z";
 }
 
 /// <summary>The app around the sync loop, saving into nothing and logging each save into the transport's call log.</summary>
@@ -164,4 +174,22 @@ internal sealed class FakeSnapshotSource : IPhoneSnapshotSource
     public string Seal(PhoneSnapshot snapshot, string syncKeyBase64) =>
         SyncEnvelope.Seal(SyncJson.Serialize(snapshot), syncKeyBase64,
             new EnvelopeHeader(EnvelopeKinds.Snapshot, $"{snapshot.LineageId}:{snapshot.Revision}", ApplyKit.Uid, Gzip: false));
+}
+
+/// <summary>The snapshot builder the app plugs in, reading the built-in sales tax rules.</summary>
+internal sealed class BuilderSnapshotSource : IPhoneSnapshotSource
+{
+    public PhoneSnapshot Build(CompanyData data, PhoneSnapshotRequest request) =>
+        SnapshotBuilderV2.Build(data, new SnapshotV2Context
+        {
+            CompanyUid = request.CompanyUid,
+            LineageId = request.LineageId,
+            Revision = request.Revision,
+            OpKinds = request.OpKinds,
+            SalesTaxRules = SalesTaxRulesService.BuiltInOnly()
+        });
+
+    public string ContentHash(PhoneSnapshot snapshot) => SnapshotBuilderV2.ContentHash(snapshot);
+
+    public string Seal(PhoneSnapshot snapshot, string syncKeyBase64) => SnapshotBuilderV2.Seal(snapshot, syncKeyBase64);
 }

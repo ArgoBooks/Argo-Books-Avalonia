@@ -1,4 +1,5 @@
 using System.Text.Json;
+using ArgoBooks.Core.Models.Mileage;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.Sync;
@@ -25,10 +26,50 @@ public class ApplyHoldAndDedupeTests
 
         Assert.Single(data.Expenses);
         Assert.Single(data.Receipts);
-        Assert.Equal([PhoneItemOutcome.Booked, PhoneItemOutcome.Duplicate], batch.Items.Select(i => i.Outcome));
+        Assert.Equal([PhoneItemOutcome.Duplicate, PhoneItemOutcome.Booked], batch.Items.Select(i => i.Outcome));
+        Assert.True(batch.Items[0].CanAcknowledge);
         Assert.Equal(PhoneItemOutcome.Duplicate, Assert.Single(later.Items).Outcome);
         Assert.True(later.Items[0].CanAcknowledge);
         Assert.False(later.Changed);
+    }
+
+    [Fact]
+    public void AScanTheDesktopTookOnSyncV1_SentAgainAsAnOp_IsNotBookedAgain_AndThePhoneHearsItWasBooked()
+    {
+        var data = ApplyKit.Company();
+        const string scanUid = "ffffffff-1111-2222-3333-444444444444";
+        data.IngestedScanUids.Add(scanUid);
+        var op = ApplyKit.Op(PhoneOpKinds.ExpenseAdd, ApplyKit.Purchase());
+        op.OpId = scanUid;
+
+        var batch = ApplyKit.Apply(data, ApplyKit.Item(1, op));
+
+        Assert.Empty(data.Expenses);
+        Assert.Equal(PhoneItemOutcome.Duplicate, Assert.Single(batch.Items).Outcome);
+        Assert.Contains(scanUid, data.PhoneSync.AppliedOpIds);
+        var result = Assert.Single(data.PhoneSync.RecentResults);
+        Assert.Equal(scanUid, result.OpId);
+        Assert.Equal(PhoneOpStatus.Booked, result.Status);
+        Assert.True(batch.Changed);
+    }
+
+    [Fact]
+    public void ATripTheDesktopTookOnSyncV1_SentAgainAsAnOp_IsReportedAsTheTripInTheBooks()
+    {
+        var data = ApplyKit.Company();
+        const string scanUid = "abababab-1111-2222-3333-444444444444";
+        data.IngestedScanUids.Add(scanUid);
+        data.Trips.Add(new Trip { Id = "TRP-001", WhereTo = "Bank", PhoneUid = scanUid });
+        var op = ApplyKit.Op(PhoneOpKinds.TripAdd, new TripAddData { Date = new DateOnly(2026, 11, 4), WhereTo = "Bank", Purpose = "Deposit", Distance = 12.5m });
+        op.OpId = scanUid;
+
+        ApplyKit.Apply(data, ApplyKit.Item(1, op));
+
+        Assert.Single(data.Trips);
+        var result = Assert.Single(data.PhoneSync.RecentResults);
+        Assert.Equal(PhoneOpStatus.Booked, result.Status);
+        Assert.Equal(PhoneRecordKinds.Trip, result.RecordKind);
+        Assert.Equal("TRP-001", result.RecordId);
     }
 
     [Fact]
@@ -76,6 +117,10 @@ public class ApplyHoldAndDedupeTests
 
         Assert.Empty(data.Expenses);
         Assert.Equal(PhoneItemOutcome.Duplicate, Assert.Single(batch.Items).Outcome);
+        // A phone that moved this scan to sync v2 waits for its result.
+        var result = Assert.Single(data.PhoneSync.RecentResults);
+        Assert.Equal(capture.ScanUid, result.OpId);
+        Assert.Equal(PhoneOpStatus.Booked, result.Status);
     }
 
     #endregion
@@ -223,17 +268,16 @@ public class ApplyHoldAndDedupeTests
     }
 
     [Fact]
-    public void AHeldItem_ArrivingAgain_IsADuplicate_AndARetryThatBooksTakesItOffTheHeldList()
+    public void AHeldQueueItemPulledAgain_IsADuplicate_AndARetryThatBooksTakesItOffTheHeldList()
     {
         var data = ApplyKit.Company();
         var op = ApplyKit.Op(PhoneOpKinds.ExpenseAdd, ApplyKit.Purchase());
-        data.PhoneSync.Held.Add(new HeldPhoneItem
-        {
-            ServerId = 1, Ciphertext = ApplyKit.Seal(op), OpId = op.OpId, Reason = PhoneOpCodes.UnsupportedKind, FirstSeenAt = ApplyKit.Now, Attempts = 1
-        });
+        var ciphertext = ApplyKit.Seal(op);
+        data.PhoneSync.Held.Add(Held(1, ciphertext, op.OpId));
 
-        var resent = ApplyKit.Apply(data, ApplyKit.Item(2, op));
-        Assert.Equal(PhoneItemOutcome.Duplicate, Assert.Single(resent.Items).Outcome);
+        // The server never heard the item was held, so the same queue item comes back.
+        var again = ApplyKit.Apply(data, new PulledPhoneItem(1, ciphertext));
+        Assert.Equal(PhoneItemOutcome.Duplicate, Assert.Single(again.Items).Outcome);
         Assert.Empty(data.Expenses);
 
         var held = data.PhoneSync.Held.Single();
@@ -245,6 +289,88 @@ public class ApplyHoldAndDedupeTests
         Assert.False(applied.CanAcknowledge);
         Assert.Single(data.Expenses);
         Assert.Empty(data.PhoneSync.Held);
+    }
+
+    [Fact]
+    public void AnEditedCopyOfAHeldOp_TakesItsPlace_AndIsBookedFromTheNewerPayload()
+    {
+        var data = ApplyKit.Company();
+        var op = ApplyKit.Op(PhoneOpKinds.ExpenseAdd, ApplyKit.Purchase());
+        data.PhoneSync.Held.Add(Held(1, ApplyKit.Seal(op), op.OpId));
+        var edited = Edited(op, 64.00m);
+
+        var batch = ApplyKit.Apply(data, ApplyKit.Item(2, edited));
+
+        Assert.Equal(PhoneItemOutcome.Booked, Assert.Single(batch.Items).Outcome);
+        Assert.Equal(64.00m, Assert.Single(data.Expenses).Total);
+        Assert.Empty(data.PhoneSync.Held);
+        Assert.Equal(PhoneOpStatus.Booked, Assert.Single(data.PhoneSync.RecentResults).Status);
+    }
+
+    [Fact]
+    public void AnEditedCopyThatStillCantBeBooked_ReplacesTheHeldOne()
+    {
+        var data = ApplyKit.Company();
+        var op = ApplyKit.Op("bill.add", new { total = 10 });
+        data.PhoneSync.Held.Add(Held(1, ApplyKit.Seal(op), op.OpId));
+        op.Data = JsonSerializer.SerializeToElement(new { total = 12 });
+        var newer = ApplyKit.Seal(op);
+
+        ApplyKit.Apply(data, new PulledPhoneItem(2, newer));
+
+        var held = Assert.Single(data.PhoneSync.Held);
+        Assert.Equal(2, held.ServerId);
+        Assert.Equal(newer, held.Ciphertext);
+    }
+
+    [Fact]
+    public void AnEditedCopyInTheSameRunAsTheHeldRetry_IsTheOneBooked()
+    {
+        var data = ApplyKit.Company();
+        var op = ApplyKit.Op(PhoneOpKinds.ExpenseAdd, ApplyKit.Purchase());
+        var held = Held(1, ApplyKit.Seal(op), op.OpId);
+        data.PhoneSync.Held.Add(held);
+
+        var batch = ApplyKit.Applier(data).Apply(
+        [
+            PhoneOpApplier.Reopen(held, ApplyKit.Key, ApplyKit.Uid),
+            PhoneOpApplier.Open(ApplyKit.Item(2, Edited(op, 64.00m)), ApplyKit.Key, ApplyKit.Uid)
+        ]);
+
+        Assert.Equal([PhoneItemOutcome.Duplicate, PhoneItemOutcome.Booked], batch.Items.Select(i => i.Outcome));
+        Assert.Equal(64.00m, Assert.Single(data.Expenses).Total);
+        Assert.Empty(data.PhoneSync.Held);
+    }
+
+    [Fact]
+    public void ACopyThatDoesntOpenWithTheKey_LeavesTheHeldOpAlone()
+    {
+        var data = ApplyKit.Company();
+        var op = ApplyKit.Op(PhoneOpKinds.ExpenseAdd, ApplyKit.Purchase());
+        var original = ApplyKit.Seal(op);
+        data.PhoneSync.Held.Add(Held(1, original, op.OpId));
+
+        var batch = ApplyKit.Apply(data, new PulledPhoneItem(2, ApplyKit.Seal(Edited(op, 64.00m), SyncCrypto.GenerateSyncKey())));
+
+        Assert.Equal(PhoneItemOutcome.Duplicate, Assert.Single(batch.Items).Outcome);
+        Assert.Equal(original, Assert.Single(data.PhoneSync.Held).Ciphertext);
+        Assert.Empty(data.Expenses);
+    }
+
+    private static HeldPhoneItem Held(long serverId, string ciphertext, string opId) => new()
+    {
+        ServerId = serverId, Ciphertext = ciphertext, OpId = opId, Reason = PhoneOpCodes.Error, FirstSeenAt = ApplyKit.Now, Attempts = 1
+    };
+
+    /// <summary>The op as the phone sends it again after the user changes its total.</summary>
+    private static PhoneOp Edited(PhoneOp op, decimal total)
+    {
+        var purchase = ApplyKit.Purchase();
+        purchase.Total = total;
+        purchase.Tax = total - purchase.Subtotal;
+        var edited = ApplyKit.Op(PhoneOpKinds.ExpenseAdd, purchase);
+        edited.OpId = op.OpId;
+        return edited;
     }
 
     [Fact]

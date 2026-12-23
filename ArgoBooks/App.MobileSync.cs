@@ -1,6 +1,10 @@
 using System.Net;
 using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
+using System.Text;
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models;
+using ArgoBooks.Core.Models.Portal;
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Services;
@@ -317,5 +321,55 @@ public partial class App
         }
 
         public Task<decimal?> FetchRateAsync(string currency, DateTime date) => UsdConversion.FetchRateAsync(currency, date);
+    }
+
+    /// <summary>Builds the phone's snapshot with what this desktop knows about itself: its version, plan and whether it can email invoices.</summary>
+    private sealed class AppPhoneSnapshotSource : IPhoneSnapshotSource
+    {
+        public PhoneSnapshot Build(CompanyData data, PhoneSnapshotRequest request) =>
+            SnapshotBuilderV2.Build(data, new SnapshotV2Context
+            {
+                CompanyUid = request.CompanyUid,
+                LineageId = request.LineageId,
+                Revision = request.Revision,
+                FileSavedAt = FileSavedAt(),
+                InstallId = InstallId(),
+                DesktopVersion = AppInfo.VersionNumber,
+                Plan = Plan(),
+                InvoiceSend = PhoneInvoiceHandler is not HeldPhoneInvoiceHandler && PortalSettings.IsConfigured,
+                OpKinds = request.OpKinds
+            });
+
+        public string ContentHash(PhoneSnapshot snapshot) => SnapshotBuilderV2.ContentHash(snapshot);
+
+        public string Seal(PhoneSnapshot snapshot, string syncKeyBase64) => SnapshotBuilderV2.Seal(snapshot, syncKeyBase64);
+
+        private static DateTime? FileSavedAt()
+        {
+            try
+            {
+                return CompanyManager?.CurrentFilePath is { } path && File.Exists(path) ? File.GetLastWriteTimeUtc(path) : null;
+            }
+            catch (IOException)
+            {
+                return null;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return null;
+            }
+        }
+
+        // The device id is also the key the licence is stored under, so the phone gets a one-way hash of it.
+        private static string? InstallId() => LicenseAuthHelper.GetDeviceId() is { Length: > 0 } deviceId
+            ? Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("ArgoBooks_PhoneInstall:" + deviceId)), 0, 8).ToLowerInvariant()
+            : null;
+
+        private static string Plan() => (_appShellViewModel?.SidebarViewModel.Plan ?? PlanTier.Free) switch
+        {
+            PlanTier.Premium => SnapPlans.Premium,
+            PlanTier.PremiumPayroll or PlanTier.PremiumPayrollCanada => SnapPlans.PremiumPayroll,
+            _ => SnapPlans.Free
+        };
     }
 }

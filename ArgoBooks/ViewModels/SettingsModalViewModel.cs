@@ -3429,6 +3429,14 @@ public partial class SettingsModalViewModel : ViewModelBase
 
                 // The first snapshot goes up at once, because the phone shows "Waiting for your desktop to sync" until one exists.
                 await App.AutoMobileSyncAsync();
+
+                // The phone is sent only what is saved, so unsaved changes hold back its first look at the books.
+                if (App.CompanyManager?.CompanyData?.ChangesMade == true)
+                {
+                    App.AddNotification(
+                        "Save to finish connecting your phone".Translate(),
+                        "Your phone shows your books once the company is saved.".Translate());
+                }
                 return;
             }
         }

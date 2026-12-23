@@ -200,6 +200,49 @@ public class ApplyLoopTests
     }
 
     [Fact]
+    public async Task ASnapshotTheServerNoLongerHas_IsUploadedAgain_ThoughNothingChanged()
+    {
+        await RunAsync();
+
+        // The server drops the snapshot when the last phone is removed, and a newly paired phone waits for one.
+        _server.Peek = new SnapshotPeek(false, false, null, null);
+        await RunAsync();
+
+        Assert.Equal(2, _server.Uploads.Count);
+    }
+
+    [Fact]
+    public async Task ASnapshotAPhoneOnSyncV2CantRead_IsReplaced_ThoughNothingChanged()
+    {
+        await RunAsync();
+
+        // A desktop still on sync v1 uploaded over it.
+        _server.Peek = new SnapshotPeek(true, false, SyncCrypto.Encrypt("{}"u8.ToArray(), ApplyKit.Key), "2026-12-01T13:00:00Z");
+        await RunAsync();
+
+        Assert.Equal(2, _server.Uploads.Count);
+    }
+
+    [Fact]
+    public async Task TheUploadedSnapshot_OpensOnThePhone_WithTheBookedOp_AndOnlyTheKindsThisDesktopBooks()
+    {
+        var op = Queue(1);
+        var sync = new DesktopPhoneSync(_server, _host, () => _invoices, () => new BuilderSnapshotSource());
+
+        await sync.RunAsync(_data, new PhoneSyncOptions());
+
+        var settings = _data.Settings.MobileSync;
+        var snapshot = SyncJson.Deserialize<PhoneSnapshot>(
+            SyncEnvelope.Open(Assert.Single(_server.Uploads), ApplyKit.Key, new EnvelopeExpectation(EnvelopeKinds.Snapshot, ApplyKit.Uid)));
+        Assert.Equal(settings.LineageId, snapshot.LineageId);
+        Assert.Equal(settings.SyncRevision, snapshot.Revision);
+        Assert.Contains(snapshot.AppliedOps, r => r.OpId == op.OpId && r.Status == PhoneOpStatus.Booked);
+        Assert.Contains(PhoneOpKinds.ExpenseAdd, snapshot.Capabilities.OpKinds);
+        Assert.DoesNotContain(PhoneOpKinds.InvoiceCreate, snapshot.Capabilities.OpKinds);
+        Assert.Equal(SnapshotBuilderV2.ContentHash(snapshot), settings.LastUploadedSnapshotHash);
+    }
+
+    [Fact]
     public async Task TheOwnerSecretIsMadeOnlyInACleanFile_AndOnlyKeptOnceSaved()
     {
         var sync = _data.Settings.MobileSync;
