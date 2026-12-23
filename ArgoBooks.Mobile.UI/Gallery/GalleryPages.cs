@@ -195,17 +195,11 @@ public sealed class GallerySync : DetailPage
     }
 }
 
-public sealed partial class GallerySyncModel : BooksViewModel
+public sealed class GallerySyncModel : BooksViewModel
 {
-    public GallerySyncModel()
-    {
-        Notices = SyncNotices.All(Status);
-    }
+    public IReadOnlyList<SyncNotice> Notices => SyncNotices.All(Status);
 
-    [ObservableProperty]
-    public partial IReadOnlyList<SyncNotice> Notices { get; private set; } = [];
-
-    protected override void OnBooksChanged() => Notices = SyncNotices.All(Status);
+    protected override void OnBooksChanged() => OnPropertyChanged(nameof(Notices));
 }
 
 internal static class GalleryModule
