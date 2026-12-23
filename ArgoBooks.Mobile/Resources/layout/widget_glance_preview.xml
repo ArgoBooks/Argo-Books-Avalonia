@@ -1,0 +1,21 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="16dp" android:background="@drawable/widget_background">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/splash_books" android:contentDescription="@null" />
+    <TextView android:id="@+id/company" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="8dp" android:text="Sample Company" android:textColor="@color/widget_text_primary" android:textSize="14sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:ellipsize="end" />
+    <TextView android:id="@+id/updated" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="Updated 9:41" android:textColor="@color/widget_text_tertiary" android:textSize="12sp" android:maxLines="1" />
+  </LinearLayout>
+  <LinearLayout android:id="@+id/figures" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical">
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+      <TextView android:id="@+id/owed_label" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/widget_owed" android:textColor="@color/widget_text_secondary" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" />
+      <TextView android:id="@+id/owed_amount" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="$4,210.00" android:textColor="@color/widget_text_primary" android:textSize="22sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="14sp" android:autoSizeMaxTextSize="22sp" />
+      <TextView android:id="@+id/owed_note" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="3 invoices" android:textColor="@color/widget_text_tertiary" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" />
+    </LinearLayout>
+    <View android:layout_width="1dp" android:layout_height="40dp" android:layout_marginStart="12dp" android:layout_marginEnd="12dp" android:background="@color/widget_divider" />
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+      <TextView android:id="@+id/in_label" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/widget_money_in" android:textColor="@color/widget_text_secondary" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" />
+      <TextView android:id="@+id/in_amount" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="+$12,940.00" android:textColor="@color/widget_money_in" android:textSize="22sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="14sp" android:autoSizeMaxTextSize="22sp" />
+      <TextView android:id="@+id/in_note" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="December" android:textColor="@color/widget_text_tertiary" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" />
+    </LinearLayout>
+  </LinearLayout>
+  <TextView android:id="@+id/message" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center_vertical" android:visibility="gone" android:textColor="@color/widget_text_secondary" android:textSize="14sp" />
+</LinearLayout>

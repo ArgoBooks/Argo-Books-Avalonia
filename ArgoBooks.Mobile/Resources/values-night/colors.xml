@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <color name="splash_background">#0F172A</color>
+  <color name="widget_surface">#1E293B</color>
+  <color name="widget_text_primary">#F1F5F9</color>
+  <color name="widget_text_secondary">#CBD5E1</color>
+  <color name="widget_text_tertiary">#94A3B8</color>
+  <color name="widget_money_in">#34D399</color>
+  <color name="widget_tile_bg">#2E3B82F6</color>
+  <color name="widget_tile_fg">#BFDBFE</color>
+  <color name="widget_divider">#334155</color>
 </resources>
