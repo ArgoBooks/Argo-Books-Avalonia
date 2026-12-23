@@ -586,9 +586,9 @@ public class Banner : TemplatedControl
     }
 }
 
-public enum SyncChipState { UpToDate, Updating, Offline, Stale, Waiting }
+public enum SyncChipState { UpToDate, Updating, Offline, Stale, Waiting, Disconnected, NeedsUpdate, OlderCopy }
 
-/// <summary>"Updated 9:41" beside the title; turns into an amber pill when offline or more than a day old. Tap refreshes.</summary>
+/// <summary>"Updated 9:41" beside the title; turns into an amber pill when offline, more than a day old, disconnected, out of date or showing a choice of copies. Tap refreshes.</summary>
 public class SyncChip : Button
 {
     public static readonly StyledProperty<SyncChipState> StateProperty =
@@ -647,13 +647,20 @@ public class SyncChip : Button
     /// <summary>The chip state for an engine status at a moment.</summary>
     public static SyncChipState StateFor(SyncStatus status, DateTime nowUtc)
     {
+        // Refreshing again can't fix these three, so they win over every passing state.
+        if (status.Revoked || status.NeedsPairing)
+            return SyncChipState.Disconnected;
+        if (status.AppNeedsUpdate)
+            return SyncChipState.NeedsUpdate;
         if (status.WaitingForFirstSync)
             return SyncChipState.Waiting;
         if (status.Refreshing)
             return SyncChipState.Updating;
         if (!status.Online)
             return SyncChipState.Offline;
-        return status.IsStaleAt(nowUtc) ? SyncChipState.Stale : SyncChipState.UpToDate;
+        if (status.OlderCopy)
+            return SyncChipState.OlderCopy;
+        return status.Stale || status.IsStaleAt(nowUtc) ? SyncChipState.Stale : SyncChipState.UpToDate;
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -695,10 +702,14 @@ public class SyncChip : Button
             SyncChipState.Offline => ("Offline", Icons.CloudOff),
             SyncChipState.Stale => (updated ?? "Not updated yet", Icons.Schedule),
             SyncChipState.Waiting => ("Waiting for your computer", Icons.Schedule),
+            SyncChipState.Disconnected => ("Not connected", Icons.Link),
+            SyncChipState.NeedsUpdate => ("Update needed", Icons.Smartphone),
+            SyncChipState.OlderCopy => ("Older copy sent", Icons.History),
             _ => (updated ?? "Up to date", Icons.CloudDone)
         };
         PseudoClasses.Set(":updating", State == SyncChipState.Updating);
-        PseudoClasses.Set(":alert", State is SyncChipState.Offline or SyncChipState.Stale);
+        PseudoClasses.Set(":alert", State is SyncChipState.Offline or SyncChipState.Stale or SyncChipState.Disconnected
+            or SyncChipState.NeedsUpdate or SyncChipState.OlderCopy);
     }
 }
 

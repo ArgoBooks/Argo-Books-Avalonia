@@ -66,6 +66,9 @@ public partial class GalleryStatus : DetailPage
         chips.Children.Add(new SyncChip { State = SyncChipState.Updating, Margin = new Thickness(0, 0, 16, 0) });
         chips.Children.Add(new SyncChip { State = SyncChipState.Offline, Margin = new Thickness(0, 0, 16, 0) });
         chips.Children.Add(new SyncChip { State = SyncChipState.Stale, UpdatedAt = now.AddDays(-3), Margin = new Thickness(0, 0, 16, 0) });
+        chips.Children.Add(new SyncChip { State = SyncChipState.Disconnected, Margin = new Thickness(0, 0, 16, 0) });
+        chips.Children.Add(new SyncChip { State = SyncChipState.NeedsUpdate, Margin = new Thickness(0, 0, 16, 0) });
+        chips.Children.Add(new SyncChip { State = SyncChipState.OlderCopy, Margin = new Thickness(0, 0, 16, 0) });
     }
 }
 
