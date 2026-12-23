@@ -293,8 +293,7 @@ public class FileService(
         var replacing = File.Exists(filePath);
         try
         {
-            await using (var fileStream = new FileStream(
-                tempPath, FileMode.Create, FileAccess.Write, FileShare.None, 4096, useAsync: true))
+            await using (var fileStream = FileAccessHelper.Create(tempPath, useAsync: true))
             {
                 contentStream.Position = 0;
                 await contentStream.CopyToAsync(fileStream, cancellationToken);
@@ -304,6 +303,12 @@ public class FileService(
                 fileStream.Flush(flushToDisk: true);
             }
             await AtomicFile.ReplaceAsync(tempPath, filePath, overwrite: true, cancellationToken);
+        }
+        catch (FileNotFoundException ex) when (FileAccessHelper.IsRefusedWrite(ex, filePath))
+        {
+            // The new file vanishing between the write and the swap is antivirus quarantining it.
+            AtomicFile.TryDeleteTemp(tempPath, filePath, replacing);
+            throw FileAccessHelper.ForWrite(ex, filePath);
         }
         catch
         {

@@ -44,4 +44,31 @@ public static class FileAccessHelper
                 return false;
         }
     }
+
+    /// <summary>Whether a failed write to <paramref name="path"/> was refused by security software such as Windows ransomware protection.</summary>
+    public static bool IsRefusedWrite(Exception ex, string path)
+    {
+        // Creating a file never needs it to exist already, so "not found" while its folder is there means the write was stopped or the new file was taken away.
+        if (ex is not FileNotFoundException)
+            return false;
+        var folder = Path.GetDirectoryName(Path.GetFullPath(path));
+        return !string.IsNullOrEmpty(folder) && Directory.Exists(folder);
+    }
+
+    /// <summary>The failure to report for a write to <paramref name="path"/>: a refused write becomes the access-denied failure it really is.</summary>
+    public static Exception ForWrite(Exception ex, string path) =>
+        IsRefusedWrite(ex, path) ? new UnauthorizedAccessException(ex.Message, ex) : ex;
+
+    /// <summary>Creates or replaces <paramref name="path"/> for writing, reporting a write that security software refused as access denied.</summary>
+    public static FileStream Create(string path, bool useAsync = false)
+    {
+        try
+        {
+            return new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None, 4096, useAsync);
+        }
+        catch (FileNotFoundException ex) when (IsRefusedWrite(ex, path))
+        {
+            throw ForWrite(ex, path);
+        }
+    }
 }

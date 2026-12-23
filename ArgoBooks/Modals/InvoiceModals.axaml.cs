@@ -5,6 +5,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
 using ArgoBooks.Controls;
 using ArgoBooks.Core.Models.Telemetry;
+using ArgoBooks.Core.Services;
 using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
 using ArgoBooks.ViewModels;
@@ -94,7 +95,7 @@ public partial class InvoiceModals : UserControl
             });
             if (saved == null) return;
 
-            await using var file = File.Create(saved.Path.LocalPath);
+            await using var file = FileAccessHelper.Create(saved.Path.LocalPath, useAsync: true);
             await pdf.CopyToAsync(file);
         }
         catch (Exception ex)
