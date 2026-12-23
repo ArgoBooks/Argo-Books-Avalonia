@@ -4,6 +4,19 @@ The Argo Books companion app for Android: pair with the desktop app over an end-
 
 Every screen lives in `ArgoBooks.Mobile.UI`. This project is only the Android head: the activity, the Android versions of the phone services in `Services/`, the manifest and the resources (launcher icon, splash).
 
+What the head adds around the screens:
+
+- **Receipt scanner** (`Services/AndroidDocumentScanner.cs`): Google's ML Kit document scanner in full mode, with gallery import, JPEG pages and a PDF. Its module is downloaded ahead once the phone is paired. Phones that can't run it fall back to taking a photo. Scans land in `files/scans/<id>/`, so a scan finished after Android closed the app is still picked up.
+- **Share target** (`ShareTargetActivity.cs`): photos and PDFs shared from other apps are copied into `files/shared/` and handed to the capture screen through the shared file inbox.
+- **Photo and file pickers** (`Services/AndroidFilePicker.cs`): the system photo picker (several at once) and the document picker for PDFs and images.
+- **App shortcuts and the Quick Settings tile**: long-press the icon for Scan receipt, Add expense and New invoice; the "Scan receipt" tile opens the scanner. All of them open `argobooks://` links (`AppLinks.cs`).
+- **Widgets** (`Widgets/`): a glance widget (owed to you, money in this month) and a quick actions widget. They read `files/widgets/summary.json`, which the app writes when the books change, so widgets never touch the encrypted books.
+- **Sending in the background** (`Background/BackgroundSending.cs`): a WorkManager job sends items saved offline once the phone has a connection again.
+
+The minimum Android version is 7.0 (API 24), because WorkManager needs it.
+
+The Debug APK carries both x86_64 and arm64 code. If the emulator runs short of space, build for the emulator only with `-p:RuntimeIdentifier=android-x64`.
+
 - **Project type:** Avalonia 12 Android head (`net10.0-android`).
 - **References:** `ArgoBooks.Mobile.UI` and `ArgoBooks.Shared` (never `ArgoBooks.Core`, which pulls in desktop-only deps).
 - **App id:** `com.argorobots.argobooks`.
@@ -50,10 +63,14 @@ dotnet build ArgoBooks.Mobile/ArgoBooks.Mobile.csproj -c Debug -f net10.0-androi
 If you close the app while the emulator is still running, it is still installed, so there is nothing to redeploy. Start it again with:
 
 ```
-"C:\Users\evand\AppData\Local\Android\Sdk\platform-tools\adb.exe" shell monkey -p com.argorobots.argobooks -c android.intent.category.LAUNCHER 1
+"C:\Users\evand\AppData\Local\Android\Sdk\platform-tools\adb.exe" shell am start -n com.argorobots.argobooks/com.argorobots.argobooks.MainActivity
 ```
 
-`monkey` with the LAUNCHER category is used here because it does not need the activity name, which for a .NET Android build is a generated `crc64...` class rather than something stable you can type.
+To open a screen directly, start a link, for example the scanner:
+
+```
+"C:\Users\evand\AppData\Local\Android\Sdk\platform-tools\adb.exe" shell am start -n com.argorobots.argobooks/com.argorobots.argobooks.MainActivity -a android.intent.action.VIEW -d argobooks://capture/scan
+```
 
 Confirm it came up:
 
@@ -76,7 +93,7 @@ The QR/pairing payload carries no host, so **the phone, the desktop, and the ser
 
 The emulator's back camera is a fake virtual scene, not a real camera, so QR scanning is awkward. On an emulator, pair using the **"paste pairing data" / manual code** path on the Connect screen instead of "Scan QR code". Generate the code on the desktop: Settings > Mobile app > Connect a phone.
 
-Receipt capture is the same story: use **"Import from photos"** (drag a receipt image onto the emulator window so it lands in the gallery) rather than the live shutter. On a real phone, the camera paths work normally.
+Receipt capture is the same story: use **"Import from photos"**, or the gallery button inside the scanner (drag a receipt image onto the emulator window so it lands in the gallery), rather than the live shutter. On a real phone, the camera paths work normally.
 
 ## Screenshots and screen recording
 
@@ -87,3 +104,9 @@ The app sets `FLAG_SECURE` so the ledger cannot leak into the Android recents th
 ```
 
 If a screenshot comes back solid black, you are on a Release build; switch to Debug.
+
+## Debug only
+
+Debug builds allow plain `http` to `10.0.2.2` (the emulator's name for this computer), so a local server can be used. Release builds only allow `https`.
+
+Backups carry only the display settings. The books, the sync keys and scanned files are left out, because a restored copy would hold keys for a pairing that no longer exists.
