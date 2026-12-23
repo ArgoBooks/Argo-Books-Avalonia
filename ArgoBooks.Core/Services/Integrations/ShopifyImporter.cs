@@ -76,6 +76,16 @@ public class ShopifyImporter(SalesTaxRulesService? rules = null)
         var currency = ImportLookup.NormalizeCurrency(order.Currency);
         decimal Money(long minor) => ArgoMoney.ToDecimal(minor, currency);
         var date = ParseDate(order.ProcessedOn);
+
+        // A gift card becomes income on the order that spends it, so the sale leaves out the cards it sold, and an order of only gift cards keeps just the fee on its payment.
+        if (order.WithoutGiftCards() is not { } sold)
+        {
+            if (!ImportFees(data, order, date, currency, catalog, chooser, creation))
+                creation.SkippedOrderIds.Add(order.Id);
+            return;
+        }
+        order = sold;
+
         var customerId = ResolveCustomer(data, order.CustomerName, creation);
 
         var tax = mapper.Map(order, date, customerId);
@@ -149,14 +159,15 @@ public class ShopifyImporter(SalesTaxRulesService? rules = null)
             ? line.Title
             : $"{line.Title} - {line.VariantTitle.Trim()}";
 
-    private void ImportFees(
+    /// <summary>Records the order's Shopify Payments fees as one expense, and says whether there were any.</summary>
+    private bool ImportFees(
         CompanyData data, ShopifyOrder order, DateTime date, string currency, TaxCodeCatalog catalog, TaxCodeChooser chooser,
         ShopifyImportCreation creation)
     {
         var fees = order.Fees ?? [];
         var amount = ArgoMoney.ToDecimal(fees.Sum(f => f.Amount), currency);
         var tax = ArgoMoney.ToDecimal(fees.Sum(f => f.Tax), currency);
-        if (amount <= 0 && tax <= 0) return;
+        if (amount <= 0 && tax <= 0) return false;
 
         var supplierId = ResolveSupplier(data, creation);
         var choice = chooser.ForPurchase(new PurchaseContext(date, supplierId, null, null, IsService: true));
@@ -191,6 +202,7 @@ public class ShopifyImporter(SalesTaxRulesService? rules = null)
         UsdConversion.Apply(data, expense, UsdConversion.CachedRate(currency, date));
         data.Expenses.Add(expense);
         creation.Expenses.Add(expense);
+        return true;
     }
 
     private void ImportRefund(CompanyData data, ShopifyRefund refund, ShopifyImportCreation creation)
@@ -222,6 +234,19 @@ public class ShopifyImporter(SalesTaxRulesService? rules = null)
             Status = ReturnStatus.Completed,
             Notes = note
         };
+
+        // A refund that brings the sale's refunds up to its total takes back every line and the shipping, so the sale reads as returned in full.
+        var refundedBefore = data.Returns
+            .Where(r => r.OriginalTransactionId == revenue.Id && r.Status != ReturnStatus.Rejected)
+            .Sum(r => r.RefundAmount);
+        if (refundedBefore + ret.RefundAmount >= revenue.Total)
+        {
+            ret.Items = TransactionReturns.LinesOf(data, revenue)
+                .Where(l => l.Remaining > 0)
+                .Select(l => new ReturnItem { ProductId = l.Item.ProductId ?? "", Quantity = l.Remaining, LineIndex = l.Index })
+                .ToList();
+            ret.IncludesShipping = revenue.ShippingCost > 0;
+        }
         data.Returns.Add(ret);
         ReturnRefunds.Record(data, ret);
         creation.Returns.Add(ret);

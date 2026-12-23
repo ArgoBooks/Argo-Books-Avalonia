@@ -221,6 +221,27 @@ public class ShopifyApiClientTests
     }
 
     [Fact]
+    public async Task Page_ReadsGiftCardLines()
+    {
+        var handler = new StubHandler(HttpStatusCode.OK, """
+            {"success":true,
+             "orders":[{"id":"gid://shopify/Order/6","name":"#1006","processed_on":"2026-12-05","currency":"CAD","taxes_included":false,
+                        "customer_name":null,"country":null,"region":null,
+                        "subtotal":7000,"discount":0,"shipping":0,"tax":0,"total":7000,
+                        "lines":[{"title":"Gift card","sku":null,"quantity":1,"unit_price":5000,"discount":0,"tax_lines":[],"is_gift_card":true},
+                                 {"title":"Mug","sku":"MUG","quantity":1,"unit_price":2000,"discount":0,"tax_lines":[],"is_gift_card":false},
+                                 {"title":"Bowl","sku":"BOWL","quantity":1,"unit_price":0,"discount":0,"tax_lines":[]}],
+                        "shipping_tax_lines":[],"fees":[],"fees_unknown":false}],
+             "refunds":[],"payouts":[],"counts":null,"has_more":false,"next_cursor":null,"plan":"free","license_key":null}
+            """);
+        var client = new ShopifyApiClient(new HttpClient(handler));
+
+        var order = Assert.Single((await client.PageAsync(Token, "abc")).Orders);
+
+        Assert.Equal([true, false, false], order.Lines.Select(l => l.IsGiftCard));
+    }
+
+    [Fact]
     public async Task Counts_ParsesCountsPlanAndLastImport()
     {
         var handler = new StubHandler(HttpStatusCode.OK, """
