@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="https://argorobots.com/mobile"
+             xmlns:local="using:ArgoBooks.Mobile.UI.Features.Insights"
+             x:Class="ArgoBooks.Mobile.UI.Features.Insights.SalesTaxPeriodView"
+             x:DataType="local:SalesTaxPeriod">
+  <StackPanel Spacing="12">
+    <Grid ColumnDefinitions="*,Auto">
+      <StackPanel Spacing="1" VerticalAlignment="Center">
+        <TextBlock Classes="body-strong" Text="{Binding Label}" TextWrapping="Wrap" />
+        <TextBlock Classes="caption secondary" Text="{Binding RangeText}" />
+      </StackPanel>
+      <m:StatusPill Grid.Column="1" Text="{Binding PillText}" Kind="{Binding PillKind}" Icon="{Binding PillIcon}" VerticalAlignment="Center"
+                    Margin="12,0,0,0" />
+    </Grid>
+
+    <Border Background="{DynamicResource FillSubtleBrush}" CornerRadius="12" Padding="12,10">
+      <StackPanel Spacing="8">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Classes="callout secondary" Text="Collected from customers" TextWrapping="Wrap" />
+          <m:MoneyText Grid.Column="1" Classes="callout" Amount="{Binding Collected}" Currency="{Binding Currency}" Margin="12,0,0,0" />
+        </Grid>
+        <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasRefunded}">
+          <TextBlock Classes="callout secondary" Text="Refunded to customers" TextWrapping="Wrap" />
+          <m:MoneyText Grid.Column="1" Classes="callout" Amount="{Binding Refunded}" Currency="{Binding Currency}" Margin="12,0,0,0" />
+        </Grid>
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Classes="callout secondary" Text="You can claim back" TextWrapping="Wrap" />
+          <m:MoneyText Grid.Column="1" Classes="callout" Amount="{Binding Claimable}" Currency="{Binding Currency}" Margin="12,0,0,0" />
+        </Grid>
+        <Border Classes="hairline" Margin="0,2" />
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Classes="body-strong" Text="{Binding OweLabel}" VerticalAlignment="Center" />
+          <m:MoneyText Grid.Column="1" Classes="title3" Amount="{Binding OweAmount}" Format="Signed" Direction="{Binding OweDirection}"
+                       Currency="{Binding Currency}" Margin="12,0,0,0" VerticalAlignment="Center" />
+        </Grid>
+      </StackPanel>
+    </Border>
+
+    <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasDueText}">
+      <PathIcon Data="{x:Static m:Icons.Event}" Width="16" Height="16" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
+      <TextBlock Classes="callout secondary" Text="{Binding DueText}" VerticalAlignment="Center" TextWrapping="Wrap" />
+    </StackPanel>
+    <TextBlock Classes="caption tertiary" TextWrapping="Wrap" IsVisible="{Binding IsPending}"
+               Text="Some amounts wait for an exchange rate, so what this period owes may change." />
+  </StackPanel>
+</UserControl>

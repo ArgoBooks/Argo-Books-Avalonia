@@ -1,0 +1,102 @@
+<m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:m="https://argorobots.com/mobile"
+              xmlns:local="using:ArgoBooks.Mobile.UI.Features.Insights"
+              x:Class="ArgoBooks.Mobile.UI.Features.Insights.PayrollPage"
+              x:DataType="local:PayrollViewModel"
+              Title="Payroll">
+  <StackPanel Margin="16,4,16,0" Spacing="12">
+    <m:Banner Text="{Binding NoticeText}" Kind="{Binding NoticeKind}" Icon="{Binding NoticeIcon}" ActionText="{Binding NoticeAction}"
+              Command="{Binding NoticeActionCommand}" IsVisible="{Binding NoticeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <m:EmptyState Icon="{x:Static m:Icons.Schedule}" Title="Your books are on their way"
+                  Message="Keep Argo Books open on your computer for a moment." Margin="0,64,0,0" IsVisible="{Binding IsWaiting}" />
+    <m:EmptyState Icon="{x:Static m:Icons.Payroll}" Title="No payroll yet"
+                  Message="Run payroll in Argo Books on your computer and your pay runs show up here."
+                  Margin="0,64,0,0" IsVisible="{Binding ShowEmpty}" />
+
+    <StackPanel Spacing="12" IsVisible="{Binding HasPayroll}">
+      <Border Classes="card" IsVisible="{Binding HasRuns}">
+        <StackPanel Spacing="2">
+          <TextBlock Classes="callout medium secondary" Text="{Binding YearLabel}" />
+          <m:MoneyText Classes="display" Amount="{Binding YearNet}" Format="Headline" />
+          <Grid ColumnDefinitions="*,*" Margin="0,12,0,0">
+            <StackPanel Spacing="2">
+              <TextBlock Classes="caption secondary" Text="Gross pay" />
+              <m:MoneyText Classes="callout semibold" Amount="{Binding YearGross}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="2">
+              <TextBlock Classes="caption secondary" Text="Deductions" />
+              <m:MoneyText Classes="callout semibold" Amount="{Binding YearDeductions}" />
+            </StackPanel>
+          </Grid>
+          <TextBlock Classes="caption tertiary" Text="{Binding YearCaption}" Margin="0,8,0,0" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+
+      <m:ListCard IsVisible="{Binding HasEmployees}">
+        <m:ListRow Title="Employees" Subtitle="{Binding EmployeesText}" Icon="{x:Static m:Icons.Group}" IconTint="2"
+                   ShowChevron="True" Command="{Binding OpenEmployeesCommand}" />
+      </m:ListCard>
+
+      <ItemsControl ItemsSource="{Binding Years}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Spacing="12" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="local:PayRunYear">
+            <StackPanel Spacing="8">
+              <m:SectionHeader Title="{Binding Title}" />
+              <m:ListCard>
+                <ItemsControl ItemsSource="{Binding Rows}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="local:PayRunRow">
+                      <StackPanel>
+                        <Border Classes="hairline" Margin="16,0,0,0" IsVisible="{Binding HasDivider}" />
+                        <Button Theme="{StaticResource PlainButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                Command="{Binding $parent[local:PayrollPage].((local:PayrollViewModel)DataContext).OpenRunCommand}"
+                                CommandParameter="{Binding}">
+                          <StackPanel Margin="16,12" Spacing="10">
+                            <Grid ColumnDefinitions="*,Auto,Auto">
+                              <StackPanel Spacing="1" VerticalAlignment="Center">
+                                <TextBlock Classes="body-strong" Text="{Binding Period}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Classes="caption secondary" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
+                              </StackPanel>
+                              <m:StatusPill Grid.Column="1" Text="{Binding StatusText}" Kind="{Binding StatusKind}" VerticalAlignment="Center" Margin="8,0,4,0" />
+                              <PathIcon Grid.Column="2" Data="{x:Static m:Icons.ChevronRight}" Width="20" Height="20" VerticalAlignment="Center"
+                                        Foreground="{DynamicResource TextTertiaryBrush}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,*,*">
+                              <StackPanel Spacing="1">
+                                <TextBlock Classes="caption secondary" Text="Gross" />
+                                <m:MoneyText Classes="callout" Amount="{Binding Gross}" />
+                              </StackPanel>
+                              <StackPanel Grid.Column="1" Spacing="1">
+                                <TextBlock Classes="caption secondary" Text="Deductions" />
+                                <m:MoneyText Classes="callout" Amount="{Binding Deductions}" />
+                              </StackPanel>
+                              <StackPanel Grid.Column="2" Spacing="1">
+                                <TextBlock Classes="caption secondary" Text="Net pay" />
+                                <m:MoneyText Classes="callout semibold" Amount="{Binding Net}" />
+                              </StackPanel>
+                            </Grid>
+                          </StackPanel>
+                        </Button>
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </m:ListCard>
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <StackPanel Orientation="Horizontal" Spacing="6" Margin="4,0,4,0">
+        <PathIcon Data="{x:Static m:Icons.Lock}" Width="16" Height="16" Foreground="{DynamicResource TextTertiaryBrush}" VerticalAlignment="Center" />
+        <TextBlock Classes="caption tertiary" Text="Run and approve payroll on your computer." VerticalAlignment="Center" TextWrapping="Wrap" />
+      </StackPanel>
+    </StackPanel>
+  </StackPanel>
+</m:DetailPage>

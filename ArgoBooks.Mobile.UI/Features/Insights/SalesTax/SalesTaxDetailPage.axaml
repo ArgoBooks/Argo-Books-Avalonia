@@ -1,0 +1,90 @@
+<m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:m="https://argorobots.com/mobile"
+              xmlns:local="using:ArgoBooks.Mobile.UI.Features.Insights"
+              x:Class="ArgoBooks.Mobile.UI.Features.Insights.SalesTaxDetailPage"
+              x:DataType="local:SalesTaxDetailViewModel"
+              Title="Sales tax">
+  <StackPanel Margin="16,4,16,0" Spacing="12">
+    <m:Banner Text="{Binding NoticeText}" Kind="{Binding NoticeKind}" Icon="{Binding NoticeIcon}" ActionText="{Binding NoticeAction}"
+              Command="{Binding NoticeActionCommand}" IsVisible="{Binding NoticeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <m:EmptyState Icon="{x:Static m:Icons.Schedule}" Title="Your books are on their way"
+                  Message="Keep Argo Books open on your computer for a moment." Margin="0,64,0,0" IsVisible="{Binding IsWaiting}" />
+    <m:EmptyState Icon="{x:Static m:Icons.Tax}" Title="This registration isn't in your books"
+                  Message="It may have been removed on your computer. Your other registrations are under Sales tax."
+                  Margin="0,64,0,0" IsVisible="{Binding ShowMissing}" />
+
+    <StackPanel Spacing="12" IsVisible="{Binding HasCard}">
+      <StackPanel Spacing="4" Margin="0,4,0,12">
+        <m:IconTile Icon="{x:Static m:Icons.Tax}" Size="56" IconSize="28" HorizontalAlignment="Left" Margin="0,0,0,8" />
+        <TextBlock Classes="title2" Text="{Binding Card.Agency}" TextWrapping="Wrap" />
+        <TextBlock Classes="callout secondary" Text="{Binding Card.Subtitle}" TextWrapping="Wrap" IsVisible="{Binding Card.HasSubtitle}" />
+      </StackPanel>
+
+      <Border Classes="card">
+        <local:SalesTaxPeriodView DataContext="{Binding Card.Current}" />
+      </Border>
+
+      <StackPanel Spacing="8" IsVisible="{Binding HasPast}">
+        <m:SectionHeader Title="Earlier periods" Margin="0,8,0,0" />
+        <m:ListCard>
+          <ItemsControl ItemsSource="{Binding Card.Past}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="local:SalesTaxPeriod">
+                <StackPanel>
+                  <Border Classes="hairline" Margin="16,0,0,0" IsVisible="{Binding HasDivider}" />
+                  <Button Theme="{StaticResource PlainButton}" HorizontalAlignment="Stretch"
+                          Command="{Binding $parent[ItemsControl].((local:SalesTaxDetailViewModel)DataContext).ToggleCommand}" CommandParameter="{Binding}">
+                    <Grid ColumnDefinitions="*,Auto,Auto" Margin="16,12" MinHeight="40">
+                      <StackPanel Spacing="1" VerticalAlignment="Center">
+                        <TextBlock Classes="body-strong" Text="{Binding Label}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="callout secondary" Text="{Binding Summary}" TextWrapping="Wrap" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="1" Spacing="3" Margin="12,0,0,0" VerticalAlignment="Center">
+                        <m:MoneyText Classes="amount" Amount="{Binding OweAmount}" Format="Signed" Direction="{Binding OweDirection}"
+                                     Currency="{Binding Currency}" HorizontalAlignment="Right" />
+                        <m:StatusPill Text="{Binding PillText}" Kind="{Binding PillKind}" Icon="{Binding PillIcon}" HorizontalAlignment="Right" />
+                      </StackPanel>
+                      <PathIcon Grid.Column="2" Width="20" Height="20" Margin="8,0,-4,0" VerticalAlignment="Center"
+                                Foreground="{DynamicResource TextTertiaryBrush}"
+                                Data="{x:Static m:Icons.ExpandMore}" IsVisible="{Binding !IsExpanded}" />
+                      <PathIcon Grid.Column="2" Width="20" Height="20" Margin="8,0,-4,0" VerticalAlignment="Center"
+                                Foreground="{DynamicResource TextTertiaryBrush}"
+                                Data="{x:Static m:Icons.ExpandLess}" IsVisible="{Binding IsExpanded}" />
+                    </Grid>
+                  </Button>
+                  <StackPanel Spacing="8" Margin="16,0,16,14" IsVisible="{Binding IsExpanded}">
+                    <TextBlock Classes="caption secondary" Text="{Binding RangeText}" />
+                    <Border Background="{DynamicResource FillSubtleBrush}" CornerRadius="12" Padding="12,10">
+                      <StackPanel Spacing="8">
+                        <Grid ColumnDefinitions="*,Auto">
+                          <TextBlock Classes="callout secondary" Text="Collected from customers" TextWrapping="Wrap" />
+                          <m:MoneyText Grid.Column="1" Classes="callout" Amount="{Binding Collected}" Currency="{Binding Currency}" Margin="12,0,0,0" />
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasRefunded}">
+                          <TextBlock Classes="callout secondary" Text="Refunded to customers" TextWrapping="Wrap" />
+                          <m:MoneyText Grid.Column="1" Classes="callout" Amount="{Binding Refunded}" Currency="{Binding Currency}" Margin="12,0,0,0" />
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto">
+                          <TextBlock Classes="callout secondary" Text="You can claim back" TextWrapping="Wrap" />
+                          <m:MoneyText Grid.Column="1" Classes="callout" Amount="{Binding Claimable}" Currency="{Binding Currency}" Margin="12,0,0,0" />
+                        </Grid>
+                      </StackPanel>
+                    </Border>
+                    <TextBlock Classes="caption tertiary" TextWrapping="Wrap" IsVisible="{Binding IsPending}"
+                               Text="Some amounts wait for an exchange rate, so what this period owes may change." />
+                  </StackPanel>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </m:ListCard>
+      </StackPanel>
+
+      <StackPanel Orientation="Horizontal" Spacing="6" Margin="4,8,4,0">
+        <PathIcon Data="{x:Static m:Icons.Lock}" Width="16" Height="16" Foreground="{DynamicResource TextTertiaryBrush}" VerticalAlignment="Center" />
+        <TextBlock Classes="caption tertiary" Text="File and pay sales tax on your computer." VerticalAlignment="Center" />
+      </StackPanel>
+    </StackPanel>
+  </StackPanel>
+</m:DetailPage>
