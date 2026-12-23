@@ -132,7 +132,7 @@ internal sealed partial class OpStore(string opsDirectory, LocalVault vault, str
 
             record.Folder = target;
             AtomicFile.Write(Path.Combine(incoming, RecordFile), Seal(record));
-            AtomicFile.MoveDirectory(incoming, target);
+            System.IO.Directory.Move(incoming, target);
         }
         catch
         {

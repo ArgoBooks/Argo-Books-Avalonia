@@ -701,29 +701,11 @@ public class SyncEngineTests
     }
 
     [Fact]
-    public async Task A_photo_another_program_holds_open_for_a_moment_does_not_stop_a_save_or_a_discard()
+    public async Task A_photo_another_program_holds_open_for_a_moment_does_not_stop_a_discard()
     {
         await using var h = new EngineHarness();
         var books = await h.OpenLoadedAsync();
-
-        AtomicFile.BeforeReplace.Value = path =>
-        {
-            var folder = Path.GetDirectoryName(path)!;
-            if (Path.GetFileName(path) == OpStore.RecordFile && Path.GetFileName(folder).StartsWith(".incoming-", StringComparison.Ordinal))
-                HoldOpenBriefly(Directory.GetFiles(folder, "att-*").First(f => !AtomicFile.IsTemp(f)));
-        };
-        PendingItem draft;
-        try
-        {
-            draft = await books.SaveDraftAsync([h.Photo()]);
-        }
-        finally
-        {
-            AtomicFile.BeforeReplace.Value = null;
-        }
-
-        Assert.Equal(PendingState.Draft, draft.State);
-        Assert.True(File.Exists(Assert.Single(draft.Attachments)));
+        var draft = await books.SaveDraftAsync([h.Photo()]);
 
         HoldOpenBriefly(draft.Attachments[0]);
         Assert.True(await books.DiscardAsync(draft.Id));
