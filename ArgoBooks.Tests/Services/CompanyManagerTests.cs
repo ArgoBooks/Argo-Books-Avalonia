@@ -453,6 +453,87 @@ public class CompanyManagerTests : IDisposable
     }
 
     [Fact]
+    public async Task SaveCompanyAs_OfACompanyWithAPhone_LeavesTheOriginalReceivingAndTheCopyNot()
+    {
+        var originalPath = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        var saveAsPath = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        try
+        {
+            await _manager.CreateCompanyAsync(originalPath, "Acme");
+            var sync = _manager.CompanyData!.Settings.MobileSync;
+            sync.Enabled = true;
+            sync.CompanyUid = "company-uid";
+            sync.SyncKeyBase64 = Convert.ToBase64String(new byte[32]);
+            sync.LineageId = "lineage-1";
+            _manager.CompanyData.MarkAsModified();
+            await _manager.SaveCompanyAsync();
+
+            await _manager.SaveCompanyAsAsync(saveAsPath);
+            Assert.False(_manager.CompanyData!.Settings.MobileSync.ReceiveOnThisCopy);
+            await _manager.CloseCompanyAsync();
+
+            Assert.True(await _manager.OpenCompanyAsync(saveAsPath));
+            Assert.False(_manager.CompanyData!.Settings.MobileSync.ReceiveOnThisCopy);
+            await _manager.CloseCompanyAsync();
+            Assert.True(await _manager.OpenCompanyAsync(originalPath));
+            Assert.True(_manager.CompanyData!.Settings.MobileSync.ReceiveOnThisCopy);
+        }
+        finally
+        {
+            await _manager.CloseCompanyAsync();
+            foreach (var p in new[] { originalPath, saveAsPath })
+                if (File.Exists(p)) File.Delete(p);
+        }
+    }
+
+    [Fact]
+    public async Task SaveCompanyAs_ThatFails_KeepsTheCompanyReceiving()
+    {
+        var originalPath = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        var unreachable = Path.Combine(Path.GetTempPath(), $"argo-missing-{Guid.NewGuid():N}", "Acme.argo");
+        try
+        {
+            await _manager.CreateCompanyAsync(originalPath, "Acme");
+            var sync = _manager.CompanyData!.Settings.MobileSync;
+            sync.Enabled = true;
+            sync.CompanyUid = "company-uid";
+            sync.SyncKeyBase64 = Convert.ToBase64String(new byte[32]);
+            sync.LineageId = "lineage-1";
+
+            await Assert.ThrowsAnyAsync<IOException>(() => _manager.SaveCompanyAsAsync(unreachable));
+
+            Assert.True(_manager.CompanyData!.Settings.MobileSync.ReceiveOnThisCopy);
+            Assert.Equal("lineage-1", _manager.CompanyData.Settings.MobileSync.LineageId);
+        }
+        finally
+        {
+            await _manager.CloseCompanyAsync();
+            if (File.Exists(originalPath)) File.Delete(originalPath);
+        }
+    }
+
+    [Fact]
+    public async Task SaveCompanyAs_OfACompanyWithoutAPhone_LeavesReceivingAlone()
+    {
+        var originalPath = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        var saveAsPath = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        try
+        {
+            await _manager.CreateCompanyAsync(originalPath, "Acme");
+
+            await _manager.SaveCompanyAsAsync(saveAsPath);
+
+            Assert.True(_manager.CompanyData!.Settings.MobileSync.ReceiveOnThisCopy);
+        }
+        finally
+        {
+            await _manager.CloseCompanyAsync();
+            foreach (var p in new[] { originalPath, saveAsPath })
+                if (File.Exists(p)) File.Delete(p);
+        }
+    }
+
+    [Fact]
     public async Task SaveCompanyAs_ClearsPendingRename()
     {
         // A rename queued before a Save As must not survive it, since the target applied to the old path and a later save would move the new file.
