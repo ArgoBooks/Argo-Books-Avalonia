@@ -72,7 +72,10 @@ public sealed partial class SettingsViewModel : BooksViewModel
     public partial bool HideAmounts { get; private set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PhotosOnMobileDataText))]
     public partial bool PhotosOnMobileData { get; private set; }
+
+    public string PhotosOnMobileDataText => PhotosOnMobileData ? "On: photos send right away" : "Off: photos wait for Wi-Fi";
 
     [ObservableProperty]
     public partial bool ScanUsageKnown { get; private set; }
