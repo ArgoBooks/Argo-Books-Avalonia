@@ -197,6 +197,40 @@ public class EuRulesTests
         Assert.Equal("ZZ", choice.Place.Country);
     }
 
+    // VAT Directive Art. 59c(2): the customer's country's tax applies from the time the threshold is exceeded, so the imported 500.00 that takes 9,800.00 past it is owed there.
+    [Fact]
+    public void ConsumerSale_ImportedSaleThatCrossesTheThreshold_OwedInTheCustomersCountry()
+    {
+        CompanyData data = Zedland();
+        data.Settings.Localization.Currency = "EUR";
+        string consumer = AddCustomer(data, "ZY");
+        AddSale(data, consumer, new DateTime(2027, 1, 10), 9800.00m);
+        SalesTaxRulesService rules = Service();
+        var sale = new Revenue { Id = "rev-new", Date = SaleDate, CustomerId = consumer, OriginalCurrency = "EUR", Amount = 500.00m, Total = 500.00m };
+
+        TaxChoice choice = ImportedTax.Choose(data, sale, new TaxCodeChooser(data, new TaxCodeCatalog(data, rules), rules));
+
+        Assert.Equal("ZY", choice.Place.Country);
+        Assert.True(choice.Unregistered);
+    }
+
+    // A saved sale is in the year's total already, so choosing its code again counts it once: 9,000.00 + 600.00 stays under.
+    [Fact]
+    public void ConsumerSale_SavedSaleChosenAgain_CountedOnce()
+    {
+        CompanyData data = Zedland();
+        data.Settings.Localization.Currency = "EUR";
+        string consumer = AddCustomer(data, "ZY");
+        AddSale(data, consumer, new DateTime(2027, 1, 10), 9000.00m);
+        AddSale(data, consumer, SaleDate, 600.00m);
+        SalesTaxRulesService rules = Service();
+
+        TaxChoice choice = ImportedTax.Choose(data, data.Revenues[^1], new TaxCodeChooser(data, new TaxCodeCatalog(data, rules), rules));
+
+        Assert.Equal("ZZ:standard", choice.CodeId);
+        Assert.Equal("ZZ", choice.Place.Country);
+    }
+
     // Your Europe, cross-border VAT: services to a business in another EU country carry no VAT; the customer pays by reverse charge.
     [Fact]
     public void BusinessServiceSale_ToAnotherMember_IsReverseCharged()

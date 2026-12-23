@@ -741,8 +741,15 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         var isService = product?.ItemType == "Service";
         var chooser = new TaxCodeChooser(data, new TaxCodeCatalog(data, TaxRules), TaxRules);
         return IsRevenue
-            ? chooser.ForSale(new SaleContext(TaxDate, counterpartyId, product?.Id, isService))
+            ? chooser.ForSale(new SaleContext(TaxDate, counterpartyId, product?.Id, isService, IsEditMode ? null : NewSaleBeforeTax(data)))
             : chooser.ForPurchase(new PurchaseContext(TaxDate, counterpartyId, product?.Id, line?.SelectedCategory?.Id ?? product?.CategoryId, isService));
+    }
+
+    /// <summary>The new sale's amount before tax in the company's currency, which a distance-sales threshold counts as it counts the saved sales.</summary>
+    private decimal NewSaleBeforeTax(CompanyData data)
+    {
+        var beforeTax = ModalPricesIncludeTax ? TaxBase - TaxAmount : TaxBase;
+        return DisplayCurrency.FromNative(beforeTax, FormCurrencyCode, data.Settings.Localization.Currency, TaxDate) ?? beforeTax;
     }
 
     /// <summary>Chooses the code again after the customer, supplier, product or category changes; a typed tax stays while the code does.</summary>

@@ -656,7 +656,20 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
         var product = line.LineProductId is { Length: > 0 } productId ? data.GetProduct(productId) : null;
         var customerId = string.IsNullOrEmpty(SelectedCustomer?.Id) ? null : SelectedCustomer!.Id;
         return new TaxCodeChooser(data, new TaxCodeCatalog(data, TaxRules), TaxRules)
-            .ForSale(new SaleContext(TaxDate, customerId, product?.Id, product?.ItemType == "Service"));
+            .ForSale(new SaleContext(TaxDate, customerId, product?.Id, product?.ItemType == "Service", UnsavedSaleBeforeTax(data)));
+    }
+
+    /// <summary>The currency of the document's amounts while it is a sale not saved yet, which a distance-sales threshold counts itself; null for any other document, whose sale is counted once saved or is no sale.</summary>
+    protected virtual string? UnsavedSaleCurrency => null;
+
+    private decimal? UnsavedSaleBeforeTax(CompanyData data)
+    {
+        if (UnsavedSaleCurrency is not { } currency) return null;
+        var lines = TaxLineItems();
+        var (discount, fee) = TaxAdjustments(lines);
+        var taxableBase = InvoiceMath.TaxableBase(InvoiceMath.Subtotal(lines), discount, fee, ShippingAmount);
+        var beforeTax = HasLineTaxCodes && PricesIncludeTax ? taxableBase - CodedTaxAmount : taxableBase;
+        return DisplayCurrency.FromNative(beforeTax, currency, data.Settings.Localization.Currency, TaxDate) ?? beforeTax;
     }
 
     private SupplyPlace? PlaceOfPickedCode(TLine line, string codeId) =>

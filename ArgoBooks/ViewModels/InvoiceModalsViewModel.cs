@@ -508,6 +508,12 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
 
     protected override DateTime TaxDate => (ModalIssueDate ?? DateTimeOffset.Now).Date;
 
+    // An invoice whose sale is saved is counted toward a distance-sales threshold already.
+    protected override string? UnsavedSaleCurrency =>
+        !string.IsNullOrEmpty(_editingInvoiceId) && App.CompanyManager?.CompanyData?.Revenues.Any(r => r.InvoiceId == _editingInvoiceId) == true
+            ? null
+            : SelectedCurrencyCode;
+
     protected override void OnTaxChanged()
     {
         base.OnTaxChanged();
