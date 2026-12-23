@@ -41,6 +41,11 @@ public static class IncomingFiles
                 Android.Util.Log.Warn("ArgoBooks", $"A shared file could not be copied: {ex.Message}");
             }
         }
+        if (files.Count == 0)
+        {
+            try { Directory.Delete(folder, recursive: true); }
+            catch (IOException) { }
+        }
         return files;
     }
 
