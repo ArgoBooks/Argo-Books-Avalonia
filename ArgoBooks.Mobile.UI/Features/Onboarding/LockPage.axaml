@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="https://argorobots.com/mobile"
+             xmlns:ob="using:ArgoBooks.Mobile.UI.Features.Onboarding"
+             x:Class="ArgoBooks.Mobile.UI.Features.Onboarding.LockPage"
+             x:DataType="ob:LockViewModel"
+             Background="{DynamicResource PageBackgroundBrush}">
+  <m:SafeAreaDecorator Edges="All">
+    <Grid RowDefinitions="*,Auto">
+      <StackPanel VerticalAlignment="Center" Spacing="16" Margin="32,0">
+        <m:Wordmark Height="40" HorizontalAlignment="Center" />
+        <StackPanel Spacing="4" Margin="0,24,0,0">
+          <TextBlock Classes="title3" Text="Argo Books is locked" TextAlignment="Center" />
+          <TextBlock Classes="body secondary" Text="Unlock to see your books." TextAlignment="Center" TextWrapping="Wrap" />
+        </StackPanel>
+      </StackPanel>
+      <StackPanel Grid.Row="1" Margin="16,0,16,24" Spacing="12">
+        <TextBlock Classes="callout warning" Text="{Binding Message}" TextAlignment="Center" TextWrapping="Wrap"
+                   IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <Button Theme="{StaticResource PrimaryButton}" Content="{Binding UnlockText}" HorizontalAlignment="Stretch"
+                m:ButtonAssist.Icon="{x:Static m:Icons.Fingerprint}" m:ButtonAssist.IsBusy="{Binding IsAuthenticating}"
+                Command="{Binding UnlockCommand}" />
+      </StackPanel>
+    </Grid>
+  </m:SafeAreaDecorator>
+</UserControl>

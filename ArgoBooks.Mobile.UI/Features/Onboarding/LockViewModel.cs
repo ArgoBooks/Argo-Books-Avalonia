@@ -1,0 +1,72 @@
+using ArgoBooks.Mobile.UI.Features.More;
+using ArgoBooks.Mobile.UI.Platform;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace ArgoBooks.Mobile.UI.Features.Onboarding;
+
+/// <summary>The lock screen: asks for the fingerprint, or the phone's own PIN, before any figures show.</summary>
+public sealed partial class LockViewModel : ObservableObject
+{
+    public const string LockedOutText = "Too many tries. Wait a moment, then try again.";
+
+    private readonly IBiometricUnlock _biometrics;
+    private readonly Action _unlock;
+
+    public LockViewModel(IBiometricUnlock? biometrics = null, Action? unlock = null)
+    {
+        _biometrics = biometrics ?? MobileApp.Biometrics;
+        _unlock = unlock ?? DefaultUnlock;
+        UnlockText = _biometrics.Availability == BiometricAvailability.Available
+            ? "Unlock with your fingerprint"
+            : "Unlock with your phone's PIN";
+    }
+
+    public string UnlockText { get; }
+
+    [ObservableProperty]
+    public partial bool IsAuthenticating { get; private set; }
+
+    [ObservableProperty]
+    public partial string? Message { get; private set; }
+
+    public bool IsUnlocked { get; private set; }
+
+    /// <summary>Asks as soon as the lock shows, so most unlocks take a single touch.</summary>
+    public Task PromptAsync() => UnlockAsync();
+
+    [RelayCommand]
+    private async Task UnlockAsync()
+    {
+        if (IsAuthenticating || IsUnlocked)
+            return;
+        IsAuthenticating = true;
+        Message = null;
+        try
+        {
+            var outcome = await _biometrics.AuthenticateAsync("Unlock Argo Books");
+            switch (outcome)
+            {
+                // A phone with no screen lock has nothing to check against, so the app opens rather than shutting the owner out.
+                case UnlockOutcome.Unlocked or UnlockOutcome.NotAvailable:
+                    IsUnlocked = true;
+                    _unlock();
+                    break;
+                case UnlockOutcome.LockedOut:
+                    Message = LockedOutText;
+                    break;
+            }
+        }
+        finally
+        {
+            IsAuthenticating = false;
+        }
+    }
+
+    private static void DefaultUnlock()
+    {
+        AppLock.Current?.RecordUnlocked();
+        if (MobileApp.HasRoot)
+            MobileApp.Navigator.Unlock();
+    }
+}
