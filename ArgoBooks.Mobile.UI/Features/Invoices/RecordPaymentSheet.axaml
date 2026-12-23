@@ -19,7 +19,7 @@
                  IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
       <Grid ColumnDefinitions="*,12,*">
         <m:FormField Label="Date">
-          <m:PickerField Text="{Binding DateText}" Icon="{x:Static m:Icons.Calendar}" Command="{Binding PickDateCommand}" />
+          <m:PickerField Text="{Binding DateLabel}" Icon="{x:Static m:Icons.Calendar}" Command="{Binding PickDateCommand}" />
         </m:FormField>
         <m:FormField Grid.Column="2" Label="Method">
           <m:PickerField Text="{Binding MethodText}" Icon="{x:Static m:Icons.Payments}" Command="{Binding PickMethodCommand}" />

@@ -21,7 +21,7 @@ public sealed partial class RecordPaymentViewModel : BooksViewModel, ISheetPage
         InvoiceId = invoiceId;
         _editId = editId;
         _ui = ui ?? AppInvoiceUi.Instance;
-        Date = Formatting.DateText.Today;
+        Date = DateText.Today;
         OnBooksChanged();
     }
 
@@ -64,7 +64,7 @@ public sealed partial class RecordPaymentViewModel : BooksViewModel, ISheetPage
 
     public string SaveText => IsEdit ? "Save payment" : "Record payment";
 
-    public string DateText => Formatting.DateText.Day(Date);
+    public string DateLabel => DateText.Day(Date);
 
     public string MethodText => MethodLabel(Method);
 
@@ -112,14 +112,14 @@ public sealed partial class RecordPaymentViewModel : BooksViewModel, ISheetPage
             Message = OverMessage();
     }
 
-    partial void OnDateChanged(DateOnly value) => OnPropertyChanged(nameof(DateText));
+    partial void OnDateChanged(DateOnly value) => OnPropertyChanged(nameof(DateLabel));
 
     partial void OnMethodChanged(string value) => OnPropertyChanged(nameof(MethodText));
 
     [RelayCommand]
     private async Task PickDateAsync()
     {
-        if (await _ui.PickDateAsync("Payment date", Date, Formatting.DateText.Today) is { } picked)
+        if (await _ui.PickDateAsync("Payment date", Date, DateText.Today) is { } picked)
             Date = picked;
     }
 
@@ -194,7 +194,7 @@ public sealed partial class RecordPaymentViewModel : BooksViewModel, ISheetPage
             return "Enter the amount you received.";
         if (OverMessage() is { } over)
             return over;
-        if (Date > Formatting.DateText.Today)
+        if (Date > DateText.Today)
             return "Pick today or an earlier day.";
         return null;
     }
