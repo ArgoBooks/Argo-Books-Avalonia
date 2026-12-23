@@ -249,8 +249,33 @@ public class UsFormFiguresTests
         Assert.Equal(5_000m, Line(lines, "4"));
         Assert.Equal(13_000m, Line(lines, "5"));
         Assert.Equal(7_000m, Line(lines, "7"));
-        Assert.Equal(20_000m, Line(UsFormFigures.StateQuarter(data, "OH", Year, 2, UsFormKind.StateUnemployment, Rates),
-            "unemployment wages"));
+
+        // The fake Ohio's unemployment wage base is 10,000, so only that much of the 20,000 is taxable.
+        var unemployment = UsFormFigures.StateQuarter(data, "OH", Year, 2, UsFormKind.StateUnemployment, Rates);
+        Assert.Equal(20_000m, Line(unemployment, "unemployment gross"));
+        Assert.Equal(10_000m, Line(unemployment, "unemployment wages"));
+    }
+
+    [Fact]
+    public void ScheduleARoundsEachStatesCreditReductionOnceAcrossItsEmployees()
+    {
+        // Schedule A (Form 940) for 2026: 3 x 6,999.17 = 20,997.51 x 1.5% = 314.96, where three rounded 104.99s would make 314.97.
+        const int year = 2026;
+        Employee Californian(string id, string name)
+        {
+            var worker = Worker(id, name);
+            worker.Province = "CA";
+            worker.EarlierThisYear = new EarlierThisYear { Year = year, PaidThrough = new DateTime(year, 5, 31), GrossPay = 6_999.17m };
+            return worker;
+        }
+
+        var data = Company(Californian("EMP-001", "Ana Diaz"), Californian("EMP-002", "Ben Ito"), Californian("EMP-003", "Cy Lam"));
+
+        var lines = UsFormFigures.Form940(data, year, Rates);
+
+        Assert.Equal(20_997.51m, Line(lines, "A CA wages"));
+        Assert.Equal(314.96m, Line(lines, "A CA"));
+        Assert.Equal(314.96m, Line(lines, "11"));
     }
 
     [Fact]

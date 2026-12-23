@@ -188,7 +188,7 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
             if (!us.ExemptFromSocialSecurityAndMedicare)
             {
                 UsTaxAmounts socialSecurity = UsFicaFuta.SocialSecurity(rates.Federal, Wages(UsTaxKind.SocialSecurity).Total,
-                    yearToDate.WagesFor(UsTaxCodes.SocialSecurity));
+                    yearToDate.WagesFor(UsTaxCodes.SocialSecurity), yearToDate.EmployeeFor(UsTaxCodes.SocialSecurity));
                 taxes.Add(Federal(UsTaxCodes.SocialSecurity, "Social Security", socialSecurity));
 
                 UsTaxAmounts medicare = UsFicaFuta.Medicare(rates.Federal, Wages(UsTaxKind.Medicare).Total,
@@ -197,7 +197,8 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
 
                 // A state that deducts these taxes, as Massachusetts does, takes only those on the regular wages, since a bonus is taxed by its own rule.
                 regularSocialSecurityAndMedicare =
-                    UsFicaFuta.SocialSecurity(rates.Federal, Wages(UsTaxKind.SocialSecurity).Regular, yearToDate.WagesFor(UsTaxCodes.SocialSecurity)).Employee
+                    UsFicaFuta.SocialSecurity(rates.Federal, Wages(UsTaxKind.SocialSecurity).Regular, yearToDate.WagesFor(UsTaxCodes.SocialSecurity),
+                        yearToDate.EmployeeFor(UsTaxCodes.SocialSecurity)).Employee
                     + UsFicaFuta.Medicare(rates.Federal, Wages(UsTaxKind.Medicare).Regular, yearToDate.WagesFor(UsTaxCodes.Medicare)).Employee;
             }
 

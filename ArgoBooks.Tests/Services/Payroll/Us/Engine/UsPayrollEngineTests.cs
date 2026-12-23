@@ -50,6 +50,31 @@ public class UsPayrollEngineTests
     }
 
     [Fact]
+    public void SocialSecurity_AYearOfRoundedPaysWithholdsNoMoreThanTheYearsMaximum()
+    {
+        // 25 pays of 7,096.25 withhold 439.97 each; the 26th's 439.81 would make 11,439.06, so it takes the 439.75 left of 184,500 x 6.2% = 11,439.00.
+        Employee employee = Employee();
+        decimal wages = 0m, withheld = 0m;
+        UsTaxLine last = new();
+        for (int pay = 0; pay < 26; pay++)
+        {
+            var ytd = new UsYearToDate
+            {
+                TaxableWages = new Dictionary<string, decimal> { ["social-security"] = wages },
+                Employee = new Dictionary<string, decimal> { ["social-security"] = withheld },
+            };
+            last = Tax(Engine().Calculate(Input(employee, Edition(State("NJ")), 7096.25m, yearToDate: ytd)), "social-security");
+            wages += last.TaxableWages;
+            withheld += last.Employee;
+        }
+
+        Assert.Equal(184500m, wages);
+        Assert.Equal(11439.00m, withheld);
+        Assert.Equal(439.75m, last.Employee);
+        Assert.Equal(439.81m, last.Employer);
+    }
+
+    [Fact]
     public void Futa_ChargesOnlyThePartUnderTheBase()
     {
         // 7,000 - 6,800 = 200 taxable; 200 x 0.6% = 1.20, employer only.

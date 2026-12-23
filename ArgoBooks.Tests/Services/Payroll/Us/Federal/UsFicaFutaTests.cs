@@ -147,16 +147,24 @@ public class UsFicaFutaTests
     public void FutaCreditReduction_AppliesTheListedStatesRateToTheYearsWages(string state)
     {
         // California 2026 final reduction 1.5% x 7,000 = 105.00.
-        Assert.Equal(105m, UsFicaFuta.FutaCreditReduction(Rates2026, 7000m, state));
+        Assert.Equal(105m, UsFicaFuta.FutaCreditReduction(Rates2026, [7000m], state));
     }
 
     [Fact]
     public void FutaCreditReduction_CapsAtTheWageBaseAndSkipsUnlistedStates()
     {
-        Assert.Equal(105m, UsFicaFuta.FutaCreditReduction(Rates2026, 20000m, "CA"));
-        Assert.Equal(0m, UsFicaFuta.FutaCreditReduction(Rates2026, 7000m, "NY"));
-        Assert.Equal(0m, UsFicaFuta.FutaCreditReduction(Rates2026, 7000m, ""));
-        Assert.Equal(0m, UsFicaFuta.FutaCreditReduction(Rates2027, 7000m, "CA"));
+        Assert.Equal(105m, UsFicaFuta.FutaCreditReduction(Rates2026, [20000m], "CA"));
+        Assert.Equal(0m, UsFicaFuta.FutaCreditReduction(Rates2026, [7000m], "NY"));
+        Assert.Equal(0m, UsFicaFuta.FutaCreditReduction(Rates2026, [7000m], ""));
+        Assert.Equal(0m, UsFicaFuta.FutaCreditReduction(Rates2027, [7000m], "CA"));
+    }
+
+    [Fact]
+    public void FutaCreditReduction_RoundsTheStatesTotalOnce()
+    {
+        // Schedule A (Form 940) for 2026: 3 x 6,999.17 = 20,997.51 x 1.5% = 314.96, where three rounded 104.99s would make 314.97.
+        Assert.Equal(314.96m, UsFicaFuta.FutaCreditReduction(Rates2026, [6999.17m, 6999.17m, 6999.17m], "CA"));
+        Assert.Equal(210m, UsFicaFuta.FutaCreditReduction(Rates2026, [7000m, 20000m], "CA"));
     }
 
     [Fact]
