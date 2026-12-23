@@ -145,6 +145,21 @@ public class KsWithholdingTests
         Assert.Equal(131m, Tax(2000m, 26, "single", 1, supplemental: 1000m));
     }
 
+    private static decimal WeeklySingleOneAllowance_FederalAggregates(decimal wages, decimal supplemental, decimal earlierRegularWages = 0m) =>
+        Ks.Withhold(new UsStateWithholdingInput(Rates(), wages, supplemental, 52, PayDate, Form("single", 1),
+            new UsW4(), 0m, 0m, 0m, 0m, true, "KS", EarlierRegularWages: earlierRegularWages, FlatRateAllowed: false));
+
+    [Fact]
+    public void Supplemental_WhenFederalAddsItToTheRegularWages_GoesThroughTheFormulaWithThem()
+    {
+        // KW-100 page 8: Kansas follows the federal method. Weekly, one allowance: 9,160 / 52 = 176.15 free;
+        // 150 + 500 - 176.15 = 473.85 is under 512, so Table 1(a): 5.2% x (473.85 - 69) = 21.05, rounded to 21, where 5% of the bonus would be 25.
+        Assert.Equal(21m, WeeklySingleOneAllowance_FederalAggregates(150m, 500m));
+
+        // The same bonus on its own check after 150 of regular pay: 21 on 650 less 0 on 150.
+        Assert.Equal(21m, WeeklySingleOneAllowance_FederalAggregates(0m, 500m, earlierRegularWages: 150m));
+    }
+
     [Fact]
     public void NoCertificate_WithholdsAtSingleWithNoAllowances()
     {

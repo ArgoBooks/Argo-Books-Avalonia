@@ -59,14 +59,25 @@ public class OrWithholdingTests
     }
 
     [Fact]
-    public void BonusPay_SubtractsTheFederalTaxOnTheRegularWagesOnly_FormulaStep2()
+    public void BonusPay_WithRegularWages_RunsThroughTheFormula_LessTheFederalTaxOnBoth()
     {
         // The federal tax is 1,000 on the 25,000 regular wages plus 22% x 5,000 = 1,100 on the bonus, 2,100 in all.
-        // Regular part is Guide_Example1_Annual, 1,789; bonus 5,000 x 8% = 400.00; 2,189 in all.
+        // 150-206-436 Q&A 5: the bonus is wages, so BASE = 30,000 - 2,100 - 2,910 = 24,990; 941 + 13,590 x 0.0875 = 2,130.125.
         decimal tax = Or.Withhold(new UsStateWithholdingInput(Rates(), 25000m, 5000m, 1, Date, Form("single", 0), new UsW4(),
             2100m, 1000m, 0m, 0m, true, "OR"));
 
-        Assert.Equal(2189m, tax);
+        Assert.Equal(2130m, tax);
+    }
+
+    [Fact]
+    public void BonusPay_WithRegularWages_HighEarner_PhaseOutRemovesTheFederalSubtraction()
+    {
+        // Single, 1 allowance, 3,000 salary + 3,000 bonus biweekly: 6,000 x 26 = 156,000 is past 145,000 (cap 0) and past 100,000 (no allowances).
+        // BASE 156,000 - 2,910 = 153,090; 10,618 + 28,090 x 0.099 = 13,398.91; / 26 = 515.34, so 515.
+        decimal tax = Or.Withhold(new UsStateWithholdingInput(Rates(), 3000m, 3000m, 26, Date, Form("single", 1), new UsW4(),
+            960m, 300m, 0m, 0m, true, "OR"));
+
+        Assert.Equal(515m, tax);
     }
 
     [Fact]
@@ -183,12 +194,22 @@ public class OrWithholdingTests
     }
 
     [Fact]
-    public void SupplementalWages_AreTakenAtEightPercent()
+    public void SupplementalWages_OnTheRegularPayday_AreWagesForTheFormula()
     {
-        // Regular 350 a month is 27 (see the low wages case); 5,000 bonus x 8% = 400.00.
+        // 350 + 5,000 a month is 64,200 a year, in the higher table with the 8,750 cap and no federal tax to subtract.
+        // BASE 64,200 - 2,910 = 61,290; 678 + 49,890 x 0.0875 = 5,043.375; / 12 = 420.28, so 420.
         decimal tax = Or.Withhold(new UsStateWithholdingInput(Rates(), 350m, 5000m, 12, Date, Form("single", 0), new UsW4(),
             0m, 0m, 0m, 0m, true, "OR"));
-        Assert.Equal(427m, tax);
+        Assert.Equal(420m, tax);
+    }
+
+    [Fact]
+    public void SupplementalWages_PaidOnTheirOwn_AreTakenAtEightPercent()
+    {
+        // 150-206-436: supplemental wages paid at a different time than the regular payday may be withheld at 8%; 5,000 x 8% = 400.00.
+        decimal tax = Or.Withhold(new UsStateWithholdingInput(Rates(), 0m, 5000m, 12, Date, Form("single", 0), new UsW4(),
+            1100m, 0m, 0m, 0m, true, "OR", EarlierRegularWages: 350m));
+        Assert.Equal(400.00m, tax);
     }
 
     [Fact]

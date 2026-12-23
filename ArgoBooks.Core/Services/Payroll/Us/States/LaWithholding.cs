@@ -36,8 +36,11 @@ public sealed class LaWithholding : IUsStateWithholding
             "2" => formula.StandardDeductionJoint,
             _ => 0m,
         };
-        decimal taxable = Math.Max(0m, input.Wages + input.SupplementalWages - deduction / input.PayPeriodsPerYear);
-        decimal tax = Math.Round(taxable * formula.Rate, 2, MidpointRounding.AwayFromZero);
+        decimal PeriodTax(decimal wages) =>
+            Math.Round(Math.Max(0m, wages - deduction / input.PayPeriodsPerYear) * formula.Rate, 2, MidpointRounding.AwayFromZero);
+
+        // R-1210 taxes the salary for the pay period, so a bonus paid on its own is added to the period's earlier regular wages.
+        decimal tax = UsStateBonus.Aggregate(input, PeriodTax) ?? PeriodTax(input.Wages + input.SupplementalWages);
 
         // Line 7 is signed as on the certificate: an increase is positive, a decrease negative, and the tax never goes below zero.
         return Math.Max(0m, tax + input.Form.Number(DecreaseKey));

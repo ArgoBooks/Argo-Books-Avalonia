@@ -24,21 +24,19 @@ public sealed class VaWithholding : IUsStateWithholding
         int personal = (int)Math.Max(0m, input.Form.Number("personalExemptions"));
         int ageBlind = (int)Math.Max(0m, input.Form.Number("ageBlindExemptions"));
 
-        decimal regular = PerPeriod(formula, input.Wages, periods, personal, ageBlind);
-        if (input.SupplementalWages <= 0m)
+        decimal PeriodTax(decimal gross) => PerPeriod(formula, gross, periods, personal, ageBlind);
+
+        // The guide adds a bonus included with a regular wage payment to the gross wages and taxes the total.
+        if (input.Wages > 0m || input.SupplementalWages <= 0m)
         {
-            return regular;
+            return PeriodTax(input.Wages + Math.Max(0m, input.SupplementalWages));
         }
 
-        // The flat rate applies only when tax was withheld from regular wages; otherwise the bonus is the extra tax over the regular pay's.
-        if (regular > 0m || (input.Wages <= 0m && input.FlatRateAllowed))
-        {
-            return regular + Round(input.SupplementalWages * formula.SupplementalRate);
-        }
-
-        decimal regularWages = input.Wages > 0m ? input.Wages : Math.Max(0m, input.EarlierRegularWages);
-        return regular + PerPeriod(formula, regularWages + input.SupplementalWages, periods, personal, ageBlind)
-            - PerPeriod(formula, regularWages, periods, personal, ageBlind);
+        // A bonus paid separately takes the flat rate only when Virginia tax was withheld from the regular wages; otherwise it is the extra tax over them.
+        decimal earlier = Math.Max(0m, input.EarlierRegularWages);
+        return (earlier > 0m ? PeriodTax(earlier) > 0m : input.FlatRateAllowed)
+            ? Round(input.SupplementalWages * formula.SupplementalRate)
+            : UsStateBonus.Aggregate(input, PeriodTax) ?? PeriodTax(input.SupplementalWages);
     }
 
     private static decimal PerPeriod(VaFormula formula, decimal gross, int periods, int personal, int ageBlind)

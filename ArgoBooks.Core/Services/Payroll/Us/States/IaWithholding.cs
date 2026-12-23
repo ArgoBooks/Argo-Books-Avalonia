@@ -39,8 +39,18 @@ public sealed class IaWithholding : IUsStateWithholding
             _ => formula.Deductions.Other,
         };
 
-        decimal regular = Regular(formula.Rate, deductions, allowances, input.PayPeriodsPerYear, input.Wages);
-        return Round(regular + Round(Math.Max(0m, input.SupplementalWages) * formula.SupplementalRate));
+        decimal bonus = Math.Max(0m, input.SupplementalWages);
+
+        // Iowa's withholding page: a bonus included with the regular wage payment is combined with it and run through the formula.
+        if (input.Wages > 0m)
+        {
+            return Regular(formula.Rate, deductions, allowances, input.PayPeriodsPerYear, input.Wages + bonus);
+        }
+
+        // Rule 701-307.2(1)"c": a bonus paid on its own takes the flat rate when federal tax on it is flat, and otherwise goes through the formula as a payment of its own.
+        return input.FlatRateAllowed
+            ? Round(bonus * formula.SupplementalRate)
+            : Regular(formula.Rate, deductions, allowances, input.PayPeriodsPerYear, bonus);
     }
 
     private static decimal Regular(decimal rate, IaDeductions deductions, decimal allowances, int periods, decimal wages)

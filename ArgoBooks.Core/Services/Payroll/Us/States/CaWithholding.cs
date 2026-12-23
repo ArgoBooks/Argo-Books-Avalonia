@@ -42,14 +42,10 @@ public sealed class CaWithholding : IUsStateWithholding
 
         CaFormula formula = input.Rates.Formula<CaFormula>();
 
-        // DE 44 supplemental option 1: a bonus paid alone is added to the period's earlier regular wages, less the tax on those wages.
-        if (input.Wages <= 0m && input.SupplementalWages > 0m && input.EarlierRegularWages > 0m)
-        {
-            return Tax(formula, form, input.PayPeriodsPerYear, input.EarlierRegularWages + input.SupplementalWages)
-                - Tax(formula, form, input.PayPeriodsPerYear, input.EarlierRegularWages);
-        }
+        decimal PeriodTax(decimal wages) => Tax(formula, form, input.PayPeriodsPerYear, wages);
 
-        return Tax(formula, form, input.PayPeriodsPerYear, input.Wages + input.SupplementalWages);
+        // DE 44 supplemental option 1: a bonus paid alone is added to the period's earlier regular wages, less the tax on those wages.
+        return UsStateBonus.Aggregate(input, PeriodTax) ?? PeriodTax(input.Wages + input.SupplementalWages);
     }
 
     private static decimal Tax(CaFormula formula, UsStateForm form, int periodsPerYear, decimal wages)

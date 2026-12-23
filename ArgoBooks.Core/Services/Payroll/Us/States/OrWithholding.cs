@@ -23,24 +23,23 @@ public sealed class OrWithholding : IUsStateWithholding
     public decimal Withhold(UsStateWithholdingInput input)
     {
         var formula = input.Rates.Formula<OrFormula>();
-        decimal tax = 0m;
         if (input.Wages > 0m)
         {
-            tax = Math.Round(Regular(formula, input, input.FederalRegularWithholding), 0, MidpointRounding.AwayFromZero);
+            // 150-206-436 counts a bonus paid on the regular payday as wages for the formula, less the federal tax withheld on both.
+            decimal wages = input.Wages + Math.Max(0m, input.SupplementalWages);
+            return Math.Round(Regular(formula, input, wages, input.FederalWithholding), 0, MidpointRounding.AwayFromZero);
         }
 
-        if (input.SupplementalWages > 0m)
-        {
-            tax += Math.Round(input.SupplementalWages * formula.SupplementalRate, 2, MidpointRounding.AwayFromZero);
-        }
-
-        return tax;
+        // The 8% rate is only for supplemental wages paid at a different time than the regular payday.
+        return input.SupplementalWages > 0m
+            ? Math.Round(input.SupplementalWages * formula.SupplementalRate, 2, MidpointRounding.AwayFromZero)
+            : 0m;
     }
 
-    private static decimal Regular(OrFormula f, UsStateWithholdingInput input, decimal periodFederal)
+    private static decimal Regular(OrFormula f, UsStateWithholdingInput input, decimal periodWages, decimal periodFederal)
     {
         int periods = Math.Max(1, input.PayPeriodsPerYear);
-        decimal wages = input.Wages * periods;
+        decimal wages = periodWages * periods;
         decimal federal = Math.Max(0m, periodFederal * periods);
 
         string status = input.Form.Choice("filingStatus", "single");

@@ -40,10 +40,23 @@ public sealed class NyWithholding : IUsStateWithholding
         bool married = input.Form.Choice(UsStateForm.FilingStatusKey, "single") == "married";
         decimal allowance = (married ? period.Deduction.Married : period.Deduction.Single)
             + (Math.Max(0, input.Form.Number(UsStateForm.AllowancesKey)) * period.ExemptionValue);
-        decimal net = input.Wages - allowance;
+        decimal PeriodTax(decimal wages) => wages - allowance > 0m ? Regular(formula, period, married, wages - allowance) : 0m;
 
-        decimal tax = net > 0m ? Regular(formula, period, married, net) : 0m;
-        return tax + Round(Math.Max(0m, input.SupplementalWages) * formula.SupplementalRate);
+        decimal tax = PeriodTax(input.Wages);
+        decimal bonus = Math.Max(0m, input.SupplementalWages);
+        if (bonus <= 0m)
+        {
+            return tax;
+        }
+
+        // The supplemental rate needs New York tax withheld from the regular wages; without it the guide's method b adds the bonus to them.
+        decimal earlier = Math.Max(0m, input.EarlierRegularWages);
+        if (input.Wages > 0m ? tax > 0m : earlier > 0m ? PeriodTax(earlier) > 0m : input.FlatRateAllowed)
+        {
+            return tax + Round(bonus * formula.SupplementalRate);
+        }
+
+        return UsStateBonus.Aggregate(input, PeriodTax) ?? PeriodTax(input.Wages + bonus);
     }
 
     private static decimal Regular(NyFormula formula, NyPeriod period, bool married, decimal net)

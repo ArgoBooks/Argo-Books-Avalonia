@@ -42,21 +42,19 @@ public sealed class MoWithholding : IUsStateWithholding
         }
 
         decimal deduction = formula.StandardDeduction.For(input.Form.Choice(UsStateForm.FilingStatusKey, Single));
-        decimal regular = AnnualTax(formula, input.Wages * periods - deduction) / periods;
-        if (input.SupplementalWages <= 0m)
+        decimal PeriodTax(decimal wages) => Whole(AnnualTax(formula, wages * periods - deduction) / periods);
+
+        // Form 4282 section 7A: a bonus in the same payment as regular wages is withheld as one wage payment for the regular payroll period.
+        if (input.Wages > 0m || input.SupplementalWages <= 0m)
         {
-            return Whole(regular);
+            return PeriodTax(input.Wages + Math.Max(0m, input.SupplementalWages));
         }
 
-        // A bonus on a pay with no tax withheld from the regular wages is the extra tax on them as one payment; otherwise it takes the flat rate.
-        if (input.Wages > 0m ? Whole(regular) == 0m : !input.FlatRateAllowed)
-        {
-            decimal regularWages = input.Wages > 0m ? input.Wages : Math.Max(0m, input.EarlierRegularWages);
-            return Whole(AnnualTax(formula, (regularWages + input.SupplementalWages) * periods - deduction) / periods)
-                - Whole(AnnualTax(formula, regularWages * periods - deduction) / periods) + Whole(regular);
-        }
-
-        return Whole(regular + input.SupplementalWages * formula.SupplementalRate);
+        // A bonus paid separately takes the flat rate only when Missouri tax was withheld from the regular wages; otherwise it is added to them.
+        decimal earlier = Math.Max(0m, input.EarlierRegularWages);
+        return (earlier > 0m ? PeriodTax(earlier) > 0m : input.FlatRateAllowed)
+            ? Whole(input.SupplementalWages * formula.SupplementalRate)
+            : UsStateBonus.Aggregate(input, PeriodTax) ?? PeriodTax(input.SupplementalWages);
     }
 
     // Each bracket below the top one is rounded to whole dollars, as the guide's worked example does.

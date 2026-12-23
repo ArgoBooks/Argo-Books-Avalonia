@@ -86,10 +86,13 @@ public class VaWithholdingTests
     }
 
     [Fact]
-    public void SupplementalWithTaxOnRegularWages_IsFlat575Percent()
+    public void SupplementalWithRegularWages_IsAddedToTheGrossWages()
     {
-        // Guide: flat 5.75% with no exemption when tax was withheld from regular wages; 1,000 x 5.75% = 57.50. Regular 2,000 biweekly 1 exemption is A 52,000; T 42,320; 720 + 5.75% x 25,320 = 2,175.90 -> 2,176; / 26 = 83.69, so the total is 141.19
+        // Guide, Vacation Pay and Bonuses: biweekly 3,000, 1 exemption: A 78,000; T 68,320; 720 + 5.75% x 51,320 = 3,670.90 -> 3,671; / 26 = 141.19
         Assert.Equal(141.19m, Tax(2000m, 26, Form(1), 1000m));
+
+        // Biweekly 1,000, 1 exemption: A 26,000; T 16,320; 120 + 5% x 11,320 = 686; / 26 = 26.38, where 2.69 plus 5.75% of the bonus would be 31.44
+        Assert.Equal(26.38m, Tax(500m, 26, Form(1), 500m));
     }
 
     [Fact]

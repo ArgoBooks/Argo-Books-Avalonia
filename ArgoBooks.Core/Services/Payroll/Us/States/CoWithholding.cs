@@ -33,16 +33,23 @@ public sealed class CoWithholding : IUsStateWithholding
             : DefaultAllowance(formula.DefaultAllowance, input.FederalW4.FilingStatus);
 
         int periods = Math.Max(1, input.PayPeriodsPerYear);
-        decimal adjusted = Math.Max(0m, (Math.Max(0m, input.Wages) + Math.Max(0m, input.SupplementalWages)) * periods - allowance);
-
-        CoBracket bracket = formula.Brackets.FirstOrDefault(b => b.Through is not { } through || adjusted <= through)
-            ?? formula.Brackets[^1];
-        // The worksheet subtracts the row's printed lower limit, so a wage in the cents between rows has no upper-bracket part.
-        decimal tentative = bracket.Base + Math.Max(0m, adjusted - bracket.Over) * bracket.Rate;
-
         decimal credit = formula.CreditAllowance ? Math.Max(0m, input.Form.Number("creditAllowance")) : 0m;
-        decimal net = Math.Max(0m, tentative - credit);
-        return Math.Round(net / periods, 2, MidpointRounding.AwayFromZero);
+
+        decimal PeriodTax(decimal wages)
+        {
+            decimal adjusted = Math.Max(0m, wages * periods - allowance);
+
+            CoBracket bracket = formula.Brackets.FirstOrDefault(b => b.Through is not { } through || adjusted <= through)
+                ?? formula.Brackets[^1];
+            // The worksheet subtracts the row's printed lower limit, so a wage in the cents between rows has no upper-bracket part.
+            decimal tentative = bracket.Base + Math.Max(0m, adjusted - bracket.Over) * bracket.Rate;
+
+            decimal net = Math.Max(0m, tentative - credit);
+            return Math.Round(net / periods, 2, MidpointRounding.AwayFromZero);
+        }
+
+        // DR 1098 line 1a taxes the period's total wages, so a bonus paid on its own is added to the period's earlier regular wages.
+        return UsStateBonus.Aggregate(input, PeriodTax) ?? PeriodTax(Math.Max(0m, input.Wages) + Math.Max(0m, input.SupplementalWages));
     }
 
     private static decimal DefaultAllowance(CoDefaultAllowance amounts, UsFilingStatus status) => status switch

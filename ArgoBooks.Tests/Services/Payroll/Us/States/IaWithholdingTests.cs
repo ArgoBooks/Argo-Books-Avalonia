@@ -131,14 +131,29 @@ public class IaWithholdingTests
         Assert.Equal(226.00m, Tax2026(2, 20000m, Form("marriedSpouseNotWorking", 80m)));
 
     [Fact]
-    public void Supplemental_IsTaxedAtTheFlatRateBesideTheRegularFormula() =>
-        // Regular biweekly 2,100 Other with 40 allowances = 59.26; bonus 1,000 x 3.8% = 38.00; total 97.26.
+    public void Supplemental_WithRegularWages_IsCombinedThroughTheFormula()
+    {
+        // Iowa's withholding page: biweekly 2,100 + 1,000 = 3,100 Other with 40 allowances; T1 = 2,600; T2 = 98.80; T3 = 98.80 - 40/26 = 97.26.
         Assert.Equal(97.26m, Tax2026(26, 2100m, Form("other", 40m), supplemental: 1000m));
+
+        // 300 + 1,000 = 1,300; T1 = 800; T2 = 30.40; T3 = 30.40 - 40/26 = 28.86, where a flat 3.8% on the bonus would be 38.00.
+        Assert.Equal(28.86m, Tax2026(26, 300m, Form("other", 40m), supplemental: 1000m));
+    }
 
     [Fact]
     public void SupplementalAlone_PaysOnlyTheFlatRate() =>
-        // No regular wages leaves T1 negative (0); 5,000 x 3.8% = 190.00.
+        // Federal tax on the bonus is flat, so Iowa's is 5,000 x 3.8% = 190.00.
         Assert.Equal(190.00m, Tax2026(26, 0m, Form("other"), supplemental: 5000m));
+
+    [Fact]
+    public void SupplementalAlone_WithoutTheFederalFlatRate_IsItsOwnPaymentThroughTheFormula()
+    {
+        // Rule 701-307.2(1)"c": biweekly column A 500; T1 = 5,000 - 500 = 4,500; T2 = 171.00; no allowances.
+        UsStateRates rates = UsTestEditions.Load("2026-07").StateFor("IA", Pay2026)!;
+        decimal tax = Iowa.Withhold(new UsStateWithholdingInput(rates, 0m, 5000m, 26, Pay2026, Form("other"), new UsW4(), 0m, 0m, 0m, 0m,
+            true, "IA", EarlierRegularWages: 2100m, FlatRateAllowed: false));
+        Assert.Equal(171.00m, tax);
+    }
 
     [Fact]
     public void MilitarySpouseBox_WithholdsNothing() =>

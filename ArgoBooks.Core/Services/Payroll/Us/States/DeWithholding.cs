@@ -36,20 +36,23 @@ public sealed class DeWithholding : IUsStateWithholding
             return 0m;
         }
 
-        decimal annualRegular = Math.Max(0m, input.Wages) * periods;
-        decimal regularTax = Math.Max(0m, AnnualTax(formula, annualRegular - deduction) - credit);
-        decimal tax = Round(regularTax / periods);
-
-        if (input.SupplementalWages > 0m)
+        if (input.Wages > 0m)
         {
-            // A bonus paid apart from regular wages is the extra annual tax from adding it to the annualized regular wages, the period's earlier ones when this pay has none.
-            decimal annualBase = input.Wages > 0m ? annualRegular : Math.Max(0m, input.EarlierRegularWages) * periods;
-            decimal baseTax = Math.Max(0m, AnnualTax(formula, annualBase - deduction) - credit);
-            decimal withBonus = Math.Max(0m, AnnualTax(formula, annualBase + input.SupplementalWages - deduction) - credit);
-            tax += Round(withBonus - baseTax);
+            // Guide section 14: a bonus in the same payment as regular wages is withheld as if the total were one wage payment for the period.
+            decimal annual = (input.Wages + Math.Max(0m, input.SupplementalWages)) * periods;
+            return Round(Math.Max(0m, AnnualTax(formula, annual - deduction) - credit) / periods);
         }
 
-        return tax;
+        if (input.SupplementalWages <= 0m)
+        {
+            return 0m;
+        }
+
+        // Guide section 14: a bonus paid apart from regular wages is the extra annual tax from adding it to the annualized regular wages of the period's earlier pay.
+        decimal annualBase = Math.Max(0m, input.EarlierRegularWages) * periods;
+        decimal baseTax = Math.Max(0m, AnnualTax(formula, annualBase - deduction) - credit);
+        decimal withBonus = Math.Max(0m, AnnualTax(formula, annualBase + input.SupplementalWages - deduction) - credit);
+        return Round(withBonus - baseTax);
     }
 
     private static decimal AnnualTax(DeFormula formula, decimal taxableIncome)

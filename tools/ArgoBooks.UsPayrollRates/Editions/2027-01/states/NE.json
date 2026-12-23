@@ -57,6 +57,7 @@
  "withholding": {
   "minimumRate": 0.015,
   "minimumAboveEmployees": 24,
+  "supplementalRate": 0.035,
   "periods": {
    "52": {
     "allowance": 48.27,

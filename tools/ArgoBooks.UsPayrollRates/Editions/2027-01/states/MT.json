@@ -55,6 +55,7 @@
   "residentCredit": false,
   "deductionTaxability": {},
   "withholding": {
+    "supplementalRate": 0.05,
     "tables": {
       "single": {
         "12": [

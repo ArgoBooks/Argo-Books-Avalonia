@@ -160,12 +160,27 @@ public class CtWithholdingTests
     }
 
     [Fact]
-    public void Supplemental_PaidAlone_IsWithheldAtTheFlatTopRate()
+    public void Supplemental_PaidAlone_WithNoEarlierRegularPay_IsWithheldAtTheFlatTopRate()
     {
-        // Hand case: a 5,000 bonus with no regular wages in the run is 5,000 x 6.99% = 349.50, not annualized to 130,000.
+        // Hand case: a 5,000 bonus with no regular wages to add it to is 5,000 x 6.99% = 349.50, not annualized to 130,000.
         Assert.Equal(349.50m, W26("A", 0m, 26, supplemental: 5000m));
         Assert.Equal(349.50m, W26("F", 0m, 26, supplemental: 5000m));
         Assert.Equal(349.50m, W26(null, 0m, 26, supplemental: 5000m));
+    }
+
+    private static decimal BonusAlone(string code, decimal earlierRegularWages, decimal bonus) =>
+        Ct.Withhold(new UsStateWithholdingInput(Rates("2026-07"), 0m, bonus, 26, new DateTime(2026, 7, 15), Form(code),
+            new UsW4(), 0m, 0m, 0m, 0m, true, "CT", EarlierRegularWages: earlierRegularWages));
+
+    [Fact]
+    public void Supplemental_PaidAlone_IsAddedToTheEarlierRegularPay_CircularCtDifferentTime()
+    {
+        // Code F biweekly, 2,000 regular: 52,000 has no exemption, 2,000 + 2,000 x 5.5% = 2,110, less the 10% credit = 1,899; / 26 = 73.04.
+        // With a 5,000 bonus, 182,000: 4,750 + 82,000 x 6% = 9,670, add-back 250, recapture 250, no credit = 10,170; / 26 = 391.15; 391.15 - 73.04 = 318.11.
+        Assert.Equal(318.11m, BonusAlone("F", 2000m, 5000m));
+
+        // With a 500 bonus, 65,000: 2,000 + 15,000 x 5.5% = 2,825, add-back 50, no credit = 2,875; / 26 = 110.58; 110.58 - 73.04 = 37.54.
+        Assert.Equal(37.54m, BonusAlone("F", 2000m, 500m));
     }
 
     [Fact]
