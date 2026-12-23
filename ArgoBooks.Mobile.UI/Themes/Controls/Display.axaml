@@ -514,18 +514,23 @@
             <DockPanel Margin="16,14,16,12">
               <charts:Sparkline DockPanel.Dock="Bottom" Values="{TemplateBinding Trend}" DotBrush="{TemplateBinding TrendBrush}" Height="32" Margin="0,8,0,0"
                                 IsVisible="{TemplateBinding Trend, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              <!-- Content takes the sparkline's place, such as an aging strip under "Who owes you". -->
+              <ContentPresenter DockPanel.Dock="Bottom" Content="{TemplateBinding Content}" Height="32" Margin="0,8,0,0"
+                                HorizontalContentAlignment="Stretch" VerticalContentAlignment="Bottom"
+                                IsVisible="{TemplateBinding Content, Converter={x:Static ObjectConverters.IsNotNull}}" />
               <StackPanel Spacing="2">
                 <TextBlock Classes="caption semibold secondary" Text="{TemplateBinding Label}" MaxLines="1" TextTrimming="CharacterEllipsis" />
-                <ctl:MoneyText Classes="kpi-value" Amount="{TemplateBinding Amount}" Format="Headline" MaxLines="1"
+                <ctl:MoneyText Classes="kpi-value" Amount="{TemplateBinding Amount}" Format="Headline" MaxLines="1" TextTrimming="CharacterEllipsis"
                                IsVisible="{TemplateBinding Amount, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                <TextBlock Classes="kpi-value" Text="{TemplateBinding Value}" MaxLines="1"
+                <TextBlock Classes="kpi-value" Text="{TemplateBinding Value}" MaxLines="1" TextTrimming="CharacterEllipsis"
                            IsVisible="{TemplateBinding Amount, Converter={x:Static ObjectConverters.IsNull}}" />
-                <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{TemplateBinding DeltaText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                  <PathIcon Name="PART_DeltaIcon" Data="{TemplateBinding DeltaIcon}" Width="14" Height="14" VerticalAlignment="Center"
-                            Foreground="{DynamicResource TextSecondaryBrush}"
+                <!-- A dock panel rather than a horizontal stack, so a long change line ends in an ellipsis instead of being cut. -->
+                <DockPanel IsVisible="{TemplateBinding DeltaText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <PathIcon Name="PART_DeltaIcon" DockPanel.Dock="Left" Data="{TemplateBinding DeltaIcon}" Width="14" Height="14" Margin="0,0,2,0"
+                            VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}"
                             IsVisible="{TemplateBinding DeltaIcon, Converter={x:Static ObjectConverters.IsNotNull}}" />
                   <TextBlock Name="PART_DeltaText" Classes="caption secondary" Text="{TemplateBinding DeltaText}" MaxLines="1" TextTrimming="CharacterEllipsis" />
-                </StackPanel>
+                </DockPanel>
                 <ctl:StatusPill Text="{TemplateBinding PillText}" Kind="{TemplateBinding PillKind}" Margin="0,4,0,0"
                                 IsVisible="{TemplateBinding PillText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               </StackPanel>

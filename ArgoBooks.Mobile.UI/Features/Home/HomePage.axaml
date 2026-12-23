@@ -135,7 +135,7 @@
                    Trend="{Binding MoneyOut.Trend, FallbackValue={x:Null}}" DeltaText="{Binding MoneyOut.Delta.Text, FallbackValue={x:Null}}"
                    DeltaTone="{Binding MoneyOut.Delta.Tone, FallbackValue=Neutral}" DeltaUp="{Binding MoneyOut.Delta.Up, FallbackValue={x:Null}}"
                    Command="{Binding OpenRouteCommand}" CommandParameter="transactions?segment=out" />
-        <m:KpiTile Grid.Row="2" Theme="{StaticResource HomeKpiTile}" Label="Who owes you" Amount="{Binding Owed.Amount, FallbackValue={x:Null}}"
+        <m:KpiTile Grid.Row="2" Label="Who owes you" Amount="{Binding Owed.Amount, FallbackValue={x:Null}}"
                    DeltaText="{Binding Owed.Delta.Text, FallbackValue={x:Null}}" PillText="{Binding Owed.PillText, FallbackValue={x:Null}}" PillKind="Critical"
                    Command="{Binding OpenRouteCommand}" CommandParameter="invoices?filter=outstanding">
           <home:AgingStrip Amounts="{Binding OwedByAge}" VerticalAlignment="Center" />
