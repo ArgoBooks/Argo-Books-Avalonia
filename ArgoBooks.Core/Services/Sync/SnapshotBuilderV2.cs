@@ -104,12 +104,16 @@ public static class SnapshotBuilderV2
         SyncEnvelope.Seal(Serialize(snapshot), syncKeyBase64,
             new EnvelopeHeader(EnvelopeKinds.Snapshot, EnvelopeId(snapshot), snapshot.Company.Uid, Gzip: true));
 
-    /// <summary>A short hash of everything stored on the invoice, which changes whenever the invoice does, so an op can say which version the phone saw.</summary>
+    /// <summary>A short hash of the invoice's customer, total, currency and whether it is closed, so an op can say which version the phone saw.</summary>
     public static string InvoiceRevision(Invoice invoice)
     {
         ArgumentNullException.ThrowIfNull(invoice);
-        var json = JsonSerializer.SerializeToUtf8Bytes(invoice, FileService.JsonOptions);
-        return Convert.ToHexString(SHA256.HashData(json).AsSpan(0, 8)).ToLowerInvariant();
+        // Only what decides whether a payment or reminder still fits counts, so a note or a balance change doesn't hold a phone item.
+        var closed = invoice.Status is InvoiceStatus.Paid or InvoiceStatus.Cancelled or InvoiceStatus.WrittenOff or InvoiceStatus.Refunded
+            or InvoiceStatus.PartiallyRefunded;
+        var text = string.Join('|', "v2", invoice.Id, invoice.CustomerId, invoice.Total.ToString(CultureInfo.InvariantCulture),
+            invoice.OriginalCurrency, closed ? "closed" : "open");
+        return Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text)).AsSpan(0, 8)).ToLowerInvariant();
     }
 
     private sealed class Builder

@@ -27,6 +27,9 @@ public sealed class PhoneOp
     /// <summary>The lineage of that snapshot, so a desktop can tell the phone saw a newer save of its own file.</summary>
     [JsonPropertyName("baseLineageId")] public string? BaseLineageId { get; set; }
 
+    /// <summary>The ids of earlier versions of the same item this op replaces, oldest first, when the user edited it after sending.</summary>
+    [JsonPropertyName("replaces")] public List<string>? Replaces { get; set; }
+
     /// <summary>The payload for <see cref="Kind"/>: a <see cref="TransactionAddData"/>, <see cref="TripAddData"/> and so on.</summary>
     [JsonPropertyName("data")] public JsonElement Data { get; set; }
 
@@ -59,10 +62,20 @@ public static class PhoneOpKinds
     public const string InvoiceCreate = "invoice.create";
     public const string InvoiceRemind = "invoice.remind";
 
+    /// <summary>The phone discarded an item it sent; its data is an <see cref="OpCancelData"/>.</summary>
+    public const string OpCancel = "op.cancel";
+
     public static IReadOnlyList<string> All { get; } =
-        [ExpenseAdd, RevenueAdd, TripAdd, ReceiptAttach, PaymentRecord, InvoiceCreate, InvoiceRemind];
+        [ExpenseAdd, RevenueAdd, TripAdd, ReceiptAttach, PaymentRecord, InvoiceCreate, InvoiceRemind, OpCancel];
 
     public static bool IsKnown(string? kind) => kind != null && All.Contains(kind, StringComparer.Ordinal);
+}
+
+/// <summary>Asks the desktop not to book an item the phone sent, under any of its ids, unless it already did.</summary>
+public sealed class OpCancelData
+{
+    /// <summary>Every id the item was sent under, oldest first.</summary>
+    [JsonPropertyName("opIds")] public List<string> OpIds { get; set; } = [];
 }
 
 /// <summary>Where a phone write came from, as <see cref="TransactionAddData.Source"/> carries it.</summary>

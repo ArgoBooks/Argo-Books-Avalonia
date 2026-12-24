@@ -81,6 +81,8 @@ public class SampleSnapshotFixtureTests(ITestOutputHelper output) : ModalViewMod
         var invoice = data.Invoices.First(i => first.Lists.Invoices.Any(shown => shown.Id == i.Id));
         var revision = SnapshotBuilderV2.InvoiceRevision(invoice);
         invoice.Notes += " Thanks again.";
+        Assert.Equal(revision, SnapshotBuilderV2.InvoiceRevision(invoice));
+        invoice.Total += 1m;
         Assert.NotEqual(revision, SnapshotBuilderV2.InvoiceRevision(invoice));
 
         var changed = SnapshotBuilderV2.Build(data, SnapshotV2TestSupport.Context(rules, revision: 2));
