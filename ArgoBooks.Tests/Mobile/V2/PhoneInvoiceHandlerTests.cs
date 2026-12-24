@@ -167,6 +167,68 @@ public class PhoneInvoiceHandlerTests
     }
 
     [Fact]
+    public async Task Send_WhoseAnswerNeverCame_IsHeld_AndTheRetryWithTheSameKeyEmailsOnce()
+    {
+        var sends = new FakeSendLimit(allowed: true);
+        var handler = Handler(_portal, sends);
+        var created = handler.Create(_data, PhoneInvoiceOps.Create("op-1"), Payload(send: true));
+        _portal.Replies.Enqueue(new PortalPublishResponse { Success = false, ErrorCode = "TIMEOUT", Message = "Request timed out.", MayHavePublished = true });
+
+        var lost = await handler.SendAsync(_data, created.RecordId!, null, null, reminder: false, CancellationToken.None, sendKey: "op-1");
+        // The website did send it; only the answer was lost.
+        _portal.AlreadyEmailed("op-1");
+        var retried = await handler.SendAsync(_data, created.RecordId!, null, null, reminder: false, CancellationToken.None, sendKey: "op-1");
+
+        Assert.Equal((PhoneOpStatus.Held, PhoneOpCodes.SendPending), (lost.Status, lost.Code));
+        Assert.Equal((PhoneOpStatus.Booked, (string?)null), (retried.Status, retried.Code));
+        Assert.Equal(InvoiceStatus.Sent, Assert.Single(_data.Invoices).Status);
+        Assert.Equal(0, _portal.Emails);
+        Assert.Equal(0, sends.Counted);
+    }
+
+    [Fact]
+    public async Task Send_OutOfFreeSends_ThatTheWebsiteAlreadyEmailed_IsBookedAsSent_WithoutCounting()
+    {
+        var sends = new FakeSendLimit(allowed: false);
+        var handler = Handler(_portal, sends);
+        var created = handler.Create(_data, PhoneInvoiceOps.Create("op-1"), Payload(send: true));
+        _portal.AlreadyEmailed("op-1");
+
+        var result = await handler.SendAsync(_data, created.RecordId!, null, null, reminder: false, CancellationToken.None, sendKey: "op-1");
+
+        Assert.Equal((PhoneOpStatus.Booked, (string?)null), (result.Status, result.Code));
+        Assert.Equal(InvoiceStatus.Sent, Assert.Single(_data.Invoices).Status);
+        Assert.Equal(0, sends.Counted);
+        Assert.Equal(0, _portal.Emails);
+    }
+
+    [Fact]
+    public async Task Send_OutOfFreeSends_NotYetEmailed_IsRefused_AndNothingIsPublished()
+    {
+        var handler = Handler(_portal, new FakeSendLimit(allowed: false));
+        var created = handler.Create(_data, PhoneInvoiceOps.Create("op-1"), Payload(send: true));
+
+        var result = await handler.SendAsync(_data, created.RecordId!, null, null, reminder: false, CancellationToken.None, sendKey: "op-1");
+
+        Assert.Equal(PhoneOpCodes.SendFailed, result.Code);
+        Assert.All(_portal.Published, p => Assert.True(p.RepeatOnly));
+        Assert.Equal(InvoiceStatus.Pending, Assert.Single(_data.Invoices).Status);
+    }
+
+    [Fact]
+    public async Task Reminder_WhoseAnswerNeverCame_IsHeldForTheRetry()
+    {
+        var created = _handler.Create(_data, PhoneInvoiceOps.Create("op-1"), Payload(send: true));
+        await _handler.SendAsync(_data, created.RecordId!, null, null, reminder: false, CancellationToken.None, sendKey: "op-1");
+        _portal.Replies.Enqueue(new PortalPublishResponse { Success = false, ErrorCode = "TIMEOUT", Message = "Request timed out.", MayHavePublished = true });
+
+        var result = await _handler.SendAsync(_data, created.RecordId!, null, null, reminder: true, CancellationToken.None, sendKey: "op-remind-1");
+
+        Assert.Equal((PhoneOpStatus.Held, PhoneOpCodes.SendPending), (result.Status, result.Code));
+        Assert.Contains("Try again", result.Message);
+    }
+
+    [Fact]
     public async Task Send_TwoInARow_ReadsTheFreeCountAgain_SoTheLastSendLeftIsUsedOnce()
     {
         var sends = new OneSendLeft();

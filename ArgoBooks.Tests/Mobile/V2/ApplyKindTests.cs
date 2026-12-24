@@ -292,6 +292,20 @@ public class ApplyKindTests
     }
 
     [Fact]
+    public void AnEditedSend_IsNamedByTheFirstOpItReplaces_SoTheWebsiteEmailsItOnce()
+    {
+        var first = ApplyKit.Op(PhoneOpKinds.InvoiceCreate, NewInvoice(send: true));
+        var edited = ApplyKit.Op(PhoneOpKinds.InvoiceCreate, NewInvoice(send: true));
+        edited.Replaces = ["", "op-first", "op-second"];
+
+        var plain = ApplyKit.Apply(ApplyKit.Applier(ApplyKit.Company(), new BookingInvoiceHandler()), ApplyKit.Item(1, first));
+        var again = ApplyKit.Apply(ApplyKit.Applier(ApplyKit.Company(), new BookingInvoiceHandler()), ApplyKit.Item(2, edited));
+
+        Assert.Equal(first.OpId, Assert.Single(plain.Sends).EmailKey);
+        Assert.Equal("op-first", Assert.Single(again.Sends).EmailKey);
+    }
+
+    [Fact]
     public void InvoiceCreate_WithSend_WaitsToBeSent_AndARetryOfTheSameOpSendsRatherThanBooksAgain()
     {
         var data = ApplyKit.Company();

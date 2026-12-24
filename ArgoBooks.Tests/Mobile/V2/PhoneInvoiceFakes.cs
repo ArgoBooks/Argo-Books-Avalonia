@@ -24,9 +24,14 @@ internal sealed class FakeInvoicePortal : IInvoicePortal
 
     public Task<PortalPublishResponse> PublishInvoiceAsync(
         Invoice invoice, CompanyData companyData, InvoiceTemplate? template, string currencySymbol, string? recipientEmail, CancellationToken cancellationToken,
-        string? emailKey = null)
+        string? emailKey = null, bool emailRepeatOnly = false)
     {
-        Published.Add(new Publish(invoice.Id, recipientEmail, invoice.Status, template?.Id, emailKey));
+        Published.Add(new Publish(invoice.Id, recipientEmail, invoice.Status, template?.Id, emailKey, emailRepeatOnly));
+        if (emailRepeatOnly)
+        {
+            var sent = emailKey != null && _byKey.TryGetValue(emailKey, out var known) && known.EmailSent;
+            return Task.FromResult(new PortalPublishResponse { Success = true, EmailSent = sent, EmailRepeat = sent });
+        }
         if (emailKey != null && _byKey.TryGetValue(emailKey, out var first))
             return Task.FromResult(new PortalPublishResponse { Success = true, EmailSent = first.EmailSent, EmailRepeat = true });
 
@@ -38,7 +43,10 @@ internal sealed class FakeInvoicePortal : IInvoicePortal
         return Task.FromResult(reply);
     }
 
-    public sealed record Publish(string InvoiceId, string? Recipient, InvoiceStatus Status, string? TemplateId, string? EmailKey = null);
+    /// <summary>Makes the website remember an email it sent for the key, as one whose reply never reached the computer.</summary>
+    public void AlreadyEmailed(string emailKey) => _byKey[emailKey] = new PortalPublishResponse { Success = true, EmailSent = true };
+
+    public sealed record Publish(string InvoiceId, string? Recipient, InvoiceStatus Status, string? TemplateId, string? EmailKey = null, bool RepeatOnly = false);
 }
 
 /// <summary>The free plan's monthly send limit, with sends left or used up, counting each send made.</summary>

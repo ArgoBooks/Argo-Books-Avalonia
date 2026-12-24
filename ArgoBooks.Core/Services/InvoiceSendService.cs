@@ -141,6 +141,14 @@ public sealed class InvoiceSendService(
         return response;
     }
 
+    /// <summary>Whether the website already emailed the send <paramref name="emailKey"/> names; it publishes and sends nothing.</summary>
+    public async Task<bool> WasEmailedAsync(Invoice invoice, CompanyData data, string emailKey, CancellationToken cancellationToken = default)
+    {
+        var response = await Portal.PublishInvoiceAsync(
+            invoice, data, null, CurrencyInfo.GetSymbol(invoice.OriginalCurrency), null, cancellationToken, emailKey, emailRepeatOnly: true);
+        return response is { Success: true, EmailRepeat: true };
+    }
+
     /// <summary>Why a publish failed, in the portal's own words when it gave any.</summary>
     public static string FailureDetail(PortalPublishResponse response) =>
         !string.IsNullOrEmpty(response.Message) ? response.Message : "The payment portal did not return a payment link.";
@@ -185,7 +193,8 @@ public sealed class InvoiceSendService(
     {
         var response = await Portal.PublishInvoiceAsync(
             invoice, data, template, CurrencyInfo.GetSymbol(invoice.OriginalCurrency), recipientEmail, cancellationToken, emailKey);
-        if (response.ErrorCode == EmailInProgress)
+        // With a key, an answer that never came is asked again under the same key, which can't email twice.
+        if (response.ErrorCode == EmailInProgress || (!response.Success && response.MayHavePublished && emailKey != null))
             return new ResendResult(InvoiceSendService.FailureDetail(response), false, StillSending: true);
 
         string? failure = null;

@@ -109,8 +109,11 @@ public sealed class PendingPhoneSend
 
     public bool Reminder { get; }
 
-    /// <summary>The phone op that asked for the email, which names the send so the website emails it once.</summary>
+    /// <summary>The phone op that asked for the email.</summary>
     public string? OpId => Source.OpId;
+
+    /// <summary>Names the send so the website emails it once; an edited op keeps the name of the first op in its chain, whose email may already have gone.</summary>
+    public string? EmailKey => Source.Op?.Replaces?.FirstOrDefault(id => !string.IsNullOrWhiteSpace(id)) ?? OpId;
 
     /// <summary>What creating the invoice gave, for an invoice.create that also sends.</summary>
     internal PhoneOpResult? Booking { get; }

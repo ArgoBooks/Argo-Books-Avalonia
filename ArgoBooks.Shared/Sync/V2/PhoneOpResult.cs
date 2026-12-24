@@ -46,7 +46,7 @@ public static class PhoneOpCodes
     /// <summary>The tax is as large as the total or larger, which is almost always a misread.</summary>
     public const string CheckTax = "CHECK_TAX";
 
-    /// <summary>The website is still sending the email from an earlier try, so the desktop asks again on its next sync.</summary>
+    /// <summary>The website may still be sending the email from an earlier try, so the desktop asks again when it next tries held items.</summary>
     public const string SendPending = "SEND_PENDING";
 }
 
