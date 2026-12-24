@@ -8,6 +8,9 @@ public interface IBooks
 {
     string CompanyUid { get; }
 
+    // The token this phone signs other requests with for this company, such as receipt reads; null until pairing is complete.
+    string? DeviceToken { get; }
+
     // The company's name from the books, or the label it was paired with until the first copy arrives.
     string CompanyName { get; }
 

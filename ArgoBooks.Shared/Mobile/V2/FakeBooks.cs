@@ -51,6 +51,8 @@ public sealed class FakeBooks : IBooks
 
     public string CompanyUid { get; }
 
+    public string? DeviceToken { get; set; }
+
     public string CompanyName
     {
         get

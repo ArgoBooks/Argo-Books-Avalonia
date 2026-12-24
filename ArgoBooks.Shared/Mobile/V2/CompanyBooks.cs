@@ -76,6 +76,8 @@ internal sealed class CompanyBooks : IBooks
 
     public string CompanyUid { get; }
 
+    public string? DeviceToken => _credentials.IsComplete ? _credentials.DeviceToken : null;
+
     public string CompanyName
     {
         get
