@@ -318,7 +318,7 @@ public class UsStatesBRulesTests
     [InlineData("us-ia", "IA", "calendarYear")]
     [InlineData("us-ks", "KS", "calendarYear")]
     [InlineData("us-ky", "KY", "calendarYear")]
-    [InlineData("us-la", "LA", "calendarYear")]
+    [InlineData("us-la-remote", "LA", "calendarYear")]
     [InlineData("us-me", "ME", "calendarYear")]
     public void Thresholds_AreOneHundredThousandDollars(string agencyId, string region, string basis)
     {
@@ -336,7 +336,7 @@ public class UsStatesBRulesTests
     [InlineData("us-ga")]
     [InlineData("us-hi")]
     [InlineData("us-ky")]
-    [InlineData("us-la")]
+    [InlineData("us-la-remote")]
     public void Thresholds_NameTheTransactionCount(string agencyId)
     {
         Assert.Contains("200", Rules.Thresholds.Single(t => t.AgencyId == agencyId).Text);

@@ -53,6 +53,30 @@
         }
       ],
       "claimableShare": 0
+    },
+    {
+      "id": "us-dc-restaurant",
+      "name": "District of Columbia sales tax (restaurant meals)",
+      "agencyId": "us-dc",
+      "rates": [
+        {
+          "from": "2018-10-01",
+          "percent": 10
+        }
+      ],
+      "claimableShare": 0
+    },
+    {
+      "id": "us-dc-alcohol",
+      "name": "District of Columbia sales tax (alcohol to take away)",
+      "agencyId": "us-dc",
+      "rates": [
+        {
+          "from": "2018-10-01",
+          "percent": 10.25
+        }
+      ],
+      "claimableShare": 0
     }
   ],
   "codes": [
@@ -67,6 +91,30 @@
         }
       ],
       "isDefault": true
+    },
+    {
+      "id": "dc-restaurant-meals",
+      "name": "District of Columbia {rate} (restaurant meals)",
+      "treatment": "Standard",
+      "region": "DC",
+      "parts": [
+        {
+          "partId": "us-dc-restaurant"
+        }
+      ],
+      "productKind": "restaurantMeals"
+    },
+    {
+      "id": "dc-alcohol",
+      "name": "District of Columbia {rate} (alcohol to take away)",
+      "treatment": "Standard",
+      "region": "DC",
+      "parts": [
+        {
+          "partId": "us-dc-alcohol"
+        }
+      ],
+      "productKind": "alcohol"
     }
   ],
   "thresholds": [
@@ -97,6 +145,12 @@
       "edition": "Read 2026-12-22",
       "url": "https://otr.cfo.dc.gov/page/sales-and-use-tax-faqs",
       "file": "US/DC/DC-sales-use-tax-faqs.html"
+    },
+    {
+      "title": "D.C. Code 47-2002.02 Tax on gross receipts for transient lodgings or accommodations; food or drink for immediate consumption (1% on food or drink for immediate consumption)",
+      "edition": "Read 2026-12-23",
+      "url": "https://code.dccouncil.gov/us/dc/council/code/sections/47-2002.02",
+      "file": "US/DC/DC-code-47-2002.02.html"
     }
   ]
 }
