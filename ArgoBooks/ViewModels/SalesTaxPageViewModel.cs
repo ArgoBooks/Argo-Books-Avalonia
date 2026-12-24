@@ -70,7 +70,7 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
     [ObservableProperty]
     private bool _hasUnregistered;
 
-    public string UnregisteredTitle => "Sales owed to countries you aren't registered in".Translate();
+    public string UnregisteredTitle => "Sales to places where you aren't registered".Translate();
 
     #endregion
 
