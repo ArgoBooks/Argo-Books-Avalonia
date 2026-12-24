@@ -2066,6 +2066,7 @@
                                             <DatePicker SelectedDate="{Binding SteamImportFromDate, Mode=TwoWay}"
                                                         Classes="form-datepicker"
                                                         HorizontalAlignment="Left"
+                                                        Width="300"
                                                         IsEnabled="{Binding !IsSampleCompany}" />
                                         </StackPanel>
 
