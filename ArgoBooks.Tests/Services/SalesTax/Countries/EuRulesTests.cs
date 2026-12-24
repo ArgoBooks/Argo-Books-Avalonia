@@ -313,7 +313,7 @@ public class EuRulesTests
     {
         List<SalesTaxRules> withCode = MemberFiles().Where(f => f.PlaceOfSupply.BusinessGoodsInBlocCode != null).ToList();
 
-        Assert.Equal(["DE", "FR", "HR", "HU", "IE", "LV"], withCode.Select(f => f.Country).Order());
+        Assert.Equal(["AT", "DE", "FR", "HR", "HU", "IE", "LV"], withCode.Select(f => f.Country).Order());
         Assert.All(withCode, file =>
         {
             TaxCodeRule code = file.Code(file.PlaceOfSupply.BusinessGoodsInBlocCode!)!;
@@ -324,14 +324,20 @@ public class EuRulesTests
     }
 
     [Fact(DisplayName = "VAT Directive art. 58: telecom, broadcasting and electronic services to consumers are supplied where the consumer is")]
-    public void DigitalServices_AreSuppliedWhereTheConsumerIs_WhereTheSavedSourcesSayIt()
+    public void DigitalServices_AreSuppliedWhereTheConsumerIs_InEveryMember()
     {
-        string[] sourced = ["AT", "CZ", "DE", "DK", "ES", "FI", "FR", "GR", "HR", "HU", "IE", "IT", "LT", "LU", "LV", "MT", "PL", "PT", "RO", "SE", "SI", "SK"];
-
-        foreach (string cc in sourced.Append("GB"))
+        foreach (SalesTaxRules file in MemberFiles().Append(SalesTaxTestRules.Load("GB")))
         {
-            Assert.Contains(SalesTaxTestRules.Load(cc).PlaceOfSupply.Exceptions,
-                e => e.ProductKind == "digitalServices" && e.Place == PlaceOfSupplyRule.Customer);
+            Assert.True(file.PlaceOfSupply.Exceptions.Any(e => e.ProductKind == "digitalServices" && e.Place == PlaceOfSupplyRule.Customer),
+                $"{file.Country} has no digital services exception");
         }
+    }
+
+    [Fact(DisplayName = "VAT Directive art. 45 and 58: a seller outside the EU owes a member's VAT on consumer services only when they are digital")]
+    public void ForeignSellers_OweConsumerServiceVat_OnlyOnDigitalServices_InEveryMember()
+    {
+        Assert.Equal(ForeignSellerRule.DigitalOnly, Rules.ForeignSellers!.ServicesToConsumers);
+        Assert.All(MemberFiles(), file => Assert.True(file.ForeignSellers!.ServicesToConsumers == ForeignSellerRule.DigitalOnly,
+            $"{file.Country} taxes every consumer service from a seller abroad"));
     }
 }

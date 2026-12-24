@@ -3,7 +3,7 @@
   "country": "SE",
   "name": "Sweden",
   "memberOf": "EU",
-  "revision": 1,
+  "revision": 2,
   "currency": "SEK",
   "checkedOn": "2026-12-21",
   "reviewBy": "2027-12-21",
@@ -489,6 +489,13 @@
       "name": "Exempt rent",
       "treatment": "Exempt",
       "productKind": "residentialRent",
+      "forPurchases": false
+    },
+    {
+      "id": "education",
+      "name": "Exempt education",
+      "treatment": "Exempt",
+      "productKind": "education",
       "forPurchases": false
     },
     {

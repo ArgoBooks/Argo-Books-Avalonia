@@ -172,8 +172,8 @@ public class PtRulesTests
     public void DigitalServicesAtStandardRate()
     {
         // Art. 18 n.7: electronic services take the 23% rate.
-        Assert.Equal(TaxTreatment.Standard, Rules.Codes.Single(c => c.ProductKind == "digitalServices").Treatment);
-        Assert.Equal("pt-vat-standard", Rules.Codes.Single(c => c.ProductKind == "digitalServices").Parts.Single().PartId);
+        Assert.Equal(TaxTreatment.Standard, Rules.Codes.Single(c => c.ProductKind == "digitalServices" && c.Region == null).Treatment);
+        Assert.Equal("pt-vat-standard", Rules.Codes.Single(c => c.ProductKind == "digitalServices" && c.Region == null).Parts.Single().PartId);
     }
 
     [Theory]
@@ -307,7 +307,7 @@ public class PtRulesTests
     {
         // Art. 2 n.1 e) and g): the Portuguese business customer owes the tax on services and goods from sellers with no seat here.
         Assert.Equal(ForeignSellerRule.ReverseCharge, Rules.ForeignSellers!.ServicesToBusinesses);
-        Assert.Equal(ForeignSellerRule.Owed, Rules.ForeignSellers.ServicesToConsumers);
+        Assert.Equal(ForeignSellerRule.DigitalOnly, Rules.ForeignSellers.ServicesToConsumers);
         Assert.Equal(ForeignSellerRule.Owed, Rules.ForeignSellers.GoodsToConsumers);
     }
 
@@ -394,5 +394,26 @@ public class PtRulesTests
     public void ValidatorPasses()
     {
         Assert.Empty(SalesTaxRulesValidator.Validate(Rules));
+    }
+
+    [Theory(DisplayName = "CIVA art. 18 n.3 and Oficio Circulado 25045/2024: typed products sold in the Azores and Madeira take the islands' rates")]
+    [InlineData("Azores", "restaurantMeals", "PT:restaurant-meals-az", "9")]
+    [InlineData("Azores", "groceries", "PT:groceries-az", "4")]
+    [InlineData("Azores", "digitalServices", "PT:digital-services-az", "16")]
+    [InlineData("Madeira", "accommodation", "PT:accommodation-ma", "4")]
+    [InlineData("Madeira", "restaurantMeals", "PT:restaurant-meals-ma", "12")]
+    [InlineData("Madeira", "medicine", "PT:medicine-ma", "4")]
+    public void IslandSale_OfAKind_TakesTheIslandRate(string island, string kind, string codeId, string percent)
+    {
+        TaxChoice choice = SalesTaxTestRules.KindSale("PT", null, ["pt-at"], "Portugal", island, kind, SaleDate);
+
+        Assert.Equal(codeId, choice.CodeId);
+        Assert.Equal(decimal.Parse(percent, CultureInfo.InvariantCulture), SalesTaxTestRules.PercentOf(Rules, codeId[3..], SaleDate));
+    }
+
+    [Fact]
+    public void MainlandSale_OfAKind_KeepsTheMainlandRate()
+    {
+        Assert.Equal("PT:restaurant-meals", SalesTaxTestRules.KindSale("PT", null, ["pt-at"], "Portugal", null, "restaurantMeals", SaleDate).CodeId);
     }
 }

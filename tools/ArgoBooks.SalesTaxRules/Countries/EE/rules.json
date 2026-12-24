@@ -3,7 +3,7 @@
   "country": "EE",
   "name": "Estonia",
   "memberOf": "EU",
-  "revision": 1,
+  "revision": 2,
   "currency": "EUR",
   "checkedOn": "2026-12-21",
   "reviewBy": "2027-01-01",
@@ -53,13 +53,14 @@
   "placeOfSupply": {
     "goods": "customer",
     "services": "business",
+    "exceptions": [ { "productKind": "digitalServices", "place": "customer" } ],
     "exportCode": "export",
     "businessServicesAbroadCode": "reverse-charge-sale",
     "importedServicesCode": "reverse-charge-purchase"
   },
   "foreignSellers": {
     "goodsToConsumers": "owed",
-    "servicesToConsumers": "owed",
+    "servicesToConsumers": "digitalOnly",
     "servicesToBusinesses": "reverseCharge"
   },
   "filingMethods": [
@@ -70,6 +71,7 @@
     { "agencyId": "ee-emta", "amount": 200000, "currency": "EUR", "basis": "calendarYear", "text": "A VAT-registered business may use cash accounting while its taxable sales stay at EUR 200,000 or less in the last and the current calendar year." }
   ],
   "sources": [
+    { "title": "Council Directive 2006/112/EC on the common system of VAT (consolidated), art. 45, 58, 132 and 135", "edition": "Consolidated 14.04.2025", "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02006L0112-20250414", "file": "EU/eurlex-directive-2006-112-ec-consolidated.txt" },
     { "title": "EMTA Üldine käibemaksumäär", "edition": "2026-08-04", "url": "https://emta.ee/ariklient/maksud-ja-tasumine/kaibemaks/kaibemaksumaarad-ja-maksuvaba-kaive/uldine-kaibemaksumaar", "file": "EE/uldine-kaibemaksumaar.html.txt" },
     { "title": "EMTA Käibemaksumääraga 9% maksustatav käive", "edition": "2026-08-04", "url": "https://emta.ee/ariklient/maksud-ja-tasumine/kaibemaks/kaibemaksumaarad-ja-maksuvaba-kaive/kaibemaksumaaraga-9-maksustatav-kaive", "file": "EE/kaibemaksumaaraga-9-maksustatav-kaive.html.txt" },
     { "title": "EMTA Käibemaksumääraga 13% maksustatav käive", "edition": "2025-08-08", "url": "https://emta.ee/ariklient/maksud-ja-tasumine/kaibemaks/kaibemaksumaarad-ja-maksuvaba-kaive/kaibemaksumaaraga-13-maksustatav-kaive", "file": "EE/kaibemaksumaaraga-13-maksustatav-kaive.html.txt" },

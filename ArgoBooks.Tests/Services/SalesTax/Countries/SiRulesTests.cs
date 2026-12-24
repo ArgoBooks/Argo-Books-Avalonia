@@ -193,4 +193,16 @@ public class SiRulesTests
     {
         Assert.Empty(SalesTaxRulesValidator.Validate(Rules));
     }
+
+    [Theory(DisplayName = "ZDDV-1 art. 44: financial services, insurance and the letting of immovable property are exempt")]
+    [InlineData("financialServices")]
+    [InlineData("insurance")]
+    [InlineData("residentialRent")]
+    public void ExemptKinds_HaveAnExemptCode(string kind)
+    {
+        TaxCodeRule code = Assert.Single(Rules.Codes, c => c.ProductKind == kind);
+
+        Assert.Equal(TaxTreatment.Exempt, code.Treatment);
+        Assert.Empty(code.Parts);
+    }
 }

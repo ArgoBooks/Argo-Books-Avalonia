@@ -398,4 +398,13 @@ public class SeRulesTests
     {
         Assert.Empty(SalesTaxRulesValidator.Validate(Rules));
     }
+
+    [Fact(DisplayName = "Mervärdesskattelag (2023:200) ch. 10, 15-18 §§: education is exempt")]
+    public void Education_IsExempt()
+    {
+        TaxCodeRule code = Assert.Single(Rules.Codes, c => c.ProductKind == "education");
+
+        Assert.Equal(TaxTreatment.Exempt, code.Treatment);
+        Assert.Empty(code.Parts);
+    }
 }

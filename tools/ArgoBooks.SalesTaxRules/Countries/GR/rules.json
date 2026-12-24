@@ -3,10 +3,11 @@
   "country": "GR",
   "name": "Greece",
   "memberOf": "EU",
-  "revision": 3,
+  "revision": 4,
   "currency": "EUR",
   "checkedOn": "2026-12-21",
   "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
   "agencies": [
     {
       "id": "gr-aade",
@@ -45,6 +46,11 @@
     { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
     { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
     { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "exempt-healthcare", "name": "Exempt (medical care)", "treatment": "Exempt", "productKind": "healthcare" },
+    { "id": "exempt-education", "name": "Exempt (education)", "treatment": "Exempt", "productKind": "education" },
+    { "id": "exempt-financial", "name": "Exempt (financial services)", "treatment": "Exempt", "productKind": "financialServices" },
+    { "id": "exempt-insurance", "name": "Exempt (insurance)", "treatment": "Exempt", "productKind": "insurance" },
+    { "id": "exempt-residential-rent", "name": "Exempt (residential letting)", "treatment": "Exempt", "productKind": "residentialRent" },
     { "id": "reverse-charge-purchase", "name": "Reverse charge {rate}", "treatment": "ReverseCharge", "parts": [ { "partId": "gr-vat" } ], "forSales": false },
     { "id": "reverse-charge-sale", "name": "Reverse charge", "treatment": "ZeroRated", "forPurchases": false }
   ],
@@ -68,6 +74,9 @@
     { "agencyId": "gr-aade", "amount": 10000, "currency": "EUR", "basis": "calendarYear", "text": "Greece moves a small business to normal VAT from the sale that takes its sales in the year past EUR 10,000.00." }
   ],
   "sources": [
+    { "title": "Ministry of Finance VAT guide (exemptions and rates)", "edition": "Read 2026-12-23", "url": "https://minfin.gov.gr/en/tax-policy/tax-guide/value-added-tax-vat/", "file": "minfin-vat-guide-full.txt" },
+    { "title": "Directive 98/6/EC on consumer protection in the indication of the prices of products, art. 2(a)", "edition": "Read 2026-12-23", "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:31998L0006", "file": "eurlex-directive-98-6-ec-price-indication.txt" },
+    { "title": "Council Directive 2006/112/EC on the common system of VAT (consolidated), art. 45, 58, 132 and 135", "edition": "Consolidated 14.04.2025", "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02006L0112-20250414", "file": "EU/eurlex-directive-2006-112-ec-consolidated.txt" },
     { "title": "Basic VAT rates", "edition": "read 2026-12-22", "url": "https://www.aade.gr/en/services-information/useful-guides/commencement-business-activity/basic-vat-rates", "file": "aade-basic-vat-rates.txt" },
     { "title": "Basic VAT rates (gov.gr)", "edition": "last updated 15/09/22", "url": "https://www.gov.gr/en/sdg/taxes/vat/general/basic-vat-rates", "file": "govgr-basic-vat-rates.txt" },
     { "title": "Submission of VAT returns", "edition": "read 2026-12-22", "url": "https://www.aade.gr/en/services-information/useful-guides/commencement-business-activity/submission-vat-returns", "file": "aade-submission-of-vat-returns.txt" },

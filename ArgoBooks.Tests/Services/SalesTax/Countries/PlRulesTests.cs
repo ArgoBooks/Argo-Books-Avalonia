@@ -215,4 +215,37 @@ public class PlRulesTests
     {
         Assert.Empty(SalesTaxRulesValidator.Validate(Rules));
     }
+
+    [Theory(DisplayName = "Ustawa o VAT, annex 10 (5%) and annex 3 (8%, formerly 7%): food at 5%; medicines, medical devices, passenger transport and accommodation at 8%")]
+    [InlineData("groceries", "5")]
+    [InlineData("medicine", "8")]
+    [InlineData("medicalDevices", "8")]
+    [InlineData("passengerTransport", "8")]
+    [InlineData("accommodation", "8")]
+    public void ReducedKinds(string kind, string percent)
+    {
+        TaxCodeRule code = Assert.Single(Rules.Codes, c => c.ProductKind == kind);
+
+        Assert.Equal(decimal.Parse(percent, System.Globalization.CultureInfo.InvariantCulture), SalesTaxTestRules.PercentOf(Rules, code.Id, new DateTime(2027, 3, 15)));
+    }
+
+    [Theory(DisplayName = "Ustawa o VAT art. 43 ust. 1: health care (pkt 18-19), education (pkt 26), residential letting (pkt 36), insurance (pkt 37) and financial services (pkt 38-41) are exempt, and the invoice cites the provision")]
+    [InlineData("healthcare")]
+    [InlineData("education")]
+    [InlineData("financialServices")]
+    [InlineData("insurance")]
+    [InlineData("residentialRent")]
+    public void ExemptKinds_HaveAnExemptCodeThatCitesTheLaw(string kind)
+    {
+        TaxCodeRule code = Assert.Single(Rules.Codes, c => c.ProductKind == kind);
+
+        Assert.Equal(TaxTreatment.Exempt, code.Treatment);
+        Assert.Contains("art. 43 ust. 1", code.InvoiceNote);
+    }
+
+    [Fact]
+    public void Groceries_ArePickedForAPolishGrocer()
+    {
+        Assert.Equal("PL:groceries", SalesTaxTestRules.KindSale("PL", null, ["pl-ksa"], "Poland", null, "groceries", new DateTime(2027, 3, 15)).CodeId);
+    }
 }

@@ -3,7 +3,7 @@
   "country": "IE",
   "name": "Ireland",
   "memberOf": "EU",
-  "revision": 2,
+  "revision": 3,
   "currency": "EUR",
   "checkedOn": "2026-12-21",
   "reviewBy": "2027-12-21",
@@ -38,7 +38,8 @@
         { "from": "2023-09-01", "percent": 13.5 },
         { "from": "2026-07-01", "percent": 9 }
       ]
-    }
+    },
+    { "id": "ie-vat-accommodation", "name": "VAT", "agencyId": "ie-revenue", "rates": [ { "from": "2020-11-01", "percent": 9 }, { "from": "2023-09-01", "percent": 13.5 } ] }
   ],
   "codes": [
     { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
@@ -49,6 +50,12 @@
     { "id": "restaurant-meals", "name": "VAT {rate} (restaurant, takeaway and hairdressing)", "treatment": "Reduced", "parts": [ { "partId": "ie-vat-restaurant" } ], "productKind": "restaurantMeals", "forPurchases": false },
     { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
     { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "accommodation", "name": "VAT {rate} (hotel lettings)", "treatment": "Reduced", "parts": [ { "partId": "ie-vat-accommodation" } ], "productKind": "accommodation", "forPurchases": false },
+    { "id": "exempt-healthcare", "name": "Exempt (medical care)", "treatment": "Exempt", "productKind": "healthcare" },
+    { "id": "exempt-education", "name": "Exempt (education)", "treatment": "Exempt", "productKind": "education" },
+    { "id": "exempt-financial", "name": "Exempt (financial services)", "treatment": "Exempt", "productKind": "financialServices" },
+    { "id": "exempt-insurance", "name": "Exempt (insurance)", "treatment": "Exempt", "productKind": "insurance" },
+    { "id": "exempt-residential-rent", "name": "Exempt (residential letting)", "treatment": "Exempt", "productKind": "residentialRent" },
     { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
     { "id": "intra-eu-supply", "name": "Zero-rated supply to an EU business", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Zero-rated intra-Community supply of goods (Article 138 of Directive 2006/112/EC)" },
     { "id": "groceries", "name": "Zero-rated food and drink", "treatment": "ZeroRated", "productKind": "groceries" },
@@ -86,6 +93,11 @@
     { "agencyId": "ie-revenue", "amount": 41000, "currency": "EUR", "basis": "previous12Months", "text": "A business must register for VAT in Ireland once its acquisitions of goods from other EU countries pass EUR 41,000 in 12 months." }
   ],
   "sources": [
+    { "title": "Revenue VAT rates database: Insurance services", "edition": "Read 2026-12-23", "url": "https://www.revenue.ie/en/vat/vat-rates/search-vat-rates/I/insurance-services-insurance-and-reinsurance-services-.aspx", "file": "IE/rates-db-insurance.txt" },
+    { "title": "Revenue VAT rates database: Money lending (financial services)", "edition": "Read 2026-12-23", "url": "https://www.revenue.ie/en/vat/vat-rates/search-vat-rates/M/money-lending-financial-services-.aspx", "file": "IE/rates-db-money-lending.txt" },
+    { "title": "Revenue VAT rates database: School or university education", "edition": "Read 2026-12-23", "url": "https://www.revenue.ie/en/vat/vat-rates/search-vat-rates/S/school-or-university-education-children-and-education-.aspx", "file": "IE/rates-db-school-or-university-education.txt" },
+    { "title": "Revenue Tax and Duty Manual: VAT and medical services", "edition": "Last updated October 2026", "url": "https://www.revenue.ie/en/tax-professionals/tdm/value-added-tax/part03-taxable-transactions-goods-ica-services/Services/services-medical.pdf", "file": "IE/tdm-services-medical.pdf" },
+    { "title": "Revenue Tax and Duty Manual: VAT treatment of letting of immovable goods", "edition": "Last reviewed December 2024", "url": "https://www.revenue.ie/en/tax-professionals/tdm/value-added-tax/part11-immovable-goods/letting-of-immovable-goods/letting-of-immovable-goods-20241204103644.pdf", "file": "IE/tdm-letting-of-immovable-goods.pdf" },
     { "title": "Revenue: What are VAT rates?", "edition": "Published 26 May 2026", "url": "https://www.revenue.ie/en/vat/vat-rates/what-are-vat-rates/index.aspx", "file": "IE/vat-rates_what-are-vat-rates.txt" },
     { "title": "Revenue: Historical VAT rates", "edition": "Published 01 January 2026", "url": "https://www.revenue.ie/en/vat/vat-rates/historical-vat-rates/index.aspx", "file": "IE/vat-rates_historical-vat-rates.txt" },
     { "title": "Revenue: Standard rate of VAT", "edition": "Published 26 May 2026", "url": "https://www.revenue.ie/en/vat/vat-rates/what-are-vat-rates/standard-rate-vat.aspx", "file": "IE/standard-rate-vat.txt" },

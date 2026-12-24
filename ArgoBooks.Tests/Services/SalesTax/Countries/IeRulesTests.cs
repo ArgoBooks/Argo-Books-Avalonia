@@ -208,4 +208,29 @@ public class IeRulesTests
 
     [Fact]
     public void ValidatorPasses() => Assert.Empty(SalesTaxRulesValidator.Validate(Rules));
+
+    [Theory(DisplayName = "VAT Directive art. 132(1)(b), (c), (i), (j) and 135(1)(a) to (g) and (l): health care, education, financial services, insurance and residential letting are exempt")]
+    [InlineData("healthcare")]
+    [InlineData("education")]
+    [InlineData("financialServices")]
+    [InlineData("insurance")]
+    [InlineData("residentialRent")]
+    public void ExemptKinds_HaveAnExemptCode(string kind)
+    {
+        TaxCodeRule code = Assert.Single(Rules.Codes, c => c.ProductKind == kind && c.ForSales);
+
+        Assert.Equal(TaxTreatment.Exempt, code.Treatment);
+        Assert.Empty(code.Parts);
+    }
+
+    [Theory(DisplayName = "Revenue second reduced rate: hotel lettings were 9% from 1 November 2020 and 13.5% from 1 September 2023")]
+    [InlineData(2023, 8, 31, "9")]
+    [InlineData(2023, 9, 1, "13.5")]
+    [InlineData(2026, 7, 1, "13.5")]
+    public void Accommodation_TakesTheHotelLettingsRate(int year, int month, int day, string percent)
+    {
+        TaxCodeRule code = Assert.Single(Rules.Codes, c => c.ProductKind == "accommodation");
+
+        Assert.Equal(decimal.Parse(percent, System.Globalization.CultureInfo.InvariantCulture), SalesTaxTestRules.PercentOf(Rules, code.Id, new DateTime(year, month, day)));
+    }
 }
