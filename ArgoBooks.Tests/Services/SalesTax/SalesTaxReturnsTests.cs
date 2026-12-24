@@ -302,6 +302,24 @@ public class SalesTaxReturnsTests
         Assert.Equal(0m, loose.Collected);
     }
 
+    // The Sales Tax page and the phone read a period's books through SalesTaxPeriodBooks, so the return waits there too.
+    [Fact]
+    public void ASaleWithoutPartsWaitingForItsRate_MakesThePeriodsBooksWait()
+    {
+        TaxRegistration cra = Registration("CA", "ca-cra");
+        CompanyData data = Company("Canada", "ON", "CAD", cra);
+        data.Revenues.Add(new Revenue
+        {
+            Id = "REV-EUR", Date = new DateTime(2027, 2, 1), OriginalCurrency = "EUR",
+            Total = 113.00m, TaxAmount = 13.00m, IsPendingConversion = true
+        });
+
+        SalesTaxPeriodBooks books = SalesTaxPeriodBooks.For(data, cra, Q1, "CAD", SalesTaxReturns.WithoutPartsTaker(data, Rules), Rules);
+
+        Assert.True(books.RateMissing);
+        Assert.Equal(0m, books.Collected);
+    }
+
     [Fact]
     public void AnExportWithoutParts_GoesOnTheHomeReturn_EvenWithARegistrationWhereTheCustomerIs()
     {
