@@ -182,7 +182,7 @@ public sealed class PhoneInvoiceHandler(
             return new PhoneOpResult
             {
                 Status = PhoneOpStatus.Held, Code = PhoneOpCodes.SendPending, RecordKind = PhoneRecordKinds.Invoice, RecordId = invoice.Id,
-                RecordLabel = label, Message = $"The email for invoice {label} is still on its way. Your computer checks on it at its next sync."
+                RecordLabel = label, Message = $"The email for invoice {label} may still be on its way. Your computer checks on it the next time it opens this company, or when you choose Try again in Settings."
             };
         }
 
@@ -229,7 +229,8 @@ public sealed class PhoneInvoiceHandler(
         if (invoice.Total <= 0)
             return new SendOutcome("its total is zero.");
 
-        if (await sender.CheckSendLimitAsync(ct) is { Allowed: false } usage)
+        // A send the website already emailed under this key is a repeat, which the free plan neither refuses nor counts.
+        if (await sender.CheckSendLimitAsync(ct) is { Allowed: false } usage && !await WasEmailedAsync(sender, invoice, data, sendKey, ct))
         {
             return new SendOutcome(string.IsNullOrEmpty(usage.ErrorMessage)
                 ? $"the free plan sends up to {InvoiceSendService.MonthlyLimitOf(usage)} invoices a month, and this month's are used. Upgrade to Premium to send more."
@@ -258,7 +259,8 @@ public sealed class PhoneInvoiceHandler(
         {
             invoice.Status = status;
             invoice.StatusBeforePayment = statusBeforePayment;
-            return new SendOutcome(InvoiceSendService.FailureDetail(response), StillSending: response.ErrorCode == InvoiceSendService.EmailInProgress);
+            return new SendOutcome(InvoiceSendService.FailureDetail(response),
+                StillSending: response.ErrorCode == InvoiceSendService.EmailInProgress || (response.MayHavePublished && sendKey != null));
         }
 
         sender.RecordSent(invoice, recipient, emailFailed: !response.EmailSent);
@@ -270,8 +272,23 @@ public sealed class PhoneInvoiceHandler(
             RecurringInvoiceService.CopyFromSource(followed, invoice);
         InvoiceSendService.BookRevenue(invoice, data);
         // The count is in before the next send in the run reads it.
-        await sender.CountSendAsync();
+        if (!response.EmailRepeat)
+            await sender.CountSendAsync();
         return new SendOutcome(null, EmailFailed: !response.EmailSent);
+    }
+
+    private static async Task<bool> WasEmailedAsync(InvoiceSendService sender, Invoice invoice, CompanyData data, string? sendKey, CancellationToken ct)
+    {
+        if (string.IsNullOrEmpty(sendKey))
+            return false;
+        try
+        {
+            return await sender.WasEmailedAsync(invoice, data, sendKey, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return false;
+        }
     }
 
     /// <summary>Sends an invoice that went out before again, as the Invoices page resends one.</summary>

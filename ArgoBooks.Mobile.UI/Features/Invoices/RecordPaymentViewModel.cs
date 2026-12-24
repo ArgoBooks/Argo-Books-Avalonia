@@ -149,7 +149,9 @@ public sealed partial class RecordPaymentViewModel : BooksViewModel, ISheetPage
                 Amount = Amount,
                 PaymentMethod = Method,
                 Reference = string.IsNullOrWhiteSpace(Reference) ? null : Reference.Trim(),
-                InvoiceRevision = invoice.Revision
+                InvoiceRevision = invoice.Revision,
+                InvoiceBalance = invoice.OriginalBalance,
+                SeenPaymentIds = invoice.Payments.Select(p => p.Id).ToList()
             };
             var editId = _editId;
             var outcome = await SaveOutcome.RunAsync(async () =>

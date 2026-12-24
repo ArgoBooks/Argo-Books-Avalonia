@@ -214,7 +214,7 @@ public class ApplyHoldAndDedupeTests
         Assert.Empty(data.Expenses);
         var applied = Assert.Single(batch.Items);
         Assert.Equal(PhoneItemOutcome.Held, applied.Outcome);
-        Assert.True(applied.CanAcknowledge);
+        Assert.False(applied.CanAcknowledge);
         var held = Assert.Single(data.PhoneSync.Held);
         Assert.Equal(damaged, held.Ciphertext);
         Assert.Equal(5, held.ServerId);
@@ -268,16 +268,17 @@ public class ApplyHoldAndDedupeTests
     }
 
     [Fact]
-    public void AHeldQueueItemPulledAgain_IsADuplicate_AndARetryThatBooksTakesItOffTheHeldList()
+    public void AHeldQueueItemPulledAgain_StaysOnTheServer_AndARetryThatBooksTakesItOffTheHeldList()
     {
         var data = ApplyKit.Company();
         var op = ApplyKit.Op(PhoneOpKinds.ExpenseAdd, ApplyKit.Purchase());
         var ciphertext = ApplyKit.Seal(op);
         data.PhoneSync.Held.Add(Held(1, ciphertext, op.OpId));
 
-        // The server never heard the item was held, so the same queue item comes back.
-        var again = ApplyKit.Apply(data, new PulledPhoneItem(1, ciphertext));
-        Assert.Equal(PhoneItemOutcome.Duplicate, Assert.Single(again.Items).Outcome);
+        // A held item stays in the server's queue, so the same queue item comes back.
+        var again = Assert.Single(ApplyKit.Apply(data, new PulledPhoneItem(1, ciphertext)).Items);
+        Assert.Equal(PhoneItemOutcome.Duplicate, again.Outcome);
+        Assert.False(again.CanAcknowledge);
         Assert.Empty(data.Expenses);
 
         var held = data.PhoneSync.Held.Single();
@@ -286,7 +287,7 @@ public class ApplyHoldAndDedupeTests
         var applied = Assert.Single(retry.Items);
         Assert.Equal(PhoneItemOutcome.Booked, applied.Outcome);
         Assert.True(applied.IsRetry);
-        Assert.False(applied.CanAcknowledge);
+        Assert.True(applied.CanAcknowledge);
         Assert.Single(data.Expenses);
         Assert.Empty(data.PhoneSync.Held);
     }

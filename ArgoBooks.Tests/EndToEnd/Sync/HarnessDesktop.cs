@@ -138,7 +138,8 @@ internal sealed class HarnessDesktop : IAsyncDisposable
         await Manager.SaveSettingsNowOrLaterAsync();
 
         var label = string.IsNullOrWhiteSpace(Data.Settings.Company.Name) ? "My Company" : Data.Settings.Company.Name;
-        var pairing = await Service.CreatePairingAsync(sync.CompanyUid, label, CancellationToken.None)
+        var receiver = await Sync.PairingReceiverAsync(Data);
+        var pairing = await Service.CreatePairingAsync(sync.CompanyUid, label, CancellationToken.None, receiver)
             ?? throw new InvalidOperationException("The server gave no pairing token.");
         return (pairing.Token, pairing.ShortCode, SyncCrypto.BuildQrPayload(pairing.Token, sync.CompanyUid, label, sync.SyncKeyBase64));
     }

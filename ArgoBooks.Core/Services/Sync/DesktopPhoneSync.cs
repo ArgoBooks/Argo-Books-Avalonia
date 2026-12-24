@@ -70,8 +70,11 @@ public enum PhoneSyncStop
 
     NotConfigured,
 
-    /// <summary>This copy doesn't receive from the phone: it was made with Save As or the user turned receiving off.</summary>
+    /// <summary>This file stopped receiving during the run, as after a Save As.</summary>
     NotReceiving,
+
+    /// <summary>No file receives phone items yet, so the user chooses one.</summary>
+    NoReceiver,
 
     /// <summary>Another copy of the company receives what the phones send; <see cref="PhoneSyncRun.Receiver"/> says which.</summary>
     NotReceiver,
@@ -106,8 +109,8 @@ public sealed class PhoneSyncRun
     /// <summary>Whether a file elsewhere received phone items, as the server said, though its label couldn't be read.</summary>
     public bool OtherReceiver { get; internal set; }
 
-    /// <summary>The file this one took receiving over from, when it took over on its own because that file was moved or renamed.</summary>
-    public PhoneReceiverLabel? TookOverFrom { get; internal set; }
+    /// <summary>Whether the receiving file is on this computer and isn't at its path now, as after a move or rename.</summary>
+    public bool ReceiverMissingHere { get; internal set; }
 
     /// <summary>Why the phone's copy of the books couldn't be updated, when the upload failed.</summary>
     public Exception? UploadError { get; internal set; }
@@ -202,30 +205,21 @@ public sealed class DesktopPhoneSync(
         if (Changed(run, data))
             return;
 
-        // A copy that doesn't receive still learns which copy does, so the user can see where phone items go.
-        if (!sync.ReceiveOnThisCopy)
+        // The server says on every run which file receives; the file's own setting only remembers the last answer.
+        if (server.Receiver is not { You: true })
         {
-            if (server.Receiver is { You: false } elsewhere)
-                Describe(run, elsewhere, syncKey, companyUid);
-            run.Stopped = PhoneSyncStop.NotReceiving;
-            return;
-        }
-
-        if (server.Receiver is { You: false } other)
-        {
-            var label = PhoneReceiverLabel.Open(other.SealedLabel, syncKey, companyUid);
-            if (!WasMovedHere(label, place, sync.LineageId))
+            sync.ReceiveOnThisCopy = false;
+            if (server.Receiver is { } other)
             {
                 Describe(run, other, syncKey, companyUid);
+                run.ReceiverMissingHere = MissingHere(run.Receiver, place);
                 run.Stopped = PhoneSyncStop.NotReceiver;
-                return;
             }
-
-            await transport.ClaimReceiverAsync(companyUid, receiver, ct);
-            run.TookOverFrom = label;
-            if (Changed(run, data))
-                return;
+            else
+                run.Stopped = PhoneSyncStop.NoReceiver;
+            return;
         }
+        sync.ReceiveOnThisCopy = true;
 
         if (server.NewerRevision != null)
         {
@@ -257,7 +251,13 @@ public sealed class DesktopPhoneSync(
         if (Changed(run, data))
             return;
 
-        var held = options.RetryHeld ? data.PhoneSync.Held.ToList() : [];
+        // A held item stays on the server until it is settled, so a file that takes over receiving gets it; here it comes back on every pull and is tried only with the other held items.
+        var heldHere = data.PhoneSync.Held.Select(h => h.ServerId).ToHashSet();
+        var waiting = pulled.Select(p => p.ServerId).ToHashSet();
+        pulled = pulled.Where(p => !heldHere.Contains(p.ServerId)).ToList();
+
+        // A held item gone from the server was settled by the file that received it meanwhile, so booking it here would book it twice.
+        var held = options.RetryHeld ? data.PhoneSync.Held.Where(h => !h.OnServer || waiting.Contains(h.ServerId)).ToList() : [];
         var saved = false;
         if (pulled.Count > 0 || held.Count > 0)
         {
@@ -350,11 +350,10 @@ public sealed class DesktopPhoneSync(
         run.OtherReceiver = true;
     }
 
-    /// <summary>Whether the receiving file is this one before a move or rename: the same install and lineage, at a path that no longer exists.</summary>
-    private static bool WasMovedHere(PhoneReceiverLabel? label, PhoneReceiverPlace place, string? lineageId)
+    /// <summary>Whether the receiving file was opened by this Argo Books and isn't at its path now; only the user can say whether this file is it.</summary>
+    private static bool MissingHere(PhoneReceiverLabel? label, PhoneReceiverPlace place)
     {
-        if (label == null || string.IsNullOrEmpty(lineageId) || label.LineageId != lineageId
-            || label.InstallHash != PhoneReceiver.InstallHash(place.InstallId) || string.IsNullOrEmpty(label.Path))
+        if (label == null || label.InstallHash != PhoneReceiver.InstallHash(place.InstallId) || string.IsNullOrEmpty(label.Path))
             return false;
         try
         {
@@ -374,12 +373,28 @@ public sealed class DesktopPhoneSync(
             return null;
         var companyUid = sync.CompanyUid!;
         var syncKey = sync.SyncKeyBase64!;
+        if (await SettledReceiverAsync(data, place, ct) is null)
+            throw new InvalidOperationException("The company's phone sync identity isn't saved yet.");
         var server = await PeekServerSnapshotAsync(data, companyUid, syncKey, null, ct);
         var previous = await transport.ClaimReceiverAsync(companyUid, PhoneReceiver.For(place, sync.LineageId, syncKey, companyUid), ct);
         if (server.NewerRevision is { } newer)
             TakeOver(data, newer);
         sync.ReceiveOnThisCopy = true;
         return previous;
+    }
+
+    /// <summary>What a pairing made from this file sends so the file receives when no other file does, or null when the file's identity isn't saved yet.</summary>
+    public async Task<PhoneReceiver?> PairingReceiverAsync(CompanyData data, CancellationToken ct = default) =>
+        data.Settings.MobileSync.IsConfigured && host.ReceiverPlace(data) is { } place ? await SettledReceiverAsync(data, place, ct) : null;
+
+    // A receiver recorded under the license or device identity would stay behind when the server moves the company to its owner secret.
+    private async Task<PhoneReceiver?> SettledReceiverAsync(CompanyData data, PhoneReceiverPlace place, CancellationToken ct)
+    {
+        var sync = data.Settings.MobileSync;
+        await EnsureIdentityAsync(new PhoneSyncRun(), data, ct);
+        if (string.IsNullOrEmpty(sync.OwnerSecretBase64) || string.IsNullOrEmpty(sync.LineageId))
+            return null;
+        return PhoneReceiver.For(place, sync.LineageId, sync.SyncKeyBase64!, sync.CompanyUid!);
     }
 
     /// <summary>Makes this copy the one the phone syncs with, after the user chose to receive phone items here.</summary>
@@ -574,7 +589,7 @@ public sealed class DesktopPhoneSync(
             Exception? error = null;
             try
             {
-                result = await handler.SendAsync(data, send.InvoiceId, send.SendTo, send.Message, send.Reminder, ct, send.OpId);
+                result = await handler.SendAsync(data, send.InvoiceId, send.SendTo, send.Message, send.Reminder, ct, send.EmailKey);
             }
             catch (Exception ex)
             {

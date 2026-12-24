@@ -64,7 +64,7 @@ public sealed class AppliedPhoneItem
 {
     public long ServerId { get; init; }
 
-    /// <summary>Whether the item came from the held list, which has no server copy left to acknowledge.</summary>
+    /// <summary>Whether the item came from the held list rather than the server's queue.</summary>
     public bool IsRetry { get; init; }
 
     public string? OpId { get; init; }
@@ -75,8 +75,11 @@ public sealed class AppliedPhoneItem
 
     public PhoneOpResult? Result { get; internal set; }
 
-    /// <summary>Whether the server's copy may be deleted once the books holding the outcome are saved.</summary>
-    public bool CanAcknowledge => !IsRetry && Outcome != PhoneItemOutcome.AwaitingSend;
+    /// <summary>Whether this is the queue row of an item the file still holds.</summary>
+    public bool OfHeldItem { get; internal set; }
+
+    /// <summary>Whether the server's copy may be deleted once the books holding the outcome are saved; a held item stays there until it is settled.</summary>
+    public bool CanAcknowledge => !OfHeldItem && Outcome is not (PhoneItemOutcome.Held or PhoneItemOutcome.AwaitingSend);
 }
 
 /// <summary>An invoice email the phone asked for, sent only after the save that holds the invoice.</summary>
@@ -106,8 +109,11 @@ public sealed class PendingPhoneSend
 
     public bool Reminder { get; }
 
-    /// <summary>The phone op that asked for the email, which names the send so the website emails it once.</summary>
+    /// <summary>The phone op that asked for the email.</summary>
     public string? OpId => Source.OpId;
+
+    /// <summary>Names the send so the website emails it once; an edited op keeps the name of the first op in its chain, whose email may already have gone.</summary>
+    public string? EmailKey => Source.Op?.Replaces?.FirstOrDefault(id => !string.IsNullOrWhiteSpace(id)) ?? OpId;
 
     /// <summary>What creating the invoice gave, for an invoice.create that also sends.</summary>
     internal PhoneOpResult? Booking { get; }
@@ -430,6 +436,7 @@ public sealed class PhoneOpApplier
         if (item.Held == null && !TakeHeldPlace(batch, item))
         {
             applied.Outcome = PhoneItemOutcome.Duplicate;
+            applied.OfHeldItem = _data.PhoneSync.Held.Any(h => h.ServerId == item.ServerId);
             return;
         }
 
@@ -552,6 +559,7 @@ public sealed class PhoneOpApplier
     public const string InvoiceChangedMessage =
         "The invoice changed on your computer after your phone showed it. Check it on your phone and send it again.";
     public const string CheckTaxMessage = "Check the tax: it's as much as the total or more.";
+    public const string PaymentRecordedMessage = "A payment was recorded on your computer since this one; check it.";
 
     /// <summary>Drops every version of an item the phone discarded, unless one is already in the books.</summary>
     private void Cancel(PhoneApplyBatch batch, AppliedPhoneItem applied, OpenedPhoneItem item, OpCancelData d, Dictionary<string, PhoneRecordRef> phoneIds)
@@ -1215,6 +1223,13 @@ public sealed class PhoneOpApplier
             return;
         }
 
+        // The same payment entered on the computer and on the phone would otherwise be counted twice.
+        if (d.SeenPaymentIds is { } seen && _data.Payments.Any(p => p.InvoiceId == invoice.Id && p.PhoneUid == null && !seen.Contains(p.Id)))
+        {
+            Hold(batch, applied, item, PhoneOpCodes.PaymentRecorded, PaymentRecordedMessage);
+            return;
+        }
+
         // A paid invoice refuses the payment outright, so only an invoice that still owes is held for a change.
         if (InvoiceChanged(invoice, d.InvoiceRevision))
         {
@@ -1484,7 +1499,8 @@ public sealed class PhoneOpApplier
                 Reason = code,
                 Message = message,
                 FirstSeenAt = now,
-                Attempts = 1
+                Attempts = 1,
+                OnServer = true
             });
             batch.Changed = true;
         }

@@ -474,6 +474,11 @@ public class PortalPublishRequest
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? EmailKey { get; set; }
 
+    /// <summary>Asks only whether the email key's email already went, so the portal saves and sends nothing.</summary>
+    [JsonPropertyName("emailRepeatOnly")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool EmailRepeatOnly { get; set; }
+
     /// <summary>
     /// Pre-rendered invoice HTML from the desktop app's template engine.
     /// When present, the portal displays this in a sandboxed iframe instead of the generic template.

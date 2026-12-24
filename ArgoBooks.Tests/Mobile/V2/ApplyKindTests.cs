@@ -181,6 +181,53 @@ public class ApplyKindTests
     }
 
     [Fact]
+    public void PaymentRecord_AfterTheComputerRecordedAPaymentThePhoneDidntSee_IsHeldForALook()
+    {
+        var data = ApplyKit.Company();
+        data.Invoices.Add(Invoice("INV-1", 500m));
+        data.Payments.Add(new Payment { Id = "PAY-001", InvoiceId = "INV-1", Amount = 100m, AmountUSD = 100m, OriginalCurrency = "USD" });
+        InvoiceTotalsService.Recalculate(data.Invoices[0], data.Payments);
+
+        var batch = ApplyKit.Apply(data, ApplyKit.Item(1, Pay("INV-1", 100m, balance: 500m, seen: [])));
+
+        Assert.Single(data.Payments);
+        Assert.Equal(PhoneItemOutcome.Held, Assert.Single(batch.Items).Outcome);
+        var held = Assert.Single(data.PhoneSync.Held);
+        Assert.Equal(PhoneOpCodes.PaymentRecorded, held.Reason);
+        Assert.Equal("A payment was recorded on your computer since this one; check it.", held.Message);
+    }
+
+    [Fact]
+    public void PaymentRecord_AfterPaymentsThePhoneSawOrAPhoneMade_IsBooked()
+    {
+        var data = ApplyKit.Company();
+        data.Invoices.Add(Invoice("INV-1", 500m));
+        data.Payments.Add(new Payment { Id = "PAY-001", InvoiceId = "INV-1", Amount = 100m, AmountUSD = 100m, OriginalCurrency = "USD" });
+        data.Payments.Add(new Payment { Id = "PAY-002", InvoiceId = "INV-1", Amount = 50m, AmountUSD = 50m, OriginalCurrency = "USD", PhoneUid = "op-earlier" });
+        data.Payments.Add(new Payment { Id = "PAY-003", InvoiceId = "INV-2", Amount = 20m, AmountUSD = 20m, OriginalCurrency = "USD" });
+        InvoiceTotalsService.Recalculate(data.Invoices[0], data.Payments);
+
+        var batch = ApplyKit.Apply(data, ApplyKit.Item(1, Pay("INV-1", 100m, balance: 400m, seen: ["PAY-001"])));
+
+        Assert.Equal(PhoneItemOutcome.Booked, Assert.Single(batch.Items).Outcome);
+        Assert.Equal(4, data.Payments.Count);
+    }
+
+    [Fact]
+    public void PaymentRecord_OnAnInvoiceTheComputerPaidSinceThePhoneLooked_IsAlreadyPaid()
+    {
+        var data = ApplyKit.Company();
+        data.Invoices.Add(Invoice("INV-1", 500m));
+        data.Payments.Add(new Payment { Id = "PAY-001", InvoiceId = "INV-1", Amount = 500m, AmountUSD = 500m, OriginalCurrency = "USD" });
+        InvoiceTotalsService.Recalculate(data.Invoices[0], data.Payments);
+
+        ApplyKit.Apply(data, ApplyKit.Item(1, Pay("INV-1", 500m, balance: 500m, seen: [])));
+
+        Assert.Empty(data.PhoneSync.Held);
+        Assert.Equal(PhoneOpCodes.AlreadyPaid, Assert.Single(data.PhoneSync.RecentResults).Code);
+    }
+
+    [Fact]
     public void PaymentRecord_ForADeletedInvoice_IsNotFound()
     {
         var data = ApplyKit.Company();
@@ -212,10 +259,12 @@ public class ApplyKindTests
         IssueDate = new DateTime(2026, 11, 1), DueDate = new DateTime(2026, 12, 1)
     };
 
-    private static PhoneOp Pay(string invoiceId, decimal amount) => ApplyKit.Op(PhoneOpKinds.PaymentRecord, new PaymentRecordData
-    {
-        InvoiceId = invoiceId, Date = new DateOnly(2026, 11, 25), Amount = amount, PaymentMethod = "BankTransfer", Reference = "E-transfer"
-    });
+    private static PhoneOp Pay(string invoiceId, decimal amount, decimal? balance = null, List<string>? seen = null) =>
+        ApplyKit.Op(PhoneOpKinds.PaymentRecord, new PaymentRecordData
+        {
+            InvoiceId = invoiceId, Date = new DateOnly(2026, 11, 25), Amount = amount, PaymentMethod = "BankTransfer", Reference = "E-transfer",
+            InvoiceBalance = balance, SeenPaymentIds = seen
+        });
 
     #endregion
 
@@ -233,13 +282,27 @@ public class ApplyKindTests
         Assert.Empty(data.Invoices);
         var applied = Assert.Single(batch.Items);
         Assert.Equal(PhoneItemOutcome.Held, applied.Outcome);
-        Assert.True(applied.CanAcknowledge);
+        Assert.False(applied.CanAcknowledge);
         var held = Assert.Single(data.PhoneSync.Held);
         Assert.Equal(9, held.ServerId);
         Assert.Equal(item.Ciphertext, held.Ciphertext);
         Assert.Equal(op.OpId, held.OpId);
         Assert.Equal(PhoneOpCodes.UnsupportedKind, held.Reason);
         Assert.Equal(PhoneOpStatus.Held, Assert.Single(data.PhoneSync.RecentResults).Status);
+    }
+
+    [Fact]
+    public void AnEditedSend_IsNamedByTheFirstOpItReplaces_SoTheWebsiteEmailsItOnce()
+    {
+        var first = ApplyKit.Op(PhoneOpKinds.InvoiceCreate, NewInvoice(send: true));
+        var edited = ApplyKit.Op(PhoneOpKinds.InvoiceCreate, NewInvoice(send: true));
+        edited.Replaces = ["", "op-first", "op-second"];
+
+        var plain = ApplyKit.Apply(ApplyKit.Applier(ApplyKit.Company(), new BookingInvoiceHandler()), ApplyKit.Item(1, first));
+        var again = ApplyKit.Apply(ApplyKit.Applier(ApplyKit.Company(), new BookingInvoiceHandler()), ApplyKit.Item(2, edited));
+
+        Assert.Equal(first.OpId, Assert.Single(plain.Sends).EmailKey);
+        Assert.Equal("op-first", Assert.Single(again.Sends).EmailKey);
     }
 
     [Fact]

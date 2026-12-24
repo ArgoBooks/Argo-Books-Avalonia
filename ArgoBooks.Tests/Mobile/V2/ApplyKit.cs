@@ -102,11 +102,16 @@ internal sealed class FakeSyncTransport : IPhoneSyncTransport
     /// <summary>What peek throws, such as the 404 of a server without peek.</summary>
     public Exception? PeekError { get; set; }
 
+    /// <summary>Whether the first file to ask receives, as when it paired the phone; false stands for a company no file receives yet.</summary>
+    public bool FirstFileReceives { get; set; } = true;
+
     public Task<SnapshotPeek> PeekSnapshotAsync(string companyUid, string? knownUpdatedAt, string? receiverKey, CancellationToken ct)
     {
         Calls.Add("peek");
         if (PeekError != null)
             throw PeekError;
+        if (ReceiverKey == null && FirstFileReceives)
+            ReceiverKey = receiverKey;
         var receiver = Receiver(receiverKey);
         var limit = PeekReportsLimit ? LimitBytes : null;
         if (Peek != null)
@@ -130,11 +135,11 @@ internal sealed class FakeSyncTransport : IPhoneSyncTransport
     private ReceiverInfo? Receiver(string? askingKey) =>
         ReceiverKey == null ? null : new ReceiverInfo(ReceiverLabel, null, null, askingKey == null ? null : askingKey == ReceiverKey);
 
-    /// <summary>Lets the first file in, as the server does, and refuses any other.</summary>
+    /// <summary>Lets only the receiving file in, as the server does.</summary>
     private void AsReceiver(PhoneReceiver? receiver)
     {
         ArgumentNullException.ThrowIfNull(receiver);
-        if (ReceiverKey == null)
+        if (ReceiverKey == null && FirstFileReceives)
             ReceiverKey = receiver.Key;
         else if (ReceiverKey != receiver.Key)
             throw new SyncRequestException("Another file receives.", System.Net.HttpStatusCode.Conflict, SyncRequestException.NotReceiver,

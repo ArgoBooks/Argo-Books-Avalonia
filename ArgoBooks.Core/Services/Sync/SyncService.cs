@@ -109,9 +109,10 @@ public class SyncService : IPhoneSyncTransport
         return null;
     }
 
-    public async Task<PairingCreation?> CreatePairingAsync(string companyUid, string companyLabel, CancellationToken ct)
+    public async Task<PairingCreation?> CreatePairingAsync(string companyUid, string companyLabel, CancellationToken ct, PhoneReceiver? receiver = null)
     {
-        var r = await PostAsync("/pair/create", new { company_uid = companyUid, company_label = companyLabel }, companyUid, ct);
+        var r = await PostAsync("/pair/create", new { company_uid = companyUid, company_label = companyLabel, receiver_key = receiver?.Key, receiver_label = receiver?.SealedLabel },
+            companyUid, ct);
         if (!r.TryGetProperty("pairing_token", out var t) || t.GetString() is not { } token)
             return null;
         var shortCode = r.TryGetProperty("short_code", out var sc) ? sc.GetString() ?? "" : "";

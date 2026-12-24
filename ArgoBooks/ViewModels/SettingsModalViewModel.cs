@@ -3170,7 +3170,6 @@ public partial class SettingsModalViewModel : ViewModelBase
         LoadHeldPhoneItems();
         if (data == null) return;
 
-        ReceivePhoneItemsOnThisCopy = data.Settings.MobileSync.ReceiveOnThisCopy;
         foreach (var device in data.PairedDevices)
             PairedDevices.Add(device);
     }
@@ -3200,9 +3199,6 @@ public partial class SettingsModalViewModel : ViewModelBase
     [ObservableProperty]
     private bool _isRetryingHeldPhoneItems;
 
-    /// <summary>Whether this copy of the company takes what the phone sends; turned off for a copy such as an archive.</summary>
-    [ObservableProperty]
-    private bool _receivePhoneItemsOnThisCopy = true;
 
     /// <summary>Shows the open company's held phone items and whether it is an older copy.</summary>
     public void LoadHeldPhoneItems()
@@ -3263,8 +3259,6 @@ public partial class SettingsModalViewModel : ViewModelBase
     private async Task ReceivePhoneItemsHereAsync()
     {
         await App.ReceivePhoneItemsOnThisCopyAsync();
-        if (App.CompanyManager?.CompanyData is { } data)
-            ReceivePhoneItemsOnThisCopy = data.Settings.MobileSync.ReceiveOnThisCopy;
         LoadHeldPhoneItems();
     }
 
@@ -3329,7 +3323,8 @@ public partial class SettingsModalViewModel : ViewModelBase
                 ? "My Company"
                 : companyData.Settings.Company.Name;
 
-            var pairing = await syncService.CreatePairingAsync(mobileSync.CompanyUid, companyLabel, pairingCts.Token);
+            var receiver = await App.PhonePairingReceiverAsync(companyData, pairingCts.Token);
+            var pairing = await syncService.CreatePairingAsync(mobileSync.CompanyUid, companyLabel, pairingCts.Token, receiver);
             if (pairing == null || string.IsNullOrEmpty(pairing.Token))
             {
                 // Server responded but without a token (unexpected) - log it so the failure isn't invisible.
@@ -3951,9 +3946,6 @@ public partial class SettingsModalViewModel : ViewModelBase
             settings.Features.ShowPayroll = ShowPayrollSection;
             App.ApplyFeatureVisibility(settings);
 
-            var startsReceivingPhoneItems = ReceivePhoneItemsOnThisCopy && !settings.MobileSync.ReceiveOnThisCopy;
-            settings.MobileSync.ReceiveOnThisCopy = ReceivePhoneItemsOnThisCopy;
-
             // Save payment portal settings
             SavePortalSettings();
 
@@ -3974,9 +3966,6 @@ public partial class SettingsModalViewModel : ViewModelBase
             {
                 await App.CompanyManager.SaveSettingsNowOrLaterAsync();
             }
-
-            if (startsReceivingPhoneItems)
-                _ = App.ReceivePhoneItemsInThisFileAsync();
         }
 
         // Save max pie slices, language, timezone and time format to global settings
