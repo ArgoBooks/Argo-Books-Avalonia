@@ -260,6 +260,30 @@ public class SyncEngineTests
     }
 
     [Fact]
+    public async Task A_page_the_phone_cant_open_stops_after_three_tries_and_says_which()
+    {
+        await using var h = new EngineHarness();
+        var books = await SyncedAsync(h);
+
+        var id = await SaveExpenseAsync(books, 12.50m, h.Photo(), h.WriteCameraFile(".jpg", [1, 2, 3, 4, 5]));
+        await books.WhenIdleAsync();
+        Assert.Equal(PendingState.Ready, StateOf(books, id));
+        for (var i = 0; i < 3; i++)
+        {
+            h.Time.Advance(TimeSpan.FromHours(3));
+            await books.RefreshAsync();
+            await books.WhenIdleAsync();
+        }
+
+        var item = books.FindPending(id)!;
+        Assert.Equal(PendingState.Rejected, item.State);
+        Assert.Equal(PendingCodes.Unreadable, item.Code);
+        Assert.Equal(EngineText.PageUnreadable(2), item.Error);
+        Assert.True(item.CanEdit);
+        Assert.Equal(0, h.Server.PushCalls);
+    }
+
+    [Fact]
     public async Task A_receipt_over_the_computers_limit_is_stopped_on_the_phone()
     {
         await using var h = new EngineHarness();

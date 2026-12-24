@@ -25,6 +25,9 @@ internal sealed class OpRecord
     [JsonPropertyName("updatedAt")] public DateTime UpdatedAt { get; set; }
     [JsonPropertyName("lastAttemptAt")] public DateTime? LastAttemptAt { get; set; }
     [JsonPropertyName("attempts")] public int Attempts { get; set; }
+
+    // Tries that stopped on a page this phone can't open, which no wait fixes.
+    [JsonPropertyName("unreadablePageTries")] public int UnreadablePageTries { get; set; }
     [JsonPropertyName("sentAt")] public DateTime? SentAt { get; set; }
     [JsonPropertyName("bookedAt")] public DateTime? BookedAt { get; set; }
     [JsonPropertyName("code")] public string? Code { get; set; }

@@ -22,6 +22,9 @@ internal sealed class CompanyBooks : IBooks
     private static readonly TimeSpan ItemWaitBase = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan ItemWaitCap = TimeSpan.FromHours(1);
 
+    // A page that can't be opened is tried this many times, in case the phone was short of memory, before the user is asked to fix it.
+    private const int UnreadablePageTries = 3;
+
     // The JSON around the ciphertext in a push body, which the server's size limit counts too.
     private const int PushOverheadBytes = 128;
 
@@ -852,7 +855,7 @@ internal sealed class CompanyBooks : IBooks
     }
 
     private sealed record SendOutcome(SendResult Result, string? Code = null, string? Message = null, TimeSpan? RetryAfter = null,
-        long? LimitBytes = null, PreparedReceipt? Prepared = null, string? PreparedFrom = null)
+        long? LimitBytes = null, PreparedReceipt? Prepared = null, string? PreparedFrom = null, int? UnreadablePage = null)
     {
         public bool StopsRun => Result is SendResult.Revoked or SendResult.Offline or SendResult.NotReaching or SendResult.Busy
             or SendResult.Unexpected or SendResult.NeedsPairing;
@@ -895,6 +898,10 @@ internal sealed class CompanyBooks : IBooks
         catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
         {
             return new SendOutcome(SendResult.RejectedHere, PendingCodes.Unreadable, EngineText.PhotoMissing);
+        }
+        catch (UnreadablePageException ex)
+        {
+            return new SendOutcome(SendResult.ItemWait, Message: EngineText.NotPrepared, UnreadablePage: ex.Page);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or JsonException
                                        or InvalidOperationException or ArgumentException or NotSupportedException)
@@ -1011,6 +1018,16 @@ internal sealed class CompanyBooks : IBooks
                 break;
 
             case SendResult.ItemWait:
+                if (outcome.UnreadablePage is { } page && ++record.UnreadablePageTries >= UnreadablePageTries)
+                {
+                    record.State = PendingState.Rejected;
+                    record.Code = PendingCodes.Unreadable;
+                    record.Error = EngineText.PageUnreadable(page);
+                    record.Result = null;
+                    record.WaitUntil = null;
+                    record.UpdatedAt = now;
+                    break;
+                }
                 record.Error = outcome.Message;
                 record.WaitUntil = now + Backoff.DelayFor(record.Attempts, ItemWaitBase, ItemWaitCap, _engine.Random());
                 break;
@@ -1212,6 +1229,7 @@ internal sealed class CompanyBooks : IBooks
                 record.Code = null;
                 record.Error = null;
                 record.Attempts = 0;
+                record.UnreadablePageTries = 0;
                 record.WaitUntil = null;
                 record.UpdatedAt = now;
                 break;

@@ -19,6 +19,8 @@ internal static class EngineText
     public const string TooLarge = "Photo too large to send. Save it again with smaller photos.";
     public const string PhotoMissing = "A photo for this item is missing on this phone. Edit it and add the photo again.";
     public const string NotPrepared = "This item couldn't be made ready to send. It will try again.";
+
+    public static string PageUnreadable(int page) => $"Page {page} of this receipt can't be opened on this phone. Edit the item and take that page again, or remove it.";
     public const string NotTakenYet = "The server didn't take this item yet. It will try again.";
     public const string DefaultRejected = "Your computer couldn't add this. Check it and send it again.";
     public const string DefaultHeld = "Your computer is keeping this until it can add it.";
