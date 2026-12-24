@@ -124,6 +124,8 @@ public interface IMobileSyncTransport
     Task<PairAnswer> ClaimAsync(string code, string phonePublicKeyBase64, string deviceLabel, CancellationToken ct);
 
     Task<PairKeyAnswer> FetchPairingKeyAsync(string deviceToken, CancellationToken ct);
+
+    Task<SyncAnswerKind> UnpairDeviceAsync(string deviceToken, CancellationToken ct);
 }
 
 // The v2 phone client: every failure comes back as an answer to act on, never as success and never as an exception, except cancellation.
@@ -243,6 +245,12 @@ public sealed class MobileSyncClientV2 : IMobileSyncTransport
             writer.WriteString("device_label", deviceLabel);
         }, null, PairingTimeout, ct).ConfigureAwait(false);
         return ToPairAnswer(raw);
+    }
+
+    public async Task<SyncAnswerKind> UnpairDeviceAsync(string deviceToken, CancellationToken ct)
+    {
+        var raw = await SendAsync("/devices/unpair", _ => { }, deviceToken, PairingTimeout, ct).ConfigureAwait(false);
+        return raw.Kind;
     }
 
     public async Task<PairKeyAnswer> FetchPairingKeyAsync(string deviceToken, CancellationToken ct)

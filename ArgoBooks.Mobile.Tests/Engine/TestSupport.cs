@@ -236,6 +236,16 @@ internal sealed class FakeSyncServer(string companyUid, string syncKey, TimeProv
     public Task<PairKeyAnswer> FetchPairingKeyAsync(string deviceToken, CancellationToken ct) =>
         Task.FromResult(new PairKeyAnswer { Kind = SyncAnswerKind.NotFound, HttpStatus = 404 });
 
+    public bool Unpaired { get; private set; }
+
+    public Task<SyncAnswerKind> UnpairDeviceAsync(string deviceToken, CancellationToken ct)
+    {
+        if (Offline)
+            return Task.FromResult(SyncAnswerKind.Unreachable);
+        Unpaired = true;
+        return Task.FromResult(SyncAnswerKind.Ok);
+    }
+
     // Seals books the way the computer uploads them.
     public string Seal(PhoneSnapshot books, string? key = null) =>
         SyncEnvelope.Seal(SyncJson.Serialize(books), key ?? SyncKey,
@@ -315,6 +325,9 @@ internal sealed class RoutingTransport : IMobileSyncTransport
         Task.FromResult(KeyAnswers.TryDequeue(out var answer)
             ? answer(ClaimedPublicKey ?? string.Empty)
             : new PairKeyAnswer { Kind = SyncAnswerKind.NotFound, HttpStatus = 404, ErrorCode = "NOT_FOUND" });
+
+    public Task<SyncAnswerKind> UnpairDeviceAsync(string deviceToken, CancellationToken ct) =>
+        Find(deviceToken)?.UnpairDeviceAsync(deviceToken, ct) ?? Task.FromResult(SyncAnswerKind.Revoked);
 
     private FakeSyncServer? Find(string deviceToken)
     {
