@@ -130,11 +130,14 @@ public sealed class SyncServer : IDisposable
     {
     }
 
-    private SyncServer(Process process, string baseUrl)
+    private SyncServer(Process? process, string baseUrl)
     {
         _process = process;
         _baseUrl = baseUrl;
     }
+
+    /// <summary>A router started by someone else, such as one an emulator reaches; disposing it leaves that server running.</summary>
+    internal static SyncServer External(string baseUrl) => new(null, baseUrl.TrimEnd('/'));
 
     /// <summary>The server's address, started on first use so a class whose tests are all skipped starts nothing.</summary>
     public string BaseUrl

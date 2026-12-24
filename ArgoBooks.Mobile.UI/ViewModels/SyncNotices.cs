@@ -43,11 +43,12 @@ public static class SyncNotices
         var notices = new List<SyncNotice>();
 
         // The engine words pairing and update problems itself in Problem, so its words lead whenever they are there.
+        // Nothing else can change until the phone pairs again, so that is the only thing said.
         if (status.Revoked)
-            notices.Add(new(SyncNoticeKind.Revoked, problem ?? "This phone was disconnected from the company on your computer. Pair it again to keep sending.", PillKind.Warning, "Pair again"));
-        else if (status.NeedsPairing)
-            notices.Add(new(SyncNoticeKind.NeedsPairing, problem ?? "Pair this phone again to read the latest books.", PillKind.Warning, "Pair again"));
-        else if (status.AppNeedsUpdate)
+            return [new(SyncNoticeKind.Revoked, problem ?? "This phone was disconnected from the company on your computer. Pair it again to keep sending.", PillKind.Warning, "Pair again")];
+        if (status.NeedsPairing)
+            return [new(SyncNoticeKind.NeedsPairing, problem ?? "Pair this phone again to read the latest books.", PillKind.Warning, "Pair again")];
+        if (status.AppNeedsUpdate)
             notices.Add(new(SyncNoticeKind.AppNeedsUpdate, problem ?? "Update Argo Books on this phone to see the latest books.", PillKind.Warning, "Update"));
         else if (problem is not null)
             notices.Add(new(SyncNoticeKind.Problem, problem, PillKind.Warning, "Try again"));

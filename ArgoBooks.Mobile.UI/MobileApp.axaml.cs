@@ -120,6 +120,9 @@ public partial class MobileApp : Application
         });
     }
 
+    // Tests that build the whole app let go of it afterwards, so later tests see no root.
+    internal static void Detach() => _root = null;
+
     internal static void Attach(AppRoot root)
     {
         _root = root;

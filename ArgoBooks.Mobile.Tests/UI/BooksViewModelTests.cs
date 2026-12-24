@@ -118,4 +118,15 @@ public class BooksViewModelTests
         Assert.Equal("The server is busy. Trying again shortly.", busy?.Text);
         Assert.Null(quiet);
     }
+
+    [Fact]
+    public void SyncNotices_ADisconnectedPhoneHearsOnlyThatItIsDisconnected()
+    {
+        var now = DateTime.UtcNow;
+        var revoked = new SyncStatus { Revoked = true, Online = true, Stale = true, BooksUpdatedAt = now.AddDays(-5), CopyReplaced = true };
+        var unpaired = new SyncStatus { NeedsPairing = true, Online = true, Stale = true, BooksUpdatedAt = now.AddDays(-5) };
+
+        Assert.Equal(SyncNoticeKind.Revoked, Assert.Single(SyncNotices.All(revoked, now)).Kind);
+        Assert.Equal(SyncNoticeKind.NeedsPairing, Assert.Single(SyncNotices.All(unpaired, now)).Kind);
+    }
 }

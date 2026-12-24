@@ -56,6 +56,9 @@ public class MainApplication : AvaloniaAndroidApplication<MobileApp>, AndroidX.W
             DataDirectory = DataPath,
             SecureStore = platform.SecureStore,
             AppVersion = platform.AppInfo.VersionName,
+#if DEBUG
+            ServerBaseUrl = DebugServer.Read() ?? ArgoBooks.Core.Services.ApiConfig.BaseUrl,
+#endif
             HoldPhotos = () => platform.Connectivity.IsMetered && !PhoneSettings.PhotosAllowedOnMobileData,
         });
         MobileApp.Hub = hub;

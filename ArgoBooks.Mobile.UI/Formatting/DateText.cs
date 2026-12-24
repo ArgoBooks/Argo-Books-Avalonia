@@ -106,7 +106,17 @@ public static class RelativeTime
         return DateText.Short(DateOnly.FromDateTime(then.LocalDateTime), DateOnly.FromDateTime(current.LocalDateTime));
     }
 
-    /// <summary>The sync chip's words: "Updated just now", "Updated 4 min ago", "Updated 9:41", "Updated yesterday", "Updated 3 days ago".</summary>
+    /// <summary>The sync chip's words: "Just now", "4 min ago", "9:41", "Yesterday", "3 days ago".</summary>
+    public static string Since(DateTimeOffset then, DateTimeOffset? now = null)
+    {
+        var current = now ?? MobileApp.Clock.Now;
+        if (current - then >= TimeSpan.FromHours(1) && then.LocalDateTime.Date == current.LocalDateTime.Date)
+            return DateText.Time(then);
+        var text = Format(then, current);
+        return char.ToUpperInvariant(text[0]) + text[1..];
+    }
+
+    /// <summary>"Updated just now", "Updated 4 min ago", "Updated 9:41", "Updated yesterday", "Updated 3 days ago".</summary>
     public static string Updated(DateTimeOffset then, DateTimeOffset? now = null)
     {
         var current = now ?? MobileApp.Clock.Now;

@@ -588,7 +588,7 @@ public class Banner : TemplatedControl
 
 public enum SyncChipState { UpToDate, Updating, Offline, Stale, Waiting, Disconnected, NeedsUpdate, OlderCopy }
 
-/// <summary>"Updated 9:41" beside the title; turns into an amber pill when offline, more than a day old, disconnected, out of date or showing a choice of copies. Tap refreshes.</summary>
+/// <summary>"9:41" beside the title; turns into an amber pill when offline, more than a day old, disconnected, out of date or showing a choice of copies. Tap refreshes.</summary>
 public class SyncChip : Button
 {
     public static readonly StyledProperty<SyncChipState> StateProperty =
@@ -695,16 +695,17 @@ public class SyncChip : Button
 
     private void Refresh()
     {
-        var updated = UpdatedAt is { } at ? RelativeTime.Updated(at) : null;
+        // The chip sits beside the tab title, so its words stay short enough to leave the title whole on a narrow phone.
+        var updated = UpdatedAt is { } at ? RelativeTime.Since(at) : null;
         (Text, Icon) = State switch
         {
             SyncChipState.Updating => ("Updating", (Geometry?)null),
             SyncChipState.Offline => ("Offline", Icons.CloudOff),
-            SyncChipState.Stale => (updated ?? "Not updated yet", Icons.Schedule),
-            SyncChipState.Waiting => ("Waiting for your computer", Icons.Schedule),
-            SyncChipState.Disconnected => ("Not connected", Icons.Link),
-            SyncChipState.NeedsUpdate => ("Update needed", Icons.Smartphone),
-            SyncChipState.OlderCopy => ("Older copy sent", Icons.History),
+            SyncChipState.Stale => (updated ?? "Not updated", Icons.Schedule),
+            SyncChipState.Waiting => ("Waiting", Icons.Schedule),
+            SyncChipState.Disconnected => ("Unpaired", Icons.Link),
+            SyncChipState.NeedsUpdate => ("Update app", Icons.Smartphone),
+            SyncChipState.OlderCopy => ("Older copy", Icons.History),
             _ => (updated ?? "Up to date", Icons.CloudDone)
         };
         PseudoClasses.Set(":updating", State == SyncChipState.Updating);

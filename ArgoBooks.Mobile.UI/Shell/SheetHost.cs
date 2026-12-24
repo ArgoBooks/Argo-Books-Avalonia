@@ -222,6 +222,8 @@ public sealed class SheetHost : Panel
             {
                 _sheet.RenderTransform = Translate(0);
                 _scrim.Opacity = 1;
+                // Long lists build only the rows they can see, and they last looked while the sheet was still below the screen.
+                DispatcherTimer.RunOnce(() => _sheet.InvalidateMeasure(), Motion.Medium + TimeSpan.FromMilliseconds(50));
             }, DispatcherPriority.Render);
         }
 
