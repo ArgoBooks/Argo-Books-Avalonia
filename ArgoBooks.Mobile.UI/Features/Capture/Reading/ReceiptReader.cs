@@ -42,7 +42,7 @@ public sealed class AiReceiptReader : IReceiptReader
             return new ReadOutcome(ReadResult.NotAReceipt);
 
         var auth = await DeviceApiAuth.CreateAsync(MobileApp.SecureStore).ConfigureAwait(false);
-        using var service = new GeminiReceiptScannerService(ApiConfig.BaseUrl, auth, httpClient: Http);
+        using var service = new GeminiReceiptScannerService(ApiConfig.BaseUrl, auth, httpClient: Http, phoneReads: true);
         // The scanner has already flattened and cleaned its pages, so they go as they are; imported photos get the usual clean-up.
         var result = await service.ScanReceiptAsync(copy.Value.Bytes, copy.Value.FileName, skipPreprocessing: fromScanner || copy.Value.IsPdf, ct)
             .ConfigureAwait(false);

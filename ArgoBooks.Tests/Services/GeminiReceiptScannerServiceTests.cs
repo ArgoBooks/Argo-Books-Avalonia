@@ -20,6 +20,27 @@ public class GeminiReceiptScannerServiceTests
 
     #endregion
 
+    #region Prompt
+
+    [Fact]
+    public void ADesktopScan_AsksOnlyWhatItAlwaysAsked_AndAPhoneReadAsksTheExtras()
+    {
+        using var desktop = new GeminiReceiptScannerService("https://example.com");
+        using var phone = new GeminiReceiptScannerService("https://example.com", phoneReads: true);
+
+        foreach (var extra in new[] { "fieldConfidence", "receiptNumber", "cardLast4", "supplierTaxNumber", "imageProblems", "\"orientation\"", "17. ", "20. " })
+        {
+            Assert.DoesNotContain(extra, desktop.Prompt);
+            Assert.Contains(extra, phone.Prompt);
+        }
+
+        Assert.EndsWith("look at the digit shape carefully before committing to a value.", desktop.Prompt);
+        Assert.Contains("\"lineItems\": [", desktop.Prompt);
+        Assert.Contains("16. DIGIT ACCURACY", desktop.Prompt);
+    }
+
+    #endregion
+
     #region ParseResponse Tests
 
     // "Not a receipt" is about the photo, and a reply that will not parse is about our prompt or the model, so they are reported apart.
