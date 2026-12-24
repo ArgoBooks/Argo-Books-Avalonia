@@ -180,6 +180,12 @@ public partial class App
                 "The other copy is adding phone items right now. Try again in a few minutes.".Translate(), NotificationType.Warning);
             return false;
         }
+        catch (InvalidOperationException)
+        {
+            AddNotification("Phone sync".Translate(),
+                "Save the company first, then try again.".Translate(), NotificationType.Warning);
+            return false;
+        }
         catch (Exception ex)
         {
             LogMobileSyncError(ex);
@@ -193,6 +199,22 @@ public partial class App
         await CompanyManager.SaveSettingsNowOrLaterAsync();
         await AutoMobileSyncAsync(retryHeld: true);
         return true;
+    }
+
+    /// <summary>What a pairing from the open company sends so this file receives phone items when no other file does.</summary>
+    internal static async Task<PhoneReceiver?> PhonePairingReceiverAsync(CompanyData companyData, CancellationToken ct)
+    {
+        if (SyncService is not { } syncService)
+            return null;
+        try
+        {
+            return await DesktopPhoneSyncFor(syncService).PairingReceiverAsync(companyData, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogMobileSyncError(ex);
+            return null;
+        }
     }
 
     /// <summary>Makes the open company the copy the phone syncs with, after the user chose to receive phone items on it.</summary>
@@ -317,33 +339,27 @@ public partial class App
         SettingsModalViewModel?.LoadHeldPhoneItems();
     }
 
-    /// <summary>Says once a session when phone items go to another copy, and when this file took receiving over after a move.</summary>
+    /// <summary>Says once a session when phone items go to another file or to none, with the button that brings them here.</summary>
     private static void ReportReceiver(CompanyData companyData, PhoneSyncRun run)
     {
-        if (run.TookOverFrom is { } from)
-            AddNotification("Phone sync".Translate(),
-                "This company file was moved or renamed, so phone items now come here instead of {0}.".TranslateFormat(from.FileName),
-                NotificationType.Info);
-
-        if (run.Stopped is not (PhoneSyncStop.NotReceiver or PhoneSyncStop.NotReceiving))
+        if (run.Stopped is not (PhoneSyncStop.NotReceiver or PhoneSyncStop.NoReceiver))
         {
             if (run.Stopped is PhoneSyncStop.None)
                 ReceiverElsewhere.Remove(companyData);
             return;
         }
 
-        if (!run.OtherReceiver)
-        {
-            ReceiverElsewhere.Remove(companyData);
-            return;
-        }
-
-        var text = run.Receiver is { } label
-            ? "Phone items go to another copy of this company: {0} on {1}.".TranslateFormat(label.FileName, label.ComputerName)
-            : "Phone items go to another copy of this company.".Translate();
+        var text = run.Stopped == PhoneSyncStop.NoReceiver
+            ? "No file receives phone items yet.".Translate()
+            : run.Receiver is { } missing && run.ReceiverMissingHere
+                ? "Phone items went to {0} at {1}, which isn't there now. If you moved or renamed it, receive them here.".TranslateFormat(missing.FileName, missing.Path)
+                : run.Receiver is { } label
+                    ? "Phone items go to another copy of this company: {0} on {1}.".TranslateFormat(label.FileName, label.ComputerName)
+                    : "Phone items go to another copy of this company.".Translate();
         ReceiverElsewhere.AddOrUpdate(companyData, new StrongBox<string>(text));
         if (CompanyManager?.CurrentFilePath is { } path && NotifiedReceiverElsewhere.Add(path))
-            AddNotification("Phone items go to another copy".Translate(), text + " " + "Open Settings to receive them here instead.".Translate(),
+            AddNotification(run.Stopped == PhoneSyncStop.NoReceiver ? "Phone items aren't being received".Translate() : "Phone items go to another copy".Translate(),
+                text + " " + "Open Settings to receive them in this file.".Translate(),
                 NotificationType.Warning, () => SettingsModalViewModel?.OpenWithTab(SettingsTab.MobileApp));
     }
 
@@ -403,9 +419,23 @@ public partial class App
             CompanyManager?.SavePhoneBookingAsync(data, receivingPath, book, ct) ?? Task.FromResult<bool?>(null);
 
         public PhoneReceiverPlace? ReceiverPlace(CompanyData data) =>
-            IsCurrent(data) && CompanyManager?.CurrentFilePath is { Length: > 0 } path && LicenseAuthHelper.GetDeviceId() is { Length: > 0 } install
+            IsCurrent(data) && CompanyManager?.CurrentFilePath is { Length: > 0 } path && ReceiverInstall.Value is { Length: > 0 } install
                 ? new PhoneReceiverPlace(install, path, Environment.MachineName)
                 : null;
+
+        // Made once per Windows user, so neither a cloned computer nor a second account looks like this one.
+        private static readonly Lazy<string?> ReceiverInstall = new(() =>
+        {
+            try
+            {
+                return PhoneReceiverInstall.Load(Path.Combine(PlatformServiceFactory.GetPlatformService().GetAppDataPath(), "PhoneSync"));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                LogMobileSyncError(ex);
+                return null;
+            }
+        });
 
         public async Task<bool> SaveSettingsAsync(CompanyData data, CancellationToken ct) =>
             IsCurrent(data) && CompanyManager != null && await CompanyManager.SaveSettingsOnlyAsync(ct);

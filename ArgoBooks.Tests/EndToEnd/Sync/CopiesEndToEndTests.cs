@@ -88,7 +88,7 @@ public sealed class CopiesEndToEndTests(SyncServer server) : IClassFixture<SyncS
 
             // The copy runs first, as it would when the user works in it all day, and says which file receives.
             var copyRun = await desk.RunAsync();
-            Assert.Equal(PhoneSyncStop.NotReceiving, copyRun.Stopped);
+            Assert.Equal(PhoneSyncStop.NotReceiver, copyRun.Stopped);
             Assert.Equal("Harbour Supplies.argo", copyRun.Receiver!.FileName);
             var originalRun = await original.RunAsync();
             Assert.Empty(originalRun.Errors);
@@ -160,7 +160,7 @@ public sealed class CopiesEndToEndTests(SyncServer server) : IClassFixture<SyncS
 
         var a = await SyncE2E.SendAsync(phone, phone.Expense(12m, description: "Sent after the Save As"));
         var notice = await desk.RunAsync();
-        Assert.Equal(PhoneSyncStop.NotReceiving, notice.Stopped);
+        Assert.Equal(PhoneSyncStop.NotReceiver, notice.Stopped);
         Assert.Equal("Harbour Supplies.argo", notice.Receiver!.FileName);
 
         Assert.Equal("Harbour Supplies.argo", PhoneReceiverLabelOf(await desk.Sync.ClaimAsync(desk.Data), desk)?.FileName);
@@ -183,7 +183,7 @@ public sealed class CopiesEndToEndTests(SyncServer server) : IClassFixture<SyncS
     }
 
     [SyncE2EFact]
-    public async Task AFileMovedToAnotherFolder_TakesReceivingBackOnItsOwn_AndSaysSo()
+    public async Task AFileMovedToAnotherFolder_IsNamed_AndReceivesOnlyOnceTheUserSaysSo()
     {
         var desk = await HarnessDesktop.CreateAsync(server);
         await using var phone = await HarnessPhone.StartAsync(server);
@@ -202,8 +202,15 @@ public sealed class CopiesEndToEndTests(SyncServer server) : IClassFixture<SyncS
             moved = await HarnessDesktop.OpenAsync(server, newPath, identity);
             var run = await moved.RunAsync();
 
-            Assert.Equal(PhoneSyncStop.None, run.Stopped);
-            Assert.Equal(oldPath, run.TookOverFrom!.Path);
+            Assert.Equal(PhoneSyncStop.NotReceiver, run.Stopped);
+            Assert.True(run.ReceiverMissingHere);
+            Assert.Equal(oldPath, run.Receiver!.Path);
+            Assert.Equal(0, moved.CopiesOf(item.Op!.OpId));
+            Assert.Empty(moved.Faults.CallsTo("queue/pull"));
+
+            Assert.NotNull(await moved.Sync.ClaimAsync(moved.Data));
+            await moved.Manager.SaveSettingsNowOrLaterAsync();
+            Assert.Equal(PhoneSyncStop.None, (await moved.RunAsync()).Stopped);
             Assert.Equal(1, moved.CopiesOf(item.Op!.OpId));
         }
         finally

@@ -52,7 +52,7 @@ public sealed class TroubleEndToEndTests(SyncServer server) : IClassFixture<Sync
     }
 
     [SyncE2EFact]
-    public async Task DamagedAndUnknownItems_AreHeldOnce_AndDoNotBlockTheGoodOne()
+    public async Task DamagedAndUnknownItems_AreHeldOnce_StayOnTheServer_AndDoNotBlockTheGoodOne()
     {
         await using var desk = await HarnessDesktop.CreateAsync(server);
         await using var phone = await HarnessPhone.StartAsync(server);
@@ -85,19 +85,19 @@ public sealed class TroubleEndToEndTests(SyncServer server) : IClassFixture<Sync
             Assert.Equal(SyncAnswerKind.Ok, (await raw.PushAsync(pairing.DeviceToken, ciphertext, op.OpId, CancellationToken.None)).Kind);
 
         var run = await desk.RunAsync();
-        Assert.Equal(5, run.Acknowledged.Count);
+        Assert.Equal([run.Batch!.Items.Single(i => i.OpId == good.OpId).ServerId], run.Acknowledged);
         Assert.Equal(1, desk.CopiesOf(good.OpId));
         Assert.Equal(3, desk.Data.PhoneSync.Held.Count(h => h.Reason == PhoneOpCodes.DecryptFailed));
         Assert.Single(desk.Data.PhoneSync.Held, h => h.Reason == PhoneOpCodes.UnsupportedKind && h.OpId == unknown.OpId);
 
-        // Acknowledged, so the server is empty and the next run neither pulls nor counts them again.
+        // Held items wait on the server for whichever file receives, and the next run neither books nor counts them again.
         var next = await desk.RunAsync();
         Assert.Null(next.Batch);
         Assert.Empty(next.Errors);
         Assert.All(desk.Data.PhoneSync.Held, h => Assert.Equal(1, h.Attempts));
 
         await phone.RefreshAsync();
-        Assert.Equal(0, phone.Status.ServerQueueCount);
+        Assert.Equal(4, phone.Status.ServerQueueCount);
         Assert.Contains(phone.Books.Snapshot!.AppliedOps, r => r.OpId == unknown.OpId && r.Status == PhoneOpStatus.Held);
     }
 

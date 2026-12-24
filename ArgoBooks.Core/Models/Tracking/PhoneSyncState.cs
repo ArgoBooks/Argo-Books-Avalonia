@@ -83,4 +83,7 @@ public class HeldPhoneItem
 
     /// <summary>How many times booking it has been tried.</summary>
     [JsonPropertyName("attempts")] public int Attempts { get; set; }
+
+    /// <summary>Whether the server keeps the item until it is settled; items held by older versions were deleted from it.</summary>
+    [JsonPropertyName("onServer")] public bool OnServer { get; set; }
 }

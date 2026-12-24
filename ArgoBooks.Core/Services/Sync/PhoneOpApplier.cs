@@ -64,7 +64,7 @@ public sealed class AppliedPhoneItem
 {
     public long ServerId { get; init; }
 
-    /// <summary>Whether the item came from the held list, which has no server copy left to acknowledge.</summary>
+    /// <summary>Whether the item came from the held list rather than the server's queue.</summary>
     public bool IsRetry { get; init; }
 
     public string? OpId { get; init; }
@@ -75,8 +75,11 @@ public sealed class AppliedPhoneItem
 
     public PhoneOpResult? Result { get; internal set; }
 
-    /// <summary>Whether the server's copy may be deleted once the books holding the outcome are saved.</summary>
-    public bool CanAcknowledge => !IsRetry && Outcome != PhoneItemOutcome.AwaitingSend;
+    /// <summary>Whether this is the queue row of an item the file still holds.</summary>
+    public bool OfHeldItem { get; internal set; }
+
+    /// <summary>Whether the server's copy may be deleted once the books holding the outcome are saved; a held item stays there until it is settled.</summary>
+    public bool CanAcknowledge => !OfHeldItem && Outcome is not (PhoneItemOutcome.Held or PhoneItemOutcome.AwaitingSend);
 }
 
 /// <summary>An invoice email the phone asked for, sent only after the save that holds the invoice.</summary>
@@ -430,6 +433,7 @@ public sealed class PhoneOpApplier
         if (item.Held == null && !TakeHeldPlace(batch, item))
         {
             applied.Outcome = PhoneItemOutcome.Duplicate;
+            applied.OfHeldItem = _data.PhoneSync.Held.Any(h => h.ServerId == item.ServerId);
             return;
         }
 
@@ -1484,7 +1488,8 @@ public sealed class PhoneOpApplier
                 Reason = code,
                 Message = message,
                 FirstSeenAt = now,
-                Attempts = 1
+                Attempts = 1,
+                OnServer = true
             });
             batch.Changed = true;
         }

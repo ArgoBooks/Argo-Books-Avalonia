@@ -233,7 +233,7 @@ public class ApplyKindTests
         Assert.Empty(data.Invoices);
         var applied = Assert.Single(batch.Items);
         Assert.Equal(PhoneItemOutcome.Held, applied.Outcome);
-        Assert.True(applied.CanAcknowledge);
+        Assert.False(applied.CanAcknowledge);
         var held = Assert.Single(data.PhoneSync.Held);
         Assert.Equal(9, held.ServerId);
         Assert.Equal(item.Ciphertext, held.Ciphertext);

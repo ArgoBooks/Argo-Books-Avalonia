@@ -1636,26 +1636,6 @@
                                     </Border>
                                 </StackPanel>
 
-                                <!-- Receiving on this copy, shown once a phone is paired -->
-                                <Border Classes="settings-row"
-                                        IsVisible="{Binding PairedDevices.Count, Converter={x:Static local:IntConverters.IsPositive}}">
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" MinHeight="40">
-                                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                            <TextBlock Text="{loc:Loc 'Receive phone items on this copy'}"
-                                                       FontSize="14"
-                                                       FontWeight="Medium"
-                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
-                                            <TextBlock Text="{loc:Loc 'Turn this off for a copy of the company that shouldn\'t take what your phone sends, such as an archive.'}"
-                                                       FontSize="12"
-                                                       TextWrapping="Wrap"
-                                                       Foreground="{DynamicResource TextTertiaryBrush}" />
-                                        </StackPanel>
-                                        <ToggleSwitch Grid.Column="1"
-                                                      IsChecked="{Binding ReceivePhoneItemsOnThisCopy}"
-                                                      VerticalAlignment="Center" />
-                                    </Grid>
-                                </Border>
-
                                 <!-- Another copy of the company receives phone items -->
                                 <Border Classes="status-panel"
                                         IsVisible="{Binding HasPhoneReceiverElsewhere}">

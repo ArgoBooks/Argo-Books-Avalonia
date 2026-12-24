@@ -144,19 +144,35 @@ public class ApplyLoopTests
     }
 
     [Fact]
-    public async Task AFileMovedOnThisComputer_TakesReceivingBackOnItsOwn()
+    public async Task AReceiverMissingFromThisComputer_IsNamed_AndNothingIsTakenWithoutTheUser()
     {
         Identity(revision: 5);
         Queue(1);
-        OtherFileReceives(Path.Combine(Path.GetTempPath(), "argo-moved-away-" + Guid.NewGuid().ToString("N") + ".argo"), "OFFICE-PC", install: _host.InstallId);
+        var gone = Path.Combine(Path.GetTempPath(), "argo-moved-away-" + Guid.NewGuid().ToString("N") + ".argo");
+        OtherFileReceives(gone, "OFFICE-PC", install: _host.InstallId);
 
         var run = await RunAsync();
 
-        Assert.Equal(PhoneSyncStop.None, run.Stopped);
-        Assert.NotNull(run.TookOverFrom);
-        Assert.Contains("claim", _server.Calls);
-        Assert.Single(_data.Expenses);
-        Assert.Equal([1L], _server.Acked);
+        Assert.Equal(PhoneSyncStop.NotReceiver, run.Stopped);
+        Assert.True(run.ReceiverMissingHere);
+        Assert.Equal(gone, run.Receiver!.Path);
+        Assert.DoesNotContain("claim", _server.Calls);
+        Assert.Empty(_data.Expenses);
+        Assert.Empty(_server.Acked);
+    }
+
+    [Fact]
+    public async Task WhenNoFileReceivesYet_NothingIsTaken_AndTheRunSaysSo()
+    {
+        _server.FirstFileReceives = false;
+        Queue(1);
+
+        var run = await RunAsync();
+
+        Assert.Equal(PhoneSyncStop.NoReceiver, run.Stopped);
+        Assert.False(_data.Settings.MobileSync.ReceiveOnThisCopy);
+        Assert.Equal(["peek"], _server.Calls);
+        Assert.Empty(_data.Expenses);
     }
 
     [Fact]
@@ -166,7 +182,9 @@ public class ApplyLoopTests
         Queue(1);
         var stillThere = Path.GetTempFileName();
         OtherFileReceives(stillThere, "OFFICE-PC", install: _host.InstallId);
-        Assert.Equal(PhoneSyncStop.NotReceiver, (await RunAsync()).Stopped);
+        var run = await RunAsync();
+        Assert.Equal(PhoneSyncStop.NotReceiver, run.Stopped);
+        Assert.False(run.ReceiverMissingHere);
 
         OtherFileReceives(stillThere + ".gone", "OFFICE-PC", install: _host.InstallId, lineage: "lineage-of-a-save-as");
         Assert.Equal(PhoneSyncStop.NotReceiver, (await RunAsync()).Stopped);
@@ -213,8 +231,8 @@ public class ApplyLoopTests
         Identity(revision: 5);
         Queue(1);
         OtherFileReceives(Path.Combine(Path.GetTempPath(), "Acme 2025.argo"), "LAPTOP", install: "another-install");
-        _data.Settings.MobileSync.ReceiveOnThisCopy = false;
-        Assert.Equal(PhoneSyncStop.NotReceiving, (await RunAsync()).Stopped);
+        Assert.Equal(PhoneSyncStop.NotReceiver, (await RunAsync()).Stopped);
+        Assert.False(_data.Settings.MobileSync.ReceiveOnThisCopy);
 
         var previous = await _sync.ClaimAsync(_data);
         var run = await RunAsync();
@@ -268,15 +286,61 @@ public class ApplyLoopTests
     }
 
     [Fact]
-    public async Task HeldItems_AreAcknowledgedOnceTheFileHoldsThem()
+    public async Task AHeldItem_StaysOnTheServer_AndIsNotBookedAgainUntilItIsTried()
     {
         _server.Push(1, ApplyKit.Seal(ApplyKit.Op("bill.add", new { total = 10 })));
 
         var run = await RunAsync();
-
         Assert.Single(_data.PhoneSync.Held);
         Assert.True(run.Saved);
+
+        var again = await RunAsync();
+
+        Assert.Empty(_server.Acked);
+        Assert.Single(_server.Queue);
+        Assert.Single(_data.PhoneSync.Held);
+        Assert.Null(again.Batch);
+    }
+
+    [Fact]
+    public async Task AHeldItem_IsAcknowledgedOnceItIsBooked()
+    {
+        _server.Push(1, ApplyKit.Seal(ApplyKit.Op(PhoneOpKinds.InvoiceCreate, new InvoiceCreateData { CustomerId = "CUS-001", Send = false })));
+        await RunAsync();
+        Assert.Empty(_server.Acked);
+
+        _invoices = new LoggingInvoiceHandler(_server);
+        await RunAsync(retryHeld: true);
+
+        Assert.Single(_data.Invoices);
         Assert.Equal([1L], _server.Acked);
+    }
+
+    [Fact]
+    public async Task AFileThatTakesOverReceiving_GetsTheItemsTheOldFileHeld()
+    {
+        _server.Push(1, ApplyKit.Seal(ApplyKit.Op(PhoneOpKinds.InvoiceCreate, new InvoiceCreateData { CustomerId = "CUS-001", Send = false })));
+        await RunAsync();
+        Assert.Single(_data.PhoneSync.Held);
+
+        var copy = ApplyKit.Company();
+        copy.Settings.MobileSync.OwnerSecretBase64 = _data.Settings.MobileSync.OwnerSecretBase64;
+        copy.Settings.MobileSync.LineageId = _data.Settings.MobileSync.LineageId;
+        var copyHost = new FakeSyncHost(copy, _server) { FilePath = Path.Combine(Path.GetTempPath(), "argo-fake-company - Copy.argo") };
+        var copySync = new DesktopPhoneSync(_server, copyHost, () => new LoggingInvoiceHandler(_server), () => _snapshots);
+        await copySync.ClaimAsync(copy);
+        await copySync.RunAsync(copy, new PhoneSyncOptions());
+
+        Assert.Single(copy.Invoices);
+        Assert.Equal([1L], _server.Acked);
+        Assert.Equal(PhoneSyncStop.NotReceiver, (await RunAsync(retryHeld: true)).Stopped);
+        Assert.Empty(_data.Invoices);
+
+        // Taking receiving back, the old file doesn't book what the copy already settled.
+        _invoices = new LoggingInvoiceHandler(_server);
+        await _sync.ClaimAsync(_data);
+        Assert.Equal(PhoneSyncStop.None, (await RunAsync(retryHeld: true)).Stopped);
+        Assert.Empty(_data.Invoices);
     }
 
     [Fact]
@@ -357,16 +421,16 @@ public class ApplyLoopTests
     }
 
     [Fact]
-    public async Task ACopyThatDoesNotReceive_DoesNothing()
+    public async Task TheServerDecidesWhetherThisFileReceives_NotTheFilesOwnSetting()
     {
         _data.Settings.MobileSync.ReceiveOnThisCopy = false;
         Queue(1);
 
         var run = await RunAsync();
 
-        Assert.Equal(PhoneSyncStop.NotReceiving, run.Stopped);
-        Assert.Equal(["peek"], _server.Calls);
-        Assert.Empty(_data.Expenses);
+        Assert.Equal(PhoneSyncStop.None, run.Stopped);
+        Assert.True(_data.Settings.MobileSync.ReceiveOnThisCopy);
+        Assert.Single(_data.Expenses);
     }
 
     [Fact]
