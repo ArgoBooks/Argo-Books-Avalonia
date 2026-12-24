@@ -327,7 +327,7 @@ public class UsPayRunModalsTests : ModalViewModelTestBase
 
         vm.NextCommand.Execute(null);
 
-        Assert.Equal(["Pat Lee could have been paid earlier this year. If they were, enter that pay under Earlier this year so limits and W-2s are right."],
+        Assert.Equal(["If Pat Lee was paid earlier this year, enter that pay under Earlier this year so limits and W-2s are right."],
             vm.Warnings);
     }
 

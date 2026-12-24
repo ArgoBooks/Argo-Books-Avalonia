@@ -230,7 +230,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         "Run payroll to work out deductions, produce pay stubs and record the wages. Payroll is Canada only: it uses CRA rates for every province and territory.".Translate();
 
     private static string UsEmptyMessage =>
-        "Run payroll to work out deductions, produce pay stubs and record the wages. Payroll works in every US state, with federal, state and local taxes.".Translate();
+        "Run payroll for any US state to work out federal, state and local taxes, produce pay stubs and record the wages.".Translate();
 
     private void RefreshCountryText()
     {

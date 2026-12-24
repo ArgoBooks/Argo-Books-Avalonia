@@ -4178,7 +4178,7 @@ public partial class App : Application
             Description = "Argo Books compares the statement to what you have already recorded, so you can see what is missing or recorded twice.".Translate(),
             Points =
             [
-                "Download a statement from your bank's website, covering the period you want to check.".Translate(),
+                "Get the statement for the period you want to check from your bank's website.".Translate(),
                 "CSV or Excel reads best. A PDF statement works too.".Translate(),
                 "Nothing is created or changed until you decide what to do with each line.".Translate()
             ],

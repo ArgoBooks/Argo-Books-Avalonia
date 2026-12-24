@@ -1018,7 +1018,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
             if (employee != null && _payroll.NeedsEarlierPayReminder(data, employee, _draft.PeriodStart, _draft.PayDate))
             {
                 Warnings.Add(IsUnitedStates
-                    ? "{0} could have been paid earlier this year. If they were, enter that pay under Earlier this year so limits and W-2s are right."
+                    ? "If {0} was paid earlier this year, enter that pay under Earlier this year so limits and W-2s are right."
                         .TranslateFormat(employee.Name)
                     : "{0} could have been paid earlier this year. If they were, enter that pay under Earlier this year so limits and slips are right."
                         .TranslateFormat(employee.Name));

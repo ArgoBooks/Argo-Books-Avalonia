@@ -220,7 +220,7 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
         "Add the people you pay, then run payroll to work out their deductions. Payroll is Canada only: it uses CRA rates for every province and territory.".Translate();
 
     private static string UsEmptyMessage =>
-        "Add the people you pay, then run payroll to work out their deductions. Payroll works in every US state, with federal, state and local taxes.".Translate();
+        "Add the people you pay in any US state, then run payroll to work out their federal, state and local taxes.".Translate();
 
     private void RefreshCountryText()
     {
