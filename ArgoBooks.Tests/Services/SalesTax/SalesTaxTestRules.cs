@@ -104,6 +104,31 @@ internal static class SalesTaxTestRules
         return new TaxCodeChooser(data, new TaxCodeCatalog(data, rules), rules).ForSale(new SaleContext(date, "cus-1", null, isService));
     }
 
+    /// <summary>The choice for a sale of a product of the kind by a business at home in cc and its region, registered with the agencies, to a customer at the place.</summary>
+    public static TaxChoice KindSale(string cc, string? homeRegion, string[] agencies, string customerCountry, string? customerRegion, string? kind,
+        DateTime date, bool isService = false, string? taxNumber = null, params string[] moreFiles)
+    {
+        SalesTaxRules home = Load(cc);
+        var data = new CompanyData();
+        data.Settings.Company.Country = home.Name;
+        data.Settings.Company.ProvinceState = homeRegion ?? string.Empty;
+        data.Settings.Localization.Currency = home.Currency;
+        foreach (string agency in agencies)
+        {
+            string country = moreFiles.Select(Load).FirstOrDefault(f => f.Agency(agency) != null)?.Country ?? cc;
+            data.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration { Id = agency, Country = country, AgencyId = agency, IsHome = country == cc });
+        }
+
+        data.Customers.Add(new Customer { Id = "cus-1", Address = new Address { Country = customerCountry, State = customerRegion ?? string.Empty }, TaxNumber = taxNumber });
+        data.Products.Add(new Product { Id = "prod-1", Name = "Product", TaxKind = kind });
+        SalesTaxRulesService rules = Service([cc, .. moreFiles]);
+        return new TaxCodeChooser(data, new TaxCodeCatalog(data, rules), rules).ForSale(new SaleContext(date, "cus-1", "prod-1", isService));
+    }
+
+    /// <summary>The combined percent of a rules code's parts on the date.</summary>
+    public static decimal PercentOf(SalesTaxRules rules, string codeId, DateTime date) =>
+        rules.Code(codeId)!.Parts.Sum(p => rules.Part(p.PartId)!.PercentOn(date) ?? 0m);
+
     /// <summary>The code of every country folder in the repo whose rules are ready.</summary>
     public static IEnumerable<string> ReadyCountries() =>
         Directory.GetDirectories(Path.Combine(RepoRoot(), "tools", "ArgoBooks.SalesTaxRules", "Countries"))

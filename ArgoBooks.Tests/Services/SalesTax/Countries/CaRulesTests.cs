@@ -704,6 +704,84 @@ public class CaRulesTests
         return new TaxCodeChooser(data, new TaxCodeCatalog(data, rules), rules);
     }
 
+    // RC4022 "Zero-rated supplies" and "Exempt supplies": prescription drugs and certain medical devices are zero-rated; health, education, financial, insurance and long-term residential rent are exempt.
+    [Theory]
+    [InlineData("medicine", "CA:medicine")]
+    [InlineData("medicalDevices", "CA:medical-devices")]
+    [InlineData("healthcare", "CA:healthcare")]
+    [InlineData("education", "CA:education")]
+    [InlineData("financialServices", "CA:financial-services")]
+    [InlineData("insurance", "CA:insurance")]
+    [InlineData("residentialRent", "CA:residential-rent")]
+    public void OntarioSale_OfAnExemptOrZeroRatedKind_ChargesNoHst(string kind, string codeId)
+    {
+        TaxChoice choice = SalesTaxTestRules.KindSale("CA", "Ontario", ["ca-cra"], "Canada", "Ontario", kind, SaleDate);
+
+        Assert.Equal(codeId, choice.CodeId);
+        Assert.Empty(Rules.Code(codeId[3..])!.Parts);
+    }
+
+    // RC4022 "Point-of-sale rebates": books in NB, NL, NS, ON and PE, children's clothing in NS, ON and PE, and qualifying newspapers in ON carry only the 5% federal part.
+    [Theory]
+    [InlineData("Ontario", "books", "CA:books-gst")]
+    [InlineData("New Brunswick", "books", "CA:books-gst")]
+    [InlineData("Nova Scotia", "childrensClothing", "CA:childrens-clothing-gst-ns")]
+    [InlineData("Ontario", "childrensClothing", "CA:childrens-clothing-gst-on")]
+    [InlineData("Prince Edward Island", "childrensClothing", "CA:childrens-clothing-gst-pe")]
+    [InlineData("Ontario", "newspapers", "CA:newspapers-gst-on")]
+    public void HstProvinceSale_OfARebatedKind_ChargesTheFederalPartOnly(string province, string kind, string codeId)
+    {
+        TaxChoice choice = SalesTaxTestRules.KindSale("CA", province, ["ca-cra"], "Canada", province, kind, SaleDate);
+
+        Assert.Equal(codeId, choice.CodeId);
+        Assert.Equal(["ca-gst"], Rules.Code(codeId[3..])!.Parts.Select(p => p.PartId));
+        Assert.Equal(5m, SalesTaxTestRules.PercentOf(Rules, codeId[3..], SaleDate));
+    }
+
+    // RC4022 lists no children's clothing rebate in New Brunswick, so it keeps the full 15% HST.
+    [Fact]
+    public void NewBrunswickSale_OfChildrensClothing_ChargesFullHst()
+    {
+        Assert.Equal("CA:hst-nb", SalesTaxTestRules.KindSale("CA", "New Brunswick", ["ca-cra"], "Canada", "New Brunswick", "childrensClothing", SaleDate).CodeId);
+    }
+
+    // BC small business guide (books, newspapers, children's clothing and food for human consumption, restaurant meals included, sold without PST); MB RST 030 (books, children's clothing at $150 or less); SK 2017-18 budget backgrounder (reading materials stay exempt).
+    [Theory]
+    [InlineData("British Columbia", "ca-bc", "books", "CA:books-gst")]
+    [InlineData("British Columbia", "ca-bc", "newspapers", "CA:newspapers-gst-bc")]
+    [InlineData("British Columbia", "ca-bc", "childrensClothing", "CA:childrens-clothing-gst-bc")]
+    [InlineData("British Columbia", "ca-bc", "restaurantMeals", "CA:restaurant-meals-gst-bc")]
+    [InlineData("Manitoba", "ca-mb", "books", "CA:books-gst")]
+    [InlineData("Manitoba", "ca-mb", "childrensClothing", "CA:childrens-clothing-gst-mb")]
+    [InlineData("Saskatchewan", "ca-sk", "books", "CA:books-gst")]
+    [InlineData("Saskatchewan", "ca-sk", "newspapers", "CA:newspapers-gst-sk")]
+    public void PstProvinceSale_OfAPstExemptKind_ChargesGstOnly(string province, string pstAgency, string kind, string codeId)
+    {
+        TaxChoice choice = SalesTaxTestRules.KindSale("CA", province, ["ca-cra", pstAgency], "Canada", province, kind, SaleDate);
+
+        Assert.Equal(codeId, choice.CodeId);
+        Assert.Equal(["ca-gst"], Rules.Code(codeId[3..])!.Parts.Select(p => p.PartId));
+    }
+
+    // SK 2017-18 budget backgrounder: children's clothing became taxable on April 1, 2017; MB RST 030 exempts only free newspapers.
+    [Theory]
+    [InlineData("Saskatchewan", "ca-sk", "childrensClothing", "CA:gst-pst-sk")]
+    [InlineData("Manitoba", "ca-mb", "newspapers", "CA:gst-rst-mb")]
+    public void PstProvinceSale_OfATaxableKind_KeepsGstAndPst(string province, string pstAgency, string kind, string codeId)
+    {
+        Assert.Equal(codeId, SalesTaxTestRules.KindSale("CA", province, ["ca-cra", pstAgency], "Canada", province, kind, SaleDate).CodeId);
+    }
+
+    // IN-203-V (2026-03), zero-rated supplies: printed books with an ISBN are zero-rated for QST only, so a Quebec business charges GST alone and owes it to Revenu Québec.
+    [Fact]
+    public void QuebecSale_OfBooks_ChargesGstOnly()
+    {
+        TaxChoice choice = SalesTaxTestRules.KindSale("CA", "Quebec", ["ca-rq"], "Canada", "Quebec", "books", SaleDate);
+
+        Assert.Equal("CA:books-gst", choice.CodeId);
+        Assert.Equal("ca-rq", choice.OwedToAgencyId);
+    }
+
     [Fact]
     public void ValidatorPasses()
     {
