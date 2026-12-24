@@ -199,6 +199,18 @@ public class CaptureLogicTests
     }
 
     [Fact]
+    public void AReceiptIsOfferedOnlyForAnExpenseFromTheSameSupplierInTheSameCurrency()
+    {
+        var books = CaptureSample.Snapshot();
+        var candidate = new CaptureCandidate(true, 149m, new DateOnly(2026, 12, 17), "SUP-3", "ComputeHub Distributors", null, null);
+
+        Assert.Null(DuplicateFinder.FindAttachTarget(books, [], candidate with { CounterpartyId = "SUP-1", CounterpartyName = "Harbourfront Bistro" }));
+        Assert.Null(DuplicateFinder.FindAttachTarget(books, [], candidate with { CounterpartyId = null, CounterpartyName = null }));
+        Assert.Null(DuplicateFinder.FindAttachTarget(books, [], candidate with { Currency = "USD" }));
+        Assert.Equal("PUR-2", DuplicateFinder.FindAttachTarget(books, [], candidate with { CounterpartyId = null })?.Id);
+    }
+
+    [Fact]
     public void CategoriesKeepToTheKindOfTransaction()
     {
         var books = CaptureSample.Snapshot();
