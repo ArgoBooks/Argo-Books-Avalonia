@@ -11,6 +11,7 @@ public sealed class MiLocalTax : IUsLocalTax
 {
     private const string DetroitId = "MI-DETROIT";
     private const decimal PredominantShare = 25m;
+    private const string CertificateKey = "dw4";
 
     public string State => "MI";
 
@@ -18,6 +19,8 @@ public sealed class MiLocalTax : IUsLocalTax
 
     public IReadOnlyList<UsStateFormField> FormFields { get; } =
     [
+        new UsStateFormField(CertificateKey, "City certificate (DW-4) on file", UsStateFormFieldKind.Toggle,
+            Help: "Detroit's employee withholding certificate (Form 5527). Without it, Detroit tax is withheld at the resident rate on all pay with no exemptions."),
         new UsStateFormField("exemptions", "City income tax exemptions", UsStateFormFieldKind.Count,
             Help: "The number of personal and dependency exemptions on the employee's city certificate, such as Detroit's DW-4 (Form 5527)."),
         new UsStateFormField("workPercent", "Share of pay earned in the work city", UsStateFormFieldKind.Percent,
@@ -28,29 +31,17 @@ public sealed class MiLocalTax : IUsLocalTax
     {
         var lines = new List<UsTaxLine>();
         List<UsLocalAreaRates> homeAreas = input.HomeAreas.ToList();
-        bool certified = input.Form != null;
-        decimal exemptions = certified ? Math.Max(0m, input.Form!.Number("exemptions")) : 0m;
+        bool certified = input.Form?.Toggle(CertificateKey) == true;
+        decimal exemptions = Math.Max(0m, input.Form?.Number("exemptions") ?? 0m);
         decimal share = WorkShare(input.Form);
 
-        foreach (UsLocalAreaRates home in homeAreas)
-        {
-            decimal rate = home.ResidentRate;
-            if (home.Id == DetroitId && certified)
-            {
-                // A Detroit resident working in another taxing city is charged Detroit's rate less that city's non-resident rate.
-                UsLocalAreaRates? other = input.WorkAreas.Where(w => w.Id != home.Id).MaxBy(w => w.NonresidentRate);
-                rate = other == null ? rate : Math.Max(0m, rate - other.NonresidentRate);
-            }
-
-            lines.Add(Line(input, home, rate, 1m, exemptions));
-        }
-
+        var workLines = new List<UsTaxLine>();
         foreach (UsLocalAreaRates work in input.WorkAreas.Where(w => homeAreas.All(h => h.Id != w.Id)))
         {
             // Without Detroit's certificate the whole pay is taxed at the resident rate with no exemptions.
             if (work.Id == DetroitId && !certified)
             {
-                lines.Add(Line(input, work, work.ResidentRate, 1m, 0m));
+                workLines.Add(Line(input, work, work.ResidentRate, 1m, 0m));
                 continue;
             }
 
@@ -59,9 +50,28 @@ public sealed class MiLocalTax : IUsLocalTax
                 continue;
             }
 
-            lines.Add(Line(input, work, work.NonresidentRate, share / 100m, exemptions));
+            workLines.Add(Line(input, work, work.NonresidentRate, share / 100m, exemptions));
         }
 
+        foreach (UsLocalAreaRates home in homeAreas)
+        {
+            if (home.Id != DetroitId)
+            {
+                lines.Add(Line(input, home, home.ResidentRate, 1m, exemptions));
+                continue;
+            }
+
+            UsTaxLine detroit = Line(input, home, home.ResidentRate, 1m, certified ? exemptions : 0m);
+            if (certified)
+            {
+                // A certified Detroit resident is charged Detroit's tax less the other city's tax withheld on the same pay.
+                detroit.Employee = Math.Max(0m, detroit.Employee - workLines.Where(l => l.TaxableWages > 0m).Sum(l => l.Employee));
+            }
+
+            lines.Add(detroit);
+        }
+
+        lines.AddRange(workLines);
         return lines.Where(l => l.TaxableWages > 0m).ToList();
     }
 

@@ -29,7 +29,8 @@ public sealed class MdLocalTax : IUsLocalTax
 
         // The MW507 is the work state's form for someone working in Maryland and the home state's form for a resident working elsewhere.
         UsStateForm form = (UsTaxCodes.Normalize(input.Employee.Province) == State ? us.StateForm : us.HomeStateForm) ?? new UsStateForm();
-        if (form.Exempt)
+        // MW507 lines 6 and 7 exempt some Pennsylvania residents from Maryland local tax.
+        if (form.Exempt || (home == "PA" && (form.Toggle("line6") || form.Toggle("line7"))))
         {
             return [];
         }

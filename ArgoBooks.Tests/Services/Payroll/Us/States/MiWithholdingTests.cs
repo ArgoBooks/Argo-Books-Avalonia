@@ -120,4 +120,13 @@ public class MiWithholdingTests
         Assert.Equal(0m, sui.Employee);
         Assert.DoesNotContain(result.Taxes, t => t.Code.StartsWith("program:MI"));
     }
+
+    [Fact]
+    public void Edition2027_UsesTheTreasury2027ExemptionOf6100()
+    {
+        // Treasury's calendar-year page: 2027 rate 4.25%, exemption 6,100; (2,000 - 6,100 / 26) x 4.25% = 75.03.
+        UsStateRates rates = UsTestEditions.Load("2027-01").StateFor("MI", new DateTime(2027, 1, 15))!;
+        Assert.Equal(75.03m, new MiWithholding().Withhold(new UsStateWithholdingInput(rates, 2000m, 0m, 26, new DateTime(2027, 1, 15),
+            Form(1), new UsW4(), 0m, 0m, 0m, 0m, true, "MI")));
+    }
 }

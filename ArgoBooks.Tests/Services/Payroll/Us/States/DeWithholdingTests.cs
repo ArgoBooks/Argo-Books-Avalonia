@@ -28,9 +28,10 @@ public class DeWithholdingTests
     };
 
     private static decimal Withhold(decimal wages, int periods, string status = "single", int allowances = 0, decimal supplemental = 0m,
-        string fileId = "2026-07") =>
+        string fileId = "2026-07", decimal earlierRegularWages = 0m) =>
         new DeWithholding().Withhold(new UsStateWithholdingInput(
-            Rates(fileId), wages, supplemental, periods, PayDate, Form(status, allowances), new UsW4(), 0m, 0m, 0m, 0m, true, "DE"));
+            Rates(fileId), wages, supplemental, periods, PayDate, Form(status, allowances), new UsW4(), 0m, 0m, 0m, 0m, true, "DE",
+            EarlierRegularWages: earlierRegularWages));
 
     [Theory]
     [InlineData(480.77, 52, 13.88)]
@@ -58,21 +59,34 @@ public class DeWithholdingTests
     public void Guide_Example_SeparateBonus_Single1Allowance_Weekly500_Bonus5000()
     {
         // Guide Section 14: regular 26,000 -> tax 884 - 110 = 774 (/52 = 14.88); with the bonus 31,000 -> 1,153.63 - 110 = 1,043.63; the bonus withholding is $269.63.
-        Assert.Equal(14.88m + 269.63m, Withhold(500m, 52, "single", 1, 5000m));
+        Assert.Equal(14.88m, Withhold(500m, 52, "single", 1));
+        Assert.Equal(269.63m, Withhold(0m, 52, "single", 1, 5000m, earlierRegularWages: 500m));
     }
 
     [Fact]
     public void Guide_Example_SeparateBonus_Married3Allowances_Weekly500_Bonus5000()
     {
         // Guide Section 14: regular 26,000 - 6,500 = 19,500 -> 717 - 330 = 387 (/52 = 7.44); with the bonus 24,500 -> 975 - 330 = 645; the bonus withholding is $258.00.
-        Assert.Equal(7.44m + 258.00m, Withhold(500m, 52, "married", 3, 5000m));
+        Assert.Equal(7.44m, Withhold(500m, 52, "married", 3));
+        Assert.Equal(258.00m, Withhold(0m, 52, "married", 3, 5000m, earlierRegularWages: 500m));
     }
 
     [Fact]
     public void Guide_Example_SeparateBonus_Standard3250With2Allowances_Weekly500_Bonus5000()
     {
         // Guide Section 14 third example (3,250 deduction, 2 allowances): 884 - 220 = 664 (/52 = 12.77); with the bonus 1,153.63 - 220 = 933.63; the bonus withholding is $269.63.
-        Assert.Equal(12.77m + 269.63m, Withhold(500m, 52, "single", 2, 5000m));
+        Assert.Equal(12.77m, Withhold(500m, 52, "single", 2));
+        Assert.Equal(269.63m, Withhold(0m, 52, "single", 2, 5000m, earlierRegularWages: 500m));
+    }
+
+    [Fact]
+    public void Guide_BonusInTheSamePayment_IsOneWagePaymentForThePeriod()
+    {
+        // Guide Section 14: 500 + 5,000 weekly = 286,000 - 3,250 = 282,750; $2,943.50 + 222,750 x 6.6% = 17,645.00; - 110 = 17,535.00; / 52 = 337.21.
+        Assert.Equal(337.21m, Withhold(500m, 52, "single", 1, 5000m));
+
+        // 2,000 + 500 biweekly = 65,000 - 3,250 = 61,750; $2,943.50 + 1,750 x 6.6% = 3,059.00; - 110 = 2,949.00; / 26 = 113.42.
+        Assert.Equal(113.42m, Withhold(2000m, 26, "single", 1, 500m));
     }
 
     [Fact]
@@ -191,6 +205,8 @@ public class DeWithholdingTests
         UsProgramRates program = Assert.Single(de.Programs);
         Assert.Equal("paid-leave", program.Code);
         Assert.Equal(0.008m, program.EmployerRate);
+        Assert.Equal(25, program.ReducedRateUnder);
+        Assert.Equal(0.0032m, program.ReducedRate);
         Assert.Equal(184500m, program.WageBase);
         Assert.Empty(de.Reciprocity);
         Assert.Equal(20, de.NewHire.Days);
@@ -223,7 +239,7 @@ public class DeWithholdingTests
         data.Employees.Add(employee);
         UsYearToDate ytd = UsYearToDate.For(data, employee, UsEngineTestData.PayDate, null);
 
-        UsPayResult result = Run(12, ytd, employee);
+        UsPayResult result = Run(25, ytd, employee);
 
         UsTaxLine state = Assert.Single(result.Taxes, t => t.Code == "state:DE");
         Assert.Equal(150.65m, state.Employee);

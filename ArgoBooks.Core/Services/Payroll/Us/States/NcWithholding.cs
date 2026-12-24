@@ -35,14 +35,15 @@ public sealed class NcWithholding : IUsStateWithholding
             return regular;
         }
 
-        // Section 12: a flat rate on the bonus when tax is withheld from regular wages, otherwise the bonus is the extra tax on the combined wages.
-        if (regular > 0m || (input.Wages <= 0m && input.FlatRateAllowed))
+        // Section 12: a flat rate on the bonus when North Carolina tax is withheld from the regular wages, otherwise the bonus is the extra tax on the combined wages.
+        decimal regularWages = input.Wages > 0m ? input.Wages : Math.Max(0m, input.EarlierRegularWages);
+        decimal regularTax = input.Wages > 0m ? regular : Tax(formula, input, regularWages, head, allowances);
+        if (regularWages > 0m ? regularTax > 0m : input.FlatRateAllowed)
         {
             return regular + WholeDollar(input.SupplementalWages * formula.SupplementalRate);
         }
 
-        decimal regularWages = input.Wages > 0m ? input.Wages : Math.Max(0m, input.EarlierRegularWages);
-        return regular + Tax(formula, input, regularWages + input.SupplementalWages, head, allowances) - Tax(formula, input, regularWages, head, allowances);
+        return regular + Tax(formula, input, regularWages + input.SupplementalWages, head, allowances) - regularTax;
     }
 
     private static decimal Tax(NcFormula formula, UsStateWithholdingInput input, decimal wages, bool head, int allowances)

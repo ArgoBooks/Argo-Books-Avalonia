@@ -15,7 +15,7 @@
   "unemployment": { "wageBase": 34800, "newEmployerRate": 0.01, "employeeRate": 0, "employeeWageBase": 0, "due": { "rule": "lastDayOfMonthAfterQuarter" } },
   "programs": [],
   "reciprocity": [],
-  "residentCredit": false,
+  "residentCredit": true,
   "deductionTaxability": {},
   "withholding": {
     "supplementalRate": 0.059,

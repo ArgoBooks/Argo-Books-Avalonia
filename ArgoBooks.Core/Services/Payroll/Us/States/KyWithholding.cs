@@ -36,13 +36,15 @@ public sealed class KyWithholding : IUsStateWithholding
 
         var formula = input.Rates.Formula<KyFormula>();
         int periods = Math.Max(1, input.PayPeriodsPerYear);
-        decimal taxableWages = (input.Wages + input.SupplementalWages) * periods - formula.StandardDeduction;
-        if (taxableWages <= 0m)
+
+        decimal PeriodTax(decimal wages)
         {
-            return 0m;
+            decimal taxableWages = wages * periods - formula.StandardDeduction;
+            return taxableWages <= 0m ? 0m : Math.Round(taxableWages * formula.Rate / periods, 2, MidpointRounding.AwayFromZero);
         }
 
-        return Math.Round(taxableWages * formula.Rate / periods, 2, MidpointRounding.AwayFromZero);
+        // 103 KAR 18:070 section 3(2) adds a bonus paid on its own to the regular wages of the current or last preceding payroll period.
+        return UsStateBonus.Aggregate(input, PeriodTax) ?? PeriodTax(input.Wages + input.SupplementalWages);
     }
 
     private sealed class KyFormula

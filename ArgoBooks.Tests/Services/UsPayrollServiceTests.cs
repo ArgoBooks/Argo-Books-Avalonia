@@ -264,6 +264,33 @@ public class UsPayrollServiceTests
     }
 
     [Fact]
+    public void ABonusPaidInJanuaryIsNotAddedToRegularPayFromDecember()
+    {
+        // 26 CFR 31.3402(g)-1(a)(6)(ii) aggregates a bonus only with regular wages paid within the same calendar year.
+        var data = DataWithEmployee(Worker("TX", us: new UsEmployee { W4 = new UsW4 { DependentsAmount = 4000m } }));
+        data.Employees[0].PayRate = 39_000m;
+        var service = UsTestPayroll.Service();
+        var decemberStart = new DateTime(2026, 12, 13);
+        decimal JanuaryBonusFederal()
+        {
+            PayRun bonus = service.CreateDraft(data, new DateTime(2027, 1, 8), decemberStart.AddDays(14), decemberStart.AddDays(27))!;
+            bonus.Lines[0].BasePay = 0m;
+            bonus.Lines[0].Bonus = 2000m;
+            service.Recalculate(data, bonus);
+            return bonus.Lines[0].Us!.Taxes.Single(t => t.Code == "federal").Employee;
+        }
+
+        PayRun regular = service.CreateDraft(data, new DateTime(2026, 12, 31), decemberStart, decemberStart.AddDays(13))!;
+        data.PayRuns.Add(regular);
+        service.ApproveAndRecord(data, regular);
+        decimal withDecemberPay = JanuaryBonusFederal();
+        Assert.NotNull(service.Void(data, regular));
+        decimal afterVoid = JanuaryBonusFederal();
+
+        Assert.Equal(afterVoid, withDecemberPay);
+    }
+
+    [Fact]
     public void ABonusOnItsOwnCheckGetsDelawareTaxOnTopOfThePeriodsRegularPay()
     {
         // Employer's Guide: 2,000 biweekly is 52,000 - 3,250 = 48,750, and 49,250 with the bonus, both in the 5.55% band: 500 x 5.55% = 27.75.

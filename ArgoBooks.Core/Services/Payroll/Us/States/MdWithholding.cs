@@ -24,6 +24,10 @@ public sealed class MdWithholding : IUsStateWithholding
             Help: "Line 4. Residents of those states who keep no place of abode in Maryland for 183 days or more."),
         new UsStateFormField("line5", "Exempt from state tax: lives in Pennsylvania", UsStateFormFieldKind.Toggle,
             Help: "Line 5. Pennsylvania residents who keep no place of abode in Maryland for 183 days or more."),
+        new UsStateFormField("line6", "Exempt from county tax: lives in York or Adams County, Pennsylvania", UsStateFormFieldKind.Toggle,
+            Help: "Line 6. Exempts a Pennsylvania resident of York or Adams County from Maryland local tax."),
+        new UsStateFormField("line7", "Exempt from county tax: lives in a Pennsylvania locality that does not tax Maryland residents", UsStateFormFieldKind.Toggle,
+            Help: "Line 7. Exempts a resident of a Pennsylvania locality with no earnings or income tax on Maryland residents from Maryland local tax."),
         new UsStateFormField("line8", "Exempt: military spouse", UsStateFormFieldKind.Toggle,
             Help: "Line 8. Servicemembers Civil Relief Act, as amended by the Military Spouses Residency Relief Act."),
     ];

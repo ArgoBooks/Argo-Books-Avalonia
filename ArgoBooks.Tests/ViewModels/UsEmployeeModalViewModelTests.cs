@@ -652,6 +652,43 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void AnOhioCityPickedFromTheFullListReplacesTheCityTheZipFound()
+    {
+        UsPayrollRateTable edition = WithJedd();
+        edition.Area("OH-18000")!.Family = "oh-municipal";
+        edition.Area("OH-9001")!.Family = "oh-municipal";
+        var vm = Opened(edition);
+        Work(vm, "OH", "43215");
+
+        vm.WorkStateAreaSearch = "Akron";
+        vm.SelectedWorkStateArea = vm.WorkStateAreas.Single(a => a.Area.Id == "OH-9001");
+
+        Assert.Equal(["OH-9001"], Ticked(vm.WorkAreaChoices));
+    }
+
+    [Fact]
+    public void APennsylvaniaAreaPickedFromTheFullListReplacesTheEarnedIncomeTaxAreaTheZipFound()
+    {
+        UsPayrollRateTable edition = Edition();
+        edition.Area("PA-510101")!.Family = "pa-philadelphia";
+        edition.LocalAreas.Add(new UsLocalAreaRates
+        {
+            Id = "PA-190501", State = "PA", Name = "Bloomsburg Town", Kind = "eit", Family = "pa-eit", ResidentRate = 0.01m, NonresidentRate = 0.01m,
+        });
+        edition.LocalAreas.Add(new UsLocalAreaRates
+        {
+            Id = "PA-190501-LST", State = "PA", Name = "Bloomsburg Town local services tax", Kind = "lst", Family = "pa-lst", FlatAmount = 52m, FlatPer = "year",
+        });
+        var vm = Opened(edition);
+        Work(vm, "PA", "19103");
+
+        vm.WorkStateAreaSearch = "Bloomsburg";
+        vm.SelectedWorkStateArea = vm.WorkStateAreas.Single(a => a.Area.Id == "PA-190501");
+
+        Assert.Equal(["PA-190501", "PA-190501-LST"], Ticked(vm.WorkAreaChoices));
+    }
+
+    [Fact]
     public void PickingFromTheFullListReplacesAChangedArea()
     {
         var vm = Opened(WithJedd());

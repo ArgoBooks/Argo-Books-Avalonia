@@ -5,6 +5,8 @@ namespace ArgoBooks.Core.Services.Payroll.Us.States;
 /// <summary>Oregon income tax withholding by the Department of Revenue's annual wages formula (150-206-436).</summary>
 public sealed class OrWithholding : IUsStateWithholding
 {
+    private const string NoCertificateKey = "noCertificate";
+
     public string State => "OR";
 
     public bool IsImplemented => true;
@@ -18,29 +20,35 @@ public sealed class OrWithholding : IUsStateWithholding
             new UsStateFormOption("marriedHigherSingle", "Married, but withhold at the higher single rate"),
         ], Help: "Form OR-W-4 line 1"),
         new UsStateFormField("allowances", "Allowances", UsStateFormFieldKind.Count, Help: "Form OR-W-4 line 2"),
+        new UsStateFormField(NoCertificateKey, "OR-W-4 not on file", UsStateFormFieldKind.Toggle,
+            Help: "HB 2119: 8% of wages until the employee files an OR-W-4"),
     ];
 
     public decimal Withhold(UsStateWithholdingInput input)
     {
         var formula = input.Rates.Formula<OrFormula>();
-        decimal tax = 0m;
+        if (input.Form.Toggle(NoCertificateKey))
+        {
+            return Math.Round((Math.Max(0m, input.Wages) + Math.Max(0m, input.SupplementalWages)) * formula.NoCertificateRate, 2, MidpointRounding.AwayFromZero);
+        }
+
         if (input.Wages > 0m)
         {
-            tax = Math.Round(Regular(formula, input, input.FederalRegularWithholding), 0, MidpointRounding.AwayFromZero);
+            // 150-206-436 counts a bonus paid on the regular payday as wages for the formula, less the federal tax withheld on both.
+            decimal wages = input.Wages + Math.Max(0m, input.SupplementalWages);
+            return Math.Round(Regular(formula, input, wages, input.FederalWithholding), 0, MidpointRounding.AwayFromZero);
         }
 
-        if (input.SupplementalWages > 0m)
-        {
-            tax += Math.Round(input.SupplementalWages * formula.SupplementalRate, 2, MidpointRounding.AwayFromZero);
-        }
-
-        return tax;
+        // The 8% rate is only for supplemental wages paid at a different time than the regular payday.
+        return input.SupplementalWages > 0m
+            ? Math.Round(input.SupplementalWages * formula.SupplementalRate, 2, MidpointRounding.AwayFromZero)
+            : 0m;
     }
 
-    private static decimal Regular(OrFormula f, UsStateWithholdingInput input, decimal periodFederal)
+    private static decimal Regular(OrFormula f, UsStateWithholdingInput input, decimal periodWages, decimal periodFederal)
     {
         int periods = Math.Max(1, input.PayPeriodsPerYear);
-        decimal wages = input.Wages * periods;
+        decimal wages = periodWages * periods;
         decimal federal = Math.Max(0m, periodFederal * periods);
 
         string status = input.Form.Choice("filingStatus", "single");
@@ -83,6 +91,7 @@ public sealed class OrWithholding : IUsStateWithholding
         [JsonPropertyName("noAllowancesAboveSingle")] public decimal NoAllowancesAboveSingle { get; set; }
         [JsonPropertyName("noAllowancesAboveMarried")] public decimal NoAllowancesAboveMarried { get; set; }
         [JsonPropertyName("supplementalRate")] public decimal SupplementalRate { get; set; }
+        [JsonPropertyName("noCertificateRate")] public decimal NoCertificateRate { get; set; }
         [JsonPropertyName("phaseOutSingle")] public List<OrPhaseOut> PhaseOutSingle { get; set; } = [];
         [JsonPropertyName("phaseOutMarried")] public List<OrPhaseOut> PhaseOutMarried { get; set; } = [];
         [JsonPropertyName("singleLower")] public List<OrStep> SingleLower { get; set; } = [];

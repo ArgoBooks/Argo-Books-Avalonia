@@ -5,6 +5,7 @@ using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Models.Payroll.Us.Rates;
 using ArgoBooks.Core.Services.Payroll.Us;
 using ArgoBooks.Core.Services.Payroll.Us.Engine;
+using ArgoBooks.Core.Services.Payroll.Us.States;
 using Xunit;
 using static ArgoBooks.Tests.Services.Payroll.Us.Engine.UsEngineTestData;
 
@@ -731,6 +732,9 @@ public class UsPayrollEngineTests
     [InlineData("PA", "NJ", true, UsHomeWithholding.Reciprocity)]
     [InlineData("PA", "NJ", false, UsHomeWithholding.ResidentCredit)]
     [InlineData("MD", "DE", false, UsHomeWithholding.ResidentCredit)]
+    [InlineData("NM", "TX", false, UsHomeWithholding.ResidentCredit)]
+    [InlineData("VA", "TN", false, UsHomeWithholding.ResidentCredit)]
+    [InlineData("WI", "IA", false, UsHomeWithholding.ResidentCredit)]
     [InlineData("NY", "NJ", false, UsHomeWithholding.None)]
     [InlineData("TX", "NJ", true, UsHomeWithholding.None)]
     [InlineData("NJ", "NJ", true, UsHomeWithholding.None)]
@@ -738,7 +742,7 @@ public class UsPayrollEngineTests
     public void TheHomeStateWithholdsByReciprocityWithTheCertificateOrElseByItsResidentCredit(string home, string work, bool certificate,
         UsHomeWithholding expected)
     {
-        // PA lists NJ for reciprocity; PA and MD give a resident credit; NY gives none and Texas has no income tax.
+        // PA lists NJ for reciprocity; PA, MD, NM (FYI-104), VA and WI (W-166) give a resident credit; NY gives none and Texas has no income tax.
         Assert.Equal(expected, UsPayrollEngine.HomeWithholding(UsTestEditions.Load("2026-07"), home, work, PayDate, certificate));
     }
 
@@ -782,6 +786,26 @@ public class UsPayrollEngineTests
         Assert.DoesNotContain(result.Taxes, t => t.Code == "state:NV");
         Assert.Equal(40.00m, Tax(result, "state:CA").Employee);
         Assert.Equal("sui:NV", Tax(result, "sui:NV").Code);
+    }
+
+    [Theory]
+    [InlineData("NM", "TX")]
+    [InlineData("VA", "TN")]
+    public void A2027ResidentWorkingInAStateWithoutIncomeTaxHasTheHomeStatesFullTaxWithheld(string home, string work)
+    {
+        // Texas and Tennessee take no income tax, so the resident credit leaves the home state's own figure untouched.
+        var payDate = new DateTime(2027, 1, 15);
+        UsPayrollRateTable rates = UsTestEditions.Load("2027-01");
+        UsPayResult result = new UsPayrollEngine().Calculate(Input(Employee(work, home), rates, 2000m) with { PayDate = payDate });
+
+        decimal federal = Tax(result, "federal").Employee;
+        IUsStateWithholding withholding = home == "NM" ? new NmWithholding() : new VaWithholding();
+        decimal expected = withholding.Withhold(new UsStateWithholdingInput(rates.StateFor(home, payDate)!, 2000m, 0m, 26, payDate,
+            new UsStateForm(), new UsW4(), federal, federal, 0m, 0m, true, home));
+
+        Assert.True(expected > 0m);
+        Assert.Equal(expected, Tax(result, UsTaxCodes.State(home)).Employee);
+        Assert.DoesNotContain(result.Taxes, t => t.Code == UsTaxCodes.State(work));
     }
 
     [Fact]

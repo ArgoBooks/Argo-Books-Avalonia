@@ -31,6 +31,7 @@
     "exemptNonresidentStates": ["CA", "IN", "OR", "VA"]
   },
   "sources": [
+    {"title": "No 2027 unemployment rate chart is published by DES yet, and the ADOR site, which lists a 2027 Form A-4, could not be opened when checked; the 2026 A-4 percentages, 2.0% default, 8,000 base and 2.0% new employer rate are repeated", "edition": "checked 2026-12-23", "url": "https://des.az.gov/services/employment/unemployment-employer/employment-taxes-calculating-unemployment-taxes"},
     { "title": "Form A-4 Employee's Arizona Withholding Election (percentages 0.5 to 3.5, extra amount, zero election) and Employer's Instructions (2.0% default when no form)", "edition": "2026", "url": "https://azdor.gov/sites/default/files/document/FORMS_WITHHOLDING_2026_A-4_f.pdf" },
     { "title": "Arizona Withholding Tax: percentage options, Form WEC nonresident exemption for residents of California, Indiana, Oregon and Virginia", "edition": "read 2026-12-18", "url": "https://azdor.gov/business/withholding-tax" },
     { "title": "Employer Withholding Filing Obligations (annual, quarterly, monthly/semiweekly deposits; A1-APR due January 31, A1-QRT due April 30, July 31, October 31, January 31)", "edition": "read 2026-12-18", "url": "https://azdor.gov/business/withholding-tax/employer-withholding-filing-obligations" },

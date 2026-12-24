@@ -36,8 +36,11 @@ public sealed class IlWithholding : IUsStateWithholding
 
         // Bonuses have no rate of their own in the guide, so they join the regular wages under one exemption.
         decimal exemption = (basic * formula.Allowance + additional * formula.AdditionalAllowance) / periods;
-        decimal taxable = Math.Max(0m, input.Wages + input.SupplementalWages - exemption);
 
-        return Math.Round(taxable * formula.Rate, 2, MidpointRounding.AwayFromZero);
+        decimal PeriodTax(decimal wages) =>
+            Math.Round(Math.Max(0m, wages - exemption) * formula.Rate, 2, MidpointRounding.AwayFromZero);
+
+        // 86 Ill. Adm. Code 100.7050(c) withholds on a bonus by the federal methods, which add a bonus paid on its own to the period's earlier regular wages.
+        return UsStateBonus.Aggregate(input, PeriodTax) ?? PeriodTax(input.Wages + input.SupplementalWages);
     }
 }

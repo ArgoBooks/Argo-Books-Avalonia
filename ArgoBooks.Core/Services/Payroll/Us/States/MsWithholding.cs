@@ -34,9 +34,6 @@ public sealed class MsWithholding : IUsStateWithholding
         string status = input.Form.Choice(UsStateForm.FilingStatusKey, "0");
         int periods = Math.Max(1, input.PayPeriodsPerYear);
 
-        // Wages paid with a bonus are taxed as one payment for the period (booklet section 9).
-        decimal annualPay = Math.Max(0m, input.Wages + input.SupplementalWages) * periods;
-
         decimal standardDeduction = status switch
         {
             "H" => formula.StandardDeduction.HeadOfFamily,
@@ -45,14 +42,22 @@ public sealed class MsWithholding : IUsStateWithholding
             _ => formula.StandardDeduction.Single,
         };
 
-        decimal taxable = annualPay - Exemption(formula.Exemption, status, input.Form) - standardDeduction;
-        if (taxable <= formula.ZeroBracket)
+        decimal exemptAmount = Exemption(formula.Exemption, status, input.Form) + standardDeduction;
+
+        decimal PeriodTax(decimal wages)
         {
-            return 0m;
+            decimal taxable = Math.Max(0m, wages) * periods - exemptAmount;
+            if (taxable <= formula.ZeroBracket)
+            {
+                return 0m;
+            }
+
+            decimal annualTax = (taxable - formula.ZeroBracket) * formula.Rate;
+            return Math.Round(annualTax / periods, 0, MidpointRounding.AwayFromZero);
         }
 
-        decimal annualTax = (taxable - formula.ZeroBracket) * formula.Rate;
-        return Math.Round(annualTax / periods, 0, MidpointRounding.AwayFromZero);
+        // Booklet section 9: a bonus is taxed with the regular wages it is paid with, or added to the period's earlier regular wages when paid on its own.
+        return UsStateBonus.Aggregate(input, PeriodTax) ?? PeriodTax(input.Wages + input.SupplementalWages);
     }
 
     private static decimal Exemption(MsExemptions amounts, string status, UsStateForm form)

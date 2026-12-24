@@ -64,34 +64,35 @@
   "reciprocity": [],
   "residentCredit": false,
   "withholding": {
-    "creditPerAllowance": 263,
-    "standardDeductionSingle": 2910,
-    "standardDeductionMarried": 5820,
-    "federalTaxSubtractionMax": 8750,
+    "creditPerAllowance": 272,
+    "standardDeductionSingle": 3000,
+    "standardDeductionMarried": 6000,
+    "federalTaxSubtractionMax": 9000,
     "highWagesFrom": 50000,
     "noAllowancesAboveSingle": 100000,
     "noAllowancesAboveMarried": 200000,
     "supplementalRate": 0.08,
+    "noCertificateRate": 0.08,
     "phaseOutSingle": [
       {
         "over": 50000,
-        "cap": 8750
+        "cap": 9000
       },
       {
         "over": 125000,
-        "cap": 7000
+        "cap": 7200
       },
       {
         "over": 130000,
-        "cap": 5250
+        "cap": 5400
       },
       {
         "over": 135000,
-        "cap": 3500
+        "cap": 3600
       },
       {
         "over": 140000,
-        "cap": 1750
+        "cap": 1800
       },
       {
         "over": 145000,
@@ -101,23 +102,23 @@
     "phaseOutMarried": [
       {
         "over": 50000,
-        "cap": 8750
+        "cap": 9000
       },
       {
         "over": 250000,
-        "cap": 7000
+        "cap": 7200
       },
       {
         "over": 260000,
-        "cap": 5250
+        "cap": 5400
       },
       {
         "over": 270000,
-        "cap": 3500
+        "cap": 3600
       },
       {
         "over": 280000,
-        "cap": 1750
+        "cap": 1800
       },
       {
         "over": 290000,
@@ -127,77 +128,72 @@
     "singleLower": [
       {
         "over": 0,
-        "plus": 263,
+        "plus": 272,
         "rate": 0.0475
       },
       {
-        "over": 4550,
-        "plus": 479,
+        "over": 4700,
+        "plus": 495,
         "rate": 0.0675
       },
       {
-        "over": 11400,
-        "plus": 941,
+        "over": 11750,
+        "plus": 971,
         "rate": 0.0875
       }
     ],
     "marriedLower": [
       {
         "over": 0,
-        "plus": 263,
+        "plus": 272,
         "rate": 0.0475
       },
       {
-        "over": 9100,
-        "plus": 695,
+        "over": 9400,
+        "plus": 719,
         "rate": 0.0675
       },
       {
-        "over": 22800,
-        "plus": 1620,
+        "over": 23500,
+        "plus": 1671,
         "rate": 0.0875
       }
     ],
     "singleHigher": [
       {
-        "over": 11400,
-        "plus": 678,
+        "over": 11750,
+        "plus": 699,
         "rate": 0.0875
       },
       {
         "over": 125000,
-        "plus": 10618,
+        "plus": 10608,
         "rate": 0.099
       }
     ],
     "marriedHigher": [
       {
-        "over": 22800,
-        "plus": 1357,
+        "over": 23500,
+        "plus": 1399,
         "rate": 0.0875
       },
       {
         "over": 250000,
-        "plus": 21237,
+        "plus": 21218,
         "rate": 0.099
       }
     ]
   },
   "sources": [
     {
-      "title": "Oregon DOR Withholding and Payroll Tax page (no 2027 formulas or tables listed, so withholding figures are the 2026 ones carried forward)",
-      "edition": "2027 check",
-      "url": "https://www.oregon.gov/dor/programs/businesses/Pages/Withholding-and-Payroll-tax.aspx"
-    },
-    {
-      "title": "Oregon Withholding Tax Formulas, 150-206-436",
-      "edition": "Rev. 12-31-25, effective January 1, 2026",
-      "url": "https://www.oregon.gov/dor/forms/FormsPubs/withholding-tax-formulas_206-436_2026.pdf"
+      "title": "Oregon Withholding Tax Formulas, 150-206-436 (standard deduction 3,000/6,000, personal exemption credit 272, federal tax subtraction up to 9,000 with its phase-out, bracket tables)",
+      "edition": "Rev. 12-09-26, effective January 1, 2027",
+      "url": "https://www.oregon.gov/dor/forms/FormsPubs/withholding-tax-formulas_206-436_2027.pdf"
     },
     {
       "title": "Oregon Withholding Tax Tables, 150-206-430",
-      "edition": "Rev. 12-18-25",
-      "url": "https://www.oregon.gov/dor/forms/FormsPubs/withholding-tax-tables_206-430_2026.pdf"
+      "edition": "Rev. 12-11-26",
+      "url": "https://www.oregon.gov/dor/forms/FormsPubs/withholding-tax-tables_206-430_2027.pdf"
     },
     {
       "title": "Form OR-W-4, Oregon Withholding Statement and Exemption Certificate",

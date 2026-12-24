@@ -60,7 +60,12 @@ public sealed class MaWithholding : IUsStateWithholding
         decimal bonus = Math.Max(0m, input.SupplementalWages);
         if (bonus > 0m)
         {
-            tax += BonusTax(formula, bonus, wages, Math.Max(0m, input.SocialSecurityAndMedicare), exemptions, periods, input.YearToDateSupplemental, annual);
+            // A bonus on its own check is measured against the period's earlier regular wages, which carry the year's full FICA deduction.
+            decimal regularWages = wages > 0m ? wages : Math.Max(0m, input.EarlierRegularWages);
+            decimal annualFica = wages > 0m
+                ? Math.Min(Math.Max(0m, input.SocialSecurityAndMedicare) * periods, formula.FicaDeductionAnnualMax)
+                : formula.FicaDeductionAnnualMax;
+            tax += BonusTax(formula, bonus, regularWages, annualFica, exemptions, periods, input.YearToDateSupplemental, annual);
         }
 
         return Math.Round(tax, 2, MidpointRounding.AwayFromZero);
@@ -71,10 +76,9 @@ public sealed class MaWithholding : IUsStateWithholding
         + Math.Max(0m, annualTaxable - formula.SurtaxThreshold) * formula.SurtaxRate;
 
     // Circular M section G: the bonus plus the annualized regular wages and earlier bonuses decides how much of it falls over the surtax threshold.
-    private static decimal BonusTax(MaFormula formula, decimal bonus, decimal wages, decimal fica, int exemptions, int periods, decimal earlierBonuses, MaPeriod annual)
+    private static decimal BonusTax(MaFormula formula, decimal bonus, decimal wages, decimal annualFica, int exemptions, int periods, decimal earlierBonuses, MaPeriod annual)
     {
         decimal annualWages = wages * periods;
-        decimal annualFica = Math.Min(fica * periods, formula.FicaDeductionAnnualMax);
         decimal annualExemption = exemptions == 0 ? 0m : annual.PerExemption * exemptions + annual.ExemptionBase;
         decimal total = bonus + Math.Max(0m, annualWages - annualFica - annualExemption) + earlierBonuses;
         if (total <= formula.SurtaxThreshold)

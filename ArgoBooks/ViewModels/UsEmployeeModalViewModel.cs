@@ -136,7 +136,7 @@ public partial class UsFormFieldRow : ObservableObject
             case UsStateFormFieldKind.Count:
                 return UsEmployeeModalViewModel.TryWhole(Text, out _) ? string.Empty : UsEmployeeModalViewModel.WholeNumberError;
             case UsStateFormFieldKind.Money:
-                return UsEmployeeModalViewModel.TryAmount(Text, out _) ? string.Empty : UsEmployeeModalViewModel.AmountError;
+                return TryMoney(out _) ? string.Empty : UsEmployeeModalViewModel.AmountError;
             case UsStateFormFieldKind.Percent:
                 if (!UsEmployeeModalViewModel.TryAmount(Text, out decimal percent))
                 {
@@ -169,12 +169,21 @@ public partial class UsFormFieldRow : ObservableObject
                 UsEmployeeModalViewModel.TryWhole(Text, out int whole);
                 Save(form, blank ? string.Empty : whole.ToString(CultureInfo.InvariantCulture));
                 break;
+            case UsStateFormFieldKind.Money:
+                TryMoney(out decimal money);
+                Save(form, blank ? string.Empty : UsEmployeeModalViewModel.Invariant(money));
+                break;
             default:
                 UsEmployeeModalViewModel.TryAmount(Text, out decimal amount);
                 Save(form, blank ? string.Empty : UsEmployeeModalViewModel.Invariant(amount));
                 break;
         }
     }
+
+    // A box the certificate fills with a decrease takes a negative amount; every other amount is 0 or more.
+    private bool TryMoney(out decimal amount) => _field.AllowNegative
+        ? UsEmployeeModalViewModel.TrySignedAmount(Text, out amount)
+        : UsEmployeeModalViewModel.TryAmount(Text, out amount);
 
     // A blank answer is left out of the form, so the state's own rule for an unanswered box applies instead of a zero.
     private void Save(UsStateForm form, string value)
@@ -837,6 +846,20 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
             return;
         }
 
+        // An employee has one Ohio city or JEDD and one Pennsylvania earned income tax area on each side, so a new pick replaces the old one and its local services tax.
+        if (OnePerSide(option.Area.Family) is { } group)
+        {
+            ObservableCollection<UsLocalAreaChoice> side = home ? HomeAreaChoices : WorkAreaChoices;
+            foreach (UsLocalAreaChoice old in side.Where(c => c.IsSelected && OnePerSide(c.Area.Family) == group && !SameId(c.Area.Id, option.Area.Id)).ToList())
+            {
+                old.IsSelected = false;
+                foreach (UsLocalAreaChoice services in side.Where(c => c.IsSelected && SameId(c.Area.Id, old.Area.Id + "-LST")).ToList())
+                {
+                    services.IsSelected = false;
+                }
+            }
+        }
+
         Tick(home, option.Area);
 
         // Pennsylvania's local services tax is charged where they work, under its own id beside the area's earned income tax, as the ZIP lists show.
@@ -851,6 +874,13 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         // The dropdown writes the picked name back into its box after this runs, so the box is cleared once it has finished.
         Dispatcher.UIThread.Post(() => ClearListPick(home));
     }
+
+    private static string? OnePerSide(string family) => family switch
+    {
+        "oh-municipal" => "oh-municipal",
+        "pa-eit" or "pa-philadelphia" => "pa-eit",
+        _ => null,
+    };
 
     private void Tick(bool home, UsLocalArea area)
     {
@@ -1671,6 +1701,12 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         value = 0m;
         return string.IsNullOrWhiteSpace(text)
             || (Behaviors.CurrencyInputBehavior.TryParse(text, out value) && value >= 0m);
+    }
+
+    internal static bool TrySignedAmount(string text, out decimal value)
+    {
+        value = 0m;
+        return string.IsNullOrWhiteSpace(text) || Behaviors.CurrencyInputBehavior.TryParse(text, out value);
     }
 
     internal static bool TryWhole(string text, out int value)

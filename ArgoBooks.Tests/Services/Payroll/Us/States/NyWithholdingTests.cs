@@ -83,6 +83,13 @@ public class NyWithholdingTests
     }
 
     [Fact]
+    public void Supplemental_WithNoTaxOnTheRegularWages_IsAddedToThem_MethodB()
+    {
+        // 2 allowances take 284.60 + 2 x 38.50 = 361.60, so 350 has no tax; 1,350 nets 988.40, table II-B line 4: 453.40 x .054 = 24.48 + 22.54 = 47.02, where 11.70% would be 117.00.
+        Assert.Equal(47.02m, Withhold(350m, 26, Form("single", 2), supplemental: 1000m));
+    }
+
+    [Fact]
     public void Supplemental_WithNoRegularWages_IsOnlyTheFlatRate()
     {
         // 1,000 x .1170 = 117.00.

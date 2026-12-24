@@ -89,10 +89,13 @@ public class MoWithholdingTests
     #region Supplemental pay and the certificate's line 3
 
     [Fact]
-    public void Bonus_WithTaxOnTheRegularWages_TakesTheFlat4Point7Percent()
+    public void Bonus_WithTaxOnTheRegularWages_IsTaxedWithThemAsOnePayment()
     {
-        // Regular 3,015 monthly single: 763.27 / 12 = 63.61; the bonus 1,000 x 4.7% = 47; 110.61 rounds to 111.
+        // Form 4282 section 7A: 4,015 x 12 = 48,180 - 16,100 = 32,080; 263 + 22,644 x 4.7% = 1,327.27; / 12 = 110.61, so 111.
         Assert.Equal(111m, Tax(3015m, 12, "single", supplemental: 1000m));
+
+        // 1,300 x 26 = 33,800 - 16,100 = 17,700; 263 + 8,264 x 4.7% = 651.41; / 26 = 25.05, so 25, where 4.7% on the bonus would make it 27.
+        Assert.Equal(25m, Tax(800m, 26, "single", supplemental: 500m));
     }
 
     [Fact]

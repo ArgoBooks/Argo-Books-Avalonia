@@ -114,6 +114,25 @@ public class UsEmployeeBlankCertificateFieldsTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void LouisianaLine7SavesANegativeDecrease()
+    {
+        var vm = Opened("LA");
+        Field(vm, "decrease").Text = "-10";
+        vm.SaveCommand.Execute(null);
+
+        Employee saved = Company.Employees.Single();
+        Assert.Equal("-10", saved.Us!.StateForm.Fields["decrease"]);
+        Assert.Equal(-10m, saved.Us.StateForm.Number("decrease"));
+
+        // R-1210 with no standard deduction claimed: 2,000 x 3.09% = 61.80; L-4 line 7's decrease of 10.00 leaves 51.80.
+        Assert.Equal(51.80m, StateTax("LA"));
+
+        vm.OpenEdit(saved);
+        Assert.Equal("-10", Field(vm, "decrease").Text);
+        Assert.False(vm.HasChanges);
+    }
+
+    [Fact]
     public void ArizonaPreselectsNoPercentageSoTheDefaultTwoPercentApplies()
     {
         var vm = Opened("AZ");

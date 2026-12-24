@@ -49,15 +49,25 @@ public sealed class MtWithholding : IUsStateWithholding
             _ => Single,
         };
 
-        decimal gross = input.Wages + input.SupplementalWages;
-        if (formula.Tables[table].TryGetValue(input.PayPeriodsPerYear.ToString(CultureInfo.InvariantCulture), out var brackets))
+        decimal PeriodTax(decimal gross)
         {
-            return Round(Tax(brackets, gross));
+            if (formula.Tables[table].TryGetValue(input.PayPeriodsPerYear.ToString(CultureInfo.InvariantCulture), out var brackets))
+            {
+                return Round(Tax(brackets, gross));
+            }
+
+            // A pay frequency the guide does not list spreads the annual table over its periods.
+            decimal annual = Tax(formula.Tables[table]["1"], gross * input.PayPeriodsPerYear);
+            return Round(annual / input.PayPeriodsPerYear);
         }
 
-        // A pay frequency the guide does not list spreads the annual table over its periods.
-        decimal annual = Tax(formula.Tables[table]["1"], gross * input.PayPeriodsPerYear);
-        return Round(annual / input.PayPeriodsPerYear);
+        // The guide's supplemental wages rule: a bonus paid on its own is added to the period's earlier regular wages, or taxed at the flat rate when there are none.
+        if (input.Wages <= 0m && input.SupplementalWages > 0m)
+        {
+            return UsStateBonus.Aggregate(input, PeriodTax) ?? Round(input.SupplementalWages * formula.SupplementalRate);
+        }
+
+        return PeriodTax(input.Wages + input.SupplementalWages);
     }
 
     private static decimal Tax(List<MtBracket> brackets, decimal gross)
@@ -71,6 +81,9 @@ public sealed class MtWithholding : IUsStateWithholding
 
     private sealed class MtFormula
     {
+        [JsonPropertyName("supplementalRate")]
+        public decimal SupplementalRate { get; set; }
+
         [JsonPropertyName("tables")]
         public Dictionary<string, Dictionary<string, List<MtBracket>>> Tables { get; set; } = [];
     }

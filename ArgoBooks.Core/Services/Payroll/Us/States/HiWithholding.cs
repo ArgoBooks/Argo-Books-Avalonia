@@ -42,22 +42,27 @@ public sealed class HiWithholding : IUsStateWithholding
         Formula formula = input.Rates.Formula<Formula>();
         int periods = Math.Max(1, input.PayPeriodsPerYear);
         decimal allowances = Math.Max(0m, Math.Floor(input.Form.Number(UsStateForm.AllowancesKey)));
-
-        // Wages are annualized, so a bonus paid with regular wages is simply part of the one payment.
-        decimal annualWages = (input.Wages + input.SupplementalWages) * periods;
-        decimal taxable = annualWages - allowances * formula.AllowanceAnnual - formula.ExtraAllowanceAnnual;
-        if (taxable <= 0m)
-        {
-            return 0m;
-        }
-
         List<Bracket> table = status == Married ? formula.Married : formula.Single;
-        Bracket bracket = table.Last(b => taxable > b.Over || b.Over == 0m);
-        decimal annualTax = Round(bracket.TaxBase + (taxable - bracket.Over) * bracket.Rate);
-        decimal tax = Round(annualTax / periods);
 
         // Booklet A section 15(a): under ten cents is not withheld.
-        return tax < formula.MinimumWithheld ? 0m : tax;
+        decimal Withheld(decimal tax) => tax < formula.MinimumWithheld ? 0m : tax;
+
+        decimal PeriodTax(decimal wages)
+        {
+            // Wages are annualized, so a bonus paid with regular wages is simply part of the one payment.
+            decimal taxable = wages * periods - allowances * formula.AllowanceAnnual - formula.ExtraAllowanceAnnual;
+            if (taxable <= 0m)
+            {
+                return 0m;
+            }
+
+            Bracket bracket = table.Last(b => taxable > b.Over || b.Over == 0m);
+            decimal annualTax = Round(bracket.TaxBase + (taxable - bracket.Over) * bracket.Rate);
+            return Withheld(Round(annualTax / periods));
+        }
+
+        // Booklet A section 14(e): a bonus paid on its own is added to the regular wages of the period's earlier pay.
+        return Withheld(UsStateBonus.Aggregate(input, PeriodTax) ?? PeriodTax(input.Wages + input.SupplementalWages));
     }
 
     private static decimal Round(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);

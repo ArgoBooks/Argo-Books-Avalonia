@@ -26,8 +26,10 @@ public sealed class MnWithholding : IUsStateWithholding
         MnFormula formula = input.Rates.Formula<MnFormula>();
         int periods = Math.Max(1, input.PayPeriodsPerYear);
 
-        // A nonresident expected to earn under the yearly minimum has nothing withheld.
-        if (!input.IsResident && input.Wages * periods + input.SupplementalWages < formula.NonresidentMinimum)
+        // A nonresident expected to earn under the yearly minimum has nothing withheld; a bonus on its own check is judged by the period's regular pay, and pay already made this year counts.
+        decimal expected = Math.Max(input.Wages, input.EarlierRegularWages) * periods + input.SupplementalWages;
+        decimal paidThisYear = input.YearToDateWages + input.Wages + input.SupplementalWages;
+        if (!input.IsResident && expected < formula.NonresidentMinimum && paidThisYear < formula.NonresidentMinimum)
         {
             return 0m;
         }

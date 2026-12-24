@@ -10,6 +10,7 @@ public sealed class NeWithholding : IUsStateWithholding
     private const string Single = "single";
     private const string Married = "married";
     private const int AnnualPeriods = 1;
+    private const string DocumentedKey = "documented";
 
     public string State => "NE";
 
@@ -25,6 +26,8 @@ public sealed class NeWithholding : IUsStateWithholding
             Help: "If married filing separately, or the spouse is a nonresident alien, or head of household, choose Single."),
         new UsStateFormField(UsStateForm.AllowancesKey, "Total allowances", UsStateFormFieldKind.Count,
             Help: "Line 1 of the Form W-4N, from line 4f of its worksheet."),
+        new UsStateFormField(DocumentedKey, "Employee gave documentation for a lower amount", UsStateFormFieldKind.Toggle,
+            Help: "Circular EN special withholding procedures: documented dependents, marital status or itemized deductions lift the 1.5% minimum."),
     ];
 
     public decimal Withhold(UsStateWithholdingInput input)
@@ -38,17 +41,29 @@ public sealed class NeWithholding : IUsStateWithholding
 
         bool married = input.Form.Choice(UsStateForm.FilingStatusKey, Single) == Married;
         int allowances = (int)Math.Max(0m, Math.Floor(input.Form.Number(UsStateForm.AllowancesKey)));
+        bool minimumApplies = input.CompanyEmployeeCount > formula.MinimumAboveEmployees && !input.Form.Toggle(DocumentedKey);
 
-        decimal tax = Tax(formula, wages, input.PayPeriodsPerYear, married, allowances);
-
-        // Circular EN: an employer with more than 24 employees lifts tax below 1.5% of wages to the lesser of 1.5% and half the tax of a single employee with one allowance (married, two).
-        decimal floor = Math.Min(wages * formula.MinimumRate, Tax(formula, wages, input.PayPeriodsPerYear, married, married ? 2 : 1) / 2m);
-        if (input.CompanyEmployeeCount > formula.MinimumAboveEmployees && tax < floor)
+        decimal PeriodTax(decimal pay)
         {
-            tax = floor;
+            decimal tax = Tax(formula, pay, input.PayPeriodsPerYear, married, allowances);
+
+            // Circular EN: an employer with more than 24 employees lifts tax below 1.5% of wages to the lesser of 1.5% and half the tax of a single employee with one allowance (married, two), unless the employee documents a lower amount.
+            decimal floor = Math.Min(pay * formula.MinimumRate, Tax(formula, pay, input.PayPeriodsPerYear, married, married ? 2 : 1) / 2m);
+            if (minimumApplies && tax < floor)
+            {
+                tax = floor;
+            }
+
+            return Round(tax);
         }
 
-        return Round(tax);
+        // Circular EN: a bonus paid on its own is added to the period's earlier regular wages, or taxed at the flat rate when there are none.
+        if (input.Wages <= 0m)
+        {
+            return UsStateBonus.Aggregate(input, PeriodTax) ?? Round(input.SupplementalWages * formula.SupplementalRate);
+        }
+
+        return PeriodTax(wages);
     }
 
     private static decimal Tax(NeFormula formula, decimal wages, int periods, bool married, int allowances)
@@ -81,6 +96,9 @@ public sealed class NeWithholding : IUsStateWithholding
 
         [JsonPropertyName("minimumAboveEmployees")]
         public int MinimumAboveEmployees { get; set; }
+
+        [JsonPropertyName("supplementalRate")]
+        public decimal SupplementalRate { get; set; }
 
         [JsonPropertyName("periods")]
         public Dictionary<string, NePeriod> Periods { get; set; } = [];

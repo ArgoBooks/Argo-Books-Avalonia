@@ -152,6 +152,19 @@ public class NcWithholdingTests
     }
 
     [Fact]
+    public void Rate2027_Is3Point59Percent()
+    {
+        // NC-30 (2027, Web 12-26): 3.49% + 0.1% = 3.59%. Biweekly 2,000 single, no allowances: 2,000 - 490.38 = 1,509.62; x .0359 = 54.195 -> 54.
+        UsStateRates nc = UsTestEditions.Load("2027-01").StateFor("NC", new DateTime(2027, 1, 15))!;
+        decimal tax = new NcWithholding().Withhold(new UsStateWithholdingInput(nc, 2000m, 0m, 26, new DateTime(2027, 1, 15),
+            Form("single", 0), new UsW4(), 0m, 0m, 0m, 0m, true, "NC"));
+
+        Assert.False(nc.CarriedForward);
+        Assert.Equal(0.0359m, nc.Withholding.GetProperty("supplementalRate").GetDecimal());
+        Assert.Equal(54m, tax);
+    }
+
+    [Fact]
     public void Unemployment_2027_WageBase35600_CrossingTheBase_Only600Taxable()
     {
         // DES 2027 row: $35,600 wage base, beginning employers 1.000%. 35,600 - 35,000 earlier = 600 taxable; x 1% = 6.00.

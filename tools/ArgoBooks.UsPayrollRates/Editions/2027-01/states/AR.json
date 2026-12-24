@@ -1034,6 +1034,7 @@
     }
   },
   "sources": [
+    {"title": "No 2027 Arkansas withholding formula, tables or AR4EC are published yet (the DFA withholding forms page lists the formula, tables and instructions dated 05/29/2026 and effective 01/01/2026, and the Division of Workforce Services lists 2026 unemployment rates only); the 2026 figures are repeated", "edition": "checked 2026-12-23", "url": "https://www.dfa.arkansas.gov/office/taxes/withholding-tax/withholding-tax-forms-instructions/"},
     { "title": "Withholding Tax Formula Method", "edition": "Effective 01/01/2026, revised 4/27/26", "url": "https://www.dfa.arkansas.gov/wp-content/uploads/Withholding-Tax-Formula.pdf" },
     { "title": "Withholding Tax Employer's Instructions (supplemental wages, deposits, new hire)", "edition": "Effective 01/01/2026, revised 4/27/26", "url": "https://www.dfa.arkansas.gov/wp-content/uploads/Withholding-Tax-Instructions-for-Employers.pdf" },
     { "title": "Withholding Tax Tables for Low Income", "edition": "Effective 01/01/2026, revised", "url": "https://www.dfa.arkansas.gov/wp-content/uploads/Withholding-Tax-Tables-for-Low-Income.pdf" },

@@ -133,9 +133,13 @@ public class MsWithholdingTests
     }
 
     [Fact]
-    public void Y2027_CarriedForward_SameRules()
+    public void Y2027_TheRateFallsTo3Point75Percent()
     {
-        Assert.Equal(18m, Withhold("2027-01", Form("S"), 800m, 52));
+        // HB 1 (2025): 3.75% for 2027. AGP 41,600; TI = 41,600 - 8,300 = 33,300; TAX = 0.0375 x 23,300 = 873.75; / 52 = 16.80 -> 17.
+        Assert.Equal(17m, Withhold("2027-01", Form("S"), 800m, 52));
+
+        // Biweekly 2,000: AGP 52,000; TI = 43,700; TAX = 0.0375 x 33,700 = 1,263.75; / 26 = 48.61 -> 49.
+        Assert.Equal(49m, Withhold("2027-01", Form("S"), 2000m, 26));
     }
 
     // Files and certificate.
@@ -171,6 +175,7 @@ public class MsWithholdingTests
     {
         UsStateRates r = Rates("2027-01");
         Assert.True(r.CarriedForward);
+        Assert.Equal(0.0375m, r.Withholding.GetProperty("rate").GetDecimal());
         Assert.Equal(14000m, r.Unemployment.WageBase);
     }
 

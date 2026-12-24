@@ -29,18 +29,24 @@ public sealed class WiWithholding : IUsStateWithholding
         bool married = input.Form.Choice(UsStateForm.FilingStatusKey, "single") == "married";
         WiDeduction deduction = married ? formula.Married : formula.Single;
 
-        // The guide treats a bonus paid with regular wages as one wage payment.
-        decimal annual = (input.Wages + input.SupplementalWages) * periods;
         decimal exemptions = formula.ExemptionAmount * Math.Max(0m, Math.Floor(input.Form.Number(UsStateForm.AllowancesKey)));
-        decimal net = annual - deduction.Amount(annual) - exemptions;
-        if (net <= 0m)
+
+        decimal PeriodTax(decimal wages)
         {
-            return 0m;
+            decimal annual = wages * periods;
+            decimal net = annual - deduction.Amount(annual) - exemptions;
+            if (net <= 0m)
+            {
+                return 0m;
+            }
+
+            WiBracket bracket = formula.Brackets.OrderBy(b => b.Over).Last(b => net > b.Over || b.Over == 0m);
+            decimal annualTax = Math.Round(bracket.TaxBase + (net - bracket.Over) * bracket.Rate, 2, MidpointRounding.AwayFromZero);
+            return Math.Round(annualTax / periods, 2, MidpointRounding.AwayFromZero);
         }
 
-        WiBracket bracket = formula.Brackets.OrderBy(b => b.Over).Last(b => net > b.Over || b.Over == 0m);
-        decimal annualTax = Math.Round(bracket.TaxBase + (net - bracket.Over) * bracket.Rate, 2, MidpointRounding.AwayFromZero);
-        return Math.Round(annualTax / periods, 2, MidpointRounding.AwayFromZero);
+        // The guide treats a bonus paid with regular wages as one wage payment, and adds a bonus paid on its own to the period's earlier regular wages.
+        return UsStateBonus.Aggregate(input, PeriodTax) ?? PeriodTax(input.Wages + input.SupplementalWages);
     }
 }
 

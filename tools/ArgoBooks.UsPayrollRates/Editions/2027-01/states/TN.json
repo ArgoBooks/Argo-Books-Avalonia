@@ -20,6 +20,7 @@
   "reciprocity": [],
   "residentCredit": false,
   "sources": [
+    {"title": "The Department of Labor and Workforce Development's 2027 premium rates could not be opened when checked; the 7,000 base and 2.7% new employer rate are repeated", "edition": "checked 2026-12-23", "url": "https://www.tn.gov/workforce/employers/tax-information.html"},
     { "title": "Tennessee Department of Labor and Workforce Development, Employer e-Services FAQ for UI Tax (taxable wage base $7,000)", "edition": "2025", "url": "https://jobs4tnui.tn.gov/employer/_/" },
     { "title": "U.S. Department of Labor, Significant Provisions of State Unemployment Insurance Laws (TN new employer rate 2.70%)", "edition": "Effective July 2026", "url": "https://oui.doleta.gov/unemploy/statelaws.asp" },
     { "title": "Tennessee Department of Labor and Workforce Development, New Hire Reporting (20 days)", "edition": "2026", "url": "https://www.tn.gov/workforce/employers/staffing-redirect/hiring-regulations/new-hire-reporting.html" },

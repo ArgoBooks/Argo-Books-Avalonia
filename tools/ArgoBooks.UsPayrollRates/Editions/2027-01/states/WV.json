@@ -40,6 +40,7 @@
     ]
   },
   "sources": [
+    {"title": "No 2027 West Virginia rate change or withholding tables are published yet (the Tax Division's 2026 Income Tax Rate Cut page and withholding forms page give 2026 tables only); the 2026 figures and the 9,500 unemployment base are repeated", "edition": "checked 2026-12-23", "url": "https://tax.wv.gov/Individuals/Pages/PersonalIncomeTaxReductionBill.aspx"},
     { "title": "WV IT-100.2A, Tables for Percentage Method of Withholding (two earner and optional one earner)", "edition": "March 2026", "url": "https://tax.wv.gov/Documents/Withholding/it100.2a.pdf" },
     { "title": "WV IT-100.2B, Employer's Withholding Tax Tables", "edition": "March 2026", "url": "https://tax.wv.gov/Documents/Withholding/it100.2b.pdf" },
     { "title": "WV IT-104, Employee's Withholding Exemption Certificate and IT-104NR Certificate of Nonresidence", "edition": "Rev. 03/2023", "url": "https://tax.wv.gov/Documents/Withholding/it104.pdf" },

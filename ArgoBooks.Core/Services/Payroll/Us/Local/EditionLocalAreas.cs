@@ -99,6 +99,6 @@ public class EditionLocalAreas(UsPayrollRateService rates, DateTime? asOf = null
             .FirstOrDefault(c => string.Equals(c.Id, area.CollectorId, StringComparison.OrdinalIgnoreCase))?.Name ?? area.CollectorId;
 
         return new UsLocalArea(area.Id, area.State, area.Name, area.Kind, area.ResidentRate, area.NonresidentRate, area.CollectorId,
-            collector, area.RateText, area.Retired);
+            collector, area.RateText, area.Retired, area.Family);
     }
 }

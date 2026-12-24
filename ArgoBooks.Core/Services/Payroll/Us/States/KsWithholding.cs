@@ -27,16 +27,19 @@ public sealed class KsWithholding : IUsStateWithholding
         bool joint = input.Form.Choice(UsStateForm.FilingStatusKey, "single") == "joint";
         int allowances = Math.Max(0, (int)input.Form.Number(UsStateForm.AllowancesKey));
 
-        decimal tax = 0m;
-        if (input.Wages > 0m)
+        int periods = Math.Max(1, input.PayPeriodsPerYear);
+        decimal exempt = formula.Exemption(joint, allowances) / periods;
+        decimal Formula(decimal wages) => wages > 0m ? formula.Tax(Math.Max(0m, wages - exempt), periods, joint) : 0m;
+
+        // KW-100 follows the federal method, so when federal adds the bonus to the regular wages instead of taking a flat rate, Kansas does too.
+        if (!input.FlatRateAllowed && input.SupplementalWages > 0m)
         {
-            int periods = Math.Max(1, input.PayPeriodsPerYear);
-            decimal exempt = formula.Exemption(joint, allowances) / periods;
-            tax += formula.Tax(Math.Max(0m, input.Wages - exempt), periods, joint);
+            decimal PeriodTax(decimal wages) => Math.Round(Formula(wages), 0, MidpointRounding.AwayFromZero);
+            return UsStateBonus.Aggregate(input, PeriodTax) ?? PeriodTax(input.Wages + input.SupplementalWages);
         }
 
         // A bonus stated separately is withheld at a flat rate with no allowances.
-        tax += input.SupplementalWages * formula.SupplementalRate;
+        decimal tax = Formula(input.Wages) + input.SupplementalWages * formula.SupplementalRate;
 
         return Math.Round(tax, 0, MidpointRounding.AwayFromZero);
     }

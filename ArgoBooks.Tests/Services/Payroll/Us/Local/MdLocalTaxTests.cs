@@ -255,6 +255,22 @@ public class MdLocalTaxTests
         Assert.Equal("local:MD-03", line.Code);
     }
 
+    [Theory]
+    [InlineData("line6")]
+    [InlineData("line7")]
+    public void APennsylvaniaResidentClaimingLine6Or7OwesNoCountyTax(string line)
+    {
+        // MW507 lines 6 and 7 exempt a York or Adams County resident, or one of a locality that does not tax Maryland residents, from Maryland local tax.
+        UsLocalTaxInput input = LocalInput(1500m, home: "PA", periods: 52, stateTax: 0m) with
+        {
+            WorkAreas = [Area("MD-03")],
+            Reciprocity = true,
+        };
+        input.Employee.Us!.StateForm.Fields[line] = "true";
+
+        Assert.Empty(Tax.Calculate(input));
+    }
+
     [Fact]
     public void ThroughTheEngineAPennsylvaniaResidentClaimingLine5PaysTheWorkCountysTax()
     {

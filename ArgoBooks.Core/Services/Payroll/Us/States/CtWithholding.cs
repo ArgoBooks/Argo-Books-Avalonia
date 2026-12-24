@@ -37,28 +37,28 @@ public sealed class CtWithholding : IUsStateWithholding
         }
 
         CtFormula formula = input.Rates.Formula<CtFormula>();
+        int periods = Math.Max(1, input.PayPeriodsPerYear);
+
+        decimal PerPeriod(decimal wages)
+        {
+            decimal annual = Math.Max(0m, wages) * periods;
+            if (code is "A" or "B" or "C" or "D" or "F")
+            {
+                return Round(AnnualTax(formula, code, annual) / periods);
+            }
+
+            // Without a completed certificate the guide withholds the top rate on every dollar.
+            return Round(annual * formula.FlatRate / periods);
+        }
+
         if (input.Wages <= 0m && input.SupplementalWages > 0m)
         {
-            // The input has no last-period wages to add the bonus to, so it is withheld at the flat top rate rather than annualized alone.
-            return Round(input.SupplementalWages * formula.FlatRate);
-        }
-
-        int periods = Math.Max(1, input.PayPeriodsPerYear);
-        decimal annual = (Math.Max(0m, input.Wages) + Math.Max(0m, input.SupplementalWages)) * periods;
-
-        decimal perPeriod;
-        if (code is "A" or "B" or "C" or "D" or "F")
-        {
-            perPeriod = Round(AnnualTax(formula, code, annual) / periods);
-        }
-        else
-        {
-            // Without a completed certificate the guide withholds the top rate on every dollar.
-            perPeriod = Round(annual * formula.FlatRate / periods);
+            // Circular CT adds a bonus paid on its own to the last regular pay; with none to add it to, the bonus takes the flat top rate.
+            return UsStateBonus.Aggregate(input, PerPeriod) ?? Round(input.SupplementalWages * formula.FlatRate);
         }
 
         decimal reduced = Math.Max(0m, input.Form.Number("reducedWithholding"));
-        return Math.Max(0m, perPeriod - reduced);
+        return Math.Max(0m, PerPeriod(Math.Max(0m, input.Wages) + Math.Max(0m, input.SupplementalWages)) - reduced);
     }
 
     private static decimal AnnualTax(CtFormula f, string code, decimal salary)

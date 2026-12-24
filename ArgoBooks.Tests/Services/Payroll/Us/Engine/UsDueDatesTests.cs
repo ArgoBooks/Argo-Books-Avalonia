@@ -7,7 +7,7 @@ namespace ArgoBooks.Tests.Services.Payroll.Us.Engine;
 
 /// <summary>
 /// Deposit due dates on the real 2026 calendar, with the 2026 and 2027 legal holidays from the repo's 2026-07 federal file
-/// (Publication 15 (2026) page 34 and Publication 15 (2027) page 34, less DC Emancipation Day by ruling).
+/// (Publication 15 (2026) page 34 and Publication 15 (2027) page 34), with DC Emancipation Day only in the IRS list.
 /// </summary>
 public class UsDueDatesTests
 {
@@ -29,6 +29,18 @@ public class UsDueDatesTests
         Assert.Contains(D(2026, 12, 25), Holidays);
         Assert.Contains(D(2027, 1, 1), Holidays);
         Assert.DoesNotContain(D(2026, 4, 16), Holidays);
+        Assert.Equal(new[] { D(2026, 4, 16), D(2027, 4, 16) }, Federal.IrsHolidays);
+        Assert.Equal(Federal.IrsHolidays, UsTestEditions.Load("2027-01").Federal.IrsHolidays);
+    }
+
+    [Fact(DisplayName = "Semiweekly: Emancipation Day Friday April 16, 2027 adds a day for IRS deposits (Pub 15 2027 p.34)")]
+    public void SemiweeklyEmancipationDay()
+    {
+        var irs = Holidays.Concat(Federal.IrsHolidays).ToHashSet();
+
+        // Saturday April 10 ends its period Tuesday April 13: Wednesday, Thursday, then the holiday, so Monday April 19.
+        Assert.Equal(D(2027, 4, 19), UsDueDates.Semiweekly(D(2027, 4, 10), irs));
+        Assert.Equal(D(2027, 4, 16), UsDueDates.Semiweekly(D(2027, 4, 10), Holidays));
     }
 
     [Theory(DisplayName = "A date on a weekend or holiday rolls to the next business day")]
@@ -161,7 +173,7 @@ public class UsDueDatesTests
     [Fact(DisplayName = "944: a year under $2,500 is paid with Form 944, due February 1, 2027 for 2026 (Form 944 instructions 2026 p.5)")]
     public void Form944YearUnderTheDeMinimis()
     {
-        var due = Irs(UsIrsDepositSchedule.Monthly, D(2026, 11, 30), true, (D(2026, 8, 14), 600m), (D(2026, 11, 13), 600m));
+        var due = Irs(UsIrsDepositSchedule.Monthly, D(2027, 1, 4), true, (D(2026, 8, 14), 600m), (D(2026, 11, 13), 600m));
 
         // January 31, 2027 is a Sunday.
         Assert.Equal(new UsIrsDue(D(2027, 2, 1), false), due[D(2026, 8, 14)]);
@@ -171,7 +183,7 @@ public class UsDueDatesTests
     [Fact(DisplayName = "944: a year of $2,500 or more with quarters under $2,500 is deposited after each quarter (Form 944 instructions 2026)")]
     public void Form944QuarterUnderTheDeMinimis()
     {
-        var due = Irs(UsIrsDepositSchedule.Monthly, D(2026, 11, 30), true, (D(2026, 8, 14), 2_000m), (D(2026, 11, 13), 2_000m));
+        var due = Irs(UsIrsDepositSchedule.Monthly, D(2027, 1, 4), true, (D(2026, 8, 14), 2_000m), (D(2026, 11, 13), 2_000m));
 
         // $4,000 for the year. The third quarter's $2,000 by October 31, a Saturday, so November 2; the fourth's by January 31, a Sunday.
         Assert.Equal(D(2026, 11, 2), due[D(2026, 8, 14)].DueDate);
@@ -184,6 +196,20 @@ public class UsDueDatesTests
         var due = Irs(UsIrsDepositSchedule.Monthly, D(2026, 11, 30), true, (D(2026, 8, 14), 3_000m));
 
         Assert.Equal(D(2026, 9, 15), due[D(2026, 8, 14)].DueDate);
+    }
+
+    [Fact(DisplayName = "944: a year still running keeps the quarter's date, so passing $2,500 later never makes an earlier date late")]
+    public void Form944YearStillRunningUsesTheQuarter()
+    {
+        (DateTime, decimal) q1 = (D(2026, 2, 13), 600m);
+
+        // Before the quarter is over, the monthly date, Monday March 16; once it is over, the Form 941 date, Thursday April 30.
+        Assert.Equal(D(2026, 3, 16), Irs(UsIrsDepositSchedule.Monthly, D(2026, 3, 1), true, q1)[D(2026, 2, 13)].DueDate);
+        Assert.Equal(D(2026, 4, 30), Irs(UsIrsDepositSchedule.Monthly, D(2026, 4, 15), true, q1)[D(2026, 2, 13)].DueDate);
+
+        // August's $2,000 takes the year to $2,600; the first quarter's $600 stays due April 30.
+        var after = Irs(UsIrsDepositSchedule.Monthly, D(2026, 9, 1), true, q1, (D(2026, 8, 14), 2_000m));
+        Assert.Equal(D(2026, 4, 30), after[D(2026, 2, 13)].DueDate);
     }
 
     #endregion

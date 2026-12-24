@@ -21,7 +21,8 @@ public sealed class LaWithholding : IUsStateWithholding
             new UsStateFormOption("2", "2: Married filing jointly, qualifying surviving spouse, or head of household"),
         ], Help: "Block A of Form L-4"),
         new UsStateFormField(DecreaseKey, "Additional or reduced withholding each pay", UsStateFormFieldKind.Money,
-            Help: "Line 7 of Form L-4, as written on the certificate: a positive amount adds to the tax, a negative amount reduces it"),
+            Help: "Line 7 of Form L-4, as written on the certificate: a positive amount adds to the tax, a negative amount reduces it",
+            AllowNegative: true),
     ];
 
     public decimal Withhold(UsStateWithholdingInput input)
@@ -36,8 +37,11 @@ public sealed class LaWithholding : IUsStateWithholding
             "2" => formula.StandardDeductionJoint,
             _ => 0m,
         };
-        decimal taxable = Math.Max(0m, input.Wages + input.SupplementalWages - deduction / input.PayPeriodsPerYear);
-        decimal tax = Math.Round(taxable * formula.Rate, 2, MidpointRounding.AwayFromZero);
+        decimal PeriodTax(decimal wages) =>
+            Math.Round(Math.Max(0m, wages - deduction / input.PayPeriodsPerYear) * formula.Rate, 2, MidpointRounding.AwayFromZero);
+
+        // R-1210 taxes the salary for the pay period, so a bonus paid on its own is added to the period's earlier regular wages.
+        decimal tax = UsStateBonus.Aggregate(input, PeriodTax) ?? PeriodTax(input.Wages + input.SupplementalWages);
 
         // Line 7 is signed as on the certificate: an increase is positive, a decrease negative, and the tax never goes below zero.
         return Math.Max(0m, tax + input.Form.Number(DecreaseKey));

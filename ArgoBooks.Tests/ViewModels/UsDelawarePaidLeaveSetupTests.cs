@@ -59,7 +59,7 @@ public class UsDelawarePaidLeaveSetupTests : ModalViewModelTestBase
     [Fact]
     public void AnOwnerEnteringDelawaresRateCollectsTheWholeContribution()
     {
-        // Ten employees, so the state's 0.8% applies: 1,000 of wages owes 8.00 in all, half of it from the employee.
+        // The typed 0.8% stands for ten employees: 1,000 of wages owes 8.00 in all, half of it from the employee.
         var vm = Opened(Rates(), 10);
         UsProgramSetupRow leave = Program(vm, "DE");
         leave.Rate = "0.8";

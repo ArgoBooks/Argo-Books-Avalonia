@@ -18,13 +18,17 @@ public class NeWithholdingTests
 
     // Circular EN binds employers with more than 24 employees to the 1.5% floor, so the printed table cases use 25.
     private static decimal Withhold(decimal wages, int periods, string status = "single", int allowances = 0,
-        decimal supplemental = 0m, string edition = "2026-07", DateTime? date = null, int employees = 25)
+        decimal supplemental = 0m, string edition = "2026-07", DateTime? date = null, int employees = 25, bool documented = false)
     {
         UsPayrollRateTable table = UsTestEditions.Load(edition);
         UsStateRates rates = table.StateFor("NE", date ?? Date2026)!;
         var form = new UsStateForm();
         form.Fields[UsStateForm.FilingStatusKey] = status;
         form.Fields[UsStateForm.AllowancesKey] = allowances.ToString();
+        if (documented)
+        {
+            form.Fields["documented"] = "true";
+        }
 
         return new NeWithholding().Withhold(new UsStateWithholdingInput(
             rates, wages, supplemental, periods, date ?? Date2026, form, new UsW4(), 0m, 0m, 0m, 0m, true, "NE",
@@ -83,6 +87,14 @@ public class NeWithholdingTests
     }
 
     [Fact]
+    public void DocumentationForALowerAmountLiftsTheFloor()
+    {
+        // Circular EN special withholding procedures: married, 8 allowances, 1,500 biweekly at a 30 employee company is 12.20 by the table; the floor raises it to 15.50 unless the employee documents the lower amount.
+        Assert.Equal(15.50m, Withhold(1500m, 26, "married", 8, employees: 30));
+        Assert.Equal(12.20m, Withhold(1500m, 26, "married", 8, employees: 30, documented: true));
+    }
+
+    [Fact]
     public void ManyAllowances_TheOnePointFivePercentFloorApplies() =>
         // 1,000 - 12 x 46.92 = 437.08 gives 11.52, under 1.5% of 1,000 = 15.00, and half the 1-allowance tax 33.96 is 16.98, so 15.00.
         Assert.Equal(15.00m, Withhold(1000m, 52, allowances: 12));
@@ -108,11 +120,11 @@ public class NeWithholdingTests
         Assert.Equal(28.96m, Withhold(1000m, 52, allowances: 2, edition: "2027-01", date: Date2027));
 
     [Fact]
-    public void FormFields_AreStatusAndAllowances()
+    public void FormFields_AreStatusAllowancesAndTheDocumentationBox()
     {
         IReadOnlyList<UsStateFormField> fields = new NeWithholding().FormFields;
 
-        Assert.Equal([UsStateForm.FilingStatusKey, UsStateForm.AllowancesKey], fields.Select(f => f.Key));
+        Assert.Equal([UsStateForm.FilingStatusKey, UsStateForm.AllowancesKey, "documented"], fields.Select(f => f.Key));
         Assert.Equal(["single", "married"], fields[0].Options!.Select(o => o.Key));
     }
 

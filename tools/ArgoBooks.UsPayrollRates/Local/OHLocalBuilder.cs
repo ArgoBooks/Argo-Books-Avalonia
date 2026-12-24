@@ -290,8 +290,10 @@ public partial class OHLocalBuilder : ILocalBuilder
                 continue;
             }
 
+            // RITA's credit rate caps the wages times rate before the factor applies, so the stored limit is factor times rate, the cap CCA lists, without trailing zeros.
+            decimal factor = Percent(cells[i + 3]);
             members[NewAsOf().Replace(name, string.Empty).Replace("*", string.Empty).Trim()] =
-                new Credit(Percent(cells[i + 3]), Percent(cells[i + 4]));
+                new Credit(factor, (factor * Percent(cells[i + 4])) / 1.000000000000000000000000000000000m);
         }
 
         return members;

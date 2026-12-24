@@ -64,7 +64,7 @@ public sealed class OhLocalTax : IUsLocalTax
             decimal baseWages = input.StateWages;
             if (IsTraditional(area))
             {
-                decimal exemptions = input.Form?.Number("exemptions") ?? 0m;
+                decimal exemptions = Exemptions(input);
                 baseWages = Math.Max(0m, input.StateWages - Round(ExemptionAmount * exemptions / input.PayPeriodsPerYear));
             }
 
@@ -76,6 +76,24 @@ public sealed class OhLocalTax : IUsLocalTax
         }
 
         return lines;
+    }
+
+    // Traditional-base districts use the employer withholding exemptions, so a blank count here falls back to the employee's IT 4.
+    private static decimal Exemptions(UsLocalTaxInput input)
+    {
+        if (input.Form != null && input.Form.Fields.TryGetValue("exemptions", out string? own) && !string.IsNullOrWhiteSpace(own))
+        {
+            return input.Form.Number("exemptions");
+        }
+
+        UsEmployee? us = input.Employee.Us;
+        UsStateForm? it4 = UsTaxCodes.Normalize(input.Employee.Province) == "OH" ? us?.StateForm : us?.HomeStateForm;
+        if (it4 == null)
+        {
+            return 0m;
+        }
+
+        return Math.Max(0m, it4.Number("yourExemption")) + Math.Max(0m, it4.Number("spouseExemption")) + Math.Max(0m, it4.Number("dependents"));
     }
 
     private static void Add(List<UsTaxLine> lines, UsLocalTaxInput input, UsLocalAreaRates area, decimal tax, decimal taxableWages)

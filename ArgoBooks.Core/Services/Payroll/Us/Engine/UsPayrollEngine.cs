@@ -419,7 +419,8 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
                 input.YearToDate,
                 LocalForm(us, state),
                 input.Setup,
-                reciprocity)));
+                reciprocity,
+                regular + supplemental)));
         }
 
         return lines;

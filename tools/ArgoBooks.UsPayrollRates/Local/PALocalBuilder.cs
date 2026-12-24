@@ -43,6 +43,11 @@ public class PALocalBuilder : ILocalBuilder
 
     private static readonly string[] CountyTypes = ["TOWNSHIP", "BOROUGH", "CITY", "TOWN", "MUNICIPALITY"];
 
+    // Philadelphia's wage tax sits outside Act 32, so the calculator handles its PSD apart from the higher-of rule.
+    private const string PhiladelphiaPsd = "510101";
+
+    private const string PhiladelphiaCollector = "CITY OF PHILADELPHIA";
+
     public string State => "PA";
 
     public bool IsImplemented => true;
@@ -102,7 +107,7 @@ public class PALocalBuilder : ILocalBuilder
                     State = "PA",
                     Name = name,
                     Kind = "eit",
-                    Family = "pa-eit",
+                    Family = psd == PhiladelphiaPsd ? "pa-philadelphia" : "pa-eit",
                     ResidentRate = resident,
                     NonresidentRate = nonresident,
                     CollectorId = eitCollector,
@@ -209,19 +214,28 @@ public class PALocalBuilder : ILocalBuilder
             {
                 Id = id,
                 Name = name,
-                Deposits =
-                [
-                    new UsDepositOption
-                    {
-                        Frequency = UsDepositFrequency.Quarterly,
-                        Due = new UsDueRule { Rule = "dayOfMonthAfterQuarter", Day = 30 },
-                    },
-                ],
+                Deposits = string.Equals(name, PhiladelphiaCollector, StringComparison.OrdinalIgnoreCase)
+                    ? PhiladelphiaDeposits()
+                    :
+                    [
+                        new UsDepositOption
+                        {
+                            Frequency = UsDepositFrequency.Quarterly,
+                            Due = new UsDueRule { Rule = "dayOfMonthAfterQuarter", Day = 30 },
+                        },
+                    ],
             };
         }
 
         return id;
     }
+
+    // Philadelphia puts most employers on monthly wage tax payments due the 15th of the next month; paying monthly is never late for a quarterly filer.
+    private static List<UsDepositOption> PhiladelphiaDeposits() =>
+    [
+        new UsDepositOption { Frequency = UsDepositFrequency.Monthly, Due = new UsDueRule { Rule = "dayOfNextMonth", Day = 15 } },
+        new UsDepositOption { Frequency = UsDepositFrequency.Quarterly, Due = new UsDueRule { Rule = "lastDayOfMonthAfterQuarter" } },
+    ];
 
     private static void Add(IDictionary<string, List<string>> map, string key, List<string> ids)
     {

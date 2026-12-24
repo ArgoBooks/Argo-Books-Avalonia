@@ -63,8 +63,8 @@ public class UsProgramShareTests
     [Fact]
     public void DelawareSplitsThePaidLeaveCostRatherThanAddingToIt()
     {
-        // Employer guide: employees may pay up to 50% of the cost. 2,000 x 0.8% = 16.00, half each.
-        UsTaxLine line = Program("DE", "paid-leave", 2000m, Share("DE", "paid-leave", 0.5m));
+        // Employer guide: employees may pay up to 50% of the cost. 25 employees: 2,000 x 0.8% = 16.00, half each.
+        UsTaxLine line = Program("DE", "paid-leave", 2000m, Share("DE", "paid-leave", 0.5m), employees: 25);
 
         Assert.Equal(8.00m, line.Employee);
         Assert.Equal(8.00m, line.Employer);
@@ -78,6 +78,22 @@ public class UsProgramShareTests
 
         Assert.Equal(3.20m, line.Employee);
         Assert.Equal(3.20m, line.Employer);
+    }
+
+    [Theory]
+    [InlineData("2026-07", 10, 192.00)]
+    [InlineData("2026-07", 24, 192.00)]
+    [InlineData("2026-07", 25, 480.00)]
+    [InlineData("2027-01", 15, 192.00)]
+    [InlineData("2027-01", 25, 480.00)]
+    public void DelawareEmployersOfTenToTwentyFourPayOnlyTheParentalLeaveRate(string fileId, int employees, double total)
+    {
+        // Employer guide: 10 to 24 employees provide only parental leave at 0.32%, so 60,000 x 0.32% = 192.00; 25 or more pay 0.8% = 480.00.
+        UsPayResult result = new UsPayrollEngine().Calculate(Input(Employee("DE"), UsTestEditions.Load(fileId), 60000m,
+            setup: new UsPayrollSetup(), employeeCount: employees) with { PayDate = fileId == "2027-01" ? new DateTime(2027, 1, 15) : PayDate });
+        UsTaxLine line = Assert.Single(result.Taxes, t => t.Code == UsTaxCodes.Program("DE", "paid-leave"));
+
+        Assert.Equal((decimal)total, line.Employer + line.Employee);
     }
 
     [Fact]

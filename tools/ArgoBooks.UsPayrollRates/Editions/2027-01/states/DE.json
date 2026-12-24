@@ -29,6 +29,8 @@
       "employerRate": 0.008,
       "wageBase": 192300,
       "employerExemptUnder": 10,
+      "reducedRateUnder": 25,
+      "reducedRate": 0.0032,
       "employeeMaxShare": 0.5,
       "employerRateByCompany": true
     }
@@ -54,10 +56,12 @@
     ]
   },
   "sources": [
+    {"title": "No 2027 withholding tables are published by the Division of Revenue yet (the employer's guide is unchanged); the 2026 figures are repeated", "edition": "checked 2026-12-23", "url": "https://revenue.delaware.gov/employers-guide-withholding-regulations-employers-duties/"},
+    {"title": "Delaware Paid Leave regulation 19 Del. Admin. Code 1401-6.6: from 2027 a rate changes only by amending the regulation, with at least 90 days' notice to employers. No 2027 change is published, so 0.8% and the 0.32% parental rate for 10 to 24 employees are repeated", "edition": "checked 2026-12-23", "url": "https://www.law.cornell.edu/regulations/delaware/19-Del-Admin-Code-SS-1401-6.0"},
     { "title": "Delaware Division of Revenue, Employer's Guide: Withholding Regulations and Employer's Duties (annualized method, supplemental wages, deposits, new hires)", "edition": "2026-11-14", "url": "https://revenue.delaware.gov/employers-guide-withholding-regulations-employers-duties/" },
     { "title": "Delaware Division of Revenue, Form DE-W4 Employee's Withholding Allowance Certificate", "edition": "2022-03-04", "url": "https://revenuefiles.delaware.gov/2021/DE-W4.pdf" },
     { "title": "Delaware Division of Revenue, wage-bracket tables (weekly, biweekly, semimonthly, monthly, daily)", "edition": "current", "url": "https://revenuefiles.delaware.gov/docs/weekly.pdf" },
-    { "title": "Delaware Department of Labor, Delaware Paid Leave employer guide (0.8% total, up to half from employees, 10 or more employees)", "edition": "2026", "url": "https://laborfiles.delaware.gov/main/pfl/DPL_User_Guide_v2_Final.pdf" },
+    { "title": "Delaware Department of Labor, Delaware Paid Leave employer guide (0.8% total, up to half from employees, 10 or more employees; 10 to 24 provide only parental leave at 0.32%)", "edition": "2026", "url": "https://laborfiles.delaware.gov/main/pfl/DPL_User_Guide_v2_Final.pdf" },
     { "title": "Delaware Department of Labor, How Delaware Paid Leave works (rates guaranteed through 2026 at 0.8%)", "edition": "2026", "url": "https://laborfiles.delaware.gov/main/pfl/FAQs/DDOL41583_HowPaidLeaveWorks_FAQs_v1.pdf" },
     { "title": "US Department of Labor, Significant Provisions of State Unemployment Insurance Laws (Delaware wage base $14,500 and new employer rate 1.0%)", "edition": "2026-07", "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf" }
   ]

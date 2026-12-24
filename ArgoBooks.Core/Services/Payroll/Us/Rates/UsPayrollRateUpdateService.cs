@@ -98,7 +98,8 @@ public class UsPayrollRateUpdateService
         }
 
         // Most checks find the revision already held, so that is settled before the slow check.
-        if (_rates.GetEdition(table.EditionId) is { } held && table.Revision <= held.Revision)
+        UsPayrollRateTable? held = _rates.GetEdition(table.EditionId);
+        if (held != null && table.Revision <= held.Revision)
         {
             return false;
         }
@@ -108,8 +109,8 @@ public class UsPayrollRateUpdateService
             return false;
         }
 
-        // An employee saved with a state or area the revision lacks could no longer be paid, so a revision retires an area instead of deleting it.
-        if (_rates.GetEmbedded(table.EditionId) is { } embedded && UsPayrollRateService.Dropped(embedded, table).Count > 0)
+        // An employee saved with a state or area the revision lacks could no longer be paid, so a revision retires an area instead of deleting it, even for an edition only downloaded.
+        if ((held ?? _rates.GetEmbedded(table.EditionId)) is { } previous && UsPayrollRateService.Dropped(previous, table).Count > 0)
         {
             return false;
         }

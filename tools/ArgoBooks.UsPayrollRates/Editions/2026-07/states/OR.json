@@ -71,6 +71,7 @@
     "noAllowancesAboveSingle": 100000,
     "noAllowancesAboveMarried": 200000,
     "supplementalRate": 0.08,
+    "noCertificateRate": 0.08,
     "phaseOutSingle": [
       {
         "over": 50000,

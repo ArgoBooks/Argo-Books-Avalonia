@@ -74,7 +74,7 @@ public static class UsRemittances
             : share.Run.PayDate.Year;
 
         var owed = Group(shares, schedule.For, PeriodOf);
-        owed.AddRange(CreditReductions(data, asOf, service, schedule.Holidays));
+        owed.AddRange(CreditReductions(data, asOf, service, schedule.IrsHolidays));
         return Sorted(owed);
     }
 
@@ -220,6 +220,10 @@ public static class UsRemittances
     private static HashSet<DateTime> Holidays(UsPayrollRateService rates) =>
         rates.GetAll().SelectMany(t => t.Federal.Holidays).Select(d => d.Date).ToHashSet();
 
+    /// <summary>The legal holidays plus those only the IRS deposit rules observe, for IRS and FUTA due dates.</summary>
+    private static HashSet<DateTime> IrsHolidays(UsPayrollRateService rates) =>
+        rates.GetAll().SelectMany(t => t.Federal.Holidays.Concat(t.Federal.IrsHolidays)).Select(d => d.Date).ToHashSet();
+
     /// <summary>The edition covering the date, else the year's latest, since the federal figures used here hold for a calendar year.</summary>
     private static UsPayrollRateTable? EditionFor(UsPayrollRateService rates, DateTime date) =>
         rates.GetForDate(date)
@@ -316,6 +320,7 @@ public static class UsRemittances
             _setup = data.Settings.Company.UsPayroll;
             _rates = rates;
             Holidays = UsRemittances.Holidays(rates);
+            IrsHolidays = UsRemittances.IrsHolidays(rates);
 
             var liabilities = data.PayRuns.Where(Counts).SelectMany(run => run.Lines
                 .Where(l => l.Us != null)
@@ -323,16 +328,18 @@ public static class UsRemittances
                 .Where(t => KeyOf(t) == IrsAgencyId)
                 .Select(t => new UsIrsLiability(run.PayDate, t.Employee + t.Employer)));
             _irs = UsDueDates.Irs(liabilities, _setup?.IrsDepositSchedule ?? UsIrsDepositSchedule.Monthly, _setup?.FilesForm944 == true,
-                RulesFor, Holidays, asOf);
+                RulesFor, IrsHolidays, asOf);
 
             var futa = shares
                 .Where(s => s.Key == FutaAgencyId)
                 .GroupBy(s => (s.Run.PayDate.Year, UsDueDates.Quarter(s.Run.PayDate)))
                 .ToDictionary(g => g.Key, g => g.Sum(s => s.Amount));
-            _futa = UsDueDates.Futa(futa, year => EditionFor(rates, new DateTime(year, 12, 31))?.Federal.Futa.DepositThreshold ?? 0m, Holidays);
+            _futa = UsDueDates.Futa(futa, year => EditionFor(rates, new DateTime(year, 12, 31))?.Federal.Futa.DepositThreshold ?? 0m, IrsHolidays);
         }
 
         public IReadOnlyCollection<DateTime> Holidays { get; }
+
+        public IReadOnlyCollection<DateTime> IrsHolidays { get; }
 
         private UsDepositRules RulesFor(DateTime date) => EditionFor(_rates, date)?.Federal.Deposits ?? new UsDepositRules();
 
@@ -346,14 +353,14 @@ public static class UsRemittances
             {
                 return _irs.TryGetValue(payDate, out var irs)
                     ? (irs.DueDate, irs.NextDay ? RulesFor(payDate).NextDayThreshold : null)
-                    : (UsDueDates.Monthly(payDate, Holidays), null);
+                    : (UsDueDates.Monthly(payDate, IrsHolidays), null);
             }
 
             if (key == FutaAgencyId)
             {
                 return (_futa.TryGetValue((payDate.Year, UsDueDates.Quarter(payDate)), out var futa)
                     ? futa
-                    : UsDueDates.WithQuarterlyReturn(payDate, Holidays), null);
+                    : UsDueDates.WithQuarterlyReturn(payDate, IrsHolidays), null);
             }
 
             var edition = _rates.GetEdition(run.RateEditionId) ?? _rates.GetForDate(payDate);

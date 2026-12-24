@@ -225,6 +225,15 @@ public class MaWithholdingTests
     }
 
     [Fact]
+    public void Bonus_OnItsOwnCheck_WorkedExampleInCircularM()
+    {
+        // The same example paid in its own run after the month's 79,000: 948,000 - 2,000 FICA - 4,400 + 350,000 is 183,850 over 1,107,750, so 0.09 x 183,850 + 0.05 x 166,150 = 24,854.00.
+        decimal tax = Ma.Withhold(new UsStateWithholdingInput(Rates(), 0m, 350000m, 12, new DateTime(2026, 7, 15), Form(1), new UsW4(),
+            0m, 0m, 0m, 0m, true, "MA", 0m, 12087.00m, EarlierRegularWages: 79000m));
+        Assert.Equal(24854.00m, tax);
+    }
+
+    [Fact]
     public void Bonus_UnderTheThreshold_IsFivePercent()
     {
         // Annualized regular 52,000 - FICA 153.00 x 26 = 3,978 held to 2,000 - 4,400 = 45,600; plus 1,000 = 46,600 is under 1,107,750, so the bonus is 5% = 50.00. Regular 83.90. Total 133.90.

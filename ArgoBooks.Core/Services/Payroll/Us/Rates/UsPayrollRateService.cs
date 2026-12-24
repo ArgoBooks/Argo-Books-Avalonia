@@ -133,7 +133,7 @@ public class UsPayrollRateService
         }
     }
 
-    /// <summary>The states and local areas the built-in copy has and this edition lacks; an area it marks retired still counts as kept.</summary>
+    /// <summary>The states and local areas the built-in or held copy has and this edition lacks; an area it marks retired still counts as kept.</summary>
     public static List<string> Dropped(UsPayrollRateTable embedded, UsPayrollRateTable table)
     {
         var dropped = embedded.States.Keys.Where(s => !table.States.ContainsKey(s)).ToList();

@@ -177,6 +177,9 @@ public class IdWithholdingTests
         UsStateRates id = UsTestEditions.Load("2027-01").StateFor("ID", new DateTime(2027, 1, 15))!;
         Assert.True(id.CarriedForward);
         Assert.Equal(31m, Withhold(1212m, 26, "A", 4, fileId: "2027-01"));
+        // The Department of Labor's Unemployment Tax Rates page: 2027 base 61,500, standard rate 1.000%.
+        Assert.Equal(61500m, id.Unemployment.WageBase);
+        Assert.Equal(0.01m, id.Unemployment.NewEmployerRate);
     }
 
     [Fact]

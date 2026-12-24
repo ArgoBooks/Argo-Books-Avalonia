@@ -67,7 +67,7 @@ public static class UsDueDates
     /// <summary>The IRS due date of each pay date's taxes: the deposit schedule, the $100,000 next-day rule, and paying with the return under the de minimis.</summary>
     /// <param name="liabilities">Every approved pay run's IRS taxes, paid or not, since the rules count what was owed rather than what is left.</param>
     /// <param name="rulesFor">The next-day threshold and de minimis in force on a pay date; zero turns a rule off.</param>
-    /// <param name="asOf">Today: a Form 941 quarter's total is only known once the quarter is over.</param>
+    /// <param name="asOf">Today: a quarter's total is only known once the quarter is over, and a Form 944 year's once the year is.</param>
     public static IReadOnlyDictionary<DateTime, UsIrsDue> Irs(IEnumerable<UsIrsLiability> liabilities, UsIrsDepositSchedule schedule,
         bool filesForm944, Func<DateTime, UsDepositRules> rulesFor, IReadOnlyCollection<DateTime> holidays, DateTime asOf)
     {
@@ -138,10 +138,10 @@ public static class UsDueDates
             var quarterUnder = !nextDayQuarters.Contains(quarter) && quarterTotals[quarter] < deMinimis;
             if (filesForm944)
             {
-                // Form 944 filers are those the IRS expects to owe $1,000 or less a year, so the year's taxes so far decide.
-                if (!nextDayYears.Contains(day.Year) && yearTotals[day.Year] < deMinimis)
+                // A year's or quarter's total is only known once it is over, so until then the deposit schedule's date stands.
+                if (!nextDayYears.Contains(day.Year) && yearTotals[day.Year] < deMinimis && asOf.Date > new DateTime(day.Year, 12, 31))
                     due[day] = new UsIrsDue(WithAnnualReturn(day.Year, holidays), false);
-                else if (quarterUnder)
+                else if (quarterUnder && asOf.Date > QuarterEnd(day))
                     due[day] = new UsIrsDue(WithQuarterlyReturn(day, holidays), false);
             }
             else if (quarterUnder && asOf.Date > QuarterEnd(day))

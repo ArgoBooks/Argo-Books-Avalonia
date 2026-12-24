@@ -171,6 +171,23 @@ public class MnWithholdingTests
         Assert.Equal(28m, Tax(Form("single", 0), 700m, 26, resident: false));
     }
 
+    private static decimal NonresidentBonusAlone(decimal bonus, decimal earlierRegularWages, decimal yearToDateWages) =>
+        Mn.Withhold(new UsStateWithholdingInput(UsTestEditions.Load("2026-07").StateFor("MN", Pay2026)!, 0m, bonus, 26, Pay2026,
+            Form("single", 0), new UsW4(), 0m, 0m, yearToDateWages, 0m, false, "WI", EarlierRegularWages: earlierRegularWages));
+
+    [Fact]
+    public void Nonresident_BonusOnItsOwnCheck_IsJudgedByTheRegularPayAndThePaySoFar_2026()
+    {
+        // 2,307.69 x 26 + 5,000 = 64,999.94 is expected for the year, so the bonus takes 6.25%: 312.50.
+        Assert.Equal(312.50m, NonresidentBonusAlone(5000m, 2307.69m, 0m));
+
+        // No regular pay this period, but 20,000 paid so far this year passes 15,300: 1,000 x 6.25% = 62.50.
+        Assert.Equal(62.50m, NonresidentBonusAlone(1000m, 0m, 20000m));
+
+        // 500 x 26 + 1,000 = 14,000 expected, and 5,000 + 1,000 paid this year, are both under 15,300.
+        Assert.Equal(0m, NonresidentBonusAlone(1000m, 500m, 5000m));
+    }
+
     [Fact]
     public void SingleBiweekly_OneAllowance_2027()
     {
