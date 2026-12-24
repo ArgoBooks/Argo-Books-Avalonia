@@ -2429,7 +2429,18 @@ public class CompanyManager : IDisposable
     /// Whether <paramref name="companyData"/> was written to its file. False when it is no longer the
     /// open company, no company file is open, or the user has unsaved edits, in which case nothing was saved.
     /// </returns>
-    public async Task<bool> SavePaymentSyncAsync(CompanyData companyData, CancellationToken cancellationToken = default)
+    public async Task<bool> SavePaymentSyncAsync(CompanyData companyData, CancellationToken cancellationToken = default) =>
+        await SavePhoneBookingAsync(companyData, null, () => true, cancellationToken) == true;
+
+    /// <summary>
+    /// Runs <paramref name="book"/> and writes what it added in one step under the save lock, so neither a Save As nor
+    /// the user's own save can come between booking phone items and writing them to the file that receives them.
+    /// </summary>
+    /// <param name="receivingPath">The file that receives phone items; nothing is booked once the company is in another file or stops receiving. Null skips that check.</param>
+    /// <param name="book">Books the items and returns whether it changed the company.</param>
+    /// <returns>Null when <paramref name="book"/> never ran, otherwise whether the company was written to its file.</returns>
+    public async Task<bool?> SavePhoneBookingAsync(CompanyData companyData, string? receivingPath, Func<bool> book,
+        CancellationToken cancellationToken = default)
     {
         await _saveLock.WaitAsync(cancellationToken);
         try
@@ -2438,15 +2449,23 @@ public class CompanyManager : IDisposable
             // were synced into may have gone while this waited for it.
             if (!IsCompanyOpen || CurrentFilePath == null || _currentTempDirectory == null || CompanyData == null
                 || !ReferenceEquals(CompanyData, companyData))
-                return false;
+                return null;
 
             // Merge deferred receipts before writing receipts.json (see SaveCompanyAsync).
             await EnsureReceiptsLoadedAsync();
             if (!ReferenceEquals(CompanyData, companyData) || CurrentFilePath == null || _currentTempDirectory == null)
-                return false;
+                return null;
 
             // Checked again here as well as by the caller, because the user can make an edit while this waits for the lock and the receipts.
             if (HasUnsavedChanges)
+                return null;
+
+            if (receivingPath != null && (!companyData.Settings.MobileSync.ReceiveOnThisCopy
+                    || !ArgoBooks.Core.Platform.PlatformServiceFactory.GetPlatformService().PathComparer
+                        .Equals(Path.GetFullPath(CurrentFilePath), Path.GetFullPath(receivingPath))))
+                return null;
+
+            if (!book())
                 return false;
 
             var companyDir = GetCompanyDirectory(_currentTempDirectory);

@@ -15,12 +15,22 @@ public sealed record PairingStatusResult(string Status, string? PhonePublicKey);
 public sealed record QueueBatch(IReadOnlyList<QueueItem> Items, long Remaining);
 
 /// <summary>What <c>snapshot/peek</c> says about the snapshot the server holds; <see cref="Unchanged"/> means it is the one last uploaded from here.</summary>
-public sealed record SnapshotPeek(bool Found, bool Unchanged, string? Ciphertext, string? UpdatedAt);
+public sealed record SnapshotPeek(bool Found, bool Unchanged, string? Ciphertext, string? UpdatedAt, ReceiverInfo? Receiver = null, long? LimitBytes = null);
 
 /// <summary>A sync call the server refused or answered with something other than its JSON.</summary>
-public sealed class SyncRequestException(string message, HttpStatusCode statusCode, string? errorCode, TimeSpan? retryAfter = null)
+public sealed class SyncRequestException(string message, HttpStatusCode statusCode, string? errorCode, TimeSpan? retryAfter = null,
+    ReceiverInfo? receiver = null, long? limitBytes = null)
     : HttpRequestException(message, null, statusCode)
 {
+    public const string NotReceiver = "NOT_RECEIVER";
+    public const string ReceiverBusy = "RECEIVER_BUSY";
+
+    /// <summary>The file that receives, when the server refused this one as NOT_RECEIVER or RECEIVER_BUSY.</summary>
+    public ReceiverInfo? Receiver { get; } = receiver;
+
+    /// <summary>The largest body the server takes, when it refused one as too large.</summary>
+    public long? LimitBytes { get; } = limitBytes;
+
     /// <summary>The server's errorCode, such as RATE_LIMITED, or null when the answer wasn't the server's JSON.</summary>
     public string? ErrorCode { get; } = errorCode;
 

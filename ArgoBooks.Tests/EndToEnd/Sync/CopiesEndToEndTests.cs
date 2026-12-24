@@ -10,7 +10,7 @@ namespace ArgoBooks.Tests.EndToEnd.Sync;
 public sealed class CopiesEndToEndTests(SyncServer server) : IClassFixture<SyncServer>
 {
     [SyncE2EFact]
-    public async Task AnOlderCopy_NeitherUploadsOverTheNewerOne_NorBooksWhatItBooked_UntilTheUserTakesOver()
+    public async Task ABackupCopy_NeitherUploadsOverTheNewerOne_NorBooksWhatItBooked_UntilTheUserMakesItReceive()
     {
         var desk = await HarnessDesktop.CreateAsync(server);
         await using var phone = await HarnessPhone.StartAsync(server);
@@ -32,8 +32,8 @@ public sealed class CopiesEndToEndTests(SyncServer server) : IClassFixture<SyncS
 
             backup = await HarnessDesktop.OpenAsync(server, backupPath, desk.DeviceIdentity);
             var stopped = await backup.RunAsync();
-            Assert.Equal(PhoneSyncStop.OlderCopy, stopped.Stopped);
-            Assert.Equal(newerRevision, stopped.ServerRevision);
+            Assert.Equal(PhoneSyncStop.NotReceiver, stopped.Stopped);
+            Assert.Equal(("Harbour Supplies.argo", desk.ComputerName), (stopped.Receiver!.FileName, stopped.Receiver.ComputerName));
             Assert.False(stopped.Uploaded);
             Assert.Null(stopped.Batch);
             Assert.Empty(backup.Faults.CallsTo("queue/pull"));
@@ -45,7 +45,7 @@ public sealed class CopiesEndToEndTests(SyncServer server) : IClassFixture<SyncS
             Assert.Equal(PendingState.Sent, phone.Item(c.Id).State);
 
             // The user chooses to carry on in the backup: it books only what still waits, never what the newer copy booked.
-            DesktopPhoneSync.TakeOver(backup.Data, stopped.ServerRevision!.Value);
+            Assert.NotNull(await backup.Sync.ClaimAsync(backup.Data));
             await backup.SaveAsync();
             var taken = await backup.RunAsync();
             Assert.Equal(PhoneSyncStop.None, taken.Stopped);
@@ -86,9 +86,10 @@ public sealed class CopiesEndToEndTests(SyncServer server) : IClassFixture<SyncS
             items.Add(await SyncE2E.SendAsync(phone, phone.Expense(10m + round, description: $"Round {round} first")));
             items.Add(await SyncE2E.SendAsync(phone, phone.Expense(20m + round, description: $"Round {round} second")));
 
-            // The copy runs first, as it would when the user works in it all day.
+            // The copy runs first, as it would when the user works in it all day, and says which file receives.
             var copyRun = await desk.RunAsync();
             Assert.Equal(PhoneSyncStop.NotReceiving, copyRun.Stopped);
+            Assert.Equal("Harbour Supplies.argo", copyRun.Receiver!.FileName);
             var originalRun = await original.RunAsync();
             Assert.Empty(originalRun.Errors);
             await desk.SaveAsync();
@@ -109,7 +110,7 @@ public sealed class CopiesEndToEndTests(SyncServer server) : IClassFixture<SyncS
     }
 
     [SyncE2EFact]
-    public async Task TwoCopiesAtTheSameRevision_TakingTurns_BookEachItemInExactlyOneOfThem()
+    public async Task TwoCopiesAtTheSameRevision_TakingTurns_OnlyTheReceivingOneBooks_AndTheOtherSaysWhereItemsGo()
     {
         await using var desk = await HarnessDesktop.CreateAsync(server);
         await using var phone = await HarnessPhone.StartAsync(server);
@@ -136,10 +137,85 @@ public sealed class CopiesEndToEndTests(SyncServer server) : IClassFixture<SyncS
         }
 
         foreach (var item in items)
-            Assert.Equal(1, desk.CopiesOf(item.Op!.OpId) + copy.CopiesOf(item.Op!.OpId));
+        {
+            Assert.Equal(1, desk.CopiesOf(item.Op!.OpId));
+            Assert.Equal(0, copy.CopiesOf(item.Op!.OpId));
+            Assert.Equal(PendingState.Booked, phone.Item(item.Id).State);
+        }
         Assert.Equal(0, phone.Status.ServerQueueCount);
-        Assert.Contains(PhoneSyncStop.OlderCopy, stops);
+        Assert.Empty(copy.Faults.CallsTo("snapshot/put"));
+        var copyRun = await copy.RunAsync();
+        Assert.Equal(PhoneSyncStop.NotReceiver, copyRun.Stopped);
+        Assert.Equal(("Harbour Supplies.argo", desk.ComputerName), (copyRun.Receiver!.FileName, copyRun.Receiver.ComputerName));
     }
+
+    [SyncE2EFact]
+    public async Task ASaveAsCopyThatBecomesTheWorkingFile_ReceivesOnceTheUserSaysSo_AndTheOriginalThenTakesNothing()
+    {
+        await using var desk = await HarnessDesktop.CreateAsync(server);
+        await using var phone = await HarnessPhone.StartAsync(server);
+        await SyncE2E.PairAsync(desk, phone);
+        var originalPath = desk.FilePath;
+        await desk.Manager.SaveCompanyAsAsync(Path.Combine(Path.GetDirectoryName(desk.FilePath)!, "Harbour Supplies 2027.argo"));
+
+        var a = await SyncE2E.SendAsync(phone, phone.Expense(12m, description: "Sent after the Save As"));
+        var notice = await desk.RunAsync();
+        Assert.Equal(PhoneSyncStop.NotReceiving, notice.Stopped);
+        Assert.Equal("Harbour Supplies.argo", notice.Receiver!.FileName);
+
+        Assert.Equal("Harbour Supplies.argo", PhoneReceiverLabelOf(await desk.Sync.ClaimAsync(desk.Data), desk)?.FileName);
+        await desk.Manager.SaveSettingsNowOrLaterAsync();
+        var claimed = await desk.RunAsync();
+        Assert.Equal(PhoneSyncStop.None, claimed.Stopped);
+        Assert.Equal(1, desk.CopiesOf(a.Op!.OpId));
+
+        await using var original = await HarnessDesktop.OpenAsync(server, originalPath, desk.DeviceIdentity);
+        var b = await SyncE2E.SendAsync(phone, phone.Expense(13m, description: "Sent while both are open"));
+        var originalRun = await original.RunAsync();
+        Assert.Equal(PhoneSyncStop.NotReceiver, originalRun.Stopped);
+        Assert.Equal("Harbour Supplies 2027.argo", originalRun.Receiver!.FileName);
+        await desk.RunAsync();
+
+        Assert.Equal((1, 0), (desk.CopiesOf(b.Op!.OpId), original.CopiesOf(b.Op!.OpId)));
+        Assert.Equal(0, original.CopiesOf(a.Op!.OpId));
+        await phone.RefreshAsync();
+        Assert.All(new[] { a, b }, item => Assert.Equal(PendingState.Booked, phone.Item(item.Id).State));
+    }
+
+    [SyncE2EFact]
+    public async Task AFileMovedToAnotherFolder_TakesReceivingBackOnItsOwn_AndSaysSo()
+    {
+        var desk = await HarnessDesktop.CreateAsync(server);
+        await using var phone = await HarnessPhone.StartAsync(server);
+        HarnessDesktop? moved = null;
+        try
+        {
+            await SyncE2E.PairAsync(desk, phone);
+            var item = await SyncE2E.SendAsync(phone, phone.Expense(14m, description: "Sent before the move"));
+            var identity = desk.DeviceIdentity;
+            var oldPath = desk.FilePath;
+            await desk.DisposeAsync();
+            var newPath = Path.Combine(TestTempFolder.New("argo-e2e-moved-"), "Harbour Supplies.argo");
+            Directory.CreateDirectory(Path.GetDirectoryName(newPath)!);
+            File.Move(oldPath, newPath);
+
+            moved = await HarnessDesktop.OpenAsync(server, newPath, identity);
+            var run = await moved.RunAsync();
+
+            Assert.Equal(PhoneSyncStop.None, run.Stopped);
+            Assert.Equal(oldPath, run.TookOverFrom!.Path);
+            Assert.Equal(1, moved.CopiesOf(item.Op!.OpId));
+        }
+        finally
+        {
+            await desk.DisposeAsync();
+            if (moved != null)
+                await moved.DisposeAsync();
+        }
+    }
+
+    private static ArgoBooks.Shared.Sync.V2.PhoneReceiverLabel? PhoneReceiverLabelOf(ReceiverInfo? info, HarnessDesktop desk) =>
+        ArgoBooks.Shared.Sync.V2.PhoneReceiverLabel.Open(info?.SealedLabel, desk.Data.Settings.MobileSync.SyncKeyBase64!, desk.CompanyUid);
 
     [SyncE2EFact]
     public async Task AnOlderDesktopUploadingItsSnapshot_DoesNotMakeTheNewOneUploadEveryRun()
@@ -155,7 +231,7 @@ public sealed class CopiesEndToEndTests(SyncServer server) : IClassFixture<SyncS
             AddLegacyIdentity = request => LicenseAuthHelper.AddAuthHeaders(request, null, desk.DeviceIdentity),
             OwnerSecretFor = _ => null
         };
-        await older.UploadSnapshotAsync(desk.CompanyUid, Convert.ToBase64String(new byte[512]), CancellationToken.None);
+        await older.UploadSnapshotAsync(desk.CompanyUid, Convert.ToBase64String(new byte[512]), null, CancellationToken.None);
 
         var first = await desk.RunAsync();
         var second = await desk.RunAsync();

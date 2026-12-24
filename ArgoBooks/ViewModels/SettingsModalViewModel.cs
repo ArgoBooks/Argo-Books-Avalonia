@@ -3182,6 +3182,20 @@ public partial class SettingsModalViewModel : ViewModelBase
     [ObservableProperty]
     private bool _isOlderPhoneCopy;
 
+    /// <summary>Which copy receives phone items instead of this one, or null when they come here.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPhoneReceiverElsewhere))]
+    private string? _phoneReceiverElsewhere;
+
+    public bool HasPhoneReceiverElsewhere => !string.IsNullOrEmpty(PhoneReceiverElsewhere);
+
+    /// <summary>Why the phone's copy of the books couldn't be updated, or null when it was.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPhoneUploadProblem))]
+    private string? _phoneUploadProblem;
+
+    public bool HasPhoneUploadProblem => !string.IsNullOrEmpty(PhoneUploadProblem);
+
     /// <summary>True while held phone items are being tried again.</summary>
     [ObservableProperty]
     private bool _isRetryingHeldPhoneItems;
@@ -3195,6 +3209,8 @@ public partial class SettingsModalViewModel : ViewModelBase
     {
         HeldPhoneItems.Clear();
         IsOlderPhoneCopy = App.IsOlderPhoneCopy;
+        PhoneReceiverElsewhere = App.PhoneReceiverElsewhere;
+        PhoneUploadProblem = App.PhoneUploadProblem;
 
         var data = App.CompanyManager?.CompanyData;
         if (data == null) return;
@@ -3242,12 +3258,13 @@ public partial class SettingsModalViewModel : ViewModelBase
         LoadHeldPhoneItems();
     }
 
-    /// <summary>Makes this copy the one that receives phone items, after the older-copy notice.</summary>
+    /// <summary>Makes this copy the one that receives phone items, after the older-copy or other-copy notice.</summary>
     [RelayCommand]
     private async Task ReceivePhoneItemsHereAsync()
     {
-        ReceivePhoneItemsOnThisCopy = true;
         await App.ReceivePhoneItemsOnThisCopyAsync();
+        if (App.CompanyManager?.CompanyData is { } data)
+            ReceivePhoneItemsOnThisCopy = data.Settings.MobileSync.ReceiveOnThisCopy;
         LoadHeldPhoneItems();
     }
 
@@ -3959,7 +3976,7 @@ public partial class SettingsModalViewModel : ViewModelBase
             }
 
             if (startsReceivingPhoneItems)
-                _ = App.AutoMobileSyncAsync();
+                _ = App.ReceivePhoneItemsInThisFileAsync();
         }
 
         // Save max pie slices, language, timezone and time format to global settings

@@ -16,8 +16,14 @@ public interface IPhoneSyncHost
     /// <summary>Finishes loading the receipts the open left for later, so every receipt is checked.</summary>
     Task EnsureReceiptsLoadedAsync();
 
-    /// <summary>Writes the whole company to its file, only while it is open, has a file and has no unsaved edits.</summary>
-    Task<bool> SaveAsync(CompanyData data, CancellationToken ct);
+    /// <summary>
+    /// Under the save lock, and only while the company is open in <paramref name="receivingPath"/>, still receives and has no unsaved edits:
+    /// runs <paramref name="book"/>, then writes the company to its file if that changed it. Null when <paramref name="book"/> never ran.
+    /// </summary>
+    Task<bool?> BookAndSaveAsync(CompanyData data, string receivingPath, Func<bool> book, CancellationToken ct);
+
+    /// <summary>Where the company's file is, or null when it has none yet.</summary>
+    PhoneReceiverPlace? ReceiverPlace(CompanyData data);
 
     /// <summary>Writes only the company's settings to its file.</summary>
     Task<bool> SaveSettingsAsync(CompanyData data, CancellationToken ct);
@@ -41,8 +47,11 @@ public interface IPhoneSnapshotSource
     string Seal(PhoneSnapshot snapshot, string syncKeyBase64);
 }
 
-/// <summary>The file's sync identity and the op kinds it books, for the snapshot.</summary>
-public sealed record PhoneSnapshotRequest(string CompanyUid, string LineageId, long Revision, IReadOnlyList<string> OpKinds);
+/// <summary>The file's sync identity and the op kinds it books, for the snapshot; a compact one lists only this year's history.</summary>
+public sealed record PhoneSnapshotRequest(string CompanyUid, string LineageId, long Revision, IReadOnlyList<string> OpKinds, bool Compact = false)
+{
+    public int HistoryYears => Compact ? 0 : SnapshotBuilderV2.FullHistoryYears;
+}
 
 public sealed class PhoneSyncOptions
 {
@@ -60,8 +69,17 @@ public enum PhoneSyncStop
 
     NotConfigured,
 
-    /// <summary>The user set this copy not to receive from the phone.</summary>
+    /// <summary>This copy doesn't receive from the phone: it was made with Save As or the user turned receiving off.</summary>
     NotReceiving,
+
+    /// <summary>Another copy of the company receives what the phones send; <see cref="PhoneSyncRun.Receiver"/> says which.</summary>
+    NotReceiver,
+
+    /// <summary>The file has edits the user hasn't saved, so it takes nothing from the phone until it is saved.</summary>
+    UnsavedChanges,
+
+    /// <summary>The company has no file yet.</summary>
+    NoFile,
 
     /// <summary>The phone last synced with a newer save of this file, so this copy takes nothing.</summary>
     OlderCopy,
@@ -80,6 +98,18 @@ public sealed class PhoneSyncRun
 
     /// <summary>The revision of the newer save the phone last synced with, when this copy is older.</summary>
     public long? ServerRevision { get; internal set; }
+
+    /// <summary>The copy that receives phone items, when it isn't this one and its label could be read.</summary>
+    public PhoneReceiverLabel? Receiver { get; internal set; }
+
+    /// <summary>Whether a file elsewhere received phone items, as the server said, though its label couldn't be read.</summary>
+    public bool OtherReceiver { get; internal set; }
+
+    /// <summary>The file this one took receiving over from, when it took over on its own because that file was moved or renamed.</summary>
+    public PhoneReceiverLabel? TookOverFrom { get; internal set; }
+
+    /// <summary>Why the phone's copy of the books couldn't be updated, when the upload failed.</summary>
+    public Exception? UploadError { get; internal set; }
 
     public PhoneApplyBatch? Batch { get; internal set; }
 
@@ -152,30 +182,76 @@ public sealed class DesktopPhoneSync(
             return;
         }
 
-        if (!sync.ReceiveOnThisCopy)
-        {
-            run.Stopped = PhoneSyncStop.NotReceiving;
-            return;
-        }
-
         var companyUid = sync.CompanyUid!;
         var syncKey = sync.SyncKeyBase64!;
+
+        if (host.ReceiverPlace(data) is not { } place)
+        {
+            run.Stopped = PhoneSyncStop.NoFile;
+            return;
+        }
 
         await EnsureIdentityAsync(run, data, ct);
         if (Changed(run, data))
             return;
 
-        var (newerRevision, unreadableOnServer) = await PeekServerSnapshotAsync(data, companyUid, syncKey, ct);
+        var receiver = PhoneReceiver.For(place, sync.LineageId, syncKey, companyUid);
+        var server = await PeekServerSnapshotAsync(data, companyUid, syncKey, receiver.Key, ct);
         if (Changed(run, data))
             return;
-        if (newerRevision != null)
+
+        // A copy that doesn't receive still learns which copy does, so the user can see where phone items go.
+        if (!sync.ReceiveOnThisCopy)
         {
-            run.Stopped = PhoneSyncStop.OlderCopy;
-            run.ServerRevision = newerRevision;
+            if (server.Receiver is { You: false } elsewhere)
+                Describe(run, elsewhere, syncKey, companyUid);
+            run.Stopped = PhoneSyncStop.NotReceiving;
             return;
         }
 
-        var pulled = await PullAllAsync(companyUid, ct);
+        if (server.Receiver is { You: false } other)
+        {
+            var label = PhoneReceiverLabel.Open(other.SealedLabel, syncKey, companyUid);
+            if (!WasMovedHere(label, place, sync.LineageId))
+            {
+                Describe(run, other, syncKey, companyUid);
+                run.Stopped = PhoneSyncStop.NotReceiver;
+                return;
+            }
+
+            await transport.ClaimReceiverAsync(companyUid, receiver, ct);
+            run.TookOverFrom = label;
+            if (Changed(run, data))
+                return;
+        }
+
+        if (server.NewerRevision != null)
+        {
+            run.Stopped = PhoneSyncStop.OlderCopy;
+            run.ServerRevision = server.NewerRevision;
+            return;
+        }
+
+        // Phone items are booked only into a saved file, so none sits in memory where Save As or a close without saving could put it in the wrong file.
+        if (data.ChangesMade)
+        {
+            run.Stopped = PhoneSyncStop.UnsavedChanges;
+            return;
+        }
+
+        List<PulledPhoneItem> pulled;
+        try
+        {
+            pulled = await PullAllAsync(companyUid, receiver, ct);
+        }
+        catch (SyncRequestException ex) when (ex.ErrorCode == SyncRequestException.NotReceiver)
+        {
+            if (ex.Receiver != null)
+                Describe(run, ex.Receiver, syncKey, companyUid);
+            run.Stopped = PhoneSyncStop.NotReceiver;
+            return;
+        }
+
         if (Changed(run, data))
             return;
 
@@ -202,26 +278,53 @@ public sealed class DesktopPhoneSync(
             if (Changed(run, data))
                 return;
 
-            var batch = applier.Apply(opened);
+            PhoneApplyBatch? batch = null;
+            bool? written;
+            try
+            {
+                written = await host.BookAndSaveAsync(data, place.FilePath, () =>
+                {
+                    batch = applier.Apply(opened);
+                    return batch.Changed;
+                }, ct);
+            }
+            catch (Exception ex)
+            {
+                run.Errors.Add(ex);
+                written = batch == null ? null : false;
+            }
+
+            if (batch == null)
+            {
+                // The file moved, stopped receiving or took an edit while the items were being opened, so nothing was booked or acknowledged.
+                if (!Changed(run, data))
+                    run.Stopped = data.ChangesMade ? PhoneSyncStop.UnsavedChanges : PhoneSyncStop.NotReceiving;
+                return;
+            }
+
             run.Batch = batch;
             run.Errors.AddRange(batch.Errors);
-
-            saved = await SaveAsync(run, data, batch.Changed, ct);
+            saved = written == true;
+            run.Saved |= saved;
+            // Left in memory, what the phone sent goes out with the user's next save, so the file must read as changed.
+            if (batch.Changed && !saved && host.IsCurrent(data))
+                host.MarkChanged(data);
 
             // An acknowledged item is deleted from the server, so it waits until the file holds what became of it.
             var settled = saved || !data.ChangesMade;
-            if (settled && host.IsCurrent(data))
-                await AcknowledgeAsync(run, companyUid, batch.Items, ct);
+            if (settled && StillReceives(data, receiver))
+                await AcknowledgeAsync(run, companyUid, receiver, batch.Items, ct);
 
-            if (batch.Sends.Count > 0 && settled && host.IsCurrent(data))
-                saved |= await SendInvoicesAsync(run, data, companyUid, applier, batch, ct);
+            if (batch.Sends.Count > 0 && settled && StillReceives(data, receiver))
+                saved |= await SendInvoicesAsync(run, data, companyUid, receiver, place, applier, batch, ct);
         }
 
         if (Changed(run, data))
             return;
 
         // A phone sends nothing until it reads a snapshot, so one the server lost or can't give a phone on sync v2 is replaced at once.
-        await UploadAsync(run, data, companyUid, syncKey, force: saved || unreadableOnServer, ct);
+        if (StillReceives(data, receiver))
+            await UploadAsync(run, data, companyUid, syncKey, receiver, server.LimitBytes, force: saved || server.Unreadable, ct);
         if (run.Errors.Count == 0)
             sync.LastSyncTime = DateTime.UtcNow;
     }
@@ -234,6 +337,49 @@ public sealed class DesktopPhoneSync(
         return true;
     }
 
+    /// <summary>Whether the company is still open in the file the run started in, and that file still receives.</summary>
+    private bool StillReceives(CompanyData data, PhoneReceiver receiver) =>
+        host.IsCurrent(data) && data.Settings.MobileSync.ReceiveOnThisCopy
+        && host.ReceiverPlace(data) is { } place && PhoneReceiver.KeyFor(place) == receiver.Key;
+
+    private static void Describe(PhoneSyncRun run, ReceiverInfo other, string syncKey, string companyUid)
+    {
+        run.Receiver = PhoneReceiverLabel.Open(other.SealedLabel, syncKey, companyUid);
+        run.OtherReceiver = true;
+    }
+
+    /// <summary>Whether the receiving file is this one before a move or rename: the same install and lineage, at a path that no longer exists.</summary>
+    private static bool WasMovedHere(PhoneReceiverLabel? label, PhoneReceiverPlace place, string? lineageId)
+    {
+        if (label == null || string.IsNullOrEmpty(lineageId) || label.LineageId != lineageId
+            || label.InstallHash != PhoneReceiver.InstallHash(place.InstallId) || string.IsNullOrEmpty(label.Path))
+            return false;
+        try
+        {
+            return !File.Exists(label.Path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Makes this file the one that receives phone items, at the user's word, and lets it take items the phone last saw from a newer save.</summary>
+    public async Task<ReceiverInfo?> ClaimAsync(CompanyData data, CancellationToken ct = default)
+    {
+        var sync = data.Settings.MobileSync;
+        if (!sync.IsConfigured || host.ReceiverPlace(data) is not { } place)
+            return null;
+        var companyUid = sync.CompanyUid!;
+        var syncKey = sync.SyncKeyBase64!;
+        var server = await PeekServerSnapshotAsync(data, companyUid, syncKey, null, ct);
+        var previous = await transport.ClaimReceiverAsync(companyUid, PhoneReceiver.For(place, sync.LineageId, syncKey, companyUid), ct);
+        if (server.NewerRevision is { } newer)
+            TakeOver(data, newer);
+        sync.ReceiveOnThisCopy = true;
+        return previous;
+    }
+
     /// <summary>Makes this copy the one the phone syncs with, after the user chose to receive phone items here.</summary>
     public static void TakeOver(CompanyData data, long serverRevision)
     {
@@ -241,7 +387,6 @@ public sealed class DesktopPhoneSync(
         sync.SyncRevision = Math.Max(sync.SyncRevision, serverRevision + 1);
         sync.ReceiveOnThisCopy = true;
     }
-
     #region Identity
 
     // The secret is made only in a clean file and saved at once, so the server never learns a secret the file could lose.
@@ -280,45 +425,37 @@ public sealed class DesktopPhoneSync(
 
     #endregion
 
-    #region Old-copy guard
+    #region Receiver and old-copy guard
 
-    /// <summary>The revision of a newer save of this same file that the phone last synced with, and whether the server holds no snapshot a phone on sync v2 can read.</summary>
-    private async Task<(long? NewerRevision, bool Unreadable)> PeekServerSnapshotAsync(CompanyData data, string companyUid, string syncKey,
-        CancellationToken ct)
+    /// <summary>What the server holds: a newer save of this same file the phone last synced with, whether a phone on sync v2 can read it, the file that receives, and the size limit.</summary>
+    private sealed record ServerState(long? NewerRevision, bool Unreadable, ReceiverInfo? Receiver, long? LimitBytes, bool Unchanged);
+
+    private async Task<ServerState> PeekServerSnapshotAsync(CompanyData data, string companyUid, string syncKey, string? receiverKey, CancellationToken ct)
     {
         var sync = data.Settings.MobileSync;
-        if (string.IsNullOrEmpty(sync.LineageId))
-            return (null, false);
 
         // The server's snapshot is asked about by the time it was last seen, so one that hasn't changed isn't downloaded again every run.
+        // A server without peek answers 404, which fails the run, since without it nothing says which copy receives.
         var known = _serverSnapshot.TryGetValue(companyUid, out var seen) ? seen : default((string UpdatedAt, string? Lineage, long Revision)?);
-        SnapshotPeek peek;
-        try
-        {
-            peek = await transport.PeekSnapshotAsync(companyUid, known?.UpdatedAt, ct);
-        }
-        catch (SyncRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
-        {
-            // A server without peek can't say which copy the phone saw, so the run goes ahead without the check.
-            return (null, false);
-        }
+        var peek = await transport.PeekSnapshotAsync(companyUid, known?.UpdatedAt, receiverKey, ct);
 
         if (peek.Unchanged && known is { } same)
-            return Seen(same.Lineage, same.Revision);
+            return Seen(same.Lineage, same.Revision, unchanged: true);
 
         _serverSnapshot.Remove(companyUid);
         if (!peek.Found)
-            return (null, true);
+            return new ServerState(null, true, peek.Receiver, peek.LimitBytes, false);
         if (peek.Unchanged || string.IsNullOrEmpty(peek.Ciphertext))
-            return (null, false);
+            return new ServerState(null, false, peek.Receiver, peek.LimitBytes, false);
 
         var stamp = await Task.Run(() => ReadStamp(peek.Ciphertext, syncKey, companyUid), ct);
         if (peek.UpdatedAt != null)
             _serverSnapshot[companyUid] = (peek.UpdatedAt, stamp?.Lineage, stamp?.Revision ?? 0);
-        return Seen(stamp?.Lineage, stamp?.Revision ?? 0);
+        return Seen(stamp?.Lineage, stamp?.Revision ?? 0, unchanged: false);
 
-        (long? NewerRevision, bool Unreadable) Seen(string? lineage, long revision) =>
-            (lineage == sync.LineageId && revision > sync.SyncRevision ? (long?)revision : null, lineage == null);
+        ServerState Seen(string? lineage, long revision, bool unchanged) => new(
+            !string.IsNullOrEmpty(sync.LineageId) && lineage == sync.LineageId && revision > sync.SyncRevision ? revision : null,
+            lineage == null, peek.Receiver, peek.LimitBytes, unchanged);
     }
 
     private static (string Lineage, long Revision)? ReadStamp(string ciphertext, string syncKey, string companyUid)
@@ -345,16 +482,16 @@ public sealed class DesktopPhoneSync(
 
     #endregion
 
-    #region Pull, save and acknowledge
+    #region Pull and acknowledge
 
-    private async Task<List<PulledPhoneItem>> PullAllAsync(string companyUid, CancellationToken ct)
+    private async Task<List<PulledPhoneItem>> PullAllAsync(string companyUid, PhoneReceiver receiver, CancellationToken ct)
     {
         var items = new List<PulledPhoneItem>();
         var seen = new HashSet<long>();
         long afterId = 0;
         for (var i = 0; i < MaxBatches; i++)
         {
-            var batch = await transport.PullBatchAsync(companyUid, afterId, ct);
+            var batch = await transport.PullBatchAsync(companyUid, afterId, receiver, ct);
             var fresh = batch.Items.Where(item => seen.Add(item.Id)).ToList();
             items.AddRange(fresh.Select(item => new PulledPhoneItem(item.Id, item.Ciphertext)));
             // A server that ignores after_id sends the same items again, which ends the pull rather than looping.
@@ -366,32 +503,7 @@ public sealed class DesktopPhoneSync(
         return items;
     }
 
-    private async Task<bool> SaveAsync(PhoneSyncRun run, CompanyData data, bool changed, CancellationToken ct)
-    {
-        if (!changed)
-            return false;
-
-        var saved = false;
-        if (!data.ChangesMade && host.IsCurrent(data))
-        {
-            try
-            {
-                saved = await host.SaveAsync(data, ct);
-            }
-            catch (Exception ex)
-            {
-                run.Errors.Add(ex);
-            }
-        }
-
-        // Left in memory, what the phone sent goes out with the user's next save, so the file must read as changed.
-        if (!saved && host.IsCurrent(data))
-            host.MarkChanged(data);
-        run.Saved |= saved;
-        return saved;
-    }
-
-    private async Task AcknowledgeAsync(PhoneSyncRun run, string companyUid, IEnumerable<AppliedPhoneItem> items, CancellationToken ct)
+    private async Task AcknowledgeAsync(PhoneSyncRun run, string companyUid, PhoneReceiver receiver, IEnumerable<AppliedPhoneItem> items, CancellationToken ct)
     {
         var ids = items.Where(i => i.CanAcknowledge).Select(i => i.ServerId).Where(id => !run.Acknowledged.Contains(id)).Distinct().ToList();
         if (ids.Count == 0)
@@ -399,7 +511,7 @@ public sealed class DesktopPhoneSync(
 
         try
         {
-            await transport.AckQueueAsync(companyUid, ids, ct);
+            await transport.AckQueueAsync(companyUid, ids, receiver, ct);
             run.Acknowledged.AddRange(ids);
         }
         catch (Exception ex)
@@ -412,15 +524,15 @@ public sealed class DesktopPhoneSync(
 
     #region Invoice emails
 
-    private async Task<bool> SendInvoicesAsync(PhoneSyncRun run, CompanyData data, string companyUid, PhoneOpApplier applier,
-        PhoneApplyBatch batch, CancellationToken ct)
+    private async Task<bool> SendInvoicesAsync(PhoneSyncRun run, CompanyData data, string companyUid, PhoneReceiver receiver, PhoneReceiverPlace place,
+        PhoneOpApplier applier, PhoneApplyBatch batch, CancellationToken ct)
     {
         var handler = invoices();
         var sent = new List<AppliedPhoneItem>();
         var faultsBefore = batch.Errors.Count;
         foreach (var send in batch.Sends)
         {
-            if (!host.IsCurrent(data))
+            if (!StillReceives(data, receiver))
                 break;
 
             PhoneOpResult? result = null;
@@ -444,9 +556,22 @@ public sealed class DesktopPhoneSync(
         if (sent.Count == 0)
             return false;
 
-        var saved = await SaveAsync(run, data, changed: true, ct);
-        if ((saved || !data.ChangesMade) && host.IsCurrent(data))
-            await AcknowledgeAsync(run, companyUid, sent, ct);
+        bool saved;
+        try
+        {
+            saved = await host.BookAndSaveAsync(data, place.FilePath, () => true, ct) == true;
+        }
+        catch (Exception ex)
+        {
+            run.Errors.Add(ex);
+            saved = false;
+        }
+
+        if (!saved && host.IsCurrent(data))
+            host.MarkChanged(data);
+        run.Saved |= saved;
+        if ((saved || !data.ChangesMade) && StillReceives(data, receiver))
+            await AcknowledgeAsync(run, companyUid, receiver, sent, ct);
         return saved;
     }
 
@@ -454,7 +579,8 @@ public sealed class DesktopPhoneSync(
 
     #region Snapshot
 
-    private async Task UploadAsync(PhoneSyncRun run, CompanyData data, string companyUid, string syncKey, bool force, CancellationToken ct)
+    private async Task UploadAsync(PhoneSyncRun run, CompanyData data, string companyUid, string syncKey, PhoneReceiver receiver, long? limitBytes,
+        bool force, CancellationToken ct)
     {
         var source = snapshots();
         var sync = data.Settings.MobileSync;
@@ -467,47 +593,80 @@ public sealed class DesktopPhoneSync(
             && last.Lineage == sync.LineageId && last.Revision == sync.SyncRevision && last.Day == today)
             return;
 
-        PhoneSnapshot snapshot;
-        string hash;
+        // The snapshot lists the receipts, which are read in the background after the company opens.
         try
         {
-            // The snapshot lists the receipts, which are read in the background after the company opens.
             await host.EnsureReceiptsLoadedAsync();
-            if (!host.IsCurrent(data) || data.ChangesMade)
-                return;
-            snapshot = source.Build(data, new PhoneSnapshotRequest(companyUid, sync.LineageId, sync.SyncRevision, OpKinds()));
-            hash = source.ContentHash(snapshot);
         }
         catch (Exception ex)
         {
-            run.Errors.Add(ex);
+            Failed(ex);
             return;
         }
 
         var stamp = (sync.LineageId, sync.SyncRevision, today);
-        if (!force && hash == sync.LastUploadedSnapshotHash)
+        var compact = false;
+        while (true)
         {
-            _uploaded[companyUid] = stamp;
-            return;
+            if (!host.IsCurrent(data) || data.ChangesMade)
+                return;
+
+            PhoneSnapshot snapshot;
+            string hash;
+            try
+            {
+                snapshot = source.Build(data, new PhoneSnapshotRequest(companyUid, sync.LineageId, sync.SyncRevision, OpKinds(), compact));
+                hash = source.ContentHash(snapshot);
+            }
+            catch (Exception ex)
+            {
+                Failed(ex);
+                return;
+            }
+
+            if (!force && !compact && hash == sync.LastUploadedSnapshotHash)
+            {
+                _uploaded[companyUid] = stamp;
+                return;
+            }
+
+            try
+            {
+                var ciphertext = await Task.Run(() => source.Seal(snapshot, syncKey), ct);
+                if (!host.IsCurrent(data))
+                    return;
+                // The sealed text goes as JSON, so a few hundred bytes of the limit are the request around it.
+                if (limitBytes is { } limit && ciphertext.Length + 1024 > limit)
+                    throw new SyncRequestException($"The phone's copy of the books is {ciphertext.Length / 1024 / 1024} MB, over the server's limit of {limit / 1024 / 1024} MB.",
+                        HttpStatusCode.RequestEntityTooLarge, "PAYLOAD_TOO_LARGE", limitBytes: limit);
+
+                var updatedAt = await transport.UploadSnapshotAsync(companyUid, ciphertext, receiver, ct);
+                sync.LastUploadedSnapshotHash = hash;
+                _uploaded[companyUid] = stamp;
+                if (updatedAt != null)
+                    _serverSnapshot[companyUid] = (updatedAt, stamp.LineageId, stamp.SyncRevision);
+                else
+                    _serverSnapshot.Remove(companyUid);
+                run.Uploaded = true;
+                return;
+            }
+            catch (SyncRequestException ex) when (ex.StatusCode == HttpStatusCode.RequestEntityTooLarge && !compact)
+            {
+                // Too large: the lists go back to the start of this year only, which keeps every open and owing item.
+                compact = true;
+                limitBytes = ex.LimitBytes ?? limitBytes;
+            }
+            catch (Exception ex)
+            {
+                Failed(ex);
+                return;
+            }
         }
 
-        try
-        {
-            var ciphertext = await Task.Run(() => source.Seal(snapshot, syncKey), ct);
-            if (!host.IsCurrent(data))
-                return;
-            var updatedAt = await transport.UploadSnapshotAsync(companyUid, ciphertext, ct);
-            sync.LastUploadedSnapshotHash = hash;
-            _uploaded[companyUid] = stamp;
-            if (updatedAt != null)
-                _serverSnapshot[companyUid] = (updatedAt, stamp.LineageId, stamp.SyncRevision);
-            else
-                _serverSnapshot.Remove(companyUid);
-            run.Uploaded = true;
-        }
-        catch (Exception ex)
+        void Failed(Exception ex)
         {
             run.Errors.Add(ex);
+            run.UploadError = ex;
         }
     }
 

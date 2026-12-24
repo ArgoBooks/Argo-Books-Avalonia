@@ -12,6 +12,7 @@ public static class EnvelopeKinds
 {
     public const string Snapshot = "snapshot";
     public const string Op = "op";
+    public const string Receiver = "receiver";
 }
 
 /// <summary>The labels sealed with a payload: what it is, its id, the company it belongs to, and whether it was gzipped first.</summary>

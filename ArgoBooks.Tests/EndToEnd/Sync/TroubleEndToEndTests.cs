@@ -109,10 +109,10 @@ public sealed class TroubleEndToEndTests(SyncServer server) : IClassFixture<Sync
         await SyncE2E.PairAsync(desk, phone);
         var shown = phone.Books.Snapshot!;
 
-        var peek = await desk.Service.PeekSnapshotAsync(desk.CompanyUid, null, CancellationToken.None);
+        var peek = await desk.Service.PeekSnapshotAsync(desk.CompanyUid, null, null, CancellationToken.None);
         var bytes = Convert.FromBase64String(peek.Ciphertext![SyncEnvelope.Prefix.Length..]);
         bytes[^20] ^= 0xFF;
-        await desk.Service.UploadSnapshotAsync(desk.CompanyUid, SyncEnvelope.Prefix + Convert.ToBase64String(bytes), CancellationToken.None);
+        await desk.Service.UploadSnapshotAsync(desk.CompanyUid, SyncEnvelope.Prefix + Convert.ToBase64String(bytes), desk.Receiver, CancellationToken.None);
 
         await phone.RefreshAsync();
         Assert.Same(shown, phone.Books.Snapshot);
