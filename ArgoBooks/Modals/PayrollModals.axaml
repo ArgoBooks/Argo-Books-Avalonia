@@ -568,7 +568,7 @@
                                     <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding Roe.ShowRecallDate}">
                                         <TextBlock Text="{loc:Loc 'Date of recall'}" FontSize="13" FontWeight="Medium"
                                                    Foreground="{DynamicResource TextSecondaryBrush}" />
-                                        <DatePicker SelectedDate="{Binding Roe.RecallDate}" HorizontalAlignment="Stretch" />
+                                        <DatePicker SelectedDate="{Binding Roe.RecallDate}" Classes="form-datepicker" HorizontalAlignment="Stretch" />
                                         <TextBlock Text="{Binding Roe.RecallDateError}" FontSize="12" TextWrapping="Wrap"
                                                    Foreground="{DynamicResource ErrorBrush}"
                                                    IsVisible="{Binding Roe.RecallDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
