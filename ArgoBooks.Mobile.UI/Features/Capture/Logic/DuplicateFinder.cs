@@ -56,14 +56,13 @@ public static class DuplicateFinder
         return null;
     }
 
-    /// <summary>An expense with no receipt yet that this receipt likely belongs to: the same total (within 5% in another currency), dated 3 days before to 10 days after the receipt.</summary>
+    /// <summary>An expense with no receipt yet that this receipt likely belongs to: the same supplier, currency and total, dated 3 days before to 10 days after the receipt.</summary>
     public static SnapTransaction? FindAttachTarget(PhoneSnapshot? books, IReadOnlyList<PendingItem> pending, CaptureCandidate candidate)
     {
         if (books is null || !candidate.Expense || candidate.Total <= 0)
             return null;
         var companyCurrency = books.Company.Currency.Code;
         var currency = candidate.Currency ?? companyCurrency;
-        var foreign = !string.Equals(currency, companyCurrency, StringComparison.OrdinalIgnoreCase);
         var claimed = pending
             .Where(p => p.Op?.Kind == PhoneOpKinds.ReceiptAttach && p.State != PendingState.Draft)
             .Select(p => TryAttachTarget(p.Op!))
@@ -73,11 +72,10 @@ public static class DuplicateFinder
         return books.Lists.Transactions
             .Where(t => t.Kind == SnapTransactionKind.Expense && !t.HasReceipt && t.Total > 0 && !claimed.Contains(t.Id))
             .Where(t => t.Date >= candidate.Date.AddDays(-3) && t.Date <= candidate.Date.AddDays(10))
-            .Where(t => foreign
-                ? Math.Abs(t.Total - candidate.Total) <= candidate.Total * 0.05m || t.OriginalTotal == candidate.Total
-                : t.Total == candidate.Total)
+            .Where(t => string.Equals(string.IsNullOrEmpty(t.Currency) ? companyCurrency : t.Currency, currency, StringComparison.OrdinalIgnoreCase))
+            .Where(t => (t.OriginalTotal != 0 ? t.OriginalTotal : t.Total) == candidate.Total)
+            .Where(t => SameCounterparty(candidate, t.CounterpartyId, t.CounterpartyName))
             .OrderBy(t => Math.Abs(t.Date.DayNumber - candidate.Date.DayNumber))
-            .ThenByDescending(t => SameCounterparty(candidate, t.CounterpartyId, t.CounterpartyName))
             .FirstOrDefault();
     }
 

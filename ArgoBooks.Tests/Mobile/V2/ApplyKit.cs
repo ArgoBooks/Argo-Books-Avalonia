@@ -88,38 +88,90 @@ internal sealed class FakeSyncTransport : IPhoneSyncTransport
     /// <summary>What peek answers, or null to answer from the last snapshot uploaded, as the server does.</summary>
     public SnapshotPeek? Peek { get; set; }
 
-    public Task<SnapshotPeek> PeekSnapshotAsync(string companyUid, string? knownUpdatedAt, CancellationToken ct)
+    /// <summary>The key of the file that receives, or null until the first file pulls, acks, uploads or claims.</summary>
+    public string? ReceiverKey { get; set; }
+
+    public string? ReceiverLabel { get; set; }
+
+    /// <summary>The largest body peek says the server takes, or null for no limit; an upload over it answers 413.</summary>
+    public long? LimitBytes { get; set; }
+
+    /// <summary>Whether peek tells the limit, as servers before it did not.</summary>
+    public bool PeekReportsLimit { get; set; } = true;
+
+    /// <summary>What peek throws, such as the 404 of a server without peek.</summary>
+    public Exception? PeekError { get; set; }
+
+    public Task<SnapshotPeek> PeekSnapshotAsync(string companyUid, string? knownUpdatedAt, string? receiverKey, CancellationToken ct)
     {
         Calls.Add("peek");
+        if (PeekError != null)
+            throw PeekError;
+        var receiver = Receiver(receiverKey);
+        var limit = PeekReportsLimit ? LimitBytes : null;
         if (Peek != null)
-            return Task.FromResult(Peek);
+            return Task.FromResult(Peek with { Receiver = Peek.Receiver ?? receiver, LimitBytes = Peek.LimitBytes ?? limit });
         if (Uploads.Count == 0)
-            return Task.FromResult(new SnapshotPeek(false, false, null, null));
+            return Task.FromResult(new SnapshotPeek(false, false, null, null, receiver, limit));
         var updatedAt = UpdatedAt(Uploads.Count);
         return Task.FromResult(knownUpdatedAt == updatedAt
-            ? new SnapshotPeek(true, true, null, updatedAt)
-            : new SnapshotPeek(true, false, Uploads[^1], updatedAt));
+            ? new SnapshotPeek(true, true, null, updatedAt, receiver, limit)
+            : new SnapshotPeek(true, false, Uploads[^1], updatedAt, receiver, limit));
     }
 
-    public Task<QueueBatch> PullBatchAsync(string companyUid, long afterId, CancellationToken ct)
+    public Task<ReceiverInfo?> ClaimReceiverAsync(string companyUid, PhoneReceiver receiver, CancellationToken ct)
+    {
+        Calls.Add("claim");
+        var previous = ReceiverKey != null && ReceiverKey != receiver.Key ? Receiver(null) : null;
+        (ReceiverKey, ReceiverLabel) = (receiver.Key, receiver.SealedLabel);
+        return Task.FromResult(previous);
+    }
+
+    private ReceiverInfo? Receiver(string? askingKey) =>
+        ReceiverKey == null ? null : new ReceiverInfo(ReceiverLabel, null, null, askingKey == null ? null : askingKey == ReceiverKey);
+
+    /// <summary>Lets the first file in, as the server does, and refuses any other.</summary>
+    private void AsReceiver(PhoneReceiver? receiver)
+    {
+        ArgumentNullException.ThrowIfNull(receiver);
+        if (ReceiverKey == null)
+            ReceiverKey = receiver.Key;
+        else if (ReceiverKey != receiver.Key)
+            throw new SyncRequestException("Another file receives.", System.Net.HttpStatusCode.Conflict, SyncRequestException.NotReceiver,
+                receiver: Receiver(receiver.Key));
+        ReceiverLabel = receiver.SealedLabel;
+    }
+
+    public Task<QueueBatch> PullBatchAsync(string companyUid, long afterId, PhoneReceiver? receiver, CancellationToken ct)
     {
         Calls.Add($"pull:{afterId}");
+        AsReceiver(receiver);
         var after = Queue.Where(i => i.Id > afterId).OrderBy(i => i.Id).ToList();
         var batch = after.Take(BatchSize).ToList();
         return Task.FromResult(new QueueBatch(batch, after.Count - batch.Count));
     }
 
-    public Task AckQueueAsync(string companyUid, IReadOnlyList<long> ids, CancellationToken ct)
+    public Task AckQueueAsync(string companyUid, IReadOnlyList<long> ids, PhoneReceiver? receiver, CancellationToken ct)
     {
         Calls.Add("ack:" + string.Join(",", ids));
+        AsReceiver(receiver);
         Acked.AddRange(ids);
         Queue.RemoveAll(i => ids.Contains(i.Id));
         return Task.CompletedTask;
     }
 
-    public Task<string?> UploadSnapshotAsync(string companyUid, string ciphertext, CancellationToken ct)
+    /// <summary>Uploads the server refused as too large, by their size.</summary>
+    public List<int> RefusedUploads { get; } = [];
+
+    public Task<string?> UploadSnapshotAsync(string companyUid, string ciphertext, PhoneReceiver? receiver, CancellationToken ct)
     {
         Calls.Add("upload");
+        AsReceiver(receiver);
+        if (LimitBytes is { } limit && ciphertext.Length > limit)
+        {
+            RefusedUploads.Add(ciphertext.Length);
+            throw new SyncRequestException("Too large.", System.Net.HttpStatusCode.RequestEntityTooLarge, "PAYLOAD_TOO_LARGE", limitBytes: limit);
+        }
         Uploads.Add(ciphertext);
         return Task.FromResult<string?>(UpdatedAt(Uploads.Count));
     }
@@ -138,19 +190,35 @@ internal sealed class FakeSyncHost(CompanyData data, FakeSyncTransport transport
 
     public int Saves { get; private set; }
 
+    /// <summary>Where the company's file is; a test moves it to stand for a Save As.</summary>
+    public string FilePath { get; set; } = Path.Combine(Path.GetTempPath(), "argo-fake-company.argo");
+
+    public string InstallId { get; set; } = "install-1";
+
+    /// <summary>Runs as the booking waits for the save lock, standing for something the user does at that moment.</summary>
+    public Action? BeforeBooking { get; set; }
+
     public bool IsCurrent(CompanyData company) => Current && ReferenceEquals(company, data);
 
     public Task EnsureReceiptsLoadedAsync() => Task.CompletedTask;
 
-    public Task<bool> SaveAsync(CompanyData company, CancellationToken ct)
+    public Task<bool?> BookAndSaveAsync(CompanyData company, string receivingPath, Func<bool> book, CancellationToken ct)
     {
+        BeforeBooking?.Invoke();
+        if (!IsCurrent(company) || company.ChangesMade || !company.Settings.MobileSync.ReceiveOnThisCopy || receivingPath != FilePath)
+            return Task.FromResult<bool?>(null);
+        if (!book())
+            return Task.FromResult<bool?>(false);
         transport.Calls.Add("save");
-        if (!SaveWorks || company.ChangesMade)
-            return Task.FromResult(false);
+        if (!SaveWorks)
+            return Task.FromResult<bool?>(false);
         Saves++;
         company.Settings.MobileSync.SyncRevision++;
-        return Task.FromResult(true);
+        return Task.FromResult<bool?>(true);
     }
+
+    public PhoneReceiverPlace? ReceiverPlace(CompanyData company) =>
+        IsCurrent(company) ? new PhoneReceiverPlace(InstallId, FilePath, "OFFICE-PC") : null;
 
     public Task<bool> SaveSettingsAsync(CompanyData company, CancellationToken ct) => Task.FromResult(SaveWorks);
 
@@ -186,6 +254,7 @@ internal sealed class BuilderSnapshotSource : IPhoneSnapshotSource
             LineageId = request.LineageId,
             Revision = request.Revision,
             OpKinds = request.OpKinds,
+            HistoryYears = request.HistoryYears,
             SalesTaxRules = SalesTaxRulesService.BuiltInOnly()
         });
 

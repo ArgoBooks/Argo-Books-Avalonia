@@ -1,4 +1,5 @@
 using ArgoBooks.Mobile.UI.Controls;
+using ArgoBooks.Mobile.UI.Features.Capture.Model;
 using ArgoBooks.Mobile.UI.Navigation;
 using ArgoBooks.Shared.Mobile.V2;
 
@@ -45,7 +46,7 @@ public static class CompanyRemoval
         var name = books.CompanyName;
         try
         {
-            await hub.UnpairAsync(books.CompanyUid);
+            await RemoveAsync(hub, books.CompanyUid, CaptureStore.ForApp());
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
@@ -58,5 +59,12 @@ public static class CompanyRemoval
         else
             MobileApp.Snackbars.Show($"Removed {name} from this phone.", icon: Icons.Check);
         return true;
+    }
+
+    /// <summary>Takes the company off the phone with the receipt reads kept beside its books.</summary>
+    internal static async Task RemoveAsync(IBooksHub hub, string companyUid, CaptureStore store)
+    {
+        await hub.UnpairAsync(companyUid);
+        await store.DeleteCompanyAsync(companyUid);
     }
 }

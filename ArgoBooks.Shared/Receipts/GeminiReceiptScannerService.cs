@@ -21,7 +21,8 @@ public class GeminiReceiptScannerService(
     IErrorLogger? errorLogger = null,
     ITelemetryManager? telemetryManager = null,
     HttpClient? httpClient = null,
-    Action<double, double, long, double?>? onTimingRecorded = null)
+    Action<double, double, long, double?>? onTimingRecorded = null,
+    bool phoneReads = false)
     : IReceiptScannerService, IDisposable
 {
     /// <summary>
@@ -84,6 +85,23 @@ Rules:
 19. IMAGE PROBLEMS: ""imageProblems"" lists each of ""blurry"", ""cut_off"", ""faint"", ""glare"" and ""several_receipts"" that applies to the picture, or is empty.
 20. ORIENTATION: ""orientation"" is how many degrees the picture must turn clockwise for its text to read upright: 0, 90, 180 or 270.";
 
+    private static readonly string[] PhoneOnlyFields =
+        ["\"fieldConfidence\"", "\"receiptNumber\"", "\"cardLast4\"", "\"supplierTaxNumber\"", "\"imageProblems\"", "\"orientation\""];
+
+    /// <summary>The prompt without the phone's extra fields and rules 17 to 20, so desktop scans cost and read as they always have.</summary>
+    internal static readonly string DesktopPrompt = WithoutPhoneExtras(SystemPrompt);
+
+    /// <summary>The prompt a scan sends.</summary>
+    internal string Prompt => phoneReads ? SystemPrompt : DesktopPrompt;
+
+    private static string WithoutPhoneExtras(string prompt) =>
+        string.Join('\n', prompt.Split('\n').Where(line =>
+        {
+            var text = line.TrimStart();
+            return !PhoneOnlyFields.Any(f => text.StartsWith(f, StringComparison.Ordinal))
+                   && !(text.Length > 3 && text[2] == '.' && int.TryParse(text.AsSpan(0, 2), out var rule) && rule >= 17);
+        })).TrimEnd();
+
     /// <inheritdoc />
     public bool IsConfigured => apiAuth?.IsConfigured ?? false;
 
@@ -127,7 +145,7 @@ Rules:
 
             // Call Gemini 2.5 Flash vision for receipt scanning
             var response = await SendVisionRequestAsync(
-                SystemPrompt,
+                Prompt,
                 "Extract all data from this receipt. Respond with JSON only.",
                 base64Image,
                 mimeType,

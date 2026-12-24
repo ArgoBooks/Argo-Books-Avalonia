@@ -92,6 +92,17 @@ internal sealed class FakeSyncServer(string companyUid, string syncKey, TimeProv
     public string? UpdatedAt { get; private set; }
     public Func<SnapshotAnswer>? NextSnapshotAnswer { get; set; }
 
+    // The next push gets this answer and stores nothing.
+    public Func<PushAnswer>? NextPushAnswer { get; set; }
+
+    // What the server says about the receiving copy: whether it says anything, its sealed label and when it last collected.
+    public bool ReceiverKnown { get; set; }
+    public string? ReceiverLabel { get; set; }
+    public DateTime? ReceiverLastPullAt { get; set; }
+
+    // Pushes never answer until the phone gives up on them, as a request cut off by a dropped connection can.
+    public volatile bool HangPushes;
+
     public int SnapshotCalls => Volatile.Read(ref _snapshotCalls);
     public int PushCalls => Volatile.Read(ref _pushCalls);
     public int MaxInFlight => Volatile.Read(ref _maxInFlight);
@@ -166,7 +177,10 @@ internal sealed class FakeSyncServer(string companyUid, string syncKey, TimeProv
                 UpdatedAt = UpdatedAt,
                 UpdatedAtUtc = MobileSyncClientV2.ParseUtc(UpdatedAt),
                 ServerNowUtc = serverNow,
-                QueueCount = queued
+                QueueCount = queued,
+                ReceiverKnown = ReceiverKnown,
+                ReceiverLabel = ReceiverLabel,
+                ReceiverLastPullAtUtc = ReceiverLastPullAt
             };
         }
         finally
@@ -183,6 +197,14 @@ internal sealed class FakeSyncServer(string companyUid, string syncKey, TimeProv
             if (Delay > TimeSpan.Zero)
                 await Task.Delay(Delay, ct);
             Interlocked.Increment(ref _pushCalls);
+
+            if (HangPushes)
+                await Task.Delay(Timeout.Infinite, ct);
+            if (NextPushAnswer is { } nextPush)
+            {
+                NextPushAnswer = null;
+                return nextPush();
+            }
 
             if (Offline)
                 return new PushAnswer { Kind = SyncAnswerKind.Unreachable, Message = "Can't reach the server right now." };
@@ -213,6 +235,16 @@ internal sealed class FakeSyncServer(string companyUid, string syncKey, TimeProv
 
     public Task<PairKeyAnswer> FetchPairingKeyAsync(string deviceToken, CancellationToken ct) =>
         Task.FromResult(new PairKeyAnswer { Kind = SyncAnswerKind.NotFound, HttpStatus = 404 });
+
+    public bool Unpaired { get; private set; }
+
+    public Task<SyncAnswerKind> UnpairDeviceAsync(string deviceToken, CancellationToken ct)
+    {
+        if (Offline)
+            return Task.FromResult(SyncAnswerKind.Unreachable);
+        Unpaired = true;
+        return Task.FromResult(SyncAnswerKind.Ok);
+    }
 
     // Seals books the way the computer uploads them.
     public string Seal(PhoneSnapshot books, string? key = null) =>
@@ -294,6 +326,9 @@ internal sealed class RoutingTransport : IMobileSyncTransport
             ? answer(ClaimedPublicKey ?? string.Empty)
             : new PairKeyAnswer { Kind = SyncAnswerKind.NotFound, HttpStatus = 404, ErrorCode = "NOT_FOUND" });
 
+    public Task<SyncAnswerKind> UnpairDeviceAsync(string deviceToken, CancellationToken ct) =>
+        Find(deviceToken)?.UnpairDeviceAsync(deviceToken, ct) ?? Task.FromResult(SyncAnswerKind.Revoked);
+
     private FakeSyncServer? Find(string deviceToken)
     {
         lock (_servers)
@@ -325,11 +360,16 @@ internal sealed class EngineHarness : IAsyncDisposable
 
     public bool HoldPhotos { get; set; }
 
+    public TimeSpan PushWatchdog { get; set; } = TimeSpan.FromMinutes(5);
+
     public CompanyBooks Open()
     {
         var books = new CompanyBooks(Folder, LocalVault.FromKey(VaultKey),
             new CompanyCredentials(Uid, "Company A", Server.DeviceToken, SyncKey, "7"), Server,
-            new EngineContext(Time, "1.0.0", "install-1", TimeSpan.FromSeconds(60)) { Random = () => 0.5, HoldPhotos = () => HoldPhotos });
+            new EngineContext(Time, "1.0.0", "install-1", TimeSpan.FromSeconds(60))
+            {
+                Random = () => 0.5, HoldPhotos = () => HoldPhotos, PushWatchdog = PushWatchdog
+            });
         lock (_opened)
             _opened.Add(books);
         return books;

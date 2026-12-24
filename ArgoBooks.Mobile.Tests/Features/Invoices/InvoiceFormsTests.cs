@@ -36,6 +36,42 @@ public class InvoiceDetailTests
     }
 
     [Fact]
+    public void AReminderYourComputerCouldntSendSaysWhyAndOffersToSendAgain()
+    {
+        var (books, hub) = InvoiceTestBooks.Fake();
+        new SendReminderViewModel("INV-005", hub, new FakeInvoiceUi()).SendCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+        const string why = "The reminder for invoice INV-005 wasn't sent: the email service is down.";
+        books.Move(Assert.Single(books.Pending).Id, PendingState.Rejected,
+            new PhoneOpResult { Status = PhoneOpStatus.Rejected, Code = PhoneOpCodes.SendFailed, Message = why });
+
+        var model = new InvoiceDetailViewModel("INV-005", hub, new FakeInvoiceUi());
+
+        Assert.Equal(why, model.AttentionText);
+        Assert.Equal("Send again", model.AttentionActionText);
+    }
+
+    [Fact]
+    public void AnInvoiceFromThisPhoneThatWasntEmailedForWantOfPaymentsSaysWhatToDo()
+    {
+        var snapshot = InvoiceTestBooks.Create(canSend: false);
+        var invoice = snapshot.Lists.Invoices.First(i => i.Id == "INV-005");
+        invoice.PhoneUid = "op-made-here";
+        var (books, hub) = InvoiceTestBooks.Fake(snapshot);
+        const string why = "Invoice INV-005 is saved but wasn't sent: set up online payments in Argo Books on your computer to email invoices from your phone.";
+        books.Put(new PendingItem
+        {
+            Id = "op-made-here", CompanyUid = books.CompanyUid, Kind = PhoneOpKinds.InvoiceCreate, State = PendingState.Booked,
+            CreatedAt = snapshot.GeneratedAt.AddHours(-1), UpdatedAt = snapshot.GeneratedAt,
+            Result = new PhoneOpResult { Status = PhoneOpStatus.Booked, Code = PhoneOpCodes.PortalNotSetUp, Message = why, RecordId = "INV-005" }
+        });
+
+        var model = new InvoiceDetailViewModel("INV-005", hub, new FakeInvoiceUi());
+
+        Assert.Equal(why, model.AttentionText);
+        Assert.Null(model.AttentionActionText);
+    }
+
+    [Fact]
     public void WithoutSendingTheReminderIsExplained()
     {
         var (_, hub) = InvoiceTestBooks.Fake(InvoiceTestBooks.Create(canSend: false));

@@ -17,6 +17,9 @@ public sealed partial class BooksHub : IBooksHub, IDisposable
     private const string UnreadablePairingsKey = "paired_companies.unreadable";
     private const string ActiveCompanyKey = "active_company_uid";
 
+    // Removing a company waits this long at most for the server, so a slow connection never keeps it on the phone.
+    private static readonly TimeSpan UnpairWait = TimeSpan.FromSeconds(10);
+
     private readonly PhoneEngineOptions _options;
     private readonly IMobileSyncTransport _transport;
     private readonly PairedCompanyStore _pairings;
@@ -120,6 +123,20 @@ public sealed partial class BooksHub : IBooksHub, IDisposable
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(companyUid);
         await InitializeAsync(ct).ConfigureAwait(false);
+
+        // The server forgets this phone too, so its token stops working; offline, the phone still lets the company go.
+        if (_companies.FirstOrDefault(c => c.CompanyUid == companyUid)?.Credentials is { IsComplete: true } credentials)
+        {
+            using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            limit.CancelAfter(UnpairWait);
+            try
+            {
+                await _transport.UnpairDeviceAsync(credentials.DeviceToken, limit.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            {
+            }
+        }
 
         await _gate.WaitAsync(ct).ConfigureAwait(false);
         try

@@ -214,6 +214,16 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
         _host.Open(TransactionRoutes.AttachReceipt(_id, Direction == MoneyDirection.In));
     }
 
+    // What Send now did, or what it waits for, so the tap never looks like it did nothing.
+    private string SendNowText(IBooks books)
+    {
+        if (books.FindPending(_id) is { WaitingForWifi: true })
+            return "It sends on Wi-Fi. To send photos on mobile data, turn it on in Settings.";
+        if (books.Status.SendsHeldUntil is { } until)
+            return $"The server asked this phone to wait. It sends after {DateText.Time(new DateTimeOffset(DateTime.SpecifyKind(until, DateTimeKind.Utc)).ToLocalTime())}.";
+        return books.Status.Online ? "Sending it again" : "It sends when you're back online";
+    }
+
     [RelayCommand]
     private async Task PrimaryAsync()
     {
@@ -228,7 +238,7 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
         try
         {
             await books.RetryAsync(_id);
-            _host.Snackbar(books.Status.Online ? "Sending it again" : "It sends when you're back online", Icons.Sync);
+            _host.Snackbar(SendNowText(books), Icons.Sync);
         }
         finally
         {
@@ -703,6 +713,7 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
                 {
                     PendingState.Sending => "Sending now",
                     _ when item.WaitingForComputerUpdate => "Waiting for an update to Argo Books on your computer",
+                    _ when item.WaitingForWifi => "Sends on Wi-Fi, or turn on Photos on mobile data in Settings",
                     _ => "Sends when this phone is online"
                 }, StepState.Current));
 

@@ -16,10 +16,20 @@ internal static class EngineText
     public const string LatestCopyUnreadable = "The latest books from your computer couldn't be opened. Showing your last copy.";
     public const string Interrupted = "Something got in the way of syncing. Trying again soon.";
 
-    public const string TooLarge = "Photo too large to send. Save it again with smaller photos.";
+    public const string TooLarge = "Too large to send. Save it again with fewer pages or smaller photos.";
+
+    public const string PdfTooLarge = "This PDF is too large to send. Save a smaller copy of it, or take photos of its pages instead.";
     public const string PhotoMissing = "A photo for this item is missing on this phone. Edit it and add the photo again.";
     public const string NotPrepared = "This item couldn't be made ready to send. It will try again.";
+
+    public static string PageUnreadable(int page) => $"Page {page} of this receipt can't be opened on this phone. Edit the item and take that page again, or remove it.";
     public const string NotTakenYet = "The server didn't take this item yet. It will try again.";
     public const string DefaultRejected = "Your computer couldn't add this. Check it and send it again.";
     public const string DefaultHeld = "Your computer is keeping this until it can add it.";
+    public const string DiscardedItemTitle = "Discarded item";
+    public const string NoAnswer = "The server didn't answer in time. Trying again soon.";
+
+    public static string NotCollected(string? computer) => string.IsNullOrWhiteSpace(computer)
+        ? "Your computer hasn't collected these yet. Open Argo Books on your computer to book them."
+        : $"Your computer hasn't collected these yet. Open Argo Books on {computer.Trim()} to book them.";
 }

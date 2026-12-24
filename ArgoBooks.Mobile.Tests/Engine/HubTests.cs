@@ -337,6 +337,23 @@ public class HubTests
         Assert.False(Directory.Exists(folder));
         Assert.Equal("company-b", Assert.Single(await h.Pairings.GetAllAsync()).CompanyUid);
         Assert.Equal("company-b", (await h.Pairings.GetActiveAsync())!.CompanyUid);
+        Assert.True(a.Unpaired);
+        Assert.False(b.Unpaired);
+    }
+
+    [Fact]
+    public async Task Removing_a_company_while_offline_still_takes_it_off_the_phone()
+    {
+        await using var h = new HubHarness();
+        var a = h.AddServer("company-a", "Maple Bakery");
+        await h.PairAsync(a, "Maple Bakery");
+        var hub = await h.StartAsync();
+        a.Offline = true;
+
+        await hub.UnpairAsync("company-a");
+
+        Assert.Empty(hub.Companies);
+        Assert.False(a.Unpaired);
     }
 
     [Fact]

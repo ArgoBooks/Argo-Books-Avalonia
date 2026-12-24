@@ -75,6 +75,15 @@ public sealed class SnapshotAnswer : SyncAnswer
     // Items waiting on the server for the computer.
     public int? QueueCount { get; init; }
 
+    // Whether the server said which copy of the company receives, which a server older than that never does.
+    public bool ReceiverKnown { get; init; }
+
+    // The receiving copy's file and computer, sealed with the sync key; null when no copy receives yet.
+    public string? ReceiverLabel { get; init; }
+
+    // When the receiving copy last collected items, in server time.
+    public DateTime? ReceiverLastPullAtUtc { get; init; }
+
     public bool NoSnapshot => Kind == SyncAnswerKind.NotFound && ErrorCode == "NO_SNAPSHOT";
 }
 
@@ -115,6 +124,8 @@ public interface IMobileSyncTransport
     Task<PairAnswer> ClaimAsync(string code, string phonePublicKeyBase64, string deviceLabel, CancellationToken ct);
 
     Task<PairKeyAnswer> FetchPairingKeyAsync(string deviceToken, CancellationToken ct);
+
+    Task<SyncAnswerKind> UnpairDeviceAsync(string deviceToken, CancellationToken ct);
 }
 
 // The v2 phone client: every failure comes back as an answer to act on, never as success and never as an exception, except cancellation.
@@ -161,8 +172,14 @@ public sealed class MobileSyncClientV2 : IMobileSyncTransport
         }
 
         var updatedAt = StringOf(raw.Json, "updated_at");
+        var receiver = default(JsonElement);
+        var receiverKnown = raw.Json.ValueKind == JsonValueKind.Object && raw.Json.TryGetProperty("receiver", out receiver);
+        var hasReceiver = receiverKnown && receiver.ValueKind == JsonValueKind.Object;
         return new SnapshotAnswer
         {
+            ReceiverKnown = receiverKnown,
+            ReceiverLabel = hasReceiver ? StringOf(receiver, "label") : null,
+            ReceiverLastPullAtUtc = hasReceiver ? ParseUtc(StringOf(receiver, "last_pull_at")) : null,
             Kind = kind,
             HttpStatus = raw.Status,
             ErrorCode = raw.ErrorCode,
@@ -228,6 +245,12 @@ public sealed class MobileSyncClientV2 : IMobileSyncTransport
             writer.WriteString("device_label", deviceLabel);
         }, null, PairingTimeout, ct).ConfigureAwait(false);
         return ToPairAnswer(raw);
+    }
+
+    public async Task<SyncAnswerKind> UnpairDeviceAsync(string deviceToken, CancellationToken ct)
+    {
+        var raw = await SendAsync("/devices/unpair", _ => { }, deviceToken, PairingTimeout, ct).ConfigureAwait(false);
+        return raw.Kind;
     }
 
     public async Task<PairKeyAnswer> FetchPairingKeyAsync(string deviceToken, CancellationToken ct)

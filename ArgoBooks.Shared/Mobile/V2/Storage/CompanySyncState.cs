@@ -50,6 +50,15 @@ internal sealed class CompanySyncState
 
     [JsonPropertyName("queueCount")] public int? QueueCount { get; set; }
 
+    // Whether the server said which copy of the company receives the phone's items.
+    [JsonPropertyName("receiverKnown")] public bool ReceiverKnown { get; set; }
+
+    // The computer the receiving copy is on, as its sealed label names it.
+    [JsonPropertyName("receiverComputer")] public string? ReceiverComputer { get; set; }
+
+    // When the receiving copy last collected items, in server time.
+    [JsonPropertyName("receiverLastPullAtUtc")] public DateTime? ReceiverLastPullAtUtc { get; set; }
+
     [JsonPropertyName("knownUpdatedAt")] public string? KnownUpdatedAt { get; set; }
     [JsonPropertyName("knownCopy")] public KnownCopy KnownCopy { get; set; }
     [JsonPropertyName("knownAppVersion")] public string? KnownAppVersion { get; set; }

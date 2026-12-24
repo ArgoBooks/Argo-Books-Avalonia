@@ -106,6 +106,9 @@ public sealed class PendingPhoneSend
 
     public bool Reminder { get; }
 
+    /// <summary>The phone op that asked for the email, which names the send so the website emails it once.</summary>
+    public string? OpId => Source.OpId;
+
     /// <summary>What creating the invoice gave, for an invoice.create that also sends.</summary>
     internal PhoneOpResult? Booking { get; }
 }
@@ -283,6 +286,7 @@ public sealed class PhoneOpApplier
         PhoneOpKinds.PaymentRecord => typeof(PaymentRecordData),
         PhoneOpKinds.InvoiceCreate => typeof(InvoiceCreateData),
         PhoneOpKinds.InvoiceRemind => typeof(InvoiceRemindData),
+        PhoneOpKinds.OpCancel => typeof(OpCancelData),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Not a phone op kind.")
     };
 
@@ -372,10 +376,21 @@ public sealed class PhoneOpApplier
     {
         var batch = new PhoneApplyBatch();
         var phoneIds = PhoneIdIndex();
-        // The phone sends a held op again under the same id once the user edits it, so only the newest copy of an op is booked.
+        // The same op can arrive more than once, so only the newest copy of an op is booked.
         var newest = new Dictionary<string, OpenedPhoneItem>(StringComparer.Ordinal);
         foreach (var item in items.Where(CanStandIn))
             newest[item.OpId!] = item;
+
+        // Edits and cancels in this run are known before anything is booked, so an earlier version or a cancelled item is never booked first.
+        _replacedInRun.Clear();
+        _cancelledInRun.Clear();
+        foreach (var item in items.Where(i => i.FailureCode == null && i.Op != null))
+        {
+            if (item.Payload is OpCancelData cancel)
+                _cancelledInRun.UnionWith(cancel.OpIds.Where(id => !string.IsNullOrWhiteSpace(id)));
+            else if (item.Op!.Replaces is { Count: > 0 } replaces)
+                _replacedInRun.UnionWith(replaces.Where(id => !string.IsNullOrWhiteSpace(id) && id != item.Op.OpId));
+        }
 
         foreach (var item in items)
         {
@@ -399,6 +414,9 @@ public sealed class PhoneOpApplier
         }
         return batch;
     }
+
+    private readonly HashSet<string> _replacedInRun = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _cancelledInRun = new(StringComparer.Ordinal);
 
     private void ApplyItem(PhoneApplyBatch batch, AppliedPhoneItem applied, OpenedPhoneItem item, Dictionary<string, PhoneRecordRef> phoneIds)
     {
@@ -432,10 +450,43 @@ public sealed class PhoneOpApplier
         }
 
         var op = item.Op!;
+        if (item.Payload is OpCancelData cancelData)
+        {
+            if (_data.PhoneSync.AppliedOpIds.Contains(op.OpId) || _data.PhoneSync.Rejected.ContainsKey(op.OpId))
+                Duplicate(batch, applied, item);
+            else
+                Cancel(batch, applied, item, cancelData, phoneIds);
+            return;
+        }
+
         if (_data.PhoneSync.AppliedOpIds.Contains(op.OpId))
         {
             AlreadyBooked(batch, applied, item, op.OpId, phoneIds.GetValueOrDefault(op.OpId));
             return;
+        }
+
+        // An op refused once is answered the same way, so a copy sent again after its result was trimmed is never booked.
+        if (_data.PhoneSync.Rejected.TryGetValue(op.OpId, out var refused) && !phoneIds.ContainsKey(op.OpId))
+        {
+            Reject(batch, applied, item, Copy(refused));
+            return;
+        }
+
+        if (!phoneIds.ContainsKey(op.OpId))
+        {
+            if (_data.PhoneSync.CancelledOpIds.Contains(op.OpId) || _cancelledInRun.Contains(op.OpId))
+            {
+                _data.PhoneSync.CancelledOpIds.Add(op.OpId);
+                Reject(batch, applied, item, PhoneOpCodes.Cancelled, CancelledMessage);
+                return;
+            }
+
+            if (_data.PhoneSync.ReplacedOpIds.Contains(op.OpId) || _replacedInRun.Contains(op.OpId))
+            {
+                _data.PhoneSync.ReplacedOpIds.Add(op.OpId);
+                Reject(batch, applied, item, PhoneOpCodes.Replaced, ReplacedMessage);
+                return;
+            }
         }
 
         if (phoneIds.TryGetValue(op.OpId, out var existing))
@@ -455,6 +506,15 @@ public sealed class PhoneOpApplier
         if (_data.IngestedScanUids.Contains(op.OpId))
         {
             AlreadyBooked(batch, applied, item, op.OpId, null);
+            return;
+        }
+
+        if (op.Replaces is { Count: > 0 } && !TakeEarlierVersionsPlace(batch, applied, item, op.Replaces, phoneIds))
+            return;
+
+        if (FromAnotherCopy(op, item.Payload))
+        {
+            Hold(batch, applied, item, PhoneOpCodes.OtherCopy, OtherCopyMessage);
             return;
         }
 
@@ -483,6 +543,109 @@ public sealed class PhoneOpApplier
                 break;
         }
     }
+
+    public const string CancelledMessage = "Discarded on your phone.";
+    public const string ReplacedMessage = "Replaced by your later edit.";
+    public const string AlreadyBookedMessage = "Already booked on your computer.";
+    public const string OtherCopyMessage =
+        "It was made while your phone showed another copy of these books, so what it points to may be different here. Check it on your phone and send it again.";
+    public const string InvoiceChangedMessage =
+        "The invoice changed on your computer after your phone showed it. Check it on your phone and send it again.";
+    public const string CheckTaxMessage = "Check the tax: it's as much as the total or more.";
+
+    /// <summary>Drops every version of an item the phone discarded, unless one is already in the books.</summary>
+    private void Cancel(PhoneApplyBatch batch, AppliedPhoneItem applied, OpenedPhoneItem item, OpCancelData d, Dictionary<string, PhoneRecordRef> phoneIds)
+    {
+        var opId = item.Op!.OpId;
+        var now = _utcNow();
+        var ids = d.OpIds.Where(id => !string.IsNullOrWhiteSpace(id)).Distinct(StringComparer.Ordinal).ToList();
+        var booked = ids.FirstOrDefault(id => _data.PhoneSync.AppliedOpIds.Contains(id) || phoneIds.ContainsKey(id));
+        if (booked != null)
+        {
+            var record = phoneIds.GetValueOrDefault(booked);
+            Reject(batch, applied, item, new PhoneOpResult
+            {
+                OpId = opId, Code = PhoneOpCodes.Conflict, Message = AlreadyBookedMessage,
+                RecordKind = record?.Kind, RecordId = record?.Id, RecordLabel = record?.Label, At = now
+            });
+            return;
+        }
+
+        foreach (var id in ids)
+        {
+            _data.PhoneSync.CancelledOpIds.Add(id);
+            _data.PhoneSync.Held.RemoveAll(h => h.OpId == id);
+            _data.PhoneSync.AddResult(new PhoneOpResult { OpId = id, Status = PhoneOpStatus.Rejected, Code = PhoneOpCodes.Cancelled, Message = CancelledMessage, At = now }, now);
+        }
+
+        Book(batch, applied, item, new PhoneOpResult { OpId = opId, Status = PhoneOpStatus.Booked, Code = PhoneOpCodes.Cancelled, Message = CancelledMessage, At = now },
+            phoneIds: null);
+    }
+
+    /// <summary>Sets the earlier versions of an edited item aside, or refuses the edit when one of them is already in the books.</summary>
+    private bool TakeEarlierVersionsPlace(PhoneApplyBatch batch, AppliedPhoneItem applied, OpenedPhoneItem item, List<string> replaces,
+        Dictionary<string, PhoneRecordRef> phoneIds)
+    {
+        var earlier = replaces.Where(id => !string.IsNullOrWhiteSpace(id) && id != item.Op!.OpId).Distinct(StringComparer.Ordinal).ToList();
+        var booked = earlier.FirstOrDefault(id => _data.PhoneSync.AppliedOpIds.Contains(id) || phoneIds.ContainsKey(id));
+        if (booked != null)
+        {
+            var record = phoneIds.GetValueOrDefault(booked);
+            Reject(batch, applied, item, new PhoneOpResult
+            {
+                OpId = item.Op!.OpId, Code = PhoneOpCodes.Conflict,
+                Message = "The earlier version was already added to your books on your computer, so this edit wasn't. Change it there.",
+                RecordKind = record?.Kind, RecordId = record?.Id, RecordLabel = record?.Label, At = _utcNow()
+            });
+            return false;
+        }
+
+        var now = _utcNow();
+        foreach (var id in earlier)
+        {
+            if (!_data.PhoneSync.ReplacedOpIds.Add(id))
+                continue;
+            if (_data.PhoneSync.Held.RemoveAll(h => h.OpId == id) > 0 || _data.PhoneSync.RecentResults.Any(r => r.OpId == id))
+                _data.PhoneSync.AddResult(new PhoneOpResult { OpId = id, Status = PhoneOpStatus.Rejected, Code = PhoneOpCodes.Replaced, Message = ReplacedMessage, At = now }, now);
+            batch.Changed = true;
+        }
+
+        return true;
+    }
+
+    /// <summary>Whether the phone made the op from another copy of the books and it names records there by id, which may be different records here.</summary>
+    private bool FromAnotherCopy(PhoneOp op, object? payload)
+    {
+        var lineage = _data.Settings.MobileSync.LineageId;
+        if (string.IsNullOrEmpty(op.BaseLineageId) || string.IsNullOrEmpty(lineage) || op.BaseLineageId == lineage)
+            return false;
+
+        return payload switch
+        {
+            TransactionAddData t => !string.IsNullOrWhiteSpace(t.CounterpartyId) || t.Lines.Any(l => !string.IsNullOrWhiteSpace(l.ProductId))
+                                    || !string.IsNullOrWhiteSpace(t.ProductId),
+            TripAddData trip => !string.IsNullOrWhiteSpace(trip.CarId),
+            ReceiptAttachData => true,
+            // An invoice the phone saw unchanged, as its revision proves, is the same invoice here.
+            PaymentRecordData p => !SameInvoiceRevision(p.InvoiceId, p.InvoiceRevision),
+            InvoiceRemindData r => !SameInvoiceRevision(r.InvoiceId, r.InvoiceRevision),
+            InvoiceCreateData c => !string.IsNullOrWhiteSpace(c.CustomerId) || c.Lines.Any(l => !string.IsNullOrWhiteSpace(l.ProductId)),
+            _ => false
+        };
+    }
+
+    private bool SameInvoiceRevision(string? invoiceId, string? revision) =>
+        !string.IsNullOrEmpty(revision) && _data.GetInvoice(invoiceId ?? string.Empty) is { } invoice && SnapshotBuilderV2.InvoiceRevision(invoice) == revision;
+
+    /// <summary>Whether the invoice changed on the computer since the phone showed it, judged by the revision the phone sent; a phone that sent none can't say.</summary>
+    private static bool InvoiceChanged(Invoice invoice, string? revision) =>
+        !string.IsNullOrEmpty(revision) && SnapshotBuilderV2.InvoiceRevision(invoice) != revision;
+
+    private static PhoneOpResult Copy(PhoneOpResult result) => new()
+    {
+        OpId = result.OpId, Status = result.Status, Code = result.Code, Message = result.Message,
+        RecordKind = result.RecordKind, RecordId = result.RecordId, RecordLabel = result.RecordLabel, At = result.At
+    };
 
     /// <summary>Whether a pulled item is booked rather than counted as a copy of a held one; an edited copy of a held op takes its place.</summary>
     private bool TakeHeldPlace(PhoneApplyBatch batch, OpenedPhoneItem item)
@@ -597,9 +760,16 @@ public sealed class PhoneOpApplier
             return;
         }
 
-        if (d.Tax < 0 || d.Tax > d.Total)
+        if (d.Tax < 0)
         {
             Reject(batch, applied, item, PhoneOpCodes.Invalid, "The tax must be between zero and the total.");
+            return;
+        }
+
+        // Tax as large as the total is almost always a misread total or tax, so the user checks it before it reaches the books.
+        if (d.Tax >= d.Total)
+        {
+            Hold(batch, applied, item, PhoneOpCodes.CheckTax, CheckTaxMessage);
             return;
         }
 
@@ -701,16 +871,24 @@ public sealed class PhoneOpApplier
         }
 
         var recordDescription = string.IsNullOrWhiteSpace(d.Description) ? lines[0].Description : d.Description.Trim();
-        var notes = NotesFor(d, storedTaxNumber: isExpense && newCounterparty != null);
+        var notes = string.IsNullOrWhiteSpace(d.Notes) ? string.Empty : d.Notes.Trim();
+        var taxNumber = isExpense ? NullIfBlank(d.SupplierTaxNumber?.Trim()) : null;
 
-        Commit(batch, applied, item, phoneIds, _ =>
+        Commit(batch, applied, item, phoneIds, savepoint =>
         {
             var ids = new IdGenerator(_data);
+            // The scanned tax number goes only where the supplier has none, never into notes the books might share.
+            if (taxNumber != null && newCounterparty == null && counterpartyId != null && _data.GetSupplier(counterpartyId) is { } known
+                && string.IsNullOrWhiteSpace(known.TaxNumber))
+            {
+                known.TaxNumber = taxNumber;
+                savepoint.OnRollback(() => known.TaxNumber = string.Empty);
+            }
             if (newCounterparty != null)
             {
                 if (isExpense)
                 {
-                    var supplier = new Supplier { Id = ids.NextSupplierId(), Name = newCounterparty, TaxNumber = d.SupplierTaxNumber?.Trim() ?? string.Empty };
+                    var supplier = new Supplier { Id = ids.NextSupplierId(), Name = newCounterparty, TaxNumber = taxNumber ?? string.Empty };
                     _data.Suppliers.Add(supplier);
                     counterpartyId = supplier.Id;
                 }
@@ -792,16 +970,6 @@ public sealed class PhoneOpApplier
                 At = now
             };
         });
-    }
-
-    private static string NotesFor(TransactionAddData d, bool storedTaxNumber)
-    {
-        var parts = new List<string>();
-        if (!string.IsNullOrWhiteSpace(d.Notes))
-            parts.Add(d.Notes.Trim());
-        if (!storedTaxNumber && !string.IsNullOrWhiteSpace(d.SupplierTaxNumber))
-            parts.Add("Supplier tax number: " + d.SupplierTaxNumber.Trim());
-        return string.Join(Environment.NewLine, parts);
     }
 
     private Product? FindProduct(CategoryType type, string name) =>
@@ -1047,6 +1215,13 @@ public sealed class PhoneOpApplier
             return;
         }
 
+        // A paid invoice refuses the payment outright, so only an invoice that still owes is held for a change.
+        if (InvoiceChanged(invoice, d.InvoiceRevision))
+        {
+            Hold(batch, applied, item, PhoneOpCodes.InvoiceChanged, InvoiceChangedMessage);
+            return;
+        }
+
         if (d.Amount > owes)
         {
             Reject(batch, applied, item, PhoneOpCodes.Overpayment,
@@ -1169,6 +1344,13 @@ public sealed class PhoneOpApplier
             return;
         }
 
+        // A changed customer or total means the reminder the user asked for is not the one that would go now.
+        if (InvoiceChanged(invoice, d.InvoiceRevision))
+        {
+            Hold(batch, applied, item, PhoneOpCodes.InvoiceChanged, InvoiceChangedMessage);
+            return;
+        }
+
         QueueSend(batch, applied, item, invoice.Id, d.SendTo, d.Message, reminder: true, booking: null);
     }
 
@@ -1208,8 +1390,9 @@ public sealed class PhoneOpApplier
         var result = new PhoneOpResult
         {
             OpId = item.OpId!,
-            // The invoice is in the books whatever the email did, so creating it counts as booked.
-            Status = send.Reminder ? sent.Status : PhoneOpStatus.Booked,
+            // The invoice is in the books whatever the email did, so creating it counts as booked; a reminder that didn't go is refused, so the phone shows it failed.
+            Status = !send.Reminder ? PhoneOpStatus.Booked
+                : sent.Code is PhoneOpCodes.SendFailed or PhoneOpCodes.PortalNotSetUp ? PhoneOpStatus.Rejected : sent.Status,
             Code = sent.Code,
             Message = sent.Message ?? send.Booking?.Message,
             RecordKind = PhoneRecordKinds.Invoice,
@@ -1267,7 +1450,9 @@ public sealed class PhoneOpApplier
         if (phoneIds != null && result.RecordKind != null && result.RecordId != null)
             phoneIds[result.OpId] = new PhoneRecordRef(result.RecordKind, result.RecordId, result.RecordLabel);
         RemoveHeld(item);
-        Record(batch, applied, result);
+        // A record that carries its op id is found by the phone in the snapshot's lists, so its result can be trimmed sooner.
+        var listed = result.RecordId != null && item.Payload is TransactionAddData or TripAddData or PaymentRecordData or InvoiceCreateData;
+        Record(batch, applied, result, listed);
         applied.Outcome = PhoneItemOutcome.Booked;
     }
 
@@ -1278,6 +1463,8 @@ public sealed class PhoneOpApplier
     {
         result.Status = PhoneOpStatus.Rejected;
         RemoveHeld(item);
+        if (!string.IsNullOrEmpty(result.OpId))
+            _data.PhoneSync.Rejected[result.OpId] = Copy(result);
         Record(batch, applied, result);
         applied.Outcome = PhoneItemOutcome.Rejected;
     }
@@ -1350,9 +1537,9 @@ public sealed class PhoneOpApplier
         At = _utcNow()
     };
 
-    private void Record(PhoneApplyBatch batch, AppliedPhoneItem applied, PhoneOpResult result)
+    private void Record(PhoneApplyBatch batch, AppliedPhoneItem applied, PhoneOpResult result, bool listed = false)
     {
-        _data.PhoneSync.AddResult(result, _utcNow());
+        _data.PhoneSync.AddResult(result, _utcNow(), listed);
         applied.Result = result;
         batch.Changed = true;
     }
@@ -1369,14 +1556,16 @@ public sealed class PhoneOpApplier
         data.PhoneSync.Held.Remove(held);
         if (!string.IsNullOrEmpty(held.OpId))
         {
-            data.PhoneSync.AddResult(new PhoneOpResult
+            var result = new PhoneOpResult
             {
                 OpId = held.OpId,
                 Status = PhoneOpStatus.Rejected,
                 Code = held.Reason,
                 Message = DiscardedMessage,
                 At = nowUtc
-            }, nowUtc);
+            };
+            data.PhoneSync.AddResult(result, nowUtc);
+            data.PhoneSync.Rejected[held.OpId] = Copy(result);
         }
     }
 

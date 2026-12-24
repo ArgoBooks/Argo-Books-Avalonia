@@ -5,6 +5,7 @@ using System.Text;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Portal;
+using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Services;
@@ -34,7 +35,10 @@ public partial class App
     // Both are keyed by the open company itself, so reopening a file starts over and a closed company isn't kept in memory.
     private static readonly ConditionalWeakTable<CompanyData, object> HeldRetriedFor = new();
     private static readonly ConditionalWeakTable<CompanyData, StrongBox<long>> OlderCopies = new();
+    private static readonly ConditionalWeakTable<CompanyData, StrongBox<string>> ReceiverElsewhere = new();
+    private static readonly ConditionalWeakTable<CompanyData, StrongBox<string>> UploadProblems = new();
     private static readonly HashSet<string> LoggedMobileSyncErrors = [];
+    private static readonly HashSet<string> NotifiedReceiverElsewhere = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Syncs with the paired phone every 2 minutes; a run with no paired company open returns at once, so the timer is never stopped.</summary>
     internal static void StartMobileSyncTimer()
@@ -101,21 +105,21 @@ public partial class App
             HeldRetriedFor.AddOrUpdate(companyData, true);
 
         foreach (var error in run.Errors)
-            LogMobileSyncError(error);
+            LogMobileSyncError(error, uploadFailed: ReferenceEquals(error, run.UploadError));
 
         if (ReferenceEquals(CompanyManager?.CompanyData, companyData))
             ReportMobileSync(companyData, run);
     }
 
-    // The sync runs every 2 minutes, so being offline isn't logged and any other failure is logged once a session.
-    private static void LogMobileSyncError(Exception error)
+    // The sync runs every 2 minutes, so being offline isn't logged and any other failure is logged once a session; a failed upload is logged even when the server calls it temporary, since the phone shows old books until it works.
+    private static void LogMobileSyncError(Exception error, bool uploadFailed = false)
     {
-        var transient = error is OperationCanceledException
-            || error is HttpRequestException { StatusCode: null }
+        var offline = error is OperationCanceledException || error is HttpRequestException { StatusCode: null };
+        var transient = offline
             || error is HttpRequestException { StatusCode: HttpStatusCode.TooManyRequests or >= HttpStatusCode.InternalServerError };
         var key = error is SyncRequestException request ? $"{(int?)request.StatusCode}:{request.ErrorCode}" : $"{error.GetType().FullName}:{error.Message}";
-        if (!transient && LoggedMobileSyncErrors.Add(key))
-            ErrorLogger?.LogError(error, ErrorCategory.Api, "Mobile sync failed");
+        if ((uploadFailed ? !offline : !transient) && LoggedMobileSyncErrors.Add((uploadFailed ? "upload:" : "") + key))
+            ErrorLogger?.LogError(error, ErrorCategory.Api, uploadFailed ? "Phone snapshot upload failed" : "Mobile sync failed");
     }
 
     private static DesktopPhoneSync DesktopPhoneSyncFor(SyncService syncService)
@@ -123,7 +127,9 @@ public partial class App
         if (_desktopPhoneSync == null || !ReferenceEquals(_desktopPhoneSyncService, syncService))
         {
             syncService.OwnerSecretFor ??= OwnerSecretFor;
-            _desktopPhoneSync = new DesktopPhoneSync(syncService, new AppPhoneSyncHost(), () => PhoneInvoiceHandler, () => PhoneSnapshotSource);
+            var identities = new PhoneIdentityStore(Path.Combine(PlatformServiceFactory.GetPlatformService().GetAppDataPath(), "PhoneSync", "identities.json"));
+            _desktopPhoneSync = new DesktopPhoneSync(syncService, new AppPhoneSyncHost(), () => PhoneInvoiceHandler, () => PhoneSnapshotSource,
+                identities: identities);
             _desktopPhoneSyncService = syncService;
         }
 
@@ -148,11 +154,59 @@ public partial class App
     internal static bool IsOlderPhoneCopy =>
         CompanyManager?.CompanyData is { } data && OlderCopies.TryGetValue(data, out _);
 
+    /// <summary>Where phone items go instead of the open company, or null when they come here.</summary>
+    internal static string? PhoneReceiverElsewhere =>
+        CompanyManager?.CompanyData is { } data && ReceiverElsewhere.TryGetValue(data, out var text) ? text.Value : null;
+
+    /// <summary>Why the phone's copy of the open company's books couldn't be updated on the last try, or null when it was.</summary>
+    internal static string? PhoneUploadProblem =>
+        CompanyManager?.CompanyData is { } data && UploadProblems.TryGetValue(data, out var text) ? text.Value : null;
+
+    /// <summary>Makes the open company file the one that receives phone items, at the user's word; false when the other copy is still adding items.</summary>
+    internal static async Task<bool> ReceivePhoneItemsInThisFileAsync()
+    {
+        var companyData = CompanyManager?.CompanyData;
+        var syncService = SyncService;
+        if (companyData == null || CompanyManager == null || syncService == null || !companyData.Settings.MobileSync.IsConfigured)
+            return false;
+
+        try
+        {
+            await DesktopPhoneSyncFor(syncService).ClaimAsync(companyData);
+        }
+        catch (SyncRequestException ex) when (ex.ErrorCode == SyncRequestException.ReceiverBusy)
+        {
+            AddNotification("Phone sync".Translate(),
+                "The other copy is adding phone items right now. Try again in a few minutes.".Translate(), NotificationType.Warning);
+            return false;
+        }
+        catch (Exception ex)
+        {
+            LogMobileSyncError(ex);
+            AddNotification("Phone sync".Translate(),
+                "Phone items couldn't be moved to this copy. Check your internet connection and try again.".Translate(), NotificationType.Warning);
+            return false;
+        }
+
+        ReceiverElsewhere.Remove(companyData);
+        OlderCopies.Remove(companyData);
+        await CompanyManager.SaveSettingsNowOrLaterAsync();
+        await AutoMobileSyncAsync(retryHeld: true);
+        return true;
+    }
+
     /// <summary>Makes the open company the copy the phone syncs with, after the user chose to receive phone items on it.</summary>
     internal static async Task ReceivePhoneItemsOnThisCopyAsync()
     {
         var companyData = CompanyManager?.CompanyData;
-        if (companyData == null || CompanyManager == null || !OlderCopies.TryGetValue(companyData, out var newer))
+        if (companyData == null || CompanyManager == null)
+            return;
+        if (ReceiverElsewhere.TryGetValue(companyData, out _) || !companyData.Settings.MobileSync.ReceiveOnThisCopy)
+        {
+            await ReceivePhoneItemsInThisFileAsync();
+            return;
+        }
+        if (!OlderCopies.TryGetValue(companyData, out var newer))
             return;
 
         DesktopPhoneSync.TakeOver(companyData, newer.Value);
@@ -182,6 +236,9 @@ public partial class App
     /// <summary>Tells the user what the run brought in or held back, and refreshes the pages that show it.</summary>
     private static void ReportMobileSync(CompanyData companyData, PhoneSyncRun run)
     {
+        ReportReceiver(companyData, run);
+        ReportUpload(companyData, run);
+
         if (run.Stopped == PhoneSyncStop.OlderCopy)
         {
             var revision = run.ServerRevision ?? 0;
@@ -260,6 +317,49 @@ public partial class App
         SettingsModalViewModel?.LoadHeldPhoneItems();
     }
 
+    /// <summary>Says once a session when phone items go to another copy, and when this file took receiving over after a move.</summary>
+    private static void ReportReceiver(CompanyData companyData, PhoneSyncRun run)
+    {
+        if (run.TookOverFrom is { } from)
+            AddNotification("Phone sync".Translate(),
+                "This company file was moved or renamed, so phone items now come here instead of {0}.".TranslateFormat(from.FileName),
+                NotificationType.Info);
+
+        if (run.Stopped is not (PhoneSyncStop.NotReceiver or PhoneSyncStop.NotReceiving))
+        {
+            if (run.Stopped is PhoneSyncStop.None)
+                ReceiverElsewhere.Remove(companyData);
+            return;
+        }
+
+        if (!run.OtherReceiver)
+        {
+            ReceiverElsewhere.Remove(companyData);
+            return;
+        }
+
+        var text = run.Receiver is { } label
+            ? "Phone items go to another copy of this company: {0} on {1}.".TranslateFormat(label.FileName, label.ComputerName)
+            : "Phone items go to another copy of this company.".Translate();
+        ReceiverElsewhere.AddOrUpdate(companyData, new StrongBox<string>(text));
+        if (CompanyManager?.CurrentFilePath is { } path && NotifiedReceiverElsewhere.Add(path))
+            AddNotification("Phone items go to another copy".Translate(), text + " " + "Open Settings to receive them here instead.".Translate(),
+                NotificationType.Warning, () => SettingsModalViewModel?.OpenWithTab(SettingsTab.MobileApp));
+    }
+
+    private static void ReportUpload(CompanyData companyData, PhoneSyncRun run)
+    {
+        if (run.UploadError is { } error)
+        {
+            var reason = error is SyncRequestException { StatusCode: HttpStatusCode.RequestEntityTooLarge }
+                ? "The company is too large for the phone. Older history was left out and it still didn't fit.".Translate()
+                : error.Message;
+            UploadProblems.AddOrUpdate(companyData, new StrongBox<string>(reason));
+        }
+        else if (run.Uploaded || (run.Stopped == PhoneSyncStop.None && run.Errors.Count == 0))
+            UploadProblems.Remove(companyData);
+    }
+
     private static void AnnounceBookedPhoneItems(List<AppliedPhoneItem> booked)
     {
         int Count(params string[] kinds) => booked.Count(i => kinds.Contains(i.Kind));
@@ -299,8 +399,13 @@ public partial class App
 
         public Task EnsureReceiptsLoadedAsync() => CompanyManager?.EnsureReceiptsLoadedAsync() ?? Task.CompletedTask;
 
-        public Task<bool> SaveAsync(CompanyData data, CancellationToken ct) =>
-            CompanyManager?.SavePaymentSyncAsync(data, ct) ?? Task.FromResult(false);
+        public Task<bool?> BookAndSaveAsync(CompanyData data, string receivingPath, Func<bool> book, CancellationToken ct) =>
+            CompanyManager?.SavePhoneBookingAsync(data, receivingPath, book, ct) ?? Task.FromResult<bool?>(null);
+
+        public PhoneReceiverPlace? ReceiverPlace(CompanyData data) =>
+            IsCurrent(data) && CompanyManager?.CurrentFilePath is { Length: > 0 } path && LicenseAuthHelper.GetDeviceId() is { Length: > 0 } install
+                ? new PhoneReceiverPlace(install, path, Environment.MachineName)
+                : null;
 
         public async Task<bool> SaveSettingsAsync(CompanyData data, CancellationToken ct) =>
             IsCurrent(data) && CompanyManager != null && await CompanyManager.SaveSettingsOnlyAsync(ct);
@@ -337,7 +442,8 @@ public partial class App
                 DesktopVersion = AppInfo.VersionNumber,
                 Plan = Plan(),
                 InvoiceSend = PhoneInvoiceHandler is not HeldPhoneInvoiceHandler && PortalSettings.IsConfigured,
-                OpKinds = request.OpKinds
+                OpKinds = request.OpKinds,
+                HistoryYears = request.HistoryYears
             });
 
         public string ContentHash(PhoneSnapshot snapshot) => SnapshotBuilderV2.ContentHash(snapshot);

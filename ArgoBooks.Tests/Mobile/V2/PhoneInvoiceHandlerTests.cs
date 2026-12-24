@@ -100,11 +100,11 @@ public class PhoneInvoiceHandlerTests
     }
 
     [Fact]
-    public void Create_NewCustomerWithAnEmailInTheBooks_IsThatCustomer()
+    public void Create_NewCustomerWithTheSameNameAndEmail_IsThatCustomer()
     {
         var payload = Payload(send: false);
         payload.CustomerId = null;
-        payload.NewCustomer = new PhoneNewCustomer { Name = "Acme", Email = " BILLING@acme.test ", Phone = "555-0100" };
+        payload.NewCustomer = new PhoneNewCustomer { Name = " acme ltd ", Email = " BILLING@acme.test ", Phone = "555-0100" };
 
         var result = _handler.Create(_data, PhoneInvoiceOps.Create("op-1"), payload);
 
@@ -113,17 +113,95 @@ public class PhoneInvoiceHandlerTests
         Assert.Equal(("Acme Ltd", "billing@acme.test", "555-0100"), (customer.Name, customer.Email, customer.Phone));
     }
 
-    [Fact]
-    public void Create_NewCustomerWithoutAnEmail_IsTheCustomerOfThatName()
+    [Theory]
+    [InlineData("Acme", "billing@acme.test")]
+    [InlineData("Acme Ltd", null)]
+    public void Create_NewCustomerMatchingOnlyTheNameOrOnlyTheEmail_IsANewCustomer(string name, string? email)
     {
         var payload = Payload(send: false);
         payload.CustomerId = null;
-        payload.NewCustomer = new PhoneNewCustomer { Name = " acme ltd " };
+        payload.NewCustomer = new PhoneNewCustomer { Name = name, Email = email };
 
         var result = _handler.Create(_data, PhoneInvoiceOps.Create("op-1"), payload);
 
-        Assert.Single(_data.Customers);
-        Assert.Equal("CUS-001", _data.GetInvoice(result.RecordId!)!.CustomerId);
+        Assert.Equal(2, _data.Customers.Count);
+        Assert.Equal("CUS-002", _data.GetInvoice(result.RecordId!)!.CustomerId);
+        Assert.Equal("billing@acme.test", _data.GetCustomer("CUS-001")!.Email);
+    }
+
+    [Fact]
+    public async Task Send_ToACustomerWithAnEmail_GoesToTheEmailInTheBooks_NotTheOneThePhoneSent()
+    {
+        var created = _handler.Create(_data, PhoneInvoiceOps.Create("op-1"), Payload(send: true));
+        _data.GetCustomer("CUS-001")!.Email = "new-billing@acme.test";
+
+        var result = await Send(_handler, _data, created, sendTo: "billing@acme.test");
+
+        Assert.Null(result.Code);
+        Assert.Equal("new-billing@acme.test", Assert.Single(_portal.Published).Recipient);
+    }
+
+    [Fact]
+    public async Task Send_TheSameKeyTwice_EmailsOnce()
+    {
+        var created = _handler.Create(_data, PhoneInvoiceOps.Create("op-1"), Payload(send: false));
+
+        await _handler.SendAsync(_data, created.RecordId!, null, null, reminder: true, CancellationToken.None, sendKey: "op-remind-1");
+        var again = await _handler.SendAsync(_data, created.RecordId!, null, null, reminder: true, CancellationToken.None, sendKey: "op-remind-1");
+
+        Assert.Equal(PhoneOpStatus.Booked, again.Status);
+        Assert.Equal(1, _portal.Emails);
+        Assert.All(_portal.Published, p => Assert.Equal("op-remind-1", p.EmailKey));
+    }
+
+    [Fact]
+    public async Task Send_WhileTheWebsiteIsStillSendingTheSameKey_IsHeldForTheNextSync()
+    {
+        var created = _handler.Create(_data, PhoneInvoiceOps.Create("op-1"), Payload(send: true));
+        _portal.Replies.Enqueue(new PortalPublishResponse { Success = false, ErrorCode = InvoiceSendService.EmailInProgress, Message = "Still sending." });
+
+        var result = await _handler.SendAsync(_data, created.RecordId!, null, null, reminder: false, CancellationToken.None, sendKey: "op-1");
+
+        Assert.Equal((PhoneOpStatus.Held, PhoneOpCodes.SendPending), (result.Status, result.Code));
+        Assert.Equal(InvoiceStatus.Pending, Assert.Single(_data.Invoices).Status);
+    }
+
+    [Fact]
+    public async Task Send_TwoInARow_ReadsTheFreeCountAgain_SoTheLastSendLeftIsUsedOnce()
+    {
+        var sends = new OneSendLeft();
+        var handler = Handler(_portal, sends);
+        var first = handler.Create(_data, PhoneInvoiceOps.Create("op-1"), Payload(send: true));
+        var second = handler.Create(_data, PhoneInvoiceOps.Create("op-2"), Payload(send: true));
+
+        var sent = await Send(handler, _data, first);
+        var refused = await Send(handler, _data, second);
+
+        Assert.Null(sent.Code);
+        Assert.Equal(PhoneOpCodes.SendFailed, refused.Code);
+        Assert.Single(_portal.Published);
+    }
+
+    /// <summary>A free plan with one send left that keeps its answer until told to read the count again, as the real service caches it.</summary>
+    private sealed class OneSendLeft : IUsageLimitService
+    {
+        private int _used = 24;
+        private UsageCheckResult? _cached;
+
+        public Task<UsageCheckResult> CheckUsageAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(_cached ??= new UsageCheckResult { Allowed = _used < 25, MonthlyLimit = 25, Used = _used });
+
+        public Task<UsageIncrementResult> IncrementUsageAsync(CancellationToken cancellationToken = default)
+        {
+            _used++;
+            return Task.FromResult(new UsageIncrementResult { Success = true });
+        }
+
+        public void InvalidateCache() => _cached = null;
+
+        public void Dispose()
+        {
+        }
     }
 
     [Fact]

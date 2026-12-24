@@ -52,6 +52,33 @@ public class ApplyLoopTests
     }
 
     [Fact]
+    public async Task ABackupFromBeforeSyncV2_TakesTheIdentityThisComputerUsed_SoItsPhonesStayWithIt()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "argo-identities-" + Guid.NewGuid().ToString("N") + ".json");
+        try
+        {
+            var identities = new PhoneIdentityStore(path);
+            await new DesktopPhoneSync(_server, _host, () => _invoices, () => _snapshots, identities: identities).RunAsync(_data, new PhoneSyncOptions());
+            var (secret, lineage) = (_data.Settings.MobileSync.OwnerSecretBase64, _data.Settings.MobileSync.LineageId);
+            Assert.False(string.IsNullOrEmpty(secret));
+
+            var backup = ApplyKit.Company();
+            var host = new FakeSyncHost(backup, _server);
+            await new DesktopPhoneSync(_server, host, () => _invoices, () => _snapshots, identities: new PhoneIdentityStore(path))
+                .RunAsync(backup, new PhoneSyncOptions());
+
+            Assert.Equal((secret, lineage), (backup.Settings.MobileSync.OwnerSecretBase64, backup.Settings.MobileSync.LineageId));
+            var other = ApplyKit.Company();
+            other.Settings.MobileSync.SyncKeyBase64 = SyncCrypto.GenerateSyncKey();
+            Assert.Null(new PhoneIdentityStore(path).Recall(ApplyKit.Uid, other.Settings.MobileSync.SyncKeyBase64));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public async Task WhenTheSaveWritesNothing_NothingIsAcknowledged_AndTheFileReadsAsChanged()
     {
         Queue(1);
@@ -67,25 +94,177 @@ public class ApplyLoopTests
     }
 
     [Fact]
-    public async Task UnsavedEdits_HoldTheAck_UntilTheUserSaves()
+    public async Task UnsavedEdits_TakeNothing_UntilTheUserSaves()
     {
         Queue(1);
         _data.MarkAsModified();
 
-        await RunAsync();
-        await RunAsync();
+        var run = await RunAsync();
 
-        Assert.Single(_data.Expenses);
-        Assert.DoesNotContain("save", _server.Calls);
-        Assert.DoesNotContain("upload", _server.Calls);
-        Assert.Empty(_server.Acked);
+        Assert.Equal(PhoneSyncStop.UnsavedChanges, run.Stopped);
+        Assert.Empty(_data.Expenses);
+        Assert.DoesNotContain(_server.Calls, c => c.StartsWith("pull") || c == "save" || c == "upload");
+        Assert.Single(_server.Queue);
 
-        // The user's own save wrote the expense along with their edits.
         _data.MarkAsSaved();
         await RunAsync();
 
         Assert.Single(_data.Expenses);
         Assert.Equal([1L], _server.Acked);
+    }
+
+    [Fact]
+    public async Task AnotherCopyReceives_ThisOneTakesNothing_AndSaysWhich()
+    {
+        Queue(1);
+        OtherFileReceives(Path.Combine(Path.GetTempPath(), "Acme 2025.argo"), "LAPTOP", install: "another-install");
+
+        var run = await RunAsync();
+
+        Assert.Equal(PhoneSyncStop.NotReceiver, run.Stopped);
+        Assert.Equal(("Acme 2025.argo", "LAPTOP"), (run.Receiver!.FileName, run.Receiver.ComputerName));
+        Assert.Empty(_data.Expenses);
+        Assert.Equal(["peek"], _server.Calls);
+        Assert.Single(_server.Queue);
+    }
+
+    [Fact]
+    public async Task ACopyThatLosesReceivingAfterThePeek_TakesNothing()
+    {
+        Queue(1);
+        OtherFileReceives(Path.Combine(Path.GetTempPath(), "Acme 2025.argo"), "LAPTOP", install: "another-install");
+        _server.Peek = new SnapshotPeek(false, false, null, null, new ReceiverInfo(null, null, null, You: true));
+
+        var run = await RunAsync();
+
+        Assert.Equal(PhoneSyncStop.NotReceiver, run.Stopped);
+        Assert.Equal("Acme 2025.argo", run.Receiver!.FileName);
+        Assert.Empty(_data.Expenses);
+        Assert.Empty(_server.Acked);
+    }
+
+    [Fact]
+    public async Task AFileMovedOnThisComputer_TakesReceivingBackOnItsOwn()
+    {
+        Identity(revision: 5);
+        Queue(1);
+        OtherFileReceives(Path.Combine(Path.GetTempPath(), "argo-moved-away-" + Guid.NewGuid().ToString("N") + ".argo"), "OFFICE-PC", install: _host.InstallId);
+
+        var run = await RunAsync();
+
+        Assert.Equal(PhoneSyncStop.None, run.Stopped);
+        Assert.NotNull(run.TookOverFrom);
+        Assert.Contains("claim", _server.Calls);
+        Assert.Single(_data.Expenses);
+        Assert.Equal([1L], _server.Acked);
+    }
+
+    [Fact]
+    public async Task AFileStillAtItsPath_OrFromAnotherLine_IsNotTakenOver()
+    {
+        Identity(revision: 5);
+        Queue(1);
+        var stillThere = Path.GetTempFileName();
+        OtherFileReceives(stillThere, "OFFICE-PC", install: _host.InstallId);
+        Assert.Equal(PhoneSyncStop.NotReceiver, (await RunAsync()).Stopped);
+
+        OtherFileReceives(stillThere + ".gone", "OFFICE-PC", install: _host.InstallId, lineage: "lineage-of-a-save-as");
+        Assert.Equal(PhoneSyncStop.NotReceiver, (await RunAsync()).Stopped);
+        Assert.Empty(_data.Expenses);
+        Assert.DoesNotContain("claim", _server.Calls);
+        File.Delete(stillThere);
+    }
+
+    [Fact]
+    public async Task ASaveAsWhileTheItemsOpen_BooksNothing_AndAcknowledgesNothing()
+    {
+        Queue(1);
+        _host.BeforeBooking = () =>
+        {
+            _data.Settings.MobileSync.ReceiveOnThisCopy = false;
+            _host.FilePath = Path.Combine(Path.GetTempPath(), "argo-fake-company - Copy.argo");
+        };
+
+        var run = await RunAsync();
+
+        Assert.Equal(PhoneSyncStop.NotReceiving, run.Stopped);
+        Assert.Empty(_data.Expenses);
+        Assert.False(_data.ChangesMade);
+        Assert.Empty(_server.Acked);
+        Assert.DoesNotContain("upload", _server.Calls);
+    }
+
+    [Fact]
+    public async Task AServerWithoutPeek_FailsTheRun_RatherThanBookingUnguarded()
+    {
+        Queue(1);
+        _server.PeekError = new SyncRequestException("Not found.", System.Net.HttpStatusCode.NotFound, null);
+
+        var run = await RunAsync();
+
+        Assert.Equal(PhoneSyncStop.Failed, run.Stopped);
+        Assert.Empty(_data.Expenses);
+        Assert.Equal(["peek"], _server.Calls);
+    }
+
+    [Fact]
+    public async Task TheUsersClaim_MakesThisCopyReceive_AndTakesItemsTheOtherCopyLeft()
+    {
+        Identity(revision: 5);
+        Queue(1);
+        OtherFileReceives(Path.Combine(Path.GetTempPath(), "Acme 2025.argo"), "LAPTOP", install: "another-install");
+        _data.Settings.MobileSync.ReceiveOnThisCopy = false;
+        Assert.Equal(PhoneSyncStop.NotReceiving, (await RunAsync()).Stopped);
+
+        var previous = await _sync.ClaimAsync(_data);
+        var run = await RunAsync();
+
+        Assert.NotNull(previous);
+        Assert.True(_data.Settings.MobileSync.ReceiveOnThisCopy);
+        Assert.Equal(PhoneSyncStop.None, run.Stopped);
+        Assert.Single(_data.Expenses);
+    }
+
+    [Fact]
+    public async Task ASnapshotOverTheLimitPeekGives_IsUploadedWithThisYearOnly()
+    {
+        var sync = new DesktopPhoneSync(_server, _host, () => _invoices, () => new SizedSnapshotSource(full: 5000, compact: 500));
+        _server.LimitBytes = 3000;
+
+        var run = await sync.RunAsync(_data, new PhoneSyncOptions());
+
+        Assert.True(run.Uploaded);
+        Assert.Equal(500, Assert.Single(_server.Uploads).Length);
+        Assert.Empty(_server.RefusedUploads);
+        Assert.Null(run.UploadError);
+    }
+
+    [Fact]
+    public async Task ASnapshotTheServerRefusesAsTooLarge_IsTriedOnceMoreWithThisYearOnly()
+    {
+        var sync = new DesktopPhoneSync(_server, _host, () => _invoices, () => new SizedSnapshotSource(full: 5000, compact: 500));
+        _server.LimitBytes = 3000;
+        _server.PeekReportsLimit = false;
+
+        var run = await sync.RunAsync(_data, new PhoneSyncOptions());
+
+        Assert.True(run.Uploaded);
+        Assert.Equal([5000], _server.RefusedUploads);
+        Assert.Equal(500, Assert.Single(_server.Uploads).Length);
+    }
+
+    [Fact]
+    public async Task ASnapshotTooLargeEvenForThisYear_IsReported()
+    {
+        var sync = new DesktopPhoneSync(_server, _host, () => _invoices, () => new SizedSnapshotSource(full: 5000, compact: 4000));
+        _server.LimitBytes = 3000;
+
+        var run = await sync.RunAsync(_data, new PhoneSyncOptions());
+
+        Assert.False(run.Uploaded);
+        var error = Assert.IsType<SyncRequestException>(run.UploadError);
+        Assert.Equal(System.Net.HttpStatusCode.RequestEntityTooLarge, error.StatusCode);
+        Assert.Contains(error, run.Errors);
     }
 
     [Fact]
@@ -186,7 +365,7 @@ public class ApplyLoopTests
         var run = await RunAsync();
 
         Assert.Equal(PhoneSyncStop.NotReceiving, run.Stopped);
-        Assert.Empty(_server.Calls);
+        Assert.Equal(["peek"], _server.Calls);
         Assert.Empty(_data.Expenses);
     }
 
@@ -302,6 +481,26 @@ public class ApplyLoopTests
         sync.SyncRevision = revision;
     }
 
+    private void OtherFileReceives(string path, string computer, string install, string lineage = "lineage-1")
+    {
+        var label = new PhoneReceiverLabel
+        {
+            FileName = Path.GetFileName(path), ComputerName = computer, Path = path, InstallHash = PhoneReceiver.InstallHash(install), LineageId = lineage
+        };
+        _server.ReceiverKey = "key-of-" + path;
+        _server.ReceiverLabel = label.Seal(ApplyKit.Key, ApplyKit.Uid);
+    }
+
+    /// <summary>Seals a snapshot of a set size, smaller when it lists this year only.</summary>
+    private sealed class SizedSnapshotSource(int full, int compact) : IPhoneSnapshotSource
+    {
+        public PhoneSnapshot Build(CompanyData data, PhoneSnapshotRequest request) => new() { LineageId = request.Compact ? "compact" : "full" };
+
+        public string ContentHash(PhoneSnapshot snapshot) => snapshot.LineageId;
+
+        public string Seal(PhoneSnapshot snapshot, string syncKeyBase64) => new('x', snapshot.LineageId == "compact" ? compact : full);
+    }
+
     private static SnapshotPeek SnapshotOnServer(string lineage, long revision)
     {
         var snapshot = new PhoneSnapshot { LineageId = lineage, Revision = revision };
@@ -324,7 +523,7 @@ public class ApplyLoopTests
             return new PhoneOpResult { OpId = op.OpId, Status = PhoneOpStatus.Booked, RecordKind = PhoneRecordKinds.Invoice, RecordId = invoice.Id };
         }
 
-        public Task<PhoneOpResult> SendAsync(CompanyData data, string invoiceId, string? sendTo, string? message, bool reminder, CancellationToken ct)
+        public Task<PhoneOpResult> SendAsync(CompanyData data, string invoiceId, string? sendTo, string? message, bool reminder, CancellationToken ct, string? sendKey = null)
         {
             server.Calls.Add("send:" + invoiceId);
             return Task.FromResult(new PhoneOpResult { Status = PhoneOpStatus.Booked });

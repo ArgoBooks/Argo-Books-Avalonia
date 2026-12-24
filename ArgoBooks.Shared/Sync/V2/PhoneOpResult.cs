@@ -27,6 +27,24 @@ public static class PhoneOpCodes
     public const string PortalNotSetUp = "PORTAL_NOT_SET_UP";
     public const string SendFailed = "SEND_FAILED";
     public const string Error = "ERROR";
+
+    /// <summary>The phone discarded it before the desktop booked it.</summary>
+    public const string Cancelled = "CANCELLED";
+
+    /// <summary>A later edit of the same item took its place.</summary>
+    public const string Replaced = "REPLACED";
+
+    /// <summary>It was made from another copy of the company's books, such as a Save As copy, so the user checks it first.</summary>
+    public const string OtherCopy = "OTHER_COPY";
+
+    /// <summary>The invoice changed on the computer since the phone showed it.</summary>
+    public const string InvoiceChanged = "INVOICE_CHANGED";
+
+    /// <summary>The tax is as large as the total or larger, which is almost always a misread.</summary>
+    public const string CheckTax = "CHECK_TAX";
+
+    /// <summary>The website is still sending the email from an earlier try, so the desktop asks again on its next sync.</summary>
+    public const string SendPending = "SEND_PENDING";
 }
 
 /// <summary>The kind of record an op made, as <see cref="PhoneOpResult.RecordKind"/> carries it.</summary>

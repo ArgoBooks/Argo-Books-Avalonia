@@ -46,6 +46,9 @@ public sealed class SnapshotV2Context
 
     public long MaxReceiptBytes { get; init; } = SnapshotBuilderV2.DefaultMaxReceiptBytes;
 
+    /// <summary>How many years before this one the lists go back; anything still open or owing is listed whatever its date.</summary>
+    public int HistoryYears { get; init; } = SnapshotBuilderV2.FullHistoryYears;
+
     /// <summary>When the snapshot is built, in UTC, or null for now.</summary>
     public DateTime? GeneratedAt { get; init; }
 
@@ -57,6 +60,8 @@ public sealed class SnapshotV2Context
 public static class SnapshotBuilderV2
 {
     public const long DefaultMaxReceiptBytes = 4 * 1024 * 1024;
+
+    public const int FullHistoryYears = 2;
 
     /// <summary>Builds the snapshot as of now; call it on the thread that owns the company data, after the receipts are loaded.</summary>
     public static PhoneSnapshot Build(CompanyData data, SnapshotV2Context context)
@@ -99,12 +104,16 @@ public static class SnapshotBuilderV2
         SyncEnvelope.Seal(Serialize(snapshot), syncKeyBase64,
             new EnvelopeHeader(EnvelopeKinds.Snapshot, EnvelopeId(snapshot), snapshot.Company.Uid, Gzip: true));
 
-    /// <summary>A short hash of everything stored on the invoice, which changes whenever the invoice does, so an op can say which version the phone saw.</summary>
+    /// <summary>A short hash of the invoice's customer, total, currency and whether it is closed, so an op can say which version the phone saw.</summary>
     public static string InvoiceRevision(Invoice invoice)
     {
         ArgumentNullException.ThrowIfNull(invoice);
-        var json = JsonSerializer.SerializeToUtf8Bytes(invoice, FileService.JsonOptions);
-        return Convert.ToHexString(SHA256.HashData(json).AsSpan(0, 8)).ToLowerInvariant();
+        // Only what decides whether a payment or reminder still fits counts, so a note or a balance change doesn't hold a phone item.
+        var closed = invoice.Status is InvoiceStatus.Paid or InvoiceStatus.Cancelled or InvoiceStatus.WrittenOff or InvoiceStatus.Refunded
+            or InvoiceStatus.PartiallyRefunded;
+        var text = string.Join('|', "v2", invoice.Id, invoice.CustomerId, invoice.Total.ToString(CultureInfo.InvariantCulture),
+            invoice.OriginalCurrency, closed ? "closed" : "open");
+        return Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text)).AsSpan(0, 8)).ToLowerInvariant();
     }
 
     private sealed class Builder
@@ -140,7 +149,7 @@ public static class SnapshotBuilderV2
             // The figures share one reading of the clock, and invoices and quotes judge overdue and expired by the same day.
             _now = DateTime.Now;
             _today = _now.Date;
-            _historyFrom = new DateTime(_today.Year - 2, 1, 1);
+            _historyFrom = new DateTime(_today.Year - Math.Max(0, context.HistoryYears), 1, 1);
             var currency = data.Settings.Localization.Currency;
             _currency = string.IsNullOrWhiteSpace(currency) ? "USD" : currency;
             _decimals = DecimalsOf(_currency);

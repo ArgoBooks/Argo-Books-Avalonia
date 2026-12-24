@@ -1636,8 +1636,9 @@
                                     </Border>
                                 </StackPanel>
 
-                                <!-- Receiving on this copy -->
-                                <Border Classes="settings-row">
+                                <!-- Receiving on this copy, shown once a phone is paired -->
+                                <Border Classes="settings-row"
+                                        IsVisible="{Binding PairedDevices.Count, Converter={x:Static local:IntConverters.IsPositive}}">
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" MinHeight="40">
                                         <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
                                             <TextBlock Text="{loc:Loc 'Receive phone items on this copy'}"
@@ -1653,6 +1654,42 @@
                                                       IsChecked="{Binding ReceivePhoneItemsOnThisCopy}"
                                                       VerticalAlignment="Center" />
                                     </Grid>
+                                </Border>
+
+                                <!-- Another copy of the company receives phone items -->
+                                <Border Classes="status-panel"
+                                        IsVisible="{Binding HasPhoneReceiverElsewhere}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                        <TextBlock Grid.Column="0"
+                                                   Text="{Binding PhoneReceiverElsewhere}"
+                                                   FontSize="13"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                   TextWrapping="Wrap"
+                                                   VerticalAlignment="Center" />
+                                        <Button Grid.Column="1"
+                                                Classes="secondary-button"
+                                                Content="{loc:Loc 'Receive them here instead'}"
+                                                Command="{Binding ReceivePhoneItemsHereCommand}"
+                                                VerticalAlignment="Center"
+                                                Padding="12,6"
+                                                MinHeight="0" />
+                                    </Grid>
+                                </Border>
+
+                                <!-- The phone's copy of the books couldn't be updated -->
+                                <Border Classes="status-panel"
+                                        IsVisible="{Binding HasPhoneUploadProblem}">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="{loc:Loc 'The phone\'s copy of your books couldn\'t be updated'}"
+                                                   FontSize="13"
+                                                   FontWeight="Medium"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                                   TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding PhoneUploadProblem}"
+                                                   FontSize="12"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                   TextWrapping="Wrap" />
+                                    </StackPanel>
                                 </Border>
 
                                 <!-- Older copy: the phone last synced with a newer save of this company -->

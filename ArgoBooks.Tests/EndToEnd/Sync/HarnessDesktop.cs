@@ -44,6 +44,9 @@ internal sealed class HarnessDesktop : IAsyncDisposable
     /// <summary>The device id the app sends as its older identity; one per computer.</summary>
     public string DeviceIdentity { get; }
 
+    /// <summary>The computer's name, which the receiving file's label shows.</summary>
+    public string ComputerName => "PC-" + DeviceIdentity[^4..];
+
     public CompanyManager Manager { get; }
 
     public CompanyData Data => Manager.CompanyData ?? throw new InvalidOperationException("The company is closed.");
@@ -69,6 +72,10 @@ internal sealed class HarnessDesktop : IAsyncDisposable
     public bool SaveFails { get; set; }
 
     public string CompanyUid => Data.Settings.MobileSync.CompanyUid ?? throw new InvalidOperationException("No phone was ever connected.");
+
+    /// <summary>What this file sends the server to show it is the one that receives.</summary>
+    public PhoneReceiver Receiver => PhoneReceiver.For(new PhoneReceiverPlace(DeviceIdentity, Manager.CurrentFilePath!, ComputerName),
+        Data.Settings.MobileSync.LineageId, Data.Settings.MobileSync.SyncKeyBase64!, CompanyUid);
 
     public static async Task<HarnessDesktop> CreateAsync(SyncServer server, Action<CompanyData>? fill = null, string currency = "USD",
         SalesTaxRulesService? rules = null, string? deviceIdentity = null)
@@ -269,12 +276,17 @@ internal sealed class HarnessDesktop : IAsyncDisposable
 
         public Task EnsureReceiptsLoadedAsync() => desk.Manager.EnsureReceiptsLoadedAsync();
 
-        public async Task<bool> SaveAsync(CompanyData data, CancellationToken ct)
-        {
-            if (desk.SaveFails)
-                throw new IOException("The harness made the disk refuse the save.");
-            return await desk.Manager.SavePaymentSyncAsync(data, ct);
-        }
+        public Task<bool?> BookAndSaveAsync(CompanyData data, string receivingPath, Func<bool> book, CancellationToken ct) =>
+            desk.Manager.SavePhoneBookingAsync(data, receivingPath, () =>
+            {
+                var changed = book();
+                if (changed && desk.SaveFails)
+                    throw new IOException("The harness made the disk refuse the save.");
+                return changed;
+            }, ct);
+
+        public PhoneReceiverPlace? ReceiverPlace(CompanyData data) =>
+            IsCurrent(data) && desk.Manager.CurrentFilePath is { } path ? new PhoneReceiverPlace(desk.DeviceIdentity, path, desk.ComputerName) : null;
 
         public async Task<bool> SaveSettingsAsync(CompanyData data, CancellationToken ct) =>
             !desk.SaveFails && IsCurrent(data) && await desk.Manager.SaveSettingsOnlyAsync(ct);
@@ -305,6 +317,7 @@ internal sealed class HarnessDesktop : IAsyncDisposable
                 Plan = SnapPlans.Premium,
                 InvoiceSend = desk.Invoices is not HeldPhoneInvoiceHandler && desk.Portal.IsConfigured,
                 OpKinds = request.OpKinds,
+                HistoryYears = request.HistoryYears,
                 SalesTaxRules = desk.Rules
             });
 

@@ -1622,9 +1622,10 @@ public partial class App : Application
             PhoneInvoiceHandler = new PhoneInvoiceHandler(
                 () => new InvoiceSendService(
                     PaymentPortalService,
-                    _appShellViewModel?.SidebarViewModel.HasPremium == true ? null : InvoiceUsageService,
+                    InvoiceUsageService,
                     TelemetryManager,
-                    PaymentProviderService.UpdateFromPaymentMethods),
+                    PaymentProviderService.UpdateFromPaymentMethods,
+                    () => _appShellViewModel?.SidebarViewModel.HasPremium == true),
                 telemetry: TelemetryManager);
 
             // Initialize mobile-sync service (shares the same long-lived HttpClient)

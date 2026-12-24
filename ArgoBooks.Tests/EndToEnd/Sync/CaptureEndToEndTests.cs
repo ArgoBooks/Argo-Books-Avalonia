@@ -1,3 +1,4 @@
+using ArgoBooks.Core.Services.Sync;
 using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Mobile.V2.Engine;
 using ArgoBooks.Shared.Sync.V2;
@@ -68,7 +69,8 @@ public sealed class CaptureEndToEndTests(SyncServer server) : IClassFixture<Sync
         var run = await desk.RunAsync();
         Assert.Empty(run.Errors);
         Assert.Equal(1, desk.CopiesOf(opId));
-        Assert.Equal(2, run.Acknowledged.Count);
+        // The server keeps one row per op id, so the second push stored nothing new.
+        Assert.Single(run.Acknowledged);
 
         var next = await desk.RunAsync();
         Assert.Null(next.Batch);
@@ -170,7 +172,7 @@ public sealed class CaptureEndToEndTests(SyncServer server) : IClassFixture<Sync
     }
 
     [SyncE2EFact]
-    public async Task UnsavedEditsOnTheComputer_HoldBackTheAck_AndQuittingWithoutSavingLosesNothing()
+    public async Task UnsavedEditsOnTheComputer_HoldBackThePhoneItems_AndQuittingWithoutSavingLosesNothing()
     {
         var desk = await HarnessDesktop.CreateAsync(server);
         await using var phone = await HarnessPhone.StartAsync(server);
@@ -182,10 +184,11 @@ public sealed class CaptureEndToEndTests(SyncServer server) : IClassFixture<Sync
 
             desk.AddExpense(300m, "Desk chair", DateTime.Today);
             var run = await desk.RunAsync();
+            Assert.Equal(PhoneSyncStop.UnsavedChanges, run.Stopped);
             Assert.False(run.Saved);
             Assert.Empty(run.Acknowledged);
             Assert.False(run.Uploaded);
-            Assert.Equal(1, desk.CopiesOf(opId));
+            Assert.Equal(0, desk.CopiesOf(opId));
 
             await phone.RefreshAsync();
             Assert.Equal(PendingState.Sent, phone.Item(item.Id).State);

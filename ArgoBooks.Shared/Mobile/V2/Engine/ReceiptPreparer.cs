@@ -52,11 +52,11 @@ internal static class ReceiptPreparer
         }
 
         var pages = new List<byte[]>(paths.Count);
-        foreach (var path in paths)
+        for (var i = 0; i < paths.Count; i++)
         {
-            if (IsPdf(path))
+            if (IsPdf(paths[i]))
                 throw new InvalidDataException("A PDF can't be combined with other pages.");
-            pages.Add(ToJpeg(File.ReadAllBytes(path)) ?? throw new InvalidDataException("A photo for this item can't be read."));
+            pages.Add(ToJpeg(File.ReadAllBytes(paths[i])) ?? throw new UnreadablePageException(i + 1));
         }
 
         var pdf = CombineAsPdf(pages);
@@ -204,4 +204,10 @@ internal static class ReceiptPreparer
             return null;
         }
     }
+}
+
+// A page of a receipt that this phone can't open as an image, counted from 1.
+internal sealed class UnreadablePageException(int page) : IOException($"Page {page} of this receipt can't be read.")
+{
+    public int Page { get; } = page;
 }

@@ -7,14 +7,18 @@ namespace ArgoBooks.Core.Services.Sync;
 /// <summary>Talks to the phone sync server for the company file that owns the sync data.</summary>
 public interface IPhoneSyncTransport
 {
-    Task<SnapshotPeek> PeekSnapshotAsync(string companyUid, string? knownUpdatedAt, CancellationToken ct);
+    /// <summary>The server's snapshot, with the receiving file and whether it is the one <paramref name="receiverKey"/> names.</summary>
+    Task<SnapshotPeek> PeekSnapshotAsync(string companyUid, string? knownUpdatedAt, string? receiverKey, CancellationToken ct);
 
-    Task<QueueBatch> PullBatchAsync(string companyUid, long afterId, CancellationToken ct);
+    Task<QueueBatch> PullBatchAsync(string companyUid, long afterId, PhoneReceiver? receiver, CancellationToken ct);
 
-    Task AckQueueAsync(string companyUid, IReadOnlyList<long> ids, CancellationToken ct);
+    Task AckQueueAsync(string companyUid, IReadOnlyList<long> ids, PhoneReceiver? receiver, CancellationToken ct);
 
     /// <summary>Stores the sealed snapshot and returns the server's updated_at for it.</summary>
-    Task<string?> UploadSnapshotAsync(string companyUid, string ciphertext, CancellationToken ct);
+    Task<string?> UploadSnapshotAsync(string companyUid, string ciphertext, PhoneReceiver? receiver, CancellationToken ct);
+
+    /// <summary>Makes this file the one that receives and returns the one it replaced, if another did.</summary>
+    Task<ReceiverInfo?> ClaimReceiverAsync(string companyUid, PhoneReceiver receiver, CancellationToken ct);
 }
 
 /// <summary>Calls the /api/sync owner endpoints, proving ownership with the company's owner secret and the license or device identity.</summary>
@@ -62,16 +66,20 @@ public class SyncService : IPhoneSyncTransport
         if (!resp.IsSuccessStatusCode || root is not { ValueKind: JsonValueKind.Object } answer || refused)
         {
             string? code = null;
+            ReceiverInfo? receiver = null;
+            long? limit = null;
             var message = $"The sync server answered {(int)resp.StatusCode} for {path}.";
             if (root is { ValueKind: JsonValueKind.Object } error)
             {
                 code = error.TryGetProperty("errorCode", out var c) && c.ValueKind == JsonValueKind.String ? c.GetString() : null;
                 if (error.TryGetProperty("message", out var m) && m.ValueKind == JsonValueKind.String)
                     message = m.GetString() ?? message;
+                receiver = ReceiverOf(error, "receiver");
+                limit = error.TryGetProperty("limit_bytes", out var l) && l.TryGetInt64(out var bytes) ? bytes : null;
             }
 
             var statusCode = resp.IsSuccessStatusCode ? HttpStatusCode.BadGateway : resp.StatusCode;
-            throw new SyncRequestException(message, statusCode, code, RetryAfterOf(resp));
+            throw new SyncRequestException(message, statusCode, code, RetryAfterOf(resp), receiver, limit);
         }
 
         return answer;
@@ -124,24 +132,47 @@ public class SyncService : IPhoneSyncTransport
     public Task DeliverKeyAsync(string pairingToken, string encryptedSyncKey, CancellationToken ct)
         => PostAsync("/pair/deliver", new { pairing_token = pairingToken, encrypted_sync_key = encryptedSyncKey }, null, ct);
 
-    public async Task<string?> UploadSnapshotAsync(string companyUid, string ciphertext, CancellationToken ct)
+    public async Task<string?> UploadSnapshotAsync(string companyUid, string ciphertext, PhoneReceiver? receiver, CancellationToken ct)
     {
-        var r = await PostAsync("/snapshot/put", new { company_uid = companyUid, ciphertext }, companyUid, ct);
+        var r = await PostAsync("/snapshot/put", new { company_uid = companyUid, ciphertext, receiver_key = receiver?.Key, receiver_label = receiver?.SealedLabel },
+            companyUid, ct);
         return StringOf(r, "updated_at");
     }
 
-    public async Task<SnapshotPeek> PeekSnapshotAsync(string companyUid, string? knownUpdatedAt, CancellationToken ct)
+    public async Task<SnapshotPeek> PeekSnapshotAsync(string companyUid, string? knownUpdatedAt, string? receiverKey, CancellationToken ct)
     {
-        var r = await PostAsync("/snapshot/peek", new { company_uid = companyUid, known_updated_at = knownUpdatedAt }, companyUid, ct);
+        var r = await PostAsync("/snapshot/peek", new { company_uid = companyUid, known_updated_at = knownUpdatedAt, receiver_key = receiverKey }, companyUid, ct);
         var found = r.TryGetProperty("found", out var f) && f.ValueKind == JsonValueKind.True;
         var unchanged = r.TryGetProperty("unchanged", out var u) && u.ValueKind == JsonValueKind.True;
-        return new SnapshotPeek(found, unchanged, StringOf(r, "ciphertext"), StringOf(r, "updated_at"));
+        var limit = r.TryGetProperty("snapshot_limit_bytes", out var l) && l.TryGetInt64(out var bytes) ? bytes : (long?)null;
+        return new SnapshotPeek(found, unchanged, StringOf(r, "ciphertext"), StringOf(r, "updated_at"), ReceiverOf(r, "receiver"), limit);
     }
 
-    /// <summary>The oldest queued items after <paramref name="afterId"/>, which the server needs because nothing is acknowledged between pulls.</summary>
-    public async Task<QueueBatch> PullBatchAsync(string companyUid, long afterId, CancellationToken ct)
+    public async Task<ReceiverInfo?> ClaimReceiverAsync(string companyUid, PhoneReceiver receiver, CancellationToken ct)
     {
-        var r = await PostAsync("/queue/pull", new { company_uid = companyUid, after_id = afterId }, companyUid, ct);
+        var r = await PostAsync("/receiver/claim", new { company_uid = companyUid, receiver_key = receiver.Key, receiver_label = receiver.SealedLabel },
+            companyUid, ct);
+        return ReceiverOf(r, "previous");
+    }
+
+    private static ReceiverInfo? ReceiverOf(JsonElement element, string name)
+    {
+        if (!element.TryGetProperty(name, out var r) || r.ValueKind != JsonValueKind.Object)
+            return null;
+        bool? you = r.TryGetProperty("you", out var y) && y.ValueKind is JsonValueKind.True or JsonValueKind.False ? y.GetBoolean() : null;
+        return new ReceiverInfo(StringOf(r, "label"), UtcOf(r, "claimed_at"), UtcOf(r, "last_pull_at"), you);
+    }
+
+    private static DateTime? UtcOf(JsonElement element, string name) =>
+        StringOf(element, name) is { } text && DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var time)
+            ? time
+            : null;
+
+    /// <summary>The oldest queued items after <paramref name="afterId"/>, which the server needs because nothing is acknowledged between pulls.</summary>
+    public async Task<QueueBatch> PullBatchAsync(string companyUid, long afterId, PhoneReceiver? receiver, CancellationToken ct)
+    {
+        var r = await PostAsync("/queue/pull", new { company_uid = companyUid, after_id = afterId, receiver_key = receiver?.Key, receiver_label = receiver?.SealedLabel },
+            companyUid, ct);
         var remaining = r.TryGetProperty("remaining", out var rem) && rem.TryGetInt64(out var count) ? count : 0;
         return new QueueBatch(ItemsOf(r), remaining);
     }
@@ -161,12 +192,13 @@ public class SyncService : IPhoneSyncTransport
         return list;
     }
 
-    public async Task AckQueueAsync(string companyUid, IReadOnlyList<long> ids, CancellationToken ct)
+    public async Task AckQueueAsync(string companyUid, IReadOnlyList<long> ids, PhoneReceiver? receiver, CancellationToken ct)
     {
         for (var start = 0; start < ids.Count; start += MaxAckIds)
         {
             var chunk = ids.Skip(start).Take(MaxAckIds).ToArray();
-            await PostAsync("/queue/ack", new { company_uid = companyUid, ids = chunk }, companyUid, ct);
+            await PostAsync("/queue/ack", new { company_uid = companyUid, ids = chunk, receiver_key = receiver?.Key, receiver_label = receiver?.SealedLabel },
+                companyUid, ct);
         }
     }
 

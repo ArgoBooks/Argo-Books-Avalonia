@@ -185,7 +185,6 @@ public class ApplyTransactionTests
 
     [Theory]
     [InlineData(0, 0, "CreditCard", null)]
-    [InlineData(54, 60, "CreditCard", null)]
     [InlineData(54, 4, "Barter", null)]
     [InlineData(54, 4, "2", null)]
     [InlineData(54, 4, "CreditCard", "XYZ")]

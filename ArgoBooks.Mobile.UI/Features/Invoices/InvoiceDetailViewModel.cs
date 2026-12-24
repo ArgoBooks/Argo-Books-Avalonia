@@ -268,7 +268,7 @@ public sealed partial class InvoiceDetailViewModel : BooksViewModel
     {
         if (Books is not { } books || _phoneItem is not { } item)
             return;
-        if (!await _ui.ConfirmAsync("Remove this invoice?", "It comes off this phone and never reaches your computer.", "Remove", destructive: true))
+        if (!await _ui.ConfirmAsync("Remove this invoice?", ArgoBooks.Mobile.UI.Features.More.ActivityViewModel.DiscardWords, "Remove", destructive: true))
             return;
         if (await books.DiscardAsync(item.Id))
         {
@@ -284,7 +284,7 @@ public sealed partial class InvoiceDetailViewModel : BooksViewModel
             return;
         if (item.Kind == PhoneOpKinds.PaymentRecord && _invoice is { } invoice)
             _ui.Open(InvoiceRoutes.Payment(invoice.Id, item.Id));
-        else if (item.Kind == PhoneOpKinds.InvoiceCreate && _invoice is not null)
+        else if (item.Kind is PhoneOpKinds.InvoiceCreate or PhoneOpKinds.InvoiceRemind && _invoice is not null)
             Remind();
         else if (item.Kind == PhoneOpKinds.InvoiceCreate && item.CanEdit)
             _ui.Open(InvoiceRoutes.Edit(item.Id));
@@ -389,7 +389,15 @@ public sealed partial class InvoiceDetailViewModel : BooksViewModel
             AttentionText = needsLook.Error ?? needsLook.Result?.Message ?? "A payment from this phone needs a look before your computer can add it.";
             AttentionActionText = needsLook.CanEdit ? "Fix payment" : null;
         }
-        else if (created?.Result?.Code == PhoneOpCodes.SendFailed && invoice.IsOpen && SentText is null)
+        else if (Pending.FirstOrDefault(p => p.Kind == PhoneOpKinds.InvoiceRemind && p.State == PendingState.Rejected
+                     && InvoiceLook.TargetInvoiceId(p) == invoice.Id) is { } failedReminder && invoice.IsOpen)
+        {
+            _attentionItem = failedReminder;
+            AttentionKind = PillKind.Info;
+            AttentionText = failedReminder.Error ?? failedReminder.Result?.Message ?? "Your computer couldn't email this reminder. Send it again from your phone.";
+            AttentionActionText = CanRemind ? "Send again" : null;
+        }
+        else if (created?.Result?.Code is PhoneOpCodes.SendFailed or PhoneOpCodes.PortalNotSetUp && invoice.IsOpen && SentText is null)
         {
             _attentionItem = created;
             AttentionKind = PillKind.Info;
