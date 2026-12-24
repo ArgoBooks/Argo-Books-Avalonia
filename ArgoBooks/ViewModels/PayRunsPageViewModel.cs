@@ -218,6 +218,12 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     private string _recordRemittanceTip = "Record what you paid CRA, so it is no longer shown as owed".Translate();
 
     [ObservableProperty]
+    private string _recordRemittanceText = "Record remittance".Translate();
+
+    [ObservableProperty]
+    private string _remittanceYearLabel = "Remittance this year".Translate();
+
+    [ObservableProperty]
     private string _unlockTitle = "Unlock Canadian Payroll".Translate();
 
     [ObservableProperty]
@@ -238,6 +244,8 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         RecordRemittanceTip = IsUnitedStates
             ? "Record what you paid each agency, so it is no longer shown as owed".Translate()
             : "Record what you paid CRA, so it is no longer shown as owed".Translate();
+        RecordRemittanceText = IsUnitedStates ? "Record payments".Translate() : "Record remittance".Translate();
+        RemittanceYearLabel = IsUnitedStates ? "Payroll taxes this year".Translate() : "Remittance this year".Translate();
         UnlockTitle = IsUnitedStates ? "Unlock Payroll".Translate() : "Unlock Canadian Payroll".Translate();
         YearEndTip = IsUnitedStates
             ? "W-2s and the quarterly and annual payroll returns".Translate()
@@ -757,7 +765,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
 
             var owed = UsRemittances.Owed(usData, DateTime.Today, Rates);
             HasRemittanceOwing = owed.Count > 0;
-            RemittanceDue = CurrencyService.Format(owed.Count > 0 ? owed[0].Amount : 0m);
+            RemittanceDue = CurrencyService.Format(UsRemittanceModalViewModel.NextDueAmount(owed));
             RemittanceDueQuebec = UsRemittanceModalViewModel.NextDueText(owed);
             return;
         }

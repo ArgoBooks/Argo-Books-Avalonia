@@ -286,7 +286,7 @@ public partial class StatCardWidgetViewModel : WidgetViewModelBase
             }
 
             var owed = UsRemittances.Owed(data, today, rates);
-            return (CurrencyService.Format(owed.Count > 0 ? owed[0].Amount : 0m), UsRemittanceModalViewModel.NextDueText(owed));
+            return (CurrencyService.Format(UsRemittanceModalViewModel.NextDueAmount(owed)), UsRemittanceModalViewModel.NextDueText(owed));
         }
 
         (decimal cra, decimal quebec, DateTime due) = PayrollService.NextRemittanceByAgency(

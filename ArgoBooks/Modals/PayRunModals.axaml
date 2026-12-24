@@ -506,6 +506,10 @@
                                                 <Grid ColumnDefinitions="*,Auto">
                                                     <StackPanel Grid.Column="0">
                                                         <TextBlock Text="{loc:Loc 'Total to remit'}" FontSize="14" FontWeight="SemiBold"
+                                                                   IsVisible="{Binding !IsUnitedStates}"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                        <TextBlock Text="{loc:Loc 'Total taxes to pay'}" FontSize="14" FontWeight="SemiBold"
+                                                                   IsVisible="{Binding IsUnitedStates}"
                                                                    Foreground="{DynamicResource TextPrimaryBrush}" />
                                                         <TextBlock Text="{Binding RemittanceDueNote}" FontSize="12"
                                                                    Foreground="{DynamicResource TextTertiaryBrush}" />

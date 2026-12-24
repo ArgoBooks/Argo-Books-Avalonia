@@ -61,7 +61,11 @@ public partial class UsRemittanceModalViewModel : ObservableObject
     /// <summary>Raised after a payment is recorded, undone or redone, so the Pay runs page can refresh.</summary>
     public event EventHandler? Recorded;
 
-    /// <summary>The soonest agency's name and date, with how many more follow it.</summary>
+    /// <summary>What falls due on the soonest due date, across every agency owed that day.</summary>
+    public static decimal NextDueAmount(IReadOnlyList<UsAgencyOwed> owed) =>
+        owed.Count == 0 ? 0m : owed.TakeWhile(o => o.DueDate == owed[0].DueDate).Sum(o => o.Amount);
+
+    /// <summary>The soonest due date and who is paid on it, date first so a narrow card still shows it.</summary>
     public static string NextDueText(IReadOnlyList<UsAgencyOwed> owed)
     {
         if (owed.Count == 0)
@@ -70,9 +74,10 @@ public partial class UsRemittanceModalViewModel : ObservableObject
         }
 
         string date = owed[0].DueDate.ToString("d MMMM");
-        return owed.Count == 1
-            ? "{0} by {1}".TranslateFormat(DisplayName(owed[0]), date)
-            : "{0} by {1}, + {2} more".TranslateFormat(DisplayName(owed[0]), date, owed.Count - 1);
+        int sameDay = owed.TakeWhile(o => o.DueDate == owed[0].DueDate).Count();
+        return sameDay == 1
+            ? "By {0} to {1}".TranslateFormat(date, DisplayName(owed[0]))
+            : "By {0} to {1} agencies".TranslateFormat(date, sameDay);
     }
 
     /// <summary>The agency's name in the app's language: the names the app gives are translated, and an agency's own name is shown as the edition spells it.</summary>

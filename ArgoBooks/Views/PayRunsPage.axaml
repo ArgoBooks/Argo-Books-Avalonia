@@ -30,7 +30,7 @@
                                    Icon="{x:Static icons:Icons.Dollar}"
                                    IconColor="Success" />
                 <!-- What was owed for the year so far, employee and employer sides together, to CRA and Revenu Quebec combined. The Payroll Remittance report breaks it down by period and by agency. -->
-                <controls:StatCard Label="{loc:Loc 'Remittance this year'}"
+                <controls:StatCard Label="{Binding RemittanceYearLabel}"
                                    Value="{Binding YearToDateRemittance}"
                                    Icon="{x:Static icons:Icons.Bank}"
                                    IconColor="Warning" />
@@ -69,7 +69,7 @@
                 <table:ArgoTable.ExtraButtonsContent>
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <Button Classes="secondary-button"
-                                Content="{loc:Loc 'Record remittance'}"
+                                Content="{Binding RecordRemittanceText}"
                                 ToolTip.Tip="{Binding RecordRemittanceTip}"
                                 IsVisible="{Binding HasRemittanceOwing}"
                                 Command="{Binding RecordRemittanceCommand}" />
