@@ -879,7 +879,7 @@ internal sealed class CompanyBooks : IBooks
                 fingerprint = ReceiptPreparer.Fingerprint(work.Folder, work.Attachments);
                 prepared = ReuseOrPrepare(work, fingerprint);
                 if (job.MaxReceiptBytes > 0 && prepared.Length > job.MaxReceiptBytes)
-                    return new SendOutcome(SendResult.RejectedHere, PendingCodes.TooLarge, EngineText.TooLarge, Prepared: prepared,
+                    return new SendOutcome(SendResult.RejectedHere, PendingCodes.TooLarge, TooLargeText(prepared), Prepared: prepared,
                         PreparedFrom: fingerprint);
 
                 var receipt = new PhoneReceiptFile
@@ -910,7 +910,7 @@ internal sealed class CompanyBooks : IBooks
         }
 
         if (job.ServerLimitBytes is { } limit && ciphertext.Length + PushOverheadBytes > limit)
-            return new SendOutcome(SendResult.RejectedHere, PendingCodes.TooLarge, EngineText.TooLarge, Prepared: prepared, PreparedFrom: fingerprint);
+            return new SendOutcome(SendResult.RejectedHere, PendingCodes.TooLarge, TooLargeText(prepared), Prepared: prepared, PreparedFrom: fingerprint);
 
         var answer = await PushWithinWatchdogAsync(run, ciphertext, work.Id, ct).ConfigureAwait(false);
         var result = answer.Kind switch
@@ -927,12 +927,18 @@ internal sealed class CompanyBooks : IBooks
 
         return result switch
         {
-            SendResult.RejectedHere => new SendOutcome(result, PendingCodes.TooLarge, EngineText.TooLarge, LimitBytes: answer.LimitBytes,
+            SendResult.RejectedHere => new SendOutcome(result, PendingCodes.TooLarge, TooLargeText(prepared), LimitBytes: answer.LimitBytes,
                 Prepared: prepared, PreparedFrom: fingerprint),
             SendResult.ItemWait => new SendOutcome(result, Message: EngineText.NotTakenYet, Prepared: prepared, PreparedFrom: fingerprint),
             _ => new SendOutcome(result, RetryAfter: answer.RetryAfter, Prepared: prepared, PreparedFrom: fingerprint)
         };
     }
+
+    // A PDF has no pages to drop, so it gets its own advice.
+    private static string TooLargeText(PreparedReceipt? prepared) =>
+        prepared?.MimeType == "application/pdf" && !Path.GetFileName(prepared.Path).StartsWith(ReceiptPreparer.PreparedPrefix, StringComparison.Ordinal)
+            ? EngineText.PdfTooLarge
+            : EngineText.TooLarge;
 
     // A push the connection dropped can stay unanswered for good, which would keep this company's runs from ever starting again.
     private async Task<PushAnswer> PushWithinWatchdogAsync(RunState run, string ciphertext, string opId, CancellationToken ct)

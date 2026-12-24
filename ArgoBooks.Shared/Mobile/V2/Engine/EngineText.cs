@@ -16,7 +16,9 @@ internal static class EngineText
     public const string LatestCopyUnreadable = "The latest books from your computer couldn't be opened. Showing your last copy.";
     public const string Interrupted = "Something got in the way of syncing. Trying again soon.";
 
-    public const string TooLarge = "Photo too large to send. Save it again with smaller photos.";
+    public const string TooLarge = "Too large to send. Save it again with fewer pages or smaller photos.";
+
+    public const string PdfTooLarge = "This PDF is too large to send. Save a smaller copy of it, or take photos of its pages instead.";
     public const string PhotoMissing = "A photo for this item is missing on this phone. Edit it and add the photo again.";
     public const string NotPrepared = "This item couldn't be made ready to send. It will try again.";
 

@@ -260,6 +260,23 @@ public class SyncEngineTests
     }
 
     [Fact]
+    public async Task A_pdf_too_large_to_send_gets_advice_for_a_pdf()
+    {
+        await using var h = new EngineHarness();
+        var books = await SyncedAsync(h, Books.Make(1, maxReceiptBytes: 20_000));
+        var pdf = new byte[30_000];
+        "%PDF-1.4\n"u8.ToArray().CopyTo(pdf, 0);
+
+        var id = await SaveExpenseAsync(books, 12.50m, h.WriteCameraFile(".pdf", pdf));
+        await books.WhenIdleAsync();
+
+        var item = books.FindPending(id)!;
+        Assert.Equal(PendingState.Rejected, item.State);
+        Assert.Equal(PendingCodes.TooLarge, item.Code);
+        Assert.Equal(EngineText.PdfTooLarge, item.Error);
+    }
+
+    [Fact]
     public async Task A_page_the_phone_cant_open_stops_after_three_tries_and_says_which()
     {
         await using var h = new EngineHarness();
