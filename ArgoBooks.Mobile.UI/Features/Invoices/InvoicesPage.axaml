@@ -1,0 +1,134 @@
+<m:TabPage xmlns="https://github.com/avaloniaui"
+           xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+           xmlns:m="https://argorobots.com/mobile"
+           xmlns:local="using:ArgoBooks.Mobile.UI.Features.Invoices"
+           x:Class="ArgoBooks.Mobile.UI.Features.Invoices.InvoicesPage"
+           x:DataType="local:InvoicesViewModel"
+           Title="Invoices"
+           RefreshCommand="{Binding RefreshCommand}">
+  <m:TabPage.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://ArgoBooks.Mobile.UI/Features/Invoices/InvoiceTheme.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </m:TabPage.Resources>
+
+  <m:TabPage.HeaderTrailing>
+    <m:SyncChip Status="{Binding Status}" Command="{Binding RefreshCommand}" Margin="0,0,8,0" />
+  </m:TabPage.HeaderTrailing>
+
+  <m:TabPage.HeaderContent>
+    <StackPanel Spacing="12" Margin="0,0,0,4">
+      <Panel Margin="16,0" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <m:Banner x:Name="NoticeBanner" Text="{Binding Notice.Text}" Kind="{Binding Notice.Tone}" Icon="{Binding Notice.Icon}"
+                  ActionText="{Binding Notice.ActionText}" CanDismiss="{Binding Notice.CanDismiss}" Command="{Binding NoticeActionCommand}" />
+      </Panel>
+
+      <StackPanel Spacing="12" IsVisible="{Binding HasBooks}">
+        <!-- The summary strip: what is owed, what is late and what came in this month; each opens its filter. -->
+        <Border Classes="card" Padding="0" Margin="16,0">
+          <Border CornerRadius="16" ClipToBounds="True">
+            <Grid ColumnDefinitions="*,1,*,1,*">
+              <Button Theme="{StaticResource PlainButton}" Command="{Binding OutstandingFigure.Command}" Padding="16,12,8,12">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="caption secondary" Text="{Binding OutstandingFigure.Label}" MaxLines="1" />
+                  <m:MoneyText Classes="title3 tnum" Amount="{Binding OutstandingFigure.Amount}" Format="Headline" MaxLines="1" />
+                  <TextBlock Classes="caption tertiary" Text="{Binding OutstandingFigure.Detail}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </Button>
+              <Border Grid.Column="1" Background="{DynamicResource DividerBrush}" Margin="0,16" />
+              <Button Grid.Column="2" Theme="{StaticResource PlainButton}" Command="{Binding OverdueFigure.Command}" Padding="16,12,8,12">
+                <StackPanel Spacing="2">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <PathIcon Data="{x:Static m:Icons.WarningOutline}" Width="12" Height="12" Foreground="{DynamicResource CriticalTextBrush}"
+                              VerticalAlignment="Center" IsVisible="{Binding OverdueFigure.ShowWarning}" />
+                    <TextBlock Classes="caption secondary" Text="{Binding OverdueFigure.Label}" MaxLines="1" />
+                  </StackPanel>
+                  <m:MoneyText Classes="title3 tnum" Amount="{Binding OverdueFigure.Amount}" Format="Headline" MaxLines="1" />
+                  <TextBlock Classes="caption tertiary" Text="{Binding OverdueFigure.Detail}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </Button>
+              <Border Grid.Column="3" Background="{DynamicResource DividerBrush}" Margin="0,16" />
+              <Button Grid.Column="4" Theme="{StaticResource PlainButton}" Command="{Binding PaidFigure.Command}" Padding="16,12,8,12">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="caption secondary" Text="{Binding PaidFigure.Label}" MaxLines="1" />
+                  <m:MoneyText Classes="title3 tnum" Amount="{Binding PaidFigure.Amount}" Format="Headline" MaxLines="1" />
+                  <TextBlock Classes="caption tertiary" Text="{Binding PaidFigure.Detail}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </Button>
+            </Grid>
+          </Border>
+        </Border>
+        <TextBlock Classes="caption secondary" Text="{Binding SummaryNote}" Margin="20,-4,20,0" TextWrapping="Wrap"
+                   IsVisible="{Binding SummaryNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+        <TextBox Classes="search" PlaceholderText="Search invoices" Text="{Binding SearchText}" Margin="16,0" />
+
+        <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+          <StackPanel Orientation="Horizontal" Spacing="8" Margin="16,0">
+            <ToggleButton Theme="{StaticResource FilterChip}" Content="All" IsChecked="{Binding IsAll}" />
+            <ToggleButton Theme="{StaticResource FilterChip}" Content="Outstanding" IsChecked="{Binding IsOutstanding}" />
+            <ToggleButton Theme="{StaticResource FilterChip}" Content="Overdue" IsChecked="{Binding IsOverdue}" />
+            <ToggleButton Theme="{StaticResource FilterChip}" Content="Paid" IsChecked="{Binding IsPaid}" />
+            <ToggleButton Theme="{StaticResource FilterChip}" Content="Drafts" IsChecked="{Binding IsDrafts}" />
+            <Button Theme="{StaticResource TextButton}" Content="Clear" Command="{Binding ClearFiltersCommand}" MinHeight="36" Padding="8,0"
+                    IsVisible="{Binding CanClear}" />
+          </StackPanel>
+        </ScrollViewer>
+      </StackPanel>
+    </StackPanel>
+  </m:TabPage.HeaderContent>
+
+  <m:TabPage.Fab>
+    <m:ExtendedFab Icon="{x:Static m:Icons.Add}" Text="New invoice" Command="{Binding NewInvoiceCommand}" IsVisible="{Binding CanCreate}" />
+  </m:TabPage.Fab>
+
+  <StackPanel>
+    <TextBlock Classes="callout secondary" Text="{Binding CountLine}" Margin="20,4,20,0"
+               IsVisible="{Binding CountLine, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+    <!-- Rows virtualize inside the page's own scrolling, so the large title and the filters still scroll away. -->
+    <ItemsControl ItemsSource="{Binding Items}" Margin="16,0" ClipToBounds="False" IsVisible="{Binding !ShowEmpty}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <VirtualizingStackPanel />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.DataTemplates>
+        <DataTemplate DataType="local:InvoiceGroupHeader">
+          <m:DateHeader Text="{Binding Title}" TrailingText="{Binding Trailing}" Padding="{Binding Padding}" />
+        </DataTemplate>
+        <DataTemplate DataType="local:InvoiceRowItem">
+          <local:CardSegment Position="{Binding Position}">
+            <Button Theme="{StaticResource PlainButton}" Command="{Binding OpenCommand}" HorizontalAlignment="Stretch">
+              <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto" Margin="16,12">
+                <m:Avatar Grid.RowSpan="3" DisplayName="{Binding CustomerName}" Size="40" VerticalAlignment="Center" Margin="0,0,12,0" />
+                <TextBlock Grid.Column="1" Classes="body-strong" Text="{Binding CustomerName}" MaxLines="1" TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center" />
+                <m:MoneyText Grid.Column="2" Classes="amount" Amount="{Binding Amount}" Currency="{Binding Currency}" Margin="12,0,0,0"
+                             HorizontalAlignment="Right" TextAlignment="Right" VerticalAlignment="Center"
+                             IsVisible="{Binding Amount, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="{Binding SubtitleSpan}" Classes="callout secondary" Text="{Binding Subtitle}" MaxLines="1"
+                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                <m:StatusPill Grid.Row="1" Grid.Column="2" Text="{Binding Pill.Text}" Kind="{Binding Pill.Kind}" Icon="{Binding Pill.Icon}"
+                              IsBusy="{Binding Pill.Busy}" HorizontalAlignment="Right" Margin="12,4,0,0" IsVisible="{Binding !PillBelow}" />
+                <StackPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Spacing="2">
+                  <TextBlock Classes="caption tertiary" Text="{Binding Detail}" MaxLines="1" TextTrimming="CharacterEllipsis"
+                             IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  <TextBlock Classes="caption tertiary" Text="{Binding Note}" MaxLines="1" TextTrimming="CharacterEllipsis"
+                             IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  <m:StatusPill Text="{Binding Pill.Text}" Kind="{Binding Pill.Kind}" Icon="{Binding Pill.Icon}" IsBusy="{Binding Pill.Busy}"
+                                HorizontalAlignment="Left" Margin="0,4,0,0" IsVisible="{Binding PillBelow}" />
+                </StackPanel>
+              </Grid>
+            </Button>
+          </local:CardSegment>
+        </DataTemplate>
+      </ItemsControl.DataTemplates>
+    </ItemsControl>
+
+    <m:EmptyState Margin="16,56,16,0" Icon="{Binding EmptyIcon}" Title="{Binding EmptyTitle}" Message="{Binding EmptyMessage}"
+                  ActionText="{Binding EmptyActionText}" Command="{Binding EmptyCommand}" IsVisible="{Binding ShowEmpty}" />
+  </StackPanel>
+</m:TabPage>

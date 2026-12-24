@@ -567,8 +567,7 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
     protected decimal TaxRateToSave(decimal taxableBase, decimal tax)
     {
         if (!HasLineTaxCodes || TaxIsAsSaved) return TaxRate;
-        decimal beforeTax = PricesIncludeTax ? taxableBase - tax : taxableBase;
-        return beforeTax <= 0 ? 0m : Math.Round(tax / beforeTax * 100m, 3, MidpointRounding.AwayFromZero);
+        return InvoiceMath.CodedTaxRate(taxableBase, tax, PricesIncludeTax);
     }
 
     /// <summary>A coded document's rate is a percent once worked out again, so it is fixed only while its tax is as saved.</summary>
@@ -653,10 +652,7 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
     private TaxChoice? ChoiceFor(TLine line)
     {
         if (App.CompanyManager?.CompanyData is not { } data) return null;
-        var product = line.LineProductId is { Length: > 0 } productId ? data.GetProduct(productId) : null;
-        var customerId = string.IsNullOrEmpty(SelectedCustomer?.Id) ? null : SelectedCustomer!.Id;
-        return new TaxCodeChooser(data, new TaxCodeCatalog(data, TaxRules), TaxRules)
-            .ForSale(new SaleContext(TaxDate, customerId, product?.Id, product?.ItemType == "Service", UnsavedSaleBeforeTax(data)));
+        return TaxCodeChooser.ForSaleLine(data, TaxRules, TaxDate, SelectedCustomer?.Id, line.LineProductId, UnsavedSaleBeforeTax(data));
     }
 
     /// <summary>The currency of the document's amounts while it is a sale not saved yet, which a distance-sales threshold counts itself; null for any other document, whose sale is counted once saved or is no sale.</summary>

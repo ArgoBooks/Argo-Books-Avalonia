@@ -1,0 +1,36 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:ArgoBooks.Mobile.UI.Features.Transactions"
+             x:Class="ArgoBooks.Mobile.UI.Features.Transactions.FiltersSheet"
+             x:DataType="local:FiltersSheetModel">
+  <DockPanel>
+    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="Auto,12,*" Margin="0,12,0,0">
+      <Button Theme="{StaticResource OutlineButton}" Content="Clear all" Command="{Binding ClearAllCommand}" IsEnabled="{Binding CanClear}" />
+      <Button Grid.Column="2" Theme="{StaticResource PrimaryButton}" Content="{Binding ShowText}" IsEnabled="{Binding CanShow}"
+              HorizontalAlignment="Stretch" Click="OnShow" />
+    </Grid>
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <ItemsControl ItemsSource="{Binding Groups}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="local:FilterChipGroup">
+            <StackPanel Margin="0,8,0,12" Spacing="10">
+              <TextBlock Classes="caption semibold secondary" Text="{Binding Title}" />
+              <ItemsControl ItemsSource="{Binding Options}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel ItemSpacing="8" LineSpacing="8" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="local:FilterChipOption">
+                    <ToggleButton Theme="{StaticResource FilterChip}" Content="{Binding Label}" IsChecked="{Binding IsChecked}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

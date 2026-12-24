@@ -3167,10 +3167,88 @@ public partial class SettingsModalViewModel : ViewModelBase
         PairedDevices.Clear();
 
         var data = App.CompanyManager?.CompanyData;
+        LoadHeldPhoneItems();
         if (data == null) return;
 
+        ReceivePhoneItemsOnThisCopy = data.Settings.MobileSync.ReceiveOnThisCopy;
         foreach (var device in data.PairedDevices)
             PairedDevices.Add(device);
+    }
+
+    /// <summary>Items from the phone that couldn't be added to the books, waiting to be tried again or discarded.</summary>
+    public ObservableCollection<HeldPhoneItemRow> HeldPhoneItems { get; } = [];
+
+    /// <summary>Whether this copy of the company is older than the one the phone last synced with, so it takes nothing from the phone.</summary>
+    [ObservableProperty]
+    private bool _isOlderPhoneCopy;
+
+    /// <summary>True while held phone items are being tried again.</summary>
+    [ObservableProperty]
+    private bool _isRetryingHeldPhoneItems;
+
+    /// <summary>Whether this copy of the company takes what the phone sends; turned off for a copy such as an archive.</summary>
+    [ObservableProperty]
+    private bool _receivePhoneItemsOnThisCopy = true;
+
+    /// <summary>Shows the open company's held phone items and whether it is an older copy.</summary>
+    public void LoadHeldPhoneItems()
+    {
+        HeldPhoneItems.Clear();
+        IsOlderPhoneCopy = App.IsOlderPhoneCopy;
+
+        var data = App.CompanyManager?.CompanyData;
+        if (data == null) return;
+
+        foreach (var held in data.PhoneSync.Held.OrderBy(h => h.FirstSeenAt))
+            HeldPhoneItems.Add(new HeldPhoneItemRow(held));
+    }
+
+    [RelayCommand]
+    private async Task RetryHeldPhoneItemsAsync()
+    {
+        IsRetryingHeldPhoneItems = true;
+        try
+        {
+            await App.AutoMobileSyncAsync(retryHeld: true);
+        }
+        finally
+        {
+            IsRetryingHeldPhoneItems = false;
+            LoadHeldPhoneItems();
+        }
+    }
+
+    [RelayCommand]
+    private async Task DiscardHeldPhoneItemAsync(HeldPhoneItemRow? row)
+    {
+        if (row == null) return;
+
+        var dialog = App.ConfirmationDialog;
+        if (dialog != null)
+        {
+            var result = await dialog.ShowAsync(new ConfirmationDialogOptions
+            {
+                Title = "Discard Phone Item".Translate(),
+                Message = "This item from your phone won't be added to your books, and your phone will show it as discarded.".Translate(),
+                PrimaryButtonText = "Discard".Translate(),
+                CancelButtonText = "Cancel".Translate(),
+                IsPrimaryDestructive = true
+            });
+
+            if (result != ConfirmationResult.Primary) return;
+        }
+
+        await App.DiscardHeldPhoneItemAsync(row.Item);
+        LoadHeldPhoneItems();
+    }
+
+    /// <summary>Makes this copy the one that receives phone items, after the older-copy notice.</summary>
+    [RelayCommand]
+    private async Task ReceivePhoneItemsHereAsync()
+    {
+        ReceivePhoneItemsOnThisCopy = true;
+        await App.ReceivePhoneItemsOnThisCopyAsync();
+        LoadHeldPhoneItems();
     }
 
     /// <summary>
@@ -3351,6 +3429,14 @@ public partial class SettingsModalViewModel : ViewModelBase
 
                 // The first snapshot goes up at once, because the phone shows "Waiting for your desktop to sync" until one exists.
                 await App.AutoMobileSyncAsync();
+
+                // The phone is sent only what is saved, so unsaved changes hold back its first look at the books.
+                if (App.CompanyManager?.CompanyData?.ChangesMade == true)
+                {
+                    App.AddNotification(
+                        "Save to finish connecting your phone".Translate(),
+                        "Your phone shows your books once the company is saved.".Translate());
+                }
                 return;
             }
         }
@@ -3437,30 +3523,7 @@ public partial class SettingsModalViewModel : ViewModelBase
         var syncService = App.SyncService;
         if (string.IsNullOrEmpty(companyUid) || syncService == null) return;
 
-        // Revoking the last phone makes the server delete what it is holding for this company, including receipts the phone sent that have not been brought in yet.
-        if (PairedDevices.Count <= 1)
-        {
-            await App.AutoMobileSyncAsync();
-
-            var waiting = 0;
-            try
-            {
-                waiting = (await syncService.PullQueueAsync(companyUid, CancellationToken.None)).Count;
-            }
-            catch
-            {
-                // Unreachable, in which case the revoke below does not go through either.
-            }
-
-            if (waiting > 0)
-            {
-                await App.ShowWarningDialogAsync(
-                    "Revoke Device".Translate(),
-                    "Receipts from this phone are still waiting to be saved. Save your company, then revoke the phone. Revoking it now would delete them.".Translate());
-                return;
-            }
-        }
-
+        // What the phone already sent stays queued after the revoke and is still brought in by the sync.
         try
         {
             await syncService.RevokeDeviceAsync(companyUid, device.ServerDeviceId, CancellationToken.None);
@@ -3871,6 +3934,9 @@ public partial class SettingsModalViewModel : ViewModelBase
             settings.Features.ShowPayroll = ShowPayrollSection;
             App.ApplyFeatureVisibility(settings);
 
+            var startsReceivingPhoneItems = ReceivePhoneItemsOnThisCopy && !settings.MobileSync.ReceiveOnThisCopy;
+            settings.MobileSync.ReceiveOnThisCopy = ReceivePhoneItemsOnThisCopy;
+
             // Save payment portal settings
             SavePortalSettings();
 
@@ -3891,6 +3957,9 @@ public partial class SettingsModalViewModel : ViewModelBase
             {
                 await App.CompanyManager.SaveSettingsNowOrLaterAsync();
             }
+
+            if (startsReceivingPhoneItems)
+                _ = App.AutoMobileSyncAsync();
         }
 
         // Save max pie slices, language, timezone and time format to global settings
@@ -4723,4 +4792,16 @@ public class BackupFileRow(string takenAt, string detail, string path)
     public string TakenAt { get; } = takenAt;
     public string Detail { get; } = detail;
     public string Path { get; } = path;
+}
+
+/// <summary>One phone item the desktop couldn't add to the books, as the Mobile app tab lists it.</summary>
+public class HeldPhoneItemRow(Core.Models.Tracking.HeldPhoneItem item)
+{
+    public Core.Models.Tracking.HeldPhoneItem Item { get; } = item;
+
+    public string Title => string.IsNullOrWhiteSpace(Item.Message)
+        ? "This item from your phone couldn't be added.".Translate()
+        : Item.Message.Translate();
+
+    public string Detail => "Received {0}".TranslateFormat(Item.FirstSeenAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture));
 }

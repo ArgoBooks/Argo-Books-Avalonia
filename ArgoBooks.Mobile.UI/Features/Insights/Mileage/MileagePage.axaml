@@ -1,0 +1,85 @@
+<m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:m="https://argorobots.com/mobile"
+              xmlns:local="using:ArgoBooks.Mobile.UI.Features.Insights"
+              x:Class="ArgoBooks.Mobile.UI.Features.Insights.MileagePage"
+              x:DataType="local:MileageViewModel"
+              Title="Mileage" ScrollContent="False" RefreshCommand="{Binding RefreshCommand}">
+  <m:DetailPage.Fab>
+    <m:ExtendedFab Icon="{x:Static m:Icons.Add}" Text="Log a trip" Command="{Binding LogTripCommand}" IsVisible="{Binding CanLog}" />
+  </m:DetailPage.Fab>
+    <DockPanel>
+      <StackPanel DockPanel.Dock="Top" Margin="16,4,16,0" Spacing="12">
+        <m:Banner Text="{Binding NoticeText}" Kind="{Binding NoticeKind}" Icon="{Binding NoticeIcon}" ActionText="{Binding NoticeAction}"
+                  Command="{Binding NoticeActionCommand}" Margin="0,0,0,4"
+                  IsVisible="{Binding NoticeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <m:EmptyState Icon="{x:Static m:Icons.Schedule}" Title="Your books are on their way"
+                      Message="Keep Argo Books open on your computer for a moment." Margin="0,64,0,0" IsVisible="{Binding IsWaiting}" />
+        <m:EmptyState Icon="{x:Static m:Icons.DirectionsCar}" Title="No trips yet" Message="{Binding EmptyMessage}"
+                      Margin="0,64,0,0" IsVisible="{Binding ShowEmpty}" />
+        <m:EmptyState Icon="{x:Static m:Icons.DirectionsCar}" Title="Mileage is turned off"
+                      Message="Turn on mileage in Argo Books on your computer to keep a log of business trips."
+                      Margin="0,64,0,0" IsVisible="{Binding ShowOff}" />
+      </StackPanel>
+
+      <ItemsControl Name="TripList" ItemsSource="{Binding Items}" IsVisible="{Binding HasTrips}">
+        <ItemsControl.Template>
+          <ControlTemplate>
+            <ScrollViewer Name="PART_Scroll" HorizontalScrollBarVisibility="Disabled">
+              <DockPanel>
+                <m:SafeAreaDecorator DockPanel.Dock="Bottom" Edges="Bottom" Extra="0,0,0,88" />
+                <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" Margin="16,0" />
+              </DockPanel>
+            </ScrollViewer>
+          </ControlTemplate>
+        </ItemsControl.Template>
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <VirtualizingStackPanel />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.DataTemplates>
+          <DataTemplate x:DataType="local:MileageSummary">
+            <StackPanel Spacing="12" Margin="0,4,0,0">
+              <Border Classes="card">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="callout medium secondary" Text="{Binding YearLabel}" />
+                  <TextBlock Classes="display tnum" Text="{Binding DistanceText}" />
+                  <TextBlock Classes="callout secondary" Text="{Binding TripsText}" Margin="0,4,0,0" />
+                </StackPanel>
+              </Border>
+              <Border Classes="card">
+                <StackPanel Spacing="12">
+                  <TextBlock Classes="title3" Text="{Binding ChartTitle}" />
+                  <local:MonthBarsChart Points="{Binding Months}" />
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </DataTemplate>
+          <DataTemplate x:DataType="local:TripMonth">
+            <StackPanel>
+              <Grid ColumnDefinitions="*,Auto" Margin="4,20,4,8">
+                <TextBlock Classes="caption semibold secondary" Text="{Binding Title}" />
+                <TextBlock Grid.Column="1" Classes="caption semibold secondary tnum" Text="{Binding Summary}" />
+              </Grid>
+              <m:ListCard>
+                <ItemsControl ItemsSource="{Binding Rows}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="local:TripRow">
+                      <StackPanel>
+                        <Border Classes="row-divider" IsVisible="{Binding HasDivider}" />
+                        <m:ListRow Title="{Binding Title}" Subtitle="{Binding Subtitle}" Icon="{x:Static m:Icons.DirectionsCar}" IconTint="4"
+                                   ValueText="{Binding DistanceText}" Meta="{Binding DayText}" Pending="{Binding Pending}"
+                                   Command="{Binding $parent[local:MileagePage].((local:MileageViewModel)DataContext).OpenTripCommand}"
+                                   CommandParameter="{Binding}" />
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </m:ListCard>
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.DataTemplates>
+      </ItemsControl>
+    </DockPanel>
+</m:DetailPage>

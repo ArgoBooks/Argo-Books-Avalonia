@@ -1,0 +1,10 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:theme="using:ArgoBooks.Mobile.UI.Themes"
+             x:Class="ArgoBooks.Mobile.UI.MobileApp"
+             Name="Argo Books"
+             RequestedThemeVariant="Default">
+  <Application.Styles>
+    <theme:ArgoMobileTheme />
+  </Application.Styles>
+</Application>

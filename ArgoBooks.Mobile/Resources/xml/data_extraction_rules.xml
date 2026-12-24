@@ -1,0 +1,9 @@
+<!-- Only the display settings move to a new phone: the books, unsent items, copied files and the pairing secrets stay on this one. -->
+<data-extraction-rules>
+  <cloud-backup>
+    <include domain="sharedpref" path="com.argorobots.argobooks_preferences.xml" />
+  </cloud-backup>
+  <device-transfer>
+    <include domain="sharedpref" path="com.argorobots.argobooks_preferences.xml" />
+  </device-transfer>
+</data-extraction-rules>

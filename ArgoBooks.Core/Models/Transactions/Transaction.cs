@@ -306,4 +306,9 @@ public abstract class Transaction : IRecord
     [JsonPropertyName("importSource")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ImportSource { get; set; }
+
+    /// <summary>The phone's id for the op that added this record, so the op is never booked twice and the phone can find it in the books.</summary>
+    [JsonPropertyName("phoneUid")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PhoneUid { get; set; }
 }

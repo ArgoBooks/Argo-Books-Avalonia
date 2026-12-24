@@ -1,0 +1,54 @@
+<m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:m="https://argorobots.com/mobile"
+              xmlns:more="using:ArgoBooks.Mobile.UI.Features.More"
+              x:Class="ArgoBooks.Mobile.UI.Features.More.AboutPage"
+              x:DataType="more:AboutViewModel"
+              Title="About">
+  <StackPanel Margin="16,8,16,0">
+    <StackPanel HorizontalAlignment="Center" Spacing="8" Margin="0,16,0,24">
+      <m:BooksMark Width="72" Height="72" HorizontalAlignment="Center" />
+      <TextBlock Classes="title2" Text="Argo Books" HorizontalAlignment="Center" />
+      <TextBlock Classes="callout secondary tnum" Text="{Binding VersionText}" HorizontalAlignment="Center" />
+    </StackPanel>
+    <m:ListCard>
+      <StackPanel>
+        <m:ListRow Title="What's new" Icon="{x:Static m:Icons.Star}" Command="{Binding OpenUrlCommand}"
+                   CommandParameter="{x:Static more:MoreRoutes.WhatsNewUrl}">
+          <m:ListRow.TrailingContent>
+            <PathIcon Data="{x:Static m:Icons.OpenInNew}" Width="20" Height="20" Margin="0,0,-4,0" Foreground="{DynamicResource TextTertiaryBrush}" />
+          </m:ListRow.TrailingContent>
+        </m:ListRow>
+        <Border Classes="row-divider" />
+        <m:ListRow Title="Help" Icon="{x:Static m:Icons.HelpOutline}" Command="{Binding OpenUrlCommand}"
+                   CommandParameter="{x:Static more:MoreRoutes.HelpUrl}">
+          <m:ListRow.TrailingContent>
+            <PathIcon Data="{x:Static m:Icons.OpenInNew}" Width="20" Height="20" Margin="0,0,-4,0" Foreground="{DynamicResource TextTertiaryBrush}" />
+          </m:ListRow.TrailingContent>
+        </m:ListRow>
+        <Border Classes="row-divider" />
+        <m:ListRow Title="Contact us" Icon="{x:Static m:Icons.Email}" Command="{Binding OpenUrlCommand}"
+                   CommandParameter="{x:Static more:MoreRoutes.ContactUrl}">
+          <m:ListRow.TrailingContent>
+            <PathIcon Data="{x:Static m:Icons.OpenInNew}" Width="20" Height="20" Margin="0,0,-4,0" Foreground="{DynamicResource TextTertiaryBrush}" />
+          </m:ListRow.TrailingContent>
+        </m:ListRow>
+        <Border Classes="row-divider" />
+        <m:ListRow Title="Terms of use" Icon="{x:Static m:Icons.Description}" Command="{Binding OpenUrlCommand}"
+                   CommandParameter="{x:Static more:MoreRoutes.TermsUrl}">
+          <m:ListRow.TrailingContent>
+            <PathIcon Data="{x:Static m:Icons.OpenInNew}" Width="20" Height="20" Margin="0,0,-4,0" Foreground="{DynamicResource TextTertiaryBrush}" />
+          </m:ListRow.TrailingContent>
+        </m:ListRow>
+        <Border Classes="row-divider" />
+        <m:ListRow Title="Privacy policy" Icon="{x:Static m:Icons.VerifiedUser}" Command="{Binding OpenUrlCommand}"
+                   CommandParameter="{x:Static more:MoreRoutes.PrivacyPolicyUrl}">
+          <m:ListRow.TrailingContent>
+            <PathIcon Data="{x:Static m:Icons.OpenInNew}" Width="20" Height="20" Margin="0,0,-4,0" Foreground="{DynamicResource TextTertiaryBrush}" />
+          </m:ListRow.TrailingContent>
+        </m:ListRow>
+      </StackPanel>
+    </m:ListCard>
+    <TextBlock Classes="caption tertiary" Text="{Binding CopyrightText}" HorizontalAlignment="Center" Margin="0,24,0,0" />
+  </StackPanel>
+</m:DetailPage>

@@ -1,0 +1,92 @@
+<m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:m="https://argorobots.com/mobile"
+              xmlns:local="using:ArgoBooks.Mobile.UI.Features.Insights"
+              x:Class="ArgoBooks.Mobile.UI.Features.Insights.PayRunDetailPage"
+              x:DataType="local:PayRunDetailViewModel" RefreshCommand="{Binding RefreshCommand}"
+              Title="Pay run">
+  <StackPanel Margin="16,4,16,0" Spacing="12">
+    <m:Banner Text="{Binding NoticeText}" Kind="{Binding NoticeKind}" Icon="{Binding NoticeIcon}" ActionText="{Binding NoticeAction}"
+              Command="{Binding NoticeActionCommand}" IsVisible="{Binding NoticeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <m:EmptyState Icon="{x:Static m:Icons.Schedule}" Title="Your books are on their way"
+                  Message="Keep Argo Books open on your computer for a moment." Margin="0,64,0,0" IsVisible="{Binding IsWaiting}" />
+    <m:EmptyState Icon="{x:Static m:Icons.Payroll}" Title="This pay run isn't in your books"
+                  Message="It may have been removed on your computer." Margin="0,64,0,0" IsVisible="{Binding ShowMissing}" />
+
+    <StackPanel Spacing="12" IsVisible="{Binding Found}">
+      <StackPanel Spacing="4" Margin="0,4,0,12">
+        <m:IconTile Icon="{x:Static m:Icons.Payroll}" Tint="1" Size="56" IconSize="28" HorizontalAlignment="Left" Margin="0,0,0,8" />
+        <TextBlock Classes="title2" Text="{Binding Period}" TextWrapping="Wrap" />
+        <TextBlock Classes="callout secondary" Text="{Binding Subtitle}" TextWrapping="Wrap" />
+        <WrapPanel Orientation="Horizontal" Margin="0,8,0,0">
+          <m:MoneyText Classes="display" Amount="{Binding Run.TotalNetPay}" Format="Headline" VerticalAlignment="Center" Margin="0,0,12,0" />
+          <m:StatusPill Text="{Binding StatusText}" Kind="{Binding StatusKind}" VerticalAlignment="Center" />
+        </WrapPanel>
+        <TextBlock Classes="caption secondary" Text="Net pay" />
+      </StackPanel>
+
+      <m:ListCard>
+        <ItemsControl ItemsSource="{Binding Facts}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="local:Fact">
+              <StackPanel>
+                <Border Classes="hairline" Margin="16,0,0,0" IsVisible="{Binding HasDivider}" />
+                <StackPanel Spacing="2" Margin="16,12">
+                  <TextBlock Classes="caption secondary" Text="{Binding Label}" />
+                  <TextBlock Classes="body" Text="{Binding Value}" TextWrapping="Wrap" />
+                </StackPanel>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </m:ListCard>
+
+      <m:SectionHeader Title="What people were paid" Margin="0,4,0,0" />
+      <Border Classes="card" Padding="16">
+        <StackPanel Spacing="10">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="body" Text="Gross pay" />
+            <m:MoneyText Grid.Column="1" Classes="body tnum" Amount="{Binding Run.TotalGross}" />
+          </Grid>
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="body" Text="Tax and deductions taken off" />
+            <m:MoneyText Grid.Column="1" Classes="body tnum" Amount="{Binding Run.TotalWithheld}" />
+          </Grid>
+          <Border Classes="hairline" />
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="title3" Text="Net pay" />
+            <m:MoneyText Grid.Column="1" Classes="title3 tnum" Amount="{Binding Run.TotalNetPay}" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <m:SectionHeader Title="What it cost the business" Margin="0,4,0,0" />
+      <Border Classes="card" Padding="16">
+        <StackPanel Spacing="10">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="body" Text="Gross pay" />
+            <m:MoneyText Grid.Column="1" Classes="body tnum" Amount="{Binding Run.TotalGross}" />
+          </Grid>
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="body" Text="Employer's share" />
+            <m:MoneyText Grid.Column="1" Classes="body tnum" Amount="{Binding Run.TotalEmployerShare}" />
+          </Grid>
+          <Border Classes="hairline" />
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="title3" Text="Total cost" />
+            <m:MoneyText Grid.Column="1" Classes="title3 tnum" Amount="{Binding Run.TotalCost}" />
+          </Grid>
+          <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
+            <TextBlock Classes="callout secondary" Text="Sent to the government" TextWrapping="Wrap" />
+            <m:MoneyText Grid.Column="1" Classes="callout secondary tnum" Amount="{Binding Run.TotalRemittance}" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <DockPanel Margin="4,8,4,0">
+        <PathIcon DockPanel.Dock="Left" Data="{x:Static m:Icons.Lock}" Width="16" Height="16" Margin="0,0,6,0" Foreground="{DynamicResource TextTertiaryBrush}" VerticalAlignment="Top" />
+        <TextBlock Classes="caption tertiary" Text="What each person was paid stays on your computer." VerticalAlignment="Center" TextWrapping="Wrap" />
+      </DockPanel>
+    </StackPanel>
+  </StackPanel>
+</m:DetailPage>

@@ -1636,6 +1636,94 @@
                                     </Border>
                                 </StackPanel>
 
+                                <!-- Receiving on this copy -->
+                                <Border Classes="settings-row">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" MinHeight="40">
+                                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Text="{loc:Loc 'Receive phone items on this copy'}"
+                                                       FontSize="14"
+                                                       FontWeight="Medium"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBlock Text="{loc:Loc 'Turn this off for a copy of the company that shouldn\'t take what your phone sends, such as an archive.'}"
+                                                       FontSize="12"
+                                                       TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        </StackPanel>
+                                        <ToggleSwitch Grid.Column="1"
+                                                      IsChecked="{Binding ReceivePhoneItemsOnThisCopy}"
+                                                      VerticalAlignment="Center" />
+                                    </Grid>
+                                </Border>
+
+                                <!-- Older copy: the phone last synced with a newer save of this company -->
+                                <Border Classes="status-panel"
+                                        IsVisible="{Binding IsOlderPhoneCopy}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                        <TextBlock Grid.Column="0"
+                                                   Text="{loc:Loc 'This copy of the company is older than the one your phone last synced with, so phone items aren\'t added to it.'}"
+                                                   FontSize="13"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                   TextWrapping="Wrap"
+                                                   VerticalAlignment="Center" />
+                                        <Button Grid.Column="1"
+                                                Classes="secondary-button"
+                                                Content="{loc:Loc 'Receive them here'}"
+                                                Command="{Binding ReceivePhoneItemsHereCommand}"
+                                                VerticalAlignment="Center"
+                                                Padding="12,6"
+                                                MinHeight="0" />
+                                    </Grid>
+                                </Border>
+
+                                <!-- Phone items the desktop couldn't add -->
+                                <StackPanel Spacing="8"
+                                            IsVisible="{Binding HeldPhoneItems.Count, Converter={x:Static local:IntConverters.IsPositive}}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                        <TextBlock Grid.Column="0"
+                                                   Text="{loc:Loc 'Needs attention'}"
+                                                   FontSize="13"
+                                                   FontWeight="Medium"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                   VerticalAlignment="Center" />
+                                        <Button Grid.Column="1"
+                                                Classes="secondary-button"
+                                                Content="{loc:Loc 'Try again'}"
+                                                Command="{Binding RetryHeldPhoneItemsCommand}"
+                                                IsEnabled="{Binding !IsRetryingHeldPhoneItems}"
+                                                Padding="12,6"
+                                                MinHeight="0" />
+                                    </Grid>
+
+                                    <ItemsControl ItemsSource="{Binding HeldPhoneItems}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:HeldPhoneItemRow">
+                                                <Border Classes="item-card" Padding="16" Margin="0,0,0,4">
+                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" MinHeight="40">
+                                                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Title}"
+                                                                       FontSize="14"
+                                                                       FontWeight="Medium"
+                                                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                                                       TextWrapping="Wrap" />
+                                                            <TextBlock Text="{Binding Detail}"
+                                                                       FontSize="12"
+                                                                       Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                        </StackPanel>
+                                                        <Button Grid.Column="1"
+                                                                Classes="danger-outline-button"
+                                                                Content="{loc:Loc Discard}"
+                                                                Command="{Binding $parent[ItemsControl].((vm:SettingsModalViewModel)DataContext).DiscardHeldPhoneItemCommand}"
+                                                                CommandParameter="{Binding}"
+                                                                VerticalAlignment="Center"
+                                                                Padding="12,6"
+                                                                MinHeight="0" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
                             </StackPanel>
                         </ScrollViewer>
                     </TabItem>

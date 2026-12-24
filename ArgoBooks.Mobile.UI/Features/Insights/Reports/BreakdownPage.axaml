@@ -1,0 +1,63 @@
+<m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:m="https://argorobots.com/mobile"
+              xmlns:local="using:ArgoBooks.Mobile.UI.Features.Insights"
+              x:Class="ArgoBooks.Mobile.UI.Features.Insights.BreakdownPage"
+              x:DataType="local:BreakdownViewModel" RefreshCommand="{Binding RefreshCommand}"
+              Title="{Binding Title}">
+  <StackPanel Margin="16,4,16,0" Spacing="12">
+    <m:Banner Text="{Binding NoticeText}" Kind="{Binding NoticeKind}" Icon="{Binding NoticeIcon}" ActionText="{Binding NoticeAction}"
+              Command="{Binding NoticeActionCommand}" IsVisible="{Binding NoticeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <m:EmptyState Icon="{x:Static m:Icons.Schedule}" Title="Your books are on their way"
+                  Message="Keep Argo Books open on your computer for a moment." Margin="0,64,0,0" IsVisible="{Binding IsWaiting}" />
+
+    <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding HasPeriods}">
+      <Button Theme="{StaticResource ValueChip}" Content="{Binding PeriodText}" Command="{Binding PickPeriodCommand}" />
+      <TextBlock Grid.Column="1" Classes="caption secondary" Text="{Binding RangeText}" VerticalAlignment="Center" Margin="12,0,0,0"
+                 TextTrimming="CharacterEllipsis" MaxLines="1" />
+    </Grid>
+
+    <m:Banner Text="{Binding Note}" Kind="Info" Icon="{x:Static m:Icons.InfoOutline}"
+              IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+    <m:EmptyState Icon="{Binding EmptyIcon}" Title="{Binding EmptyTitle}" Message="{Binding EmptyMessage}"
+                  ActionText="{Binding EmptyAction}" Command="{Binding AddCommand}" Margin="0,48,0,0" IsVisible="{Binding ShowEmpty}" />
+
+    <StackPanel Spacing="12" IsVisible="{Binding HasItems}">
+      <Border Classes="card">
+        <StackPanel Spacing="2">
+          <TextBlock Classes="callout medium secondary" Text="{Binding HeroLabel}" />
+          <m:MoneyText Classes="display" Amount="{Binding HeroAmount}" Format="Headline" />
+          <TextBlock Classes="caption tertiary" Text="{Binding HeroCaption}" Margin="0,2,0,0"
+                     IsVisible="{Binding HeroCaption, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card" Padding="16,14,16,8">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="title3" Text="{Binding ListTitle}" Margin="0,0,0,4" />
+          <ItemsControl ItemsSource="{Binding Items}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="4" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="local:MeterItem">
+                <Button Theme="{StaticResource PlainButton}" Margin="-8,0" Padding="8,6" CornerRadius="8"
+                        IsHitTestVisible="{Binding CanOpen}"
+                        Command="{Binding $parent[ItemsControl].((local:BreakdownViewModel)DataContext).OpenItemCommand}"
+                        CommandParameter="{Binding}">
+                  <m:MeterRow Label="{Binding Label}" Amount="{Binding Amount}" Fraction="{Binding Fraction}" ShareText="{Binding ShareText}" />
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Button Theme="{StaticResource TextButton}" Content="{Binding ShowAllText}" Command="{Binding ToggleShowAllCommand}"
+                  HorizontalAlignment="Left" Margin="-12,0,0,0"
+                  IsVisible="{Binding ShowAllText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </StackPanel>
+</m:DetailPage>

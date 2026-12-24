@@ -1,0 +1,248 @@
+<m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:m="https://argorobots.com/mobile"
+              xmlns:local="using:ArgoBooks.Mobile.UI.Features.Transactions"
+              x:Class="ArgoBooks.Mobile.UI.Features.Transactions.TransactionDetailPage"
+              x:DataType="local:TransactionDetailViewModel" RefreshCommand="{Binding RefreshCommand}"
+              Title="{Binding PageTitle}">
+  <m:DetailPage.Styles>
+    <Style Selector="TextBlock.section">
+      <Setter Property="Margin" Value="0,0,0,12" />
+    </Style>
+    <Style Selector="Border.step-dot">
+      <Setter Property="Width" Value="24" />
+      <Setter Property="Height" Value="24" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+      <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+    </Style>
+    <Style Selector="Border.step-dot.done">
+      <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+      <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+    </Style>
+    <Style Selector="Border.step-dot.current">
+      <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+    </Style>
+    <Style Selector="Border.step-dot.attention">
+      <Setter Property="BorderBrush" Value="{DynamicResource WarningBgBrush}" />
+      <Setter Property="Background" Value="{DynamicResource WarningBgBrush}" />
+    </Style>
+    <Style Selector="Border.step-line">
+      <Setter Property="Width" Value="2" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="Background" Value="{DynamicResource DividerBrush}" />
+    </Style>
+    <Style Selector="Border.step-line.done">
+      <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+    </Style>
+  </m:DetailPage.Styles>
+
+  <m:DetailPage.Footer>
+    <!-- Discard takes only its own width so a long primary label fits on a narrow phone. -->
+    <Grid x:Name="FooterBar" ColumnDefinitions="Auto,*" ColumnSpacing="12">
+      <Button Theme="{StaticResource OutlineButton}" Content="Discard" Command="{Binding DiscardCommand}" HorizontalAlignment="Stretch"
+              IsVisible="{Binding CanDiscard}" Grid.ColumnSpan="{Binding DiscardSpan}" />
+      <Button Theme="{StaticResource PrimaryButton}" Content="{Binding PrimaryText}" Command="{Binding PrimaryCommand}" HorizontalAlignment="Stretch"
+              IsVisible="{Binding ShowPrimary}" Grid.Column="{Binding PrimaryColumn}" Grid.ColumnSpan="{Binding PrimarySpan}" />
+    </Grid>
+  </m:DetailPage.Footer>
+
+  <Panel Margin="16,4,16,0">
+    <StackPanel IsVisible="{Binding ShowLoading}" Margin="0,48,0,0">
+      <m:EmptyState Icon="{x:Static m:Icons.Sync}" Title="Your books are on their way"
+                    Message="Keep Argo Books open on your computer for a moment." />
+    </StackPanel>
+
+    <StackPanel IsVisible="{Binding ShowMissing}" Margin="0,48,0,0">
+      <m:EmptyState Icon="{x:Static m:Icons.ReceiptLong}" Title="{Binding MissingTitle}" Message="{Binding MissingMessage}" />
+    </StackPanel>
+
+    <StackPanel IsVisible="{Binding ShowRecord}" Spacing="16">
+      <!-- Header block: not a card. -->
+      <StackPanel Margin="4,4,4,8" Spacing="16">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+          <Panel VerticalAlignment="Top">
+            <m:Avatar DisplayName="{Binding LeadingName}" Size="56"
+                      IsVisible="{Binding LeadingIcon, Converter={x:Static ObjectConverters.IsNull}}" />
+            <m:IconTile Icon="{Binding LeadingIcon}" Size="56" IconSize="28"
+                        IsVisible="{Binding LeadingIcon, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          </Panel>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+            <TextBlock Classes="title2" Text="{Binding Title}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+            <TextBlock Classes="callout secondary" Text="{Binding Subtitle}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                       IsVisible="{Binding Subtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </Grid>
+        <WrapPanel Orientation="Horizontal" ItemSpacing="12" LineSpacing="8">
+          <m:MoneyText Classes="display" Amount="{Binding Amount}" Format="Signed" Direction="{Binding Direction}" Currency="{Binding Currency}"
+                       IsVisible="{Binding ShowAmount}" VerticalAlignment="Center" />
+          <TextBlock Classes="display tnum" Text="{Binding AmountText}" IsVisible="{Binding ShowAmountText}" VerticalAlignment="Center" />
+          <m:StatusPill Text="{Binding PillText}" Kind="{Binding PillKind}" Icon="{Binding PillIcon}" IsBusy="{Binding PillBusy}"
+                        IsVisible="{Binding ShowPill}" VerticalAlignment="Center" />
+        </WrapPanel>
+      </StackPanel>
+
+      <!-- What needs doing, for a phone item the computer sent back. -->
+      <Border CornerRadius="16" Padding="16" Background="{DynamicResource WarningBgBrush}" IsVisible="{Binding ShowAttention}">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+          <PathIcon Data="{x:Static m:Icons.WarningOutline}" Width="22" Height="22" Foreground="{DynamicResource WarningFgBrush}" VerticalAlignment="Top" />
+          <StackPanel Grid.Column="1" Spacing="4">
+            <TextBlock Classes="body-strong" Text="{Binding AttentionTitle}" Foreground="{DynamicResource WarningFgBrush}" />
+            <TextBlock Classes="callout" Text="{Binding AttentionMessage}" TextWrapping="Wrap" Foreground="{DynamicResource WarningFgBrush}" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- Where a phone item is on its way into the books. -->
+      <Border Classes="card" IsVisible="{Binding ShowSteps}">
+        <ItemsControl ItemsSource="{Binding Steps}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="local:DetailStep">
+              <Grid ColumnDefinitions="24,*" ColumnSpacing="14" RowDefinitions="Auto,*">
+                <Border Classes="step-dot" Classes.done="{Binding IsDone}" Classes.current="{Binding IsCurrent}" Classes.attention="{Binding IsAttention}">
+                  <Panel>
+                    <PathIcon Data="{Binding Icon}" Width="14" Height="14" IsVisible="{Binding IsDone}"
+                              Foreground="{DynamicResource TextOnPrimaryBrush}" />
+                    <PathIcon Data="{Binding Icon}" Width="14" Height="14" IsVisible="{Binding IsAttention}"
+                              Foreground="{DynamicResource WarningFgBrush}" />
+                    <Ellipse Width="8" Height="8" Fill="{DynamicResource PrimaryBrush}" IsVisible="{Binding IsCurrent}" />
+                  </Panel>
+                </Border>
+                <Border Grid.Row="1" Classes="step-line" Classes.done="{Binding IsDone}" MinHeight="12" Margin="0,4"
+                        IsVisible="{Binding ShowLine}" />
+                <StackPanel Grid.Column="1" Grid.RowSpan="2" Spacing="2" Margin="{Binding TextMargin}">
+                  <TextBlock Classes="body" Classes.medium="{Binding !IsUpcoming}" Classes.tertiary="{Binding IsUpcoming}" Text="{Binding Text}" />
+                  <TextBlock Classes="caption secondary" Text="{Binding Detail}" TextWrapping="Wrap" IsVisible="{Binding HasDetail}" />
+                </StackPanel>
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Border>
+
+      <!-- Facts: label above value, two to a row when they fit. -->
+      <Border Classes="card">
+        <Panel>
+        <ItemsControl ItemsSource="{Binding Facts}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <m:FactsPanel DividerBrush="{DynamicResource DividerBrush}" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="local:DetailFact">
+              <Panel>
+                <StackPanel Spacing="2" IsVisible="{Binding !IsLink}">
+                  <TextBlock Classes="caption secondary" Text="{Binding Label}" />
+                  <TextBlock Classes="body" Text="{Binding Value}" TextWrapping="Wrap" />
+                </StackPanel>
+                <Button Theme="{StaticResource PlainButton}" IsVisible="{Binding IsLink}" Command="{Binding Open}" CommandParameter="{Binding Route}"
+                        HorizontalAlignment="Left" HorizontalContentAlignment="Left" Padding="0" Background="Transparent">
+                  <StackPanel Spacing="2">
+                    <TextBlock Classes="caption secondary" Text="{Binding Label}" />
+                    <StackPanel Orientation="Horizontal" Spacing="2">
+                      <TextBlock Classes="body medium brand" Text="{Binding Value}" TextWrapping="Wrap" />
+                      <PathIcon Data="{x:Static m:Icons.ChevronRight}" Width="18" Height="18" Foreground="{DynamicResource PrimaryTextBrush}"
+                                VerticalAlignment="Center" />
+                    </StackPanel>
+                  </StackPanel>
+                </Button>
+              </Panel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        </Panel>
+      </Border>
+
+      <!-- Items, then subtotal, taxes and total. -->
+      <Border Classes="card" IsVisible="{Binding ShowItems}">
+        <StackPanel>
+          <TextBlock Classes="caption semibold secondary section" Text="{Binding ItemsTitle}" IsVisible="{Binding ShowLines}" />
+          <ItemsControl ItemsSource="{Binding Lines}" IsVisible="{Binding ShowLines}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="local:DetailLine">
+                <StackPanel>
+                  <Border Classes="hairline" Margin="0,12" IsVisible="{Binding ShowDivider}" />
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                    <StackPanel Spacing="2">
+                      <TextBlock Classes="body-strong" Text="{Binding Title}" TextWrapping="Wrap" />
+                      <TextBlock Classes="caption secondary tnum" Text="{Binding Detail}" IsVisible="{Binding HasDetail}" />
+                    </StackPanel>
+                    <m:MoneyText Grid.Column="1" Classes="body" Amount="{Binding Amount}" Currency="{Binding Currency}" VerticalAlignment="Top" />
+                  </Grid>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Border Classes="hairline" Margin="0,16,0,12" IsVisible="{Binding ShowLines}" />
+          <ItemsControl ItemsSource="{Binding Sums}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="local:DetailSum">
+                <Panel>
+                  <Grid ColumnDefinitions="*,Auto" Margin="0,3" IsVisible="{Binding IsPart}">
+                    <TextBlock Classes="callout secondary" Text="{Binding Label}" VerticalAlignment="Center" />
+                    <m:MoneyText Grid.Column="1" Classes="callout secondary" Amount="{Binding Amount}" Currency="{Binding Currency}" />
+                  </Grid>
+                  <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0" IsVisible="{Binding IsTotal}">
+                    <TextBlock Classes="title3" Text="{Binding Label}" VerticalAlignment="Center" />
+                    <m:MoneyText Grid.Column="1" Classes="title3" Amount="{Binding Amount}" Currency="{Binding Currency}" />
+                  </Grid>
+                </Panel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <!-- Receipt: the photo this phone keeps, else where the receipt is. -->
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <StackPanel IsVisible="{Binding HasPhotos}" Spacing="12">
+            <TextBlock Classes="caption semibold secondary" Text="{Binding ReceiptTitle}" />
+            <Button Theme="{StaticResource PlainButton}" Padding="0" CornerRadius="12" HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch" Command="{Binding OpenPhotoCommand}" CommandParameter="{Binding FirstPhoto}"
+                    IsVisible="{Binding FirstPhotoIsImage}">
+              <local:ReceiptImage Source="{Binding FirstPhoto.Path, FallbackValue={x:Null}}" MaxImageHeight="280" CornerRadius="12"
+                                  Placeholder="{DynamicResource FillSubtleBrush}" Outline="{DynamicResource DividerBrush}" />
+            </Button>
+            <Button Theme="{StaticResource PlainButton}" Padding="12" CornerRadius="12" HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch" Background="{DynamicResource FillSubtleBrush}"
+                    Command="{Binding OpenPhotoCommand}" CommandParameter="{Binding FirstPhoto}" IsVisible="{Binding FirstPhotoIsFile}">
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                <m:IconTile Icon="{x:Static m:Icons.Description}" Size="40" />
+                <TextBlock Grid.Column="1" Classes="body" Text="{Binding FirstPhoto.FileName, FallbackValue={x:Null}}" VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis" />
+                <PathIcon Grid.Column="2" Data="{x:Static m:Icons.OpenInNew}" Width="20" Height="20" Foreground="{DynamicResource TextSecondaryBrush}" />
+              </Grid>
+            </Button>
+            <TextBlock Classes="caption secondary" Text="{Binding MorePhotosText}" HorizontalAlignment="Center"
+                       IsVisible="{Binding MorePhotosText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" IsVisible="{Binding ShowReceiptPlaceholder}">
+            <m:IconTile Icon="{Binding ReceiptIcon}" Size="40" VerticalAlignment="Top" />
+            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+              <TextBlock Classes="body-strong" Text="{Binding ReceiptTitle}" />
+              <TextBlock Classes="callout secondary" Text="{Binding ReceiptMessage}" TextWrapping="Wrap"
+                         IsVisible="{Binding ReceiptMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+          </Grid>
+          <Button Theme="{StaticResource TonalButton}" m:ButtonAssist.Icon="{x:Static m:Icons.PhotoCamera}" Content="Attach a receipt"
+                  HorizontalAlignment="Stretch" Command="{Binding AttachCommand}" IsVisible="{Binding CanAttach}" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card" IsVisible="{Binding HasNotes}">
+        <StackPanel Spacing="4">
+          <TextBlock Classes="caption semibold secondary" Text="Notes" />
+          <TextBlock Classes="body" Text="{Binding Notes}" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+
+      <DockPanel HorizontalAlignment="Center" Margin="0,8,0,8" IsVisible="{Binding HasQuietNote}">
+        <PathIcon DockPanel.Dock="Left" Data="{x:Static m:Icons.Lock}" Width="16" Height="16" Margin="0,0,6,0" VerticalAlignment="Top" Foreground="{DynamicResource TextTertiaryBrush}" />
+        <TextBlock Classes="caption tertiary" Text="{Binding QuietNote}" VerticalAlignment="Center" TextWrapping="Wrap" />
+      </DockPanel>
+    </StackPanel>
+  </Panel>
+</m:DetailPage>

@@ -283,9 +283,6 @@ public partial class App
 
                     ApplyPortalSyncInterval();
 
-                    await AutoMobileSyncAsync();
-                    StartMobileSyncTimer();
-
                     // Here as well as on the Revenue page, so data a connected app sent while the app was closed is announced without visiting it.
                     await ArgoApiPendingNotice.CheckAsync(CompanyManager.CompanyData, SharedHttpClient);
                     await ShopifyPendingNotice.CheckAsync(CompanyManager.CompanyData, SharedHttpClient);
@@ -294,6 +291,10 @@ public partial class App
                 {
                     ErrorLogger?.LogError(ex, ErrorCategory.Unknown, "Deferred post-open initialization failed");
                 }
+
+                // Outside the try above, so a failed step there still brings in what the phone sent; the sync reports its own failures.
+                StartMobileSyncTimer();
+                await AutoMobileSyncAsync();
             }, Avalonia.Threading.DispatcherPriority.Background);
 
             if (samplePrepareError != null)
@@ -365,6 +366,8 @@ public partial class App
                 BackUpAfterSaveIfDue();
 
                 ScheduleShopifySummary();
+
+                ScheduleMobileSyncAfterSave();
 
                 // The UI stays usable while a save writes, and an edit made meanwhile that has no undo
                 // entry is not in the file either.

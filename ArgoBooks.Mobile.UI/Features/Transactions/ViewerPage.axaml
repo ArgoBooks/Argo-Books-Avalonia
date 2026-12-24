@@ -1,0 +1,55 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="https://argorobots.com/mobile"
+             xmlns:local="using:ArgoBooks.Mobile.UI.Features.Transactions"
+             x:Class="ArgoBooks.Mobile.UI.Features.Transactions.ViewerPage"
+             x:DataType="local:ViewerViewModel">
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://ArgoBooks.Mobile.UI/Features/Transactions/TransactionsResources.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </UserControl.Resources>
+
+  <Panel Background="{StaticResource TxViewerBackgroundBrush}">
+    <local:ZoomImage x:Name="Photo" Source="{Binding Current}" IsVisible="{Binding IsImage}" />
+
+    <!-- A PDF or other file the phone doesn't draw: hand it to an app that can. -->
+    <StackPanel IsVisible="{Binding !IsImage}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="16" Margin="32,0">
+      <Border Width="72" Height="72" CornerRadius="20" Background="{StaticResource TxViewerPressedBrush}" HorizontalAlignment="Center">
+        <PathIcon Data="{x:Static m:Icons.Description}" Width="36" Height="36" Foreground="{StaticResource TxViewerForegroundBrush}" />
+      </Border>
+      <TextBlock Classes="body" Text="{Binding FileName}" Foreground="{StaticResource TxViewerForegroundBrush}" HorizontalAlignment="Center"
+                 TextTrimming="CharacterEllipsis" MaxWidth="280" />
+      <TextBlock Classes="callout" Text="This phone can't show this file here." Foreground="{StaticResource TxViewerSecondaryBrush}"
+                 HorizontalAlignment="Center" IsVisible="{Binding !IsEmpty}" />
+      <TextBlock Classes="callout" Text="There's nothing to show." Foreground="{StaticResource TxViewerSecondaryBrush}"
+                 HorizontalAlignment="Center" IsVisible="{Binding IsEmpty}" />
+      <Button Theme="{StaticResource PrimaryButton}" m:ButtonAssist.Icon="{x:Static m:Icons.OpenInNew}" Content="Open with another app"
+              Command="{Binding OpenElsewhereCommand}" HorizontalAlignment="Center" IsVisible="{Binding !IsEmpty}" />
+    </StackPanel>
+
+    <!-- Top bar over a soft shade so the close button reads on a white receipt. -->
+    <Border VerticalAlignment="Top" Background="{StaticResource TxViewerTopShadeBrush}" Padding="0,0,0,24">
+      <m:SafeAreaDecorator Edges="Top">
+        <Grid ColumnDefinitions="Auto,*,Auto" Height="56" Margin="4,0">
+          <Button Theme="{StaticResource TxViewerIconButton}" m:ButtonAssist.Icon="{x:Static m:Icons.Close}" Command="{Binding CloseCommand}" />
+          <TextBlock Grid.Column="1" Classes="body medium tnum" Text="{Binding CountText}" Foreground="{StaticResource TxViewerForegroundBrush}"
+                     HorizontalAlignment="Center" VerticalAlignment="Center" />
+          <Button Grid.Column="2" Theme="{StaticResource TxViewerIconButton}" m:ButtonAssist.Icon="{x:Static m:Icons.Share}"
+                  Command="{Binding OpenElsewhereCommand}" IsVisible="{Binding IsImage}" />
+          <Border Grid.Column="2" Width="48" IsVisible="{Binding !IsImage}" />
+        </Grid>
+      </m:SafeAreaDecorator>
+    </Border>
+
+    <!-- Arrows for people who don't swipe; swiping works too. -->
+    <m:SafeAreaDecorator Edges="Bottom" VerticalAlignment="Bottom" IsVisible="{Binding HasMany}">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="48" Margin="0,0,0,16">
+        <Button Theme="{StaticResource TxViewerIconButton}" m:ButtonAssist.Icon="{x:Static m:Icons.ChevronLeft}" Command="{Binding PreviousCommand}" />
+        <Button Theme="{StaticResource TxViewerIconButton}" m:ButtonAssist.Icon="{x:Static m:Icons.ChevronRight}" Command="{Binding NextCommand}" />
+      </StackPanel>
+    </m:SafeAreaDecorator>
+  </Panel>
+</UserControl>

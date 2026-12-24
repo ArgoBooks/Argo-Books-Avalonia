@@ -1,0 +1,80 @@
+<m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:m="https://argorobots.com/mobile"
+              xmlns:local="using:ArgoBooks.Mobile.UI.Features.Insights"
+              x:Class="ArgoBooks.Mobile.UI.Features.Insights.CashFlowPage"
+              x:DataType="local:CashFlowViewModel" RefreshCommand="{Binding RefreshCommand}"
+              Title="Cash flow">
+  <StackPanel Margin="16,4,16,0" Spacing="12">
+    <m:Banner Text="{Binding NoticeText}" Kind="{Binding NoticeKind}" Icon="{Binding NoticeIcon}" ActionText="{Binding NoticeAction}"
+              Command="{Binding NoticeActionCommand}" IsVisible="{Binding NoticeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <m:EmptyState Icon="{x:Static m:Icons.Schedule}" Title="Your books are on their way"
+                  Message="Keep Argo Books open on your computer for a moment." Margin="0,64,0,0" IsVisible="{Binding IsWaiting}" />
+    <m:EmptyState Icon="{x:Static m:Icons.BarChart}" Title="No money in or out yet"
+                  Message="Money in and out shows here month by month once your books have some."
+                  Margin="0,64,0,0" IsVisible="{Binding ShowEmpty}" />
+
+    <StackPanel Spacing="12" IsVisible="{Binding HasMonths}">
+      <Border Classes="card">
+        <StackPanel Spacing="2">
+          <TextBlock Classes="callout medium secondary" Text="{Binding NetLabel}" />
+          <m:MoneyText Classes="display" Amount="{Binding Net}" Format="Headline" />
+          <Grid ColumnDefinitions="*,*" Margin="0,12,0,0">
+            <StackPanel Spacing="2">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Ellipse Width="8" Height="8" Fill="{DynamicResource ChartMoneyInBrush}" VerticalAlignment="Center" />
+                <TextBlock Classes="caption secondary" Text="Money in" />
+              </StackPanel>
+              <m:MoneyText Classes="callout semibold" Amount="{Binding MoneyIn}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="2">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Ellipse Width="8" Height="8" Fill="{DynamicResource ChartMoneyOutBrush}" VerticalAlignment="Center" />
+                <TextBlock Classes="caption secondary" Text="Money out" />
+              </StackPanel>
+              <m:MoneyText Classes="callout semibold" Amount="{Binding MoneyOut}" />
+            </StackPanel>
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <TextBlock Classes="title3" Text="Money in and out" />
+          <m:CashFlowChart Points="{Binding Points}" SelectedIndex="{Binding SelectedIndex}" />
+        </StackPanel>
+      </Border>
+
+      <m:SectionHeader Title="Month by month" Margin="0,8,0,-4" />
+      <m:ListCard>
+        <ItemsControl ItemsSource="{Binding Rows}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="local:CashFlowRow">
+              <StackPanel>
+                <Grid ColumnDefinitions="*,Auto" Margin="16,12" MinHeight="40">
+                  <StackPanel Spacing="2" VerticalAlignment="Center">
+                    <TextBlock Classes="body-strong" Text="{Binding Month}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <Ellipse Width="8" Height="8" Fill="{DynamicResource ChartMoneyInBrush}" VerticalAlignment="Center" />
+                      <m:MoneyText Classes="callout secondary" Amount="{Binding MoneyIn}" />
+                      <Ellipse Width="8" Height="8" Fill="{DynamicResource ChartMoneyOutBrush}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                      <m:MoneyText Classes="callout secondary" Amount="{Binding MoneyOut}" />
+                    </StackPanel>
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center" Margin="12,0,0,0">
+                    <m:MoneyText Classes="amount" Amount="{Binding Net}" Format="Signed" Direction="{Binding Direction}" HorizontalAlignment="Right" />
+                    <m:StatusPill Text="{Binding PillText}" Kind="Neutral" HorizontalAlignment="Right"
+                                  IsVisible="{Binding IsPending}" />
+                  </StackPanel>
+                </Grid>
+                <Border Classes="hairline" Margin="16,0,0,0" IsVisible="{Binding HasDivider}" />
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </m:ListCard>
+      <TextBlock Classes="caption tertiary" Margin="4,0" TextWrapping="Wrap" IsVisible="{Binding AnyPending}"
+                 Text="Months marked Rate pending have amounts waiting for an exchange rate, so they may change." />
+    </StackPanel>
+  </StackPanel>
+</m:DetailPage>

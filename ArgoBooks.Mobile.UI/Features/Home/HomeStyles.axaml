@@ -1,0 +1,59 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:m="https://argorobots.com/mobile">
+
+  <!-- The hero's change line: green when the news is good, amber when it is not, grey when steady; never red. -->
+  <Style Selector="TextBlock.delta">
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+  </Style>
+  <Style Selector="PathIcon.delta">
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+  </Style>
+  <Style Selector="TextBlock.delta.good">
+    <Setter Property="Foreground" Value="{DynamicResource MoneyInTextBrush}" />
+  </Style>
+  <Style Selector="PathIcon.delta.good">
+    <Setter Property="Foreground" Value="{DynamicResource MoneyInTextBrush}" />
+  </Style>
+  <Style Selector="TextBlock.delta.notgood">
+    <Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" />
+  </Style>
+  <Style Selector="PathIcon.delta.notgood">
+    <Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" />
+  </Style>
+
+  <!-- A small tonal action that sits under an amount in a row, such as "Remind". -->
+  <Style Selector="Button.mini">
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="Height" Value="32" />
+    <Setter Property="Padding" Value="14,0" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="CornerRadius" Value="16" />
+  </Style>
+
+  <!-- The icon square at the start of a "Needs a look" line, coloured by what it is about. -->
+  <Style Selector="Border.look-tile">
+    <Setter Property="Width" Value="40" />
+    <Setter Property="Height" Value="40" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+  </Style>
+  <Style Selector="Border.look-tile > PathIcon">
+    <Setter Property="Width" Value="22" />
+    <Setter Property="Height" Value="22" />
+    <Setter Property="Foreground" Value="{DynamicResource OnPrimarySoftBrush}" />
+  </Style>
+  <Style Selector="Border.look-tile.critical">
+    <Setter Property="Background" Value="{DynamicResource CriticalBgBrush}" />
+  </Style>
+  <Style Selector="Border.look-tile.critical > PathIcon">
+    <Setter Property="Foreground" Value="{DynamicResource CriticalFgBrush}" />
+  </Style>
+  <Style Selector="Border.look-tile.warning">
+    <Setter Property="Background" Value="{DynamicResource WarningBgBrush}" />
+  </Style>
+  <Style Selector="Border.look-tile.warning > PathIcon">
+    <Setter Property="Foreground" Value="{DynamicResource WarningFgBrush}" />
+  </Style>
+
+</Styles>

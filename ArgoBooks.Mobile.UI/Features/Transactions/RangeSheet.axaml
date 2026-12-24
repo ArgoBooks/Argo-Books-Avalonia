@@ -1,0 +1,98 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="https://argorobots.com/mobile"
+             xmlns:local="using:ArgoBooks.Mobile.UI.Features.Transactions"
+             x:Class="ArgoBooks.Mobile.UI.Features.Transactions.RangeSheet"
+             x:DataType="local:RangeSheetModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.day">
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="FontFeatures" Value="+tnum" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.day.endpoint">
+      <Setter Property="Foreground" Value="{DynamicResource TextOnPrimaryBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.day.today">
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Border.end">
+      <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="14,10" />
+    </Style>
+    <Style Selector="Border.end.active">
+      <Setter Property="BorderBrush" Value="{DynamicResource PrimaryTextBrush}" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="Padding" Value="13,9" />
+    </Style>
+  </UserControl.Styles>
+
+  <StackPanel Spacing="0">
+    <Grid ColumnDefinitions="*,12,*">
+      <Border Classes="end" Classes.active="{Binding !PickingEnd}">
+        <StackPanel Spacing="2">
+          <TextBlock Classes="caption semibold secondary" Text="From" />
+          <TextBlock Classes="body-strong" Text="{Binding FromText}" />
+        </StackPanel>
+      </Border>
+      <Border Grid.Column="2" Classes="end" Classes.active="{Binding PickingEnd}">
+        <StackPanel Spacing="2">
+          <TextBlock Classes="caption semibold secondary" Text="To" />
+          <TextBlock Classes="body-strong" Text="{Binding ToText}" />
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <Grid ColumnDefinitions="Auto,*,Auto" Margin="-12,12,-12,4">
+      <Button Theme="{StaticResource IconButton}" m:ButtonAssist.Icon="{x:Static m:Icons.ChevronLeft}" Command="{Binding PreviousMonthCommand}" />
+      <TextBlock Grid.Column="1" Classes="title3" Text="{Binding MonthTitle}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+      <Button Grid.Column="2" Theme="{StaticResource IconButton}" m:ButtonAssist.Icon="{x:Static m:Icons.ChevronRight}" Command="{Binding NextMonthCommand}" />
+    </Grid>
+
+    <ItemsControl ItemsSource="{Binding WeekdayNames}" Margin="0,0,0,4">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <UniformGrid Columns="7" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="x:String">
+          <TextBlock Classes="caption semibold tertiary" Text="{Binding}" HorizontalAlignment="Center" />
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <ItemsControl ItemsSource="{Binding Days}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <UniformGrid Columns="7" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="local:CalendarDay">
+          <Button Theme="{StaticResource PlainButton}" Height="44" CornerRadius="22" IsVisible="{Binding IsInMonth}"
+                  Command="{Binding $parent[UserControl].((local:RangeSheetModel)DataContext).PickCommand}" CommandParameter="{Binding}">
+            <Panel>
+              <Grid ColumnDefinitions="*,*" Height="40" VerticalAlignment="Center">
+                <Border Background="{DynamicResource PrimarySoftBrush}" IsVisible="{Binding BandLeft}" />
+                <Border Grid.Column="1" Background="{DynamicResource PrimarySoftBrush}" IsVisible="{Binding BandRight}" />
+              </Grid>
+              <Border Width="40" Height="40" CornerRadius="20" Background="{DynamicResource PrimaryBrush}" IsVisible="{Binding IsEndpoint}" />
+              <Border Width="40" Height="40" CornerRadius="20" BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1"
+                      IsVisible="{Binding IsToday}" />
+              <TextBlock Classes="day" Classes.endpoint="{Binding IsEndpoint}" Classes.today="{Binding IsToday}" Text="{Binding Text}" />
+            </Panel>
+          </Button>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <Button Theme="{StaticResource PrimaryButton}" Content="{Binding ShowText}" IsEnabled="{Binding CanShow}"
+            HorizontalAlignment="Stretch" Margin="0,16,0,0" Click="OnShow" />
+  </StackPanel>
+</UserControl>

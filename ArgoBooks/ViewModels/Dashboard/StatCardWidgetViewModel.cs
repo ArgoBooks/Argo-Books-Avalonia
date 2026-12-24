@@ -177,56 +177,25 @@ public partial class StatCardWidgetViewModel : WidgetViewModelBase
     {
         // Total Revenue display uses gross-of-tax USD per docs/Calculations.md
         // §2 Rule 1, paid-only per Rule 2, full refund subtraction per §8.
-        var grossUSD = RevenueAggregator.SumCollectedRevenueUSD(data.Revenues, startDate, endDate);
-        var refundsUSD = RefundAggregator.GetRefundedInDateRangeUSD(RefundAggregator.ForPaidSales(data), startDate, endDate);
-        var currentUSD = grossUSD - refundsUSD;
         Value = DashboardCalculations.FormatRevenue(data, startDate, endDate);
 
         var (prevStart, prevEnd) = DashboardCalculations.GetComparisonPeriod();
-        if (prevStart != DateTime.MinValue && DashboardCalculations.HasSufficientPriorData(data, prevStart))
-        {
-            var prevGrossUSD = RevenueAggregator.SumCollectedRevenueUSD(data.Revenues, prevStart, prevEnd);
-            var prevRefundsUSD = RefundAggregator.GetRefundedInDateRangeUSD(RefundAggregator.ForPaidSales(data), prevStart, prevEnd);
-            var prevUSD = prevGrossUSD - prevRefundsUSD;
-            ChangeValue = DashboardCalculations.CalculatePercentageChange(prevUSD, currentUSD);
-            ChangeText = DashboardCalculations.FormatPercentageChange(ChangeValue);
-        }
-        else
-        {
-            ChangeValue = null;
-            ChangeText = null;
-        }
+        ChangeValue = DashboardFigures.RevenueChange(data, startDate, endDate, prevStart, prevEnd);
+        ChangeText = DashboardCalculations.FormatPercentageChange(ChangeValue);
     }
 
     private void LoadExpenses(CompanyData data, DateTime startDate, DateTime endDate)
     {
-        var currentUSD = ExpenseAggregator.SumExpensesUSD(data.Expenses, startDate, endDate);
         Value = DashboardCalculations.FormatExpenses(data, startDate, endDate);
 
         var (prevStart, prevEnd) = DashboardCalculations.GetComparisonPeriod();
-        if (prevStart != DateTime.MinValue && DashboardCalculations.HasSufficientPriorData(data, prevStart))
-        {
-            var prevUSD = ExpenseAggregator.SumExpensesUSD(data.Expenses, prevStart, prevEnd);
-            ChangeValue = DashboardCalculations.CalculatePercentageChange(prevUSD, currentUSD);
-            ChangeText = DashboardCalculations.FormatPercentageChange(ChangeValue);
-        }
-        else
-        {
-            ChangeValue = null;
-            ChangeText = null;
-        }
+        ChangeValue = DashboardFigures.ExpensesChange(data, startDate, endDate, prevStart, prevEnd);
+        ChangeText = DashboardCalculations.FormatPercentageChange(ChangeValue);
     }
 
     private void LoadOutstandingInvoices(CompanyData data)
     {
-        var unpaid = data.Invoices
-            .Where(i => i.Status != InvoiceStatus.Paid
-                     && i.Status != InvoiceStatus.Cancelled
-                     && i.Status != InvoiceStatus.WrittenOff
-                     && i.Status != InvoiceStatus.Draft
-                     // A refunded invoice is not Paid by status but owes nothing.
-                     && Math.Round(i.Balance, 2, MidpointRounding.AwayFromZero) > 0)
-            .ToList();
+        var unpaid = DashboardFigures.OutstandingInvoices(data);
         // Convert each invoice balance at its OWN issue date before summing (Calculations.md Rule 4).
         Value = CurrencyService.FormatSumDisplayFromUSD(
             unpaid, i => i.Balance, i => i.OriginalCurrency, i => i.BalanceUSD, i => i.IssueDate);
@@ -247,25 +216,12 @@ public partial class StatCardWidgetViewModel : WidgetViewModelBase
     {
         // ProfitCalculator owns the formula (pre-tax revenue − expenses −
         // pre-tax refunds); see docs/Calculations.md §2 and §8.
-        var profitUSD = ProfitCalculator.CalculateNetProfitUSD(data, startDate, endDate);
         // Convert each contributing transaction at its OWN date before summing (Calculations.md Rule 4).
-        // profitUSD is kept for the currency-agnostic period-over-period change below.
         Value = CurrencyService.FormatNetProfitOrPending(data, startDate, endDate);
 
-        // A profit still waiting for its stock's cost is overstated, so there is no change to show.
         var (prevStart, prevEnd) = DashboardCalculations.GetComparisonPeriod();
-        if (prevStart != DateTime.MinValue && DashboardCalculations.HasSufficientPriorData(data, prevStart)
-            && !CostOfGoodsAggregator.IsProfitChangePending(data.Revenues, startDate, endDate, prevStart, prevEnd))
-        {
-            var prevProfit = ProfitCalculator.CalculateNetProfitUSD(data, prevStart, prevEnd);
-            ChangeValue = DashboardCalculations.CalculatePercentageChange(prevProfit, profitUSD);
-            ChangeText = DashboardCalculations.FormatPercentageChange(ChangeValue);
-        }
-        else
-        {
-            ChangeValue = null;
-            ChangeText = null;
-        }
+        ChangeValue = DashboardFigures.NetProfitChange(data, startDate, endDate, prevStart, prevEnd);
+        ChangeText = DashboardCalculations.FormatPercentageChange(ChangeValue);
     }
 
     private void LoadTotalCustomers(CompanyData data)
@@ -276,7 +232,7 @@ public partial class StatCardWidgetViewModel : WidgetViewModelBase
     private void LoadInventoryValue(CompanyData data)
     {
         Value = CurrencyService.FormatStockValue(data.Inventory);
-        var lowStock = data.Inventory.Count(i => i.InStock <= i.ReorderPoint && i.InStock > 0);
+        var lowStock = DashboardFigures.LowStockCount(data.Inventory);
         SecondaryText = lowStock > 0 ? $"{lowStock} low stock" : $"{data.Inventory.Count} items";
     }
 
@@ -347,7 +303,7 @@ public partial class StatCardWidgetViewModel : WidgetViewModelBase
 
     private void LoadOverdueInvoices(CompanyData data)
     {
-        var overdue = data.Invoices.Where(i => i.IsOverdue).ToList();
+        var overdue = DashboardFigures.OverdueInvoices(data);
         // Convert each invoice balance at its OWN issue date before summing (Calculations.md Rule 4).
         Value = CurrencyService.FormatSumDisplayFromUSD(
             overdue, i => i.Balance, i => i.OriginalCurrency, i => i.BalanceUSD, i => i.IssueDate);

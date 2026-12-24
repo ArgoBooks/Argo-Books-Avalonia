@@ -780,27 +780,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         var companyData = App.CompanyManager?.CompanyData;
         if (companyData == null) return;
 
-        // Ensure default templates are always present. They are added the same way every time, so adding them leaves nothing to save.
-        if (companyData.InvoiceTemplates.Count == 0)
-        {
-            var defaultTemplates = InvoiceTemplateFactory.CreateDefaultTemplates();
-            foreach (var template in defaultTemplates)
-            {
-                companyData.InvoiceTemplates.Add(template);
-            }
-        }
-        else
-        {
-            // Ensure base templates haven't been lost (e.g. only custom templates exist)
-            var defaultTemplates = InvoiceTemplateFactory.CreateDefaultTemplates();
-            foreach (var defaultTemplate in defaultTemplates)
-            {
-                if (companyData.InvoiceTemplates.All(t => t.Id != defaultTemplate.Id))
-                {
-                    companyData.InvoiceTemplates.Add(defaultTemplate);
-                }
-            }
-        }
+        InvoiceTemplateFactory.EnsureDefaults(companyData);
 
         foreach (var template in companyData.InvoiceTemplates.OrderBy(t => t.Name))
         {
@@ -1296,7 +1276,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         }
 
         // Clean up linked records: unlink rentals, and remove/unlink revenues
-        UnlinkInvoiceFromRentals(invoice, companyData);
+        InvoiceSendService.UnlinkInvoiceFromRentals(invoice, companyData);
         RemoveAutoCreatedRevenue(invoice, companyData);
 
         companyData.Invoices.RemoveRecord(invoice);
@@ -1329,7 +1309,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             },
             () =>
             {
-                UnlinkInvoiceFromRentals(invoice, companyData);
+                InvoiceSendService.UnlinkInvoiceFromRentals(invoice, companyData);
                 RemoveAutoCreatedRevenue(invoice, companyData);
                 companyData.Invoices.RemoveRecord(invoice);
                 TakeOutQueued();
@@ -1818,26 +1798,18 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         }
 
         // Enforce free-tier invoice send limit via server
-        if (!HasPremium)
+        var sender = NewSender();
+        if (await sender.CheckSendLimitAsync() is { Allowed: false } usage)
         {
-            var usageService = App.InvoiceUsageService;
-            if (usageService != null)
+            // A failed check (offline / server unreachable) reports an ErrorMessage rather than a real limit. Show that inline instead of falsely claiming the monthly send limit was reached.
+            if (!string.IsNullOrEmpty(usage.ErrorMessage))
             {
-                var usage = await usageService.CheckUsageAsync();
-                if (!usage.Allowed)
-                {
-                    // A failed check (offline / server unreachable) reports an ErrorMessage rather than a real limit. Show that inline instead of falsely claiming the monthly send limit was reached.
-                    if (!string.IsNullOrEmpty(usage.ErrorMessage))
-                    {
-                        await ShowSendErrorAsync(usage.ErrorMessage.Translate());
-                        return;
-                    }
-
-                    var limit = usage.MonthlyLimit > 0 ? usage.MonthlyLimit : FreePlanLimits.InvoiceMonthly;
-                    await UpgradePromptHelper.ShowInvoiceLimitPromptAsync(limit);
-                    return;
-                }
+                await ShowSendErrorAsync(usage.ErrorMessage.Translate());
+                return;
             }
+
+            await UpgradePromptHelper.ShowInvoiceLimitPromptAsync(InvoiceSendService.MonthlyLimitOf(usage));
+            return;
         }
 
         // Validate that we have a template selected
@@ -1867,7 +1839,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         IsSending = true;
         try
         {
-            await CreateAndSendInvoiceCore();
+            await CreateAndSendInvoiceCore(sender);
         }
         finally
         {
@@ -1875,7 +1847,14 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         }
     }
 
-    private async Task CreateAndSendInvoiceCore()
+    /// <summary>Sends through the app's payment portal, counting each send against the free plan unless the company has Premium.</summary>
+    private InvoiceSendService NewSender() => new(
+        App.PaymentPortalService,
+        HasPremium ? null : App.InvoiceUsageService,
+        App.TelemetryManager,
+        PaymentProviderService.UpdateFromPaymentMethods);
+
+    private async Task CreateAndSendInvoiceCore(InvoiceSendService sender)
     {
         var companyData = App.CompanyManager?.CompanyData;
         if (companyData == null) return;
@@ -2010,7 +1989,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
 
         // Set currency fields for multi-currency support
         invoice.OriginalCurrency = SelectedCurrencyCode;
-        await ApplyUsdTotalAsync(companyData, invoice);
+        await InvoiceSendService.ApplyUsdTotalAsync(companyData, invoice);
 
         // Payment-derived totals (AmountPaid / Balance / BalanceUSD) come from InvoiceTotalsService so the rule "stored totals always match the Payment list" is preserved.
         InvoiceTotalsService.Recalculate(invoice, companyData.Payments);
@@ -2036,46 +2015,22 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
 
         // The portal publishes the invoice and sends the email, via sendEmail: true.
         var emailFailed = false;
-        if (PortalSettings.IsConfigured)
+        if (sender.CanPublish)
         {
             try
             {
-                var portalService = App.PaymentPortalService;
-                if (portalService != null)
+                var publishResponse = await sender.PublishAsync(invoice, companyData, SelectedTemplate);
+                if (publishResponse.Success)
                 {
-                    // Portal publishes / customer-facing flow uses the
-                    // invoice's issued currency, not user display currency.
-                    var currencySymbol = CurrencyInfo.GetSymbol(invoice.OriginalCurrency);
-                    var publishResponse = await portalService.PublishInvoiceAsync(
-                        invoice, companyData, SelectedTemplate, currencySymbol);
-                    if (publishResponse.Success)
-                    {
-                        // The portal still publishes when its email fails, so the invoice is sent but the customer has not been told.
-                        emailFailed = !publishResponse.EmailSent;
-                        invoice.History.Add(new InvoiceHistoryEntry
-                        {
-                            Action = "Published to Portal",
-                            Details = "Invoice published to online payment portal",
-                            Timestamp = DateTime.UtcNow
-                        });
-
-                        // Update local provider state from the server's response so the
-                        // desktop app stays in sync with which methods are available.
-                        if (publishResponse.PaymentMethods != null)
-                        {
-                            PaymentProviderService.UpdateFromPaymentMethods(publishResponse.PaymentMethods);
-                        }
-                    }
-                    else
-                    {
-                        var detail = !string.IsNullOrEmpty(publishResponse.Message)
-                            ? publishResponse.Message
-                            : "The payment portal did not return a payment link.";
-                        await SendFailedAsync(
-                            $"{"Failed to publish invoice to payment portal:".Translate()} {detail}",
-                            publishResponse.MayHavePublished);
-                        return;
-                    }
+                    // The portal still publishes when its email fails, so the invoice is sent but the customer has not been told.
+                    emailFailed = !publishResponse.EmailSent;
+                }
+                else
+                {
+                    await SendFailedAsync(
+                        $"{"Failed to publish invoice to payment portal:".Translate()} {InvoiceSendService.FailureDetail(publishResponse)}",
+                        publishResponse.MayHavePublished);
+                    return;
                 }
             }
             catch (Exception ex)
@@ -2088,49 +2043,32 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         }
 
         _unansweredSend = null;
-        invoice.Status = InvoiceStatus.Sent;
-        _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.InvoiceSent);
-        invoice.History.Add(new InvoiceHistoryEntry
-        {
-            Action = "Sent",
-            Details = emailFailed
-                ? $"Invoice published to the portal, but the email to {customer.Email} could not be sent"
-                : $"Invoice sent to {customer.Email}",
-            Timestamp = DateTime.UtcNow
-        });
+        sender.RecordSent(invoice, customer.Email, emailFailed);
 
         if (!isContinuingDraft)
         {
             // Add the new invoice to the collection and link to rentals/revenue
             companyData.Invoices.Add(invoice);
             _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.InvoiceCreated);
-            LinkInvoiceToRentals(invoice, companyData);
-            LinkInvoiceToRevenue(invoice, companyData);
+            InvoiceSendService.LinkInvoiceToRentals(invoice, companyData);
+            InvoiceSendService.LinkInvoiceToRevenue(invoice, companyData);
         }
         else
         {
             // Draft is being sent - link to any revenue/rental records referenced by line items
-            LinkInvoiceToRentals(invoice, companyData);
-            LinkInvoiceToRevenue(invoice, companyData);
+            InvoiceSendService.LinkInvoiceToRentals(invoice, companyData);
+            InvoiceSendService.LinkInvoiceToRevenue(invoice, companyData);
         }
 
         // If "Repeat this invoice" was set, create the recurring schedule here too.
         CreateRecurringScheduleIfNeeded(invoice, companyData, new IdGenerator(companyData));
-        if (isContinuingDraft && ScheduleFollowing(invoice, companyData) is { } followed)
+        if (isContinuingDraft && InvoiceSendService.ScheduleFollowing(invoice, companyData) is { } followed)
             RecurringInvoiceService.CopyFromSource(followed, invoice);
 
-        // Auto-create a Revenue transaction if this invoice isn't already linked to one. Path A (Revenue → Invoice): revenue already exists, LinkInvoiceToRevenue linked it above.
-        var hasLinkedRevenue = companyData.Revenues.Any(r => r.InvoiceId == invoice.Id && !r.IsKeptDeposit);
-        if (!hasLinkedRevenue)
-        {
-            CreateRevenueFromInvoice(invoice, companyData);
-        }
+        InvoiceSendService.BookRevenue(invoice, companyData);
 
         // Increment server-side usage count (fire-and-forget, non-blocking)
-        if (!HasPremium)
-        {
-            _ = App.InvoiceUsageService?.IncrementUsageAsync();
-        }
+        sender.CountSend();
 
         LastSavedInvoiceId = invoice.Id;
         InvoiceSaved?.Invoke(this, EventArgs.Empty);
@@ -2395,17 +2333,6 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         companyData.RecurringInvoices.Add(schedule);
     }
 
-    /// <summary>
-    /// The schedule that was set up from <paramref name="draft"/>, which follows it while it is a
-    /// draft. Invoices the schedule generates are drafts too, but are not its source, so editing one
-    /// leaves the schedule alone.
-    /// </summary>
-    private static RecurringInvoice? ScheduleFollowing(Invoice draft, CompanyData companyData) =>
-        string.IsNullOrEmpty(draft.RecurringInvoiceId)
-            ? null
-            : companyData.RecurringInvoices.FirstOrDefault(
-                s => s.Id == draft.RecurringInvoiceId && s.SourceInvoiceId == draft.Id);
-
     private void ShowValidation(string message)
     {
         ValidationMessage = message;
@@ -2528,7 +2455,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
 
         // Set currency fields for multi-currency support
         invoice.OriginalCurrency = SelectedCurrencyCode;
-        await ApplyUsdTotalAsync(companyData, invoice);
+        await InvoiceSendService.ApplyUsdTotalAsync(companyData, invoice);
 
         InvoiceTotalsService.Recalculate(invoice, companyData.Payments);
 
@@ -2538,10 +2465,10 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             companyData.Invoices.Add(invoice);
             _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.InvoiceCreated);
         }
-        LinkInvoiceToRentals(invoice, companyData);
+        InvoiceSendService.LinkInvoiceToRentals(invoice, companyData);
 
         CreateRecurringScheduleIfNeeded(invoice, companyData, idGenerator);
-        if (existingDraft != null && ScheduleFollowing(invoice, companyData) is { } followed)
+        if (existingDraft != null && InvoiceSendService.ScheduleFollowing(invoice, companyData) is { } followed)
             RecurringInvoiceService.CopyFromSource(followed, invoice);
 
         // Editing an already-published invoice changes what the customer owes, so the portal needs the new total or it would chase the old one.
@@ -2568,7 +2495,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                         return false;
                     }
 
-                    UnlinkInvoiceFromRentals(created, companyData);
+                    InvoiceSendService.UnlinkInvoiceFromRentals(created, companyData);
                     if (schedule != null)
                         companyData.RecurringInvoices.RemoveRecord(schedule);
                     companyData.Invoices.RemoveRecord(created);
@@ -2583,7 +2510,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                     companyData.Invoices.RestoreRecord(created);
                     if (schedule != null)
                         companyData.RecurringInvoices.RestoreRecord(schedule);
-                    LinkInvoiceToRentals(created, companyData);
+                    InvoiceSendService.LinkInvoiceToRentals(created, companyData);
                     UsdConversion.Restore(companyData, [queueKey], queued);
                     companyData.MarkAsModified();
                     InvoiceSaved?.Invoke(this, EventArgs.Empty);
@@ -2626,9 +2553,9 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 return false;
             }
 
-            UnlinkInvoiceFromRentals(invoice, companyData);
+            InvoiceSendService.UnlinkInvoiceFromRentals(invoice, companyData);
             state.PutInto(invoice, companyData);
-            LinkInvoiceToRentals(invoice, companyData);
+            InvoiceSendService.LinkInvoiceToRentals(invoice, companyData);
             if (addedSchedule != null)
             {
                 if (undoing)
@@ -2673,7 +2600,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             i.AmountPaid, i.AmountRefunded, i.AmountCredited,
             i.Status, i.StatusBeforePayment, i.RecurringInvoiceId,
             UsdConversion.Snapshot(companyData, [UsdConversion.KeyOf(i)]),
-            ScheduleCopy.Of(ScheduleFollowing(i, companyData)));
+            ScheduleCopy.Of(InvoiceSendService.ScheduleFollowing(i, companyData)));
 
         public void PutInto(Invoice i, CompanyData companyData)
         {
@@ -2734,139 +2661,6 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             Schedule.PaymentTerms = PaymentTerms;
             Schedule.Template = Template;
         }
-    }
-
-    /// <summary>
-    /// Links an invoice to any rental records referenced by its line items.
-    /// </summary>
-    private static void LinkInvoiceToRentals(Invoice invoice, CompanyData companyData)
-    {
-        foreach (var rentalId in invoice.LineItems
-                     .Where(li => !string.IsNullOrEmpty(li.RentalRecordId))
-                     .Select(li => li.RentalRecordId!)
-                     .Distinct())
-        {
-            var rental = companyData.Rentals.FirstOrDefault(r => r.Id == rentalId);
-            if (rental != null && !rental.InvoiceIds.Contains(invoice.Id))
-                rental.InvoiceIds.Add(invoice.Id);
-        }
-    }
-
-    /// <summary>
-    /// Unlinks an invoice from any rental records referenced by its line items.
-    /// </summary>
-    private static void UnlinkInvoiceFromRentals(Invoice invoice, CompanyData companyData)
-    {
-        foreach (var rentalId in invoice.LineItems
-                     .Where(li => !string.IsNullOrEmpty(li.RentalRecordId))
-                     .Select(li => li.RentalRecordId!)
-                     .Distinct())
-        {
-            var rental = companyData.Rentals.FirstOrDefault(r => r.Id == rentalId);
-            rental?.InvoiceIds.Remove(invoice.Id);
-        }
-    }
-
-    /// <summary>
-    /// Links an invoice to any revenue records referenced by its line items.
-    /// </summary>
-    private static void LinkInvoiceToRevenue(Invoice invoice, CompanyData companyData)
-    {
-        foreach (var revenueId in invoice.LineItems
-                     .Where(li => !string.IsNullOrEmpty(li.RevenueRecordId))
-                     .Select(li => li.RevenueRecordId!)
-                     .Distinct())
-        {
-            var revenue = companyData.Revenues.FirstOrDefault(r => r.Id == revenueId);
-            if (revenue != null)
-                revenue.InvoiceId = invoice.Id;
-        }
-    }
-
-    /// <summary>
-    /// The invoice's USD total at its issue date's rate, or pending when there is none (future
-    /// dated, offline, or no rate service) so the conversion queue prices it later. Keeping the
-    /// previous figure, 0 or another date's rate, dropped the invoice out of Outstanding Invoices
-    /// for good and priced its online payments at nothing (docs/Calculations.md Rule 4).
-    /// </summary>
-    private static async Task ApplyUsdTotalAsync(CompanyData companyData, Invoice invoice)
-    {
-        // What it owes before this save's payments are counted, which the queue converts if it waits.
-        invoice.Balance = Math.Max(0, invoice.Total - invoice.AmountPaid);
-        UsdConversion.Apply(companyData, invoice,
-            await UsdConversion.FetchRateAsync(invoice.OriginalCurrency, invoice.IssueDate));
-    }
-
-    /// <summary>
-    /// Creates a Revenue transaction automatically from a sent invoice.
-    /// This handles the "Invoice → Revenue" path so the revenue table stays
-    /// the single source of truth for all financial data.
-    /// </summary>
-    internal static void CreateRevenueFromInvoice(Invoice invoice, CompanyData companyData)
-    {
-        var revenueId = new IdGenerator(companyData).NextRevenueId(invoice.IssueDate);
-
-        var description = invoice.LineItems.Count switch
-        {
-            0 => $"Invoice {invoice.InvoiceNumber}",
-            1 => invoice.LineItems[0].Description,
-            _ => $"{invoice.LineItems[0].Description} (+{invoice.LineItems.Count - 1} more)"
-        };
-
-        var totalQuantity = invoice.LineItems.Sum(li => li.Quantity);
-        if (totalQuantity == 0) totalQuantity = 1;
-
-        var feeAmount = InvoiceMath.CustomFee(invoice.Subtotal, invoice.CustomFeeAmount, invoice.CustomFeeIsPercent);
-        var discountAmount = InvoiceMath.Discount(invoice.Subtotal, invoice.DiscountAmount, invoice.DiscountIsPercent);
-
-        // The deposit is held for the customer, not earned, so it stays out of the revenue
-        // (docs/Calculations.md §4). A deposit kept when the rental comes back is added then.
-        var total = invoice.Total - invoice.SecurityDeposit;
-
-        var revenue = new Revenue
-        {
-            Id = revenueId,
-            Date = invoice.IssueDate,
-            CustomerId = invoice.CustomerId,
-            Description = description,
-            LineItems = invoice.LineItems.Select(li => new LineItem
-            {
-                ProductId = li.ProductId,
-                Description = li.Description,
-                Quantity = li.Quantity,
-                UnitPrice = li.UnitPrice,
-                TaxRate = li.TaxRate,
-                TaxCodeId = li.TaxCodeId,
-                Discount = li.Discount
-            }).ToList(),
-            // The revenue reports the invoice's tax, so it carries the parts the invoice charged.
-            TaxCodeId = invoice.LineItems.Select(l => l.TaxCodeId).FirstOrDefault(id => id != null),
-            TaxParts = [.. invoice.TaxParts.Select(p => p.Clone())],
-            PricesIncludeTax = invoice.PricesIncludeTax,
-            SupplyPlace = invoice.SupplyPlace == null ? null : new SupplyPlace { Country = invoice.SupplyPlace.Country, Region = invoice.SupplyPlace.Region },
-            Quantity = totalQuantity,
-            UnitPrice = totalQuantity > 0 ? Math.Round(invoice.Subtotal / totalQuantity, 2, MidpointRounding.AwayFromZero) : 0,
-            Subtotal = invoice.Subtotal,
-            Amount = invoice.Subtotal,
-            TaxRate = invoice.TaxRate,
-            TaxAmount = invoice.TaxAmount,
-            Fee = feeAmount + invoice.ShippingAmount,
-            Discount = discountAmount,
-            Total = total,
-            PaymentMethod = PaymentMethod.Other,
-            PaymentStatus = RevenuePaymentStatus.Unpaid,
-            Notes = $"Auto-created from invoice {invoice.InvoiceNumber}",
-            InvoiceId = invoice.Id,
-            ReferenceNumber = invoice.InvoiceNumber,
-            CreatedAt = DateTime.UtcNow,
-            UpdatedAt = DateTime.UtcNow,
-            OriginalCurrency = invoice.OriginalCurrency
-        };
-
-        // At the invoice's rate. An invoice still waiting for its rate hands the wait on to its
-        // revenue, which the queue then converts from the same amounts.
-        UsdConversion.Apply(companyData, revenue, UsdConversion.InvoiceRate(invoice));
-        companyData.Revenues.Add(revenue);
     }
 
     /// <summary>

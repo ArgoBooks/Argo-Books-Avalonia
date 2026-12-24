@@ -1,0 +1,197 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="https://argorobots.com/mobile"
+             xmlns:ed="using:ArgoBooks.Mobile.UI.Features.Capture.Editor"
+             xmlns:cap="using:ArgoBooks.Mobile.UI.Features.Capture"
+             x:Class="ArgoBooks.Mobile.UI.Features.Capture.Editor.TransactionEditorView"
+             x:DataType="ed:TransactionEditorViewModel">
+  <UserControl.Styles>
+    <Style Selector="Border.notice">
+      <Setter Property="Background" Value="{DynamicResource WarningBgBrush}" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="12,12,12,4" />
+    </Style>
+    <Style Selector="Border.notice.info">
+      <Setter Property="Background" Value="{DynamicResource InfoBgBrush}" />
+    </Style>
+    <Style Selector="Border.notice.quiet">
+      <Setter Property="Background" Value="{DynamicResource FillSubtleBrush}" />
+      <Setter Property="Padding" Value="12" />
+    </Style>
+    <Style Selector="Border.notice PathIcon.lead">
+      <Setter Property="Width" Value="20" />
+      <Setter Property="Height" Value="20" />
+      <Setter Property="Margin" Value="0,0,10,0" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" />
+    </Style>
+    <Style Selector="Border.notice.info PathIcon.lead">
+      <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+    </Style>
+    <Style Selector="Border.notice.quiet PathIcon.lead">
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    </Style>
+    <Style Selector="ed|MarkedField:check m|PickerField">
+      <Setter Property="BorderBrush" Value="{DynamicResource WarningTextBrush}" />
+    </Style>
+    <Style Selector="m|PickerField.money">
+      <Setter Property="MinHeight" Value="56" />
+    </Style>
+    <Style Selector="m|PickerField.money /template/ TextBlock#PART_Text">
+      <Setter Property="FontSize" Value="22" />
+      <Setter Property="LineHeight" Value="28" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontFeatures" Value="+tnum" />
+    </Style>
+    <Style Selector="Button.summary">
+      <Setter Property="Height" Value="48" />
+    </Style>
+  </UserControl.Styles>
+
+  <StackPanel Name="Form" Spacing="20" Margin="16,12,16,24">
+
+    <!-- One line that says whether the read is ready to add, and jumps to the first field that needs a look. -->
+    <Button Classes="summary" Theme="{StaticResource PlainButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+            IsVisible="{Binding ShowSummary}" Command="{Binding JumpToFirstCheckCommand}">
+      <Panel>
+        <Border CornerRadius="12" Background="{DynamicResource SuccessBgBrush}" Padding="12,0" Height="48" IsVisible="{Binding SummaryIsReady}">
+          <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+            <PathIcon Data="{x:Static m:Icons.CheckCircle}" Width="20" Height="20" Foreground="{DynamicResource SuccessTextBrush}" />
+            <TextBlock Classes="callout semibold" Text="{Binding SummaryText}" Foreground="{DynamicResource SuccessFgBrush}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Border>
+        <Border CornerRadius="12" Background="{DynamicResource WarningBgBrush}" Padding="12,0,8,0" Height="48" IsVisible="{Binding !SummaryIsReady}">
+          <DockPanel VerticalAlignment="Center">
+            <PathIcon DockPanel.Dock="Right" Data="{x:Static m:Icons.ArrowDown}" Width="20" Height="20" Foreground="{DynamicResource WarningFgBrush}" />
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <PathIcon Data="{x:Static m:Icons.WarningOutline}" Width="20" Height="20" Foreground="{DynamicResource WarningTextBrush}" />
+              <TextBlock Classes="callout semibold" Text="{Binding SummaryText}" Foreground="{DynamicResource WarningFgBrush}" VerticalAlignment="Center" />
+            </StackPanel>
+          </DockPanel>
+        </Border>
+      </Panel>
+    </Button>
+
+    <Border Classes="notice" IsVisible="{Binding ShowDuplicate}">
+      <StackPanel>
+        <DockPanel>
+          <PathIcon Classes="lead" Data="{x:Static m:Icons.ContentCopy}" />
+          <TextBlock Classes="callout" Text="{Binding DuplicateText}" TextWrapping="Wrap" />
+        </DockPanel>
+        <StackPanel Orientation="Horizontal" Spacing="4" Margin="18,2,0,0">
+          <Button Theme="{StaticResource TextButton}" Content="{x:Static cap:Strings.NotADuplicate}" Command="{Binding DismissDuplicateCommand}" />
+          <Button Theme="{StaticResource TextButton}" Content="{x:Static cap:Strings.DiscardThisOne}" Command="{Binding DiscardCommand}" IsVisible="{Binding IsReview}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <Border Classes="notice info" IsVisible="{Binding ShowAttach}">
+      <StackPanel>
+        <DockPanel>
+          <PathIcon Classes="lead" Data="{x:Static m:Icons.AttachFile}" />
+          <TextBlock Classes="callout" Text="{Binding AttachText}" TextWrapping="Wrap" />
+        </DockPanel>
+        <StackPanel Orientation="Horizontal" Spacing="4" Margin="18,2,0,0">
+          <Button Theme="{StaticResource TextButton}" Content="{x:Static cap:Strings.Attach}" Command="{Binding AttachInsteadCommand}" />
+          <Button Theme="{StaticResource TextButton}" Content="{x:Static cap:Strings.AddAsNew}" Command="{Binding DismissAttachCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <m:SegmentedControl Items="{Binding KindNames}" SelectedIndex="{Binding KindIndex}" />
+
+    <!-- Typing in a purchase starts with the amount, big and first. -->
+    <Button Name="HeroAmount" Theme="{StaticResource PlainButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+            IsVisible="{Binding IsManual}" Command="{Binding EditTotalCommand}">
+      <StackPanel Spacing="2" Margin="0,4,0,4">
+        <TextBlock Classes="amount-entry" Text="{Binding TotalText}" HorizontalAlignment="Center" Classes.tertiary="{Binding !HasTotal}" />
+        <TextBlock Classes="callout secondary" Text="{x:Static cap:Strings.TotalCaption}" HorizontalAlignment="Center" />
+      </StackPanel>
+    </Button>
+
+    <ed:MarkedField Name="CounterpartyField" Label="{Binding CounterpartyLabel}" State="{Binding CounterpartyState}" Helper="{Binding CounterpartyHelper}">
+      <m:PickerField Text="{Binding CounterpartyText}" Placeholder="{Binding CounterpartyPlaceholder}" Icon="{Binding CounterpartyIcon}"
+                     Command="{Binding PickCounterpartyCommand}" />
+    </ed:MarkedField>
+
+    <ed:MarkedField Name="DateField" Label="{x:Static cap:Strings.Date}" State="{Binding DateState}">
+      <m:PickerField Text="{Binding DateDisplay}" Icon="{x:Static m:Icons.Calendar}" Command="{Binding PickDateCommand}" />
+    </ed:MarkedField>
+
+    <ed:MarkedField Name="TotalField" Label="{x:Static cap:Strings.Total}" State="{Binding TotalState}" IsVisible="{Binding IsReview}">
+      <m:PickerField Classes="money" Text="{Binding TotalText}" IsInvalid="{Binding TotalState.IsNeeded}" Command="{Binding EditTotalCommand}" />
+    </ed:MarkedField>
+
+    <ed:MarkedField Name="TaxField" Label="{x:Static cap:Strings.Tax}" State="{Binding TaxState}" Helper="{Binding TaxHelper}">
+      <m:PickerField Text="{Binding TaxText}" Icon="{x:Static m:Icons.Percent}" IsInvalid="{Binding TaxState.IsNeeded}" Command="{Binding PickTaxCommand}" />
+    </ed:MarkedField>
+
+    <ed:MarkedField Label="{Binding PaymentLabel}" Helper="{Binding PaymentHelper}">
+      <m:PickerField Text="{Binding PaymentText}" Icon="{x:Static m:Icons.CreditCard}" Command="{Binding PickPaymentMethodCommand}" />
+    </ed:MarkedField>
+
+    <ed:MarkedField Label="{x:Static cap:Strings.Category}" Helper="{Binding CategoryHelper}">
+      <m:PickerField Text="{Binding CategoryText}" Placeholder="{x:Static cap:Strings.ChooseCategory}" Icon="{x:Static m:Icons.Category}"
+                     Command="{Binding PickCategoryCommand}" />
+    </ed:MarkedField>
+
+    <Border Classes="notice quiet" IsVisible="{Binding ForeignText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <DockPanel>
+        <PathIcon Classes="lead" Data="{x:Static m:Icons.SwapVert}" />
+        <TextBlock Classes="callout secondary" Text="{Binding ForeignText}" TextWrapping="Wrap" />
+      </DockPanel>
+    </Border>
+
+    <Border Classes="notice quiet" IsVisible="{Binding ShowGstNote}">
+      <DockPanel>
+        <PathIcon Classes="lead" Data="{x:Static m:Icons.InfoOutline}" />
+        <TextBlock Classes="callout secondary" Text="{x:Static cap:Strings.GstNumberNote}" TextWrapping="Wrap" />
+      </DockPanel>
+    </Border>
+
+    <!-- Line items fold away when there are many, with their count and sum always in view. -->
+    <ed:MarkedField Name="ItemsField" Label="{x:Static cap:Strings.Items}" State="{Binding ItemsState}" IsVisible="{Binding HasLines}">
+      <m:ListCard>
+        <StackPanel>
+          <Button Theme="{StaticResource PlainButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Command="{Binding ToggleLinesCommand}">
+            <Grid ColumnDefinitions="*,Auto,Auto" Margin="16,0" MinHeight="52">
+              <TextBlock Classes="body" Text="{Binding ItemsHeader}" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Classes="amount" Text="{Binding ItemsSumText}" VerticalAlignment="Center" Margin="12,0,8,0" />
+              <Panel Grid.Column="2" VerticalAlignment="Center">
+                <PathIcon Data="{x:Static m:Icons.ExpandMore}" Width="20" Height="20" Foreground="{DynamicResource TextTertiaryBrush}" IsVisible="{Binding !LinesExpanded}" />
+                <PathIcon Data="{x:Static m:Icons.ExpandLess}" Width="20" Height="20" Foreground="{DynamicResource TextTertiaryBrush}" IsVisible="{Binding LinesExpanded}" />
+              </Panel>
+            </Grid>
+          </Button>
+          <StackPanel IsVisible="{Binding LinesExpanded}">
+            <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="16,0" />
+            <ItemsControl ItemsSource="{Binding Lines}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="ed:EditorLine">
+                  <m:ListRow Classes="compact" Title="{Binding Title}" Subtitle="{Binding Detail}" ValueText="{Binding TotalText}" ShowLeading="False"
+                             Command="{Binding $parent[ItemsControl].((ed:TransactionEditorViewModel)DataContext).EditLineCommand}" CommandParameter="{Binding}">
+                    <m:ListRow.TrailingContent>
+                      <m:StatusPill Text="{x:Static cap:Strings.Check}" Kind="Warning" IsVisible="{Binding IsUnsure}" />
+                    </m:ListRow.TrailingContent>
+                  </m:ListRow>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <m:ListRow Classes="compact" Title="Add item" Icon="{x:Static m:Icons.Add}" Command="{Binding EditLineCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </m:ListCard>
+    </ed:MarkedField>
+
+    <Button Theme="{StaticResource TextButton}" HorizontalAlignment="Left" Margin="-12,-8,0,-8" IsVisible="{Binding !HasLines}"
+            m:ButtonAssist.Icon="{x:Static m:Icons.Add}" Content="Add items" Command="{Binding EditLineCommand}" />
+
+    <ed:MarkedField Label="{x:Static cap:Strings.Notes}">
+      <m:PickerField Text="{Binding NoteText}" Placeholder="{x:Static cap:Strings.NotesPlaceholder}" Icon="{x:Static m:Icons.Notes}"
+                     Command="{Binding EditNotesCommand}" />
+    </ed:MarkedField>
+
+    <TextBlock Classes="caption tertiary" Text="{Binding ReadsLeftText}" HorizontalAlignment="Center"
+               IsVisible="{Binding ReadsLeftText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+  </StackPanel>
+</UserControl>

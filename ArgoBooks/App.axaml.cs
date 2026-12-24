@@ -87,6 +87,12 @@ public partial class App : Application
     /// </summary>
     public static SyncService? SyncService { get; private set; }
 
+    /// <summary>Creates and emails the invoices the phone asks for; the default holds them until a desktop that can do it.</summary>
+    public static IPhoneInvoiceHandler PhoneInvoiceHandler { get; set; } = new HeldPhoneInvoiceHandler();
+
+    /// <summary>Builds the snapshot the phone reads; while it is null, nothing is uploaded.</summary>
+    public static IPhoneSnapshotSource? PhoneSnapshotSource { get; set; } = new AppPhoneSnapshotSource();
+
     /// <summary>
     /// Client for the portal refund + email-verification + email-change endpoints.
     /// Created once at startup; reads the active per-company API key on each call.
@@ -561,17 +567,6 @@ public partial class App : Application
         _portalSyncTimerMinutes = minutes;
     }
 
-    private static Timer? _mobileSyncTimer;
-
-    /// <summary>Syncs with the paired phone every 15 minutes; a run with no paired company open returns at once, so the timer is never stopped.</summary>
-    internal static void StartMobileSyncTimer()
-    {
-        var interval = TimeSpan.FromMinutes(15);
-        _mobileSyncTimer ??= new Timer(
-            state => Avalonia.Threading.Dispatcher.UIThread.Post(() => { _ = AutoMobileSyncAsync(); }),
-            null, interval, interval);
-    }
-
     private static void StopPortalSyncTimer()
     {
         _portalSyncTimer?.Dispose();
@@ -792,192 +787,6 @@ public partial class App : Application
         finally
         {
             Interlocked.Exchange(ref _isSyncingQuotes, 0);
-        }
-    }
-
-    private static int _isMobileSyncing;
-
-    /// <summary>
-    /// Auto-syncs with the paired mobile app: uploads a fresh company snapshot so the phone
-    /// has current data, then pulls any receipts/expenses the phone captured while offline
-    /// and ingests them into the local company. Safe to call from multiple places, concurrent
-    /// calls are deduplicated.
-    /// </summary>
-    internal static async Task AutoMobileSyncAsync()
-    {
-        if (Interlocked.CompareExchange(ref _isMobileSyncing, 1, 0) != 0) return;
-        try
-        {
-            var syncService = SyncService;
-            var companyData = CompanyManager?.CompanyData;
-            if (syncService == null || companyData == null || !companyData.Settings.MobileSync.IsConfigured)
-                return;
-
-            var mobileSync = companyData.Settings.MobileSync;
-            var companyUid = mobileSync.CompanyUid!;
-            var syncKey = mobileSync.SyncKeyBase64!;
-            var ct = CancellationToken.None;
-
-            // Opening another company replaces CompanyData. Captures applied to the one that was
-            // closed are never saved, so they must stay in the queue for its next sync.
-            bool CompanyChanged() => !ReferenceEquals(CompanyManager?.CompanyData, companyData);
-
-            // UPLOAD: push a fresh snapshot so the phone always has current data to browse offline.
-            try
-            {
-                var snap = SnapshotBuilder.Build(companyData);
-                var bytes = SnapshotBuilder.Serialize(snap);
-                var cipher = await Task.Run(() => SyncCrypto.Encrypt(bytes, syncKey), ct);
-                await syncService.UploadSnapshotAsync(companyUid, cipher, ct);
-            }
-            catch (Exception ex)
-            {
-                ErrorLogger?.LogError(ex, ErrorCategory.Api, "Failed to upload mobile-sync snapshot");
-            }
-
-            if (CompanyChanged()) return;
-
-            // PULL + INGEST: drain the phone's capture queue into local Expenses/Revenue/Receipts.
-            var items = await syncService.PullQueueAsync(companyUid, ct);
-            if (CompanyChanged()) return;
-
-            // Every item takes a slow key stretch to decrypt, so the batch is read off the UI thread.
-            var decoded = await Task.Run(() => items.Select(item =>
-            {
-                try
-                {
-                    var plain = SyncCrypto.Decrypt(item.Ciphertext, syncKey);
-                    return (item.Id, Tx: System.Text.Json.JsonSerializer.Deserialize<CapturedTransaction>(plain), Error: (Exception?)null);
-                }
-                catch (Exception ex)
-                {
-                    return (item.Id, Tx: (CapturedTransaction?)null, Error: ex);
-                }
-            }).ToList(), ct);
-            if (CompanyChanged()) return;
-
-            var malformedIds = new List<int>();
-            var ingestedIds = new List<int>();
-            var duplicateIds = new List<int>();
-            var tripCount = 0;
-            foreach (var item in decoded)
-            {
-                try
-                {
-                    if (item.Error != null)
-                        System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(item.Error);
-                    var newId = CaptureIngestService.Ingest(companyData, item.Tx!);
-                    if (newId == null)
-                    {
-                        // Already ingested in a prior cycle: nothing new to add, but see below for
-                        // when it is safe to ack.
-                        duplicateIds.Add(item.Id);
-                    }
-                    else
-                    {
-                        ingestedIds.Add(item.Id);
-                        if (item.Tx!.Trip != null)
-                        {
-                            tripCount++;
-                            _ = TelemetryManager?.TrackFeatureAsync(FeatureName.TripAdded, "phone");
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    // A permanently-malformed item (bad ciphertext, unparsable JSON, invalid transaction) must still be acked so it stops being re-delivered forever.
-                    ErrorLogger?.LogError(ex, ErrorCategory.Parsing, "MobileSync: failed to ingest queue item");
-                    malformedIds.Add(item.Id);
-                }
-            }
-
-            // Persist before acknowledging, because an acknowledged item is deleted on the server, so data not yet saved here would be gone.
-            var saved = false;
-            if (ingestedIds.Count > 0 && CompanyManager != null)
-            {
-                if (!CompanyManager.HasUnsavedChanges)
-                {
-                    try
-                    {
-                        saved = await CompanyManager.SavePaymentSyncAsync(companyData);
-                    }
-                    catch (Exception ex)
-                    {
-                        ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "Failed to persist mobile-sync captures");
-                    }
-                }
-
-                // Left in memory, the captures go out with the user's next save, so the file must read
-                // as changed: that is what makes quitting ask, and what the duplicate check below reads.
-                if (!saved)
-                    companyData.MarkAsModified();
-            }
-
-            // A duplicate is only known to be a duplicate from its ScanUid in memory, which may come from an earlier cycle whose save was skipped.
-            var toAck = new List<int>(malformedIds);
-            if (saved || !companyData.ChangesMade)
-            {
-                toAck.AddRange(duplicateIds);
-            }
-            if (saved)
-            {
-                toAck.AddRange(ingestedIds);
-            }
-
-            if (toAck.Count > 0)
-            {
-                await syncService.AckQueueAsync(companyUid, toAck, ct);
-            }
-
-            mobileSync.LastSyncTime = DateTime.UtcNow;
-
-            var ingestedCount = ingestedIds.Count;
-            var receiptCount = ingestedCount - tripCount;
-            if (ingestedCount > 0 && !CompanyChanged())
-            {
-                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-                {
-                    if (!saved)
-                        CompanyManager?.MarkChangedWithoutUndo();
-
-                    _receiptsPageViewModel?.RefreshReceiptsCommand.Execute(null);
-                    _expensesPageViewModel?.RefreshExpensesCommand.Execute(null);
-                    _revenuePageViewModel?.RefreshRevenueCommand.Execute(null);
-                    _mileagePageViewModel?.LoadTrips();
-
-                    if (mobileSync.NotifyOnCapture)
-                    {
-                        if (receiptCount > 0)
-                        {
-                            AddNotification(
-                                "Receipts from your phone".Translate(),
-                                receiptCount == 1
-                                    ? "1 receipt added from your phone".Translate()
-                                    : "{0} receipts added from your phone".TranslateFormat(receiptCount),
-                                NotificationType.Success);
-                        }
-
-                        if (tripCount > 0)
-                        {
-                            AddNotification(
-                                "Trips from your phone".Translate(),
-                                tripCount == 1
-                                    ? "1 trip added from your phone".Translate()
-                                    : "{0} trips added from your phone".TranslateFormat(tripCount),
-                                NotificationType.Success);
-                        }
-                    }
-                });
-            }
-        }
-        catch (Exception ex)
-        {
-            // Mobile-sync failures are non-critical; log and continue.
-            ErrorLogger?.LogError(ex, ErrorCategory.Api, "Mobile sync failed");
-        }
-        finally
-        {
-            Interlocked.Exchange(ref _isMobileSyncing, 0);
         }
     }
 
@@ -1810,6 +1619,13 @@ public partial class App : Application
                 () => CompanyManager?.CompanyData,
                 errorLogger);
             InvoiceUsageService = new UsageLimitService(UsageLimit.InvoiceSends, LicenseService, ErrorLogger);
+            PhoneInvoiceHandler = new PhoneInvoiceHandler(
+                () => new InvoiceSendService(
+                    PaymentPortalService,
+                    _appShellViewModel?.SidebarViewModel.HasPremium == true ? null : InvoiceUsageService,
+                    TelemetryManager,
+                    PaymentProviderService.UpdateFromPaymentMethods),
+                telemetry: TelemetryManager);
 
             // Initialize mobile-sync service (shares the same long-lived HttpClient)
             SyncService = new SyncService(httpClient);

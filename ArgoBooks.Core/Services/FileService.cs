@@ -27,6 +27,7 @@ public class FileService(
     : IFileService
 {
     private const string UsFiledFormsFile = "usFiledForms.json";
+    internal const string PhoneSyncFile = "phoneSync.json";
 
     internal static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -500,6 +501,7 @@ public class FileService(
         // ReadJsonAsync handles by returning null.
         var pairedDevicesTask     = ReadJsonAsync<List<Models.Tracking.PairedDevice>>(tempDirectory, "pairedDevices.json", cancellationToken);
         var ingestedScanUidsTask  = ReadJsonAsync<List<string>>(tempDirectory, "ingestedScanUids.json", cancellationToken);
+        var phoneSyncTask         = ReadJsonAsync<Models.Tracking.PhoneSyncState>(tempDirectory, PhoneSyncFile, cancellationToken);
 
         // Written only once a US form is filed, so a missing file leaves the list null.
         var usFiledFormsTask      = ReadJsonAsync<List<Models.Payroll.Us.UsFiledForm>>(tempDirectory, UsFiledFormsFile, cancellationToken);
@@ -517,7 +519,7 @@ public class FileService(
             forecastRecordsTask, bankImportSessionsTask,
             employeesTask, payRunsTask, assetsTask, salesTaxFilingsTask, taxCodesTask, ownerMoneyTask, loansTask, loanEntriesTask, contractorSlipAmountsTask,
             taxCategoryLinesTask, taxSummaryYearsTask, carsTask, tripsTask, mileageYearsTask,
-            pairedDevicesTask, ingestedScanUidsTask, usFiledFormsTask
+            pairedDevicesTask, ingestedScanUidsTask, phoneSyncTask, usFiledFormsTask
         ];
 
         var settings = await settingsTask;
@@ -582,6 +584,7 @@ public class FileService(
             MileageYears = mileageYearsTask.Result ?? [],
             PairedDevices = pairedDevicesTask.Result ?? [],
             IngestedScanUids = ingestedScanUidsTask.Result ?? [],
+            PhoneSync = phoneSyncTask.Result ?? new Models.Tracking.PhoneSyncState(),
             UsFiledForms = usFiledFormsTask.Result
         };
     }
@@ -663,6 +666,7 @@ public class FileService(
         Add("mileageYears.json", data.MileageYears);
         Add("pairedDevices.json", data.PairedDevices);
         Add("ingestedScanUids.json", data.IngestedScanUids);
+        Add(PhoneSyncFile, data.PhoneSync);
         if (data.UsFiledForms != null)
             Add(UsFiledFormsFile, data.UsFiledForms);
 

@@ -189,15 +189,9 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
         foreach (var row in SalesTaxPeriods.Rows(data, standIn, today, _rules))
         {
             // An amount whose rate isn't in yet counts as 0 and marks the period waiting, never as its USD figure.
-            var rateMissing = false;
-            decimal ToDisplay(decimal usd, DateTime date)
-            {
-                if (CurrencyService.TryDisplayFromUSD(usd, date, out var amount)) return amount;
-                rateMissing |= usd != 0;
-                return 0m;
-            }
-            var books = SalesTaxPeriods.For(data, row.Period, ToDisplay);
-            var now = new SalesTaxRowAmounts(books.Collected, books.Refunded, books.ClaimedBack, 0m, books.Net);
+            var books = SalesTaxPeriodBooks.CompanyWide(data, row.Period, currency);
+            var rateMissing = books.RateMissing;
+            var now = new SalesTaxRowAmounts(books.Collected, books.Refunded, books.ClaimedBack, 0m, books.Owed);
 
             SalesTaxRowAmounts? filed = null;
             if (row.Filing is { } filing)
@@ -274,23 +268,10 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
     private (SalesTaxRowAmounts Amounts, List<SalesTaxPartLine> Parts, bool Missing) Books(CompanyData data, TaxRegistration reg,
         SalesTaxPeriods.Period period, string currency, Func<string?, SupplyPlace?, TaxRegistration?> taker)
     {
-        var rateMissing = false;
-        decimal FromUsd(decimal usd, DateTime date)
-        {
-            if (UsdConversion.IsUsd(currency) || ExchangeRateService.Instance is not { } rates) return usd;
-            if (rates.TryConvertFromUSD(usd, currency, date, out var amount)) return amount;
-            rateMissing |= usd != 0;
-            return 0m;
-        }
-
-        var returns = SalesTaxReturns.For(data, reg, period, rules: _rules, currency: currency);
-        var loose = SalesTaxReturns.TaxWithoutParts(data, reg, period, taker, FromUsd, _rules);
-        var amounts = new SalesTaxRowAmounts(
-            returns.Parts.Sum(p => p.Collected) + loose.Collected,
-            returns.Parts.Sum(p => p.Refunded) + loose.Refunded,
-            returns.Parts.Sum(p => p.ClaimedBack) + loose.ClaimedBack,
-            returns.Parts.Sum(p => p.ReverseCharge),
-            returns.Owed + loose.Net)
+        var books = SalesTaxPeriodBooks.For(data, reg, period, currency, taker, _rules);
+        var returns = books.Returns!;
+        var loose = books.WithoutParts!;
+        var amounts = new SalesTaxRowAmounts(books.Collected, books.Refunded, books.ClaimedBack, books.ReverseCharge, books.Owed)
         {
             SchemeName = returns.Scheme != null ? SchemeName(reg) : null,
             SchemeOwed = returns.Scheme is { } owedUnder ? owedUnder.Remittance - owedUnder.Credit : null
@@ -303,7 +284,7 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
         if (!loose.IsEmpty)
             parts.Add(WithoutPartsLine(currency, loose.Collected, loose.Refunded, loose.ClaimedBack));
 
-        return (amounts, parts.Count > 1 ? parts : [], rateMissing || loose.Pending);
+        return (amounts, parts.Count > 1 ? parts : [], books.RateMissing);
     }
 
     /// <summary>A filed return's lines, which add up to what it owed: its parts, what the scheme set the sales to owe, and tax on records without parts.</summary>

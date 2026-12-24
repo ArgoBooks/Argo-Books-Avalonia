@@ -467,9 +467,12 @@ public static class DatePresetNames
     /// </summary>
     /// <param name="presetName">The preset name (e.g., "This Month", "All Time").</param>
     /// <param name="earliestDate">Optional earliest transaction date for "All Time". Defaults to today if null.</param>
-    public static (DateTime Start, DateTime End) GetDateRange(string presetName, DateTime? earliestDate = null)
+    public static (DateTime Start, DateTime End) GetDateRange(string presetName, DateTime? earliestDate = null) =>
+        GetDateRangeAsOf(presetName, DateTime.Now, earliestDate);
+
+    /// <summary><see cref="GetDateRange"/> as it reads at <paramref name="now"/>, for figures built for a given day.</summary>
+    public static (DateTime Start, DateTime End) GetDateRangeAsOf(string presetName, DateTime now, DateTime? earliestDate = null)
     {
-        var now = DateTime.Now;
         var today = now.Date;
 
         // Normalize to lowercase for case-insensitive comparison

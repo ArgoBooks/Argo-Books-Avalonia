@@ -1,0 +1,54 @@
+<m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:m="https://argorobots.com/mobile"
+              xmlns:local="using:ArgoBooks.Mobile.UI.Features.Insights"
+              x:Class="ArgoBooks.Mobile.UI.Features.Insights.EmployeesPage"
+              x:DataType="local:EmployeesViewModel" RefreshCommand="{Binding RefreshCommand}"
+              Title="Employees">
+  <StackPanel Margin="16,4,16,0" Spacing="12">
+    <m:Banner Text="{Binding NoticeText}" Kind="{Binding NoticeKind}" Icon="{Binding NoticeIcon}" ActionText="{Binding NoticeAction}"
+              Command="{Binding NoticeActionCommand}" IsVisible="{Binding NoticeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <m:EmptyState Icon="{x:Static m:Icons.Schedule}" Title="Your books are on their way"
+                  Message="Keep Argo Books open on your computer for a moment." Margin="0,64,0,0" IsVisible="{Binding IsWaiting}" />
+    <m:EmptyState Icon="{x:Static m:Icons.Group}" Title="No employees yet"
+                  Message="Add the people you pay in Argo Books on your computer and they show up here."
+                  Margin="0,64,0,0" IsVisible="{Binding ShowEmpty}" />
+
+    <StackPanel Spacing="8" IsVisible="{Binding HasCurrent}">
+      <m:SectionHeader Title="{Binding CurrentTitle}" />
+      <m:ListCard>
+        <ItemsControl ItemsSource="{Binding Current}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="local:EmployeeRow">
+              <StackPanel>
+                <Border Classes="row-divider" IsVisible="{Binding HasDivider}" />
+                <m:ListRow Title="{Binding Name}" Subtitle="{Binding Role}" PillText="{Binding StatusText}" PillKind="{Binding StatusKind}" />
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </m:ListCard>
+    </StackPanel>
+
+    <StackPanel Spacing="8" IsVisible="{Binding HasFormer}" Margin="0,4,0,0">
+      <m:SectionHeader Title="{Binding FormerTitle}" />
+      <m:ListCard>
+        <ItemsControl ItemsSource="{Binding Former}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="local:EmployeeRow">
+              <StackPanel>
+                <Border Classes="row-divider" IsVisible="{Binding HasDivider}" />
+                <m:ListRow Title="{Binding Name}" Subtitle="{Binding Role}" PillText="{Binding StatusText}" PillKind="{Binding StatusKind}" />
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </m:ListCard>
+    </StackPanel>
+
+    <DockPanel Margin="4,4,4,0" IsVisible="{Binding !ShowEmpty}">
+      <PathIcon DockPanel.Dock="Left" Data="{x:Static m:Icons.Lock}" Width="16" Height="16" Margin="0,0,6,0" Foreground="{DynamicResource TextTertiaryBrush}" VerticalAlignment="Top" />
+      <TextBlock Classes="caption tertiary" Text="Pay rates and personal details stay on your computer." VerticalAlignment="Center" TextWrapping="Wrap" />
+    </DockPanel>
+  </StackPanel>
+</m:DetailPage>
