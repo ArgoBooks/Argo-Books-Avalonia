@@ -102,6 +102,9 @@ public sealed class PendingItem
     // Sent more than 7 days ago and still missing from a newer copy of the books.
     public bool StillWaiting { get; init; }
 
+    // Ready, but its photos wait for Wi-Fi because the phone is on mobile data and photos aren't allowed there.
+    public bool WaitingForWifi { get; init; }
+
     public bool NeedsAttention => State is PendingState.Rejected or PendingState.Held;
 
     // Not on the server yet, so it exists only on this phone.
@@ -122,6 +125,7 @@ public sealed class PendingItem
     {
         PendingState.Draft => "To review",
         PendingState.Ready when WaitingForComputerUpdate => "Needs an update on your computer",
+        PendingState.Ready when WaitingForWifi => "Waiting for Wi-Fi",
         PendingState.Ready => "Waiting to send",
         PendingState.Sending => "Sending",
         PendingState.Sent when StillWaiting => "Still waiting for your computer",

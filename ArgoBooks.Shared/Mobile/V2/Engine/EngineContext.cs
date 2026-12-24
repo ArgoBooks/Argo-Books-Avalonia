@@ -9,6 +9,9 @@ internal sealed record EngineContext(TimeProvider Time, string AppVersion, strin
     public Func<double> Random { get; init; } = () => System.Random.Shared.NextDouble();
 
     public Func<bool> HoldPhotos { get; init; } = () => false;
+
+    // How long a push may go unanswered before the phone gives up on it, a little past the client's own timeout in case that never fires.
+    public TimeSpan PushWatchdog { get; init; } = MobileSyncClientV2.PushTimeout + TimeSpan.FromSeconds(30);
 }
 
 // One company's pairing as the engine uses it.

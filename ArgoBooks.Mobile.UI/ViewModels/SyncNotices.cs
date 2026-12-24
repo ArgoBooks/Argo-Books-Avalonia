@@ -6,7 +6,7 @@ using Avalonia.Media;
 
 namespace ArgoBooks.Mobile.UI.ViewModels;
 
-public enum SyncNoticeKind { Revoked, NeedsPairing, AppNeedsUpdate, OlderCopy, CopyReplaced, ComputerNeedsUpdate, Problem, FirstSync, Stale }
+public enum SyncNoticeKind { Revoked, NeedsPairing, AppNeedsUpdate, OlderCopy, CopyReplaced, ComputerNeedsUpdate, Problem, FirstSync, Stale, NotCollected }
 
 /// <summary>One banner about the books' sync, with the same words on every screen; ActionText is null when there is nothing to do.</summary>
 public sealed record SyncNotice(SyncNoticeKind Kind, string Text, PillKind Tone, string? ActionText)
@@ -56,6 +56,8 @@ public static class SyncNotices
             notices.Add(new(SyncNoticeKind.OlderCopy, OlderCopyText(status), PillKind.Warning, "Use this copy"));
         if (status.CopyReplaced)
             notices.Add(new(SyncNoticeKind.CopyReplaced, "Your books now come from a different copy of the company file on your computer.", PillKind.Info, null));
+        if (status.NotCollected is { } notCollected)
+            notices.Add(new(SyncNoticeKind.NotCollected, notCollected, PillKind.Warning, null));
         if (status.ComputerNeedsUpdate && (status.KindsNeedingUpdate.Count > 0 || problem is null))
             notices.Add(new(SyncNoticeKind.ComputerNeedsUpdate, ComputerUpdateText(status.KindsNeedingUpdate), PillKind.Warning, null));
         if (status.WaitingForFirstSync)

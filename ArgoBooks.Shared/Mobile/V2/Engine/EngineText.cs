@@ -22,4 +22,10 @@ internal static class EngineText
     public const string NotTakenYet = "The server didn't take this item yet. It will try again.";
     public const string DefaultRejected = "Your computer couldn't add this. Check it and send it again.";
     public const string DefaultHeld = "Your computer is keeping this until it can add it.";
+    public const string DiscardedItemTitle = "Discarded item";
+    public const string NoAnswer = "The server didn't answer in time. Trying again soon.";
+
+    public static string NotCollected(string? computer) => string.IsNullOrWhiteSpace(computer)
+        ? "Your computer hasn't collected these yet. Open Argo Books on your computer to book them."
+        : $"Your computer hasn't collected these yet. Open Argo Books on {computer.Trim()} to book them.";
 }

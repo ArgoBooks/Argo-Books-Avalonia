@@ -79,10 +79,108 @@ public class SyncEngineTests
 
         Assert.Equal(PendingState.Ready, StateOf(books, withPhoto));
         Assert.Equal(PendingState.Sent, StateOf(books, plain));
+        // A held photo says what it waits for, so Send now doesn't look like it did nothing.
+        Assert.True(books.FindPending(withPhoto)!.WaitingForWifi);
+        Assert.Equal("Waiting for Wi-Fi", books.FindPending(withPhoto)!.StatusLabel);
 
         h.HoldPhotos = false;
         await books.RefreshAsync();
         Assert.Equal(PendingState.Sent, StateOf(books, withPhoto));
+    }
+
+    [Fact]
+    public async Task Discarding_an_item_the_computer_holds_sends_a_cancel_the_lists_dont_show()
+    {
+        await using var h = new EngineHarness();
+        var books = await SyncedAsync(h);
+        var id = await SaveExpenseAsync(books);
+        await books.WhenIdleAsync();
+        h.Server.Publish(Books.Make(2, results: [Books.Result(id, PhoneOpStatus.Held, h.Time.Now, PhoneOpCodes.CheckTax)]));
+        await books.RefreshAsync();
+        Assert.Equal(PendingState.Held, StateOf(books, id));
+
+        Assert.True(await books.DiscardAsync(id));
+        await books.WhenIdleAsync();
+
+        var cancel = h.Server.OpenQueue().Single(op => op.Kind == PhoneOpKinds.OpCancel);
+        Assert.Equal([id], cancel.DataAs<OpCancelData>().OpIds);
+        Assert.Empty(books.Pending);
+
+        // When the computer had booked it already, the cancel comes back refused and says so.
+        h.Server.Publish(Books.Make(3, results: [Books.Result(cancel.OpId, PhoneOpStatus.Rejected, h.Time.Now, PhoneOpCodes.Conflict,
+            "Already booked on your computer.")]));
+        await books.RefreshAsync();
+        var shown = Assert.Single(books.Pending);
+        Assert.Equal("Already booked on your computer.", shown.Error);
+    }
+
+    [Fact]
+    public async Task Items_the_receiving_copy_hasnt_collected_for_three_days_name_the_computer()
+    {
+        await using var h = new EngineHarness();
+        var books = await SyncedAsync(h);
+        h.Server.ReceiverKnown = true;
+        h.Server.ReceiverLabel = new PhoneReceiverLabel { FileName = "Books.argo", ComputerName = "OFFICE-PC", Path = "C:\\Books.argo", InstallHash = "abc", LineageId = "lineage-1" }
+            .Seal(h.SyncKey, EngineHarness.Uid);
+        h.Server.ReceiverLastPullAt = h.Time.Now.AddDays(-1);
+        await SaveExpenseAsync(books);
+        await books.WhenIdleAsync();
+        Assert.Null(books.Status.NotCollected);
+
+        h.Time.Advance(TimeSpan.FromDays(4));
+        await books.RefreshAsync();
+        Assert.Equal("Your computer hasn't collected these yet. Open Argo Books on OFFICE-PC to book them.", books.Status.NotCollected);
+
+        h.Server.ReceiverLastPullAt = h.Time.Now;
+        await books.RefreshAsync();
+        Assert.Null(books.Status.NotCollected);
+    }
+
+    [Fact]
+    public async Task A_push_that_never_answers_gives_up_so_later_refreshes_and_sends_still_run()
+    {
+        await using var h = new EngineHarness { PushWatchdog = TimeSpan.FromMilliseconds(300) };
+        var books = await SyncedAsync(h);
+
+        h.Server.HangPushes = true;
+        var id = await SaveExpenseAsync(books, 12.50m, h.Photo());
+        await books.WhenIdleAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal(PendingState.Ready, StateOf(books, id));
+        Assert.Equal(EngineText.NotReachingServer, books.Status.Problem);
+
+        h.Server.HangPushes = false;
+        var snapshots = h.Server.SnapshotCalls;
+        await books.RetryAsync(id);
+        await books.WhenIdleAsync().WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.True(h.Server.SnapshotCalls > snapshots);
+        Assert.Equal(PendingState.Sent, StateOf(books, id));
+    }
+
+    [Fact]
+    public async Task A_wait_the_server_asked_for_shows_on_the_status_until_it_ends()
+    {
+        await using var h = new EngineHarness();
+        var books = await SyncedAsync(h);
+
+        h.Server.NextPushAnswer = () => new PushAnswer
+        {
+            Kind = SyncAnswerKind.RateLimited, HttpStatus = 429, ErrorCode = "RATE_LIMITED", RetryAfter = TimeSpan.FromMinutes(15)
+        };
+        var id = await SaveExpenseAsync(books);
+        await books.WhenIdleAsync();
+        await books.RetryAsync(id);
+        await books.WhenIdleAsync();
+
+        Assert.Equal(PendingState.Ready, StateOf(books, id));
+        Assert.Equal(1, h.Server.PushCalls);
+        Assert.Equal(h.Time.Now.AddMinutes(15), books.Status.SendsHeldUntil);
+
+        h.Time.Advance(TimeSpan.FromMinutes(16));
+        await books.RetryAsync(id);
+        await books.WhenIdleAsync();
+        Assert.Equal(PendingState.Sent, StateOf(books, id));
+        Assert.Null(books.Status.SendsHeldUntil);
     }
 
     [Fact]
@@ -412,26 +510,33 @@ public class SyncEngineTests
         Assert.Equal(PendingState.Held, kept.State);
         Assert.Equal(EngineText.DefaultHeld, kept.Error);
 
-        // Fixed and sent again, it doesn't take the answer to its old version.
+        // Fixed and sent again, it goes as a new item naming the refused one, so the answer to its old version can't land on it.
         h.Time.Advance(TimeSpan.FromMinutes(5));
         var fixedOp = Books.Expense(books, 12m);
         fixedOp.OpId = rejected;
-        await books.SaveAsync(fixedOp, []);
+        var edited = (await books.SaveAsync(fixedOp, [])).Id;
         await books.WhenIdleAsync();
-        Assert.Equal(PendingState.Sent, StateOf(books, rejected));
+        Assert.NotEqual(rejected, edited);
+        Assert.Null(books.FindPending(rejected));
+        Assert.Equal(PendingState.Sent, StateOf(books, edited));
+        Assert.Equal([rejected], h.Server.OpenQueue().Single(op => op.OpId == edited).Replaces!);
         h.Server.Publish(Books.Make(3, results: results, phoneUids: [onRow]));
         await books.RefreshAsync();
-        Assert.Equal(PendingState.Sent, StateOf(books, rejected));
+        Assert.Equal(PendingState.Sent, StateOf(books, edited));
 
         books = await h.RestartAsync(books);
         Assert.Equal(PendingState.Booked, StateOf(books, booked));
         Assert.Equal(PendingState.Booked, StateOf(books, onRow));
         Assert.Equal(PendingState.Held, StateOf(books, held));
-        Assert.Equal(PendingState.Sent, StateOf(books, rejected));
+        Assert.Equal(PendingState.Sent, StateOf(books, edited));
 
+        // Only a result naming the edit's own id books it.
         h.Server.Publish(Books.Make(4, results: [.. results, Books.Result(rejected, PhoneOpStatus.Booked, h.Time.Now)]));
         await books.RefreshAsync();
-        Assert.Equal(PendingState.Booked, StateOf(books, rejected));
+        Assert.Equal(PendingState.Sent, StateOf(books, edited));
+        h.Server.Publish(Books.Make(5, results: [.. results, Books.Result(edited, PhoneOpStatus.Booked, h.Time.Now)]));
+        await books.RefreshAsync();
+        Assert.Equal(PendingState.Booked, StateOf(books, edited));
     }
 
     [Fact]

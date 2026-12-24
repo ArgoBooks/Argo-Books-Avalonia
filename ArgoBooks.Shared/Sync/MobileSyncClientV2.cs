@@ -75,6 +75,15 @@ public sealed class SnapshotAnswer : SyncAnswer
     // Items waiting on the server for the computer.
     public int? QueueCount { get; init; }
 
+    // Whether the server said which copy of the company receives, which a server older than that never does.
+    public bool ReceiverKnown { get; init; }
+
+    // The receiving copy's file and computer, sealed with the sync key; null when no copy receives yet.
+    public string? ReceiverLabel { get; init; }
+
+    // When the receiving copy last collected items, in server time.
+    public DateTime? ReceiverLastPullAtUtc { get; init; }
+
     public bool NoSnapshot => Kind == SyncAnswerKind.NotFound && ErrorCode == "NO_SNAPSHOT";
 }
 
@@ -161,8 +170,14 @@ public sealed class MobileSyncClientV2 : IMobileSyncTransport
         }
 
         var updatedAt = StringOf(raw.Json, "updated_at");
+        var receiver = default(JsonElement);
+        var receiverKnown = raw.Json.ValueKind == JsonValueKind.Object && raw.Json.TryGetProperty("receiver", out receiver);
+        var hasReceiver = receiverKnown && receiver.ValueKind == JsonValueKind.Object;
         return new SnapshotAnswer
         {
+            ReceiverKnown = receiverKnown,
+            ReceiverLabel = hasReceiver ? StringOf(receiver, "label") : null,
+            ReceiverLastPullAtUtc = hasReceiver ? ParseUtc(StringOf(receiver, "last_pull_at")) : null,
             Kind = kind,
             HttpStatus = raw.Status,
             ErrorCode = raw.ErrorCode,

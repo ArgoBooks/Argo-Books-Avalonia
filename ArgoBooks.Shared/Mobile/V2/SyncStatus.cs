@@ -65,6 +65,12 @@ public sealed class SyncStatus
     // Paired, but no copy of the books has arrived yet.
     public bool WaitingForFirstSync { get; init; }
 
+    // The server asked the phone to hold its sends until then, in UTC on the phone's clock; null when it may send.
+    public DateTime? SendsHeldUntil { get; init; }
+
+    // Items have waited on the server for days and the receiving copy hasn't collected them since, in plain words; null otherwise.
+    public string? NotCollected { get; init; }
+
     // The latest problem in plain words, or null when there is none.
     public string? Problem { get; init; }
 

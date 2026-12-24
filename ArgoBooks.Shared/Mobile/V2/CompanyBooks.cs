@@ -103,7 +103,9 @@ internal sealed class CompanyBooks : IBooks
     internal CompanyCredentials Credentials => _credentials;
 
     // Items the computer hasn't settled yet, which keep this company in the minute timer even when another one is shown.
-    internal bool HasUnfinishedWork => _pending.Any(p => p.State is PendingState.Ready or PendingState.Sending or PendingState.Sent);
+    internal bool HasUnfinishedWork => _unfinished;
+
+    private volatile bool _unfinished;
 
     private DateTime Now => _engine.Time.GetUtcNow().UtcDateTime;
 
@@ -244,8 +246,15 @@ internal sealed class CompanyBooks : IBooks
                 if (!allowed)
                     return false;
 
+                // A refused item is already set aside by the computer, and a booked one stays in the books, so only the rest need a cancel.
+                var cancel = record.Kind != PhoneOpKinds.OpCancel && ComputerTakesReplacements && record.Op != null
+                             && record.State is not (PendingState.Rejected or PendingState.Booked) && MayHaveReachedComputer(record);
+                if (cancel)
+                    QueueCancelLocked(record);
                 _store.Delete(id);
                 _records.Remove(id);
+                if (cancel)
+                    _ = RequestRun(RunRequest.SendNow);
                 return true;
             }).ConfigureAwait(false);
         });
@@ -532,6 +541,14 @@ internal sealed class CompanyBooks : IBooks
             _state.ClockOffsetSeconds = (serverNow - now).TotalSeconds;
         if (answer.QueueCount is { } queued)
             _state.QueueCount = queued;
+        if (answer.Kind is SyncAnswerKind.Ok or SyncAnswerKind.NotFound)
+        {
+            _state.ReceiverKnown = answer.ReceiverKnown;
+            _state.ReceiverComputer = answer.ReceiverLabel is { } label
+                ? PhoneReceiverLabel.Open(label, run.Credentials.SyncKeyBase64, CompanyUid)?.ComputerName
+                : null;
+            _state.ReceiverLastPullAtUtc = answer.ReceiverLastPullAtUtc;
+        }
 
         switch (answer.Kind)
         {
@@ -886,7 +903,7 @@ internal sealed class CompanyBooks : IBooks
         if (job.ServerLimitBytes is { } limit && ciphertext.Length + PushOverheadBytes > limit)
             return new SendOutcome(SendResult.RejectedHere, PendingCodes.TooLarge, EngineText.TooLarge, Prepared: prepared, PreparedFrom: fingerprint);
 
-        var answer = await _transport.PushAsync(run.Credentials.DeviceToken, ciphertext, work.Id, ct).ConfigureAwait(false);
+        var answer = await PushWithinWatchdogAsync(run, ciphertext, work.Id, ct).ConfigureAwait(false);
         var result = answer.Kind switch
         {
             SyncAnswerKind.Ok => SendResult.Accepted,
@@ -906,6 +923,22 @@ internal sealed class CompanyBooks : IBooks
             SendResult.ItemWait => new SendOutcome(result, Message: EngineText.NotTakenYet, Prepared: prepared, PreparedFrom: fingerprint),
             _ => new SendOutcome(result, RetryAfter: answer.RetryAfter, Prepared: prepared, PreparedFrom: fingerprint)
         };
+    }
+
+    // A push the connection dropped can stay unanswered for good, which would keep this company's runs from ever starting again.
+    private async Task<PushAnswer> PushWithinWatchdogAsync(RunState run, string ciphertext, string opId, CancellationToken ct)
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(_engine.PushWatchdog);
+        try
+        {
+            return await _transport.PushAsync(run.Credentials.DeviceToken, ciphertext, opId, limit.Token)
+                .WaitAsync(_engine.PushWatchdog + TimeSpan.FromSeconds(1), ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested && ex is OperationCanceledException or TimeoutException)
+        {
+            return new PushAnswer { Kind = SyncAnswerKind.BadAnswer, Message = EngineText.NoAnswer };
+        }
     }
 
     private static PreparedReceipt ReuseOrPrepare(OpRecord work, string fingerprint)
@@ -1029,6 +1062,16 @@ internal sealed class CompanyBooks : IBooks
         if (existing != null && existing.State is not (PendingState.Draft or PendingState.Ready or PendingState.Rejected or PendingState.Held))
             throw new InvalidOperationException("This item is already on its way to your computer and can't be changed.");
 
+        // An edit of something the computer may have seen goes as a new item naming the old one, so only the edit is ever booked.
+        OpRecord? replaced = null;
+        if (existing is { Op: not null } && existing.Kind != PhoneOpKinds.OpCancel && ComputerTakesReplacements && MayHaveReachedComputer(existing))
+        {
+            replaced = existing;
+            existing = null;
+            stored.OpId = NewId();
+            stored.Replaces = SentIds(replaced);
+        }
+
         if (string.IsNullOrEmpty(stored.DeviceId))
             stored.DeviceId = _engine.InstallId;
         if (string.IsNullOrEmpty(stored.AppVersion))
@@ -1042,7 +1085,7 @@ internal sealed class CompanyBooks : IBooks
         }
 
         var (title, amount, date) = PendingDescriber.Describe(stored.Kind, stored, _shown?.Snapshot);
-        var source = existing?.Source ?? SourceOf(stored);
+        var source = existing?.Source ?? replaced?.Source ?? SourceOf(stored);
 
         if (existing == null)
         {
@@ -1068,7 +1111,7 @@ internal sealed class CompanyBooks : IBooks
                 CompanyUid = CompanyUid,
                 Kind = stored.Kind,
                 State = PendingState.Ready,
-                CreatedAt = now,
+                CreatedAt = replaced?.CreatedAt ?? now,
                 UpdatedAt = now,
                 Op = stored,
                 Attachments = attachments,
@@ -1079,6 +1122,11 @@ internal sealed class CompanyBooks : IBooks
             };
             _store.Create(record, writers);
             _records[record.Id] = record;
+            if (replaced != null)
+            {
+                _store.Delete(replaced.Id);
+                _records.Remove(replaced.Id);
+            }
             return record.Id;
         }
 
@@ -1141,6 +1189,13 @@ internal sealed class CompanyBooks : IBooks
             return false;
 
         var now = Now;
+        // The computer answers a refused id the same way every time, so trying again sends it as a new item that replaces the refused one.
+        if (record.State == PendingState.Rejected && record.Kind != PhoneOpKinds.OpCancel && ComputerTakesReplacements)
+        {
+            SaveLocked(CopyOp(record.Op, record.Op.Data), record.Attachments.Select(a => Path.Combine(record.Folder, a.File)).ToList(), null);
+            return true;
+        }
+
         switch (record.State)
         {
             case PendingState.Ready:
@@ -1292,13 +1347,17 @@ internal sealed class CompanyBooks : IBooks
         var computer = _state.ComputerTooOld ? null : _state.Computer;
         var kinds = computer == null ? NoKinds : new HashSet<string>(computer.OpKinds, StringComparer.Ordinal);
         _kinds = kinds;
+        var holdPhotos = _engine.HoldPhotos();
 
+        // A cancel is the engine's own errand; it shows only when the computer had already booked what it was to drop.
         var items = _records.Values
-            .Select(r => ToItem(r, kinds, computer != null))
+            .Where(r => r.Kind != PhoneOpKinds.OpCancel || r.State == PendingState.Rejected)
+            .Select(r => ToItem(r, kinds, computer != null, holdPhotos))
             .OrderByDescending(i => i.CreatedAt)
             .ThenBy(i => i.Id, StringComparer.Ordinal)
             .ToList();
         _pending = items;
+        _unfinished = _records.Values.Any(r => r.State is PendingState.Ready or PendingState.Sending or PendingState.Sent);
         _snapshot = _shown?.Snapshot;
 
         var booksAt = BooksUpdatedAtLocked();
@@ -1326,9 +1385,27 @@ internal sealed class CompanyBooks : IBooks
             KindsNeedingUpdate = kindsNeedingUpdate,
             Stale = booksAt is { } at && now - at > SyncStatus.StaleAfter,
             WaitingForFirstSync = _shown == null,
+            NotCollected = NotCollectedLocked(now, offset),
+            SendsHeldUntil = _sendBackoff.ServerNotBefore is { } held && held > now ? held : null,
             Problem = ProblemLocked(),
             AsOf = now
         };
+    }
+
+    public static readonly TimeSpan NotCollectedAfter = TimeSpan.FromDays(3);
+
+    // Items the server has had for 3 days that the receiving copy hasn't collected since, named by the computer that has to open it.
+    private string? NotCollectedLocked(DateTime now, TimeSpan offset)
+    {
+        if (!_state.ReceiverKnown)
+            return null;
+        var oldest = _records.Values.Where(r => r.State == PendingState.Sent && r.SentAt is { } at && now - at > NotCollectedAfter)
+            .Select(r => r.SentAt!.Value).DefaultIfEmpty().Min();
+        if (oldest == default)
+            return null;
+        if (_state.ReceiverLastPullAtUtc is { } pulled && pulled - offset >= oldest)
+            return null;
+        return EngineText.NotCollected(_state.ReceiverComputer);
     }
 
     private string? ProblemLocked()
@@ -1346,7 +1423,7 @@ internal sealed class CompanyBooks : IBooks
         return _state.Problem ?? _state.LatestCopyProblem;
     }
 
-    private PendingItem ToItem(OpRecord record, IReadOnlySet<string> kinds, bool computerKnown) => new()
+    private PendingItem ToItem(OpRecord record, IReadOnlySet<string> kinds, bool computerKnown, bool holdPhotos) => new()
     {
         Id = record.Id,
         CompanyUid = record.CompanyUid,
@@ -1369,6 +1446,7 @@ internal sealed class CompanyBooks : IBooks
         Source = record.Source,
         WaitingForComputerUpdate = record.State == PendingState.Ready
             && (_state.ComputerTooOld || (computerKnown && !kinds.Contains(record.Kind))),
+        WaitingForWifi = record.State == PendingState.Ready && record.Attachments.Count > 0 && holdPhotos,
         StillWaiting = record.StillWaiting
     };
 
@@ -1490,8 +1568,46 @@ internal sealed class CompanyBooks : IBooks
         AppVersion = op.AppVersion,
         BaseRevision = op.BaseRevision,
         BaseLineageId = op.BaseLineageId,
+        Replaces = op.Replaces?.ToList(),
         Data = data
     };
+
+    // A computer that understands cancels also books only the newest version of an edited item, so edits and discards may name earlier sends.
+    private bool ComputerTakesReplacements => _kinds.Contains(PhoneOpKinds.OpCancel);
+
+    // Whether the item may already have reached the computer, so changing or dropping it has to tell the computer too.
+    private static bool MayHaveReachedComputer(OpRecord record) =>
+        !(record.State == PendingState.Rejected && record.Code == PendingCodes.TooLarge && record.SentAt == null)
+        && (record.State is PendingState.Rejected or PendingState.Held or PendingState.Sent || record.SentAt != null || record.LastAttemptAt != null);
+
+    // Every id the item went out under, oldest first.
+    private static List<string> SentIds(OpRecord record) =>
+        [.. record.Op?.Replaces ?? [], record.Op?.OpId ?? record.Id];
+
+    // Queues a cancel the screens don't list, so the computer drops every version of a discarded item it hasn't booked.
+    private void QueueCancelLocked(OpRecord discarded)
+    {
+        var now = Now;
+        var op = PhoneOp.Create(PhoneOpKinds.OpCancel, new OpCancelData { OpIds = SentIds(discarded) }, _engine.InstallId, _engine.AppVersion,
+            _shown?.Snapshot.Revision ?? 0, _shown?.Snapshot.LineageId);
+        op.OpId = NewId();
+        var record = new OpRecord
+        {
+            Id = op.OpId,
+            CompanyUid = CompanyUid,
+            Kind = PhoneOpKinds.OpCancel,
+            State = PendingState.Ready,
+            CreatedAt = now,
+            UpdatedAt = now,
+            Op = op,
+            Title = string.IsNullOrWhiteSpace(discarded.Title) ? EngineText.DiscardedItemTitle : discarded.Title,
+            Amount = discarded.Amount,
+            Date = discarded.Date,
+            Source = discarded.Source
+        };
+        _store.Create(record, []);
+        _records[record.Id] = record;
+    }
 
     private static bool IsInFolder(string path, string folder)
     {
