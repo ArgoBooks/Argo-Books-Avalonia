@@ -4,6 +4,7 @@ using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Tests.Services.Payroll.Us.Rates;
 using Xunit;
@@ -229,6 +230,38 @@ public class EuRulesTests
 
         Assert.Equal("ZZ:standard", choice.CodeId);
         Assert.Equal("ZZ", choice.Place.Country);
+    }
+
+    // The invoice and quote editors choose each line's code through ForSaleLine, so their unsaved 500.00 takes 9,800.00 past the threshold too.
+    [Fact]
+    public void ConsumerSale_UnsavedInvoiceLineThatCrossesTheThreshold_OwedInTheCustomersCountry()
+    {
+        CompanyData data = Zedland();
+        data.Settings.Localization.Currency = "EUR";
+        string consumer = AddCustomer(data, "ZY");
+        AddSale(data, consumer, new DateTime(2027, 1, 10), 9800.00m);
+
+        TaxChoice choice = TaxCodeChooser.ForSaleLine(data, Service(), SaleDate, consumer, null, 500.00m);
+
+        Assert.Equal("ZY", choice.Place.Country);
+        Assert.True(choice.Unregistered);
+    }
+
+    // The phone's new invoice is built by InvoiceSendService.BuildNew, which counts its own lines toward the threshold as the editor does: 500.00 after 9,800.00 goes past it, after 9,000.00 it stays under.
+    [Theory]
+    [InlineData(9800.00, false)]
+    [InlineData(9000.00, true)]
+    public void ConsumerSale_PhoneInvoice_CountsItsOwnLinesTowardTheThreshold(double earlier, bool taxedAtHome)
+    {
+        CompanyData data = Zedland();
+        data.Settings.Localization.Currency = "EUR";
+        string consumer = AddCustomer(data, "ZY");
+        AddSale(data, consumer, new DateTime(2027, 1, 10), (decimal)earlier);
+        var lines = new List<LineItem> { new() { Description = "Lamp", Quantity = 1, UnitPrice = 500.00m } };
+
+        Invoice invoice = InvoiceSendService.BuildNew(data, Service(), new NewInvoiceRequest(consumer, SaleDate, SaleDate.AddDays(30), lines, null));
+
+        Assert.Equal(taxedAtHome, invoice.LineItems[0].TaxCodeId == "ZZ:standard");
     }
 
     // Your Europe, cross-border VAT: services to a business in another EU country carry no VAT; the customer pays by reverse charge.

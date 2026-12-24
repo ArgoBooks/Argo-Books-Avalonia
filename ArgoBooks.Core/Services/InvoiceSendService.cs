@@ -41,10 +41,11 @@ public sealed class InvoiceSendService(
         var template = InvoiceTemplateFactory.DefaultFor(data);
 
         var lines = request.Lines.Select(l => l.Clone()).ToList();
+        var unsavedBeforeTax = InvoiceMath.Subtotal(lines);
         SupplyPlace? place = null;
         foreach (var line in lines)
         {
-            var choice = TaxCodeChooser.ForSaleLine(data, rules, taxDate, request.CustomerId, line.ProductId);
+            var choice = TaxCodeChooser.ForSaleLine(data, rules, taxDate, request.CustomerId, line.ProductId, unsavedBeforeTax);
             line.TaxCodeId = string.IsNullOrEmpty(choice.CodeId) ? null : choice.CodeId;
             place = choice.Place;
         }
