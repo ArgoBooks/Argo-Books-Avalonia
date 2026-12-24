@@ -29,14 +29,16 @@ const PAGES = {
   zoho: {
     url: "https://www.zoho.com/ca/books/pricing/",
     clicks: [{ mouse: "button.price-toggle-switch" }],
-    opens: ["For how long is the free plan free?", "How many invoices can I create in a year?", "How many bills/expenses can I create in a year?"],
+    opens: ["How many invoices can I create in a year?", "How many bills/expenses can I create in a year?"],
     targets: {
       free_card: { text: "Get started with free accounting software" },
       free_price: { text: "C$0" },
       free_users: { text: "1 User + 1 Accountant" },
       standard_price: { text: "C$20", near: "Efficiently organize" },
       bank_feeds: { text: "Connect bank feeds" },
-      faq_free: { text: "As long as your revenue" },
+      autoscans: { text: "Receipt and Document Autoscans" },
+      portal: { text: "Enable self-service customer portal" },
+      reminders: { text: "Automate payment reminders" },
       faq_invoices: { text: "Up to 1,000 invoices can be created annually" },
       faq_expenses: { text: "create up to 1,000 expenses annually" },
     },
@@ -168,6 +170,30 @@ const PAGES = {
     targets: {
       windows: { text: "for Microsoft Windows 8/10/11" }, silicon: { text: "for Apple macOS Apple Silicon" },
       linux: { text: "Most linux distributions" },
+    },
+  },
+  gnucash_home_win: {
+    url: "https://www.gnucash.org/",
+    clicks: [],
+    targets: {},
+  },
+  gnucash_release: {
+    url: "https://github.com/Gnucash/gnucash/releases/tag/5.18",
+    clicks: [],
+    targets: {
+      title: { text: "GnuCash 5.18 Released" },
+      announce: { text: "the nineteenth release in the stable 5.x series" },
+      win_asset: { text: "gnucash-5.18.setup.exe", near: "Assets" },
+      mac_asset: { text: "Gnucash-Arm-5.18-1.dmg", near: "Assets" },
+      flatpak: { text: "also available as a flatpak" },
+    },
+  },
+  gnucash_features_win: {
+    url: "https://www.gnucash.org/features.phtml",
+    clicks: [],
+    targets: {
+      double_entry: { text: "Every transaction must debit one account and credit others" }, register: { text: "Checkbook-Style Register" },
+      qif: { text: "QIF and OFX Import" }, quicken: { text: "GnuCash can import Intuit® Quicken® QIF files" },
     },
   },
   manager_download_win: {
