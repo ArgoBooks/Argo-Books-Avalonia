@@ -261,10 +261,16 @@ window.__totalsConfig = __TOTALS_CONFIG__;
         if (mode === 'tax') return (taxData && taxData.options) || [];
         return mode === 'customer' ? (window.__invCustomers || []) : (window.__invProducts || []);
     }
+    function lineTaxCode(el) { return ((taxData && taxData.lines) || [])[parseInt(el.dataset.taxLine, 10)] || null; }
     function pick(p) {
         if (!target) return;
         target.textContent = p.name;
-        if (mode === 'tax') { var ti = parseInt(target.dataset.taxLine, 10); closeDrop(); post({ type:'taxCodeSelected', index: ti, id: p.id }); }
+        if (mode === 'tax') {
+            var chip = target, ti = parseInt(chip.dataset.taxLine, 10);
+            closeDrop();
+            // Picking the code the line already has changes nothing, so a typed tax total and the place of supply stay as they are.
+            if (p.id === lineTaxCode(chip)) chip.blur(); else post({ type:'taxCodeSelected', index: ti, id: p.id });
+        }
         else if (mode === 'customer') { closeDrop(); post({ type:'customerSelected', id: p.id }); }
         else { var idx = parseInt(target.dataset.lineIndex, 10); closeDrop(); post({ type:'productSelected', index: idx, id: p.id }); }
     }
@@ -305,7 +311,10 @@ window.__totalsConfig = __TOTALS_CONFIG__;
         target = el; mode = m;
         if (!drop) { drop = document.createElement('div'); drop.id = '__prodDrop'; document.body.appendChild(drop); }
         // A line's tax chip shows the chosen code's name, so opening it lists every code rather than searching for that name.
-        filter(m === 'tax' ? '' : el.textContent); render(); positionDrop();
+        filter(m === 'tax' ? '' : el.textContent);
+        // The chip opens on the line's own code, so Enter keeps it rather than taking the first code listed.
+        if (m === 'tax') hl = filtered.map(function(p) { return p.id; }).indexOf(lineTaxCode(el));
+        render(); positionDrop();
     }
     function wirePicker(el, m) {
         el.setAttribute('contenteditable', 'true');

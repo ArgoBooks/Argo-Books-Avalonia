@@ -279,6 +279,31 @@ public class ShopifySyncServiceTests
     }
 
     [Fact]
+    public async Task UndoAfterDisconnect_TheNextSyncOfTheStoreReleasesTheBatch()
+    {
+        ShopifySyncService service = Service();
+        ShopifyOrder order = ShopifyTestData.Order();
+        ShopifyImportCreation creation = await service.ImportPreviewAsync(_data, ShopifyTestData.Preview([order]));
+        ShopifySyncService.Disconnect(_data);
+
+        creation.Undo(_data);
+        Assert.False(await service.TryReleaseBatchAsync(_data, creation.BatchId!));
+        Assert.Empty(_server.Releases);
+        Assert.Equal(new[] { "sib_1" }, _data.Settings.Integrations.Shopify.UnreleasedBatches);
+
+        _data.Settings.Integrations.Shopify.Connected = true;
+        _data.Settings.Integrations.Shopify.ConnectionToken = Token + "2";
+        _server.Pages.Enqueue(Page(orders: [order]));
+        ShopifySyncPreview preview = await service.PreviewAsync(_data);
+
+        Assert.Equal(new[] { "sib_1" }, _server.Releases);
+        Assert.Contains("/release.php", _server.Requests[^2]);
+        Assert.Contains("/pending.php", _server.Requests[^1]);
+        Assert.Empty(_data.Settings.Integrations.Shopify.UnreleasedBatches);
+        Assert.Equal(order.Id, Assert.Single(preview.Orders).Id);
+    }
+
+    [Fact]
     public async Task UndoThenSyncAgain_NoDuplicates()
     {
         ShopifySyncService service = Service();
@@ -610,7 +635,7 @@ public class ShopifySyncServiceTests
         Assert.Null(shopify.ConnectionToken);
         Assert.Null(shopify.LastSyncTime);
         Assert.Empty(shopify.ImportedBatches);
-        Assert.Empty(shopify.UnreleasedBatches);
+        Assert.Equal(new[] { "sib_0" }, shopify.UnreleasedBatches);
         Assert.Single(shopify.ImportedPayouts);
         Assert.Null(shopify.PendingClaim);
         Assert.Equal("disconnected", shopify.EndedReason);
@@ -682,7 +707,7 @@ public class ShopifySyncServiceTests
             Assert.Null(reopened.ConnectionToken);
             Assert.Null(reopened.LastSyncTime);
             Assert.Empty(reopened.ImportedBatches);
-            Assert.Empty(reopened.UnreleasedBatches);
+            Assert.Equal(new[] { "sib_0" }, reopened.UnreleasedBatches);
             Assert.Single(reopened.ImportedPayouts);
         }
         finally

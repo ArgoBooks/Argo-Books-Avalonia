@@ -16,7 +16,7 @@ public class ShopifyImportCreation : IntegrationImportCreation
     public List<string> ClaimedRefundIds { get; } = [];
     public List<string> ClaimedPayoutIds { get; } = [];
 
-    /// <summary>The orders claimed only because the books already had them, so the import made nothing for them.</summary>
+    /// <summary>The orders claimed with nothing made for them, because the books already had them or they sold only gift cards and carried no fee.</summary>
     public List<string> SkippedOrderIds { get; } = [];
 
     /// <summary>The server-side batch this import claimed, once the claim succeeded.</summary>
@@ -24,7 +24,7 @@ public class ShopifyImportCreation : IntegrationImportCreation
 
     public bool AnyClaimed => ClaimedOrderIds.Count > 0 || ClaimedRefundIds.Count > 0 || ClaimedPayoutIds.Count > 0;
 
-    /// <summary>True when every order the import claimed was already in the books before it ran.</summary>
+    /// <summary>True when the import made nothing for any order it claimed, as when the books already had them all.</summary>
     public bool EveryOrderWasInTheBooks => SkippedOrderIds.Count == ClaimedOrderIds.Count;
 
     public override bool AnyCreated => base.AnyCreated || Payouts.Count > 0 || TaxCodes.Count > 0;

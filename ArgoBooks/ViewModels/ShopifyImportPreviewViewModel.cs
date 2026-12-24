@@ -35,15 +35,13 @@ public partial class ShopifyImportPreviewViewModel : ViewModelBase
         return _completionSource.Task;
     }
 
-    /// <summary>"Since your last sync on December 19. Nothing is saved until you choose Import.", or since the first day offered before the first sync.</summary>
-    public static string SubtitleFor(ShopifyIntegrationSettings shopify, DateTime today)
+    /// <summary>"Since your last sync on 12/19/2026. Nothing is saved until you choose Import.", with the date in the user's chosen format, or since the first day offered before the first sync.</summary>
+    public static string SubtitleFor(ShopifyIntegrationSettings shopify)
     {
-        string Day(DateTime d) => d.ToString(d.Year == today.Year ? "MMMM d" : "MMMM d, yyyy");
-
         if (shopify.LastSyncTime is { } last)
-            return "Since your last sync on {0}. Nothing is saved until you choose Import.".TranslateFormat(Day(last));
+            return "Since your last sync on {0}. Nothing is saved until you choose Import.".TranslateFormat(DateFormatService.Format(last));
         if (shopify.ImportFrom is { } from)
-            return "Since {0}. Nothing is saved until you choose Import.".TranslateFormat(Day(from));
+            return "Since {0}. Nothing is saved until you choose Import.".TranslateFormat(DateFormatService.Format(from));
         return "Nothing is saved until you choose Import.".Translate();
     }
 

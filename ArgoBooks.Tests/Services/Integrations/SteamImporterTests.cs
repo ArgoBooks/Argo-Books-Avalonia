@@ -139,6 +139,34 @@ public class SteamImporterTests
     }
 
     [Fact]
+    public async Task RefundsBelowTheDaysSales_LeaveTheSalePartlyReturned()
+    {
+        Import(await DayAsync("2026/12/01"));
+
+        Assert.Equal((true, false), TransactionReturns.ReturnedState(_data, StoreSale(Dec1)));
+        Assert.Empty(Assert.Single(_data.Returns).Items);
+    }
+
+    [Fact]
+    public async Task RefundsAsLargeAsTheDaysSales_ReturnTheWholeSale()
+    {
+        var day = await DayAsync("2026/12/01");
+        day = day with
+        {
+            Games = day.Games.Select(g => g.Reference == "STEAM-20261201-1000" ? g with { Refunds = g.Sales } : g).ToList()
+        };
+
+        Import(day);
+
+        var sale = StoreSale(Dec1);
+        Assert.Equal((true, true), TransactionReturns.ReturnedState(_data, sale));
+        var ret = Assert.Single(_data.Returns);
+        Assert.Equal(sale.Total, ret.RefundAmount);
+        Assert.Equal(sale.LineItems.Count, ret.Items.Count);
+        Assert.All(ret.Items, i => Assert.Equal(1m, i.Quantity));
+    }
+
+    [Fact]
     public async Task ChangedDay_ReplacesNotAdds()
     {
         Import(await DayAsync("2026/12/01"));

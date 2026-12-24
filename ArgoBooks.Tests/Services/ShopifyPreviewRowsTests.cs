@@ -78,6 +78,44 @@ public class ShopifyPreviewRowsTests
     }
 
     [Fact]
+    public void FeesInAnotherCurrency_AddNote()
+    {
+        var unknown = ShopifyTestData.Order("#1001") with { Fees = [], FeesUnknown = true };
+
+        var one = ShopifyPreviewRows.Build(ShopifyTestData.Preview([unknown, ShopifyTestData.Order("#1002")]), _data, 0, _rules);
+        var two = ShopifyPreviewRows.Build(
+            ShopifyTestData.Preview([unknown, ShopifyTestData.Order("#1002") with { Fees = [], FeesUnknown = true }]), _data, 0, _rules);
+
+        Assert.Equal(new ShopifyPreviewRow("Shopify fees on 1 order are in another currency and are left out.", string.Empty, false), one[^1]);
+        Assert.Equal(new ShopifyPreviewRow("Shopify fees on 2 orders are in another currency and are left out.", string.Empty, false), two[^1]);
+        Assert.DoesNotContain(ShopifyPreviewRows.Build(ShopifyTestData.Preview([ShopifyTestData.Order()]), _data, 0, _rules), r => r.Label.Contains("currency"));
+    }
+
+    [Fact]
+    public void GiftCards_LeftOutOfTheSalesWithANote()
+    {
+        var plain = ShopifyTestData.Order("#1001");
+        var mixed = ShopifyTestData.Order("#1002") with
+        {
+            Lines = [.. plain.Lines, ShopifyTestData.GiftCard()],
+            Subtotal = plain.Subtotal + 5000,
+            Total = plain.Total + 5000
+        };
+        var cardOnly = ShopifyTestData.GiftCardOrder("#1003");
+
+        var rows = ShopifyPreviewRows.Build(ShopifyTestData.Preview([plain, mixed, cardOnly]), _data, 0, _rules);
+
+        Assert.Equal(
+            [
+                new ShopifyPreviewRow("2 orders → Revenue", "$248.60", false),
+                new ShopifyPreviewRow("HST 13% (ON), on 2 orders", "$28.60", true),
+                new ShopifyPreviewRow("Shopify fees → Expenses", "$10.57", false),
+                new ShopifyPreviewRow("Gift cards sold on 2 orders count as sales when they are spent.", string.Empty, false)
+            ],
+            rows);
+    }
+
+    [Fact]
     public void OneOrder_Singular()
     {
         var order = ShopifyTestData.Order();

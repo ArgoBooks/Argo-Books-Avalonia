@@ -9,6 +9,7 @@ public record ShopifyTaxLine(
     [property: JsonPropertyName("rate_percent")] decimal RatePercent,
     [property: JsonPropertyName("amount")] long Amount);
 
+/// <summary>One line of an order; <see cref="IsGiftCard"/> marks a gift card being sold, which the order's subtotal, tax and total still include.</summary>
 public record ShopifyLine(
     [property: JsonPropertyName("title")] string Title,
     [property: JsonPropertyName("sku")] string? Sku,
@@ -16,7 +17,8 @@ public record ShopifyLine(
     [property: JsonPropertyName("unit_price")] long UnitPrice,
     [property: JsonPropertyName("discount")] long Discount,
     [property: JsonPropertyName("tax_lines")] IReadOnlyList<ShopifyTaxLine> TaxLines,
-    [property: JsonPropertyName("variant_title")] string? VariantTitle = null);
+    [property: JsonPropertyName("variant_title")] string? VariantTitle = null,
+    [property: JsonPropertyName("is_gift_card")] bool IsGiftCard = false);
 
 /// <summary>A payment processing fee and the tax charged on it.</summary>
 public record ShopifyFee(
@@ -41,7 +43,28 @@ public record ShopifyOrder(
     [property: JsonPropertyName("lines")] IReadOnlyList<ShopifyLine> Lines,
     [property: JsonPropertyName("shipping_tax_lines")] IReadOnlyList<ShopifyTaxLine> ShippingTaxLines,
     [property: JsonPropertyName("fees")] IReadOnlyList<ShopifyFee> Fees,
-    [property: JsonPropertyName("fees_unknown")] bool FeesUnknown);
+    [property: JsonPropertyName("fees_unknown")] bool FeesUnknown)
+{
+    /// <summary>The order without the gift cards it sold, since a gift card becomes income when it is spent, or null when it sold nothing else.</summary>
+    public ShopifyOrder? WithoutGiftCards()
+    {
+        if (Lines?.Any(l => l.IsGiftCard) != true) return this;
+
+        var cards = Lines.Where(l => l.IsGiftCard).ToList();
+        if (cards.Count == Lines.Count) return null;
+
+        long price = cards.Sum(l => l.UnitPrice * l.Quantity - l.Discount);
+        long tax = cards.Sum(l => (l.TaxLines ?? []).Sum(t => t.Amount));
+        return this with
+        {
+            Lines = Lines.Where(l => !l.IsGiftCard).ToList(),
+            Subtotal = Subtotal - price,
+            Discount = Discount - cards.Sum(l => l.Discount),
+            Tax = Tax - tax,
+            Total = Total - price - (TaxesIncluded ? 0 : tax)
+        };
+    }
+}
 
 public record ShopifyRefund(
     [property: JsonPropertyName("id")] string Id,

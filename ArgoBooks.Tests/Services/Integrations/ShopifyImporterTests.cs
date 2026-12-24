@@ -57,6 +57,22 @@ internal static class ShopifyTestData
     public static ShopifyRefund Refund(ShopifyOrder order, long amount = 1000, string id = "gid://shopify/Refund/1", string createdOn = "2027-03-20") =>
         new(id, order.Id, order.Name, createdOn, amount, 115, order.Currency);
 
+    /// <summary>A gift card being sold, which Shopify charges no tax on.</summary>
+    public static ShopifyLine GiftCard(long price = 5000) => new("Gift Card", null, 1, price, 0, [], "$50", IsGiftCard: true);
+
+    /// <summary>An order of nothing but a gift card, paid by card, so Shopify Payments takes a fee of 1.75.</summary>
+    public static ShopifyOrder GiftCardOrder(string name = "#1003", long price = 5000) =>
+        Load("ontario") with
+        {
+            Id = "gid://shopify/Order/" + name.TrimStart('#'),
+            Name = name,
+            Subtotal = price,
+            Tax = 0,
+            Total = price,
+            Lines = [GiftCard(price)],
+            Fees = [new ShopifyFee(175, 0)]
+        };
+
     public static ShopifyPayout Payout(string id = "gid://shopify/ShopifyPaymentsPayout/7", long net = 198040, string issuedOn = "2027-03-18") =>
         new(id, issuedOn, "paid", net, "CAD", 2);
 
@@ -397,5 +413,122 @@ public class ShopifyImporterTests
         Assert.Equal(shopifySale.TaxCodeId, stripeSale.TaxCodeId);
         Assert.Equal(0m, stripeSale.TaxAmount);
         Assert.Empty(stripeSale.TaxParts);
+    }
+
+    [Fact]
+    public void GiftCardBoughtThenSpent_IsASaleOnlyWhenSpent()
+    {
+        ShopifyOrder bought = ShopifyTestData.GiftCardOrder("#1001");
+        ShopifyOrder spent = ShopifyTestData.Order("#1002", processedOn: "2027-04-15") with { Fees = [] };
+
+        ShopifyImportCreation first = Import(ShopifyTestData.Preview([bought]));
+        Import(ShopifyTestData.Preview([spent]));
+
+        var sale = Assert.Single(_data.Revenues);
+        Assert.Equal("#1002", sale.ReferenceNumber);
+        Assert.Equal(124.30m, sale.Total);
+        Assert.Equal("Mug", Assert.Single(_data.Products).Name);
+        var fee = Assert.Single(_data.Expenses);
+        Assert.Equal("#1001", fee.ReferenceNumber);
+        Assert.Equal(1.75m, fee.Total);
+        Assert.Equal(new[] { bought.Id }, first.ClaimedOrderIds);
+        Assert.Empty(first.SkippedOrderIds);
+    }
+
+    [Fact]
+    public void OnlyAGiftCardAndNoFee_IsClaimedWithNothingMade()
+    {
+        ShopifyOrder bought = ShopifyTestData.GiftCardOrder() with { Fees = [] };
+
+        ShopifyImportCreation creation = Import(ShopifyTestData.Preview([bought]));
+
+        Assert.Empty(_data.Revenues);
+        Assert.Empty(_data.Expenses);
+        Assert.Empty(_data.Products);
+        Assert.False(creation.AnyCreated);
+        Assert.Equal(new[] { bought.Id }, creation.ClaimedOrderIds);
+        Assert.Equal(new[] { bought.Id }, creation.SkippedOrderIds);
+        Assert.True(creation.EveryOrderWasInTheBooks);
+    }
+
+    [Fact]
+    public void GiftCardSoldBesideGoods_IsLeftOutOfTheSale()
+    {
+        ShopifyOrder order = ShopifyTestData.Order();
+        order = order with { Lines = [.. order.Lines, ShopifyTestData.GiftCard()], Subtotal = order.Subtotal + 5000, Total = order.Total + 5000 };
+
+        Import(ShopifyTestData.Preview([order]));
+
+        var revenue = Assert.Single(_data.Revenues);
+        Assert.Equal("Mug", Assert.Single(revenue.LineItems).Description);
+        Assert.Equal(100.00m, revenue.Subtotal);
+        Assert.Equal(0m, revenue.Discount);
+        Assert.Equal(14.30m, revenue.TaxAmount);
+        Assert.Equal(124.30m, revenue.Total);
+        Assert.Equal(revenue.Total, revenue.Subtotal - revenue.Discount + revenue.ShippingCost + revenue.TaxAmount);
+        Assert.Single(_data.Products);
+        Assert.Equal(4.41m, Assert.Single(_data.Expenses).Total);
+    }
+
+    [Fact]
+    public void GiftCardOnATaxIncludedOrder_IsLeftOutOfTheSale()
+    {
+        ShopifyOrder order = ShopifyTestData.Load("included");
+        order = order with { Lines = [.. order.Lines, ShopifyTestData.GiftCard()], Subtotal = order.Subtotal + 5000, Total = order.Total + 5000 };
+
+        Import(ShopifyTestData.Preview([order]));
+
+        var revenue = Assert.Single(_data.Revenues);
+        Assert.True(revenue.PricesIncludeTax);
+        Assert.Equal(113.00m, revenue.Subtotal);
+        Assert.Equal(13.00m, revenue.TaxAmount);
+        Assert.Equal(113.00m, revenue.Total);
+    }
+
+    [Fact]
+    public void FullRefund_ReturnsTheWholeSale()
+    {
+        ShopifyOrder order = ShopifyTestData.Order();
+        var refund = new ShopifyRefund("gid://shopify/Refund/1", order.Id, order.Name, "2027-03-20", 12430, 1430, "CAD");
+
+        Import(ShopifyTestData.Preview([order], [refund]));
+
+        var revenue = Assert.Single(_data.Revenues);
+        var ret = Assert.Single(_data.Returns);
+        Assert.Equal((true, true), TransactionReturns.ReturnedState(_data, revenue));
+        var item = Assert.Single(ret.Items);
+        Assert.Equal(0, item.LineIndex);
+        Assert.Equal(2m, item.Quantity);
+        Assert.Equal(revenue.LineItems[0].ProductId, item.ProductId);
+        Assert.True(ret.IncludesShipping);
+        Assert.Equal(124.30m, ret.RefundAmount);
+        Assert.Equal(14.30m, ret.RefundTax);
+    }
+
+    [Fact]
+    public void PartialRefund_LeavesTheSalePartlyReturned()
+    {
+        ShopifyOrder order = ShopifyTestData.Order();
+
+        Import(ShopifyTestData.Preview([order], [ShopifyTestData.Refund(order)]));
+
+        Assert.Equal((true, false), TransactionReturns.ReturnedState(_data, Assert.Single(_data.Revenues)));
+        var ret = Assert.Single(_data.Returns);
+        Assert.Empty(ret.Items);
+        Assert.False(ret.IncludesShipping);
+    }
+
+    [Fact]
+    public void RefundsThatReachTheTotal_ReturnTheWholeSale()
+    {
+        ShopifyOrder order = ShopifyTestData.Order();
+        Import(ShopifyTestData.Preview([order], [ShopifyTestData.Refund(order, 10000)]));
+        Assert.Equal((true, false), TransactionReturns.ReturnedState(_data, Assert.Single(_data.Revenues)));
+
+        Import(ShopifyTestData.Preview(refunds: [ShopifyTestData.Refund(order, 2430, "gid://shopify/Refund/2", "2027-03-22")]));
+
+        Assert.Equal((true, true), TransactionReturns.ReturnedState(_data, Assert.Single(_data.Revenues)));
+        var last = Assert.Single(_data.Returns, r => r.Notes == ShopifyImporter.RefundNotePrefix + "gid://shopify/Refund/2");
+        Assert.Equal(2m, Assert.Single(last.Items).Quantity);
     }
 }

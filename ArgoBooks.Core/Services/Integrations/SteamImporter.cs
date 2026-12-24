@@ -169,6 +169,12 @@ public class SteamImporter(SalesTaxRulesService? rules = null)
             Status = ReturnStatus.Completed,
             Notes = $"{RefundDescription} {date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}"
         };
+        // Refunds as large as the day's sales take back every line, so the sale reads as returned in full.
+        if (game.Refunds >= revenue.Total)
+            ret.Items = TransactionReturns.LinesOf(data, revenue)
+                .Where(l => l.Remaining > 0)
+                .Select(l => new ReturnItem { ProductId = l.Item.ProductId ?? "", Quantity = l.Remaining, LineIndex = l.Index })
+                .ToList();
         data.Returns.Add(ret);
         ReturnRefunds.Record(data, ret);
         creation.Returns.Add(ret);
