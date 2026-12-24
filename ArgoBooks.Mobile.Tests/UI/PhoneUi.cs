@@ -33,6 +33,7 @@ public sealed class FreshPhoneUiAttribute : BeforeAfterTestAttribute
         display.DayFirst = true;
         MobileApp.Clock = SystemClock.Instance;
         MobileApp.Hub = null;
+        MobileApp.Detach();
         UiThread.Post = action => action();
     }
 }

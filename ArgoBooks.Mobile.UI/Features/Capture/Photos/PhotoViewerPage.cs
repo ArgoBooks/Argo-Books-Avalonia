@@ -31,6 +31,8 @@ public sealed class PhotoViewerPage : DetailPage
         _files = set.Files;
         _index = Math.Clamp(set.Index, 0, Math.Max(0, set.Files.Count - 1));
         ShowClose = true;
+        // The viewer opens on top of a receipt being checked, so closing it must leave that screen open.
+        BackCommand = new CommunityToolkit.Mvvm.Input.RelayCommand(() => MobileApp.Navigator.Back());
         ScrollContent = false;
 
         _zoomHost = new LayoutTransformControl { Child = _image };
