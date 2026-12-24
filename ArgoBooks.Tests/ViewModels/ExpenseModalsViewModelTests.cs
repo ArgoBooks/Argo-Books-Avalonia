@@ -19,6 +19,9 @@ public class ExpenseModalsViewModelTests : ModalViewModelTestBase
         public void PickReceiptFile(string path) =>
             Attachments.Add(new TransactionAttachment(null, Path.GetFileName(path), path));
 
+        /// <summary>What the real Attach button does with the file the picker returns.</summary>
+        public Task<bool> AttachPickedFile(string path) => AddPickedFileAsync(path);
+
         /// <summary>Taking a document off the list, which the real form does with the X beside it.</summary>
         public void DropAttachments() => Attachments.Clear();
     }
@@ -224,6 +227,24 @@ public class ExpenseModalsViewModelTests : ModalViewModelTestBase
         Redo();
         Assert.Same(newReceipt, Assert.Single(Company.Receipts));
         Assert.Equal(newReceipt.Id, expense.ReceiptId);
+    }
+
+    /// <summary>A file moved or deleted after it was picked is still the receipt the record is saved with.</summary>
+    [Fact]
+    public async Task AReceiptMovedAfterItWasPicked_IsStillSavedWithTheExpense()
+    {
+        var vm = NewExpenseVmWithProduct();
+        FillLineItem(vm, 100m);
+        var path = TempReceiptFile("receipt.png", [7, 8, 9]);
+        Assert.True(await vm.AttachPickedFile(path));
+        File.Delete(path);
+
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+
+        var receipt = Assert.Single(Company.Receipts);
+        Assert.Equal(Convert.ToBase64String([7, 8, 9]), receipt.FileData);
+        Assert.Equal(3, receipt.FileSize);
+        Assert.Equal(receipt.Id, Company.Expenses.Single().ReceiptId);
     }
 
     /// <summary>

@@ -3579,6 +3579,12 @@ public partial class App : Application
                 return;
             }
         }
+        // Some programs write workbooks that Excel opens but ClosedXML refuses, such as one whose cell formats name a font that is not in the file.
+        else if (!isCsv && await Task.Run(() => SpreadsheetFiles.RewriteIfUnopenable(filePath)) is { } rewritten)
+        {
+            filePath = rewritten;
+            convertedFiles.Add(rewritten);
+        }
 
         // A workbook laid out the way Argo Books exports one needs no AI to read it, so it imports straight away and doesn't count as an AI import.
         SpreadsheetAnalysisResult? exactLayout = null;

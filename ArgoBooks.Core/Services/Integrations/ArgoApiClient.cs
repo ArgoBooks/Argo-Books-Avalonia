@@ -271,7 +271,13 @@ public class ArgoApiClient
         var json = await resp.Content.ReadAsStringAsync(ct);
 
         if (!resp.IsSuccessStatusCode)
-            throw new ArgoApiException(ControlErrorCode(json) ?? "control_plane_error", ControlErrorMessage(json, resp.StatusCode));
+        {
+            // A page from the hosting in front of the site carries no code of ours, so the status stands in, and the report names which refusal it was.
+            var code = ControlErrorCode(json) ?? $"http_{(int)resp.StatusCode}";
+            var refusal = new ArgoApiException(code, ControlErrorMessage(json, resp.StatusCode));
+            ErrorLogger.AddDetail(refusal, code);
+            throw refusal;
+        }
 
         return JsonDocument.Parse(json);
     }

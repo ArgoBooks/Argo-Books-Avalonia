@@ -2168,7 +2168,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
 
         foreach (var pending in Attachments.Where(a => a.Id == null && a.FilePath != null).ToList())
         {
-            var receipt = CreateReceipt(companyData, pending.FilePath!, transaction.Id, transactionType, counterpartyName);
+            var receipt = CreateReceipt(companyData, pending.FilePath!, pending.Content, transaction.Id, transactionType, counterpartyName);
             if (receipt == null) continue;
             companyData.Receipts.Add(receipt);
             added.Add(receipt);
@@ -2203,25 +2203,21 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         }
     }
 
-    /// <summary>Reads a picked file into a receipt record. Null when the file cannot be read.</summary>
+    /// <summary>Makes a receipt record from a picked file, or from what was read of it when it was picked. Null when the file cannot be read.</summary>
     protected Receipt? CreateReceipt(
-        CompanyData companyData, string filePath, string transactionId, string transactionType, string supplier)
+        CompanyData companyData, string filePath, byte[]? content, string transactionId, string transactionType, string supplier)
     {
-        var fileInfo = new FileInfo(filePath);
         var fileType = Core.Services.MimeTypes.For(filePath);
 
         // A receipt is only worth keeping with its file in it.
-        string fileData;
+        byte[] bytes;
         try
         {
-            if (!fileInfo.Exists)
-                throw new FileNotFoundException("The file could not be found.".Translate(), filePath);
-            fileData = Convert.ToBase64String(SharedFileReader.ReadAllBytes(filePath));
+            bytes = content ?? ReadReceiptFile(filePath);
         }
         catch (Exception ex)
         {
-            UserFileFailure.Report(App.ErrorLogger, ex, "Failed to read receipt file", ErrorCategory.FileSystem, "ReceiptFileUnreadable");
-            App.AddNotification("Warning".Translate(), "Could not attach receipt file: {0}".TranslateFormat(ErrorText.For(ex)), NotificationType.Warning);
+            ReportUnreadableReceipt(ex);
             return null;
         }
 
@@ -2230,10 +2226,10 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
             Id = new IdGenerator(companyData).NextReceiptId(),
             TransactionId = transactionId,
             TransactionType = transactionType,
-            FileName = fileInfo.Name,
+            FileName = Path.GetFileName(filePath),
             FileType = fileType,
-            FileSize = fileInfo.Length,
-            FileData = fileData,
+            FileSize = bytes.Length,
+            FileData = Convert.ToBase64String(bytes),
             OriginalFilePath = filePath,
             Amount = Total,
             Date = ModalDate?.DateTime ?? DateTime.Now,
@@ -2241,6 +2237,35 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
             Source = "Manual",
             CreatedAt = DateTime.UtcNow
         };
+    }
+
+    /// <summary>Lists a picked file, read now so it still goes on the record if it is moved or deleted before the form is saved. False when it cannot be read.</summary>
+    protected async Task<bool> AddPickedFileAsync(string path)
+    {
+        byte[] content;
+        try
+        {
+            content = await Task.Run(() => ReadReceiptFile(path));
+        }
+        catch (Exception ex)
+        {
+            ReportUnreadableReceipt(ex);
+            return false;
+        }
+
+        Attachments.Add(new TransactionAttachment(null, Path.GetFileName(path), path, content));
+        return true;
+    }
+
+    private static byte[] ReadReceiptFile(string path) =>
+        File.Exists(path)
+            ? SharedFileReader.ReadAllBytes(path)
+            : throw new FileNotFoundException("The file could not be found.".Translate(), path);
+
+    private static void ReportUnreadableReceipt(Exception ex)
+    {
+        UserFileFailure.Report(App.ErrorLogger, ex, "Failed to read receipt file", ErrorCategory.FileSystem, "ReceiptFileUnreadable");
+        App.AddNotification("Warning".Translate(), "Could not attach receipt file: {0}".TranslateFormat(ErrorText.For(ex)), NotificationType.Warning);
     }
 
     [RelayCommand]
@@ -2266,8 +2291,8 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         {
             // A TIFF that cannot be read is attached as it is, as any other file the picker allows would be.
             var path = await FilePickerTypes.ReadableReceiptPathAsync(file.Path.LocalPath) ?? file.Path.LocalPath;
-            Attachments.Add(new TransactionAttachment(null, Path.GetFileName(path), path));
-            attached.Add(path);
+            if (await AddPickedFileAsync(path))
+                attached.Add(path);
         }
 
         if (attached.Count > 0)
@@ -2880,11 +2905,14 @@ public class CounterpartyOption : NamedOption
 /// A document on the form: one already filed, which carries its receipt Id, or one just picked,
 /// which carries the path it will be read from when the transaction is saved.
 /// </summary>
-public partial class TransactionAttachment(string? id, string fileName, string? filePath) : ObservableObject
+public partial class TransactionAttachment(string? id, string fileName, string? filePath, byte[]? content = null) : ObservableObject
 {
     public string? Id { get; set; } = id;
     public string FileName { get; } = fileName;
     public string? FilePath { get; } = filePath;
+
+    /// <summary>The file as it was when picked, for one not yet saved as a receipt.</summary>
+    public byte[]? Content { get; } = content;
 }
 
 public class ProductOption
