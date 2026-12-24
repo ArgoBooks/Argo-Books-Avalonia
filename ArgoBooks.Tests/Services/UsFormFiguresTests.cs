@@ -285,8 +285,10 @@ public class UsFormFiguresTests
         data.Settings.Company.UsPayroll!.FilesForm944 = true;
         Approve(data, new DateTime(Year, 2, 12));
         Approve(data, new DateTime(Year, 11, 5));
-        var irs = UsRemittances.Owed(data, new DateTime(Year, 11, 6)).Single(o => o.AgencyId == "irs");
-        var expense = UsRemittances.Record(data, irs, new DateTime(Year, 12, 1));
+        // Until the year is over a Form 944 filer deposits on its schedule, so each pay run is its own deposit.
+        var deposits = UsRemittances.Owed(data, new DateTime(Year, 11, 6)).Where(o => o.AgencyId == "irs").ToList();
+        Assert.Equal(2, deposits.Count);
+        var paid = deposits.Sum(irs => UsRemittances.Record(data, irs, new DateTime(Year, 12, 1)).Total);
 
         var lines = UsFormFigures.Form944(data, Year, Rates);
         var federal = Line(UsFormFigures.Form941(data, Year, 1, Rates), "3") + Line(UsFormFigures.Form941(data, Year, 4, Rates), "3");
@@ -301,7 +303,7 @@ public class UsFormFiguresTests
         Assert.Equal(612m, Line(lines, "4e"));
         Assert.Equal(federal + 612m, Line(lines, "5"));
         Assert.Equal(Line(lines, "5"), Line(lines, "9"));
-        Assert.Equal(expense.Total, Line(lines, "10"));
+        Assert.Equal(paid, Line(lines, "10"));
         Assert.Equal(Line(lines, "9"), Line(lines, "10"));
     }
 
