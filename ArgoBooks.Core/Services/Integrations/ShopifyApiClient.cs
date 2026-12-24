@@ -88,6 +88,17 @@ public class ShopifyApiClient(HttpClient http)
     public static string NormalizeCode(string code) =>
         new(code.ToUpperInvariant().Where(char.IsAsciiLetterOrDigit).ToArray());
 
+    /// <summary>How many characters a pairing code has, not counting the dash.</summary>
+    public const int CodeLength = 6;
+
+    /// <summary>A code as it shows while being typed, such as "k7q4" to "K7Q-4", cut at <see cref="CodeLength"/> characters.</summary>
+    public static string FormatCode(string typed)
+    {
+        var code = NormalizeCode(typed);
+        if (code.Length > CodeLength) code = code[..CodeLength];
+        return code.Length > 3 ? code[..3] + "-" + code[3..] : code;
+    }
+
     private sealed record ClaimAnswer([property: JsonPropertyName("batch_id")] string? BatchId);
 
     private sealed record ErrorAnswer(

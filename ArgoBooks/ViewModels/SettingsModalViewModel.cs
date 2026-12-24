@@ -1797,7 +1797,7 @@ public partial class SettingsModalViewModel : ViewModelBase
     private string _shopifySyncStatus = string.Empty;
 
     public bool CanConnectShopify
-        => !IsConnectingShopify && ShopifyApiClient.NormalizeCode(ShopifyCodeInput).Length > 0;
+        => !IsConnectingShopify && ShopifyApiClient.NormalizeCode(ShopifyCodeInput).Length == ShopifyApiClient.CodeLength;
 
     /// <summary>Claims the typed code for this company and stores the connection; on a paid plan the adoption takes up the plan's Premium key.</summary>
     public async Task<bool> TryConnectShopifyAsync(ShopifyApiClient client, CompanyData data, ShopifyLicenseAdoption? adoption = null)
