@@ -311,6 +311,39 @@ public class ShopifyTaxMapperTests
         Assert.Equal("WI", code.Region);
     }
 
+    private static CompanyData UsCompany(string state, string agencyId)
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = "United States";
+        data.Settings.Company.ProvinceState = state;
+        data.Settings.Company.SalesTaxRegistrations.Add(
+            new TaxRegistration { Id = Guid.NewGuid().ToString("N"), Country = "US", AgencyId = agencyId, IsHome = true });
+        return data;
+    }
+
+    [Fact]
+    public void Texas_AustinOrder_LocalLinesAreOwedToTexas()
+    {
+        ShopifyTaxResult result = Mapper(UsCompany("Texas", "us-tx"), SalesTaxTestRules.Service("US")).Map(
+            Order("US", "TX", new("TX State Tax", 6.25m, 625), new("Austin City Tax", 1, 100), new("Austin MTA Transit Tax", 1, 100)), Date, null);
+
+        Assert.Equal(3, result.Parts.Count);
+        Assert.All(result.Parts, p => Assert.Equal("us-tx", p.AgencyId));
+        Assert.Single(result.Parts, p => p.PartId == "us-tx-state");
+        Assert.Equal(8.25m, result.Parts.Sum(p => p.Amount));
+    }
+
+    [Fact]
+    public void California_StateLineBelowTheFilesRate_IsOwedToCalifornia()
+    {
+        ShopifyTaxResult result = Mapper(UsCompany("California", "us-ca"), SalesTaxTestRules.Service("US")).Map(
+            Order("US", "CA", new("CA State Tax", 6, 600), new("Los Angeles County Tax", 0.25m, 25), new("Los Angeles District Tax", 3.5m, 350)), Date, null);
+
+        Assert.Equal(3, result.Parts.Count);
+        Assert.All(result.Parts, p => Assert.Equal("us-ca", p.AgencyId));
+        Assert.Equal(9.75m, result.Parts.Sum(p => p.Amount));
+    }
+
     [Fact]
     public void Bc_GstPstAndLevy_EachPartKeepsItsAgency()
     {

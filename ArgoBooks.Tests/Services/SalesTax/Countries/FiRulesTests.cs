@@ -161,7 +161,7 @@ public class FiRulesTests
         ForeignSellerRule sellers = Rules.ForeignSellers!;
 
         Assert.Equal(ForeignSellerRule.Owed, sellers.GoodsToConsumers);
-        Assert.Equal(ForeignSellerRule.Owed, sellers.ServicesToConsumers);
+        Assert.Equal(ForeignSellerRule.DigitalOnly, sellers.ServicesToConsumers);
         Assert.Equal(ForeignSellerRule.ReverseCharge, sellers.ServicesToBusinesses);
     }
 
@@ -227,5 +227,25 @@ public class FiRulesTests
     public void ValidatorPasses()
     {
         Assert.Empty(SalesTaxRulesValidator.Validate(Rules));
+    }
+
+    [Theory(DisplayName = "vero.fi business operations exempt from VAT: education and the rental of real estate and apartments are exempt")]
+    [InlineData("education")]
+    [InlineData("residentialRent")]
+    public void ExemptKinds_HaveAnExemptCode(string kind)
+    {
+        TaxCodeRule code = Assert.Single(Rules.Codes, c => c.ProductKind == kind);
+
+        Assert.Equal(TaxTreatment.Exempt, code.Treatment);
+        Assert.Empty(code.Parts);
+    }
+
+    [Fact(DisplayName = "VAT Directive art. 45: a Canadian consultant's service to a Finnish consumer is supplied in Canada, so Finnish VAT is not charged even with a Finnish registration")]
+    public void CanadianConsultant_ServiceToAFinnishConsumer_IsAnExport()
+    {
+        TaxChoice choice = SalesTaxTestRules.KindSale("CA", "Ontario", ["ca-cra", Rules.Agencies[0].Id], "Finland", null, null, new DateTime(2027, 3, 15), true, null, "FI");
+
+        Assert.Equal("CA:export", choice.CodeId);
+        Assert.False(choice.Unregistered);
     }
 }

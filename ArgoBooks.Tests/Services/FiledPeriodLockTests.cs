@@ -281,6 +281,26 @@ public class FiledPeriodLockTests
         Assert.NotEqual(before, Print(data));
     }
 
+    // A refund for a returned sale with no invoice names neither the invoice nor the revenue, so the return says which sale's parts it gives back.
+    [Fact]
+    public void RefundOfAReturnedSale_IsFingerprintedOnlyWhereItsSaleIsOwed()
+    {
+        var (data, _, gstOnly, _) = BcBooks();
+        var bcQ1 = Q1();
+        bcQ1.RegistrationIds = ["bc"];
+        bcQ1.Owed = 7m;
+        data.SalesTaxFilings.Add(bcQ1);
+        var refund = new Payment { Id = "PAY-1", Date = new DateTime(2026, 3, 1), Amount = -10m, IsRefund = true, OriginalCurrency = "CAD" };
+        data.Payments.Add(refund);
+        var ret = new Return { Id = "RET-1", OriginalTransactionId = gstOnly.Id, ReturnType = "Customer", RefundRecordId = refund.Id };
+        data.Returns.Add(ret);
+
+        Assert.Null(FiledPeriodLock.ReturnLockingFiling(data, ret));
+        var before = Print(data);
+        refund.Amount = -20m;
+        Assert.Equal(before, Print(data));
+    }
+
     [Fact]
     public void LegacyFilingLocksAsBefore()
     {

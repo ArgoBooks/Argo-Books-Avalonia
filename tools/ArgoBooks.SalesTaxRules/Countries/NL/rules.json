@@ -3,7 +3,7 @@
   "country": "NL",
   "name": "Netherlands",
   "memberOf": "EU",
-  "revision": 1,
+  "revision": 2,
   "currency": "EUR",
   "checkedOn": "2026-12-21",
   "reviewBy": "2027-12-21",
@@ -37,8 +37,15 @@
     { "id": "newspapers", "name": "BTW {rate} (newspapers and magazines)", "treatment": "Standard", "parts": [ { "partId": "nl-vat-reduced" } ], "productKind": "newspapers" },
     { "id": "medicine", "name": "BTW {rate} (medicines)", "treatment": "Standard", "parts": [ { "partId": "nl-vat-reduced" } ], "productKind": "medicine" },
     { "id": "accommodation", "name": "BTW {rate} (accommodation)", "treatment": "Standard", "parts": [ { "partId": "nl-vat-accommodation" } ], "productKind": "accommodation" },
+    { "id": "restaurant-meals", "name": "BTW {rate} (restaurant food and soft drinks)", "treatment": "Standard", "parts": [ { "partId": "nl-vat-reduced" } ], "productKind": "restaurantMeals", "forPurchases": false },
+    { "id": "passenger-transport", "name": "BTW {rate} (passenger transport)", "treatment": "Standard", "parts": [ { "partId": "nl-vat-reduced" } ], "productKind": "passengerTransport" },
     { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
     { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "exempt-healthcare", "name": "Exempt (health care)", "treatment": "Exempt", "productKind": "healthcare" },
+    { "id": "exempt-education", "name": "Exempt (education)", "treatment": "Exempt", "productKind": "education" },
+    { "id": "exempt-financial", "name": "Exempt (financial services)", "treatment": "Exempt", "productKind": "financialServices" },
+    { "id": "exempt-insurance", "name": "Exempt (insurance)", "treatment": "Exempt", "productKind": "insurance" },
+    { "id": "exempt-residential-rent", "name": "Exempt (residential rent)", "treatment": "Exempt", "productKind": "residentialRent" },
     { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
     { "id": "kor", "name": "Small business scheme (KOR), no BTW", "treatment": "Exempt", "forPurchases": false },
     { "id": "reverse-charge-purchase", "name": "Reverse charge BTW {rate}", "treatment": "ReverseCharge", "parts": [ { "partId": "nl-vat-standard" } ], "forSales": false },
@@ -49,13 +56,14 @@
   "placeOfSupply": {
     "goods": "customer",
     "services": "business",
+    "exceptions": [ { "productKind": "digitalServices", "place": "customer" } ],
     "exportCode": "export",
     "businessServicesAbroadCode": "reverse-charge-sale",
     "importedServicesCode": "reverse-charge-purchase"
   },
   "foreignSellers": {
     "goodsToConsumers": "owed",
-    "servicesToConsumers": "owed",
+    "servicesToConsumers": "digitalOnly",
     "servicesToBusinesses": "reverseCharge"
   },
   "filingMethods": [
@@ -65,6 +73,10 @@
     { "agencyId": "nl-bd", "amount": 20000, "currency": "EUR", "basis": "calendarYear", "text": "A business established in the Netherlands may use the small business scheme (KOR) while its turnover stays at EUR 20,000 or less in a calendar year." }
   ],
   "sources": [
+    { "title": "Belastingdienst Btw-tarief personenvervoer", "edition": "Read 2026-12-23", "url": "https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/btw/tarieven_en_vrijstellingen/diensten_9_btw/personenvervoer", "file": "NL/BD-btw-personenvervoer.txt" },
+    { "title": "Belastingdienst Btw-tarief voedingsmiddelen", "edition": "Read 2026-12-23", "url": "https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/btw/tarieven_en_vrijstellingen/goederen_9_btw/voedingsmiddelen/voedingsmiddelen", "file": "NL/BD-btw-voedingsmiddelen.txt" },
+    { "title": "Belastingdienst Vrijstellingen van btw", "edition": "Read 2026-12-23", "url": "https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/btw/tarieven_en_vrijstellingen/vrijstellingen/vrijstellingen", "file": "NL/BD-btw-vrijstellingen.txt" },
+    { "title": "Council Directive 2006/112/EC on the common system of VAT (consolidated), art. 45, 58, 132 and 135", "edition": "Consolidated 14.04.2025", "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02006L0112-20250414", "file": "EU/eurlex-directive-2006-112-ec-consolidated.txt" },
     { "title": "Belastingdienst Btw-tarieven", "edition": "Read 2026-12-21", "url": "https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/btw/btw_berekenen_aan_uw_klanten/btw_berekenen/btw_tarief/btw_tarief", "file": "NL/BD-btw-tarieven.txt" },
     { "title": "Belastingdienst Vanaf 1 januari 2026: btw-tarief logies omhoog naar 21%", "edition": "2025-10-30", "url": "https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/berichten/nieuws/btw-logies", "file": "NL/BD-btw-logies-2026.txt" },
     { "title": "Belastingdienst Voorwaarden voor deelname aan de kleineondernemersregeling (KOR)", "edition": "Read 2026-12-21", "url": "https://www.belastingdienst.nl/wps/wcm/connect/nl/btw/content/kor-voorwaarden", "file": "NL/BD-kor-voorwaarden.txt" },

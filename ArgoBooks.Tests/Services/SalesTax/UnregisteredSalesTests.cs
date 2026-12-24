@@ -244,4 +244,44 @@ public class UnregisteredSalesTests
         Assert.Equal(100.00m, place.Total);
         Assert.Equal(7.25m, place.Tax);
     }
+
+    // LDR remote sellers FAQ: a remote seller over the threshold registers with the Sales and Use Tax Commission for Remote Sellers.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TexasBusiness_RegisteredWithTheRemoteSellersCommission_ClearsLouisiana(bool registered)
+    {
+        SalesTaxRulesService rules = SalesTaxTestRules.Service("US");
+        TaxRegistration commission = Registration("US", "us-la-remote");
+        commission.IsHome = false;
+        CompanyData data = registered
+            ? Company("United States", "TX", "USD", Registration("US", "us-tx"), commission)
+            : Company("United States", "TX", "USD", Registration("US", "us-tx"));
+        Sale(data, "US:la", 150000.00m, "USD", "US", "LA");
+
+        List<UnregisteredPlace> places = UnregisteredSales.ByPlace(data, 2027, rules, YearEnd).ToList();
+
+        if (registered)
+        {
+            Assert.Empty(places);
+        }
+        else
+        {
+            Assert.Equal("LA", Assert.Single(places).Region);
+        }
+    }
+
+    [Fact]
+    public void UnregisteredCzechBusiness_HomeSalesListedAgainstTheResidentThreshold()
+    {
+        SalesTaxRulesService rules = SalesTaxTestRules.Service("CZ");
+        CompanyData data = Company("Czechia", null, "CZK");
+        Sale(data, "CZ:none", 1000000.00m, "CZK", "CZ");
+
+        UnregisteredPlace place = Assert.Single(UnregisteredSales.ByPlace(data, 2027, rules, YearEnd));
+
+        Assert.Equal("CZ", place.Country);
+        Assert.Equal(1000000.00m, place.Total);
+        Assert.Equal(2000000m, place.Threshold);
+    }
 }

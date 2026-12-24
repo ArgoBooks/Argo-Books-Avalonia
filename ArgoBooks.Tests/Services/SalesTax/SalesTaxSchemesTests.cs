@@ -124,6 +124,40 @@ public class SalesTaxSchemesTests
         Assert.Equal(1980.00m, SalesTaxReturns.For(data, zz, nextYearQ1, rules: Rules).Owed);
     }
 
+    // HMRC FRS7100 and VAT Notice 733 §4.7: the 1% cut runs to the day before the first anniversary of VAT registration, not of joining the scheme.
+    [Fact]
+    public void FlatRateFirstYear_CountsFromTheVatRegistration_NotTheDayTheSchemeWasJoined()
+    {
+        TaxRegistration zz = Registration("ZZ", "zz-tax", "flat", "general", new DateTime(2021, 3, 1));
+        CompanyData data = Company("Zedland", null, "EUR", zz);
+        Sale(data, Rules, "ZZ:standard", 12000.00m, new DateTime(2027, 2, 1), "EUR", includesTax: true);
+
+        Assert.Equal(1980.00m, SalesTaxReturns.For(data, zz, Q1, rules: Rules).Owed);
+    }
+
+    // CRA's Quick Method rows for Quebec start on 2025-01-01, so a 2024 quarter has no rate and files as under the regular method, sales and purchases alike.
+    [Fact]
+    public void QuickMethodDateWithNoRate_OwesAllItsTax_AndClaimsItsPurchases()
+    {
+        TaxRegistration rq = Registration("CA", "ca-rq", "quick", "services");
+        CompanyData data = Company("Canada", "QC", "CAD", rq);
+        Sale(data, Rules, "CA:gst-qst", 10000.00m, new DateTime(2024, 11, 15), "CAD");
+        Expense purchase = Purchase(data, Rules, "CA:gst-qst", 1000.00m, new DateTime(2024, 11, 20), "CAD");
+        var q4 = new SalesTaxPeriods.Period(new DateTime(2024, 10, 1), new DateTime(2024, 12, 31), new DateTime(2025, 1, 31));
+
+        RegistrationAmounts amounts = SalesTaxReturns.For(data, rq, q4, rules: Rules);
+
+        decimal collected = amounts.Parts.Sum(p => p.Collected);
+        decimal claimed = amounts.Parts.Sum(p => p.ClaimedBack);
+        Assert.Equal(TaxPartMath.Tax(purchase.TaxParts.Where(p => p.AgencyId == "ca-rq")), claimed);
+        Assert.True(claimed > 0m);
+        Assert.Equal(collected - claimed, amounts.Owed);
+        Assert.Equal(purchase.TaxAmount, PurchaseTax.Claimable(purchase, PurchaseTax.RuleFor(data, Rules)));
+
+        Expense later = Purchase(data, Rules, "CA:gst-qst", 1000.00m, new DateTime(2027, 2, 20), "CAD");
+        Assert.Equal(0m, PurchaseTax.Claimable(later, PurchaseTax.RuleFor(data, Rules)));
+    }
+
     [Fact]
     public void DeemedShare()
     {

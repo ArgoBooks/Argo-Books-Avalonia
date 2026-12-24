@@ -154,7 +154,7 @@ public class EeRulesTests
     public void ForeignSellers()
     {
         Assert.Equal(ForeignSellerRule.Owed, Rules.ForeignSellers!.GoodsToConsumers);
-        Assert.Equal(ForeignSellerRule.Owed, Rules.ForeignSellers.ServicesToConsumers);
+        Assert.Equal(ForeignSellerRule.DigitalOnly, Rules.ForeignSellers.ServicesToConsumers);
         Assert.Equal(ForeignSellerRule.ReverseCharge, Rules.ForeignSellers.ServicesToBusinesses);
     }
 
@@ -209,4 +209,13 @@ public class EeRulesTests
 
     [Fact]
     public void IsAnEuMember() => Assert.Equal("EU", Rules.MemberOf);
+
+    [Fact(DisplayName = "VAT Directive art. 58: digital services to a consumer outside the EU are supplied where the consumer is, so no käibemaks is charged")]
+    public void DigitalServices_ToACanadianConsumer_ChargeNoEstonianVat()
+    {
+        TaxChoice choice = SalesTaxTestRules.KindSale("EE", null, [Rules.Agencies[0].Id], "Canada", null, "digitalServices", new DateTime(2027, 3, 15), true);
+
+        Assert.Equal("EE:none", choice.CodeId);
+        Assert.True(choice.Unregistered);
+    }
 }

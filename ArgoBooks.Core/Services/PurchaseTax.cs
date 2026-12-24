@@ -6,7 +6,7 @@ using ArgoBooks.Core.Services.SalesTax;
 
 namespace ArgoBooks.Core.Services;
 
-/// <summary>How much purchase tax a company gets back: by tax part where it is registered, or by <see cref="ClaimableRate"/> (null all, else at most that share of the amount before tax) for an expense without parts.</summary>
+/// <summary>How much purchase tax a company gets back: by tax part where it is registered, or by <see cref="ClaimableRate"/> (null all, else at most that share of the amount before tax) for an expense without parts that <see cref="ClaimsWithoutParts"/> claims.</summary>
 public sealed class PurchaseTaxRule : IEquatable<PurchaseTaxRule>
 {
     public PurchaseTaxRule(decimal? claimableRate)
@@ -15,11 +15,13 @@ public sealed class PurchaseTaxRule : IEquatable<PurchaseTaxRule>
     }
 
     internal PurchaseTaxRule(decimal? claimableRate, IReadOnlyList<(TaxRegistration Registration, FilingMethodRule? Method, string Currency)>? registrations,
-        IReadOnlySet<string>? capitalExpenseIds)
+        IReadOnlySet<string>? capitalExpenseIds, string? homeCountry = null, string? region = null)
     {
         ClaimableRate = claimableRate;
         Registrations = registrations;
         CapitalExpenseIds = capitalExpenseIds ?? new HashSet<string>();
+        HomeCountry = homeCountry;
+        Region = region;
     }
 
     public decimal? ClaimableRate { get; }
@@ -29,6 +31,12 @@ public sealed class PurchaseTaxRule : IEquatable<PurchaseTaxRule>
 
     /// <summary>The ids of the expenses that bought fixed assets.</summary>
     public IReadOnlySet<string> CapitalExpenseIds { get; }
+
+    /// <summary>The business's own country code, or null when it is not known.</summary>
+    public string? HomeCountry { get; }
+
+    /// <summary>The business's own region code, which picks a scheme's rate rows.</summary>
+    public string? Region { get; }
 
     /// <summary>All of it, as with GST, HST and VAT.</summary>
     public static PurchaseTaxRule All => new(null);
@@ -46,13 +54,42 @@ public sealed class PurchaseTaxRule : IEquatable<PurchaseTaxRule>
         {
             if (registration.IsOss || registration.AgencyId != agencyId)
                 continue;
+            // On a date the scheme sets no rate for, its sales owe all their tax, so its purchases are claimed as under the regular method.
             if (method == null || method.Kind == FilingMethodKind.Regular
+                || !SalesTaxSchemes.HasRateOn(method, registration, Region, CountedOn(expense, registration, method))
                 || (reverseCharge && method.ClaimsReverseCharge)
                 || (method.ClaimsCapitalPurchases && CapitalExpenseIds.Contains(expense.Id) && ReachesMinimum(expense, method, currency)))
                 return true;
         }
         return false;
     }
+
+    // A cash basis return counts a purchase on the day it was paid, so the scheme's rate is looked up on that day.
+    private static DateTime CountedOn(Expense expense, TaxRegistration registration, FilingMethodRule method) =>
+        SalesTaxReturns.UsesCashBasis(registration, method) ? expense.CashDate ?? expense.Date : expense.Date;
+
+    /// <summary>Whether the tax on an expense without parts is claimed back: never on a purchase made abroad in a country the business has no direct registration in or in a sales tax country, whose tax no return of its own gives credit for, and otherwise as <see cref="Claims"/> allows for the registration that takes it (<see cref="SalesTaxReturns.WithoutPartsTaker"/>).</summary>
+    internal bool ClaimsWithoutParts(Expense expense)
+    {
+        if (Registrations == null)
+            return true;
+
+        _direct ??= Registrations.Where(r => !r.Registration.IsOss).Select(r => r.Registration).ToList();
+        bool homeCode = HomeCountry != null && expense.TaxCodeId?.StartsWith(HomeCountry + ":", StringComparison.OrdinalIgnoreCase) == true;
+        if (!homeCode && HomeCountry != null && expense.SupplyPlace is { Country.Length: > 0 } place
+            && !string.Equals(place.Country, HomeCountry, StringComparison.OrdinalIgnoreCase)
+            && !_direct.Any(r => string.Equals(r.Country, place.Country, StringComparison.OrdinalIgnoreCase)))
+            return false;
+        // Sales tax paid in a sales tax country earns no credit, even where the business is registered to collect it.
+        if (!homeCode && HomeCountry != null && expense.SupplyPlace is { Country.Length: > 0 } abroad
+            && !string.Equals(abroad.Country, HomeCountry, StringComparison.OrdinalIgnoreCase)
+            && PurchaseTax.RuleFor(abroad.Country, abroad.Region).ClaimableRate == 0m)
+            return false;
+
+        return SalesTaxReturns.TakerOf(HomeCountry, _direct, expense.TaxCodeId, expense.SupplyPlace) is not { } taker || Claims(taker.AgencyId, expense);
+    }
+
+    private List<TaxRegistration>? _direct;
 
     // A purchase whose total can't be converted yet claims nothing, and its return already shows Pending.
     private static bool ReachesMinimum(Expense expense, FilingMethodRule method, string currency) =>
@@ -64,11 +101,13 @@ public sealed class PurchaseTaxRule : IEquatable<PurchaseTaxRule>
         other != null
         && ClaimableRate == other.ClaimableRate
         && (Registrations == null ? other.Registrations == null : other.Registrations != null && Registrations.SequenceEqual(other.Registrations))
-        && CapitalExpenseIds.SetEquals(other.CapitalExpenseIds);
+        && CapitalExpenseIds.SetEquals(other.CapitalExpenseIds)
+        && HomeCountry == other.HomeCountry
+        && Region == other.Region;
 
     public override bool Equals(object? obj) => Equals(obj as PurchaseTaxRule);
 
-    public override int GetHashCode() => HashCode.Combine(ClaimableRate, Registrations?.Count, CapitalExpenseIds.Count);
+    public override int GetHashCode() => HashCode.Combine(ClaimableRate, Registrations?.Count, CapitalExpenseIds.Count, HomeCountry, Region);
 }
 
 /// <summary>The tax a company claims back on its purchases and so what each costs it, by tax part, or by country and province without parts (docs/Calculations.md Rule 1).</summary>
@@ -96,7 +135,8 @@ public static class PurchaseTax
         var capital = data.Assets.Where(a => !string.IsNullOrEmpty(a.ExpenseId)).Select(a => a.ExpenseId!).ToHashSet();
         if (capitalExpenseId != null)
             capital.Add(capitalExpenseId);
-        return new PurchaseTaxRule(fromPlace.ClaimableRate, registrations, capital);
+        return new PurchaseTaxRule(fromPlace.ClaimableRate, registrations, capital, SalesTaxReturns.HomeCountryOf(data, rules),
+            RegionCodes.Normalize(data.Settings.Company.Country, data.Settings.Company.ProvinceState));
     }
 
     public static PurchaseTaxRule RuleFor(string? country, string? provinceState)
@@ -121,6 +161,8 @@ public static class PurchaseTax
     {
         if (rule.UsesParts(expense))
             return expense.TaxParts.Where(p => !p.ReverseCharge && rule.Claims(p.AgencyId, expense)).Sum(p => TaxPartMath.Claimed(p.Amount, p.ClaimableShare));
+        if (!rule.ClaimsWithoutParts(expense))
+            return 0m;
         if (rule.ClaimableRate is not { } rate)
             return expense.TaxAmount;
         var sign = expense.Total < 0 ? -1m : 1m;
@@ -130,7 +172,7 @@ public static class PurchaseTax
     /// <summary>The tax on an expense that is claimed back, in USD.</summary>
     public static decimal ClaimableUSD(Expense expense, PurchaseTaxRule rule)
     {
-        if (rule.ClaimableRate == null && !rule.UsesParts(expense))
+        if (rule.ClaimableRate == null && !rule.UsesParts(expense) && rule.ClaimsWithoutParts(expense))
             return expense.EffectiveTaxAmountUSD;
         return expense.TaxAmount == 0 ? 0m : expense.EffectiveTaxAmountUSD * Claimable(expense, rule) / expense.TaxAmount;
     }

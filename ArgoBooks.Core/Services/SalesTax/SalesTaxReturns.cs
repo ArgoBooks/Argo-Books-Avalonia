@@ -23,6 +23,9 @@ public record WithoutPartsAmounts(decimal Collected, decimal Refunded, decimal C
     public decimal Net => Collected - Refunded - ClaimedBack;
 
     public bool IsEmpty => Collected == 0 && Refunded == 0 && ClaimedBack == 0;
+
+    /// <summary>True when a record it takes is still waiting for its exchange rate, so its tax counts as 0 until the rate arrives.</summary>
+    public bool Pending { get; init; }
 }
 
 /// <summary>A simplified scheme's amount on a period's sales less refunds, and the credit taken off it; what is owed is the amount less the credit.</summary>
@@ -145,21 +148,31 @@ public static class SalesTaxReturns
     /// <summary>The registration that takes a record without parts, from its code and place: the home one for a code of the home file, else the first in the place's country, or the business's own when it has no place, else the first home registration.</summary>
     public static Func<string?, SupplyPlace?, TaxRegistration?> WithoutPartsTaker(CompanyData data, SalesTaxRulesService? rules = null)
     {
-        string? country = data.Settings.Company.Country;
-        string? home = (rules ?? SalesTaxRulesService.Shared).For(country)?.Country ?? Countries.Find(country)?.Code;
+        string? home = HomeCountryOf(data, rules);
         List<TaxRegistration> direct = SalesTaxRegistrations.Of(data).Where(r => !r.IsOss).ToList();
-        TaxRegistration? fallback = direct.FirstOrDefault(r => r.IsHome) ?? direct.FirstOrDefault();
-        TaxRegistration? InCountry(string? code) => direct.FirstOrDefault(r => string.Equals(r.Country, code, StringComparison.OrdinalIgnoreCase));
-        return (codeId, place) =>
-        {
-            // A home code with no parts, such as an export or a service outside the scope, is reported at home wherever the customer is.
-            if (home != null && codeId != null && codeId.StartsWith(home + ":", StringComparison.OrdinalIgnoreCase))
-                return InCountry(home) ?? fallback;
-            return InCountry(place is { Country.Length: > 0 } ? place.Country : home) ?? fallback;
-        };
+        return (codeId, place) => TakerOf(home, direct, codeId, place);
     }
 
-    /// <summary>The tax collected, refunded and claimed back on records in the period that carry tax but no parts and that the registration takes, each converted from US dollars at its own date by <paramref name="fromUsd"/>.</summary>
+    /// <summary>The business's own country code, or null when its country is not known.</summary>
+    internal static string? HomeCountryOf(CompanyData data, SalesTaxRulesService? rules = null)
+    {
+        string? country = data.Settings.Company.Country;
+        return (rules ?? SalesTaxRulesService.Shared).For(country)?.Country ?? Countries.Find(country)?.Code;
+    }
+
+    /// <summary>The registration of <paramref name="direct"/> that takes a record without parts, as <see cref="WithoutPartsTaker"/> describes.</summary>
+    internal static TaxRegistration? TakerOf(string? home, IReadOnlyList<TaxRegistration> direct, string? codeId, SupplyPlace? place)
+    {
+        TaxRegistration? fallback = direct.FirstOrDefault(r => r.IsHome) ?? direct.FirstOrDefault();
+        TaxRegistration? InCountry(string? code) => direct.FirstOrDefault(r => string.Equals(r.Country, code, StringComparison.OrdinalIgnoreCase));
+
+        // A home code with no parts, such as an export or a service outside the scope, is reported at home wherever the customer is.
+        if (home != null && codeId != null && codeId.StartsWith(home + ":", StringComparison.OrdinalIgnoreCase))
+            return InCountry(home) ?? fallback;
+        return InCountry(place is { Country.Length: > 0 } ? place.Country : home) ?? fallback;
+    }
+
+    /// <summary>The tax collected, refunded and claimed back on records in the period that carry tax but no parts and that the registration takes, on the days its basis counts them, each converted from US dollars at its own date by <paramref name="fromUsd"/>; purchase tax is claimed as <see cref="PurchaseTax.Claimable"/> claims it.</summary>
     public static WithoutPartsAmounts TaxWithoutParts(CompanyData data, TaxRegistration reg, SalesTaxPeriods.Period period,
         Func<string?, SupplyPlace?, TaxRegistration?> takerOf, Func<decimal, DateTime, decimal> fromUsd, SalesTaxRulesService? rules = null, bool toCents = true,
         IReadOnlyDictionary<string, Invoice>? invoices = null)
@@ -175,22 +188,31 @@ public static class SalesTaxReturns
         bool CountedByInvoice(Revenue r) => cashBasis && !string.IsNullOrEmpty(r.InvoiceId) && paidThrough.Contains(r.InvoiceId)
             && invoices.TryGetValue(r.InvoiceId, out Invoice? invoice) && invoice.TaxParts.Count > 0;
 
-        decimal collected = data.Revenues
-            .Where(r => r.TaxParts.Count == 0 && InPeriod(r.Date) && Takes(r.TaxCodeId, r.SupplyPlace) && !CountedByInvoice(r))
-            .Sum(r => fromUsd(r.EffectiveTaxAmountUSD, r.Date));
+        // On cash basis a sale counts once it is paid, a purchase on the day it is paid, and only a refund that paid money back, as for records with parts.
+        List<Revenue> sales = data.Revenues
+            .Where(r => r.TaxParts.Count == 0 && InPeriod(r.Date) && (!cashBasis || RevenueAggregator.IsCollected(r))
+                        && Takes(r.TaxCodeId, r.SupplyPlace) && !CountedByInvoice(r))
+            .ToList();
+        decimal collected = sales.Sum(r => fromUsd(r.EffectiveTaxAmountUSD, r.Date));
         List<Payment> refunds = data.Payments
-            .Where(p => p.IsRefund && InPeriod(p.Date) && SaleOf(data, p, invoices) is var sale && sale.Parts.Count == 0
+            .Where(p => p.IsRefund && !(cashBasis && p.IsCreditNote) && InPeriod(p.Date) && SaleOf(data, p, invoices) is var sale && sale.Parts.Count == 0
                         && Takes(data.Revenues.FirstOrDefault(r => r.Id == sale.RevenueId)?.TaxCodeId, sale.Place))
             .ToList();
         decimal refunded = RefundAggregator.GetRefundedTaxInDateRangeDisplay(refunds, invoices, DateTime.MinValue, DateTime.MaxValue, fromUsd,
             RefundAggregator.FeesReturned(data.Payments));
         PurchaseTaxRule rule = PurchaseTax.RuleFor(data, rules);
-        decimal claimed = data.Expenses
-            .Where(e => e.TaxParts.Count == 0 && InPeriod(e.Date) && Takes(e.TaxCodeId, e.SupplyPlace))
-            .Sum(e => fromUsd(PurchaseTax.ClaimableUSD(e, rule), e.Date));
+        List<Expense> purchases = data.Expenses
+            .Where(e => e.TaxParts.Count == 0 && (cashBasis ? e.CashDate : e.Date) is { } day && InPeriod(day) && Takes(e.TaxCodeId, e.SupplyPlace))
+            .ToList();
+        decimal claimed = purchases.Sum(e => fromUsd(PurchaseTax.ClaimableUSD(e, rule), e.Date));
+
+        // A record still waiting for its exchange rate counts as 0, so the return waits for it.
+        bool pending = sales.Any(r => r.IsPendingConversion && r.TaxAmount != 0)
+                       || refunds.Any(p => p.IsPendingConversion && RefundAggregator.TaxPortion(p, invoices) != 0)
+                       || purchases.Any(e => e.IsPendingConversion && PurchaseTax.Claimable(e, rule) != 0);
 
         decimal Cents(decimal amount) => toCents ? TaxPartMath.Round(amount) : amount;
-        return new WithoutPartsAmounts(Cents(collected), Cents(refunded), Cents(claimed));
+        return new WithoutPartsAmounts(Cents(collected), Cents(refunded), Cents(claimed)) { Pending = pending };
     }
 
     /// <summary>A sale's or refund's tax parts as a return counts them on one day; while Unconverted they only say which returns wait for it.</summary>
@@ -396,8 +418,11 @@ public static class SalesTaxReturns
 
     /// <summary>True when the registration counts tax when it is paid, which its filing method has to allow; a method allowed only on cash basis counts that way whatever was saved, so registrations made before the rule follow it.</summary>
     public static bool UsesCashBasis(TaxRegistration reg, SalesTaxRulesService rules) =>
-        SalesTaxRegistrations.RulesOf(reg, rules)?.FilingMethods.FirstOrDefault(m => m.Id == reg.FilingMethodId) is { CashBasisAllowed: true } method
-        && (reg.CashBasis || method.CashBasisOnly);
+        UsesCashBasis(reg, SalesTaxRegistrations.RulesOf(reg, rules)?.FilingMethods.FirstOrDefault(m => m.Id == reg.FilingMethodId));
+
+    /// <summary>True when the registration counts tax when it is paid under <paramref name="method"/>, its filing method.</summary>
+    internal static bool UsesCashBasis(TaxRegistration reg, FilingMethodRule? method) =>
+        method is { CashBasisAllowed: true } && (reg.CashBasis || method.CashBasisOnly);
 
     /// <summary>One payment's or credit note's share of its invoice's tax parts; while Unconverted it, or an earlier record, can't be put in the invoice's currency yet, so it holds the invoice's parts only to say which returns wait for it.</summary>
     private sealed record PaidShare(Payment Payment, IReadOnlyList<RecordedTaxPart> Parts, bool InInvoiceCurrency, bool Unconverted, decimal Fraction = 0m,

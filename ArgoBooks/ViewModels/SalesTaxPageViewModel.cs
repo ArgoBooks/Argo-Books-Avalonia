@@ -303,7 +303,7 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
         if (!loose.IsEmpty)
             parts.Add(WithoutPartsLine(currency, loose.Collected, loose.Refunded, loose.ClaimedBack));
 
-        return (amounts, parts.Count > 1 ? parts : [], rateMissing);
+        return (amounts, parts.Count > 1 ? parts : [], rateMissing || loose.Pending);
     }
 
     /// <summary>A filed return's lines, which add up to what it owed: its parts, what the scheme set the sales to owe, and tax on records without parts.</summary>

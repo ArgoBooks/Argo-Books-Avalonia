@@ -404,4 +404,17 @@ public class UsStatesARulesTests
         Assert.Equal("CO", choice.Place.Region);
         Assert.True(choice.Unregistered);
     }
+
+    [Theory(DisplayName = "OTR sales and use tax FAQs, D.C. Code 47-2002(a)(3) and (3A) with 47-2002.02(2), D.C. Law 22-168: restaurant meals 10% and alcohol to take away 10.25% from October 1, 2018")]
+    [InlineData("restaurantMeals", "US:dc-restaurant-meals", "10")]
+    [InlineData("alcohol", "US:dc-alcohol", "10.25")]
+    public void Dc_TypedSales_TakeTheirOwnRate(string kind, string codeId, string percent)
+    {
+        TaxChoice choice = SalesTaxTestRules.KindSale("US", "DC", ["us-dc"], "United States", "DC", kind, new DateTime(2027, 3, 15));
+
+        Assert.Equal(codeId, choice.CodeId);
+        Assert.Equal("us-dc", choice.OwedToAgencyId);
+        Assert.Equal(decimal.Parse(percent, System.Globalization.CultureInfo.InvariantCulture), SalesTaxTestRules.PercentOf(Rules, codeId[3..], new DateTime(2018, 10, 1)));
+        Assert.Equal(decimal.Parse(percent, System.Globalization.CultureInfo.InvariantCulture), SalesTaxTestRules.PercentOf(Rules, codeId[3..], new DateTime(2027, 10, 1)));
+    }
 }

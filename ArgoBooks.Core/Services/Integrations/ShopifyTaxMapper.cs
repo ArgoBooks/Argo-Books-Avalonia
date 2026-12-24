@@ -14,6 +14,8 @@ public class ShopifyTaxMapper(CompanyData data, TaxCodeCatalog catalog, TaxCodeC
 {
     private const decimal RateTolerance = 0.001m;
 
+    private const string UnitedStates = "US";
+
     private readonly SalesTaxRulesService _rules = rules ?? SalesTaxRulesService.Shared;
 
     private sealed record Charge(decimal Taxable, IReadOnlyList<ShopifyTaxLine> TaxLines);
@@ -175,7 +177,7 @@ public class ShopifyTaxMapper(CompanyData data, TaxCodeCatalog catalog, TaxCodeC
         return new Group(code.Id, code.Parts.Select(p => new ResolvedPart(p.AgencyId, p.Id, p.Name, p.Percent, p.ClaimableShare)).ToList());
     }
 
-    /// <summary>A part for each tax line: a rules part owed at one of the places that the line names or charges, keeping its agency, or a new part owed to the order's country.</summary>
+    /// <summary>A part for each tax line: a rules part owed at one of the places that the line names or charges, keeping its agency, or a new part owed to the US state's agency or else to the order's country.</summary>
     private List<TaxCodePart> CustomParts(IReadOnlyList<ShopifyTaxLine> lines, IEnumerable<ResolvedTaxCode> codes, IReadOnlyList<SupplyPlace> places)
     {
         var available = codes
@@ -184,6 +186,7 @@ public class ShopifyTaxMapper(CompanyData data, TaxCodeCatalog catalog, TaxCodeC
             .Where(x => places.Any(place => SameCountry(x.Country, place.Country) && OwedAt(x.Country, x.Part, place)))
             .DistinctBy(x => (x.Part.AgencyId, x.Part.PartId))
             .ToList();
+        string unmatchedAgency = StateAgency(codes, places[0]) ?? TaxCodeCatalog.CustomPrefix + places[0].Country;
         var parts = new List<TaxCodePart>();
         foreach (ShopifyTaxLine line in lines)
         {
@@ -205,7 +208,7 @@ public class ShopifyTaxMapper(CompanyData data, TaxCodeCatalog catalog, TaxCodeC
                 parts.Add(new TaxCodePart
                 {
                     Id = TaxCodePart.NewId(),
-                    AgencyId = TaxCodeCatalog.CustomPrefix + places[0].Country,
+                    AgencyId = unmatchedAgency,
                     Name = line.Title,
                     Percent = line.RatePercent,
                     ClaimableShare = TaxCodeCatalog.DefaultClaimableShare(places[0].Country)
@@ -215,6 +218,14 @@ public class ShopifyTaxMapper(CompanyData data, TaxCodeCatalog catalog, TaxCodeC
 
         return parts;
     }
+
+    // A US state collects its county, city and district taxes on the state return, so a local line is owed where the state's own code is.
+    private string? StateAgency(IEnumerable<ResolvedTaxCode> codes, SupplyPlace place) =>
+        SameCountry(place.Country, UnitedStates)
+            ? codes.Where(c => !string.IsNullOrWhiteSpace(c.Region) && c.Parts.Count > 0 && ForPlace(c, place) && data.TaxCodes.All(t => t.Id != c.Id))
+                .Select(c => c.Parts[0].AgencyId)
+                .FirstOrDefault()
+            : null;
 
     // The part's own agency decides where it is owed, before a Quebec business's GST moves to Revenu Québec, so HST counts in Nova Scotia and BC PST never leaves BC.
     private bool OwedAt(string country, ResolvedPart part, SupplyPlace place)

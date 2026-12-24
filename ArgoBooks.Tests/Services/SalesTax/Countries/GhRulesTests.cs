@@ -1,5 +1,8 @@
+using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.SalesTax;
+using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.SalesTax;
 using Xunit;
 
@@ -32,8 +35,10 @@ public class GhRulesTests
     {
         var parts = Parts("standard", 1000.00m);
 
-        Assert.Equal(4, parts.Count);
+        Assert.Equal(6, parts.Count);
         Assert.Equal(("gh-covid", "gh-gra", 0.00m), parts.Single(p => p.PartId == "gh-covid"));
+        Assert.Equal(0.00m, parts.Single(p => p.PartId == "gh-nhil-2023").Amount);
+        Assert.Equal(0.00m, parts.Single(p => p.PartId == "gh-getfund-2023").Amount);
         Assert.Equal(("gh-vat", "gh-gra", 150.00m), parts.Single(p => p.PartId == "gh-vat"));
         Assert.Equal(("gh-nhil", "gh-gra", 25.00m), parts.Single(p => p.PartId == "gh-nhil"));
         Assert.Equal(("gh-getfund", "gh-gra", 25.00m), parts.Single(p => p.PartId == "gh-getfund"));
@@ -76,7 +81,7 @@ public class GhRulesTests
     public void Rates_BeforeTheNewAct()
     {
         Assert.Null(Rules.Part("gh-vat")!.PercentOn(new DateTime(2022, 12, 31)));
-        foreach ((string id, decimal percent) in new[] { ("gh-vat", 15.9m), ("gh-nhil", 2.5m), ("gh-getfund", 2.5m) })
+        foreach ((string id, decimal percent) in new[] { ("gh-vat", 15.9m), ("gh-nhil-2023", 2.5m), ("gh-getfund-2023", 2.5m), ("gh-nhil", 0m), ("gh-getfund", 0m) })
         {
             TaxPartRule part = Rules.Part(id)!;
             Assert.Equal(percent, part.PercentOn(new DateTime(2023, 1, 1)));
@@ -94,12 +99,51 @@ public class GhRulesTests
         Assert.Equal(219.00m, parts.Sum(p => p.Amount));
     }
 
-    [Fact(DisplayName = "GRA notice: NHIL and GETFund are input tax deductions, so every part of a standard purchase is claimable")]
-    public void StandardPurchase_ClaimsAllThree()
+    private static decimal Claimable(string codeId, decimal amount, DateTime date)
     {
-        TaxCodeRule code = Rules.Code("standard")!;
+        TaxCodeRule code = Rules.Code(codeId)!;
+        return code.Parts.Sum(p =>
+        {
+            TaxPartRule part = Rules.Part(p.PartId)!;
+            decimal tax = Math.Round(amount * part.PercentOn(date)!.Value / 100m, 2, MidpointRounding.AwayFromZero);
+            return tax * (p.ClaimableShare ?? part.ClaimableShare);
+        });
+    }
 
-        Assert.All(code.Parts, p => Assert.Equal(1m, p.ClaimableShare ?? Rules.Part(p.PartId)!.ClaimableShare));
+    [Fact(DisplayName = "GRA notice and VAT page, VAT Reforms 2026: NHIL and GETFund are input tax deductions from 1 January 2026, so all 200 on a GHS 1,000 purchase is claimable")]
+    public void StandardPurchase_From2026_ClaimsVatAndBothLevies()
+    {
+        Assert.Equal(200.00m, Claimable("standard", 1000.00m, new DateTime(2026, 1, 1)));
+        Assert.Equal(200.00m, Claimable("standard", 1000.00m, SaleDate));
+    }
+
+    [Fact(DisplayName = "GRA VAT page, computation before reforms: of the 219 on a GHS 1,000 purchase only the VAT of 159 was input tax; the 60 of levies was a cost")]
+    public void StandardPurchase_Before2026_ClaimsOnlyTheVat()
+    {
+        Assert.Equal(159.00m, Claimable("standard", 1000.00m, new DateTime(2025, 6, 30)));
+        Assert.Equal(159.00m, Claimable("standard", 1000.00m, new DateTime(2023, 1, 1)));
+    }
+
+    [Fact(DisplayName = "GRA VAT page, computation before reforms: a 2025 receipt printing VAT 159, NHIL 25, GETFund 25 and COVID-19 Levy 10 on GHS 1,000 matches the standard code, and only its VAT is claimable")]
+    public void ScannedReceipt_Before2026_MatchesTheLinesItPrints()
+    {
+        var date = new DateTime(2025, 6, 30);
+        SalesTaxRulesService service = SalesTaxTestRules.Service("GH");
+        var data = new CompanyData();
+        data.Settings.Company.Country = "Ghana";
+        data.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration { Id = "REG-1", Country = "GH", AgencyId = "gh-gra", IsHome = true });
+        var catalog = new TaxCodeCatalog(data, service);
+
+        var (codeId, parts) = ScannedTaxMatcher.Match(
+            [new ScannedTaxLine("VAT", 159.00m, null), new ScannedTaxLine("NHIL", 25.00m, null),
+             new ScannedTaxLine("GETFund", 25.00m, null), new ScannedTaxLine("COVID-19 Levy", 10.00m, null)],
+            catalog.ForPurchases(date), catalog.Resolve("GH:standard", date), 219.00m, 1000.00m, service);
+
+        Assert.Equal("GH:standard", codeId);
+        Assert.Equal(25.00m, Assert.Single(parts, p => p.PartId == "gh-nhil-2023").Amount);
+        Assert.Equal(219.00m, parts.Sum(p => p.Amount));
+        var expense = new Expense { Id = "EXP-1", Date = date, Amount = 1000.00m, TaxAmount = 219.00m, Total = 1219.00m, TaxCodeId = codeId, TaxParts = parts };
+        Assert.Equal(159.00m, PurchaseTax.Claimable(expense, PurchaseTax.RuleFor(data, service)));
     }
 
     [Theory(DisplayName = "Act 1151 s.50 p.38 to 39: no input tax on motor vehicles, spare parts, restaurant, meals and hotel expenses")]
@@ -112,7 +156,7 @@ public class GhRulesTests
 
         Assert.Equal(codeId, code.Id);
         Assert.Equal(TaxTreatment.PartlyClaimable, code.Treatment);
-        Assert.Equal(3, code.Parts.Count);
+        Assert.Equal(6, code.Parts.Count);
         Assert.All(code.Parts, p => Assert.Equal(0m, p.ClaimableShare));
         Assert.False(code.ForSales);
     }

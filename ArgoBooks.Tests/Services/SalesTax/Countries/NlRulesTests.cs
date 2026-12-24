@@ -114,7 +114,7 @@ public class NlRulesTests
     public void ForeignSellers()
     {
         Assert.Equal(ForeignSellerRule.Owed, Rules.ForeignSellers!.GoodsToConsumers);
-        Assert.Equal(ForeignSellerRule.Owed, Rules.ForeignSellers.ServicesToConsumers);
+        Assert.Equal(ForeignSellerRule.DigitalOnly, Rules.ForeignSellers.ServicesToConsumers);
         Assert.Equal(ForeignSellerRule.ReverseCharge, Rules.ForeignSellers.ServicesToBusinesses);
     }
 
@@ -161,4 +161,37 @@ public class NlRulesTests
 
     [Fact]
     public void IsAnEuMember() => Assert.Equal("EU", Rules.MemberOf);
+
+    [Theory(DisplayName = "VAT Directive art. 132(1)(b), (c), (i), (j) and 135(1)(a) to (g) and (l): health care, education, financial services, insurance and residential letting are exempt")]
+    [InlineData("healthcare")]
+    [InlineData("education")]
+    [InlineData("financialServices")]
+    [InlineData("insurance")]
+    [InlineData("residentialRent")]
+    public void ExemptKinds_HaveAnExemptCode(string kind)
+    {
+        TaxCodeRule code = Assert.Single(Rules.Codes, c => c.ProductKind == kind && c.ForSales);
+
+        Assert.Equal(TaxTreatment.Exempt, code.Treatment);
+        Assert.Empty(code.Parts);
+    }
+
+    [Theory(DisplayName = "Belastingdienst btw-tarief voedingsmiddelen and personenvervoer: food and soft drinks in restaurants and passenger transport are at 9%")]
+    [InlineData("restaurantMeals")]
+    [InlineData("passengerTransport")]
+    public void ReducedKinds_TakeNinePercent(string kind)
+    {
+        TaxCodeRule code = Assert.Single(Rules.Codes, c => c.ProductKind == kind);
+
+        Assert.Equal(9m, SalesTaxTestRules.PercentOf(Rules, code.Id, new DateTime(2027, 3, 15)));
+    }
+
+    [Fact(DisplayName = "VAT Directive art. 58: digital services to a consumer outside the EU are supplied where the consumer is, so no BTW is charged")]
+    public void DigitalServices_ToACanadianConsumer_ChargeNoDutchVat()
+    {
+        TaxChoice choice = SalesTaxTestRules.KindSale("NL", null, ["nl-bd"], "Canada", null, "digitalServices", new DateTime(2027, 3, 15), true);
+
+        Assert.Equal("NL:none", choice.CodeId);
+        Assert.True(choice.Unregistered);
+    }
 }

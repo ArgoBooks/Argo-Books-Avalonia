@@ -215,4 +215,13 @@ public class SkRulesTests
     {
         Assert.Empty(SalesTaxRulesValidator.Validate(Rules));
     }
+
+    [Fact(DisplayName = "Zákon 222/2004 § 38 ods. 3: the letting of immovable property is exempt")]
+    public void ResidentialRent_IsExempt()
+    {
+        TaxCodeRule code = Assert.Single(Rules.Codes, c => c.ProductKind == "residentialRent");
+
+        Assert.Equal(TaxTreatment.Exempt, code.Treatment);
+        Assert.Empty(code.Parts);
+    }
 }

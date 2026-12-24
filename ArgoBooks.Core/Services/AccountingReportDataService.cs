@@ -2574,6 +2574,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                 var amounts = SalesTaxReturns.For(companyData, reg, period, toCents: row.Filing != null, SalesTaxRules, DisplayCode);
                 waitingForRate |= amounts.Pending;
                 var loose = SalesTaxReturns.TaxWithoutParts(companyData, reg, period, withoutParts, ToDisplay, SalesTaxRules, toCents: row.Filing != null, InvoicesById);
+                waitingForRate |= loose.Pending;
                 var (looseCollected, looseClaimed) = (loose.Collected - loose.Refunded, loose.ClaimedBack);
                 var collected = amounts.Parts.Sum(p => p.Collected - p.Refunded) + looseCollected;
                 var claimed = amounts.Parts.Sum(p => p.ClaimedBack) + looseClaimed;
@@ -4033,7 +4034,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             {
                 var amounts = SalesTaxReturns.For(companyData!, reg, period, toCents: false, SalesTaxRules, DisplayCode);
                 var loose = SalesTaxReturns.TaxWithoutParts(companyData!, reg, period, withoutParts, ToDisplay, SalesTaxRules, toCents: false, InvoicesById);
-                pending |= amounts.Pending;
+                pending |= amounts.Pending || loose.Pending;
                 parts.AddRange(amounts.Parts);
                 owed += amounts.Owed + loose.Net;
                 untracked += loose.Net;

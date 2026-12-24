@@ -680,6 +680,46 @@ public class CompanyManagerTests : IDisposable
     }
 
     /// <summary>
+    /// Sales tax registrations, the payroll filing details and the EIN are changed in windows that can be
+    /// undone, so a settings-only save leaves them as last saved until the full save.
+    /// </summary>
+    [Fact]
+    public async Task SaveSettingsOnly_AfterUnsavedRegistrationEdit_KeepsTheSavedRegistrations()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        try
+        {
+            await _manager.CreateCompanyAsync(path, "Acme");
+            var company = _manager.CompanyData!.Settings.Company;
+            company.SalesTaxRegistrations.Add(new ArgoBooks.Core.Models.SalesTax.TaxRegistration { Id = "REG-1", Country = "CA", AgencyId = "ca-cra", IsHome = true });
+            company.Ein = "12-3456789";
+            company.PayrollAccountNumber = "111";
+            await _manager.SaveCompanyAsync();
+
+            company.SalesTaxRegistrations.Clear();
+            company.Ein = "98-7654321";
+            company.PayrollAccountNumber = "222";
+            company.UsPayroll = new ArgoBooks.Core.Models.Payroll.Us.UsPayrollSetup();
+            _manager.CompanyData.Settings.Notifications.UnsavedChangesReminderMinutes = 17;
+            await _manager.SaveSettingsOnlyAsync();
+            await _manager.CloseCompanyAsync();
+
+            await _manager.OpenCompanyAsync(path);
+            var reopened = _manager.CompanyData!.Settings;
+            Assert.Equal("REG-1", Assert.Single(reopened.Company.SalesTaxRegistrations).Id);
+            Assert.Equal("12-3456789", reopened.Company.Ein);
+            Assert.Equal("111", reopened.Company.PayrollAccountNumber);
+            Assert.Null(reopened.Company.UsPayroll);
+            Assert.Equal(17, reopened.Notifications.UnsavedChangesReminderMinutes);
+        }
+        finally
+        {
+            await _manager.CloseCompanyAsync();
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    /// <summary>
     /// A settings change that can't be written on its own yet, because the working copy holds
     /// unsaved records, has to wait for the next save instead of being dropped without a word.
     /// </summary>

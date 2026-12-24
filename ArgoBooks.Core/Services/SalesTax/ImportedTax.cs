@@ -85,7 +85,8 @@ public static class ImportedTax
 
         record.TaxCodeId = chosenId;
         record.TaxParts = parts;
-        record.SupplyPlace = chosenId == null ? null : ScannedTaxMatcher.PlaceOf(choice, chosenId, tax.Catalog.Resolve(chosenId, date));
+        // A record left with no code keeps the chooser's place, so tax paid abroad is never claimed at home.
+        record.SupplyPlace = chosenId == null ? choice.Place : ScannedTaxMatcher.PlaceOf(choice, chosenId, tax.Catalog.Resolve(chosenId, date));
         if (record is Revenue revenue)
         {
             tax.Chooser.Remember(revenue);
@@ -100,9 +101,20 @@ public static class ImportedTax
             : null;
         bool isService = product?.ItemType == "Service";
         return record is Revenue revenue
-            ? chooser.ForSale(new SaleContext(record.Date, revenue.CustomerId, product?.Id, isService))
+            ? chooser.ForSale(new SaleContext(record.Date, revenue.CustomerId, product?.Id, isService, UnsavedBeforeTax(data, revenue)))
             : chooser.ForPurchase(new PurchaseContext(record.Date, (record as Expense)?.SupplierId, product?.Id, product?.CategoryId, isService));
     }
+
+    /// <summary>A sale's amount before tax in the company's currency when it is not saved yet, so it counts toward a distance-sales threshold as the saved sales do; null for a saved sale, which they already count.</summary>
+    private static decimal? UnsavedBeforeTax(CompanyData data, Revenue revenue)
+    {
+        return data.Revenues.Any(r => ReferenceEquals(r, revenue) || (!string.IsNullOrEmpty(revenue.Id) && r.Id == revenue.Id))
+            ? null
+            : InCompanyCurrency(data, revenue.Total - revenue.TaxAmount, revenue.OriginalCurrency, revenue.Date);
+    }
+
+    private static decimal InCompanyCurrency(CompanyData data, decimal amount, string currency, DateTime date) =>
+        DisplayCurrency.FromNative(amount, currency, data.Settings.Localization.Currency, date) ?? amount;
 
     /// <summary>The home no-tax code when a record imported with a tax of 0 would otherwise sit on a code that charges tax, as the heal and the Shopify import do; null when the chosen code stands.</summary>
     public static string? NoTaxCodeFor(ImportTaxContext tax, ResolvedTaxCode? chosen, decimal taxAmount, DateTime date) =>
@@ -127,8 +139,12 @@ public static class ImportedTax
         Product? product = invoice.LineItems.Select(l => l.ProductId).FirstOrDefault(id => !string.IsNullOrEmpty(id)) is { } productId
             ? tax.Data.GetProduct(productId)
             : null;
+        // An invoice whose sale is saved is counted toward a distance-sales threshold already.
+        decimal? unsaved = !string.IsNullOrEmpty(invoice.Id) && tax.Data.Revenues.Any(r => r.InvoiceId == invoice.Id)
+            ? null
+            : InCompanyCurrency(tax.Data, invoice.Total - invoice.SecurityDeposit - invoice.TaxAmount, invoice.OriginalCurrency, date);
         TaxChoice choice = tax.Chooser.ForSale(new SaleContext(date, string.IsNullOrEmpty(invoice.CustomerId) ? null : invoice.CustomerId,
-            product?.Id, product?.ItemType == "Service"));
+            product?.Id, product?.ItemType == "Service", unsaved));
         ResolvedTaxCode? named = tax.Catalog.Resolve(codeId, date);
         ResolvedTaxCode? code = named ?? tax.Catalog.Resolve(choice.CodeId, date);
         if (code == null)

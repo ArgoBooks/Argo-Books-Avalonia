@@ -3,7 +3,7 @@
   "country": "FI",
   "name": "Finland",
   "memberOf": "EU",
-  "revision": 2,
+  "revision": 3,
   "currency": "EUR",
   "checkedOn": "2026-12-21",
   "reviewBy": "2027-12-21",
@@ -64,6 +64,8 @@
     { "id": "exempt-healthcare", "name": "Exempt healthcare", "treatment": "Exempt", "productKind": "healthcare" },
     { "id": "exempt-financial", "name": "Exempt financial services", "treatment": "Exempt", "productKind": "financialServices" },
     { "id": "exempt-insurance", "name": "Exempt insurance", "treatment": "Exempt", "productKind": "insurance" },
+    { "id": "exempt-education", "name": "Exempt education", "treatment": "Exempt", "productKind": "education" },
+    { "id": "exempt-residential-rent", "name": "Exempt rent of real estate and apartments", "treatment": "Exempt", "productKind": "residentialRent" },
     { "id": "entertainment-no-claim", "name": "VAT {rate} (entertainment, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "fi-vat", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false },
     { "id": "reverse-charge-purchase", "name": "Reverse charge VAT {rate} (services from abroad)", "treatment": "ReverseCharge", "parts": [ { "partId": "fi-vat" } ], "forSales": false },
     { "id": "reverse-charge-sale", "name": "Reverse charge (services to a business abroad)", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Reverse charge" },
@@ -81,7 +83,7 @@
   },
   "foreignSellers": {
     "goodsToConsumers": "owed",
-    "servicesToConsumers": "owed",
+    "servicesToConsumers": "digitalOnly",
     "servicesToBusinesses": "reverseCharge"
   },
   "filingMethods": [
@@ -91,6 +93,8 @@
     { "agencyId": "fi-vero", "amount": 20000, "currency": "EUR", "basis": "calendarYear", "text": "Finland asks sellers to register for VAT once turnover passes EUR 20,000.00 in a calendar year." }
   ],
   "sources": [
+    { "title": "Vero Business operations exempt from VAT", "edition": "Page last updated 8/24/2021", "url": "https://www.vero.fi/en/businesses-and-corporations/taxes-and-charges/vat/rates-of-vat/business-operations-exempt-from-vat/", "file": "FI/VAT-exempt.txt" },
+    { "title": "Council Directive 2006/112/EC on the common system of VAT (consolidated), art. 45, 58, 132 and 135", "edition": "Consolidated 14.04.2025", "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02006L0112-20250414", "file": "EU/eurlex-directive-2006-112-ec-consolidated.txt" },
     { "title": "Rates of VAT", "edition": "Page last updated 1/1/2026", "url": "https://www.vero.fi/en/businesses-and-corporations/taxes-and-charges/vat/rates-of-vat/", "file": "VAT-rates.txt" },
     { "title": "Laki arvonlisäverolain muuttamisesta 706/2012 (general rate 24% from 1 January 2013)", "edition": "Published 7.12.2012", "url": "https://finlex.fi/api/media/statute/111682/mainPdf/main.pdf", "file": "FI-laki-706-2012-arvonlisaverolain-muuttamisesta.pdf" },
     { "title": "The changes to VAT rates", "edition": "read 2026-12-21", "url": "https://www.vero.fi/en/businesses-and-corporations/taxes-and-charges/vat/rates-of-vat/the-changes-to-VAT-rates/", "file": "VAT-rate-changes.txt" },

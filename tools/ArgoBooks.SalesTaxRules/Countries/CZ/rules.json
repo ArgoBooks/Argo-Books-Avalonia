@@ -3,7 +3,7 @@
   "country": "CZ",
   "name": "Czechia",
   "memberOf": "EU",
-  "revision": 2,
+  "revision": 3,
   "currency": "CZK",
   "checkedOn": "2026-12-21",
   "reviewBy": "2027-01-01",
@@ -73,8 +73,8 @@
     { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": false }
   ],
   "thresholds": [
-    { "agencyId": "cz-fs", "amount": 0, "currency": "CZK", "basis": "calendarYear", "text": "A seller based outside Czechia registers for VAT from its first taxable sale with its place of supply in Czechia, with no minimum." },
-    { "agencyId": "cz-fs", "amount": 2000000, "currency": "CZK", "basis": "calendarYear", "text": "A seller based in Czechia becomes a VAT payer from January 1 of the year after its sales in Czechia pass CZK 2,000,000." }
+    { "agencyId": "cz-fs", "amount": 2000000, "currency": "CZK", "basis": "calendarYear", "text": "A seller based in Czechia becomes a VAT payer from January 1 of the year after its sales in Czechia pass CZK 2,000,000." },
+    { "agencyId": "cz-fs", "amount": 0, "currency": "CZK", "basis": "calendarYear", "text": "A seller based outside Czechia registers for VAT from its first taxable sale with its place of supply in Czechia, with no minimum." }
   ],
   "sources": [
     { "title": "Zákon č. 235/2004 Sb., o dani z přidané hodnoty (VAT Act), sections 6, 6c, 7 to 10i, 29, 47, 51 to 71i, 72, 92a to 92e, 99, 99a, 101, 108, Annexes 2 and 3", "edition": "Current version 01.01.2026 to 31.12.2026 (verze 69)", "url": "https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101", "file": "CZ/zpl-235-2004-20260101.txt" },

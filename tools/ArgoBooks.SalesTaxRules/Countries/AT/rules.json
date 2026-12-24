@@ -3,7 +3,7 @@
   "country": "AT",
   "name": "Austria",
   "memberOf": "EU",
-  "revision": 2,
+  "revision": 3,
   "currency": "EUR",
   "checkedOn": "2026-12-21",
   "reviewBy": "2027-12-21",
@@ -50,6 +50,7 @@
     { "id": "exempt-land", "name": "Exempt (sale of land)", "treatment": "Exempt", "productKind": "land", "invoiceNote": "Steuerbefreit gemäß § 6 Abs. 1 Z 9 lit. a UStG" },
     { "id": "hygiene-zero", "name": "Zero-rated (contraceptives and monthly hygiene products)", "treatment": "ZeroRated", "invoiceNote": "Steuerfrei gemäß § 6 Abs. 1 Z 5b UStG" },
     { "id": "zero", "name": "Zero-rated export", "treatment": "ZeroRated", "invoiceNote": "Steuerfreie Ausfuhrlieferung" },
+    { "id": "eu-supply", "name": "Intra-Community supply", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Steuerfreie innergemeinschaftliche Lieferung" },
     { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
     { "id": "reverse-charge-purchase", "name": "Reverse charge {rate} (services from abroad, construction work)", "treatment": "ReverseCharge", "parts": [ { "partId": "at-vat-standard" } ], "forSales": false },
     { "id": "reverse-charge-sale", "name": "Reverse charge (customer owes the tax)", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Steuerschuldnerschaft des Leistungsempfängers (Reverse Charge)" },
@@ -62,6 +63,7 @@
     "goods": "customer",
     "services": "business",
     "exceptions": [ { "productKind": "digitalServices", "place": "customer" } ],
+    "businessGoodsInBlocCode": "eu-supply",
     "exportCode": "zero",
     "businessServicesAbroadCode": "reverse-charge-sale",
     "importedServicesCode": "reverse-charge-purchase"
@@ -78,6 +80,7 @@
     { "agencyId": "at-fa", "amount": 55000, "currency": "EUR", "basis": "calendarYear", "text": "Austria exempts small businesses from VAT until sales pass EUR 55,000.00 in the previous or the current calendar year." }
   ],
   "sources": [
+    { "title": "USP Ausfuhrlieferung/Innergemeinschaftliche Lieferung", "edition": "Read 2026-12-23", "url": "https://www.usp.gv.at/themen/steuern-finanzen/umsatzsteuer-ueberblick/weitere-informationen-zur-umsatzsteuer/umsaetze-mit-auslandsbezug/ausfuhr-innergemeinschaftliche-lieferung.html", "file": "usp-ausfuhr-innergemeinschaftliche-lieferung.txt" },
     { "title": "Umsatzsteuergesetz 1994 (UStG 1994), consolidated", "edition": "BGBl. Nr. 663/1994 zuletzt geändert durch BGBl. I Nr. 62/2026; § 10 and Anlage 3 by BGBl. I Nr. 37/2026, in force 2026-07-01", "url": "https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10004873", "file": "ustg-1994-ris.txt" },
     { "title": "UStG 1994 § 10 as in force on 2026-06-30", "edition": "Fassung vom 2026-06-30, BGBl. I Nr. 3/2021", "url": "https://data.bka.gv.at/ris/api/v2.6/Bundesrecht?Applikation=BrKons&Gesetzesnummer=10004873&Abschnitt.Typ=Paragraph&Abschnitt.Von=10&Abschnitt.Bis=10&Fassung.FassungVom=2026-06-30", "file": "hist/p10-2026-06-30.txt" },
     { "title": "USP: Steuersätze und Steuerbefreiungen der Umsatzsteuer", "edition": "Letzte Aktualisierung 1. Juli 2026", "url": "https://www.usp.gv.at/themen/steuern-finanzen/umsatzsteuer-ueberblick/steuersaetze-und-steuerbefreiungen-der-umsatzsteuer.html", "file": "usp-steuersaetze.txt" },

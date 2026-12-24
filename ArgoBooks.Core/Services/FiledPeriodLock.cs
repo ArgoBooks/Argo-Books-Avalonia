@@ -191,13 +191,26 @@ public static class FiledPeriodLock
         var invoices = ProfitCalculator.BuildInvoiceLookup(data.Invoices);
         var byInvoice = data.Revenues.Where(r => !string.IsNullOrEmpty(r.InvoiceId)).GroupBy(r => r.InvoiceId!).ToDictionary(g => g.Key, g => g.First());
         var byId = data.Revenues.GroupBy(r => r.Id).ToDictionary(g => g.Key, g => g.First());
+        // A refund made by returning a sale with no invoice names neither, so the return that recorded it says which sale it gives back.
+        var returnedSale = new Dictionary<string, string>();
+        foreach (var returned in data.Returns)
+        {
+            if (string.IsNullOrEmpty(returned.OriginalTransactionId))
+                continue;
+            if (!string.IsNullOrEmpty(returned.RefundRecordId))
+                returnedSale.TryAdd(returned.RefundRecordId, returned.OriginalTransactionId);
+            if (!string.IsNullOrEmpty(returned.CreditNoteId))
+                returnedSale.TryAdd(returned.CreditNoteId, returned.OriginalTransactionId);
+        }
         return p =>
         {
             if (!string.IsNullOrEmpty(p.InvoiceId))
                 return invoices.GetValueOrDefault(p.InvoiceId) is { TaxParts.Count: > 0 } invoice
                     ? invoice.TaxParts
                     : byInvoice.GetValueOrDefault(p.InvoiceId)?.TaxParts ?? [];
-            return string.IsNullOrEmpty(p.RevenueId) ? [] : byId.GetValueOrDefault(p.RevenueId)?.TaxParts ?? [];
+            if (!string.IsNullOrEmpty(p.RevenueId))
+                return byId.GetValueOrDefault(p.RevenueId)?.TaxParts ?? [];
+            return returnedSale.TryGetValue(p.Id, out var saleId) ? byId.GetValueOrDefault(saleId)?.TaxParts ?? [] : [];
         };
     }
 

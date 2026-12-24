@@ -30,7 +30,8 @@ public static class ScannedTaxMatcher
         if (charged.Count > 0)
         {
             var best = candidates
-                .Where(c => c.Treatment != TaxTreatment.ReverseCharge && c.Parts.Count == charged.Count)
+                // A part at 0% on the date charges nothing, so only the parts charged then are named by the lines.
+                .Where(c => c.Treatment != TaxTreatment.ReverseCharge && c.Parts.Count(p => p.Percent != 0) == charged.Count)
                 .Select(c => (Code: c, LineOfPart: Pair(c, charged, service)))
                 .Where(m => m.LineOfPart != null)
                 .OrderByDescending(m => PrintedRatesAgreeing(m.Code, m.LineOfPart!, charged))
@@ -51,7 +52,7 @@ public static class ScannedTaxMatcher
                     Name = part.Name,
                     Percent = part.Percent,
                     Taxable = before,
-                    Amount = TaxPartMath.Round(charged[best.LineOfPart![i]].Amount),
+                    Amount = best.LineOfPart![i] < 0 ? 0m : TaxPartMath.Round(charged[best.LineOfPart[i]].Amount),
                     ClaimableShare = part.ClaimableShare
                 }).ToList();
                 return (best.Code.Id, TaxPartMath.ScaleChargedTo(parts, TaxPartMath.Round(totalTax)));
@@ -98,7 +99,8 @@ public static class ScannedTaxMatcher
 
         record.TaxCodeId = codeId;
         record.TaxParts = parts;
-        record.SupplyPlace = codeId == null ? null : PlaceOf(choice, codeId, tax.Catalog.Resolve(codeId, record.Date));
+        // A record left with no code keeps the chooser's place, so tax paid abroad is never claimed at home.
+        record.SupplyPlace = codeId == null ? choice.Place : PlaceOf(choice, codeId, tax.Catalog.Resolve(codeId, record.Date));
     }
 
     // A code the lines named for another region is taxed in that region, not where the chooser looked.
@@ -114,11 +116,11 @@ public static class ScannedTaxMatcher
             : new SupplyPlace { Country = choice.Place.Country, Region = choice.Place.Region };
     }
 
-    /// <summary>For each of the code's parts, the line paired with it, or null when the lines cannot each name a different part.</summary>
+    /// <summary>For each of the code's parts, the line paired with it (-1 for a part at 0%, which no line names), or null when the lines cannot each name a different charged part.</summary>
     private static int[]? Pair(ResolvedTaxCode code, IReadOnlyList<ScannedTaxLine> lines, SalesTaxRulesService rules)
     {
-        var lineOfPart = new int[code.Parts.Count];
-        var used = new bool[code.Parts.Count];
+        var lineOfPart = Enumerable.Repeat(-1, code.Parts.Count).ToArray();
+        var used = code.Parts.Select(p => p.Percent == 0).ToArray();
 
         bool Assign(int line)
         {
@@ -142,6 +144,7 @@ public static class ScannedTaxMatcher
                 }
 
                 used[part] = false;
+                lineOfPart[part] = -1;
             }
 
             return false;
@@ -151,12 +154,12 @@ public static class ScannedTaxMatcher
     }
 
     private static int PrintedRatesAgreeing(ResolvedTaxCode code, int[] lineOfPart, IReadOnlyList<ScannedTaxLine> lines) =>
-        code.Parts.Where((part, i) => lines[lineOfPart[i]].Percent is { } printed && Math.Abs(printed - part.Percent) <= RateTolerance).Count();
+        code.Parts.Where((part, i) => lineOfPart[i] >= 0 && lines[lineOfPart[i]].Percent is { } printed && Math.Abs(printed - part.Percent) <= RateTolerance).Count();
 
     private static int AmountsFitting(ResolvedTaxCode code, int[] lineOfPart, IReadOnlyList<ScannedTaxLine> lines, decimal taxable) =>
         taxable == 0
             ? 0
-            : code.Parts.Where((part, i) => Math.Abs(TaxPartMath.Round(taxable * part.Percent / 100m) - lines[lineOfPart[i]].Amount) <= AmountTolerance).Count();
+            : code.Parts.Where((part, i) => lineOfPart[i] >= 0 && Math.Abs(TaxPartMath.Round(taxable * part.Percent / 100m) - lines[lineOfPart[i]].Amount) <= AmountTolerance).Count();
 
     /// <summary>Whether a printed label names the part, by its own name or one its rules file lists for it, such as TPS for GST; "G-GST" and "GST 5%" name GST too.</summary>
     private static bool NamedAs(string country, ResolvedPart part, string label, SalesTaxRulesService rules)

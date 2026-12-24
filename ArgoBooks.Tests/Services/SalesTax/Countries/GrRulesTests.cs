@@ -163,4 +163,24 @@ public class GrRulesTests
     {
         Assert.Empty(SalesTaxRulesValidator.Validate(Rules));
     }
+
+    [Theory(DisplayName = "VAT Directive art. 132(1)(b), (c), (i), (j) and 135(1)(a) to (g) and (l): health care, education, financial services, insurance and residential letting are exempt")]
+    [InlineData("healthcare")]
+    [InlineData("education")]
+    [InlineData("financialServices")]
+    [InlineData("insurance")]
+    [InlineData("residentialRent")]
+    public void ExemptKinds_HaveAnExemptCode(string kind)
+    {
+        TaxCodeRule code = Assert.Single(Rules.Codes, c => c.ProductKind == kind && c.ForSales);
+
+        Assert.Equal(TaxTreatment.Exempt, code.Treatment);
+        Assert.Empty(code.Parts);
+    }
+
+    [Fact(DisplayName = "Directive 98/6/EC art. 2(a): the selling price shown to consumers is the final price including VAT")]
+    public void PricesIncludeTax()
+    {
+        Assert.True(Rules.PricesIncludeTax);
+    }
 }

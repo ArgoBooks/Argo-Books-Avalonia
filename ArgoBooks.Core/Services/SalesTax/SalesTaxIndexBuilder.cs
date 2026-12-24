@@ -20,7 +20,7 @@ public static class SalesTaxIndexBuilder
         var parts = new List<string>();
         foreach (TaxPartRule part in rules.Parts)
         {
-            if (part.PercentOn(today) is { } percent)
+            if (part.PercentOn(today) is { } percent && !TakenOver(rules, part, today))
             {
                 parts.Add($"{part.Name} {TaxCodeNames.Percent(percent)}");
             }
@@ -41,7 +41,7 @@ public static class SalesTaxIndexBuilder
             CheckedOn = rules.CheckedOn,
             ReviewBy = rules.ReviewBy,
             Parts = parts,
-            PartlyClaimable = rules.Codes.Where(c => ClaimedShare(rules, c) < 1).Select(c => TaxCodeNames.Resolve(rules, c, today)).ToList(),
+            PartlyClaimable = rules.Codes.Where(c => ClaimedShare(rules, c, today) < 1).Select(c => TaxCodeNames.Resolve(rules, c, today)).ToList(),
             Schemes = schemes,
             ReverseCharge = rules.Codes.Any(c => c.Treatment == TaxTreatment.ReverseCharge),
             CashBasis = cashBasis,
@@ -51,7 +51,17 @@ public static class SalesTaxIndexBuilder
         };
     }
 
-    // The smallest share of any part the code lets a business claim; a code with no parts is fully claimable.
-    private static decimal ClaimedShare(SalesTaxRules rules, TaxCodeRule code) =>
-        code.Parts.Select(p => p.ClaimableShare ?? rules.Part(p.PartId)?.ClaimableShare ?? 1m).DefaultIfEmpty(1m).Min();
+    // A tax split by date into parts of one name, such as Ghana's levies before and after the 2026 reform, is listed once at the rate charged today.
+    private static bool TakenOver(SalesTaxRules rules, TaxPartRule part, DateTime today) =>
+        part.PercentOn(today) == 0m
+        && rules.Parts.Any(other => other != part && other.Name == part.Name && other.PercentOn(today) > 0m
+                                    && part.Rates.Any(r => r.Percent != 0m && r.From.Date <= today.Date && other.PercentOn(r.From) is null or 0m));
+
+    // The smallest share the code lets a business claim of any part; a part at 0% today beside one charged today takes nothing, and a code with no parts is fully claimable.
+    private static decimal ClaimedShare(SalesTaxRules rules, TaxCodeRule code, DateTime today)
+    {
+        bool charged = code.Parts.Any(p => rules.Part(p.PartId)?.PercentOn(today) > 0m);
+        return code.Parts.Where(p => !charged || rules.Part(p.PartId)?.PercentOn(today) is not 0m)
+            .Select(p => p.ClaimableShare ?? rules.Part(p.PartId)?.ClaimableShare ?? 1m).DefaultIfEmpty(1m).Min();
+    }
 }

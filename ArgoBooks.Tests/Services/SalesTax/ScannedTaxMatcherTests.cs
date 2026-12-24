@@ -158,6 +158,47 @@ public class ScannedTaxMatcherTests
         Assert.Equal(22.60m, expense.Total);
     }
 
+    // ETA s.169 gives an input tax credit only for GST and HST paid, so US sales tax on a receipt an Ontario business scanned is a cost.
+    [Fact]
+    public void AReceiptFromASupplierAbroad_KeepsItsPlace_AndItsTaxIsACost()
+    {
+        var data = Company("ON");
+        data.Suppliers.Add(new Supplier { Id = "SUP-NY", Name = "Hudson Supply", Address = new Address { Country = "United States", State = "NY" } });
+        var expense = new Expense { Id = "EXP-1", Date = Date, SupplierId = "SUP-NY", Amount = 100.00m, TaxAmount = 8.88m, Total = 108.88m, TotalUSD = 108.88m, TaxAmountUSD = 8.88m };
+
+        ScannedTaxMatcher.Apply(data, expense, [new ScannedTaxLine("Sales Tax", 8.88m, null)], Rules);
+
+        Assert.Null(expense.TaxCodeId);
+        Assert.Empty(expense.TaxParts);
+        Assert.Equal("US", expense.SupplyPlace?.Country);
+        PurchaseTaxRule rule = PurchaseTax.RuleFor(data, Rules);
+        Assert.Equal(0m, PurchaseTax.Claimable(expense, rule));
+        Assert.Equal(0m, PurchaseTax.ClaimableUSD(expense, rule));
+        Assert.Equal(108.88m, PurchaseTax.Cost(expense, rule));
+        var period = new SalesTaxPeriods.Period(new DateTime(2027, 1, 1), new DateTime(2027, 3, 31), new DateTime(2027, 4, 30));
+        var loose = SalesTaxReturns.TaxWithoutParts(data, data.Settings.Company.SalesTaxRegistrations[0], period,
+            SalesTaxReturns.WithoutPartsTaker(data, Rules), (usd, _) => usd, Rules);
+        Assert.Equal(0m, loose.ClaimedBack);
+    }
+
+    // A business registered to collect New York sales tax still gets no credit for the sales tax it pays there.
+    [Fact]
+    public void AnUncodedPurchaseInAStateTheBusinessCollectsFor_IsStillACost()
+    {
+        var data = Company("ON");
+        data.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration { Id = "REG-NY", Country = "US", AgencyId = "us-ny" });
+        var expense = new Expense
+        {
+            Id = "EXP-1", Date = Date, Amount = 100.00m, TaxAmount = 8.88m, Total = 108.88m, TotalUSD = 108.88m, TaxAmountUSD = 8.88m,
+            SupplyPlace = new SupplyPlace { Country = "US", Region = "NY" }
+        };
+
+        PurchaseTaxRule rule = PurchaseTax.RuleFor(data, Rules);
+        Assert.Equal(0m, PurchaseTax.Claimable(expense, rule));
+        Assert.Equal(0m, PurchaseTax.ClaimableUSD(expense, rule));
+        Assert.Equal(108.88m, PurchaseTax.Cost(expense, rule));
+    }
+
     private static CompanyData Zedland()
     {
         var data = new CompanyData();

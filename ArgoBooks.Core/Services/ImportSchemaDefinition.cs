@@ -181,6 +181,7 @@ public static class ImportSchemaDefinition
                 new("Due Date", "datetime", "Payment due date", JsonName: "dueDate"),
                 new("Subtotal", "decimal", "Amount before tax", JsonName: "subtotal"),
                 new("Tax", "decimal", "Tax amount", JsonName: "taxAmount"),
+                new("Prices Include Tax", "bool", "True when the invoice's line prices already include the tax. Leave unmapped unless the sheet says so per row", JsonName: "pricesIncludeTax"),
                 new("Total", "decimal", "Total amount due", JsonName: "total"),
                 new("Paid", "decimal", "Amount already paid", JsonName: "amountPaid"),
                 new("Balance", "decimal", "Remaining balance", JsonName: "balance"),
@@ -344,6 +345,7 @@ public static class ImportSchemaDefinition
                 new("Quantity", "decimal", "Number of units", JsonName: "quantity"),
                 new("Unit Price", "decimal", "Price per unit before tax and discount", JsonName: "unitPrice"),
                 new("Tax Rate", "decimal", "Tax rate as a decimal (e.g., 0.08 for 8%)", JsonName: "taxRate"),
+                new("Tax Code", "string", "The tax code the line is taxed under, by its id (e.g., CA:gst) or name. Leave unmapped unless the sheet has a tax code column", JsonName: "taxCodeId"),
                 new("Discount", "decimal", "Discount applied to this line", JsonName: "discount"),
                 // Amount is quantity x price less discount, plus tax.
             ],

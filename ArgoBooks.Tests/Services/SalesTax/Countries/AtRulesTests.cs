@@ -344,4 +344,15 @@ public class AtRulesTests
     {
         Assert.Empty(SalesTaxRulesValidator.Validate(Rules));
     }
+
+    [Fact(DisplayName = "USP Ausfuhrlieferung/innergemeinschaftliche Lieferung: goods sold to a business with a UID in another member state are an exempt intra-Community supply, and the invoice says so")]
+    public void GoodsToAGermanBusiness_AreAnIntraCommunitySupply()
+    {
+        TaxChoice choice = SalesTaxTestRules.KindSale("AT", null, [Rules.Agencies[0].Id], "Germany", null, null, new DateTime(2027, 3, 15), false, "DE123456789", "DE");
+        TaxCodeRule code = Rules.Code("eu-supply")!;
+
+        Assert.Equal("AT:eu-supply", choice.CodeId);
+        Assert.Equal(TaxTreatment.ZeroRated, code.Treatment);
+        Assert.Equal("Steuerfreie innergemeinschaftliche Lieferung", code.InvoiceNote);
+    }
 }
