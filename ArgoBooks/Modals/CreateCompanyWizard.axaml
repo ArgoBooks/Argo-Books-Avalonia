@@ -238,10 +238,20 @@
                                                   HorizontalAlignment="Stretch" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" Spacing="6">
-                                        <TextBlock Text="{loc:Loc 'Bank balance today'}"
-                                                   FontSize="13"
-                                                   FontWeight="Medium"
-                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="5">
+                                            <TextBlock Text="{loc:Loc 'Bank balance today'}"
+                                                       FontSize="13"
+                                                       FontWeight="Medium"
+                                                       VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <Button Classes="icon-button"
+                                                    Width="18" Height="18" Padding="0"
+                                                    VerticalAlignment="Center"
+                                                    ToolTip.Tip="{loc:Loc 'Your business bank balance at the start of today. The Balance Sheet starts its cash from it. Leave it empty if you are not sure.'}">
+                                                <PathIcon Data="{x:Static icons:Icons.InfoOutline}" Width="13" Height="13"
+                                                          Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            </Button>
+                                        </StackPanel>
                                         <TextBox Classes="form-input"
                                                  Text="{Binding OpeningBalanceText, Mode=TwoWay}"
                                                  PlaceholderText="{loc:Loc 'Optional'}"
@@ -250,10 +260,6 @@
                                                  MaxLength="16" />
                                     </StackPanel>
                                 </Grid>
-                                <TextBlock Text="{loc:Loc 'Your business bank balance at the start of today. The Balance Sheet starts its cash from it. Leave it empty if you are not sure.'}"
-                                           FontSize="12"
-                                           TextWrapping="Wrap"
-                                           Foreground="{DynamicResource TextTertiaryBrush}" />
                                 <TextBlock Text="{Binding OpeningBalanceError}"
                                            FontSize="12"
                                            TextWrapping="Wrap"

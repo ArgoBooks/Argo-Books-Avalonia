@@ -245,10 +245,20 @@
                                 <StackPanel IsVisible="{Binding IsEditingOpeningBalance}" Spacing="6">
                                     <Grid ColumnDefinitions="*,16,*">
                                         <StackPanel Grid.Column="0" Spacing="6">
-                                            <TextBlock Text="{Binding OpeningBalanceLabel}"
-                                                       FontSize="13"
-                                                       FontWeight="Medium"
-                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                                <TextBlock Text="{Binding OpeningBalanceLabel}"
+                                                           FontSize="13"
+                                                           FontWeight="Medium"
+                                                           VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <Button Classes="icon-button"
+                                                        Width="18" Height="18" Padding="0"
+                                                        VerticalAlignment="Center"
+                                                        ToolTip.Tip="{Binding OpeningBalanceHint}">
+                                                    <PathIcon Data="{x:Static icons:Icons.InfoOutline}" Width="13" Height="13"
+                                                              Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                </Button>
+                                            </StackPanel>
                                             <TextBox Classes="form-input"
                                                      x:Name="OpeningBalanceBox"
                                                      Text="{Binding OpeningBalanceText, Mode=TwoWay}"
@@ -258,10 +268,6 @@
                                                      MaxLength="16" />
                                         </StackPanel>
                                     </Grid>
-                                    <TextBlock Text="{Binding OpeningBalanceHint}"
-                                               FontSize="12"
-                                               TextWrapping="Wrap"
-                                               Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <TextBlock Text="{Binding OpeningBalanceError}"
                                                FontSize="12"
                                                TextWrapping="Wrap"
