@@ -539,7 +539,7 @@ public sealed class DesktopPhoneSync(
             Exception? error = null;
             try
             {
-                result = await handler.SendAsync(data, send.InvoiceId, send.SendTo, send.Message, send.Reminder, ct);
+                result = await handler.SendAsync(data, send.InvoiceId, send.SendTo, send.Message, send.Reminder, ct, send.OpId);
             }
             catch (Exception ex)
             {

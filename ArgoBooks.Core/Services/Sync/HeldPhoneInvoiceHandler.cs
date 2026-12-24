@@ -10,7 +10,7 @@ public sealed class HeldPhoneInvoiceHandler : IPhoneInvoiceHandler
 
     public PhoneOpResult Create(CompanyData data, PhoneOp op, InvoiceCreateData payload) => Held(op.OpId);
 
-    public Task<PhoneOpResult> SendAsync(CompanyData data, string invoiceId, string? sendTo, string? message, bool reminder, CancellationToken ct) =>
+    public Task<PhoneOpResult> SendAsync(CompanyData data, string invoiceId, string? sendTo, string? message, bool reminder, CancellationToken ct, string? sendKey = null) =>
         Task.FromResult(Held(string.Empty));
 
     private static PhoneOpResult Held(string opId) => new()

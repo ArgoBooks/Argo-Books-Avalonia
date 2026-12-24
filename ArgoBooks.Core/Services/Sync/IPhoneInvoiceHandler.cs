@@ -10,5 +10,6 @@ public interface IPhoneInvoiceHandler
     PhoneOpResult Create(CompanyData data, PhoneOp op, InvoiceCreateData payload);
 
     /// <summary>Emails an invoice already saved in the books, or a reminder for it.</summary>
-    Task<PhoneOpResult> SendAsync(CompanyData data, string invoiceId, string? sendTo, string? message, bool reminder, CancellationToken ct);
+    Task<PhoneOpResult> SendAsync(CompanyData data, string invoiceId, string? sendTo, string? message, bool reminder, CancellationToken ct,
+        string? sendKey = null);
 }

@@ -17,14 +17,28 @@ internal sealed class FakeInvoicePortal : IInvoicePortal
 
     public List<Publish> Published { get; } = [];
 
+    /// <summary>The emails the portal sent, which a repeated key does not add to.</summary>
+    public int Emails { get; private set; }
+
+    private readonly Dictionary<string, PortalPublishResponse> _byKey = [];
+
     public Task<PortalPublishResponse> PublishInvoiceAsync(
-        Invoice invoice, CompanyData companyData, InvoiceTemplate? template, string currencySymbol, string? recipientEmail, CancellationToken cancellationToken)
+        Invoice invoice, CompanyData companyData, InvoiceTemplate? template, string currencySymbol, string? recipientEmail, CancellationToken cancellationToken,
+        string? emailKey = null)
     {
-        Published.Add(new Publish(invoice.Id, recipientEmail, invoice.Status, template?.Id));
-        return Task.FromResult(Replies.Count > 0 ? Replies.Dequeue() : new PortalPublishResponse { Success = true, EmailSent = true });
+        Published.Add(new Publish(invoice.Id, recipientEmail, invoice.Status, template?.Id, emailKey));
+        if (emailKey != null && _byKey.TryGetValue(emailKey, out var first))
+            return Task.FromResult(new PortalPublishResponse { Success = true, EmailSent = first.EmailSent, EmailRepeat = true });
+
+        var reply = Replies.Count > 0 ? Replies.Dequeue() : new PortalPublishResponse { Success = true, EmailSent = true };
+        if (reply.Success && reply.EmailSent)
+            Emails++;
+        if (emailKey != null && reply.Success)
+            _byKey[emailKey] = reply;
+        return Task.FromResult(reply);
     }
 
-    public sealed record Publish(string InvoiceId, string? Recipient, InvoiceStatus Status, string? TemplateId);
+    public sealed record Publish(string InvoiceId, string? Recipient, InvoiceStatus Status, string? TemplateId, string? EmailKey = null);
 }
 
 /// <summary>The free plan's monthly send limit, with sends left or used up, counting each send made.</summary>

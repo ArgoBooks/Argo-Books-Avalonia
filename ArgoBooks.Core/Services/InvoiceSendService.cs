@@ -15,16 +15,20 @@ namespace ArgoBooks.Core.Services;
 public sealed record NewInvoiceRequest(string? CustomerId, DateTime IssueDate, DateTime DueDate, IReadOnlyList<LineItem> Lines, string? Notes);
 
 /// <summary>How sending an invoice again went: why it failed, or null when the customer has it, and whether this was its first publish.</summary>
-public sealed record ResendResult(string? Failure, bool MarkedPublished);
+public sealed record ResendResult(string? Failure, bool MarkedPublished, bool StillSending = false);
 
 /// <summary>Builds invoices, sends them through the payment portal and books what a sent invoice brings with it, for the invoice window, the Invoices page and the phone.</summary>
 public sealed class InvoiceSendService(
     IInvoicePortal? portal,
     IUsageLimitService? freePlanSends,
     ITelemetryManager? telemetry = null,
-    Action<List<string>>? onPaymentMethods = null)
+    Action<List<string>>? onPaymentMethods = null,
+    Func<bool>? hasPremium = null)
 {
     private const string PublishedAction = "Published to Portal";
+
+    /// <summary>The portal's answer while an earlier try of the same keyed send is still emailing.</summary>
+    public const string EmailInProgress = "EMAIL_IN_PROGRESS";
 
     /// <summary>Whether there is a portal to publish through and the company is registered with it.</summary>
     public bool CanPublish => portal is { IsConfigured: true };
@@ -104,8 +108,14 @@ public sealed class InvoiceSendService(
     #region Sending
 
     /// <summary>Whether the free plan's monthly send limit lets one more invoice go, or null when the plan has no limit.</summary>
-    public async Task<UsageCheckResult?> CheckSendLimitAsync(CancellationToken cancellationToken = default) =>
-        freePlanSends == null ? null : await freePlanSends.CheckUsageAsync(cancellationToken);
+    public async Task<UsageCheckResult?> CheckSendLimitAsync(CancellationToken cancellationToken = default)
+    {
+        if (freePlanSends == null || hasPremium?.Invoke() == true)
+            return null;
+        // Each send reads the count afresh, so sends made moments ago are counted before the next one goes.
+        freePlanSends.InvalidateCache();
+        return await freePlanSends.CheckUsageAsync(cancellationToken);
+    }
 
     /// <summary>The monthly limit to name once the free plan's sends are used up.</summary>
     public static int MonthlyLimitOf(UsageCheckResult usage) =>
@@ -113,11 +123,12 @@ public sealed class InvoiceSendService(
 
     /// <summary>Publishes an invoice to the portal, which emails it to <paramref name="recipientEmail"/> or the customer; the first publish that works is noted in the invoice's history.</summary>
     public async Task<PortalPublishResponse> PublishAsync(
-        Invoice invoice, CompanyData data, InvoiceTemplate? template, string? recipientEmail = null, CancellationToken cancellationToken = default)
+        Invoice invoice, CompanyData data, InvoiceTemplate? template, string? recipientEmail = null, CancellationToken cancellationToken = default,
+        string? emailKey = null)
     {
         // The customer pays in the invoice's own currency, whatever the screens show.
         var response = await Portal.PublishInvoiceAsync(
-            invoice, data, template, CurrencyInfo.GetSymbol(invoice.OriginalCurrency), recipientEmail, cancellationToken);
+            invoice, data, template, CurrencyInfo.GetSymbol(invoice.OriginalCurrency), recipientEmail, cancellationToken, emailKey);
         if (response.Success)
         {
             MarkPublished(invoice);
@@ -150,14 +161,32 @@ public sealed class InvoiceSendService(
     }
 
     /// <summary>Counts a send against the free plan's monthly limit without waiting for the server.</summary>
-    public void CountSend() => _ = freePlanSends?.IncrementUsageAsync();
+    public void CountSend() => _ = CountSendAsync();
+
+    /// <summary>Counts a send against the free plan's monthly limit, unless the company has Premium by the time it is counted.</summary>
+    public async Task CountSendAsync()
+    {
+        if (freePlanSends == null || hasPremium?.Invoke() == true)
+            return;
+        try
+        {
+            await freePlanSends.IncrementUsageAsync();
+        }
+        catch (Exception)
+        {
+            // The invoice has gone by now, so a count that fails must not make the send look failed.
+        }
+    }
 
     /// <summary>Publishes a sent invoice again so the portal emails it again; the free plan's limit is left alone, as the customer already had the invoice once.</summary>
     public async Task<ResendResult> RepublishAsync(
-        Invoice invoice, CompanyData data, InvoiceTemplate template, string? recipientEmail = null, CancellationToken cancellationToken = default)
+        Invoice invoice, CompanyData data, InvoiceTemplate template, string? recipientEmail = null, CancellationToken cancellationToken = default,
+        string? emailKey = null)
     {
         var response = await Portal.PublishInvoiceAsync(
-            invoice, data, template, CurrencyInfo.GetSymbol(invoice.OriginalCurrency), recipientEmail, cancellationToken);
+            invoice, data, template, CurrencyInfo.GetSymbol(invoice.OriginalCurrency), recipientEmail, cancellationToken, emailKey);
+        if (response.ErrorCode == EmailInProgress)
+            return new ResendResult(InvoiceSendService.FailureDetail(response), false, StillSending: true);
 
         string? failure = null;
         if (!response.Success)

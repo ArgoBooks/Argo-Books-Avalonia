@@ -126,7 +126,8 @@ public sealed class PhoneInvoiceHandler(
     }
 
     /// <summary>Emails an invoice through the portal, its first send while it has never gone out and else a reminder, leaving it in the books with the reason when the send fails; the caller saves and fills in the op's id.</summary>
-    public async Task<PhoneOpResult> SendAsync(CompanyData data, string invoiceId, string? sendTo, string? message, bool reminder, CancellationToken ct)
+    public async Task<PhoneOpResult> SendAsync(CompanyData data, string invoiceId, string? sendTo, string? message, bool reminder, CancellationToken ct,
+        string? sendKey = null)
     {
         var invoice = data.GetInvoice(invoiceId);
         if (invoice == null)
@@ -157,7 +158,8 @@ public sealed class PhoneInvoiceHandler(
         if (customer == null)
             return Booked(string.Empty, invoice, NotSent("its customer is no longer in your books."), PhoneOpCodes.SendFailed);
 
-        var recipient = (string.IsNullOrWhiteSpace(sendTo) ? customer.Email ?? string.Empty : sendTo).Trim();
+        // The customer's address as the books have it now wins, so an address the phone copied from older books never gets the invoice.
+        var recipient = (string.IsNullOrWhiteSpace(customer.Email) ? sendTo ?? string.Empty : customer.Email).Trim();
         if (recipient.Length == 0)
             return Booked(string.Empty, invoice, NotSent($"{customer.Name} has no email address. Add one and send it again."), PhoneOpCodes.SendFailed);
         if (!DataValidator.IsValidEmail(recipient))
@@ -167,12 +169,21 @@ public sealed class PhoneInvoiceHandler(
         try
         {
             outcome = firstSend
-                ? await FirstSendAsync(data, invoice, recipient, sender, ct)
-                : await RemindAsync(data, invoice, recipient, sender, ct);
+                ? await FirstSendAsync(data, invoice, recipient, sender, ct, sendKey)
+                : await RemindAsync(data, invoice, recipient, sender, ct, sendKey);
         }
         catch (Exception)
         {
             outcome = new SendOutcome(SomethingWentWrong);
+        }
+
+        if (outcome.StillSending)
+        {
+            return new PhoneOpResult
+            {
+                Status = PhoneOpStatus.Held, Code = PhoneOpCodes.SendPending, RecordKind = PhoneRecordKinds.Invoice, RecordId = invoice.Id,
+                RecordLabel = label, Message = $"The email for invoice {label} is still on its way. Your computer checks on it at its next sync."
+            };
         }
 
         if (outcome.Failure != null)
@@ -202,10 +213,11 @@ public sealed class PhoneInvoiceHandler(
     private const string SomethingWentWrong = "something went wrong while sending it. Try again in a moment.";
 
     /// <summary>Why a send didn't go, or null when it went, and whether the portal published the invoice without emailing it.</summary>
-    private sealed record SendOutcome(string? Failure, bool EmailFailed = false);
+    private sealed record SendOutcome(string? Failure, bool EmailFailed = false, bool StillSending = false);
 
     /// <summary>Sends an invoice that has never gone out as the invoice window sends one.</summary>
-    private static async Task<SendOutcome> FirstSendAsync(CompanyData data, Invoice invoice, string recipient, InvoiceSendService sender, CancellationToken ct)
+    private static async Task<SendOutcome> FirstSendAsync(CompanyData data, Invoice invoice, string recipient, InvoiceSendService sender, CancellationToken ct,
+        string? sendKey)
     {
         if (FiledPeriodLock.LockingFiling(data, invoice.IssueDate) is { } filing)
         {
@@ -235,7 +247,7 @@ public sealed class PhoneInvoiceHandler(
         PortalPublishResponse response;
         try
         {
-            response = await sender.PublishAsync(invoice, data, InvoiceTemplateFactory.TemplateOf(invoice, data), recipient, ct);
+            response = await sender.PublishAsync(invoice, data, InvoiceTemplateFactory.TemplateOf(invoice, data), recipient, ct, sendKey);
         }
         catch (Exception)
         {
@@ -246,7 +258,7 @@ public sealed class PhoneInvoiceHandler(
         {
             invoice.Status = status;
             invoice.StatusBeforePayment = statusBeforePayment;
-            return new SendOutcome(InvoiceSendService.FailureDetail(response));
+            return new SendOutcome(InvoiceSendService.FailureDetail(response), StillSending: response.ErrorCode == InvoiceSendService.EmailInProgress);
         }
 
         sender.RecordSent(invoice, recipient, emailFailed: !response.EmailSent);
@@ -257,16 +269,18 @@ public sealed class PhoneInvoiceHandler(
         if (InvoiceSendService.ScheduleFollowing(invoice, data) is { } followed)
             RecurringInvoiceService.CopyFromSource(followed, invoice);
         InvoiceSendService.BookRevenue(invoice, data);
-        sender.CountSend();
+        // The count is in before the next send in the run reads it.
+        await sender.CountSendAsync();
         return new SendOutcome(null, EmailFailed: !response.EmailSent);
     }
 
     /// <summary>Sends an invoice that went out before again, as the Invoices page resends one.</summary>
-    private static async Task<SendOutcome> RemindAsync(CompanyData data, Invoice invoice, string recipient, InvoiceSendService sender, CancellationToken ct)
+    private static async Task<SendOutcome> RemindAsync(CompanyData data, Invoice invoice, string recipient, InvoiceSendService sender, CancellationToken ct,
+        string? sendKey)
     {
-        var resend = await sender.RepublishAsync(invoice, data, InvoiceTemplateFactory.TemplateOf(invoice, data), recipient, ct);
+        var resend = await sender.RepublishAsync(invoice, data, InvoiceTemplateFactory.TemplateOf(invoice, data), recipient, ct, sendKey);
         if (resend.Failure != null)
-            return new SendOutcome(resend.Failure);
+            return new SendOutcome(resend.Failure, StillSending: resend.StillSending);
 
         InvoiceSendService.RecordResent(invoice, recipient);
         return new SendOutcome(null);
@@ -277,19 +291,13 @@ public sealed class PhoneInvoiceHandler(
         (invoice.StatusBeforePayment ?? invoice.Status) is InvoiceStatus.Draft or InvoiceStatus.Pending
         && invoice.History.All(h => h.Action != "Sent");
 
-    /// <summary>The customer the phone's new customer already is: the one with the same email, else the one with the same name whose email can't say otherwise.</summary>
+    /// <summary>The customer the phone's new customer already is: one with the same name and the same email, so an invoice never goes to someone else's address.</summary>
     private static Customer? SameCustomer(CompanyData data, PhoneNewCustomer asked)
     {
         var email = asked.Email?.Trim() ?? string.Empty;
-        if (email.Length > 0
-            && data.Customers.FirstOrDefault(c => string.Equals(c.Email?.Trim(), email, StringComparison.OrdinalIgnoreCase)) is { } byEmail)
-        {
-            return byEmail;
-        }
-
         var name = asked.Name.Trim();
         return data.Customers.FirstOrDefault(c => string.Equals(c.Name?.Trim(), name, StringComparison.OrdinalIgnoreCase)
-                                                  && (email.Length == 0 || string.IsNullOrWhiteSpace(c.Email)));
+                                                  && string.Equals(c.Email?.Trim() ?? string.Empty, email, StringComparison.OrdinalIgnoreCase));
     }
 
     private static Customer NewCustomer(PhoneNewCustomer asked, string id) => new()

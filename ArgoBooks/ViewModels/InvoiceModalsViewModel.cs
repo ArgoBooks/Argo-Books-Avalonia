@@ -1829,9 +1829,10 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     /// <summary>Sends through the app's payment portal, counting each send against the free plan unless the company has Premium.</summary>
     private InvoiceSendService NewSender() => new(
         App.PaymentPortalService,
-        HasPremium ? null : App.InvoiceUsageService,
+        App.InvoiceUsageService,
         App.TelemetryManager,
-        PaymentProviderService.UpdateFromPaymentMethods);
+        PaymentProviderService.UpdateFromPaymentMethods,
+        () => HasPremium);
 
     private async Task CreateAndSendInvoiceCore(InvoiceSendService sender)
     {

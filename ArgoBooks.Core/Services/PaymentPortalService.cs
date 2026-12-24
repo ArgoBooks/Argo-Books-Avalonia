@@ -161,7 +161,8 @@ public class PaymentPortalService : IInvoicePortal, IDisposable
         InvoiceTemplate? template = null,
         string currencySymbol = "$",
         string? recipientEmail = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? emailKey = null)
     {
         if (!PortalSettings.IsConfigured)
         {
@@ -187,6 +188,7 @@ public class PaymentPortalService : IInvoicePortal, IDisposable
         try
         {
             var publishRequest = BuildPublishRequest(invoice, companyData, customer, recipientEmail);
+            publishRequest.EmailKey = emailKey;
 
             // Render the invoice HTML so the portal displays the exact desktop template
             if (template != null)

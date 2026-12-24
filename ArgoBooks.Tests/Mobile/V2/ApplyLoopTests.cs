@@ -496,7 +496,7 @@ public class ApplyLoopTests
             return new PhoneOpResult { OpId = op.OpId, Status = PhoneOpStatus.Booked, RecordKind = PhoneRecordKinds.Invoice, RecordId = invoice.Id };
         }
 
-        public Task<PhoneOpResult> SendAsync(CompanyData data, string invoiceId, string? sendTo, string? message, bool reminder, CancellationToken ct)
+        public Task<PhoneOpResult> SendAsync(CompanyData data, string invoiceId, string? sendTo, string? message, bool reminder, CancellationToken ct, string? sendKey = null)
         {
             server.Calls.Add("send:" + invoiceId);
             return Task.FromResult(new PhoneOpResult { Status = PhoneOpStatus.Booked });
