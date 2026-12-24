@@ -268,7 +268,7 @@ public sealed partial class InvoiceDetailViewModel : BooksViewModel
     {
         if (Books is not { } books || _phoneItem is not { } item)
             return;
-        if (!await _ui.ConfirmAsync("Remove this invoice?", "It comes off this phone and never reaches your computer.", "Remove", destructive: true))
+        if (!await _ui.ConfirmAsync("Remove this invoice?", ArgoBooks.Mobile.UI.Features.More.ActivityViewModel.DiscardWords, "Remove", destructive: true))
             return;
         if (await books.DiscardAsync(item.Id))
         {

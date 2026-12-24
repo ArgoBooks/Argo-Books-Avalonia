@@ -170,7 +170,7 @@ public sealed partial class ActivityViewModel : BooksViewModel
         if (Books is not { } books)
             return;
         var kind = row.Item.State == PendingState.Draft ? "receipt photo" : PendingDescriber.KindName(row.Item.Kind).ToLowerInvariant();
-        var request = new ConfirmRequest($"Discard this {kind}?", DiscardMessage(row.Item), "Discard");
+        var request = new ConfirmRequest($"Discard this {kind}?", DiscardMessage(row.Item.State), "Discard");
         if (await _confirm(request) != ConfirmChoice.Confirm)
             return;
         if (!await books.DiscardAsync(row.Item.Id) && MobileApp.HasRoot)
@@ -301,12 +301,11 @@ public sealed partial class ActivityViewModel : BooksViewModel
         _ => $"{count:N0} items"
     };
 
-    private static string DiscardMessage(PendingItem item) => item.State switch
-    {
-        PendingState.Booked => "It stays in your books on your computer. Only this phone's copy and its photos go.",
-        PendingState.Sent => "It's removed from this phone. If your computer already has it, it still adds it.",
-        _ => "It's removed from this phone and never reaches your computer."
-    };
+    public const string DiscardWords = "It's removed from this phone and your computer won't add it. If it's already in your books, it stays there.";
+
+    public static string DiscardMessage(PendingState state) => state == PendingState.Booked
+        ? "It stays in your books on your computer. Only this phone's copy and its photos go."
+        : DiscardWords;
 
     public static string OlderCopyWords(SyncStatus status, DateOnly today)
     {

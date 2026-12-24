@@ -140,7 +140,7 @@ internal static class MoreScreens
             return ctx.Shell(Routes.More, nav =>
             {
                 nav.Open(MoreRoutes.Activity);
-                _ = ConfirmSheet.ShowAsync(new ConfirmRequest("Discard this payment?", "It's removed from this phone and never reaches your computer.", "Discard"));
+                _ = ConfirmSheet.ShowAsync(new ConfirmRequest("Discard this payment?", ActivityViewModel.DiscardWords, "Discard"));
             });
         }, "Confirming a discard");
 
