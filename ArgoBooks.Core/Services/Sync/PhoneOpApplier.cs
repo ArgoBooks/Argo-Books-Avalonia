@@ -556,6 +556,7 @@ public sealed class PhoneOpApplier
     public const string InvoiceChangedMessage =
         "The invoice changed on your computer after your phone showed it. Check it on your phone and send it again.";
     public const string CheckTaxMessage = "Check the tax: it's as much as the total or more.";
+    public const string PaymentRecordedMessage = "A payment was recorded on your computer since this one; check it.";
 
     /// <summary>Drops every version of an item the phone discarded, unless one is already in the books.</summary>
     private void Cancel(PhoneApplyBatch batch, AppliedPhoneItem applied, OpenedPhoneItem item, OpCancelData d, Dictionary<string, PhoneRecordRef> phoneIds)
@@ -1216,6 +1217,13 @@ public sealed class PhoneOpApplier
         if (owes <= 0)
         {
             Reject(batch, applied, item, PhoneOpCodes.AlreadyPaid, "That invoice is already paid.");
+            return;
+        }
+
+        // The same payment entered on the computer and on the phone would otherwise be counted twice.
+        if (d.SeenPaymentIds is { } seen && _data.Payments.Any(p => p.InvoiceId == invoice.Id && p.PhoneUid == null && !seen.Contains(p.Id)))
+        {
+            Hold(batch, applied, item, PhoneOpCodes.PaymentRecorded, PaymentRecordedMessage);
             return;
         }
 

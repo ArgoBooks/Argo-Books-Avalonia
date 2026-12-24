@@ -192,6 +192,8 @@ public class RecordPaymentTests
         Assert.Equal(200m, data.Amount);
         Assert.Equal("ACH-1", data.Reference);
         Assert.Equal("rev-INV-004", data.InvoiceRevision);
+        Assert.Equal(500m, data.InvoiceBalance);
+        Assert.Equal(["PAY-INV-004"], data.SeenPaymentIds);
         Assert.Single(ui.ClosedSheets);
         Assert.Single(ui.Toasts);
     }

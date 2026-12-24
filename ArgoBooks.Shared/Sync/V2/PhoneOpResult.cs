@@ -40,6 +40,9 @@ public static class PhoneOpCodes
     /// <summary>The invoice changed on the computer since the phone showed it.</summary>
     public const string InvoiceChanged = "INVOICE_CHANGED";
 
+    /// <summary>A payment was recorded on the computer for the invoice after the phone showed it, so the phone's payment may be the same one.</summary>
+    public const string PaymentRecorded = "PAYMENT_RECORDED";
+
     /// <summary>The tax is as large as the total or larger, which is almost always a misread.</summary>
     public const string CheckTax = "CHECK_TAX";
 

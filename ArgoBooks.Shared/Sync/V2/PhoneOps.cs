@@ -200,6 +200,12 @@ public sealed class PaymentRecordData
 
     /// <summary>The invoice's revision in the snapshot the phone showed, so the desktop can tell the user when the invoice changed since.</summary>
     [JsonPropertyName("invoiceRevision")] public string? InvoiceRevision { get; set; }
+
+    /// <summary>What the invoice owed, in its own currency, in the snapshot the phone showed.</summary>
+    [JsonPropertyName("invoiceBalance")] public decimal? InvoiceBalance { get; set; }
+
+    /// <summary>The ids of the invoice's payments in that snapshot, so the desktop can tell a payment recorded on the computer since; null from an older phone.</summary>
+    [JsonPropertyName("seenPaymentIds")] public List<string>? SeenPaymentIds { get; set; }
 }
 
 /// <summary>A customer the phone adds while making an invoice.</summary>
