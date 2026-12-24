@@ -308,6 +308,27 @@ public class UsRemittancesTests
         Assert.DoesNotContain(expense.Id, PayrollBooks.ExpenseIds(data));
     }
 
+    [Fact(DisplayName = "FUTA: the credit reduction is the state's total FUTA wages times the rate, rounded once, as Schedule A works it out")]
+    public void FutaCreditReductionRoundsEachStatesTotalOnce()
+    {
+        // Three California employees at $6,999.17: $20,997.51 x 1.5% = $314.96, where rounding each employee's $104.99 would give $314.97.
+        var data = new CompanyData();
+        var run = Run("PR-1", D(2026, 8, 14));
+        run.Lines = new[] { "E1", "E2", "E3" }
+            .Select(id => new PayRunLine
+            {
+                EmployeeId = id,
+                Province = "CA",
+                Us = new UsPayLine { Taxes = [Futa(41.99m, 6_999.17m), Tax("sui:CA", "sui:CA", "California EDD", 0m, 209.98m, 6_999.17m)] },
+            })
+            .ToList();
+        data.PayRuns.Add(run);
+
+        var reduction = UsRemittances.Owed(data, D(2026, 10, 1), Rates).Single(o => o.AgencyId == UsRemittances.FutaCreditReductionId);
+
+        Assert.Equal(314.96m, reduction.Amount);
+    }
+
     #endregion
 
     #region State, unemployment, program and local dates

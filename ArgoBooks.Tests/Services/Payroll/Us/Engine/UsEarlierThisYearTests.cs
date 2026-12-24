@@ -2,6 +2,7 @@ using System.Text.Json;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
+using ArgoBooks.Core.Models.Payroll.Us.Rates;
 using ArgoBooks.Core.Services.Payroll.Us;
 using ArgoBooks.Core.Services.Payroll.Us.Engine;
 using Xunit;
@@ -78,6 +79,32 @@ public class UsEarlierThisYearTests
             Input(employee, Edition(State("TX", hasIncomeTax: false)), 2_000m, yearToDate: ytd));
 
         Assert.Equal(100m, Assert.Single(result.Deductions).Amount);
+    }
+
+    [Fact]
+    public void BlankFutaAndUnemploymentRowsCountTheEarlierPayTowardTheirWageBases()
+    {
+        // New Jersey 2026: 30,000 earlier leaves 14,800 of the 44,800 base, at the worker's 0.425% = 62.90; the 401(k) lowers neither tax.
+        UsPayrollRateTable rates = UsTestEditions.Load("2026-07");
+        Employee employee = Employee("NJ");
+        employee.EarlierThisYear = new EarlierThisYear
+        {
+            Year = Year,
+            PaidThrough = new DateTime(Year, 6, 30),
+            GrossPay = 30_000m,
+            UsTaxes = [new UsTaxAmount { Code = "futa" }, new UsTaxAmount { Code = "sui:NJ" }],
+            UsDeductions = [new UsDeductionAmount { Kind = UsDeductionKind.Traditional401k, Amount = 3_000m }],
+            UsSharesApart = true,
+        };
+        UsYearToDate ytd = UsYearToDate.For(Data(employee), employee, PayDate, null, rates);
+
+        UsPayResult result = new UsPayrollEngine(new FakeStates(new FakeStateWithholding("NJ", 0.02m)))
+            .Calculate(Input(employee, rates, 20_000m, yearToDate: ytd));
+
+        Assert.Equal(0m, result.Taxes.Where(t => t.Code == "futa").Sum(t => t.Employer));
+        UsTaxLine unemployment = Assert.Single(result.Taxes, t => t.Code == "sui:NJ");
+        Assert.Equal(14_800m, unemployment.TaxableWages);
+        Assert.Equal(62.90m, unemployment.Employee);
     }
 
     [Fact]

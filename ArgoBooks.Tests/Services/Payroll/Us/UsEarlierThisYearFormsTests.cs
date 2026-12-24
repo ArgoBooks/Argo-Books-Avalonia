@@ -117,6 +117,28 @@ public class UsEarlierThisYearFormsTests
     }
 
     [Fact]
+    public void EarlierRowsWithTaxButBlankWagesPutTheEarlierPayOnTheW2And941()
+    {
+        // 10,000 earlier with a 500 401(k): boxes 1 and 16 and 941 line 2 are 9,500, and boxes 3 and 5 keep the 401(k), which lowers neither.
+        CompanyData data = Earlier("OH",
+            new UsTaxAmount { Code = "federal", Withheld = 1_000m },
+            new UsTaxAmount { Code = "social-security", Withheld = 620m },
+            new UsTaxAmount { Code = "medicare", Withheld = 145m },
+            new UsTaxAmount { Code = "state:OH", Withheld = 285m });
+        data.Employees[0].EarlierThisYear!.UsDeductions = [new UsDeductionAmount { Kind = UsDeductionKind.Traditional401k, Amount = 500m }];
+
+        UsW2 w2 = Assert.Single(UsFormFigures.W2s(data, Year, UsTestPayroll.Rates()));
+
+        Assert.Equal(9_500m, w2.Box1);
+        Assert.Equal(1_000m, w2.Box2);
+        Assert.Equal(10_000m, w2.Box3);
+        Assert.Equal(620m, w2.Box4);
+        Assert.Equal(10_000m, w2.Box5);
+        Assert.Equal(9_500m, Assert.Single(w2.States).Wages);
+        Assert.Equal(9_500m, UsFormFigures.Form941(data, Year, 2, UsTestPayroll.Rates()).Single(l => l.Line == "2").Amount);
+    }
+
+    [Fact]
     public void MarylandsPaidLineLeavesOutTheIrsWhenAnEarlierCountyIsMissingFromTheTables()
     {
         CompanyData data = Efw2TestCompany.Create();

@@ -1,12 +1,16 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
+using ArgoBooks.Core.Models.Payroll.Us.Rates;
 
 namespace ArgoBooks.Core.Services.Payroll.Us.Engine;
 
 /// <summary>What one employee was paid and charged in a calendar year, per tax code, which every yearly limit counts against.</summary>
 public class UsYearToDate
 {
+    private const string StatePrefix = "state:";
+    private const string UnemploymentPrefix = "sui:";
+
     private static readonly IReadOnlyDictionary<string, decimal> NoAmounts = new Dictionary<string, decimal>();
 
     public decimal Gross { get; init; }
@@ -39,7 +43,8 @@ public class UsYearToDate
     public decimal DeductedFor(UsDeductionKind kind) => Deductions.GetValueOrDefault(kind);
 
     /// <summary>The pay date's year for the employee: every run but drafts and <paramref name="excluding"/>, plus "Earlier this year" when it is for that year.</summary>
-    public static UsYearToDate For(CompanyData data, Employee employee, DateTime payDate, PayRun? excluding)
+    /// <param name="rates">The edition whose deduction rules fill a blank earlier wages cell; without one no deduction lowers it.</param>
+    public static UsYearToDate For(CompanyData data, Employee employee, DateTime payDate, PayRun? excluding, UsPayrollRateTable? rates = null)
     {
         int year = payDate.Year;
         decimal gross = 0m, supplemental = 0m, employerHsa = 0m, federalRegular = 0m;
@@ -87,7 +92,7 @@ public class UsYearToDate
             employerHsa += earlier.EmployerHsa;
             foreach (UsTaxAmount amount in earlier.UsTaxes)
             {
-                Add(wages, amount.Code, amount.TaxableWages);
+                Add(wages, amount.Code, EarlierWages(earlier, amount, employee.Us, rates));
                 Add(employeeTax, amount.Code, earlier.EmployeeShare(amount));
                 Add(employerTax, amount.Code, earlier.EmployerShare(amount));
             }
@@ -112,6 +117,58 @@ public class UsYearToDate
             Deductions = deductions,
             EmployerHsa = employerHsa,
         };
+    }
+
+    /// <summary>An earlier row's taxable wages: the figure typed, else the earlier pay a federal, state or unemployment tax applies to, and nothing for a tax the employee is exempt from.</summary>
+    public static decimal EarlierWages(EarlierThisYear earlier, UsTaxAmount amount, UsEmployee? us, UsPayrollRateTable? rates)
+    {
+        string code = amount.Code;
+        if (amount.TaxableWages != 0m
+            || (code is UsTaxCodes.SocialSecurity or UsTaxCodes.Medicare && us?.ExemptFromSocialSecurityAndMedicare == true)
+            || (code == UsTaxCodes.Futa && us?.ExemptFromFuta == true))
+        {
+            return amount.TaxableWages;
+        }
+
+        return code switch
+        {
+            UsTaxCodes.Federal => EarlierSubjectWages(earlier, UsTaxKind.Federal, rates),
+            UsTaxCodes.SocialSecurity => EarlierSubjectWages(earlier, UsTaxKind.SocialSecurity, rates),
+            UsTaxCodes.Medicare => EarlierSubjectWages(earlier, UsTaxKind.Medicare, rates),
+            UsTaxCodes.Futa => EarlierSubjectWages(earlier, UsTaxKind.Futa, rates),
+            _ when code.StartsWith(StatePrefix, StringComparison.Ordinal) =>
+                EarlierSubjectWages(earlier, UsTaxKind.State, rates, code[StatePrefix.Length..]),
+            _ when code.StartsWith(UnemploymentPrefix, StringComparison.Ordinal) =>
+                EarlierSubjectWages(earlier, UsTaxKind.Unemployment, rates, code[UnemploymentPrefix.Length..]),
+            _ => amount.TaxableWages,
+        };
+    }
+
+    /// <summary>The earlier gross pay a tax applies to before any wage base, less the earlier deductions that lower it, as a pay run works it out.</summary>
+    /// <param name="state">The state whose own tax this is, whose rules on which deductions lower it apply.</param>
+    public static decimal EarlierSubjectWages(EarlierThisYear earlier, UsTaxKind tax, UsPayrollRateTable? rates, string state = "")
+    {
+        if (rates == null)
+        {
+            return Math.Max(0m, earlier.GrossPay);
+        }
+
+        IEnumerable<UsDeductionLine> deductions = earlier.UsDeductions.Select(d => new UsDeductionLine { Kind = d.Kind, Amount = d.Amount });
+        return UsDeductionCalculator.TaxableWages(rates, deductions, earlier.GrossPay, 0m, tax, EarlierState(rates, state, earlier.PaidThrough),
+            earlier.EmployerHsa).Total;
+    }
+
+    /// <summary>A state's figures on the earlier pay's last day, else its first version in the edition, since that pay can come before the edition starts.</summary>
+    public static UsStateRates? EarlierState(UsPayrollRateTable? rates, string state, DateTime paidThrough)
+    {
+        if (rates == null || string.IsNullOrWhiteSpace(state))
+        {
+            return null;
+        }
+
+        return rates.StateFor(state, paidThrough)
+               ?? rates.States.FirstOrDefault(p => string.Equals(p.Key, state, StringComparison.OrdinalIgnoreCase)).Value?
+                   .MinBy(v => v.EffectiveFrom ?? DateTime.MinValue);
     }
 
     private static void Add<TKey>(Dictionary<TKey, decimal> into, TKey key, decimal amount) where TKey : notnull =>

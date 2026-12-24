@@ -212,12 +212,12 @@ public class UsPayrollService(IUsPayrollCalculator? calculator = null, UsPayroll
     private static UsPayInput Input(CompanyData data, Employee employee, UsPayAmounts amounts, DateTime payDate,
         UsPayrollRateTable table, PayRun? run, int employeeCount) =>
         new(employee, amounts, payDate, employee.PayFrequency.PeriodsPerYear(), data.Settings.Company.UsPayroll, table,
-            UsYearToDate.For(data, employee, payDate, run), employeeCount, PriorYearSocialSecurityWages(data, employee, payDate),
+            UsYearToDate.For(data, employee, payDate, run, table), employeeCount, PriorYearSocialSecurityWages(data, employee, payDate, table),
             run == null ? null : PeriodRegularPay(data, employee, run));
 
     // The pre-tax catch-up depends on last year's Social Security wages from this company.
-    private static decimal PriorYearSocialSecurityWages(CompanyData data, Employee employee, DateTime payDate) =>
-        UsYearToDate.For(data, employee, new DateTime(payDate.Year - 1, 12, 31), null).WagesFor(UsTaxCodes.SocialSecurity);
+    private static decimal PriorYearSocialSecurityWages(CompanyData data, Employee employee, DateTime payDate, UsPayrollRateTable table) =>
+        UsYearToDate.For(data, employee, new DateTime(payDate.Year - 1, 12, 31), null, table).WagesFor(UsTaxCodes.SocialSecurity);
 
     /// <summary>The employee's latest approved regular pay for the run's period or the period before, paid in the run's calendar year, which Publication 15 adds a bonus on its own check to.</summary>
     private static UsRegularPay? PeriodRegularPay(CompanyData data, Employee employee, PayRun run)

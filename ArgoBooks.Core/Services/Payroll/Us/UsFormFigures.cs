@@ -842,8 +842,7 @@ public static class UsFormFigures
             if (Reduces(state))
             {
                 lines.Add(new UsFormLine($"{ScheduleAPrefix}{state}{WagesSuffix}", "FUTA taxable wages", byEmployee.Values.Sum()));
-                lines.Add(new UsFormLine($"{ScheduleAPrefix}{state}", "Credit reduction",
-                    byEmployee.Values.Sum(w => UsFicaFuta.FutaCreditReduction(federal, w, state))));
+                lines.Add(new UsFormLine($"{ScheduleAPrefix}{state}", "Credit reduction", UsFicaFuta.FutaCreditReduction(federal, byEmployee.Values, state)));
             }
             else
             {
@@ -1128,22 +1127,27 @@ public static class UsFormFigures
             if (employee.EarlierThisYear is not { } earlier || earlier.Year != year)
                 continue;
 
+            var earlierEdition = EditionFor(service, year, earlier.PaidThrough);
             var amounts = new List<UsTaxAmount>();
-            var unemploymentWages = Math.Max(0m, earlier.GrossPay - earlier.UsDeductions
-                .Where(d => d.Kind is UsDeductionKind.Section125Health or UsDeductionKind.Hsa)
-                .Sum(d => d.Amount));
-
             foreach (var amount in earlier.UsTaxes.Where(t => t.Code != Futa))
             {
-                // A row left at zero was not filled in, so it says nothing about that tax.
-                if (amount.TaxableWages != 0m || amount.Withheld != 0m || amount.Employer != 0m)
+                if (amount.TaxableWages != 0m)
+                {
                     amounts.Add(amount);
-                else if (amount.Code.StartsWith(UnemploymentPrefix, StringComparison.Ordinal) && unemploymentWages != 0m)
-                    amounts.Add(new UsTaxAmount { Code = amount.Code, TaxableWages = unemploymentWages });
+                    continue;
+                }
+
+                // A row left at zero was not filled in, so it says nothing about that tax, but the state's wage report needs unemployment wages either way.
+                var taxTyped = amount.Withheld != 0m || amount.Employer != 0m;
+                var wages = taxTyped || amount.Code.StartsWith(UnemploymentPrefix, StringComparison.Ordinal)
+                    ? EarlierFormWages(earlier, amount, employee.Us, earlierEdition)
+                    : 0m;
+                if (wages != 0m || taxTyped)
+                    amounts.Add(new UsTaxAmount { Code = amount.Code, TaxableWages = wages, Withheld = amount.Withheld, Employer = amount.Employer });
             }
 
             // FUTA wages come from what exempts pay, as on a pay run, since a typed figure may be blank or already capped at $7,000.
-            var futaWages = employee.Us?.ExemptFromFuta == true ? 0m : unemploymentWages;
+            var futaWages = employee.Us?.ExemptFromFuta == true ? 0m : UsYearToDate.EarlierSubjectWages(earlier, UsTaxKind.Futa, earlierEdition);
             var futaPaid = earlier.UsTaxes.Where(t => t.Code == Futa).Sum(t => t.Withheld);
             if (futaWages != 0m || futaPaid != 0m)
                 amounts.Add(new UsTaxAmount { Code = Futa, TaxableWages = futaWages, Withheld = futaPaid });
@@ -1152,13 +1156,13 @@ public static class UsFormFigures
                 .Where(d => d.Amount != 0m)
                 .Select(d => new UsDeductionLine { Kind = d.Kind, Amount = d.Amount })
                 .ToList();
-            var earlierEdition = EditionFor(service, year, earlier.PaidThrough);
+            var unemploymentState = UnemploymentState(earlier.UsTaxes.Select(t => t.Code), employee.Province);
 
             // A piece holds time-and-a-half pay, of which box 12 TT takes a third, so the typed premium is tripled.
             pieces.Add(new Piece(employee.Id, employee.Name, earlier.PaidThrough, earlier.GrossPay,
                 amounts.Select(a => EarlierTax(earlier, a, areas, earlierEdition)).ToList(), deductions,
-                earlier.EmployerHsa, earlier.QualifiedOvertime * 3m, null, futaWages,
-                UnemploymentState(earlier.UsTaxes.Select(t => t.Code), employee.Province), unemploymentWages));
+                earlier.EmployerHsa, earlier.QualifiedOvertime * 3m, null, futaWages, unemploymentState,
+                UsYearToDate.EarlierSubjectWages(earlier, UsTaxKind.Unemployment, earlierEdition, unemploymentState)));
         }
 
         return pieces;
@@ -1193,6 +1197,17 @@ public static class UsFormFigures
     /// <summary>Approved runs count, but not a reversal; a voided original is no longer approved, so a void takes its pay off the forms.</summary>
     private static bool Counts(PayRun run) =>
         run.Status == PayRunStatus.Approved && string.IsNullOrEmpty(run.VoidsPayRunId);
+
+    /// <summary>The taxable wages a blank earlier cell stands for, held to the Social Security or state unemployment wage base, where a form's taxable wages stop.</summary>
+    private static decimal EarlierFormWages(EarlierThisYear earlier, UsTaxAmount amount, UsEmployee? us, UsPayrollRateTable? edition)
+    {
+        var wages = UsYearToDate.EarlierWages(earlier, amount, us, edition);
+        var wageBase = amount.Code == SocialSecurity ? edition?.Federal.SocialSecurity.WageBase ?? 0m
+            : amount.Code.StartsWith(UnemploymentPrefix, StringComparison.Ordinal)
+                ? UsYearToDate.EarlierState(edition, amount.Code[UnemploymentPrefix.Length..], earlier.PaidThrough)?.Unemployment.WageBase ?? 0m
+                : 0m;
+        return wageBase > 0m ? Math.Min(wages, wageBase) : wages;
+    }
 
     private static UsTaxLine EarlierTax(EarlierThisYear earlier, UsTaxAmount amount, IUsLocalAreaSource areas, UsPayrollRateTable? edition)
     {

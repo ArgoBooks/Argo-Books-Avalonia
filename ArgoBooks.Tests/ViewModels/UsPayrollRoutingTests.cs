@@ -73,6 +73,34 @@ public class UsPayrollRoutingTests : ModalViewModelTestBase
         });
     }
 
+    [Fact]
+    public void SavingAUsEmployeeAndUndoingItReloadTheEmployeesPage()
+    {
+        // The window fills in at once on read tables, so nothing it starts outlives the test.
+        UsPayrollRateService.Shared.GetAll();
+        Company.Settings.Company.Country = "United States";
+
+        WithShell(shell =>
+        {
+            var page = new EmployeesPageViewModel { HasPayroll = true };
+            var form = shell.UsEmployeeModalViewModel;
+            form.OpenAdd();
+            form.Name = "Dana Smith";
+            form.PayRate = "52000";
+            form.WorkState = "TX";
+            form.SaveCommand.Execute(null);
+
+            Assert.Equal("Dana Smith", Assert.Single(page.Employees).Name);
+            Assert.Equal(1, page.ActiveCount);
+
+            Undo();
+            Assert.Empty(page.Employees);
+            Assert.Equal(0, page.ActiveCount);
+            page.Cleanup();
+            return 0;
+        });
+    }
+
     private static readonly LanguageChangedEventArgs ToFrench = new("English", "French", "en", "fr");
 
     private sealed class EmployeesPage : EmployeesPageViewModel

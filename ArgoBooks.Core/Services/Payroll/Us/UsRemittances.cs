@@ -240,7 +240,8 @@ public static class UsRemittances
             if (asOf.Date < new DateTime(year, 10, 1))
                 continue;
 
-            var futa = EditionFor(rates, new DateTime(year, 12, 31))?.Federal;
+            var edition = EditionFor(rates, new DateTime(year, 12, 31));
+            var futa = edition?.Federal;
             if (futa == null || futa.Futa.CreditReductions.Count == 0)
                 continue;
 
@@ -271,13 +272,11 @@ public static class UsRemittances
                     continue;
 
                 // FUTA wages come from what exempts pay, as Form 940 figures them, since the typed figure may be blank or already capped.
-                var earlierWages = Math.Max(0m, earlier.GrossPay - earlier.UsDeductions
-                    .Where(d => d.Kind is UsDeductionKind.Section125Health or UsDeductionKind.Hsa)
-                    .Sum(d => d.Amount));
+                var earlierWages = UsYearToDate.EarlierSubjectWages(earlier, UsTaxKind.Futa, edition);
                 wages[(employee.Id, state)] = wages.GetValueOrDefault((employee.Id, state)) + earlierWages;
             }
 
-            var reduction = wages.Sum(w => UsFicaFuta.FutaCreditReduction(futa, w.Value, w.Key.State));
+            var reduction = wages.GroupBy(w => w.Key.State).Sum(g => UsFicaFuta.FutaCreditReduction(futa, g.Select(w => w.Value), g.Key));
             var paid = data.PayRuns
                 .Where(r => r.PayDate.Year == year)
                 .Select(r => r.UsRemittanceExpenseIds?.GetValueOrDefault(FutaCreditReductionId))

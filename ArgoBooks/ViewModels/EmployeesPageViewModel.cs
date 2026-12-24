@@ -113,6 +113,11 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
             modals.FiltersApplied += OnFiltersApplied;
             modals.FiltersCleared += OnFiltersCleared;
         }
+
+        if (App.UsEmployeeModalViewModel is { } us)
+        {
+            us.EmployeeSaved += OnEmployeeSaved;
+        }
     }
 
     public override void Cleanup()
@@ -124,6 +129,11 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
             modals.EmployeeSaved -= OnEmployeeSaved;
             modals.FiltersApplied -= OnFiltersApplied;
             modals.FiltersCleared -= OnFiltersCleared;
+        }
+
+        if (App.UsEmployeeModalViewModel is { } us)
+        {
+            us.EmployeeSaved -= OnEmployeeSaved;
         }
     }
 

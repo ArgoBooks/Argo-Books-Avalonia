@@ -284,7 +284,10 @@
                                   Width="16" Height="16"
                                   Foreground="{DynamicResource SuccessBrush}" />
                         <TextBlock Text="{loc:Loc 'CPP, EI and income tax worked out for you'}"
-                                   FontSize="14"
+                                   FontSize="14" IsVisible="{Binding !IsUnitedStates}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Text="{loc:Loc 'Federal, state and local taxes worked out for you'}"
+                                   FontSize="14" IsVisible="{Binding IsUnitedStates}"
                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Spacing="10">
@@ -308,7 +311,10 @@
                                   Width="16" Height="16"
                                   Foreground="{DynamicResource SuccessBrush}" />
                         <TextBlock Text="{loc:Loc 'T4 slips and the year end file for CRA'}"
-                                   FontSize="14"
+                                   FontSize="14" IsVisible="{Binding !IsUnitedStates}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Text="{loc:Loc 'W-2s and the quarterly and annual payroll returns'}"
+                                   FontSize="14" IsVisible="{Binding IsUnitedStates}"
                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                     </StackPanel>
                 </StackPanel>

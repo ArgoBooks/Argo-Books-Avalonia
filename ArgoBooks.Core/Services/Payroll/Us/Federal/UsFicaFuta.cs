@@ -8,12 +8,20 @@ public record UsTaxAmounts(decimal Employee, decimal Employer, decimal TaxableWa
 /// <summary>Social Security, Medicare, Additional Medicare and FUTA, each charging only the part of a payment under its yearly limit.</summary>
 public static class UsFicaFuta
 {
-    public static UsTaxAmounts SocialSecurity(UsFederalRates rates, decimal wages, decimal wagesBefore)
+    /// <param name="employeeTaxBefore">The employee's Social Security tax so far this year; with it, the pay that reaches the wage base withholds no more than the year's maximum leaves.</param>
+    public static UsTaxAmounts SocialSecurity(UsFederalRates rates, decimal wages, decimal wagesBefore, decimal? employeeTaxBefore = null)
     {
         decimal taxable = UnderLimit(wages, wagesBefore, rates.SocialSecurity.WageBase);
         decimal tax = Round(taxable * rates.SocialSecurity.Rate);
 
-        return new UsTaxAmounts(tax, tax, taxable);
+        // Each pay's tax is rounded, so a year's pays can add up to a few cents over the maximum the W-2 allows unless the last one takes only what is left.
+        decimal employee = tax;
+        if (employeeTaxBefore is { } before && Math.Max(0m, wagesBefore) + Math.Max(0m, wages) >= rates.SocialSecurity.WageBase)
+        {
+            employee = Math.Min(tax, Math.Max(0m, Round(rates.SocialSecurity.WageBase * rates.SocialSecurity.Rate) - before));
+        }
+
+        return new UsTaxAmounts(employee, tax, taxable);
     }
 
     /// <summary>The employee also owes the Additional Medicare rate on the part of the year's wages past the threshold; the employer does not.</summary>
@@ -36,9 +44,9 @@ public static class UsFicaFuta
         return new UsTaxAmounts(0m, Round(taxable * rate), taxable);
     }
 
-    /// <summary>The year's credit reduction owed on one employee's FUTA wages, which the caller caps at the wage base.</summary>
-    public static decimal FutaCreditReduction(UsFederalRates rates, decimal yearFutaWages, string unemploymentState) =>
-        Round(Math.Clamp(yearFutaWages, 0m, rates.Futa.WageBase) * CreditReduction(rates.Futa, unemploymentState));
+    /// <summary>A state's credit reduction for the year: its employees' FUTA wages, each held to the wage base, added up and then multiplied by the rate, as Schedule A (Form 940) works it out.</summary>
+    public static decimal FutaCreditReduction(UsFederalRates rates, IEnumerable<decimal> employeesYearFutaWages, string unemploymentState) =>
+        Round(employeesYearFutaWages.Sum(w => Math.Clamp(w, 0m, rates.Futa.WageBase)) * CreditReduction(rates.Futa, unemploymentState));
 
     private static decimal CreditReduction(UsFutaRates futa, string state)
     {
