@@ -270,4 +270,18 @@ public class UnregisteredSalesTests
             Assert.Equal("LA", Assert.Single(places).Region);
         }
     }
+
+    [Fact]
+    public void UnregisteredCzechBusiness_HomeSalesListedAgainstTheResidentThreshold()
+    {
+        SalesTaxRulesService rules = SalesTaxTestRules.Service("CZ");
+        CompanyData data = Company("Czechia", null, "CZK");
+        Sale(data, "CZ:none", 1000000.00m, "CZK", "CZ");
+
+        UnregisteredPlace place = Assert.Single(UnregisteredSales.ByPlace(data, 2027, rules, YearEnd));
+
+        Assert.Equal("CZ", place.Country);
+        Assert.Equal(1000000.00m, place.Total);
+        Assert.Equal(2000000m, place.Threshold);
+    }
 }

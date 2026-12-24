@@ -200,9 +200,10 @@ public class CzRulesTests
     [Fact(DisplayName = "Thresholds: residents CZK 2,000,000 in the calendar year (section 6(1)), outside sellers from the first sale (section 6c)")]
     public void Thresholds()
     {
-        ThresholdRule outside = Rules.Thresholds.First();
+        ThresholdRule outside = Rules.Thresholds.Single(t => t.Amount == 0m);
         ThresholdRule resident = Rules.Thresholds.Single(t => t.Amount == 2000000m);
 
+        Assert.Equal(2000000m, Rules.Thresholds.First().Amount);
         Assert.Equal(0m, outside.Amount);
         Assert.Equal("CZK", resident.Currency);
         Assert.Equal(ThresholdRule.CalendarYear, resident.Basis);
