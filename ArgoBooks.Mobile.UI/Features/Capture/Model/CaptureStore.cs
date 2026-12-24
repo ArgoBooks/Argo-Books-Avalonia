@@ -75,6 +75,25 @@ public sealed class CaptureStore
         }
     }
 
+    /// <summary>Deletes every read kept for the company, as when it is removed from the phone.</summary>
+    public async Task DeleteCompanyAsync(string companyUid)
+    {
+        await Gate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            await Task.Run(() =>
+            {
+                var folder = Folder(companyUid);
+                if (Directory.Exists(folder))
+                    Directory.Delete(folder, recursive: true);
+            }).ConfigureAwait(false);
+        }
+        finally
+        {
+            Gate.Release();
+        }
+    }
+
     /// <summary>Moves a record to a new draft id, as when pages are added and the engine saves a new draft.</summary>
     public async Task MoveAsync(CaptureRecord record, string newDraftId)
     {
