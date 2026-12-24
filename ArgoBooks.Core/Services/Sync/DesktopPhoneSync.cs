@@ -1,6 +1,7 @@
 using System.Net;
 using System.Security.Cryptography;
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Shared.Sync;
 using ArgoBooks.Shared.Sync.V2;
@@ -129,7 +130,8 @@ public sealed class DesktopPhoneSync(
     IPhoneSyncHost host,
     Func<IPhoneInvoiceHandler> invoices,
     Func<IPhoneSnapshotSource?> snapshots,
-    SalesTaxRulesService? rules = null)
+    SalesTaxRulesService? rules = null,
+    PhoneIdentityStore? identities = null)
 {
     public const int MaxBatches = 10;
 
@@ -394,13 +396,18 @@ public sealed class DesktopPhoneSync(
     {
         var sync = data.Settings.MobileSync;
         if (!string.IsNullOrEmpty(sync.OwnerSecretBase64) && !string.IsNullOrEmpty(sync.LineageId))
+        {
+            Remember(run, sync);
             return;
+        }
         if (data.ChangesMade)
             return;
 
         var (secret, lineage) = (sync.OwnerSecretBase64, sync.LineageId);
-        sync.OwnerSecretBase64 ??= Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
-        sync.LineageId ??= Guid.NewGuid().ToString("N");
+        // A copy saved before sync v2 takes the identity this computer already used for the company, so its phones stay with it.
+        var known = string.IsNullOrEmpty(secret) && string.IsNullOrEmpty(lineage) ? Recall(run, sync) : null;
+        sync.OwnerSecretBase64 ??= known?.Secret ?? Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+        sync.LineageId ??= known?.Lineage ?? Guid.NewGuid().ToString("N");
         _settlingIdentity = data;
         var saved = false;
         try
@@ -420,6 +427,34 @@ public sealed class DesktopPhoneSync(
         {
             sync.OwnerSecretBase64 = secret;
             sync.LineageId = lineage;
+            return;
+        }
+
+        Remember(run, sync);
+    }
+
+    private (string Secret, string Lineage)? Recall(PhoneSyncRun run, MobileSyncSettings sync)
+    {
+        try
+        {
+            return identities?.Recall(sync.CompanyUid!, sync.SyncKeyBase64!);
+        }
+        catch (Exception ex)
+        {
+            run.Errors.Add(ex);
+            return null;
+        }
+    }
+
+    private void Remember(PhoneSyncRun run, MobileSyncSettings sync)
+    {
+        try
+        {
+            identities?.Remember(sync.CompanyUid!, sync.SyncKeyBase64!, sync.OwnerSecretBase64!, sync.LineageId!);
+        }
+        catch (Exception ex)
+        {
+            run.Errors.Add(ex);
         }
     }
 

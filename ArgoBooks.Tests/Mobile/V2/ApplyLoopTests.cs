@@ -52,6 +52,33 @@ public class ApplyLoopTests
     }
 
     [Fact]
+    public async Task ABackupFromBeforeSyncV2_TakesTheIdentityThisComputerUsed_SoItsPhonesStayWithIt()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "argo-identities-" + Guid.NewGuid().ToString("N") + ".json");
+        try
+        {
+            var identities = new PhoneIdentityStore(path);
+            await new DesktopPhoneSync(_server, _host, () => _invoices, () => _snapshots, identities: identities).RunAsync(_data, new PhoneSyncOptions());
+            var (secret, lineage) = (_data.Settings.MobileSync.OwnerSecretBase64, _data.Settings.MobileSync.LineageId);
+            Assert.False(string.IsNullOrEmpty(secret));
+
+            var backup = ApplyKit.Company();
+            var host = new FakeSyncHost(backup, _server);
+            await new DesktopPhoneSync(_server, host, () => _invoices, () => _snapshots, identities: new PhoneIdentityStore(path))
+                .RunAsync(backup, new PhoneSyncOptions());
+
+            Assert.Equal((secret, lineage), (backup.Settings.MobileSync.OwnerSecretBase64, backup.Settings.MobileSync.LineageId));
+            var other = ApplyKit.Company();
+            other.Settings.MobileSync.SyncKeyBase64 = SyncCrypto.GenerateSyncKey();
+            Assert.Null(new PhoneIdentityStore(path).Recall(ApplyKit.Uid, other.Settings.MobileSync.SyncKeyBase64));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public async Task WhenTheSaveWritesNothing_NothingIsAcknowledged_AndTheFileReadsAsChanged()
     {
         Queue(1);

@@ -5,6 +5,7 @@ using System.Text;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Portal;
+using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Services;
@@ -126,7 +127,9 @@ public partial class App
         if (_desktopPhoneSync == null || !ReferenceEquals(_desktopPhoneSyncService, syncService))
         {
             syncService.OwnerSecretFor ??= OwnerSecretFor;
-            _desktopPhoneSync = new DesktopPhoneSync(syncService, new AppPhoneSyncHost(), () => PhoneInvoiceHandler, () => PhoneSnapshotSource);
+            var identities = new PhoneIdentityStore(Path.Combine(PlatformServiceFactory.GetPlatformService().GetAppDataPath(), "PhoneSync", "identities.json"));
+            _desktopPhoneSync = new DesktopPhoneSync(syncService, new AppPhoneSyncHost(), () => PhoneInvoiceHandler, () => PhoneSnapshotSource,
+                identities: identities);
             _desktopPhoneSyncService = syncService;
         }
 
