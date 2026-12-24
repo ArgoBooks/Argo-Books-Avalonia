@@ -62,6 +62,20 @@ public class CaptureFlowTests
     }
 
     [Fact]
+    public async Task AScannerThatIsNotReadyYetSaysSoInsteadOfSayingThePhoneCantRunIt()
+    {
+        const string notReady = "The scanner isn't ready on this phone yet. Check your connection, or import a photo for now.";
+        _scanner.NextResult = new ScanResult(ScanOutcome.Unavailable, [], Message: notReady);
+        var flow = Flow(new ScanStart());
+
+        await flow.StartAsync();
+
+        Assert.Equal(CaptureStage.Unavailable, flow.Stage);
+        Assert.Equal(notReady, flow.ProblemText);
+        Assert.Equal(Strings.ScannerProblemTitle, flow.ProblemTitle);
+    }
+
+    [Fact]
     public async Task AScanIsSavedThenReadThenReviewed()
     {
         Scans(CaptureSample.Photo());

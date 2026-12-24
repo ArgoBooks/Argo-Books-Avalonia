@@ -205,7 +205,21 @@ public sealed class AndroidDocumentScanner(IAppStorage storage, IPreferences pre
             if (response.AreModulesAlreadyInstalled())
                 return true;
             var finished = await Task.WhenAny(done.Task, Task.Delay(TimeSpan.FromMinutes(3), ct));
-            return finished == done.Task && done.Task.Result;
+            if (finished != done.Task)
+                return false;
+            if (done.Task.Result)
+                return true;
+
+            // The download started ahead after pairing may still be running, and Play services cancels this request in its favour, so the scanner is asked for again while that one finishes.
+            var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(45);
+            while (DateTime.UtcNow < deadline)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(2), ct);
+                var again = await client.AreModulesAvailable(scanner).AsAsync<ModuleAvailabilityResponse>();
+                if (again.AreModulesAvailable())
+                    return true;
+            }
+            return false;
         }
         catch (Exception ex)
         {
@@ -252,6 +266,7 @@ public sealed class AndroidDocumentScanner(IAppStorage storage, IPreferences pre
                     break;
                 case ModuleInstallStatusUpdate.InstallState.StateCanceled:
                 case ModuleInstallStatusUpdate.InstallState.StateFailed:
+                    Android.Util.Log.Warn("ArgoBooks", $"The scanner download stopped: state {update.InstallStateCode()}, error {update.ErrorCode}");
                     done.TrySetResult(false);
                     break;
                 default:

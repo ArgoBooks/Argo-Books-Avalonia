@@ -59,6 +59,7 @@ public static class Strings
     public const string SlowText = "Your photo is saved. Try again in a moment, or type in the details.";
     public const string UnavailableTitle = "The scanner isn't available";
     public const string UnavailableText = "This phone can't run Google's scanner. You can still import a photo or a PDF.";
+    public const string ScannerProblemTitle = "The scanner didn't open";
     public const string ImportPhoto = "Import a photo or PDF";
     public const string LockedPdf = "This PDF has a password. Open it, save a copy without one, and share that.";
     public const string NothingShared = "There's nothing waiting to add.";

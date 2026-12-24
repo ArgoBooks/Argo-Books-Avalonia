@@ -143,12 +143,14 @@ public sealed partial class CaptureFlowViewModel : BooksViewModel, IBackAware
         CaptureStage.LimitReached => Strings.LimitTitle,
         CaptureStage.NotAReceipt => Strings.NotAReceiptTitle,
         CaptureStage.TryAgain => Strings.SlowTitle,
-        CaptureStage.Unavailable => Strings.UnavailableTitle,
+        CaptureStage.Unavailable => _scannerProblem is null ? Strings.UnavailableTitle : Strings.ScannerProblemTitle,
         CaptureStage.Locked => "This PDF is locked",
         CaptureStage.Nothing => "Nothing to add",
         CaptureStage.Reading => Strings.Reading,
         _ => null
     };
+
+    private string? _scannerProblem;
 
     public string? ProblemText => Stage switch
     {
@@ -156,7 +158,7 @@ public sealed partial class CaptureFlowViewModel : BooksViewModel, IBackAware
         CaptureStage.LimitReached => Strings.LimitText,
         CaptureStage.NotAReceipt => Strings.NotAReceiptText,
         CaptureStage.TryAgain => Strings.SlowText,
-        CaptureStage.Unavailable => Strings.UnavailableText,
+        CaptureStage.Unavailable => _scannerProblem ?? Strings.UnavailableText,
         CaptureStage.Locked => Strings.LockedPdf,
         CaptureStage.Nothing => Strings.NothingShared,
         CaptureStage.Reading => Strings.ReadingHint,
@@ -253,6 +255,8 @@ public sealed partial class CaptureFlowViewModel : BooksViewModel, IBackAware
         var pages = Pages(result);
         if (result.Outcome is ScanOutcome.Unavailable or ScanOutcome.Failed && pages.Count == 0)
         {
+            // A scanner that is only not ready yet, or a scan that couldn't be saved, says so in its own words.
+            _scannerProblem = string.IsNullOrWhiteSpace(result.Message) ? null : result.Message;
             Stage = CaptureStage.Unavailable;
             return;
         }
