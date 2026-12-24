@@ -1199,12 +1199,6 @@ public sealed class PhoneOpApplier
             return;
         }
 
-        if (InvoiceChanged(invoice, d.InvoiceRevision))
-        {
-            Hold(batch, applied, item, PhoneOpCodes.InvoiceChanged, InvoiceChangedMessage);
-            return;
-        }
-
         var currency = PaymentCurrency(invoice);
         var places = CurrencyInfo.GetByCode(currency).DecimalPlaces;
         if (d.Amount <= 0 || Math.Round(d.Amount, places, MidpointRounding.AwayFromZero) != d.Amount)
@@ -1218,6 +1212,13 @@ public sealed class PhoneOpApplier
         if (owes <= 0)
         {
             Reject(batch, applied, item, PhoneOpCodes.AlreadyPaid, "That invoice is already paid.");
+            return;
+        }
+
+        // A paid invoice refuses the payment outright, so only an invoice that still owes is held for a change.
+        if (InvoiceChanged(invoice, d.InvoiceRevision))
+        {
+            Hold(batch, applied, item, PhoneOpCodes.InvoiceChanged, InvoiceChangedMessage);
             return;
         }
 
