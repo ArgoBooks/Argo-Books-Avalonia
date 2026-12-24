@@ -99,7 +99,8 @@ public record ShopifyPendingPage(
     [property: JsonPropertyName("has_more")] bool HasMore,
     [property: JsonPropertyName("next_cursor")] string? NextCursor,
     [property: JsonPropertyName("plan")] string? Plan,
-    [property: JsonPropertyName("license_key")] string? LicenseKey);
+    [property: JsonPropertyName("license_key")] string? LicenseKey,
+    [property: JsonPropertyName("reading")] bool Reading = false);
 
 public record ShopifyPendingCounts(
     [property: JsonPropertyName("counts")] ShopifyCounts Counts,

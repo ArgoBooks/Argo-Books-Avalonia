@@ -192,6 +192,12 @@ public static class IntegrationImportFlow
             var preview = offered.WithoutFiledPeriods(data, out var leftOut);
             if (!preview.HasActivity)
             {
+                if (preview.StillReading && preview.HeldForPlan == 0 && leftOut == 0)
+                {
+                    await host.Inform(title.Translate(),
+                        "Argo Books is still reading your store's orders from Shopify. Try again in a few minutes.".Translate());
+                    return new IntegrationImportResult(IntegrationImportOutcome.NothingWaiting);
+                }
                 if (preview.HeldForPlan == 0 || leftOut > 0)
                     return await NothingWaitingAsync(title, host, leftOut);
 

@@ -4,14 +4,15 @@ using ArgoBooks.Core.Services.SalesTax;
 
 namespace ArgoBooks.Core.Services.Integrations;
 
-/// <summary>What the store has waiting for the books, with the orders this month held for a paid plan and the Premium key a paid plan carries.</summary>
+/// <summary>What the store has waiting for the books, with the orders this month held for a paid plan, the Premium key a paid plan carries, and whether the server is still reading the store's orders from Shopify.</summary>
 public record ShopifySyncPreview(
     IReadOnlyList<ShopifyOrder> Orders,
     IReadOnlyList<ShopifyRefund> Refunds,
     IReadOnlyList<ShopifyPayout> Payouts,
     int HeldForPlan,
     string? Plan,
-    string? LicenseKey)
+    string? LicenseKey,
+    bool StillReading = false)
 {
     public bool HasActivity => Orders.Count > 0 || Refunds.Count > 0 || Payouts.Count > 0;
 
@@ -93,6 +94,7 @@ public class ShopifySyncService(ShopifyApiClient client, SalesTaxRulesService? r
         var refunds = new List<ShopifyRefund>();
         var payouts = new List<ShopifyPayout>();
         int held = 0;
+        var reading = false;
         string? plan = null, licenseKey = null;
         string? cursor = null;
 
@@ -103,6 +105,7 @@ public class ShopifySyncService(ShopifyApiClient client, SalesTaxRulesService? r
             refunds.AddRange(answer.Refunds ?? []);
             payouts.AddRange(answer.Payouts ?? []);
             if (answer.Counts != null) held = answer.Counts.HeldForPlan;
+            reading |= answer.Reading;
             plan ??= answer.Plan;
             licenseKey ??= answer.LicenseKey;
 
@@ -114,7 +117,7 @@ public class ShopifySyncService(ShopifyApiClient client, SalesTaxRulesService? r
             orders.DistinctBy(o => o.Id).ToList(),
             refunds.DistinctBy(r => r.Id).ToList(),
             payouts.DistinctBy(p => p.Id).ToList(),
-            held, plan, licenseKey);
+            held, plan, licenseKey, reading);
     }
 
     /// <summary>Imports the preview and claims it; a refused claim rolls the books back and rethrows, unless ALREADY_CLAIMED finds the import added no order or refund.</summary>
