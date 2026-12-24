@@ -239,6 +239,34 @@ public class ApplyEditsAndCancelsTests
         Assert.Equal(PhoneOpCodes.InvoiceChanged, Assert.Single(data.PhoneSync.Held).Reason);
     }
 
+    [Fact]
+    public void AReminderThatWasntSent_IsRefused_SoThePhoneShowsItFailed()
+    {
+        var data = ApplyKit.Company();
+        data.Invoices.Add(new Invoice
+        {
+            Id = "INV-1", InvoiceNumber = "#1", CustomerId = "CUS-001", Total = 500m, Balance = 500m, TotalUSD = 500m, Status = InvoiceStatus.Sent,
+            IssueDate = new DateTime(2026, 11, 1), DueDate = new DateTime(2026, 12, 1)
+        });
+        var applier = ApplyKit.Applier(data, new FailingSends());
+        var remind = ApplyKit.Op(PhoneOpKinds.InvoiceRemind, new InvoiceRemindData { InvoiceId = "INV-1" });
+        var batch = ApplyKit.Apply(applier, ApplyKit.Item(1, remind));
+
+        applier.CompleteSend(batch, Assert.Single(batch.Sends),
+            new PhoneOpResult { Status = PhoneOpStatus.Booked, Code = PhoneOpCodes.SendFailed, Message = "The reminder for invoice #1 wasn't sent." });
+
+        var result = data.PhoneSync.RecentResults.Single(r => r.OpId == remind.OpId);
+        Assert.Equal((PhoneOpStatus.Rejected, PhoneOpCodes.SendFailed), (result.Status, result.Code));
+    }
+
+    private sealed class FailingSends : IPhoneInvoiceHandler
+    {
+        public PhoneOpResult Create(Core.Data.CompanyData data, PhoneOp op, InvoiceCreateData payload) => throw new NotSupportedException();
+
+        public Task<PhoneOpResult> SendAsync(Core.Data.CompanyData data, string invoiceId, string? sendTo, string? message, bool reminder,
+            CancellationToken ct, string? sendKey = null) => throw new NotSupportedException();
+    }
+
     #endregion
 
     #region Tax numbers

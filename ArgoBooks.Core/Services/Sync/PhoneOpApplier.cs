@@ -1389,8 +1389,9 @@ public sealed class PhoneOpApplier
         var result = new PhoneOpResult
         {
             OpId = item.OpId!,
-            // The invoice is in the books whatever the email did, so creating it counts as booked.
-            Status = send.Reminder ? sent.Status : PhoneOpStatus.Booked,
+            // The invoice is in the books whatever the email did, so creating it counts as booked; a reminder that didn't go is refused, so the phone shows it failed.
+            Status = !send.Reminder ? PhoneOpStatus.Booked
+                : sent.Code is PhoneOpCodes.SendFailed or PhoneOpCodes.PortalNotSetUp ? PhoneOpStatus.Rejected : sent.Status,
             Code = sent.Code,
             Message = sent.Message ?? send.Booking?.Message,
             RecordKind = PhoneRecordKinds.Invoice,
