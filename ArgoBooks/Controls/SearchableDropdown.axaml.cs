@@ -37,6 +37,10 @@ public partial class SearchableDropdown : UserControl, INotifyPropertyChanged
     // Opened on the picked item's own text: list everything until the user types.
     private bool _showAll;
 
+    // The pick that typing replaced, which Escape brings back.
+    private object? _pickBeforeTyping;
+    private bool _droppingPick;
+
 
     // Debounce typing so the fuzzy-scoring filter over the whole source list doesn't run per keystroke.
     private const int SearchDebounceMs = 120;
@@ -535,6 +539,9 @@ public partial class SearchableDropdown : UserControl, INotifyPropertyChanged
 
     private void OnSelectedItemChanged(object? oldValue, object? newValue)
     {
+        if (!_droppingPick)
+            _pickBeforeTyping = null;
+
         _isSettingFromSelectedItem = true;
         try
         {
@@ -584,7 +591,15 @@ public partial class SearchableDropdown : UserControl, INotifyPropertyChanged
         if (!IsDropdownOpen)
         {
             IsDropdownOpen = true;
+            SelectPickedText();
         }
+    }
+
+    // Typing then replaces the picked item's name instead of adding to it; posted so it runs after the click places the caret.
+    private void SelectPickedText()
+    {
+        if (SelectedItem is { } picked && SearchText == GetSelectedText(picked))
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => _searchTextBox?.SelectAll());
     }
 
     protected override void OnKeyDown(KeyEventArgs e)
@@ -596,6 +611,7 @@ public partial class SearchableDropdown : UserControl, INotifyPropertyChanged
     private void OnSearchTextBoxGotFocus(object? sender, FocusChangedEventArgs e)
     {
         IsDropdownOpen = true;
+        SelectPickedText();
     }
 
     private void OnSearchTextBoxKeyDown(object? sender, KeyEventArgs e)
@@ -666,6 +682,8 @@ public partial class SearchableDropdown : UserControl, INotifyPropertyChanged
                 break;
 
             case Key.Escape:
+                if (SelectedItem == null && _pickBeforeTyping is { } previous)
+                    SelectItem(previous);
                 IsDropdownOpen = false;
                 e.Handled = true;
                 break;
@@ -776,7 +794,16 @@ public partial class SearchableDropdown : UserControl, INotifyPropertyChanged
         if (!_isSettingFromSelectedItem && _searchTextBox?.IsFocused == true
             && SelectedItem is { } picked && SearchText != GetSelectedText(picked))
         {
-            SelectedItem = null;
+            _droppingPick = true;
+            try
+            {
+                SelectedItem = null;
+            }
+            finally
+            {
+                _droppingPick = false;
+            }
+            _pickBeforeTyping = picked;
         }
 
         // Open dropdown only when the user is actually typing (search box focused), not when the
