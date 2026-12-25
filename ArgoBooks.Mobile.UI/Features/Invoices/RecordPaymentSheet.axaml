@@ -6,6 +6,8 @@
              x:DataType="local:RecordPaymentViewModel">
   <DockPanel>
     <StackPanel DockPanel.Dock="Bottom" Spacing="4" Margin="0,16,0,0">
+      <TextBlock Classes="callout critical" Text="{Binding Message}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,4"
+                 IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
       <Button Theme="{StaticResource PrimaryButton}" Content="{Binding SaveText}" HorizontalAlignment="Stretch" Command="{Binding SaveCommand}"
               IsEnabled="{Binding CanSave}" m:ButtonAssist.IsBusy="{Binding IsSaving}" />
       <Button Theme="{StaticResource TextButton}" Content="Remove payment" HorizontalAlignment="Center" Command="{Binding RemoveCommand}"
@@ -16,9 +18,8 @@
       <StackPanel Spacing="12">
         <TextBlock Classes="callout secondary" Text="{Binding ContextLine}" TextWrapping="Wrap"
                    IsVisible="{Binding ContextLine, Converter={x:Static ObjectConverters.IsNotNull}}" />
-        <m:AmountPad Value="{Binding Amount, Mode=TwoWay}" DecimalPlaces="{Binding Currency.DecimalPlaces}" CurrencySymbol="{Binding Currency.Symbol}" />
-        <TextBlock Classes="callout critical" Text="{Binding Message}" TextWrapping="Wrap" TextAlignment="Center"
-                   IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <m:AmountPad Value="{Binding Amount, Mode=TwoWay}" Caption="{x:Static local:RecordPaymentViewModel.AmountLabel}"
+                     DecimalPlaces="{Binding Currency.DecimalPlaces}" CurrencySymbol="{Binding Currency.Symbol}" />
         <Grid ColumnDefinitions="*,12,*">
           <m:FormField Label="Date">
             <m:PickerField Text="{Binding DateLabel}" Icon="{x:Static m:Icons.Calendar}" Command="{Binding PickDateCommand}" />

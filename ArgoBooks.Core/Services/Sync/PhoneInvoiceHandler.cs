@@ -127,7 +127,7 @@ public sealed class PhoneInvoiceHandler(
 
     /// <summary>Emails an invoice through the portal, its first send while it has never gone out and else a reminder, leaving it in the books with the reason when the send fails; the caller saves and fills in the op's id.</summary>
     public async Task<PhoneOpResult> SendAsync(CompanyData data, string invoiceId, string? sendTo, string? message, bool reminder, CancellationToken ct,
-        string? sendKey = null)
+        string? sendKey = null, string? shownTo = null)
     {
         var invoice = data.GetInvoice(invoiceId);
         if (invoice == null)
@@ -158,8 +158,10 @@ public sealed class PhoneInvoiceHandler(
         if (customer == null)
             return Booked(string.Empty, invoice, NotSent("its customer is no longer in your books."), PhoneOpCodes.SendFailed);
 
-        // The customer's address as the books have it now wins, so an address the phone copied from older books never gets the invoice.
-        var recipient = (string.IsNullOrWhiteSpace(customer.Email) ? sendTo ?? string.Empty : customer.Email).Trim();
+        // The books' address wins over one the phone copied from older books, but an address the user typed over the one shown is their choice.
+        var typed = sendTo?.Trim() ?? string.Empty;
+        var changedOnPhone = shownTo != null && typed.Length > 0 && !string.Equals(typed, shownTo.Trim(), StringComparison.OrdinalIgnoreCase);
+        var recipient = changedOnPhone || string.IsNullOrWhiteSpace(customer.Email) ? typed : customer.Email.Trim();
         if (recipient.Length == 0)
             return Booked(string.Empty, invoice, NotSent($"{customer.Name} has no email address. Add one and send it again."), PhoneOpCodes.SendFailed);
         if (!DataValidator.IsValidEmail(recipient))

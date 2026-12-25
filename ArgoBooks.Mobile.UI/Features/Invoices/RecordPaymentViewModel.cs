@@ -64,6 +64,8 @@ public sealed partial class RecordPaymentViewModel : BooksViewModel, ISheetPage
 
     public string SaveText => IsEdit ? "Save payment" : "Record payment";
 
+    public static string AmountLabel => "Amount received" + Capture.Strings.RequiredMark;
+
     public string DateLabel => DateText.Day(Date);
 
     public string MethodText => MethodLabel(Method);

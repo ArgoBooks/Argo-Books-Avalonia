@@ -128,6 +128,9 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
 
     private void OnFilingChanged(object? sender, EventArgs e) => LoadPeriods();
 
+    /// <summary>Reads the periods again after the books changed somewhere other than this page, such as a phone sync.</summary>
+    public void Reload() => LoadPeriods();
+
     private void Opened()
     {
         // A corrected rules file on the server reaches the owner without a new release of the app.

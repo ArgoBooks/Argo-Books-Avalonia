@@ -264,7 +264,7 @@ public class ApplyEditsAndCancelsTests
         public PhoneOpResult Create(Core.Data.CompanyData data, PhoneOp op, InvoiceCreateData payload) => throw new NotSupportedException();
 
         public Task<PhoneOpResult> SendAsync(Core.Data.CompanyData data, string invoiceId, string? sendTo, string? message, bool reminder,
-            CancellationToken ct, string? sendKey = null) => throw new NotSupportedException();
+            CancellationToken ct, string? sendKey = null, string? shownTo = null) => throw new NotSupportedException();
     }
 
     #endregion

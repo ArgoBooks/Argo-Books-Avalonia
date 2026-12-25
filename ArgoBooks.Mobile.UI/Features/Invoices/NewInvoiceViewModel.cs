@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
+using ArgoBooks.Mobile.UI.Features.Capture;
 using ArgoBooks.Mobile.UI.Formatting;
 using ArgoBooks.Mobile.UI.Navigation;
 using ArgoBooks.Mobile.UI.ViewModels;
@@ -36,16 +37,20 @@ public sealed partial class NewInvoiceViewModel : BooksViewModel, IBackAware
     private readonly IInvoiceUi _ui;
     private readonly string? _customerId;
     private readonly string? _editId;
+    private readonly string? _customerName;
     private bool _filled;
     private bool _termsTouched;
     private bool _sendTouched;
     private bool _dirty;
     private bool _leaving;
+    private string? _shownTo;
 
-    public NewInvoiceViewModel(string? customerId = null, string? editId = null, IBooksHub? hub = null, IInvoiceUi? ui = null) : base(hub)
+    /// <param name="customerName">Someone to bill named before the form opened, such as a search on the Customers list; the customer of that name when there is one, else a new customer.</param>
+    public NewInvoiceViewModel(string? customerId = null, string? editId = null, IBooksHub? hub = null, IInvoiceUi? ui = null, string? customerName = null) : base(hub)
     {
         _customerId = customerId;
         _editId = editId;
+        _customerName = string.IsNullOrWhiteSpace(customerName) ? null : customerName.Trim();
         _ui = ui ?? AppInvoiceUi.Instance;
         IssueDate = DateText.Today;
         DueDate = IssueDate.AddDays(30);
@@ -80,18 +85,23 @@ public sealed partial class NewInvoiceViewModel : BooksViewModel, IBackAware
     public partial bool CanSend { get; private set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SaveBlockedText), nameof(DraftNote))]
     public partial string? CustomerMessage { get; private set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SaveBlockedText), nameof(DraftNote))]
     public partial string? LinesMessage { get; private set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SaveBlockedText), nameof(DraftNote))]
     public partial string? DueMessage { get; private set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SaveBlockedText), nameof(DraftNote))]
     public partial string? EmailMessage { get; private set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SaveBlockedText), nameof(DraftNote))]
     public partial string? Message { get; private set; }
 
     [ObservableProperty]
@@ -147,7 +157,17 @@ public sealed partial class NewInvoiceViewModel : BooksViewModel, IBackAware
 
     public bool WillSend => CanSend && SendByEmail;
 
-    public string SaveText => WillSend ? "Save and send" : "Save";
+    public string SaveText => WillSend ? "Save and send" : "Save as draft";
+
+    public static string CustomerLabel => "Customer" + Strings.RequiredMark;
+
+    public static string ItemsLabel => "Items" + Strings.RequiredMark;
+
+    /// <summary>Why the last press of Save didn't save, beside the button, from the same checks as the messages under each part.</summary>
+    public string? SaveBlockedText => CustomerMessage ?? LinesMessage ?? DueMessage ?? EmailMessage ?? Message;
+
+    /// <summary>What saving without sending means, since the computer takes payments only on an invoice that has gone out.</summary>
+    public string? DraftNote => WillSend || SaveBlockedText is not null ? null : "It's saved as a draft. Once it's sent from your computer, you can record payments on it.";
 
     public string EstimateText => HasLines ? "About " + Money.Display(EstimatedTotal, currency: Currency) : "No items yet";
 
@@ -171,6 +191,10 @@ public sealed partial class NewInvoiceViewModel : BooksViewModel, IBackAware
             Fill(books, saved);
         else if (_customerId is not null && books.Lists.Customers.FirstOrDefault(c => c.Id == _customerId) is { } customer)
             UseCustomer(new CustomerChoice(customer, null));
+        else if (_customerName is not null)
+            UseCustomer(books.Lists.Customers.FirstOrDefault(c => string.Equals(c.Name.Trim(), _customerName, StringComparison.OrdinalIgnoreCase)) is { } named
+                ? new CustomerChoice(named, null)
+                : new CustomerChoice(null, new PhoneNewCustomer { Name = _customerName }));
         if (!_sendTouched)
             SendByEmail = CanSend;
         RaiseSendChanged();
@@ -287,7 +311,7 @@ public sealed partial class NewInvoiceViewModel : BooksViewModel, IBackAware
             {
                 _leaving = true;
                 _ui.CloseModal();
-                _ui.Toast(data.Send ? "Invoice saved. Your computer adds it and emails it next." : "Invoice saved. It goes to your computer next.");
+                _ui.Toast(data.Send ? "Invoice saved. Your computer adds it and emails it next." : "Draft saved. You can record payments once it's sent from your computer.");
             }
             else
             {
@@ -355,6 +379,7 @@ public sealed partial class NewInvoiceViewModel : BooksViewModel, IBackAware
             Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim(),
             Send = send,
             SendTo = send ? SendTo.Trim() : null,
+            ShownTo = send ? _shownTo : null,
             Message = null,
             PhoneEstimate = new PhoneEstimate { Subtotal = Subtotal, Tax = EstimatedTax, Total = EstimatedTotal }
         };
@@ -378,6 +403,7 @@ public sealed partial class NewInvoiceViewModel : BooksViewModel, IBackAware
     {
         var previousEmail = Customer?.Email;
         Customer = customer;
+        _shownTo = customer.Email?.Trim() ?? string.Empty;
         if (string.IsNullOrWhiteSpace(SendTo) || string.Equals(SendTo.Trim(), previousEmail, StringComparison.OrdinalIgnoreCase))
             SendTo = customer.Email ?? string.Empty;
         if (!_termsTouched && customer.Id is { } id && Snapshot is { } books
@@ -403,6 +429,8 @@ public sealed partial class NewInvoiceViewModel : BooksViewModel, IBackAware
         Notes = saved.Notes ?? string.Empty;
         SendByEmail = saved.Send;
         SendTo = saved.SendTo ?? Customer?.Email ?? string.Empty;
+        // An edit compares against the address shown when the invoice was first made, so a newer copy of the books doesn't turn it into a typed one.
+        _shownTo = saved.ShownTo ?? (saved.SendTo is null ? Customer?.Email?.Trim() ?? string.Empty : null);
         _sendTouched = true;
     }
 
@@ -454,5 +482,6 @@ public sealed partial class NewInvoiceViewModel : BooksViewModel, IBackAware
         OnPropertyChanged(nameof(ShowAddress));
         OnPropertyChanged(nameof(WillSend));
         OnPropertyChanged(nameof(SaveText));
+        OnPropertyChanged(nameof(DraftNote));
     }
 }

@@ -589,7 +589,7 @@ public sealed class DesktopPhoneSync(
             Exception? error = null;
             try
             {
-                result = await handler.SendAsync(data, send.InvoiceId, send.SendTo, send.Message, send.Reminder, ct, send.EmailKey);
+                result = await handler.SendAsync(data, send.InvoiceId, send.SendTo, send.Message, send.Reminder, ct, send.EmailKey, ShownTo(send));
             }
             catch (Exception ex)
             {
@@ -624,6 +624,13 @@ public sealed class DesktopPhoneSync(
             await AcknowledgeAsync(run, companyUid, receiver, sent, ct);
         return saved;
     }
+
+    private static string? ShownTo(PendingPhoneSend send) => send.Source.Payload switch
+    {
+        InvoiceCreateData create => create.ShownTo,
+        InvoiceRemindData remind => remind.ShownTo,
+        _ => null
+    };
 
     #endregion
 

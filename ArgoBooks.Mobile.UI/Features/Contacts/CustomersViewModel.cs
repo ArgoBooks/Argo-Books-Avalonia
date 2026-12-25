@@ -36,7 +36,17 @@ public sealed class CustomersViewModel : ContactListViewModel
 
     public override string? EmptyActionText => ContactsText.NewInvoice;
 
+    public override string AddText => ContactsText.NewCustomer;
+
+    protected override bool CanAdd => Books?.Supports(PhoneOpKinds.InvoiceCreate) == true;
+
     protected override void RunEmptyActionCore() => Navigate(Routes.NewInvoice);
+
+    /// <summary>A customer is added with their first invoice, so this starts one, for the name searched for when nobody matched it.</summary>
+    protected override void RunAddCore() => Navigate(NewInvoiceFor(Search));
+
+    public static string NewInvoiceFor(string? name) =>
+        string.IsNullOrWhiteSpace(name) ? Routes.NewInvoice : Routes.NewInvoice + "?customerName=" + Uri.EscapeDataString(name.Trim());
 
     protected override void ApplyArguments(RouteRequest request)
     {
@@ -67,7 +77,7 @@ public sealed class CustomersViewModel : ContactListViewModel
         var customers = visible.ToList();
 
         var rows = new List<ContactRow>();
-        // Someone new on a phone invoice owes nothing yet, so they only show while no balance chip is on.
+        // Someone new from this phone owes nothing yet, so they only show while no balance chip is on.
         if (!owing)
             rows.AddRange(NewCustomerRows(books, pending, search));
         rows.AddRange(customers.Select(c => Row(c, today)));
@@ -102,21 +112,17 @@ public sealed class CustomersViewModel : ContactListViewModel
 
     private static IEnumerable<ContactRow> NewCustomerRows(PhoneSnapshot books, IReadOnlyList<PendingItem> pending, string search)
     {
-        var known = books.Lists.Customers.Select(c => c.Name.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        foreach (var item in PendingLinks.Waiting(pending, books).Where(i => i.Kind == PhoneOpKinds.InvoiceCreate))
+        foreach (var (item, name, contact) in PendingLinks.NewPeople(pending, books, suppliers: false))
         {
-            if (PendingLinks.Data<InvoiceCreateData>(item) is not { CustomerId: null, NewCustomer: { } person }
-                || string.IsNullOrWhiteSpace(person.Name) || known.Contains(person.Name.Trim())
-                || !Matches(search, person.Name, person.Email, person.Phone))
+            if (!Matches(search, name, contact))
                 continue;
-            known.Add(person.Name.Trim());
             var (text, kind, icon, busy) = ContactRow.PendingPill(item);
             yield return new ContactRow
             {
                 Key = item.Id,
                 Route = Routes.Pending(item.Id),
-                Title = person.Name.Trim(),
-                Subtitle = ContactsText.Join([ContactsText.First(person.Email, person.Phone), ContactsText.MadeOnPhone]),
+                Title = name,
+                Subtitle = ContactsText.Join([contact, ContactsText.MadeOnPhone]),
                 Pending = item,
                 PillText = text,
                 PillKind = kind,

@@ -100,6 +100,20 @@ public class PhoneInvoiceHandlerTests
     }
 
     [Fact]
+    public void Create_AQuantityWithDecimals_IsKeptAndTotalled()
+    {
+        var payload = Payload(send: false,
+            new PhoneLine { Description = "Labour", Quantity = 1.5m, UnitPrice = 80m },
+            new PhoneLine { Description = "Cable", Quantity = 2.25m, UnitPrice = 3.33m });
+
+        var result = _handler.Create(_data, PhoneInvoiceOps.Create("op-1"), payload);
+
+        var invoice = _data.GetInvoice(result.RecordId!)!;
+        Assert.Equal([1.5m, 2.25m], invoice.LineItems.Select(l => l.Quantity));
+        Assert.Equal((127.49m, 127.49m), (invoice.Subtotal, invoice.Total));
+    }
+
+    [Fact]
     public void Create_NewCustomerWithTheSameNameAndEmail_IsThatCustomer()
     {
         var payload = Payload(send: false);
@@ -139,6 +153,32 @@ public class PhoneInvoiceHandlerTests
 
         Assert.Null(result.Code);
         Assert.Equal("new-billing@acme.test", Assert.Single(_portal.Published).Recipient);
+    }
+
+    [Fact]
+    public async Task Send_TheAddressThePhoneShowedUnchanged_GoesToTheEmailInTheBooks()
+    {
+        var created = _handler.Create(_data, PhoneInvoiceOps.Create("op-1"), Payload(send: true));
+        _data.GetCustomer("CUS-001")!.Email = "new-billing@acme.test";
+
+        await _handler.SendAsync(_data, created.RecordId!, " Billing@acme.test ", null, reminder: false, CancellationToken.None, shownTo: "billing@acme.test");
+
+        Assert.Equal("new-billing@acme.test", Assert.Single(_portal.Published).Recipient);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Send_AnAddressTypedOverTheOneShown_GoesThere_AndLeavesTheCustomersAddress(bool reminder)
+    {
+        var created = _handler.Create(_data, PhoneInvoiceOps.Create("op-1"), Payload(send: true));
+        if (reminder)
+            await Send(_handler, _data, created);
+
+        await _handler.SendAsync(_data, created.RecordId!, "accounts@acme.test", null, reminder, CancellationToken.None, shownTo: "billing@acme.test");
+
+        Assert.Equal("accounts@acme.test", _portal.Published[^1].Recipient);
+        Assert.Equal("billing@acme.test", _data.GetCustomer("CUS-001")!.Email);
     }
 
     [Fact]

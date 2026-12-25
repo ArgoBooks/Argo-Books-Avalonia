@@ -98,6 +98,13 @@ public abstract partial class ContactListViewModel : ContactsViewModel
 
     public virtual string? EmptyActionText => null;
 
+    /// <summary>The button that adds to the list, or null for a list the phone can't add to.</summary>
+    public virtual string? AddText => null;
+
+    protected virtual bool CanAdd => false;
+
+    public bool ShowAdd => AddText is not null && CanAdd && State != ContactListState.Waiting;
+
     /// <summary>"Clear search" when only the search narrows the list, "Clear filters" when chips do.</summary>
     public string ClearText => HasCheckedChips ? ContactsText.ClearFilters : ContactsText.ClearSearch;
 
@@ -136,6 +143,10 @@ public abstract partial class ContactListViewModel : ContactsViewModel
     }
 
     protected virtual void RunEmptyActionCore()
+    {
+    }
+
+    protected virtual void RunAddCore()
     {
     }
 
@@ -245,6 +256,9 @@ public abstract partial class ContactListViewModel : ContactsViewModel
     [RelayCommand]
     private void RunEmptyAction() => RunEmptyActionCore();
 
+    [RelayCommand]
+    private void Add() => RunAddCore();
+
     private void SetState(ContactListState state)
     {
         State = state;
@@ -253,5 +267,6 @@ public abstract partial class ContactListViewModel : ContactsViewModel
         OnPropertyChanged(nameof(ShowFiltered));
         OnPropertyChanged(nameof(ShowWaiting));
         OnPropertyChanged(nameof(ShowControls));
+        OnPropertyChanged(nameof(ShowAdd));
     }
 }

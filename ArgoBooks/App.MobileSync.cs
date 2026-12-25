@@ -313,6 +313,14 @@ public partial class App
             _suppliersPageViewModel?.LoadSuppliers();
             _productsPageViewModel?.LoadProducts();
             _categoriesPageViewModel?.LoadCategories();
+            // These pages reload each time they are opened, so only the one on screen needs telling.
+            _dashboardPageViewModel?.LoadDashboardData();
+            _analyticsPageViewModel?.ReloadCharts();
+            var onScreen = NavigationService?.CurrentPageName;
+            if (onScreen == PageNames.SalesTax)
+                _salesTaxPageViewModel?.Reload();
+            else if (onScreen == PageNames.BankMatching)
+                _bankMatchingPageViewModel?.Reload();
         }
 
         if (companyData.Settings.MobileSync.NotifyOnCapture)

@@ -2,6 +2,7 @@ using ArgoBooks.Mobile.UI.Features.Contacts;
 using ArgoBooks.Mobile.UI.Navigation;
 using ArgoBooks.Mobile.UI.Platform.Fakes;
 using ArgoBooks.Shared.Mobile.V2;
+using ArgoBooks.Shared.Sync.V2;
 using Xunit;
 using ArgoBooks.Mobile.Tests.UI;
 
@@ -118,6 +119,68 @@ public class ContactListTests
         Assert.NotNull(first.Pending);
         Assert.NotNull(first.PillText);
         Assert.StartsWith(Routes.Pending(string.Empty), first.Route);
+    }
+
+    [Fact]
+    public void SomeoneNewOnAPhoneSaleShowsOnce_AndSomeoneAlreadyInTheBooksDoesNot()
+    {
+        var (books, hub) = ContactsTestBooks.Company();
+        books.Put(ContactsTestBooks.NamedTransaction(books, PhoneOpKinds.RevenueAdd, "Nadia Rahman"));
+        books.Put(ContactsTestBooks.NewCustomerInvoice(books, " nadia rahman "));
+        books.Put(ContactsTestBooks.NamedTransaction(books, PhoneOpKinds.RevenueAdd, "zoe park"));
+        var model = Customers(hub);
+
+        var titles = model.Rows.Select(r => r.Title.ToLowerInvariant()).ToList();
+        Assert.Equal(["nadia rahman", "adam brooks", "mia chen", "zoe park"], titles);
+        Assert.NotNull(model.Rows[0].Pending);
+    }
+
+    [Fact]
+    public void SomeoneNewOnAPhoneExpenseShowsAsAWaitingSupplier()
+    {
+        var (books, hub) = ContactsTestBooks.Company();
+        books.Put(ContactsTestBooks.NamedTransaction(books, PhoneOpKinds.ExpenseAdd, "Corner Hardware"));
+        books.Put(ContactsTestBooks.NamedTransaction(books, PhoneOpKinds.ExpenseAdd, "ACME PARTS"));
+        books.Put(ContactsTestBooks.NamedTransaction(books, PhoneOpKinds.RevenueAdd, "Lena Ortiz"));
+        var model = new SuppliersViewModel(hub, new FakeLauncher());
+
+        var first = model.Rows[0];
+        Assert.Equal(["Corner Hardware", "Acme Parts", "Bolt Freight"], model.Rows.Select(r => r.Title));
+        Assert.NotNull(first.PillText);
+        Assert.StartsWith(Routes.Pending(string.Empty), first.Route);
+
+        model.Chips.Single(c => c.Key == SuppliersViewModel.ContractorsChip).IsChecked = true;
+        Assert.Equal(["Bolt Freight"], model.Rows.Select(r => r.Title));
+    }
+
+    [Fact]
+    public void NewCustomerStartsAnInvoiceForTheNameSearched_AndNewSupplierAnExpense()
+    {
+        var snapshot = ContactsTestBooks.Build();
+        snapshot.Capabilities.OpKinds = [PhoneOpKinds.InvoiceCreate, PhoneOpKinds.ExpenseAdd];
+        var (_, hub) = ContactsTestBooks.Company(snapshot);
+        var opened = new List<string>();
+        var customers = Customers(hub);
+        var suppliers = new SuppliersViewModel(hub, new FakeLauncher());
+        customers.Navigate = opened.Add;
+        suppliers.Navigate = opened.Add;
+
+        customers.Search = "Nadia Rahman";
+        customers.AddCommand.Execute(null);
+        suppliers.AddCommand.Execute(null);
+
+        Assert.True(customers.ShowAdd);
+        Assert.True(suppliers.ShowAdd);
+        Assert.Equal([Routes.NewInvoice + "?customerName=Nadia%20Rahman", Routes.NewExpense], opened);
+    }
+
+    [Fact]
+    public void NoWayToAddWhileTheComputerCantTakeIt()
+    {
+        var (_, hub) = ContactsTestBooks.Company();
+
+        Assert.False(Customers(hub).ShowAdd);
+        Assert.False(new ProductsViewModel(hub, new FakeLauncher()).ShowAdd);
     }
 
     [Fact]

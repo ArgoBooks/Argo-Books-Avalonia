@@ -245,6 +245,7 @@ public class SendReminderTests
         var data = Assert.Single(books.Pending).Op!.DataAs<InvoiceRemindData>();
         Assert.Equal("INV-005", data.InvoiceId);
         Assert.Equal("accounts@lee.example", data.SendTo);
+        Assert.Equal("kevin@lee.example", data.ShownTo);
         Assert.Null(data.Message);
     }
 
@@ -287,6 +288,8 @@ public class NewInvoiceTests
 
         Assert.Equal("Choose a customer for this invoice.", model.CustomerMessage);
         Assert.Equal("Add at least one item.", model.LinesMessage);
+        Assert.Equal(model.CustomerMessage, model.SaveBlockedText);
+        Assert.Null(model.DraftNote);
         Assert.Empty(books.Pending);
     }
 
@@ -321,6 +324,7 @@ public class NewInvoiceTests
         Assert.Equal("CUS-2", data.CustomerId);
         Assert.True(data.Send);
         Assert.Equal("sarah@mitchell.example", data.SendTo);
+        Assert.Equal("sarah@mitchell.example", data.ShownTo);
         Assert.Null(data.Message);
         Assert.Equal(339m, data.PhoneEstimate?.Total);
         Assert.Equal("Consulting", Assert.Single(data.Lines).Description);
@@ -334,9 +338,50 @@ public class NewInvoiceTests
         var model = new NewInvoiceViewModel(hub: hub, ui: new FakeInvoiceUi());
 
         Assert.False(model.WillSend);
-        Assert.Equal("Save", model.SaveText);
+        Assert.Equal("Save as draft", model.SaveText);
+        Assert.Contains("record payments", model.DraftNote);
         Assert.NotNull(model.SendNote);
         Assert.False(model.BuildData().Send);
+        Assert.Null(model.BuildData().ShownTo);
+    }
+
+    [Fact]
+    public void SavingADraftSaysItIsADraft()
+    {
+        var (_, hub) = InvoiceTestBooks.Fake(InvoiceTestBooks.Create(canSend: false));
+        var ui = new FakeInvoiceUi();
+        ui.LineResults.Enqueue(new LineEditResult(new LineEdit(null, "Consulting", 1, 100m), false));
+        ui.Products.Enqueue(new ProductChoice(null, 0m));
+        var model = new NewInvoiceViewModel("CUS-3", hub: hub, ui: ui);
+
+        model.AddLineCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+        model.SaveCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+
+        Assert.StartsWith("Draft saved.", Assert.Single(ui.Toasts));
+    }
+
+    [Theory]
+    [InlineData(" robert KIM ", "CUS-3")]
+    [InlineData("Nadia Rahman", null)]
+    public void ANameFromTheCustomersListIsTheCustomerOfThatName_OrSomeoneNew(string name, string? id)
+    {
+        var (_, hub) = InvoiceTestBooks.Fake();
+        var model = new NewInvoiceViewModel(hub: hub, ui: new FakeInvoiceUi(), customerName: name);
+
+        Assert.Equal(name.Trim(), model.CustomerTitle, ignoreCase: true);
+        Assert.Equal(id, model.BuildData().CustomerId);
+        Assert.Equal(id is null, model.BuildData().NewCustomer is not null);
+    }
+
+    [Fact]
+    public void AnAddressTypedOverTheCustomersIsSentWithTheOneShown()
+    {
+        var (_, hub) = InvoiceTestBooks.Fake();
+        var model = new NewInvoiceViewModel("CUS-2", hub: hub, ui: new FakeInvoiceUi()) { SendTo = "accounts@mitchell.example" };
+
+        var data = model.BuildData();
+
+        Assert.Equal(("accounts@mitchell.example", "sarah@mitchell.example"), (data.SendTo, data.ShownTo));
     }
 
     [Fact]
@@ -389,5 +434,64 @@ public class NewInvoiceTests
         Assert.Equal("30 days", InvoiceLook.Terms(InvoiceTestBooks.Today, InvoiceTestBooks.Today.AddDays(30)));
         Assert.Equal("invoice/new?edit=abc", InvoiceRoutes.Edit("abc"));
         Assert.Equal(Routes.NewInvoice, InvoiceRoutes.New());
+    }
+}
+
+[Collection(PhoneUi.Name)]
+[FreshPhoneUi]
+public class InvoiceSheetTests
+{
+    public InvoiceSheetTests() => InvoiceTestBooks.UseTestApp();
+
+    [Fact]
+    public void ANewCustomerNamedLikeOneInTheBooksOffersThatCustomerFirst()
+    {
+        var picked = new List<CustomerChoice>();
+        var model = new CustomerPickerViewModel(InvoiceTestBooks.Create(), picked.Add);
+        model.StartNewCommand.Execute(null);
+        model.NewEmail = "robert@kim.example";
+
+        model.NewName = " robert kim ";
+
+        Assert.True(model.HasNameMatch);
+        Assert.Equal("Use the existing Robert Kim", model.UseMatchText);
+        Assert.Equal("Add as new", model.UseNewText);
+        model.UseMatchCommand.Execute(null);
+        model.UseNewCommand.Execute(null);
+        Assert.Equal(["CUS-3", null], picked.Select(p => p.Id));
+        Assert.Equal("robert kim", picked[1].New?.Name);
+
+        model.NewName = "Robert Kimball";
+        Assert.False(model.HasNameMatch);
+        Assert.Equal("Use this customer", model.UseNewText);
+    }
+
+    [Theory]
+    [InlineData("1.5", 1.5, null)]
+    [InlineData(" 3 ", 3.0, null)]
+    [InlineData("0", null, "Enter a quantity above zero.")]
+    [InlineData("1.555", null, "Use up to 2 decimal places.")]
+    [InlineData("two", null, "Enter a number, such as 2 or 1.5.")]
+    [InlineData("", null, "Enter a quantity.")]
+    public void AQuantityIsTypedWithUpToTwoDecimals(string text, double? quantity, string? message) =>
+        Assert.Equal(((decimal?)quantity, message), LineEditorViewModel.ReadQuantity(text));
+
+    [Fact]
+    public void ATypedQuantityStepsByOneAndAWrongOneIsNotSaved()
+    {
+        var done = new List<LineEditResult>();
+        var model = new LineEditorViewModel(new LineEdit(null, "Labour", 1, 80m), isNew: true, ArgoBooks.Mobile.UI.DisplaySettings.Current.Currency, done.Add);
+
+        model.QuantityInput = "1.5";
+        model.IncreaseCommand.Execute(null);
+        Assert.Equal((2.5m, "2.5"), (model.Quantity, model.QuantityInput));
+
+        model.QuantityInput = "0";
+        model.SaveCommand.Execute(null);
+        Assert.Empty(done);
+
+        model.QuantityInput = "0.25";
+        model.SaveCommand.Execute(null);
+        Assert.Equal(0.25m, Assert.Single(done).Line?.Quantity);
     }
 }

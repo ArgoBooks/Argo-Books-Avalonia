@@ -255,6 +255,9 @@ public sealed class InvoiceCreateData
     /// <summary>The address to send to, or null for the customer's own.</summary>
     [JsonPropertyName("sendTo")] public string? SendTo { get; set; }
 
+    /// <summary>The customer's address as the phone showed it, so the desktop can tell an address the user typed from one copied from older books; null from an older phone.</summary>
+    [JsonPropertyName("shownTo")] public string? ShownTo { get; set; }
+
     [JsonPropertyName("message")] public string? Message { get; set; }
 
     [JsonPropertyName("phoneEstimate")] public PhoneEstimate? PhoneEstimate { get; set; }
@@ -267,6 +270,9 @@ public sealed class InvoiceRemindData
 
     /// <summary>The address to send to, or null for the customer's own.</summary>
     [JsonPropertyName("sendTo")] public string? SendTo { get; set; }
+
+    /// <summary>The customer's address as the phone showed it; null from an older phone.</summary>
+    [JsonPropertyName("shownTo")] public string? ShownTo { get; set; }
 
     [JsonPropertyName("message")] public string? Message { get; set; }
 

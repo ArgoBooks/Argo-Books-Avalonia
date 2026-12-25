@@ -8,8 +8,8 @@
     <Setter Property="Template">
       <ControlTemplate>
         <StackPanel Spacing="0">
-          <TextBlock Classes="caption semibold secondary" Text="{TemplateBinding Label}" Margin="0,0,0,6"
-                     IsVisible="{TemplateBinding Label, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <TextBlock Classes="caption semibold secondary" Text="{TemplateBinding ShownLabel}" Margin="0,0,0,6"
+                     IsVisible="{TemplateBinding ShownLabel, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
                             HorizontalContentAlignment="Stretch" />
           <TextBlock Name="PART_Helper" Classes="caption secondary" Text="{TemplateBinding HelperText}" Margin="0,6,0,0" TextWrapping="Wrap" IsVisible="False" />

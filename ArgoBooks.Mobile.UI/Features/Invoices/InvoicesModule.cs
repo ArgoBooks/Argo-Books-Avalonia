@@ -19,7 +19,7 @@ internal static class InvoicesModule
 
         Routes.Register("invoice/{id}", r => new InvoiceDetailPage { DataContext = new InvoiceDetailViewModel(r.Get("id") ?? string.Empty) },
             RouteKind.FullScreen, "Invoice");
-        Routes.Register(Routes.NewInvoice, r => new NewInvoicePage { DataContext = new NewInvoiceViewModel(r.Get("customerId"), r.Get("edit")) },
+        Routes.Register(Routes.NewInvoice, r => new NewInvoicePage { DataContext = new NewInvoiceViewModel(r.Get("customerId"), r.Get("edit"), customerName: r.Get("customerName")) },
             RouteKind.FullScreen, "New invoice");
         Routes.Register("invoice/{id}/payment",
             r => new RecordPaymentSheet { DataContext = new RecordPaymentViewModel(r.Get("id") ?? string.Empty, r.Get("edit")) },

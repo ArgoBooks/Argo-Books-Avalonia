@@ -43,15 +43,17 @@ public static class ContactsText
     public const string ClearSearch = "Clear search";
 
     public const string NoCustomersTitle = "No customers yet";
-    public const string NoCustomersMessage = "Customers you add on your computer show up here. A new invoice can add one too.";
+    public const string NoCustomersMessage = "Customers show up here once you add them on your computer, or name someone new on an invoice or a sale from this phone.";
     public const string NoSuppliersTitle = "No suppliers yet";
-    public const string NoSuppliersMessage = "Suppliers you add on your computer show up here, with what you spend with each.";
+    public const string NoSuppliersMessage = "Suppliers show up here, with what you spend with each, once you add them on your computer or name someone new on an expense from this phone.";
     public const string NoProductsTitle = "No products or services yet";
     public const string NoProductsMessage = "Products and services you add on your computer show up here, with prices and stock.";
     public const string NoQuotesTitle = "No quotes yet";
     public const string NoQuotesMessage = "Quotes you make on your computer show up here, with where each one stands.";
 
     public const string NewInvoice = "New invoice";
+    public const string NewCustomer = "New customer";
+    public const string NewSupplier = "New supplier";
     public const string EditOnComputer = "Edit this on your computer.";
     public const string MadeOnPhone = "Made on this phone";
     public const string RatePending = "rate pending";

@@ -6,8 +6,12 @@
               x:DataType="local:NewTripViewModel"
               Title="{Binding Title}" ShowClose="True" BackCommand="{Binding CloseCommand}">
   <m:DetailPage.Footer>
-    <Button Theme="{StaticResource PrimaryButton}" Content="Save trip" HorizontalAlignment="Stretch" Command="{Binding SaveCommand}"
-            IsEnabled="{Binding CanSave}" m:ButtonAssist.IsBusy="{Binding IsSaving}" />
+    <StackPanel Spacing="8">
+      <TextBlock Classes="caption critical" Text="{Binding SaveBlockedText}" TextWrapping="Wrap" TextAlignment="Center"
+                 IsVisible="{Binding SaveBlockedText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <Button Theme="{StaticResource PrimaryButton}" Content="Save trip" HorizontalAlignment="Stretch" Command="{Binding SaveCommand}"
+              IsEnabled="{Binding CanSave}" m:ButtonAssist.IsBusy="{Binding IsSaving}" />
+    </StackPanel>
   </m:DetailPage.Footer>
   <StackPanel Margin="16,4,16,8" Spacing="16">
     <m:Banner Text="{Binding Problem}" Kind="Warning" Icon="{x:Static m:Icons.InfoOutline}"
@@ -24,8 +28,8 @@
           <TextBlock Text="{Binding UnitText}" FontSize="26" LineHeight="52" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}"
                      VerticalAlignment="Top" Margin="0,4,0,0" />
         </StackPanel>
-        <TextBlock Classes="callout secondary" Text="Tap to enter the distance" HorizontalAlignment="Center" IsVisible="{Binding !HasDistance}" />
-        <TextBlock Classes="callout secondary" Text="Distance" HorizontalAlignment="Center" IsVisible="{Binding HasDistance}" />
+        <TextBlock Classes="callout secondary" Text="{x:Static local:NewTripViewModel.DistancePrompt}" HorizontalAlignment="Center" IsVisible="{Binding !HasDistance}" />
+        <TextBlock Classes="callout secondary" Text="{x:Static local:NewTripViewModel.DistanceLabel}" HorizontalAlignment="Center" IsVisible="{Binding HasDistance}" />
         <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" Margin="0,4,0,0"
                     IsVisible="{Binding DistanceMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
           <PathIcon Data="{x:Static m:Icons.ErrorOutline}" Width="16" Height="16" Foreground="{DynamicResource CriticalTextBrush}" />
@@ -38,13 +42,13 @@
       <m:PickerField Text="{Binding DateLabel}" Icon="{x:Static m:Icons.Calendar}" Command="{Binding PickDateCommand}" />
     </m:FormField>
 
-    <m:FormField Label="Where to" Message="{Binding WhereToMessage}">
+    <m:FormField Label="Where to" IsRequired="True" Message="{Binding WhereToMessage}">
       <TextBox Text="{Binding WhereTo}" PlaceholderText="A client, a supplier, the bank"
                Classes.invalid="{Binding WhereToMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
     </m:FormField>
 
     <StackPanel Spacing="8">
-      <m:FormField Label="Purpose" Message="{Binding PurposeMessage}">
+      <m:FormField Label="Purpose" IsRequired="True" Message="{Binding PurposeMessage}">
         <TextBox Text="{Binding Purpose}" PlaceholderText="What the trip was for"
                  Classes.invalid="{Binding PurposeMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
       </m:FormField>

@@ -54,7 +54,7 @@
 
     <StackPanel Spacing="16" IsVisible="{Binding IsAddingNew}">
       <TextBlock Classes="body-strong" Text="New customer" />
-      <m:FormField Label="Name" Message="{Binding NameMessage}">
+      <m:FormField Label="Name" IsRequired="True" Message="{Binding NameMessage}">
         <TextBox Text="{Binding NewName}" PlaceholderText="Person or business name" MaxLength="200" />
       </m:FormField>
       <m:FormField Label="Email (optional)" Message="{Binding EmailMessage}">
@@ -64,9 +64,22 @@
         <TextBox Text="{Binding NewPhone}" PlaceholderText="555-123-4567" MaxLength="50" />
       </m:FormField>
       <TextBlock Classes="caption secondary" Text="Your computer adds them to your customers when it adds the invoice." TextWrapping="Wrap" />
+      <Border Classes="card" Padding="0" IsVisible="{Binding HasNameMatch}">
+        <Border CornerRadius="16" ClipToBounds="True">
+          <Button Theme="{StaticResource PlainButton}" Command="{Binding UseMatchCommand}" HorizontalAlignment="Stretch">
+            <Grid ColumnDefinitions="Auto,*" Margin="16,12">
+              <m:Avatar DisplayName="{Binding NewName}" Size="40" VerticalAlignment="Center" Margin="0,0,12,0" />
+              <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                <TextBlock Classes="body-strong brand" Text="{Binding UseMatchText}" TextWrapping="Wrap" />
+                <TextBlock Classes="callout secondary" Text="{Binding MatchDetail}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+            </Grid>
+          </Button>
+        </Border>
+      </Border>
       <Grid ColumnDefinitions="*,12,2*">
         <Button Theme="{StaticResource OutlineButton}" Content="Back" HorizontalAlignment="Stretch" Command="{Binding CancelNewCommand}" />
-        <Button Grid.Column="2" Theme="{StaticResource PrimaryButton}" Content="Use this customer" HorizontalAlignment="Stretch" Command="{Binding UseNewCommand}" />
+        <Button Grid.Column="2" Theme="{StaticResource PrimaryButton}" Content="{Binding UseNewText}" HorizontalAlignment="Stretch" Command="{Binding UseNewCommand}" />
       </Grid>
     </StackPanel>
   </Panel>

@@ -13,6 +13,7 @@ public sealed partial class SendReminderViewModel : BooksViewModel, ISheetPage
     private readonly IInvoiceUi _ui;
     private SnapInvoice? _invoice;
     private bool _filled;
+    private string? _shownTo;
 
     public SendReminderViewModel(string invoiceId, IBooksHub? hub = null, IInvoiceUi? ui = null) : base(hub)
     {
@@ -64,7 +65,8 @@ public sealed partial class SendReminderViewModel : BooksViewModel, ISheetPage
         if (!_filled)
         {
             _filled = true;
-            SendTo = books.Lists.Customers.FirstOrDefault(c => c.Id == invoice.CustomerId)?.Email?.Trim() ?? string.Empty;
+            _shownTo = books.Lists.Customers.FirstOrDefault(c => c.Id == invoice.CustomerId)?.Email?.Trim() ?? string.Empty;
+            SendTo = _shownTo;
         }
         BlockedText = canSend ? null : "Set up online payments on your computer to send invoices from your phone.";
     }
@@ -91,7 +93,7 @@ public sealed partial class SendReminderViewModel : BooksViewModel, ISheetPage
         IsSaving = true;
         try
         {
-            var data = new InvoiceRemindData { InvoiceId = invoice.Id, SendTo = SendTo.Trim(), Message = null, InvoiceRevision = invoice.Revision };
+            var data = new InvoiceRemindData { InvoiceId = invoice.Id, SendTo = SendTo.Trim(), ShownTo = _shownTo, Message = null, InvoiceRevision = invoice.Revision };
             var outcome = await SaveOutcome.RunAsync(async () =>
             {
                 var op = await Task.Run(() => books.CreateOp(PhoneOpKinds.InvoiceRemind, data));

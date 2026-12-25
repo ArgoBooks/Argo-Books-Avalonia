@@ -8,14 +8,20 @@
               ShowClose="True"
               BackCommand="{Binding CloseCommand}">
   <m:DetailPage.Footer>
-    <Grid ColumnDefinitions="*,Auto">
-      <StackPanel VerticalAlignment="Center" Spacing="2" Margin="0,0,12,0">
-        <TextBlock Classes="title3 tnum" Text="{Binding EstimateText}" MaxLines="1" TextTrimming="CharacterEllipsis" />
-        <TextBlock Classes="caption secondary" Text="{Binding EstimateNote}" TextWrapping="Wrap" />
-      </StackPanel>
-      <Button Grid.Column="1" Theme="{StaticResource PrimaryButton}" Content="{Binding SaveText}" Command="{Binding SaveCommand}"
-              m:ButtonAssist.IsBusy="{Binding IsSaving}" MinWidth="120" VerticalAlignment="Center" />
-    </Grid>
+    <StackPanel Spacing="8">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel VerticalAlignment="Center" Spacing="2" Margin="0,0,12,0">
+          <TextBlock Classes="title3 tnum" Text="{Binding EstimateText}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+          <TextBlock Classes="caption secondary" Text="{Binding EstimateNote}" TextWrapping="Wrap" />
+        </StackPanel>
+        <Button Grid.Column="1" Theme="{StaticResource PrimaryButton}" Content="{Binding SaveText}" Command="{Binding SaveCommand}"
+                m:ButtonAssist.IsBusy="{Binding IsSaving}" MinWidth="120" VerticalAlignment="Center" />
+      </Grid>
+      <TextBlock Classes="caption critical" Text="{Binding SaveBlockedText}" TextWrapping="Wrap"
+                 IsVisible="{Binding SaveBlockedText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      <TextBlock Classes="caption secondary" Text="{Binding DraftNote}" TextWrapping="Wrap"
+                 IsVisible="{Binding DraftNote, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    </StackPanel>
   </m:DetailPage.Footer>
 
   <StackPanel Margin="16,4,16,0" Spacing="20">
@@ -24,7 +30,7 @@
 
     <!-- Who the invoice is for. -->
     <StackPanel Spacing="8">
-      <TextBlock Classes="label secondary" Text="Customer" Margin="4,0" />
+      <TextBlock Classes="label secondary" Text="{x:Static local:NewInvoiceViewModel.CustomerLabel}" Margin="4,0" />
       <m:FormField Message="{Binding CustomerMessage}" IsVisible="{Binding !HasCustomer}">
         <m:PickerField Placeholder="Choose a customer" Text="" Icon="{x:Static m:Icons.Person}" Command="{Binding PickCustomerCommand}"
                        IsInvalid="{Binding CustomerMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
@@ -47,7 +53,7 @@
 
     <!-- What was sold. -->
     <StackPanel Spacing="8">
-      <TextBlock Classes="label secondary" Text="Items" Margin="4,0" />
+      <TextBlock Classes="label secondary" Text="{x:Static local:NewInvoiceViewModel.ItemsLabel}" Margin="4,0" />
       <Border Classes="card" Padding="0">
         <Border CornerRadius="16" ClipToBounds="True">
           <StackPanel>

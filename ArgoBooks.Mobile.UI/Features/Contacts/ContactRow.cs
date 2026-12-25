@@ -68,6 +68,33 @@ public static class PendingLinks
     public static IEnumerable<PendingItem> Waiting(IEnumerable<PendingItem> items, PhoneSnapshot? books) =>
         items.Where(i => i.Op is not null && (i.State != PendingState.Booked || !IsInBooks(i, books)));
 
+    /// <summary>The suppliers, or the customers, that waiting phone items name and the books don't hold yet, once each by name, with the first item that names them.</summary>
+    public static IEnumerable<(PendingItem Item, string Name, string? Contact)> NewPeople(IEnumerable<PendingItem> items, PhoneSnapshot books, bool suppliers)
+    {
+        var known = (suppliers ? books.Lists.Suppliers.Select(s => s.Name) : books.Lists.Customers.Select(c => c.Name))
+            .Select(n => n.Trim())
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var item in Waiting(items, books))
+        {
+            var (name, contact) = item.Kind switch
+            {
+                PhoneOpKinds.ExpenseAdd when suppliers => Named(Data<TransactionAddData>(item)),
+                PhoneOpKinds.RevenueAdd when !suppliers => Named(Data<TransactionAddData>(item)),
+                PhoneOpKinds.InvoiceCreate when !suppliers => Invoiced(Data<InvoiceCreateData>(item)),
+                _ => (null, null)
+            };
+            if (string.IsNullOrEmpty(name) || !known.Add(name))
+                continue;
+            yield return (item, name, contact);
+        }
+    }
+
+    private static (string? Name, string? Contact) Named(TransactionAddData? data) =>
+        data is { CounterpartyName: { } name } && string.IsNullOrWhiteSpace(data.CounterpartyId) ? (name.Trim(), null) : (null, null);
+
+    private static (string? Name, string? Contact) Invoiced(InvoiceCreateData? data) =>
+        data is { CustomerId: null, NewCustomer: { } person } ? (person.Name.Trim(), ContactsText.First(person.Email, person.Phone)) : (null, null);
+
     public static T? Data<T>(PendingItem item) where T : class
     {
         if (item.Op is not { } op)

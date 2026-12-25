@@ -369,7 +369,7 @@ public sealed partial class InvoiceDetailViewModel : BooksViewModel
         var phonePayments = Pending.Where(p => InvoiceLook.IsUnbookedPaymentFor(p, invoice)).ToList();
         Payments = PaymentsOf(invoice, currency, original, phonePayments, today);
         History = HistoryOf(books, invoice, today);
-        ClosingNote = invoice.IsDraft ? "This is a draft. Finish and send it on your computer." : "Edit this on your computer.";
+        ClosingNote = invoice.IsDraft ? "This is a draft. Once it's sent from your computer, you can record payments on it here." : "Edit this on your computer.";
 
         var inFlight = phonePayments.Where(InvoiceLook.IsInFlight).Sum(p => InvoiceLook.PaymentAmount(p) ?? 0m);
         var left = (IsForeign(invoice) ? invoice.OriginalBalance : invoice.Balance) - inFlight;
@@ -463,7 +463,9 @@ public sealed partial class InvoiceDetailViewModel : BooksViewModel
         Payments = [];
         History = [new InvoiceHistoryItem(item.State == PendingState.Booked ? "Added to your books" : "Made on this phone", null,
             WhenText(item.CreatedAt, books, today))];
-        ClosingNote = item.CanEdit ? "Your computer adds it the next time it syncs." : null;
+        ClosingNote = !item.CanEdit ? null
+            : data.Send ? "Your computer adds it the next time it syncs."
+            : "Your computer adds it as a draft the next time it syncs. Once it's sent from there, you can record payments on it.";
         CustomerPhone = Clean(customer?.Phone) ?? Clean(data.NewCustomer?.Phone);
         CustomerEmail = Clean(customer?.Email) ?? Clean(data.NewCustomer?.Email);
 

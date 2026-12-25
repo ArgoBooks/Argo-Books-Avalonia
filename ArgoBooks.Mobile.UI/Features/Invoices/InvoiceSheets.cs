@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows.Input;
 using ArgoBooks.Mobile.UI.Formatting;
 using ArgoBooks.Shared.Sync.V2;
@@ -38,6 +39,7 @@ public sealed partial class CustomerPickerViewModel : ObservableObject
     public partial bool IsAddingNew { get; private set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNameMatch), nameof(UseMatchText), nameof(MatchDetail), nameof(UseNewText))]
     public partial string NewName { get; set; } = string.Empty;
 
     [ObservableProperty]
@@ -56,6 +58,28 @@ public sealed partial class CustomerPickerViewModel : ObservableObject
     public partial string? EmptyText { get; private set; }
 
     public bool IsPicking => !IsAddingNew;
+
+    /// <summary>The customer already in the books with the name typed for a new one, so the invoice can go to them rather than to a copy.</summary>
+    public SnapCustomer? NameMatch
+    {
+        get
+        {
+            var name = NewName.Trim();
+            return name.Length == 0
+                ? null
+                : _books.Lists.Customers
+                    .Where(c => !string.Equals(c.Status, "Archived", StringComparison.OrdinalIgnoreCase))
+                    .FirstOrDefault(c => string.Equals(c.Name.Trim(), name, StringComparison.OrdinalIgnoreCase));
+        }
+    }
+
+    public bool HasNameMatch => NameMatch is not null;
+
+    public string UseMatchText => NameMatch is { } match ? $"Use the existing {match.Name.Trim()}" : string.Empty;
+
+    public string? MatchDetail => NameMatch is { } match ? ContactLine(match) ?? "Already in your customers" : null;
+
+    public string UseNewText => HasNameMatch ? "Add as new" : "Use this customer";
 
     partial void OnSearchTextChanged(string value) => Rebuild();
 
@@ -76,6 +100,13 @@ public sealed partial class CustomerPickerViewModel : ObservableObject
 
     [RelayCommand]
     private void CancelNew() => IsAddingNew = false;
+
+    [RelayCommand]
+    private void UseMatch()
+    {
+        if (NameMatch is { } match)
+            _pick(new CustomerChoice(match, null));
+    }
 
     [RelayCommand]
     private void UseNew()
@@ -134,10 +165,13 @@ public sealed partial class CustomerPickerViewModel : ObservableObject
 
     private PickerRow Row(SnapCustomer customer)
     {
-        var detail = !string.IsNullOrWhiteSpace(customer.CompanyName) && customer.CompanyName != customer.Name ? customer.CompanyName : customer.Email ?? customer.Phone;
+        var detail = ContactLine(customer);
         var owed = customer.Balance > 0 ? Money.Display(customer.Balance) : null;
         return new PickerRow(customer.Name, detail, owed, owed is null ? null : "owed", new RelayCommand(() => _pick(new CustomerChoice(customer, null))), customer.Name);
     }
+
+    private static string? ContactLine(SnapCustomer customer) =>
+        !string.IsNullOrWhiteSpace(customer.CompanyName) && customer.CompanyName != customer.Name ? customer.CompanyName : customer.Email ?? customer.Phone;
 
     private static bool Has(string? text, string query) => text?.Contains(query, StringComparison.OrdinalIgnoreCase) == true;
 }
@@ -227,6 +261,7 @@ public sealed partial class LineEditorViewModel : ObservableObject
         Currency = currency;
         Description = line.Description;
         Quantity = line.Quantity <= 0 ? 1 : line.Quantity;
+        QuantityInput = QuantityText;
         UnitPrice = line.UnitPrice;
         PriceHint = line.PriceHint;
     }
@@ -248,6 +283,15 @@ public sealed partial class LineEditorViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(QuantityText), nameof(LineTotalText), nameof(CanDecrease))]
     public partial decimal Quantity { get; set; }
 
+    /// <summary>The quantity as typed in its box, which may hold up to two decimals, such as 1.5 hours.</summary>
+    [ObservableProperty]
+    public partial string QuantityInput { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string? QuantityMessage { get; private set; }
+
+    public static string QuantityLabel => "Quantity" + Capture.Strings.RequiredMark;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(LineTotalText))]
     public partial decimal UnitPrice { get; set; }
@@ -255,7 +299,7 @@ public sealed partial class LineEditorViewModel : ObservableObject
     [ObservableProperty]
     public partial string? DescriptionMessage { get; private set; }
 
-    public string QuantityText => Quantity == decimal.Truncate(Quantity) ? Quantity.ToString("0", System.Globalization.CultureInfo.CurrentCulture) : Quantity.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture);
+    public string QuantityText => Quantity.ToString("0.##", CultureInfo.CurrentCulture);
 
     public bool CanDecrease => Quantity > 1;
 
@@ -263,14 +307,45 @@ public sealed partial class LineEditorViewModel : ObservableObject
 
     partial void OnDescriptionChanged(string value) => DescriptionMessage = null;
 
+    partial void OnQuantityInputChanged(string value)
+    {
+        var (quantity, message) = ReadQuantity(value);
+        QuantityMessage = message;
+        if (quantity is { } typed && typed != Quantity)
+            Quantity = typed;
+    }
+
+    /// <summary>A typed quantity above zero with at most two decimals, or the words that say what to fix.</summary>
+    public static (decimal? Quantity, string? Message) ReadQuantity(string? text)
+    {
+        const NumberStyles style = NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite;
+        var trimmed = text?.Trim() ?? string.Empty;
+        if (trimmed.Length == 0)
+            return (null, "Enter a quantity.");
+        if (!decimal.TryParse(trimmed, style, CultureInfo.CurrentCulture, out var quantity)
+            && !decimal.TryParse(trimmed, style, CultureInfo.InvariantCulture, out quantity))
+            return (null, "Enter a number, such as 2 or 1.5.");
+        if (quantity <= 0)
+            return (null, "Enter a quantity above zero.");
+        if (decimal.Round(quantity, 2) != quantity)
+            return (null, "Use up to 2 decimal places.");
+        return (quantity, null);
+    }
+
     [RelayCommand]
-    private void Increase() => Quantity = decimal.Truncate(Quantity) + 1;
+    private void Increase() => Step(Quantity + 1);
 
     [RelayCommand]
     private void Decrease()
     {
         if (Quantity > 1)
-            Quantity = Math.Max(1, decimal.Ceiling(Quantity) - 1);
+            Step(Quantity - 1);
+    }
+
+    private void Step(decimal quantity)
+    {
+        Quantity = quantity;
+        QuantityInput = QuantityText;
     }
 
     [RelayCommand]
@@ -281,6 +356,8 @@ public sealed partial class LineEditorViewModel : ObservableObject
             DescriptionMessage = "Add a description, such as what you did or sold.";
             return;
         }
+        if (QuantityMessage is not null)
+            return;
         _done(new LineEditResult(_start with { Description = Description.Trim(), Quantity = Quantity, UnitPrice = Math.Max(0, UnitPrice) }, false));
     }
 

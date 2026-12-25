@@ -1,5 +1,6 @@
 using ArgoBooks.Mobile.UI.Controls;
 using System.Globalization;
+using ArgoBooks.Mobile.UI.Features.Capture;
 using ArgoBooks.Mobile.UI.Formatting;
 using ArgoBooks.Mobile.UI.ViewModels;
 using ArgoBooks.Shared.Mobile.V2;
@@ -53,16 +54,20 @@ public sealed partial class NewTripViewModel : InsightsViewModel
     public partial string? CarId { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SaveBlockedText))]
     public partial string? WhereToMessage { get; private set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SaveBlockedText))]
     public partial string? PurposeMessage { get; private set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SaveBlockedText))]
     public partial string? DistanceMessage { get; private set; }
 
     /// <summary>Why the last save did not happen, in the engine's plain words.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SaveBlockedText))]
     public partial string? Problem { get; private set; }
 
     [ObservableProperty]
@@ -89,6 +94,13 @@ public sealed partial class NewTripViewModel : InsightsViewModel
     public partial string? LockedNote { get; private set; }
 
     public bool CanSave => LockedNote is null;
+
+    /// <summary>Why the last press of Save didn't save, beside the button, from the same checks as the messages under each field.</summary>
+    public string? SaveBlockedText => WhereToMessage ?? PurposeMessage ?? DistanceMessage ?? Problem;
+
+    public static string DistanceLabel => "Distance" + Strings.RequiredMark;
+
+    public static string DistancePrompt => "Tap to enter the distance" + Strings.RequiredMark;
 
     public string DateLabel => InsightsFormat.FieldDate(Date);
 

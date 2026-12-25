@@ -33,6 +33,13 @@ public sealed class SuppliersViewModel : ContactListViewModel
 
     public override string EmptyMessage => ContactsText.NoSuppliersMessage;
 
+    public override string AddText => ContactsText.NewSupplier;
+
+    protected override bool CanAdd => Books?.Supports(PhoneOpKinds.ExpenseAdd) == true;
+
+    /// <summary>A supplier is added with their first expense, so this starts one.</summary>
+    protected override void RunAddCore() => Navigate(Routes.NewExpense);
+
     protected override void ApplyArguments(RouteRequest request)
     {
         SortIndex = request.Get("sort") switch
@@ -61,12 +68,39 @@ public sealed class SuppliersViewModel : ContactListViewModel
             _ => visible.OrderBy(s => s.Name, byName)
         };
         var suppliers = visible.ToList();
-        var rows = suppliers.Select(s => Row(s, SpentBy(s), today)).ToList();
+        var rows = new List<ContactRow>();
+        // Someone new from this phone is no contractor until the computer says so, so they only show while that chip is off.
+        if (!IsOn(ContractorsChip))
+            rows.AddRange(NewSupplierRows(books, pending, search));
+        var waiting = rows.Count;
+        rows.AddRange(suppliers.Select(s => Row(s, SpentBy(s), today)));
 
         var spent = suppliers.Sum(SpentBy);
         var count = ContactsText.Count(rows.Count, "supplier", "suppliers");
         var summary = spent > 0 ? $"{count} · {Money.Display(spent)} spent this year" : count;
-        return new ContactListResult(rows, books.Lists.Suppliers.Count, summary);
+        return new ContactListResult(rows, books.Lists.Suppliers.Count + waiting, summary);
+    }
+
+    private static IEnumerable<ContactRow> NewSupplierRows(PhoneSnapshot books, IReadOnlyList<PendingItem> pending, string search)
+    {
+        foreach (var (item, name, _) in PendingLinks.NewPeople(pending, books, suppliers: true))
+        {
+            if (!Matches(search, name))
+                continue;
+            var (text, kind, icon, busy) = ContactRow.PendingPill(item);
+            yield return new ContactRow
+            {
+                Key = item.Id,
+                Route = Routes.Pending(item.Id),
+                Title = name,
+                Subtitle = ContactsText.MadeOnPhone,
+                Pending = item,
+                PillText = text,
+                PillKind = kind,
+                PillIcon = icon,
+                PillBusy = busy
+            };
+        }
     }
 
     private ContactRow Row(SnapSupplier supplier, decimal spentThisYear, DateOnly today)

@@ -119,6 +119,26 @@ internal static class ContactsTestBooks
         return (books, new FakeBooksHub(books));
     }
 
+    /// <summary>An expense or a sale from the phone that names a supplier or customer by typing, waiting to send.</summary>
+    public static PendingItem NamedTransaction(FakeBooks books, string kind, string name)
+    {
+        var op = books.CreateOp(kind, new TransactionAddData { Date = Today, CounterpartyName = name, Description = "Supplies", Total = 50m });
+        var now = new DateTime(2026, 12, 23, 11, 0, 0, DateTimeKind.Utc);
+        return new PendingItem
+        {
+            Id = op.OpId,
+            CompanyUid = books.CompanyUid,
+            Kind = kind,
+            State = PendingState.Ready,
+            CreatedAt = now,
+            UpdatedAt = now,
+            Op = op,
+            Title = name,
+            Amount = 50m,
+            Date = Today
+        };
+    }
+
     /// <summary>A phone invoice for someone new, as the new invoice form would leave it waiting to send.</summary>
     public static PendingItem NewCustomerInvoice(FakeBooks books, string name)
     {

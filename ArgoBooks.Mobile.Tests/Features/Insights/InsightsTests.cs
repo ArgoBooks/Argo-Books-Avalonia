@@ -274,6 +274,22 @@ public class InsightsTests
         Assert.Equal((whereMessage, purposeMessage, distanceMessage), NewTripViewModel.Validate(whereTo, purpose, (decimal)distance));
 
     [Fact]
+    public async Task SavingATripWithAFieldMissingSaysWhyBesideTheButton()
+    {
+        var books = MileageBooks();
+        var model = new NewTripViewModel(null, new FakeBooksHub(books)) { WhereTo = "Bank", Distance = 4m };
+        Assert.Null(model.SaveBlockedText);
+
+        await model.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal("Enter what the trip was for.", model.SaveBlockedText);
+        Assert.Empty(books.Pending);
+        model.Purpose = "Deposit";
+        Assert.Null(model.SaveBlockedText);
+        Assert.EndsWith(" *", NewTripViewModel.DistanceLabel);
+    }
+
+    [Fact]
     public async Task SavingATripQueuesATripAdd()
     {
         var books = MileageBooks();

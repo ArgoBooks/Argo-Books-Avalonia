@@ -340,6 +340,14 @@ public class FormField : ContentControl
     public static readonly StyledProperty<string?> MessageProperty =
         AvaloniaProperty.Register<FormField, string?>(nameof(Message));
 
+    public static readonly StyledProperty<bool> IsRequiredProperty =
+        AvaloniaProperty.Register<FormField, bool>(nameof(IsRequired));
+
+    public static readonly DirectProperty<FormField, string?> ShownLabelProperty =
+        AvaloniaProperty.RegisterDirect<FormField, string?>(nameof(ShownLabel), f => f.ShownLabel);
+
+    private string? _shownLabel;
+
     public string? Label
     {
         get => GetValue(LabelProperty);
@@ -358,10 +366,26 @@ public class FormField : ContentControl
         set => SetValue(MessageProperty, value);
     }
 
+    /// <summary>Puts a * after the label, for a field the form can't be saved without.</summary>
+    public bool IsRequired
+    {
+        get => GetValue(IsRequiredProperty);
+        set => SetValue(IsRequiredProperty, value);
+    }
+
+    /// <summary>The label as the field shows it, with the * when the field is required.</summary>
+    public string? ShownLabel
+    {
+        get => _shownLabel;
+        private set => SetAndRaise(ShownLabelProperty, ref _shownLabel, value);
+    }
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == MessageProperty)
+        if (change.Property == LabelProperty || change.Property == IsRequiredProperty)
+            ShownLabel = IsRequired && !string.IsNullOrEmpty(Label) ? Label + Features.Capture.Strings.RequiredMark : Label;
+        else if (change.Property == MessageProperty)
             PseudoClasses.Set(":invalid", !string.IsNullOrEmpty(Message));
         else if (change.Property == HelperTextProperty)
             PseudoClasses.Set(":helper", !string.IsNullOrEmpty(HelperText));

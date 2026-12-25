@@ -14,6 +14,10 @@
     </ResourceDictionary>
   </m:DetailPage.Resources>
 
+  <m:DetailPage.Fab>
+    <m:ExtendedFab Icon="{x:Static m:Icons.Add}" Text="{Binding AddText}" Command="{Binding AddCommand}" IsVisible="{Binding ShowAdd}" />
+  </m:DetailPage.Fab>
+
   <DockPanel>
     <!-- Search and chips stay put while the list scrolls under them. -->
     <StackPanel DockPanel.Dock="Top" Spacing="12" Margin="0,4,0,12">
