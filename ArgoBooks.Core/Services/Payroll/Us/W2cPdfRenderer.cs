@@ -2,6 +2,7 @@ using System.Globalization;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Services.Payroll.Us.Efw2;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -485,22 +486,11 @@ public static class W2cPdfRenderer
         return digits.Length == 9 ? $"{digits[..3]}-{digits[3..5]}-{digits[5..]}" : raw;
     }
 
+    // The printed copies split a name the way the SSA file does, so the two never disagree.
     private static (string First, string Last, string Suffix) SplitName(string name)
     {
-        var parts = (name ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
-        var suffix = string.Empty;
-        if (parts.Count > 2 && parts[^1].TrimEnd('.') is "Jr" or "Sr" or "II" or "III" or "IV")
-        {
-            suffix = parts[^1];
-            parts.RemoveAt(parts.Count - 1);
-        }
-
-        return parts.Count switch
-        {
-            0 => (string.Empty, string.Empty, suffix),
-            1 => (parts[0], string.Empty, suffix),
-            _ => (string.Join(' ', parts.Take(parts.Count - 1)), parts[^1], suffix),
-        };
+        var split = Efw2Name.Split(name);
+        return (string.Join(' ', new[] { split.First, split.Middle }.Where(p => p.Length > 0)), split.Last, split.Suffix);
     }
 
     private static IEnumerable<string> UsAddressLines(Address address)
