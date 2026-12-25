@@ -1386,7 +1386,6 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         .ToList();
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowEarlierTips))]
     private bool _getsTips;
 
     [ObservableProperty]
@@ -1395,9 +1394,22 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     [ObservableProperty]
     private string _tippedJobError = string.Empty;
 
-    // A box holding a figure stays in view, so a tips validation message always points at something visible.
-    public bool ShowEarlierTips => GetsTips || EarlierTipBoxes.Concat(EarlierQuarterTipBoxes)
+    // The boxes stay until the window closes, so clearing a figure to retype it never hides the box being typed in.
+    [ObservableProperty]
+    private bool _showEarlierTips;
+
+    private void RevealEarlierTips() => ShowEarlierTips |= GetsTips || EarlierTipBoxes.Concat(EarlierQuarterTipBoxes)
         .Any(b => !string.IsNullOrWhiteSpace(b) && (!TryAmount(b, out decimal amount) || amount != 0m));
+
+    partial void OnGetsTipsChanged(bool value) => RevealEarlierTips();
+    partial void OnEarlierTipsReportedChanged(string value) => RevealEarlierTips();
+    partial void OnEarlierSocialSecurityTipsChanged(string value) => RevealEarlierTips();
+    partial void OnEarlierUncollectedSocialSecurityChanged(string value) => RevealEarlierTips();
+    partial void OnEarlierUncollectedMedicareChanged(string value) => RevealEarlierTips();
+    partial void OnEarlierQuarterTipsReportedChanged(string value) => RevealEarlierTips();
+    partial void OnEarlierQuarterSocialSecurityTipsChanged(string value) => RevealEarlierTips();
+    partial void OnEarlierQuarterUncollectedSocialSecurityChanged(string value) => RevealEarlierTips();
+    partial void OnEarlierQuarterUncollectedMedicareChanged(string value) => RevealEarlierTips();
 
     #endregion
 
@@ -1974,35 +1986,27 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     private bool _showEarlierEmployerHsa;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowEarlierTips))]
     private string _earlierTipsReported = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowEarlierTips))]
     private string _earlierSocialSecurityTips = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowEarlierTips))]
     private string _earlierUncollectedSocialSecurity = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowEarlierTips))]
     private string _earlierUncollectedMedicare = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowEarlierTips))]
     private string _earlierQuarterTipsReported = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowEarlierTips))]
     private string _earlierQuarterSocialSecurityTips = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowEarlierTips))]
     private string _earlierQuarterUncollectedSocialSecurity = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowEarlierTips))]
     private string _earlierQuarterUncollectedMedicare = string.Empty;
 
     // A trial pay on which the engine shows the local taxes it charges without a picked area.
@@ -2047,6 +2051,8 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         EarlierQuarterSocialSecurityTips = QuarterTyped(e?.UsQuarter?.UsSocialSecurityTips, e?.UsSocialSecurityTips);
         EarlierQuarterUncollectedSocialSecurity = QuarterTyped(e?.UsQuarter?.UsUncollectedSocialSecurity, e?.UsUncollectedSocialSecurity);
         EarlierQuarterUncollectedMedicare = QuarterTyped(e?.UsQuarter?.UsUncollectedMedicare, e?.UsUncollectedMedicare);
+        ShowEarlierTips = false;
+        RevealEarlierTips();
         EarlierTaxRows.Clear();
         EarlierDeductionRows.Clear();
         EarlierQuarterTaxRows.Clear();

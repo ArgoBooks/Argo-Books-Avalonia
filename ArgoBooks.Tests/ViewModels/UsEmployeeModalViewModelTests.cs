@@ -1045,23 +1045,22 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
     public void TypedTipFigureKeepsBoxesShownAfterUnticking()
     {
         var vm = Opened();
-        var changed = new List<string?>();
-        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
-
         vm.GetsTips = true;
         vm.EarlierTipsReported = "50";
         vm.GetsTips = false;
         Assert.True(vm.ShowEarlierTips);
 
-        changed.Clear();
         vm.EarlierTipsReported = string.Empty;
-        Assert.False(vm.ShowEarlierTips);
-        Assert.Contains(nameof(vm.ShowEarlierTips), changed);
+        Assert.True(vm.ShowEarlierTips);
 
+        vm.OpenAdd();
+        Assert.False(vm.ShowEarlierTips);
+
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
         vm.EarlierQuarterUncollectedMedicare = "abc";
         Assert.True(vm.ShowEarlierTips);
-        vm.EarlierQuarterUncollectedMedicare = "0";
-        Assert.False(vm.ShowEarlierTips);
+        Assert.Contains(nameof(vm.ShowEarlierTips), changed);
     }
 
     #endregion
