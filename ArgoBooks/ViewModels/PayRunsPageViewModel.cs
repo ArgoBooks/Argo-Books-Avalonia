@@ -574,11 +574,18 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
 
         if (App.ConfirmationDialog is { } confirm)
         {
+            string message = ("Pay run {0} will be reversed and the wage expenses it created will be " +
+                              "removed. The run stays in the list so the history survives.").TranslateFormat(run.Id);
+            if (CollectedLaterFor(data, run) is { Length: > 0 } names)
+            {
+                message += "\n\n" + ("A later pay run already took back tax on tips that this run could not collect from {0}. " +
+                                     "Voiding this run leaves that later amount as it is.").TranslateFormat(names);
+            }
+
             ConfirmationResult result = await confirm.ShowAsync(new ConfirmationDialogOptions
             {
                 Title = "Void this pay run?".Translate(),
-                Message = ("Pay run {0} will be reversed and the wage expenses it created will be " +
-                           "removed. The run stays in the list so the history survives.").TranslateFormat(run.Id),
+                Message = message,
                 PrimaryButtonText = "Void".Translate(),
                 CancelButtonText = "Cancel".Translate(),
                 IsPrimaryDestructive = true,
@@ -642,6 +649,16 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
 
         Load();
     }
+
+    // Voiding does not give back what a later run took for this run's shortfalls, so the owner is told whose.
+    private static string CollectedLaterFor(CompanyData data, PayRun run) => string.Join(", ", run.Lines
+        .Where(line => line.Us?.Taxes.Any(t => t.TipShortfall > 0m) == true
+                       && data.PayRuns.Any(later => later.Status == PayRunStatus.Approved
+                                                    && later.VoidsPayRunId is not { Length: > 0 }
+                                                    && later.PayDate.Date > run.PayDate.Date
+                                                    && later.Lines.Any(l => l.EmployeeId == line.EmployeeId
+                                                                            && l.Us?.Taxes.Any(t => t.CollectedForEarlier > 0m) == true)))
+        .Select(line => line.EmployeeName));
 
     #endregion
 

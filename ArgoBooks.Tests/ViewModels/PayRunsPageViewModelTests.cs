@@ -53,6 +53,46 @@ public class PayRunsPageViewModelTests : ModalViewModelTestBase
         Assert.Equal(-remittance, reversal.TotalRemittance);
     }
 
+    [Theory]
+    [InlineData(5, true)]
+    [InlineData(0, false)]
+    public async Task VoidWarnsWhenALaterRunCollectedTheShortfall(int collected, bool warns)
+    {
+        Company.Settings.Company.Country = "United States";
+        static PayRun Run(string id, int day, UsTaxLine tax) => new()
+        {
+            Id = id,
+            PayDate = new DateTime(2026, 7, day),
+            PeriodStart = new DateTime(2026, 7, 1),
+            PeriodEnd = new DateTime(2026, 7, day),
+            Status = PayRunStatus.Approved,
+            Lines = [new PayRunLine { EmployeeId = "EMP-001", EmployeeName = "Pat Lee", Us = new UsPayLine { Taxes = [tax] } }],
+        };
+        var run = Run("PR-0001", 3, new UsTaxLine { Code = "socialSecurity", TipShortfall = 43.53m });
+        Company.PayRuns.Add(run);
+        Company.PayRuns.Add(Run("PR-0002", 17, new UsTaxLine { Code = "socialSecurity", CollectedForEarlier = collected }));
+        var dialog = new ConfirmationDialogViewModel();
+        var property = typeof(App).GetProperty(nameof(App.ConfirmationDialog))!;
+        var prior = property.GetValue(null);
+        property.SetValue(null, dialog);
+        var page = new PayRunsPageViewModel();
+        try
+        {
+            var voiding = page.VoidRunCommand.ExecuteAsync(PayRunDisplayItem.From(run, Company));
+
+            Assert.Equal(warns, dialog.Message.Contains(
+                "A later pay run already took back tax on tips that this run could not collect from Pat Lee. "
+                + "Voiding this run leaves that later amount as it is."));
+            dialog.CancelActionCommand.Execute(null);
+            await voiding;
+        }
+        finally
+        {
+            property.SetValue(null, prior);
+            page.Cleanup();
+        }
+    }
+
     [Fact]
     public void CanadianRunTotalsIgnoreTheUsPart()
     {
