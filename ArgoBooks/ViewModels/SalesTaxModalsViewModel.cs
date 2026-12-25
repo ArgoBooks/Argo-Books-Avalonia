@@ -96,11 +96,11 @@ public partial class SalesTaxModalsViewModel : ViewModelBase
         {
             Lines.Add(new SalesTaxFileLine("Tax collected on sales".Translate(), currency.Format(amounts.Collected)));
             if (amounts.Refunded != 0)
-                Lines.Add(new SalesTaxFileLine("Less tax on refunds".Translate(), $"-{currency.Format(amounts.Refunded)}"));
+                Lines.Add(new SalesTaxFileLine("Less tax on refunds".Translate(), currency.Format(-amounts.Refunded)));
         }
         if (amounts.ReverseCharge != 0)
             Lines.Add(new SalesTaxFileLine("Plus tax you account for under the reverse charge".Translate(), currency.Format(amounts.ReverseCharge)));
-        Lines.Add(new SalesTaxFileLine("Less tax paid on purchases".Translate(), $"-{currency.Format(amounts.ClaimedBack)}"));
+        Lines.Add(new SalesTaxFileLine("Less tax paid on purchases".Translate(), currency.Format(-amounts.ClaimedBack)));
 
         if (row.IsRefundDue)
         {
