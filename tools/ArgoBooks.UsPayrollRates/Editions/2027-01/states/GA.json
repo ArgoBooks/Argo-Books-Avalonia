@@ -3,6 +3,7 @@
   "name": "Georgia",
   "hasIncomeTax": true,
   "implemented": true,
+  "quarterlyTipTotals": true,
   "usesFederalW4": false,
   "carriedForward": true,
   "withholdingAgency": { "id": "state:GA", "name": "Georgia Department of Revenue" },
@@ -45,6 +46,7 @@
     { "title": "Georgia Employer's Withholding Tax Guide 2026 (percentage method, Tables E and F, rate, bonus rule, due dates)", "edition": "2026, revised September 2026", "url": "https://dor.georgia.gov/document/document/2026-employers-tax-guide-updated-september-2026/download" },
     { "title": "Georgia Form G-4 employee withholding allowance certificate", "edition": "Rev. 06/03/26", "url": "https://dor.georgia.gov/document/form/tsdemployeeswithholdingallowancecertificateg-4pdf/download" },
     { "title": "Georgia DOL Unemployment Insurance Tax Reporting and Liability Information for Employers (wage base 9,500, new employer rate 2.70%, quarterly due dates)", "edition": "current", "url": "https://dol.georgia.gov/document/unemployment-tax/unemployment-insurance-tax-reporting-and-liability-information-employers/download" },
-    { "title": "Georgia New Hire Reporting Program (10 days, O.C.G.A. 19-11-9.2)", "edition": "current", "url": "https://ga-newhire.com" }
+    { "title": "Georgia New Hire Reporting Program (10 days, O.C.G.A. 19-11-9.2)", "edition": "current", "url": "https://ga-newhire.com" },
+    { "title": "HB 463 (2026), cash tip totals and the number of employees reported for each withholding period from 2027; the Department of Revenue guide revised September 2026 says the G-7 will collect them quarterly", "edition": "signed 2026-05-11", "url": "https://www.legis.ga.gov/api/legislation/document/20252026/249080" }
   ]
 }
