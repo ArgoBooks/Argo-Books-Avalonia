@@ -633,6 +633,26 @@ public class SampleCompanyServiceTests
     }
 
     [Fact]
+    public void ItemizeUnbilledInvoices_BillsADraftForWhatItsCustomerWasBilledLast()
+    {
+        var data = new CompanyData();
+        data.Invoices.Add(new Invoice
+        {
+            Id = "INV-001", CustomerId = "CUS-1", IssueDate = new DateTime(2025, 6, 1),
+            LineItems = [new Core.Models.Common.LineItem { ProductId = "PRD-7", Description = "Data Migration Service", Quantity = 2, UnitPrice = 500m }]
+        });
+        var draft = new Invoice { Id = "INV-002", CustomerId = "CUS-1", IssueDate = new DateTime(2025, 12, 28), Status = InvoiceStatus.Draft, Subtotal = 7800m };
+        data.Invoices.Add(draft);
+
+        SampleCompanyService.ItemizeUnbilledInvoices(data);
+
+        var line = Assert.Single(draft.LineItems);
+        Assert.Equal("PRD-7", line.ProductId);
+        Assert.Equal("Data Migration Service", line.Description);
+        Assert.Equal(7800m, line.Subtotal);
+    }
+
+    [Fact]
     public void MatchInvoicesToTheirSales_SentInvoice_LeavesItsSaleUncollected()
     {
         var data = InvoiceLinkedToASmallerSale(InvoiceStatus.Sent);

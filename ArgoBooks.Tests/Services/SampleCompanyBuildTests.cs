@@ -32,6 +32,14 @@ public class SampleCompanyBuildTests
     }
 
     [Fact]
+    public async Task EverySampleInvoiceListsItsItemsWithTheirTaxCodes()
+    {
+        var (data, _, _) = await OpenShippedSampleAsync();
+
+        Assert.All(data.Invoices, invoice => Assert.True(InvoiceMath.HasTaxCodes(invoice.LineItems), invoice.Id));
+    }
+
+    [Fact]
     public async Task MovingTheSampleLeavesNothingWaitingForARateItHolds()
     {
         var (data, _, _) = await OpenShippedSampleAsync();

@@ -149,6 +149,7 @@ public class SampleCompanyService
         // Link invoices to existing revenue records by customer + closest date.
         LinkInvoicesToRevenues(data);
         MatchInvoicesToTheirSales(data);
+        ItemizeUnbilledInvoices(data);
         ChargeUnbilledInvoicesLikeTheSales(data, rules);
         RecordReturnRefunds(data);
 
@@ -180,6 +181,20 @@ public class SampleCompanyService
 
         // Codes what the steps above made without a code, such as wages and loan interest, the way every saved file is given its codes.
         TaxCodeHeal.HealIfNeeded(data, rules);
+    }
+
+    /// <summary>Bills an invoice that no sale bills, which the workbook leaves without items, for what its customer was billed last, so it shows what it charges for.</summary>
+    internal static void ItemizeUnbilledInvoices(CompanyData data)
+    {
+        foreach (var invoice in data.Invoices.Where(i => i.LineItems.Count == 0 && i.Subtotal > 0 && data.Revenues.All(r => r.InvoiceId != i.Id)))
+        {
+            var last = data.Invoices
+                .Where(i => i.CustomerId == invoice.CustomerId && i.LineItems.Count > 0)
+                .OrderByDescending(i => i.IssueDate)
+                .Select(i => i.LineItems[0])
+                .FirstOrDefault();
+            invoice.LineItems = [new LineItem { ProductId = last?.ProductId, Description = last?.Description ?? "Services", Quantity = 1, UnitPrice = invoice.Subtotal }];
+        }
     }
 
     /// <summary>Gives an invoice no sale bills the code its customer's place takes, keeping its tax, as every sale in the workbook is coded.</summary>
