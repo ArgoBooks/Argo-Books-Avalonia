@@ -410,7 +410,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
             if (App.PayRunModalsViewModel is { IsRunModalOpen: true } modals && UsPayrollSetupCheck.Missing(data, Rates).Count > 0)
             {
                 modals.CloseRunModalCommand.Execute(null);
-                App.UsPayrollSetupModalViewModel?.Open();
+                App.UsPayrollSetupModalViewModel?.Open(thenRunPayroll: true);
             }
 
             return;
@@ -419,7 +419,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         // The setup window lists what is missing, so a US company is sent there until it is filled in.
         if (UsPayrollSetupCheck.Missing(data, Rates).Count > 0)
         {
-            App.UsPayrollSetupModalViewModel?.Open();
+            App.UsPayrollSetupModalViewModel?.Open(thenRunPayroll: true);
             return;
         }
 

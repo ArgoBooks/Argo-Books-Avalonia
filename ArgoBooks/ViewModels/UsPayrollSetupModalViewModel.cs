@@ -343,7 +343,7 @@ public partial class UsPayrollSetupModalViewModel : ObservableObject
     }
 
     /// <summary>Opens the window, with a row for every state and local collector the current employees need.</summary>
-    public void Open()
+    public void Open(bool thenRunPayroll = false)
     {
         CompanyData? data = App.CompanyManager?.CompanyData;
         if (data == null)
@@ -351,6 +351,7 @@ public partial class UsPayrollSetupModalViewModel : ObservableObject
             return;
         }
 
+        _thenRunPayroll = thenRunPayroll;
         CompanyInfo company = data.Settings.Company;
         UsPayrollSetup? setup = company.UsPayroll;
 
@@ -396,6 +397,9 @@ public partial class UsPayrollSetupModalViewModel : ObservableObject
         RefreshMissing();
         IsOpen = true;
     }
+
+    // Set when Run payroll sent the user here, so saving a complete setup carries on into the pay run.
+    private bool _thenRunPayroll;
 
     [RelayCommand]
     private void Close() => IsOpen = false;
@@ -538,5 +542,10 @@ public partial class UsPayrollSetupModalViewModel : ObservableObject
 
         App.CompanyManager?.MarkAsChanged();
         IsOpen = false;
+
+        if (_thenRunPayroll && !HasMissing)
+        {
+            App.PayRunModalsViewModel?.OpenRunModal();
+        }
     }
 }
