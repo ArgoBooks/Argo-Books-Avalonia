@@ -542,7 +542,7 @@
                                                 <DataTemplate DataType="vm:EarlierTaxRow">
                                                     <StackPanel Spacing="10" Margin="0,0,0,10">
                                                         <Grid ColumnDefinitions="*,12,130,12,130">
-                                                            <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Center"
+                                                            <TextBlock Grid.Column="0" Text="{Binding Label}" TextWrapping="Wrap" VerticalAlignment="Center"
                                                                        Foreground="{DynamicResource TextPrimaryBrush}" />
                                                             <TextBox Grid.Column="2" Text="{Binding TaxableWages, Mode=TwoWay}" Classes="form-input"
                                                                      PlaceholderText="0.00" MaxLength="16" />
@@ -566,7 +566,7 @@
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate DataType="vm:EarlierDeductionRow">
                                                     <Grid ColumnDefinitions="*,12,130" Margin="0,0,0,10">
-                                                        <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Center"
+                                                        <TextBlock Grid.Column="0" Text="{Binding Label}" TextWrapping="Wrap" VerticalAlignment="Center"
                                                                    Foreground="{DynamicResource TextPrimaryBrush}" />
                                                         <TextBox Grid.Column="2" Text="{Binding Amount, Mode=TwoWay}" Classes="form-input"
                                                                  PlaceholderText="0.00" MaxLength="16" />
@@ -615,7 +615,7 @@
                                                 <DataTemplate DataType="vm:EarlierTaxRow">
                                                     <StackPanel Spacing="10" Margin="0,0,0,10">
                                                         <Grid ColumnDefinitions="*,12,130,12,130">
-                                                            <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Center"
+                                                            <TextBlock Grid.Column="0" Text="{Binding Label}" TextWrapping="Wrap" VerticalAlignment="Center"
                                                                        Foreground="{DynamicResource TextPrimaryBrush}" />
                                                             <TextBox Grid.Column="2" Text="{Binding TaxableWages, Mode=TwoWay}" Classes="form-input"
                                                                      PlaceholderText="0.00" MaxLength="16" />
