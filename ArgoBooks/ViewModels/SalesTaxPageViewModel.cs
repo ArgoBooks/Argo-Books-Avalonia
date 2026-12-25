@@ -639,6 +639,10 @@ public class SalesTaxPeriodRow
 
     public bool CanFile => Status is "Due" or "Overdue" or "Nothing to pay" && !IsWaitingForRate;
 
+    public string FileTip => Amounts.Owed == 0 ? "Mark as filed".Translate()
+        : IsRefundDue ? "File and claim refund".Translate()
+        : "File and pay".Translate();
+
     public bool IsFiled => Filing != null;
 
     public bool IsLocked => Filing is { Unlocked: false };

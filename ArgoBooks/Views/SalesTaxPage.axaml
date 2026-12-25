@@ -338,7 +338,7 @@
                                                              ShowSeparator="False">
                                             <table:ArgoTableCell.CellContent>
                                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Spacing="4">
-                                                    <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'File and pay'}"
+                                                    <Button Classes="icon-button" ToolTip.Tip="{Binding FileTip}"
                                                             IsVisible="{Binding CanFile}"
                                                             Command="{Binding $parent[ItemsControl].((vm:SalesTaxPageViewModel)DataContext).FilePeriodCommand}"
                                                             CommandParameter="{Binding}">

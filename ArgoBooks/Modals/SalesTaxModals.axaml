@@ -69,7 +69,7 @@
                                                TextWrapping="Wrap"
                                                Foreground="{DynamicResource ErrorBrush}" />
                                 </StackPanel>
-                                <StackPanel Grid.Column="2" Spacing="6">
+                                <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding HasPayment}">
                                     <TextBlock Text="{loc:Loc 'Paid by'}"
                                                FontSize="13" FontWeight="Medium"
                                                Foreground="{DynamicResource TextSecondaryBrush}" />
