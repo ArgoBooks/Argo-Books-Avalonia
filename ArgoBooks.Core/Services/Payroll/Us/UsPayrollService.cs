@@ -162,7 +162,8 @@ public class UsPayrollService(IUsPayrollCalculator? calculator = null, UsPayroll
             // A salaried employee's sick hours only come off their balance, since their pay is the same either way.
             us.SickPay = hourly ? Round(us.SickHours * employee.PayRate) : 0m;
 
-            var amounts = new UsPayAmounts(line.BasePay, us.OvertimeHours, us.OvertimePay, us.SickHours, us.SickPay, line.Bonus);
+            var amounts = new UsPayAmounts(line.BasePay, us.OvertimeHours, us.OvertimePay, us.SickHours, us.SickPay, line.Bonus,
+                us.CardTips, us.CashTips);
             UsPayResult result;
             try
             {
@@ -180,6 +181,8 @@ public class UsPayrollService(IUsPayrollCalculator? calculator = null, UsPayroll
             us.Deductions = [.. result.Deductions];
             us.EmployerHsa = result.EmployerHsa;
             us.FederalRegularWithholding = result.FederalRegularWithholding;
+            us.TaxedCardTips = result.TaxedCardTips;
+            us.TaxedCashTips = result.TaxedCashTips;
             us.SickHoursEarned = result.SickHoursEarned;
             us.SickBalanceAfter = SickBalanceAfter(data, employee, run, us);
         }
@@ -321,6 +324,10 @@ public class UsPayrollService(IUsPayrollCalculator? calculator = null, UsPayroll
         SickBalanceAfter = 0m,
         EmployerHsa = -us.EmployerHsa,
         FederalRegularWithholding = -us.FederalRegularWithholding,
+        CardTips = -us.CardTips,
+        CashTips = -us.CashTips,
+        TaxedCardTips = -us.TaxedCardTips,
+        TaxedCashTips = -us.TaxedCashTips,
         Taxes = us.Taxes.Select(t => new UsTaxLine
         {
             Code = t.Code,
@@ -330,6 +337,11 @@ public class UsPayrollService(IUsPayrollCalculator? calculator = null, UsPayroll
             Employee = -t.Employee,
             Employer = -t.Employer,
             TaxableWages = -t.TaxableWages,
+            TipWages = -t.TipWages,
+            TipShortfall = -t.TipShortfall,
+            CollectedForEarlier = -t.CollectedForEarlier,
+            WrittenOff = -t.WrittenOff,
+            Uncollected = -t.Uncollected,
         }).ToList(),
         Deductions = us.Deductions.Select(d => new UsDeductionLine { Kind = d.Kind, Amount = -d.Amount }).ToList(),
     };

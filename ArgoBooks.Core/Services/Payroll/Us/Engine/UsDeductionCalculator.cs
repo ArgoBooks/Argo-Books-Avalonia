@@ -85,9 +85,11 @@ public static class UsDeductionCalculator
     /// <summary>The wages one tax is charged on: the deductions it allows come off regular pay first, and off the bonus only past that.</summary>
     /// <param name="state">The state whose own taxes are being worked out, whose overrides apply to the state, local, unemployment and program columns.</param>
     /// <param name="employerHsa">The employer's HSA contribution, which is regular wages for the income tax of a state that taxes HSA contributions.</param>
+    /// <param name="tips">The tips this pay taxes, which Publication 15 adds to the regular wages.</param>
     public static UsWages TaxableWages(UsPayrollRateTable rates, IEnumerable<UsDeductionLine> deductions, decimal regular, decimal supplemental,
-        UsTaxKind tax, UsStateRates? state = null, decimal employerHsa = 0m)
+        UsTaxKind tax, UsStateRates? state = null, decimal employerHsa = 0m, decimal tips = 0m)
     {
+        regular += tips;
         if (tax == UsTaxKind.State && state != null && Override(state, UsDeductionKind.Hsa)?.State == false)
         {
             regular += employerHsa;

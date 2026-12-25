@@ -34,6 +34,9 @@ public class UsYearToDate
 
     public decimal EmployerHsa { get; init; }
 
+    /// <summary>The tips of the pay date's calendar month, which the monthly minimum is checked against.</summary>
+    public UsMonthTips MonthTips { get; init; } = UsMonthTips.None;
+
     public decimal WagesFor(string code) => TaxableWages.GetValueOrDefault(code);
 
     public decimal EmployeeFor(string code) => Employee.GetValueOrDefault(code);
@@ -48,6 +51,7 @@ public class UsYearToDate
     {
         int year = payDate.Year;
         decimal gross = 0m, supplemental = 0m, employerHsa = 0m, federalRegular = 0m;
+        decimal card = 0m, cash = 0m, taxedCard = 0m, taxedCash = 0m;
         var wages = new Dictionary<string, decimal>();
         var employeeTax = new Dictionary<string, decimal>();
         var employerTax = new Dictionary<string, decimal>();
@@ -72,6 +76,14 @@ public class UsYearToDate
 
                 employerHsa += us.EmployerHsa;
                 federalRegular += us.FederalRegularWithholding;
+                if (run.PayDate.Month == payDate.Month)
+                {
+                    card += us.CardTips;
+                    cash += us.CashTips;
+                    taxedCard += us.TaxedCardTips;
+                    taxedCash += us.TaxedCashTips;
+                }
+
                 foreach (UsTaxLine tax in us.Taxes)
                 {
                     Add(wages, tax.Code, tax.TaxableWages);
@@ -116,6 +128,7 @@ public class UsYearToDate
             Employer = employerTax,
             Deductions = deductions,
             EmployerHsa = employerHsa,
+            MonthTips = new UsMonthTips(card, cash, taxedCard, taxedCash),
         };
     }
 
