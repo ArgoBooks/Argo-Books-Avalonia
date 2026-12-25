@@ -120,7 +120,7 @@
                                                   SelectedItem="{Binding MaxPieSlices}"
                                                   Classes="form-combobox"
                                                   Width="100" />
-                                        <TextBlock Text="{loc:Loc 'Additional items will be grouped into ''Other'''}"
+                                        <TextBlock Text="{loc:Loc 'Additional items will be grouped into &quot;Other&quot;'}"
                                                    FontSize="12"
                                                    Foreground="{DynamicResource TextTertiaryBrush}"
                                                    VerticalAlignment="Center" />
@@ -1460,7 +1460,7 @@
                                 <!-- Empty state -->
                                 <Border Classes="empty-state"
                                         IsVisible="{Binding BankCategoryRules.Count, Converter={x:Static local:IntConverters.IsZero}}">
-                                    <TextBlock Text="{loc:Loc 'No rules yet. Click ''Add rule'' to create one.'}"
+                                    <TextBlock Text="{loc:Loc 'No rules yet. Click ','Add rule',' to create one.'}"
                                                FontSize="13"
                                                Foreground="{DynamicResource TextTertiaryBrush}"
                                                HorizontalAlignment="Center" />
@@ -2387,7 +2387,7 @@
                 <StackPanel>
                     <controls:ModalHeader Title="{loc:Loc 'Add Password'}" />
                     <StackPanel Margin="20" Spacing="16">
-                        <TextBlock Text="{loc:Loc 'Create a password to protect your company file. You''ll need this password to open the file.'}"
+                        <TextBlock Text="{loc:Loc 'Create a password to protect your company file. You','ll need this password to open the file.'}"
                                    FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
                         <StackPanel Spacing="6">
                             <TextBlock Text="{loc:Loc 'New Password'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />

@@ -426,7 +426,7 @@ public static class TaxRegistrationText
         if (SalesTaxReturns.UsesCashBasis(registration, rules))
             parts.Add("Cash basis".Translate());
         if (!string.IsNullOrWhiteSpace(registration.Number))
-            parts.Add("No. {0}".TranslateFormat(registration.Number));
+            parts.Add("Number {0}".TranslateFormat(registration.Number));
         return string.Join(" · ", parts);
     }
 

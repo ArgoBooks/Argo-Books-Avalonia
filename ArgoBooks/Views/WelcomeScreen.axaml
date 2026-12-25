@@ -298,7 +298,7 @@
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <PathIcon Data="{x:Static icons:Icons.Gift}"
                                       Width="16" Height="16" />
-                            <TextBlock Text="{loc:Loc 'What''s New'}" />
+                            <TextBlock Text="{loc:Loc 'What','s New'}" />
                         </StackPanel>
                     </Button>
                 </StackPanel>

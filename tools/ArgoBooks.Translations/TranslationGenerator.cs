@@ -123,6 +123,15 @@ public partial class TranslationGenerator
     /// </summary>
     public Dictionary<string, List<string>> SuspiciousNoOps { get; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Translations written knowing where each label appears, by language and English text, which win over Azure's.</summary>
+    public Dictionary<string, Dictionary<string, string>> Overrides { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Applies overrides and removes stale keys without calling Azure, leaving new strings untranslated.</summary>
+    public bool SkipAzure { get; set; }
+
+    /// <summary>The number of saved translations an override replaced or added, across all languages.</summary>
+    public int OverridesApplied { get; private set; }
+
     /// <summary>
     /// Distinct English source strings that produce the same key after GetStringKey normalization
     /// (50-char truncation can collide). The first one wins; others are silently dropped.
@@ -262,6 +271,9 @@ public partial class TranslationGenerator
                 {
                     text = text[1..^1];
                 }
+
+                // A label with an apostrophe is written in parts, as 'Won','t fit', which LocExtension joins with the apostrophe.
+                text = text.Replace("','", "'");
 
                 // Decode XML entities so AXAML "&amp;" matches C# "&" (otherwise both forms collide)
                 text = text
@@ -416,8 +428,8 @@ public partial class TranslationGenerator
     /// Files that hold data rather than labels. Nothing in them is ever handed to the translator,
     /// so every string the blanket patterns find in them is dead weight in all 54 files: a demo
     /// company's street addresses, the aged receivables column headings, which the report renderer
-    /// draws exactly as given, and the box labels on government forms, which have to stay as the
-    /// form has them.
+    /// draws exactly as given, the box labels on government forms, which have to stay as the
+    /// form has them, the times and names printed on sample files, and tax return line codes.
     /// </summary>
     private static readonly HashSet<string> DataOnlyFiles = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -429,6 +441,9 @@ public partial class TranslationGenerator
         "RoePdfRenderer.cs",
         "W2PdfRenderer.cs",
         "W2cPdfRenderer.cs",
+        "SampleReceipts.cs",
+        "SampleSpreadsheet.cs",
+        "TaxLineGuess.cs",
     };
 
     /// <summary>The short runs of capitals that really are shown to people.</summary>
@@ -642,10 +657,18 @@ public partial class TranslationGenerator
             // Build full translation: reuse existing, identify new strings to translate
             var fullTranslation = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var stringsToTranslate = new Dictionary<string, string>();
+            Overrides.TryGetValue(isoCode, out var overridesForLang);
+            var overridden = 0;
 
             foreach (var (key, englishText) in englishStrings)
             {
-                if (existing.TryGetValue(key, out var existingTranslation) && !string.IsNullOrEmpty(existingTranslation))
+                if (overridesForLang != null && overridesForLang.TryGetValue(englishText, out var overrideText) && !string.IsNullOrEmpty(overrideText))
+                {
+                    fullTranslation[key] = overrideText;
+                    if (!existing.TryGetValue(key, out var saved) || saved != overrideText)
+                        overridden++;
+                }
+                else if (existing.TryGetValue(key, out var existingTranslation) && !string.IsNullOrEmpty(existingTranslation))
                 {
                     fullTranslation[key] = existingTranslation;
                 }
@@ -658,7 +681,12 @@ public partial class TranslationGenerator
             // Count stale keys that exist in the file but are no longer in the source
             var staleCount = existing.Keys.Count(k => !englishStrings.ContainsKey(k));
 
-            if (stringsToTranslate.Count == 0 && staleCount == 0)
+            OverridesApplied += overridden;
+
+            if (SkipAzure)
+                stringsToTranslate.Clear();
+
+            if (stringsToTranslate.Count == 0 && staleCount == 0 && overridden == 0)
             {
                 ReportProgress($"Skipping {displayName} ({isoCode}) - already up to date", currentLanguage, totalLanguages);
                 continue;
@@ -694,7 +722,7 @@ public partial class TranslationGenerator
             // Save the file (with new translations added and stale keys pruned)
             var json = JsonSerializer.Serialize(sortedTranslation, jsonOptions);
             await File.WriteAllTextAsync(filePath, json);
-            ReportProgress($"Saved {isoCode}.json ({stringsToTranslate.Count} new, {staleCount} removed, {fullTranslation.Count} total)", currentLanguage, totalLanguages);
+            ReportProgress($"Saved {isoCode}.json ({stringsToTranslate.Count} new, {overridden} from overrides, {staleCount} removed, {fullTranslation.Count} total)", currentLanguage, totalLanguages);
         }
     }
 

@@ -147,7 +147,7 @@
                                            FontSize="16"
                                            FontWeight="SemiBold"
                                            Foreground="{DynamicResource TextPrimaryBrush}" />
-                                <TextBlock Text="{loc:Loc 'Enter your company''s basic information'}"
+                                <TextBlock Text="{loc:Loc 'Enter your company','s basic information'}"
                                            FontSize="13"
                                            Foreground="{DynamicResource TextTertiaryBrush}" />
                             </StackPanel>

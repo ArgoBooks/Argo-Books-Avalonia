@@ -134,7 +134,7 @@
                                VerticalAlignment="Center"
                                TextAlignment="Right"
                                Foreground="{DynamicResource TextSecondaryBrush}"
-                               ToolTip.Tip="{loc:Loc 'AI receipt scans used against this month''s allowance.'}"
+                               ToolTip.Tip="{loc:Loc 'AI receipt scans used against this month','s allowance.'}"
                                IsVisible="{Binding ScanUsage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 </table:ArgoTable.HeaderInfoContent>
 

@@ -118,7 +118,7 @@
                                     <StackPanel Spacing="6">
                                         <TextBlock Text="{Binding EmptyTitle}" FontSize="16" FontWeight="SemiBold"
                                                    Foreground="{DynamicResource TextPrimaryBrush}" />
-                                        <TextBlock Text="{loc:Loc 'Tick Contractor on a supplier''s form, and what you paid them shows here.'}"
+                                        <TextBlock Text="{loc:Loc 'Tick Contractor on a supplier','s form, and what you paid them shows here.'}"
                                                    FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}" />
                                     </StackPanel>
                                 </Border>

@@ -23,6 +23,12 @@ English is skipped by the translation loop, so this rewrites `en.json` from the 
 dotnet run -- --translate
 ```
 
+**Apply overrides without Azure (no key needed):**
+```
+dotnet run -- --overrides-only
+```
+`overrides/<iso>.json` holds translations written with each label's place on screen in mind, keyed by the English text. They always win over Azure's, which translates short labels like "Settings" or "Track inventory" without knowing they are buttons in accounting software. This run applies them and removes stale keys; new strings stay untranslated until a run with Azure.
+
 **Translate to specific languages:**
 ```
 dotnet run -- --languages fr,de,es,ja

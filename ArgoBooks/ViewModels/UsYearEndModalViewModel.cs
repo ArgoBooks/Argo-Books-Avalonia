@@ -590,8 +590,8 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
         }
 
         return quarter == null
-            ? "{0} of uncollected Social Security and Medicare on tips is more than this year's tax, so it is left off. Correct the return it belongs to with Form 944-X.".TranslateFormat(CurrencyService.Format(heldBack))
-            : "{0} of uncollected Social Security and Medicare on tips is more than this quarter's tax, so it is left off. Correct the earlier quarter with Form 941-X.".TranslateFormat(CurrencyService.Format(heldBack));
+            ? "This year's tax is less than the {0} of uncollected Social Security and Medicare on tips, so it is left off. Correct the return it belongs to with Form 944-X.".TranslateFormat(CurrencyService.Format(heldBack))
+            : "This quarter's tax is less than the {0} of uncollected Social Security and Medicare on tips, so it is left off. Correct the earlier quarter with Form 941-X.".TranslateFormat(CurrencyService.Format(heldBack));
     }
 
     private static string Notes(params string[] notes) => string.Join(" ", notes.Where(n => n.Length > 0));
