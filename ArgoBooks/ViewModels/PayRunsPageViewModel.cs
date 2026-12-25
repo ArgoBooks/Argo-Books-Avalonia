@@ -463,7 +463,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
                 {
                     if (isUs)
                     {
-                        return UsPayStubPdfRenderer.Render(data, run, line, symbol);
+                        return UsPayStubPdfRenderer.Render(data, run, line, symbol, LanguageServiceTranslationProvider.Instance);
                     }
 
                     PayrollYearToDate ytd = _payroll.YearToDateFor(data, line.EmployeeId, run);
@@ -532,7 +532,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
 
                 if (run.RateEditionId.StartsWith("US-", StringComparison.Ordinal))
                 {
-                    bytes = await Task.Run(() => UsPayStubPdfRenderer.Render(data, run, line, symbol));
+                    bytes = await Task.Run(() => UsPayStubPdfRenderer.Render(data, run, line, symbol, LanguageServiceTranslationProvider.Instance));
                 }
                 else
                 {
