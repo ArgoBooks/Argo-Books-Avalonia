@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using ArgoBooks.Data;
@@ -271,11 +271,7 @@ public partial class TranslationGenerator
                     .Replace("&quot;", "\"")
                     .Replace("&apos;", "'");
 
-                if (!string.IsNullOrWhiteSpace(text))
-                {
-                    var key = LanguageService.GetStringKey(text);
-                    strings.TryAdd(key, text);
-                }
+                AddString(strings, text);
             }
         }
         catch (Exception ex)
@@ -350,56 +346,24 @@ public partial class TranslationGenerator
                 AddString(strings, match.Groups[1].Value);
             }
 
-            // Find public const string = "value" patterns (DatePresetNames, etc.)
-            var constStringMatches = ConstStringRegex().Matches(content);
-            foreach (Match match in constStringMatches)
+            // The patterns below guess at display text rather than seeing it asked for, so each find goes through AddDisplayString's one filter.
+            // Object-initializer assignments like `Title = "Foo"` are not found: wrap user-facing literals with .Translate() instead.
+            foreach (Match match in ConstStringRegex().Matches(content))
             {
-                var text = match.Groups[1].Value;
-                // Only add if it looks like display text (not empty, not a path, not a URL, not a color code, not an SVG path, not a code identifier).
-                // A dot is allowed in a sentence, so Core's message constants (shown with .Translate()) are collected.
-                if (!string.IsNullOrEmpty(text) && text.Length > 1 &&
-                    !text.Contains('/') && !text.Contains('\\') && (!text.Contains('.') || IsSentence(text)) &&
-                    !text.StartsWith("http", StringComparison.OrdinalIgnoreCase) &&
-                    !text.StartsWith("{") &&
-                    !text.StartsWith('#') &&
-                    !IsSvgPathData(text) &&
-                    !LooksLikeCodeIdentifier(text))
-                {
-                    AddString(strings, text);
-                }
+                AddDisplayString(strings, match.Groups[1].Value, allowSentences: true);
             }
 
-            // Find static readonly string[] = [...] patterns
-            var stringArrayMatches = StaticStringArrayRegex().Matches(content);
-            foreach (Match match in stringArrayMatches)
+            foreach (Match match in StaticStringArrayRegex().Matches(content))
             {
-                var arrayContent = match.Groups[1].Value;
-                // Extract individual strings from the array
-                var stringMatches = Regex.Matches(arrayContent, @"""([^""]+)""");
-                foreach (Match stringMatch in stringMatches)
+                foreach (Match stringMatch in Regex.Matches(match.Groups[1].Value, @"""([^""]+)"""))
                 {
                     AddDisplayString(strings, stringMatch.Groups[1].Value);
                 }
             }
 
-            // Find switch expression display strings: => "Display Text"
-            // Applied to all .cs files; the shape filter below guards against false positives.
-            // NOTE: object-initializer assignments like `Title = "Foo"` are NOT detected, wrap
-            // user-facing literals with .Translate()/.TranslateFormat() so the regex below picks them up.
-            var switchMatches = SwitchDisplayStringRegex().Matches(content);
-            foreach (Match match in switchMatches)
+            foreach (Match match in SwitchDisplayStringRegex().Matches(content))
             {
-                var text = match.Groups[1].Value;
-                // Only include strings that look like display text (starts with uppercase, has space or common pattern,
-                // and isn't a PascalCase code identifier like "InStock" or "ShowCompanyAddress")
-                if (!string.IsNullOrEmpty(text) && char.IsUpper(text[0]) &&
-                    (text.Contains(' ') || text.Length > 3) &&
-                    !text.Contains('/') && !text.Contains('\\') && !text.Contains('.') &&
-                    !text.StartsWith("http", StringComparison.OrdinalIgnoreCase) &&
-                    !LooksLikeCodeIdentifier(text))
-                {
-                    AddString(strings, text);
-                }
+                AddDisplayString(strings, match.Groups[1].Value);
             }
 
             // Finds string array items for combo box options, restricted to view model, service, enum and configuration files.
@@ -425,33 +389,23 @@ public partial class TranslationGenerator
     }
 
     /// <summary>
-    /// Adds a display string if it looks like user-facing text.
+    /// Adds a string a pattern guessed at if it looks like user-facing text. Only constants are taken as whole sentences, as Core's messages are.
     /// </summary>
-    private void AddDisplayString(Dictionary<string, string> strings, string text)
+    private void AddDisplayString(Dictionary<string, string> strings, string text, bool allowSentences = false)
     {
-        if (string.IsNullOrEmpty(text) || text.Length < 2)
+        if (text.Length < 2)
             return;
 
-        // Skip technical strings, including id prefixes such as "CAT-EXP-" passed as arguments
-        if (text.Contains('/') || text.Contains('\\') || text.Contains('.') || text.EndsWith('-') ||
-            text.StartsWith("http", StringComparison.OrdinalIgnoreCase) ||
-            text.StartsWith("{") || text.Contains("{{"))
+        // Skip paths, URLs, bindings and id prefixes such as "CAT-EXP-".
+        if (text.Contains('/') || text.Contains('\\') || (text.Contains('.') && !(allowSentences && IsSentence(text))) || text.EndsWith('-') ||
+            text.StartsWith("http", StringComparison.OrdinalIgnoreCase) || text.StartsWith('{') || IsSvgPathData(text))
             return;
 
-        // Skip PascalCase/camelCase code identifiers (e.g., "InStock", "ShowCompanyAddress")
-        if (LooksLikeCodeIdentifier(text))
+        // A code identifier like "InStock", or a short run of capitals such as a province, currency or payroll code.
+        if (LooksLikeCodeIdentifier(text) || IsShortCode(text))
             return;
 
-        // A short run of capitals is a code rather than a label, such as a province, country, currency or payroll code.
-        if (IsShortCode(text))
-            return;
-
-        // Skip text with no letters in it: a bare number or a percentage band read out of a data
-        // table. There is nothing in it for a translator to translate.
-        if (!text.Any(char.IsLetter))
-            return;
-
-        // Display strings start with an uppercase letter or a digit.
+        // Display strings start with a capital letter or a digit, as "15 minutes" does.
         if (!char.IsUpper(text[0]) && !char.IsDigit(text[0]))
             return;
 
@@ -462,15 +416,19 @@ public partial class TranslationGenerator
     /// Files that hold data rather than labels. Nothing in them is ever handed to the translator,
     /// so every string the blanket patterns find in them is dead weight in all 54 files: a demo
     /// company's street addresses, the aged receivables column headings, which the report renderer
-    /// draws exactly as given, and the box labels on the T4 and record of employment, which are
-    /// printed on a government form and have to stay as the form has them.
+    /// draws exactly as given, and the box labels on government forms, which have to stay as the
+    /// form has them.
     /// </summary>
     private static readonly HashSet<string> DataOnlyFiles = new(StringComparer.OrdinalIgnoreCase)
     {
         "SampleCompanyService.cs",
         "AccountingReportDataService.cs",
         "T4PdfRenderer.cs",
+        "T4APdfRenderer.cs",
+        "Rl1PdfRenderer.cs",
         "RoePdfRenderer.cs",
+        "W2PdfRenderer.cs",
+        "W2cPdfRenderer.cs",
     };
 
     /// <summary>The short runs of capitals that really are shown to people.</summary>
@@ -597,7 +555,8 @@ public partial class TranslationGenerator
         // so newlines, tabs, and quotes round-trip correctly through the JSON output.
         text = InterpretCSharpEscapes(text);
 
-        if (string.IsNullOrWhiteSpace(text))
+        // Text with no letters, such as a bare number or a rate like "0.5%", has nothing in it to translate.
+        if (!text.Any(char.IsLetter))
             return;
 
         // Skip if it looks like a variable or placeholder. A numbered placeholder is not one: a
