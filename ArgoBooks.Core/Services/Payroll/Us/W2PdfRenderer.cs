@@ -51,9 +51,10 @@ public static class W2PdfRenderer
                 Setup(page);
                 page.Content().Column(col =>
                 {
-                    for (var i = 0; i < w2s.Count; i++)
+                    var forms = w2s.SelectMany(Forms).ToList();
+                    for (var i = 0; i < forms.Count; i++)
                     {
-                        var w2 = w2s[i];
+                        var (w2, extra) = forms[i];
                         if (i > 0)
                         {
                             col.Item().PageBreak();
@@ -62,7 +63,7 @@ public static class W2PdfRenderer
                         foreach (var copy in Copies)
                         {
                             col.Item().ShowEntire().PaddingBottom(16).Element(c => DrawCopy(c, employer, w2, copy, year));
-                            if (copy.NoticeToEmployeeFollows)
+                            if (copy.NoticeToEmployeeFollows && !extra)
                             {
                                 col.Item().ShowEntire().PaddingBottom(16).Element(NoticeToEmployee);
                             }
@@ -80,6 +81,52 @@ public static class W2PdfRenderer
 
         return ms.ToArray();
     }
+
+    /// <summary>Box 12 in sets of four, the most one W-2 holds; there is always one set, even an empty one.</summary>
+    public static IReadOnlyList<IReadOnlyList<(string Code, decimal Amount)>> Box12Sets(UsW2 w2)
+    {
+        ArgumentNullException.ThrowIfNull(w2);
+
+        var sets = w2.Box12.Chunk(4).Select(IReadOnlyList<(string Code, decimal Amount)> (c) => c).ToList();
+        return sets.Count > 0 ? sets : [[]];
+    }
+
+    /// <summary>The W-2 totals the W-3 carries, by box; codes A, B and TP and box 14b stay off it, as the W-3 instructions have it.</summary>
+    internal static IReadOnlyDictionary<string, decimal> W3Totals(IReadOnlyList<UsW2> w2s)
+    {
+        decimal Sum(Func<UsW2, decimal> box) => w2s.Sum(box);
+
+        var states = w2s.SelectMany(w => w.States).ToList();
+        var locals = w2s.SelectMany(w => w.Locals).ToList();
+        return new Dictionary<string, decimal>(StringComparer.Ordinal)
+        {
+            ["1"] = Sum(w => w.Box1),
+            ["2"] = Sum(w => w.Box2),
+            ["3"] = Sum(w => w.Box3),
+            ["4"] = Sum(w => w.Box4),
+            ["5"] = Sum(w => w.Box5),
+            ["6"] = Sum(w => w.Box6),
+            ["7"] = Sum(w => w.Box7),
+
+            // Box 12a on the W-3 totals the elective deferrals, which here are the 401(k) and SIMPLE IRA codes.
+            ["12a"] = w2s.SelectMany(w => w.Box12).Where(c => c.Code is "D" or "S").Sum(c => c.Amount),
+            ["16"] = states.Sum(s => s.Wages),
+            ["17"] = states.Sum(s => s.Tax),
+            ["18"] = locals.Sum(l => l.Wages),
+            ["19"] = locals.Sum(l => l.Tax),
+        };
+    }
+
+    // The W-2 instructions put box 12 items past four on another W-2 that fills in only boxes a to f and box 12.
+    private static IEnumerable<(UsW2 W2, bool Extra)> Forms(UsW2 w2) =>
+        Box12Sets(w2).Select((set, i) => i == 0
+            ? (w2 with { Box12 = set }, false)
+            : (w2 with
+            {
+                Box1 = 0m, Box2 = 0m, Box3 = 0m, Box4 = 0m, Box5 = 0m, Box6 = 0m, Box12 = set,
+                StatutoryEmployee = false, RetirementPlan = false, States = [], Locals = [],
+                Box7 = 0m, TippedOccupationCode = null, Box14 = [],
+            }, true));
 
     private static void Setup(PageDescriptor page)
     {
@@ -105,9 +152,10 @@ public static class W2PdfRenderer
             col.Item().PaddingTop(4).Text("Instructions for Employee").FontSize(11).SemiBold();
             col.Item().Text("Box 1. Wages, tips and other pay taxed for federal income tax, after pre-tax deductions such as retirement "
                 + "plan contributions.");
-            col.Item().Text("Box 12. D is your elective deferrals to a 401(k) plan, S is your salary reductions to a SIMPLE plan, "
-                + "W is contributions to your health savings account, both your employer's and your own pre-tax ones, and TT is "
-                + "qualified overtime compensation.");
+            col.Item().Text("Box 12. A and B are Social Security and Medicare tax on tips that your employer could not collect, which "
+                + "you owe on your tax return. D is your elective deferrals to a 401(k) plan, S is your salary reductions to a SIMPLE "
+                + "plan, TP is the total tips you reported, W is contributions to your health savings account, both your employer's "
+                + "and your own pre-tax ones, and TT is qualified overtime compensation.");
             col.Item().Text("Box 13. If \"Retirement plan\" is checked, special limits may apply to how much of an IRA contribution "
                 + "you can deduct.");
             col.Item().Text("The full notice and box instructions are on the official Form W-2 at www.irs.gov/FormW2.");
@@ -167,7 +215,7 @@ public static class W2PdfRenderer
                         Pair(right, "1  Wages, tips, other compensation", w2.Box1, "2  Federal income tax withheld", w2.Box2, first: true);
                         Pair(right, "3  Social security wages", w2.Box3, "4  Social security tax withheld", w2.Box4);
                         Pair(right, "5  Medicare wages and tips", w2.Box5, "6  Medicare tax withheld", w2.Box6);
-                        Pair(right, "7  Social security tips", 0m, "8  Allocated tips", 0m);
+                        Pair(right, "7  Social security tips", w2.Box7, "8  Allocated tips", 0m);
                         Pair(right, "9", 0m, "10  Dependent care benefits", 0m, shadeLeft: true);
 
                         right.Item().BorderTop(Line).Row(row =>
@@ -197,7 +245,8 @@ public static class W2PdfRenderer
                         });
                         right.Item().BorderTop(Line).Row(row =>
                         {
-                            row.RelativeItem().BorderRight(Line).Column(c => Cell(c, "14b  Treasury Tipped Occupation Code(s)", _ => { }));
+                            row.RelativeItem().BorderRight(Line).Column(c => Cell(c, "14b  Treasury Tipped Occupation Code(s)",
+                                v => v.Item().Text(w2.TippedOccupationCode ?? string.Empty).FontSize(9)));
                             row.RelativeItem().Column(c => Box12(c, "12d", Box12Entry(w2, 3)));
                         });
                     });
@@ -315,13 +364,12 @@ public static class W2PdfRenderer
 
     private static void DrawW3(IContainer container, Employer employer, IReadOnlyList<UsW2> w2s, string year)
     {
-        decimal Sum(Func<UsW2, decimal> box) => w2s.Sum(box);
-
-        // Box 12a on the W-3 totals the elective deferrals, which here are the 401(k) and SIMPLE IRA codes.
-        var deferred = w2s.SelectMany(w => w.Box12).Where(c => c.Code is "D" or "S").Sum(c => c.Amount);
+        var totals = W3Totals(w2s);
         var states = w2s.SelectMany(w => w.States).ToList();
         var stateCodes = states.Select(s => s.State).Distinct(StringComparer.Ordinal).ToList();
-        var locals = w2s.SelectMany(w => w.Locals).ToList();
+
+        // Box c counts the forms sent, so a W-2 that box 12 runs onto a second form counts twice.
+        var forms = w2s.Sum(w => Box12Sets(w).Count);
 
         // More than one state is shown as an X, with no state ID, as the W-3 instructions ask.
         var stateText = stateCodes.Count switch { 0 => string.Empty, 1 => stateCodes[0], _ => "X" };
@@ -382,7 +430,7 @@ public static class W2PdfRenderer
                         left.Item().Row(r =>
                         {
                             r.RelativeItem().BorderRight(Line).Column(c => Cell(c, "c  Total number of Forms W-2",
-                                v => v.Item().Text(w2s.Count.ToString(CultureInfo.InvariantCulture)).FontSize(9)));
+                                v => v.Item().Text(forms.ToString(CultureInfo.InvariantCulture)).FontSize(9)));
                             r.RelativeItem().Column(c => Cell(c, "d  Establishment number", _ => { }));
                         });
                         left.Item().BorderTop(Line).Column(c =>
@@ -406,13 +454,13 @@ public static class W2PdfRenderer
 
                     main.RelativeItem().Column(right =>
                     {
-                        Pair(right, "1  Wages, tips, other compensation", Sum(w => w.Box1), "2  Federal income tax withheld",
-                            Sum(w => w.Box2), first: true);
-                        Pair(right, "3  Social security wages", Sum(w => w.Box3), "4  Social security tax withheld", Sum(w => w.Box4));
-                        Pair(right, "5  Medicare wages and tips", Sum(w => w.Box5), "6  Medicare tax withheld", Sum(w => w.Box6));
-                        Pair(right, "7  Social security tips", 0m, "8  Allocated tips", 0m);
+                        Pair(right, "1  Wages, tips, other compensation", totals["1"], "2  Federal income tax withheld",
+                            totals["2"], first: true);
+                        Pair(right, "3  Social security wages", totals["3"], "4  Social security tax withheld", totals["4"]);
+                        Pair(right, "5  Medicare wages and tips", totals["5"], "6  Medicare tax withheld", totals["6"]);
+                        Pair(right, "7  Social security tips", totals["7"], "8  Allocated tips", 0m);
                         Pair(right, "9", 0m, "10  Dependent care benefits", 0m, shadeLeft: true);
-                        Pair(right, "11  Nonqualified plans", 0m, "12a  Deferred compensation", deferred);
+                        Pair(right, "11  Nonqualified plans", 0m, "12a  Deferred compensation", totals["12a"]);
                         Pair(right, "13  For third-party sick pay use only", 0m, "12b", 0m);
                         right.Item().BorderTop(Line).Column(c => Cell(c, "14  Income tax withheld by payer of third-party sick pay", _ => { }));
                     });
@@ -420,10 +468,10 @@ public static class W2PdfRenderer
 
                 form.Item().BorderTop(Line).Row(r =>
                 {
-                    r.RelativeItem().BorderRight(Line).Column(c => Cell(c, "16  State wages, tips, etc.", v => Money(v, states.Sum(s => s.Wages))));
-                    r.RelativeItem().BorderRight(Line).Column(c => Cell(c, "17  State income tax", v => Money(v, states.Sum(s => s.Tax))));
-                    r.RelativeItem().BorderRight(Line).Column(c => Cell(c, "18  Local wages, tips, etc.", v => Money(v, locals.Sum(l => l.Wages))));
-                    r.RelativeItem().Column(c => Cell(c, "19  Local income tax", v => Money(v, locals.Sum(l => l.Tax))));
+                    r.RelativeItem().BorderRight(Line).Column(c => Cell(c, "16  State wages, tips, etc.", v => Money(v, totals["16"])));
+                    r.RelativeItem().BorderRight(Line).Column(c => Cell(c, "17  State income tax", v => Money(v, totals["17"])));
+                    r.RelativeItem().BorderRight(Line).Column(c => Cell(c, "18  Local wages, tips, etc.", v => Money(v, totals["18"])));
+                    r.RelativeItem().Column(c => Cell(c, "19  Local income tax", v => Money(v, totals["19"])));
                 });
 
                 form.Item().BorderTop(Line).Row(r =>

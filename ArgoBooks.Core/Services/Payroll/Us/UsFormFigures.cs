@@ -33,6 +33,12 @@ public sealed record UsW2(
 {
     public int Year { get; init; }
 
+    /// <summary>Box 7: the tips counted for Social Security, which with box 3 stops at the wage base.</summary>
+    public decimal Box7 { get; init; }
+
+    /// <summary>Box 14b: the Treasury tipped occupation code, set only when the employee reported tips.</summary>
+    public string? TippedOccupationCode { get; init; }
+
     /// <summary>Box 14a: the state taxes withheld from pay that the states ask to see there, each with its label.</summary>
     public IReadOnlyList<(string Label, decimal Amount)> Box14 { get; init; } = [];
 }
@@ -55,6 +61,7 @@ public static class UsFormFigures
     private const string LocalPrefix = "local:";
     private const string ProgramPrefix = "program:";
     private const string Box14Prefix = "14a ";
+    private const string Box14bPrefix = "14b ";
     private const string Box13Prefix = "13 ";
     private const string StatutoryBox = Box13Prefix + "statutory";
     private const string RetirementBox = Box13Prefix + "retirement";
@@ -83,11 +90,15 @@ public static class UsFormFigures
         PayRun? Run,
         decimal FutaSubject,
         string State,
-        decimal UnemploymentSubject)
+        decimal UnemploymentSubject,
+        decimal TaxedTips = 0m,
+        decimal UntaxedTips = 0m)
     {
         public int Quarter => QuarterOf(Date);
 
         public decimal Wages(string code) => Taxes.Where(t => t.Code == code).Sum(t => t.TaxableWages);
+
+        public decimal TipWages(string code) => Taxes.Where(t => t.Code == code).Sum(t => t.TipWages);
 
         public decimal Withheld(string code) => Taxes.Where(t => t.Code == code).Sum(t => t.Employee);
 
@@ -129,10 +140,19 @@ public static class UsFormFigures
             decimal Withheld(string code) => taxes.Where(t => t.Code == code).Sum(t => t.Employee);
             decimal Deducted(UsDeductionKind kind) => deductions.Where(d => d.Kind == kind).Sum(d => d.Amount);
 
+            // A shortfall is either collected by a later pay or never collected, so what no pay collected is codes A and B, a write-off included.
+            decimal NeverCollected(string code) => taxes.Where(t => t.Code == code).Sum(t => t.TipShortfall - t.CollectedForEarlier);
+
+            var tipsReported = pieces.Sum(p => p.TaxedTips);
+            var socialSecurityTips = pieces.Sum(p => p.TipWages(SocialSecurity));
+
             List<(string Code, decimal Amount)> box12 =
             [
+                ("A", NeverCollected(SocialSecurity)),
+                ("B", NeverCollected(Medicare)),
                 ("D", Deducted(UsDeductionKind.Traditional401k)),
                 ("S", Deducted(UsDeductionKind.SimpleIra)),
+                ("TP", tipsReported),
                 // Overtime is paid at time and a half, so the qualified premium is the half: a third of overtime pay.
                 ("TT", Round(pieces.Sum(p => p.OvertimePay) / 3m)),
                 ("W", Deducted(UsDeductionKind.Hsa) + pieces.Sum(p => p.EmployerHsa)),
@@ -173,7 +193,7 @@ public static class UsFormFigures
                 employee,
                 pieces.Sum(p => p.IncomeWages),
                 Withheld(Federal),
-                Wages(SocialSecurity),
+                Wages(SocialSecurity) - socialSecurityTips,
                 Withheld(SocialSecurity),
                 Wages(Medicare),
                 Withheld(Medicare),
@@ -184,6 +204,8 @@ public static class UsFormFigures
                 locals)
             {
                 Year = year,
+                Box7 = socialSecurityTips,
+                TippedOccupationCode = tipsReported > 0m ? OccupationCode(employee) : null,
                 Box14 = box14,
             });
         }
@@ -208,12 +230,16 @@ public static class UsFormFigures
             Add("4", w2.Box4);
             Add("5", w2.Box5);
             Add("6", w2.Box6);
+            if (w2.Box7 != 0m)
+                Add("7", w2.Box7);
             Add(StatutoryBox, w2.StatutoryEmployee ? 1m : 0m);
             Add(RetirementBox, w2.RetirementPlan ? 1m : 0m);
             foreach (var (code, amount) in w2.Box12)
                 Add($"12 {code}", amount);
             foreach (var (label, amount) in w2.Box14)
                 Add($"{Box14Prefix}{label}", amount);
+            if (w2.TippedOccupationCode is { } code14b)
+                Add($"{Box14bPrefix}{code14b}", 1m);
             foreach (var state in w2.States)
             {
                 Add($"16 {state.State}", state.Wages);
@@ -235,6 +261,24 @@ public static class UsFormFigures
         ArgumentNullException.ThrowIfNull(line);
 
         return BoxOf(line.Line);
+    }
+
+    /// <summary>Per employee, the Social Security and Medicare short on tips that no pay collected or wrote off, which nothing carries past 31 December.</summary>
+    public static IReadOnlyDictionary<string, (decimal SocialSecurity, decimal Medicare)> YearEndTipWriteOffs(CompanyData data, int year)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        decimal Open(IEnumerable<UsTaxLine> taxes, string code) =>
+            taxes.Where(t => t.Code == code).Sum(t => t.TipShortfall - t.CollectedForEarlier - t.WrittenOff);
+
+        return data.PayRuns
+            .Where(r => Counts(r) && r.PayDate.Year == year)
+            .SelectMany(r => r.Lines.Where(l => l.Us != null))
+            .GroupBy(l => l.EmployeeId, StringComparer.Ordinal)
+            .Select(g => (Id: g.Key, Taxes: g.SelectMany(l => l.Us!.Taxes).ToList()))
+            .Select(e => (e.Id, Open: (Open(e.Taxes, SocialSecurity), Open(e.Taxes, Medicare))))
+            .Where(e => e.Open != (0m, 0m))
+            .ToDictionary(e => e.Id, e => e.Open, StringComparer.Ordinal);
     }
 
     /// <summary>A correction for each employee whose filed W-2 differs from today's figures, by name; an employee with no filed W-2 needs an original W-2 instead.</summary>
@@ -399,7 +443,7 @@ public static class UsFormFigures
             .Where(k => k.StartsWith(prefix, StringComparison.Ordinal))
             .Select(k => k[prefix.Length..]);
 
-        string[] codeOrder = ["D", "S", "TT", "W"];
+        string[] codeOrder = ["A", "B", "D", "S", "TP", "TT", "W"];
         var box12 = Named("12 ")
             .Where(code => Box($"12 {code}") != 0m)
             .OrderBy(code => Array.IndexOf(codeOrder, code) is var i && i >= 0 ? i : codeOrder.Length)
@@ -431,6 +475,8 @@ public static class UsFormFigures
         return new UsW2(employee, Box("1"), Box("2"), Box("3"), Box("4"), Box("5"), Box("6"), box12, statutory, retirement, states, locals)
         {
             Year = year,
+            Box7 = Box("7"),
+            TippedOccupationCode = Named(Box14bPrefix).Where(code => Box($"{Box14bPrefix}{code}") != 0m).Order(StringComparer.Ordinal).FirstOrDefault(),
             Box14 = box14,
         };
     }
@@ -442,6 +488,9 @@ public static class UsFormFigures
     // The General Instructions for Forms W-2 and W-3 tick box 13 for anyone active in a 401(k) or SIMPLE plan, which a box 12 D or S deferral shows.
     private static bool CoveredByPlan(Employee employee, IEnumerable<(string Code, decimal Amount)> box12) =>
         employee.Us?.RetirementPlan == true || box12.Any(c => c.Code is "D" or "S" && c.Amount > 0m);
+
+    private static string OccupationCode(Employee employee) =>
+        string.IsNullOrWhiteSpace(employee.Us?.TippedOccupationCode) ? UsTippedOccupations.NotListed : employee.Us.TippedOccupationCode.Trim();
 
     private static string LocalKey(UsW2Local local) => local.AreaId.Length > 0 ? local.AreaId : local.Name;
 
@@ -1116,9 +1165,14 @@ public static class UsFormFigures
             {
                 var us = line.Us!;
                 var state = UnemploymentState(us.Taxes.Select(t => t.Code), line.Province);
-                pieces.Add(new Piece(line.EmployeeId, line.EmployeeName, run.PayDate, line.GrossPay, us.Taxes,
-                    us.Deductions, us.EmployerHsa, us.OvertimePay, run, FutaSubjectWages(line.GrossPay, us, rules), state,
-                    UnemploymentSubjectWages(line.GrossPay, us, rules, edition?.StateFor(state, run.PayDate))));
+                var taxedTips = us.TaxedCardTips + us.TaxedCashTips;
+
+                // Tips in a month under $20 are not wages, and a pay that brings its month to $20 counts the month's earlier ones, so this can be below zero.
+                var untaxedTips = us.CardTips + us.CashTips - taxedTips;
+                var gross = line.GrossPay - untaxedTips;
+                pieces.Add(new Piece(line.EmployeeId, line.EmployeeName, run.PayDate, gross, us.Taxes,
+                    us.Deductions, us.EmployerHsa, us.OvertimePay, run, FutaSubjectWages(gross, us, rules), state,
+                    UnemploymentSubjectWages(gross, us, rules, edition?.StateFor(state, run.PayDate)), taxedTips, untaxedTips));
             }
         }
 
@@ -1184,7 +1238,7 @@ public static class UsFormFigures
         return new Piece(employee.Id, employee.Name, date, earlier.GrossPay,
             amounts.Select(a => EarlierTax(earlier, a, areas, earlierEdition)).ToList(), deductions,
             earlier.EmployerHsa, earlier.QualifiedOvertime * 3m, null, futaWages, unemploymentState,
-            UsYearToDate.EarlierSubjectWages(earlier, UsTaxKind.Unemployment, earlierEdition, unemploymentState));
+            UsYearToDate.EarlierSubjectWages(earlier, UsTaxKind.Unemployment, earlierEdition, unemploymentState), earlier.UsTipsReported);
     }
 
     /// <summary>The earlier figures paid before PaidThrough's quarter: the year's less the quarter's, with deductions, HSA and overtime split by the share of gross pay, since only pay and taxes are asked for the quarter.</summary>
@@ -1209,6 +1263,7 @@ public static class UsFormFigures
             deduction.Amount = Math.Round(deduction.Amount * share, 2, MidpointRounding.AwayFromZero);
         before.EmployerHsa = Math.Round(earlier.EmployerHsa * share, 2, MidpointRounding.AwayFromZero);
         before.QualifiedOvertime = Math.Round(earlier.QualifiedOvertime * share, 2, MidpointRounding.AwayFromZero);
+        before.UsTipsReported = Math.Max(0m, earlier.UsTipsReported - quarter.UsTipsReported);
         return before;
     }
 
@@ -1224,6 +1279,11 @@ public static class UsFormFigures
             Employee = t.Employee - p.Employee,
             Employer = t.Employer - p.Employer,
             TaxableWages = t.TaxableWages - p.TaxableWages,
+            TipWages = t.TipWages - p.TipWages,
+            TipShortfall = t.TipShortfall - p.TipShortfall,
+            CollectedForEarlier = t.CollectedForEarlier - p.CollectedForEarlier,
+            WrittenOff = t.WrittenOff - p.WrittenOff,
+            Uncollected = t.Uncollected - p.Uncollected,
         }).ToList();
         var deductions = whole.Deductions.GroupBy(d => d.Kind).Select(g => new UsDeductionLine
         {
@@ -1240,6 +1300,8 @@ public static class UsFormFigures
             OvertimePay = whole.OvertimePay - part.OvertimePay,
             FutaSubject = whole.FutaSubject - part.FutaSubject,
             UnemploymentSubject = whole.UnemploymentSubject - part.UnemploymentSubject,
+            TaxedTips = whole.TaxedTips - part.TaxedTips,
+            UntaxedTips = whole.UntaxedTips - part.UntaxedTips,
         };
     }
 
