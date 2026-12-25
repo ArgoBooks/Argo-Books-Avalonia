@@ -754,7 +754,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
                     : hourly
                         ? $"{CurrencyService.Format(employee.PayRate)} / hour"
                         : $"{CurrencyService.Format(employee.PayRate)} / year",
-                UnitLabel = hourly ? "hrs" : CurrencyService.CurrentSymbol,
+                UnitLabel = hourly ? "hrs".Translate() : string.Empty,
                 Hours = string.Empty,
                 BasePay = hourly ? string.Empty : line.BasePay.ToString("0.00", CultureInfo.CurrentCulture),
                 Bonus = string.Empty,

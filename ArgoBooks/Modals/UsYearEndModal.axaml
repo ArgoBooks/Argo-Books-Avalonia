@@ -172,7 +172,7 @@
                                                                        Foreground="{DynamicResource TextSecondaryBrush}" />
                                                             <TextBlock Grid.Column="6" Text="{Binding MedicareTax}" FontSize="13" HorizontalAlignment="Right"
                                                                        Foreground="{DynamicResource TextSecondaryBrush}" />
-                                                            <TextBlock Grid.Column="7" Text="{Binding StateWages}" FontSize="13" HorizontalAlignment="Right"
+                                                            <TextBlock Grid.Column="7" Text="{Binding StateWages}" FontSize="13" HorizontalAlignment="Right" TextAlignment="Right"
                                                                        Foreground="{DynamicResource TextSecondaryBrush}" />
                                                         </Grid>
                                                     </Border>

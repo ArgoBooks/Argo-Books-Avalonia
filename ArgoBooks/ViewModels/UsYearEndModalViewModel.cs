@@ -474,7 +474,8 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
                 CurrencyService.Format(w2.Box4),
                 CurrencyService.Format(w2.Box5),
                 CurrencyService.Format(w2.Box6),
-                w2.States.Sum(s => s.Wages) is var stateWages && stateWages != 0m ? CurrencyService.Format(stateWages) : string.Empty));
+                // Each state's W-2 box counts the same wages, so someone taxed by two states shows a line for each rather than a doubled total.
+                string.Join("\n", w2.States.Where(s => s.Wages != 0m).Select(s => $"{s.State} {CurrencyService.Format(s.Wages)}"))));
         }
 
         HasW2s = _w2s.Count > 0;

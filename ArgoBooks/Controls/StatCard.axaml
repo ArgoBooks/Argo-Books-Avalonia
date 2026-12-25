@@ -172,6 +172,7 @@
         <!-- Secondary text -->
         <Style Selector="controls|StatCard.minimal TextBlock#SecondaryTextBlock">
             <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="TextAlignment" Value="Center" />
         </Style>
     </UserControl.Styles>
 
@@ -267,6 +268,7 @@
                 <TextBlock x:Name="SecondaryTextBlock"
                            Text="{Binding SecondaryText, RelativeSource={RelativeSource AncestorType=controls:StatCard}}"
                            FontSize="11"
+                           TextWrapping="Wrap"
                            Foreground="{DynamicResource TextTertiaryBrush}"
                            IsVisible="{Binding SecondaryText, RelativeSource={RelativeSource AncestorType=controls:StatCard}, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             </StackPanel>
