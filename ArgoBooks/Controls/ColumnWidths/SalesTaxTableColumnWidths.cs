@@ -39,14 +39,15 @@ public partial class SalesTaxTableColumnWidths : TableColumnWidthsBase
     {
         ColumnOrder = ["Period", "Collected", "Refunded", "ClaimedBack", "ReverseCharge", "Net", "Due", "Status", "Actions"];
 
-        RegisterColumn("Period", new ColumnDef { StarValue = 1.6, MinWidth = 150, PreferredWidth = 200 }, w => PeriodColumnWidth = w);
-        RegisterColumn("Collected", new ColumnDef { StarValue = 1.0, MinWidth = 90, PreferredWidth = 110 }, w => CollectedColumnWidth = w);
-        RegisterColumn("Refunded", new ColumnDef { StarValue = 1.0, MinWidth = 90, PreferredWidth = 110 }, w => RefundedColumnWidth = w);
-        RegisterColumn("ClaimedBack", new ColumnDef { StarValue = 1.0, MinWidth = 90, PreferredWidth = 110 }, w => ClaimedBackColumnWidth = w);
-        RegisterColumn("ReverseCharge", new ColumnDef { StarValue = 1.0, MinWidth = 90, PreferredWidth = 110 }, w => ReverseChargeColumnWidth = w);
-        RegisterColumn("Net", new ColumnDef { StarValue = 1.0, MinWidth = 90, PreferredWidth = 120 }, w => NetColumnWidth = w);
-        RegisterColumn("Due", new ColumnDef { StarValue = 1.0, MinWidth = 90, PreferredWidth = 110 }, w => DueColumnWidth = w);
-        RegisterColumn("Status", new ColumnDef { StarValue = 1.2, MinWidth = 130, PreferredWidth = 140 }, w => StatusColumnWidth = w);
+        // Each minimum, once raised by a quarter, is just the width its widest content needs, so all nine columns fit an ordinary window.
+        RegisterColumn("Period", new ColumnDef { StarValue = 1.6, MinWidth = 132, PreferredWidth = 200 }, w => PeriodColumnWidth = w);
+        RegisterColumn("Collected", new ColumnDef { StarValue = 1.0, MinWidth = 70, PreferredWidth = 110 }, w => CollectedColumnWidth = w);
+        RegisterColumn("Refunded", new ColumnDef { StarValue = 1.0, MinWidth = 70, PreferredWidth = 110 }, w => RefundedColumnWidth = w);
+        RegisterColumn("ClaimedBack", new ColumnDef { StarValue = 1.0, MinWidth = 70, PreferredWidth = 110 }, w => ClaimedBackColumnWidth = w);
+        RegisterColumn("ReverseCharge", new ColumnDef { StarValue = 1.0, MinWidth = 70, PreferredWidth = 110 }, w => ReverseChargeColumnWidth = w);
+        RegisterColumn("Net", new ColumnDef { StarValue = 1.0, MinWidth = 72, PreferredWidth = 120 }, w => NetColumnWidth = w);
+        RegisterColumn("Due", new ColumnDef { StarValue = 1.0, MinWidth = 78, PreferredWidth = 110 }, w => DueColumnWidth = w);
+        RegisterColumn("Status", new ColumnDef { StarValue = 1.2, MinWidth = 99, PreferredWidth = 140 }, w => StatusColumnWidth = w);
         RegisterColumn("Actions", new ColumnDef { IsFixed = true, FixedWidth = ActionsWidth(2), MinWidth = ActionsWidth(2) }, w => ActionsColumnWidth = w);
 
         RecalculateWidths();
