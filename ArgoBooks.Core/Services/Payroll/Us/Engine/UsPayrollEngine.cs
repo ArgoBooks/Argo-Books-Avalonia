@@ -124,6 +124,8 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
             CollectTips(noTip);
         }
 
+        CollectEarlier();
+
         string? homeWithheld = (reciprocity || residentCredit) && worked.Taxes.Any(t => t.Code == UsTaxCodes.State(home)) ? home : null;
         return new UsPayResult(gross, worked.Taxes, deductions, employerHsa, net, SickHoursEarned(employee, input.Amounts, periods),
             worked.FederalRegularTax, homeWithheld, taxedCard, taxedCash);
@@ -221,6 +223,32 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
 
             noTip = null;
             net = Net();
+        }
+
+        // Earlier pays' Social Security and Medicare short on tips come after this pay's own, and are given up once the 10th of the next month has passed.
+        void CollectEarlier()
+        {
+            foreach (UsTipShortfall open in yearToDate.OpenTipShortfalls.Where(s => s.PaidOn.Date <= payDate.Date)
+                         .OrderBy(s => s.PaidOn).ThenBy(s => s.Code == UsTaxCodes.SocialSecurity ? 0 : 1))
+            {
+                UsTaxLine? line = worked.Taxes.FirstOrDefault(t => t.Code == open.Code);
+                if (line == null)
+                {
+                    line = Federal(open.Code, open.Code == UsTaxCodes.SocialSecurity ? "Social Security" : "Medicare", 0m, 0m, 0m);
+                    worked.Taxes.Add(line);
+                }
+
+                if (UsTips.CollectBy(open.PaidOn) < payDate.Date)
+                {
+                    line.WrittenOff += open.Amount;
+                    continue;
+                }
+
+                decimal take = Math.Min(open.Amount, Math.Max(0m, net));
+                line.Employee += take;
+                line.CollectedForEarlier += take;
+                net = Net();
+            }
         }
 
         // A line already cut keeps its cut when the taxes are worked again for a later one.
