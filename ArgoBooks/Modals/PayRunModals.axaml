@@ -215,20 +215,25 @@
                                                         </StackPanel>
 
                                                         <!-- Hourly people need hours typed in. Salaried people prefill but stay editable, since a mid-period start is entered by adjusting the amount. -->
-                                                        <Grid Grid.Column="1" ColumnDefinitions="*,Auto" Margin="0,0,8,0">
-                                                            <TextBox Grid.Column="0"
+                                                        <Grid Grid.Column="1" ColumnDefinitions="Auto,*,Auto" Margin="0,0,8,0">
+                                                            <TextBlock Grid.Column="0" Text="{Binding MoneySign}"
+                                                                       FontSize="14" Margin="0,0,6,0"
+                                                                       VerticalAlignment="Center"
+                                                                       Foreground="{DynamicResource TextTertiaryBrush}"
+                                                                       IsVisible="{Binding !IsHourly}" />
+                                                            <TextBox Grid.Column="1"
                                                                      Text="{Binding Hours, Mode=TwoWay}"
                                                                      Classes="form-input" PlaceholderText="0.00"
                                                                      behaviors:NumericInputBehavior.IsDecimalOnly="True"
                                                                      MaxLength="10"
                                                                      IsVisible="{Binding IsHourly}" />
-                                                            <TextBox Grid.Column="0"
+                                                            <TextBox Grid.Column="1"
                                                                      Text="{Binding BasePay, Mode=TwoWay}"
                                                                      Classes="form-input" PlaceholderText="0.00"
                                                                      behaviors:NumericInputBehavior.IsDecimalOnly="True"
                                                                      MaxLength="13"
                                                                      IsVisible="{Binding !IsHourly}" />
-                                                            <TextBlock Grid.Column="1" Text="{Binding UnitLabel}"
+                                                            <TextBlock Grid.Column="2" Text="{Binding UnitLabel}"
                                                                        FontSize="14" Margin="6,0,0,0"
                                                                        VerticalAlignment="Center"
                                                                        Foreground="{DynamicResource TextTertiaryBrush}" />
@@ -279,20 +284,25 @@
                                                                        Foreground="{DynamicResource TextTertiaryBrush}" />
                                                         </StackPanel>
 
-                                                        <Grid Grid.Column="1" ColumnDefinitions="*,Auto" Margin="0,0,8,0">
-                                                            <TextBox Grid.Column="0"
+                                                        <Grid Grid.Column="1" ColumnDefinitions="Auto,*,Auto" Margin="0,0,8,0">
+                                                            <TextBlock Grid.Column="0" Text="{Binding MoneySign}"
+                                                                       FontSize="14" Margin="0,0,6,0"
+                                                                       VerticalAlignment="Center"
+                                                                       Foreground="{DynamicResource TextTertiaryBrush}"
+                                                                       IsVisible="{Binding !IsHourly}" />
+                                                            <TextBox Grid.Column="1"
                                                                      Text="{Binding Hours, Mode=TwoWay}"
                                                                      Classes="form-input" PlaceholderText="0.00"
                                                                      behaviors:NumericInputBehavior.IsDecimalOnly="True"
                                                                      MaxLength="10"
                                                                      IsVisible="{Binding IsHourly}" />
-                                                            <TextBox Grid.Column="0"
+                                                            <TextBox Grid.Column="1"
                                                                      Text="{Binding BasePay, Mode=TwoWay}"
                                                                      Classes="form-input" PlaceholderText="0.00"
                                                                      behaviors:NumericInputBehavior.IsDecimalOnly="True"
                                                                      MaxLength="13"
                                                                      IsVisible="{Binding !IsHourly}" />
-                                                            <TextBlock Grid.Column="1" Text="{Binding UnitLabel}"
+                                                            <TextBlock Grid.Column="2" Text="{Binding UnitLabel}"
                                                                        FontSize="14" Margin="6,0,0,0"
                                                                        VerticalAlignment="Center"
                                                                        Foreground="{DynamicResource TextTertiaryBrush}" />
@@ -405,7 +415,7 @@
                                                             </ItemsControl.ItemTemplate>
                                                         </ItemsControl>
 
-                                                        <StackPanel Margin="34,0,12,12" Spacing="4"
+                                                        <StackPanel Margin="34,8,12,12" Spacing="4"
                                                                     MinWidth="220" MaxWidth="420" HorizontalAlignment="Left"
                                                                     IsVisible="{Binding IsExpanded}">
                                                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">

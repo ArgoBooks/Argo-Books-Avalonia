@@ -755,6 +755,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
                         ? $"{CurrencyService.Format(employee.PayRate)} / hour"
                         : $"{CurrencyService.Format(employee.PayRate)} / year",
                 UnitLabel = hourly ? "hrs".Translate() : string.Empty,
+                MoneySign = hourly ? string.Empty : CurrencyService.CurrentSymbol,
                 Hours = string.Empty,
                 BasePay = hourly ? string.Empty : line.BasePay.ToString("0.00", CultureInfo.CurrentCulture),
                 Bonus = string.Empty,
@@ -1357,6 +1358,10 @@ public partial class PayRunAmountRow : ObservableObject
     /// </summary>
     [ObservableProperty]
     private string _unitLabel = string.Empty;
+
+    /// <summary>The currency sign in front of a salaried employee's pay box, the money counterpart of "hrs".</summary>
+    [ObservableProperty]
+    private string _moneySign = string.Empty;
 
     [ObservableProperty]
     private string _hours = string.Empty;
