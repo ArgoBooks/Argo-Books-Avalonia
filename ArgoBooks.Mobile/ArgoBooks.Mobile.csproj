@@ -9,11 +9,25 @@
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <ApplicationId>com.argorobots.argobooks</ApplicationId>
     <ApplicationVersion>1</ApplicationVersion>
-    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <!-- The phone app's version, separate from the desktop's; a mobile-v tag must match it (docs/Mobile-release.md). -->
+    <ApplicationDisplayVersion>1.0.0</ApplicationDisplayVersion>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
     <!-- The APK carries its own assemblies, so installing it with adb gives a working app without the build's fast deployment. -->
     <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
+  </PropertyGroup>
+
+  <!-- Google Play takes only an app bundle, built for 64-bit Arm phones and 64-bit Intel Chromebooks and emulators. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <AndroidPackageFormat>aab</AndroidPackageFormat>
+    <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
+    <!-- Trimming makes the SDK add this computer's own Windows or Linux runtime to the list, which no Android build can restore. -->
+    <UseDefaultPublishRuntimeIdentifier>false</UseDefaultPublishRuntimeIdentifier>
+  </PropertyGroup>
+
+  <!-- A build given the upload key signs with it; one without it keeps the SDK's own debug key. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release' And '$(AndroidSigningKeyStore)' != ''">
+    <AndroidKeyStore>true</AndroidKeyStore>
   </PropertyGroup>
 
   <ItemGroup>

@@ -1,0 +1,65 @@
+ARGO BOOKS FOR ANDROID: GOOGLE PLAY LISTING TEXT
+
+For Play Console > Grow users > Store presence > Main store listing > App details. Each count is the number of
+characters Play counts for that field, line breaks included, against the field's limit. Everything claimed below is
+in the phone app today; the description names no prices, so it needs no change when the plans change.
+
+
+APP NAME (21 of 30 characters)
+
+Argo Books Accounting
+
+
+SHORT DESCRIPTION (76 of 80 characters)
+
+Scan receipts, send invoices and check your books from your phone, anywhere.
+
+
+FULL DESCRIPTION (2,891 of 4,000 characters)
+
+Snap a receipt at the counter, send an invoice from the job site, and see who owes you before you get home.
+
+Argo Books for Android is the phone companion to Argo Books, the accounting app for small businesses on Windows, Mac and Linux. Pair your phone with the app on your computer once, and your books come with you: locked so only you can read them.
+
+Receipts in seconds
+• Scan a receipt with the camera. The scanner finds the edges, straightens the page and cleans it up.
+• AI receipt reading fills in the supplier, date, total and each line for you to check.
+• Bring in photos and PDFs from your gallery, or share them straight from email and other apps.
+• Attach a receipt to an expense that is already in your books.
+
+Money in and out
+• Add an expense or income by hand in a few taps, with its category, tax and how it was paid.
+• Log a business trip and its distance for your mileage records.
+• Everything you add goes to your computer, which adds it to your books.
+
+Invoices and payments
+• Make a new invoice for a customer, pick products or type your own items, and have it emailed to the customer.
+• Record a payment the moment a customer pays you.
+• Send a friendly reminder about an invoice that is due.
+
+Your books at a glance
+• The home screen shows what you are owed and the money that came in this month.
+• Look through every expense and sale, with filters, search and receipt pictures.
+• See your customers, suppliers, products and quotes.
+• Reports for cash flow, money owed to you and where your money goes.
+• Sales tax collected and what you can claim back, period by period.
+• A summary of each pay run.
+
+Made for a busy day
+• Home screen widgets show what you are owed and this month's money in, without opening the app.
+• Long-press the icon to scan a receipt, add an expense or start a new invoice, or use the Scan receipt tile in Quick Settings.
+• No signal? Save it anyway. The phone sends it once you are back online.
+• Keep more than one company on the same phone and switch between them.
+
+Private by design
+• Your books travel between your computer and your phone locked with a key only they have. Our server passes them along without being able to read them.
+• What the phone keeps is locked too, and app lock adds your fingerprint or PIN.
+• Screenshots and the recent apps preview are blocked, so your figures stay on screen only for you.
+• No ads.
+
+How it works
+1. Install Argo Books on your computer from argorobots.com.
+2. In Argo Books, go to Settings, then Phone, and select Show code.
+3. Scan the code with this app, or type in the short code shown on screen.
+
+Your computer stays the home of your books. Pay rates and personal details stay there, and you file sales tax and run payroll on the computer. The phone is for the moments in between: catching a receipt before it fades, sending an invoice while the work is fresh, and knowing where you stand.

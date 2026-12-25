@@ -1,0 +1,164 @@
+ARGO BOOKS FOR ANDROID: ANSWERS FOR PLAY CONSOLE'S APP CONTENT FORMS
+
+Play Console > Policy and programs > App content. The forms are below in the order Play Console lists them, each with
+the answer to click and why. Play Console words some questions differently from its help pages and changes them now
+and then, so where a form reads differently, answer by the meaning given here. Anything marked CHECK: needs a look
+before it is sent.
+
+What the answers rest on, from the code and a Release bundle built on 25 December 2026:
+- The books travel between the computer and the phone through argorobots.com, end-to-end encrypted: only the
+  computer and the paired phones hold the key, and the server passes the data along without being able to read it.
+  This covers every expense, income, trip, invoice, payment, reminder, customer name and email address the phone
+  sends or receives.
+- Pairing sends the phone's device name (Android's own name for it, such as "Pixel 9a") to argorobots.com in plain
+  form, so the computer's list of phones can show it. The server also keeps the phone's sign-in token for syncing.
+- AI receipt reading sends the receipt photo, or PDF, to argorobots.com readable, and the server passes it to
+  Google's Gemini service to read the details. It runs only when the person chooses to read a receipt. The server
+  counts the reads for the plan's monthly allowance and keeps no copy of the picture.
+- Receipt scanning uses Google's ML Kit document scanner and the QR code scanner (for pairing), both from Google Play
+  services. The scanning happens on the phone, but ML Kit sends Google usage and diagnostics data: device model and
+  Android version, the app's package name and version, a per-install id that does not identify the person, and
+  performance and error figures (developers.google.com/ml-kit/android-data-disclosure).
+- No ads, no analytics, no crash reporting and no advertising ID anywhere in the app. The phone app sells nothing:
+  the plan is the company's, bought on the website.
+- Permissions in the bundle's manifest: INTERNET and ACCESS_NETWORK_STATE (syncing), CAMERA (a plain photo when
+  Google's scanner cannot run), USE_BIOMETRIC and USE_FINGERPRINT (app lock), WAKE_LOCK, RECEIVE_BOOT_COMPLETED and
+  FOREGROUND_SERVICE (WorkManager, which sends items saved offline), and the app's own
+  DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION (from AndroidX). No AD_ID, no location, no contacts, no notifications.
+
+
+1. PRIVACY POLICY
+
+Answer: https://argorobots.com/legal/privacy.php
+Why: the phone app's About and Privacy pages already link to this page.
+CHECK: the page must cover the phone app too: what pairing sends, the receipt photos sent for AI reading and passed
+to Google Gemini, and Google's ML Kit diagnostics.
+
+
+2. APP ACCESS (the help pages now call this "Sign-in details")
+
+Answer: All or some functionality is restricted. Add instructions for the reviewers.
+Why: nothing past the welcome screen works until the phone is paired with Argo Books on a computer.
+CHECK: Play's reviewers need a way in that works without help, every time they review an update. A pairing code
+lasts 10 minutes and works once, so one typed into this form would not work. The app needs a way for a reviewer to
+get in on their own, such as a long-lasting review code tied to a sample company on the server, before the first
+review.
+
+
+3. ADS
+
+Answer: No, my app does not contain ads.
+
+
+4. CONTENT RATING
+
+Email address: the address IARC should send the rating certificate to.
+Category: All Other App Types (the one for utility and productivity apps).
+
+Violence: No.
+Fear: No.
+Sexuality: No.
+Language: No.
+Controlled substances: No.
+Crude humour: No.
+Gambling: No.
+Users can interact or exchange content with other users: No.
+  Invoices and reminders go to the business's own customers by email from the computer; there is no chat, profile
+  or sharing between users of the app.
+Shares the user's location with other users: No.
+Digital purchases: No.
+Web browser or search engine: No.
+
+Expected result (IARC and each authority decide): ESRB Everyone, PEGI 3, IARC 3+, and the like.
+
+
+5. TARGET AUDIENCE AND CONTENT
+
+Target age groups: 18 and over.
+Why: accounting for small businesses. Leaving out every younger group keeps the app outside Google's Families
+policy.
+If Play asks whether the store listing could unintentionally appeal to children: No.
+
+
+6. NEWS APPS
+
+Answer: No, my app is not a news app.
+
+
+7. DATA SAFETY
+
+Does your app collect or share any of the required user data types? Yes.
+Is all of the user data collected by your app encrypted in transit? Yes (everything goes over HTTPS).
+Do you provide a way for users to request that their data is deleted? Yes.
+  Removing a company in the app, or disconnecting the phone on the computer, ends the pairing.
+  CHECK: say yes only if the privacy policy gives a way to ask for the server's records (the pairing and the phone's
+  name) to be deleted, such as an email address.
+Account creation: the app makes no account; pairing is not an account, so Play's account deletion link does not
+apply. CHECK: if Play asks for a deletion link anyway, give the privacy policy's deletion section.
+
+Data types to tick, each with its answers:
+
+Photos and videos > Photos
+  Collected: Yes. Shared: No (Gemini reads them on Argo Books' behalf, as a service provider, which Google does not
+  count as sharing).
+  Processed ephemerally: No. CHECK: Gemini's file upload keeps a PDF up to 48 hours, so No is the safe answer.
+  Required or optional: Optional (only when the person chooses AI receipt reading).
+  Purpose: App functionality.
+
+Files and docs
+  Collected: Yes, for receipt PDFs sent for AI reading. Same answers as Photos.
+
+Device or other IDs
+  Collected: Yes. Shared: No.
+  Processed ephemerally: No. Required.
+  Purposes: App functionality (the phone's sign-in for syncing and its name in the computer's list of phones), and
+  Analytics (ML Kit's per-install id, collected by Google for diagnostics; Google says ML Kit transfers it to no
+  third party).
+  CHECK: whether the phone's device name counts here; it is the nearest type Play lists.
+
+App info and performance > Diagnostics
+  Collected: Yes (ML Kit's performance and error figures). Shared: No.
+  Processed ephemerally: No. Required.
+  Purpose: Analytics.
+
+Not ticked, because it is end-to-end encrypted and argorobots.com cannot read it, which Google's Data safety help
+says need not be disclosed: the books themselves, including financial info, customer names and email addresses,
+amounts, trips and receipt pictures attached to records.
+
+CHECK: Financial info > Purchase history. A receipt photo shows a purchase. Google's types go by what the data is,
+and the photo is already declared as a photo; tick Purchase history too if a stricter reading is wanted, with the
+same answers as Photos.
+
+
+8. GOVERNMENT APPS
+
+Answer: No, my app is not developed by or on behalf of a government.
+
+
+9. FINANCIAL FEATURES
+
+Answer: My app doesn't provide any financial features.
+Why: the app keeps books. It records that a customer paid, but it never moves money, holds funds, lends, trades or
+connects to a bank.
+CHECK: if the form lists bookkeeping, accounting or business finance management, choose that instead.
+
+
+10. HEALTH
+
+Answer: My app doesn't provide any health features.
+
+
+11. ADVERTISING ID
+
+Answer: No, my app does not use advertising ID.
+Why: the bundle's manifest has no com.google.android.gms.permission.AD_ID and nothing reads the ID. Play checks the
+uploaded bundle's manifest against this answer.
+
+
+FORMS PLAY ONLY SHOWS WHEN THEY APPLY
+
+- Permissions declaration: not needed. None of the app's permissions is on Google's restricted list.
+- Foreground service types: the bundle has the plain FOREGROUND_SERVICE from WorkManager and no typed foreground
+  service permission. CHECK: if Play still asks, the use is WorkManager sending items saved offline.
+- Exact alarms, full-screen intents, location, photo and video permissions: none in the bundle. The photo picker
+  and Google's scanner need no photo permission.
