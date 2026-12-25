@@ -167,7 +167,7 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
         {
             decimal room = Net();
             var parts = new List<(UsTaxLine Line, decimal Part, bool Carried)>();
-            foreach (UsTaxLine line in worked.Taxes.OrderBy(TipOrder))
+            foreach (UsTaxLine line in worked.Taxes)
             {
                 UsTaxLine? without = before.FirstOrDefault(t => t.Code == line.Code);
                 decimal collected = without?.Employee ?? 0m;
@@ -186,24 +186,36 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
                 line.Employee = collected;
             }
 
-            // A part that lowers a tax, as a resident credit can, frees cash pay for the others.
-            room -= parts.Where(p => p.Part < 0m).Sum(p => p.Part);
-            foreach ((UsTaxLine line, decimal part, bool carried) in parts)
+            bool coversAll = room >= parts.Sum(p => p.Part);
+
+            // A state line's drop, as a resident credit's, only follows the rise collected on the state lines before it, so it may lend them its cash.
+            decimal stateCredit = -parts.Where(p => IsState(p.Line) && p.Part < 0m).Sum(p => p.Part);
+            decimal stateTaken = 0m;
+            foreach ((UsTaxLine line, decimal part, bool carried) in parts.OrderBy(p => TipOrder(p.Line)).ThenBy(p => IsState(p.Line) && p.Part < 0m))
             {
-                decimal take = part < 0m ? part : Math.Min(part, Math.Max(0m, room));
-                if (part > 0m)
+                bool state = IsState(line);
+                decimal cash = Math.Max(0m, room);
+
+                // Any other drop, such as a bonus moving to the flat rate, keeps the regular-wage figure unless the check covers every tip tax.
+                decimal take = coversAll ? part
+                    : part < 0m ? (state ? Math.Max(part, -stateTaken) : 0m)
+                    : Math.Min(part, state ? cash + stateCredit : cash);
+                room -= take;
+                if (state)
                 {
-                    room -= take;
+                    stateTaken += take;
+                    stateCredit -= Math.Max(0m, take - cash);
                 }
 
                 line.Employee += take;
+                decimal rest = Math.Max(0m, part - take);
                 if (carried)
                 {
-                    line.TipShortfall += part - take;
+                    line.TipShortfall += rest;
                 }
                 else
                 {
-                    line.Uncollected += part - take;
+                    line.Uncollected += rest;
                 }
             }
 
@@ -243,10 +255,12 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
             UsTaxCodes.SocialSecurity => 0,
             UsTaxCodes.Medicare => 1,
             UsTaxCodes.Federal => 3,
-            _ when line.Code.StartsWith("state:", StringComparison.Ordinal) => 4,
+            _ when IsState(line) => 4,
             _ when line.Code.StartsWith("local:", StringComparison.Ordinal) => 5,
             _ => 2,
         };
+
+        static bool IsState(UsTaxLine line) => line.Code.StartsWith("state:", StringComparison.Ordinal);
 
         (List<UsTaxLine> Taxes, decimal FederalRegularTax) WorkTaxes(decimal tips, decimal cash)
         {

@@ -3,6 +3,7 @@ using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Models.Payroll.Us.Rates;
 using ArgoBooks.Core.Services.Payroll.Us;
 using ArgoBooks.Core.Services.Payroll.Us.Engine;
+using ArgoBooks.Core.Services.Payroll.Us.States;
 using Xunit;
 using static ArgoBooks.Tests.Services.Payroll.Us.Engine.UsEngineTestData;
 
@@ -122,6 +123,56 @@ public class UsTipShortCheckTests
         Assert.Equal(0m, result.NetPay);
     }
 
+    private static UsPayResult ResidentCredit(decimal basePay, decimal cash, decimal homeFixed, UsEmployee? us = null)
+    {
+        UsStateRates md = State("MD");
+        md.ResidentCredit = true;
+        var engine = new UsPayrollEngine(new FakeStates(new FakeStateWithholding("DE", 0.04m), new FixedPlusRate("MD", homeFixed, 0.01m)), new FakeLocals());
+        UsPayInput input = Input(Employee("DE", "MD", us), Edition(State("DE"), md), basePay)
+            with { Amounts = new UsPayAmounts(basePay, 0m, 0m, 0m, 0m, 0m, 0m, cash) };
+        return engine.Calculate(input);
+    }
+
+    [Fact]
+    public void AResidentCreditDropOnlyFollowsTheWorkStateTaxCollected()
+    {
+        // Without tips DE 4.00 and MD 5 + 1.00 - 4.00 = 2.00 leave 86.35, the tips' 62.00 + 14.50 leave 9.85, and DE's 40.00 takes that and MD's 2.00 drop.
+        UsPayResult result = ResidentCredit(100m, 1000m, 5m, new UsEmployee { W4 = new UsW4 { Exempt = true } });
+
+        UsTaxLine delaware = Tax(result, UsTaxCodes.State("DE"));
+        UsTaxLine maryland = Tax(result, UsTaxCodes.State("MD"));
+        Assert.Equal(15.85m, delaware.Employee);
+        Assert.Equal(28.15m, delaware.Uncollected);
+        Assert.Equal(0m, maryland.Employee);
+        Assert.Equal(0m, maryland.Uncollected);
+        Assert.Equal(0m, result.NetPay);
+    }
+
+    [Fact]
+    public void AResidentCreditDropWaitsForTheWorkStateWhenNothingIsLeft()
+    {
+        // As above with federal: its 48.15 takes the 9.85, so Delaware has only Maryland's 2.00 to take and Maryland goes to 0; the states keep 6.00.
+        UsPayResult result = ResidentCredit(100m, 1000m, 5m);
+
+        UsTaxLine delaware = Tax(result, UsTaxCodes.State("DE"));
+        Assert.Equal(9.85m, Tax(result, "federal").Employee);
+        Assert.Equal(6.00m, delaware.Employee);
+        Assert.Equal(38.00m, delaware.Uncollected);
+        Assert.Equal(0m, Tax(result, UsTaxCodes.State("MD")).Employee);
+        Assert.Equal(0m, result.NetPay);
+    }
+
+    [Fact]
+    public void AResidentCreditDropOnACheckThatCoversTheTipsGivesTheFullFigures()
+    {
+        // 120 of wages: Delaware 4.80, Maryland 10 + 1.20 - 4.80 = 6.40, FICA 7.44 + 1.74; 100 - 20.38 = 79.62.
+        UsPayResult result = ResidentCredit(100m, 20m, 10m);
+
+        Assert.Equal(4.80m, Tax(result, UsTaxCodes.State("DE")).Employee);
+        Assert.Equal(6.40m, Tax(result, UsTaxCodes.State("MD")).Employee);
+        Assert.Equal(79.62m, result.NetPay);
+    }
+
     [Fact]
     public void ACheckThatCoversTheTipsCollectsEverything()
     {
@@ -133,5 +184,17 @@ public class UsTipShortCheckTests
         Assert.Equal(18.85m, Tax(result, "medicare").Employee);
         Assert.Equal(72.15m, Tax(result, "federal").Employee);
         Assert.Equal(828.40m, result.NetPay);
+    }
+
+    /// <summary>Withholds a fixed amount plus a flat rate, so a resident credit's excess over a flat-rate work state shrinks as wages grow.</summary>
+    private sealed class FixedPlusRate(string state, decimal fixedAmount, decimal rate) : IUsStateWithholding
+    {
+        public string State => state;
+
+        public bool IsImplemented => true;
+
+        public IReadOnlyList<UsStateFormField> FormFields { get; } = [];
+
+        public decimal Withhold(UsStateWithholdingInput input) => fixedAmount + Round((input.Wages + input.SupplementalWages) * rate);
     }
 }
