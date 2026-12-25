@@ -24,8 +24,6 @@ public static class InvoiceFilters
         "drafts" or "draft" => InvoiceFilter.Drafts,
         _ => InvoiceFilter.All
     };
-
-    public static string Argument(InvoiceFilter filter) => filter.ToString().ToLowerInvariant();
 }
 
 /// <summary>A group title in the invoice list, such as "December 2026" or "31 to 60 days overdue", with its total.</summary>

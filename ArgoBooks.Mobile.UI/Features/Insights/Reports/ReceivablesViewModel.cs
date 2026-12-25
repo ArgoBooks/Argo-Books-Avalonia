@@ -13,8 +13,6 @@ namespace ArgoBooks.Mobile.UI.Features.Insights;
 /// <summary>One age group of what customers owe, with its bar shaded darker as it ages.</summary>
 public sealed record AgingMeter(string Label, decimal Amount, double Fraction, string? ShareText, bool IsOverdue, int Shade)
 {
-    public bool HasShare => !string.IsNullOrEmpty(ShareText);
-
     public string? PillText => IsOverdue ? "Overdue" : null;
 
     /// <summary>The first age group lightest and the oldest darkest, all one hue.</summary>

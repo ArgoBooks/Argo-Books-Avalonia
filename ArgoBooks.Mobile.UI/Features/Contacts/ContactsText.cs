@@ -39,7 +39,6 @@ public static class ContactsText
     public const string FirstSyncTitle = "Your books are on their way";
     public const string FirstSyncMessage = "Keep Argo Books open on your computer for a moment.";
     public const string FilteredTitle = "Nothing matches these filters";
-    public const string FilteredMessage = "Try a different search, or clear the filters to see everything.";
     public const string ClearFilters = "Clear filters";
     public const string ClearSearch = "Clear search";
 
@@ -70,8 +69,6 @@ public static class ContactsText
     public const string SectionSales = "Recent sales";
     public const string SectionExpenses = "Recent expenses";
     public const string SectionNotes = "Notes";
-    public const string SectionStock = "Stock";
-    public const string SectionThisYear = "This year";
     public const string SectionActivity = "Recent activity";
     public const string SectionItems = "Items";
     public const string SectionHistory = "History";

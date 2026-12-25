@@ -47,8 +47,6 @@ internal static class SheetKit
 
     public static Button Primary(string text, Action click) => Make("PrimaryButton", text, click);
 
-    public static Button Tonal(string text, Action click) => Make("TonalButton", text, click);
-
     public static Button Outline(string text, Action click) => Make("OutlineButton", text, click);
 
     public static Button Destructive(string text, Action click) => Make("DestructiveButton", text, click);

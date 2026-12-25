@@ -25,6 +25,4 @@ public static class Motion
     public static IPageTransition? Rise => Enabled
         ? new PageSlide(Long, PageSlide.SlideAxis.Vertical) { SlideInEasing = Decelerate, SlideOutEasing = Accelerate }
         : null;
-
-    public static IPageTransition? Fade => Enabled ? new CrossFade(Short) : null;
 }

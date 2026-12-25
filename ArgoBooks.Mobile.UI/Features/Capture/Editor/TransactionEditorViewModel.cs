@@ -330,21 +330,6 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
         Recompute();
     }
 
-    /// <summary>Fills the form from a read the flow just finished, unless the user has already started typing.</summary>
-    public void ApplyRead(CaptureRecord record)
-    {
-        Record = record;
-        if (record.Edits is not null || record.Read is not { } read)
-        {
-            Recompute();
-            return;
-        }
-        _loading = true;
-        Fill(read);
-        _loading = false;
-        Recompute();
-    }
-
     public EditorState CaptureState() => new()
     {
         Kind = IsExpense ? "expense" : "revenue",

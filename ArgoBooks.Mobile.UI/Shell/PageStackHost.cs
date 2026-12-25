@@ -13,8 +13,6 @@ public class PageStackHost : TransitioningContentControl
 
     public Control? Top => _stack.Count > 0 ? _stack[^1].Page : null;
 
-    public RouteRequest? TopRequest => _stack.Count > 0 ? _stack[^1].Request : null;
-
     public IReadOnlyList<Control> Pages => _stack.Select(e => e.Page).ToList();
 
     public event EventHandler? StackChanged;

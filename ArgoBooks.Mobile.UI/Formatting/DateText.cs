@@ -136,8 +136,6 @@ public readonly record struct PercentChange(decimal? Percent)
 
     public bool HasValue => Percent is not null;
 
-    public bool IsUp => Percent > 0;
-
     public bool IsSteady => Percent is { } p && Math.Abs(p) < 1m;
 
     /// <summary>"12%", "About the same", or empty when there is nothing to compare with.</summary>

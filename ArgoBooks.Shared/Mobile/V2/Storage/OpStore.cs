@@ -165,8 +165,6 @@ internal sealed partial class OpStore(string opsDirectory, LocalVault vault, str
         TryDeleteDirectory(trash);
     }
 
-    public void DeleteEverything() => TryDeleteDirectory(opsDirectory);
-
     public static string NewAttachmentName(string sourcePath)
     {
         var extension = Path.GetExtension(sourcePath).ToLowerInvariant();

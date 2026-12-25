@@ -19,7 +19,4 @@ public partial class ContactListPage : DetailPage
     {
         DataContext = model;
     }
-
-    /// <summary>The list's own scroller, which the renderer scrolls to show the edge under the header.</summary>
-    public ScrollViewer ListScroller => this.FindControl<ScrollViewer>("ListScroll")!;
 }

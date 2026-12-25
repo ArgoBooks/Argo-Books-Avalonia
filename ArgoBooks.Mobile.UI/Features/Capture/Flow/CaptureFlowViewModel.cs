@@ -113,8 +113,6 @@ public sealed partial class CaptureFlowViewModel : BooksViewModel, IBackAware
 
     public string CompanyLine => $"Goes into {CompanyName}";
 
-    public string? PendingDraftId => _current?.Id;
-
     public IReadOnlyList<string> Queue => _queue;
 
     public int QueueIndex => _index;

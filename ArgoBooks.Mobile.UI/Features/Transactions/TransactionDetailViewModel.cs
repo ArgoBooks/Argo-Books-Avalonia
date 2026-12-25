@@ -40,8 +40,6 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
     /// <summary>The booked transaction's id, or the phone item's id until it is booked.</summary>
     public string Id => _id;
 
-    public bool IsPendingItem => _isPending;
-
     [ObservableProperty]
     public partial TransactionDetailState State { get; private set; }
 

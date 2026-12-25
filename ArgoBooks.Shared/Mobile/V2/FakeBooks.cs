@@ -35,11 +35,6 @@ public sealed class FakeBooks : IBooks
         };
     }
 
-    // Reads a snapshot fixture written with SyncJson, such as the sample company's.
-    public static PhoneSnapshot LoadSnapshot(string jsonPath) => SyncJson.Deserialize<PhoneSnapshot>(File.ReadAllBytes(jsonPath));
-
-    public static FakeBooks FromJsonFile(string jsonPath) => new(LoadSnapshot(jsonPath));
-
     // How long every call pretends to work, to show progress states.
     public TimeSpan Delay { get; set; }
 

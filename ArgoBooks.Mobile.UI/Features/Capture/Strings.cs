@@ -44,7 +44,6 @@ public static class Strings
     public const string Ready = "Ready to add";
     public const string Check = "Check";
     public const string Needed = "Needed";
-    public const string NewTag = "New";
 
     public const string Reading = "Reading your receipt";
     public const string ReadingHint = "Usually done in a few seconds. It's saved, so you can leave.";
@@ -65,7 +64,6 @@ public static class Strings
     public const string NothingShared = "There's nothing waiting to add.";
 
     public const string SmallScan = "This scan came out small. Long receipts read better in two parts.";
-    public const string LongReceiptHint = "Long receipt? Scan the top, tap Add another part, then scan the rest.";
     public const string AddAnotherPart = "Add another part";
     public const string GstNumberNote = "To claim the GST/HST on this, the receipt needs the supplier's GST/HST number. You can ask the store for a full receipt.";
     public const string NotADuplicate = "Not a duplicate";

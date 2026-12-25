@@ -42,9 +42,6 @@ public static class DashboardCalculations
     public static bool HasSufficientPriorData(CompanyData data, DateTime prevStartDate) =>
         DashboardFigures.HasSufficientPriorData(data, prevStartDate);
 
-    public static double? CalculatePercentageChange(decimal previous, decimal current) =>
-        DashboardFigures.PercentageChange(previous, current);
-
     public static string? FormatPercentageChange(double? change)
     {
         if (!change.HasValue) return null;
