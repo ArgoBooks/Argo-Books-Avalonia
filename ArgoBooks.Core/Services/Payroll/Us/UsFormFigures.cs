@@ -1351,7 +1351,7 @@ public static class UsFormFigures
             }
 
             // A row left at zero was not filled in, so it says nothing about that tax, but the state's wage report needs unemployment wages either way.
-            var taxTyped = amount.Withheld != 0m || amount.Employer != 0m || EarlierTips(earlier, amount.Code) != (0m, 0m);
+            var taxTyped = amount.Withheld != 0m || amount.Employer != 0m || EarlierTips(earlier, amount.Code, employee.Us) != (0m, 0m);
             var wages = taxTyped || amount.Code.StartsWith(UnemploymentPrefix, StringComparison.Ordinal)
                 ? EarlierFormWages(earlier, amount, employee.Us, earlierEdition)
                 : 0m;
@@ -1373,7 +1373,7 @@ public static class UsFormFigures
 
         // A piece holds time-and-a-half pay, of which box 12 TT takes a third, so the typed premium is tripled.
         return new Piece(employee.Id, employee.Name, date, earlier.GrossPay,
-            amounts.Select(a => EarlierTax(earlier, a, areas, earlierEdition)).ToList(), deductions,
+            amounts.Select(a => EarlierTax(earlier, a, employee.Us, areas, earlierEdition)).ToList(), deductions,
             earlier.EmployerHsa, earlier.QualifiedOvertime * 3m, null, futaWages, unemploymentState,
             UsYearToDate.EarlierSubjectWages(earlier, UsTaxKind.Unemployment, earlierEdition, unemploymentState), earlier.UsTipsReported);
     }
@@ -1486,13 +1486,13 @@ public static class UsFormFigures
         return wageBase > 0m ? Math.Min(wages, wageBase) : wages;
     }
 
-    private static UsTaxLine EarlierTax(EarlierThisYear earlier, UsTaxAmount amount, IUsLocalAreaSource areas, UsPayrollRateTable? edition)
+    private static UsTaxLine EarlierTax(EarlierThisYear earlier, UsTaxAmount amount, UsEmployee? us, IUsLocalAreaSource areas, UsPayrollRateTable? edition)
     {
         var code = amount.Code;
         var area = code.StartsWith(LocalPrefix, StringComparison.Ordinal) ? areas.Find(code[LocalPrefix.Length..]) : null;
         var program = code.StartsWith(ProgramPrefix, StringComparison.Ordinal) ? EarlierProgram(edition, code, earlier.PaidThrough) : null;
         var unemployment = code.StartsWith(UnemploymentPrefix, StringComparison.Ordinal);
-        var (tipWages, uncollected) = EarlierTips(earlier, code);
+        var (tipWages, uncollected) = EarlierTips(earlier, code, us);
 
         return new UsTaxLine
         {
@@ -1517,13 +1517,14 @@ public static class UsFormFigures
         };
     }
 
-    /// <summary>The earlier Social Security tips and the tax on tips never collected that belong on a Social Security or Medicare row.</summary>
-    private static (decimal TipWages, decimal Uncollected) EarlierTips(EarlierThisYear earlier, string code) => code switch
-    {
-        SocialSecurity => (earlier.UsSocialSecurityTips, earlier.UsUncollectedSocialSecurity),
-        Medicare => (0m, earlier.UsUncollectedMedicare),
-        _ => (0m, 0m),
-    };
+    /// <summary>The earlier Social Security tips and the tax on tips never collected that belong on a Social Security or Medicare row, none for an employee exempt from both taxes.</summary>
+    private static (decimal TipWages, decimal Uncollected) EarlierTips(EarlierThisYear earlier, string code, UsEmployee? us) =>
+        us?.ExemptFromSocialSecurityAndMedicare == true ? (0m, 0m) : code switch
+        {
+            SocialSecurity => (UsYearToDate.EarlierSocialSecurityTips(earlier, us), earlier.UsUncollectedSocialSecurity),
+            Medicare => (0m, earlier.UsUncollectedMedicare),
+            _ => (0m, 0m),
+        };
 
     /// <summary>The state program a code names, from the state's rates on the date or else any version of the state in the edition.</summary>
     private static UsProgramRates? EarlierProgram(UsPayrollRateTable? edition, string code, DateTime paidThrough)

@@ -246,7 +246,7 @@ public class EarlierThisYearTests : ModalViewModelTestBase
 
         Assert.Empty(Company.Employees);
         Assert.Equal(4, vm.SelectedTabIndex);
-        Assert.NotEmpty(vm.EarlierError);
+        Assert.Equal("Tips can't be more than the gross pay, which includes them.", vm.EarlierError);
     }
 
     [Fact]
@@ -263,7 +263,30 @@ public class EarlierThisYearTests : ModalViewModelTestBase
         vm.SaveCommand.Execute(null);
 
         Assert.Empty(Company.Employees);
-        Assert.NotEmpty(vm.EarlierError);
+        Assert.Equal("The amounts paid this quarter can't be more than the year's.", vm.EarlierError);
+    }
+
+    [Fact]
+    public void EarlierQuarterTipBoxesAreTypedNotWorkedOut()
+    {
+        var vm = UsOpened();
+        vm.WorkState = "PA";
+        vm.EarlierPaidUpTo = new DateTimeOffset(new DateTime(2027, 5, 15));
+        vm.EarlierGrossPay = "10000";
+        vm.EarlierUncollectedSocialSecurity = "20";
+        vm.EarlierQuarterGrossPay = "2000";
+
+        vm.SaveCommand.Execute(null);
+
+        Assert.Empty(Company.Employees);
+        Assert.Equal("Enter the tips and uncollected tax from this quarter, or 0 if there were none.", vm.EarlierError);
+
+        vm.EarlierQuarterUncollectedSocialSecurity = "0";
+        vm.SaveCommand.Execute(null);
+
+        UsEarlierQuarter quarter = Assert.IsType<UsEarlierQuarter>(Assert.Single(Company.Employees).EarlierThisYear!.UsQuarter);
+        Assert.Equal((0m, 0m, 0m, 0m),
+            (quarter.UsTipsReported, quarter.UsSocialSecurityTips, quarter.UsUncollectedSocialSecurity, quarter.UsUncollectedMedicare));
     }
 
     [Fact]

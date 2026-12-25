@@ -83,6 +83,33 @@ public class UsEarlierTipsTests
     }
 
     [Fact]
+    public void AnEmployeeExemptFromSocialSecurityHasNoEarlierSocialSecurityTips()
+    {
+        Employee typed = Tipped(new EarlierThisYear
+        {
+            Year = Year,
+            PaidThrough = new DateTime(Year, 5, 31),
+            GrossPay = 10_000m,
+            UsSocialSecurityTips = 800m,
+            UsTaxes = [new UsTaxAmount { Code = "social-security", TaxableWages = 5_000m }],
+        });
+        typed.Us!.ExemptFromSocialSecurityAndMedicare = true;
+        Employee blank = Tipped(WholeYear());
+        blank.Us!.ExemptFromSocialSecurityAndMedicare = true;
+        blank.EarlierThisYear!.UsTaxes = [new UsTaxAmount { Code = "social-security" }, new UsTaxAmount { Code = "medicare" }];
+        CompanyData data = Data(blank);
+
+        UsW2 w2 = Assert.Single(UsFormFigures.W2s(data, Year, UsTestPayroll.Rates()));
+        var april = UsFormFigures.Form941(data, Year, 2, UsTestPayroll.Rates());
+
+        Assert.Equal(5_000m, UsYearToDate.For(Data(typed), typed, PayDate, null).WagesFor("social-security"));
+        Assert.Equal((0m, 0m), (w2.Box3, w2.Box7));
+        Assert.DoesNotContain(w2.Box12, b => b.Code is "A" or "B");
+        Assert.Equal(0m, april.Single(l => l.Line == "5a wages").Amount);
+        Assert.DoesNotContain(april, l => l.Line is "5b wages" or "9");
+    }
+
+    [Fact]
     public void EarlierTipsReachTheW2()
     {
         UsW2 w2 = Assert.Single(UsFormFigures.W2s(Data(Tipped(WholeYear())), Year, UsTestPayroll.Rates()));

@@ -2272,6 +2272,10 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         {
             EarlierError = "Enter the gross pay paid this quarter, or 0 if there was none.".Translate();
         }
+        else if (ShowEarlierQuarter && EarlierQuarterTipBoxes.Zip(EarlierTipBoxes).Any(b => string.IsNullOrWhiteSpace(b.First) && Amount(b.Second) != 0m))
+        {
+            EarlierError = "Enter the tips and uncollected tax from this quarter, or 0 if there were none.".Translate();
+        }
         else if (ShowEarlierQuarter && QuarterExceedsYear())
         {
             EarlierError = "The amounts paid this quarter can't be more than the year's.".Translate();
@@ -2356,10 +2360,12 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         return new UsEarlierQuarter
         {
             GrossPay = quarterGross,
-            UsTipsReported = Box(EarlierQuarterTipsReported, EarlierTipsReported),
-            UsSocialSecurityTips = Box(EarlierQuarterSocialSecurityTips, EarlierSocialSecurityTips),
-            UsUncollectedSocialSecurity = Box(EarlierQuarterUncollectedSocialSecurity, EarlierUncollectedSocialSecurity),
-            UsUncollectedMedicare = Box(EarlierQuarterUncollectedMedicare, EarlierUncollectedMedicare),
+
+            // Uncollected tax depends on which pays were short, not on gross pay, so the quarter's tip figures are typed rather than worked out.
+            UsTipsReported = Amount(EarlierQuarterTipsReported),
+            UsSocialSecurityTips = Amount(EarlierQuarterSocialSecurityTips),
+            UsUncollectedSocialSecurity = Amount(EarlierQuarterUncollectedSocialSecurity),
+            UsUncollectedMedicare = Amount(EarlierQuarterUncollectedMedicare),
             UsTaxes = EarlierQuarterTaxRows.Select(r =>
             {
                 years.TryGetValue(r.Code, out EarlierTaxRow? year);

@@ -156,7 +156,7 @@ public class UsYearToDate
         // A typed Social Security figure is W-2 box 3, which leaves out the box 7 tips that also count toward the wage base.
         if (amount.TaxableWages != 0m && code == UsTaxCodes.SocialSecurity)
         {
-            return amount.TaxableWages + earlier.UsSocialSecurityTips;
+            return amount.TaxableWages + EarlierSocialSecurityTips(earlier, us);
         }
 
         if (amount.TaxableWages != 0m
@@ -179,6 +179,10 @@ public class UsYearToDate
             _ => amount.TaxableWages,
         };
     }
+
+    /// <summary>The earlier Social Security tips, none for an employee exempt from Social Security, whose pay has no Social Security wages.</summary>
+    public static decimal EarlierSocialSecurityTips(EarlierThisYear earlier, UsEmployee? us) =>
+        us?.ExemptFromSocialSecurityAndMedicare == true ? 0m : earlier.UsSocialSecurityTips;
 
     /// <summary>The earlier gross pay a tax applies to before any wage base, less the earlier deductions that lower it, as a pay run works it out.</summary>
     /// <param name="state">The state whose own tax this is, whose rules on which deductions lower it apply.</param>
