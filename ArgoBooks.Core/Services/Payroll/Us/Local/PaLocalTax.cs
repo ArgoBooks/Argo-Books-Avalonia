@@ -100,7 +100,8 @@ public sealed class PaLocalTax : IUsLocalTax
         // The low-income exemption needs the employee's certificate; once their pay from this employer reaches the limit, the shares held back are taken at once.
         if (input.Form?.Toggle(LstExemptKey) == true && area.Threshold is > 0m and var limit)
         {
-            if (input.YearToDate.Gross + (input.GrossWages ?? wages) < limit)
+            // Both sides count only taxed tips, since the pay passed in leaves out tips the monthly minimum didn't tax.
+            if (input.YearToDate.Gross - input.YearToDate.UntaxedTips + (input.GrossWages ?? wages) < limit)
             {
                 return null;
             }

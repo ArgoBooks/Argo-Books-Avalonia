@@ -9,8 +9,9 @@ public static class UsStatePrograms
     /// <summary>One line per program the employee isn't exempt from, coded <c>program:ST:{code}</c> and paid to the agency the state file names.</summary>
     /// <param name="account">The company's setup row for the state: the per-pay amounts for programs a private plan sets, employer rates the state assigned the company, and the employees' chosen share of programs that allow one.</param>
     /// <param name="companyEmployeeCount">The company's employee count; a program's employer share is waived below its <c>EmployerExemptUnder</c>.</param>
+    /// <param name="tips">The tips this pay taxes, which <paramref name="wages"/> includes and a program with <c>ExcludesTips</c> leaves out.</param>
     public static List<UsTaxLine> Calculate(UsStateRates state, decimal wages, int payPeriodsPerYear, UsYearToDate yearToDate,
-        UsEmployee us, UsStateAccount? account, int companyEmployeeCount)
+        UsEmployee us, UsStateAccount? account, int companyEmployeeCount, decimal tips = 0m)
     {
         var lines = new List<UsTaxLine>();
         foreach (UsProgramRates program in state.Programs)
@@ -21,9 +22,10 @@ public static class UsStatePrograms
             }
 
             string code = UsTaxCodes.Program(state.State, program.Code);
+            decimal charged = program.ExcludesTips ? Math.Max(0m, wages - tips) : wages;
             decimal taxable = program.WageBase is { } wageBase
-                ? UsUnemployment.UnderLimit(wages, yearToDate.WagesFor(code), wageBase)
-                : Math.Max(0m, wages);
+                ? UsUnemployment.UnderLimit(charged, yearToDate.WagesFor(code), wageBase)
+                : Math.Max(0m, charged);
 
             if (program.WeeklyWageCap is { } weeklyCap)
             {
@@ -52,7 +54,7 @@ public static class UsStatePrograms
             else
             {
                 employee = program.OwnerTyped
-                    ? Math.Clamp(Round(Lookup(account?.ProgramAmounts, program.Code) ?? 0m), 0m, Math.Max(0m, wages))
+                    ? Math.Clamp(Round(Lookup(account?.ProgramAmounts, program.Code) ?? 0m), 0m, Math.Max(0m, charged))
                     : Round(taxable * program.EmployeeRate);
                 if (program.EmployeeMaxPerYear is { } yearlyMax)
                 {
