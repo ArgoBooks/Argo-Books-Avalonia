@@ -28,11 +28,11 @@ public static class Efw2Writer
         ("12 A", 155, 205), ("12 B", 166, 220), ("12 S", 45, 55), ("12 TP", 232, 310), ("12 TT", 243, 325),
     ];
 
-    // Money fields the app never fills are zeros rather than blanks; the combined codes A and B field ends with 2025, so it stays blank.
+    // Every money field of each record, so the ones the app never fills are zeros rather than blanks.
     private static readonly int[] RwMoney = [188, 199, 210, 221, 232, 243, 254, 276, 287, 298, 309, 320, 331, 353, 364, 375, 386, 408, 419, 430, 441, 452, 463, 474];
     private static readonly int[] RtMoney = [10, 25, 40, 55, 70, 85, 100, 130, 145, 160, 175, 190, 205, 235, 250, 265, 280, 295, 310, 325, 340, 355, 370, 385, 400];
-    private static readonly int[] RoMoney = [12, 34, 45, 56, 67, 78, 89, 111, 122, 133, 144, 155, 166, 177, 188, 199, 210, 221, 232, 243, 275, 286, 297, 308, 319, 330, 341, 363, 374];
-    private static readonly int[] RuMoney = [10, 40, 55, 70, 85, 100, 115, 145, 160, 175, 190, 205, 220, 235, 250, 265, 280, 295, 310, 325, 355, 370, 385, 400, 415, 430, 445, 460, 475];
+    private static readonly int[] RoMoney = [12, 23, 34, 45, 56, 67, 78, 89, 111, 122, 133, 144, 155, 166, 177, 188, 199, 210, 221, 232, 243, 275, 286, 297, 308, 319, 330, 341, 363, 374];
+    private static readonly int[] RuMoney = [10, 25, 40, 55, 70, 85, 100, 115, 145, 160, 175, 190, 205, 220, 235, 250, 265, 280, 295, 310, 325, 355, 370, 385, 400, 415, 430, 445, 460, 475];
 
     /// <summary>Whether an SSN is nine digits in an area the SSA issues: Publication 42-007 refuses one beginning with 666 or 9, and none begins with 000.</summary>
     public static bool IsValidSsn(string? ssn)

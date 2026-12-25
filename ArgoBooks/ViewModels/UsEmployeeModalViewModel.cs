@@ -1260,7 +1260,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         W4ExtraWithholding, W4Exempt, W4MaritalIndex, W4Allowances,
         WorkStateForm?.Snapshot(), HomeStateForm?.Snapshot(), string.Join('|', LocalForms.Select(f => f.Snapshot())),
         ExemptFromSocialSecurityAndMedicare, ExemptFromFuta, NonresidentAlien, StatutoryEmployee,
-        GetsTips, GetsTips ? SelectedTippedJob?.Code : null,
+        GetsTips, SelectedTippedJob?.Code,
         string.Join(',', ProgramExemptions.Select(r => $"{r.Code}:{r.IsExempt}")),
         Age50OrOlder, Age55OrOlder, CoveredByRetirementPlan, EmployerHsa,
         string.Join(',', DeductionRows.Select(r => $"{r.Kind}:{r.Amount}:{r.IsPercentOfGross}:{r.HsaCoverage}")),
@@ -1888,7 +1888,8 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         us.NonresidentAlien = NonresidentAlien;
         us.StatutoryEmployee = StatutoryEmployee;
         us.GetsTips = GetsTips;
-        us.TippedOccupationCode = GetsTips ? SelectedTippedJob?.Code : null;
+        // The W-2 still reports the year's earlier tips under this code after the box is unticked.
+        us.TippedOccupationCode = SelectedTippedJob?.Code;
         us.ProgramExemptions = ProgramExemptionsToSave(us.ProgramExemptions);
         us.Age50OrOlder = Age50OrOlder;
         us.Age55OrOlder = Age55OrOlder;

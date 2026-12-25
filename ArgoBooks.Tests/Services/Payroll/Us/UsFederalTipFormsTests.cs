@@ -258,6 +258,70 @@ public class UsFederalTipFormsTests
         Assert.Equal(28.23m, UsFormFigures.TipAdjustmentHeldBack(data, Year, 4, Efw2TestCompany.Rates));
     }
 
+    /// <summary>Dana's $1,000 of pay on 15 October, the first after July's shortfall, which writes it off.</summary>
+    private static PayRun WriteOffOctober() =>
+        Run("PR-003", new DateTime(Year, 10, 15),
+            TipLine(Dana, 1_000m, [Tax("federal", 1_000m, 80m), Ss(1_000m, 62m, writtenOff: 43.53m), Mc(1_000m, 14.50m, writtenOff: 14.50m)]));
+
+    /// <summary>Casey's $10,000 of pay on 11 September: 1,500.00 of income tax and 3,030.00 of liability in all.</summary>
+    private static PayRun CaseySeptember() =>
+        Run("PR-002", new DateTime(Year, 9, 11),
+            TipLine(Casey, 10_000m, [Tax("federal", 10_000m, 1_500m), Ss(10_000m, 620m), Mc(10_000m, 145m)]));
+
+    [Fact]
+    public void AWriteOffInALaterQuarterStaysInTheQuarterItLapsed()
+    {
+        var data = NoRuns();
+        data.PayRuns.Add(ShortJuly());
+        var filed = UsFormFigures.MarkFiled(data, UsFormKind.Form941, Year, 3, null, UsFormFigures.Form941(data, Year, 3, Efw2TestCompany.Rates));
+
+        data.PayRuns.Add(WriteOffOctober());
+        var third = UsFormFigures.Form941(data, Year, 3, Efw2TestCompany.Rates);
+        var fourth = UsFormFigures.Form941(data, Year, 4, Efw2TestCompany.Rates);
+
+        Assert.Equal(-58.03m, Amount(third, "9"));
+        Assert.DoesNotContain(fourth, l => l.Line == "9");
+        Assert.Equal(233m, Amount(fourth, "12"));
+        Assert.Empty(UsFormFigures.ChangedSinceFiled(data, filed, third, Efw2TestCompany.Rates));
+    }
+
+    [Fact]
+    public void ALaterWriteOffComesOffTheMonthOnLine16()
+    {
+        var data = NoRuns();
+        data.PayRuns.Add(ShortJuly());
+        data.PayRuns.Add(CaseySeptember());
+        data.PayRuns.Add(WriteOffOctober());
+
+        var lines = UsFormFigures.Form941(data, Year, 3, Efw2TestCompany.Rates);
+
+        // The 58.03 lapses on 10 August, a month with no pay, so it comes off September's 3,030.00.
+        Assert.Equal(168.30m, Amount(lines, "16 month 1"));
+        Assert.Equal(0m, Amount(lines, "16 month 2"));
+        Assert.Equal(2_971.97m, Amount(lines, "16 month 3"));
+        Assert.Equal(Amount(lines, "12"), Amount(lines, "16 total"));
+    }
+
+    [Fact]
+    public void ALaterWriteOffOnForm944ComesOffWhenItLapsed()
+    {
+        var data = NoRuns();
+        data.Settings.Company.UsPayroll!.FilesForm944 = true;
+        data.PayRuns.Add(ShortJuly());
+        data.PayRuns.Add(CaseySeptember());
+        data.PayRuns.Add(WriteOffOctober());
+
+        var monthly = UsFormFigures.Form944(data, Year, Efw2TestCompany.Rates);
+        data.Settings.Company.UsPayroll.IrsDepositSchedule = UsIrsDepositSchedule.Semiweekly;
+        var semiweekly = UsFormFigures.Form944(data, Year, Efw2TestCompany.Rates);
+
+        Assert.Equal(-58.03m, Amount(monthly, "6"));
+        Assert.Equal((0m, 2_971.97m, 233m), (Amount(monthly, "13h"), Amount(monthly, "13i"), Amount(monthly, "13j")));
+        Assert.Equal(Amount(monthly, "9"), Amount(monthly, "13m"));
+        Assert.Equal((2_971.97m, 233m), (Amount(semiweekly, "945-A 2026-09-11"), Amount(semiweekly, "945-A 2026-10-15")));
+        Assert.Equal(Amount(semiweekly, "9"), Amount(semiweekly, "945-A total"));
+    }
+
     [Fact]
     public void MonthlyDepositorMonthGoesToZero()
     {

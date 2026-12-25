@@ -295,12 +295,14 @@ public class Efw2WriterTests
 
         // Code TT is the half-time premium: a third of $300.00 overtime pay.
         Assert.Equal("00000010000", Field(ro, 243, 253));
+        Assert.Equal("00000000000", Field(ro, 23, 33));
         Assert.Equal(Blanks(21), Field(ro, 254, 274));
         Assert.Equal(Blanks(11), Field(ro, 352, 362));
         Assert.Equal(Blanks(128), Field(ro, 385, 512));
 
         Assert.Equal("0000001", Field(ru, 3, 9));
         Assert.Equal("000000000010000", Field(ru, 325, 339));
+        Assert.Equal("000000000000000", Field(ru, 25, 39));
         Assert.Equal(Blanks(15), Field(ru, 340, 354));
         Assert.Equal(Blanks(23), Field(ru, 490, 512));
     }
@@ -391,9 +393,7 @@ public class Efw2WriterTests
         Assert.Equal("00000002353", Field(ro, 155, 165));
         Assert.Equal("00000001450", Field(ro, 166, 176));
         Assert.Equal("00000035000", Field(ro, 232, 242));
-
-        // The combined codes A and B field ends with tax year 2025.
-        Assert.Equal(Blanks(11), Field(ro, 23, 33));
+        Assert.Equal("00000000000", Field(ro, 23, 33));
     }
 
     [Fact]
@@ -419,7 +419,7 @@ public class Efw2WriterTests
         Assert.Equal("000000000002353", Field(ru, 205, 219));
         Assert.Equal("000000000001450", Field(ru, 220, 234));
         Assert.Equal("000000000035000", Field(ru, 310, 324));
-        Assert.Equal(Blanks(15), Field(ru, 25, 39));
+        Assert.Equal("000000000000000", Field(ru, 25, 39));
     }
 
     [Fact]

@@ -107,8 +107,8 @@ public static class UsFormFigures
         public decimal Charged(string code) => Taxes.Where(t => t.Code == code)
             .Sum(t => t.Employee - t.CollectedForEarlier + t.TipShortfall + (code == Medicare ? t.Uncollected : 0m));
 
-        /// <summary>The Social Security and Medicare on tips this pay gave up for good, which 941 line 9 takes off.</summary>
-        public decimal TipTaxDropped => Taxes.Where(t => t.Code is SocialSecurity or Medicare).Sum(t => t.WrittenOff)
+        /// <summary>The Social Security and Medicare on tips this pay gave up for good, which 941 line 9 takes off; a pay run's write-offs are dated by the shortfall they end instead.</summary>
+        public decimal TipTaxDropped => (Run == null ? Taxes.Where(t => t.Code is SocialSecurity or Medicare).Sum(t => t.WrittenOff) : 0m)
                                         + Taxes.Where(t => t.Code == Medicare).Sum(t => t.Uncollected);
 
         public decimal EmployerTax(string code) => Taxes.Where(t => t.Code == code).Sum(t => t.Employer);
@@ -133,6 +133,7 @@ public static class UsFormFigures
         var setup = data.Settings.Company.UsPayroll;
         var areas = Areas(rates, year);
         var w2s = new List<UsW2>();
+        var lapses = TipLapses(data, year).ToLookup(l => l.EmployeeId, StringComparer.Ordinal);
 
         foreach (var group in Pieces(data, year, rates).GroupBy(p => p.EmployeeId))
         {
@@ -149,8 +150,10 @@ public static class UsFormFigures
             decimal Withheld(string code) => taxes.Where(t => t.Code == code).Sum(t => t.Employee);
             decimal Deducted(UsDeductionKind kind) => deductions.Where(d => d.Kind == kind).Sum(d => d.Amount);
 
-            // A shortfall is either collected by a later pay or never collected, so what no pay collected is codes A and B, a write-off included.
-            decimal NeverCollected(string code) => taxes.Where(t => t.Code == code).Sum(t => t.TipShortfall - t.CollectedForEarlier);
+            // Codes A and B are what no pay collected, so a collection that matches no open shortfall, such as one for a voided run, counts for nothing.
+            decimal NeverCollected(string code) => Math.Max(0m,
+                pieces.Where(p => p.Run == null).SelectMany(p => p.Taxes).Where(t => t.Code == code).Sum(t => t.TipShortfall - t.CollectedForEarlier)
+                + lapses[group.Key].Where(l => l.Part.Code == code).Sum(l => l.Part.Amount));
 
             var tipsReported = pieces.Sum(p => p.TaxedTips);
             var socialSecurityTips = pieces.Sum(p => p.TipWages(SocialSecurity));
@@ -923,14 +926,21 @@ public static class UsFormFigures
     private static (decimal OnWages, decimal OnTips) SocialSecurityTax(decimal wages, decimal tips, UsFederalRates federal) =>
         (Round((wages - tips) * BothShares(federal.SocialSecurity.Rate)), Round(tips * BothShares(federal.SocialSecurity.Rate)));
 
-    /// <summary>Each Social Security and Medicare shortfall on tips that no pay collected or wrote off, dated the last day a pay could collect it, since it is uncollected for good after that day.</summary>
-    private static List<(DateTime Day, decimal Amount)> LapsedTipTax(CompanyData data, int year, int? quarter) =>
+    /// <summary>Each part of a pay run's Social Security and Medicare shortfall on tips that a later pay wrote off or that is still open, by employee.</summary>
+    private static List<(string EmployeeId, UsTipPart Part)> TipLapses(CompanyData data, int year) =>
         data.PayRuns
             .Where(r => Counts(r) && r.PayDate.Year == year)
             .SelectMany(r => r.Lines.Where(l => l.Us != null).Select(l => (r.PayDate, Line: l)))
             .GroupBy(x => x.Line.EmployeeId, StringComparer.Ordinal)
-            .SelectMany(g => UsTips.Open(g.SelectMany(x => x.Line.Us!.Taxes.Where(t => t.Code is SocialSecurity or Medicare).Select(t => (x.PayDate, t)))))
-            .Select(s => (Day: UsTips.CollectBy(s.PaidOn), s.Amount))
+            .SelectMany(g => UsTips.Parts(g.SelectMany(x => x.Line.Us!.Taxes.Where(t => t.Code is SocialSecurity or Medicare).Select(t => (x.PayDate, t))))
+                .Where(p => p.Outcome != UsTipOutcome.Collected)
+                .Select(p => (EmployeeId: g.Key, Part: p)))
+            .ToList();
+
+    /// <summary>Each pay run shortfall on tips that no pay collected, dated the last day a pay could collect it, since it is uncollected for good after that day whenever a pay records the write-off.</summary>
+    private static List<(DateTime Day, decimal Amount)> LapsedTipTax(CompanyData data, int year, int? quarter) =>
+        TipLapses(data, year)
+            .Select(l => (Day: UsTips.CollectBy(l.Part.PaidOn), l.Part.Amount))
             .Where(s => quarter == null || QuarterOf(s.Day) == quarter)
             .ToList();
 

@@ -3,6 +3,7 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Services.Payroll.Us;
+using ArgoBooks.Core.Services.Payroll.Us.Efw2;
 using Xunit;
 using static ArgoBooks.Tests.Services.Payroll.Us.Efw2TestCompany;
 
@@ -127,6 +128,49 @@ public class UsW2TipsTests
 
         Assert.Equal(43.53m, Code(W2Of(data), "A"));
         Assert.Equal((43.53m, 0m), UsFormFigures.YearEndTipWriteOffs(data, Year)[Dana]);
+    }
+
+    [Fact]
+    public void VoidingAShortRunALaterPayCollectedLeavesCodesAAndBAtZero()
+    {
+        // 15 July: 20 of pay and 1,000 of cash tips leave 43.53 and 14.50 short; 29 July collects both; 15 July is voided and run again with 100 of tips.
+        var data = NoRuns();
+        data.Employees.Single(e => e.Id == Dana).Us!.TippedOccupationCode = "102";
+        var typo = Run("PR-001", new DateTime(Year, 7, 15),
+            TipLine(Dana, 1_020m, [Tax("federal", 1_020m, 0m), Ss(1_020m, 19.71m, tipWages: 1_000m, shortfall: 43.53m),
+                Mc(1_020m, 0.29m, tipWages: 1_000m, shortfall: 14.50m)], cashTips: 1_000m, taxedCash: 1_000m));
+        data.PayRuns.Add(typo);
+        data.PayRuns.Add(Run("PR-002", new DateTime(Year, 7, 29),
+            TipLine(Dana, 1_000m, [Tax("federal", 1_000m, 80m), Ss(1_000m, 105.53m, collectedForEarlier: 43.53m),
+                Mc(1_000m, 29m, collectedForEarlier: 14.50m)])));
+        Assert.NotNull(new UsPayrollService().Void(data, typo));
+        data.PayRuns.Add(Run("PR-003", new DateTime(Year, 7, 15),
+            TipLine(Dana, 120m, [Tax("federal", 120m, 0m), Ss(120m, 7.44m, tipWages: 100m), Mc(120m, 1.74m, tipWages: 100m)],
+                cashTips: 100m, taxedCash: 100m)));
+
+        var w2 = W2Of(data);
+
+        Assert.Equal((0m, 0m), (Code(w2, "A"), Code(w2, "B")));
+        Assert.Contains(Efw2TestCompany.Records(Efw2Writer.Write(data, Year, Submitter, Efw2TestCompany.Rates), 512), r => r.StartsWith("RW", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ALaterShortfallStillGoesInCodeAAfterAVoidedOneWasCollected()
+    {
+        // The 29 July collection belonged to the voided 15 July run, so it does not cancel 12 August's own 10.00.
+        var data = NoRuns();
+        var typo = Run("PR-001", new DateTime(Year, 7, 15),
+            TipLine(Dana, 1_020m, [Tax("federal", 1_020m, 0m), Ss(1_020m, 19.71m, tipWages: 1_000m, shortfall: 43.53m), Mc(1_020m, 14.79m, tipWages: 1_000m)],
+                cashTips: 1_000m, taxedCash: 1_000m));
+        data.PayRuns.Add(typo);
+        data.PayRuns.Add(Run("PR-002", new DateTime(Year, 7, 29),
+            TipLine(Dana, 1_000m, [Tax("federal", 1_000m, 80m), Ss(1_000m, 105.53m, collectedForEarlier: 43.53m), Mc(1_000m, 14.50m)])));
+        Assert.NotNull(new UsPayrollService().Void(data, typo));
+        data.PayRuns.Add(Run("PR-003", new DateTime(Year, 8, 12),
+            TipLine(Dana, 300m, [Tax("federal", 300m, 0m), Ss(300m, 8.60m, tipWages: 290m, shortfall: 10m), Mc(300m, 4.35m, tipWages: 290m)],
+                cashTips: 290m, taxedCash: 290m)));
+
+        Assert.Equal(10m, Code(W2Of(data), "A"));
     }
 
     [Fact]

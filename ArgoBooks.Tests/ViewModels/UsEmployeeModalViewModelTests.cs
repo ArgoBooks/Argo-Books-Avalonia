@@ -982,7 +982,7 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public void UntickingClearsTheCode()
+    public void UntickingKeepsTheCode()
     {
         var vm = Opened();
         Work(vm, "TX", "75201");
@@ -993,11 +993,13 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
 
         vm.OpenEdit(saved);
         vm.GetsTips = false;
-        Assert.Equal("102", vm.SelectedTippedJob?.Code);
+        Assert.True(vm.HasChanges);
         vm.SaveCommand.Execute(null);
 
         Assert.False(saved.Us!.GetsTips);
-        Assert.Null(saved.Us.TippedOccupationCode);
+        Assert.Equal("102", saved.Us.TippedOccupationCode);
+        vm.OpenEdit(saved);
+        Assert.Equal("102", vm.SelectedTippedJob?.Code);
     }
 
     [Fact]
@@ -1028,7 +1030,6 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
 
         vm.OpenEdit(Company.Employees.Single());
         vm.GetsTips = true;
-        vm.SelectedTippedJob = Job(vm, "101");
         vm.GetsTips = false;
 
         Assert.False(vm.HasChanges);
