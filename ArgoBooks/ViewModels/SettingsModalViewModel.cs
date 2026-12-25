@@ -144,6 +144,10 @@ public partial class SettingsModalViewModel : ViewModelBase
     [ObservableProperty]
     private bool _isDeletingTelemetry;
 
+    /// <summary>Set once the usage data is deleted, so the tab shows it happened; cleared when settings open again.</summary>
+    [ObservableProperty]
+    private bool _telemetryDeleted;
+
     [ObservableProperty]
     private int _maxPieSlices = 6;
 
@@ -3707,6 +3711,7 @@ public partial class SettingsModalViewModel : ViewModelBase
         // Load mobile sync state (paired devices)
         LoadMobileSync();
 
+        TelemetryDeleted = false;
         _ = RefreshTelemetryStatsAsync();
 
         // Store original values for potential revert
@@ -4299,8 +4304,8 @@ public partial class SettingsModalViewModel : ViewModelBase
         {
             var result = await dialog.ShowAsync(new ConfirmationDialogOptions
             {
-                Title = "Delete Telemetry Data".Translate(),
-                Message = "Are you sure you want to delete all collected telemetry data? This action cannot be undone.".Translate(),
+                Title = "Delete usage data".Translate(),
+                Message = "Delete the usage data saved on this computer? This cannot be undone.".Translate(),
                 PrimaryButtonText = "Delete".Translate(),
                 SecondaryButtonText = null,
                 CancelButtonText = "Cancel".Translate()
@@ -4316,6 +4321,7 @@ public partial class SettingsModalViewModel : ViewModelBase
             await App.TelemetryManager.ClearAllDataAsync();
             TelemetryEventCount = 0;
             TelemetryPendingCount = 0;
+            TelemetryDeleted = true;
         }
         catch (Exception ex)
         {

@@ -152,6 +152,11 @@
                                                        TextWrapping="Wrap"
                                                        Foreground="{DynamicResource TextSecondaryBrush}"
                                                        IsVisible="{Binding UpdateEmailSubmitted}" />
+                                            <Button Classes="secondary-button"
+                                                    HorizontalAlignment="Left"
+                                                    Content="{loc:Loc 'Use a different email'}"
+                                                    Command="{Binding OpenUpdateEmailModalCommand}"
+                                                    IsVisible="{Binding UpdateEmailSubmitted}" />
                                         </StackPanel>
                                     </Border>
                                 </StackPanel>
@@ -188,6 +193,11 @@
                                                         Padding="12,6"
                                                         MinHeight="0" />
                                             </StackPanel>
+                                            <TextBlock Text="{loc:Loc 'The usage data on this computer is deleted.'}"
+                                                       FontSize="12"
+                                                       TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                                       IsVisible="{Binding TelemetryDeleted}" />
                                         </StackPanel>
                                     </Border>
                                 </StackPanel>
