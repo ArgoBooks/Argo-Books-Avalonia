@@ -1340,12 +1340,18 @@ public static class UsFormFigures
         {
             if (amount.TaxableWages != 0m)
             {
-                amounts.Add(amount);
+                amounts.Add(new UsTaxAmount
+                {
+                    Code = amount.Code,
+                    TaxableWages = UsYearToDate.EarlierWages(earlier, amount, employee.Us, earlierEdition),
+                    Withheld = amount.Withheld,
+                    Employer = amount.Employer,
+                });
                 continue;
             }
 
             // A row left at zero was not filled in, so it says nothing about that tax, but the state's wage report needs unemployment wages either way.
-            var taxTyped = amount.Withheld != 0m || amount.Employer != 0m;
+            var taxTyped = amount.Withheld != 0m || amount.Employer != 0m || EarlierTips(earlier, amount.Code) != (0m, 0m);
             var wages = taxTyped || amount.Code.StartsWith(UnemploymentPrefix, StringComparison.Ordinal)
                 ? EarlierFormWages(earlier, amount, employee.Us, earlierEdition)
                 : 0m;
@@ -1395,6 +1401,9 @@ public static class UsFormFigures
         before.EmployerHsa = Math.Round(earlier.EmployerHsa * share, 2, MidpointRounding.AwayFromZero);
         before.QualifiedOvertime = Math.Round(earlier.QualifiedOvertime * share, 2, MidpointRounding.AwayFromZero);
         before.UsTipsReported = Math.Max(0m, earlier.UsTipsReported - quarter.UsTipsReported);
+        before.UsSocialSecurityTips = Math.Max(0m, earlier.UsSocialSecurityTips - quarter.UsSocialSecurityTips);
+        before.UsUncollectedSocialSecurity = Math.Max(0m, earlier.UsUncollectedSocialSecurity - quarter.UsUncollectedSocialSecurity);
+        before.UsUncollectedMedicare = Math.Max(0m, earlier.UsUncollectedMedicare - quarter.UsUncollectedMedicare);
         return before;
     }
 
@@ -1483,6 +1492,7 @@ public static class UsFormFigures
         var area = code.StartsWith(LocalPrefix, StringComparison.Ordinal) ? areas.Find(code[LocalPrefix.Length..]) : null;
         var program = code.StartsWith(ProgramPrefix, StringComparison.Ordinal) ? EarlierProgram(edition, code, earlier.PaidThrough) : null;
         var unemployment = code.StartsWith(UnemploymentPrefix, StringComparison.Ordinal);
+        var (tipWages, uncollected) = EarlierTips(earlier, code);
 
         return new UsTaxLine
         {
@@ -1499,8 +1509,21 @@ public static class UsFormFigures
             TaxableWages = amount.TaxableWages,
             Employee = earlier.EmployeeShare(amount),
             Employer = earlier.EmployerShare(amount),
+            TipWages = tipWages,
+
+            // The earlier payroll already wrote this off, so no later pay collects it and codes A and B and 941 line 9 count it once.
+            TipShortfall = uncollected,
+            WrittenOff = uncollected,
         };
     }
+
+    /// <summary>The earlier Social Security tips and the tax on tips never collected that belong on a Social Security or Medicare row.</summary>
+    private static (decimal TipWages, decimal Uncollected) EarlierTips(EarlierThisYear earlier, string code) => code switch
+    {
+        SocialSecurity => (earlier.UsSocialSecurityTips, earlier.UsUncollectedSocialSecurity),
+        Medicare => (0m, earlier.UsUncollectedMedicare),
+        _ => (0m, 0m),
+    };
 
     /// <summary>The state program a code names, from the state's rates on the date or else any version of the state in the edition.</summary>
     private static UsProgramRates? EarlierProgram(UsPayrollRateTable? edition, string code, DateTime paidThrough)

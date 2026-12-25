@@ -152,6 +152,13 @@ public class UsYearToDate
     public static decimal EarlierWages(EarlierThisYear earlier, UsTaxAmount amount, UsEmployee? us, UsPayrollRateTable? rates)
     {
         string code = amount.Code;
+
+        // A typed Social Security figure is W-2 box 3, which leaves out the box 7 tips that also count toward the wage base.
+        if (amount.TaxableWages != 0m && code == UsTaxCodes.SocialSecurity)
+        {
+            return amount.TaxableWages + earlier.UsSocialSecurityTips;
+        }
+
         if (amount.TaxableWages != 0m
             || (code is UsTaxCodes.SocialSecurity or UsTaxCodes.Medicare && us?.ExemptFromSocialSecurityAndMedicare == true)
             || (code == UsTaxCodes.Futa && us?.ExemptFromFuta == true))

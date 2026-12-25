@@ -178,6 +178,95 @@ public class EarlierThisYearTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void EarlierTipBoxesSaveAndReload()
+    {
+        var vm = UsOpened();
+        vm.WorkState = "PA";
+        vm.WorkZip = "19103";
+        vm.EarlierPaidUpTo = new DateTimeOffset(new DateTime(2027, 5, 15));
+        vm.EarlierGrossPay = "10000";
+        vm.EarlierTipsReported = "900";
+        vm.EarlierSocialSecurityTips = "800";
+        vm.EarlierUncollectedSocialSecurity = "12";
+        vm.EarlierUncollectedMedicare = "3";
+        vm.EarlierQuarterGrossPay = "2000";
+        vm.EarlierQuarterTipsReported = "400";
+        vm.EarlierQuarterSocialSecurityTips = "350";
+        vm.EarlierQuarterUncollectedSocialSecurity = "5.25";
+        vm.EarlierQuarterUncollectedMedicare = "1.25";
+
+        vm.SaveCommand.Execute(null);
+
+        EarlierThisYear saved = Assert.IsType<EarlierThisYear>(Assert.Single(Company.Employees).EarlierThisYear);
+        Assert.Equal((900m, 800m, 12m, 3m),
+            (saved.UsTipsReported, saved.UsSocialSecurityTips, saved.UsUncollectedSocialSecurity, saved.UsUncollectedMedicare));
+        UsEarlierQuarter quarter = Assert.IsType<UsEarlierQuarter>(saved.UsQuarter);
+        Assert.Equal((400m, 350m, 5.25m, 1.25m),
+            (quarter.UsTipsReported, quarter.UsSocialSecurityTips, quarter.UsUncollectedSocialSecurity, quarter.UsUncollectedMedicare));
+
+        var again = new UsEmployeeModalViewModel(UsTestPayroll.Areas());
+        again.OpenEdit(Company.Employees.Single());
+        Assert.Equal(("900", "800", "12", "3"),
+            (again.EarlierTipsReported, again.EarlierSocialSecurityTips, again.EarlierUncollectedSocialSecurity, again.EarlierUncollectedMedicare));
+        Assert.Equal(("400", "350", "5.25", "1.25"),
+            (again.EarlierQuarterTipsReported, again.EarlierQuarterSocialSecurityTips, again.EarlierQuarterUncollectedSocialSecurity,
+                again.EarlierQuarterUncollectedMedicare));
+        Assert.False(again.HasChanges);
+
+        again.EarlierUncollectedMedicare = "4";
+        Assert.True(again.HasChanges);
+        again.EarlierUncollectedMedicare = "3";
+        again.EarlierQuarterSocialSecurityTips = "300";
+        Assert.True(again.HasChanges);
+    }
+
+    [Fact]
+    public void EarlierTipsAloneStillAskForTheDate()
+    {
+        var vm = UsOpened();
+        vm.WorkState = "PA";
+        vm.EarlierTipsReported = "100";
+
+        vm.SaveCommand.Execute(null);
+
+        Assert.Empty(Company.Employees);
+        Assert.NotEmpty(vm.EarlierError);
+    }
+
+    [Fact]
+    public void EarlierTipsCannotExceedGross()
+    {
+        var vm = UsOpened();
+        vm.WorkState = "PA";
+        vm.EarlierPaidUpTo = new DateTimeOffset(new DateTime(2027, 3, 31));
+        vm.EarlierGrossPay = "1000";
+        vm.EarlierSocialSecurityTips = "1200";
+
+        vm.SaveCommand.Execute(null);
+
+        Assert.Empty(Company.Employees);
+        Assert.Equal(4, vm.SelectedTabIndex);
+        Assert.NotEmpty(vm.EarlierError);
+    }
+
+    [Fact]
+    public void EarlierQuarterTipsCannotExceedTheYears()
+    {
+        var vm = UsOpened();
+        vm.WorkState = "PA";
+        vm.EarlierPaidUpTo = new DateTimeOffset(new DateTime(2027, 5, 15));
+        vm.EarlierGrossPay = "10000";
+        vm.EarlierSocialSecurityTips = "300";
+        vm.EarlierQuarterGrossPay = "2000";
+        vm.EarlierQuarterSocialSecurityTips = "400";
+
+        vm.SaveCommand.Execute(null);
+
+        Assert.Empty(Company.Employees);
+        Assert.NotEmpty(vm.EarlierError);
+    }
+
+    [Fact]
     public void UsEmptySectionSavesNull()
     {
         var vm = UsOpened();

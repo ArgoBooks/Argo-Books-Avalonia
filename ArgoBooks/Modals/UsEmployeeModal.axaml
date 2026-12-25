@@ -592,6 +592,30 @@
                                             <TextBox Grid.Column="2" Text="{Binding EarlierQualifiedOvertime, Mode=TwoWay}" Classes="form-input"
                                                      PlaceholderText="0.00" MaxLength="16" VerticalAlignment="Center" />
                                         </Grid>
+                                        <Grid ColumnDefinitions="*,12,130" Margin="0,0,0,10">
+                                            <TextBlock Grid.Column="0" Text="{loc:Loc 'Tips reported (box 12 TP)'}" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBox Grid.Column="2" Text="{Binding EarlierTipsReported, Mode=TwoWay}" Classes="form-input"
+                                                     PlaceholderText="0.00" MaxLength="16" />
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,12,130" Margin="0,0,0,10">
+                                            <TextBlock Grid.Column="0" Text="{loc:Loc 'Social Security tips (box 7)'}" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBox Grid.Column="2" Text="{Binding EarlierSocialSecurityTips, Mode=TwoWay}" Classes="form-input"
+                                                     PlaceholderText="0.00" MaxLength="16" />
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,12,130" Margin="0,0,0,10">
+                                            <TextBlock Grid.Column="0" Text="{loc:Loc 'Uncollected Social Security on tips (code A)'}" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBox Grid.Column="2" Text="{Binding EarlierUncollectedSocialSecurity, Mode=TwoWay}" Classes="form-input"
+                                                     PlaceholderText="0.00" MaxLength="16" />
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,12,130" Margin="0,0,0,10">
+                                            <TextBlock Grid.Column="0" Text="{loc:Loc 'Uncollected Medicare on tips (code B)'}" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBox Grid.Column="2" Text="{Binding EarlierUncollectedMedicare, Mode=TwoWay}" Classes="form-input"
+                                                     PlaceholderText="0.00" MaxLength="16" />
+                                        </Grid>
                                     </StackPanel>
                                     <!-- The quarter's own part, which that quarter's returns report; the earlier quarters went on the returns of whoever ran payroll then. -->
                                     <StackPanel Spacing="8" IsVisible="{Binding ShowEarlierQuarter}">
@@ -604,6 +628,30 @@
                                             <TextBlock Grid.Column="0" Text="{loc:Loc 'Gross pay'}" VerticalAlignment="Center"
                                                        Foreground="{DynamicResource TextPrimaryBrush}" />
                                             <TextBox Grid.Column="4" Text="{Binding EarlierQuarterGrossPay, Mode=TwoWay}" Classes="form-input"
+                                                     PlaceholderText="0.00" MaxLength="16" />
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,12,130,12,130" Margin="0,0,0,10">
+                                            <TextBlock Grid.Column="0" Text="{loc:Loc 'Tips reported (box 12 TP)'}" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBox Grid.Column="4" Text="{Binding EarlierQuarterTipsReported, Mode=TwoWay}" Classes="form-input"
+                                                     PlaceholderText="0.00" MaxLength="16" />
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,12,130,12,130" Margin="0,0,0,10">
+                                            <TextBlock Grid.Column="0" Text="{loc:Loc 'Social Security tips (box 7)'}" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBox Grid.Column="4" Text="{Binding EarlierQuarterSocialSecurityTips, Mode=TwoWay}" Classes="form-input"
+                                                     PlaceholderText="0.00" MaxLength="16" />
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,12,130,12,130" Margin="0,0,0,10">
+                                            <TextBlock Grid.Column="0" Text="{loc:Loc 'Uncollected Social Security on tips (code A)'}" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBox Grid.Column="4" Text="{Binding EarlierQuarterUncollectedSocialSecurity, Mode=TwoWay}" Classes="form-input"
+                                                     PlaceholderText="0.00" MaxLength="16" />
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,12,130,12,130" Margin="0,0,0,10">
+                                            <TextBlock Grid.Column="0" Text="{loc:Loc 'Uncollected Medicare on tips (code B)'}" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBox Grid.Column="4" Text="{Binding EarlierQuarterUncollectedMedicare, Mode=TwoWay}" Classes="form-input"
                                                      PlaceholderText="0.00" MaxLength="16" />
                                         </Grid>
                                         <Grid ColumnDefinitions="*,12,130,12,130">

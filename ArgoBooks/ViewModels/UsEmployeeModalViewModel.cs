@@ -1262,6 +1262,8 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         string.Join(',', DeductionRows.Select(r => $"{r.Kind}:{r.Amount}:{r.IsPercentOfGross}:{r.HsaCoverage}")),
         SickLeaveOn, SickByPeriod, SickPerHoursWorked, SickHoursEachPeriod, SickCap, SickOpeningBalance,
         EarlierPaidUpTo, EarlierGrossPay, EarlierEmployerHsa, EarlierQualifiedOvertime,
+        EarlierTipsReported, EarlierSocialSecurityTips, EarlierUncollectedSocialSecurity, EarlierUncollectedMedicare,
+        EarlierQuarterTipsReported, EarlierQuarterSocialSecurityTips, EarlierQuarterUncollectedSocialSecurity, EarlierQuarterUncollectedMedicare,
         string.Join(',', EarlierTaxRows.Select(r => $"{r.Code}:{r.TaxableWages}:{r.Withheld}:{r.Employer}")),
         string.Join(',', EarlierDeductionRows.Select(r => $"{r.Kind}:{r.Amount}")),
         EarlierQuarterGrossPay,
@@ -1940,6 +1942,30 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     [ObservableProperty]
     private bool _showEarlierEmployerHsa;
 
+    [ObservableProperty]
+    private string _earlierTipsReported = string.Empty;
+
+    [ObservableProperty]
+    private string _earlierSocialSecurityTips = string.Empty;
+
+    [ObservableProperty]
+    private string _earlierUncollectedSocialSecurity = string.Empty;
+
+    [ObservableProperty]
+    private string _earlierUncollectedMedicare = string.Empty;
+
+    [ObservableProperty]
+    private string _earlierQuarterTipsReported = string.Empty;
+
+    [ObservableProperty]
+    private string _earlierQuarterSocialSecurityTips = string.Empty;
+
+    [ObservableProperty]
+    private string _earlierQuarterUncollectedSocialSecurity = string.Empty;
+
+    [ObservableProperty]
+    private string _earlierQuarterUncollectedMedicare = string.Empty;
+
     // A trial pay on which the engine shows the local taxes it charges without a picked area.
     private const decimal TrialPay = 1000m;
 
@@ -1974,10 +2000,28 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         EarlierEmployerHsa = Fmt(e?.EmployerHsa ?? 0m);
         EarlierQualifiedOvertime = Fmt(e?.QualifiedOvertime ?? 0m);
         EarlierQuarterGrossPay = e?.UsQuarter is { } quarter ? Typed(quarter.GrossPay) : string.Empty;
+        EarlierTipsReported = Fmt(e?.UsTipsReported ?? 0m);
+        EarlierSocialSecurityTips = Fmt(e?.UsSocialSecurityTips ?? 0m);
+        EarlierUncollectedSocialSecurity = Fmt(e?.UsUncollectedSocialSecurity ?? 0m);
+        EarlierUncollectedMedicare = Fmt(e?.UsUncollectedMedicare ?? 0m);
+        EarlierQuarterTipsReported = QuarterTyped(e?.UsQuarter?.UsTipsReported, e?.UsTipsReported);
+        EarlierQuarterSocialSecurityTips = QuarterTyped(e?.UsQuarter?.UsSocialSecurityTips, e?.UsSocialSecurityTips);
+        EarlierQuarterUncollectedSocialSecurity = QuarterTyped(e?.UsQuarter?.UsUncollectedSocialSecurity, e?.UsUncollectedSocialSecurity);
+        EarlierQuarterUncollectedMedicare = QuarterTyped(e?.UsQuarter?.UsUncollectedMedicare, e?.UsUncollectedMedicare);
         EarlierTaxRows.Clear();
         EarlierDeductionRows.Clear();
         EarlierQuarterTaxRows.Clear();
     }
+
+    // An employee with no earlier tips in the year or the quarter keeps the quarter's tip boxes blank rather than showing zero.
+    private static string QuarterTyped(decimal? quarter, decimal? year) =>
+        quarter is { } part && (part != 0m || year is not (null or 0m)) ? Typed(part) : string.Empty;
+
+    private IEnumerable<string> EarlierTipBoxes =>
+        [EarlierTipsReported, EarlierSocialSecurityTips, EarlierUncollectedSocialSecurity, EarlierUncollectedMedicare];
+
+    private IEnumerable<string> EarlierQuarterTipBoxes =>
+        [EarlierQuarterTipsReported, EarlierQuarterSocialSecurityTips, EarlierQuarterUncollectedSocialSecurity, EarlierQuarterUncollectedMedicare];
 
     /// <summary>The taxes and deductions this employee has right now, keeping anything already typed.</summary>
     private void RefreshEarlierRows()
@@ -2190,6 +2234,8 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         && EarlierDeductionRows.All(r => string.IsNullOrWhiteSpace(r.Amount))
         && (!ShowEarlierEmployerHsa || string.IsNullOrWhiteSpace(EarlierEmployerHsa))
         && string.IsNullOrWhiteSpace(EarlierQualifiedOvertime)
+        && EarlierTipBoxes.All(string.IsNullOrWhiteSpace)
+        && EarlierQuarterTipBoxes.All(string.IsNullOrWhiteSpace)
         && string.IsNullOrWhiteSpace(EarlierQuarterGrossPay)
         && EarlierQuarterTaxRows.All(r => string.IsNullOrWhiteSpace(r.TaxableWages) && string.IsNullOrWhiteSpace(r.Withheld)
             && string.IsNullOrWhiteSpace(r.Employer));
@@ -2209,7 +2255,9 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
             || EarlierDeductionRows.Any(r => !TryAmount(r.Amount, out _))
             || (ShowEarlierEmployerHsa && !TryAmount(EarlierEmployerHsa, out _))
             || !TryAmount(EarlierQualifiedOvertime, out _)
+            || EarlierTipBoxes.Any(b => !TryAmount(b, out _))
             || (ShowEarlierQuarter && (!TryAmount(EarlierQuarterGrossPay, out _)
+                || EarlierQuarterTipBoxes.Any(b => !TryAmount(b, out _))
                 || EarlierQuarterTaxRows.Any(r => !TryAmount(r.TaxableWages, out _) || !TryAmount(r.Withheld, out _) || !TryAmount(r.Employer, out _))));
 
         if (bad)
@@ -2228,11 +2276,25 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         {
             EarlierError = "The amounts paid this quarter can't be more than the year's.".Translate();
         }
+        else if (TipsExceedGross())
+        {
+            EarlierError = "Tips can't be more than the gross pay, which includes them.".Translate();
+        }
     }
+
+    private bool TipsExceedGross() =>
+        Math.Max(Amount(EarlierTipsReported), Amount(EarlierSocialSecurityTips)) > Amount(EarlierGrossPay)
+        || (ShowEarlierQuarter && !string.IsNullOrWhiteSpace(EarlierQuarterGrossPay)
+            && Math.Max(Amount(EarlierQuarterTipsReported), Amount(EarlierQuarterSocialSecurityTips)) > Amount(EarlierQuarterGrossPay));
 
     private bool QuarterExceedsYear()
     {
         if (Amount(EarlierQuarterGrossPay) > Amount(EarlierGrossPay))
+        {
+            return true;
+        }
+
+        if (EarlierQuarterTipBoxes.Zip(EarlierTipBoxes).Any(b => Amount(b.First) > Amount(b.Second)))
         {
             return true;
         }
@@ -2270,6 +2332,10 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
                 .ToList(),
             EmployerHsa = ShowEarlierEmployerHsa ? Amount(EarlierEmployerHsa) : 0m,
             QualifiedOvertime = Amount(EarlierQualifiedOvertime),
+            UsTipsReported = Amount(EarlierTipsReported),
+            UsSocialSecurityTips = Amount(EarlierSocialSecurityTips),
+            UsUncollectedSocialSecurity = Amount(EarlierUncollectedSocialSecurity),
+            UsUncollectedMedicare = Amount(EarlierUncollectedMedicare),
             UsSharesApart = true,
             UsQuarter = ShowEarlierQuarter ? BuildEarlierQuarter() : null,
         };
@@ -2290,6 +2356,10 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         return new UsEarlierQuarter
         {
             GrossPay = quarterGross,
+            UsTipsReported = Box(EarlierQuarterTipsReported, EarlierTipsReported),
+            UsSocialSecurityTips = Box(EarlierQuarterSocialSecurityTips, EarlierSocialSecurityTips),
+            UsUncollectedSocialSecurity = Box(EarlierQuarterUncollectedSocialSecurity, EarlierUncollectedSocialSecurity),
+            UsUncollectedMedicare = Box(EarlierQuarterUncollectedMedicare, EarlierUncollectedMedicare),
             UsTaxes = EarlierQuarterTaxRows.Select(r =>
             {
                 years.TryGetValue(r.Code, out EarlierTaxRow? year);
