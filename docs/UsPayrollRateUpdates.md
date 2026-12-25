@@ -232,7 +232,7 @@ Keep the spread the fixtures have now: weekly, biweekly and semimonthly pay (no 
 
 ## Tips
 
-Every state taxes reported tips as wages unless its file says otherwise. Three optional fields carry the exceptions:
+Every state taxes reported tips as wages unless its file says otherwise. Three optional fields carry the state differences:
 
 | Field | Where | What it does | Set on |
 |---|---|---|---|
@@ -246,6 +246,10 @@ These are not confirmed from an official source and are treated as wages, the fe
 - New York disability (DBL) and Paid Family Leave (PFL)
 - Louisville occupational tax
 - Portland Metro and Multnomah thresholds
+
+Check this one too, where official sources disagree:
+
+- PA withholding on reported cash tips (61 Pa. Code 113.2 vs PIT guide)
 
 ## Things not covered here
 

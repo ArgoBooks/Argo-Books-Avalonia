@@ -838,7 +838,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         var badDebts = RefundAggregator.GetBadDebtsPreTaxInDateRangeDisplay(
             companyData.Payments, InvoicesById, RangeStart, RangeEnd, ToDisplay);
 
-        // A pay run costs its gross pay and the employer's contributions on its pay date, in the company's currency.
+        // A pay run costs its pay without tips and the employer's contributions on its pay date, in the company's currency.
         decimal wages = 0m, employer = 0m, payRunMileage = 0m, payRunTips = 0m;
         var payrollPending = false;
         foreach (var run in PayrollBooks.RecordedRuns(companyData).Where(r => IsInDateRange(r.PayDate)))

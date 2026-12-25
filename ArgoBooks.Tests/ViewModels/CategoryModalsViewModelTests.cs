@@ -75,6 +75,29 @@ public class CategoryModalsViewModelTests : ModalViewModelTestBase
         Assert.Equal([parent, child], Company.Categories);
     }
 
+    [Fact]
+    public void Delete_TheTipsCategory_IsRefused()
+    {
+        var category = AddCategory("CAT-PUR-001");
+        Company.Settings.TipsCategoryId = category.Id;
+
+        DeleteAnsweringPrimary(category);
+
+        Assert.Equal([category], Company.Categories);
+    }
+
+    [Fact]
+    public void DeleteAll_WithTheTipsCategoryUnderIt_IsRefused()
+    {
+        var parent = AddCategory("CAT-PUR-001");
+        var child = AddCategory("CAT-PUR-002", parent.Id);
+        Company.Settings.TipsCategoryId = child.Id;
+
+        DeleteAnsweringPrimary(parent);
+
+        Assert.Equal([parent, child], Company.Categories);
+    }
+
     // The Categories page draws two levels, so a category with subcategories moved under another
     // would put them on a third level nobody can see, edit or delete.
     [Fact]

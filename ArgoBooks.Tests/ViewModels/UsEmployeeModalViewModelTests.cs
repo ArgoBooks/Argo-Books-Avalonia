@@ -1020,6 +1020,21 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void TickingAndUntickingTipsLeavesTheWindowClean()
+    {
+        var vm = Opened();
+        Work(vm, "TX", "75201");
+        vm.SaveCommand.Execute(null);
+
+        vm.OpenEdit(Company.Employees.Single());
+        vm.GetsTips = true;
+        vm.SelectedTippedJob = Job(vm, "101");
+        vm.GetsTips = false;
+
+        Assert.False(vm.HasChanges);
+    }
+
+    [Fact]
     public void EarlierTipBoxesShowWhenGetsTipsOrSavedTips()
     {
         var vm = Opened();

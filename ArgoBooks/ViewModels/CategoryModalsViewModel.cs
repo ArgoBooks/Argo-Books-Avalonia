@@ -481,6 +481,14 @@ public partial class CategoryModalsViewModel : ViewModelBase
                 return;
             }
 
+            // Pay runs file card tips under this category, and the tax summary and reports find them by it.
+            var tipsCategoryId = companyData.Settings.TipsCategoryId;
+            if (!string.IsNullOrEmpty(tipsCategoryId) && item.Id == tipsCategoryId)
+            {
+                await App.ShowWarningDialogAsync("Cannot Delete".Translate(), "This category holds the card tips on your paycheques.".Translate());
+                return;
+            }
+
             var category = companyData.GetCategory(item.Id);
             if (category == null) return;
 
@@ -531,6 +539,14 @@ public partial class CategoryModalsViewModel : ViewModelBase
                     await App.ShowWarningDialogAsync(
                         "Cannot Delete".Translate(),
                         "A subcategory of this category holds the mileage you pay back on paycheques, so it cannot be deleted. Choose Move to Top Level instead.".Translate());
+                    return;
+                }
+
+                if (deleteSubcategories && tipsCategoryId != null && childIds.Contains(tipsCategoryId))
+                {
+                    await App.ShowWarningDialogAsync(
+                        "Cannot Delete".Translate(),
+                        "A subcategory of this category holds the card tips on your paycheques, so it cannot be deleted. Choose Move to Top Level instead.".Translate());
                     return;
                 }
             }

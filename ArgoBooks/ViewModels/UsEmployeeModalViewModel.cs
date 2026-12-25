@@ -1260,7 +1260,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         W4ExtraWithholding, W4Exempt, W4MaritalIndex, W4Allowances,
         WorkStateForm?.Snapshot(), HomeStateForm?.Snapshot(), string.Join('|', LocalForms.Select(f => f.Snapshot())),
         ExemptFromSocialSecurityAndMedicare, ExemptFromFuta, NonresidentAlien, StatutoryEmployee,
-        GetsTips, SelectedTippedJob?.Code,
+        GetsTips, GetsTips ? SelectedTippedJob?.Code : null,
         string.Join(',', ProgramExemptions.Select(r => $"{r.Code}:{r.IsExempt}")),
         Age50OrOlder, Age55OrOlder, CoveredByRetirementPlan, EmployerHsa,
         string.Join(',', DeductionRows.Select(r => $"{r.Kind}:{r.Amount}:{r.IsPercentOfGross}:{r.HsaCoverage}")),
@@ -2390,7 +2390,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         };
     }
 
-    /// <summary>The quarter's part, where a blank box takes the year's figure in proportion to the quarter's gross pay.</summary>
+    /// <summary>The quarter's part, where a blank tax box takes the year's figure in proportion to the quarter's gross pay.</summary>
     private UsEarlierQuarter BuildEarlierQuarter()
     {
         decimal yearGross = Amount(EarlierGrossPay);

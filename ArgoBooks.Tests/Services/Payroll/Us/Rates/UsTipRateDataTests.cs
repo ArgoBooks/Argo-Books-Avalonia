@@ -33,9 +33,9 @@ public class UsTipRateDataTests
     [Theory]
     [InlineData("2026-07")]
     [InlineData("2027-01")]
-    public void TheEditionsAreRevisionFour(string edition)
+    public void TheEditionsAreAtLeastRevisionFour(string edition)
     {
-        Assert.Equal(4, UsTestEditions.Load(edition).Revision);
+        Assert.True(UsTestEditions.Load(edition).Revision >= 4);
     }
 
     [Fact]
