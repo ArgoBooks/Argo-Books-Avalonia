@@ -269,8 +269,7 @@ foreach (var (isoCode, displayName) in resolvedLanguages)
     var newCount = strings.Keys.Count(k => !existingKeys.Contains(k));
     var existingCount = strings.Keys.Count(k => existingKeys.Contains(k));
     var staleCount = existingKeys.Count(k => !strings.ContainsKey(k));
-    var newChars = strings.Where(kvp => !existingKeys.Contains(kvp.Key) && !TranslationGenerator.KeepsEnglish(kvp.Value))
-        .Sum(kvp => (long)kvp.Value.Length);
+    var newChars = strings.Where(kvp => !existingKeys.Contains(kvp.Key)).Sum(kvp => (long)kvp.Value.Length);
 
     totalNewStrings += newCount;
     totalExistingStrings += existingCount;

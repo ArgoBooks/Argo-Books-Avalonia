@@ -473,20 +473,6 @@ public partial class TranslationGenerator
         "RoePdfRenderer.cs",
     };
 
-    /// <summary>Whether the text is a code that reads the same in every language, such as a form box (12b, W-2s), a rate (0.5%) or a tax's abbreviation (IRS (FUTA)).</summary>
-    public static bool KeepsEnglish(string text)
-    {
-        var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return words.Length is > 0 and <= 2 && !CodeShapedLabels.Contains(text) && words.All(IsCodeWord);
-    }
-
-    // A single lowercase letter after a digit is part of the code, as in 12b and W-2s.
-    private static bool IsCodeWord(string word)
-    {
-        var core = word.Length > 1 && char.IsLower(word[^1]) && char.IsDigit(word[^2]) ? word[..^1] : word;
-        return !core.Any(char.IsLower);
-    }
-
     /// <summary>The short runs of capitals that really are shown to people.</summary>
     private static readonly HashSet<string> CodeShapedLabels =
         new(StringComparer.Ordinal) { "OK", "ID", "AI", "SKU", "PDF", "CSV", "HST", "GST", "PST", "QST", "VAT" };
@@ -703,10 +689,6 @@ public partial class TranslationGenerator
                 if (existing.TryGetValue(key, out var existingTranslation) && !string.IsNullOrEmpty(existingTranslation))
                 {
                     fullTranslation[key] = existingTranslation;
-                }
-                else if (KeepsEnglish(englishText))
-                {
-                    fullTranslation[key] = englishText;
                 }
                 else
                 {
