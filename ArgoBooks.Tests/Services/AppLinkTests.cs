@@ -25,13 +25,14 @@ public class AppLinkTests
     public async Task Forwarder_RoundTrip()
     {
         using var cts = new CancellationTokenSource();
+        var pipe = $"ArgoBooks.Links.Test.{Guid.NewGuid():N}";
         var received = new TaskCompletionSource<AppLink>(TaskCreationOptions.RunContinuationsAsynchronously);
-        AppLinkForwarder.Listen(link => received.TrySetResult(link), cts.Token);
+        AppLinkForwarder.Listen(link => received.TrySetResult(link), cts.Token, pipe);
 
         var forwarded = false;
         for (var i = 0; i < 10 && !forwarded; i++)
         {
-            forwarded = AppLinkForwarder.TryForward("argobooks://shopify");
+            forwarded = AppLinkForwarder.TryForward("argobooks://shopify", pipe);
             if (!forwarded) await Task.Delay(100);
         }
         Assert.True(forwarded);
