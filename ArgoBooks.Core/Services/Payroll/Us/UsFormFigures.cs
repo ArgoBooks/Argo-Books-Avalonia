@@ -102,6 +102,14 @@ public static class UsFormFigures
 
         public decimal Withheld(string code) => Taxes.Where(t => t.Code == code).Sum(t => t.Employee);
 
+        /// <summary>The employee's share of the pay's own tax, whether withheld, carried to a later pay or dropped, leaving out what it collected for earlier pays.</summary>
+        public decimal Charged(string code) => Taxes.Where(t => t.Code == code)
+            .Sum(t => t.Employee - t.CollectedForEarlier + t.TipShortfall + (code == Medicare ? t.Uncollected : 0m));
+
+        /// <summary>The Social Security and Medicare on tips this pay gave up for good, which 941 line 9 takes off.</summary>
+        public decimal TipTaxDropped => Taxes.Where(t => t.Code is SocialSecurity or Medicare).Sum(t => t.WrittenOff)
+                                        + Taxes.Where(t => t.Code == Medicare).Sum(t => t.Uncollected);
+
         public decimal EmployerTax(string code) => Taxes.Where(t => t.Code == code).Sum(t => t.Employer);
 
         public decimal StateWithheld(string state) => Taxes.Where(t => IsStateTax(t.Code, state)).Sum(t => t.Employee);
@@ -577,34 +585,53 @@ public static class UsFormFigures
         var pieces = all.Where(p => p.Quarter == quarter).ToList();
 
         var socialSecurityWages = pieces.Sum(p => p.Wages(SocialSecurity));
+        var socialSecurityTips = pieces.Sum(p => p.TipWages(SocialSecurity));
         var medicareWages = pieces.Sum(p => p.Wages(Medicare));
         var additionalWages = AdditionalMedicareWages(all, quarter, federal.Medicare.AdditionalThreshold);
 
         var line3 = pieces.Sum(p => p.Withheld(Federal));
-        var line5a = Round(socialSecurityWages * BothShares(federal.SocialSecurity.Rate));
+        var (line5a, line5b) = SocialSecurityTax(socialSecurityWages, socialSecurityTips, federal);
         var line5c = Round(medicareWages * BothShares(federal.Medicare.Rate));
         var line5d = Round(additionalWages * federal.Medicare.AdditionalRate);
-        var line6 = line3 + line5a + line5c + line5d;
+        var line6 = line3 + line5a + line5b + line5c + line5d;
         var line7 = FractionsOfCents(pieces, socialSecurityWages, medicareWages, line5d, federal);
-        var line10 = line6 + line7;
+        var line9 = -(pieces.Sum(p => p.TipTaxDropped) + YearEndDropped(data, year, quarter));
+        var line10 = line6 + line7 + line9;
 
         List<UsFormLine> lines =
         [
             Form941Line("1", EmployeesPaidFor(data, new DateTime(year, quarter * 3, 12))),
             Form941Line("2", pieces.Sum(p => p.IncomeWages)),
             Form941Line("3", line3),
-            Form941Line("5a wages", socialSecurityWages),
+            Form941Line("5a wages", socialSecurityWages - socialSecurityTips),
             Form941Line("5a", line5a),
+        ];
+
+        if (socialSecurityTips != 0m)
+        {
+            lines.Add(Form941Line("5b wages", socialSecurityTips));
+            lines.Add(Form941Line("5b", line5b));
+        }
+
+        lines.AddRange(
+        [
             Form941Line("5c wages", medicareWages),
             Form941Line("5c", line5c),
             Form941Line("5d wages", additionalWages),
             Form941Line("5d", line5d),
             Form941Line("6", line6),
             Form941Line("7", line7),
+        ]);
+
+        if (line9 != 0m)
+            lines.Add(Form941Line("9", line9));
+
+        lines.AddRange(
+        [
             Form941Line("10", line10),
             Form941Line("12", line10),
             Form941Line("13", Deposits(data, IrsAgencyId, year, quarter)),
-        ];
+        ]);
 
         // The Form 941 instructions have a semiweekly depositor for any part of the quarter file Schedule B, and a monthly one owing $2,500 or more fill in line 16.
         if (SemiweeklyBy(data, year, quarterEnd, rates))
@@ -613,7 +640,7 @@ public static class UsFormFigures
         }
         else if (line10 >= DeMinimis(rates, year, quarterEnd))
         {
-            var months = LiabilityBy(pieces, federal, p => (p.Date.Month - 1) % 3, 3);
+            var months = LiabilityBy(pieces, federal, p => (p.Date.Month - 1) % 3, 3, YearEndDropped(data, year, quarter));
             for (var month = 0; month < 3; month++)
                 lines.Add(Form941Line($"16 month {month + 1}", months[month]));
             lines.Add(Form941Line("16 total", months.Sum()));
@@ -632,22 +659,19 @@ public static class UsFormFigures
 
         var lines = new List<UsFormLine>();
         var months = new decimal[3];
-        var total = 0m;
+        var days = pieces.Select(p => p.Date.Date).Distinct().Order().ToList();
+        var byDay = LiabilityBy(pieces, federal, p => days.IndexOf(p.Date.Date), days.Count, YearEndDropped(data, year, quarter));
 
-        // Each day's liability is the quarter's liability through that day less the day before's, so the days add up to line 12 to the cent.
-        foreach (var day in pieces.Select(p => p.Date.Date).Distinct().Order())
+        for (var i = 0; i < days.Count; i++)
         {
-            var through = IrsLiability(pieces.Where(p => p.Date.Date <= day).ToList(), federal);
-            var liability = through - total;
-            total = through;
-            months[(day.Month - 1) % 3] += liability;
-            lines.Add(new UsFormLine($"{ScheduleBPrefix}{day.ToString(ScheduleBDate, CultureInfo.InvariantCulture)}", "Tax liability for the day", liability));
+            months[(days[i].Month - 1) % 3] += byDay[i];
+            lines.Add(new UsFormLine($"{ScheduleBPrefix}{days[i].ToString(ScheduleBDate, CultureInfo.InvariantCulture)}", "Tax liability for the day", byDay[i]));
         }
 
         for (var month = 1; month <= 3; month++)
             lines.Add(new UsFormLine($"{ScheduleBPrefix}month {month}", "Tax liability for the month", months[month - 1]));
 
-        lines.Add(new UsFormLine($"{ScheduleBPrefix}total", "Total liability for the quarter", total));
+        lines.Add(new UsFormLine($"{ScheduleBPrefix}total", "Total liability for the quarter", byDay.Sum()));
         return lines;
     }
 
@@ -657,31 +681,31 @@ public static class UsFormFigures
         ArgumentNullException.ThrowIfNull(data);
 
         // Each pay rounds Social Security and Medicare to the cent, and an Earlier this year total can hold a pay a week since January.
-        var pays = Pieces(data, year, rates)
-            .Where(p => quarter == null || p.Quarter == quarter)
-            .Sum(p => p.Run != null ? 1 : p.Date.DayOfYear / 7 + 1);
-        return Math.Abs(adjustment) > 0.01m * pays + 0.02m;
+        var pieces = Pieces(data, year, rates).Where(p => quarter == null || p.Quarter == quarter).ToList();
+        var pays = pieces.Sum(p => p.Run != null ? 1 : p.Date.DayOfYear / 7 + 1);
+
+        // Form 944 has no line 9, so its line 6 also holds the tip tax given up, which is not rounding.
+        var fractions = quarter == null ? adjustment + pieces.Sum(p => p.TipTaxDropped) + YearEndDropped(data, year, null) : adjustment;
+        return Math.Abs(fractions) > 0.01m * pays + 0.02m;
     }
 
     /// <summary>Form 945-A for a semiweekly Form 944 filer: the tax liability of each day wages were paid, keyed "945-A 2026-08-14", each month's total, and the year's, which equals line 9.</summary>
-    private static IEnumerable<UsFormLine> Form945A(List<Piece> pieces, UsFederalRates federal)
+    private static IEnumerable<UsFormLine> Form945A(List<Piece> pieces, UsFederalRates federal, decimal droppedAtYearEnd)
     {
         var months = new decimal[12];
-        var total = 0m;
+        var days = pieces.Select(p => p.Date.Date).Distinct().Order().ToList();
+        var byDay = LiabilityBy(pieces, federal, p => days.IndexOf(p.Date.Date), days.Count, droppedAtYearEnd);
 
-        foreach (var day in pieces.Select(p => p.Date.Date).Distinct().Order())
+        for (var i = 0; i < days.Count; i++)
         {
-            var through = IrsLiability(pieces.Where(p => p.Date.Date <= day).ToList(), federal);
-            var liability = through - total;
-            total = through;
-            months[day.Month - 1] += liability;
-            yield return new UsFormLine($"{Form945APrefix}{day.ToString(ScheduleBDate, CultureInfo.InvariantCulture)}", "Tax liability for the day", liability);
+            months[days[i].Month - 1] += byDay[i];
+            yield return new UsFormLine($"{Form945APrefix}{days[i].ToString(ScheduleBDate, CultureInfo.InvariantCulture)}", "Tax liability for the day", byDay[i]);
         }
 
         for (var month = 1; month <= 12; month++)
             yield return new UsFormLine($"{Form945APrefix}month {month}", "Tax liability for the month", months[month - 1]);
 
-        yield return new UsFormLine($"{Form945APrefix}total", "Total liability for the year", total);
+        yield return new UsFormLine($"{Form945APrefix}total", "Total liability for the year", byDay.Sum());
     }
 
     /// <summary>Whether a Form 941 line is a head count rather than an amount of money.</summary>
@@ -696,17 +720,20 @@ public static class UsFormFigures
         var pieces = Pieces(data, year, rates);
 
         var socialSecurityWages = pieces.Sum(p => p.Wages(SocialSecurity));
+        var socialSecurityTips = pieces.Sum(p => p.TipWages(SocialSecurity));
         var medicareWages = pieces.Sum(p => p.Wages(Medicare));
         var additionalWages = pieces.GroupBy(p => p.EmployeeId)
             .Sum(g => Math.Max(0m, g.Sum(p => p.Wages(Medicare)) - federal.Medicare.AdditionalThreshold));
 
         var line2 = pieces.Sum(p => p.Withheld(Federal));
-        var line4a = Round(socialSecurityWages * BothShares(federal.SocialSecurity.Rate));
+        var (line4a, line4b) = SocialSecurityTax(socialSecurityWages, socialSecurityTips, federal);
         var line4c = Round(medicareWages * BothShares(federal.Medicare.Rate));
         var line4d = Round(additionalWages * federal.Medicare.AdditionalRate);
-        var line4e = line4a + line4c + line4d;
+        var line4e = line4a + line4b + line4c + line4d;
         var line5 = line2 + line4e;
-        var line6 = FractionsOfCents(pieces, socialSecurityWages, medicareWages, line4d, federal);
+        var droppedAtYearEnd = YearEndDropped(data, year, null);
+        var line6 = FractionsOfCents(pieces, socialSecurityWages, medicareWages, line4d, federal)
+                    - pieces.Sum(p => p.TipTaxDropped) - droppedAtYearEnd;
         var line7 = line5 + line6;
         var yearEnd = new DateTime(year, 12, 31);
 
@@ -714,8 +741,18 @@ public static class UsFormFigures
         [
             Form944Line("1", pieces.Sum(p => p.IncomeWages)),
             Form944Line("2", line2),
-            Form944Line("4a wages", socialSecurityWages),
+            Form944Line("4a wages", socialSecurityWages - socialSecurityTips),
             Form944Line("4a", line4a),
+        ];
+
+        if (socialSecurityTips != 0m)
+        {
+            lines.Add(Form944Line("4b wages", socialSecurityTips));
+            lines.Add(Form944Line("4b", line4b));
+        }
+
+        lines.AddRange(
+        [
             Form944Line("4c wages", medicareWages),
             Form944Line("4c", line4c),
             Form944Line("4d wages", additionalWages),
@@ -726,16 +763,16 @@ public static class UsFormFigures
             Form944Line("7", line7),
             Form944Line("9", line7),
             Form944Line("10", Deposits(data, IrsAgencyId, year)),
-        ];
+        ]);
 
         // The Form 944 instructions have a semiweekly depositor complete Form 945-A, and a monthly one owing $2,500 or more give each month's liability on line 13.
         if (SemiweeklyBy(data, year, yearEnd, rates))
         {
-            lines.AddRange(Form945A(pieces, federal));
+            lines.AddRange(Form945A(pieces, federal, droppedAtYearEnd));
         }
         else if (line7 >= DeMinimis(rates, year, yearEnd))
         {
-            var months = LiabilityBy(pieces, federal, p => p.Date.Month - 1, 12);
+            var months = LiabilityBy(pieces, federal, p => p.Date.Month - 1, 12, droppedAtYearEnd);
             for (var month = 0; month < 12; month++)
                 lines.Add(Form944Line($"13{(char)('a' + month)}", months[month]));
             lines.Add(Form944Line("13m", months.Sum()));
@@ -802,36 +839,63 @@ public static class UsFormFigures
         return lines;
     }
 
-    /// <summary>The IRS liability on <paramref name="pieces"/>: income tax and the employee's Social Security and Medicare as withheld, and the employer's share as Form 941 line 5 figures it, so it equals line 12.</summary>
+    /// <summary>The IRS liability on <paramref name="pieces"/> before 941 line 9: income tax withheld, the employee's Social Security and Medicare as charged, and the employer's share as Form 941 line 5 figures it, so with line 9 it equals line 12.</summary>
     private static decimal IrsLiability(IReadOnlyCollection<Piece> pieces, UsFederalRates federal)
     {
         var socialSecurityWages = pieces.Sum(p => p.Wages(SocialSecurity));
+        var (onWages, onTips) = SocialSecurityTax(socialSecurityWages, pieces.Sum(p => p.TipWages(SocialSecurity)), federal);
         var medicareWages = pieces.Sum(p => p.Wages(Medicare));
 
-        return pieces.Sum(p => p.Withheld(Federal) + p.Withheld(SocialSecurity) + p.Withheld(Medicare))
-               + Round(socialSecurityWages * BothShares(federal.SocialSecurity.Rate)) - Round(socialSecurityWages * federal.SocialSecurity.Rate)
+        return pieces.Sum(p => p.Withheld(Federal) + p.Charged(SocialSecurity) + p.Charged(Medicare))
+               + onWages + onTips - Round(socialSecurityWages * federal.SocialSecurity.Rate)
                + Round(medicareWages * BothShares(federal.Medicare.Rate)) - Round(medicareWages * federal.Medicare.Rate);
     }
 
-    /// <summary>Each period's IRS liability, as the liability through its end less the liability before it, so the periods add up to the return's total to the cent.</summary>
-    private static decimal[] LiabilityBy(List<Piece> pieces, UsFederalRates federal, Func<Piece, int> periodOf, int periods)
+    /// <summary>Each period's IRS liability, as the liability through its end less the liability before it so the periods add up to the return's total to the cent, less the tip tax given up in it.</summary>
+    private static decimal[] LiabilityBy(List<Piece> pieces, UsFederalRates federal, Func<Piece, int> periodOf, int periods, decimal droppedAfter)
     {
         var liabilities = new decimal[periods];
         var before = 0m;
+        var carried = 0m;
         for (var period = 0; period < periods; period++)
         {
             var through = IrsLiability(pieces.Where(p => periodOf(p) <= period).ToList(), federal);
-            liabilities[period] = through - before;
+            var dropped = pieces.Where(p => periodOf(p) == period).Sum(p => p.TipTaxDropped) + carried;
+            var owed = through - before - dropped;
             before = through;
+
+            // The Form 941 instructions have a period whose adjustment is more than its liability show zero and carry the rest to the next.
+            carried = dropped != 0m && owed < 0m ? -owed : 0m;
+            liabilities[period] = carried > 0m ? 0m : owed;
         }
+
+        // What is still to come off at the end, such as the year-end write-off, comes off the latest periods first without taking one below zero.
+        var left = carried + droppedAfter;
+        for (var period = periods - 1; period >= 0 && left > 0m; period--)
+        {
+            var cut = Math.Clamp(liabilities[period], 0m, left);
+            liabilities[period] -= cut;
+            left -= cut;
+        }
+
+        if (left < 0m && periods > 0)
+            liabilities[periods - 1] -= left;
 
         return liabilities;
     }
 
-    /// <summary>Pub. 15 section 13's fractions-of-cents adjustment: the Social Security and Medicare withheld from employees less the employee share of the return's line 5 (941) or line 4 (944).</summary>
+    /// <summary>Lines 5a and 5b of Form 941, or 4a and 4b of Form 944: Social Security on wages and on tips, each rounded on its own line.</summary>
+    private static (decimal OnWages, decimal OnTips) SocialSecurityTax(decimal wages, decimal tips, UsFederalRates federal) =>
+        (Round((wages - tips) * BothShares(federal.SocialSecurity.Rate)), Round(tips * BothShares(federal.SocialSecurity.Rate)));
+
+    /// <summary>The Social Security and Medicare that no pay collected or wrote off by 31 December, which the fourth quarter's 941 line 9 or the 944 takes off.</summary>
+    private static decimal YearEndDropped(CompanyData data, int year, int? quarter) =>
+        quarter is null or 4 ? YearEndTipWriteOffs(data, year).Values.Sum(v => v.SocialSecurity + v.Medicare) : 0m;
+
+    /// <summary>Pub. 15 section 13's fractions-of-cents adjustment: the Social Security and Medicare charged to employees, collected or not, less the employee share of the return's line 5 (941) or line 4 (944).</summary>
     private static decimal FractionsOfCents(List<Piece> pieces, decimal socialSecurityWages, decimal medicareWages, decimal additionalMedicare,
         UsFederalRates federal) =>
-        pieces.Sum(p => p.Withheld(SocialSecurity) + p.Withheld(Medicare))
+        pieces.Sum(p => p.Charged(SocialSecurity) + p.Charged(Medicare))
         - (Round(socialSecurityWages * federal.SocialSecurity.Rate) + Round(medicareWages * federal.Medicare.Rate) + additionalMedicare);
 
     /// <summary>Whether the employer deposits semiweekly by the end of a return's period: by setup, or because the $100,000 next-day rule applied since the start of the year before.</summary>
@@ -1524,12 +1588,15 @@ public static class UsFormFigures
         "3" => "Federal income tax withheld",
         "5a wages" => "Taxable social security wages",
         "5a" => "Social security tax",
+        "5b wages" => "Taxable social security tips",
+        "5b" => "Social security tax on tips",
         "5c wages" => "Taxable Medicare wages and tips",
         "5c" => "Medicare tax",
         "5d wages" => "Wages subject to Additional Medicare Tax withholding",
         "5d" => "Additional Medicare Tax",
         "6" => "Total taxes before adjustments",
         "7" => "Current quarter's adjustment for fractions of cents",
+        "9" => "Current quarter's adjustments for tips and group-term life insurance",
         "10" => "Total taxes after adjustments",
         "12" => "Total taxes after adjustments and nonrefundable credits",
         "13" => "Total deposits for this quarter",
@@ -1546,13 +1613,15 @@ public static class UsFormFigures
         "2" => "Federal income tax withheld",
         "4a wages" => "Taxable social security wages",
         "4a" => "Social security tax",
+        "4b wages" => "Taxable social security tips",
+        "4b" => "Social security tax on tips",
         "4c wages" => "Taxable Medicare wages and tips",
         "4c" => "Medicare tax",
         "4d wages" => "Wages subject to Additional Medicare Tax withholding",
         "4d" => "Additional Medicare Tax",
         "4e" => "Total social security and Medicare taxes",
         "5" => "Total taxes before adjustments",
-        "6" => "Current year's adjustments for fractions of cents",
+        "6" => "Current year's adjustments",
         "7" => "Total taxes after adjustments",
         "9" => "Total taxes after adjustments and nonrefundable credits",
         "10" => "Total deposits for this year",
