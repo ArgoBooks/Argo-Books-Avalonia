@@ -297,6 +297,9 @@ public partial class UsProgramExemptionRow(string code, string label, bool isExe
 /// <summary>A kind of deduction offered in the picker, with its shown name.</summary>
 public record UsDeductionKindChoice(UsDeductionKind Kind, string Label);
 
+/// <summary>A job offered in the tipped job list, with its box 14b code and translated name.</summary>
+public record TippedJobOption(string Code, string Name);
+
 /// <summary>One deduction line on the Deductions tab.</summary>
 public partial class UsDeductionRow : ObservableObject
 {
@@ -1237,7 +1240,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         LoadEarlier(e?.EarlierThisYear);
 
         NameError = PayRateError = WorkStateError = SsnError = EndDateError = string.Empty;
-        TaxFormsError = DeductionsError = SickLeaveError = EarlierError = string.Empty;
+        TippedJobError = TaxFormsError = DeductionsError = SickLeaveError = EarlierError = string.Empty;
         _loading = false;
 
         RefreshAreas(false, us.WorkLocalAreaIds);
@@ -1257,6 +1260,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         W4ExtraWithholding, W4Exempt, W4MaritalIndex, W4Allowances,
         WorkStateForm?.Snapshot(), HomeStateForm?.Snapshot(), string.Join('|', LocalForms.Select(f => f.Snapshot())),
         ExemptFromSocialSecurityAndMedicare, ExemptFromFuta, NonresidentAlien, StatutoryEmployee,
+        GetsTips, SelectedTippedJob?.Code,
         string.Join(',', ProgramExemptions.Select(r => $"{r.Code}:{r.IsExempt}")),
         Age50OrOlder, Age55OrOlder, CoveredByRetirementPlan, EmployerHsa,
         string.Join(',', DeductionRows.Select(r => $"{r.Kind}:{r.Amount}:{r.IsPercentOfGross}:{r.HsaCoverage}")),
@@ -1371,6 +1375,33 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
 
     [ObservableProperty]
     private string _w4Allowances = string.Empty;
+
+    #endregion
+
+    #region Tips
+
+    public IReadOnlyList<TippedJobOption> TippedJobs { get; } = new[] { UsTippedOccupations.NotListed }
+        .Concat(UsTippedOccupations.Codes)
+        .Select(code => new TippedJobOption(code, UsTippedOccupations.Name(code).Translate()))
+        .ToList();
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowEarlierTips))]
+    private bool _getsTips;
+
+    [ObservableProperty]
+    private TippedJobOption? _selectedTippedJob;
+
+    [ObservableProperty]
+    private string _tippedJobError = string.Empty;
+
+    // Saved tips stay in view after the box is unticked, so they can still be checked and corrected.
+    public bool ShowEarlierTips => GetsTips || _earlierSaved is { } e && new[]
+    {
+        e.UsTipsReported, e.UsSocialSecurityTips, e.UsUncollectedSocialSecurity, e.UsUncollectedMedicare,
+        e.UsQuarter?.UsTipsReported, e.UsQuarter?.UsSocialSecurityTips,
+        e.UsQuarter?.UsUncollectedSocialSecurity, e.UsQuarter?.UsUncollectedMedicare,
+    }.Any(v => v is not (null or 0m));
 
     #endregion
 
@@ -1739,6 +1770,8 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         ExemptFromFuta = us.ExemptFromFuta;
         NonresidentAlien = us.NonresidentAlien;
         StatutoryEmployee = us.StatutoryEmployee;
+        GetsTips = us.GetsTips;
+        SelectedTippedJob = TippedJobs.FirstOrDefault(j => j.Code == us.TippedOccupationCode);
         Age50OrOlder = us.Age50OrOlder;
         Age55OrOlder = us.Age55OrOlder;
         CoveredByRetirementPlan = us.RetirementPlan;
@@ -1846,6 +1879,8 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         us.ExemptFromFuta = ExemptFromFuta;
         us.NonresidentAlien = NonresidentAlien;
         us.StatutoryEmployee = StatutoryEmployee;
+        us.GetsTips = GetsTips;
+        us.TippedOccupationCode = GetsTips ? SelectedTippedJob?.Code : null;
         us.ProgramExemptions = ProgramExemptionsToSave(us.ProgramExemptions);
         us.Age50OrOlder = Age50OrOlder;
         us.Age55OrOlder = Age55OrOlder;
@@ -1995,6 +2030,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     private void LoadEarlier(EarlierThisYear? e)
     {
         _earlierSaved = e;
+        OnPropertyChanged(nameof(ShowEarlierTips));
         EarlierPaidUpTo = e == null ? null : new DateTimeOffset(e.PaidThrough);
         EarlierGrossPay = Fmt(e?.GrossPay ?? 0m);
         EarlierEmployerHsa = Fmt(e?.EmployerHsa ?? 0m);
@@ -2419,6 +2455,9 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         SsnError = Ssn.Trim().Length > 0 && digits.Length != 9
             ? "A Social Security number is 9 digits.".Translate()
             : string.Empty;
+        TippedJobError = GetsTips && SelectedTippedJob == null
+            ? "Choose the tipped job for this employee.".Translate()
+            : string.Empty;
 
         ValidateTaxTabs();
         ValidateEarlier();
@@ -2429,10 +2468,10 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
             return;
         }
 
-        if (TaxFormsError.Length > 0 || DeductionsError.Length > 0 || SickLeaveError.Length > 0
+        if (TippedJobError.Length > 0 || TaxFormsError.Length > 0 || DeductionsError.Length > 0 || SickLeaveError.Length > 0
             || EarlierError.Length > 0)
         {
-            SelectedTabIndex = TaxFormsError.Length > 0 ? 1
+            SelectedTabIndex = TippedJobError.Length > 0 || TaxFormsError.Length > 0 ? 1
                 : DeductionsError.Length > 0 ? 2
                 : SickLeaveError.Length > 0 ? 3
                 : 4;
