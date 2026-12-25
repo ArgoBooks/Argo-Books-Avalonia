@@ -1871,7 +1871,7 @@
                                                Foreground="{DynamicResource TextSecondaryBrush}" />
                                     <TextBlock Text="{Binding RefundsRate}" FontSize="22" FontWeight="SemiBold"
                                                Margin="0,6,0,0" />
-                                    <TextBlock Text="{loc:Loc 'of revenue'}" FontSize="11"
+                                    <TextBlock Text="{loc:Loc 'of revenue'}" FontSize="12"
                                                Foreground="{DynamicResource TextTertiaryBrush}" />
                                 </StackPanel>
                             </Border>
@@ -1915,7 +1915,7 @@
                                                 <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,3">
                                                     <TextBlock Grid.Column="0" Text="{Binding Label}" />
                                                     <TextBlock Grid.Column="1" Text="{Binding Detail}" Margin="8,0"
-                                                               FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}"
+                                                               FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}"
                                                                VerticalAlignment="Center" />
                                                     <TextBlock Grid.Column="2" Text="{Binding Amount}" FontWeight="Medium" />
                                                 </Grid>
@@ -1958,7 +1958,7 @@
                                                 <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,3">
                                                     <TextBlock Grid.Column="0" Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
                                                     <TextBlock Grid.Column="1" Text="{Binding Detail}" Margin="8,0"
-                                                               FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}"
+                                                               FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}"
                                                                VerticalAlignment="Center" />
                                                     <TextBlock Grid.Column="2" Text="{Binding Amount}" FontWeight="Medium" />
                                                 </Grid>

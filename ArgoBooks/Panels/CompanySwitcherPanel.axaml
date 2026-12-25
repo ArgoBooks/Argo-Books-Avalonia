@@ -59,7 +59,7 @@
                 <!-- The open company is a heading, not a row: there is nowhere to switch to here. -->
                 <StackPanel Margin="8,12,8,0" Spacing="6">
                     <TextBlock Text="{loc:Loc 'CURRENTLY OPEN'}"
-                               FontSize="11"
+                               FontSize="12"
                                FontWeight="SemiBold"
                                Margin="8,0,0,0"
                                Foreground="{DynamicResource TextTertiaryBrush}" />
@@ -87,7 +87,7 @@
                                            TextTrimming="CharacterEllipsis" />
                                 <!-- The file, so two companies with similar names can be told apart -->
                                 <TextBlock Text="{Binding CurrentCompanyPathDisplay}"
-                                           FontSize="11"
+                                           FontSize="12"
                                            Foreground="{DynamicResource TextTertiaryBrush}"
                                            TextTrimming="CharacterEllipsis"
                                            ToolTip.Tip="{Binding CurrentCompanyPath}" />
@@ -109,7 +109,7 @@
                 <!-- Everything below is somewhere you can actually go -->
                 <StackPanel Margin="8,16,8,0" Spacing="6">
                     <TextBlock Text="{loc:Loc 'SWITCH TO'}"
-                               FontSize="11"
+                               FontSize="12"
                                FontWeight="SemiBold"
                                Margin="8,0,0,0"
                                Foreground="{DynamicResource TextTertiaryBrush}" />
@@ -137,7 +137,7 @@
                                                        Foreground="{DynamicResource TextPrimaryBrush}"
                                                        TextTrimming="CharacterEllipsis" />
                                             <TextBlock Text="{Binding LastOpenedDisplay}"
-                                                       FontSize="11"
+                                                       FontSize="12"
                                                        Foreground="{DynamicResource TextTertiaryBrush}" />
                                         </StackPanel>
 

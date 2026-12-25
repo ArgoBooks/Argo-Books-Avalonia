@@ -120,7 +120,7 @@
                 <!-- Right side hint -->
                 <TextBlock Grid.Column="2"
                            Text="{loc:Loc 'Ctrl+Scroll to zoom'}"
-                           FontSize="11"
+                           FontSize="12"
                            Foreground="{DynamicResource TextTertiaryBrush}"
                            VerticalAlignment="Center"
                            HorizontalAlignment="Right"

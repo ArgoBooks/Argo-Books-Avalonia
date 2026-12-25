@@ -733,13 +733,13 @@
                                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                                         <Grid ColumnDefinitions="*,8,*">
                                             <StackPanel Spacing="4">
-                                                <TextBlock Text="{loc:Loc 'Year'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                <TextBlock Text="{loc:Loc 'Year'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                                 <ComboBox ItemsSource="{Binding CustomPeriodYears}"
                                                           SelectedItem="{Binding CustomPeriodYear}"
                                                           HorizontalAlignment="Stretch" />
                                             </StackPanel>
                                             <StackPanel Grid.Column="2" Spacing="4">
-                                                <TextBlock Text="{loc:Loc 'Month'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                <TextBlock Text="{loc:Loc 'Month'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                                 <ComboBox ItemsSource="{Binding CustomPeriodMonths}"
                                                           SelectedItem="{Binding CustomPeriodMonth}"
                                                           HorizontalAlignment="Stretch">
@@ -754,7 +754,7 @@
                                         <StackPanel Spacing="8">
                                             <StackPanel Spacing="4">
                                                 <TextBlock Text="{loc:Loc 'Start Date'}"
-                                                           FontSize="11"
+                                                           FontSize="12"
                                                            Foreground="{DynamicResource TextTertiaryBrush}" />
                                                 <DatePicker SelectedDate="{Binding CustomStartDate}"
                                                             MinWidth="0"
@@ -762,7 +762,7 @@
                                             </StackPanel>
                                             <StackPanel Spacing="4">
                                                 <TextBlock Text="{loc:Loc 'End Date'}"
-                                                           FontSize="11"
+                                                           FontSize="12"
                                                            Foreground="{DynamicResource TextTertiaryBrush}" />
                                                 <DatePicker SelectedDate="{Binding CustomEndDate}"
                                                             MinWidth="0"
@@ -1168,19 +1168,19 @@
                                 <Grid ColumnDefinitions="*,8,*" RowDefinitions="Auto,8,Auto"
                                       DataContext="{Binding SelectedElement}" x:CompileBindings="False">
                                     <StackPanel Grid.Column="0" Grid.Row="0" Spacing="4">
-                                        <TextBlock Text="{loc:Loc 'X'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBlock Text="{loc:Loc 'X'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                         <controls:ArgoNumericUpDown Value="{Binding X}" Minimum="0" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" Grid.Row="0" Spacing="4">
-                                        <TextBlock Text="{loc:Loc 'Y'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBlock Text="{loc:Loc 'Y'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                         <controls:ArgoNumericUpDown Value="{Binding Y}" Minimum="0" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="0" Grid.Row="2" Spacing="4">
-                                        <TextBlock Text="{loc:Loc 'Width'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBlock Text="{loc:Loc 'Width'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                         <controls:ArgoNumericUpDown Value="{Binding Width}" Minimum="20" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" Grid.Row="2" Spacing="4">
-                                        <TextBlock Text="{loc:Loc 'Height'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBlock Text="{loc:Loc 'Height'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                         <controls:ArgoNumericUpDown Value="{Binding Height}" Minimum="20" />
                                     </StackPanel>
                                 </Grid>
@@ -1198,13 +1198,13 @@
                                     ItemsSource="{Binding ChartTypeOptions}"
                                     SelectedItem="{Binding SelectedChartDataTypeOption}" />
                                 <StackPanel Spacing="4" IsVisible="{Binding !IsDistributionChartSelected}">
-                                    <TextBlock Text="{loc:Loc 'Chart Style'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Chart Style'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <ComboBox ItemsSource="{Binding ChartStyleOptions}"
                                               SelectedItem="{Binding SelectedChartStyleOption}"
                                               HorizontalAlignment="Stretch" />
                                 </StackPanel>
                                 <StackPanel Spacing="4" IsVisible="{Binding IsGeographicChartSelected}">
-                                    <TextBlock Text="{loc:Loc 'Group By'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Group By'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <ComboBox ItemsSource="{Binding GeoLevelOptions}"
                                               SelectedItem="{Binding SelectedGeoLevelOption}"
                                               HorizontalAlignment="Stretch" />
@@ -1212,35 +1212,35 @@
                                 <CheckBox Content="{loc:Loc 'Show Title'}" IsChecked="{Binding SelectedChartElement.ShowTitle, FallbackValue=False}" />
                                 <CheckBox Content="{loc:Loc 'Show Legend'}" IsChecked="{Binding SelectedChartElement.ShowLegend, FallbackValue=False}" IsVisible="{Binding IsDistributionChartSelected}" />
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{loc:Loc 'Title Font'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Title Font'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <ComboBox ItemsSource="{Binding FontFamilies}"
                                               SelectedItem="{Binding SelectedChartElement.TitleFontFamily, FallbackValue={x:Null}}"
                                               HorizontalAlignment="Stretch" />
                                 </StackPanel>
                                 <StackPanel Spacing="4" IsVisible="{Binding !IsDistributionChartSelected}">
-                                    <TextBlock Text="{loc:Loc 'Axis Font'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Axis Font'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <ComboBox ItemsSource="{Binding FontFamilies}"
                                               SelectedItem="{Binding SelectedChartElement.FontFamily, FallbackValue={x:Null}}"
                                               HorizontalAlignment="Stretch" />
                                 </StackPanel>
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{loc:Loc 'Title Size'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Title Size'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <controls:ArgoNumericUpDown Value="{Binding SelectedChartElement.TitleFontSize, FallbackValue=0}" Minimum="6" Maximum="36" />
                                 </StackPanel>
                                 <StackPanel Spacing="4" IsVisible="{Binding !IsDistributionChartSelected}">
-                                    <TextBlock Text="{loc:Loc 'Axis Size'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Axis Size'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <controls:ArgoNumericUpDown Value="{Binding SelectedChartElement.AxisFontSize, FallbackValue=0}" Minimum="6" Maximum="24" />
                                 </StackPanel>
                                 <StackPanel Spacing="4" IsVisible="{Binding IsDistributionChartSelected}">
-                                    <TextBlock Text="{loc:Loc 'Legend Size'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Legend Size'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <controls:ArgoNumericUpDown Value="{Binding SelectedChartElement.LegendFontSize, FallbackValue=0}" Minimum="6" Maximum="24" />
                                 </StackPanel>
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{loc:Loc 'Border Color'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Border Color'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <controls:ColorPickerInput ColorValue="{Binding SelectedChartElement.BorderColor, Mode=TwoWay, FallbackValue={x:Null}}" />
                                 </StackPanel>
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{loc:Loc 'Border Thickness'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Border Thickness'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <controls:ArgoNumericUpDown Value="{Binding SelectedChartElement.BorderThickness, FallbackValue=0}" Minimum="0" Maximum="10" />
                                 </StackPanel>
                             </StackPanel>
@@ -1252,21 +1252,21 @@
                                            FontWeight="Medium"
                                            Foreground="{DynamicResource TextSecondaryBrush}" />
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{loc:Loc 'Text'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Text'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <TextBox Text="{Binding SelectedLabelElement.Text, FallbackValue=''}" />
                                 </StackPanel>
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{loc:Loc 'Font Family'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Font Family'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <ComboBox ItemsSource="{Binding FontFamilies}"
                                               SelectedItem="{Binding SelectedLabelElement.FontFamily, FallbackValue={x:Null}}"
                                               HorizontalAlignment="Stretch" />
                                 </StackPanel>
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{loc:Loc 'Font Size'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Font Size'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <controls:ArgoNumericUpDown Value="{Binding SelectedLabelElement.FontSize, FallbackValue=0}" Minimum="6" Maximum="72" />
                                 </StackPanel>
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{loc:Loc 'Text Color'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Text Color'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <controls:ColorPickerInput ColorValue="{Binding SelectedLabelElement.TextColor, Mode=TwoWay, FallbackValue={x:Null}}" />
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Spacing="16">
@@ -1276,13 +1276,13 @@
                                 </StackPanel>
                                 <Grid ColumnDefinitions="*,8,*">
                                     <StackPanel Grid.Column="0" Spacing="4">
-                                        <TextBlock Text="{loc:Loc 'H Align'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBlock Text="{loc:Loc 'H Align'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                         <ComboBox ItemsSource="{Binding HorizontalAlignments}"
                                                   SelectedItem="{Binding SelectedLabelElement.HorizontalAlignment, FallbackValue={x:Null}}"
                                                   HorizontalAlignment="Stretch" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" Spacing="4">
-                                        <TextBlock Text="{loc:Loc 'V Align'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBlock Text="{loc:Loc 'V Align'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                         <ComboBox ItemsSource="{Binding VerticalAlignments}"
                                                   SelectedItem="{Binding SelectedLabelElement.VerticalAlignment, FallbackValue={x:Null}}"
                                                   HorizontalAlignment="Stretch" />
@@ -1339,13 +1339,13 @@
                                     </StackPanel>
                                 </StackPanel>
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{loc:Loc 'Scale Mode'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Scale Mode'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <ComboBox ItemsSource="{Binding ImageScaleModes}"
                                               SelectedItem="{Binding SelectedImageElement.ScaleMode, FallbackValue={x:Null}}"
                                               HorizontalAlignment="Stretch" />
                                 </StackPanel>
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{loc:Loc 'Opacity (%)'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Opacity (%)'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <Grid ColumnDefinitions="*,Auto">
                                         <Slider Grid.Column="0"
                                                 Value="{Binding SelectedImageElement.Opacity, FallbackValue=0}"
@@ -1359,19 +1359,19 @@
                                     </Grid>
                                 </StackPanel>
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{loc:Loc 'Corner Radius (%)'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Corner Radius (%)'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <controls:ArgoNumericUpDown Value="{Binding SelectedImageElement.CornerRadiusPercent, FallbackValue=0}" Minimum="0" Maximum="50" />
                                 </StackPanel>
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{loc:Loc 'Background Color'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Background Color'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <controls:ColorPickerInput ColorValue="{Binding SelectedImageElement.BackgroundColor, Mode=TwoWay, FallbackValue={x:Null}}" />
                                 </StackPanel>
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{loc:Loc 'Border Color'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Border Color'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <controls:ColorPickerInput ColorValue="{Binding SelectedImageElement.BorderColor, Mode=TwoWay, FallbackValue={x:Null}}" />
                                 </StackPanel>
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{loc:Loc 'Border Thickness'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Border Thickness'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <controls:ArgoNumericUpDown Value="{Binding SelectedImageElement.BorderThickness, FallbackValue=0}" Minimum="0" Maximum="20" />
                                 </StackPanel>
                             </StackPanel>
@@ -1383,23 +1383,23 @@
                                            FontWeight="Medium"
                                            Foreground="{DynamicResource TextSecondaryBrush}" />
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{loc:Loc 'Date Format'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Date Format'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <ComboBox ItemsSource="{Binding DateFormats}"
                                               SelectedItem="{Binding SelectedDateRangeElement.DateFormat, FallbackValue={x:Null}}"
                                               HorizontalAlignment="Stretch" />
                                 </StackPanel>
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{loc:Loc 'Font Family'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Font Family'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <ComboBox ItemsSource="{Binding FontFamilies}"
                                               SelectedItem="{Binding SelectedDateRangeElement.FontFamily, FallbackValue={x:Null}}"
                                               HorizontalAlignment="Stretch" />
                                 </StackPanel>
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{loc:Loc 'Font Size'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Font Size'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <controls:ArgoNumericUpDown Value="{Binding SelectedDateRangeElement.FontSize, FallbackValue=0}" Minimum="6" Maximum="72" />
                                 </StackPanel>
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{loc:Loc 'Text Color'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Text Color'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <controls:ColorPickerInput ColorValue="{Binding SelectedDateRangeElement.TextColor, Mode=TwoWay, FallbackValue={x:Null}}" />
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Spacing="16">
@@ -1409,13 +1409,13 @@
                                 </StackPanel>
                                 <Grid ColumnDefinitions="*,8,*">
                                     <StackPanel Grid.Column="0" Spacing="4">
-                                        <TextBlock Text="{loc:Loc 'H Align'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBlock Text="{loc:Loc 'H Align'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                         <ComboBox ItemsSource="{Binding HorizontalAlignments}"
                                                   SelectedItem="{Binding SelectedDateRangeElement.HorizontalAlignment, FallbackValue={x:Null}}"
                                                   HorizontalAlignment="Stretch" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" Spacing="4">
-                                        <TextBlock Text="{loc:Loc 'V Align'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBlock Text="{loc:Loc 'V Align'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                         <ComboBox ItemsSource="{Binding VerticalAlignments}"
                                                   SelectedItem="{Binding SelectedDateRangeElement.VerticalAlignment, FallbackValue={x:Null}}"
                                                   HorizontalAlignment="Stretch" />
@@ -1430,7 +1430,7 @@
                                            FontWeight="Medium"
                                            Foreground="{DynamicResource TextSecondaryBrush}" />
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{loc:Loc 'Transaction Type'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Transaction Type'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <ComboBox ItemsSource="{Binding SummaryTransactionTypes}"
                                               SelectedItem="{Binding SelectedSummaryElement.TransactionType, FallbackValue={x:Null}}"
                                               HorizontalAlignment="Stretch">
@@ -1456,36 +1456,36 @@
                                            Foreground="{DynamicResource TextSecondaryBrush}"
                                            Margin="0,8,0,0" />
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{loc:Loc 'Font Family'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Font Family'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <ComboBox ItemsSource="{Binding FontFamilies}"
                                               SelectedItem="{Binding SelectedSummaryElement.FontFamily, FallbackValue={x:Null}}"
                                               HorizontalAlignment="Stretch" />
                                 </StackPanel>
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{loc:Loc 'Font Size'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Font Size'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <controls:ArgoNumericUpDown Value="{Binding SelectedSummaryElement.FontSize, FallbackValue=0}" Minimum="6" Maximum="24" />
                                 </StackPanel>
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{loc:Loc 'Background Color'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Background Color'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <controls:ColorPickerInput ColorValue="{Binding SelectedSummaryElement.BackgroundColor, Mode=TwoWay, FallbackValue={x:Null}}" />
                                 </StackPanel>
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{loc:Loc 'Border Color'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Border Color'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <controls:ColorPickerInput ColorValue="{Binding SelectedSummaryElement.BorderColor, Mode=TwoWay, FallbackValue={x:Null}}" />
                                 </StackPanel>
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{loc:Loc 'Border Thickness'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Border Thickness'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <controls:ArgoNumericUpDown Value="{Binding SelectedSummaryElement.BorderThickness, FallbackValue=0}" Minimum="0" Maximum="10" />
                                 </StackPanel>
                                 <Grid ColumnDefinitions="*,8,*">
                                     <StackPanel Grid.Column="0" Spacing="4">
-                                        <TextBlock Text="{loc:Loc 'H Align'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBlock Text="{loc:Loc 'H Align'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                         <ComboBox ItemsSource="{Binding HorizontalAlignments}"
                                                   SelectedItem="{Binding SelectedSummaryElement.HorizontalAlignment, FallbackValue={x:Null}}"
                                                   HorizontalAlignment="Stretch" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" Spacing="4">
-                                        <TextBlock Text="{loc:Loc 'V Align'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBlock Text="{loc:Loc 'V Align'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                         <ComboBox ItemsSource="{Binding VerticalAlignments}"
                                                   SelectedItem="{Binding SelectedSummaryElement.VerticalAlignment, FallbackValue={x:Null}}"
                                                   HorizontalAlignment="Stretch" />
@@ -1528,7 +1528,7 @@
                                 <!-- General Tab -->
                                 <StackPanel Spacing="8" IsVisible="{Binding TablePropertiesTabIndex, Converter={StaticResource EqualityConverter}, ConverterParameter=0}">
                                     <StackPanel Spacing="4">
-                                        <TextBlock Text="{loc:Loc 'Transaction Type'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBlock Text="{loc:Loc 'Transaction Type'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                         <ComboBox ItemsSource="{Binding TransactionTypes}"
                                                   SelectedItem="{Binding SelectedTableElement.TransactionType, FallbackValue={x:Null}}"
                                                   HorizontalAlignment="Stretch">
@@ -1544,7 +1544,7 @@
                                     <CheckBox Content="{loc:Loc 'Include Losses'}" IsChecked="{Binding SelectedTableElement.IncludeLosses, FallbackValue=False}"
                                               IsVisible="{Binding SelectedTableElement.TransactionType, Converter={StaticResource TransactionTypeSupportsReturnsConverter}, FallbackValue=False}" />
                                     <StackPanel Spacing="4">
-                                        <TextBlock Text="{loc:Loc 'Sort Order'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBlock Text="{loc:Loc 'Sort Order'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                         <ComboBox ItemsSource="{Binding TableSortOrders}"
                                                   SelectedItem="{Binding SelectedTableElement.SortOrder, FallbackValue={x:Null}}"
                                                   HorizontalAlignment="Stretch">
@@ -1556,7 +1556,7 @@
                                         </ComboBox>
                                     </StackPanel>
                                     <StackPanel Spacing="4">
-                                        <TextBlock Text="{loc:Loc 'Max Rows'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBlock Text="{loc:Loc 'Max Rows'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                         <CheckBox Content="{loc:Loc 'Unlimited'}"
                                                   IsChecked="{Binding IsSelectedTableMaxRowsUnlimited}"
                                                   FontSize="12" />
@@ -1569,7 +1569,7 @@
                                 <!-- Style Tab -->
                                 <StackPanel Spacing="8" IsVisible="{Binding TablePropertiesTabIndex, Converter={StaticResource EqualityConverter}, ConverterParameter=1}">
                                     <TextBlock Text="{loc:Loc 'Display Options'}"
-                                               FontSize="11"
+                                               FontSize="12"
                                                FontWeight="Medium"
                                                Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <CheckBox Content="{loc:Loc 'Show Title'}" IsChecked="{Binding SelectedTableElement.ShowTitle, FallbackValue=False}" />
@@ -1580,7 +1580,7 @@
                                     <CheckBox Content="{loc:Loc 'Auto Size Columns'}" IsChecked="{Binding SelectedTableElement.AutoSizeColumns, FallbackValue=False}" />
 
                                     <TextBlock Text="{loc:Loc 'Text Alignment'}"
-                                               FontSize="11"
+                                               FontSize="12"
                                                FontWeight="Medium"
                                                Foreground="{DynamicResource TextTertiaryBrush}"
                                                Margin="0,8,0,0" />
@@ -1589,17 +1589,17 @@
                                               HorizontalAlignment="Stretch" />
 
                                     <TextBlock Text="{loc:Loc 'Title'}"
-                                               FontSize="11"
+                                               FontSize="12"
                                                FontWeight="Medium"
                                                Foreground="{DynamicResource TextTertiaryBrush}"
                                                Margin="0,8,0,0" />
                                     <Grid ColumnDefinitions="*,8,*">
                                         <StackPanel Grid.Column="0" Spacing="4">
-                                            <TextBlock Text="{loc:Loc 'Size'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            <TextBlock Text="{loc:Loc 'Size'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                             <controls:ArgoNumericUpDown Value="{Binding SelectedTableElement.TitleFontSize, FallbackValue=0}" Minimum="6" Maximum="24" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2" Spacing="4">
-                                            <TextBlock Text="{loc:Loc 'Family'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            <TextBlock Text="{loc:Loc 'Family'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                             <ComboBox ItemsSource="{Binding FontFamilies}"
                                                       SelectedItem="{Binding SelectedTableElement.TitleFontFamily, FallbackValue={x:Null}}"
                                                       HorizontalAlignment="Stretch" />
@@ -1607,17 +1607,17 @@
                                     </Grid>
 
                                     <TextBlock Text="{loc:Loc 'Header Font'}"
-                                               FontSize="11"
+                                               FontSize="12"
                                                FontWeight="Medium"
                                                Foreground="{DynamicResource TextTertiaryBrush}"
                                                Margin="0,8,0,0" />
                                     <Grid ColumnDefinitions="*,8,*">
                                         <StackPanel Grid.Column="0" Spacing="4">
-                                            <TextBlock Text="{loc:Loc 'Size'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            <TextBlock Text="{loc:Loc 'Size'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                             <controls:ArgoNumericUpDown Value="{Binding SelectedTableElement.HeaderFontSize, FallbackValue=0}" Minimum="6" Maximum="24" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2" Spacing="4">
-                                            <TextBlock Text="{loc:Loc 'Family'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            <TextBlock Text="{loc:Loc 'Family'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                             <ComboBox ItemsSource="{Binding FontFamilies}"
                                                       SelectedItem="{Binding SelectedTableElement.HeaderFontFamily, FallbackValue={x:Null}}"
                                                       HorizontalAlignment="Stretch" />
@@ -1625,17 +1625,17 @@
                                     </Grid>
 
                                     <TextBlock Text="{loc:Loc 'Data Font'}"
-                                               FontSize="11"
+                                               FontSize="12"
                                                FontWeight="Medium"
                                                Foreground="{DynamicResource TextTertiaryBrush}"
                                                Margin="0,8,0,0" />
                                     <Grid ColumnDefinitions="*,8,*">
                                         <StackPanel Grid.Column="0" Spacing="4">
-                                            <TextBlock Text="{loc:Loc 'Size'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            <TextBlock Text="{loc:Loc 'Size'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                             <controls:ArgoNumericUpDown Value="{Binding SelectedTableElement.FontSize, FallbackValue=0}" Minimum="6" Maximum="24" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2" Spacing="4">
-                                            <TextBlock Text="{loc:Loc 'Family'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            <TextBlock Text="{loc:Loc 'Family'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                             <ComboBox ItemsSource="{Binding FontFamilies}"
                                                       SelectedItem="{Binding SelectedTableElement.FontFamily, FallbackValue={x:Null}}"
                                                       HorizontalAlignment="Stretch" />
@@ -1643,60 +1643,60 @@
                                     </Grid>
 
                                     <TextBlock Text="{loc:Loc 'Row Heights'}"
-                                               FontSize="11"
+                                               FontSize="12"
                                                FontWeight="Medium"
                                                Foreground="{DynamicResource TextTertiaryBrush}"
                                                Margin="0,8,0,0" />
                                     <Grid ColumnDefinitions="*,8,*">
                                         <StackPanel Grid.Column="0" Spacing="4">
-                                            <TextBlock Text="{loc:Loc 'Header'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            <TextBlock Text="{loc:Loc 'Header'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                             <controls:ArgoNumericUpDown Value="{Binding SelectedTableElement.HeaderRowHeight, FallbackValue=0}" Minimum="16" Maximum="50" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2" Spacing="4">
-                                            <TextBlock Text="{loc:Loc 'Data'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            <TextBlock Text="{loc:Loc 'Data'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                             <controls:ArgoNumericUpDown Value="{Binding SelectedTableElement.DataRowHeight, FallbackValue=0}" Minimum="16" Maximum="50" />
                                         </StackPanel>
                                     </Grid>
                                     <StackPanel Spacing="4">
-                                        <TextBlock Text="{loc:Loc 'Cell Padding'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBlock Text="{loc:Loc 'Cell Padding'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                         <controls:ArgoNumericUpDown Value="{Binding SelectedTableElement.CellPadding, FallbackValue=0}" Minimum="0" Maximum="20" />
                                     </StackPanel>
 
                                     <TextBlock Text="{loc:Loc 'Colors'}"
-                                               FontSize="11"
+                                               FontSize="12"
                                                FontWeight="Medium"
                                                Foreground="{DynamicResource TextTertiaryBrush}"
                                                Margin="0,8,0,0" />
                                     <StackPanel Spacing="4">
-                                        <TextBlock Text="{loc:Loc 'Title BG'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBlock Text="{loc:Loc 'Title BG'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                         <controls:ColorPickerInput ColorValue="{Binding SelectedTableElement.TitleBackgroundColor, Mode=TwoWay, FallbackValue={x:Null}}" />
                                     </StackPanel>
                                     <StackPanel Spacing="4">
-                                        <TextBlock Text="{loc:Loc 'Title Text'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBlock Text="{loc:Loc 'Title Text'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                         <controls:ColorPickerInput ColorValue="{Binding SelectedTableElement.TitleTextColor, Mode=TwoWay, FallbackValue={x:Null}}" />
                                     </StackPanel>
                                     <StackPanel Spacing="4">
-                                        <TextBlock Text="{loc:Loc 'Header BG'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBlock Text="{loc:Loc 'Header BG'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                         <controls:ColorPickerInput ColorValue="{Binding SelectedTableElement.HeaderBackgroundColor, Mode=TwoWay, FallbackValue={x:Null}}" />
                                     </StackPanel>
                                     <StackPanel Spacing="4">
-                                        <TextBlock Text="{loc:Loc 'Header Text'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBlock Text="{loc:Loc 'Header Text'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                         <controls:ColorPickerInput ColorValue="{Binding SelectedTableElement.HeaderTextColor, Mode=TwoWay, FallbackValue={x:Null}}" />
                                     </StackPanel>
                                     <StackPanel Spacing="4">
-                                        <TextBlock Text="{loc:Loc 'Row Text'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBlock Text="{loc:Loc 'Row Text'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                         <controls:ColorPickerInput ColorValue="{Binding SelectedTableElement.DataRowTextColor, Mode=TwoWay, FallbackValue={x:Null}}" />
                                     </StackPanel>
                                     <StackPanel Spacing="4">
-                                        <TextBlock Text="{loc:Loc 'Grid Lines'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBlock Text="{loc:Loc 'Grid Lines'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                         <controls:ColorPickerInput ColorValue="{Binding SelectedTableElement.GridLineColor, Mode=TwoWay, FallbackValue={x:Null}}" />
                                     </StackPanel>
                                     <StackPanel Spacing="4">
-                                        <TextBlock Text="{loc:Loc 'Base Row'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBlock Text="{loc:Loc 'Base Row'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                         <controls:ColorPickerInput ColorValue="{Binding SelectedTableElement.BaseRowColor, Mode=TwoWay, FallbackValue={x:Null}}" />
                                     </StackPanel>
                                     <StackPanel Spacing="4">
-                                        <TextBlock Text="{loc:Loc 'Alt Row'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBlock Text="{loc:Loc 'Alt Row'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                         <controls:ColorPickerInput ColorValue="{Binding SelectedTableElement.AlternateRowColor, Mode=TwoWay, FallbackValue={x:Null}}" />
                                     </StackPanel>
                                 </StackPanel>
@@ -1721,7 +1721,7 @@
                                            Foreground="{DynamicResource TextSecondaryBrush}" />
 
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{loc:Loc 'Report Type'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Report Type'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <ComboBox ItemsSource="{Binding AccountingReportTypes}"
                                               SelectedItem="{Binding SelectedAccountingTableElement.ReportType, FallbackValue={x:Null}}"
                                               HorizontalAlignment="Stretch">
@@ -1734,7 +1734,7 @@
                                 </StackPanel>
 
                                 <StackPanel Spacing="4" IsVisible="{Binding ShowIncomeComparison}">
-                                    <TextBlock Text="{loc:Loc 'Comparison'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Comparison'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <ComboBox ItemsSource="{Binding IncomeComparisons}"
                                               SelectedItem="{Binding SelectedAccountingTableElement.Comparison, FallbackValue={x:Null}}"
                                               HorizontalAlignment="Stretch">
@@ -1750,17 +1750,17 @@
                                 <CheckBox Content="{loc:Loc 'Alternate Row Colors'}" IsChecked="{Binding SelectedAccountingTableElement.AlternateRowColors, FallbackValue=False}" />
 
                                 <TextBlock Text="{loc:Loc 'Font'}"
-                                           FontSize="11"
+                                           FontSize="12"
                                            FontWeight="Medium"
                                            Foreground="{DynamicResource TextTertiaryBrush}"
                                            Margin="0,8,0,0" />
                                 <Grid ColumnDefinitions="*,8,*">
                                     <StackPanel Grid.Column="0" Spacing="4">
-                                        <TextBlock Text="{loc:Loc 'Size'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBlock Text="{loc:Loc 'Size'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                         <controls:ArgoNumericUpDown Value="{Binding SelectedAccountingTableElement.FontSize, FallbackValue=0}" Minimum="6" Maximum="24" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" Spacing="4">
-                                        <TextBlock Text="{loc:Loc 'Family'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBlock Text="{loc:Loc 'Family'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                         <ComboBox ItemsSource="{Binding FontFamilies}"
                                                   SelectedItem="{Binding SelectedAccountingTableElement.FontFamily, FallbackValue={x:Null}}"
                                                   HorizontalAlignment="Stretch" />
@@ -1768,48 +1768,48 @@
                                 </Grid>
 
                                 <TextBlock Text="{loc:Loc 'Row Heights'}"
-                                           FontSize="11"
+                                           FontSize="12"
                                            FontWeight="Medium"
                                            Foreground="{DynamicResource TextTertiaryBrush}"
                                            Margin="0,8,0,0" />
                                 <Grid ColumnDefinitions="*,8,*">
                                     <StackPanel Grid.Column="0" Spacing="4">
-                                        <TextBlock Text="{loc:Loc 'Header'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBlock Text="{loc:Loc 'Header'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                         <controls:ArgoNumericUpDown Value="{Binding SelectedAccountingTableElement.HeaderRowHeight, FallbackValue=0}" Minimum="16" Maximum="50" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" Spacing="4">
-                                        <TextBlock Text="{loc:Loc 'Data'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBlock Text="{loc:Loc 'Data'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                         <controls:ArgoNumericUpDown Value="{Binding SelectedAccountingTableElement.DataRowHeight, FallbackValue=0}" Minimum="16" Maximum="50" />
                                     </StackPanel>
                                 </Grid>
 
                                 <TextBlock Text="{loc:Loc 'Colors'}"
-                                           FontSize="11"
+                                           FontSize="12"
                                            FontWeight="Medium"
                                            Foreground="{DynamicResource TextTertiaryBrush}"
                                            Margin="0,8,0,0" />
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{loc:Loc 'Header BG'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Header BG'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <controls:ColorPickerInput ColorValue="{Binding SelectedAccountingTableElement.HeaderBackgroundColor, Mode=TwoWay, FallbackValue={x:Null}}" />
                                 </StackPanel>
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{loc:Loc 'Header Text'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Header Text'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <controls:ColorPickerInput ColorValue="{Binding SelectedAccountingTableElement.HeaderTextColor, Mode=TwoWay, FallbackValue={x:Null}}" />
                                 </StackPanel>
                                 <StackPanel Spacing="4" IsVisible="{Binding ShowSectionHeaderColors}">
-                                    <TextBlock Text="{loc:Loc 'Section Header BG'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Section Header BG'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <controls:ColorPickerInput ColorValue="{Binding SelectedAccountingTableElement.SectionHeaderBackgroundColor, Mode=TwoWay, FallbackValue={x:Null}}" />
                                 </StackPanel>
                                 <StackPanel Spacing="4" IsVisible="{Binding ShowTotalColors}">
-                                    <TextBlock Text="{loc:Loc 'Total BG'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Total BG'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <controls:ColorPickerInput ColorValue="{Binding SelectedAccountingTableElement.TotalBackgroundColor, Mode=TwoWay, FallbackValue={x:Null}}" />
                                 </StackPanel>
                                 <StackPanel Spacing="4" IsVisible="{Binding ShowTotalColors}">
-                                    <TextBlock Text="{loc:Loc 'Total Text'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Total Text'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <controls:ColorPickerInput ColorValue="{Binding SelectedAccountingTableElement.TotalTextColor, Mode=TwoWay, FallbackValue={x:Null}}" />
                                 </StackPanel>
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{loc:Loc 'Grid Lines'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Grid Lines'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <controls:ColorPickerInput ColorValue="{Binding SelectedAccountingTableElement.GridLineColor, Mode=TwoWay, FallbackValue={x:Null}}" />
                                 </StackPanel>
                             </StackPanel>
@@ -1825,7 +1825,7 @@
 
                                 <!-- Report Name -->
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{loc:Loc 'Report Name'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Report Name'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <TextBox Text="{Binding ReportName}"
                                              PlaceholderText="{loc:Loc 'Enter report name...'}"
                                              Padding="8,6"
@@ -1835,7 +1835,7 @@
                                 <!-- Date Range -->
                                 <StackPanel Spacing="4"
                                             IsVisible="{Binding IsDateRangeEnabled}">
-                                    <TextBlock Text="{loc:Loc 'Date Range'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Date Range'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <ComboBox ItemsSource="{Binding DatePresets}"
                                               SelectedItem="{Binding SelectedDatePresetOption}"
                                               HorizontalAlignment="Stretch"
@@ -1856,13 +1856,13 @@
                                         <StackPanel Spacing="8">
                                             <Grid ColumnDefinitions="*,8,*">
                                                 <StackPanel Spacing="4">
-                                                    <TextBlock Text="{loc:Loc 'Year'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                    <TextBlock Text="{loc:Loc 'Year'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                                     <ComboBox ItemsSource="{Binding CustomPeriodYears}"
                                                               SelectedItem="{Binding CustomPeriodYear}"
                                                               HorizontalAlignment="Stretch" />
                                                 </StackPanel>
                                                 <StackPanel Grid.Column="2" Spacing="4">
-                                                    <TextBlock Text="{loc:Loc 'Month'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                    <TextBlock Text="{loc:Loc 'Month'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                                     <ComboBox ItemsSource="{Binding CustomPeriodMonths}"
                                                               SelectedItem="{Binding CustomPeriodMonth}"
                                                               HorizontalAlignment="Stretch">
@@ -1875,13 +1875,13 @@
                                                 </StackPanel>
                                             </Grid>
                                             <StackPanel Spacing="4">
-                                                <TextBlock Text="{loc:Loc 'Start Date'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                <TextBlock Text="{loc:Loc 'Start Date'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                                 <DatePicker SelectedDate="{Binding CustomStartDate}"
                                                             MinWidth="0"
                                                             HorizontalAlignment="Stretch" />
                                             </StackPanel>
                                             <StackPanel Spacing="4">
-                                                <TextBlock Text="{loc:Loc 'End Date'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                <TextBlock Text="{loc:Loc 'End Date'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                                 <DatePicker SelectedDate="{Binding CustomEndDate}"
                                                             MinWidth="0"
                                                             HorizontalAlignment="Stretch" />
@@ -1900,7 +1900,7 @@
 
                                 <!-- Page Size -->
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{loc:Loc 'Page Size'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Page Size'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <ComboBox ItemsSource="{Binding PageSizes}"
                                               SelectedItem="{Binding PageSize}"
                                               HorizontalAlignment="Stretch"
@@ -1909,7 +1909,7 @@
 
                                 <!-- Orientation -->
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{loc:Loc 'Orientation'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Orientation'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <ComboBox ItemsSource="{Binding Orientations}"
                                               SelectedItem="{Binding PageOrientation}"
                                               HorizontalAlignment="Stretch"
@@ -1918,22 +1918,22 @@
 
                                 <!-- Margins -->
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{loc:Loc 'Margins (px)'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Margins (px)'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <Grid ColumnDefinitions="*,8,*" RowDefinitions="Auto,8,Auto">
                                         <StackPanel Grid.Column="0" Grid.Row="0" Spacing="2">
-                                            <TextBlock Text="{loc:Loc 'Top'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            <TextBlock Text="{loc:Loc 'Top'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                             <controls:ArgoNumericUpDown Value="{Binding MarginTop}" Minimum="0" Maximum="200" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2" Grid.Row="0" Spacing="2">
-                                            <TextBlock Text="{loc:Loc 'Right'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            <TextBlock Text="{loc:Loc 'Right'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                             <controls:ArgoNumericUpDown Value="{Binding MarginRight}" Minimum="0" Maximum="200" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="0" Grid.Row="2" Spacing="2">
-                                            <TextBlock Text="{loc:Loc 'Bottom'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            <TextBlock Text="{loc:Loc 'Bottom'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                             <controls:ArgoNumericUpDown Value="{Binding MarginBottom}" Minimum="0" Maximum="200" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2" Grid.Row="2" Spacing="2">
-                                            <TextBlock Text="{loc:Loc 'Left'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            <TextBlock Text="{loc:Loc 'Left'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                             <controls:ArgoNumericUpDown Value="{Binding MarginLeft}" Minimum="0" Maximum="200" />
                                         </StackPanel>
                                     </Grid>
@@ -1941,13 +1941,13 @@
 
                                 <!-- Background Color -->
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{loc:Loc 'Background Color'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Background Color'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <controls:ColorPickerInput ColorValue="{Binding BackgroundColor, Mode=TwoWay}" />
                                 </StackPanel>
 
                                 <!-- Title Font Size -->
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{loc:Loc 'Title Font Size'}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Title Font Size'}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <controls:ArgoNumericUpDown Value="{Binding TitleFontSize}" Minimum="8" Maximum="48" />
                                 </StackPanel>
 
@@ -2292,7 +2292,7 @@
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="12" />
             <Setter Property="CornerRadius" Value="4" />
             <Setter Property="Margin" Value="1" />
         </Style>

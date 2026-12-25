@@ -208,7 +208,7 @@
                                                     VerticalAlignment="Center"
                                                     IsVisible="{Binding ShowPremiumActive}">
                                                 <TextBlock Text="{loc:Loc Active}"
-                                                           FontSize="11"
+                                                           FontSize="12"
                                                            FontWeight="SemiBold"
                                                            Foreground="White" />
                                             </Border>
@@ -308,7 +308,7 @@
                                                     VerticalAlignment="Center"
                                                     IsVisible="{Binding ShowPayrollActive}">
                                                 <TextBlock Text="{loc:Loc Active}"
-                                                           FontSize="11"
+                                                           FontSize="12"
                                                            FontWeight="SemiBold"
                                                            Foreground="White" />
                                             </Border>
@@ -648,7 +648,7 @@
             <Setter Property="Margin" Value="0,-11,0,0" />
         </Style>
         <Style Selector="Border.plan-badge TextBlock">
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="12" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="Foreground" Value="White" />
         </Style>
@@ -661,7 +661,7 @@
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style Selector="Border.plan-chip TextBlock">
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="12" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         </Style>
@@ -825,7 +825,7 @@
         </Style>
 
         <Style Selector="Border.save-pill TextBlock">
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="12" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         </Style>

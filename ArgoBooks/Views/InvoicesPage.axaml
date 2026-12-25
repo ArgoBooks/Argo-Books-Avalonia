@@ -37,7 +37,7 @@
                             <Border Background="{DynamicResource PrimaryBrush}" CornerRadius="9"
                                     MinWidth="18" Height="18" Padding="5,0" VerticalAlignment="Center"
                                     IsVisible="{Binding HasPendingRecurring}">
-                                <TextBlock Text="{Binding PendingRecurringCount}" FontSize="11" FontWeight="SemiBold"
+                                <TextBlock Text="{Binding PendingRecurringCount}" FontSize="12" FontWeight="SemiBold"
                                            Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Border>
                         </StackPanel>
@@ -104,7 +104,7 @@
                                         VerticalAlignment="Center"
                                         IsVisible="{Binding IsPortalConnected}">
                                     <TextBlock Text="{loc:Loc 'Connected'}"
-                                               FontSize="11"
+                                               FontSize="12"
                                                FontWeight="Medium"
                                                VerticalAlignment="Center"
                                                Foreground="{DynamicResource SuccessBrush}" />
@@ -116,7 +116,7 @@
                                         VerticalAlignment="Center"
                                         IsVisible="{Binding !IsPortalConnected}">
                                     <TextBlock Text="{loc:Loc 'Disconnected'}"
-                                               FontSize="11"
+                                               FontSize="12"
                                                FontWeight="Medium"
                                                VerticalAlignment="Center"
                                                Foreground="{DynamicResource WarningBrush}" />
@@ -593,10 +593,10 @@
                         </Grid>
                         <!-- Column headers -->
                         <Grid ColumnDefinitions="1.4*,2*,1.2*,Auto" Margin="20,0,20,6">
-                            <TextBlock Grid.Column="0" Text="{loc:Loc 'INVOICE #'}" FontSize="11" FontWeight="Medium" Foreground="{DynamicResource TextTertiaryBrush}" />
-                            <TextBlock Grid.Column="1" Text="CUSTOMER" FontSize="11" FontWeight="Medium" Foreground="{DynamicResource TextTertiaryBrush}" />
-                            <TextBlock Grid.Column="2" Text="AMOUNT" FontSize="11" FontWeight="Medium" Foreground="{DynamicResource TextTertiaryBrush}" />
-                            <TextBlock Grid.Column="3" Text="STATUS" Width="150" FontSize="11" FontWeight="Medium" Foreground="{DynamicResource TextTertiaryBrush}" />
+                            <TextBlock Grid.Column="0" Text="{loc:Loc 'INVOICE #'}" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource TextTertiaryBrush}" />
+                            <TextBlock Grid.Column="1" Text="CUSTOMER" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource TextTertiaryBrush}" />
+                            <TextBlock Grid.Column="2" Text="AMOUNT" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource TextTertiaryBrush}" />
+                            <TextBlock Grid.Column="3" Text="STATUS" Width="150" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource TextTertiaryBrush}" />
                         </Grid>
                         <!-- table-rows gives the app's standard virtualized rows (VirtualizingStackPanel +
                              its own scroll); MaxHeight caps the card so a long list scrolls, not grows. -->

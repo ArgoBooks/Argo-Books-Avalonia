@@ -151,7 +151,7 @@
                                                            TextWrapping="Wrap"
                                                            MaxLines="2" />
                                                 <TextBlock Text="{Binding Timestamp, Converter={x:Static vm:NotificationTypeConverters.RelativeTime}}"
-                                                           FontSize="11"
+                                                           FontSize="12"
                                                            Foreground="{DynamicResource TextTertiaryBrush}"
                                                            Margin="0,2,0,0" />
                                             </StackPanel>

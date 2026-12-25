@@ -338,7 +338,7 @@
                                                         <Border IsVisible="{Binding IsPossibleDuplicate}" VerticalAlignment="Center"
                                                                 CornerRadius="8" Padding="8,2"
                                                                 Background="{DynamicResource WarningLightBrush}">
-                                                            <TextBlock Text="{loc:Loc 'Possible duplicate'}" FontSize="11"
+                                                            <TextBlock Text="{loc:Loc 'Possible duplicate'}" FontSize="12"
                                                                        Foreground="{DynamicResource WarningBrush}" />
                                                         </Border>
                                                     </StackPanel>

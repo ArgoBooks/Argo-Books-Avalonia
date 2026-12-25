@@ -70,7 +70,7 @@
                                                        HorizontalAlignment="Right"
                                                        Foreground="{DynamicResource TextPrimaryBrush}" />
                                             <TextBlock Text="{Binding DaysRemainingText}"
-                                                       FontSize="11"
+                                                       FontSize="12"
                                                        HorizontalAlignment="Right"
                                                        Classes.active="{Binding !IsOverdue}"
                                                        Classes.overdue="{Binding IsOverdue}">
@@ -93,7 +93,7 @@
                                                        HorizontalAlignment="Right"
                                                        Foreground="{DynamicResource TextPrimaryBrush}" />
                                             <TextBlock Text="{Binding RateType}"
-                                                       FontSize="11"
+                                                       FontSize="12"
                                                        Foreground="{DynamicResource TextTertiaryBrush}"
                                                        HorizontalAlignment="Right" />
                                         </StackPanel>

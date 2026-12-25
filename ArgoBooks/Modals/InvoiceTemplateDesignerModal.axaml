@@ -30,7 +30,7 @@
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="12" />
             <Setter Property="CornerRadius" Value="4" />
             <Setter Property="Margin" Value="1" />
         </Style>
@@ -217,7 +217,7 @@
                                                                            Foreground="{DynamicResource TextPrimaryBrush}"
                                                                            TextTrimming="CharacterEllipsis" />
                                                                 <TextBlock Text="{Binding BaseTemplate}"
-                                                                           FontSize="11"
+                                                                           FontSize="12"
                                                                            Foreground="{DynamicResource TextSecondaryBrush}" />
                                                             </StackPanel>
                                                             <Button Grid.Column="1"
