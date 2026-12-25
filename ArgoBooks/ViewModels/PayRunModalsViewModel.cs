@@ -216,6 +216,9 @@ public partial class PayRunModalsViewModel : ViewModelBase
     [ObservableProperty]
     private string _totalCost = "$0.00";
 
+    [ObservableProperty]
+    private string _totalCostCaption = "Gross plus your share of taxes".Translate();
+
     /// <summary>
     /// When the withheld amounts are due. A regular remitter pays by the 15th of the month
     /// after the one the employees were paid in.
@@ -716,6 +719,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
         TotalWithheld = CurrencyService.Format(0m);
         TotalEmployerShare = CurrencyService.Format(0m);
         TotalCost = CurrencyService.Format(0m);
+        TotalCostCaption = "Gross plus your share of taxes".Translate();
         RemittanceDueNote = string.Empty;
         NetPayDueNote = string.Empty;
     }
@@ -1114,6 +1118,11 @@ public partial class PayRunModalsViewModel : ViewModelBase
         TotalWithheld = CurrencyService.Format(_draft.TotalWithheld);
         TotalEmployerShare = CurrencyService.Format(_draft.TotalEmployerShare);
         TotalCost = CurrencyService.Format(_draft.TotalCost);
+
+        // Cash tips are already in the employees' hands, so the total cost leaves them out and the caption says so.
+        TotalCostCaption = _draft.TotalCashTips > 0m
+            ? "Gross less cash tips, plus your share of taxes".Translate()
+            : "Gross plus your share of taxes".Translate();
         NetPayDueNote = "Due to your employees on {0}.".TranslateFormat($"{_draft.PayDate:d MMMM yyyy}");
         RemittanceDueNote = string.Empty;
     }

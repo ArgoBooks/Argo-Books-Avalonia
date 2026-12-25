@@ -584,7 +584,7 @@
                                                     <TextBlock Text="{loc:Loc 'Gross plus your CPP and EI share'}" FontSize="12"
                                                                IsVisible="{Binding !IsUnitedStates}"
                                                                Foreground="{DynamicResource TextTertiaryBrush}" />
-                                                    <TextBlock Text="{loc:Loc 'Gross plus your share of taxes'}" FontSize="12"
+                                                    <TextBlock Text="{Binding TotalCostCaption}" FontSize="12"
                                                                IsVisible="{Binding IsUnitedStates}"
                                                                Foreground="{DynamicResource TextTertiaryBrush}" />
                                                 </StackPanel>

@@ -512,6 +512,16 @@ public class UsPayRunModalsTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void TotalCostCaptionMentionsCashTips()
+    {
+        Assert.Equal("Gross less cash tips, plus your share of taxes", ReviewOfAShortCheck().TotalCostCaption);
+
+        var vm = OnStepTwo();
+        vm.NextCommand.Execute(null);
+        Assert.Equal("Gross plus your share of taxes", vm.TotalCostCaption);
+    }
+
+    [Fact]
     public void RunWithoutTipsHasNoTipLines()
     {
         UsCompany();
