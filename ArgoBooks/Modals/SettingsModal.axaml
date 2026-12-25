@@ -692,6 +692,32 @@
                                         </Button>
                                     </StackPanel>
                                 </StackPanel>
+
+                                <!-- Zoom -->
+                                <StackPanel Spacing="12">
+                                    <TextBlock Text="{loc:Loc Zoom}"
+                                               FontSize="14"
+                                               FontWeight="Medium"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="12">
+                                        <ComboBox ItemsSource="{Binding ZoomLevels}"
+                                                  SelectedItem="{Binding SelectedZoom}"
+                                                  Classes="form-combobox"
+                                                  Width="100">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="x:Int32">
+                                                    <TextBlock Text="{Binding StringFormat='{}{0}%'}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                        <TextBlock Text="{loc:Loc 'Makes text, buttons and spacing larger or smaller. Ctrl+Plus and Ctrl+Minus change it too, and Ctrl+0 resets it.'}"
+                                                   FontSize="12"
+                                                   TextWrapping="Wrap"
+                                                   MaxWidth="420"
+                                                   Foreground="{DynamicResource TextTertiaryBrush}"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </StackPanel>
                             </StackPanel>
                         </ScrollViewer>
                     </TabItem>

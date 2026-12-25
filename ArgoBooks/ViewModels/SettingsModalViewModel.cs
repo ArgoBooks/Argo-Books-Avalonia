@@ -36,6 +36,7 @@ public partial class SettingsModalViewModel : ViewModelBase
     // Store original values for reverting on cancel
     private string _originalTheme;
     private string _originalAccentColor;
+    private int _originalZoom;
     private string _originalLanguage = "English";
     private string _originalDateFormat = Core.Data.DateFormats.Default;
     private TimeZoneItem _originalTimeZone = TimeZones.Utc;
@@ -258,6 +259,14 @@ public partial class SettingsModalViewModel : ViewModelBase
     private string _selectedAccentColor;
 
     public ObservableCollection<string> Themes { get; } = new(ThemeModeExtensions.GetAllDisplayNames());
+
+    [ObservableProperty]
+    private int _selectedZoom;
+
+    public IReadOnlyList<int> ZoomLevels => ZoomService.Levels;
+
+    // The zoom shows as soon as it is picked, like the theme, and Close puts the old one back.
+    partial void OnSelectedZoomChanged(int value) => ZoomService.Instance.SetZoom(value);
     #endregion
 
     #region Security Settings
@@ -3565,6 +3574,7 @@ public partial class SettingsModalViewModel : ViewModelBase
     public bool HasUnsavedChanges =>
         SelectedTheme != _originalTheme ||
         SelectedAccentColor != _originalAccentColor ||
+        SelectedZoom != _originalZoom ||
         SelectedLanguage != _originalLanguage ||
         SelectedDateFormat != _originalDateFormat ||
         SelectedTimeZone.Id != _originalTimeZone.Id ||
@@ -3605,6 +3615,11 @@ public partial class SettingsModalViewModel : ViewModelBase
         _selectedAccentColor = ThemeService.Instance.CurrentAccentColor;
         _originalTheme = _selectedTheme;
         _originalAccentColor = _selectedAccentColor;
+        _selectedZoom = ZoomService.Instance.CurrentZoom;
+        _originalZoom = _selectedZoom;
+
+        // Ctrl with plus or minus changes the zoom while Settings is open too, and the list has to show it.
+        ZoomService.Instance.ZoomChanged += (_, _) => SelectedZoom = ZoomService.Instance.CurrentZoom;
     }
 
     #region Commands
@@ -3659,6 +3674,7 @@ public partial class SettingsModalViewModel : ViewModelBase
         // Sync with current ThemeService values
         SelectedTheme = ThemeService.Instance.CurrentThemeName;
         SelectedAccentColor = ThemeService.Instance.CurrentAccentColor;
+        SelectedZoom = ZoomService.Instance.CurrentZoom;
 
         // Load language, date format and currency from company settings
         var settings = App.CompanyManager?.CompanyData?.Settings;
@@ -3717,6 +3733,7 @@ public partial class SettingsModalViewModel : ViewModelBase
         // Store original values for potential revert
         _originalTheme = SelectedTheme;
         _originalAccentColor = SelectedAccentColor;
+        _originalZoom = SelectedZoom;
         _originalLanguage = SelectedLanguage;
         _originalDateFormat = SelectedDateFormat;
         _originalTimeZone = SelectedTimeZone;
@@ -3803,6 +3820,10 @@ public partial class SettingsModalViewModel : ViewModelBase
         {
             SelectedAccentColor = _originalAccentColor;
             ApplyAccentColor(_originalAccentColor);
+        }
+        if (SelectedZoom != _originalZoom)
+        {
+            SelectedZoom = _originalZoom;
         }
         if (SelectedLanguage != _originalLanguage)
         {
@@ -3909,6 +3930,7 @@ public partial class SettingsModalViewModel : ViewModelBase
         // Update original values to current (so close doesn't revert)
         _originalTheme = SelectedTheme;
         _originalAccentColor = SelectedAccentColor;
+        _originalZoom = SelectedZoom;
         _originalLanguage = SelectedLanguage;
         _originalDateFormat = SelectedDateFormat;
         _originalTimeZone = SelectedTimeZone;

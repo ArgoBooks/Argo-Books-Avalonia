@@ -1531,6 +1531,7 @@ public partial class App : Application
                 SettingsService.LoadGlobalSettings();
                 ThemeService.Instance.SetGlobalSettingsService(SettingsService);
                 ThemeService.Instance.Initialize();
+                ZoomService.Instance.Initialize(SettingsService);
             }
             catch (Exception ex)
             {

@@ -40,306 +40,309 @@
         <vm:MainWindowViewModel />
     </Design.DataContext>
 
-    <Panel>
-        <!-- Window Caption Buttons, ZIndex above ALL modals/overlays so the user can always minimize, maximize, or close the window. -->
-        <StackPanel x:Name="WindowControls"
-                    ZIndex="300"
-                    Orientation="Horizontal"
-                    HorizontalAlignment="Right"
-                    VerticalAlignment="Top"
-                    Height="30">
-            <!-- Minimize -->
-            <Button Classes="caption-btn"
-                    Click="MinimizeButton_Click"
-                    Width="46" Height="30"
-                    Background="Transparent"
-                    BorderThickness="0" CornerRadius="0" Padding="0"
-                    VerticalContentAlignment="Center"
-                    HorizontalContentAlignment="Center">
-                <!-- Horizontal line (filled rectangle) -->
-                <Border Width="11" Height="1" Background="{DynamicResource TextPrimaryBrush}" />
-            </Button>
-            <!-- Maximize / Restore -->
-            <Button Classes="caption-btn"
-                    Click="MaximizeButton_Click"
-                    Width="46" Height="30"
-                    Background="Transparent"
-                    BorderThickness="0" CornerRadius="0" Padding="0"
-                    VerticalContentAlignment="Center"
-                    HorizontalContentAlignment="Center">
-                <Panel Width="10" Height="10">
-                    <!-- Maximize icon (single rectangle) -->
-                    <Border x:Name="MaximizeRect"
-                            Width="10" Height="10"
-                            BorderBrush="{DynamicResource TextPrimaryBrush}"
-                            BorderThickness="1"
-                            CornerRadius="1.5" />
-                    <!-- Restore icon (two overlapping rectangles, back one shows only top and right edges) -->
-                    <Canvas x:Name="RestoreIcon" IsVisible="False" Width="11" Height="11">
-                        <!-- Back rectangle (rendered first, behind front) -->
-                        <Border Width="9" Height="9"
+    <!-- The zoom from Settings scales everything inside the window, text and layout together. -->
+    <LayoutTransformControl x:Name="ZoomRoot">
+        <Panel>
+            <!-- Window Caption Buttons, ZIndex above ALL modals/overlays so the user can always minimize, maximize, or close the window. -->
+            <StackPanel x:Name="WindowControls"
+                        ZIndex="300"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        Height="30">
+                <!-- Minimize -->
+                <Button Classes="caption-btn"
+                        Click="MinimizeButton_Click"
+                        Width="46" Height="30"
+                        Background="Transparent"
+                        BorderThickness="0" CornerRadius="0" Padding="0"
+                        VerticalContentAlignment="Center"
+                        HorizontalContentAlignment="Center">
+                    <!-- Horizontal line (filled rectangle) -->
+                    <Border Width="11" Height="1" Background="{DynamicResource TextPrimaryBrush}" />
+                </Button>
+                <!-- Maximize / Restore -->
+                <Button Classes="caption-btn"
+                        Click="MaximizeButton_Click"
+                        Width="46" Height="30"
+                        Background="Transparent"
+                        BorderThickness="0" CornerRadius="0" Padding="0"
+                        VerticalContentAlignment="Center"
+                        HorizontalContentAlignment="Center">
+                    <Panel Width="10" Height="10">
+                        <!-- Maximize icon (single rectangle) -->
+                        <Border x:Name="MaximizeRect"
+                                Width="10" Height="10"
                                 BorderBrush="{DynamicResource TextPrimaryBrush}"
                                 BorderThickness="1"
-                                CornerRadius="1.5"
-                                Canvas.Left="2" Canvas.Top="0" />
-                        <!-- Front rectangle (occludes back rectangle with solid background) -->
-                        <Border Width="9" Height="9"
-                                BorderBrush="{DynamicResource TextPrimaryBrush}"
-                                Background="{DynamicResource SurfaceBrush}"
-                                BorderThickness="1"
-                                CornerRadius="1.5"
-                                Canvas.Left="0" Canvas.Top="2" />
+                                CornerRadius="1.5" />
+                        <!-- Restore icon (two overlapping rectangles, back one shows only top and right edges) -->
+                        <Canvas x:Name="RestoreIcon" IsVisible="False" Width="11" Height="11">
+                            <!-- Back rectangle (rendered first, behind front) -->
+                            <Border Width="9" Height="9"
+                                    BorderBrush="{DynamicResource TextPrimaryBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="1.5"
+                                    Canvas.Left="2" Canvas.Top="0" />
+                            <!-- Front rectangle (occludes back rectangle with solid background) -->
+                            <Border Width="9" Height="9"
+                                    BorderBrush="{DynamicResource TextPrimaryBrush}"
+                                    Background="{DynamicResource SurfaceBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="1.5"
+                                    Canvas.Left="0" Canvas.Top="2" />
+                        </Canvas>
+                    </Panel>
+                </Button>
+                <!-- Close -->
+                <Button Classes="caption-btn caption-close"
+                        Click="CloseButton_Click"
+                        Width="46" Height="30"
+                        Background="Transparent"
+                        BorderThickness="0" CornerRadius="0" Padding="0"
+                        VerticalContentAlignment="Center"
+                        HorizontalContentAlignment="Center">
+                    <Canvas Width="10" Height="10">
+                        <Line StartPoint="0,0" EndPoint="10,10"
+                              Stroke="{DynamicResource TextPrimaryBrush}" StrokeThickness="1" />
+                        <Line StartPoint="10,0" EndPoint="0,10"
+                              Stroke="{DynamicResource TextPrimaryBrush}" StrokeThickness="1" />
                     </Canvas>
-                </Panel>
-            </Button>
-            <!-- Close -->
-            <Button Classes="caption-btn caption-close"
-                    Click="CloseButton_Click"
-                    Width="46" Height="30"
-                    Background="Transparent"
-                    BorderThickness="0" CornerRadius="0" Padding="0"
-                    VerticalContentAlignment="Center"
-                    HorizontalContentAlignment="Center">
-                <Canvas Width="10" Height="10">
-                    <Line StartPoint="0,0" EndPoint="10,10"
-                          Stroke="{DynamicResource TextPrimaryBrush}" StrokeThickness="1" />
-                    <Line StartPoint="10,0" EndPoint="0,10"
-                          Stroke="{DynamicResource TextPrimaryBrush}" StrokeThickness="1" />
-                </Canvas>
-            </Button>
-        </StackPanel>
+                </Button>
+            </StackPanel>
 
 
-        <!-- Main Application Shell. Disabled under the welcome screen, so Tab cannot move focus to controls hidden behind it. -->
-        <DockPanel IsEnabled="{Binding !ShowWelcomeScreen}">
-            <!-- Custom Title Bar (for platforms supporting client area extension) -->
-            <Border DockPanel.Dock="Top"
-                    Height="30"
-                    Background="Transparent"
-                    IsHitTestVisible="True"
-                    x:Name="TitleBar">
-                <Grid ColumnDefinitions="Auto,*,Auto">
-                    <!-- App Icon and Name -->
-                    <StackPanel Grid.Column="0"
-                                Orientation="Horizontal"
-                                Spacing="8"
-                                Margin="12,0,0,0"
-                                VerticalAlignment="Center"
-                                IsHitTestVisible="False">
-                        <Image Source="/Assets/argo-logo.png"
-                               Width="20" Height="20"
-                               VerticalAlignment="Center" />
-                        <TextBlock Text="{loc:Loc 'Argo Books'}"
-                                   FontSize="{StaticResource FontSizeSm}"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextPrimaryBrush}"
+            <!-- Main Application Shell. Disabled under the welcome screen, so Tab cannot move focus to controls hidden behind it. -->
+            <DockPanel IsEnabled="{Binding !ShowWelcomeScreen}">
+                <!-- Custom Title Bar (for platforms supporting client area extension) -->
+                <Border DockPanel.Dock="Top"
+                        Height="30"
+                        Background="Transparent"
+                        IsHitTestVisible="True"
+                        x:Name="TitleBar">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <!-- App Icon and Name -->
+                        <StackPanel Grid.Column="0"
+                                    Orientation="Horizontal"
+                                    Spacing="8"
+                                    Margin="12,0,0,0"
+                                    VerticalAlignment="Center"
+                                    IsHitTestVisible="False">
+                            <Image Source="/Assets/argo-logo.png"
+                                   Width="20" Height="20"
                                    VerticalAlignment="Center" />
-                        <!-- Separator and Company Name -->
-                        <TextBlock Text="-"
-                                   FontSize="{StaticResource FontSizeSm}"
-                                   Foreground="{DynamicResource TextTertiaryBrush}"
+                            <TextBlock Text="{loc:Loc 'Argo Books'}"
+                                       FontSize="{StaticResource FontSizeSm}"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       VerticalAlignment="Center" />
+                            <!-- Separator and Company Name -->
+                            <TextBlock Text="-"
+                                       FontSize="{StaticResource FontSizeSm}"
+                                       Foreground="{DynamicResource TextTertiaryBrush}"
+                                       VerticalAlignment="Center"
+                                       IsVisible="{Binding HasCompanyOpen}" />
+                            <TextBlock Text="{Binding CurrentCompanyName}"
+                                       FontSize="{StaticResource FontSizeSm}"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       VerticalAlignment="Center"
+                                       IsVisible="{Binding HasCompanyOpen}" />
+                        </StackPanel>
+
+                        <!-- Drag Region (center) -->
+                        <Border Grid.Column="1"
+                                Background="Transparent"
+                                x:Name="DragRegion" />
+
+                        <!-- Spacer for caption buttons (they're in a high-ZIndex layer above) -->
+                        <Border Grid.Column="2" Width="138" />
+                    </Grid>
+                </Border>
+
+                <!-- Docked above the content rather than floated over it, so it pushes the app down instead of hiding part of it or reading as a dialog. -->
+                <Border DockPanel.Dock="Top"
+                        IsVisible="{Binding ShowSampleBanner}"
+                        Background="{DynamicResource SurfaceAltBrush}"
+                        BorderBrush="{DynamicResource PrimaryBrush}"
+                        BorderThickness="4,0,0,0"
+                        Padding="14,8">
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                        <TextBlock Grid.Column="0"
+                                   Text="{Binding SampleBannerText}"
+                                   TextWrapping="Wrap"
                                    VerticalAlignment="Center"
-                                   IsVisible="{Binding HasCompanyOpen}" />
-                        <TextBlock Text="{Binding CurrentCompanyName}"
-                                   FontSize="{StaticResource FontSizeSm}"
-                                   Foreground="{DynamicResource TextSecondaryBrush}"
-                                   VerticalAlignment="Center"
-                                   IsVisible="{Binding HasCompanyOpen}" />
-                    </StackPanel>
+                                   FontSize="13"
+                                   FontWeight="Medium"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
 
-                    <!-- Drag Region (center) -->
-                    <Border Grid.Column="1"
-                            Background="Transparent"
-                            x:Name="DragRegion" />
+                        <Button Grid.Column="1"
+                                Classes="primary-button"
+                                Padding="12,5" MinHeight="0"
+                                VerticalAlignment="Center"
+                                FontSize="12"
+                                Command="{Binding CreateMyCompanyCommand}"
+                                Content="{loc:Loc 'Create my company'}" />
 
-                    <!-- Spacer for caption buttons (they're in a high-ZIndex layer above) -->
-                    <Border Grid.Column="2" Width="138" />
-                </Grid>
-            </Border>
+                        <!-- Quiet on purpose. Dismissing is always available but is never the
+                             thing being asked for. -->
+                        <Button Grid.Column="2"
+                                Classes="link-button"
+                                Padding="6,2" MinHeight="0"
+                                VerticalAlignment="Center"
+                                FontSize="13"
+                                Command="{Binding DismissSampleBannerCommand}"
+                                ToolTip.Tip="{loc:Loc 'Dismiss'}">
+                            <PathIcon Data="{x:Static local:Icons.Close}"
+                                      Width="12" Height="12" />
+                        </Button>
+                    </Grid>
+                </Border>
 
-            <!-- Docked above the content rather than floated over it, so it pushes the app down instead of hiding part of it or reading as a dialog. -->
-            <Border DockPanel.Dock="Top"
-                    IsVisible="{Binding ShowSampleBanner}"
-                    Background="{DynamicResource SurfaceAltBrush}"
-                    BorderBrush="{DynamicResource PrimaryBrush}"
-                    BorderThickness="4,0,0,0"
-                    Padding="14,8">
-                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
-                    <TextBlock Grid.Column="0"
-                               Text="{Binding SampleBannerText}"
-                               TextWrapping="Wrap"
-                               VerticalAlignment="Center"
-                               FontSize="13"
-                               FontWeight="Medium"
-                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                <!-- Main Content Area -->
+                <ContentControl x:Name="MainContent" Content="{Binding CurrentView}" />
+            </DockPanel>
 
-                    <Button Grid.Column="1"
-                            Classes="primary-button"
-                            Padding="12,5" MinHeight="0"
+            <!-- Welcome Screen (full-screen overlay when no company is open) -->
+            <Panel IsVisible="{Binding ShowWelcomeScreen}" ZIndex="150">
+                <views:WelcomeScreen DataContext="{Binding WelcomeScreenViewModel}" />
+            </Panel>
+
+            <!-- Every dialog that sits over the whole window. The layer starts below the title bar, so a backdrop never covers it and the window can still be moved and closed. -->
+            <Panel x:Name="OverlayLayer" Margin="0,30,0,0" ZIndex="175">
+                <!-- Password Prompt Modal (above WelcomeScreen so it can be shown when opening encrypted files) -->
+                <modals:PasswordPromptModal DataContext="{Binding PasswordPromptModalViewModel}"
+                                            HorizontalAlignment="Stretch"
+                                            VerticalAlignment="Stretch"
+                                            ZIndex="175" />
+
+                <!-- Update modal over the welcome screen, for a company file that needs a newer version. -->
+                <modals:CheckForUpdateModal DataContext="{Binding CheckForUpdateModalViewModel}"
+                                            IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ShowWelcomeScreen}"
+                                            HorizontalAlignment="Stretch"
+                                            VerticalAlignment="Stretch"
+                                            ZIndex="180" />
+                <modals:FinishingUpdateModal DataContext="{Binding CheckForUpdateModalViewModel}"
+                                             IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ShowWelcomeScreen}"
+                                             HorizontalAlignment="Stretch"
+                                             VerticalAlignment="Stretch"
+                                             ZIndex="181" />
+
+                <!-- Create Company Wizard (full-screen overlay above everything) -->
+                <modals:CreateCompanyWizard DataContext="{Binding CreateCompanyViewModel}"
+                                            HorizontalAlignment="Stretch"
+                                            VerticalAlignment="Stretch"
+                                            ZIndex="200" />
+
+                <!-- Tutorial Welcome Overlay (shown on first launch after company opens) -->
+                <modals:TutorialWelcomeOverlay DataContext="{Binding TutorialWelcomeViewModel}"
+                                               HorizontalAlignment="Stretch"
+                                               VerticalAlignment="Stretch"
+                                               ZIndex="210" />
+
+                <!-- App Tour Overlay (interactive tour after welcome) -->
+                <modals:AppTourOverlay DataContext="{Binding AppTourViewModel}"
+                                       HorizontalAlignment="Stretch"
+                                       VerticalAlignment="Stretch"
+                                       ZIndex="215" />
+
+                <!-- Source Survey Overlay (post-onboarding "where did you hear about us?") -->
+                <controls:SourceSurveyOverlay HorizontalAlignment="Stretch"
+                                              VerticalAlignment="Stretch"
+                                              ZIndex="218" />
+
+                <!-- Asked once, on closing the app with nothing recorded -->
+                <controls:ExitSurveyOverlay HorizontalAlignment="Stretch"
+                                            VerticalAlignment="Stretch"
+                                            ZIndex="218" />
+
+                <!-- Categories Page Tutorial Overlay -->
+                <modals:PageTutorialOverlay DataContext="{Binding CategoriesTutorialViewModel}"
+                                            Icon="{x:Static local:Icons.Categories}"
+                                            HorizontalAlignment="Stretch"
+                                            VerticalAlignment="Stretch"
+                                            ZIndex="220" />
+
+                <!-- Products Page Tutorial Overlay -->
+                <modals:PageTutorialOverlay DataContext="{Binding ProductsTutorialViewModel}"
+                                            Icon="{x:Static local:Icons.Products}"
+                                            HorizontalAlignment="Stretch"
+                                            VerticalAlignment="Stretch"
+                                            ZIndex="220" />
+
+                <!-- Holds focus while it shows, so Tab reaches its Cancel button rather than the modal or page behind it. -->
+                <Border x:Name="LoadingOverlay"
+                        IsVisible="{Binding IsLoading}"
+                        Background="{DynamicResource OverlayBrush}"
+                        ZIndex="225"
+                        IsHitTestVisible="True"
+                        Focusable="True"
+                        KeyboardNavigation.IsTabStop="False"
+                        KeyboardNavigation.TabNavigation="Cycle">
+                    <Border Background="{DynamicResource SurfaceBrush}"
+                            CornerRadius="12"
+                            Padding="40,28"
+                            MinWidth="280"
+                            HorizontalAlignment="Center"
                             VerticalAlignment="Center"
-                            FontSize="12"
-                            Command="{Binding CreateMyCompanyCommand}"
-                            Content="{loc:Loc 'Create my company'}" />
+                            BoxShadow="0 8 32 0 #40000000">
+                        <StackPanel Spacing="12" HorizontalAlignment="Center">
+                            <TextBlock Text="{Binding LoadingMessage}"
+                                       FontSize="{StaticResource FontSizeMd}"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       HorizontalAlignment="Center" />
+                            <ProgressBar IsIndeterminate="{Binding IsLoadingIndeterminate}"
+                                         Value="{Binding LoadingProgress}"
+                                         Minimum="0"
+                                         Maximum="100"
+                                         Width="220"
+                                         Height="4"
+                                         Foreground="{DynamicResource PrimaryBrush}" />
+                            <TextBlock Text="{Binding LoadingProgressText}"
+                                       IsVisible="{Binding LoadingProgressText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                       FontSize="{StaticResource FontSizeMd}"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       HorizontalAlignment="Center" />
+                            <TextBlock Text="{Binding LoadingDetail}"
+                                       IsVisible="{Binding LoadingDetail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                       FontSize="{StaticResource FontSizeSm}"
+                                       Foreground="{DynamicResource TextTertiaryBrush}"
+                                       HorizontalAlignment="Center" />
+                            <Button x:Name="LoadingCancelButton"
+                                    Content="{loc:Loc Cancel}"
+                                    Classes="secondary"
+                                    IsVisible="{Binding IsLoadingCancellable}"
+                                    Command="{Binding CancelLoadingCommand}"
+                                    HorizontalAlignment="Center"
+                                    Margin="0,4,0,0" />
+                        </StackPanel>
+                    </Border>
+                </Border>
 
-                    <!-- Quiet on purpose. Dismissing is always available but is never the
-                         thing being asked for. -->
-                    <Button Grid.Column="2"
-                            Classes="link-button"
-                            Padding="6,2" MinHeight="0"
-                            VerticalAlignment="Center"
-                            FontSize="13"
-                            Command="{Binding DismissSampleBannerCommand}"
-                            ToolTip.Tip="{loc:Loc 'Dismiss'}">
-                        <PathIcon Data="{x:Static local:Icons.Close}"
-                                  Width="12" Height="12" />
-                    </Button>
-                </Grid>
-            </Border>
-
-            <!-- Main Content Area -->
-            <ContentControl x:Name="MainContent" Content="{Binding CurrentView}" />
-        </DockPanel>
-
-        <!-- Welcome Screen (full-screen overlay when no company is open) -->
-        <Panel IsVisible="{Binding ShowWelcomeScreen}" ZIndex="150">
-            <views:WelcomeScreen DataContext="{Binding WelcomeScreenViewModel}" />
-        </Panel>
-
-        <!-- Every dialog that sits over the whole window. The layer starts below the title bar, so a backdrop never covers it and the window can still be moved and closed. -->
-        <Panel x:Name="OverlayLayer" Margin="0,30,0,0" ZIndex="175">
-            <!-- Password Prompt Modal (above WelcomeScreen so it can be shown when opening encrypted files) -->
-            <modals:PasswordPromptModal DataContext="{Binding PasswordPromptModalViewModel}"
-                                        HorizontalAlignment="Stretch"
-                                        VerticalAlignment="Stretch"
-                                        ZIndex="175" />
-
-            <!-- Update modal over the welcome screen, for a company file that needs a newer version. -->
-            <modals:CheckForUpdateModal DataContext="{Binding CheckForUpdateModalViewModel}"
-                                        IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ShowWelcomeScreen}"
-                                        HorizontalAlignment="Stretch"
-                                        VerticalAlignment="Stretch"
-                                        ZIndex="180" />
-            <modals:FinishingUpdateModal DataContext="{Binding CheckForUpdateModalViewModel}"
-                                         IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ShowWelcomeScreen}"
-                                         HorizontalAlignment="Stretch"
-                                         VerticalAlignment="Stretch"
-                                         ZIndex="181" />
-
-            <!-- Create Company Wizard (full-screen overlay above everything) -->
-            <modals:CreateCompanyWizard DataContext="{Binding CreateCompanyViewModel}"
-                                        HorizontalAlignment="Stretch"
-                                        VerticalAlignment="Stretch"
-                                        ZIndex="200" />
-
-            <!-- Tutorial Welcome Overlay (shown on first launch after company opens) -->
-            <modals:TutorialWelcomeOverlay DataContext="{Binding TutorialWelcomeViewModel}"
+                <!-- Receipt Viewer Modal -->
+                <modals:ReceiptViewerModal DataContext="{Binding ReceiptViewerModalViewModel}"
                                            HorizontalAlignment="Stretch"
                                            VerticalAlignment="Stretch"
-                                           ZIndex="210" />
+                                           ZIndex="200" />
 
-            <!-- App Tour Overlay (interactive tour after welcome) -->
-            <modals:AppTourOverlay DataContext="{Binding AppTourViewModel}"
-                                   HorizontalAlignment="Stretch"
-                                   VerticalAlignment="Stretch"
-                                   ZIndex="215" />
+                <!-- Shopify preview: above the Settings modal that can start a sync, below the dialogs a failed sync shows. -->
+                <modals:ShopifyImportPreviewModal DataContext="{Binding ShopifyImportPreviewViewModel}"
+                                                  HorizontalAlignment="Stretch"
+                                                  VerticalAlignment="Stretch"
+                                                  ZIndex="240" />
 
-            <!-- Source Survey Overlay (post-onboarding "where did you hear about us?") -->
-            <controls:SourceSurveyOverlay HorizontalAlignment="Stretch"
-                                          VerticalAlignment="Stretch"
-                                          ZIndex="218" />
+                <!-- Confirmation Dialog: questions and notices (errors, the save-blocked prompt). High
+                     level, above the welcome screen, wizard and loading overlays, so it can appear over any modal. -->
+                <modals:ConfirmationDialog DataContext="{Binding ConfirmationDialogViewModel}"
+                                           HorizontalAlignment="Stretch"
+                                           VerticalAlignment="Stretch"
+                                           ZIndex="250" />
 
-            <!-- Asked once, on closing the app with nothing recorded -->
-            <controls:ExitSurveyOverlay HorizontalAlignment="Stretch"
-                                        VerticalAlignment="Stretch"
-                                        ZIndex="218" />
-
-            <!-- Categories Page Tutorial Overlay -->
-            <modals:PageTutorialOverlay DataContext="{Binding CategoriesTutorialViewModel}"
-                                        Icon="{x:Static local:Icons.Categories}"
-                                        HorizontalAlignment="Stretch"
-                                        VerticalAlignment="Stretch"
-                                        ZIndex="220" />
-
-            <!-- Products Page Tutorial Overlay -->
-            <modals:PageTutorialOverlay DataContext="{Binding ProductsTutorialViewModel}"
-                                        Icon="{x:Static local:Icons.Products}"
-                                        HorizontalAlignment="Stretch"
-                                        VerticalAlignment="Stretch"
-                                        ZIndex="220" />
-
-            <!-- Holds focus while it shows, so Tab reaches its Cancel button rather than the modal or page behind it. -->
-            <Border x:Name="LoadingOverlay"
-                    IsVisible="{Binding IsLoading}"
-                    Background="{DynamicResource OverlayBrush}"
-                    ZIndex="225"
-                    IsHitTestVisible="True"
-                    Focusable="True"
-                    KeyboardNavigation.IsTabStop="False"
-                    KeyboardNavigation.TabNavigation="Cycle">
-                <Border Background="{DynamicResource SurfaceBrush}"
-                        CornerRadius="12"
-                        Padding="40,28"
-                        MinWidth="280"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center"
-                        BoxShadow="0 8 32 0 #40000000">
-                    <StackPanel Spacing="12" HorizontalAlignment="Center">
-                        <TextBlock Text="{Binding LoadingMessage}"
-                                   FontSize="{StaticResource FontSizeMd}"
-                                   Foreground="{DynamicResource TextPrimaryBrush}"
-                                   HorizontalAlignment="Center" />
-                        <ProgressBar IsIndeterminate="{Binding IsLoadingIndeterminate}"
-                                     Value="{Binding LoadingProgress}"
-                                     Minimum="0"
-                                     Maximum="100"
-                                     Width="220"
-                                     Height="4"
-                                     Foreground="{DynamicResource PrimaryBrush}" />
-                        <TextBlock Text="{Binding LoadingProgressText}"
-                                   IsVisible="{Binding LoadingProgressText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                   FontSize="{StaticResource FontSizeMd}"
-                                   Foreground="{DynamicResource TextSecondaryBrush}"
-                                   HorizontalAlignment="Center" />
-                        <TextBlock Text="{Binding LoadingDetail}"
-                                   IsVisible="{Binding LoadingDetail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                   FontSize="{StaticResource FontSizeSm}"
-                                   Foreground="{DynamicResource TextTertiaryBrush}"
-                                   HorizontalAlignment="Center" />
-                        <Button x:Name="LoadingCancelButton"
-                                Content="{loc:Loc Cancel}"
-                                Classes="secondary"
-                                IsVisible="{Binding IsLoadingCancellable}"
-                                Command="{Binding CancelLoadingCommand}"
-                                HorizontalAlignment="Center"
-                                Margin="0,4,0,0" />
-                    </StackPanel>
-                </Border>
-            </Border>
-
-            <!-- Receipt Viewer Modal -->
-            <modals:ReceiptViewerModal DataContext="{Binding ReceiptViewerModalViewModel}"
-                                       HorizontalAlignment="Stretch"
-                                       VerticalAlignment="Stretch"
-                                       ZIndex="200" />
-
-            <!-- Shopify preview: above the Settings modal that can start a sync, below the dialogs a failed sync shows. -->
-            <modals:ShopifyImportPreviewModal DataContext="{Binding ShopifyImportPreviewViewModel}"
-                                              HorizontalAlignment="Stretch"
-                                              VerticalAlignment="Stretch"
-                                              ZIndex="240" />
-
-            <!-- Confirmation Dialog: questions and notices (errors, the save-blocked prompt). High
-                 level, above the welcome screen, wizard and loading overlays, so it can appear over any modal. -->
-            <modals:ConfirmationDialog DataContext="{Binding ConfirmationDialogViewModel}"
-                                       HorizontalAlignment="Stretch"
-                                       VerticalAlignment="Stretch"
-                                       ZIndex="250" />
-
-            <!-- Unsaved Changes Dialog (highest level, critical for data safety) -->
-            <modals:UnsavedChangesDialog DataContext="{Binding UnsavedChangesDialogViewModel}"
-                                         HorizontalAlignment="Stretch"
-                                         VerticalAlignment="Stretch"
-                                         ZIndex="275" />
+                <!-- Unsaved Changes Dialog (highest level, critical for data safety) -->
+                <modals:UnsavedChangesDialog DataContext="{Binding UnsavedChangesDialogViewModel}"
+                                             HorizontalAlignment="Stretch"
+                                             VerticalAlignment="Stretch"
+                                             ZIndex="275" />
+            </Panel>
         </Panel>
-    </Panel>
+    </LayoutTransformControl>
 </Window>

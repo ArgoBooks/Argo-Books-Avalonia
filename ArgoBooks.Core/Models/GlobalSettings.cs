@@ -84,6 +84,9 @@ public class UiSettings
     public string AccentColor { get; set; } = "Blue";
     public string Language { get; set; } = "English";
 
+    /// <summary>How large the whole app is drawn, as a percentage.</summary>
+    public int Zoom { get; set; } = 100;
+
     /// <summary>
     /// App version that last refreshed cached translation files. When this differs from
     /// the running version, cached translations are re-downloaded so users on the new
