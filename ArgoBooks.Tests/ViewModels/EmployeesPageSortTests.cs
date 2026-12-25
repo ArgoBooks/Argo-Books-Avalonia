@@ -118,7 +118,7 @@ public class EmployeesPageSortTests : ModalViewModelTestBase
 
         vm.SortByCommand.Execute("Province");
 
-        Assert.Equal(["AB", "BC", "ON"], vm.Employees.Select(e => e.Province));
+        Assert.Equal(["Alberta", "British Columbia", "Ontario"], vm.Employees.Select(e => e.Province));
     }
 
     /// <summary>
