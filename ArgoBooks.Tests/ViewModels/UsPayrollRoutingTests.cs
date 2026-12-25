@@ -172,7 +172,7 @@ public class UsPayrollRoutingTests : ModalViewModelTestBase
         {
             var page = new EmployeesPageViewModel { HasPayroll = true };
 
-            page.RecordOfEmploymentCommand.Execute(EmployeeDisplayItem.From(employee));
+            page.RecordOfEmploymentCommand.Execute(EmployeeDisplayItem.From(employee, employee.Province));
 
             Assert.True(page.IsUnitedStates);
             Assert.False(shell.PayrollModalsViewModel.Roe.IsOpen);

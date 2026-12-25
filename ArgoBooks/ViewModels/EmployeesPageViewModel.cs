@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using ArgoBooks.Controls.ColumnWidths;
+using ArgoBooks.Data;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Services.Payroll;
 using ArgoBooks.Core.Services.Payroll.Us.Rates;
@@ -407,6 +408,9 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
         AnnualPayroll = CurrencyService.Format(annual);
     }
 
+    private string RegionName(string code) =>
+        (Regions.NameFor(IsUnitedStates ? "United States" : "Canada", code) ?? code).Translate();
+
     private void Filter()
     {
         Employees.Clear();
@@ -451,7 +455,7 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
                 new Dictionary<string, Func<Employee, object?>>
                 {
                     ["Employee"] = e => e.Name,
-                    ["Province"] = e => e.Province,
+                    ["Province"] = e => RegionName(e.Province),
                     ["PayType"] = e => e.PayType,
                     ["PayRate"] = e => e.PayRate,
                     ["Frequency"] = e => e.PayFrequency,
@@ -462,7 +466,7 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
 
         foreach (Employee e in Paginate(ordered, "employee", "employees"))
         {
-            Employees.Add(EmployeeDisplayItem.From(e));
+            Employees.Add(EmployeeDisplayItem.From(e, RegionName(e.Province)));
         }
     }
 }
@@ -508,12 +512,12 @@ public partial class EmployeeDisplayItem : ObservableObject
     [ObservableProperty]
     private string _archiveTooltip = "Archive";
 
-    public static EmployeeDisplayItem From(Employee e) => new()
+    public static EmployeeDisplayItem From(Employee e, string region) => new()
     {
         Id = e.Id,
         Name = e.Name,
         EmployeeNumber = e.EmployeeNumber,
-        Province = e.Province,
+        Province = region,
         PayType = e.PayType == Core.Models.Payroll.PayType.Salary ? "Salary" : "Hourly",
         PayRate = e.PayType == Core.Models.Payroll.PayType.Salary
             ? $"{CurrencyService.Format(e.PayRate)} / year"
