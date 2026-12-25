@@ -21,16 +21,18 @@
   {
    "frequency": "Weekly",
    "due": {
-    "rule": "daysAfterPayDate",
+    "rule": "businessDaysAfterPayDate",
     "days": 5
-   }
+   },
+   "minimumDeposit": 700
   },
   {
    "frequency": "Semiweekly",
    "due": {
-    "rule": "daysAfterPayDate",
+    "rule": "businessDaysAfterPayDate",
     "days": 3
-   }
+   },
+   "minimumDeposit": 700
   },
   {
    "frequency": "Quarterly",

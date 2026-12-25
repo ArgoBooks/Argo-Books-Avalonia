@@ -21,7 +21,7 @@
     {
       "frequency": "Semiweekly",
       "due": {
-        "rule": "daysAfterPayDate",
+        "rule": "businessDaysAfterPayDate",
         "days": 3
       }
     },

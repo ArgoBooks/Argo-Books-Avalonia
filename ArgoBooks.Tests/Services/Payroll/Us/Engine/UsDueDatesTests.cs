@@ -291,6 +291,27 @@ public class UsDueDatesTests
         Assert.Equal(D(2027, 1, 4), Rule("daysAfterPayDate", "2026-12-31", days: 3)); // Sunday January 3
     }
 
+    [Fact(DisplayName = "businessDaysAfterPayDate: business days after the pay date, skipping holidays")]
+    public void BusinessDaysAfterPayDate() =>
+        Assert.Equal(D(2026, 11, 30), Rule("businessDaysAfterPayDate", "2026-11-24", days: 3)); // Thanksgiving and the weekend are skipped
+
+    [Fact(DisplayName = "Carried: tax builds up to the minimum, and what is under at the quarter's end goes with the return")]
+    public void Carried()
+    {
+        var due = UsDueDates.Carried(
+        [
+            (D(2026, 10, 2), 300m), (D(2026, 10, 16), 150m), (D(2026, 10, 16), 150m), (D(2026, 10, 30), 200m),
+            (D(2026, 11, 13), 100m),
+            (D(2027, 1, 8), 800m),
+        ], 700m, day => day.AddDays(5), Holidays);
+
+        Assert.Equal(D(2026, 11, 4), due[D(2026, 10, 2)]); // carried to October 30, which reaches $700
+        Assert.Equal(D(2026, 11, 4), due[D(2026, 10, 16)]);
+        Assert.Equal(D(2026, 11, 4), due[D(2026, 10, 30)]);
+        Assert.Equal(D(2027, 2, 1), due[D(2026, 11, 13)]); // under $700 at the quarter's end; January 31 is a Sunday
+        Assert.Equal(D(2027, 1, 13), due[D(2027, 1, 8)]); // a new quarter starts again from zero
+    }
+
     [Fact(DisplayName = "annual: the given month and day of the next year, rolled")]
     public void Annual()
     {

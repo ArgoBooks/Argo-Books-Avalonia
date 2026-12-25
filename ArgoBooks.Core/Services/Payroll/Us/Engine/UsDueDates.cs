@@ -188,7 +188,7 @@ public static class UsDueDates
 
     #region State and local rules
 
-    /// <summary>The date a due rule gives, or null for a blank or unknown rule: dayOfNextMonth takes Day (a quarter's last month goes with the return, the last day of the month after, when QuarterEndWithReturn), dayOfMonthAfterQuarter takes Day, daysAfterPayDate and semiMonthly count Days calendar days from the pay date or from the half month ending the 15th or month end, and annual takes Month and Day of the next year.</summary>
+    /// <summary>The date a due rule gives, or null for a blank or unknown rule: dayOfNextMonth takes Day (a quarter's last month goes with the return, the last day of the month after, when QuarterEndWithReturn), dayOfMonthAfterQuarter takes Day, businessDaysAfterPayDate counts Days business days from the pay date, daysAfterPayDate and semiMonthly count Days calendar days from the pay date or from the half month ending the 15th or month end, and annual takes Month and Day of the next year.</summary>
     public static DateTime? ByRule(UsDueRule? rule, DateTime payDate, IReadOnlyCollection<DateTime> holidays)
     {
         var day = payDate.Date;
@@ -201,11 +201,54 @@ public static class UsDueDates
             "dayOfMonthAfterQuarter" => DayOfMonth(QuarterEnd(day).AddMonths(1), rule.Day ?? 31),
             "semiweeklyFederal" => Semiweekly(day, holidays),
             "daysAfterPayDate" => day.AddDays(rule.Days ?? 0),
+            "businessDaysAfterPayDate" => BusinessDaysAfter(day, rule.Days ?? 0, holidays),
             "annual" => DayOfMonth(new DateTime(day.Year + 1, Math.Clamp(rule.Month ?? 1, 1, 12), 1), rule.Day ?? 31),
             "semiMonthly" => HalfMonthEnd(day).AddDays(rule.Days ?? 0),
             _ => null,
         };
         return date is { } d ? OnOrAfter(d, holidays) : null;
+    }
+
+    /// <summary>Due dates where tax builds up to a minimum before it is paid: the pay date that reaches it sets the date for everything carried to it, and what is still under at the quarter's end goes with the quarterly return.</summary>
+    /// <param name="liabilities">Every approved pay run's tax for the deposit, paid or not, since the rule counts what was owed rather than what is left.</param>
+    public static IReadOnlyDictionary<DateTime, DateTime> Carried(IEnumerable<(DateTime PayDate, decimal Amount)> liabilities, decimal minimum,
+        Func<DateTime, DateTime> dueFor, IReadOnlyCollection<DateTime> holidays)
+    {
+        var due = new Dictionary<DateTime, DateTime>();
+        var pending = new List<DateTime>();
+        var accumulated = 0m;
+        int? quarter = null;
+
+        foreach (var (day, amount) in liabilities
+                     .GroupBy(l => l.PayDate.Date)
+                     .Select(g => (Day: g.Key, Amount: g.Sum(l => l.Amount)))
+                     .OrderBy(d => d.Day))
+        {
+            if (QuarterIndex(day) != quarter)
+            {
+                quarter = QuarterIndex(day);
+                accumulated = 0m;
+                pending.Clear();
+            }
+
+            accumulated += amount;
+            pending.Add(day);
+
+            if (accumulated >= minimum)
+            {
+                var date = dueFor(day);
+                foreach (var earlier in pending)
+                    due[earlier] = date;
+                accumulated = 0m;
+                pending.Clear();
+            }
+            else
+            {
+                due[day] = WithQuarterlyReturn(day, holidays);
+            }
+        }
+
+        return due;
     }
 
     /// <summary>The date for a deposit frequency when the edition has no rule for it; the weekly kinds take the semiweekly date so it is never late.</summary>

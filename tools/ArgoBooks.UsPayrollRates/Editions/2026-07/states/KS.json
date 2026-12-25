@@ -43,6 +43,7 @@
       "frequency": "SemiMonthly",
       "due": {
         "rule": "semiMonthly",
+        "days": 10,
         "day": 25
       }
     }
@@ -166,6 +167,7 @@
     }
   },
   "sources": [
+    {"title": "KW-100 Kansas Withholding Tax Guide: semi-monthly payments are due the 25th and the 10th of the next month", "edition": "2026", "url": "https://ksrevenue.gov/kw100.html"},
     {
       "title": "KW-100 Kansas Withholding Tax Guide, tables for wages paid on and after July 1, 2024",
       "edition": "Rev. 10-24",

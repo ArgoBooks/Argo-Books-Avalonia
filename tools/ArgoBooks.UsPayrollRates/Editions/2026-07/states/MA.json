@@ -12,7 +12,7 @@
     { "frequency": "Monthly", "due": { "rule": "dayOfNextMonth", "day": 15, "quarterEndWithReturn": true } },
     { "frequency": "Quarterly", "due": { "rule": "lastDayOfMonthAfterQuarter" } },
     { "frequency": "Annually", "due": { "rule": "annual", "month": 1, "day": 31 } },
-    { "frequency": "Semiweekly", "due": { "rule": "daysAfterPayDate", "days": 3 } }
+    { "frequency": "Semiweekly", "due": { "rule": "businessDaysAfterPayDate", "days": 3 }, "minimumDeposit": 500 }
   ],
   "unemployment": {
     "wageBase": 15000,
@@ -60,6 +60,7 @@
     ]
   },
   "sources": [
+    {"title": "830 CMR 62B.2.1: quarter-monthly filers pay $500 or more within 3 business days after the 7th, 15th, 22nd or month end; the app counts 3 business days from the pay date, which is never later", "edition": "2026", "url": "https://www.law.cornell.edu/regulations/massachusetts/830-CMR-62B-2-1"},
     { "title": "Massachusetts Circular M, Income Tax Withholding Tables, percentage method (page 12) and supplemental wages (page 13, section G with its worked example)", "edition": "Effective January 1, 2026 (Rev. 12/25)", "url": "https://www.mass.gov/doc/circular-m-income-tax-withholding-tables-effective-january-1-2026/download" },
     { "title": "Form M-4, Massachusetts Employee's Withholding Exemption Certificate", "edition": "Rev. 3/24", "url": "https://www.mass.gov/doc/form-m-4-massachusetts-employees-withholding-exemption-certificate/download" },
     { "title": "Withholding Tax Guide (exemption amounts, head of household and blindness reductions, no-withholding wage minimums, deposit schedule, 2 week new hire rule)", "edition": "current", "url": "https://www.mass.gov/info-details/withholding-tax-guide" },

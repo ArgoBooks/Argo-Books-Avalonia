@@ -120,6 +120,11 @@ public class UsDepositOption
 
     [JsonPropertyName("due")]
     public UsDueRule Due { get; set; } = new();
+
+    /// <summary>Tax builds up across a quarter's pay dates until it reaches this amount, and what is still under it at the quarter's end goes with the quarterly return, as New York's $700 rule has it.</summary>
+    [JsonPropertyName("minimumDeposit")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? MinimumDeposit { get; set; }
 }
 
 /// <summary>When a deposit falls due. Rule is one of the names in <see cref="Known"/>.</summary>
@@ -128,7 +133,7 @@ public class UsDueRule
     public static readonly string[] Known =
     [
         "dayOfNextMonth", "lastDayOfMonthAfterQuarter", "dayOfMonthAfterQuarter",
-        "semiweeklyFederal", "daysAfterPayDate", "annual", "semiMonthly",
+        "semiweeklyFederal", "daysAfterPayDate", "businessDaysAfterPayDate", "annual", "semiMonthly",
     ];
 
     [JsonPropertyName("rule")]

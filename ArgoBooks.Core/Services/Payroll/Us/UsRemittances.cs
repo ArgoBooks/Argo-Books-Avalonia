@@ -313,9 +313,12 @@ public static class UsRemittances
         private readonly IReadOnlyDictionary<DateTime, UsIrsDue> _irs;
         private readonly IReadOnlyDictionary<(int Year, int Quarter), DateTime> _futa;
         private readonly Dictionary<(string Edition, string Collector), string?> _collectorStates = [];
+        private readonly Dictionary<(string Edition, string State), IReadOnlyDictionary<DateTime, DateTime>> _carried = [];
+        private readonly CompanyData _data;
 
         public Schedule(CompanyData data, DateTime asOf, UsPayrollRateService rates, IReadOnlyCollection<Share> shares)
         {
+            _data = data;
             _setup = data.Settings.Company.UsPayroll;
             _rates = rates;
             Holidays = UsRemittances.Holidays(rates);
@@ -391,7 +394,42 @@ public static class UsRemittances
             var rates = edition?.StateFor(state, payDate);
             var frequency = UsStateDeposits.Choose(rates, account);
             var option = rates?.Deposits.FirstOrDefault(o => o.Frequency == frequency);
+            if (edition != null && option?.MinimumDeposit is { } minimum && minimum > 0m
+                && CarriedDue(edition, state, option, minimum).TryGetValue(payDate, out var carried))
+                return carried;
             return UsDueDates.ByRule(option?.Due, payDate, Holidays) ?? UsDueDates.ForFrequency(frequency, payDate, Holidays);
+        }
+
+        /// <summary>Each pay date's due date for a state option that carries tax until it reaches a minimum, counting the state's own withholding and the local tax filed with it.</summary>
+        private IReadOnlyDictionary<DateTime, DateTime> CarriedDue(UsPayrollRateTable edition, string state, UsDepositOption option, decimal minimum)
+        {
+            var cacheKey = (edition.EditionId, state.ToUpperInvariant());
+            if (_carried.TryGetValue(cacheKey, out var cached))
+                return cached;
+
+            var liabilities = _data.PayRuns.Where(Counts).SelectMany(run => run.Lines
+                .Where(l => l.Us != null)
+                .SelectMany(l => l.Us!.Taxes)
+                .Where(t => string.Equals(DepositState(run, KeyOf(t)), state, StringComparison.OrdinalIgnoreCase))
+                .Select(t => (run.PayDate, t.Employee + t.Employer)));
+            var due = UsDueDates.Carried(liabilities, minimum,
+                day => UsDueDates.ByRule(option.Due, day, Holidays) ?? UsDueDates.ForFrequency(option.Frequency, day, Holidays), Holidays);
+            _carried[cacheKey] = due;
+            return due;
+        }
+
+        /// <summary>The state whose withholding deposit a tax is paid with, or null when it is paid on its own.</summary>
+        private string? DepositState(PayRun run, string key)
+        {
+            if (key.StartsWith(StatePrefix, StringComparison.Ordinal))
+                return key[StatePrefix.Length..];
+            if (!key.StartsWith(LocalPrefix, StringComparison.Ordinal))
+                return null;
+
+            var edition = _rates.GetEdition(run.RateEditionId) ?? _rates.GetForDate(run.PayDate.Date);
+            var collectorId = key[LocalPrefix.Length..];
+            var collector = edition?.Collectors.FirstOrDefault(c => string.Equals(c.Id, collectorId, StringComparison.OrdinalIgnoreCase));
+            return StateFiledWith(edition, collector, run.PayDate.Date);
         }
 
         /// <summary>The state whose withholding department is the collector, or null when the collector is a city, county or district office of its own.</summary>

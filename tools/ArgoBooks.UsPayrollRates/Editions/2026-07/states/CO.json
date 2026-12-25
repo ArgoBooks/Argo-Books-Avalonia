@@ -11,7 +11,7 @@
   "deposits": [
     { "frequency": "Quarterly", "due": { "rule": "lastDayOfMonthAfterQuarter" } },
     { "frequency": "Monthly", "due": { "rule": "dayOfNextMonth", "day": 15 } },
-    { "frequency": "Weekly", "due": { "rule": "daysAfterPayDate", "days": 7 } }
+    { "frequency": "Weekly", "due": { "rule": "businessDaysAfterPayDate", "days": 3 } }
   ],
   "unemployment": {
     "wageBase": 30600,

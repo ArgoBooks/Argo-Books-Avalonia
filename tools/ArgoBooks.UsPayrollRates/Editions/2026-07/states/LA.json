@@ -22,8 +22,7 @@
     {
       "frequency": "Quarterly",
       "due": {
-        "rule": "dayOfNextMonth",
-        "day": 31
+        "rule": "lastDayOfMonthAfterQuarter"
       }
     },
     {
@@ -60,6 +59,7 @@
     "standardDeductionJoint": 25750
   },
   "sources": [
+    {"title": "Louisiana withholding payment due dates: quarterly payments are due the last day of the month after the quarter", "edition": "2026", "url": "https://revenue.la.gov/tax-education-and-faqs/faqs/withholding-tax/when-are-my-payments-due"},
     {
       "title": "Louisiana Withholding Tables and Formulas (R-1306)",
       "edition": "1/26",
