@@ -69,6 +69,7 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
 
         decimal federalExtraCut = 0m;
         var lineCuts = new Dictionary<string, decimal>();
+        List<UsTaxLine>? noTip = null;
         (List<UsTaxLine> Taxes, decimal FederalRegularTax) worked = Work();
         decimal net = Net();
 
@@ -89,42 +90,50 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
         // With no deduction left, the employee's extra withholding gives way, the state's before federal's, and flat local fees last.
         if (net < 0m)
         {
-            foreach (UsTaxLine line in worked.Taxes.Where(t => t.Code.StartsWith("state:", StringComparison.Ordinal)).Reverse())
+            foreach (UsTaxLine line in Floor().Where(t => t.Code.StartsWith("state:", StringComparison.Ordinal)).Reverse())
             {
                 Cut(line, StateAdditional(line.Code));
             }
 
             decimal extra = us.StatutoryEmployee ? 0m : Math.Max(0m, us.W4.ExtraWithholding);
-            decimal uncut = FederalLine().Employee;
+            decimal uncut = FederalLine(worked.Taxes).Employee;
             while (net < 0m && federalExtraCut < extra)
             {
-                decimal before = FederalLine().Employee;
+                decimal before = FederalLine(Floor()).Employee;
                 federalExtraCut += Math.Min(extra - federalExtraCut, -net);
                 worked = Work();
                 net = Net();
 
                 // An extra the federal line doesn't carry, such as on an exempt W-4 or a flat-rate bonus, can't give any more.
-                if (FederalLine().Employee == before)
+                if (FederalLine(Floor()).Employee == before)
                 {
                     break;
                 }
             }
 
-            FederalLine().ReducedBy = Math.Max(0m, uncut - FederalLine().Employee);
+            FederalLine(worked.Taxes).ReducedBy = Math.Max(0m, uncut - FederalLine(worked.Taxes).Employee);
 
-            foreach (UsTaxLine line in worked.Taxes.Where(IsFlatFee).Reverse())
+            foreach (UsTaxLine line in Floor().Where(IsFlatFee).Reverse())
             {
                 Cut(line, line.Employee);
             }
+        }
+
+        if (noTip != null)
+        {
+            CollectTips(noTip);
         }
 
         string? homeWithheld = (reciprocity || residentCredit) && worked.Taxes.Any(t => t.Code == UsTaxCodes.State(home)) ? home : null;
         return new UsPayResult(gross, worked.Taxes, deductions, employerHsa, net, SickHoursEarned(employee, input.Amounts, periods),
             worked.FederalRegularTax, homeWithheld, taxedCard, taxedCash);
 
-        decimal Net() => Round(paid - deductions.Sum(d => d.Amount) - worked.Taxes.Sum(t => t.Employee));
+        decimal Net() => Round(paid - deductions.Sum(d => d.Amount) - Floor().Sum(t => t.Employee));
 
-        UsTaxLine FederalLine() => worked.Taxes.Single(t => t.Code == UsTaxCodes.Federal);
+        // Taxes on regular wages and the deductions come before any tax on tips (Publication 15 section 6), so take-home pay is held at zero on the pay without tips.
+        List<UsTaxLine> Floor() => noTip ?? worked.Taxes;
+
+        static UsTaxLine FederalLine(List<UsTaxLine> taxes) => taxes.Single(t => t.Code == UsTaxCodes.Federal);
 
         decimal StateAdditional(string code) =>
             code == UsTaxCodes.State(work) ? Additional(us.StateForm)
@@ -142,9 +151,63 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
                 return;
             }
 
-            line.Employee -= cut;
-            line.ReducedBy += cut;
+            foreach (UsTaxLine twin in worked.Taxes.Concat(noTip ?? []).Where(t => t.Code == line.Code))
+            {
+                decimal taken = Math.Min(cut, twin.Employee);
+                twin.Employee -= taken;
+                twin.ReducedBy += taken;
+            }
+
             lineCuts[line.Code] = lineCuts.GetValueOrDefault(line.Code) + cut;
+            net = Net();
+        }
+
+        // What the cash pay leaves goes to the tip taxes in the IRS order; Social Security and regular Medicare not taken are carried to later pays, the rest is dropped.
+        void CollectTips(List<UsTaxLine> before)
+        {
+            decimal room = Net();
+            var parts = new List<(UsTaxLine Line, decimal Part, bool Carried)>();
+            foreach (UsTaxLine line in worked.Taxes.OrderBy(TipOrder))
+            {
+                UsTaxLine? without = before.FirstOrDefault(t => t.Code == line.Code);
+                decimal collected = without?.Employee ?? 0m;
+                if (line.Code == UsTaxCodes.Medicare)
+                {
+                    // The employer's Medicare is the regular rate alone, so the rest of the employee's is Additional Medicare.
+                    decimal regularPart = line.Employer - (without?.Employer ?? 0m);
+                    parts.Add((line, regularPart, true));
+                    parts.Add((line, line.Employee - collected - regularPart, false));
+                }
+                else
+                {
+                    parts.Add((line, line.Employee - collected, line.Code == UsTaxCodes.SocialSecurity));
+                }
+
+                line.Employee = collected;
+            }
+
+            // A part that lowers a tax, as a resident credit can, frees cash pay for the others.
+            room -= parts.Where(p => p.Part < 0m).Sum(p => p.Part);
+            foreach ((UsTaxLine line, decimal part, bool carried) in parts)
+            {
+                decimal take = part < 0m ? part : Math.Min(part, Math.Max(0m, room));
+                if (part > 0m)
+                {
+                    room -= take;
+                }
+
+                line.Employee += take;
+                if (carried)
+                {
+                    line.TipShortfall += part - take;
+                }
+                else
+                {
+                    line.Uncollected += part - take;
+                }
+            }
+
+            noTip = null;
             net = Net();
         }
 
@@ -152,16 +215,19 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
         (List<UsTaxLine> Taxes, decimal FederalRegularTax) Work()
         {
             // The run without tips goes first, so the last input any state or local class saw is the real pay's.
-            List<UsTaxLine>? noTipRun = taxedTips > 0m ? WorkTaxes(0m, 0m).Taxes : null;
+            noTip = taxedTips > 0m ? WorkTaxes(0m, 0m).Taxes : null;
             (List<UsTaxLine> Taxes, decimal FederalRegularTax) result = WorkTaxes(taxedTips, taxedCash);
             foreach (UsTaxLine line in result.Taxes)
             {
                 // The tips are what the wages grow by, so a wage base fills with regular pay before tips.
-                if (noTipRun != null)
+                if (noTip != null)
                 {
-                    line.TipWages = line.TaxableWages - (noTipRun.FirstOrDefault(t => t.Code == line.Code)?.TaxableWages ?? 0m);
+                    line.TipWages = line.TaxableWages - (noTip.FirstOrDefault(t => t.Code == line.Code)?.TaxableWages ?? 0m);
                 }
+            }
 
+            foreach (UsTaxLine line in result.Taxes.Concat(noTip ?? []))
+            {
                 if (lineCuts.TryGetValue(line.Code, out decimal cut))
                 {
                     line.ReducedBy = Math.Min(cut, line.Employee);
@@ -171,6 +237,16 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
 
             return result;
         }
+
+        static int TipOrder(UsTaxLine line) => line.Code switch
+        {
+            UsTaxCodes.SocialSecurity => 0,
+            UsTaxCodes.Medicare => 1,
+            UsTaxCodes.Federal => 3,
+            _ when line.Code.StartsWith("state:", StringComparison.Ordinal) => 4,
+            _ when line.Code.StartsWith("local:", StringComparison.Ordinal) => 5,
+            _ => 2,
+        };
 
         (List<UsTaxLine> Taxes, decimal FederalRegularTax) WorkTaxes(decimal tips, decimal cash)
         {
