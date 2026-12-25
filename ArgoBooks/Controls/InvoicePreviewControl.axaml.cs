@@ -644,7 +644,7 @@ window.__totalsConfig = __TOTALS_CONFIG__;
                 total = r.total;
                 showTaxParts(r.parts);
                 var taxIn = document.querySelector('[data-total=""tax""] [data-total-input]');
-                if (taxIn && document.activeElement !== taxIn) taxIn.textContent = r.tax === 0 ? '' : String(parseFloat(r.tax.toFixed(dec)));
+                if (taxIn && document.activeElement !== taxIn) taxIn.textContent = r.tax === 0 ? '' : r.tax.toFixed(dec);
             }
 
             // Less whatever has already been paid. Floored at zero so an overpayment does not
