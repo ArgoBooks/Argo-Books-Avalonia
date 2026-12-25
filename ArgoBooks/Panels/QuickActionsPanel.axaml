@@ -332,7 +332,7 @@
             <!-- Grid that mirrors main layout for proper centering in content area -->
             <Grid ColumnDefinitions="Auto,*">
                 <!-- Spacer matching sidebar width -->
-                <Border Grid.Column="0" Width="{Binding SidebarWidth}">
+                <Border Grid.Column="0" x:Name="SidebarSpacer" Width="{Binding SidebarWidth}">
                     <Border.Transitions>
                         <Transitions>
                             <DoubleTransition Property="Width" Duration="0:0:0.2" Easing="CubicEaseOut" />
