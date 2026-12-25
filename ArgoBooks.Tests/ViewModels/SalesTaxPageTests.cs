@@ -675,6 +675,41 @@ public class SalesTaxPageTests : ModalViewModelTestBase, IDisposable
     }
 
     [Fact]
+    public void ARefundDue_ShowsOnTheCardAsARefund_NotANegative()
+    {
+        BcCompany();
+        SalesTaxSchemesTests.Purchase(Company, Rules, "CA:gst", 1000.00m, new DateTime(2027, 2, 1), "CAD");
+
+        var page = Page(new DateTime(2027, 6, 15));
+
+        Assert.Equal(CurrencyService.Format(38.00m), page.OwedNow);
+        Assert.Equal("Refund due, 2 periods to file", page.OwedNowDetail);
+        page.Cleanup();
+    }
+
+    [Fact]
+    public void PaidThisYear_CountsPayments_AndNamesRefundsApart()
+    {
+        BcCompany();
+        Company.SalesTaxFilings.Add(new SalesTaxFiling
+        {
+            Id = "STX-001", Frequency = SalesTaxFrequency.Quarterly, PeriodStart = new DateTime(2026, 10, 1), PeriodEnd = new DateTime(2026, 12, 31),
+            PaidDate = new DateTime(2027, 1, 20), Currency = "CAD", Collected = 12.00m
+        });
+        Company.SalesTaxFilings.Add(new SalesTaxFiling
+        {
+            Id = "STX-002", Frequency = SalesTaxFrequency.Quarterly, PeriodStart = Q1Start, PeriodEnd = new DateTime(2027, 3, 31),
+            PaidDate = new DateTime(2027, 4, 20), Currency = "CAD", Collected = 10.00m, ClaimedBack = 40.00m
+        });
+
+        var page = Page(new DateTime(2027, 6, 15));
+
+        Assert.Equal(CurrencyService.Format(12.00m), page.PaidThisYear);
+        Assert.Equal($"{CurrencyService.Format(30.00m)} refunded to you", page.PaidThisYearDetail);
+        page.Cleanup();
+    }
+
+    [Fact]
     public void DashboardBanner_NamesTheRegistration()
     {
         var (cra, _) = BcCompany();

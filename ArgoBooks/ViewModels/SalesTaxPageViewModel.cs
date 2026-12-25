@@ -49,6 +49,9 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
     [ObservableProperty]
     private string _paidThisYear = "$0";
 
+    [ObservableProperty]
+    private string _paidThisYearDetail = string.Empty;
+
     #endregion
 
     #region Notes
@@ -331,30 +334,40 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
     {
         var display = CurrencyService.CurrentCurrencyCode;
         // A total with an amount whose rate isn't in yet shows as pending rather than leaving that amount out.
-        string Total(IEnumerable<(SalesTaxPeriodRow Row, decimal Amount)> amounts)
+        decimal? Total(IEnumerable<(SalesTaxPeriodRow Row, decimal Amount)> amounts)
         {
             decimal total = 0m;
             foreach (var (row, amount) in amounts)
             {
                 if (row.IsWaitingForRate || DisplayCurrency.FromNative(amount, row.Currency, display, row.Period.End) is not { } shown)
-                    return CurrencyService.PendingMarker;
+                    return null;
                 total += shown;
             }
-            return CurrencyService.Format(total);
+            return total;
         }
+        // A refund shows as its size, with the card's note saying it is a refund, as the rows do.
+        static string Shown(decimal? total) => total is { } t ? CurrencyService.Format(Math.Abs(t)) : CurrencyService.PendingMarker;
 
         var rows = _groups.SelectMany(g => g.Rows).ToList();
         var waiting = rows.Where(p => p.Status is "Due" or "Overdue").ToList();
         // A return filed for several registrations shows in each of their groups, but its change is owed once.
         var changed = rows.Where(p => p.HasChanged).DistinctBy(p => p.Filing!.Id).ToList();
-        OwedNow = Total(waiting.Select(p => (p, p.Amounts.Owed)).Concat(changed.Select(p => (p, p.ChangedBy))));
-        OwedNowDetail = waiting.Count switch
-        {
-            0 when changed.Count > 0 => "From changes to filed periods".Translate(),
-            0 => "Nothing to file".Translate(),
-            1 => "1 period to file".Translate(),
-            _ => "{0} periods to file".TranslateFormat(waiting.Count)
-        };
+        var owed = Total(waiting.Select(p => (p, p.Amounts.Owed)).Concat(changed.Select(p => (p, p.ChangedBy))));
+        OwedNow = Shown(owed);
+        OwedNowDetail = owed < 0
+            ? waiting.Count switch
+            {
+                0 => "Refund due from changes to filed periods".Translate(),
+                1 => "Refund due, 1 period to file".Translate(),
+                _ => "Refund due, {0} periods to file".TranslateFormat(waiting.Count)
+            }
+            : waiting.Count switch
+            {
+                0 when changed.Count > 0 => "From changes to filed periods".Translate(),
+                0 => "Nothing to file".Translate(),
+                1 => "1 period to file".Translate(),
+                _ => "{0} periods to file".TranslateFormat(waiting.Count)
+            };
 
         var next = waiting.Where(p => p.Period.DueDate != null).OrderBy(p => p.Period.DueDate).FirstOrDefault()
                    ?? rows.Where(p => p.Status == "Open" && p.Period.DueDate != null).OrderBy(p => p.Period.DueDate).FirstOrDefault();
@@ -373,18 +386,24 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
         }
 
         var open = rows.Where(p => p.Status == "Open").ToList();
-        ThisPeriodSoFar = Total(open.Select(p => (p, p.Amounts.Owed)));
+        var soFar = Total(open.Select(p => (p, p.Amounts.Owed)));
+        ThisPeriodSoFar = Shown(soFar);
         var openNames = open.Select(p => p.PeriodName).Distinct().ToList();
-        ThisPeriodName = openNames.Count switch
+        var openName = openNames.Count switch
         {
             0 => string.Empty,
             1 => openNames[0],
             _ => "{0} open periods".TranslateFormat(open.Count)
         };
+        ThisPeriodName = soFar < 0 ? "Refund so far, {0}".TranslateFormat(openName) : openName;
 
-        PaidThisYear = CurrencyService.Format(data.SalesTaxFilings
+        var settled = data.SalesTaxFilings
             .Where(f => f.PaidDate.Year == today.Year)
-            .Sum(f => DisplayCurrency.FromNative(f.Amount, f.Currency, display, f.PaidDate.Date) ?? 0m));
+            .Select(f => DisplayCurrency.FromNative(f.Amount, f.Currency, display, f.PaidDate.Date) ?? 0m)
+            .ToList();
+        PaidThisYear = CurrencyService.Format(settled.Where(a => a > 0).Sum());
+        var refunded = -settled.Where(a => a < 0).Sum();
+        PaidThisYearDetail = refunded > 0 ? "{0} refunded to you".TranslateFormat(CurrencyService.Format(refunded)) : string.Empty;
     }
 
     private void ShowPage()

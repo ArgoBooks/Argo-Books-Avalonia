@@ -35,6 +35,7 @@
                                IconColor="Primary" />
             <controls:StatCard Label="{loc:Loc 'Paid this year'}"
                                Value="{Binding PaidThisYear}"
+                               SecondaryText="{Binding PaidThisYearDetail}"
                                Icon="{x:Static icons:Icons.Check}"
                                IconColor="Success" />
         </controls:StatCardsRow>
