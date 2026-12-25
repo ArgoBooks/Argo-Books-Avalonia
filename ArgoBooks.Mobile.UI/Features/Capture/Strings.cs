@@ -36,7 +36,7 @@ public static class Strings
     public const string AddSupplier = "Add supplier";
     public const string AddCustomer = "Add customer";
     public const string ChooseCategory = "Choose a category";
-    public const string CategoryHelper = "Without one, your computer files it under its usual category.";
+    public const string CategoryHelper = "Without one, it's added with no category, unless an item's name matches one of your products.";
     public const string NewCategoryHelper = "New category. Your computer adds it.";
     public const string NewCategory = "New category";
     public const string NewCategoryDetail = "New category, added on your computer";
@@ -47,11 +47,17 @@ public static class Strings
     public const string SearchCategories = "Search categories";
     public const string NoCategoriesMatch = "No categories match.";
     public const string NoCategoriesFromComputer = "No categories match. Categories come from your computer.";
+    public const string Currency = "Currency";
+    public const string SearchCurrencies = "Search currencies";
+    public const string NoCurrenciesMatch = "No currencies match.";
+    public const string CompanyCurrencyNote = "Your company's currency";
+    public const string AllCurrencies = "All currencies";
 
     /// <summary>Marks a field the form can't be added without.</summary>
     public const string RequiredMark = " *";
     public const string PairToAdd = "Pair this phone with your computer to add this.";
-    public const string TaxOverTotal = "The tax can't be more than the total.";
+    public const string TaxOverTotal = "The tax must be less than the total.";
+    public const string DateInFiledReturn = "This date is in a sales tax return that's already filed. Choose another date.";
 
     public static string AddNamed(string name) => $"Add \u201c{name}\u201d";
 
@@ -141,7 +147,7 @@ public static class Strings
         : $"This looks like the {amount} expense from {day}. Attach the receipt to it?";
 
     public static string ForeignCurrency(string code, string companyCode, string day) =>
-        $"This receipt is in {code}. Your computer converts it to {companyCode} at the rate for {day}.";
+        $"This is in {code}. Your computer converts it to {companyCode} at the rate for {day}.";
 
     public static string FromLast(IReadOnlyList<string> fields, string name, bool expense)
     {

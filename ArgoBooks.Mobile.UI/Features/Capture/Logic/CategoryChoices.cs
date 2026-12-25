@@ -3,15 +3,21 @@ using ArgoBooks.Shared.Sync.V2;
 namespace ArgoBooks.Mobile.UI.Features.Capture.Logic;
 
 /// <summary>A product to file the item under; its category is the category the computer books it in.</summary>
-public sealed record CategoryChoice(string? ProductId, string ProductName, string CategoryName)
+public sealed record CategoryChoice(string? ProductId, string ProductName, string CategoryName, bool InBooks = false)
 {
     /// <summary>"Meals and Entertainment · Client Lunch", or just the name when the product is named after its category.</summary>
     public string Display => string.Equals(ProductName, CategoryName, StringComparison.OrdinalIgnoreCase) ? CategoryName : $"{CategoryName} · {ProductName}";
 
-    /// <summary>A category typed on the phone that the computer adds when the item arrives.</summary>
+    /// <summary>A category sent by its name, which the computer adds when the item arrives unless it has one of that name already.</summary>
     public bool IsNew => ProductId is null;
 
+    /// <summary>Sent by name and new to the computer, so the form says it gets added.</summary>
+    public bool IsAdded => IsNew && !InBooks;
+
     public static CategoryChoice New(string name) => new(null, name.Trim(), name.Trim());
+
+    /// <summary>A category the computer already has, sent by its exact name so it is filed under the category's own product.</summary>
+    public static CategoryChoice Existing(string categoryName) => new(null, categoryName, categoryName, InBooks: true);
 }
 
 public sealed record CategoryGroup(string Name, IReadOnlyList<CategoryChoice> Choices);
@@ -43,16 +49,19 @@ public static class CategoryChoices
             .ToList();
     }
 
-    /// <summary>The existing choice a typed name means, or null when it names nothing of this kind.</summary>
+    /// <summary>The existing choice a typed name means: a product of that name, else that category by its own name; null when it names nothing of this kind.</summary>
     public static CategoryChoice? Match(PhoneSnapshot? books, bool expense, string? name)
     {
         var typed = name?.Trim();
-        if (string.IsNullOrEmpty(typed))
+        if (string.IsNullOrEmpty(typed) || books is null)
             return null;
-        var all = All(books, expense);
-        bool Same(string a) => string.Equals(a.Trim(), typed, StringComparison.OrdinalIgnoreCase);
-        return all.FirstOrDefault(c => Same(c.ProductName))
-               ?? all.Where(c => Same(c.CategoryName)).OrderBy(c => c.ProductName, StringComparer.OrdinalIgnoreCase).FirstOrDefault();
+        bool Same(string? a) => string.Equals(a?.Trim(), typed, StringComparison.OrdinalIgnoreCase);
+        if (All(books, expense).FirstOrDefault(c => Same(c.ProductName)) is { } product)
+            return product;
+        var type = expense ? "Expense" : "Revenue";
+        var category = books.Lists.Categories.FirstOrDefault(c => string.Equals(c.Type, type, StringComparison.OrdinalIgnoreCase) && Same(c.Name))?.Name
+                       ?? books.Lists.Products.FirstOrDefault(p => string.Equals(p.Type, type, StringComparison.OrdinalIgnoreCase) && Same(p.CategoryName))?.CategoryName;
+        return category is null ? null : CategoryChoice.Existing(category.Trim());
     }
 
     /// <summary>An existing choice when the name matches one, otherwise a new category of that name; null for a blank name.</summary>

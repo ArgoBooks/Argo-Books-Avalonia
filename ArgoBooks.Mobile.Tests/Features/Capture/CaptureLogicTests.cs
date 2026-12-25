@@ -43,10 +43,12 @@ public class CaptureLogicTests
         Assert.Contains(notes, n => n is { Field: CaptureField.Total, Mark: FieldMark.Needed });
     }
 
-    [Fact]
-    public void TaxAboveTheTotalIsNeeded()
+    [Theory]
+    [InlineData(10, 12)]
+    [InlineData(10, 10)]
+    public void TaxAsLargeAsTheTotalIsNeeded(decimal total, decimal tax)
     {
-        var notes = Check(CaptureSample.BistroRead(), total: 10, tax: 12);
+        var notes = Check(CaptureSample.BistroRead(), total: total, tax: tax);
 
         Assert.Contains(notes, n => n is { Field: CaptureField.Tax, Mark: FieldMark.Needed });
     }

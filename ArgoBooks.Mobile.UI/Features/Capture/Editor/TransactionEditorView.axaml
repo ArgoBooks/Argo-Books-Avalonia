@@ -115,7 +115,7 @@
     </ed:MarkedField>
 
     <ed:MarkedField Name="DateField" Label="{x:Static cap:Strings.Date}" State="{Binding DateState}">
-      <m:PickerField Text="{Binding DateDisplay}" Icon="{x:Static m:Icons.Calendar}" Command="{Binding PickDateCommand}" />
+      <m:PickerField Text="{Binding DateDisplay}" Icon="{x:Static m:Icons.Calendar}" IsInvalid="{Binding DateState.IsNeeded}" Command="{Binding PickDateCommand}" />
     </ed:MarkedField>
 
     <ed:MarkedField Name="TotalField" Label="{x:Static cap:Strings.Total}" State="{Binding TotalState}" IsRequired="{Binding IsTotalRequired}" IsVisible="{Binding IsReview}">
@@ -133,6 +133,10 @@
     <ed:MarkedField Label="{x:Static cap:Strings.Category}" Helper="{Binding CategoryHelper}">
       <m:PickerField Text="{Binding CategoryText}" Placeholder="{x:Static cap:Strings.ChooseCategory}" Icon="{x:Static m:Icons.Category}"
                      Command="{Binding PickCategoryCommand}" />
+    </ed:MarkedField>
+
+    <ed:MarkedField Label="{x:Static cap:Strings.Currency}">
+      <m:PickerField Text="{Binding CurrencyText}" Icon="{x:Static m:Icons.Payments}" Command="{Binding PickCurrencyCommand}" />
     </ed:MarkedField>
 
     <Border Classes="notice quiet" IsVisible="{Binding ForeignText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">

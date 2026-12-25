@@ -749,8 +749,11 @@ public sealed class PhoneOpApplier
 
     #region expense.add and revenue.add
 
-    /// <summary>One line to book; a line in the new category is filed under the product named after the category the phone named.</summary>
-    private sealed record LinePlan(Product? Product, string? NewProductName, string Description, decimal Quantity, decimal UnitPrice, bool InNewCategory = false);
+    /// <summary>One line to book; a line in the new category is filed under the product named after the category the phone named, and a line with no product is kept by its description alone.</summary>
+    private sealed record LinePlan(Product? Product, string Description, decimal Quantity, decimal UnitPrice, bool InNewCategory = false);
+
+    /// <summary>What a line with a price but no name is called, as the phone shows it.</summary>
+    private const string UnnamedLine = "Item";
 
     private void BookTransaction(PhoneApplyBatch batch, AppliedPhoneItem applied, OpenedPhoneItem item, TransactionAddData d, bool isExpense,
         Dictionary<string, PhoneRecordRef> phoneIds)
@@ -867,15 +870,20 @@ public sealed class PhoneOpApplier
             var quantity = line.Quantity > 0 ? line.Quantity : 1;
             if (product == null && newCategory != null)
             {
-                lines.Add(new LinePlan(null, null, string.IsNullOrWhiteSpace(line.Description) ? newCategory : line.Description.Trim(), quantity, line.UnitPrice, InNewCategory: true));
+                lines.Add(new LinePlan(null, string.IsNullOrWhiteSpace(line.Description) ? newCategory : line.Description.Trim(), quantity, line.UnitPrice, InNewCategory: true));
                 continue;
             }
 
             var description = string.IsNullOrWhiteSpace(line.Description) ? product?.Name ?? string.Empty : line.Description.Trim();
             if (product == null && description.Length == 0)
+            {
+                if (line.UnitPrice != 0)
+                    lines.Add(new LinePlan(null, UnnamedLine, quantity, line.UnitPrice));
                 continue;
+            }
+
             product ??= FindProduct(type, description);
-            lines.Add(new LinePlan(product, product == null ? description : null, description, quantity, line.UnitPrice));
+            lines.Add(new LinePlan(product, description, quantity, line.UnitPrice));
         }
 
         if (lines.Count == 0)
@@ -883,10 +891,10 @@ public sealed class PhoneOpApplier
             var description = string.IsNullOrWhiteSpace(d.Description) ? recordProduct?.Name ?? newCategory ?? string.Empty : d.Description.Trim();
             var product = recordProduct ?? (description.Length > 0 && newCategory == null ? FindProduct(type, description) : null);
             lines.Add(newCategory != null
-                ? new LinePlan(null, null, description, 1, amount, InNewCategory: true)
+                ? new LinePlan(null, description, 1, amount, InNewCategory: true)
                 : product != null || description.Length > 0
-                    ? new LinePlan(product, product == null ? description : null, description.Length > 0 ? description : product!.Name, 1, amount)
-                    : new LinePlan(null, null, counterpartyName ?? "Receipt", 1, amount));
+                    ? new LinePlan(product, description.Length > 0 ? description : product!.Name, 1, amount)
+                    : new LinePlan(null, counterpartyName ?? "Receipt", 1, amount));
         }
 
         var recordDescription = string.IsNullOrWhiteSpace(d.Description) ? lines[0].Description : d.Description.Trim();
@@ -919,42 +927,22 @@ public sealed class PhoneOpApplier
                 }
             }
 
-            Product NewProduct(string name, Category under, decimal price)
-            {
-                var product = new Product
-                {
-                    Id = ids.NextProductId(),
-                    Name = name,
-                    CategoryId = under.Id,
-                    Type = type,
-                    UnitPrice = isExpense ? 0 : price,
-                    CostPrice = isExpense ? price : 0
-                };
-                _data.Products.Add(product);
-                return product;
-            }
-
             // A category the phone named is filed through a product of the same name, which the phone shows as just the category.
             Product? categoryProduct = null;
             if (newCategory != null)
             {
                 var named = ImportLookup.FindOrCreateCategory(_data, type, newCategory, out _);
-                categoryProduct = _data.Products.FirstOrDefault(p => p.Type == type && p.CategoryId == named.Id && SameName(p.Name, named.Name))
-                                  ?? NewProduct(named.Name, named, 0);
+                categoryProduct = _data.Products.FirstOrDefault(p => p.Type == type && p.CategoryId == named.Id && SameName(p.Name, named.Name));
+                if (categoryProduct == null)
+                {
+                    categoryProduct = new Product { Id = ids.NextProductId(), Name = named.Name, CategoryId = named.Id, Type = type };
+                    _data.Products.Add(categoryProduct);
+                }
             }
 
-            Category? category = null;
-            var made = new Dictionary<string, Product>(StringComparer.OrdinalIgnoreCase);
             var lineItems = lines.Select(plan =>
             {
                 var product = plan.InNewCategory ? categoryProduct : plan.Product;
-                if (product == null && plan.NewProductName != null && !made.TryGetValue(plan.NewProductName, out product))
-                {
-                    category ??= DefaultCategory(type);
-                    product = NewProduct(plan.NewProductName, category, plan.UnitPrice);
-                    made[plan.NewProductName] = product;
-                }
-
                 return new LineItem { ProductId = product?.Id, Description = plan.Description, Quantity = plan.Quantity, UnitPrice = plan.UnitPrice };
             }).ToList();
 
@@ -1021,23 +1009,6 @@ public sealed class PhoneOpApplier
         if (isExpense)
             return _data.Suppliers.FirstOrDefault(s => SameName(s.Name, name)) is { } supplier ? (supplier.Id, supplier.Name) : null;
         return _data.Customers.FirstOrDefault(c => SameName(c.Name, name)) is { } customer ? (customer.Id, customer.Name) : null;
-    }
-
-    /// <summary>The category new products are filed under, as the desktop's receipt flow picks it.</summary>
-    private Category DefaultCategory(CategoryType type)
-    {
-        var existing = _data.Categories.FirstOrDefault(c => c.Type == type);
-        if (existing != null)
-            return existing;
-
-        var category = new Category
-        {
-            Id = new IdGenerator(_data).NextCategoryId(type),
-            Name = type == CategoryType.Revenue ? "General Sales" : "General Expenses",
-            Type = type
-        };
-        _data.Categories.Add(category);
-        return category;
     }
 
     #endregion

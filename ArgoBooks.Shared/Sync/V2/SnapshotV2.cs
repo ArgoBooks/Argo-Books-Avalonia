@@ -63,6 +63,9 @@ public sealed class SnapCapabilities
 
     /// <summary>The payment methods the desktop's forms offer, in their order.</summary>
     [JsonPropertyName("paymentMethods")] public List<SnapChoice> PaymentMethods { get; set; } = [];
+
+    /// <summary>The currencies the desktop books an expense or revenue in, by code; empty from a desktop that sends no list.</summary>
+    [JsonPropertyName("currencies")] public List<SnapCurrency> Currencies { get; set; } = [];
 }
 
 /// <summary>A value the desktop stores and the words it shows for it.</summary>
@@ -133,6 +136,9 @@ public sealed class SnapCurrency
 
     /// <summary>2 for most currencies, 0 for one without minor units such as JPY.</summary>
     [JsonPropertyName("decimalPlaces")] public int DecimalPlaces { get; set; } = 2;
+
+    /// <summary>The name the desktop's currency list shows, such as "Canadian Dollar".</summary>
+    [JsonPropertyName("name")] public string? Name { get; set; }
 
     /// <summary>The amount written the way the desktop writes it, such as "$1,234.56".</summary>
     public string Format(decimal amount) => MoneyFormat.Format(amount, Symbol, DecimalPlaces);
@@ -417,6 +423,9 @@ public sealed class SnapSalesTaxRow
     [JsonPropertyName("owed")] public decimal Owed { get; set; }
 
     [JsonPropertyName("filed")] public bool Filed { get; set; }
+
+    /// <summary>True when the return is filed and not opened again for changes, so the desktop refuses a new expense or revenue dated in the period.</summary>
+    [JsonPropertyName("locked")] public bool Locked { get; set; }
 
     /// <summary>The day the return was filed and paid.</summary>
     [JsonPropertyName("filedOn")] public DateOnly? FiledOn { get; set; }

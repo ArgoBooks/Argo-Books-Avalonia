@@ -19,6 +19,9 @@ public sealed class CheckInput
 
     public DateOnly Today { get; init; }
 
+    /// <summary>True when the date is inside a sales tax return the computer has filed, which it won't add to.</summary>
+    public bool DateInFiledReturn { get; init; }
+
     public ReceiptRead? Read { get; init; }
 
     /// <summary>Fields the user set themselves; a read mark no longer applies to them.</summary>
@@ -48,7 +51,9 @@ public static class ReceiptChecks
             && (read.SupplierConfidence ?? read.Confidence) < NameThreshold)
             notes.Add(new(CaptureField.Counterparty, FieldMark.Check, "Check the name against the receipt."));
 
-        if (input.Date > input.Today)
+        if (input.DateInFiledReturn)
+            notes.Add(new(CaptureField.Date, FieldMark.Needed, Strings.DateInFiledReturn));
+        else if (input.Date > input.Today)
             notes.Add(new(CaptureField.Date, FieldMark.Check, "This date is in the future."));
         else if (input.Date < input.Today.AddYears(-1))
             notes.Add(new(CaptureField.Date, FieldMark.Check, "This is more than a year ago. Check the date."));
@@ -67,7 +72,7 @@ public static class ReceiptChecks
         else if (read is not null && Untouched(CaptureField.Total) && (read.TotalConfidence ?? read.Confidence) < MoneyThreshold)
             notes.Add(new(CaptureField.Total, FieldMark.Check, "Check the total against the receipt."));
 
-        if (input.Tax > input.Total && input.Total > 0)
+        if (input.Tax >= input.Total && input.Total > 0)
             notes.Add(new(CaptureField.Tax, FieldMark.Needed, "Make the tax less than the total."));
         else if (read is not null && input.Tax > 0 && Untouched(CaptureField.Tax) && (read.TaxConfidence ?? read.Confidence) < MoneyThreshold)
             notes.Add(new(CaptureField.Tax, FieldMark.Check, "Check the tax against the receipt."));

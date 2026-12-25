@@ -184,6 +184,10 @@ public static class SnapshotBuilderV2
             MaxReceiptBytes = _context.MaxReceiptBytes,
             PaymentMethods = PaymentMethodChoices
                 .Select(m => new SnapChoice { Value = m.ToString(), Label = m.GetDisplayName() })
+                .ToList(),
+            Currencies = CurrencyInfo.All.Values
+                .OrderBy(c => c.Code, StringComparer.Ordinal)
+                .Select(c => new SnapCurrency { Code = c.Code, Symbol = c.Symbol, DecimalPlaces = c.DecimalPlaces, Name = c.Name })
                 .ToList()
         };
 
@@ -534,6 +538,7 @@ public static class SnapshotBuilderV2
                 Claimable = Round(claimable, decimals),
                 Owed = Round(owed, decimals),
                 Filed = row.Filing != null,
+                Locked = row.Filing is { Unlocked: false },
                 FiledOn = row.Filing is { } filed ? Day(filed.PaidDate) : null,
                 Status = status,
                 Pending = pending

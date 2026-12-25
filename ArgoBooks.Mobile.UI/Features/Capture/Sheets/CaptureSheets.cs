@@ -99,7 +99,7 @@ public sealed class CaptureSheets : ICaptureSheets
             if (canAdd)
                 items.Add(new PickItem(Strings.NewCategory, Strings.NewCategoryDetail, Icon: Icons.Add, Value: NewCategoryRequest.Instance));
             if (current is { IsNew: true })
-                items.Add(new PickItem(current.CategoryName, Strings.NewCategoryDetail, Selected: true, Value: current));
+                items.Add(new PickItem(current.CategoryName, current.InBooks ? null : Strings.NewCategoryDetail, Selected: true, Value: current));
             var recent = CategoryChoices.Recent(books, expense);
             var top = new List<(CategoryChoice Choice, string? Note)>();
             if (suggested is not null)
@@ -161,6 +161,43 @@ public sealed class CaptureSheets : ICaptureSheets
             panel.Children.Add(row);
         }
         return await MobileApp.Sheets.ShowAsync(panel, new SheetOptions { Title = title }) as string;
+    }
+
+    public async Task<string?> PickCurrencyAsync(PhoneSnapshot? books, string current, string? readCode)
+    {
+        var list = new PickerList(Strings.SearchCurrencies, text => CurrencyItems(books, current, readCode, text), Strings.NoCurrenciesMatch);
+        list.Picked += (_, value) => MobileApp.Sheets.Close(value);
+        return await MobileApp.Sheets.ShowAsync(list, new SheetOptions { Title = Strings.Currency, FullHeight = true, ScrollContent = false }) as string;
+    }
+
+    /// <summary>The currency picker's rows: the company's and the receipt's first, then every currency the computer takes.</summary>
+    internal static IReadOnlyList<PickItem> CurrencyItems(PhoneSnapshot? books, string current, string? readCode, string text)
+    {
+        var all = CurrencyChoices.All(books, readCode);
+        var company = books?.Company.Currency.Code;
+        PickItem Row(SnapCurrency c, string? note = null) =>
+            new(c.Code, note is null ? c.Name : c.Name is { Length: > 0 } name ? $"{name} · {note}" : note, Selected: CurrencyChoices.Same(c.Code, current), Value: c.Code);
+        var items = new List<PickItem>();
+        if (text.Length == 0)
+        {
+            var top = new List<PickItem>();
+            if (all.FirstOrDefault(c => CurrencyChoices.Same(c.Code, company)) is { } own)
+                top.Add(Row(own, Strings.CompanyCurrencyNote));
+            if (!CurrencyChoices.Same(readCode, company) && all.FirstOrDefault(c => CurrencyChoices.Same(c.Code, readCode)) is { } read)
+                top.Add(Row(read, Strings.AsOnReceipt));
+            if (top.Count > 0)
+            {
+                items.Add(new PickItem("Suggested", IsHeader: true));
+                items.AddRange(top);
+                items.Add(new PickItem(Strings.AllCurrencies, IsHeader: true));
+            }
+            items.AddRange(all.Select(c => Row(c)));
+            return items;
+        }
+        var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        items.AddRange(all.Where(c => words.All(w => c.Code.Contains(w, StringComparison.OrdinalIgnoreCase) || (c.Name?.Contains(w, StringComparison.OrdinalIgnoreCase) ?? false)))
+            .Select(c => Row(c)));
+        return items;
     }
 
     public async Task<TaxPick?> PickTaxAsync(IReadOnlyList<TaxOption> options, TaxOption? current, decimal total, ReceiptRead? read, CurrencyInfo currency)

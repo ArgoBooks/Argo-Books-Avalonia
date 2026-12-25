@@ -28,6 +28,9 @@ public interface ICaptureSheets
 
     Task<string?> PickPaymentMethodAsync(IReadOnlyList<SnapChoice> choices, string? current, string title);
 
+    /// <summary>Gives back the code of the currency chosen, or null when the sheet was closed.</summary>
+    Task<string?> PickCurrencyAsync(PhoneSnapshot? books, string current, string? readCode);
+
     Task<TaxPick?> PickTaxAsync(IReadOnlyList<TaxOption> options, TaxOption? current, decimal total, ReceiptRead? read, CurrencyInfo currency);
 
     Task<decimal?> EnterAmountAsync(string title, string caption, decimal current, CurrencyInfo currency);

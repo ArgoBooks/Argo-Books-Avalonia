@@ -159,7 +159,12 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
     public CurrencyInfo CompanyCurrency => Snapshot is { } books ? CurrencyInfo.From(books.Company.Currency) : DisplaySettings.Current.Currency;
 
     /// <summary>The currency amounts are typed in: the receipt's own when it is foreign, else the company's.</summary>
-    public CurrencyInfo EntryCurrency => IsForeign ? new CurrencyInfo(Currency!, Currency + " ", 2) : CompanyCurrency;
+    public CurrencyInfo EntryCurrency => IsForeign ? CurrencyChoices.Foreign(Snapshot, Currency!) : CompanyCurrency;
+
+    public string CurrencyText => CurrencyChoices.Label(Snapshot, IsForeign ? Currency! : CompanyCurrency.Code);
+
+    /// <summary>True when the date is inside a sales tax return the computer has filed, which it refuses to add to.</summary>
+    public bool DateInFiledReturn => FiledReturns.Covers(Snapshot, Date);
 
     public bool IsForeign => Currency is { Length: > 0 } code && !string.Equals(code, CompanyCurrency.Code, StringComparison.OrdinalIgnoreCase);
 
@@ -201,7 +206,7 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
 
     public string? CategoryText => Category?.Display;
 
-    public string? CategoryHelper => Category is null ? Strings.CategoryHelper : Category.IsNew ? Strings.NewCategoryHelper : null;
+    public string? CategoryHelper => Category is null ? Strings.CategoryHelper : Category.IsAdded ? Strings.NewCategoryHelper : null;
 
     public string PaymentLabel => IsExpense ? Strings.PaymentMethod : Strings.ReceivedBy;
 
@@ -481,6 +486,14 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
     }
 
     [RelayCommand]
+    private async Task PickCurrencyAsync()
+    {
+        var current = IsForeign ? Currency!.ToUpperInvariant() : CompanyCurrency.Code;
+        if (await _sheets.PickCurrencyAsync(Snapshot, current, Read?.Currency) is { } picked)
+            Currency = picked;
+    }
+
+    [RelayCommand]
     private async Task EditNotesAsync()
     {
         if (await _sheets.EditNotesAsync(NoteText) is { } text)
@@ -631,6 +644,14 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
     }
 
     partial void OnDateChanged(DateOnly value) => Changed(null);
+
+    partial void OnCurrencyChanged(string? value)
+    {
+        var currency = EntryCurrency;
+        foreach (var line in Lines)
+            line.Currency = currency;
+        Changed(null);
+    }
 
     partial void OnCounterpartyChanged(Counterparty? value) => Changed(null);
 
@@ -858,6 +879,7 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
             Tax = Tax,
             Date = Date,
             Today = DateText.Today,
+            DateInFiledReturn = DateInFiledReturn,
             Read = read,
             Touched = _touched,
             ItemCount = Lines.Count,
@@ -887,6 +909,7 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
     private static readonly string[] DerivedNames =
     [
         nameof(IsExpense), nameof(IsReview), nameof(IsManual), nameof(HasPhotos), nameof(Title), nameof(SaveText), nameof(EntryCurrency), nameof(IsForeign),
+        nameof(CurrencyText), nameof(DateInFiledReturn),
         nameof(CounterpartyLabel), nameof(CounterpartyPlaceholder), nameof(CounterpartyText), nameof(CounterpartyIsNew), nameof(CounterpartyHelper), nameof(TotalText), nameof(HasTotal),
         nameof(DateDisplay), nameof(CategoryText), nameof(CategoryHelper), nameof(PaymentLabel), nameof(PaymentText), nameof(PaymentHelper), nameof(TaxText), nameof(TaxHelper),
         nameof(MemoryText), nameof(CounterpartyIcon), nameof(HasLines), nameof(ItemsHeader), nameof(ItemsSumText), nameof(UnsureItems), nameof(Notes), nameof(CheckCount), nameof(SummaryIsReady),
@@ -947,7 +970,9 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
             return Strings.PairToAdd;
         if (MissingFields is [var missing, ..])
             return Strings.EnterToAdd(FieldName(missing), IsExpense);
-        return Tax > Total ? Strings.TaxOverTotal : null;
+        if (DateInFiledReturn)
+            return Strings.DateInFiledReturn;
+        return Tax >= Total ? Strings.TaxOverTotal : null;
     }
 
     private bool IsEmpty(CaptureField field) => field switch

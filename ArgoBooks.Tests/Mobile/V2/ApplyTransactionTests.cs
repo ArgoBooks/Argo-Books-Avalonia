@@ -1,4 +1,5 @@
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
@@ -56,12 +57,13 @@ public class ApplyTransactionTests
         Assert.Equal(supplier.Id, expense.SupplierId);
 
         var line = Assert.Single(expense.LineItems);
-        var product = Assert.Single(data.Products);
-        Assert.Equal(product.Id, line.ProductId);
-        Assert.Equal("Printer paper", product.Name);
-        Assert.Equal(CategoryType.Expense, product.Type);
-        Assert.Equal(25.00m, product.CostPrice);
-        Assert.Equal("General Expenses", data.Categories.Single(c => c.Id == product.CategoryId).Name);
+        var expectedLine = Assert.Single(expected.LineItems);
+        Assert.Null(line.ProductId);
+        Assert.Equal(expectedLine.Description, line.Description);
+        Assert.Equal(expectedLine.Quantity, line.Quantity);
+        Assert.Equal(expectedLine.UnitPrice, line.UnitPrice);
+        Assert.Empty(data.Products);
+        Assert.Empty(data.Categories);
 
         var receipt = Assert.Single(data.Receipts);
         Assert.Equal(expense.ReceiptId, receipt.Id);
@@ -115,11 +117,99 @@ public class ApplyTransactionTests
         Assert.Single(data.Customers);
         Assert.Empty(data.Receipts);
 
-        var product = Assert.Single(data.Products);
-        Assert.Equal("Consulting", product.Name);
-        Assert.Equal(CategoryType.Revenue, product.Type);
-        Assert.Equal(200m, product.UnitPrice);
-        Assert.Equal("General Sales", data.Categories.Single(c => c.Id == product.CategoryId).Name);
+        var line = Assert.Single(revenue.LineItems);
+        Assert.Equal("Consulting", line.Description);
+        Assert.Equal(200m, line.UnitPrice);
+        Assert.Null(line.ProductId);
+        Assert.Empty(data.Products);
+        Assert.Empty(data.Categories);
+    }
+
+    [Fact]
+    public void ExpenseAdd_WithNoCategory_KeepsEachItemByNameWithoutMakingProducts()
+    {
+        var data = ApplyKit.Company();
+        data.Categories.Add(new Category { Id = "CAT-EXP-001", Name = "Advertising", Type = CategoryType.Expense });
+        var purchase = ApplyKit.Purchase();
+        purchase.Lines =
+        [
+            new PhoneLine { Description = "Printer paper", Quantity = 2, UnitPrice = 20m },
+            new PhoneLine { Description = "Toner", Quantity = 1, UnitPrice = 10m }
+        ];
+
+        ApplyKit.Apply(data, ApplyKit.Item(1, ApplyKit.Op(PhoneOpKinds.ExpenseAdd, purchase)));
+
+        var expense = Assert.Single(data.Expenses);
+        Assert.Equal(["Printer paper", "Toner"], expense.LineItems.Select(l => l.Description));
+        Assert.All(expense.LineItems, l => Assert.Null(l.ProductId));
+        Assert.Empty(data.Products);
+        Assert.Single(data.Categories);
+        Assert.Equal(50m, expense.Amount);
+        Assert.Equal(54m, expense.Total);
+    }
+
+    [Fact]
+    public void ExpenseAdd_KeepsAPricedLineWithNoNameAsItem()
+    {
+        var data = ApplyKit.Company();
+        var purchase = ApplyKit.Purchase();
+        purchase.Lines =
+        [
+            new PhoneLine { Description = "Printer paper", Quantity = 1, UnitPrice = 30m },
+            new PhoneLine { Description = "  ", Quantity = 2, UnitPrice = 10m },
+            new PhoneLine { Description = "", Quantity = 1, UnitPrice = 0m }
+        ];
+
+        ApplyKit.Apply(data, ApplyKit.Item(1, ApplyKit.Op(PhoneOpKinds.ExpenseAdd, purchase)));
+
+        var expense = Assert.Single(data.Expenses);
+        Assert.Equal(2, expense.LineItems.Count);
+        var unnamed = expense.LineItems[1];
+        Assert.Equal("Item", unnamed.Description);
+        Assert.Equal(2m, unnamed.Quantity);
+        Assert.Equal(10m, unnamed.UnitPrice);
+        Assert.Null(unnamed.ProductId);
+        Assert.Equal(purchase.Total - purchase.Tax, expense.LineItems.Sum(l => l.Quantity * l.UnitPrice));
+        Assert.Equal(50m, expense.Amount);
+        Assert.Empty(data.Products);
+    }
+
+    [Fact]
+    public void ExpenseAdd_TypedInAForeignCurrency_IsBookedTheSameAsAScannedOne()
+    {
+        var typed = ApplyKit.Company("USD");
+        var manual = ApplyKit.Purchase();
+        manual.Source = PhoneOpSources.Manual;
+        manual.Receipt = null;
+        manual.Currency = "eur";
+        var scanned = ApplyKit.Company("USD");
+        var scan = ApplyKit.Purchase();
+        scan.Receipt = null;
+        scan.Currency = "EUR";
+
+        ApplyKit.Apply(typed, ApplyKit.Item(1, ApplyKit.Op(PhoneOpKinds.ExpenseAdd, manual)));
+        ApplyKit.Apply(scanned, ApplyKit.Item(1, ApplyKit.Op(PhoneOpKinds.ExpenseAdd, scan)));
+
+        var a = Assert.Single(typed.Expenses);
+        var b = Assert.Single(scanned.Expenses);
+        Assert.Equal("EUR", a.OriginalCurrency);
+        Assert.Equal(b.OriginalCurrency, a.OriginalCurrency);
+        Assert.Equal(b.Total, a.Total);
+        Assert.Equal(b.TotalUSD, a.TotalUSD);
+        Assert.Equal(b.TaxAmountUSD, a.TaxAmountUSD);
+        Assert.Equal(b.IsPendingConversion, a.IsPendingConversion);
+        Assert.Null(a.ImportSource);
+    }
+
+    [Fact]
+    public void TheSnapshotListsEveryCurrencyTheDesktopBooksIn()
+    {
+        var snapshot = SnapshotBuilderV2.Build(ApplyKit.Company(), SnapshotV2TestSupport.Context());
+
+        Assert.Equal(CurrencyInfo.All.Keys.Order(StringComparer.Ordinal), snapshot.Capabilities.Currencies.Select(c => c.Code));
+        var euro = Assert.Single(snapshot.Capabilities.Currencies, c => c.Code == "EUR");
+        Assert.Equal("Euro", euro.Name);
+        Assert.Equal(0, Assert.Single(snapshot.Capabilities.Currencies, c => c.Code == "JPY").DecimalPlaces);
     }
 
     [Fact]
@@ -236,6 +326,31 @@ public class ApplyTransactionTests
 
         Assert.Equal(PhoneOpCodes.Conflict, Assert.Single(data.PhoneSync.RecentResults).Code);
         Assert.Empty(data.Expenses);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheSnapshotMarksAFiledPeriodLockedExactlyWhenTheDesktopRefusesItsDates(bool reopened)
+    {
+        var data = ApplyKit.Company();
+        data.SalesTaxFilings.Add(new SalesTaxFiling
+        {
+            Id = "STX-001", Frequency = SalesTaxFrequency.Quarterly, PeriodStart = new DateTime(2026, 7, 1), PeriodEnd = new DateTime(2026, 9, 30),
+            DueDate = new DateTime(2026, 10, 30), PaidDate = new DateTime(2026, 10, 10), Currency = "USD", Unlocked = reopened
+        });
+
+        var snapshot = SnapshotBuilderV2.Build(data, SnapshotV2TestSupport.Context());
+
+        var row = Assert.Single(snapshot.Figures.SalesTax, r => r.Filed);
+        Assert.Equal(!reopened, row.Locked);
+        Assert.DoesNotContain(snapshot.Figures.SalesTax, r => !r.Filed && r.Locked);
+        foreach (var day in new[] { new DateTime(2026, 6, 30), new DateTime(2026, 7, 1), new DateTime(2026, 9, 30), new DateTime(2026, 10, 1) })
+        {
+            var date = DateOnly.FromDateTime(day);
+            var phoneRefuses = snapshot.Figures.SalesTax.Any(r => r.Locked && r.PeriodStart <= date && date <= r.PeriodEnd);
+            Assert.Equal(FiledPeriodLock.IsLocked(data, day), phoneRefuses);
+        }
     }
 
     private static Core.Data.CompanyData Ontario()

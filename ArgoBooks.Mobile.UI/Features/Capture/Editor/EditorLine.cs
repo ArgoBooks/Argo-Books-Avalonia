@@ -8,7 +8,7 @@ namespace ArgoBooks.Mobile.UI.Features.Capture.Editor;
 /// <summary>One item on the receipt, as a row the user can change or remove.</summary>
 public sealed partial class EditorLine : ObservableObject
 {
-    private readonly CurrencyInfo _currency;
+    private CurrencyInfo _currency;
 
     public EditorLine(string description, decimal quantity, decimal unitPrice, double confidence, CurrencyInfo currency)
     {
@@ -42,6 +42,20 @@ public sealed partial class EditorLine : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsUnsure))]
     public partial double Confidence { get; set; }
+
+    /// <summary>The currency the line's amounts are written in, which follows the form's.</summary>
+    public CurrencyInfo Currency
+    {
+        get => _currency;
+        set
+        {
+            if (SetProperty(ref _currency, value))
+            {
+                OnPropertyChanged(nameof(TotalText));
+                OnPropertyChanged(nameof(Detail));
+            }
+        }
+    }
 
     public string Title => string.IsNullOrWhiteSpace(Description) ? "Item" : Description;
 

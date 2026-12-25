@@ -126,6 +126,7 @@ internal sealed class FakeSheets : ICaptureSheets
     public DateOnly? Date { get; set; }
     public CategoryChoice? Category { get; set; }
     public string? PaymentMethod { get; set; }
+    public string? Currency { get; set; }
     public TaxPick? Tax { get; set; }
     public decimal? Amount { get; set; }
     public LineEdit? Line { get; set; }
@@ -141,6 +142,7 @@ internal sealed class FakeSheets : ICaptureSheets
     public Task<DateOnly?> PickDateAsync(DateOnly current, DateOnly today) => Task.FromResult(Date);
     public Task<CategoryChoice?> PickCategoryAsync(PhoneSnapshot? books, bool expense, CategoryChoice? current, CategoryChoice? suggested, string? suggestedNote) => Task.FromResult(Category);
     public Task<string?> PickPaymentMethodAsync(IReadOnlyList<SnapChoice> choices, string? current, string title) => Task.FromResult(PaymentMethod);
+    public Task<string?> PickCurrencyAsync(PhoneSnapshot? books, string current, string? readCode) => Task.FromResult(Currency);
     public Task<TaxPick?> PickTaxAsync(IReadOnlyList<TaxOption> options, TaxOption? current, decimal total, ReceiptRead? read, CurrencyInfo currency) => Task.FromResult(Tax);
     public Task<decimal?> EnterAmountAsync(string title, string caption, decimal current, CurrencyInfo currency) => Task.FromResult(Amount);
     public Task<LineEdit?> EditLineAsync(EditorLine? line, CurrencyInfo currency) => Task.FromResult(Line);

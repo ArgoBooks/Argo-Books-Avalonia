@@ -60,7 +60,9 @@ public class NewCategoryTests
         var books = Snapshot();
 
         Assert.Equal("PRD-2", CategoryChoices.FromName(books, expense: true, "  printer PAPER ")?.ProductId);
-        Assert.Equal("PRD-2", CategoryChoices.FromName(books, expense: true, "office supplies")?.ProductId);
+        var category = CategoryChoices.FromName(books, expense: true, "office supplies");
+        Assert.Equal(CategoryChoice.Existing("Office Supplies"), category);
+        Assert.False(category!.IsAdded);
         Assert.Null(CategoryChoices.FromName(books, expense: true, "   "));
         Assert.True(CategoryChoices.FromName(books, expense: true, "Consulting")?.IsNew);
         Assert.DoesNotContain(Items(books, "OFFICE SUPPLIES"), i => i.Value is CategoryChoice { IsNew: true });
@@ -92,6 +94,26 @@ public class NewCategoryTests
         reopened.StartPending(books.FindPending(saved.Id)!);
         Assert.True(reopened.Category?.IsNew);
         Assert.Equal("Fuel", reopened.CategoryText);
+    }
+
+    [Fact]
+    public async Task AnExistingCategoryTypedAsNewIsSentByItsOwnName()
+    {
+        var books = new FakeBooks(Snapshot());
+        books.Snapshot!.Lists.Categories.Add(new SnapCategory { Id = "CAT-9", Name = "Travel", Type = "Expense" });
+        var editor = Editor(books);
+        editor.StartManual(expense: true);
+        _sheets.Category = CategoryChoices.FromName(books.Snapshot, expense: true, "office SUPPLIES");
+        await editor.PickCategoryCommand.ExecuteAsync(null);
+
+        Assert.Equal("Office Supplies", editor.CategoryText);
+        Assert.Null(editor.CategoryHelper);
+        var data = editor.BuildData();
+        Assert.Null(data.ProductId);
+        Assert.Equal("Office Supplies", data.NewCategoryName);
+        Assert.Equal("Travel", CategoryChoices.FromName(books.Snapshot, expense: true, "travel")?.CategoryName);
+        Assert.True(CategoryChoices.FromName(books.Snapshot, expense: true, "travel")?.InBooks);
+        Assert.Null(CategoryChoices.Match(books.Snapshot, expense: false, "travel"));
     }
 
     [Fact]
@@ -130,6 +152,14 @@ public class NewCategoryTests
         Assert.Empty(editor.MissingFields);
         Assert.False(editor.CanSave);
         Assert.Equal(Strings.TaxOverTotal, editor.SaveBlockedText);
+
+        editor.Tax = 20m;
+        Assert.False(editor.CanSave);
+        Assert.Equal(Strings.TaxOverTotal, editor.SaveBlockedText);
+        Assert.True(editor.TaxState.IsNeeded);
+
+        editor.Tax = 19.99m;
+        Assert.True(editor.CanSave);
     }
 
     [Fact]
