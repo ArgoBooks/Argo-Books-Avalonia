@@ -1678,7 +1678,7 @@
                                         IsVisible="{Binding IsOlderPhoneCopy}">
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                                         <TextBlock Grid.Column="0"
-                                                   Text="{loc:Loc 'This copy of the company is older than the one your phone last synced with, so phone items aren\'t added to it.'}"
+                                                   Text="{loc:Loc 'Phone items are not added to this copy, because your phone last synced with a newer one.'}"
                                                    FontSize="13"
                                                    Foreground="{DynamicResource TextSecondaryBrush}"
                                                    TextWrapping="Wrap"

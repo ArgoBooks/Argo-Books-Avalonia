@@ -16,8 +16,8 @@ public sealed class IaWithholding : IUsStateWithholding
         [
             new UsStateFormOption("other", "Other (including single)"),
             new UsStateFormOption("headOfHousehold", "Head of household"),
-            new UsStateFormOption("marriedSpouseWorks", "Married filing jointly or qualifying surviving spouse, spouse has earned income"),
-            new UsStateFormOption("marriedSpouseNotWorking", "Married filing jointly or qualifying surviving spouse, spouse has no earned income"),
+            new UsStateFormOption("marriedSpouseWorks", "Married filing jointly or surviving spouse, spouse has earned income"),
+            new UsStateFormOption("marriedSpouseNotWorking", "Married filing jointly or surviving spouse, spouse has no earned income"),
         ]),
         new UsStateFormField(UsStateForm.AllowancesKey, "Total allowances", UsStateFormFieldKind.Money, Help: "Line 7 of the IA W-4, in dollars. For a 2023 or earlier form, the number of allowances times 40."),
         new UsStateFormField("militarySpouse", "Military spouse exemption", UsStateFormFieldKind.Toggle, Help: "The box for a military spouse who keeps a home in another state."),
