@@ -251,9 +251,11 @@ window.__totalsConfig = __TOTALS_CONFIG__;
     function positionDrop() {
         if (!drop || !target) return;
         var r = target.getBoundingClientRect();
-        drop.style.left = r.left + 'px';
         drop.style.top = (r.bottom + 4) + 'px';
         drop.style.minWidth = Math.max(240, r.width) + 'px';
+        // The list stays inside the paper's view, so a long name never runs under the side panel.
+        drop.style.maxWidth = (window.innerWidth - 16) + 'px';
+        drop.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 8 - drop.offsetWidth)) + 'px';
     }
     var taxData = window.__paperTaxData || null;
     var taxLabels = (taxData && taxData.labels) || {};
