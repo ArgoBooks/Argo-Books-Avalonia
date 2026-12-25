@@ -526,6 +526,13 @@ public class PayrollService(PayrollRateService? rateService = null)
             MileagePayback.EnsureMileageProduct(data);
         }
 
+        // Card tips are paid out with the wages but reported under their own category, so labour cost is not overstated.
+        if (run.TotalCardTips != 0)
+        {
+            PayrollBooks.EnsureTipsCategory(data);
+        }
+
+        string symbol = CurrencyInfo.GetSymbol(companyCurrency);
         foreach (PayRunLine line in run.Lines)
         {
             if (line.TotalPaid == 0)
@@ -533,10 +540,18 @@ public class PayrollService(PayrollRateService? rateService = null)
                 continue;
             }
 
+            List<string> included = [];
+            if (line.CardTips != 0)
+            {
+                included.Add($"{MoneyFormat.Format(line.CardTips, symbol, 2)} card tips");
+            }
+            if (line.Mileage != 0)
+            {
+                included.Add($"{MoneyFormat.Format(line.Mileage, symbol, 2)} mileage");
+            }
+
             string notes = $"Net pay for {run.PeriodStart:yyyy-MM-dd} to {run.PeriodEnd:yyyy-MM-dd} ({run.Id})";
-            notes += line.Mileage != 0
-                ? $", including {MoneyFormat.Format(line.Mileage, CurrencyInfo.GetSymbol(companyCurrency), 2)} mileage."
-                : ".";
+            notes += included.Count > 0 ? $", including {string.Join(" and ", included)}." : ".";
 
             // Mileage rides in the wages expense because the employee gets it in the same bank transfer.
             Expense expense = TransactionFactory.CreateExpense(data, new TransactionDraft(

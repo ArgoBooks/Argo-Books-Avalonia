@@ -1,4 +1,6 @@
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Models.Transactions;
@@ -23,6 +25,30 @@ public static class PayrollBooks
     /// <summary>The runs that count in the books: every one but drafts, so a voided run and its reversal cancel out.</summary>
     public static IEnumerable<PayRun> RecordedRuns(CompanyData data) =>
         data.PayRuns.Where(r => r.Status != PayRunStatus.Draft);
+
+    /// <summary>The name the category for card tips paid out is made with. Company data stays in English.</summary>
+    public const string TipsCategoryName = "Tips paid out";
+
+    /// <summary>The expense category card tips paid out are booked to, made when missing and found by id after a rename.</summary>
+    public static string EnsureTipsCategory(CompanyData data)
+    {
+        var settings = data.Settings;
+        var category = data.Categories.FirstOrDefault(c => c.Id == settings.TipsCategoryId)
+                       ?? data.Categories.FirstOrDefault(c =>
+                           c.Type == CategoryType.Expense && string.Equals(c.Name, TipsCategoryName, StringComparison.OrdinalIgnoreCase));
+        if (category == null)
+        {
+            category = new Category
+            {
+                Id = new IdGenerator(data).NextCategoryId(CategoryType.Expense),
+                Type = CategoryType.Expense,
+                Name = TipsCategoryName
+            };
+            data.Categories.Add(category);
+        }
+        settings.TipsCategoryId = category.Id;
+        return category.Id;
+    }
 
     /// <summary>The mileage paid back on the paycheques of runs paid in the range, a voided run's and its reversal's included so they cancel out.</summary>
     public static decimal MileageBetween(CompanyData data, DateTime start, DateTime end) =>

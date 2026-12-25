@@ -754,7 +754,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         Dictionary<string, decimal> RevenueByCategory, decimal Refunds, decimal CostOfGoods,
         Dictionary<string, decimal> ExpenseByCategory, decimal Wages, decimal EmployerContributions,
         decimal Depreciation, decimal GainOnDisposal, bool AssetsPending, bool PayrollPending, bool CostPending,
-        decimal BadDebts, bool BadDebtsPending, decimal PayRunMileage, Dictionary<string, decimal> KeptByMethod, decimal KeptCredit)
+        decimal BadDebts, bool BadDebtsPending, decimal PayRunMileage, decimal PayRunTips, Dictionary<string, decimal> KeptByMethod, decimal KeptCredit)
     {
         public decimal TotalRevenue => RevenueByCategory.Values.Sum() - Refunds + KeptByMethod.Values.Sum();
         public decimal TotalExpenses => ExpenseByCategory.Values.Sum() + Wages + EmployerContributions + Depreciation + BadDebts;
@@ -768,6 +768,9 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
 
     /// <summary>Where pay-run mileage is filed, or null to file it under Uncategorized like any expense whose category is gone.</summary>
     private Category? MileageCategory() => companyData!.GetCategory(companyData.Settings.MileageCategoryId ?? "");
+
+    /// <summary>Where pay-run card tips are filed, or null to file them under Uncategorized like any expense whose category is gone.</summary>
+    private Category? TipsCategory() => companyData!.GetCategory(companyData.Settings.TipsCategoryId ?? "");
 
     /// <summary>The category id of a product's category, or empty when it has none.</summary>
     private string GetCategoryIdForProduct(string? productId)
@@ -793,6 +796,11 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         {
             var mileageId = service.MileageCategory()?.Id ?? "";
             byCategoryId[mileageId] = byCategoryId.GetValueOrDefault(mileageId) + income.PayRunMileage;
+        }
+        if (income.PayRunTips != 0m)
+        {
+            var tipsId = service.TipsCategory()?.Id ?? "";
+            byCategoryId[tipsId] = byCategoryId.GetValueOrDefault(tipsId) + income.PayRunTips;
         }
         return new IncomeStatementFigures(
             currency, false, income.RevenueByCategory.Values.Sum(), income.Refunds, income.CostOfGoods, income.CostPending,
@@ -831,18 +839,21 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             companyData.Payments, InvoicesById, RangeStart, RangeEnd, ToDisplay);
 
         // A pay run costs its gross pay and the employer's contributions on its pay date, in the company's currency.
-        decimal wages = 0m, employer = 0m, payRunMileage = 0m;
+        decimal wages = 0m, employer = 0m, payRunMileage = 0m, payRunTips = 0m;
         var payrollPending = false;
         foreach (var run in PayrollBooks.RecordedRuns(companyData).Where(r => IsInDateRange(r.PayDate)))
         {
-            var gross = DisplayCurrency.FromNative(run.TotalGross, GetCurrencyCode(), DisplayCode, run.PayDate.Date);
+            // Card tips have their own category, and cash tips never passed through the business.
+            var gross = DisplayCurrency.FromNative(run.TotalGross - run.TotalCardTips - run.TotalCashTips, GetCurrencyCode(), DisplayCode, run.PayDate.Date);
             var share = DisplayCurrency.FromNative(run.TotalEmployerShare, GetCurrencyCode(), DisplayCode, run.PayDate.Date);
             var mileage = DisplayCurrency.FromNative(run.TotalMileage, GetCurrencyCode(), DisplayCode, run.PayDate.Date);
-            if (gross is { } g && share is { } e && mileage is { } m)
+            var tips = DisplayCurrency.FromNative(run.TotalCardTips, GetCurrencyCode(), DisplayCode, run.PayDate.Date);
+            if (gross is { } g && share is { } e && mileage is { } m && tips is { } t)
             {
                 wages += g;
                 employer += e;
                 payRunMileage += m;
+                payRunTips += t;
             }
             else
             {
@@ -859,6 +870,11 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             var mileageName = MileageCategory()?.Name ?? "Uncategorized";
             byCategory[mileageName] = byCategory.GetValueOrDefault(mileageName) + payRunMileage;
         }
+        if (payRunTips != 0m)
+        {
+            var tipsName = TipsCategory()?.Name ?? "Uncategorized";
+            byCategory[tipsName] = byCategory.GetValueOrDefault(tipsName) + payRunTips;
+        }
 
         return new IncomeFigures(
             GroupTransactionsByCategory(revenues), refunds,
@@ -868,7 +884,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             assetsPending, payrollPending,
             // A sale waiting for its stock's cost counts none yet, so the figures that subtract cost of goods sold aren't known (Calculations.md §14).
             CostOfGoodsAggregator.IsCostOfGoodsPending(revenues), badDebts,
-            RefundAggregator.AnyBadDebtWaiting(companyData.Payments, RangeStart, RangeEnd), payRunMileage,
+            RefundAggregator.AnyBadDebtWaiting(companyData.Payments, RangeStart, RangeEnd), payRunMileage, payRunTips,
             kept.ToDictionary(m => m.Key, m => m.Value.Sum(day => ToDisplay(day.Value.Kept, day.Key))),
             kept.Values.Sum(days => days.Sum(day => ToDisplay(day.Value.Credit, day.Key))));
     }
