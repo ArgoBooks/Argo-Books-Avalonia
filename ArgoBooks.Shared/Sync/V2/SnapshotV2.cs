@@ -55,6 +55,9 @@ public sealed class SnapCapabilities
     /// <summary>Whether the desktop can email invoices, which needs the payment portal set up.</summary>
     [JsonPropertyName("invoiceSend")] public bool InvoiceSend { get; set; }
 
+    /// <summary>Whether the desktop books an expense or revenue under a category named by <see cref="TransactionAddData.NewCategoryName"/>.</summary>
+    [JsonPropertyName("newCategories")] public bool NewCategories { get; set; }
+
     /// <summary>The largest photo, in bytes before base64, the phone may attach to an op.</summary>
     [JsonPropertyName("maxReceiptBytes")] public long MaxReceiptBytes { get; set; }
 

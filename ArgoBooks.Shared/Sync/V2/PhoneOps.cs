@@ -123,6 +123,9 @@ public sealed class TransactionAddData
     /// <summary>The product the whole record is for, when it has no lines of its own.</summary>
     [JsonPropertyName("productId")] public string? ProductId { get; set; }
 
+    /// <summary>A category the user named on the phone, used when <see cref="ProductId"/> is null; the desktop finds it by name or makes it.</summary>
+    [JsonPropertyName("newCategoryName")] public string? NewCategoryName { get; set; }
+
     [JsonPropertyName("description")] public string Description { get; set; } = string.Empty;
 
     [JsonPropertyName("lines")] public List<PhoneLine> Lines { get; set; } = [];

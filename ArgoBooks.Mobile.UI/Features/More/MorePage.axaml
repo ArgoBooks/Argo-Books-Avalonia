@@ -69,13 +69,6 @@
                    PillText="{Binding ActivityPillText}" PillKind="{Binding ActivityPillKind}"
                    Command="{Binding OpenCommand}" CommandParameter="{x:Static more:MoreRoutes.Activity}" />
         <Border Classes="row-divider" />
-        <m:ListRow Title="Companies" Subtitle="{Binding CompaniesSubtitle}" Icon="{x:Static m:Icons.Business}" ShowChevron="True"
-                   Command="{Binding OpenCommand}" CommandParameter="{x:Static more:MoreRoutes.Companies}">
-          <m:ListRow.TrailingContent>
-            <TextBlock Classes="callout secondary tnum" Text="{Binding CompanyCountText}" />
-          </m:ListRow.TrailingContent>
-        </m:ListRow>
-        <Border Classes="row-divider" />
         <m:ListRow Title="Settings" Subtitle="App lock, theme, hide amounts" Icon="{x:Static m:Icons.Settings}" ShowChevron="True"
                    Command="{Binding OpenCommand}" CommandParameter="{x:Static m:Routes.Settings}" />
         <Border Classes="row-divider" />

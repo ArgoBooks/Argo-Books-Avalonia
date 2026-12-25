@@ -309,6 +309,10 @@ public partial class App
             _revenuePageViewModel?.RefreshRevenueCommand.Execute(null);
             _invoicesPageViewModel?.RefreshInvoicesCommand.Execute(null);
             _mileagePageViewModel?.LoadTrips();
+            _customersPageViewModel?.LoadCustomers();
+            _suppliersPageViewModel?.LoadSuppliers();
+            _productsPageViewModel?.LoadProducts();
+            _categoriesPageViewModel?.LoadCategories();
         }
 
         if (companyData.Settings.MobileSync.NotifyOnCapture)

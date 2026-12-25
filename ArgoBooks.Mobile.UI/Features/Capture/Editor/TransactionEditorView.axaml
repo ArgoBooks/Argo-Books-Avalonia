@@ -105,7 +105,7 @@
             IsVisible="{Binding IsManual}" Command="{Binding EditTotalCommand}">
       <StackPanel Spacing="2" Margin="0,4,0,4">
         <TextBlock Classes="amount-entry" Text="{Binding TotalText}" HorizontalAlignment="Center" Classes.tertiary="{Binding !HasTotal}" />
-        <TextBlock Classes="callout secondary" Text="{x:Static cap:Strings.TotalCaption}" HorizontalAlignment="Center" />
+        <TextBlock Classes="callout secondary" Text="{Binding TotalCaption}" HorizontalAlignment="Center" />
       </StackPanel>
     </Button>
 
@@ -118,7 +118,7 @@
       <m:PickerField Text="{Binding DateDisplay}" Icon="{x:Static m:Icons.Calendar}" Command="{Binding PickDateCommand}" />
     </ed:MarkedField>
 
-    <ed:MarkedField Name="TotalField" Label="{x:Static cap:Strings.Total}" State="{Binding TotalState}" IsVisible="{Binding IsReview}">
+    <ed:MarkedField Name="TotalField" Label="{x:Static cap:Strings.Total}" State="{Binding TotalState}" IsRequired="{Binding IsTotalRequired}" IsVisible="{Binding IsReview}">
       <m:PickerField Classes="money" Text="{Binding TotalText}" IsInvalid="{Binding TotalState.IsNeeded}" Command="{Binding EditTotalCommand}" />
     </ed:MarkedField>
 

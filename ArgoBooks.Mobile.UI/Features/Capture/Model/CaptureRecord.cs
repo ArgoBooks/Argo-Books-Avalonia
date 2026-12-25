@@ -53,6 +53,9 @@ public sealed class EditorState
 
     public string? ProductId { get; set; }
 
+    /// <summary>A category typed on the phone, kept when <see cref="ProductId"/> is null.</summary>
+    public string? NewCategoryName { get; set; }
+
     public string? PaymentMethod { get; set; }
 
     public decimal Tax { get; set; }

@@ -180,6 +180,7 @@ public static class SnapshotBuilderV2
         {
             OpKinds = (_context.OpKinds ?? PhoneOpKinds.All).ToList(),
             InvoiceSend = _context.InvoiceSend,
+            NewCategories = true,
             MaxReceiptBytes = _context.MaxReceiptBytes,
             PaymentMethods = PaymentMethodChoices
                 .Select(m => new SnapChoice { Value = m.ToString(), Label = m.GetDisplayName() })

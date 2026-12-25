@@ -20,6 +20,7 @@ public sealed class CaptureFlowPage : DetailPage
     private readonly Button _discard;
     private TransactionEditorViewModel? _editor;
     private Button? _save;
+    private TextBlock? _why;
     private ScrollViewer? _formScroll;
 
     public CaptureFlowPage(CaptureFlowViewModel model)
@@ -139,8 +140,9 @@ public sealed class CaptureFlowPage : DetailPage
         _save = new Button { HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center };
         _save.Bind(ThemeProperty, _save.GetResourceObservable("PrimaryButton"));
         _save.Click += (_, _) => Run(editor.SaveCommand);
+        _why = TransactionPage.SaveReason();
         UpdateSave(editor);
-        return _save;
+        return new StackPanel { Spacing = 8, Children = { _why, _save } };
     }
 
     private void UpdateSave(TransactionEditorViewModel editor)
@@ -150,6 +152,11 @@ public sealed class CaptureFlowPage : DetailPage
         _save.Content = editor.SaveText;
         _save.IsEnabled = editor.CanSave;
         ButtonAssist.SetIsBusy(_save, editor.IsSaving);
+        if (_why is not null)
+        {
+            _why.Text = editor.SaveBlockedText;
+            _why.IsVisible = editor.SaveBlockedText is not null;
+        }
     }
 
     private void WatchEditor(TransactionEditorViewModel? editor)
@@ -167,7 +174,8 @@ public sealed class CaptureFlowPage : DetailPage
     {
         if (_editor is null)
             return;
-        if (e.PropertyName is nameof(TransactionEditorViewModel.CanSave) or nameof(TransactionEditorViewModel.SaveText) or nameof(TransactionEditorViewModel.IsSaving))
+        if (e.PropertyName is nameof(TransactionEditorViewModel.CanSave) or nameof(TransactionEditorViewModel.SaveText) or nameof(TransactionEditorViewModel.IsSaving)
+            or nameof(TransactionEditorViewModel.SaveBlockedText))
             UpdateSave(_editor);
         else if (e.PropertyName == nameof(TransactionEditorViewModel.Title))
             Title = _model.Title;

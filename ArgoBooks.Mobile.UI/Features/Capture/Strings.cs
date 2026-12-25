@@ -37,6 +37,25 @@ public static class Strings
     public const string AddCustomer = "Add customer";
     public const string ChooseCategory = "Choose a category";
     public const string CategoryHelper = "Without one, your computer files it under its usual category.";
+    public const string NewCategoryHelper = "New category. Your computer adds it.";
+    public const string NewCategory = "New category";
+    public const string NewCategoryDetail = "New category, added on your computer";
+    public const string AddCategory = "Add category";
+    public const string CategoryName = "Name";
+    public const string CategoryNamePlaceholder = "For example, Office supplies";
+    public const string TypeCategoryName = "Type a name to add this category.";
+    public const string SearchCategories = "Search categories";
+    public const string NoCategoriesMatch = "No categories match.";
+    public const string NoCategoriesFromComputer = "No categories match. Categories come from your computer.";
+
+    /// <summary>Marks a field the form can't be added without.</summary>
+    public const string RequiredMark = " *";
+    public const string PairToAdd = "Pair this phone with your computer to add this.";
+    public const string TaxOverTotal = "The tax can't be more than the total.";
+
+    public static string AddNamed(string name) => $"Add \u201c{name}\u201d";
+
+    public static string EnterToAdd(string field, bool expense) => $"Enter the {field.ToLowerInvariant()} to add this {(expense ? "expense" : "revenue")}.";
     public const string NoTax = "No tax";
     public const string OtherTaxAmount = "Other amount";
     public const string AsOnReceipt = "As on the receipt";

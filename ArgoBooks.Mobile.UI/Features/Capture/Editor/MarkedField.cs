@@ -20,6 +20,9 @@ public sealed class MarkedField : ContentControl
     public static readonly StyledProperty<string?> HelperProperty =
         AvaloniaProperty.Register<MarkedField, string?>(nameof(Helper));
 
+    public static readonly StyledProperty<bool> IsRequiredProperty =
+        AvaloniaProperty.Register<MarkedField, bool>(nameof(IsRequired));
+
     private readonly TextBlock _label = new() { VerticalAlignment = VerticalAlignment.Center };
     private readonly StatusPill _pill = new() { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
     private readonly TextBlock _helper = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0), IsVisible = false };
@@ -70,11 +73,18 @@ public sealed class MarkedField : ContentControl
         set => SetValue(HelperProperty, value);
     }
 
+    /// <summary>Puts a * after the label, for a field the form can't be added without.</summary>
+    public bool IsRequired
+    {
+        get => GetValue(IsRequiredProperty);
+        set => SetValue(IsRequiredProperty, value);
+    }
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == LabelProperty)
-            _label.Text = Label;
+        if (change.Property == LabelProperty || change.Property == IsRequiredProperty)
+            _label.Text = IsRequired ? Label + Strings.RequiredMark : Label;
         else if (change.Property == StateProperty)
         {
             if (change.OldValue is FieldState old)

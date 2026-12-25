@@ -21,6 +21,7 @@ public sealed class TransactionPage : DetailPage, IBackAware, INavigationAware
     private readonly CaptureDeps? _deps;
     private readonly ReceiptPhotos _photos;
     private readonly Button _save;
+    private readonly TextBlock _why;
     private bool _leaving;
 
     public TransactionPage(TransactionEditorViewModel editor, CaptureDeps? deps = null)
@@ -52,7 +53,8 @@ public sealed class TransactionPage : DetailPage, IBackAware, INavigationAware
             if (editor.SaveCommand.CanExecute(null))
                 editor.SaveCommand.Execute(null);
         };
-        Footer = _save;
+        _why = SaveReason();
+        Footer = new StackPanel { Spacing = 8, Children = { _why, _save } };
 
         editor.PropertyChanged += OnEditorChanged;
         editor.Saved += OnSaved;
@@ -62,10 +64,18 @@ public sealed class TransactionPage : DetailPage, IBackAware, INavigationAware
 
     public TransactionEditorViewModel Editor => _editor;
 
+    /// <summary>The line above the add button that says what is still missing while the button is off.</summary>
+    internal static TextBlock SaveReason()
+    {
+        var why = new TextBlock { TextWrapping = Avalonia.Media.TextWrapping.Wrap, TextAlignment = Avalonia.Media.TextAlignment.Center, IsVisible = false };
+        why.Classes.AddRange(["caption", "secondary"]);
+        return why;
+    }
+
     private void OnEditorChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(TransactionEditorViewModel.CanSave) or nameof(TransactionEditorViewModel.SaveText) or nameof(TransactionEditorViewModel.IsSaving)
-            or nameof(TransactionEditorViewModel.Title) or nameof(TransactionEditorViewModel.HasPhotos))
+            or nameof(TransactionEditorViewModel.SaveBlockedText) or nameof(TransactionEditorViewModel.Title) or nameof(TransactionEditorViewModel.HasPhotos))
             Refresh();
     }
 
@@ -75,6 +85,8 @@ public sealed class TransactionPage : DetailPage, IBackAware, INavigationAware
         _save.Content = _editor.SaveText;
         _save.IsEnabled = _editor.CanSave;
         ButtonAssist.SetIsBusy(_save, _editor.IsSaving);
+        _why.Text = _editor.SaveBlockedText;
+        _why.IsVisible = _editor.SaveBlockedText is not null;
         _photos.IsVisible = _editor.Photos.Count > 0;
         _photos.Files = _editor.Photos.ToList();
     }

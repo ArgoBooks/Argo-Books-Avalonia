@@ -70,39 +70,85 @@ public sealed class CaptureSheets : ICaptureSheets
     {
         var result = await MobileApp.Sheets.ShowAsync(CategoryList(books, expense, current, suggested, suggestedNote),
             new SheetOptions { Title = Strings.Category, FullHeight = true, ScrollContent = false });
+        if (result is NewCategoryRequest)
+            return await NameCategoryAsync(books, expense);
         return result as CategoryChoice;
+    }
+
+    /// <summary>Stands for the "New category" row, which asks for a name before anything is chosen.</summary>
+    internal sealed class NewCategoryRequest
+    {
+        public static NewCategoryRequest Instance { get; } = new();
     }
 
     internal static PickerList CategoryList(PhoneSnapshot? books, bool expense, CategoryChoice? current, CategoryChoice? suggested, string? suggestedNote)
     {
-        var recent = CategoryChoices.Recent(books, expense);
-        var list = new PickerList("Search categories", text =>
-        {
-            var items = new List<PickItem>();
-            if (text.Length == 0)
-            {
-                var top = new List<(CategoryChoice Choice, string? Note)>();
-                if (suggested is not null)
-                    top.Add((suggested, suggestedNote));
-                if (current is not null && current.ProductId != suggested?.ProductId)
-                    top.Add((current, null));
-                top.AddRange(recent.Where(r => top.All(t => t.Choice.ProductId != r.ProductId)).Select(r => (r, (string?)"Used recently")).Take(Math.Max(0, 4 - top.Count)));
-                if (top.Count > 0)
-                {
-                    items.Add(new PickItem("Suggested", IsHeader: true));
-                    items.AddRange(top.Select(t => new PickItem(t.Choice.ProductName, t.Note is null ? t.Choice.CategoryName : $"{t.Choice.CategoryName} \u00b7 {t.Note}",
-                        Selected: t.Choice.ProductId == current?.ProductId, Value: t.Choice)));
-                }
-            }
-            foreach (var group in CategoryChoices.Groups(books, expense, text))
-            {
-                items.Add(new PickItem(group.Name, IsHeader: true));
-                items.AddRange(group.Choices.Select(c => new PickItem(c.ProductName, Selected: c.ProductId == current?.ProductId && text.Length > 0, Value: c)));
-            }
-            return items;
-        }, "No categories match. Categories come from your computer.");
+        var list = new PickerList(Strings.SearchCategories, text => CategoryItems(books, expense, current, suggested, suggestedNote, text),
+            CategoryChoices.CanAdd(books) ? Strings.NoCategoriesMatch : Strings.NoCategoriesFromComputer);
         list.Picked += (_, value) => MobileApp.Sheets.Close(value);
         return list;
+    }
+
+    /// <summary>The category picker's rows for the search text, with a way to add a category when the computer takes new ones.</summary>
+    internal static IReadOnlyList<PickItem> CategoryItems(PhoneSnapshot? books, bool expense, CategoryChoice? current, CategoryChoice? suggested, string? suggestedNote, string text)
+    {
+        var items = new List<PickItem>();
+        var canAdd = CategoryChoices.CanAdd(books);
+        if (text.Length == 0)
+        {
+            if (canAdd)
+                items.Add(new PickItem(Strings.NewCategory, Strings.NewCategoryDetail, Icon: Icons.Add, Value: NewCategoryRequest.Instance));
+            if (current is { IsNew: true })
+                items.Add(new PickItem(current.CategoryName, Strings.NewCategoryDetail, Selected: true, Value: current));
+            var recent = CategoryChoices.Recent(books, expense);
+            var top = new List<(CategoryChoice Choice, string? Note)>();
+            if (suggested is not null)
+                top.Add((suggested, suggestedNote));
+            if (current is { IsNew: false } && current.ProductId != suggested?.ProductId)
+                top.Add((current, null));
+            top.AddRange(recent.Where(r => top.All(t => t.Choice.ProductId != r.ProductId)).Select(r => (r, (string?)"Used recently")).Take(Math.Max(0, 4 - top.Count)));
+            if (top.Count > 0)
+            {
+                items.Add(new PickItem("Suggested", IsHeader: true));
+                items.AddRange(top.Select(t => new PickItem(t.Choice.ProductName, t.Note is null ? t.Choice.CategoryName : $"{t.Choice.CategoryName} \u00b7 {t.Note}",
+                    Selected: t.Choice.ProductId == current?.ProductId, Value: t.Choice)));
+            }
+        }
+        else if (canAdd && CategoryChoices.Match(books, expense, text) is null)
+            items.Add(new PickItem(Strings.AddNamed(text), Strings.NewCategoryDetail, Icon: Icons.Add, Value: CategoryChoice.New(text)));
+        foreach (var group in CategoryChoices.Groups(books, expense, text))
+        {
+            items.Add(new PickItem(group.Name, IsHeader: true));
+            items.AddRange(group.Choices.Select(c => new PickItem(c.ProductName, Selected: c.ProductId == current?.ProductId && text.Length > 0, Value: c)));
+        }
+        return items;
+    }
+
+    /// <summary>Asks for a new category's name, and gives back the existing choice when the name is one already.</summary>
+    private static async Task<CategoryChoice?> NameCategoryAsync(PhoneSnapshot? books, bool expense)
+    {
+        var box = new TextBox { PlaceholderText = Strings.CategoryNamePlaceholder, MaxLength = 100 };
+        var done = SheetKit.Primary(Strings.AddCategory, () =>
+        {
+            if (!string.IsNullOrWhiteSpace(box.Text))
+                MobileApp.Sheets.Close(box.Text.Trim());
+        });
+        var why = SheetKit.Label(Strings.TypeCategoryName, "caption secondary");
+        why.HorizontalAlignment = HorizontalAlignment.Center;
+        void Update()
+        {
+            done.IsEnabled = !string.IsNullOrWhiteSpace(box.Text);
+            why.IsVisible = !done.IsEnabled;
+        }
+        box.TextChanged += (_, _) => Update();
+        Update();
+        var panel = new StackPanel { Spacing = 16 };
+        panel.Children.Add(new FormField { Label = Strings.CategoryName + Strings.RequiredMark, Content = box });
+        panel.Children.Add(why);
+        panel.Children.Add(done);
+        return await MobileApp.Sheets.ShowAsync(panel, new SheetOptions { Title = Strings.NewCategory, IsTask = true }) is string name
+            ? CategoryChoices.FromName(books, expense, name)
+            : null;
     }
 
     public async Task<string?> PickPaymentMethodAsync(IReadOnlyList<SnapChoice> choices, string? current, string title)

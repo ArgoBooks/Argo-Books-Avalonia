@@ -201,7 +201,7 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
 
     public string? CategoryText => Category?.Display;
 
-    public string? CategoryHelper => Category is null ? Strings.CategoryHelper : null;
+    public string? CategoryHelper => Category is null ? Strings.CategoryHelper : Category.IsNew ? Strings.NewCategoryHelper : null;
 
     public string PaymentLabel => IsExpense ? Strings.PaymentMethod : Strings.ReceivedBy;
 
@@ -257,7 +257,20 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
 
     public bool ShowSmallScan => IsReview && Record?.SmallScan == true;
 
-    public bool CanSave => Total > 0 && Tax <= Total && !IsSaving && Books is not null;
+    /// <summary>The fields the form can't be added without, each marked with a * by its label.</summary>
+    public static IReadOnlyList<CaptureField> RequiredFields { get; } = [CaptureField.Total];
+
+    /// <summary>The required fields still empty, in the order the form shows them.</summary>
+    public IReadOnlyList<CaptureField> MissingFields => RequiredFields.Where(IsEmpty).ToList();
+
+    public bool CanSave => !IsSaving && SaveBlocker() is null;
+
+    /// <summary>Why the add button is off, in a line beside it, or null when it is on or busy saving.</summary>
+    public string? SaveBlockedText => IsSaving ? null : SaveBlocker();
+
+    public bool IsTotalRequired => RequiredFields.Contains(CaptureField.Total);
+
+    public string TotalCaption => Strings.TotalCaption + (IsTotalRequired ? Strings.RequiredMark : string.Empty);
 
     public CaptureField? FirstMarkedField => Notes.Count == 0 ? null : Notes.OrderBy(n => n.Field).First().Field;
 
@@ -338,6 +351,7 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
         CounterpartyId = Counterparty?.Id,
         CounterpartyName = Counterparty?.Name,
         ProductId = Category?.ProductId,
+        NewCategoryName = Category is { IsNew: true } added ? added.CategoryName : null,
         PaymentMethod = PaymentMethod,
         Tax = Tax,
         TaxLines = _taxLines.Select(l => new ReadTaxLine { Name = l.Name, Amount = l.Amount, Percent = l.Percent }).ToList(),
@@ -359,6 +373,7 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
         CounterpartyId = Counterparty?.Id,
         CounterpartyName = Counterparty?.Name,
         ProductId = Category?.ProductId,
+        NewCategoryName = Category is { IsNew: true } added ? added.CategoryName : null,
         Lines = Lines.Select(l => new PhoneLine { Description = l.Description.Trim(), Quantity = l.Quantity, UnitPrice = l.UnitPrice }).ToList(),
         Subtotal = Read?.Subtotal is { } subtotal && Untouched(CaptureField.Total) ? subtotal : Total - Tax,
         Tax = Tax,
@@ -595,7 +610,9 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
             var other = CounterpartyMatcher.Match(Snapshot, IsExpense, current.Name);
             Counterparty = other ?? new Counterparty(null, current.Name, null);
         }
-        if (Category is { } category && CategoryChoices.All(Snapshot, IsExpense).All(c => c.ProductId != category.ProductId))
+        if (Category is { IsNew: true } added)
+            Category = CategoryChoices.FromName(Snapshot, IsExpense, added.CategoryName);
+        else if (Category is { } category && CategoryChoices.All(Snapshot, IsExpense).All(c => c.ProductId != category.ProductId))
         {
             Category = null;
             _categoryFromDefaults = false;
@@ -627,7 +644,11 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
 
     partial void OnNoteTextChanged(string? value) => Changed(null);
 
-    partial void OnIsSavingChanged(bool value) => OnPropertyChanged(nameof(CanSave));
+    partial void OnIsSavingChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CanSave));
+        OnPropertyChanged(nameof(SaveBlockedText));
+    }
 
     partial void OnDuplicateChanged(DuplicateHit? value)
     {
@@ -706,7 +727,7 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
         Date = edits.Date ?? DateText.Today;
         Currency = edits.Currency;
         Total = edits.Total;
-        Category = CategoryChoices.Find(Snapshot, edits.ProductId);
+        Category = CategoryChoices.Find(Snapshot, edits.ProductId) ?? CategoryChoices.FromName(Snapshot, IsExpense, edits.NewCategoryName);
         PaymentMethod = PaymentMethods.ValueFor(Snapshot, edits.PaymentMethod) ?? DefaultMethod(IsExpense);
         _taxLines = edits.TaxLines.ToList();
         Tax = edits.Tax;
@@ -727,7 +748,7 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
                 _touched.Add(field);
         }
         var defaults = Counterparty?.Defaults;
-        _categoryFromDefaults = Untouched(CaptureField.Category) && Category is not null && Category.ProductId == defaults?.ProductId;
+        _categoryFromDefaults = Untouched(CaptureField.Category) && Category is { IsNew: false } && Category.ProductId == defaults?.ProductId;
         _paymentFromDefaults = Untouched(CaptureField.PaymentMethod) && PaymentMethod is not null
                                && PaymentMethod == PaymentMethods.ValueFor(Snapshot, defaults?.PaymentMethod) && PaymentMethods.ValueFor(Snapshot, Read?.PaymentMethod) is null;
     }
@@ -740,6 +761,7 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
         CounterpartyId = data.CounterpartyId,
         CounterpartyName = data.CounterpartyName,
         ProductId = data.ProductId,
+        NewCategoryName = data.NewCategoryName,
         PaymentMethod = data.PaymentMethod,
         Tax = data.Tax,
         TaxLines = data.TaxLines.Select(l => new ReadTaxLine { Name = l.Name, Amount = l.Amount, Percent = l.Percent }).ToList(),
@@ -869,7 +891,7 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
         nameof(DateDisplay), nameof(CategoryText), nameof(CategoryHelper), nameof(PaymentLabel), nameof(PaymentText), nameof(PaymentHelper), nameof(TaxText), nameof(TaxHelper),
         nameof(MemoryText), nameof(CounterpartyIcon), nameof(HasLines), nameof(ItemsHeader), nameof(ItemsSumText), nameof(UnsureItems), nameof(Notes), nameof(CheckCount), nameof(SummaryIsReady),
         nameof(SummaryText), nameof(DuplicateText), nameof(ShowDuplicate), nameof(AttachText), nameof(ShowAttach), nameof(ShowGstNote), nameof(ForeignText),
-        nameof(ShowSmallScan), nameof(CanSave), nameof(FirstMarkedField)
+        nameof(ShowSmallScan), nameof(CanSave), nameof(SaveBlockedText), nameof(MissingFields), nameof(FirstMarkedField)
     ];
 
     private void SchedulePersist()
@@ -917,6 +939,28 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
 
     /// <summary>The words for the snackbar after the last save.</summary>
     public string? LastSavedMessage { get; private set; }
+
+    // The one rule behind both the add button and the line that says why it is off.
+    private string? SaveBlocker()
+    {
+        if (Books is null)
+            return Strings.PairToAdd;
+        if (MissingFields is [var missing, ..])
+            return Strings.EnterToAdd(FieldName(missing), IsExpense);
+        return Tax > Total ? Strings.TaxOverTotal : null;
+    }
+
+    private bool IsEmpty(CaptureField field) => field switch
+    {
+        CaptureField.Total => Total <= 0,
+        _ => false
+    };
+
+    private static string FieldName(CaptureField field) => field switch
+    {
+        CaptureField.Total => Strings.Total,
+        _ => field.ToString()
+    };
 
     private CurrencyInfo CurrencyFor(string code) =>
         string.Equals(code, CompanyCurrency.Code, StringComparison.OrdinalIgnoreCase) ? CompanyCurrency : new CurrencyInfo(code, code + " ", 2);

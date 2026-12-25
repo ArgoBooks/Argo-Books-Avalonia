@@ -78,12 +78,6 @@ public sealed partial class MoreViewModel : BooksViewModel
     [ObservableProperty]
     public partial PillKind ActivityPillKind { get; private set; }
 
-    [ObservableProperty]
-    public partial string CompaniesSubtitle { get; private set; } = string.Empty;
-
-    [ObservableProperty]
-    public partial string? CompanyCountText { get; private set; }
-
     public override void OnClosed()
     {
         _display.Changed -= OnDisplayChanged;
@@ -141,10 +135,6 @@ public sealed partial class MoreViewModel : BooksViewModel
             : waiting > 0 ? ($"{waiting} waiting", PillKind.Info)
             : ((string?)null, PillKind.Neutral);
         ActivitySubtitle = Books is null ? "Nothing on this phone yet" : FreshnessText;
-
-        var count = Hub?.Companies.Count ?? 0;
-        CompaniesSubtitle = Books is null ? "Pair this phone with your computer" : CompanyName;
-        CompanyCountText = count > 1 ? count.ToString("N0") : null;
     }
 
     /// <summary>How fresh the books are in a few words, for the company card and the sync row.</summary>

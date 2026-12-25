@@ -53,7 +53,9 @@ public static class PendingDescriber
                 ? books?.Lists.Suppliers.FirstOrDefault(s => s.Id == data.CounterpartyId)?.Name
                 : books?.Lists.Customers.FirstOrDefault(c => c.Id == data.CounterpartyId)?.Name,
             data.Description,
-            data.Lines.FirstOrDefault()?.Description);
+            data.Lines.FirstOrDefault()?.Description,
+            books?.Lists.Products.FirstOrDefault(p => p.Id == data.ProductId)?.CategoryName,
+            data.NewCategoryName);
         return (name ?? (isExpense ? "Expense" : "Revenue"), data.Total, data.Date);
     }
 

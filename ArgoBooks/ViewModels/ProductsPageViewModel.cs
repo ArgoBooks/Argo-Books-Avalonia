@@ -259,7 +259,7 @@ public partial class ProductsPageViewModel : SortablePageViewModelBase
     /// <summary>
     /// Loads products from the company data.
     /// </summary>
-    private void LoadProducts()
+    internal void LoadProducts()
     {
         _allProducts.Clear();
         ExpenseProducts.Clear();
