@@ -1137,6 +1137,24 @@ public class UsYearEndSsaFileTests : ModalViewModelTestBase
         }
     }
 
+    [Fact]
+    public void AW2cMarkedAsSentLeavesTheListUntilUndone()
+    {
+        Efw2TestCompany.Fill(Company);
+        UsFormFigures.MarkSentToSsa(Company, Efw2TestCompany.Year, UsFormFigures.W2s(Company, Efw2TestCompany.Year, Efw2TestCompany.Rates));
+        Company.Employees.First(e => e.Id == "EMP-001").Us!.Ssn = "123-45-6780";
+        var window = new UsYearEndModalViewModel(Efw2TestCompany.Rates);
+        window.Open();
+
+        Assert.Single(window.W2Corrections).MarkSentCommand.Execute(null);
+
+        Assert.Empty(window.W2Corrections);
+        Assert.Empty(UsFormFigures.W2Corrections(Company, Efw2TestCompany.Year, Efw2TestCompany.Rates));
+
+        Undo();
+        Assert.Single(window.W2Corrections);
+    }
+
     private UsYearEndModalViewModel OpenedWith(Action<CompanyData> change)
     {
         Company.Employees.Clear();

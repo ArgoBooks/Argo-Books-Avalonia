@@ -36,7 +36,7 @@ public sealed record UsFormRow(string Number, string Label, string Amount);
 public sealed record UsChangedRow(string Number, string Label, string Filed, string Now);
 
 /// <summary>An employee whose W-2 changed after it was filed, the boxes that moved, and the command that saves their W-2c.</summary>
-public sealed record UsW2cRow(string Name, string Boxes, IAsyncRelayCommand CreateCommand);
+public sealed record UsW2cRow(string Name, string Boxes, IAsyncRelayCommand CreateCommand, IRelayCommand MarkSentCommand);
 
 /// <summary>One form on the US year end window: its lines, when it was filed, and what changed since.</summary>
 public sealed class UsFormBlock
@@ -503,7 +503,8 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
             W2Corrections.Add(new UsW2cRow(
                 correction.Correct.Employee.Name,
                 "Boxes changed: {0}".TranslateFormat(string.Join(", ", boxes)),
-                new AsyncRelayCommand(() => CreateW2cAsync(correction))));
+                new AsyncRelayCommand(() => CreateW2cAsync(correction)),
+                new RelayCommand(() => MarkW2cSent(correction))));
         }
 
         HasW2Corrections = W2Corrections.Count > 0;
@@ -802,6 +803,19 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
         // The corrected figures, SSNs and names become the ones reported, so a later change is corrected from them.
         RecordFiling(data, "Mark as filed".Translate(), () => UsFormFigures.MarkCorrectionsSent(data, year, corrections));
         StatusMessage = "Saved the SSA correction file. Upload it through Business Services Online.".Translate();
+    }
+
+    /// <summary>Takes one W-2c off the list once it was sent on paper or only to the state, so its figures, SSN and name count as reported.</summary>
+    private void MarkW2cSent(UsW2Correction correction)
+    {
+        if (App.CompanyManager?.CompanyData is not { } data || SelectedYear is not { } year)
+        {
+            return;
+        }
+
+        var name = correction.Correct.Employee.Name;
+        RecordFiling(data, "Mark as sent".Translate(), () => UsFormFigures.MarkCorrectionsSent(data, year, [correction]));
+        StatusMessage = "Marked the W-2c for {0} as sent.".TranslateFormat(name);
     }
 
     /// <summary>Saves one employee's W-2c copies as a PDF.</summary>

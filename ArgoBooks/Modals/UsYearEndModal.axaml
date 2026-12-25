@@ -266,8 +266,13 @@
                                                                     <TextBlock Text="{Binding Boxes}" FontSize="12" TextWrapping="Wrap"
                                                                                Foreground="{DynamicResource TextTertiaryBrush}" />
                                                                 </StackPanel>
-                                                                <Button Grid.Column="1" Classes="secondary-button" Content="{loc:Loc 'Create W-2c'}"
-                                                                        Command="{Binding CreateCommand}" VerticalAlignment="Center" />
+                                                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                                                    <Button Classes="secondary-button" Content="{loc:Loc 'Create W-2c'}"
+                                                                            Command="{Binding CreateCommand}" />
+                                                                    <Button Classes="secondary-button" Content="{loc:Loc 'Mark as sent'}"
+                                                                            ToolTip.Tip="{loc:Loc 'For a W-2c you mailed on paper, or that only goes to the state.'}"
+                                                                            Command="{Binding MarkSentCommand}" />
+                                                                </StackPanel>
                                                             </Grid>
                                                         </Border>
                                                     </DataTemplate>
