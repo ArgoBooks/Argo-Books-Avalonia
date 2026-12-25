@@ -228,7 +228,8 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
         // Earlier pays' Social Security and Medicare short on tips come after this pay's own, and are given up once the 10th of the next month has passed.
         void CollectEarlier()
         {
-            foreach (UsTipShortfall open in yearToDate.OpenTipShortfalls.Where(s => s.PaidOn.Date <= payDate.Date)
+            // A shortfall from the same pay date waits for a later pay, since the replay takes a date's collections only from earlier dates.
+            foreach (UsTipShortfall open in yearToDate.OpenTipShortfalls.Where(s => s.PaidOn.Date < payDate.Date)
                          .OrderBy(s => s.PaidOn).ThenBy(s => s.Code == UsTaxCodes.SocialSecurity ? 0 : 1))
             {
                 UsTaxLine? line = worked.Taxes.FirstOrDefault(t => t.Code == open.Code);

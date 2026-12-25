@@ -192,6 +192,24 @@ public class UsTipCarryForwardTests
     }
 
     [Fact]
+    public void ASameDayRunLeavesTheShortfallForALaterPay()
+    {
+        // A second run on 15 July has room but collects nothing for the first; the 29 July pay collects the 43.53 and 14.50 once.
+        (CompanyData data, Employee employee) = Company(ShortRun(TipsPaid));
+        UsPayResult sameDay = PayAfter(data, employee, TipsPaid, 1000m);
+        Assert.All(sameDay.Taxes, t => Assert.Equal(0m, t.CollectedForEarlier + t.WrittenOff));
+        data.PayRuns.Add(Run("PR-002", TipsPaid, 1000m, sameDay, 0m));
+
+        DateTime later = new(2026, 7, 29);
+        UsPayResult result = PayAfter(data, employee, later, 1000m);
+
+        Assert.Equal(43.53m, Tax(result, "social-security").CollectedForEarlier);
+        Assert.Equal(14.50m, Tax(result, "medicare").CollectedForEarlier);
+        data.PayRuns.Add(Run("PR-003", later, 1000m, result, 0m));
+        Assert.Empty(UsYearToDate.For(data, employee, new DateTime(2026, 8, 5), null).OpenTipShortfalls);
+    }
+
+    [Fact]
     public void ThisPaysOwnTipTaxesComeBeforeAnEarlierShortfall()
     {
         // 500 less 31.00 + 7.25 leaves 461.75; this pay's 100 cash tips take 6.20 + 1.45, leaving 454.10 for the 43.53 carried.
