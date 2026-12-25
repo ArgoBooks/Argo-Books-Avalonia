@@ -57,6 +57,11 @@ public class EarlierThisYear
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool UsSharesApart { get; set; }
 
+    /// <summary>The part of these figures paid from the start of PaidThrough's quarter, which that quarter's returns report; null when it wasn't asked, and then the whole amount counts in that quarter.</summary>
+    [JsonPropertyName("usQuarter")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public UsEarlierQuarter? UsQuarter { get; set; }
+
     /// <summary>What the employee paid of a row's tax.</summary>
     public decimal EmployeeShare(UsTaxAmount amount) => EmployerPaysAll(amount) ? 0m : amount.Withheld;
 
@@ -87,6 +92,24 @@ public class EarlierThisYear
         EmployerHsa = EmployerHsa,
         QualifiedOvertime = QualifiedOvertime,
         UsSharesApart = UsSharesApart,
+        UsQuarter = UsQuarter?.Clone(),
+    };
+}
+
+/// <summary>Gross pay and taxes from the earlier figures that were paid in the quarter they end in.</summary>
+public class UsEarlierQuarter
+{
+    [JsonPropertyName("grossPay")]
+    public decimal GrossPay { get; set; }
+
+    [JsonPropertyName("usTaxes")]
+    public List<UsTaxAmount> UsTaxes { get; set; } = [];
+
+    public UsEarlierQuarter Clone() => new()
+    {
+        GrossPay = GrossPay,
+        UsTaxes = UsTaxes.Select(t => new UsTaxAmount { Code = t.Code, TaxableWages = t.TaxableWages, Withheld = t.Withheld, Employer = t.Employer })
+            .ToList(),
     };
 }
 

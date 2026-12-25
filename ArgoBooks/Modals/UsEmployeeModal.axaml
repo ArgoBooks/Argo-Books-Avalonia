@@ -593,6 +593,46 @@
                                                      PlaceholderText="0.00" MaxLength="16" VerticalAlignment="Center" />
                                         </Grid>
                                     </StackPanel>
+                                    <!-- The quarter's own part, which that quarter's returns report; the earlier quarters went on the returns of whoever ran payroll then. -->
+                                    <StackPanel Spacing="8" IsVisible="{Binding ShowEarlierQuarter}">
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="{Binding EarlierQuarterTitle}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBlock Text="{loc:Loc 'The part of the amounts above paid this quarter, which goes on the returns for this quarter. A tax left blank is worked out from the gross pay.'}"
+                                                       FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        </StackPanel>
+                                        <Grid ColumnDefinitions="*,12,130,12,130" Margin="0,0,0,10">
+                                            <TextBlock Grid.Column="0" Text="{loc:Loc 'Gross pay'}" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBox Grid.Column="4" Text="{Binding EarlierQuarterGrossPay, Mode=TwoWay}" Classes="form-input"
+                                                     PlaceholderText="0.00" MaxLength="16" />
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,12,130,12,130">
+                                            <TextBlock Grid.Column="2" Text="{loc:Loc 'Taxable wages'}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <TextBlock Grid.Column="4" Text="{loc:Loc 'Withheld'}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        </Grid>
+                                        <ItemsControl ItemsSource="{Binding EarlierQuarterTaxRows}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="vm:EarlierTaxRow">
+                                                    <StackPanel Spacing="10" Margin="0,0,0,10">
+                                                        <Grid ColumnDefinitions="*,12,130,12,130">
+                                                            <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Center"
+                                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                            <TextBox Grid.Column="2" Text="{Binding TaxableWages, Mode=TwoWay}" Classes="form-input"
+                                                                     PlaceholderText="0.00" MaxLength="16" />
+                                                            <TextBox Grid.Column="4" Text="{Binding Withheld, Mode=TwoWay}" Classes="form-input"
+                                                                     PlaceholderText="0.00" MaxLength="16" />
+                                                        </Grid>
+                                                        <Grid ColumnDefinitions="*,12,130,12,130" IsVisible="{Binding HasEmployerShare}">
+                                                            <TextBlock Grid.Column="0" Text="{loc:Loc 'Your share'}" VerticalAlignment="Center" Margin="16,0,0,0"
+                                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                            <TextBox Grid.Column="4" Text="{Binding Employer, Mode=TwoWay}" Classes="form-input"
+                                                                     PlaceholderText="0.00" MaxLength="16" />
+                                                        </Grid>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
                                     <TextBlock TextWrapping="Wrap" Text="{Binding EarlierError}" FontSize="12" Foreground="{DynamicResource ErrorBrush}" IsVisible="{Binding EarlierError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
 

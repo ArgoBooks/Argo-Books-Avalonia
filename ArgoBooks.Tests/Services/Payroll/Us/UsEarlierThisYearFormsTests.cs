@@ -53,6 +53,33 @@ public class UsEarlierThisYearFormsTests
     }
 
     [Fact]
+    public void EarlierPayPaidInTheQuarterGoesOnThatQuartersReturnAndTheRestOnTheQuarterBefore()
+    {
+        CompanyData data = Earlier("NJ",
+            new UsTaxAmount { Code = "federal", TaxableWages = 10_000m, Withheld = 1_000m },
+            new UsTaxAmount { Code = "social-security", TaxableWages = 10_000m, Withheld = 620m });
+        data.Employees[0].EarlierThisYear!.UsQuarter = new UsEarlierQuarter
+        {
+            GrossPay = 2_000m,
+            UsTaxes =
+            [
+                new UsTaxAmount { Code = "federal", TaxableWages = 2_000m, Withheld = 200m },
+                new UsTaxAmount { Code = "social-security", TaxableWages = 2_000m, Withheld = 124m },
+            ],
+        };
+
+        var april = UsFormFigures.Form941(data, Year, 2, NewJerseyRates());
+        var january = UsFormFigures.Form941(data, Year, 1, NewJerseyRates());
+
+        Assert.Equal(2_000m, april.Single(l => l.Line == "2").Amount);
+        Assert.Equal(200m, april.Single(l => l.Line == "3").Amount);
+        Assert.Equal(2_000m, april.Single(l => l.Line == "5a wages").Amount);
+        Assert.Equal(8_000m, january.Single(l => l.Line == "2").Amount);
+        Assert.Equal(800m, january.Single(l => l.Line == "3").Amount);
+        Assert.Equal(10_000m, Assert.Single(UsFormFigures.W2s(data, Year, NewJerseyRates())).Box1);
+    }
+
+    [Fact]
     public void AnEarlierProgramAmountReachesItsStatesReportUnderTheProgramsAgency()
     {
         CompanyData data = Earlier("NJ", new UsTaxAmount { Code = "program:NJ:FLI", TaxableWages = 10_000m, Withheld = 23m, Employer = 5m });

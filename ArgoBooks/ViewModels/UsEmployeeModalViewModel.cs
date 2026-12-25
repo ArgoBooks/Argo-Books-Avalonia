@@ -1263,7 +1263,9 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         SickLeaveOn, SickByPeriod, SickPerHoursWorked, SickHoursEachPeriod, SickCap, SickOpeningBalance,
         EarlierPaidUpTo, EarlierGrossPay, EarlierEmployerHsa, EarlierQualifiedOvertime,
         string.Join(',', EarlierTaxRows.Select(r => $"{r.Code}:{r.TaxableWages}:{r.Withheld}:{r.Employer}")),
-        string.Join(',', EarlierDeductionRows.Select(r => $"{r.Kind}:{r.Amount}")));
+        string.Join(',', EarlierDeductionRows.Select(r => $"{r.Kind}:{r.Amount}")),
+        EarlierQuarterGrossPay,
+        string.Join(',', EarlierQuarterTaxRows.Select(r => $"{r.Code}:{r.TaxableWages}:{r.Withheld}:{r.Employer}")));
 
     public bool HasChanges => FormSnapshot() != _snapshot;
 
@@ -1943,6 +1945,27 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
 
     private readonly HashSet<string> _trialFaults = [];
 
+    public ObservableCollection<EarlierTaxRow> EarlierQuarterTaxRows { get; } = [];
+
+    [ObservableProperty]
+    private string _earlierQuarterGrossPay = string.Empty;
+
+    [ObservableProperty]
+    private bool _showEarlierQuarter;
+
+    [ObservableProperty]
+    private string _earlierQuarterTitle = string.Empty;
+
+    // Quarterly returns report only what was paid in their quarter, so pay up to a date inside a quarter needs that quarter's part apart; a first quarter has no earlier quarter to hold the rest.
+    partial void OnEarlierPaidUpToChanged(DateTimeOffset? value)
+    {
+        DateTime? day = value?.Date;
+        ShowEarlierQuarter = day is { } d && UsDueDates.Quarter(d) > 1 && d != UsDueDates.QuarterEnd(d);
+        EarlierQuarterTitle = day is { } paid
+            ? "Of this, paid from {0} to {1}".TranslateFormat(new DateTime(paid.Year, (UsDueDates.Quarter(paid) - 1) * 3 + 1, 1).ToString("d MMMM"), paid.ToString("d MMMM"))
+            : string.Empty;
+    }
+
     private void LoadEarlier(EarlierThisYear? e)
     {
         _earlierSaved = e;
@@ -1950,8 +1973,10 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         EarlierGrossPay = Fmt(e?.GrossPay ?? 0m);
         EarlierEmployerHsa = Fmt(e?.EmployerHsa ?? 0m);
         EarlierQualifiedOvertime = Fmt(e?.QualifiedOvertime ?? 0m);
+        EarlierQuarterGrossPay = e?.UsQuarter is { } quarter ? Typed(quarter.GrossPay) : string.Empty;
         EarlierTaxRows.Clear();
         EarlierDeductionRows.Clear();
+        EarlierQuarterTaxRows.Clear();
     }
 
     /// <summary>The taxes and deductions this employee has right now, keeping anything already typed.</summary>
@@ -2050,6 +2075,33 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
             }
         }
 
+        // The quarter's rows follow the year's, so each tax has the same boxes in both.
+        var typedQuarter = EarlierQuarterTaxRows.ToDictionary(r => r.Code);
+        EarlierQuarterTaxRows.Clear();
+        foreach (EarlierTaxRow year in EarlierTaxRows)
+        {
+            if (typedQuarter.TryGetValue(year.Code, out EarlierTaxRow? typed)
+                && typed.EmployerOnly == year.EmployerOnly && typed.HasEmployerShare == year.HasEmployerShare)
+            {
+                EarlierQuarterTaxRows.Add(new EarlierTaxRow(year.Code, year.Label, typed.TaxableWages, typed.Withheld, typed.Employer,
+                    year.EmployerOnly, year.HasEmployerShare));
+                continue;
+            }
+
+            UsTaxAmount? saved = _earlierSaved?.UsQuarter?.UsTaxes.FirstOrDefault(t => t.Code == year.Code);
+            if (saved == null)
+            {
+                EarlierQuarterTaxRows.Add(new EarlierTaxRow(year.Code, year.Label, string.Empty, string.Empty, string.Empty,
+                    year.EmployerOnly, year.HasEmployerShare));
+                continue;
+            }
+
+            decimal paid = year.EmployerOnly ? saved.Employer : saved.Withheld;
+            string employer = year.HasEmployerShare ? Typed(saved.Employer) : string.Empty;
+            EarlierQuarterTaxRows.Add(new EarlierTaxRow(year.Code, year.Label, Typed(saved.TaxableWages), Typed(paid), employer,
+                year.EmployerOnly, year.HasEmployerShare));
+        }
+
         ShowEarlierEmployerHsa = DeductionRows.Any(r => r.IsHsa) || Amount(EmployerHsa) > 0m || Amount(EarlierEmployerHsa) > 0m;
 
         EarlierDeductionRows.Clear();
@@ -2137,7 +2189,10 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
             && string.IsNullOrWhiteSpace(r.Employer))
         && EarlierDeductionRows.All(r => string.IsNullOrWhiteSpace(r.Amount))
         && (!ShowEarlierEmployerHsa || string.IsNullOrWhiteSpace(EarlierEmployerHsa))
-        && string.IsNullOrWhiteSpace(EarlierQualifiedOvertime);
+        && string.IsNullOrWhiteSpace(EarlierQualifiedOvertime)
+        && string.IsNullOrWhiteSpace(EarlierQuarterGrossPay)
+        && EarlierQuarterTaxRows.All(r => string.IsNullOrWhiteSpace(r.TaxableWages) && string.IsNullOrWhiteSpace(r.Withheld)
+            && string.IsNullOrWhiteSpace(r.Employer));
 
     private void ValidateEarlier()
     {
@@ -2153,7 +2208,9 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
             || EarlierTaxRows.Any(r => !TryAmount(r.TaxableWages, out _) || !TryAmount(r.Withheld, out _) || !TryAmount(r.Employer, out _))
             || EarlierDeductionRows.Any(r => !TryAmount(r.Amount, out _))
             || (ShowEarlierEmployerHsa && !TryAmount(EarlierEmployerHsa, out _))
-            || !TryAmount(EarlierQualifiedOvertime, out _);
+            || !TryAmount(EarlierQualifiedOvertime, out _)
+            || (ShowEarlierQuarter && (!TryAmount(EarlierQuarterGrossPay, out _)
+                || EarlierQuarterTaxRows.Any(r => !TryAmount(r.TaxableWages, out _) || !TryAmount(r.Withheld, out _) || !TryAmount(r.Employer, out _))));
 
         if (bad)
         {
@@ -2163,6 +2220,28 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         {
             EarlierError = "Enter the date they were paid up to.".Translate();
         }
+        else if (ShowEarlierQuarter && string.IsNullOrWhiteSpace(EarlierQuarterGrossPay))
+        {
+            EarlierError = "Enter the gross pay paid this quarter, or 0 if there was none.".Translate();
+        }
+        else if (ShowEarlierQuarter && QuarterExceedsYear())
+        {
+            EarlierError = "The amounts paid this quarter can't be more than the year's.".Translate();
+        }
+    }
+
+    private bool QuarterExceedsYear()
+    {
+        if (Amount(EarlierQuarterGrossPay) > Amount(EarlierGrossPay))
+        {
+            return true;
+        }
+
+        var years = EarlierTaxRows.ToDictionary(r => r.Code);
+        return EarlierQuarterTaxRows.Any(q => years.TryGetValue(q.Code, out EarlierTaxRow? y)
+            && ((Amount(y.TaxableWages) > 0m && Amount(q.TaxableWages) > Amount(y.TaxableWages))
+                || Amount(q.Withheld) > Amount(y.Withheld)
+                || Amount(q.Employer) > Amount(y.Employer)));
     }
 
     private EarlierThisYear? BuildEarlier()
@@ -2192,8 +2271,42 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
             EmployerHsa = ShowEarlierEmployerHsa ? Amount(EarlierEmployerHsa) : 0m,
             QualifiedOvertime = Amount(EarlierQualifiedOvertime),
             UsSharesApart = true,
+            UsQuarter = ShowEarlierQuarter ? BuildEarlierQuarter() : null,
         };
     }
+
+    /// <summary>The quarter's part, where a blank box takes the year's figure in proportion to the quarter's gross pay.</summary>
+    private UsEarlierQuarter BuildEarlierQuarter()
+    {
+        decimal yearGross = Amount(EarlierGrossPay);
+        decimal quarterGross = Amount(EarlierQuarterGrossPay);
+        decimal share = yearGross == 0m ? 0m : Math.Clamp(quarterGross / yearGross, 0m, 1m);
+        var years = EarlierTaxRows.ToDictionary(r => r.Code);
+
+        decimal Box(string quarterBox, string? yearBox) => string.IsNullOrWhiteSpace(quarterBox)
+            ? Math.Round(Amount(yearBox ?? string.Empty) * share, 2, MidpointRounding.AwayFromZero)
+            : Amount(quarterBox);
+
+        return new UsEarlierQuarter
+        {
+            GrossPay = quarterGross,
+            UsTaxes = EarlierQuarterTaxRows.Select(r =>
+            {
+                years.TryGetValue(r.Code, out EarlierTaxRow? year);
+                decimal paid = Box(r.Withheld, year?.Withheld);
+                return new UsTaxAmount
+                {
+                    Code = r.Code,
+                    TaxableWages = Box(r.TaxableWages, year?.TaxableWages),
+                    Withheld = r.EmployerOnly ? 0m : paid,
+                    Employer = r.EmployerOnly ? paid : r.HasEmployerShare ? Box(r.Employer, year?.Employer) : 0m,
+                };
+            }).ToList(),
+        };
+    }
+
+    // A saved quarter figure shows even at zero, so a blank box always means one not filled in.
+    private static string Typed(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
     #endregion
 

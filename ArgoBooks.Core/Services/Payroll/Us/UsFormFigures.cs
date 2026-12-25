@@ -1127,45 +1127,120 @@ public static class UsFormFigures
             if (employee.EarlierThisYear is not { } earlier || earlier.Year != year)
                 continue;
 
-            var earlierEdition = EditionFor(service, year, earlier.PaidThrough);
-            var amounts = new List<UsTaxAmount>();
-            foreach (var amount in earlier.UsTaxes.Where(t => t.Code != Futa))
+            var whole = EarlierPiece(employee, earlier, earlier.PaidThrough, service, areas, year);
+            if (earlier.UsQuarter is { } quarter && UsDueDates.Quarter(earlier.PaidThrough) > 1)
             {
-                if (amount.TaxableWages != 0m)
-                {
-                    amounts.Add(amount);
-                    continue;
-                }
-
-                // A row left at zero was not filled in, so it says nothing about that tax, but the state's wage report needs unemployment wages either way.
-                var taxTyped = amount.Withheld != 0m || amount.Employer != 0m;
-                var wages = taxTyped || amount.Code.StartsWith(UnemploymentPrefix, StringComparison.Ordinal)
-                    ? EarlierFormWages(earlier, amount, employee.Us, earlierEdition)
-                    : 0m;
-                if (wages != 0m || taxTyped)
-                    amounts.Add(new UsTaxAmount { Code = amount.Code, TaxableWages = wages, Withheld = amount.Withheld, Employer = amount.Employer });
+                // The quarter's part is the year's less what came before it, so the two add up to the year's figures and wage bases stop where they did.
+                var quarterStart = new DateTime(earlier.PaidThrough.Year, (UsDueDates.Quarter(earlier.PaidThrough) - 1) * 3 + 1, 1);
+                var before = EarlierPiece(employee, BeforeQuarter(earlier, quarter), quarterStart.AddDays(-1), service, areas, year);
+                pieces.Add(before);
+                pieces.Add(Less(whole, before));
             }
-
-            // FUTA wages come from what exempts pay, as on a pay run, since a typed figure may be blank or already capped at $7,000.
-            var futaWages = employee.Us?.ExemptFromFuta == true ? 0m : UsYearToDate.EarlierSubjectWages(earlier, UsTaxKind.Futa, earlierEdition);
-            var futaPaid = earlier.UsTaxes.Where(t => t.Code == Futa).Sum(t => t.Withheld);
-            if (futaWages != 0m || futaPaid != 0m)
-                amounts.Add(new UsTaxAmount { Code = Futa, TaxableWages = futaWages, Withheld = futaPaid });
-
-            var deductions = earlier.UsDeductions
-                .Where(d => d.Amount != 0m)
-                .Select(d => new UsDeductionLine { Kind = d.Kind, Amount = d.Amount })
-                .ToList();
-            var unemploymentState = UnemploymentState(earlier.UsTaxes.Select(t => t.Code), employee.Province);
-
-            // A piece holds time-and-a-half pay, of which box 12 TT takes a third, so the typed premium is tripled.
-            pieces.Add(new Piece(employee.Id, employee.Name, earlier.PaidThrough, earlier.GrossPay,
-                amounts.Select(a => EarlierTax(earlier, a, areas, earlierEdition)).ToList(), deductions,
-                earlier.EmployerHsa, earlier.QualifiedOvertime * 3m, null, futaWages, unemploymentState,
-                UsYearToDate.EarlierSubjectWages(earlier, UsTaxKind.Unemployment, earlierEdition, unemploymentState)));
+            else
+            {
+                pieces.Add(whole);
+            }
         }
 
         return pieces;
+    }
+
+    /// <summary>The form piece for pay from before Argo Books, dated <paramref name="date"/>.</summary>
+    private static Piece EarlierPiece(Employee employee, EarlierThisYear earlier, DateTime date, UsPayrollRateService service,
+        IUsLocalAreaSource areas, int year)
+    {
+        var earlierEdition = EditionFor(service, year, earlier.PaidThrough);
+        var amounts = new List<UsTaxAmount>();
+        foreach (var amount in earlier.UsTaxes.Where(t => t.Code != Futa))
+        {
+            if (amount.TaxableWages != 0m)
+            {
+                amounts.Add(amount);
+                continue;
+            }
+
+            // A row left at zero was not filled in, so it says nothing about that tax, but the state's wage report needs unemployment wages either way.
+            var taxTyped = amount.Withheld != 0m || amount.Employer != 0m;
+            var wages = taxTyped || amount.Code.StartsWith(UnemploymentPrefix, StringComparison.Ordinal)
+                ? EarlierFormWages(earlier, amount, employee.Us, earlierEdition)
+                : 0m;
+            if (wages != 0m || taxTyped)
+                amounts.Add(new UsTaxAmount { Code = amount.Code, TaxableWages = wages, Withheld = amount.Withheld, Employer = amount.Employer });
+        }
+
+        // FUTA wages come from what exempts pay, as on a pay run, since a typed figure may be blank or already capped at $7,000.
+        var futaWages = employee.Us?.ExemptFromFuta == true ? 0m : UsYearToDate.EarlierSubjectWages(earlier, UsTaxKind.Futa, earlierEdition);
+        var futaPaid = earlier.UsTaxes.Where(t => t.Code == Futa).Sum(t => t.Withheld);
+        if (futaWages != 0m || futaPaid != 0m)
+            amounts.Add(new UsTaxAmount { Code = Futa, TaxableWages = futaWages, Withheld = futaPaid });
+
+        var deductions = earlier.UsDeductions
+            .Where(d => d.Amount != 0m)
+            .Select(d => new UsDeductionLine { Kind = d.Kind, Amount = d.Amount })
+            .ToList();
+        var unemploymentState = UnemploymentState(earlier.UsTaxes.Select(t => t.Code), employee.Province);
+
+        // A piece holds time-and-a-half pay, of which box 12 TT takes a third, so the typed premium is tripled.
+        return new Piece(employee.Id, employee.Name, date, earlier.GrossPay,
+            amounts.Select(a => EarlierTax(earlier, a, areas, earlierEdition)).ToList(), deductions,
+            earlier.EmployerHsa, earlier.QualifiedOvertime * 3m, null, futaWages, unemploymentState,
+            UsYearToDate.EarlierSubjectWages(earlier, UsTaxKind.Unemployment, earlierEdition, unemploymentState));
+    }
+
+    /// <summary>The earlier figures paid before PaidThrough's quarter: the year's less the quarter's, with deductions, HSA and overtime split by the share of gross pay, since only pay and taxes are asked for the quarter.</summary>
+    private static EarlierThisYear BeforeQuarter(EarlierThisYear earlier, UsEarlierQuarter quarter)
+    {
+        var share = earlier.GrossPay == 0m ? 0m : Math.Clamp((earlier.GrossPay - quarter.GrossPay) / earlier.GrossPay, 0m, 1m);
+        var before = earlier.Clone();
+        before.UsQuarter = null;
+        before.GrossPay = Math.Max(0m, earlier.GrossPay - quarter.GrossPay);
+        foreach (var tax in before.UsTaxes)
+        {
+            if (quarter.UsTaxes.FirstOrDefault(q => q.Code == tax.Code) is not { } inQuarter)
+                continue;
+
+            // A blank year's wages are worked out from pay, so the part before the quarter is worked out the same way rather than going below zero.
+            tax.TaxableWages = tax.TaxableWages == 0m ? 0m : Math.Max(0m, tax.TaxableWages - inQuarter.TaxableWages);
+            tax.Withheld = Math.Max(0m, tax.Withheld - inQuarter.Withheld);
+            tax.Employer = Math.Max(0m, tax.Employer - inQuarter.Employer);
+        }
+
+        foreach (var deduction in before.UsDeductions)
+            deduction.Amount = Math.Round(deduction.Amount * share, 2, MidpointRounding.AwayFromZero);
+        before.EmployerHsa = Math.Round(earlier.EmployerHsa * share, 2, MidpointRounding.AwayFromZero);
+        before.QualifiedOvertime = Math.Round(earlier.QualifiedOvertime * share, 2, MidpointRounding.AwayFromZero);
+        return before;
+    }
+
+    /// <summary>What is left of <paramref name="whole"/> once <paramref name="part"/> is taken out, keeping the whole's date.</summary>
+    private static Piece Less(Piece whole, Piece part)
+    {
+        var taxes = whole.Taxes.Select(t => part.Taxes.FirstOrDefault(p => p.Code == t.Code) is not { } p ? t : new UsTaxLine
+        {
+            Code = t.Code,
+            Name = t.Name,
+            AgencyId = t.AgencyId,
+            AgencyName = t.AgencyName,
+            Employee = t.Employee - p.Employee,
+            Employer = t.Employer - p.Employer,
+            TaxableWages = t.TaxableWages - p.TaxableWages,
+        }).ToList();
+        var deductions = whole.Deductions.GroupBy(d => d.Kind).Select(g => new UsDeductionLine
+        {
+            Kind = g.Key,
+            Amount = g.Sum(d => d.Amount) - part.Deductions.Where(p => p.Kind == g.Key).Sum(p => p.Amount),
+        }).ToList();
+
+        return whole with
+        {
+            Gross = whole.Gross - part.Gross,
+            Taxes = taxes,
+            Deductions = deductions,
+            EmployerHsa = whole.EmployerHsa - part.EmployerHsa,
+            OvertimePay = whole.OvertimePay - part.OvertimePay,
+            FutaSubject = whole.FutaSubject - part.FutaSubject,
+            UnemploymentSubject = whole.UnemploymentSubject - part.UnemploymentSubject,
+        };
     }
 
     /// <summary>The state whose unemployment tax the pay was under, else the state the employee works in.</summary>

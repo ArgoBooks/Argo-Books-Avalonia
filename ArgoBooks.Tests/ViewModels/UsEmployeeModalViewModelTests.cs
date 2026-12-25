@@ -1631,8 +1631,31 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
         unemployment.TaxableWages = "10000";
         unemployment.Withheld = employee;
         unemployment.Employer = employer;
+        vm.EarlierQuarterGrossPay = "10000";
         vm.SaveCommand.Execute(null);
         return Company.Employees.Single();
+    }
+
+    [Fact]
+    public void AQuarterTaxLeftBlankTakesTheYearsFigureInProportionToTheQuartersPay()
+    {
+        var vm = Opened(Edition(NewJerseyEmployeeUnemployment()));
+        vm.Ssn = "123-45-6789";
+        Work(vm, "NJ", "07102");
+        vm.SelectedTabIndex = 4;
+        vm.EarlierPaidUpTo = new DateTimeOffset(new DateTime(2026, 5, 31));
+        vm.EarlierGrossPay = "10000";
+        EarlierTaxRow unemployment = vm.EarlierTaxRows.Single(r => r.Code == "sui:NJ");
+        unemployment.TaxableWages = "10000";
+        unemployment.Withheld = "42.50";
+        unemployment.Employer = "300";
+        Assert.True(vm.ShowEarlierQuarter);
+        vm.EarlierQuarterGrossPay = "2500";
+        vm.EarlierQuarterTaxRows.Single(r => r.Code == "sui:NJ").Employer = "80";
+        vm.SaveCommand.Execute(null);
+
+        UsTaxAmount quarter = Company.Employees.Single().EarlierThisYear!.UsQuarter!.UsTaxes.Single(t => t.Code == "sui:NJ");
+        Assert.Equal((2500m, 10.63m, 80m), (quarter.TaxableWages, quarter.Withheld, quarter.Employer));
     }
 
     [Fact]
