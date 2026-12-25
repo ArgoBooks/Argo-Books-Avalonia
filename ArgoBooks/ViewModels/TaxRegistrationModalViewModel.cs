@@ -217,7 +217,9 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
     {
         if (_loading) return;
         LoadAgencies();
-        SelectedAgency = AgencyOptions.FirstOrDefault();
+        // An agency the business already holds can't be added again, so it is never the starting choice.
+        var first = AgencyOptions.FirstOrDefault();
+        SelectedAgency = first == null || _heldAgencyIds.Contains(first.Id) ? null : first;
     }
 
     partial void OnSelectedAgencyChanged(RegistrationChoice? value)

@@ -210,13 +210,15 @@ public class TaxRegistrationModalViewModelTests
     }
 
     [Fact]
-    public void AnAgencyAlreadyHeld_IsRefused()
+    public void AnAgencyAlreadyHeld_IsNotChosenAtTheStart_AndIsRefused()
     {
         var modal = new TaxRegistrationModalViewModel(SalesTaxTestRules.Service("CA"));
         TaxRegistration? saved = null;
         modal.Saved += (_, r) => saved = r;
 
         modal.OpenAdd("Canada", "ON", heldAgencyIds: ["ca-cra"]);
+        Assert.Null(modal.SelectedAgency);
+        modal.SelectedAgency = modal.AgencyOptions.Single(a => a.Id == "ca-cra");
         modal.SaveCommand.Execute(null);
 
         Assert.Null(saved);

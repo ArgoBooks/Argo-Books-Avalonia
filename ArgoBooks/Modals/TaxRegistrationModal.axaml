@@ -61,6 +61,7 @@
                                         <ComboBox ItemsSource="{Binding AgencyOptions}"
                                                   IsEnabled="{Binding CanChangeCountryAndAgency}"
                                                   SelectedItem="{Binding SelectedAgency}"
+                                                  PlaceholderText="{loc:Loc 'Choose an agency'}"
                                                   Classes="form-combobox"
                                                   HorizontalAlignment="Stretch">
                                             <ComboBox.ItemTemplate>

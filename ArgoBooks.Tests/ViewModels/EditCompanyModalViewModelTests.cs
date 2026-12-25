@@ -441,6 +441,8 @@ public class EditCompanyModalViewModelTests
         var modal = OpenedInOntario([Cra()]);
 
         modal.AddRegistrationCommand.Execute(null);
+        Assert.Null(modal.RegistrationModal.SelectedAgency);
+        modal.RegistrationModal.SelectedAgency = modal.RegistrationModal.AgencyOptions.Single(a => a.Id == "ca-cra");
         modal.RegistrationModal.SaveCommand.Execute(null);
 
         Assert.Equal("You're already registered with this agency.", modal.RegistrationModal.Error);
