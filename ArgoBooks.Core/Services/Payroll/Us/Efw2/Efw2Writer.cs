@@ -103,13 +103,14 @@ public static class Efw2Writer
             .Text(29, 29, "0")
             .Text(36, 37, Efw2Fields.SoftwareCode)
             .Text(38, 94, employer.Name);
-        Address(record, 117, employer.Street, employer.City, employer.State, employer.Zip);
+        employer.Address.WriteTo(record, 95, 117, 177);
         record.Text(217, 273, employer.Name);
-        Address(record, 296, employer.Street, employer.City, employer.State, employer.Zip);
+        employer.Address.WriteTo(record, 274, 296, 356);
 
         return record
             .Text(396, 422, employer.Submitter.ContactName)
-            .Digits(423, 437, employer.Submitter.ContactPhone)
+            .Text(423, 437, employer.Phone)
+            .Text(438, 442, employer.PhoneExtension)
             .Exact(446, 485, employer.Submitter.ContactEmail)
             .Text(500, 500, Efw2Fields.SelfPrepared);
     }
@@ -121,14 +122,15 @@ public static class Efw2Writer
             .Digits(8, 16, employer.Ein)
             .Text(26, 26, "0")
             .Text(40, 96, employer.Name);
-        Address(record, 119, employer.Street, employer.City, employer.State, employer.Zip);
+        employer.Address.WriteTo(record, 97, 119, 179);
 
         return record
-            .Text(174, 174, Efw2Fields.NoneApply)
+            .Text(174, 174, employer.KindOfEmployer)
             .Text(219, 219, employer.EmploymentCode)
             .Text(221, 221, "0")
             .Text(222, 248, employer.Submitter.ContactName)
-            .Digits(249, 263, employer.Submitter.ContactPhone)
+            .Text(249, 263, employer.Phone)
+            .Text(264, 268, employer.PhoneExtension)
             .Exact(279, 318, employer.Submitter.ContactEmail);
     }
 
@@ -142,7 +144,7 @@ public static class Efw2Writer
             .Name(27, 41, name.Middle)
             .Name(42, 61, name.Last)
             .Name(62, 65, name.Suffix);
-        Address(record, 88, employee.Address.Street, employee.Address.City, employee.Address.State, employee.Address.ZipCode);
+        Efw2Fields.AddressOf(employee).WriteTo(record, 66, 88, 148);
 
         record.Zeros(RwMoney, 11);
         foreach (var (box, rw, _) in EmployeeFields)
@@ -189,38 +191,31 @@ public static class Efw2Writer
 
         return record;
     }
-
-    /// <summary>The delivery address, city, state and ZIP code, which follow each other in every record that has an address, after a location address left blank.</summary>
-    internal static void Address(Efw2Record record, int delivery, string? street, string? city, string? state, string? zip)
-    {
-        var (code, extension) = Efw2Fields.Zip(zip);
-        record
-            .Text(delivery, delivery + 21, street)
-            .Text(delivery + 22, delivery + 43, city)
-            .Text(delivery + 44, delivery + 45, state)
-            .Text(delivery + 46, delivery + 50, code)
-            .Text(delivery + 51, delivery + 54, extension);
-    }
 }
 
 /// <summary>The employer and submitter fields of the SSA's files, which are the company's own since the employer prepares the file itself.</summary>
 internal sealed record Efw2Employer(
     string Ein,
     string Name,
-    string Street,
-    string City,
-    string State,
-    string Zip,
+    Efw2Address Address,
     string EmploymentCode,
+    string KindOfEmployer,
+    string Phone,
+    string PhoneExtension,
     Efw2Submitter Submitter)
 {
     public static Efw2Employer From(CompanyData data, Efw2Submitter submitter)
     {
         var company = data.Settings.Company;
-        var ein = Efw2Fields.DigitsOf(company.Ein);
-        if (ein.Length != 9)
+        if (!Efw2Input.IsValidEin(company.Ein))
         {
-            throw new ArgumentException("The company's EIN must have nine digits.", nameof(data));
+            throw new ArgumentException("The company's EIN must have nine digits and begin with a prefix the IRS issues.", nameof(data));
+        }
+
+        if (string.IsNullOrWhiteSpace(company.Address) || string.IsNullOrWhiteSpace(company.City)
+            || Efw2Input.AddressProblem(company.Address, company.City, company.ProvinceState, company.PostalCode, company.Country, required: true) != Efw2AddressProblem.None)
+        {
+            throw new ArgumentException("The company's address needs a street, a city, a US state and a five- or nine-digit ZIP code, or a country the SSA lists.", nameof(data));
         }
 
         if (Efw2Fields.Clean(submitter.UserId).Length != 8)
@@ -228,15 +223,21 @@ internal sealed record Efw2Employer(
             throw new ArgumentException("The BSO user ID must have eight characters.", nameof(submitter));
         }
 
+        if (!Efw2Input.IsValidPhone(submitter.ContactPhone) || !Efw2Input.IsValidEmail(submitter.ContactEmail))
+        {
+            throw new ArgumentException("The contact needs a phone number with area code and an e-mail address the SSA accepts.", nameof(submitter));
+        }
+
+        var (phone, extension) = Efw2Input.SplitPhone(submitter.ContactPhone);
         return new Efw2Employer(
-            ein,
+            Efw2Fields.DigitsOf(company.Ein),
             company.Name,
-            company.Address ?? string.Empty,
-            company.City ?? string.Empty,
-            company.ProvinceState ?? string.Empty,
-            company.PostalCode ?? string.Empty,
+            Efw2Address.Of(company.Address, company.City, company.ProvinceState, company.PostalCode, company.Country),
             // Appendix E: F is a Form 944 filer, R every other Form 941 filer.
             company.UsPayroll?.FilesForm944 == true ? "F" : "R",
+            Efw2Fields.KindOfEmployer(company.UsPayroll?.KindOfEmployer ?? UsKindOfEmployer.None),
+            phone,
+            extension,
             submitter);
     }
 }
@@ -246,22 +247,46 @@ internal sealed record Efw2Name(string First, string Middle, string Last, string
 {
     private static readonly string[] Suffixes = ["JR", "SR", "II", "III", "IV"];
 
+    // Lower-case words that begin a surname such as "de la Cruz" or "van Beethoven"; a capitalised Van or Le is as often a given name, as in "Anh Van Nguyen".
+    private static readonly string[] Particles = ["da", "das", "de", "del", "della", "den", "der", "di", "dos", "du", "la", "le", "ten", "ter", "van", "von"];
+
     public static Efw2Name Split(string? name)
     {
         var parts = (name ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
         var suffix = string.Empty;
-        if (parts.Count > 2 && Suffixes.Contains(parts[^1].TrimEnd('.').ToUpperInvariant()))
+        var last = parts.Count > 0 ? parts[^1].TrimEnd('.', ',').ToUpperInvariant() : string.Empty;
+
+        // A V needs two names before it, since after a single name it is more likely a last initial than "the fifth".
+        if ((parts.Count >= 2 && Suffixes.Contains(last)) || (parts.Count >= 3 && last == "V"))
         {
-            suffix = parts[^1].TrimEnd('.');
+            suffix = parts[^1].TrimEnd('.', ',');
             parts.RemoveAt(parts.Count - 1);
         }
 
-        return parts.Count switch
+        // Publication 42-007 makes the last name the required one, so a single name goes there.
+        if (parts.Count <= 1)
         {
-            0 => new Efw2Name(string.Empty, string.Empty, string.Empty, suffix),
-            1 => new Efw2Name(parts[0], string.Empty, string.Empty, suffix),
-            _ => new Efw2Name(parts[0], string.Join(' ', parts.Skip(1).Take(parts.Count - 2)), parts[^1], suffix),
-        };
+            return new Efw2Name(string.Empty, string.Empty, parts.FirstOrDefault() ?? string.Empty, suffix);
+        }
+
+        var surname = parts.Count - 1;
+        while (surname > 1 && Particles.Contains(parts[surname - 1], StringComparer.Ordinal))
+        {
+            surname--;
+        }
+
+        return new Efw2Name(parts[0], string.Join(' ', parts.Skip(1).Take(surname - 1)), string.Join(' ', parts.Skip(surname)), suffix);
+    }
+
+    /// <summary>A name part as the SSA's name fields hold it: upper case letters, hyphens, apostrophes and spaces.</summary>
+    public static string Field(string? value) =>
+        new string(Efw2Fields.Clean(value).Where(c => char.IsAsciiLetter(c) || c is '-' or '\'' or ' ').ToArray()).Trim().ToUpperInvariant();
+
+    /// <summary>Whether two names fill the SSA's name fields the same way, so writing one differently from the other needs no correction.</summary>
+    public static bool Same(string? a, string? b)
+    {
+        var (x, y) = (Split(a), Split(b));
+        return Field(x.First) == Field(y.First) && Field(x.Middle) == Field(y.Middle) && Field(x.Last) == Field(y.Last) && Field(x.Suffix) == Field(y.Suffix);
     }
 }
 
@@ -275,7 +300,27 @@ internal static class Efw2Fields
 
     public const string SelfPrepared = "L";
 
-    public const string NoneApply = "N";
+    /// <summary>The kind of employer's letter in RE position 174 and RCE position 227.</summary>
+    public static string KindOfEmployer(UsKindOfEmployer kind) => kind switch
+    {
+        UsKindOfEmployer.TaxExempt => "T",
+        UsKindOfEmployer.StateOrLocalGovernment => "S",
+        UsKindOfEmployer.TaxExemptStateOrLocalGovernment => "Y",
+        UsKindOfEmployer.FederalGovernment => "F",
+        _ => "N",
+    };
+
+    /// <summary>An employee's home address in the SSA's fields, refused when the SSA would reject it.</summary>
+    public static Efw2Address AddressOf(Employee employee)
+    {
+        var address = employee.Address;
+        if (Efw2Input.AddressProblem(address.Street, address.City, address.State, address.ZipCode, address.Country) != Efw2AddressProblem.None)
+        {
+            throw new ArgumentException($"{employee.Name}'s address needs a US state and a five- or nine-digit ZIP code, or a country the SSA lists.", nameof(employee));
+        }
+
+        return Efw2Address.Of(address.Street, address.City, address.State, address.ZipCode, address.Country);
+    }
 
     /// <summary>A W-2 box as <see cref="UsFormFigures.W2Lines"/> names it, such as "1" or "12 D".</summary>
     public static decimal Amount(UsW2 w2, string box) => box switch
@@ -343,8 +388,7 @@ internal sealed class Efw2Record
         Put(from, to, Efw2Fields.Clean(value).ToUpperInvariant());
 
     /// <summary>A name field, which holds letters, hyphens, apostrophes and spaces only.</summary>
-    public Efw2Record Name(int from, int to, string? value) =>
-        Text(from, to, new string(Efw2Fields.Clean(value).Where(c => char.IsAsciiLetter(c) || c is '-' or '\'' or ' ').ToArray()));
+    public Efw2Record Name(int from, int to, string? value) => Put(from, to, Efw2Name.Field(value));
 
     /// <summary>The e-mail address, which keeps its case.</summary>
     public Efw2Record Exact(int from, int to, string? value) => Put(from, to, Efw2Fields.Clean(value).Replace(" ", string.Empty));

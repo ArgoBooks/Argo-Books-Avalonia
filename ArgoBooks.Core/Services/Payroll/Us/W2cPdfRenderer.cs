@@ -198,14 +198,17 @@ public static class W2cPdfRenderer
                         });
                         right.Item().BorderTop(Line).PaddingHorizontal(4).PaddingVertical(3).Row(r =>
                         {
-                            r.ConstantItem(12).AlignMiddle().Width(8).Height(8).Border(Line);
+                            r.ConstantItem(12).AlignMiddle().Width(8).Height(8).Border(Line).AlignCenter().AlignMiddle()
+                                .Text(correction.SsnChanged || correction.NameChanged ? "X" : string.Empty).FontSize(6).Bold();
                             r.RelativeItem().Text("e  Corrected SSN and/or name. (Check this box and complete boxes f and/or g if incorrect "
                                                   + "on form previously filed.)").FontSize(6.5f).FontColor(Colors.Grey.Darken2);
                         });
                         right.Item().BorderTop(Line).PaddingHorizontal(4).PaddingTop(2).Text(
                             "Complete boxes f and/or g only if incorrect on form previously filed:").FontSize(6.5f).FontColor(Colors.Grey.Darken2);
-                        right.Item().Column(c => Cell(c, "f  Employee's previously reported SSN", _ => { }));
-                        right.Item().BorderTop(Line).Column(c => Cell(c, "g  Employee's previously reported name", _ => { }));
+                        right.Item().Column(c => Cell(c, "f  Employee's previously reported SSN", v =>
+                            v.Item().Text(correction.SsnChanged ? FormatSsn(correction.ReportedSsn) : string.Empty).FontSize(9)));
+                        right.Item().BorderTop(Line).Column(c => Cell(c, "g  Employee's previously reported name", v =>
+                            v.Item().Text(correction.NameChanged ? correction.ReportedName ?? string.Empty : string.Empty).FontSize(9)));
                         right.Item().BorderTop(Line).Row(name =>
                         {
                             name.RelativeItem(4).BorderRight(Line).Column(c =>
@@ -473,9 +476,11 @@ public static class W2cPdfRenderer
     }
 
     /// <summary>The full number, which box d always shows.</summary>
-    private static string Ssn(Employee employee)
+    private static string Ssn(Employee employee) => FormatSsn(employee.Us?.Ssn);
+
+    private static string FormatSsn(string? ssn)
     {
-        var raw = employee.Us?.Ssn ?? string.Empty;
+        var raw = ssn ?? string.Empty;
         var digits = new string(raw.Where(char.IsAsciiDigit).ToArray());
         return digits.Length == 9 ? $"{digits[..3]}-{digits[3..5]}-{digits[5..]}" : raw;
     }

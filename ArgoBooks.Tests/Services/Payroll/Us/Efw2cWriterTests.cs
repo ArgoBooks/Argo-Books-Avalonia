@@ -1,4 +1,6 @@
+using System.Text.Json;
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Services.Payroll.Us;
@@ -302,6 +304,155 @@ public class Efw2cWriterTests
         Assert.Equal("102", Field(rcw, 1009, 1011));
         Assert.Equal("101", Field(rcw, 1012, 1014));
         Assert.Equal(Blanks(154), Field(rcw, 244, 397));
+    }
+
+    [Fact]
+    public void ACorrectedTipAmountCarriesTheOccupationCodeEvenWhenTheCodeIsUnchanged()
+    {
+        var data = Tipped();
+        FileWith(data, ("12 TP", 300m));
+
+        var rcw = Write(data)[2];
+
+        // Section 5.7, positions 1012-1014: with box 12 code TP present and above zero, a three-digit code must be entered.
+        Assert.Equal(Blanks(3), Field(rcw, 1009, 1011));
+        Assert.Equal("102", Field(rcw, 1012, 1014));
+    }
+
+    /// <summary>The two W-2s filed as they stand, so the filing keeps each employee's SSN and name as reported.</summary>
+    private static CompanyData Filed()
+    {
+        var data = Create();
+        UsFormFigures.MarkFiled(data, UsFormKind.W2, Year, null, null, UsFormFigures.W2Lines(UsFormFigures.W2s(data, Year, Efw2TestCompany.Rates)));
+        return data;
+    }
+
+    [Fact]
+    public void AnSsnCorrectionCarriesTheSsnAndNameAsReported()
+    {
+        var data = Filed();
+        data.Employees.Single(e => e.Id == "EMP-002").Us!.Ssn = "234-56-7899";
+
+        var correction = Assert.Single(UsFormFigures.W2Corrections(data, Year, Efw2TestCompany.Rates));
+        Assert.True(correction.SsnChanged);
+        Assert.False(correction.NameChanged);
+        Assert.True(Efw2cWriter.ChangesSsaFigures(correction));
+
+        var records = Write(data);
+        var rcw = records[2];
+
+        // Section 2.5: the SSN and name as first reported let the SSA move the wages rather than post them twice.
+        Assert.Equal(["RCA", "RCE", "RCW", "RCT", "RCF"], records.Select(r => r[..3]).ToArray());
+        Assert.Equal("234567890", Field(rcw, 4, 12));
+        Assert.Equal("234567899", Field(rcw, 13, 21));
+        Assert.Equal("DANA".PadRight(15), Field(rcw, 22, 36));
+        Assert.Equal(Blanks(15), Field(rcw, 37, 51));
+        Assert.Equal("SMITH".PadRight(20), Field(rcw, 52, 71));
+        Assert.Equal("DANA".PadRight(15), Field(rcw, 72, 86));
+        Assert.Equal("SMITH".PadRight(20), Field(rcw, 102, 121));
+        Assert.Equal(Blanks(616), Field(rcw, 244, 859));
+        Assert.Equal("0000001", Field(records[3], 4, 10));
+        Assert.Equal(Blanks(1014), Field(records[3], 11, 1024));
+    }
+
+    [Fact]
+    public void ANameCorrectionCarriesTheNameAsReportedAndLeavesTheSsnBlank()
+    {
+        var data = Filed();
+        data.Employees.Single(e => e.Id == "EMP-001").Name = "Casey R Jonas";
+
+        var correction = Assert.Single(UsFormFigures.W2Corrections(data, Year, Efw2TestCompany.Rates));
+        Assert.True(correction.NameChanged);
+        Assert.False(correction.SsnChanged);
+
+        var rcw = Write(data)[2];
+
+        Assert.Equal(Blanks(9), Field(rcw, 4, 12));
+        Assert.Equal("123456789", Field(rcw, 13, 21));
+        Assert.Equal("CASEY".PadRight(15), Field(rcw, 22, 36));
+        Assert.Equal("R".PadRight(15), Field(rcw, 37, 51));
+        Assert.Equal("JONES".PadRight(20), Field(rcw, 52, 71));
+        Assert.Equal("JONAS".PadRight(20), Field(rcw, 102, 121));
+    }
+
+    [Fact]
+    public void ANameWrittenDifferentlyButReportedTheSameNeedsNoCorrection()
+    {
+        var data = Filed();
+        data.Employees.Single(e => e.Id == "EMP-002").Name = "dana  smith jr";
+        data.Employees.Single(e => e.Id == "EMP-001").Us!.Ssn = "123456789";
+
+        Assert.Empty(UsFormFigures.W2Corrections(data, Year, Efw2TestCompany.Rates));
+    }
+
+    [Fact]
+    public void AFilingKeptBeforeSsnsWereKeptStillLoadsAndCorrectsOnlyTheFigures()
+    {
+        var data = Filed();
+        var json = JsonSerializer.Serialize(data.UsFiledForms!.Single());
+        Assert.Contains("234567890", json);
+
+        var older = JsonSerializer.Deserialize<UsFiledForm>("""{"id":"W2-2026","form":0,"year":2026,"filedAt":"2027-01-20T00:00:00Z","figures":{"EMP-001|1":1900}}""")!;
+        Assert.Null(older.W2Employees);
+
+        data.UsFiledForms!.Single().W2Employees = null;
+        data.Employees.Single(e => e.Id == "EMP-002").Us!.Ssn = "234-56-7899";
+
+        Assert.Empty(UsFormFigures.W2Corrections(data, Year, Efw2TestCompany.Rates));
+    }
+
+    [Fact]
+    public void ForeignAndLongAddressesAndAPhoneExtensionGoInTheirOwnFields()
+    {
+        var data = FiledThenPaidAgain();
+        var company = data.Settings.Company;
+        company.Address = "Unter den Linden 77";
+        company.City = "Berlin";
+        company.ProvinceState = "Berlin";
+        company.PostalCode = "10117";
+        company.Country = "Germany";
+        data.Employees.Single(e => e.Id == "EMP-001").Address =
+            new Address { Street = "1 Executive Plaza Suite 4000", City = "Ottawa", State = "ON", ZipCode = "K1A 0B1", Country = "Canada" };
+        company.UsPayroll!.KindOfEmployer = UsKindOfEmployer.TaxExempt;
+
+        var records = Records(Efw2cWriter.Write(data, Year, Submitter with { ContactPhone = "614 555 0100 x 23" }, Efw2TestCompany.Rates), 1024);
+        var rca = records[0];
+        var rce = records[1];
+        var rcw = records[2];
+
+        Assert.Equal("UNTER DEN LINDEN 77".PadRight(22), Field(rca, 89, 110));
+        Assert.Equal(Blanks(17), Field(rca, 155, 171));
+        Assert.Equal("BERLIN".PadRight(23), Field(rca, 172, 194));
+        Assert.Equal("10117".PadRight(15), Field(rca, 195, 209));
+        Assert.Equal("GM", Field(rca, 210, 211));
+        Assert.Equal("6145550100".PadRight(15), Field(rca, 239, 253));
+        Assert.Equal("23".PadRight(5), Field(rca, 254, 258));
+
+        Assert.Equal(Blanks(15), Field(rce, 167, 181));
+        Assert.Equal("BERLIN".PadRight(23), Field(rce, 182, 204));
+        Assert.Equal("10117".PadRight(15), Field(rce, 205, 219));
+        Assert.Equal("GM", Field(rce, 220, 221));
+        Assert.Equal("T", Field(rce, 227, 227));
+        Assert.Equal("23".PadRight(5), Field(rce, 270, 274));
+
+        Assert.Equal("SUITE 4000".PadRight(22), Field(rcw, 122, 143));
+        Assert.Equal("1 EXECUTIVE PLAZA".PadRight(22), Field(rcw, 144, 165));
+        Assert.Equal(Blanks(16), Field(rcw, 188, 203));
+        Assert.Equal("ON".PadRight(23), Field(rcw, 204, 226));
+        Assert.Equal("K1A 0B1".PadRight(15), Field(rcw, 227, 241));
+        Assert.Equal("CA", Field(rcw, 242, 243));
+    }
+
+    [Fact]
+    public void RcaTakesTheSuiteAsItsLocationAddress()
+    {
+        var data = FiledThenPaidAgain();
+        data.Settings.Company.Address = "200 Front Street Suite 1200";
+
+        var rca = Write(data)[0];
+
+        Assert.Equal("SUITE 1200".PadRight(22), Field(rca, 89, 110));
+        Assert.Equal("200 FRONT STREET".PadRight(22), Field(rca, 111, 132));
     }
 
     [Fact]

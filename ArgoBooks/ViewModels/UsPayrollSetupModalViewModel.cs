@@ -6,6 +6,7 @@ using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Models.Payroll.Us.Rates;
 using ArgoBooks.Core.Services.Payroll.Us;
+using ArgoBooks.Core.Services.Payroll.Us.Efw2;
 using ArgoBooks.Core.Services.Payroll.Us.Local;
 using ArgoBooks.Core.Services.Payroll.Us.Rates;
 using ArgoBooks.Localization;
@@ -15,6 +16,9 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace ArgoBooks.ViewModels;
+
+/// <summary>A kind of employer on the Payroll setup window, with the words it is shown in.</summary>
+public sealed record UsKindOfEmployerOption(UsKindOfEmployer Kind, string Label);
 
 /// <summary>One state program's boxes on the Payroll setup window: the employee's amount each pay when a private plan sets it, the employer rate the state assigned, or the part of the cost employees pay when the owner chooses it.</summary>
 public partial class UsProgramSetupRow : ObservableObject
@@ -304,6 +308,19 @@ public partial class UsPayrollSetupModalViewModel : ObservableObject
     [ObservableProperty]
     private bool _filesForm944;
 
+    /// <summary>The kinds of employer the W-3 and the SSA file can report, in words an owner knows their business by.</summary>
+    public IReadOnlyList<UsKindOfEmployerOption> KindsOfEmployer { get; } =
+    [
+        new(UsKindOfEmployer.None, "An ordinary business".Translate()),
+        new(UsKindOfEmployer.TaxExempt, "A tax-exempt nonprofit, such as a charity, foundation or club".Translate()),
+        new(UsKindOfEmployer.StateOrLocalGovernment, "A state or local government, such as a city, county or school district".Translate()),
+        new(UsKindOfEmployer.TaxExemptStateOrLocalGovernment, "A state or local government the IRS also lists as a 501(c)(3) charity".Translate()),
+        new(UsKindOfEmployer.FederalGovernment, "A federal government agency".Translate()),
+    ];
+
+    [ObservableProperty]
+    private int _kindOfEmployerIndex;
+
     [ObservableProperty]
     private string _error = string.Empty;
 
@@ -358,6 +375,7 @@ public partial class UsPayrollSetupModalViewModel : ObservableObject
         Ein = FormatEin(company.Ein);
         IrsScheduleIndex = setup?.IrsDepositSchedule == UsIrsDepositSchedule.Semiweekly ? 1 : 0;
         FilesForm944 = setup?.FilesForm944 ?? false;
+        KindOfEmployerIndex = Math.Max(0, KindsOfEmployer.ToList().FindIndex(k => k.Kind == (setup?.KindOfEmployer ?? UsKindOfEmployer.None)));
         Error = string.Empty;
 
         var active = data.Employees.Where(e => !e.IsArchived).ToList();
@@ -420,6 +438,12 @@ public partial class UsPayrollSetupModalViewModel : ObservableObject
             return;
         }
 
+        if (ein.Length != 0 && !Efw2Input.IsValidEin(ein))
+        {
+            Error = "An EIN never starts with {0}. Check it against the IRS letter that gave you the number.".TranslateFormat(ein[..2]);
+            return;
+        }
+
         foreach (UsStateAccountRow row in StateRows)
         {
             if (row.ShowUnemployment && !row.TryGetRate(out _))
@@ -464,6 +488,7 @@ public partial class UsPayrollSetupModalViewModel : ObservableObject
 
         setup.IrsDepositSchedule = IrsScheduleIndex == 1 ? UsIrsDepositSchedule.Semiweekly : UsIrsDepositSchedule.Monthly;
         setup.FilesForm944 = FilesForm944;
+        setup.KindOfEmployer = KindsOfEmployer[Math.Clamp(KindOfEmployerIndex, 0, KindsOfEmployer.Count - 1)].Kind;
 
         // Accounts for states and collectors nobody works in now stay in the model, so they come back when someone works there again.
         foreach (UsStateAccountRow row in StateRows)

@@ -358,4 +358,32 @@ public class UsPayrollSetupModalViewModelTests : ModalViewModelTestBase
 
         Assert.Empty(UsPayrollSetupCheck.Missing(Company, Texas()));
     }
+
+    [Fact]
+    public void TheKindOfEmployerStartsAsAnOrdinaryBusinessAndIsSaved()
+    {
+        var vm = Opened();
+        Assert.Equal(UsKindOfEmployer.None, vm.KindsOfEmployer[vm.KindOfEmployerIndex].Kind);
+        Assert.Equal(5, vm.KindsOfEmployer.Count);
+
+        vm.KindOfEmployerIndex = vm.KindsOfEmployer.ToList().FindIndex(k => k.Kind == UsKindOfEmployer.TaxExempt);
+        vm.SaveCommand.Execute(null);
+
+        Assert.Equal(UsKindOfEmployer.TaxExempt, Company.Settings.Company.UsPayroll!.KindOfEmployer);
+        var reopened = Opened();
+        Assert.Equal(UsKindOfEmployer.TaxExempt, reopened.KindsOfEmployer[reopened.KindOfEmployerIndex].Kind);
+    }
+
+    [Fact]
+    public void AnEinWithAPrefixTheIrsNeverIssuesStopsTheSave()
+    {
+        var vm = Opened();
+        vm.Ein = "07-1234567";
+
+        vm.SaveCommand.Execute(null);
+
+        Assert.True(vm.IsOpen);
+        Assert.Contains("07", vm.Error);
+        Assert.Null(Company.Settings.Company.Ein);
+    }
 }

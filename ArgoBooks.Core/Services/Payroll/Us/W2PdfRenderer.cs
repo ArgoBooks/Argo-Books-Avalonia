@@ -2,6 +2,7 @@ using System.Globalization;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Services.Payroll.Us.Efw2;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
@@ -17,7 +18,7 @@ public static class W2PdfRenderer
     private sealed record Copy(string Name, string Purpose, string? Notice, bool NoticeToEmployeeFollows = false);
 
     private sealed record Employer(string Name, IReadOnlyList<string> Address, string Ein, string Contact, string Phone, string Email,
-        bool FilesForm944, IReadOnlyDictionary<string, string> StateIds);
+        bool FilesForm944, IReadOnlyDictionary<string, string> StateIds, UsKindOfEmployer Kind = UsKindOfEmployer.None);
 
     // Copy A is left out because paper filing needs the red-ink form; it goes to the SSA electronically instead.
     private static readonly Copy[] Copies =
@@ -409,11 +410,11 @@ public static class W2PdfRenderer
                         Caption(c, "Kind of Employer (Check one)");
                         c.Item().PaddingHorizontal(4).PaddingBottom(3).Row(r =>
                         {
-                            Tick(r.RelativeItem(), "None apply", true);
-                            Tick(r.RelativeItem(), "501c non-govt.", false);
-                            Tick(r.RelativeItem(), "State/local non-501c", false);
-                            Tick(r.RelativeItem(), "State/local 501c", false);
-                            Tick(r.RelativeItem(), "Federal govt.", false);
+                            Tick(r.RelativeItem(), "None apply", employer.Kind == UsKindOfEmployer.None);
+                            Tick(r.RelativeItem(), "501c non-govt.", employer.Kind == UsKindOfEmployer.TaxExempt);
+                            Tick(r.RelativeItem(), "State/local non-501c", employer.Kind == UsKindOfEmployer.StateOrLocalGovernment);
+                            Tick(r.RelativeItem(), "State/local 501c", employer.Kind == UsKindOfEmployer.TaxExemptStateOrLocalGovernment);
+                            Tick(r.RelativeItem(), "Federal govt.", employer.Kind == UsKindOfEmployer.FederalGovernment);
                         });
                     });
                     kind.RelativeItem(1).Column(c =>
@@ -612,7 +613,8 @@ public static class W2PdfRenderer
             (company.UsPayroll?.States ?? [])
                 .Where(s => s.State.Length > 0)
                 .GroupBy(s => s.State, StringComparer.OrdinalIgnoreCase)
-                .ToDictionary(g => g.Key, g => g.First().WithholdingAccountNumber, StringComparer.OrdinalIgnoreCase));
+                .ToDictionary(g => g.Key, g => g.First().WithholdingAccountNumber, StringComparer.OrdinalIgnoreCase),
+            company.UsPayroll?.KindOfEmployer ?? UsKindOfEmployer.None);
     }
 
     /// <summary>Box a: the full number, because every W-2 copy shows it, or "Applied For" while the employee waits for one, as the General Instructions for Forms W-2 and W-3 have it.</summary>

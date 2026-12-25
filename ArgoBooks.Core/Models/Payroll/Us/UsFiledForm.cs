@@ -46,4 +46,19 @@ public class UsFiledForm
     [JsonPropertyName("filedBeforeSsaFile")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DateTime? FiledBeforeSsaFile { get; set; }
+
+    /// <summary>Each filed W-2's employee as the W-2 reported them, by employee id, so a later W-2c can say which SSN and name it corrects; null in a filing kept before they were.</summary>
+    [JsonPropertyName("w2Employees")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, UsFiledEmployee>? W2Employees { get; set; }
+}
+
+/// <summary>An employee's SSN and name as a filed W-2 reported them.</summary>
+public class UsFiledEmployee
+{
+    [JsonPropertyName("ssn")]
+    public string Ssn { get; set; } = string.Empty;
+
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
 }

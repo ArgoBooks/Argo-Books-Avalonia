@@ -44,7 +44,20 @@ public sealed record UsW2(
 }
 
 /// <summary>An employee's W-2 as it was filed and as the pay runs give it now.</summary>
-public sealed record UsW2Correction(UsW2 Previous, UsW2 Correct);
+public sealed record UsW2Correction(UsW2 Previous, UsW2 Correct)
+{
+    /// <summary>The SSN the filed W-2 reported, or null for a filing kept before the app kept it.</summary>
+    public string? ReportedSsn { get; init; }
+
+    /// <summary>The name the filed W-2 reported, or null for a filing kept before the app kept it.</summary>
+    public string? ReportedName { get; init; }
+
+    /// <summary>Whether the employee's SSN differs from the one the filed W-2 reported.</summary>
+    public bool SsnChanged => ReportedSsn != null && Efw2.Efw2Fields.DigitsOf(ReportedSsn) != Efw2.Efw2Fields.DigitsOf(Correct.Employee.Us?.Ssn);
+
+    /// <summary>Whether the employee's name, as the SSA's name fields hold it, differs from the one the filed W-2 reported.</summary>
+    public bool NameChanged => ReportedName != null && !Efw2.Efw2Name.Same(ReportedName, Correct.Employee.Name);
+}
 
 /// <summary>One line of a US payroll form: its line number or key, what it is, and the figure.</summary>
 public sealed record UsFormLine(string Line, string Label, decimal Amount);
@@ -320,13 +333,21 @@ public static class UsFormFigures
                 ? new Dictionary<string, decimal>(StringComparer.Ordinal)
                 : W2Lines([correct]).ToDictionary(l => BoxOf(l.Line), l => l.Amount, StringComparer.Ordinal);
 
-            if (was.Keys.Union(now.Keys).Where(box => !Unkept(was, box)).All(box => was.GetValueOrDefault(box) == now.GetValueOrDefault(box)))
+            var reported = filed.W2Employees?.GetValueOrDefault(employeeId);
+            var correction = new UsW2Correction(EmptyW2(employee, year), correct ?? EmptyW2(employee, year))
+            {
+                ReportedSsn = reported?.Ssn,
+                ReportedName = reported?.Name,
+            };
+
+            if (!correction.SsnChanged && !correction.NameChanged
+                && was.Keys.Union(now.Keys).Where(box => !Unkept(was, box)).All(box => was.GetValueOrDefault(box) == now.GetValueOrDefault(box)))
                 continue;
 
             string LocalName(string areaId) =>
                 correct?.Locals.FirstOrDefault(l => l.AreaId == areaId)?.Name ?? LocalityLabel(areaId, areas.Find(areaId)?.Name ?? areaId);
 
-            corrections.Add(new UsW2Correction(FiledW2(employee, year, was, setup, LocalName), correct ?? EmptyW2(employee, year)));
+            corrections.Add(correction with { Previous = FiledW2(employee, year, was, setup, LocalName) });
         }
 
         return corrections.OrderBy(c => c.Correct.Employee.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
@@ -339,6 +360,16 @@ public static class UsFormFigures
         ArgumentNullException.ThrowIfNull(corrections);
 
         return FiledLinesWith(data, year, corrections.Select(c => c.Correct).ToList());
+    }
+
+    /// <summary>Keeps the W-2s as filed once <paramref name="corrections"/> go to the SSA, with those employees' SSNs and names as the correction reported them.</summary>
+    public static UsFiledForm MarkCorrectionsSent(CompanyData data, int year, IReadOnlyList<UsW2Correction> corrections)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(corrections);
+
+        return MarkFiled(data, UsFormKind.W2, year, null, null, W2LinesAfterCorrections(data, year, corrections),
+            corrections.Select(c => c.Correct.Employee.Id).ToHashSet(StringComparer.Ordinal));
     }
 
     /// <summary>The year's W-2s for employees with no W-2 filed yet, such as a late hire paid after the others were sent; all of them before any is filed.</summary>
@@ -370,7 +401,8 @@ public static class UsFormFigures
         ArgumentNullException.ThrowIfNull(sent);
 
         var before = FindFiled(data, UsFormKind.W2, year, null, null);
-        var filed = MarkFiled(data, UsFormKind.W2, year, null, null, W2LinesAfterSending(data, year, sent));
+        var filed = MarkFiled(data, UsFormKind.W2, year, null, null, W2LinesAfterSending(data, year, sent),
+            sent.Select(w => w.Employee.Id).ToHashSet(StringComparer.Ordinal));
         filed.SsaFileEmployeeIds = sent.Select(w => w.Employee.Id).ToList();
         filed.FiledBeforeSsaFile = before?.FiledAt;
         return filed;
@@ -407,6 +439,9 @@ public static class UsFormFigures
                 Year = filed.Year,
                 FiledAt = filed.FiledBeforeSsaFile ?? filed.FiledAt,
                 Figures = remaining,
+                W2Employees = filed.W2Employees?
+                    .Where(e => !heldIds.Contains(e.Key))
+                    .ToDictionary(e => e.Key, e => e.Value, StringComparer.Ordinal) is { Count: > 0 } kept ? kept : null,
             });
         }
 
@@ -1222,13 +1257,19 @@ public static class UsFormFigures
         return data.UsFiledForms?.LastOrDefault(f => Matches(f, form, year, quarter, jurisdiction));
     }
 
-    /// <summary>Keeps <paramref name="lines"/> as the figures filed, in place of any earlier filing of the same form.</summary>
+    /// <summary>Keeps <paramref name="lines"/> as the figures filed, in place of any earlier filing of the same form; a W-2 filing keeps each employee's SSN and name as they stand.</summary>
     public static UsFiledForm MarkFiled(CompanyData data, UsFormKind form, int year, int? quarter, string? jurisdiction,
-        IReadOnlyList<UsFormLine> lines)
+        IReadOnlyList<UsFormLine> lines) =>
+        MarkFiled(data, form, year, quarter, jurisdiction, lines, null);
+
+    /// <summary>Keeps <paramref name="lines"/> as filed; a W-2 filing takes the SSN and name of the employees in <paramref name="refiled"/>, or of every employee when it is null, and keeps the rest as the earlier filing reported them.</summary>
+    private static UsFiledForm MarkFiled(CompanyData data, UsFormKind form, int year, int? quarter, string? jurisdiction,
+        IReadOnlyList<UsFormLine> lines, IReadOnlySet<string>? refiled)
     {
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(lines);
 
+        var before = form == UsFormKind.W2 ? FindFiled(data, form, year, quarter, jurisdiction) : null;
         var forms = data.UsFiledForms ??= [];
         forms.RemoveAll(f => Matches(f, form, year, quarter, jurisdiction));
 
@@ -1253,9 +1294,31 @@ public static class UsFormFigures
             Jurisdiction = jurisdiction,
             FiledAt = DateTime.UtcNow,
             Figures = figures,
+            W2Employees = form == UsFormKind.W2 ? FiledEmployees(data, figures.Keys, before, refiled) : null,
         };
         forms.Add(filed);
         return filed;
+    }
+
+    /// <summary>Each filed W-2's employee as reported: as they stand when the filing sends their W-2, and as the earlier filing kept them otherwise.</summary>
+    private static Dictionary<string, UsFiledEmployee>? FiledEmployees(CompanyData data, IEnumerable<string> keys, UsFiledForm? before,
+        IReadOnlySet<string>? refiled)
+    {
+        var employees = new Dictionary<string, UsFiledEmployee>(StringComparer.Ordinal);
+        foreach (var id in keys.Select(EmployeeOf).Distinct(StringComparer.Ordinal))
+        {
+            if (refiled != null && !refiled.Contains(id))
+            {
+                if (before?.W2Employees?.GetValueOrDefault(id) is { } kept)
+                    employees[id] = kept;
+            }
+            else if (data.Employees.FirstOrDefault(e => e.Id == id) is { } employee)
+            {
+                employees[id] = new UsFiledEmployee { Ssn = employee.Us?.Ssn?.Trim() ?? string.Empty, Name = employee.Name };
+            }
+        }
+
+        return employees.Count > 0 ? employees : null;
     }
 
     /// <summary>The lines whose figure now differs from what was filed, each with the filed amount and the current one.</summary>

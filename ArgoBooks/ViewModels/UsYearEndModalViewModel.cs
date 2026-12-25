@@ -489,7 +489,17 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
         var corrections = UsFormFigures.W2Corrections(data, year, _rates);
         foreach (var correction in corrections)
         {
-            var boxes = W2cPdfRenderer.ChangedBoxes(correction).Select(b => b.Box);
+            var boxes = W2cPdfRenderer.ChangedBoxes(correction).Select(b => b.Box).ToList();
+            if (correction.SsnChanged)
+            {
+                boxes.Add("Social Security number".Translate());
+            }
+
+            if (correction.NameChanged)
+            {
+                boxes.Add("name".Translate());
+            }
+
             W2Corrections.Add(new UsW2cRow(
                 correction.Correct.Employee.Name,
                 "Boxes changed: {0}".TranslateFormat(string.Join(", ", boxes)),
@@ -789,8 +799,8 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
         File.WriteAllBytes(path, bytes);
         _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.Efw2FileGenerated, "efw2c");
 
-        // The corrected figures become the ones reported, so a later change is corrected from them.
-        MarkFiled(data, UsFormKind.W2, year, null, null, UsFormFigures.W2LinesAfterCorrections(data, year, corrections));
+        // The corrected figures, SSNs and names become the ones reported, so a later change is corrected from them.
+        RecordFiling(data, "Mark as filed".Translate(), () => UsFormFigures.MarkCorrectionsSent(data, year, corrections));
         StatusMessage = "Saved the SSA correction file. Upload it through Business Services Online.".Translate();
     }
 
@@ -855,7 +865,8 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
         W2Problem = AppliedForNote(_w2s.Select(w => w.Employee));
         CanDownloadW2s = HasW2s;
 
-        SsaFileProblem = problem.Length > 0 || _unsentW2s.Count > 0 || !HasW2s ? problem
+        var fileProblem = problem.Length > 0 ? problem : AddressProblem(_sendableW2s.Select(w => w.Employee));
+        SsaFileProblem = fileProblem.Length > 0 || _unsentW2s.Count > 0 || !HasW2s ? fileProblem
             : HasW2Corrections ? "These W-2s were filed and have changed since. Send the changes as W-2c corrections below.".Translate()
             : "These W-2s are already in an SSA file. A later change to one goes in as a W-2c correction.".Translate();
         var heldBack = _unsentW2s.Except(_sendableW2s).Select(w => w.Employee).ToList();
@@ -884,7 +895,8 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
         SsaCorrectionProblem = problem.Length > 0 ? problem
             : HasW2Corrections && _ssaCorrections.Count == 0
                 ? "Only state or local figures changed, so the SSA needs no correction file. Give each employee their W-2c and send it to the state or locality.".Translate()
-                : SsnProblem(_ssaCorrections.Select(c => c.Correct.Employee));
+                : SsnProblem(_ssaCorrections.Select(c => c.Correct.Employee)) is { Length: > 0 } ssn ? ssn
+                : AddressProblem(_ssaCorrections.Select(c => c.Correct.Employee));
 
         CanCreateSsaFile = _sendableW2s.Count > 0 && SsaFileProblem.Length == 0;
         CanTakeBackSsaFile = data != null && SelectedYear is { } shown && UsFormFigures.CanTakeBackSsaFile(data, shown);
@@ -901,6 +913,26 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
             1 => "{0} has no valid Social Security number. Add it in their employee details, then try again.".TranslateFormat(missing[0].Name),
             _ => "{0} have no valid Social Security numbers. Add them in their employee details, then try again.".TranslateFormat(Names(missing)),
         };
+    }
+
+    /// <summary>Names the first employee whose home address the SSA would reject and says what to fix, or empty when every address will do.</summary>
+    private static string AddressProblem(IEnumerable<Employee> employees)
+    {
+        foreach (var employee in employees)
+        {
+            var address = employee.Address;
+            switch (Efw2Input.AddressProblem(address.Street, address.City, address.State, address.ZipCode, address.Country))
+            {
+                case Efw2AddressProblem.State:
+                    return "{0}'s home address needs a US state, such as OH or Ohio. Fix it in their employee details, then try again.".TranslateFormat(employee.Name);
+                case Efw2AddressProblem.Zip:
+                    return "{0}'s home address needs a ZIP code of five digits, or five and four. Fix it in their employee details, then try again.".TranslateFormat(employee.Name);
+                case Efw2AddressProblem.Country:
+                    return "{0}'s home country isn't one the SSA lists. Pick it from the list in their employee details, then try again.".TranslateFormat(employee.Name);
+            }
+        }
+
+        return string.Empty;
     }
 
     /// <summary>Names the employees whose W-2 shows "Applied For" in box a for want of a valid SSN, or empty when every one has one.</summary>
@@ -933,10 +965,24 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
             return "Add the company's nine-digit EIN in US payroll setup first.".Translate();
         }
 
-        if (string.IsNullOrWhiteSpace(company.Address) || string.IsNullOrWhiteSpace(company.City)
-            || (company.ProvinceState ?? string.Empty).Trim().Length != 2 || Digits(company.PostalCode) < 5)
+        if (!Efw2Input.IsValidEin(company.Ein))
         {
-            return "Add the company's street address, city, two-letter state and ZIP code first.".Translate();
+            return "The company's EIN starts with {0}, which the IRS never gives out. Check it against the IRS letter and fix it in US payroll setup.".TranslateFormat(Efw2Input.EinPrefix(company.Ein));
+        }
+
+        if (string.IsNullOrWhiteSpace(company.Address) || string.IsNullOrWhiteSpace(company.City))
+        {
+            return "Add the company's street address and city first.".Translate();
+        }
+
+        switch (Efw2Input.AddressProblem(company.Address, company.City, company.ProvinceState, company.PostalCode, company.Country, required: true))
+        {
+            case Efw2AddressProblem.State:
+                return "The company's address needs a US state, such as OH or Ohio. Fix it in company settings first.".Translate();
+            case Efw2AddressProblem.Zip:
+                return "The company's ZIP code needs five digits, or five and four. Fix it in company settings first.".Translate();
+            case Efw2AddressProblem.Country:
+                return "The company's country isn't one the SSA lists. Pick it from the list in company settings first.".Translate();
         }
 
         if (BsoUserId.Trim().Length != 8)
@@ -944,10 +990,7 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
             return "Enter the eight-character BSO user ID of the person who uploads the file.".Translate();
         }
 
-        var email = SsaContactEmail.Trim();
-        var at = email.IndexOf('@');
-        if (string.IsNullOrWhiteSpace(SsaContactName) || Digits(SsaContactPhone) < 10
-            || at <= 0 || at != email.LastIndexOf('@') || !email[at..].Contains('.'))
+        if (string.IsNullOrWhiteSpace(SsaContactName) || !Efw2Input.IsValidPhone(SsaContactPhone) || !Efw2Input.IsValidEmail(SsaContactEmail))
         {
             return "Enter who the SSA should contact about the file: a name, a phone number with area code, and an email address.".Translate();
         }

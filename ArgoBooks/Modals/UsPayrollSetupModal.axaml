@@ -62,6 +62,22 @@
                                               Content="{loc:Loc 'Files Form 944 once a year instead of Form 941 each quarter.'}" />
                                 </StackPanel>
 
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="{loc:Loc 'Kind of employer'}" FontSize="13" FontWeight="Medium"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <ComboBox ItemsSource="{Binding KindsOfEmployer}" SelectedIndex="{Binding KindOfEmployerIndex, Mode=TwoWay}"
+                                              Classes="form-combobox" HorizontalAlignment="Stretch">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:UsKindOfEmployerOption">
+                                                <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                    <TextBlock Text="{loc:Loc 'Most businesses are an ordinary business. It goes on the W-3 and the file of W-2s you send the Social Security Administration.'}"
+                                               FontSize="12" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                                </StackPanel>
+
                                 <StackPanel Spacing="10" IsVisible="{Binding HasStateRows}">
                                     <TextBlock Text="{loc:Loc 'State accounts'}" FontSize="15" FontWeight="SemiBold"
                                                Foreground="{DynamicResource TextPrimaryBrush}" />

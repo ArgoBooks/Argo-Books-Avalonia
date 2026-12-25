@@ -30,6 +30,8 @@ public static class Efw2cWriter
         ArgumentNullException.ThrowIfNull(correction);
 
         return Changed(correction, EmployeeFields.Select(f => f.Box).Concat(OptionalFields.Select(f => f.Box))).Count > 0
+               || correction.SsnChanged
+               || correction.NameChanged
                || correction.Previous.StatutoryEmployee != correction.Correct.StatutoryEmployee
                || correction.Previous.RetirementPlan != correction.Correct.RetirementPlan
                || correction.Previous.TippedOccupationCode != correction.Correct.TippedOccupationCode;
@@ -106,14 +108,16 @@ public static class Efw2cWriter
             .Text(13, 20, employer.Submitter.UserId)
             .Text(21, 24, Efw2Fields.SoftwareVendorCode)
             .Text(30, 31, Efw2Fields.SoftwareCode)
-            .Text(32, 88, employer.Name)
-            // A submitter with no location address enters the delivery address in both fields.
-            .Text(89, 110, employer.Street);
-        Efw2Writer.Address(record, 111, employer.Street, employer.City, employer.State, employer.Zip);
+            .Text(32, 88, employer.Name);
+        var address = employer.Address;
+        address.WriteTo(record, 89, 111, 172);
 
         return record
+            // A submitter with no location address enters the delivery address in both fields.
+            .Text(89, 110, address.Location.Length > 0 ? address.Location : address.Delivery)
             .Text(212, 238, employer.Submitter.ContactName)
-            .Digits(239, 253, employer.Submitter.ContactPhone)
+            .Text(239, 253, employer.Phone)
+            .Text(254, 258, employer.PhoneExtension)
             .Exact(262, 301, employer.Submitter.ContactEmail)
             .Text(316, 316, Efw2Fields.SelfPrepared)
             .Text(317, 317, "0");
@@ -125,13 +129,14 @@ public static class Efw2cWriter
             .Count(4, 7, year)
             .Digits(17, 25, employer.Ein)
             .Text(44, 100, employer.Name);
-        Efw2Writer.Address(record, 123, employer.Street, employer.City, employer.State, employer.Zip);
+        employer.Address.WriteTo(record, 101, 123, 182);
 
         return record
             .Text(223, 223, employer.EmploymentCode)
-            .Text(227, 227, Efw2Fields.NoneApply)
+            .Text(227, 227, employer.KindOfEmployer)
             .Text(228, 254, employer.Submitter.ContactName)
-            .Digits(255, 269, employer.Submitter.ContactPhone)
+            .Text(255, 269, employer.Phone)
+            .Text(270, 274, employer.PhoneExtension)
             .Exact(285, 324, employer.Submitter.ContactEmail);
     }
 
@@ -144,7 +149,20 @@ public static class Efw2cWriter
             .Name(72, 86, name.First)
             .Name(87, 101, name.Middle)
             .Name(102, 121, name.Last);
-        Efw2Writer.Address(record, 144, employee.Address.Street, employee.Address.City, employee.Address.State, employee.Address.ZipCode);
+        Efw2Fields.AddressOf(employee).WriteTo(record, 122, 144, 204);
+
+        // Section 2.5: an SSN or name correction gives the SSN and name as first reported, so the SSA moves the wages instead of posting them twice.
+        if (correction.SsnChanged)
+        {
+            var reported = Efw2Fields.DigitsOf(correction.ReportedSsn);
+            record.Digits(4, 12, reported.Length == 9 ? reported : new string('0', 9));
+        }
+
+        if (correction.SsnChanged || correction.NameChanged)
+        {
+            var reported = Efw2Name.Split(correction.ReportedName);
+            record.Name(22, 36, reported.First).Name(37, 51, reported.Middle).Name(52, 71, reported.Last);
+        }
 
         var boxes = Changed(correction, EmployeeFields.Select(f => f.Box));
 
@@ -174,6 +192,11 @@ public static class Efw2cWriter
             record
                 .Text(1009, 1011, correction.Previous.TippedOccupationCode)
                 .Text(1012, 1014, correction.Correct.TippedOccupationCode);
+        }
+        else if (Changed(correction, ["12 TP"]).Count > 0 && Efw2Fields.Amount(correction.Correct, "12 TP") > 0m)
+        {
+            // Positions 1012-1014: a correct box 12 TP above zero needs the occupation code beside it, changed or not.
+            record.Text(1012, 1014, correction.Correct.TippedOccupationCode);
         }
 
         return record;

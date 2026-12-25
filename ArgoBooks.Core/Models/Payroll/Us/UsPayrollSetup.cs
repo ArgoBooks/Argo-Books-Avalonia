@@ -19,6 +19,25 @@ public enum UsDepositFrequency
     MonthlyEarly,
 }
 
+/// <summary>The kind of employer the W-3 and the SSA's files report, with the letter Publication 42-007 gives each.</summary>
+public enum UsKindOfEmployer
+{
+    /// <summary>N: none of the others apply, as for an ordinary business.</summary>
+    None,
+
+    /// <summary>T: a tax-exempt 501(c) organization that is not a government.</summary>
+    TaxExempt,
+
+    /// <summary>S: a state or local government or one of its agencies.</summary>
+    StateOrLocalGovernment,
+
+    /// <summary>Y: a state or local government the IRS has also found tax-exempt under 501(c)(3).</summary>
+    TaxExemptStateOrLocalGovernment,
+
+    /// <summary>F: the federal government or one of its agencies.</summary>
+    FederalGovernment,
+}
+
 /// <summary>The employer's US payroll accounts, kept on the company information.</summary>
 public class UsPayrollSetup
 {
@@ -27,6 +46,9 @@ public class UsPayrollSetup
 
     [JsonPropertyName("filesForm944")]
     public bool FilesForm944 { get; set; }
+
+    [JsonPropertyName("kindOfEmployer")]
+    public UsKindOfEmployer KindOfEmployer { get; set; } = UsKindOfEmployer.None;
 
     [JsonPropertyName("states")]
     public List<UsStateAccount> States { get; set; } = [];

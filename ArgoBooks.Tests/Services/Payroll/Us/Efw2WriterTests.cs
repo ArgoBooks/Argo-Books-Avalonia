@@ -485,6 +485,193 @@ public class Efw2WriterTests
         Assert.Throws<NotSupportedException>(() =>
             Efw2Writer.Write(Efw2TestCompany.Create(), 2027, Efw2TestCompany.Submitter, Efw2TestCompany.Rates));
     }
+
+    [Fact]
+    public void AForeignHomeAddressGoesInTheForeignFieldsWithTheSsasCountryCode()
+    {
+        var data = Efw2TestCompany.Create();
+        data.Employees.Single(e => e.Id == "EMP-001").Address =
+            new Address { Street = "1010 Clear Street", City = "Ottawa", State = "ON", ZipCode = "K1A 0B1", Country = "Canada" };
+
+        var casey = Write(data)[2];
+
+        // Section 4.2.3: state and ZIP blank, the province and postal code in the foreign fields, and the Appendix G country code.
+        Assert.Equal("1010 CLEAR STREET".PadRight(22), Field(casey, 88, 109));
+        Assert.Equal("OTTAWA".PadRight(22), Field(casey, 110, 131));
+        Assert.Equal(Blanks(16), Field(casey, 132, 147));
+        Assert.Equal("ON".PadRight(23), Field(casey, 148, 170));
+        Assert.Equal("K1A 0B1".PadRight(15), Field(casey, 171, 185));
+        Assert.Equal("CA", Field(casey, 186, 187));
+    }
+
+    [Fact]
+    public void AForeignCompanyAddressGoesInTheForeignFieldsOfTheRaAndRe()
+    {
+        var data = Efw2TestCompany.Create();
+        var company = data.Settings.Company;
+        company.Address = "Unter den Linden 77";
+        company.City = "Berlin";
+        company.ProvinceState = "Berlin";
+        company.PostalCode = "10117";
+        company.Country = "Germany";
+
+        var records = Write(data);
+        var ra = records[0];
+        var re = records[1];
+
+        // Appendix G gives Germany as GM, not its ISO code DE.
+        Assert.Equal(Blanks(16), Field(ra, 161, 176));
+        Assert.Equal("BERLIN".PadRight(23), Field(ra, 177, 199));
+        Assert.Equal("10117".PadRight(15), Field(ra, 200, 214));
+        Assert.Equal("GM", Field(ra, 215, 216));
+        Assert.Equal(Blanks(16), Field(ra, 340, 355));
+        Assert.Equal("BERLIN".PadRight(23), Field(ra, 356, 378));
+        Assert.Equal("10117".PadRight(15), Field(ra, 379, 393));
+        Assert.Equal("GM", Field(ra, 394, 395));
+        Assert.Equal(Blanks(11), Field(re, 163, 173));
+        Assert.Equal("BERLIN".PadRight(23), Field(re, 179, 201));
+        Assert.Equal("10117".PadRight(15), Field(re, 202, 216));
+        Assert.Equal("GM", Field(re, 217, 218));
+    }
+
+    [Theory]
+    [InlineData("Madonna", "", "", "MADONNA", "")]
+    [InlineData("John Jr", "", "", "JOHN", "JR")]
+    [InlineData("Dana Smith Jr.", "DANA", "", "SMITH", "JR")]
+    [InlineData("Robert Lee Smith III", "ROBERT", "LEE", "SMITH", "III")]
+    [InlineData("D'Andre O'Neil Sr.", "D'ANDRE", "", "O'NEIL", "SR")]
+    [InlineData("Maria de la Cruz", "MARIA", "", "DE LA CRUZ", "")]
+    [InlineData("Ludwig van Beethoven II", "LUDWIG", "", "VAN BEETHOVEN", "II")]
+    [InlineData("Anh Van Nguyen", "ANH", "VAN", "NGUYEN", "")]
+    [InlineData("Kim V", "KIM", "", "V", "")]
+    [InlineData("Casey R Jones", "CASEY", "R", "JONES", "")]
+    public void TheNameGoesInTheSsasNameFields(string name, string first, string middle, string last, string suffix)
+    {
+        var data = Efw2TestCompany.Create();
+        data.Employees.Single(e => e.Id == "EMP-001").Name = name;
+
+        var casey = Write(data).Single(r => r.StartsWith("RW123456789", StringComparison.Ordinal));
+
+        // Section 4.7: the last name is required, and a suffix such as JR or SR has its own field.
+        Assert.Equal(first.PadRight(15), Field(casey, 12, 26));
+        Assert.Equal(middle.PadRight(15), Field(casey, 27, 41));
+        Assert.Equal(last.PadRight(20), Field(casey, 42, 61));
+        Assert.Equal(suffix.PadRight(4), Field(casey, 62, 65));
+    }
+
+    [Theory]
+    [InlineData("1 Executive Plaza Suite 4000", "SUITE 4000", "1 EXECUTIVE PLAZA")]
+    [InlineData("4500 Old Mill Road North Apt 12", "APT 12", "4500 OLD MILL ROAD N")]
+    [InlineData("Acme Tower, 100 Main Street", "ACME TOWER", "100 MAIN STREET")]
+    [InlineData("100 Main Street 2nd Floor Rear", "2ND FLOOR REAR", "100 MAIN STREET")]
+    [InlineData("12 Long Meadow Lane East", "", "12 LONG MEADOW LANE E")]
+    [InlineData("45 Oak Avenue Apt 3", "", "45 OAK AVENUE APT 3")]
+    [InlineData("200 Front Street", "", "200 FRONT STREET")]
+    public void AStreetTooLongForTheDeliveryAddressPutsTheSuiteInTheLocationAddress(string street, string location, string delivery)
+    {
+        var data = Efw2TestCompany.Create();
+        data.Employees.Single(e => e.Id == "EMP-001").Address.Street = street;
+
+        var casey = Write(data)[2];
+
+        Assert.Equal(location.PadRight(22), Field(casey, 66, 87));
+        Assert.Equal(delivery.PadRight(22), Field(casey, 88, 109));
+    }
+
+    [Fact]
+    public void AFullStateNameIsWrittenAsItsCode()
+    {
+        var data = Efw2TestCompany.Create();
+        data.Settings.Company.ProvinceState = "Ohio";
+        data.Employees.Single(e => e.Id == "EMP-001").Address.State = "ohio";
+
+        var records = Write(data);
+
+        Assert.Equal("OH", Field(records[0], 161, 162));
+        Assert.Equal("OH", Field(records[1], 163, 164));
+        Assert.Equal("OH", Field(records[2], 132, 133));
+    }
+
+    [Fact]
+    public void APhoneExtensionGoesInItsOwnField()
+    {
+        var submitter = Efw2TestCompany.Submitter with { ContactPhone = "614-555-0100 ext. 23" };
+
+        var records = Efw2TestCompany.Records(Efw2Writer.Write(Efw2TestCompany.Create(), Efw2TestCompany.Year, submitter, Efw2TestCompany.Rates), 512);
+
+        Assert.Equal("6145550100".PadRight(15), Field(records[0], 423, 437));
+        Assert.Equal("23".PadRight(5), Field(records[0], 438, 442));
+        Assert.Equal("6145550100".PadRight(15), Field(records[1], 249, 263));
+        Assert.Equal("23".PadRight(5), Field(records[1], 264, 268));
+    }
+
+    [Theory]
+    [InlineData("(614) 555-0100", "6145550100", "")]
+    [InlineData("614-555-0100 x 23", "6145550100", "23")]
+    [InlineData("+1 614 555 0100 extension 12345", "6145550100", "12345")]
+    [InlineData("614.555.0100#7", "6145550100", "7")]
+    public void APhoneNumberIsSplitFromItsExtension(string phone, string number, string extension) =>
+        Assert.Equal((number, extension), Efw2Input.SplitPhone(phone));
+
+    [Theory]
+    [InlineData("12-3456789", true)]
+    [InlineData("98-7654321", true)]
+    [InlineData("07-1234567", false)]
+    [InlineData("00-1234567", false)]
+    [InlineData("49-1234567", false)]
+    [InlineData("89-1234567", false)]
+    [InlineData("96-1234567", false)]
+    [InlineData("12-345678", false)]
+    public void AnEinBeginsWithAPrefixTheIrsIssues(string ein, bool valid) =>
+        Assert.Equal(valid, Efw2Input.IsValidEin(ein));
+
+    [Theory]
+    [InlineData("Pat.Lee@BuckeyeBakery.com", true)]
+    [InlineData("pat+payroll@mail.example.co", true)]
+    [InlineData("pat..lee@example.com", false)]
+    [InlineData("pat.lee@example", false)]
+    [InlineData("pat.lee@@example.com", false)]
+    [InlineData(".pat@example.com", false)]
+    [InlineData("pat.@example.com", false)]
+    [InlineData("pat@-example.com", false)]
+    [InlineData("pat lee@example.com", false)]
+    [InlineData("pat@exa_mple.com", false)]
+    [InlineData("a.very.long.payroll.contact.address@example.com", false)]
+    public void AnEmailFollowsTheSsasRules(string email, bool valid) =>
+        Assert.Equal(valid, Efw2Input.IsValidEmail(email));
+
+    [Fact]
+    public void RefusesInputTheSsaWouldReject()
+    {
+        var data = Efw2TestCompany.Create();
+        data.Settings.Company.Ein = "07-1234567";
+        Assert.Throws<ArgumentException>(() => Write(data));
+
+        data = Efw2TestCompany.Create();
+        data.Settings.Company.PostalCode = "7870";
+        Assert.Throws<ArgumentException>(() => Write(data));
+
+        data = Efw2TestCompany.Create();
+        data.Employees.Single(e => e.Id == "EMP-001").Address.ZipCode = "4321";
+        Assert.Throws<ArgumentException>(() => Write(data));
+
+        var submitter = Efw2TestCompany.Submitter with { ContactEmail = "pat..lee@example" };
+        Assert.Throws<ArgumentException>(() => Efw2Writer.Write(Efw2TestCompany.Create(), Efw2TestCompany.Year, submitter, Efw2TestCompany.Rates));
+    }
+
+    [Theory]
+    [InlineData(UsKindOfEmployer.None, "N")]
+    [InlineData(UsKindOfEmployer.TaxExempt, "T")]
+    [InlineData(UsKindOfEmployer.StateOrLocalGovernment, "S")]
+    [InlineData(UsKindOfEmployer.TaxExemptStateOrLocalGovernment, "Y")]
+    [InlineData(UsKindOfEmployer.FederalGovernment, "F")]
+    public void ReRecordCarriesTheKindOfEmployer(UsKindOfEmployer kind, string code)
+    {
+        var data = Efw2TestCompany.Create();
+        data.Settings.Company.UsPayroll!.KindOfEmployer = kind;
+
+        Assert.Equal(code, Field(Write(data)[1], 174, 174));
+    }
 }
 
 // Schedule A and Schedule B live beside the SSA file tests because they share the hand-built 2026 runs above.
@@ -947,6 +1134,85 @@ public class UsYearEndSsaFileTests : ModalViewModelTestBase
         finally
         {
             File.Delete(path);
+        }
+    }
+
+    private UsYearEndModalViewModel OpenedWith(Action<CompanyData> change)
+    {
+        Company.Employees.Clear();
+        Company.PayRuns.Clear();
+        Efw2TestCompany.Fill(Company);
+        change(Company);
+        var window = new UsYearEndModalViewModel(Efw2TestCompany.Rates);
+        window.Open();
+        TypeSubmitter(window);
+        return window;
+    }
+
+    [Fact]
+    public void TheWindowSaysWhatToCorrectBeforeTheSsaFileIsMade()
+    {
+        var badEin = OpenedWith(d => d.Settings.Company.Ein = "07-1234567");
+        Assert.False(badEin.CanCreateSsaFile);
+        Assert.Contains("07", badEin.SsaFileProblem);
+
+        var shortZip = OpenedWith(d => d.Settings.Company.PostalCode = "4321");
+        Assert.False(shortZip.CanCreateSsaFile);
+        Assert.Contains("ZIP", shortZip.SsaFileProblem);
+
+        var badState = OpenedWith(d => d.Settings.Company.ProvinceState = "Ohioo");
+        Assert.False(badState.CanCreateSsaFile);
+        Assert.Contains("state", badState.SsaFileProblem);
+
+        var employeeZip = OpenedWith(d => d.Employees.Single(e => e.Id == "EMP-002").Address.ZipCode = "4301");
+        Assert.False(employeeZip.CanCreateSsaFile);
+        Assert.Contains("Dana Smith Jr.", employeeZip.SsaFileProblem);
+
+        var email = OpenedWith(_ => { });
+        email.SsaContactEmail = "pat..lee@example";
+        Assert.False(email.CanCreateSsaFile);
+
+        var phone = OpenedWith(_ => { });
+        phone.SsaContactPhone = "614-555-0100 ext 23";
+        Assert.True(phone.CanCreateSsaFile);
+
+        var fullStateName = OpenedWith(d => d.Settings.Company.ProvinceState = "Ohio");
+        Assert.True(fullStateName.CanCreateSsaFile);
+    }
+
+    [Fact]
+    public void AnSsnFixedAfterFilingGoesInTheCorrectionFileWithTheOneReported()
+    {
+        Efw2TestCompany.Fill(Company);
+        var window = new UsYearEndModalViewModel(Efw2TestCompany.Rates);
+        window.Open();
+        TypeSubmitter(window);
+
+        var first = TempFile();
+        var second = TempFile();
+        try
+        {
+            window.WriteSsaFile(first);
+            Company.Employees.Single(e => e.Id == "EMP-002").Us!.Ssn = "234-56-7899";
+            window.Open();
+            TypeSubmitter(window);
+
+            Assert.Equal("Dana Smith Jr.", Assert.Single(window.W2Corrections).Name);
+            Assert.True(window.CanCreateSsaCorrectionFile);
+
+            window.WriteSsaCorrectionFile(second);
+            var rcw = Efw2TestCompany.Records(File.ReadAllBytes(second), 1024)[2];
+            Assert.Equal("234567890", Efw2TestCompany.Field(rcw, 4, 12));
+            Assert.Equal("234567899", Efw2TestCompany.Field(rcw, 13, 21));
+
+            // The correction becomes what the SSA holds, so nothing is left to correct.
+            Assert.Empty(window.W2Corrections);
+            Assert.Equal("234-56-7899", Company.UsFiledForms!.Single().W2Employees!["EMP-002"].Ssn);
+        }
+        finally
+        {
+            File.Delete(first);
+            File.Delete(second);
         }
     }
 }
