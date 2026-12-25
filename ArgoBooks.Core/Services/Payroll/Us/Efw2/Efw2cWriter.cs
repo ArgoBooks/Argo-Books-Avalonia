@@ -11,12 +11,15 @@ public static class Efw2cWriter
     /// <summary>Each W-2 box the RCW record corrects, with the positions of its originally reported amount in the RCW and the RCT; the correct amount follows each.</summary>
     private static readonly (string Box, int Rcw, int Rct)[] EmployeeFields =
     [
-        ("1", 244, 11), ("2", 266, 41), ("3", 288, 71), ("4", 310, 101), ("5", 332, 131), ("6", 354, 161),
+        ("1", 244, 11), ("2", 266, 41), ("3", 288, 71), ("4", 310, 101), ("5", 332, 131), ("6", 354, 161), ("7", 376, 191),
         ("12 D", 442, 281), ("12 W", 618, 521),
     ];
 
     /// <summary>Each box 12 code the RCO record corrects, with the positions of its originally reported amount in the RCO and the RCU.</summary>
-    private static readonly (string Box, int Rco, int Rcu)[] OptionalFields = [("12 S", 79, 101), ("12 TT", 475, 641)];
+    private static readonly (string Box, int Rco, int Rcu)[] OptionalFields =
+    [
+        ("12 A", 299, 401), ("12 B", 321, 431), ("12 S", 79, 101), ("12 TP", 453, 611), ("12 TT", 475, 641),
+    ];
 
     /// <summary>Whether the SSA has published the EFW2C format the writer follows for <paramref name="year"/>.</summary>
     public static bool Supports(int year) => year == 2026;
@@ -28,7 +31,8 @@ public static class Efw2cWriter
 
         return Changed(correction, EmployeeFields.Select(f => f.Box).Concat(OptionalFields.Select(f => f.Box))).Count > 0
                || correction.Previous.StatutoryEmployee != correction.Correct.StatutoryEmployee
-               || correction.Previous.RetirementPlan != correction.Correct.RetirementPlan;
+               || correction.Previous.RetirementPlan != correction.Correct.RetirementPlan
+               || correction.Previous.TippedOccupationCode != correction.Correct.TippedOccupationCode;
     }
 
     /// <summary>The corrections file for every employee whose filed W-2 differs from today's figures in a box the SSA holds.</summary>
@@ -144,11 +148,17 @@ public static class Efw2cWriter
 
         var boxes = Changed(correction, EmployeeFields.Select(f => f.Box));
 
-        // Section 2.2: correcting only one of social security and Medicare wages repeats the other as reported in both columns.
-        if (boxes.Contains("3") || boxes.Contains("5"))
+        // Section 2.2: correcting social security wages or tips, or Medicare wages, repeats the others as reported in both columns.
+        if (boxes.Contains("3") || boxes.Contains("5") || boxes.Contains("7"))
         {
             boxes.Add("3");
             boxes.Add("5");
+
+            // A W-2 without tips leaves box 7 blank.
+            if (correction.Previous.Box7 != 0m || correction.Correct.Box7 != 0m)
+            {
+                boxes.Add("7");
+            }
         }
 
         foreach (var (box, at, _) in EmployeeFields.Where(f => boxes.Contains(f.Box)))
@@ -159,6 +169,13 @@ public static class Efw2cWriter
         // A box 13 tick is reported only when it changed, as reported then as correct, and is otherwise left blank.
         Indicator(record, 1003, correction.Previous.StatutoryEmployee, correction.Correct.StatutoryEmployee);
         Indicator(record, 1005, correction.Previous.RetirementPlan, correction.Correct.RetirementPlan);
+        if (correction.Previous.TippedOccupationCode != correction.Correct.TippedOccupationCode)
+        {
+            record
+                .Text(1009, 1011, correction.Previous.TippedOccupationCode)
+                .Text(1012, 1014, correction.Correct.TippedOccupationCode);
+        }
+
         return record;
     }
 

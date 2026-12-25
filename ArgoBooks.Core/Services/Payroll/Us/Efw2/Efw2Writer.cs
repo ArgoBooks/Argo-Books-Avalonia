@@ -18,18 +18,21 @@ public static class Efw2Writer
     /// <summary>Each W-2 box the RW record holds, with its RW position and the RT position that totals it.</summary>
     internal static readonly (string Box, int Rw, int Rt)[] EmployeeFields =
     [
-        ("1", 188, 10), ("2", 199, 25), ("3", 210, 40), ("4", 221, 55), ("5", 232, 70), ("6", 243, 85),
+        ("1", 188, 10), ("2", 199, 25), ("3", 210, 40), ("4", 221, 55), ("5", 232, 70), ("6", 243, 85), ("7", 254, 100),
         ("12 D", 287, 145), ("12 W", 364, 250),
     ];
 
     /// <summary>Each box 12 code the RO record holds, with its RO position and the RU position that totals it.</summary>
-    internal static readonly (string Box, int Ro, int Ru)[] OptionalFields = [("12 S", 45, 55), ("12 TT", 243, 325)];
+    internal static readonly (string Box, int Ro, int Ru)[] OptionalFields =
+    [
+        ("12 A", 155, 205), ("12 B", 166, 220), ("12 S", 45, 55), ("12 TP", 232, 310), ("12 TT", 243, 325),
+    ];
 
-    // Every money field of each record, so the ones the app never fills are zeros rather than blanks.
+    // Money fields the app never fills are zeros rather than blanks; the combined codes A and B field ends with 2025, so it stays blank.
     private static readonly int[] RwMoney = [188, 199, 210, 221, 232, 243, 254, 276, 287, 298, 309, 320, 331, 353, 364, 375, 386, 408, 419, 430, 441, 452, 463, 474];
     private static readonly int[] RtMoney = [10, 25, 40, 55, 70, 85, 100, 130, 145, 160, 175, 190, 205, 235, 250, 265, 280, 295, 310, 325, 340, 355, 370, 385, 400];
-    private static readonly int[] RoMoney = [12, 23, 34, 45, 56, 67, 78, 89, 111, 122, 133, 144, 155, 166, 177, 188, 199, 210, 221, 232, 243, 275, 286, 297, 308, 319, 330, 341, 363, 374];
-    private static readonly int[] RuMoney = [10, 25, 40, 55, 70, 85, 100, 115, 145, 160, 175, 190, 205, 220, 235, 250, 265, 280, 295, 310, 325, 355, 370, 385, 400, 415, 430, 445, 460, 475];
+    private static readonly int[] RoMoney = [12, 34, 45, 56, 67, 78, 89, 111, 122, 133, 144, 155, 166, 177, 188, 199, 210, 221, 232, 243, 275, 286, 297, 308, 319, 330, 341, 363, 374];
+    private static readonly int[] RuMoney = [10, 40, 55, 70, 85, 100, 115, 145, 160, 175, 190, 205, 220, 235, 250, 265, 280, 295, 310, 325, 355, 370, 385, 400, 415, 430, 445, 460, 475];
 
     /// <summary>Whether an SSN is nine digits in an area the SSA issues: Publication 42-007 refuses one beginning with 666 or 9, and none begins with 000.</summary>
     public static bool IsValidSsn(string? ssn)
@@ -150,7 +153,8 @@ public static class Efw2Writer
         return record
             .Text(486, 486, w2.StatutoryEmployee ? "1" : "0")
             .Text(488, 488, w2.RetirementPlan ? "1" : "0")
-            .Text(489, 489, "0");
+            .Text(489, 489, "0")
+            .Text(490, 492, w2.TippedOccupationCode);
     }
 
     private static Efw2Record Ro(UsW2 w2)
@@ -282,6 +286,7 @@ internal static class Efw2Fields
         "4" => w2.Box4,
         "5" => w2.Box5,
         "6" => w2.Box6,
+        "7" => w2.Box7,
         _ when box.StartsWith("12 ", StringComparison.Ordinal) => w2.Box12.Where(c => c.Code == box[3..]).Sum(c => c.Amount),
         _ => 0m,
     };

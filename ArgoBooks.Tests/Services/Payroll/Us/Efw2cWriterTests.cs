@@ -214,6 +214,96 @@ public class Efw2cWriterTests
         Assert.Equal("51-123456", correction.Previous.States[0].EmployerStateId);
     }
 
+    /// <summary>One run for Dana with $350.00 of cash tips, $150.00 of them counted for Social Security, and tip tax the pay could not cover.</summary>
+    private static CompanyData Tipped()
+    {
+        var data = Create();
+        data.PayRuns.Clear();
+        data.Employees.Single(e => e.Id == "EMP-002").Us!.TippedOccupationCode = "102";
+
+        var socialSecurity = Tax("social-security", 600m, 37.20m, 37.20m);
+        socialSecurity.TipWages = 150m;
+        socialSecurity.TipShortfall = 23.53m;
+        var medicare = Tax("medicare", 600m, 8.70m, 8.70m);
+        medicare.TipWages = 350m;
+        medicare.TipShortfall = 14.50m;
+
+        var line = Line("EMP-002", "Dana Smith Jr.", 600m, [Tax("federal", 600m, 50m), socialSecurity, medicare], []);
+        line.Us!.CashTips = 350m;
+        line.Us.TaxedCashTips = 350m;
+        data.PayRuns.Add(Run("PR-001", new DateTime(Year, 8, 14), line));
+        return data;
+    }
+
+    /// <summary>Marks the W-2s filed with the given boxes of Dana's holding other amounts than the pay runs give.</summary>
+    private static void FileWith(CompanyData data, params (string Box, decimal Amount)[] reported)
+    {
+        var lines = UsFormFigures.W2Lines(UsFormFigures.W2s(data, Year, Efw2TestCompany.Rates))
+            .Select(l => reported.Where(r => l.Line == $"EMP-002|{r.Box}").Select(r => l with { Amount = r.Amount }).FirstOrDefault() ?? l)
+            .ToList();
+        UsFormFigures.MarkFiled(data, UsFormKind.W2, Year, null, null, lines);
+    }
+
+    [Fact]
+    public void EfwcReportsBox7WithBoxes3And5()
+    {
+        var data = Tipped();
+        FileWith(data, ("7", 100m));
+
+        var records = Write(data);
+        var rcw = records[2];
+        var rct = records.Single(r => r.StartsWith("RCT", StringComparison.Ordinal));
+
+        Assert.Equal("00000010000", Field(rcw, 376, 386));
+        Assert.Equal("00000015000", Field(rcw, 387, 397));
+
+        // Boxes 3 and 5 are unchanged, so each goes in both columns.
+        Assert.Equal("00000045000", Field(rcw, 288, 298));
+        Assert.Equal("00000045000", Field(rcw, 299, 309));
+        Assert.Equal("00000060000", Field(rcw, 332, 342));
+        Assert.Equal("00000060000", Field(rcw, 343, 353));
+        Assert.Equal("000000000010000", Field(rct, 191, 205));
+        Assert.Equal("000000000015000", Field(rct, 206, 220));
+    }
+
+    [Fact]
+    public void EfwcReportsCodesAAndBAndTP()
+    {
+        var data = Tipped();
+        FileWith(data, ("12 A", 20m), ("12 B", 10m), ("12 TP", 300m));
+
+        var records = Write(data);
+        var rco = records.Single(r => r.StartsWith("RCO", StringComparison.Ordinal));
+        var rcu = records.Single(r => r.StartsWith("RCU", StringComparison.Ordinal));
+
+        Assert.Equal("00000002000", Field(rco, 299, 309));
+        Assert.Equal("00000002353", Field(rco, 310, 320));
+        Assert.Equal("00000001000", Field(rco, 321, 331));
+        Assert.Equal("00000001450", Field(rco, 332, 342));
+        Assert.Equal("00000030000", Field(rco, 453, 463));
+        Assert.Equal("00000035000", Field(rco, 464, 474));
+        Assert.Equal("000000000002000", Field(rcu, 401, 415));
+        Assert.Equal("000000000002353", Field(rcu, 416, 430));
+        Assert.Equal("000000000001000", Field(rcu, 431, 445));
+        Assert.Equal("000000000001450", Field(rcu, 446, 460));
+        Assert.Equal("000000000030000", Field(rcu, 611, 625));
+        Assert.Equal("000000000035000", Field(rcu, 626, 640));
+    }
+
+    [Fact]
+    public void EfwcReportsAChangedOccupationCode()
+    {
+        var data = Tipped();
+        FileWith(data);
+        data.Employees.Single(e => e.Id == "EMP-002").Us!.TippedOccupationCode = "101";
+
+        var rcw = Write(data)[2];
+
+        Assert.Equal("102", Field(rcw, 1009, 1011));
+        Assert.Equal("101", Field(rcw, 1012, 1014));
+        Assert.Equal(Blanks(154), Field(rcw, 244, 397));
+    }
+
     [Fact]
     public void RefusesWhenNothingTheSsaHoldsChanged()
     {

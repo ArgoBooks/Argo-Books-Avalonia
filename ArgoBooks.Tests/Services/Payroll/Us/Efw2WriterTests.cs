@@ -348,6 +348,80 @@ public class Efw2WriterTests
         Assert.Equal(rws.Count, int.Parse(Field(rt, 3, 9)));
     }
 
+    /// <summary>One run for Dana with $350.00 of cash tips, $100.00 of them counted for Social Security, and tip tax the pay could not cover.</summary>
+    private static CompanyData Tipped()
+    {
+        var data = Efw2TestCompany.Create();
+        data.PayRuns.Clear();
+        data.Employees.Single(e => e.Id == "EMP-002").Us!.TippedOccupationCode = "102";
+
+        var socialSecurity = Efw2TestCompany.Tax("social-security", 600m, 37.20m, 37.20m);
+        socialSecurity.TipWages = 100m;
+        socialSecurity.TipShortfall = 23.53m;
+        var medicare = Efw2TestCompany.Tax("medicare", 600m, 8.70m, 8.70m);
+        medicare.TipWages = 350m;
+        medicare.TipShortfall = 14.50m;
+
+        var line = Efw2TestCompany.Line("EMP-002", "Dana Smith Jr.", 600m,
+            [Efw2TestCompany.Tax("federal", 600m, 50m), socialSecurity, medicare], []);
+        line.Us!.CashTips = 350m;
+        line.Us.TaxedCashTips = 350m;
+        data.PayRuns.Add(Efw2TestCompany.Run("PR-001", new DateTime(Efw2TestCompany.Year, 8, 14), line));
+        return data;
+    }
+
+    private static string Record(IReadOnlyList<string> records, string identifier) =>
+        records.Single(r => r.StartsWith(identifier, StringComparison.Ordinal));
+
+    [Fact]
+    public void RwCarriesSocialSecurityTipsAndOccupation()
+    {
+        var rw = Record(Write(Tipped()), "RW");
+
+        Assert.Equal("00000010000", Field(rw, 254, 264));
+        Assert.Equal("102", Field(rw, 490, 492));
+        Assert.Equal(Blanks(3), Field(rw, 493, 495));
+    }
+
+    [Fact]
+    public void RoCarriesCodesAAndBAndTP()
+    {
+        var ro = Record(Write(Tipped()), "RO");
+
+        Assert.Equal("00000002353", Field(ro, 155, 165));
+        Assert.Equal("00000001450", Field(ro, 166, 176));
+        Assert.Equal("00000035000", Field(ro, 232, 242));
+
+        // The combined codes A and B field ends with tax year 2025.
+        Assert.Equal(Blanks(11), Field(ro, 23, 33));
+    }
+
+    [Fact]
+    public void NoTipsWritesNoRo()
+    {
+        var data = Efw2TestCompany.Create();
+        data.PayRuns.Clear();
+        data.PayRuns.Add(Efw2TestCompany.Run("PR-001", new DateTime(Efw2TestCompany.Year, 8, 14),
+            Efw2TestCompany.Line("EMP-002", "Dana Smith Jr.", 600m,
+                [Efw2TestCompany.Tax("federal", 600m, 50m), Efw2TestCompany.Tax("social-security", 600m, 37.20m, 37.20m), Efw2TestCompany.Tax("medicare", 600m, 8.70m, 8.70m)], [])));
+
+        Assert.Equal(["RA", "RE", "RW", "RT", "RF"], Write(data).Select(r => r[..2]).ToArray());
+    }
+
+    [Fact]
+    public void TotalsCarryTips()
+    {
+        var records = Write(Tipped());
+        var rt = Record(records, "RT");
+        var ru = Record(records, "RU");
+
+        Assert.Equal("000000000010000", Field(rt, 100, 114));
+        Assert.Equal("000000000002353", Field(ru, 205, 219));
+        Assert.Equal("000000000001450", Field(ru, 220, 234));
+        Assert.Equal("000000000035000", Field(ru, 310, 324));
+        Assert.Equal(Blanks(15), Field(ru, 25, 39));
+    }
+
     [Fact]
     public void RfCountsTheRwRecords()
     {
