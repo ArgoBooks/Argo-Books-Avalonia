@@ -579,6 +579,19 @@ public static class UsFormFigures
     {
         ArgumentNullException.ThrowIfNull(data);
 
+        return Form941Worksheet(data, year, quarter, rates).Lines;
+    }
+
+    /// <summary>The uncollected tip tax a return could not take off because it is more than the return's tax, which needs a correction of the earlier return: Form 941 for a quarter, Form 944 when <paramref name="quarter"/> is null.</summary>
+    public static decimal TipAdjustmentHeldBack(CompanyData data, int year, int? quarter, UsPayrollRateService? rates = null)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        return quarter is { } q ? Form941Worksheet(data, year, q, rates).HeldBack : Form944Worksheet(data, year, rates).HeldBack;
+    }
+
+    private static (List<UsFormLine> Lines, decimal HeldBack) Form941Worksheet(CompanyData data, int year, int quarter, UsPayrollRateService? rates)
+    {
         var quarterEnd = new DateTime(year, quarter * 3, 1).AddMonths(1).AddDays(-1);
         var federal = FederalFor(rates, year, quarterEnd);
         var all = Pieces(data, year, rates);
@@ -595,7 +608,8 @@ public static class UsFormFigures
         var line5d = Round(additionalWages * federal.Medicare.AdditionalRate);
         var line6 = line3 + line5a + line5b + line5c + line5d;
         var line7 = FractionsOfCents(pieces, socialSecurityWages, medicareWages, line5d, federal);
-        var line9 = -(pieces.Sum(p => p.TipTaxDropped) + YearEndDropped(data, year, quarter));
+        var lapsed = LapsedTipTax(data, year, quarter);
+        var (line9, heldBack) = TipAdjustment(line6 + line7, TipTaxDropped(pieces, lapsed));
         var line10 = line6 + line7 + line9;
 
         List<UsFormLine> lines =
@@ -640,13 +654,13 @@ public static class UsFormFigures
         }
         else if (line10 >= DeMinimis(rates, year, quarterEnd))
         {
-            var months = LiabilityBy(pieces, federal, p => (p.Date.Month - 1) % 3, 3, YearEndDropped(data, year, quarter));
+            var months = LiabilityBy(pieces, federal, p => (p.Date.Month - 1) % 3, 3, LapsedBy(lapsed, day => (day.Month - 1) % 3, 3));
             for (var month = 0; month < 3; month++)
                 lines.Add(Form941Line($"16 month {month + 1}", months[month]));
             lines.Add(Form941Line("16 total", months.Sum()));
         }
 
-        return lines;
+        return (lines, heldBack);
     }
 
     /// <summary>Schedule B (Form 941): the tax liability of each day wages were paid, keyed "B 2026-08-14", each month's total, and the quarter's, which equals line 12.</summary>
@@ -660,7 +674,8 @@ public static class UsFormFigures
         var lines = new List<UsFormLine>();
         var months = new decimal[3];
         var days = pieces.Select(p => p.Date.Date).Distinct().Order().ToList();
-        var byDay = LiabilityBy(pieces, federal, p => days.IndexOf(p.Date.Date), days.Count, YearEndDropped(data, year, quarter));
+        var byDay = LiabilityBy(pieces, federal, p => days.IndexOf(p.Date.Date), days.Count,
+            LapsedBy(LapsedTipTax(data, year, quarter), day => FirstPayOnOrAfter(days, day), days.Count));
 
         for (var i = 0; i < days.Count; i++)
         {
@@ -685,16 +700,16 @@ public static class UsFormFigures
         var pays = pieces.Sum(p => p.Run != null ? 1 : p.Date.DayOfYear / 7 + 1);
 
         // Form 944 has no line 9, so its line 6 also holds the tip tax given up, which is not rounding.
-        var fractions = quarter == null ? adjustment + pieces.Sum(p => p.TipTaxDropped) + YearEndDropped(data, year, null) : adjustment;
+        var fractions = quarter == null ? adjustment - Form944Worksheet(data, year, rates).TipPart : adjustment;
         return Math.Abs(fractions) > 0.01m * pays + 0.02m;
     }
 
     /// <summary>Form 945-A for a semiweekly Form 944 filer: the tax liability of each day wages were paid, keyed "945-A 2026-08-14", each month's total, and the year's, which equals line 9.</summary>
-    private static IEnumerable<UsFormLine> Form945A(List<Piece> pieces, UsFederalRates federal, decimal droppedAtYearEnd)
+    private static IEnumerable<UsFormLine> Form945A(List<Piece> pieces, UsFederalRates federal, List<(DateTime Day, decimal Amount)> lapsed)
     {
         var months = new decimal[12];
         var days = pieces.Select(p => p.Date.Date).Distinct().Order().ToList();
-        var byDay = LiabilityBy(pieces, federal, p => days.IndexOf(p.Date.Date), days.Count, droppedAtYearEnd);
+        var byDay = LiabilityBy(pieces, federal, p => days.IndexOf(p.Date.Date), days.Count, LapsedBy(lapsed, day => FirstPayOnOrAfter(days, day), days.Count));
 
         for (var i = 0; i < days.Count; i++)
         {
@@ -716,6 +731,11 @@ public static class UsFormFigures
     {
         ArgumentNullException.ThrowIfNull(data);
 
+        return Form944Worksheet(data, year, rates).Lines;
+    }
+
+    private static (List<UsFormLine> Lines, decimal TipPart, decimal HeldBack) Form944Worksheet(CompanyData data, int year, UsPayrollRateService? rates)
+    {
         var federal = FederalFor(rates, year, new DateTime(year, 12, 31));
         var pieces = Pieces(data, year, rates);
 
@@ -731,9 +751,10 @@ public static class UsFormFigures
         var line4d = Round(additionalWages * federal.Medicare.AdditionalRate);
         var line4e = line4a + line4b + line4c + line4d;
         var line5 = line2 + line4e;
-        var droppedAtYearEnd = YearEndDropped(data, year, null);
-        var line6 = FractionsOfCents(pieces, socialSecurityWages, medicareWages, line4d, federal)
-                    - pieces.Sum(p => p.TipTaxDropped) - droppedAtYearEnd;
+        var fractions = FractionsOfCents(pieces, socialSecurityWages, medicareWages, line4d, federal);
+        var lapsed = LapsedTipTax(data, year, null);
+        var (tipPart, heldBack) = TipAdjustment(line5 + fractions, TipTaxDropped(pieces, lapsed));
+        var line6 = fractions + tipPart;
         var line7 = line5 + line6;
         var yearEnd = new DateTime(year, 12, 31);
 
@@ -768,17 +789,17 @@ public static class UsFormFigures
         // The Form 944 instructions have a semiweekly depositor complete Form 945-A, and a monthly one owing $2,500 or more give each month's liability on line 13.
         if (SemiweeklyBy(data, year, yearEnd, rates))
         {
-            lines.AddRange(Form945A(pieces, federal, droppedAtYearEnd));
+            lines.AddRange(Form945A(pieces, federal, lapsed));
         }
         else if (line7 >= DeMinimis(rates, year, yearEnd))
         {
-            var months = LiabilityBy(pieces, federal, p => p.Date.Month - 1, 12, droppedAtYearEnd);
+            var months = LiabilityBy(pieces, federal, p => p.Date.Month - 1, 12, LapsedBy(lapsed, day => day.Month - 1, 12));
             for (var month = 0; month < 12; month++)
                 lines.Add(Form944Line($"13{(char)('a' + month)}", months[month]));
             lines.Add(Form944Line("13m", months.Sum()));
         }
 
-        return lines;
+        return (lines, tipPart, heldBack);
     }
 
     /// <summary>The Form 940 worksheet for the year.</summary>
@@ -851,8 +872,8 @@ public static class UsFormFigures
                + Round(medicareWages * BothShares(federal.Medicare.Rate)) - Round(medicareWages * federal.Medicare.Rate);
     }
 
-    /// <summary>Each period's IRS liability, as the liability through its end less the liability before it so the periods add up to the return's total to the cent, less the tip tax given up in it.</summary>
-    private static decimal[] LiabilityBy(List<Piece> pieces, UsFederalRates federal, Func<Piece, int> periodOf, int periods, decimal droppedAfter)
+    /// <summary>Each period's IRS liability, as the liability through its end less the liability before it so the periods add up to the return's total to the cent, less the tip tax given up in it; <paramref name="lapsed"/> has one more slot, for what falls after every period.</summary>
+    private static decimal[] LiabilityBy(List<Piece> pieces, UsFederalRates federal, Func<Piece, int> periodOf, int periods, decimal[] lapsed)
     {
         var liabilities = new decimal[periods];
         var before = 0m;
@@ -860,7 +881,7 @@ public static class UsFormFigures
         for (var period = 0; period < periods; period++)
         {
             var through = IrsLiability(pieces.Where(p => periodOf(p) <= period).ToList(), federal);
-            var dropped = pieces.Where(p => periodOf(p) == period).Sum(p => p.TipTaxDropped) + carried;
+            var dropped = pieces.Where(p => periodOf(p) == period).Sum(p => p.TipTaxDropped) + lapsed[period] + carried;
             var owed = through - before - dropped;
             before = through;
 
@@ -869,8 +890,8 @@ public static class UsFormFigures
             liabilities[period] = carried > 0m ? 0m : owed;
         }
 
-        // What is still to come off at the end, such as the year-end write-off, comes off the latest periods first without taking one below zero.
-        var left = carried + droppedAfter;
+        // What is still to come off at the end comes off the latest periods first without taking one below zero.
+        var left = carried + lapsed[periods];
         for (var period = periods - 1; period >= 0 && left > 0m; period--)
         {
             var cut = Math.Clamp(liabilities[period], 0m, left);
@@ -878,19 +899,50 @@ public static class UsFormFigures
             left -= cut;
         }
 
-        if (left < 0m && periods > 0)
-            liabilities[periods - 1] -= left;
-
         return liabilities;
+    }
+
+    /// <summary>The lapsed shortfalls by the period <paramref name="periodOf"/> gives each one's day, with a last slot for any after every period.</summary>
+    private static decimal[] LapsedBy(IEnumerable<(DateTime Day, decimal Amount)> lapsed, Func<DateTime, int> periodOf, int periods)
+    {
+        var by = new decimal[periods + 1];
+        foreach (var (day, amount) in lapsed)
+            by[Math.Clamp(periodOf(day), 0, periods)] += amount;
+        return by;
+    }
+
+    /// <summary>The first of the ordered pay days on or after <paramref name="day"/>, or the count when there is none, since a liability can only be lowered on a day that has one.</summary>
+    private static int FirstPayOnOrAfter(List<DateTime> days, DateTime day)
+    {
+        var index = days.FindIndex(d => d >= day.Date);
+        return index < 0 ? days.Count : index;
     }
 
     /// <summary>Lines 5a and 5b of Form 941, or 4a and 4b of Form 944: Social Security on wages and on tips, each rounded on its own line.</summary>
     private static (decimal OnWages, decimal OnTips) SocialSecurityTax(decimal wages, decimal tips, UsFederalRates federal) =>
         (Round((wages - tips) * BothShares(federal.SocialSecurity.Rate)), Round(tips * BothShares(federal.SocialSecurity.Rate)));
 
-    /// <summary>The Social Security and Medicare that no pay collected or wrote off by 31 December, which the fourth quarter's 941 line 9 or the 944 takes off.</summary>
-    private static decimal YearEndDropped(CompanyData data, int year, int? quarter) =>
-        quarter is null or 4 ? YearEndTipWriteOffs(data, year).Values.Sum(v => v.SocialSecurity + v.Medicare) : 0m;
+    /// <summary>Each Social Security and Medicare shortfall on tips that no pay collected or wrote off, dated the last day a pay could collect it, since it is uncollected for good after that day.</summary>
+    private static List<(DateTime Day, decimal Amount)> LapsedTipTax(CompanyData data, int year, int? quarter) =>
+        data.PayRuns
+            .Where(r => Counts(r) && r.PayDate.Year == year)
+            .SelectMany(r => r.Lines.Where(l => l.Us != null).Select(l => (r.PayDate, Line: l)))
+            .GroupBy(x => x.Line.EmployeeId, StringComparer.Ordinal)
+            .SelectMany(g => UsTips.Open(g.SelectMany(x => x.Line.Us!.Taxes.Where(t => t.Code is SocialSecurity or Medicare).Select(t => (x.PayDate, t)))))
+            .Select(s => (Day: UsTips.CollectBy(s.PaidOn), s.Amount))
+            .Where(s => quarter == null || QuarterOf(s.Day) == quarter)
+            .ToList();
+
+    /// <summary>The tip tax a return gives up: what its pays wrote off or dropped, and the shortfalls that lapsed in its period.</summary>
+    private static decimal TipTaxDropped(IEnumerable<Piece> pieces, IEnumerable<(DateTime Day, decimal Amount)> lapsed) =>
+        pieces.Sum(p => p.TipTaxDropped) + lapsed.Sum(l => l.Amount);
+
+    /// <summary>The negative tip adjustment (941 line 9, part of 944 line 6), held back where it would take the return's tax below zero, which the instructions do not allow.</summary>
+    private static (decimal Adjustment, decimal HeldBack) TipAdjustment(decimal taxBefore, decimal dropped)
+    {
+        var heldBack = Math.Clamp(dropped - taxBefore, 0m, Math.Max(0m, dropped));
+        return (-(dropped - heldBack), heldBack);
+    }
 
     /// <summary>Pub. 15 section 13's fractions-of-cents adjustment: the Social Security and Medicare charged to employees, collected or not, less the employee share of the return's line 5 (941) or line 4 (944).</summary>
     private static decimal FractionsOfCents(List<Piece> pieces, decimal socialSecurityWages, decimal medicareWages, decimal additionalMedicare,

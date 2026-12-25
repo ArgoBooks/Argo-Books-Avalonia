@@ -175,49 +175,87 @@ public class UsFederalTipFormsTests
         Assert.Equal(Amount(third, "12"), Amount(third, "B total"));
     }
 
+    /// <summary>Dana's $100 of pay and $1,000 of cash tips with 43.53 of Social Security short and Medicare withheld in full.</summary>
+    private static PayRunLine ShortSocialSecurity() =>
+        TipLine(Dana, 1_100m,
+            [Tax("federal", 1_100m, 0m), Ss(1_100m, 24.67m, tipWages: 1_000m, shortfall: 43.53m), Mc(1_100m, 15.95m, tipWages: 1_000m)],
+            cashTips: 1_000m, taxedCash: 1_000m);
+
+    private static PayRunLine CaseyPay(decimal wages, decimal federal) =>
+        TipLine(Casey, wages, [Tax("federal", wages, federal), Ss(wages, Math.Round(wages * 0.062m, 2)), Mc(wages, Math.Round(wages * 0.0145m, 2))]);
+
     [Fact]
-    public void ShortfallNoLaterPayWroteOffIsWrittenOffAtYearEnd()
+    public void ShortfallNoLaterPayWroteOffLapsesAtItsDeadline()
     {
         var data = NoRuns();
-        data.PayRuns.Add(Run("PR-001", new DateTime(Year, 7, 15),
-            TipLine(Dana, 1_100m,
-                [Tax("federal", 1_100m, 0m), Ss(1_100m, 24.67m, tipWages: 1_000m, shortfall: 43.53m), Mc(1_100m, 15.95m, tipWages: 1_000m)],
-                cashTips: 1_000m, taxedCash: 1_000m)));
-        data.PayRuns.Add(Run("PR-002", new DateTime(Year, 10, 16),
-            TipLine(Casey, 1_000m, [Tax("federal", 1_000m, 100m), Ss(1_000m, 62m), Mc(1_000m, 14.50m)])));
+        data.PayRuns.Add(Run("PR-001", new DateTime(Year, 7, 15), ShortSocialSecurity()));
+        data.PayRuns.Add(Run("PR-002", new DateTime(Year, 10, 16), CaseyPay(1_000m, 100m)));
 
         var third = UsFormFigures.Form941(data, Year, 3, Efw2TestCompany.Rates);
         var fourth = UsFormFigures.Form941(data, Year, 4, Efw2TestCompany.Rates);
 
-        Assert.DoesNotContain(third, l => l.Line == "9");
-        Assert.Equal(168.30m, Amount(third, "12"));
-        Assert.Equal(-43.53m, Amount(fourth, "9"));
-
-        // Casey's 100.00 + 124.00 + 29.00, less Dana's 43.53 that nothing carries past 31 December.
-        Assert.Equal(209.47m, Amount(fourth, "12"));
+        // No pay collected the 43.53 by 10 August, so it is uncollected from then, in the third quarter.
+        Assert.Equal(-43.53m, Amount(third, "9"));
+        Assert.Equal(168.30m - 43.53m, Amount(third, "12"));
+        Assert.DoesNotContain(fourth, l => l.Line == "9");
+        Assert.Equal(253m, Amount(fourth, "12"));
+        Assert.Equal(0m, UsFormFigures.TipAdjustmentHeldBack(data, Year, 3, Efw2TestCompany.Rates));
     }
 
     [Fact]
-    public void YearEndWriteOffComesOffTheLatestDaysFirst()
+    public void ALapsedShortfallComesOffTheNextPayDayOnScheduleB()
     {
         var data = NoRuns();
         data.Settings.Company.UsPayroll!.IrsDepositSchedule = UsIrsDepositSchedule.Semiweekly;
-        data.PayRuns.Add(Run("PR-001", new DateTime(Year, 7, 15),
-            TipLine(Dana, 1_100m,
-                [Tax("federal", 1_100m, 0m), Ss(1_100m, 24.67m, tipWages: 1_000m, shortfall: 43.53m), Mc(1_100m, 15.95m, tipWages: 1_000m)],
-                cashTips: 1_000m, taxedCash: 1_000m)));
-        data.PayRuns.Add(Run("PR-002", new DateTime(Year, 10, 16),
-            TipLine(Casey, 1_000m, [Tax("federal", 1_000m, 100m), Ss(1_000m, 62m), Mc(1_000m, 14.50m)])));
-        data.PayRuns.Add(Run("PR-003", new DateTime(Year, 12, 11),
-            TipLine(Casey, 100m, [Tax("federal", 100m, 0m), Ss(100m, 6.20m), Mc(100m, 1.45m)])));
+        data.PayRuns.Add(Run("PR-001", new DateTime(Year, 7, 15), ShortSocialSecurity()));
+        data.PayRuns.Add(Run("PR-002", new DateTime(Year, 8, 14), CaseyPay(1_000m, 100m)));
+
+        var lines = UsFormFigures.Form941(data, Year, 3, Efw2TestCompany.Rates);
+
+        // The 43.53 lapses on 10 August, a day with no pay, so it comes off 14 August's 253.00.
+        Assert.Equal(168.30m, Amount(lines, "B 2026-07-15"));
+        Assert.Equal(209.47m, Amount(lines, "B 2026-08-14"));
+        Assert.Equal(377.77m, Amount(lines, "12"));
+        Assert.Equal(Amount(lines, "12"), Amount(lines, "B total"));
+    }
+
+    [Fact]
+    public void ADecemberShortfallLapsesAtYearEndAndComesOffTheLatestDaysFirst()
+    {
+        var data = NoRuns();
+        data.Settings.Company.UsPayroll!.IrsDepositSchedule = UsIrsDepositSchedule.Semiweekly;
+        data.PayRuns.Add(Run("PR-001", new DateTime(Year, 10, 16), CaseyPay(1_000m, 100m)));
+        data.PayRuns.Add(Run("PR-002", new DateTime(Year, 12, 4), ShortSocialSecurity()));
+        data.PayRuns.Add(Run("PR-003", new DateTime(Year, 12, 11), CaseyPay(100m, 0m)));
 
         var fourth = UsFormFigures.Form941(data, Year, 4, Efw2TestCompany.Rates);
 
-        // The 43.53 takes all of 11 December's 15.30 and the other 28.23 off 16 October's 253.00.
+        // A December shortfall can be collected until 31 December, after the last pay day, so it takes 11 December's 15.30 and 28.23 of 4 December's 168.30.
+        Assert.Equal(-43.53m, Amount(fourth, "9"));
+        Assert.Equal(253m, Amount(fourth, "B 2026-10-16"));
+        Assert.Equal(140.07m, Amount(fourth, "B 2026-12-04"));
         Assert.Equal(0m, Amount(fourth, "B 2026-12-11"));
-        Assert.Equal(224.77m, Amount(fourth, "B 2026-10-16"));
-        Assert.Equal(224.77m, Amount(fourth, "12"));
+        Assert.Equal(393.07m, Amount(fourth, "12"));
         Assert.Equal(Amount(fourth, "12"), Amount(fourth, "B total"));
+    }
+
+    [Fact]
+    public void ALapseLargerThanTheQuartersTaxKeepsLine12AtZero()
+    {
+        var data = NoRuns();
+        data.Settings.Company.UsPayroll!.IrsDepositSchedule = UsIrsDepositSchedule.Semiweekly;
+        data.PayRuns.Add(Run("PR-001", new DateTime(Year, 9, 20), ShortSocialSecurity()));
+        data.PayRuns.Add(Run("PR-002", new DateTime(Year, 10, 16), CaseyPay(100m, 0m)));
+
+        var fourth = UsFormFigures.Form941(data, Year, 4, Efw2TestCompany.Rates);
+
+        // The 43.53 lapses on 10 October against 15.30 of fourth-quarter tax, so 15.30 comes off and 28.23 is held back for a 941-X.
+        Assert.Equal(-15.30m, Amount(fourth, "9"));
+        Assert.Equal(0m, Amount(fourth, "10"));
+        Assert.Equal(0m, Amount(fourth, "12"));
+        Assert.Equal(0m, Amount(fourth, "B 2026-10-16"));
+        Assert.Equal(0m, Amount(fourth, "B total"));
+        Assert.Equal(28.23m, UsFormFigures.TipAdjustmentHeldBack(data, Year, 4, Efw2TestCompany.Rates));
     }
 
     [Fact]

@@ -506,13 +506,13 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
             var form944 = UsFormFigures.Form944(data, year, _rates);
             Form941 = null;
             Form944 = Block(data, "Form 944 worksheet".Translate(), UsFormKind.Form944, year, null, null, form944,
-                note: FractionsOfCentsNote(data, year, null, form944, "6"));
+                note: Notes(FractionsOfCentsNote(data, year, null, form944, "6"), TipHeldBackNote(data, year, null)));
         }
         else
         {
             var form941 = UsFormFigures.Form941(data, year, quarter, _rates);
             Form941 = Block(data, "Form 941 worksheet".Translate(), UsFormKind.Form941, year, quarter, null, form941,
-                note: FractionsOfCentsNote(data, year, quarter, form941, "7"));
+                note: Notes(FractionsOfCentsNote(data, year, quarter, form941, "7"), TipHeldBackNote(data, year, quarter)));
             Form944 = null;
         }
 
@@ -579,6 +579,22 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
         && UsFormFigures.FractionsOfCentsLookOff(data, year, quarter, adjustment.Amount, _rates)
             ? "Line {0} is more than rounding to the cent explains. Check the Social Security and Medicare withheld on pay runs and under Earlier this year.".TranslateFormat(line)
             : string.Empty;
+
+    /// <summary>A note when uncollected tip tax is more than the return's tax, since the return cannot go below zero and the rest needs a correction.</summary>
+    private string TipHeldBackNote(CompanyData data, int year, int? quarter)
+    {
+        var heldBack = UsFormFigures.TipAdjustmentHeldBack(data, year, quarter, _rates);
+        if (heldBack <= 0m)
+        {
+            return string.Empty;
+        }
+
+        return quarter == null
+            ? "{0} of uncollected Social Security and Medicare on tips is more than this year's tax, so it is left off. Correct the return it belongs to with Form 944-X.".TranslateFormat(CurrencyService.Format(heldBack))
+            : "{0} of uncollected Social Security and Medicare on tips is more than this quarter's tax, so it is left off. Correct the earlier quarter with Form 941-X.".TranslateFormat(CurrencyService.Format(heldBack));
+    }
+
+    private static string Notes(params string[] notes) => string.Join(" ", notes.Where(n => n.Length > 0));
 
     private void MarkFiled(UsFormBlock block)
     {
