@@ -52,6 +52,7 @@ public sealed record UsFormLine(string Line, string Label, decimal Amount);
 /// <summary>The W-2, 941, 944, 940, state and local figures from approved pay runs and "Earlier this year", at the rates of the edition covering each form's period, and what changed since filing.</summary>
 public static class UsFormFigures
 {
+    private const string TippedEmployeesLine = "withholding tipped employees";
     private const string Federal = "federal";
     private const string SocialSecurity = "social-security";
     private const string Medicare = "medicare";
@@ -723,8 +724,8 @@ public static class UsFormFigures
         yield return new UsFormLine($"{Form945APrefix}total", "Total liability for the year", byDay.Sum());
     }
 
-    /// <summary>Whether a Form 941 line is a head count rather than an amount of money.</summary>
-    public static bool IsCount(UsFormLine line) => line.Line == "1";
+    /// <summary>Whether a Form 941 or state withholding line is a head count rather than an amount of money.</summary>
+    public static bool IsCount(UsFormLine line) => line.Line is "1" or TippedEmployeesLine;
 
     /// <summary>The Form 944 worksheet for the year, for an employer who files once a year instead of quarterly. A line with two columns has its wages under "4a wages" and its tax under "4a".</summary>
     public static IReadOnlyList<UsFormLine> Form944(CompanyData data, int year, UsPayrollRateService? rates = null)
@@ -1089,7 +1090,11 @@ public static class UsFormFigures
 
         if (form is null or UsFormKind.StateWithholding)
         {
-            Section(pieces.Where(p => p.Taxes.Any(t => IsStateTax(t.Code, state))).ToList(), [],
+            var paid = pieces.Where(p => p.Taxes.Any(t => IsStateTax(t.Code, state))).ToList();
+            var quarterEnd = new DateTime(year, quarter * 3, 1).AddMonths(1).AddDays(-1);
+            var wantsTips = EditionFor(rates, year, quarterEnd)?.StateFor(state, quarterEnd)?.QuarterlyTipTotals == true;
+
+            Section(paid, wantsTips ? TipTotals(paid) : [],
                 ("withholding gross", p => p.Gross),
                 ("withholding wages", p => p.StateWagesFor(state)),
                 ("withholding tax", p => p.StateWithheld(state)));
@@ -1117,6 +1122,16 @@ public static class UsFormFigures
         }
 
         return lines;
+    }
+
+    /// <summary>The quarter's taxed tips and how many employees had any, for a return that asks for them.</summary>
+    private static IEnumerable<UsFormLine> TipTotals(List<Piece> paid)
+    {
+        var tipped = paid.GroupBy(p => p.EmployeeId).Select(g => g.Sum(p => p.TaxedTips)).Where(tips => tips > 0m).ToList();
+        if (tipped.Count == 0)
+            return [];
+
+        return [StateLine("withholding tips", tipped.Sum()), StateLine(TippedEmployeesLine, tipped.Count)];
     }
 
     /// <summary>One state's withholding reconciliation for the year: what was withheld, and the part of the payments to the state that was that tax.</summary>
@@ -1716,6 +1731,8 @@ public static class UsFormFigures
         "withholding gross" => "Gross wages",
         "withholding wages" => "Wages subject to state income tax",
         "withholding tax" => "State income tax withheld",
+        "withholding tips" => "Total tips, cash and card",
+        TippedEmployeesLine => "Number of tipped employees",
         "withholding paid" => "State income tax paid to the state",
         "unemployment gross" => "Total subject wages, before the wage base",
         "unemployment wages" => "Wages subject to unemployment tax",

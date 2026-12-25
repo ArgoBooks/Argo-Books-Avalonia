@@ -221,7 +221,7 @@ public sealed class UsFormBlock
     }
 
     private string AmountOf(UsFormLine line, decimal amount) =>
-        Kind == UsFormKind.Form941 && UsFormFigures.IsCount(line)
+        Kind is UsFormKind.Form941 or UsFormKind.StateWithholding && UsFormFigures.IsCount(line)
             ? amount.ToString("0")
             : Kind == UsFormKind.W2 && UsFormFigures.BoxOf(line).StartsWith(Box13Prefix, StringComparison.Ordinal)
                 ? amount != 0m ? "Ticked".Translate() : "Not ticked".Translate()
