@@ -48,6 +48,15 @@ public class UsEmployee
     [JsonPropertyName("statutoryEmployee")]
     public bool StatutoryEmployee { get; set; }
 
+    [JsonPropertyName("getsTips")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool GetsTips { get; set; }
+
+    /// <summary>The Treasury occupation code for W-2 box 14b; see <see cref="UsTippedOccupations"/>.</summary>
+    [JsonPropertyName("tippedOccupationCode")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? TippedOccupationCode { get; set; }
+
     [JsonPropertyName("age50OrOlder")]
     public bool Age50OrOlder { get; set; }
 

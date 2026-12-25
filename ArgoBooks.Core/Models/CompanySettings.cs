@@ -154,6 +154,11 @@ public class CompanySettings
     [JsonPropertyName("mileageCategoryId")]
     public string? MileageCategoryId { get; set; }
 
+    /// <summary>The category card tips paid out are booked to.</summary>
+    [JsonPropertyName("tipsCategoryId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? TipsCategoryId { get; set; }
+
     /// <summary>Paid back per distance unit in countries other than Canada and the United States, which have their own published rates.</summary>
     [JsonPropertyName("mileageRate")]
     public decimal? MileageRate { get; set; }

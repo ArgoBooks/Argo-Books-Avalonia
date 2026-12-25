@@ -28,6 +28,26 @@ public class UsPayLine
     [JsonPropertyName("federalRegularWithholding")]
     public decimal FederalRegularWithholding { get; set; }
 
+    /// <summary>Tips customers paid by card, paid out on this check.</summary>
+    [JsonPropertyName("cardTips")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal CardTips { get; set; }
+
+    /// <summary>Tips the employee already holds and reported, taxed but not paid.</summary>
+    [JsonPropertyName("cashTips")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal CashTips { get; set; }
+
+    /// <summary>The card tips this pay taxed, including the month's earlier untaxed ones.</summary>
+    [JsonPropertyName("taxedCardTips")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal TaxedCardTips { get; set; }
+
+    /// <summary>The cash tips this pay taxed, including the month's earlier untaxed ones.</summary>
+    [JsonPropertyName("taxedCashTips")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal TaxedCashTips { get; set; }
+
     [JsonPropertyName("taxes")]
     public List<UsTaxLine> Taxes { get; set; } = [];
 
@@ -70,6 +90,31 @@ public class UsTaxLine
     /// <summary>How much of the employee's extra withholding or flat fee was left off so take-home pay doesn't go below zero.</summary>
     [JsonPropertyName("reducedBy")]
     public decimal ReducedBy { get; set; }
+
+    /// <summary>The part of the taxable wages that is tips.</summary>
+    [JsonPropertyName("tipWages")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal TipWages { get; set; }
+
+    /// <summary>Social Security or Medicare on this pay's tips not collected, carried forward.</summary>
+    [JsonPropertyName("tipShortfall")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal TipShortfall { get; set; }
+
+    /// <summary>The part of the employee's amount that paid earlier shortfalls.</summary>
+    [JsonPropertyName("collectedForEarlier")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal CollectedForEarlier { get; set; }
+
+    /// <summary>The earlier shortfall this pay gave up collecting.</summary>
+    [JsonPropertyName("writtenOff")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal WrittenOff { get; set; }
+
+    /// <summary>Tax on tips that is dropped for good, such as income tax.</summary>
+    [JsonPropertyName("uncollected")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal Uncollected { get; set; }
 }
 
 /// <summary>One deduction taken on a pay run line.</summary>

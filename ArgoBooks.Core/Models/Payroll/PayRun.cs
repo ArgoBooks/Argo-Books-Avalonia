@@ -104,6 +104,12 @@ public class PayRun : IRecord
 
     [JsonIgnore]
     public decimal TotalMileage => Lines.Sum(l => l.Mileage);
+
+    [JsonIgnore]
+    public decimal TotalCardTips => Lines.Sum(l => l.CardTips);
+
+    [JsonIgnore]
+    public decimal TotalCashTips => Lines.Sum(l => l.CashTips);
 }
 
 public enum PayRunStatus
@@ -173,6 +179,12 @@ public class PayRunLine
     /// <summary>The pay that does not recur every period, which T4127 taxes without annualising it.</summary>
     [JsonIgnore]
     public decimal NonPeriodicPay => Bonus + (VacationPaidOut ? VacationPay : 0m);
+
+    [JsonIgnore]
+    public decimal CardTips => Us?.CardTips ?? 0m;
+
+    [JsonIgnore]
+    public decimal CashTips => Us?.CashTips ?? 0m;
 
     #endregion
 

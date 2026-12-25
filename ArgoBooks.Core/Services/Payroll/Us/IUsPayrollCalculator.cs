@@ -10,7 +10,9 @@ public record UsPayAmounts(
     decimal OvertimePay,
     decimal SickHours,
     decimal SickPay,
-    decimal Bonus);
+    decimal Bonus,
+    decimal CardTips = 0m,
+    decimal CashTips = 0m);
 
 /// <summary>What one employee's pay period works out to.</summary>
 /// <param name="FederalRegularWithholding">The part of the federal income tax withheld on regular wages, without any tax on a bonus.</param>
@@ -23,7 +25,9 @@ public record UsPayResult(
     decimal NetPay,
     decimal SickHoursEarned,
     decimal FederalRegularWithholding,
-    string? HomeWithholdingState = null);
+    string? HomeWithholdingState = null,
+    decimal TaxedCardTips = 0m,
+    decimal TaxedCashTips = 0m);
 
 public interface IUsPayrollCalculator
 {
