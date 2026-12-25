@@ -343,6 +343,10 @@
     <Style Selector="Button.icon-button PathIcon">
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
     </Style>
+    <!-- A colour set on the icon itself in a row template loses to the style above, so a coloured icon takes a class. -->
+    <Style Selector="Button.icon-button PathIcon.success">
+        <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+    </Style>
     <Style Selector="Button.icon-button:disabled">
         <Setter Property="Opacity" Value="0.4" />
     </Style>
