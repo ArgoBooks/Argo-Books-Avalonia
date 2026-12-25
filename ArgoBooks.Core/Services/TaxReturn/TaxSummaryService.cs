@@ -414,7 +414,14 @@ public static class TaxSummaryService
             }
 
             AddOrWait(opening, openValue);
-            AddOrWait(purchases, bought);
+            // Named beside the line's categories, so its breakdown adds up to the line.
+            if (bought is { } stock)
+            {
+                if (stock != 0)
+                    At(purchases).Add("Stock bought, from inventory records", stock);
+            }
+            else
+                At(purchases).Pending = true;
             if (closeValue is { } closed)
                 Set(closing, closed, false);
             else

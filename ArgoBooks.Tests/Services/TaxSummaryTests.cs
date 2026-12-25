@@ -252,6 +252,21 @@ public class TaxSummaryTests : IDisposable
     }
 
     [Fact]
+    public async Task PurchasesLine_BreaksDownIntoTheStockBoughtAndItsCategories()
+    {
+        var data = Canadian();
+        Sell(data, 5000m, costOfGoods: 300m);
+        Spend(data, "Inventory Purchases", 1000m);
+        await UseCadRateAsync(data);
+
+        var purchases = Line(TaxSummaryService.Build(data, TaxForm.T2125, Year), "8320")!;
+
+        Assert.Equal(1300m, purchases.Amount);
+        Assert.Equal(purchases.Amount, purchases.Sources.Sum(s => s.Amount));
+        Assert.Contains(purchases.Sources, s => s is { Name: "Stock bought, from inventory records", Amount: 300m });
+    }
+
+    [Fact]
     public async Task NegativePurchases_HidesTheInventoryRows()
     {
         var data = Canadian();
