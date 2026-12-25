@@ -105,14 +105,14 @@ public partial class SalesTaxModalsViewModel : ViewModelBase
         if (row.IsRefundDue)
         {
             NetLabel = "Refund due to you".Translate();
-            ConfirmText = "Record refund".Translate();
+            ConfirmText = "Record Refund".Translate();
             PaidOnLabel = "Received on".Translate();
             FileNote = "Your purchases carried more tax than your sales, so the government owes you the difference.".Translate();
         }
         else
         {
             NetLabel = "Amount to pay".Translate();
-            ConfirmText = "Record payment".Translate();
+            ConfirmText = "Record Payment".Translate();
             PaidOnLabel = "Paid on".Translate();
             FileNote = "This takes the amount off what you owe. It isn't counted as a business expense, since the tax was never your money.".Translate();
         }
