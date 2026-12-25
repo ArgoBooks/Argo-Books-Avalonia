@@ -121,11 +121,25 @@ public class UsStateTipFormsTests
     }
 
     [Fact]
+    public void GeorgiaCountsTipsUnderTheMonthlyMinimum()
+    {
+        PayRunLine small = Line("EMP-002", "GA");
+        small.GrossPay += 15m;
+        small.Us!.CashTips = 15m;
+        CompanyData data = Data(February, Line("EMP-001", "GA", taxedCash: 50m), small);
+
+        var lines = Quarter(data, "GA", TipTotalRates("GA", totals: true));
+
+        Assert.Equal(65m, Amount(lines, Tips));
+        Assert.Equal(2m, Amount(lines, TippedEmployees));
+    }
+
+    [Fact]
     public void GeorgiaQuarterWithoutTipsShowsNoTipLines()
     {
-        CompanyData data = Data(February, Line("EMP-001", "GA", taxedCash: 50m));
+        CompanyData data = Data(February, Line("EMP-001", "GA"));
 
-        var lines = Quarter(data, "GA", TipTotalRates("GA", totals: true), quarter: 2);
+        var lines = Quarter(data, "GA", TipTotalRates("GA", totals: true));
 
         Assert.DoesNotContain(lines, l => l.Line is Tips or TippedEmployees);
     }

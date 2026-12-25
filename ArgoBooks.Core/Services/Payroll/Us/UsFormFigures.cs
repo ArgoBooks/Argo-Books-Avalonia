@@ -1124,10 +1124,10 @@ public static class UsFormFigures
         return lines;
     }
 
-    /// <summary>The quarter's taxed tips and how many employees had any, for a return that asks for them.</summary>
+    /// <summary>Every tip recorded in the quarter, taxed or not, and how many employees had any, for a return that asks for them.</summary>
     private static IEnumerable<UsFormLine> TipTotals(List<Piece> paid)
     {
-        var tipped = paid.GroupBy(p => p.EmployeeId).Select(g => g.Sum(p => p.TaxedTips)).Where(tips => tips > 0m).ToList();
+        var tipped = paid.GroupBy(p => p.EmployeeId).Select(g => g.Sum(p => p.TaxedTips + p.UntaxedTips)).Where(tips => tips > 0m).ToList();
         if (tipped.Count == 0)
             return [];
 
