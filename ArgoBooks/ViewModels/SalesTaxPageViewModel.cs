@@ -637,11 +637,9 @@ public class SalesTaxPeriodRow
 
     public string DueFormatted => Period.DueDate is { } due ? DateFormatService.Format(due) : string.Empty;
 
-    public bool CanFile => Status is "Due" or "Overdue" or "Nothing to pay" && !IsWaitingForRate;
+    public bool CanFile => Status is "Due" or "Overdue" && !IsWaitingForRate;
 
-    public string FileTip => Amounts.Owed == 0 ? "Mark as filed".Translate()
-        : IsRefundDue ? "File and claim refund".Translate()
-        : "File and pay".Translate();
+    public string FileTip => IsRefundDue ? "File and claim refund".Translate() : "File and pay".Translate();
 
     public bool IsFiled => Filing != null;
 

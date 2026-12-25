@@ -164,7 +164,7 @@ public class SalesTaxPageTests : ModalViewModelTestBase, IDisposable
         var page = new SalesTaxPageViewModel();
 
         Assert.DoesNotContain(page.Periods, p => p.Status is "Due" or "Overdue");
-        Assert.Contains(page.Periods, p => p.Status == "Nothing to pay" && p.CanFile);
+        Assert.Contains(page.Periods, p => p.Status == "Nothing to pay" && !p.CanFile);
         page.Cleanup();
     }
 

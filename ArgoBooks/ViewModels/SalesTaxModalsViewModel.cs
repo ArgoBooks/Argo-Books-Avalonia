@@ -78,9 +78,6 @@ public partial class SalesTaxModalsViewModel : ViewModelBase
     [ObservableProperty]
     private string _fileNote = string.Empty;
 
-    [ObservableProperty]
-    private bool _hasPayment = true;
-
     /// <summary>Opens the filing form for a period, with what it owes worked out.</summary>
     public void OpenFileModal(SalesTaxPeriodRow row)
     {
@@ -105,15 +102,7 @@ public partial class SalesTaxModalsViewModel : ViewModelBase
             Lines.Add(new SalesTaxFileLine("Plus tax you account for under the reverse charge".Translate(), currency.Format(amounts.ReverseCharge)));
         Lines.Add(new SalesTaxFileLine("Less tax paid on purchases".Translate(), $"-{currency.Format(amounts.ClaimedBack)}"));
 
-        HasPayment = amounts.Owed != 0;
-        if (!HasPayment)
-        {
-            NetLabel = "Amount to pay".Translate();
-            ConfirmText = "Mark as filed".Translate();
-            PaidOnLabel = "Filed on".Translate();
-            FileNote = "Nothing is owed for this period, but the agency still expects the return.".Translate();
-        }
-        else if (row.IsRefundDue)
+        if (row.IsRefundDue)
         {
             NetLabel = "Refund due to you".Translate();
             ConfirmText = "Record refund".Translate();
