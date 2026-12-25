@@ -168,10 +168,12 @@ public class ContactListTests
         customers.Search = "Nadia Rahman";
         customers.AddCommand.Execute(null);
         suppliers.AddCommand.Execute(null);
+        suppliers.Search = "Corner Hardware";
+        suppliers.AddCommand.Execute(null);
 
         Assert.True(customers.ShowAdd);
         Assert.True(suppliers.ShowAdd);
-        Assert.Equal([Routes.NewInvoice + "?customerName=Nadia%20Rahman", Routes.NewExpense], opened);
+        Assert.Equal([Routes.NewInvoice + "?customerName=Nadia%20Rahman", Routes.NewExpense, Routes.NewExpense + "&counterpartyName=Corner%20Hardware"], opened);
     }
 
     [Fact]

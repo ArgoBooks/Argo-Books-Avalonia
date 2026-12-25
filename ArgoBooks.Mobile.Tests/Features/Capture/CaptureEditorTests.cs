@@ -60,6 +60,20 @@ public class CaptureEditorTests
     }
 
     [Fact]
+    public void ANameFromTheSuppliersListIsTheSupplierOfThatName_OrANewOne()
+    {
+        var known = _books.Snapshot!.Lists.Suppliers[0];
+        var matched = Editor();
+        var added = Editor();
+
+        matched.StartManual(expense: true, counterpartyName: " " + known.Name.ToUpperInvariant() + " ");
+        added.StartManual(expense: true, counterpartyName: " Corner Hardware ");
+
+        Assert.Equal(known.Id, matched.Counterparty?.Id);
+        Assert.Equal(("Corner Hardware", true), (added.Counterparty?.Name, added.CounterpartyIsNew));
+    }
+
+    [Fact]
     public async Task SavingWithoutATotalJumpsToItInsteadOfSaving()
     {
         var editor = Editor();

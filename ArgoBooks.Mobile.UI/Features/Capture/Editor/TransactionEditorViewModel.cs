@@ -280,7 +280,8 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
     public CaptureField? FirstMarkedField => Notes.Count == 0 ? null : Notes.OrderBy(n => n.Field).First().Field;
 
     /// <summary>Starts an empty Add expense or Add revenue.</summary>
-    public void StartManual(bool expense, string? counterpartyId = null)
+    /// <param name="counterpartyName">A name typed before the form opened, such as a search on the Suppliers list; the one in the books it matches, else a new one.</param>
+    public void StartManual(bool expense, string? counterpartyId = null, string? counterpartyName = null)
     {
         _loading = true;
         Mode = EditorMode.Manual;
@@ -292,6 +293,12 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
         {
             Counterparty = picked;
             ApplyDefaults(picked);
+        }
+        else if (!string.IsNullOrWhiteSpace(counterpartyName))
+        {
+            var named = CounterpartyMatcher.Match(Snapshot, expense, counterpartyName) ?? new Counterparty(null, counterpartyName.Trim(), null);
+            Counterparty = named;
+            ApplyDefaults(named);
         }
         _loading = false;
         Recompute();

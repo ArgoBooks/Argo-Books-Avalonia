@@ -64,7 +64,7 @@ internal static class CaptureModule
                 return new TransactionPage(editor, deps);
             }
         }
-        editor.StartManual(expense, r.Get("counterparty"));
+        editor.StartManual(expense, r.Get("counterparty"), r.Get("counterpartyName"));
         return new TransactionPage(editor, deps);
     }
 }

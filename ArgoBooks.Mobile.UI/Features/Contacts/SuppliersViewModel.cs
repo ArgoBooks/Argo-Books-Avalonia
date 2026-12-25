@@ -37,8 +37,11 @@ public sealed class SuppliersViewModel : ContactListViewModel
 
     protected override bool CanAdd => Books?.Supports(PhoneOpKinds.ExpenseAdd) == true;
 
-    /// <summary>A supplier is added with their first expense, so this starts one.</summary>
-    protected override void RunAddCore() => Navigate(Routes.NewExpense);
+    /// <summary>A supplier is added with their first expense, so this starts one, for the name searched for when nobody matched it.</summary>
+    protected override void RunAddCore() => Navigate(NewExpenseFor(Search));
+
+    public static string NewExpenseFor(string? name) =>
+        string.IsNullOrWhiteSpace(name) ? Routes.NewExpense : Routes.NewExpense + "&counterpartyName=" + Uri.EscapeDataString(name.Trim());
 
     protected override void ApplyArguments(RouteRequest request)
     {
