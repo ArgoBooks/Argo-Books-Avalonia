@@ -24,7 +24,7 @@
   </UserControl.Styles>
 
   <m:SafeAreaDecorator Edges="All">
-    <Grid RowDefinitions="Auto,*,Auto,Auto">
+    <Grid RowDefinitions="Auto,*,Auto,Auto,Auto">
       <Grid ColumnDefinitions="*,Auto" Height="56" Margin="16,0,8,0">
         <m:Wordmark Height="24" HorizontalAlignment="Left" VerticalAlignment="Center" />
         <Button Grid.Column="1" Theme="{StaticResource TextButton}" Content="Skip" Command="{Binding SkipCommand}"
@@ -68,7 +68,9 @@
       </ItemsControl>
 
       <Button Grid.Row="3" Theme="{StaticResource PrimaryButton}" Content="{Binding NextText}" Command="{Binding NextCommand}"
-              HorizontalAlignment="Stretch" Margin="16,0,16,16" />
+              HorizontalAlignment="Stretch" Margin="16,0,16,4" />
+      <Button Grid.Row="4" Theme="{StaticResource TextButton}" Content="{Binding ExploreText}" Command="{Binding ExploreCommand}"
+              HorizontalAlignment="Stretch" Margin="16,0,16,12" />
     </Grid>
   </m:SafeAreaDecorator>
 </UserControl>

@@ -9,6 +9,7 @@ using ArgoBooks.Mobile.Background;
 using ArgoBooks.Mobile.Services;
 using ArgoBooks.Mobile.UI;
 using ArgoBooks.Mobile.UI.Features.More;
+using ArgoBooks.Mobile.UI.Features.SampleBooks;
 using ArgoBooks.Mobile.Widgets;
 using ArgoBooks.Shared.Mobile.V2;
 using Avalonia;
@@ -38,6 +39,9 @@ public class MainApplication : AvaloniaAndroidApplication<MobileApp>, AndroidX.W
 
     public SendScheduler? Sending { get; private set; }
 
+    /// <summary>The engine for paired companies; the sample books never reach it, so background sending and the widget follow it alone.</summary>
+    public BooksHub? Engine { get; private set; }
+
     public AndroidX.Work.Configuration WorkManagerConfiguration => new AndroidX.Work.Configuration.Builder().Build();
 
     public override void OnCreate()
@@ -51,7 +55,7 @@ public class MainApplication : AvaloniaAndroidApplication<MobileApp>, AndroidX.W
         DataPath = platform.Storage.DataPath;
 
         // One engine per process, because it owns the books' files on this phone.
-        var hub = new BooksHub(new PhoneEngineOptions
+        var engine = new BooksHub(new PhoneEngineOptions
         {
             DataDirectory = DataPath,
             SecureStore = platform.SecureStore,
@@ -61,11 +65,13 @@ public class MainApplication : AvaloniaAndroidApplication<MobileApp>, AndroidX.W
 #endif
             HoldPhotos = () => platform.Connectivity.IsMetered && !PhoneSettings.PhotosAllowedOnMobileData,
         });
+        Engine = engine;
+        var hub = SampleBooksActions.ForApp(engine);
         MobileApp.Hub = hub;
-        platform.Connectivity.Changed += (_, _) => hub.OnConnectivityChanged(platform.Connectivity.IsOnline);
+        platform.Connectivity.Changed += (_, _) => engine.OnConnectivityChanged(platform.Connectivity.IsOnline);
 
-        new WidgetSummaryWriter(this, hub, DataPath).Start();
-        Sending = new SendScheduler(this, hub);
+        new WidgetSummaryWriter(this, engine, DataPath).Start();
+        Sending = new SendScheduler(this, engine);
         Sending.Start();
         hub.Changed += (_, _) =>
         {

@@ -43,6 +43,8 @@
               m:ButtonAssist.Icon="{x:Static m:Icons.QrCodeScanner}" Command="{Binding ScanCommand}" IsVisible="{Binding IsScan}" />
       <Button Theme="{StaticResource TextButton}" Content="Enter the code instead" HorizontalAlignment="Stretch"
               Command="{Binding EnterCodeCommand}" IsVisible="{Binding IsScan}" />
+      <Button Theme="{StaticResource TextButton}" Content="{Binding ExploreText}" HorizontalAlignment="Stretch"
+              Command="{Binding ExploreCommand}" IsVisible="{Binding ShowExplore}" />
       <Button Theme="{StaticResource PrimaryButton}" Content="Pair this phone" HorizontalAlignment="Stretch"
               Command="{Binding SubmitCodeCommand}" IsEnabled="{Binding CanSubmit}" IsVisible="{Binding IsCode}" />
       <Button Theme="{StaticResource OutlineButton}" Content="Cancel" HorizontalAlignment="Stretch"

@@ -1,4 +1,5 @@
 using ArgoBooks.Mobile.UI.Controls;
+using ArgoBooks.Mobile.UI.Features.SampleBooks;
 using ArgoBooks.Mobile.UI.Navigation;
 using ArgoBooks.Mobile.UI.ViewModels;
 using ArgoBooks.Shared.Mobile.V2;
@@ -14,6 +15,7 @@ namespace ArgoBooks.Mobile.UI.Shell;
 public sealed class AppRoot : Panel
 {
     private readonly Panel _content = new();
+    private readonly Panel _stage = new();
     private readonly Panel _lockLayer = new() { IsVisible = false };
     private TopLevel? _topLevel;
     private IInsetsManager? _insets;
@@ -31,11 +33,15 @@ public sealed class AppRoot : Panel
         Sheets = new SheetHost();
         Snackbars = new SnackbarHost();
 
+        SampleStrip = new SampleBooksStrip();
+
         _content.Children.Add(Shell);
         _content.Children.Add(RootStack);
-        Children.Add(_content);
-        Children.Add(Modals);
-        Children.Add(Snackbars);
+        _stage.Children.Add(_content);
+        _stage.Children.Add(Modals);
+        _stage.Children.Add(Snackbars);
+        DockPanel.SetDock(SampleStrip, Dock.Top);
+        Children.Add(new DockPanel { Children = { SampleStrip, _stage } });
         Children.Add(Sheets);
         Children.Add(_lockLayer);
 
@@ -56,6 +62,9 @@ public sealed class AppRoot : Panel
     public SheetHost Sheets { get; }
 
     public SnackbarHost Snackbars { get; }
+
+    /// <summary>The bar that says the sample books are open, shown above every screen while they are.</summary>
+    public SampleBooksStrip SampleStrip { get; }
 
     public bool InRootMode => RootStack.IsVisible;
 
@@ -163,6 +172,28 @@ public sealed class AppRoot : Panel
         if (books?.Snapshot?.Company is { } company)
             DisplaySettings.Current.ApplyCompany(company);
         Shell.WaitingCount = books?.Pending.Count(p => p.State is PendingState.Ready or PendingState.Sending) ?? 0;
+        if (SampleStrip.IsVisible != SampleBooksActions.IsSample(books))
+        {
+            SampleStrip.IsVisible = !SampleStrip.IsVisible;
+            UpdateStageInsets();
+        }
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == SafeArea.InsetsProperty)
+            UpdateStageInsets();
+    }
+
+    // The sample books bar already covers the status bar, so the screens below it start at its edge.
+    private void UpdateStageInsets()
+    {
+        var insets = SafeArea.GetInsets(this);
+        if (SampleStrip.IsVisible)
+            SafeArea.SetInsets(_stage, new Thickness(insets.Left, 0, insets.Right, insets.Bottom));
+        else
+            _stage.ClearValue(SafeArea.InsetsProperty);
     }
 
     private void OnSafeAreaChanged(object? sender, SafeAreaChangedArgs e)

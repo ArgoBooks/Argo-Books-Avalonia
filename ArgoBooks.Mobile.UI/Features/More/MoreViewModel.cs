@@ -1,4 +1,5 @@
 using ArgoBooks.Mobile.UI.Controls;
+using ArgoBooks.Mobile.UI.Features.SampleBooks;
 using ArgoBooks.Mobile.UI.Formatting;
 using ArgoBooks.Mobile.UI.Platform;
 using ArgoBooks.Mobile.UI.ViewModels;
@@ -35,12 +36,12 @@ public sealed record MoreRecordRow(MoreSection Section, string Title, string? Su
 /// <summary>The More tab: the company and its plan, the record sections with counts, then sync, companies, settings and help.</summary>
 public sealed partial class MoreViewModel : BooksViewModel
 {
-    private readonly IClock _clock;
+    private readonly IClock? _clock;
     private readonly DisplaySettings _display;
 
     public MoreViewModel(IBooksHub? hub = null, IClock? clock = null, DisplaySettings? display = null, IAppInfo? appInfo = null) : base(hub)
     {
-        _clock = clock ?? MobileApp.Clock;
+        _clock = clock;
         _display = display ?? DisplaySettings.Current;
         VersionText = "Argo Books " + (appInfo ?? MobileApp.AppInfo).VersionName;
         _display.Changed += OnDisplayChanged;
@@ -54,6 +55,12 @@ public sealed partial class MoreViewModel : BooksViewModel
 
     [ObservableProperty]
     public partial bool HasBooks { get; private set; }
+
+    /// <summary>With no company on the phone, the sample books are offered under pairing.</summary>
+    [ObservableProperty]
+    public partial bool ShowExplore { get; private set; }
+
+    public string ExploreText => SampleBooksText.Explore;
 
     [ObservableProperty]
     public partial string PlanText { get; private set; } = string.Empty;
@@ -96,6 +103,9 @@ public sealed partial class MoreViewModel : BooksViewModel
     private void Pair() => MobileApp.Navigator.Open(MoreRoutes.Pair);
 
     [RelayCommand]
+    private Task ExploreAsync() => SampleBooksActions.ExploreAsync();
+
+    [RelayCommand]
     private async Task OpenHelpAsync() => await MobileApp.Launcher.OpenUrlAsync(MoreRoutes.HelpUrl);
 
     [RelayCommand]
@@ -114,8 +124,10 @@ public sealed partial class MoreViewModel : BooksViewModel
 
     private void Build()
     {
-        var now = _clock.Now;
+        // The sample books run on their own day, so the clock is looked up each time rather than kept.
+        var now = (_clock ?? MobileApp.Clock).Now;
         HasBooks = Books is not null;
+        ShowExplore = Books is null && Hub is SampleBooksHub { CanExploreSample: true };
         var notice = SyncNotices.For(Status, now.UtcDateTime);
         Notice = notice?.Kind is SyncNoticeKind.Revoked or SyncNoticeKind.NeedsPairing or SyncNoticeKind.AppNeedsUpdate ? notice : null;
         FreshnessText = Freshness(Status, now);

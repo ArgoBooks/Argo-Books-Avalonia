@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using Android.Content;
 using Android.Runtime;
 using AndroidX.Work;
-using ArgoBooks.Mobile.UI;
 using ArgoBooks.Shared.Mobile.V2;
 
 namespace ArgoBooks.Mobile.Background;
@@ -20,7 +19,7 @@ public sealed class SendWorker(Context context, WorkerParameters workerParams) :
 
     public override Result DoWork()
     {
-        if (MobileApp.Hub is not { } hub)
+        if (MainApplication.Current?.Engine is not { } hub)
             return Result.InvokeSuccess()!;
         try
         {

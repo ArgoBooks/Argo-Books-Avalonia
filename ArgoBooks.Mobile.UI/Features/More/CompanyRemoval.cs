@@ -1,5 +1,6 @@
 using ArgoBooks.Mobile.UI.Controls;
 using ArgoBooks.Mobile.UI.Features.Capture.Model;
+using ArgoBooks.Mobile.UI.Features.SampleBooks;
 using ArgoBooks.Mobile.UI.Navigation;
 using ArgoBooks.Shared.Mobile.V2;
 
@@ -12,6 +13,8 @@ public static class CompanyRemoval
     public static ConfirmRequest Confirmation(IBooks books, bool isCurrent)
     {
         ArgumentNullException.ThrowIfNull(books);
+        if (SampleBooksActions.IsSample(books))
+            return SampleBooksActions.LeaveConfirmation;
         var request = new ConfirmRequest(
             $"Remove {books.CompanyName}?",
             "Its books leave this phone. Your computer keeps everything, and you can pair this phone again any time.",

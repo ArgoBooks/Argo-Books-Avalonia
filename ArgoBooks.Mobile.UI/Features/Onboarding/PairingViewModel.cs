@@ -1,3 +1,4 @@
+using ArgoBooks.Mobile.UI.Features.SampleBooks;
 using ArgoBooks.Mobile.UI.Navigation;
 using ArgoBooks.Mobile.UI.Platform;
 using ArgoBooks.Shared.Mobile;
@@ -34,8 +35,13 @@ public sealed partial class PairingViewModel : ObservableObject, INavigationAwar
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsScan), nameof(IsCode), nameof(IsWorking), nameof(IsDone), nameof(Title))]
+    [NotifyPropertyChangedFor(nameof(IsScan), nameof(IsCode), nameof(IsWorking), nameof(IsDone), nameof(Title), nameof(ShowExplore))]
     public partial PairingStage Stage { get; private set; }
+
+    /// <summary>With no company paired yet, the sample books are offered beside pairing.</summary>
+    public bool ShowExplore => IsScan && SampleBooksActions.CanExplore;
+
+    public string ExploreText => SampleBooksText.Explore;
 
     public bool IsScan => Stage == PairingStage.Scan;
 
@@ -147,6 +153,9 @@ public sealed partial class PairingViewModel : ObservableObject, INavigationAwar
     {
         _cts?.Cancel();
     }
+
+    [RelayCommand]
+    private Task ExploreAsync() => SampleBooksActions.ExploreAsync();
 
     [RelayCommand]
     private void OpenBooks()

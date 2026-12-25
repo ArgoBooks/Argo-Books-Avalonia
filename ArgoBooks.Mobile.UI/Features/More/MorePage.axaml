@@ -42,6 +42,8 @@
                   Message="Pair this phone with Argo Books on your computer to see your books here."
                   ActionText="Pair with your computer" Command="{Binding PairCommand}" Margin="0,32,0,8"
                   IsVisible="{Binding !HasBooks}" />
+    <Button Theme="{StaticResource TextButton}" Content="{Binding ExploreText}" Command="{Binding ExploreCommand}"
+            HorizontalAlignment="Center" IsVisible="{Binding ShowExplore}" />
 
     <TextBlock Classes="group caption semibold secondary" Text="Your records" IsVisible="{Binding HasBooks}" />
     <m:ListCard IsVisible="{Binding HasBooks}">

@@ -11,16 +11,19 @@ public sealed class FakeBooks : IBooks
 
     private readonly object _gate = new();
     private readonly string _label;
+    private readonly Func<DateTime> _utcNow;
     private PhoneSnapshot? _snapshot;
     private List<PendingItem> _pending = [];
     private SyncStatus _status;
 
-    public FakeBooks(PhoneSnapshot? snapshot, string? companyUid = null, string? label = null)
+    // utcNow stands in for the time, so books shown on a fixed day stamp what is made on them with that day too.
+    public FakeBooks(PhoneSnapshot? snapshot, string? companyUid = null, string? label = null, Func<DateTime>? utcNow = null)
     {
+        _utcNow = utcNow ?? (() => DateTime.UtcNow);
         _snapshot = snapshot;
         CompanyUid = companyUid ?? (string.IsNullOrEmpty(snapshot?.Company.Uid) ? "fake-company" : snapshot.Company.Uid);
         _label = label ?? snapshot?.Company.Name ?? "Sample company";
-        var now = DateTime.UtcNow;
+        var now = _utcNow();
         _status = new SyncStatus
         {
             Online = true,
@@ -75,7 +78,7 @@ public sealed class FakeBooks : IBooks
         lock (_gate)
         {
             RefreshCount++;
-            var now = DateTime.UtcNow;
+            var now = _utcNow();
             _status = Copy(_status, now, lastRefreshAt: _status.Online ? now : _status.LastRefreshAt);
         }
         RaiseChanged();
@@ -86,7 +89,9 @@ public sealed class FakeBooks : IBooks
     public PhoneOp CreateOp<T>(string kind, T data)
     {
         var books = Snapshot;
-        return PhoneOp.Create(kind, data, FakeDeviceId, FakeAppVersion, books?.Revision ?? 0, books?.LineageId);
+        var op = PhoneOp.Create(kind, data, FakeDeviceId, FakeAppVersion, books?.Revision ?? 0, books?.LineageId);
+        op.CreatedAt = _utcNow();
+        return op;
     }
 
     public PendingItem? FindPending(string id)
@@ -103,7 +108,7 @@ public sealed class FakeBooks : IBooks
             throw new ArgumentException("A draft needs at least one photo.", nameof(photoFiles));
 
         await PauseAsync(ct).ConfigureAwait(false);
-        var now = DateTime.UtcNow;
+        var now = _utcNow();
         var item = new PendingItem
         {
             Id = Guid.NewGuid().ToString("N"),
@@ -135,7 +140,7 @@ public sealed class FakeBooks : IBooks
         if (existing is { CanEdit: false })
             throw new InvalidOperationException("This item is already on its way to your computer and can't be changed.");
 
-        var now = DateTime.UtcNow;
+        var now = _utcNow();
         var (title, amount, date) = PendingDescriber.Describe(op.Kind, op, Snapshot);
         var item = new PendingItem
         {
@@ -189,7 +194,7 @@ public sealed class FakeBooks : IBooks
         lock (_gate)
         {
             NewerCopiesKept++;
-            _status = Copy(_status, DateTime.UtcNow, olderCopy: false);
+            _status = Copy(_status, _utcNow(), olderCopy: false);
         }
         RaiseChanged();
         return Task.CompletedTask;
@@ -198,7 +203,7 @@ public sealed class FakeBooks : IBooks
     public Task AcceptOlderCopyAsync()
     {
         lock (_gate)
-            _status = Copy(_status, DateTime.UtcNow, olderCopy: false);
+            _status = Copy(_status, _utcNow(), olderCopy: false);
         RaiseChanged();
         return Task.CompletedTask;
     }
@@ -206,7 +211,7 @@ public sealed class FakeBooks : IBooks
     public Task DismissNoticeAsync()
     {
         lock (_gate)
-            _status = Copy(_status, DateTime.UtcNow, copyReplaced: false);
+            _status = Copy(_status, _utcNow(), copyReplaced: false);
         RaiseChanged();
         return Task.CompletedTask;
     }
@@ -247,7 +252,7 @@ public sealed class FakeBooks : IBooks
     public void Move(string id, PendingState state, PhoneOpResult? result = null, string? error = null)
     {
         var item = FindPending(id) ?? throw new ArgumentException($"No item '{id}'.", nameof(id));
-        var now = DateTime.UtcNow;
+        var now = _utcNow();
         Put(new PendingItem
         {
             Id = item.Id,
@@ -281,7 +286,7 @@ public sealed class FakeBooks : IBooks
         var customer = books?.Lists.Customers.FirstOrDefault();
         var invoice = books?.Lists.Invoices.FirstOrDefault(i => i.IsOpen) ?? books?.Lists.Invoices.FirstOrDefault();
         var today = books?.Today ?? DateOnly.FromDateTime(DateTime.Today);
-        var now = DateTime.UtcNow;
+        var now = _utcNow();
 
         var items = new List<PendingItem>
         {

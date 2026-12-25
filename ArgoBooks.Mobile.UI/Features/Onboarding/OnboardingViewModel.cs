@@ -1,4 +1,5 @@
 using ArgoBooks.Mobile.UI.Features.More;
+using ArgoBooks.Mobile.UI.Features.SampleBooks;
 using ArgoBooks.Mobile.UI.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -24,10 +25,12 @@ public sealed record OnboardingSlide(OnboardingArt Art, string Title, string Bod
 public sealed partial class OnboardingViewModel : ObservableObject, IBackAware
 {
     private readonly Action<string> _open;
+    private readonly Func<Task> _explore;
 
-    public OnboardingViewModel(Action<string>? open = null)
+    public OnboardingViewModel(Action<string>? open = null, Func<Task>? explore = null)
     {
         _open = open ?? (route => MobileApp.Navigator.Open(route));
+        _explore = explore ?? (() => SampleBooksActions.ExploreAsync());
         Slides =
         [
             new(OnboardingArt.Books, "Your books, in your pocket",
@@ -64,6 +67,11 @@ public sealed partial class OnboardingViewModel : ObservableObject, IBackAware
 
     [RelayCommand]
     private void Skip() => _open(MoreRoutes.Pair);
+
+    public string ExploreText => SampleBooksText.Explore;
+
+    [RelayCommand]
+    private Task ExploreAsync() => _explore();
 
     public bool OnBackRequested()
     {

@@ -4,6 +4,7 @@ using ArgoBooks.Mobile.UI.Features.Capture.Reading;
 using ArgoBooks.Mobile.UI.Features.Capture.Sheets;
 using ArgoBooks.Mobile.UI.Formatting;
 using ArgoBooks.Mobile.UI.Features.More;
+using ArgoBooks.Mobile.UI.Features.SampleBooks;
 using ArgoBooks.Mobile.UI.Navigation;
 using ArgoBooks.Mobile.UI.Platform;
 using ArgoBooks.Mobile.UI.ViewModels;
@@ -43,8 +44,12 @@ public sealed record CaptureDeps(
     ICaptureSheets Sheets,
     ICaptureNav Nav)
 {
-    public static CaptureDeps ForApp() => new(MobileApp.DocumentScanner, MobileApp.FilePicker, MobileApp.SharedFiles, MobileApp.Connectivity,
-        MobileApp.Preferences, new AiReceiptReader(), new PhoneReadAllowance(), CaptureStore.ForApp(), CaptureSheets.Instance, AppCaptureNav.Instance);
+    public static CaptureDeps ForApp()
+    {
+        var deps = new CaptureDeps(MobileApp.DocumentScanner, MobileApp.FilePicker, MobileApp.SharedFiles, MobileApp.Connectivity,
+            MobileApp.Preferences, new AiReceiptReader(), new PhoneReadAllowance(), CaptureStore.ForApp(), CaptureSheets.Instance, AppCaptureNav.Instance);
+        return SampleBooksActions.IsSample(MobileApp.Books) ? SampleBooksActions.ForSample(deps) : deps;
+    }
 }
 
 /// <summary>From the Scan button to a saved item: saves the photos before anything else, reads them, and hands them to the editor or the attach step.</summary>

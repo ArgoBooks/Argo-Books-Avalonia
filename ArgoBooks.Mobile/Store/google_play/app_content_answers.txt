@@ -38,11 +38,15 @@ to Google Gemini, and Google's ML Kit diagnostics.
 2. APP ACCESS (the help pages now call this "Sign-in details")
 
 Answer: All or some functionality is restricted. Add instructions for the reviewers.
-Why: nothing past the welcome screen works until the phone is paired with Argo Books on a computer.
-CHECK: Play's reviewers need a way in that works without help, every time they review an update. A pairing code
-lasts 10 minutes and works once, so one typed into this form would not work. The app needs a way for a reviewer to
-get in on their own, such as a long-lasting review code tied to a sample company on the server, before the first
-review.
+Why: a company's real books reach the phone only after it is paired with Argo Books on a computer, so the reviewers
+are told how to get in without one. Leave the username and password empty.
+Instruction name: Sample books
+Any other information required to access your app (paste as it is):
+  No account or login is needed. On the first screen, tap "Explore with sample books". Every feature then works with
+  a sample company kept on the phone: home, transactions, invoices, contacts, scanning a receipt, adding an expense,
+  creating an invoice, recording a payment and logging a trip. Nothing entered is sent anywhere. Tap "Leave sample
+  books" at the top of the screen to go back. Real users connect their own books by pairing the phone with the free
+  Argo Books desktop app.
 
 
 3. ADS

@@ -11,6 +11,8 @@
 
   <ItemGroup>
     <AvaloniaResource Include="Assets\**" />
+    <!-- The desktop's sample company as the phone receives it, for exploring the app without pairing. -->
+    <EmbeddedResource Include="Features\SampleBooks\sample-books.json" LogicalName="ArgoBooks.Mobile.UI.SampleBooks.json" />
   </ItemGroup>
 
   <ItemGroup>
