@@ -3115,6 +3115,14 @@ public partial class SettingsModalViewModel : ViewModelBase
         false;
 #endif
 
+    /// <summary>Shown only in debug builds until the Steam sync has been tried against a real Steamworks account.</summary>
+    public bool IsSteamTabVisible =>
+#if DEBUG
+        true;
+#else
+        false;
+#endif
+
     /// <summary>
     /// Cancellation source for the background loop polling the sync server for the phone to
     /// claim the pairing token. Cancelled as soon as the pairing screen stops being visible (tab

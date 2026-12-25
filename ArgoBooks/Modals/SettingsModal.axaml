@@ -2038,7 +2038,7 @@
                                     </ScrollViewer>
                                 </TabItem>
 
-                                <TabItem Header="{loc:Loc 'Steam'}">
+                                <TabItem Header="{loc:Loc 'Steam'}" IsVisible="{Binding IsSteamTabVisible}">
                                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" AllowAutoHide="False" Padding="0,14,8,0">
                                 <!-- IsEnabled sits on the inputs below, not here, so the sample
                                      company keeps a clickable "Full guide" link. -->
