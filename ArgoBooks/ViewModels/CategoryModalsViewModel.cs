@@ -485,7 +485,7 @@ public partial class CategoryModalsViewModel : ViewModelBase
             var tipsCategoryId = companyData.Settings.TipsCategoryId;
             if (!string.IsNullOrEmpty(tipsCategoryId) && item.Id == tipsCategoryId)
             {
-                await App.ShowWarningDialogAsync("Cannot Delete".Translate(), "This category holds the card tips on your paycheques.".Translate());
+                await App.ShowWarningDialogAsync("Cannot Delete".Translate(), "This category holds the card tips from your pay runs.".Translate());
                 return;
             }
 
@@ -546,7 +546,7 @@ public partial class CategoryModalsViewModel : ViewModelBase
                 {
                     await App.ShowWarningDialogAsync(
                         "Cannot Delete".Translate(),
-                        "A subcategory of this category holds the card tips on your paycheques, so it cannot be deleted. Choose Move to Top Level instead.".Translate());
+                        "A subcategory of this category holds the card tips from your pay runs, so it cannot be deleted. Choose Move to Top Level instead.".Translate());
                     return;
                 }
             }
